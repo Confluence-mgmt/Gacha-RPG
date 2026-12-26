@@ -47,6 +47,27 @@ namespace Game.MenuPages.Tests
             }
         }
 
+        /// <summary>The main button stands in the middle: a list that runs on under it as it does under Back shows rows cut in half (run 51968749000).</summary>
+        [Test]
+        public void NoListRunsUnderAMainButton()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = Open(glass, out _, out _);
+                var seen = "";
+                foreach (var place in MenuPagesPlaces.All().Select(p => p.Id).Where(id => id != MenuDesk.GonePlace))
+                {
+                    menu.Desk.Go(place);
+                    menu.Pass(1000);
+                    if (!menu.Has("Main") || menu.Pieces.LastOrDefault(p => p.Window != null && !p.Id.StartsWith("Column/", StringComparison.Ordinal)) is not { } row) continue;
+                    seen += place + " ";
+                    Assert.LessOrEqual(row.Window!.Value.Bottom, menu.Place("Main").Y, name + ": " + place);
+                    Assert.Greater(row.Window!.Value.Bottom, menu.Place("Main").Y - 40, name + ": " + place);
+                }
+                Assert.AreEqual("Friends Guild LoginRewards", string.Join(" ", seen.Trim().Split(' ').OrderBy(s => s, StringComparer.Ordinal)), name);
+            }
+        }
+
         [Test]
         public void PiecesForThePreview()
         {

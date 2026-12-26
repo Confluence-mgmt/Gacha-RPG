@@ -7,6 +7,7 @@ using Game.Server.Switches;
 using Game.Server.Tests.Progress;
 using Game.Server.Tests.Rooms;
 using Game.Server.Tests.Summon;
+using Game.Server.Tests.WeeklyRaid;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -269,6 +270,31 @@ public sealed class LiveMatchTests(PostgresFixture postgres)
         Assert.DoesNotContain(one.Player.Inputs, input => input.PlayerSlot == 0);
     }
 
+    /// <summary>The copy of one of them cannot be saved. The log says so, with the fight, the others lend all the same, and the fight goes on.</summary>
+    [Fact]
+    public async Task AUnitThatCouldNotBeLentIsInTheLog()
+    {
+        var log = new LogCatcher();
+        await using var server = await MatchServer.StartAsync(postgres, log);
+        var all = await server.SeekersAsync(2);
+        var (ann, bob) = (all[0].Player, all[1].Player);
+        await ExecuteAsync(server.Server.Database,
+            $"""
+            CREATE FUNCTION on_purpose() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.player_id = '{ann.Id}' THEN RAISE EXCEPTION 'on purpose'; END IF; RETURN NEW; END $$;
+            CREATE TRIGGER on_purpose BEFORE INSERT ON match_lenders FOR EACH ROW EXECUTE FUNCTION on_purpose()
+            """);
+        foreach (var player in new[] { ann, bob }) await player.ConnectAsync();
+        await server.RoomAsync("r_rats", ann, bob); // the host is the one who fails, and comes first
+        await server.FightAsync(ann, bob);
+        await server.UntilAsync(() => log.Lines.Any(Says), what: "a line in the log");
+        Assert.Equal(1, await LendersAsync(server));
+        Assert.Equal(1, await ScalarAsync<long>(server.Server.Database, "SELECT count(*) FROM match_lenders WHERE player_id = @bob", ("bob", bob.Id)));
+        await server.ToTheEndAsync(ann, bob);
+        Assert.Equal((null, "won paid f"), (ann.Wrong, await server.FightRowAsync(ann.Id)));
+
+        bool Says(string line) => line.StartsWith("Error", StringComparison.Ordinal) && line.Contains($"1 units of fight {ann.Fight!.Fight} are not there to borrow", StringComparison.Ordinal);
+    }
+
     /// <summary>With borrowed units a fight is won and paid like any other, and only those who were there get something.</summary>
     [Fact]
     public async Task BorrowedUnitsGetNothing()
@@ -358,6 +384,46 @@ public sealed class LiveMatchTests(PostgresFixture postgres)
         var refused = await all[1].AskAsync(hub => hub.Join(all[1].Request()));
         Assert.Equal((SwitchesErrorCodes.Off, true), (refused.Refused, refused.Off is not null));
         Assert.Equal(0, server.Line().WaitingCount);
+    }
+
+    /// <summary>
+    /// The switch of the Weekly Raid stops the line for its raids and no other: nobody joins, whoever waits is put out with the text of the
+    /// page, and a group that was found already does not begin. Nobody pays, and nothing is written down.
+    /// </summary>
+    [Fact]
+    public async Task TheWeeklyRaidIsSwitchedOff()
+    {
+        await using var server = await RaidServer.OnAsync(await postgres.NewDatabaseAsync(), more: [MatchKnobsFeature.Setting, ("Matching:RoundMs", "60000")]);
+        var rooms = server.Rooms;
+        var all = new Seeking[5];
+        for (var i = 0; i < all.Length; i++) all[i] = await new Seeking(rooms, await server.PlayerAsync(connected: false)).ConnectAsync();
+        var (found, waits, late, rats) = (all[..2], all[2], all[3], all[4]);
+        foreach (var one in found) await one.JoinAsync(Wyrm);
+        await rooms.LookAsync();
+        await rooms.LookAsync(20_000);
+        await rooms.UntilAsync(() => found.All(one => one.Offers > 0), what: "the offers");
+        foreach (var one in found) await one.DoAsync(hub => hub.Answer(new() { RequestId = Guid.NewGuid(), Fill = true }));
+        await rooms.LookAsync(1_000);
+        await rooms.UntilAsync(() => found.All(one => one.Found is not null), what: "the group");
+        await waits.JoinAsync(Wyrm);
+        await rats.JoinAsync(request => request.Raid = "r_rats");
+
+        await ExecuteAsync(server.Database, SwitchOff, ("name", RoomSwitch.WeeklyRaid));
+        var refused = await late.AskAsync(hub => hub.Join(late.Request("wyrm_1")));
+        Assert.Equal((SwitchesErrorCodes.Off, "soon"), (refused.Refused, refused.Off?.Text));
+        await rooms.LookAsync(1_000);
+        await rooms.UntilAsync(() => waits.Ended is not null, what: "out of the line");
+        Assert.Equal((SwitchesErrorCodes.Off, "soon"), (waits.Ended!.Code, waits.Ended.Off?.Text));
+        Assert.Equal((null, 1), (rats.Ended, rooms.Line().WaitingCount));
+
+        foreach (var one in found) await one.Player.ComeBackAsync();
+        await rooms.PassAsync(3_100);
+        await rooms.UntilAsync(() => found.All(one => one.Player.Room?.Problem is not null), what: "why it does not start");
+        Assert.All(found, one => Assert.Equal((SwitchesErrorCodes.Off, "soon"), (one.Player.Room!.Problem, one.Player.Room.Off?.Text)));
+        Assert.Equal(0L, await ScalarAsync<long>(server.Database, "SELECT (SELECT count(*) FROM room_fights) + (SELECT count(*) FROM weekly_raid_fights)"));
+        foreach (var one in found) Assert.Equal(RoomServer.FullEnergy, await one.Player.EnergyAsync());
+
+        static void Wyrm(JoinMatchRequest request) => request.Raid = "wyrm_1";
     }
 
     /// <summary>The real door of Progress/: neither raids with others nor Giant Bosses are open for somebody new.</summary>

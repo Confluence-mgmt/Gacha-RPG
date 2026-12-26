@@ -116,6 +116,7 @@ namespace Game.Menu
         public void Start()
         {
             if (Way.Now == null) Way.Start(MenuFrame.Home, MakePage(MenuPlaces.Find(MenuFrame.Home) ?? throw new InvalidOperationException("nobody brought Home"), null));
+            if (MenuPlaces.First?.Invoke(this) is { } first) Way.Push(Way.Place, first);
             Enter();
             _ = LoadPlayerAsync();
         }
@@ -246,7 +247,7 @@ namespace Game.Menu
                 else if (_popUps[_popUps.Count - 1].Layer.Has(MenuFrame.Close)) front.Tapped(MenuFrame.Close);
                 return true;
             }
-            return Back();
+            return !_page.Leaving && _shown?.GoesBack() == true || Back();
         }
 
         /// <summary>
@@ -307,7 +308,8 @@ namespace Game.Menu
         /// pop-ups close, so that nothing with an old price can be tapped again, the player reads it and sees how it stands. lost is
         /// for what else a page has to do then. When the menus have ended meanwhile, neither is called, and done is not either.
         /// </summary>
-        public async Task ChangeAsync<TRequest, TReply>(TRequest request, Func<GameConnection, TRequest, UnaryResult<TReply>> call, Action<TReply> done, Func<RpcException, bool>? refused = null, Action? lost = null)
+        /// <param name="later">Beside Retry, for whoever keeps the request himself and can send it at another time: lost is his alone then, and nothing is told. Null: there is only Retry.</param>
+        public async Task ChangeAsync<TRequest, TReply>(TRequest request, Func<GameConnection, TRequest, UnaryResult<TReply>> call, Action<TReply> done, Func<RpcException, bool>? refused = null, Action? lost = null, (string Word, Action Go)? later = null)
             where TRequest : IChangeRequest
         {
             if (Busy || _over) return;
@@ -320,7 +322,7 @@ namespace Game.Menu
                 if (_over) return;
                 if (ServerFaults.CodeOf(e) == ErrorCodes.RequestIdReused)
                 {
-                    Lost();
+                    if (later == null) Lost(); // who keeps the request himself decides what follows
                     try { lost?.Invoke(); }
                     catch (Exception wrong) { Trouble(wrong); }
                     return;
@@ -331,7 +333,7 @@ namespace Game.Menu
                 }
                 catch (Exception wrong) { Trouble(wrong); }
                 // Nobody knows whether it happened, so there is no way but to ask again.
-                Tell(e, () => _ = ChangeAsync(request, call, done, refused, lost), true);
+                Tell(e, () => _ = ChangeAsync(request, call, done, refused, lost, later), true, later);
                 return;
             }
             catch (Exception e)
@@ -414,7 +416,7 @@ namespace Game.Menu
         /// Tells the player what a refusal or a missing answer means. again: what Retry does. A question can always be asked again.
         /// A change that got no answer must be, and one that was refused would only be refused again.
         /// </summary>
-        private void Tell(RpcException fault, Action again, bool changes)
+        private void Tell(RpcException fault, Action again, bool changes, (string Word, Action Go)? later = null)
         {
             if (_over || Server.IsSignedOut) return; // the account is deleted, and the start screen says so
             var kind = ServerFaults.Of(fault);
@@ -430,13 +432,13 @@ namespace Game.Menu
                 (title, text) = (Words.Text(TextIds.TroubleTitle), Words.Text(TextIds.TroubleBody));
             }
             var retry = kind == ServerFault.NoAnswer || !changes && kind != ServerFault.UpdateNeeded;
-            Open(new MessagePopUp(title, text!, changes && retry ? null : Words.Text(TextIds.Close), retry ? Words.Text(TextIds.Retry) : null, retry ? again : null) { OfAChange = changes, OfAQuestion = !changes });
+            Open(new MessagePopUp(title, text!, changes && retry ? later?.Word : Words.Text(TextIds.Close), retry ? Words.Text(TextIds.Retry) : null, retry ? again : null, changes && retry ? later?.Go : null) { OfAChange = changes, OfAQuestion = !changes });
             // What the player saw is not how it is: ask, so that he sees it. Never after a question, or a server in trouble would be asked for ever.
             if (changes && kind == ServerFault.Refused) _ = LoadPlayerAsync();
         }
 
         /// <summary>Tells the player what a code of the server means, when it came in an answer and not as a refusal.</summary>
-        public void Say(string code) => Open(new MessagePopUp(Words.Text(TextIds.RefusedTitle), Words.Text(Words.HasText(TextIds.Refused + code) ? TextIds.Refused + code : TextIds.TroubleBody), Words.Text(TextIds.Close)));
+        public void Say(string code) => _ = !Server.IsSignedOut && Open(new MessagePopUp(Words.Text(TextIds.RefusedTitle), Words.Text(Words.HasText(TextIds.Refused + code) ? TextIds.Refused + code : TextIds.TroubleBody), Words.Text(TextIds.Close)));
 
         /// <summary>Calls LoadAsync of a page or pop-up once more, such as for the next part of a long list.</summary>
         public void Load(MenuPage page) => _ = LoadAsync(page);
@@ -548,7 +550,8 @@ namespace Game.Menu
             }
         }
 
-        private void Trouble(Exception e)
+        /// <summary>A fault of our own, such as an answer that cannot be read: it is reported, and the player reads that something went wrong. Also for the work of a page that nobody waits for.</summary>
+        public void Trouble(Exception e)
         {
             _report(e);
             Open(new MessagePopUp(Words.Text(TextIds.TroubleTitle), Words.Text(TextIds.TroubleBody), Words.Text(TextIds.Close)));

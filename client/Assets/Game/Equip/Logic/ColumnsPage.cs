@@ -26,8 +26,8 @@ namespace Game.Equip
         private readonly Dictionary<(long Unit, int Slot), long> _is = new Dictionary<(long, int), long>();
         private readonly Dictionary<long, UnitSlotsLook> _worn = new Dictionary<long, UnitSlotsLook>();
         private readonly Dictionary<long, StatsInfo> _stats = new Dictionary<long, StatsInfo>();
-        private bool _works, _resets, _leaves, _gone;
-        private int _asked;
+        private bool _works, _resets, _leaves;
+        private int _asked, _run;
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
         public override MenuFoot Foot => MenuFoot.Dark;
@@ -39,7 +39,6 @@ namespace Game.Equip
 
         public override async Task LoadAsync()
         {
-            _gone = Desk.Page != this;
             var asked = ++_asked;
             var team = Team.Where(u => u != null).Select(u => u!.Id).ToArray();
             // Also whoever lost something to the team.
@@ -153,8 +152,12 @@ namespace Game.Equip
             return false;
         }
 
-        /// <summary>Auto equip ends here, whatever it was about to ask.</summary>
-        public override void Left() => _gone = true;
+        /// <summary>What runs ends here, whatever it was about to ask. The same page may come back after another scene, and holds nobody then.</summary>
+        public override void Left()
+        {
+            _run++;
+            _works = _resets = _leaves = false;
+        }
 
         private void Remember(long unit, int slot, long item)
         {
@@ -180,22 +183,21 @@ namespace Game.Equip
         private long Worn((long, int) at) => _is.TryGetValue(at, out var item) ? item : 0;
 
         /// <summary>Several steps after each other, while the page stands there. What fails is told, and nothing is sent after it.</summary>
-        private async Task WorkAsync(Func<Task> work)
+        private async Task WorkAsync(Func<Func<bool>, Task> work)
         {
             if (_works) return;
+            var run = ++_run;
             _works = true;
             Show();
-            try { await work(); }
-            catch (RpcException)
-            {
-                // A question got no answer. The load below asks again, and says why if there is still none.
-            }
-            finally
-            {
-                _works = _resets; // it waits for Retry
-                if (!_gone) Show();
-            }
-            if (_gone || _resets) return;
+            Exception? fault = null;
+            try { await work(() => run == _run); }
+            catch (Exception e) { fault = e; }
+            if (run != _run) return;
+            _works = _resets; // it waits for Retry
+            Show();
+            if (_resets) return;
+            // A question that got no answer or a refusal: the load below asks again, and says why if there is still none.
+            if (fault != null && !(fault is RpcException)) Desk.Trouble(fault);
             if (_leaves) Desk.Back();
             else Desk.Load(this);
             _leaves = false;
@@ -205,7 +207,7 @@ namespace Game.Equip
         /// Each unit gets the best that is free and that the server lets it wear, from its first slot on. Nothing is taken from another unit, and what
         /// is worn stays when it is as good.
         /// </summary>
-        private async Task AutoAsync()
+        private async Task AutoAsync(Func<bool> still)
         {
             foreach (var unit in Team)
             {
@@ -214,16 +216,16 @@ namespace Game.Equip
                 {
                     // What is free, and what goes with what else is worn, is another thing after each step.
                     var now = await Desk.Server.Service<IEquipmentService>().GetUnitEquipment(new GetUnitEquipmentRequest { UnitId = unit.Id });
-                    if (_gone) return;
+                    if (!still()) return;
                     if (slot >= now.Unit.Slots.Length) break;
                     var best = now.Choices.Where(c => c.Slots[slot] == null).Select(c => c.Item).OrderByDescending(Worth).ThenBy(i => i.Item.Id).FirstOrDefault();
                     if (best == null || now.Unit.Slots[slot].Item is { } has && Worth(has).CompareTo(Worth(best)) >= 0) continue;
-                    if (await PutAsync(unit.Id, slot, best.Item.Id, false) is { } why)
+                    if (await PutAsync(unit.Id, slot, best.Item.Id, false, still) is { } why)
                     {
                         if (why != Stopped) Desk.Say(why);
                         return;
                     }
-                    if (_gone || _leaves) return;
+                    if (_leaves) return;
                 }
             }
         }
@@ -237,30 +239,30 @@ namespace Game.Equip
         }
 
         /// <summary>To its end: whoever wants to leave waits for it, and without the net it waits for Retry and then goes on.</summary>
-        private async Task ResetAsync()
+        private async Task ResetAsync(Func<bool> still)
         {
             _resets = true;
             Show();
-            try { await PutBackAsync(); }
-            catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.NoAnswer)
+            try { await PutBackAsync(still); }
+            catch (RpcException e) when (still() && ServerFaults.Of(e) == ServerFault.NoAnswer)
             {
                 var words = Desk.Words;
                 Desk.Open(new MessagePopUp(words.Text(Menu.TextIds.OfflineTitle), words.Text(Menu.TextIds.OfflineBody), null, words.Text(Menu.TextIds.Retry), Reset));
                 return;
             }
-            catch (RpcException)
+            catch when (still())
             {
-                _resets = _leaves = false; // the load below says why
+                _resets = _leaves = false; // whatever it was, it holds nobody. WorkAsync says why
                 throw;
             }
-            _resets = false;
+            if (still()) _resets = false;
         }
 
         /// <summary>
         /// The old item goes straight into its slot, and what was there comes off with it: so nobody ever stands there without anything, wherever
         /// it stops. Only a slot that was empty is emptied. One item that does not go is told at the end, the others come back.
         /// </summary>
-        private async Task PutBackAsync()
+        private async Task PutBackAsync(Func<bool> still)
         {
             string? why = null;
             foreach (var (at, item) in Changed().Select(c => (c.Key, c.Value)).OrderBy(c => c.Value == 0).ToArray())
@@ -270,13 +272,13 @@ namespace Game.Equip
                 // From one of these slots to another. Whoever else wears it by now keeps it.
                 var ours = item != 0 && _is.Any(i => i.Value == item && _before.ContainsKey(i.Key));
                 string? no;
-                try { no = await PutAsync(at.Unit, at.Slot, item, ours); }
+                try { no = await PutAsync(at.Unit, at.Slot, item, ours, still); }
                 catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.Refused)
                 {
                     no = ServerFaults.CodeOf(e); // it is not there any more
                 }
                 if (no == Stopped) return;
-                why ??= no;
+                if (no != EquipmentErrorCodes.AlreadyThere && no != EquipmentErrorCodes.SlotEmpty) why ??= no; // done already: a step that was on its way when the scene ended may have come through
             }
             if (why != null) Desk.Say(why);
         }
@@ -285,11 +287,11 @@ namespace Game.Equip
         private const string Stopped = "";
 
         /// <summary>One step. Null: it is done. Else why not, in a code that nobody told yet, or Stopped.</summary>
-        private async Task<string?> PutAsync(long unit, int slot, long item, bool take)
+        private async Task<string?> PutAsync(long unit, int slot, long item, bool take, Func<bool> still)
         {
             var request = Wearing.Request(unit, slot, item, take);
             var preview = await Desk.Server.Service<IEquipmentService>().GetEquipPreview(request);
-            if (_gone) return Stopped;
+            if (!still()) return Stopped;
             if (preview.Refused is { } code) return code;
             var done = await Wearing.SendAsync(Desk, request, preview.Seen, step =>
             {

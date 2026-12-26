@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <!-- Runs on our machines only, never in Unity. -->
+    <LangVersion>14.0</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
+    <!-- Many small lives on all cores: without it they wait for each other at every clean-up of the memory. -->
+    <ServerGarbageCollector>true</ServerGarbageCollector>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Game.Economy.Tests" />
+    <!-- The rules. Nothing of the game is written down here a second time (EconomyTests.SameRules). -->
+    <ProjectReference Include="../../../server/Game.Server/Game.Server.csproj" />
+    <!-- Plays the fights of the checks and knows how long a stage takes. -->
+    <ProjectReference Include="../../balance/Game.Balance/Game.Balance.csproj" />
+    <None Include="../players.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../open-findings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

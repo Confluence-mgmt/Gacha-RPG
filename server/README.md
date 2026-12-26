@@ -54,6 +54,7 @@ there one row is of several players: the one in `drop_fights`, for which the oth
 | A battle begins | `battles` (an old one ends, with `energy_payments` and `energy`), `progress...`, `energy`, `energy_payments`, `event_fights`, `battles` |
 | A battle or a room is won | `battles`, `drop_fights`, `drop_clears` and `drop_counters`, `units`, `event_fights`, `missions`, `progress...`, then all gifts at once: `wallet`, `units`, `equipment`, `mail`, and last the rank: `rank_xp`, with a new rank also `players`, `energy`, `progress_features` |
 | A room starts | The player is the host. `logins` of the guests `FOR KEY SHARE`, `energy`, `energy_payments`, `event_fights`, `room_fights`, `room_fighters`, `guild_wins`. This is the one place that holds rows of others: a guest's account cannot be deleted before the start is through (`AccountEraser` takes the logins first). It waits for no lock on a row of `players`, so nobody waits in a circle. A login of a guest waits for the commit |
+| A room ends | Nobody's change, for everybody in it: `logins` `FOR KEY SHARE`, `room_fights`, `room_fighters`, `weekly_raid_weeks` in the order of the players. No row of `players`, as at the start |
 
 A lock is waited for 5 seconds at most, a statement runs 10 at most. Then the app gets `try_again`.
 

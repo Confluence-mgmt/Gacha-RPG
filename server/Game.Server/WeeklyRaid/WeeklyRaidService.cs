@@ -11,9 +11,18 @@ using Npgsql;
 namespace Game.Server.WeeklyRaid;
 
 [AsksNobody("only the player's own week", nameof(GetWeeklyRaid))]
-public sealed class WeeklyRaidService(ChangeHandler changes, NpgsqlDataSource database, RaidBooks books, GameConfig config, IPlayerUnlocks unlocks, TimeProvider clock)
+[AsksNobody("everybody may see who was how good. Whoever may not meet this player in a raid stands there without a tag", nameof(GetWeeklyRaidRanking))]
+public sealed class WeeklyRaidService(ChangeHandler changes, NpgsqlDataSource database, RaidBooks books, GameConfig config, IPlayerUnlocks unlocks, RaidRanking ranking, TimeProvider clock)
     : PlayerServiceBase<IWeeklyRaidService>(changes), IWeeklyRaidService
 {
+    public async UnaryResult<WeeklyRaidRanking> GetWeeklyRaidRanking(GetWeeklyRaidRankingRequest request)
+    {
+        if (request is null || !Enum.IsDefined(request.By)) throw RefusedException.BadRequest();
+        // The weeks go on whether the raid is switched off or not, and so does what was done in them.
+        var answer = books.Of(config).WeekOf(clock.GetUtcNow().AddDays(request.LastWeek ? -7 : 0));
+        return answer.Refused is { } reason ? new() { Refused = RaidBooks.CodeOf(reason) } : await ranking.ReadAsync(PlayerId, answer.Value!, request.By, Cancel);
+    }
+
     public async UnaryResult<WeeklyRaidInfo> GetWeeklyRaid()
     {
         var answer = books.Of(config).WeekOf(clock.GetUtcNow());
