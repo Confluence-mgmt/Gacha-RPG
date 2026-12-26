@@ -143,6 +143,20 @@ namespace Game.Strings.Tests
             Assert.Equal("Rank 7", table.Text("menu.rank", ("rank", 7)));
         }
 
+        /// <summary>Whatever the Weekly Raid refuses with has a text, and so has its reason in the mailbox. A new code is red until it has one.</summary>
+        [Fact]
+        public void TheWeeklyRaidHasItsTexts()
+        {
+            var table = StringTable.Load(Real("names"), Real("text"), _problems.Add);
+            var codes = System.Text.RegularExpressions.Regex.Matches(Repo.Read("shared/Game.Contracts/WeeklyRaid/IWeeklyRaidService.cs"), @"const string \w+ = ""(\w+)""").Select(m => m.Groups[1].Value).ToList();
+            Assert.Equal(3, codes.Count);
+            Assert.All(codes, code => Assert.True(table.HasText("refused." + code), code));
+
+            // As the mailbox makes the id (GiftsPopUp): the reason as the server stores it, in small letters.
+            var reason = System.Text.RegularExpressions.Regex.Match(Repo.Read("server/Game.Server/WeeklyRaid/WeeklyRaids.cs"), @"const string Win = ""(\w+)\.\w+""").Groups[1].Value;
+            Assert.True(table.HasText("home.gift." + reason.ToLowerInvariant()), reason);
+        }
+
         // The rename in Phase 9 replaces names.en.json only, so sentences must point at names.
         [Fact]
         public void SentencesPointAtNames() =>

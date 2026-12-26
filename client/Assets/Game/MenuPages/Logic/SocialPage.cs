@@ -35,12 +35,15 @@ namespace Game.MenuPages
 
         public sealed override IEnumerable<Element> Parts()
         {
-            if (_why == null) return Lists();
+            if (_why == null) return Main == null ? Lists() : Lists().Append(EndOfList());
             var words = Desk.Words;
             var parts = new List<Element> { Make.Part("Closed", "empty-state", "list", 60, 563, 960, 560, e => (e.Icon, e.Text, e.Text2) = (_ageOpen ? "book" : "lock", words.Text(_ageOpen ? TextIds.AgeOpen : TextIds.NotNow), _why)) };
             if (_ageOpen) parts.Add(Make.Part("Age", "main-button", "list", 188, 1150, 704, 150, e => e.Text = words.Text(TextIds.AgeAnswer)));
             return parts;
         }
+
+        /// <summary>For a list on a page with a main button. The frame lets every list run on under its foot, and there that button would cut the middle of the rows.</summary>
+        internal static Element EndOfList() => Make.Room("Above", "bottom", 1892 - 8);
 
         public sealed override async Task LoadAsync()
         {

@@ -1,12 +1,12 @@
 # Weekly Raid
 
-Spec 13.3 and 13.4. One boss from Monday 04:00 UTC to the next Monday, five levels, as many tries as a player wants. It is fought in a raid room. **Closed until the config has its numbers** (T-055).
+Spec 13.3 and 13.4. One boss from Monday 04:00 UTC to the next Monday, five levels, as many tries as a player wants. It is fought in a raid room. Its numbers stand in `raids.json`.
 
 | Class | Is |
 |---|---|
 | `RaidBook` | The rules: which raid it is and what somebody gets. No clock, no database, no dice of its own |
-| `RaidTerms` | Every number, and `Check`, which finds terms that make no sense. The one place to change with T-055 |
-| `RaidSetup` | Puts the rules of the week into a battle, as data for `Game.Sim` |
+| `RaidTerms` | Every number. `From` is the one place that reads them, and `Check` finds terms that make no sense |
+| `RaidSetup` (`sim/Game.Sim.FromConfig`) | Puts the rules of the week into a battle, as data for `Game.Sim`. The phone uses the same code, or its fight had another start hash |
 | `RaidState`, `RaidEntry` | What is saved: a player's week, and a player's fight |
 
 ## What holds
@@ -40,34 +40,30 @@ The first five are ruling R55. The others are our own choice.
 
 **From elsewhere (R19):** fighting on without the full reward until the week turns is the known "loot lockout" of raids: the boss can be beaten any number of times, the loot comes only so often until the reset (Blizzard Support, us.support.blizzard.com/en/help/article/269958; read as a search result, it speaks of one time and not of three). The numbers are those of the spec. Everything else is made of what the project has: `GameCalendar`, `RoomRules`, `UnlockBook`, `DropTable`. For the list of the weeks nothing was looked up.
 
-## What the config has to say (T-055)
+## What the config says
 
-Until all of it is there, `RaidTerms.From` gives no terms and the names of what is missing, and every question is answered with `Closed`.
-
-| Missing | Where |
+| What | Where |
 |---|---|
-| Bosses with their levels in order, and for each level a row with a stage. Its boss needs an enemy of the kind `weekly_raid`, else the room takes it for an open raid | `raids.json`, `enemies.json` |
-| `levelsPerBoss` (5), `rulesPerBoss` (3) | `raids.json` |
-| Each level: gold and materials for every win | `raids.json` |
-| Each level: cores, stones and crystals (at least 3) for a full win, no gold there. The last one: its frame | `raids.json` |
-| `fullWinsPerWeek` (3), `crystalsPerWeek` (7) | `raids.json` |
-| The rules: a name and effects for the boss and for the team. Rows of `effects.json` fit, each with a group of its own (`stackGroup` = its number) | `raids.json` |
-| `mostRiseBp`, `mostCutBp`: the most that one change adds, and the most that the rules of a week take away. Proposed: 10000 and 5000 | `raids.json` |
-| The weeks: from which one on, the bosses one after the other, other rules for one of them | `raids.json` |
-| The row of the unlocks: rank 20 and an awakened unit | the table of T-058, `ProgressTerms.Unlocks` |
+| Bosses with their levels in order, and for each level a row with a stage. Its boss is an enemy of the kind `weekly_raid`, else the room takes it for an open raid | `bosses` and `raids` in `raids.json`, `enemies.json` |
+| Each level: gold and materials for every win (`always`), cores, stones and at least 3 crystals for a full win (`full`, `crystals`), no gold there. The last one: its frame | `raids` |
+| Levels and rules of a boss, full wins and crystals of a week, the most that one change adds and that the rules of a week take away | `rules` |
+| The rules by name, with rows of `effects.json` for the boss and for the team | `bossRules` |
+| From which week on which bosses, one after the other, and other rules for one of them | `weeks` |
+| Rank 20 and an awakened unit | `rules.unlocks` in `stages.json` |
 
-The items `raid_core` and `break_stone` (`GrowthTerms`) and `gold` have to be known. Four values have a home and get no second one: the beginning of day and week (`DailyRules`), the three idle wins in full and the half (`RoomRules`, `RoomTerms.From` of T-050), the chance of a halved drop (`DropTerms.HalvedKeepsBp`).
+A version from before these has no Weekly Raid: `RaidTerms.From` names what is missing, and every question is answered with `Closed`. Four values have a home and get no second one: the beginning of day and week (`missions.json`), the three idle wins in full and the half (`rooms.json`), the chance of a halved drop (`drops.json`).
 
-The phone needs the rules too, with the same code, or its fight has another start hash. So with the config `RaidSetup` moves to `sim/Game.Sim.FromConfig`, which also makes the effects out of the rows. That folder belongs to T-055.
+**A raid never leaves `raids.json`**, only the list of the weeks: somebody may still be owed something for it.
 
 # On the server
 
 | Class | Is |
 |---|---|
 | `WeeklyRaids` | What the room asks and tells (`IRoomRaids`): who may come in, the rules, the entries of the start, the reward of each winner |
-| `WeeklyRaidService` | The page: `IWeeklyRaidService.GetWeeklyRaid`, a read. A fight is begun and ended by the room |
+| `WeeklyRaidService` | The page and the ranking, both reads. A fight is begun and ended by the room |
+| `RaidRanking`, `RaidDamage` | The ranking for one player, and what the end of a fight adds to it |
 | `RaidBooks` | The rules for one config: the live one, or the one that a fight began with. The share of idle players is always the one of the rooms |
-| `RaidStore` | All SQL for the three tables of `0014_weekly_raid.sql`, but for `RaidCleanup` |
+| `RaidStore` | All SQL for the three tables of `0014_weekly_raid.sql` and `0023_raid_ranking.sql`, but for `RaidCleanup` |
 | `RaidCleanup` | Removes old entries of fights |
 
 | When | What happens here |
@@ -78,7 +74,7 @@ The phone needs the rules too, with the same code, or its fight has another star
 | `Rooms.Win`, change of each winner | The entry is marked as paid, the week of the entry is loaded, `RaidBook.End`, week and frame are saved, `PlayerBox.GiveAsync` |
 
 - **Once:** `paid_at` of the entry and "paid" of the room are written in one change. A second time is a fault of ours: it throws, and nothing is given.
-- **Whoever left, lost or was cancelled** is never told of. The entry stays open and goes by age.
+- **Whoever left, lost or was cancelled** is never told of by `WonAsync`. The entry stays open and goes by age. Only the ranking looks at those who left or lost.
 - **The guild** is the room's business: `PlayerGuild.BeginAsync` at the start, `WonAsync` for whoever did something. So no guild stands here. An idle win never counts for it, also not one of the first
   three of a day that give everything (ruling R62).
 - **Over Monday:** a fight that began on Sunday counts for the raid week of its beginning, and for the guild week in which it was won. The result may show both.
@@ -88,25 +84,41 @@ The phone needs the rules too, with the same code, or its fight has another star
   the reward stays owed until a server that knows the raid pays it.
 - **So a raid should stay in `raids.json`** while somebody can still be owed something for it: else it stays owed until it is back. Taking it out of the list of the weeks is enough.
 - **A changed week:** if the live list has another boss than the one that players have fought in this week, the start writes a critical line. It starts all the same, because a broken boss may have to go.
-- **Switch:** the one of the rooms. An own one would need a line in `SwitchBoard.Features` and a call that changes something, and this feature has none.
-- **Locks:** everything is the player's own and under the player's lock. The entries of guests are new rows, so nobody waits for them.
+- **Switch:** the one of the rooms, and an own one, `WeeklyRaid`. This feature has no call that changes something, so `RoomSwitch` asks for it, for each raid whose boss is of the kind `weekly_raid`. New rooms and new fights stop, the line for strangers too. What has begun ends, is paid and counts for the ranking. The page and the ranking stay open.
+- **Locks:** everything is the player's own and under the player's lock. The entries of guests are new rows, so nobody waits for them. The one exception is the best damage: the end of a fight writes the weeks of all its players, in the order of their ids, after `logins`, `room_fights` and `room_fighters`.
 - **Clean-up:** entries older than `Rooms:KeepDays`, never one for which the room still says "fighting" or "owed": without it nobody could say for which week it counts. The database refuses the same.
 - **Deletion:** all three tables go with the account.
 
-## For a ranking (R59, not in the launch)
+## The ranking (R59)
 
-The page of the reference game has two tabs (points, highest damage) and three views (best, friends, you). What is stored answers:
+`IWeeklyRaidService.GetWeeklyRaidRanking`: this week or the last one, by the highest damage in one fight or by wins with a reward. The first hundred, the own place, and the friends. Only a read.
 
-| Question | From |
+**Where the damage comes from.** Only from the sim of the server (`RaidFight.DamageOf`). The app sends none.
+
+| Case | Counts |
 |---|---|
-| Most wins of a week, and who had them first | `weekly_raid_weeks`: `wins`, `last_win_at` (the end of the fight, not the payment). Needs an index on `(week, wins DESC, last_win_at)` when the first page asks |
-| Points by level, for this week and the last ones | `weekly_raid_fights`: each paid fight with its raid, for `KeepDays`. How many points a level has is for the config to say |
-| Friends, you | The same with the list of friends |
-| Highest damage | `weekly_raid_weeks.best_damage` is there and **empty**: `RoomRaidWin` has no damage of a player. The sim has it in its events. The room has to add it up for each seat, save it in `room_fighters` with the end, because it may be paid by another server, and hand it over |
+| What a seat's units took from the enemies, also what burns on | Yes. A blow counts no more than the enemy had left: all seats of a won fight together make up its health, and the last blow decides no ranking by chance |
+| No input at all, connection lost | Yes, all of it: the units were there |
+| Left on purpose | What was done until then. What auto does afterwards is nobody's |
+| Fight lost, or everybody left | Yes. It is no win |
+| Fight cancelled, because the server was gone | No. Nobody knows |
+
+**Where it is kept.** `room_fighters.damage` in the transaction of the end, once, and right after it in the same transaction the best of the week in `weekly_raid_weeks` (`RaidDamage`, `RaidStore.KeepBestAsync`). The week is the one of the entry. So a week can have a row without a win. If the second part fails, the end and the rewards go on without it, the log has an error, and the next fight of that player in the same week makes up for it: it looks at all fights of the week.
+
+**Order.** Whoever reached the same first stands first, by the end of the fight.
+
+**Who is who.** No id leaves the server, only the six digits (`Tag`) by which players know each other everywhere. Friends always have theirs. Anybody else has it only if these two could meet in a room of strangers now (`AccessTable`, `CoopWithStrangers`) and none blocks the other. Else the row stays, with its place and `Tag` 0, and does not say why. A row that is missing would say that somebody is hidden there.
+
+**What it costs.** The first hundred are the first hundred lines of an index, friends are looked up by the primary key, and the own place is a count, so the last one costs most. Measured by `RaidRankingSizeTests` with `RAID_FIGHTERS=100000` and as many in the week before, everything on one machine that others used too: a page has 1.0 to 1.5 kB. In Postgres the first hundred and the friends take under 0.1 ms each and the count 16 to 50 ms. The whole call for somebody near the end: half of them within 34 to 51 ms, the slowest 109 ms. That holds on a Monday too, when Postgres has not yet counted the new week: the test asks for the plans in both cases.
+
+**Open, for the balance (T-070):** the damage of a fight is at most the health of its enemies. So everybody who beats the highest level alone has the same number, and the first one of the week leads. Another measure, such as the time, or a boss that nobody can empty, is a question of the rules and the numbers, not of this code.
+
+**Not there:** points by level, which the reference game has as well. How many points a level has is for the config to say. `weekly_raid_fights` has each paid fight with its raid, for `KeepDays`.
 
 ## For the screens
 
 - Before "ready": `FullWinsLeft`, only the own. The others do not see it.
 - `RoomRaidReward.Halved`: say that the player did nothing, and that one tap prevents it.
 - The three idle wins of a day are those of all rooms: idle Giant Boss wins use them up too. The text must not promise three for the raid.
-- A text for the reason `WeeklyRaid.Win` in the mailbox, and for each code of `WeeklyRaidErrorCodes`.
+- The texts for the mailbox and for each code of `WeeklyRaidErrorCodes` are in `strings/text/raid.en.json`. A new code without one is red (`StringsTests`).
+- Ranking: `Tag` 0 is a player who is not shown. One text for all of them, and no reason. `Friends` has places of its own, `Me` the one among all.

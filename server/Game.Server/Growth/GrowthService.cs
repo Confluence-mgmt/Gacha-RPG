@@ -1,6 +1,7 @@
 using System.Data;
 using Game.Contracts;
 using Game.Server.Box;
+using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Wallet;
@@ -11,13 +12,13 @@ using Npgsql;
 
 namespace Game.Server.Growth;
 
-public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler changes, GrowthBook book, PlayerBox box)
+public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler changes, GrowthBook book, PlayerBox box, IMissionReports missions)
     : PlayerServiceBase<IGrowthService>(changes), IGrowthService
 {
     /// <summary>Stands in box_history of every player, and the first session looks for it there. Never another value.</summary>
     public const string LevelUpCall = "Growth.LevelUp";
 
-    private delegate GrowthAnswer Rule(OwnedUnit unit, Func<string, long> held, OwnedUnit? duplicate);
+    private delegate GrowthAnswer Rule(OwnedUnit unit, Func<string, long> held, IReadOnlyList<OwnedUnit> duplicates);
 
     private UnitGrowth Rules => book.Rules;
 
@@ -58,13 +59,19 @@ public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler chang
     private Step<AscendRequest> Of(AscendRequest? request) =>
         new("Growth.Ascend", request ?? throw RefusedException.BadRequest(), (unit, held, _) => Rules.Ascend(unit, held, request.Way));
 
-    private Step<LimitBreakRequest> Of(LimitBreakRequest? request) => new("Growth.LimitBreak", request!, request switch
+    private Step<LimitBreakRequest> Of(LimitBreakRequest? request)
     {
-        { With: BreakWith.Stone, DuplicateId: 0 } => (unit, held, _) => Rules.LimitBreakWithStone(unit, held),
-        { With: BreakWith.Duplicate, DuplicateId: not 0 } => (unit, _, duplicate) => Rules.LimitBreak(unit, duplicate!),
-        { With: BreakWith.DuplicateForTokens, DuplicateId: not 0 } => (unit, _, duplicate) => Rules.TradeDuplicate(unit, duplicate!),
-        _ => throw RefusedException.BadRequest(),
-    }, request.DuplicateId);
+        if (request?.Duplicates is not { Length: <= LimitBreakRequest.MostLines } several || request.Stones < 0 || (request.DuplicateId != 0 && several.Length > 0)) throw RefusedException.BadRequest();
+        long[] duplicates = request.DuplicateId != 0 ? [request.DuplicateId] : several;
+        return new("Growth.LimitBreak", request, (request.With, duplicates.Length) switch
+        {
+            // An app from before several breaks says only "stone".
+            (BreakWith.Stone, 0) => (unit, held, _) => Rules.LimitBreak(unit, [], Math.Max(1, request.Stones), held),
+            (BreakWith.Duplicate, > 0) => (unit, held, others) => Rules.LimitBreak(unit, others, request.Stones, held),
+            (BreakWith.DuplicateForTokens, > 0) when request.Stones == 0 => (unit, _, others) => Rules.TradeDuplicates(unit, others),
+            _ => throw RefusedException.BadRequest(),
+        }, duplicates);
+    }
 
     private Step<BoostRequest> Of(BoostRequest? request) =>
         new("Growth.Boost", request?.Item is null ? throw RefusedException.BadRequest() : request, (unit, held, _) => Rules.Boost(unit, request.Item, request.Count, held));
@@ -76,30 +83,28 @@ public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler chang
             var (call, request) = (step.Call, step.Request);
             var unit = (await box.UnitsAsync(change, [request.UnitId]))[0];
             var held = await box.HeldAsync(change);
-            BoxUnit? other = null;
-            if (step.Duplicate != 0)
+            IReadOnlyList<BoxUnit> others;
+            try
             {
-                try
-                {
-                    other = (await box.UnitsAsync(change, [step.Duplicate]))[0];
-                }
-                catch (RefusedException e) when (e.Status == StatusCode.NotFound)
-                {
-                    // Most often a second tap has used it up already. So the player gets to see how things are now.
-                    throw Refused(GrowthErrorCodes.Changed, []);
-                }
+                others = await box.UnitsAsync(change, step.Duplicates);
             }
-            if (request.Seen != Mark(unit, other)) throw Refused(GrowthErrorCodes.Changed, []);
-            var answer = step.Ask(book, unit, held, other);
+            catch (RefusedException e) when (e.Status == StatusCode.NotFound)
+            {
+                // Most often a second tap has used it up already. So the player gets to see how things are now.
+                throw Refused(GrowthErrorCodes.Changed, []);
+            }
+            if (request.Seen != Mark(unit, others)) throw Refused(GrowthErrorCodes.Changed, []);
+            var answer = step.Ask(book, unit, held, others);
             if (answer.Change is not { } done) throw Refused(CodeOf(answer.Refused!.Value), Counts(answer.Missing));
 
-            if (done.Used is { } used) await box.UseUpAsync(change, request, call, [Thing.Unit(used.Id)]);
+            await missions.ReportAsync(change, MissionKinds.UnitGrown, done.Steps(unit.State));
+            if (done.AllUsed.Count > 0) await box.UseUpAsync(change, request, call, [.. done.AllUsed.Select(used => Thing.Unit(used.Id))]);
             Gift[] gives = [.. done.Gives.Select(give => Gift.Goods(give.Item, give.Count))];
             var received = done.Costs.Count > 0
                 ? await box.ExchangeAsync(change, request, call, Amounts(done.Costs), gives)
                 : await box.GiveAsync(change, request, call, gives);
             if (done.After != unit.State) await box.SaveAsync(change, request, call, unit.Id, done.After);
-            return Reply(unit, other, done, await box.HeldAsync(change), received);
+            return Reply(unit, others, done, await box.HeldAsync(change), received);
 
             RefusedException Refused(string code, ItemCount[] missing)
             {
@@ -112,12 +117,12 @@ public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler chang
     /// <summary>What StepAsync would answer now. Asks the same rule and the same wallet rules, but writes nothing and takes no lock.</summary>
     private async Task<GrowthPreview> PreviewAsync<TRequest>(Step<TRequest> step) where TRequest : IGrowthRequest
     {
-        var (units, goods) = await LookAsync(step.Duplicate == 0 ? [step.Request.UnitId] : [step.Request.UnitId, step.Duplicate]);
-        var (unit, other, held) = (units[0], units.ElementAtOrDefault(1), Held(goods));
-        var answer = step.Ask(book, unit, held, other);
+        var (units, goods) = await LookAsync([step.Request.UnitId, .. step.Duplicates]);
+        var (unit, others, held) = (units[0], units[1..], Held(goods));
+        var answer = step.Ask(book, unit, held, others);
         return new()
         {
-            Seen = Mark(unit, other),
+            Seen = Mark(unit, others),
             Now = book.Show(unit, held),
             Refused = answer.Refused is { } reason ? CodeOf(reason) : null,
             Missing = Counts(answer.Missing),
@@ -131,7 +136,7 @@ public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler chang
             foreach (var line in (Amount[])[.. WalletRules.Take(goods, costs)!, .. WalletRules.Give(gives)])
                 goods[line.Item] = goods.GetValueOrDefault(line.Item) + line.Count;
             string[] moved = [.. costs.Concat(gives).Select(line => line.Item), WalletItems.CrystalsPaid, WalletItems.CrystalsFree];
-            return Reply(unit, other, done, Held(goods), new()
+            return Reply(unit, others, done, Held(goods), new()
             {
                 // Only goods, which always fit.
                 Lines = [.. gives.Select(give => new ReceivedLine { As = ReceivedAs.Goods, Id = give.Item, Count = give.Count })],
@@ -159,18 +164,23 @@ public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler chang
         : goods.GetValueOrDefault(item);
 
     /// <summary>Over every unit that the step touches.</summary>
-    private string Mark(BoxUnit unit, BoxUnit? duplicate) => duplicate is null ? book.Mark(book.Owned(unit)) : book.Mark(book.Owned(unit), book.Owned(duplicate));
+    private string Mark(BoxUnit unit, IReadOnlyList<BoxUnit> duplicates) => book.Mark([book.Owned(unit), .. duplicates.Select(book.Owned)]);
 
     /// <param name="held">After the step.</param>
-    private GrowthReply Reply(BoxUnit unit, BoxUnit? duplicate, GrowthChange done, Func<string, long> held, Received received) => new()
+    private GrowthReply Reply(BoxUnit unit, IReadOnlyList<BoxUnit> duplicates, GrowthChange done, Func<string, long> held, Received received)
     {
-        Now = book.Show(unit with { State = done.After }, held),
-        StatsBefore = GrowthBook.Show(done.StatsBefore),
-        Used = Counts(done.Costs),
-        Received = received,
-        LostXp = done.LostXp,
-        Duplicate = done.Used is null ? null : new() { Unit = duplicate!.ToInfo(), KeptLuck = done.Used.KeptLuck, LostLuck = done.Used.LostLuck },
-    };
+        UsedDuplicate[] gone = [.. done.AllUsed.Zip(duplicates, (used, duplicate) => new UsedDuplicate { Unit = duplicate.ToInfo(), KeptLuck = used.KeptLuck, LostLuck = used.LostLuck })];
+        return new()
+        {
+            Now = book.Show(unit with { State = done.After }, held),
+            StatsBefore = GrowthBook.Show(done.StatsBefore),
+            Used = Counts(done.Costs),
+            Received = received,
+            LostXp = done.LostXp,
+            Duplicate = gone.FirstOrDefault(),
+            Duplicates = gone,
+        };
+    }
 
     private static Amount[] Amounts(IEnumerable<ItemAmount> amounts) => [.. amounts.Select(amount => new Amount(amount.Item, amount.Count))];
 
@@ -200,10 +210,14 @@ public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler chang
 
     /// <summary>What a request asks for, whether it is only looked at or done.</summary>
     /// <param name="Call">Its name in the history and the ledger.</param>
-    /// <param name="Duplicate">0: none.</param>
-    private sealed record Step<TRequest>(string Call, TRequest Request, Rule Rule, long Duplicate = 0) where TRequest : IGrowthRequest
+    private sealed record Step<TRequest>(string Call, TRequest Request, Rule Rule) where TRequest : IGrowthRequest
     {
-        public GrowthAnswer Ask(GrowthBook book, BoxUnit unit, Func<string, long> held, BoxUnit? duplicate) =>
-            Rule(book.Owned(unit), held, duplicate is null ? null : book.Owned(duplicate));
+        public Step(string call, TRequest request, Rule rule, long[] duplicates) : this(call, request, rule) => Duplicates = duplicates;
+
+        /// <summary>The units that it uses up.</summary>
+        public long[] Duplicates { get; } = [];
+
+        public GrowthAnswer Ask(GrowthBook book, BoxUnit unit, Func<string, long> held, IEnumerable<BoxUnit> duplicates) =>
+            Rule(book.Owned(unit), held, [.. duplicates.Select(book.Owned)]);
     }
 }

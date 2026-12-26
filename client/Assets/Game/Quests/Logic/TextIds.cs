@@ -85,6 +85,7 @@ namespace Game.Quests
         public const string Battle = "quests.battle";
         public const string Auto = "quests.auto";
 
+        public const string ResultWaits = "quests.result_waits";
         public const string OpenTitle = "quests.open_title";
         public const string OpenBody = "quests.open_body";
         public const string OpenBodyBack = "quests.open_body_back";

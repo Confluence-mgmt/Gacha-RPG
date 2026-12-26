@@ -219,7 +219,8 @@ internal static class DropContent
             """));
         var bosses = JObject.Parse(box.Text("bosses")!);
         ((JArray)bosses["bosses"]!).Add(JObject.Parse("""{ "id": "b_rat", "enemy": "e_rat", "breakBar": 100, "bigAttack": "k_bite" }"""));
-        return box.With("drops", Tables).With("stages", Stages).With("skills", skills.ToString()).With("bosses", bosses.ToString())
+        // The box had no stage and so no Arena. Here is a field again.
+        return box.With("arena", TestConfig.Shipped.Text("arena")!).With("drops", Tables).With("stages", Stages).With("skills", skills.ToString()).With("bosses", bosses.ToString())
             .With("events", """{ "events": [{ "id": "ev_one", "closed": "a test", "stages": [{ "stage": "st_event" }] }] }""")
             .With("growth", """{ "materials": [{ "id": "ma_1" }, { "id": "ma_2" }], "steps": [] }""")
             .With("enemies", """

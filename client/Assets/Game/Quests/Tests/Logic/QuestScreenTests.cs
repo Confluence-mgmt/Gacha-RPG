@@ -20,14 +20,20 @@ namespace Game.Quests.Tests
         private QuestCalls _calls = null!;
         private readonly List<FightOrder> _fights = new List<FightOrder>();
 
+        private Func<FightOrder, bool> _before = null!;
+
         [SetUp]
-        public void Open() => New();
+        public void Open()
+        {
+            _before = QuestFight.Open;
+            New();
+        }
 
         [TearDown]
         public void Close()
         {
             _menu.Dispose();
-            QuestFight.Open = _ => false;
+            QuestFight.Open = _before;
         }
 
         private void New(params MenuPlace[] more)
@@ -41,6 +47,14 @@ namespace Game.Quests.Tests
                 _fights.Add(order);
                 return true;
             };
+        }
+
+        /// <summary>Without a name the player would read an id.</summary>
+        [Test]
+        public void EveryEventHasAName()
+        {
+            Assert.IsNotEmpty(PaperMenu.Config.Tables.GameEventTable.All);
+            foreach (var it in PaperMenu.Config.Tables.GameEventTable.All) Assert.IsTrue(PaperMenu.Words.HasName("event." + it.Id), it.Id);
         }
 
         /// <summary>It is a button that takes the finger, and the next page has come.</summary>
@@ -100,6 +114,8 @@ namespace Game.Quests.Tests
             // Exploring has four tabs, and is as it was when the player comes back.
             Go("Exploring");
             CollectionAssert.AreEqual(new[] { "Pages/events", "Pages/giants", "Pages/material", "Pages/training" }, Ids("Pages/"));
+            // The open raids are giants too, the bosses of the Weekly Raid are not.
+            CollectionAssert.AreEqual(new[] { QuestCalls.Giant }, Stages.Giants(_menu.Desk).Select(s => s.Id));
             CollectionAssert.AreEqual(new[] { "Event/ev_market_01", "Event/ev_test" }, Ids("Event/"));
             Tap("Pages/material");
             CollectionAssert.AreEquivalent(new[] { "Daily/d_gear", "Daily/d_evolve_fire" }, Ids("Daily/"));
@@ -475,6 +491,13 @@ namespace Game.Quests.Tests
             foreach (var stage in PaperMenu.Config.Tables.StageTable.All)
             {
                 Assert.AreNotEqual(stage.Id, Stages.Name(_menu.Desk, stage.Id), "no name");
+                // A level of the Weekly Raid is fought from its own place, so no list here tells about it. Its result still has a title.
+                if (_menu.Desk.Config.WeeklyRaid!.Bosses.FirstOrDefault(b => b.Levels.Contains(stage.Id.Substring(stage.Id.IndexOf('_') + 1))) is { } boss)
+                {
+                    Assert.IsFalse(Stages.IsGiant(_menu.Desk, stage), stage.Id);
+                    Assert.AreEqual(PaperMenu.Words.Name("raid." + boss.Id), Stages.Name(_menu.Desk, stage.Id));
+                    continue;
+                }
                 Assert.IsNotNull(Stages.About(_menu.Desk, stage), stage.Id + " has no sentence");
                 if (stage.Daily != null) Assert.IsTrue(PaperMenu.Words.HasText(TextIds.Daily + Stages.KindOf(stage.Id)), stage.Id);
                 if (stage.Story != null) Assert.IsTrue(PaperMenu.Words.HasText(TextIds.Place + stage.Story.Chapter + "." + Stages.PlaceOf(_menu.Desk, stage)), stage.Id);

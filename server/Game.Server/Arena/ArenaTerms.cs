@@ -1,6 +1,9 @@
+using System.Runtime.CompilerServices;
 using Game.Config;
 using Game.Contracts;
 using Game.Server.Battles;
+using Game.Server.Equipment;
+using Game.Server.Growth;
 
 namespace Game.Server.Arena;
 
@@ -17,7 +20,7 @@ public sealed record PowerRules(int HealthBp, int AttackBp, int DefenseBp)
 /// <param name="Units">Id 0, PlayerSlot 0, UnitSlot from 0 on.</param>
 public sealed record HouseRow(string Id, IReadOnlyList<BattleUnit> Units);
 
-/// <summary>What /config will say about the Arena.</summary>
+/// <summary>What /config says about the Arena.</summary>
 public sealed record ArenaTerms
 {
     public required ArenaRules Rules { get; init; }
@@ -32,22 +35,76 @@ public sealed record ArenaTerms
 
     public required int HealingBp { get; init; }
 
-    /// <summary>
-    /// The one place to change when the config has the Arena (T-055): make the terms from it. Until then it is closed for
-    /// everybody, and the log names what is missing.
-    /// </summary>
-    public static ArenaPlan From(GameConfig config) => new(null,
-    [
-        "arena.json: when it opens, team size, tries, times of a fight and of the list, wins of a Beginner",
-        config.Tables.ArenaRankTable.Count > 0 ? "arena.json: badges and first rewards of the ranks" : "arena.json: the ranks, with badges and both rewards",
-        "arena.json: the ratings and the table of expected wins",
-        "arena.json: who is a fair opponent, and the rests after a fight and after lost defenses",
-        "arena.json: rewards for wins, for the first time as a Master and for the places of a season",
-        "arena.json: what a new season takes away, and at which hour it begins",
-        "arena.json: what a stat adds to the power of a team",
-        "arena.json: what is left of damage and healing in a fight",
-        "arena.json: house teams, from weak ones up to the strongest players",
-    ]);
+    // Working out the house teams takes a while, and every call asks.
+    private static readonly ConditionalWeakTable<GameConfig, ArenaPlan> Plans = [];
+
+    /// <summary>All of it stands in arena.json, the rank in the unlocks, the hour in missions.json. A version from before that has no Arena.</summary>
+    public static ArenaPlan From(GameConfig config) => Plans.GetValue(config, Make);
+
+    private static ArenaPlan Make(GameConfig config)
+    {
+        var rank = config.Story?.Unlocks.FirstOrDefault(line => line.Feature == UnlockFeature.Arena)?.Rank;
+        List<string> missing = [];
+        if (config.Arena is null) missing.Add("arena.json: all of its numbers");
+        if (config.Arena is { House.Count: 0 }) missing.Add("arena.json: house teams");
+        if (rank is null) missing.Add("stages.json: the rank from which the arena is open");
+        if (config.Daily is null) missing.Add("missions.json: the hour at which a day begins");
+        if (missing.Count > 0) return new(null, missing);
+
+        var (arena, rules) = (config.Arena!, config.Arena!.Rules);
+        return new(new()
+        {
+            Rules = new()
+            {
+                UnlockRank = rank!.Value,
+                TeamSize = rules.TeamSize,
+                StoredTries = rules.StoredTries,
+                TryRegenMs = rules.TryRegenMs,
+                FightMs = rules.FightMs,
+                BeginnerWins = rules.BeginnerWins,
+                Ranks = [.. arena.Ranks.Select(line => new RankLine(line.Id, line.Badges, Gives(line.First), Gives(line.Season)))],
+                StartRating = rules.StartRating,
+                LowestRating = rules.LowestRating,
+                RatingStep = rules.RatingStep,
+                Expected = [.. arena.Expected.Select(line => new ExpectedLine(line.From, line.WinsBp))],
+                ListSize = rules.ListSize,
+                ListRestMs = rules.ListRestMs,
+                SameOpponentRestMs = rules.SameOpponentRestMs,
+                MostIdleDays = rules.MostIdleDays,
+                MostLostDefenses = rules.MostLostDefenses,
+                LostDefenseRestMs = rules.LostDefenseRestMs,
+                LowestPowerBp = rules.LowestPowerBp,
+                HighestPowerBp = rules.HighestPowerBp,
+                RatingRange = rules.RatingRange,
+                BeginnerWinReward = Gives(arena.Wins.Beginner),
+                FighterWinReward = Gives(arena.Wins.Fighter),
+                MasterWinReward = Gives(arena.Wins.Master),
+                HouseWinReward = Gives(arena.Wins.House),
+                WeakWinReward = Gives(arena.Wins.Weak),
+                FirstMasterReward = Gives(arena.FirstMaster),
+                SeasonMinWins = rules.SeasonMinWins,
+                BeginnerSeasonReward = Gives(arena.BeginnerSeason),
+                Places = [.. arena.Places.Select(line => new PlaceLine(line.UpTo ?? int.MaxValue, line.MinRating, Gives(line.Gives)))],
+                RanksLostPerSeason = rules.RanksLostPerSeason,
+                RatingKeptBp = rules.RatingKeptBp,
+                DayStartsAtUtcHour = config.Daily!.Rules.DayStartsAtUtcHour,
+            },
+            Power = new(rules.Power.HpBp, rules.Power.AtkBp, rules.Power.DefBp),
+            House = [.. arena.House.Select(team => new HouseRow(team.Id, [.. team.Units.Select((unit, slot) => Fighter(config, unit, slot))]))],
+            DamageBp = rules.DamageBp,
+            HealingBp = rules.HealingBp,
+        }, []);
+
+        static ItemAmount[] Gives(IReadOnlyList<Cost> gives) => [.. gives.Select(good => new ItemAmount(good.Id, good.Count))];
+    }
+
+    /// <summary>With the numbers that a player's unit would have.</summary>
+    private static BattleUnit Fighter(GameConfig config, HouseUnit unit, int slot)
+    {
+        var state = new GrowthState((UnitTier)unit.Tier, unit.Level, 0, unit.Breaks, 1, new(0, 0, 0));
+        var worn = unit.Items.Select((item, at) => item is null ? null : new OwnedItem(0, item.Id, new(item.Level, item.Breaks), Worn: new(0, at))).OfType<OwnedItem>();
+        return new Fighters(new GrowthNumbers(), new EquipmentNumbers()).Make(config, new(0, unit.Unit, state), worn, null, 0, slot);
+    }
 
     /// <exception cref="ArgumentException">The server must not start with these.</exception>
     internal void Check(GameConfig config)

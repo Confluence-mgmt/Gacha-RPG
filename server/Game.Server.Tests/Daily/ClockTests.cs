@@ -67,13 +67,7 @@ public sealed class ClockTests(PostgresFixture postgres)
         var database = await postgres.NewDatabaseAsync();
         var e = await Assert.ThrowsAsync<InvalidOperationException>(() => TestServer.StartAsync(database, Box.BoxSamples.Content, ("DailyTest:Reward", "golb")));
         Assert.Contains("golb", e.Message);
-        using var log = new Lines();
-        await using var good = await TestServer.StartAsync(database, log, Box.BoxSamples.Content, ("DailyTest:Reward", "gold"));
-        // The speed of energy is not in the config. That is said, until the config has it.
-        Assert.Single(log.Said, line => line.StartsWith("Warning: energy.json has no regenMs", StringComparison.Ordinal));
-        using var quiet = new Lines();
-        await using var set = await TestServer.StartAsync(database, quiet, TestConfig.With(("energy", """{ "rules": { "regenMs": 70000 } }""")));
-        Assert.DoesNotContain(quiet.Said, line => line.Contains("regenMs", StringComparison.Ordinal));
+        await using var good = await TestServer.StartAsync(database, Box.BoxSamples.Content, ("DailyTest:Reward", "gold"));
     }
 
     private sealed class Lines : ILoggerProvider, ILogger

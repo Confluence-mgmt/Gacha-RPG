@@ -39,6 +39,12 @@ namespace Game.Config
     public enum UnlockUnit { AwakenedUnit, AscendedUnitAtCap }
     /// <summary>Falls: how often units of the player fell. TimeMs: the length of the battle at normal speed. Units: the size of the team.</summary>
     public enum BonusCount { Falls, TimeMs, Units }
+    /// <summary>Every feature with a day or a week takes the start of both from missions.json.</summary>
+    public enum WeekDay { Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday }
+    /// <summary>Once: for each account, without an end.</summary>
+    public enum MissionTime { Daily, Weekly, Once }
+    /// <summary>What a mission can count. The server knows the same words: MissionKinds.</summary>
+    public enum MissionCount { Login, StageWon, BossWon, CoopWon, ArenaPlayed, Summoned, UnitGrown }
     public enum EffectKind
     {
         Status, Cleanse, Heal, Barrier, Cover, GaugePerSecond, GaugeGift,

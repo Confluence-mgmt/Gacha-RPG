@@ -39,6 +39,8 @@ public sealed record GrowthTerms
                 BoostRoom = StatsOf(rules.Boosts.Room),
                 BoostStartBp = rules.Boosts.StartBp,
                 BoostPerBreakBp = rules.Boosts.PerBreakBp,
+                // The screen has five places. growth.json has no number for that yet ("mostBreaksAtOnce"), so it is what a unit can have in any tier.
+                MostBreaksAtOnce = Math.Max(1, rules.Tiers.Select(line => line.MaxBreaks).DefaultIfEmpty().Min()),
                 BreakStone = rules.BreakStone,
                 DupeToken = rules.DupeToken,
             },

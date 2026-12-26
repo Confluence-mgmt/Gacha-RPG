@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Numerics;
+using Game.Contracts;
 
 namespace Game.Server.Growth;
 
@@ -62,6 +63,7 @@ public sealed class UnitGrowth
         Need(rules.ItemLevelCap > 1, "XP items would never help");
 
         Need(rules.StatLevel > 1 && rules.StatStartBp is >= 0 and <= Whole && rules.StatPerBreakBp >= 0, "the stats do not rise");
+        Need(rules.MostBreaksAtOnce is >= 1 and <= LimitBreakRequest.MostLines, "no break in one call, or more than a request can hold");
         Need(NoneBelowZero(rules.BoostRoom) && rules.BoostStartBp >= 0 && rules.BoostPerBreakBp >= 0, "the room for boosts is below zero");
 
         Need(rules.XpFactor >= 1 && rules.XpPowerTenths is >= 0 and <= 100, "the XP curve is broken");
@@ -192,31 +194,46 @@ public sealed class UnitGrowth
     public GrowthAnswer Ascend(OwnedUnit unit, Func<string, long> held, int way = 0) =>
         NextTier(unit, unit.State.Tier == UnitTier.Awakened, way, held);
 
+    /// <summary>So many stones and duplicates together one call takes now, as breaks or as tokens. 0: there is nothing that they could do.</summary>
+    public int MostAtOnce(OwnedUnit unit) => HasAllBreaks(unit) ? rules.MostBreaksAtOnce
+        : Math.Clamp(LineOf(unit.State.Tier).MaxBreaks - unit.State.Breaks, 0, rules.MostBreaksAtOnce);
+
     /// <summary>Uses up a duplicate. Its Luck is added.</summary>
-    public GrowthAnswer LimitBreak(OwnedUnit unit, OwnedUnit duplicate)
+    public GrowthAnswer LimitBreak(OwnedUnit unit, OwnedUnit duplicate) => LimitBreak(unit, [duplicate], 0, _ => 0);
+
+    public GrowthAnswer LimitBreakWithStone(OwnedUnit unit, Func<string, long> held) => LimitBreak(unit, [], 1, held);
+
+    /// <summary>
+    /// One break for each duplicate, in this order, and for each stone. All of them, or refused as a whole. The Luck of a duplicate is
+    /// added right after its own break, so it stops at the cap as if each had come alone.
+    /// </summary>
+    public GrowthAnswer LimitBreak(OwnedUnit unit, IReadOnlyList<OwnedUnit> duplicates, int stones, Func<string, long> held)
     {
         Check(unit);
-        if (Blocked(unit, duplicate) is { } reason) return Refuse(reason);
-        if (unit.State.Breaks >= LineOf(unit.State.Tier).MaxBreaks) return Refuse(GrowthRefusal.MaxBreaks);
-        var luck = fuseLuck(unit.State.Luck, duplicate.State.Luck, StarsOf(unit.State.Tier), unit.Kind.Farmed);
-        return Answer(unit, unit.State with { Breaks = unit.State.Breaks + 1, Luck = luck }, [], _ => 0, used: Using(duplicate, luck - unit.State.Luck));
+        if (stones < 0 || BadCount((long)duplicates.Count + stones)) return Refuse(GrowthRefusal.BadCount);
+        if (Blocked(unit, duplicates) is { } reason) return Refuse(reason);
+        if (duplicates.Count + stones > LineOf(unit.State.Tier).MaxBreaks - unit.State.Breaks) return Refuse(GrowthRefusal.MaxBreaks);
+        var (state, used) = (unit.State, new List<UsedUnit>());
+        foreach (var duplicate in duplicates)
+        {
+            var luck = fuseLuck(state.Luck, duplicate.State.Luck, StarsOf(state.Tier), unit.Kind.Farmed);
+            used.Add(Using(duplicate, luck - state.Luck));
+            state = state with { Breaks = state.Breaks + 1, Luck = luck };
+        }
+        return Answer(unit, state with { Breaks = state.Breaks + stones }, stones > 0 ? [new(rules.BreakStone, stones)] : [], held, used: used);
     }
 
-    public GrowthAnswer LimitBreakWithStone(OwnedUnit unit, Func<string, long> held)
-    {
-        Check(unit);
-        if (unit.State.Breaks >= LineOf(unit.State.Tier).MaxBreaks) return Refuse(GrowthRefusal.MaxBreaks);
-        return Answer(unit, unit.State with { Breaks = unit.State.Breaks + 1 }, [new(rules.BreakStone, 1)], held);
-    }
+    public GrowthAnswer TradeDuplicate(OwnedUnit unit, OwnedUnit duplicate) => TradeDuplicates(unit, [duplicate]);
 
-    /// <summary>Turns a duplicate into tokens, once the unit has every break that it can have in its last tier.</summary>
-    public GrowthAnswer TradeDuplicate(OwnedUnit unit, OwnedUnit duplicate)
+    /// <summary>Turns duplicates into tokens, once the unit has every break that it can have in its last tier. All of them, or refused as a whole.</summary>
+    public GrowthAnswer TradeDuplicates(OwnedUnit unit, IReadOnlyList<OwnedUnit> duplicates)
     {
         Check(unit);
-        if (Blocked(unit, duplicate) is { } reason) return Refuse(reason);
-        var type = types[unit.Kind.Type];
-        if (unit.State.Breaks < LineOf(type.Last).MaxBreaks) return Refuse(GrowthRefusal.CanStillBreak);
-        return Answer(unit, unit.State, [], _ => 0, ([new(rules.DupeToken, type.DupeTokens)], 0), Using(duplicate, 0));
+        if (BadCount(duplicates.Count)) return Refuse(GrowthRefusal.BadCount);
+        if (Blocked(unit, duplicates) is { } reason) return Refuse(reason);
+        if (!HasAllBreaks(unit)) return Refuse(GrowthRefusal.CanStillBreak);
+        var tokens = (long)types[unit.Kind.Type].DupeTokens * duplicates.Count;
+        return Answer(unit, unit.State, [], _ => 0, ([new(rules.DupeToken, tokens)], 0), [.. duplicates.Select(duplicate => Using(duplicate, 0))]);
     }
 
     /// <summary>Uses boost items of one kind, but none more than still helps. The last one may fit only in part.</summary>
@@ -247,9 +264,20 @@ public sealed class UnitGrowth
     private static UsedUnit Using(OwnedUnit duplicate, int keptLuck) =>
         new(duplicate.Id, duplicate.State, keptLuck, duplicate.State.Luck - keptLuck);
 
+    private bool BadCount(long materials) => materials < 1 || materials > rules.MostBreaksAtOnce;
+
+    /// <summary>In every tier that is still to come too.</summary>
+    private bool HasAllBreaks(OwnedUnit unit) => unit.State.Breaks >= LineOf(types[unit.Kind.Type].Last).MaxBreaks;
+
+    /// <summary>The reason of the first one that may not be used up. One that is named twice is refused too, or it would count twice.</summary>
+    private static GrowthRefusal? Blocked(OwnedUnit unit, IReadOnlyList<OwnedUnit> duplicates)
+    {
+        var ids = new HashSet<long> { unit.Id };
+        return duplicates.Select(duplicate => ids.Add(duplicate.Id) ? Blocked(unit, duplicate) : GrowthRefusal.SameUnit).FirstOrDefault(reason => reason is not null);
+    }
+
     private static GrowthRefusal? Blocked(OwnedUnit unit, OwnedUnit duplicate) =>
-        duplicate.Id == unit.Id ? GrowthRefusal.SameUnit
-        : duplicate.Kind.Id != unit.Kind.Id ? GrowthRefusal.OtherKind
+        duplicate.Kind.Id != unit.Kind.Id ? GrowthRefusal.OtherKind
         : duplicate.Locked ? GrowthRefusal.Locked
         : duplicate.InTeam ? GrowthRefusal.InTeam
         : duplicate.Equipped ? GrowthRefusal.Equipped
@@ -272,12 +300,12 @@ public sealed class UnitGrowth
 
     /// <summary>The only place that makes an answer that is not a plain refusal.</summary>
     private GrowthAnswer Answer(
-        OwnedUnit unit, GrowthState after, IEnumerable<ItemAmount> costs, Func<string, long> held, (IReadOnlyList<ItemAmount> Items, int LostXp)? gives = null, UsedUnit? used = null)
+        OwnedUnit unit, GrowthState after, IEnumerable<ItemAmount> costs, Func<string, long> held, (IReadOnlyList<ItemAmount> Items, int LostXp)? gives = null, IReadOnlyList<UsedUnit>? used = null)
     {
         // The player may name an item twice, and only the sum can be compared with what is there.
         ItemAmount[] sums = [.. costs.GroupBy(cost => cost.Item, StringComparer.Ordinal).Select(same => new ItemAmount(same.Key, same.Sum(cost => cost.Count)))];
         ItemAmount[] missing = [.. sums.Select(cost => cost with { Count = cost.Count - Math.Max(0, held(cost.Item)) }).Where(cost => cost.Count > 0)];
-        var change = new GrowthChange(after, StatsOf(unit.Kind, unit.State), StatsOf(unit.Kind, after), sums, gives?.Items ?? [], gives?.LostXp ?? 0, used);
+        var change = new GrowthChange(after, StatsOf(unit.Kind, unit.State), StatsOf(unit.Kind, after), sums, gives?.Items ?? [], gives?.LostXp ?? 0, used ?? []);
         return new(missing.Length > 0 ? GrowthRefusal.NotEnough : null, change, missing);
     }
 

@@ -352,7 +352,7 @@ public sealed class GuildService(
 
     private (NameAnswer Name, string About) Words(string sentName, string sentAbout)
     {
-        var name = new NameFilter(terms.Names).Check(sentName);
+        var name = new NameFilter(terms.Names, WordList.Shipped).Check(sentName);
         if (name.Refused is { } bad)
         {
             throw Refused(bad switch
@@ -363,7 +363,7 @@ public sealed class GuildService(
                 _ => SocialErrorCodes.NameSign,
             });
         }
-        var about = new NameFilter(terms.Texts).Check(sentAbout);
+        var about = new NameFilter(terms.Texts, WordList.Shipped, isText: true).Check(sentAbout);
         return about.Refused switch
         {
             null => (name, about.Name!),

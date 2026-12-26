@@ -126,20 +126,18 @@ public sealed partial class RaidWeekTests(PostgresFixture postgres)
         Assert.Throws<ArgumentException>(() => Book.Begin(Guid.NewGuid(), "wyrm_1", [.. Enumerable.Range(0, 5).Select(_ => Guid.NewGuid())], Start));
     }
 
-    /// <summary>With the config of today everything is refused, and it says what is missing. So nothing here runs on made-up numbers.</summary>
+    /// <summary>A version from before the numbers: everything is refused, and it says what is missing.</summary>
     [Fact]
     public void ClosedWithoutTheConfig()
     {
-        foreach (var config in new[] { ConfigLoader.Load(TestConfig.Shipped), Content })
-        {
-            var plan = RaidTerms.From(config);
-            Assert.Null(plan.Terms);
-            Assert.Equal(8, plan.Missing.Distinct().Count());
-            var closed = new RaidBook(plan);
-            Refused(RaidRefusal.Closed, closed.WeekOf(Start));
-            Refused(RaidRefusal.Closed, closed.Begin(Guid.NewGuid(), "wyrm_1", [Ann], Start));
-            Refused(RaidRefusal.Closed, closed.End(RaidState.New(Ann, Monday), Did(Begin("wyrm_1", Start)).Entries[0], Won(), NoDice));
-        }
+        var plan = RaidTerms.From(Content);
+        Assert.Null(plan.Terms);
+        Assert.Contains("raids.json", Assert.Single(plan.Missing), StringComparison.Ordinal);
+        Assert.Contains(RaidTerms.From(ConfigLoader.Load(TestConfig.WithoutStory(TestConfig.Shipped))).Missing, line => line.Contains("unlocks", StringComparison.Ordinal));
+        var closed = new RaidBook(plan);
+        Refused(RaidRefusal.Closed, closed.WeekOf(Start));
+        Refused(RaidRefusal.Closed, closed.Begin(Guid.NewGuid(), "wyrm_1", [Ann], Start));
+        Refused(RaidRefusal.Closed, closed.End(RaidState.New(Ann, Monday), Did(Begin("wyrm_1", Start)).Entries[0], Won(), NoDice));
     }
 
     [Fact]

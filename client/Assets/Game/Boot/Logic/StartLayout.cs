@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Game.Strings;
 using Game.UiKit;
 
 namespace Game.Boot
@@ -8,14 +9,24 @@ namespace Game.Boot
     {
         private const float ButtonHeight = 132, Step = 156;
 
-        public static ScreenLayout For(string title, StartPage page)
+        /// <summary>The question for the month and year of birth, under the name of the game.</summary>
+        public static ScreenLayout For(string title, AgeQuestion question, StringTable texts)
         {
-            var parts = new List<Element>
+            var parts = Ground(title);
+            parts.AddRange(question.Parts(texts));
+            return new ScreenLayout("start", parts);
+        }
+
+        private static List<Element> Ground(string title) => new List<Element>
             {
                 new Element { Id = "ground", Part = "art", At = "fill", Numbers = new float[] { 0, 0, 1080, 2340 }, Art = "place", Form = "cover" },
                 new Element { Id = "shade", Part = "scrim", At = "fill", Numbers = new float[] { 0, 0, 1080, 2340 } },
                 new Element { Id = "title", Part = "text", At = "middle", Numbers = new float[] { 60, 460, 960, 120 }, Text = title, Role = "title", Align = "center" },
             };
+
+        public static ScreenLayout For(string title, StartPage page)
+        {
+            var parts = Ground(title);
             if (page.Title == null)
             {
                 parts.Add(new Element { Id = "status", Part = "text", At = "middle", Numbers = new float[] { 60, 1140, 960, 80 }, Text = page.Status, Role = "body", Align = "center" });
@@ -23,6 +34,9 @@ namespace Game.Boot
             }
             var buttons = new List<(string Id, string? Words, string Part)>
             {
+                ("start", page.Start, "main-button"),
+                ("keep", page.Keep, "main-button"),
+                ("go-on", page.GoOn, page.Keep == null ? "main-button" : "second-button"),
                 ("update", page.Update, "main-button"),
                 ("retry", page.Retry, page.Update == null ? "main-button" : "second-button"),
                 ("start-new", page.StartNew, "second-button"),

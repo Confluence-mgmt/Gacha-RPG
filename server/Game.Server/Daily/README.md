@@ -1,7 +1,7 @@
 # Energy, login rewards and missions
 
 - `EnergyBook`, `LoginBook`, `MissionBook`, `GameCalendar`: the pure rules, no clock and no database. What they decide: ruling R43.
-- `DailyRules`: the numbers that the config cannot say yet. The one place to change with T-055. `DailyBook` puts rules and books together and says it all as the app reads it.
+- `DailyRules`: what `energy.json` and `missions.json` say. `From` is the one place that reads them. `DailyBook` puts rules and books together and says it all as the app reads it.
 - `DailyService`, `DailyStore`: the calls, and the only SQL that writes the tables of `0007_daily.sql` and `players.rank`.
 - For other features: `IPlayerEnergy` and `IMissionReports`, both always inside your own change (see `server/README.md`). Await them, one after the other.
 

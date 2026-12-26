@@ -183,6 +183,8 @@ namespace Game.Net.Tests
                     return MessagePackSerializer.Serialize(new GetStateReply { PlayerId = _players.Values.Last(), PlayerRank = Rank, ServerTimeMs = TimeMs });
                 case "/IDailyService/Open":
                     return Once(MessagePackSerializer.Deserialize<OpenDailyRequest>(bytes).RequestId, () => new DailyReply { Daily = Daily() });
+                case "/IPrivacyService/GetPrivacy": // somebody who has answered long ago. A test with Read brings another
+                    return MessagePackSerializer.Serialize(new PrivacyInfo { NowMs = TimeMs, AgeAnswered = true, Band = PlayerAgeBand.Adult });
                 default: throw No(StatusCode.Unimplemented, "Method is unimplemented.");
             }
         }
