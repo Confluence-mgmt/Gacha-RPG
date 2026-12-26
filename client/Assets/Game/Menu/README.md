@@ -41,7 +41,7 @@ public sealed class ShopPage : MenuPage
   the list, so a box of 1,000 has 60 cards. `Pushed` is how far the list was pushed up, `Change(element)` changes one part alone.
 - **`Foot => MenuFoot.Dark`**: the tabs stay but are dull and do not answer, as while a team is equipped.
 - **Ways**: `Desk.Go("Units", with)` to a place, `Desk.Go(page)` to a page of your own, `Desk.Open(popUp)`, `Desk.Close(popUp)`,
-  `Desk.Back()`. A second tap does nothing by itself.
+  `Desk.Back()`. A second tap does nothing by itself. Something runs that must not end half done: `MayLeave` says false, and the page calls `Desk.Back()` when it is through.
 - **Pop-ups**: call the button that closes yours `Close`, the gesture of the phone taps it too. While your `Parts` has none, as before the
   answer is there, the frame puts one at the foot, so nobody is locked in.
 - **When something fails** you do nothing: a question that failed is one message with Retry, a change without an answer has only Retry, a
@@ -73,6 +73,8 @@ A button is there when somebody brings its place. Nobody does, and its room stay
 | Home | `Gifts`, `News`, `Items`, `Starter`, `Event_missions`, `Expedition`, `Pass`, `Missions`, `Event`, `Raid`, `Quests`, `Arena`, `Exploring`, `Town`, `Join` |
 
 Now there: Home, Gifts, Items, Missions, and Quests, World, Exploring (`Quests/README.md`). News has no source on the server.
+
+`SignedOut` has no button: the desk opens it by itself when the account was deleted (`MenuDesk.GonePlace`, brought by MenuPages).
 
 ## Test it
 

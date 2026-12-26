@@ -1,0 +1,20 @@
+{
+  "town.none": "Nothing is offered here right now.",
+  "town.and_more": "{things} and {count} more",
+  "town.forge": "Forge",
+  "town.alchemist": "Alchemist",
+  "town.shrine": "Shrine",
+  "town.guild_house": "Guild house",
+  "town.arena": "Arena",
+  "town.no_recipes": "Nothing can be made here yet.",
+  "town.stars": "{stars} stars",
+  "town.after_chapter": "After chapter {chapter} of the story",
+  "town.most": "You can make {count}",
+  "town.lacks": "Something is missing",
+  "town.craft": "Make it",
+  "town.need_line": "{name}: {need}, you have {have}",
+  "town.values": "Health {hp}, attack {atk}, defense {def}",
+  "town.to_mail": "No room in the box: {count} of them wait in the mail.",
+  "refused.equipment_unknown_recipe": "This cannot be made any more.",
+  "refused.equipment_chapter_not_won": "Win the chapter first."
+}

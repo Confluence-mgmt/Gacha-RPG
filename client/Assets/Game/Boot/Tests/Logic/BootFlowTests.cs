@@ -11,6 +11,7 @@ using Game.Net.Tests;
 using Game.Strings;
 using Game.UiKit;
 using Game.UiKit.Tests;
+using Grpc.Core;
 using NUnit.Framework;
 
 namespace Game.Boot.Tests
@@ -281,6 +282,64 @@ namespace Game.Boot.Tests
             Assert.AreEqual(new[] { "Login", "Open", "GetState", "GetState", "Login", "GetState", "Open" }, _server.Calls);
             await flow.RefreshAsync();
             Assert.AreEqual("GetState", _server.Calls.Last());
+        }
+
+        /// <summary>The account was deleted, and the pop-up with "new game" stands in the menus. The start screen must not come before it.</summary>
+        [Test]
+        public async Task ADeletedAccountStaysAtHome([Values(false, true)] bool answerLost)
+        {
+            Deletes();
+            var flow = App();
+            await flow.RunAsync();
+            if (answerLost)
+                for (var i = 0; i < 4; i++) _server.Accidents.Enqueue(i == 0 ? FakeServer.Accident.LostAnswer : FakeServer.Accident.LostOnTheWay);
+            await DeleteAsync();
+            Assert.AreEqual(!answerLost, _connection.IsSignedOut);
+            _steps.Clear();
+            await flow.RefreshAsync();
+            Assert.IsTrue(_connection.IsSignedOut);
+            CollectionAssert.DoesNotContain(_steps, StartStep.Trouble);
+            _steps.Clear();
+            await flow.RefreshAsync();
+            Assert.IsEmpty(_steps, "nothing is asked and nothing is shown anew");
+            Assert.AreEqual(StartStep.Ready, flow.Step);
+            Assert.AreEqual(0, _server.Players);
+
+            await _connection.SignInAnewAsync(_store.Secret!);
+            await flow.RefreshAsync();
+            Assert.AreEqual(StartStep.Ready, flow.Step);
+            Assert.AreEqual(1, _server.Players);
+        }
+
+        /// <summary>Without a network the start screen came in front meanwhile. Retry finds out that the account is gone, and leads back to the menus.</summary>
+        [Test]
+        public async Task RetryAfterADeletionLeadsHome()
+        {
+            Deletes();
+            var flow = App();
+            await flow.RunAsync();
+            _server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            for (var i = 0; i < 3; i++) _server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
+            await DeleteAsync();
+            _server.Offline = true;
+            await flow.RefreshAsync();
+            Assert.AreEqual(StartStep.Offline, flow.Step);
+            _server.Offline = false;
+            await flow.RunAsync();
+            Assert.AreEqual((StartStep.Ready, 0), (flow.Step, _server.Players));
+            Assert.IsTrue(_connection.IsSignedOut);
+        }
+
+        private void Deletes() => _server.Change<DeleteAccountRequest, DeletionInfo>("IPrivacyService/DeleteAccount", _ =>
+        {
+            _server.Erase();
+            return new DeletionInfo { IsDone = true };
+        });
+
+        private async Task DeleteAsync()
+        {
+            try { await _connection.Service<IPrivacyService>().DeleteAccount(new DeleteAccountRequest { RequestId = Guid.NewGuid(), Choice = DeletionChoice.Now, Seen = new DeletionWarningInfo() }); }
+            catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.NoAnswer) { }
         }
 
         [Test]

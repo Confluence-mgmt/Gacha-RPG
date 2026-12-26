@@ -16,9 +16,9 @@ namespace Game.Units.Tests
         /// <summary>More than the whole show after a step.</summary>
         private const float Shown = 8000;
 
-        private static PaperMenu Open(string place, long unit, Action<FakePlayer>? with = null)
+        private static PaperMenu Open(string place, long unit, Action<FakePlayer>? with = null, int glass = 0)
         {
-            var menu = new PaperMenu(UnitPlaces.All().ToArray());
+            var menu = new PaperMenu(PaperMenu.Glasses[glass].Glass, UnitPlaces.All().ToArray());
             menu.Player.WithUnits().WithGear().WithItems();
             with?.Invoke(menu.Player);
             menu.Start();
@@ -98,6 +98,7 @@ namespace Game.Units.Tests
                     var word = menu.Part("Up").Text ?? "";
                     if (words.LastOrDefault() != word) words.Add(word);
                     bars.Add(menu.Part("Bar").Value);
+                    Assert.AreEqual(1389, menu.Place("Up").Y + menu.Place("Up").Height / 2, 1, "over the bar, as measured");
                 }
                 CollectionAssert.AreEqual(Enumerable.Repeat(Enumerable.Range(1, 8).Select(n => "LEVEL UP".Substring(0, n)).Append(""), 3).SelectMany(w => w), words.SkipWhile(w => w == ""));
                 CollectionAssert.IsOrdered(bars);
@@ -441,6 +442,22 @@ namespace Game.Units.Tests
             StringAssert.Contains("no material that helps", Says(menu));
         }
 
+        /// <summary>LEVEL UP comes while the sentence stands there: neither lies over the other, on no glass, and the sentence stands in the middle.</summary>
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void TheSentenceAndTheWord(int glass)
+        {
+            using var menu = Open("Units_enhance", 104, null, glass);
+            menu.Tap("Fill");
+            menu.Pass(300);
+            menu.Tap("Main");
+            menu.Pass(3700);
+            Assert.AreEqual("LEVEL UP", menu.Part("Up").Text);
+            Assert.LessOrEqual(menu.Place("Says").Bottom, menu.Place("Up").Y + menu.Place("Up").Height / 2 - 30, "half of its letters");
+            Assert.AreEqual("center", menu.Part("Says/Words").Align);
+        }
+
         /// <summary>The button that pays is tapped to end the show: that is all it does then, whatever would be there to buy.</summary>
         [Test]
         public void TheTapThatEndsTheShowPaysNothing()
@@ -464,6 +481,7 @@ namespace Game.Units.Tests
             menu.Pass(300);
             Assert.IsFalse(((GrowPage)menu.Desk.Page!).Running);
             Assert.IsNull(menu.Desk.PopUp);
+            menu.Pass(300);
             menu.Tap("Main");
             menu.Pass(300);
             Assert.IsNotNull(menu.Desk.PopUp, "the next one means it");
