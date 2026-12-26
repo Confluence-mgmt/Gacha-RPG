@@ -56,7 +56,7 @@ namespace Game.Units
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
-            yield return Make.Part("Back", "second-button", "bottom", 16, 2138, 212, 112, e => (e.Text, e.Form) = (words.Text(TextIds.Back), "back"));
+            yield return Make.Part("Back", "second-button", "bottom", 16, 2120, 212, 112, e => (e.Text, e.Form) = (words.Text(TextIds.Back), "back"));
             if (!(Unit is { } unit))
             {
                 yield return Make.Part("Nothing", "empty-state", "top", 140, 640, 800, 420, e => (e.Icon, e.Text, e.Text2) = ("units", words.Text(TextIds.Gone), words.Text(TextIds.GoneMore)));
@@ -66,8 +66,13 @@ namespace Game.Units
             var growth = _growth?.Unit.Id == unit.Id ? _growth : null;
             var worn = _slots?.UnitId == unit.Id ? _slots : null;
             // A picture for each unit, so that the next one comes in and does not only change.
-            yield return Make.Part("Picture/" + unit.Id, "art", "fill", 90, 300, 900, 1350, e => (e.Art, e.Swipe) = (Things.Figure(unit.Unit), "Unit"));
-            yield return Make.Part("Plate", "title-plate", "top", 0, 240, 645, 86, e => e.Text = "");
+            yield return Make.Part("Picture/" + unit.Id, "art", "top", 90, 300, 900, 1080, e =>
+            {
+                (e.Art, e.Swipe) = (Things.Figure(unit.Unit), "Unit");
+                // Between the arrows, and clear of everything else that a finger may mean.
+                e.HitNumbers = new float[] { 130, 660, 820, 420 };
+            });
+            yield return Make.Part("Plate", "art", "top", 0, 240, 645, 86, e => (e.Art, e.Tint) = ("title", "title"));
             yield return Make.Part("Element", "element-badge", "top", 34, 250, 66, 66, e => e.Icon = Things.ElementOf(Desk.Config, unit.Unit));
             yield return Make.Text("Name", "top", 114, 243, 400, 48, UnitCards.Name(Desk, unit), "label");
             yield return Make.Part("Stars", "star-row", "top", 112, 290, 170, 30, e => (e.Count, e.Max) = (Math.Min(5, unit.Tier + 3), 5));
@@ -119,7 +124,7 @@ namespace Game.Units
             if (row != null && Kinds.Count(k => k.Of(row) != null) > 1) yield return Arrow("Turn", "icon_next", "bottom", 1016, 1770, 956);
             foreach (var e in Skill("Skill", 1908, words.Text(TextIds.Skill), row?.Skill, null)) yield return e;
             // As the reference has it in two buttons: a favourite, and a lock. Here one is the other.
-            yield return Make.Part("Lock", "second-button", "bottom", 800, 2130, 264, 126, e => (e.Icon, e.Text) = (unit.Locked ? "lock" : "star", words.Text(unit.Locked ? TextIds.Unlock : TextIds.Lock)));
+            yield return Make.Part("Lock", "second-button", "bottom", 780, 2114, 284, 124, e => (e.Icon, e.Text) = (unit.Locked ? "lock" : "star", words.Text(unit.Locked ? TextIds.Unlock : TextIds.Lock)));
         }
 
         public override void Swiped(string name, int way) => Turn(way);

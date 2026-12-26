@@ -8,8 +8,8 @@ namespace Game.Units
     /// <summary>One value of a thing that grows: what it is, what it would be, and that it cannot be more.</summary>
     public sealed class GrowValue
     {
-        public GrowValue(string name, long now, long? then = null, bool full = false, Func<long, string>? write = null) =>
-            (Name, Now, Then, Full, Write) = (name, now, then, full, write ?? Written.Number);
+        public GrowValue(string name, long now, long? then = null, bool full = false, Func<long, string>? write = null, Func<long, string>? writeThen = null) =>
+            (Name, Now, Then, Full, Write, WriteThen) = (name, now, then, full, write ?? Written.Number, writeThen ?? write ?? Written.Number);
 
         /// <summary>Ready to show, as all words in here.</summary>
         public string Name { get; }
@@ -19,6 +19,7 @@ namespace Game.Units
         public long? Then { get; }
         public bool Full { get; }
         public Func<long, string> Write { get; }
+        public Func<long, string> WriteThen { get; }
     }
 
     /// <summary>One of the five places for material.</summary>

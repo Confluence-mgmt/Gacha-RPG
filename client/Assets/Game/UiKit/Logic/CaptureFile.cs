@@ -17,7 +17,7 @@ namespace Game.UiKit
             if (picture != null && bare != null) file["sha256"] = new JObject { ["picture.png"] = Sha(picture), ["bare.png"] = Sha(bare) };
             file["canvas"] = new JArray(glass.Width, glass.Height);
             file["safe"] = Numbers(glass.Safe);
-            file["elements"] = new JArray(pieces.Select(p => Describe(p, look, ink)));
+            file["elements"] = new JArray(pieces.Where(p => p.Box.Width > 0).Select(p => Describe(p, look, ink)));
             return file.ToString(Formatting.Indented);
         }
 

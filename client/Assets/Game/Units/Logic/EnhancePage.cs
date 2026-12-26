@@ -28,7 +28,7 @@ namespace Game.Units
             var full = unit.Level >= now.LevelCap;
             sheet.Lines = new[]
             {
-                new GrowValue(words.Text(TextIds.LevelName), unit.Level, then?.Unit.Level, full, l => l + "/" + now.LevelCap),
+                new GrowValue(words.Text(TextIds.LevelName), unit.Level, then?.Unit.Level, full, l => l + "/" + now.LevelCap, Written.Number),
                 new GrowValue(words.Text(TextIds.Xp), full ? 0 : unit.Xp, then?.Unit.Xp, full),
             };
             sheet.PlatesTitle = words.Text(TextIds.Boosted);

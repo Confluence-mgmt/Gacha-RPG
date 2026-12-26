@@ -84,6 +84,7 @@ namespace Game.UiKit
         {
             var e = p.E;
             var b = p.Box;
+            if (p.Dull) (tint, role) = ("off", "button");
             if (e.Form == "round")
             {
                 p.Plate("disc", tint);
@@ -310,7 +311,7 @@ namespace Game.UiKit
             {
                 var star = e.Max > 0 || e.Count > 0;
                 p.Icon("/Star", star ? b.Part(b.Width - 54, 46, 50, 50) : p.NoRoom, "star", "star", "mark");
-                p.Word("/Star/Count", star ? b.Part(b.Width - 54, 49, 50, 46) : p.NoRoom, Number(e.Count), "onStar");
+                p.Word("/Star/Count", star ? b.Part(b.Width - 54, 49, 50, 46) : p.NoRoom, star ? Number(e.Count) : "", "onStar", keep: p.Walks);
             }
             if ((e.On || p.Walks) && e.Form != "battle") p.Icon("/Locked", e.On ? b.Part(4, 8, 40, 40) : p.NoRoom, "lock", "sign", "mark");
         }
@@ -536,6 +537,9 @@ namespace Game.UiKit
             public Element E { get; }
             public Box Box { get; }
             public State State => E.State;
+
+            /// <summary>It cannot be done now, but a tap still says why.</summary>
+            public bool Dull => E.Tint == "off" && E.Part.EndsWith("-button", StringComparison.Ordinal);
             public IReadOnlyList<Piece> Pieces => _pieces;
 
             /// <summary>Gold has a color of its own, a chest does not need one.</summary>
@@ -583,9 +587,9 @@ namespace Game.UiKit
                 if (full > 0) _pieces.Add(new Piece(E.Id + name + "/Fill", PieceKind.Picture, inside.Part(0, 0, inside.Width * full, inside.Height)) { Picture = "bar_fill", Tint = State == State.Disabled ? "off" : tint });
             }
 
-            public void Word(string name, Box box, string? text, string role, string align = "center", bool lines = false)
+            public void Word(string name, Box box, string? text, string role, string align = "center", bool lines = false, bool keep = false)
             {
-                if (string.IsNullOrEmpty(text)) return;
+                if (string.IsNullOrEmpty(text) && !keep) return;
                 if (State == State.Loading)
                 {
                     var high = Math.Min(30, box.Height * .6f);
@@ -602,7 +606,7 @@ namespace Game.UiKit
                     Align = align,
                     Lines = lines,
                     Counts = "text",
-                    WordColor = State == State.Disabled && role != "onStar" ? "offText" : "",
+                    WordColor = (State == State.Disabled || Dull) && role != "onStar" ? "offText" : "",
                 });
             }
 

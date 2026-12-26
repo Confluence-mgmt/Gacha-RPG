@@ -22,6 +22,7 @@ namespace Game.Units.Tests
             player.Wears(101, 0, 301);
             player.Wears(101, 1, 305);
             player.Wallet["boost_hp"] = 40;
+            player.Teams.Add(new TeamInfo { Number = 3, Units = new long[] { 105, 1004, 1002, 1001 } });
         }
 
         /// <summary>Everything that a tab of the frame leads to, so that the tabs are all there.</summary>

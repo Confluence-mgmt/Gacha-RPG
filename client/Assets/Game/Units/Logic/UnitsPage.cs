@@ -18,6 +18,7 @@ namespace Game.Units
 
         private int _number;
 
+        public override bool HasBack => false;
         public override string? Title => Desk.Words.Text(TextIds.Teams);
 
         /// <summary>The team that is shown, from 1.</summary>
@@ -31,7 +32,7 @@ namespace Game.Units
             if (_number == 0 && Desk.Player.Loaded) _number = With is int asked ? asked : FirstTeam();
             var number = Math.Max(1, _number);
             var team = TeamOf(Desk, number);
-            yield return Make.Text("Team", "top", 25, 510, 600, 44, words.Text(TextIds.Team, ("number", number)), "label");
+            yield return Make.Text("Team", "top", 25, 494, 600, 44, words.Text(TextIds.Team, ("number", number)), "label");
             for (var i = 0; i < team.Length; i++)
                 // Each team has cards of its own: so the next one comes in and does not only change.
                 yield return Member(Desk, "Member/" + number + "/" + i, team[i], i == 0, 556, 362, "Team");
@@ -44,7 +45,7 @@ namespace Game.Units
             }
 
             yield return Button(UnitPlaces.Columns, "second-button", 387, 1201, 306, 291, TextIds.Equipment, null, "shield", "round");
-            yield return Make.Part("Auto", "second-button", "bottom", 36, 1346, 310, 112, e => (e.Text, e.Icon) = (words.Text(TextIds.Auto), "auto"));
+            yield return Make.Part("Auto", "second-button", "bottom", 36, 1346, 310, 112, e => e.Text = words.Text(TextIds.Auto));
             yield return Make.Part("Keep", "main-button", "bottom", 720, 1337, 148, 134, e => (e.Text, e.Text2) = (words.Text(TextIds.Save), words.Text(TextIds.Load)));
             yield return Button(UnitPlaces.Enhance, "second-button", 36, 1499, 491, 177, TextIds.Enhance, TextIds.EnhanceLine, "up");
             yield return Button(UnitPlaces.Evolve, "second-button", 558, 1499, 486, 177, TextIds.Evolve, TextIds.EvolveLine, "star");
@@ -181,10 +182,10 @@ namespace Game.Units
                 if (MenuPlaces.Find(place) is { } to) Desk.Sign(e, to);
             });
 
-        private static Element Arrow(string id, string picture, float x, float hit) => Make.Part(id, "art", "top", x, 923, 54, 63, e =>
+        private static Element Arrow(string id, string picture, float x, float hit) => Make.Part(id, "art", "top", x, 950, 54, 63, e =>
         {
             (e.Art, e.Tint) = (picture, "ready");
-            e.HitNumbers = new[] { hit, 920f, 124, 96 };
+            e.HitNumbers = new[] { hit, 920f, 124, 124 };
         });
     }
 }

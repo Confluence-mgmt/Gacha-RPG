@@ -64,7 +64,7 @@ namespace Game.Units.Tests
                 // 2 x 100 and 150: 61 becomes 64 and a half.
                 Assert.AreEqual("x 2", menu.Part("Place/0").Text);
                 Assert.AreEqual("x 1", menu.Part("Place/1").Text);
-                Assert.AreEqual("64/90", menu.Part("Line/0/Then").Text);
+                Assert.AreEqual("64", menu.Part("Line/0/Then").Text);
                 Assert.AreEqual("50", menu.Part("Line/1/Then").Text);
                 Assert.AreEqual("5,550", menu.Part("Value/0/Now").Text);
                 Assert.AreEqual("5,700", menu.Part("Value/0/Then").Text);
@@ -206,7 +206,7 @@ namespace Game.Units.Tests
                 menu.Pass(300);
                 Assert.AreEqual(3, menu.Player.Wallet["break_stone"], "using what one has changes nothing yet");
                 Assert.AreEqual("x 1", menu.Part("Place/0").Text);
-                Assert.AreEqual("1/5", menu.Part("Line/0/Then").Text);
+                Assert.AreEqual("1", menu.Part("Line/0/Then").Text);
                 Assert.AreEqual("1,000", menu.Part("Cost").Text);
                 menu.Tap("Main");
                 menu.Pass(1800);
@@ -338,7 +338,7 @@ namespace Game.Units.Tests
             menu.Tap("Close");
             menu.Pass(300);
             Assert.AreEqual("3/5", menu.Part("Line/0/Now").Text);
-            Assert.AreEqual("4/5", menu.Part("Line/0/Then").Text);
+            Assert.AreEqual("4", menu.Part("Line/0/Then").Text);
             Assert.AreEqual(3, menu.Player.Wallet["break_stone"]);
             menu.Tap("Main");
             menu.Pass(Shown);
@@ -357,7 +357,7 @@ namespace Game.Units.Tests
             menu.Pass(300);
             Assert.AreEqual("x 7", menu.Part("Place/0").Text);
             Assert.AreEqual("x 19", menu.Part("Place/1").Text);
-            Assert.AreEqual("90/90", menu.Part("Line/0/Then").Text);
+            Assert.AreEqual("90", menu.Part("Line/0/Then").Text);
             Assert.AreEqual(61, Unit(menu, 104).Level);
             Assert.AreEqual(0, Count(menu, "LevelUp"));
             menu.Tap("Main");
@@ -388,7 +388,7 @@ namespace Game.Units.Tests
             menu.Pass(300);
             Assert.IsFalse(menu.Has("Flash"));
             Assert.AreEqual("1/5", menu.Part("Line/0/Now").Text);
-            Assert.AreEqual("2/5", menu.Part("Line/0/Then").Text);
+            Assert.AreEqual("2", menu.Part("Line/0/Then").Text);
 
             // The answer never comes: he can still go, and it is told where he is then.
             menu.Hold = true;

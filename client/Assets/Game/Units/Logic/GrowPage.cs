@@ -87,7 +87,7 @@ namespace Game.Units
             if (_phase == 0)
                 foreach (var e in Lights()) yield return e;
             if (_phase == 1 || _phase == 2) yield return Make.Text("Word", "top", 90, 790, 900, 180, _word, "mainBig", "center");
-            if (_phase == 3) yield return Make.Part("Says", "speech-box", "top", 60, 1000, 960, 250, e => (e.Text, e.Text2) = (sheet.Name, _says));
+            if (_phase == 3) yield return Make.Part("Says", "speech-box", "top", 60, 1040, 960, 176, e => (e.Text, e.Text2) = (sheet.Name, _says));
         }
 
         public sealed override void Tapped(string id)
@@ -210,15 +210,17 @@ namespace Game.Units
                 if (_before == null && s.Values[i].Then is { } then && then != s.Values[i].Now)
                     yield return Make.Part("Value/" + i + "/Arrow", "art", "top", 380, 810 + 45 * i, 32, 32, e => (e.Art, e.Tint) = ("icon_next", "gain"));
             }
-            if (s.PlatesTitle != null) yield return Make.Text("PlatesTitle", "top", 40, 994, 520, 42, s.PlatesTitle, "rule");
-            for (var i = 0; i < s.Plates.Length; i++)
+            // What the unit says lies there for a while.
+            var plates = _before == null || _phase != 3;
+            if (s.PlatesTitle != null && plates) yield return Make.Text("PlatesTitle", "top", 40, 994, 520, 42, s.PlatesTitle, "rule");
+            for (var i = 0; plates && i < s.Plates.Length; i++)
             {
                 var (text, then, tint) = s.Plates[i];
                 var y = 1043 + 65 * i;
-                yield return Make.Part("Plate/" + i, "name-plate", "top", 25, y, 250, 51, e => (e.Text, e.Role, e.Tint) = (text, "small", tint));
+                yield return Make.Part("Plate/" + i, "name-plate", "top", 25, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (text, "small", tint));
                 if (then == null) continue;
-                yield return Make.Part("Plate/" + i + "/Arrow", "art", "top", 288, y + 8, 34, 34, e => (e.Art, e.Tint) = ("icon_next", "ready"));
-                yield return Make.Part("Plate/" + i + "/Then", "name-plate", "top", 335, y, 250, 51, e => (e.Text, e.Role, e.Tint) = (then, "small", tint));
+                yield return Make.Part("Plate/" + i + "/Arrow", "art", "top", 270, y + 8, 34, 34, e => (e.Art, e.Tint) = ("icon_next", "ready"));
+                yield return Make.Part("Plate/" + i + "/Then", "name-plate", "top", 322, y, 225, 51, e => (e.Text, e.Role, e.Tint) = (then, "small", tint));
             }
             yield return Make.Part("Picture", "art", "top", 738, 665, 262, 314, e => (e.Art, e.Tint) = (s.Picture, s.PictureTint));
             if (s.Tag != null) yield return Make.Part("Tag", "second-button", "top", 660, 1140, 380, 76, e => (e.Text, e.Role, e.Tint) = (s.Tag, "small", "title"));
@@ -231,7 +233,7 @@ namespace Game.Units
             yield return Make.Part("Panel", "panel", "bottom", 4, 1562, 1072, 323);
             yield return Make.Text("PlacesTitle", "bottom", 40, 1566, 700, 48, s.PlacesTitle, "label");
             for (var i = 0; i < s.Places.Length; i++) yield return Place(i, s.Places[i]);
-            if (s.CanFill) yield return Make.Part("Fill", "second-button", "bottom", 24, 1799, 420, 82, e => (e.Text, e.Role) = (words.Text(TextIds.Fill), "label"));
+            if (s.CanFill) yield return Make.Part("Fill", "second-button", "bottom", 24, 1797, 270, 82, e => (e.Text, e.Role) = (words.Text(TextIds.Fill), "label"));
             if (s.Cost == null) yield break;
             yield return Make.Part("Cost", "currency-chip", "bottom", 700, 1804, 340, 64, e => (e.Icon, e.Text) = ("gold", s.Cost));
             if (s.CostShort) yield return Make.Text("Cost/Short", "bottom", 452, 1810, 240, 52, words.Text(TextIds.NotEnough), "low", "right");
@@ -259,7 +261,7 @@ namespace Game.Units
         }
 
         /// <summary>What stands behind a value: what it would be, or that it cannot be more.</summary>
-        private string? Then(GrowValue v) => _before != null ? null : v.Then is { } then && then != v.Now ? v.Write(then) : v.Full ? Desk.Words.Text(TextIds.Max) : null;
+        private string? Then(GrowValue v) => _before != null ? null : v.Then is { } then && then != v.Now ? v.WriteThen(then) : v.Full ? Desk.Words.Text(TextIds.Max) : null;
 
         /// <summary>Everything that runs up. While nothing runs it shows how it is and how it would be.</summary>
         private IEnumerable<Element> Moving(GrowSheet s)
@@ -270,13 +272,13 @@ namespace Game.Units
             {
                 var (y, v) = (615 + 68 * i, s.Lines[i]);
                 yield return Make.Text("Line/" + i + "/Now", "top", 226, y + 4, 212, 50, v.Write(At(v, _before?.Lines.ElementAtOrDefault(i))), "number", "right");
-                yield return Make.Text("Line/" + i + "/Then", "top", 480, y + 4, 120, 50, Then(v), v.Full ? "ready" : "gain");
+                yield return Make.Text("Line/" + i + "/Then", "top", 480, y + 4, 120, 50, Then(v), v.Full ? "rule" : "gain");
             }
             for (var i = 0; i < s.Values.Length; i++)
             {
                 var (y, v) = (804 + 45 * i, s.Values[i]);
                 yield return Make.Text("Value/" + i + "/Now", "top", 190, y, 178, 44, v.Write(At(v, _before?.Values.ElementAtOrDefault(i))), "number", "right");
-                yield return Make.Text("Value/" + i + "/Then", "top", 424, y, 180, 44, Then(v), v.Full ? "ready" : "gain");
+                yield return Make.Text("Value/" + i + "/Then", "top", 424, y, 180, 44, Then(v), v.Full ? "rule" : "gain");
             }
             if (s.Star is { } star)
             {
@@ -291,7 +293,7 @@ namespace Game.Units
             yield return Make.Text("Next", "bottom", 430, 1509, 440, 46, s.Next, "small", "right");
             // Beside the bar, at each step that is made.
             var running = _before != null && _since >= RunFrom && run < 1;
-            yield return Make.Text("Up", "bottom", 556, 1420, 440, 50, running ? Desk.Words.Text(TextIds.Up) : null, "ready", "right");
+            yield return Make.Text("Up", "bottom", 556, 1420, 440, 50, running && _phase != 3 ? Desk.Words.Text(TextIds.Up) : null, "gain", "right");
         }
 
         /// <summary>From each place that had something on it to the figure, and a ring of light when they arrive.</summary>

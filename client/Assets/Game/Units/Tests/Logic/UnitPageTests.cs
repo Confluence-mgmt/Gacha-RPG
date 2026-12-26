@@ -47,7 +47,7 @@ namespace Game.Units.Tests
 
             // Out of the numbers of the config: 320,000 bp are 3,200%.
             StringAssert.StartsWith("3,200% Fire damage (Physical), all in an area.", menu.Part("Skill/Words").Text!);
-            Assert.AreEqual("13 s   Break 900", menu.Part("Skill/Head").Text);
+            Assert.AreEqual("13s   Break 900", menu.Part("Skill/Head").Text);
             Assert.AreEqual("Arts", menu.Part("Arts/Kind").Text);
             StringAssert.StartsWith("15,000%", menu.Part("Arts/Words").Text!);
             StringAssert.Contains("Physical damage of this unit +10%", menu.Part("Passive/0/Words").Text!);

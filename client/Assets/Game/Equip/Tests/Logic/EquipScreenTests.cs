@@ -1,0 +1,271 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Contracts;
+using Game.Menu;
+using Game.Menu.Tests;
+using Game.Net.Tests;
+using Game.UiKit;
+using Game.Units;
+using Game.Units.Tests;
+using NUnit.Framework;
+
+namespace Game.Equip.Tests
+{
+    /// <summary>What the units wear: the four columns, one slot, Auto equip and Reset.</summary>
+    public sealed class EquipScreenTests
+    {
+        private static PaperMenu Open(Action<FakePlayer>? with = null)
+        {
+            var menu = new PaperMenu(UnitPlaces.All().Concat(EquipPlaces.All()).ToArray());
+            menu.Player.WithUnits().WithGear().WithItems();
+            with?.Invoke(menu.Player);
+            menu.Start();
+            menu.Desk.Go(UnitPlaces.Tab);
+            menu.Pass(1000);
+            menu.Tap(UnitPlaces.Columns);
+            menu.Pass(1000);
+            return menu;
+        }
+
+        private static string Says(PaperMenu menu) => ((MessagePopUp)menu.Desk.PopUp!).Says;
+        private static int Count(PaperMenu menu, string call) => menu.Server.Calls.Count(c => c == call);
+        private static string Worn(PaperMenu menu) => string.Join(" ", menu.Player.Items.Where(i => i.WornBy != 0).OrderBy(i => (i.WornBy, i.Slot)).Select(i => i.WornBy + "." + i.Slot + "=" + i.Id));
+        private static IEnumerable<string> Cards(PaperMenu menu) => menu.Ids.Where(i => i.StartsWith("Card/", StringComparison.Ordinal) && i != "Card/End");
+
+        private static void TapCard(PaperMenu menu, string level, string icon, string? flag = null)
+        {
+            Assert.IsTrue(menu.Tap(Cards(menu).First(i => menu.Part(i).Text == level && menu.Part(i).Icon == icon && menu.Part(i).Flag == flag)));
+            menu.Pass(300);
+        }
+
+        /// <summary>T-079, done when 2: the order of the fight, what each slot takes, Auto equip, Reset and Finish.</summary>
+        [Test]
+        public void Columns()
+        {
+            using var menu = Open(p => p.Wears(101, 0, 302));
+            Assert.AreEqual("Equipment", menu.Part("Title").Text);
+            Assert.AreEqual("Lv 88", menu.Part("Member/0").Text);
+            Assert.AreEqual("Lv 74", menu.Part("Member/1").Text);
+            Assert.AreEqual("Lv 61", menu.Part("Member/3").Text);
+            Assert.IsFalse(menu.Has("Slot/2/0"), "nobody stands there");
+            for (var i = 1; i < 4; i++) Assert.Less(menu.Place(i == 2 ? "Free/2" : "Member/" + i).X, 270f * i + 20);
+            Assert.Less(menu.Place("Member/0").X, menu.Place("Member/1").X);
+            Assert.Less(menu.Place("Member/1").X, menu.Place("Member/3").X);
+            Assert.AreEqual("Worn Clapper Spear", menu.Part("Slot/0/0").Text);
+            Assert.AreEqual("Up to 4 stars", menu.Part("Slot/0/1").Text);
+            Assert.AreEqual("horn", menu.Part("Slot/0/1").Icon, "what goes in is a picture, not only a color");
+            Assert.AreEqual("+24", menu.Part("Value/0/1/Worn").Text, "ATK of what it wears");
+            Assert.AreEqual("off", menu.Part("Reset").Tint, "nothing to put back");
+
+            menu.Tap("Auto");
+            menu.Tap("Auto");
+            menu.Pass(500);
+            Assert.AreEqual("101.0=301 101.1=309 101.2=307 102.0=304 102.1=305 102.2=311 104.0=303", Worn(menu), "the best that is free and fits, from the first slot on");
+            Assert.AreEqual(7, Count(menu, "Equip"), "a second tap does nothing more");
+            Assert.AreEqual("Clapper Spear", menu.Part("Slot/0/0").Text);
+            Assert.IsNull(menu.Part("Reset").Tint);
+
+            // Once more: there is nothing better.
+            menu.Tap("Auto");
+            menu.Pass(500);
+            Assert.AreEqual(7, Count(menu, "Equip"));
+
+            // Reset asks, and puts back what was there.
+            menu.Tap("Reset");
+            menu.Pass(300);
+            menu.Tap("Close");
+            menu.Pass(300);
+            Assert.AreEqual(7, Count(menu, "Equip"));
+            menu.Tap("Reset");
+            menu.Pass(300);
+            menu.Tap("Yes");
+            menu.Pass(500);
+            Assert.AreEqual("101.0=302", Worn(menu));
+            Assert.AreEqual("off", menu.Part("Reset").Tint);
+
+            menu.Tap("Finish");
+            menu.Pass(1000);
+            Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
+        }
+
+        /// <summary>One slot: only its type, the old and the new values, and what does not go says why.</summary>
+        [Test]
+        public void OneSlot()
+        {
+            using var menu = Open(p => p.Wears(104, 0, 301));
+            menu.Tap("Slot/0/0");
+            menu.Pass(1000);
+            CollectionAssert.AreEquivalent(new[] { "blade", "blade", "blade", "blade" }, Cards(menu).Select(i => menu.Part(i).Icon));
+            Assert.AreEqual("off", menu.Part("Main").Tint);
+            TapCard(menu, "Lv 1", "blade");
+            Assert.AreEqual("+0", menu.Part("Change/1").Text);
+            Assert.AreEqual("+41", menu.Part("Change/1/Then").Text);
+            Assert.AreEqual("Set", menu.Part("Main").Text);
+            Assert.AreEqual(0, Count(menu, "Equip"), "nothing before Set");
+            menu.Tap("Main");
+            menu.Tap("Main");
+            menu.Pass(1000);
+            Assert.AreEqual("101.0=303 104.0=301", Worn(menu));
+            Assert.AreEqual(1, Count(menu, "Equip"));
+            Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page);
+            Assert.AreEqual("Clapper Spear", menu.Part("Slot/0/0").Text);
+
+            // Another unit wears the better one: that is a question, and Reset gives it back to its owner.
+            menu.Tap("Slot/0/0");
+            menu.Pass(1000);
+            TapCard(menu, "Lv 5", "blade", "In use");
+            menu.Tap("Main");
+            menu.Pass(300);
+            StringAssert.Contains("wears this now", Says(menu));
+            Assert.AreEqual(1, Count(menu, "Equip"));
+            menu.Tap("Yes");
+            menu.Pass(1000);
+            Assert.AreEqual("101.0=301", Worn(menu));
+            Assert.AreEqual("Up to 5 stars", menu.Part("Slot/3/0").Text, "the other one lost it");
+            menu.Tap("Reset");
+            menu.Pass(300);
+            menu.Tap("Yes");
+            menu.Pass(500);
+            Assert.AreEqual("104.0=301", Worn(menu));
+
+            // Too many stars for this slot: dull, and a tap says it.
+            menu.Tap("Slot/0/2");
+            menu.Pass(1000);
+            var many = Cards(menu).Single(i => menu.Part(i).Tint == "off");
+            menu.Tap(many);
+            menu.Pass(300);
+            StringAssert.Contains("too many stars", Says(menu));
+            menu.Tap("Close");
+            menu.Pass(300);
+            Assert.AreEqual("off", menu.Part("Main").Tint);
+        }
+
+        [Test]
+        public void TakeOff()
+        {
+            using var menu = Open(p => p.Wears(101, 0, 301));
+            menu.Tap("Slot/0/0");
+            menu.Pass(1000);
+            Assert.AreEqual("Worn", menu.Part("Card/0").Flag, "what it wears stands first");
+            menu.Tap("Card/0");
+            menu.Pass(300);
+            Assert.AreEqual("Take off", menu.Part("Main").Text);
+            menu.Tap("Main");
+            menu.Pass(1000);
+            Assert.AreEqual("", Worn(menu));
+            Assert.AreEqual("Up to 5 stars", menu.Part("Slot/0/0").Text);
+        }
+
+        /// <summary>On another phone it went to somebody meanwhile. The server says no, nothing moves, and the page shows how it is.</summary>
+        [Test]
+        public void ItChangedMeanwhile()
+        {
+            using var menu = Open();
+            menu.Tap("Slot/0/0");
+            menu.Pass(1000);
+            TapCard(menu, "Lv 5", "blade");
+            menu.Player.Wears(104, 0, 301);
+            menu.Tap("Main");
+            menu.Pass(500);
+            StringAssert.Contains("not as you saw it", Says(menu));
+            menu.Tap("Close");
+            menu.Pass(500);
+            Assert.AreEqual("104.0=301", Worn(menu));
+            Assert.AreEqual("In use", menu.Part(Cards(menu).Single(i => menu.Part(i).Text == "Lv 5")).Flag);
+            Assert.AreEqual(1, Count(menu, "Equip"));
+        }
+
+        /// <summary>Another item was tapped before the answer for the first one was there: only the last one counts, and Set waits for it.</summary>
+        [Test]
+        public void AnOldAnswerIsNotHeard()
+        {
+            using var menu = Open();
+            menu.Tap("Slot/0/0");
+            menu.Pass(1000);
+            TapCard(menu, "Lv 5", "blade");
+            Assert.AreEqual("+56", menu.Part("Change/1/Then").Text);
+            menu.Hold = true;
+            var other = Cards(menu).Last();
+            menu.Tap(other);
+            menu.Pass(100);
+            Assert.IsNull(menu.Part("Change/1/Then").Text, "the values of the one before are gone");
+            Assert.AreEqual("off", menu.Part("Main").Tint);
+            menu.Tap("Main");
+            menu.Hold = false;
+            menu.Pass(300);
+            Assert.AreEqual(0, Count(menu, "Equip"));
+            Assert.IsNull(menu.Part("Main").Tint);
+        }
+
+        /// <summary>He leaves while Auto equip works: the step on its way is the last one, nothing is drawn on a page that is gone, and Finish waits for nobody.</summary>
+        [Test]
+        public void LeavingStopsAutoEquip()
+        {
+            using var menu = Open();
+            menu.Hold = true;
+            menu.Tap("Auto");
+            menu.Pass(100);
+            Assert.AreEqual(State.Loading, menu.Part("Auto").State);
+            Assert.IsTrue(menu.Tap("Finish"));
+            menu.Pass(1000);
+            Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
+            menu.Hold = false;
+            menu.Pass(1000);
+            Assert.AreEqual(0, Count(menu, "Equip"));
+            Assert.IsNull(menu.Desk.PopUp);
+            Assert.IsEmpty(menu.Faults);
+        }
+
+        /// <summary>The answer to one of the steps is lost. Retry sends the same one again, and no slot is filled twice.</summary>
+        [Test]
+        public void ALostAnswer()
+        {
+            using var menu = Open();
+            menu.Tap("Slot/0/0");
+            menu.Pass(1000);
+            TapCard(menu, "Lv 5", "blade");
+            for (var i = 0; i < 4; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            menu.Tap("Main");
+            menu.Pass(300);
+            Assert.IsInstanceOf<MessagePopUp>(menu.Desk.PopUp);
+            menu.Tap("Yes");
+            menu.Pass(1000);
+            Assert.AreEqual("101.0=301", Worn(menu));
+            Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page);
+            Assert.AreEqual("Clapper Spear", menu.Part("Slot/0/0").Text);
+        }
+
+        /// <summary>The tab: where the units have theirs, and every way behind it opens.</summary>
+        [Test]
+        public void TheTab()
+        {
+            using var menu = Open();
+            menu.Desk.Go(EquipPlaces.Tab);
+            menu.Pass(1000);
+            Assert.IsInstanceOf<EquipPage>(menu.Desk.Page);
+            Assert.IsFalse(menu.Has("Back"));
+            foreach (var (place, title) in new[] { (EquipPlaces.Enhance, "Enhance items"), (EquipPlaces.Break, "Break items"), (EquipPlaces.List, "Item list"), (EquipPlaces.Sell, "Sell"), (UnitPlaces.Columns, "Equipment") })
+            {
+                Assert.IsTrue(menu.Tap(place), place);
+                menu.Pass(1000);
+                Assert.AreEqual(title, menu.Part("Title").Text);
+                menu.Desk.Back();
+                menu.Pass(1000);
+            }
+        }
+
+        /// <summary>Every text that a page can ask for is there.</summary>
+        [Test]
+        public void AllWords()
+        {
+            foreach (var field in typeof(TextIds).GetFields()) Assert.IsTrue(PaperMenu.Words.HasText((string)field.GetValue(null)!), field.Name);
+            foreach (var codes in new[] { typeof(EquipmentErrorCodes), typeof(SellingErrorCodes) })
+                foreach (var field in codes.GetFields())
+                {
+                    var code = (string)field.GetValue(null)!;
+                    if (code != EquipmentErrorCodes.UnknownRecipe && code != EquipmentErrorCodes.ChapterNotWon) Assert.IsTrue(PaperMenu.Words.HasText("refused." + code), code);
+                }
+        }
+    }
+}

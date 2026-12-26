@@ -41,7 +41,7 @@ namespace Game.Units
             var full = unit.Breaks >= now.MaxBreaks;
             sheet.Lines = new[]
             {
-                new GrowValue(words.Text(TextIds.Breaks), unit.Breaks, then?.Unit.Breaks, full, b => b + "/" + now.MaxBreaks),
+                new GrowValue(words.Text(TextIds.Breaks), unit.Breaks, then?.Unit.Breaks, full, b => b + "/" + now.MaxBreaks, Written.Number),
                 new GrowValue(words.Text(TextIds.BoostRoom), now.BoostRoom.Hp, then?.BoostRoom.Hp),
             };
             sheet.PlatesTitle = _slots.Length == 0 ? null : words.Text(TextIds.EquipLimit);
