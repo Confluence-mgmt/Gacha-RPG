@@ -51,6 +51,14 @@ namespace Game.UiKit.Tests
             Assert.IsFalse(Parts.CanBeTouched(new Element { Part = "currency-chip" }), "a chip without a plus only shows");
         }
 
+        /// <summary>A row whose right end holds a button of its own, such as Use, takes no taps itself. Every other row does.</summary>
+        [Test]
+        public void ARowWithItsOwnButtonLeavesTheTapsToIt()
+        {
+            Assert.IsTrue(Parts.CanBeTouched(new Element { Id = "Row", Part = "list-row" }));
+            Assert.IsFalse(Parts.CanBeTouched(new Element { Id = "Row", Part = "list-row", Form = "button" }));
+        }
+
         /// <summary>Tap 124 x 124, two never share a place, nothing leaves the safe area: tools/ui measures the same on pictures.</summary>
         [Test]
         public void EveryTapHasRoom()

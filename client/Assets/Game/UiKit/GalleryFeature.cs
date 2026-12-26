@@ -42,8 +42,8 @@ namespace Game.UiKit
             {
                 var way = id == Gallery.Back ? -1 : id == Gallery.Next || id == "Menu" || id == "Tabs/Menu" || id == "Box/Stay" || id == "Places/Schedule" ? 1 : 0;
                 if (way == 0) return;
+                screen.Closed += () => Turn(frame, pages, (at + way + pages.Count) % pages.Count);
                 screen.Close();
-                Turn(frame, pages, (at + way + pages.Count) % pages.Count);
             };
         }
 

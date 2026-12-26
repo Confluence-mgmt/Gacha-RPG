@@ -22,7 +22,7 @@ namespace Game.UiKit
         private KitSystem _system;
         private string _look = Look.Plain;
         private Way _way;
-        private bool _opened;
+        private bool _opened, _left;
         private KitArt? _art;
         private IKitSurface? _surface;
         private Placing _placing = null!;
@@ -37,7 +37,7 @@ namespace Game.UiKit
         /// <summary>A slider was moved: its id and its new value, 0 to 1.</summary>
         public event Action<string, float>? Slid;
 
-        /// <summary>It is closed and gone.</summary>
+        /// <summary>It has left. Open the next screen here.</summary>
         public event Action? Closed;
 
         /// <summary>While this is on, no time passes here: picture.png and bare.png of a capture show the very same moment.</summary>
@@ -54,7 +54,7 @@ namespace Game.UiKit
             }
         }
 
-        /// <summary>way: how it comes and goes. To open the next page, Close this one and Open the other at once. After a Fade open it in Closed.</summary>
+        /// <summary>way: how it comes and goes. To go to the next screen, Close this one and Open the other in Closed: this one stands for one more picture, so nothing flickers.</summary>
         public static KitScreen Open(SceneFrame frame, ScreenLayout layout, KitSystem system, Way way = Way.Page, string look = Look.Plain)
         {
             var holder = new GameObject("KitScreen " + layout.Name);
@@ -125,8 +125,9 @@ namespace Game.UiKit
             }
             if (!Frozen) Now = _now + Time.unscaledDeltaTime * 1000;
             if (!_stage.Gone(_now)) return;
-            Closed?.Invoke();
-            Destroy(gameObject);
+            if (_left) Destroy(gameObject);
+            else Closed?.Invoke();
+            _left = true;
         }
 
         private void OnDestroy()
