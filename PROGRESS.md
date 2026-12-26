@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T18:11Z | T-095: enough crystals
+Heartbeat: 2026-12-26T18:17Z | T-078 approved 05990c9
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-078 part 2, from the map to the result (PR 116): repaired at f9b22d7, green, last round of review; a small conflict with T-023 in BattleOverlay/README.md at the join | reviewer | - | claude/T-078-results | ../Gacha-RPG-T-078 |
+| T-078 part 2, from the map to the result (PR 116): approved 05990c9, merging | reviewer | - | claude/T-078-results | ../Gacha-RPG-T-078 |
 | Small repairs from the reviews of PR 117, 119, 120: Reset in ColumnsPage, UnitPicture waits for Top/Gold on a page without it, no new Unity call after 15 minutes of pictures and a trap that stops Unity, one spelling of the picture category | worker | - | claude/T-079-small | ../Gacha-RPG-T-079-small |
 | T-089 first start and the start after a deletion (PR 122): d316690 is green and in strict review; the builder closes one gap meanwhile (unsent age answer stays on the phone until the server has it), then T-090 | worker, reviewer | - | claude/T-089-first-start | ../Gacha-RPG-T-089 |
 | T-029 effects for the five elements, and the leftovers of the impact | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |

@@ -83,7 +83,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
 | T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | merged |
-| T-078 | From the map to the result | parallel | T-021, T-055, T-077 | in flight |
+| T-078 | From the map to the result | parallel | T-021, T-055, T-077 | approved 05990c963ccc114d4186801f151c4a46c6fd913f |
 | T-079 | Units, equipment and growing | parallel | T-077 | merged |
 | T-080 | Summon | parallel | T-028, T-077 | merged |
 | T-081 | Shop, menu, friends and town | parallel | T-077 | merged |
