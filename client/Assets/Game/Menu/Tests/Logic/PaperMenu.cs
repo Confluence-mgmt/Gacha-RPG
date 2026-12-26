@@ -187,8 +187,19 @@ namespace Game.Menu.Tests
                     foreach (var p in screen.Live.Pieces.Where(p => p.Id == e.Id || p.Id.StartsWith(e.Id + "/", StringComparison.Ordinal)))
                         yield return new Piece(p.Id, p.Kind, new Box(p.Box.X + pose.Side, p.Box.Y + pose.Move - up, p.Box.Width, p.Box.Height))
                         {
-                            Picture = p.Picture, Tint = p.Tint, Cover = p.Cover, Share = p.Share, Text = p.Text, Role = p.Role, WordColor = p.WordColor,
-                            Align = p.Align, Lines = p.Lines, Counts = p.Counts, Hit = p.Hit, Part = p.Part, Window = p.Window,
+                            Picture = p.Picture,
+                            Tint = p.Tint,
+                            Cover = p.Cover,
+                            Share = p.Share,
+                            Text = p.Text,
+                            Role = p.Role,
+                            WordColor = p.WordColor,
+                            Align = p.Align,
+                            Lines = p.Lines,
+                            Counts = p.Counts,
+                            Hit = p.Hit,
+                            Part = p.Part,
+                            Window = p.Window,
                         };
                 }
         }

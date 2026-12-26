@@ -15,7 +15,7 @@ screen.Change("Quests", e => e.State = State.Loading);
   explained in `Logic/Screen.cs`. Every part and form, once each: `Resources/UiKit/gallery.json`.
 - **Measures**: a rect is drawn for a glass of 1080 x 2340 with 140 above and 100 below that are not ours. Numbers of
   `docs/REFERENCE_TOUR.md` that hang at the top get 140 more, those that stand at the bottom 369 more. `Placing` does other glasses.
-  `"at"`: `tall` hangs at the top and grows down to the foot, `over` keeps its place over what stands at the foot (`Logic/Screen.cs`).
+  `"at"`: `tall` hangs at the top and grows down to the foot, `over` stands at the foot like `bottom`, but a list goes on under it (`Logic/Screen.cs`).
 - **Layers**: `KitScreen.Open(..., layer: 20)` lies over every lower one, whenever it was opened. `ListAt` is how far a list was pushed
   up. `Held` on an element: it stood there already, on the screen before, so it does not come in again.
 - **Tests of scenes**: `Tests/Finger.cs` taps and reads parts, `Tests/TestGlass.cs` puts a scene on the glass of another phone.

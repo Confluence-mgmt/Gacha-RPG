@@ -126,8 +126,9 @@ namespace Game.Menu.Tests
                 return new MagicOnion.UnaryResult<int>(gate.Task);
             }, _ => { });
             var first = Send();
-            await Send();
+            var second = Send();
             Assert.AreEqual(1, asked, "one at a time");
+            Assert.IsTrue(second.IsCompleted);
             menu.Pass(400);
             Assert.IsFalse(menu.Has("Sign"));
             menu.Pass(200);
