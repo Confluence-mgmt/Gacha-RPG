@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T03:32Z | T-055 part 2 approved: second round, own breaks red
+Heartbeat: 2026-12-26T03:40Z | T-020 approved, T-055 part 2 joined
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,12 +22,12 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-040 plain look and parts (PR 83): review of de480a7 found eleven points, being fixed. Then second round | worker | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
-| T-020 battle on screen (PR 84): review of 94c7d8e found nine points, being fixed. Then second round | worker | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
+| T-020 approved (PR 84, a79b326): second round, own breaks red. Merging after PR 75 | - | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
 | T-059 public matchmaking, second part (migration 0021) | worker | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-061 weekly raid part 2 (PR 85, b2de21e green), strict fresh review running | reviewer | - | claude/T-061-raid | ../Gacha-RPG-T-061 |
 | T-050: rooms are on main. Second part (events and rank XP in rooms, four fixes; PR 82, 057f797 green), fresh attack running | reviewer | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
-| T-055 part 2 approved (PR 75, 46de2a5), merging. Part 3 (giant drops, banners, Luck, shops, events) being built on claude/T-055-goods | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
+| T-055 part 2 approved (PR 75, joined with main by the orchestrator), merging. Part 3 (giant drops, banners, Luck, shops, events) being built on claude/T-055-goods | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
 | T-075 parts 1 and 2 on main. Its last half (rank XP from rooms) is in PR 82 of T-050. Also: server/README lock row "A battle is won" gets rank_xp, players, energy, progress_features | - | - | - | - |
 
 ## Order into main
