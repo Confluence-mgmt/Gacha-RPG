@@ -45,6 +45,17 @@ class TokensOnly(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual([], self.faults(name, text))
 
+    def test_a_room_for_builders_is_no_screen(self):
+        for constraint, faults in [("UNITY_EDITOR || DEVELOPMENT_BUILD", 0), ("UNITY_IOS", 1), ("UNITY_EDITOR || DEVELOPMENT_BUILD || UNITY_IOS", 1)]:
+            with self.subTest(constraint), tempfile.TemporaryDirectory() as folder:
+                room = Path(folder) / "Lab" / "Room"
+                room.mkdir(parents=True)
+                (room / "Room.asmdef").write_text('{"name": "Room", "defineConstraints": ["%s"]}' % constraint, encoding="utf-8")
+                (room / "Room.cs").write_text("x.fontSize = 3;", encoding="utf-8")
+                self.assertEqual(faults, len(check(folder, {})[0]))
+                (room.parent / "Shown.cs").write_text("x.fontSize = 3;", encoding="utf-8")
+                self.assertEqual(faults + 1, len(check(folder, {})[0]), "what lies beside the room is a screen")
+
     def test_the_list_of_old_code_empties_itself(self):
         self.assertEqual([], self.faults("Boot/A.cs", "x.fontSize = 3;", {"Boot/A.cs": "T-1"}))
         self.assertIn("take it out", self.faults("Boot/A.cs", "clean", {"Boot/A.cs": "T-1"})[0])

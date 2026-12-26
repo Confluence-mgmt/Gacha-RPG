@@ -4,6 +4,7 @@
     "references": [
         "Game.App",
         "Game.UiKit",
+        "Game.UiKit.ArtLab",
         "UnityEngine.UI",
         "Unity.TextMeshPro",
         "UnityEngine.TestRunner",

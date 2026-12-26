@@ -65,17 +65,24 @@ def in_layout(text):
                 yield 0, "color", f'{element.get("id")}: {key} = {value}'
 
 
+def rooms(root):
+    """Folders of assemblies that no build for players compiles: rooms for builders, such as the lab for figures. Players see no screen there."""
+    closed = re.compile(r'"defineConstraints"\s*:\s*\[\s*"UNITY_EDITOR \|\| DEVELOPMENT_BUILD"\s*\]')
+    return [p.parent for p in root.rglob("*.asmdef") if closed.search(p.read_text(encoding="utf-8-sig"))]
+
+
 def check(root, not_yet=None):
     root, faults, used = Path(root), [], set()
     not_yet = NOT_YET if not_yet is None else not_yet
     files = [p for p in sorted(root.rglob("*")) if p.is_file() and not any(part.endswith("~") for part in p.relative_to(root).parts)]
-    read = 0
+    read, closed = 0, rooms(root)
     for path in files:
         name = path.relative_to(root).as_posix()
         inside = name.split("/")
         layout = name.endswith(".layout.json")
-        # The kit itself turns names into values. Its sample screens are screens like all others. Tests and editor tools show nothing.
-        if (inside[0] == "UiKit" and not layout) or "Tests" in inside or "Editor" in inside:
+        # The kit itself turns names into values. Its sample screens are screens like all others. Tests, editor tools and rooms for
+        # builders show nothing to a player.
+        if (inside[0] == "UiKit" and not layout) or "Tests" in inside or "Editor" in inside or any(room in path.parents for room in closed):
             continue
         if layout:
             found = list(in_layout(path.read_text(encoding="utf-8")))

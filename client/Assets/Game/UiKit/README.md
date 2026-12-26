@@ -22,6 +22,7 @@ screen.Change("Quests", e => e.State = State.Loading);
 - **A list with a button in each row**: `list-row` with form `button`, or `stage-row`, and the button as an element of its own on top.
 - **Another look**: a folder `Resources/Looks/[name]` with `look.json` and `Pictures`. What it leaves out comes from Plain. The tests
   wear one, `Tests/Resources/Looks/Tiny`. Drop a better picture with the same name into `Art/UiKit` and every screen has it.
+- **On a phone**: a development build, Art Lab on Home, then Parts. A build for players has none of it (`ArtLab/`).
 - **New picture or part**: pictures are drawn by `node Preview~/preview.mjs pictures`, parts are built in `Logic/Parts.cs`. A new part
   needs a line in `gallery.json`, or `GalleryTests` goes red.
 - **See it without Unity**: `dotnet test client/Dotnet/Tests --filter FullyQualifiedName~UiKit` writes the pieces, then

@@ -3,6 +3,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using Game.App;
+using Game.UiKit.ArtLab;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using UnityEngine;
@@ -150,6 +151,33 @@ namespace Game.UiKit.Tests
             lab.End();
         }
 
+        /// <summary>The gallery and the lab for figures share a scene: a button leads from one to the other, and Back leads back.</summary>
+        [UnityTest]
+        public IEnumerator TheDoorLeadsHereAndBack()
+        {
+            yield return SceneManager.LoadSceneAsync(SceneNames.ArtLab, LoadSceneMode.Single);
+            yield return null;
+            var menu = UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single().Menu;
+            var door = menu.Q<Button>(GalleryFeature.DoorName);
+            Assert.IsNotNull(menu.Q("art-lab"), "the lab is here too");
+            Assert.IsEmpty(UnityEngine.Object.FindObjectsByType<KitScreen>(FindObjectsSortMode.None), "it opened by itself");
+            using (var press = NavigationSubmitEvent.GetPooled())
+            {
+                press.target = door;
+                door.SendEvent(press);
+            }
+            for (var i = 0; i < 3; i++) yield return null;
+            var screen = UnityEngine.Object.FindObjectsByType<KitScreen>(FindObjectsSortMode.None).Single();
+            Assert.AreEqual(DisplayStyle.None, menu.Q("art-lab").resolvedStyle.display);
+            Assert.IsTrue(screen.Press(Game.UiKit.Gallery.Back));
+            screen.Release(Game.UiKit.Gallery.Back);
+            screen.Now += 1000;
+            for (var i = 0; i < 4; i++) yield return null;
+            Assert.IsTrue(screen == null, "it did not leave");
+            Assert.AreEqual(DisplayStyle.Flex, menu.Q("art-lab").resolvedStyle.display);
+            Assert.AreEqual(DisplayStyle.Flex, door.resolvedStyle.display);
+        }
+
         private static IEnumerator Write(Lab lab, string folder)
         {
             Directory.CreateDirectory(folder);
@@ -186,7 +214,7 @@ namespace Game.UiKit.Tests
                 yield return SceneManager.LoadSceneAsync(SceneNames.ArtLab, LoadSceneMode.Single);
                 yield return null;
                 _frame = UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single();
-                Screen = UnityEngine.Object.FindObjectsByType<KitScreen>(FindObjectsSortMode.None).Single(); // the gallery opened by itself
+                GalleryFeature.MakeRoom(_frame);
                 _target = new RenderTexture(_glass.Width, _glass.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
                 _target.Create();
                 // An overlay canvas draws only to the window. In front of the camera it draws where the camera draws.
