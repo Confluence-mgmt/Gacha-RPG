@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T11:56Z | PR 110 approved
+Heartbeat: 2026-12-26T12:08Z | PR 110 on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,15 +22,15 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-051 a thousand rooms of bots (PR 97): review refused 7e35d5c, builder repairs the points at the end of the ticket | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
-| T-078 quests, first part (PR 106): fresh review of 8646096; second part Results next, T-021 is on main | reviewer | - | claude/T-078-quests | ../Gacha-RPG-T-078 |
-| T-079 units, equipment and growing (PR 102, d30900f green): fresh review running, with the recording | reviewer | - | claude/T-079-units | ../Gacha-RPG-T-079 |
+| T-078 quests (PR 106): review refused 8646096, repairs running (list with the builder), then the second part, Results | worker | - | claude/T-078-quests | ../Gacha-RPG-T-078 |
+| T-079 units, equipment and growing (PR 102): review refused d30900f, repairs running (a stone paid without a question, Reset, team list) | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
 | T-080 summon screens (PR 99): review refused b9843ec: price not seen, paid pull forgotten when the clock moves, and small things (list with the builder; reproductions in scratchpad rev99/p.cs) | worker | - | claude/T-080-summon | ../Gacha-RPG-T-080 |
-| T-081 shop, menu, friends and town (PR 103), fresh review of 1f7c2e0. Its text chat for guilds falls away: spec 13.1 has no free chat at launch | reviewer | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
+| T-081 shop, menu, friends and town (PR 103): review refused 1f7c2e0, repairs running. Export row hidden until T-090. No text chat for guilds (spec 13.1) | worker | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
 | T-023 impact: hit stop, shake, flash, cut-ins, sound (PR 108, 38d7155 green): fresh review running | reviewer | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
-| T-086 follow-up: the one-connection watch found something once after `Privacy.DeleteTests` (run 51940886220, not shown what). The check shall print it; local runs go on | orchestrator | - | claude/T-086-seen | ../Gacha-RPG-T-086 |
+| T-075 and T-086 follow-ups (PR 111): a request without an answer is never told as refused (shared by all pages, R51), and the check prints what the one-connection watch found (once after `Privacy.DeleteTests`, run 51940886220; 5 local runs clean) | orchestrator | - | claude/T-075-lost | ../Gacha-RPG-T-075 |
 | T-055 part 4 (PR 107, d1ea3a2 green): fresh review running. After it T-055 is closed and T-085, T-087, T-049 are free | reviewer | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
 | T-087 several breaks in one tap, begun on top of T-055 part 4 (d1ea3a2) | worker | - | claude/T-087-breaks | ../Gacha-RPG-T-087 |
-| T-083 and T-021 in Unity: run 51939894094 (battle controls) failed while painting them, one IndexOutOfRange, place not printed. PR 109 guards empty words, prints the place of each fault and clears the last 12 faults of the pictures. After it: Unity run green → T-083 merged | orchestrator | - | claude/T-077-pictures | ../Gacha-RPG-T-077 |
+| T-083 and T-021 in Unity: run 51943005999 showed the place, SheetCanvas wrote words into pictures. Repair in PR 110. Closed when a run is green with all pictures | orchestrator | - | claude/T-077-words | ../Gacha-RPG-T-077 |
 
 ## Order into main
 
