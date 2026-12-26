@@ -88,8 +88,8 @@ namespace Game.Units
             if (_before == null) yield break;
             if (_phase == 0)
                 foreach (var e in Lights()) yield return e;
-            if (_phase == 1 || _phase == 2) yield return Make.Text("Word", "top", 74, 783, 900, 180, _word, "mainBig", "center");
-            if (_phase == 3) yield return Make.Part("Says", "panel", "top", 60, 1008, 960, 140, e => (e.Text2, e.Tint) = (_says, "shade"));
+            if (_phase == 1 || _phase == 2) yield return Make.Text("Word", "top", 185, 783, 700, 180, _word, "mainBig");
+            if (_phase == 3) yield return Make.Part("Says", "panel", "top", 60, 1030, 960, 120, e => (e.Text2, e.Tint) = (_says, "shade"));
         }
 
         public sealed override void Tapped(string id)
@@ -302,7 +302,7 @@ namespace Game.Units
             var more = _before == null ? Math.Max(0, s.FullThen - s.Full) : 0;
             yield return Make.Part("Bar", "progress-bar", "bottom", 256, 1472, 603, 35, e => (e.Value, e.Lost, e.Max) = (Math.Min(1, full), Math.Min(1, more), s.Steps));
             yield return Make.Text("Next", "bottom", 430, 1509, 430, 46, s.Next, "small", "right");
-            yield return Make.Text("Up", "bottom", 404, 1396, 560, 74, Up(), "title");
+            yield return Make.Text("Up", "bottom", 404, 1402, 560, 70, Up(), "title");
         }
 
         /// <summary>Over the middle of the bar. A letter stays where it came.</summary>
