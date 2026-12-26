@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T11:16Z | T-021 merged, T-089 written, T-078 part 1 in review
+Heartbeat: 2026-12-26T11:19Z | T-080 back to the builder, lesson
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,7 @@ Enough to pick each one up again after a crash.
 | T-051 a thousand rooms of bots (PR 97): review refused 7e35d5c, builder repairs the points at the end of the ticket | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-078 quests, first part (PR 106): fresh review of 8646096; second part Results next, T-021 is on main | reviewer | - | claude/T-078-quests | ../Gacha-RPG-T-078 |
 | T-079 units, equipment and growing (PR 102, d30900f green): fresh review running, with the recording | reviewer | - | claude/T-079-units | ../Gacha-RPG-T-079 |
-| T-080 summon screens (PR 99, b9843ec green): fresh strict review running, with the recording | reviewer | - | claude/T-080-summon | ../Gacha-RPG-T-080 |
+| T-080 summon screens (PR 99): review refused b9843ec: price not seen, paid pull forgotten when the clock moves, and small things (list with the builder; reproductions in scratchpad rev99/p.cs) | worker | - | claude/T-080-summon | ../Gacha-RPG-T-080 |
 | T-081 shop, menu, friends and town (PR 103), fresh review of 1f7c2e0. Its text chat for guilds falls away: spec 13.1 has no free chat at launch | reviewer | - | claude/T-081-shop | ../Gacha-RPG-T-081 |
 | T-023 impact: pause, shake, flash, cut-ins, sound. Begun on top of T-021 (18fe031) | worker | - | claude/T-023-impact | ../Gacha-RPG-T-023 |
 | T-055 part 4 (PR 107, d1ea3a2 green): fresh review running. After it T-055 is closed and T-085, T-087, T-049 are free | reviewer | - | claude/T-055-rest | ../Gacha-RPG-T-055-rest |
