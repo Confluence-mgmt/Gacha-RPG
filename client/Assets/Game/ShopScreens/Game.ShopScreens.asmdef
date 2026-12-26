@@ -1,6 +1,6 @@
 {
     "name": "Game.ShopScreens",
     "rootNamespace": "Game.ShopScreens",
-    "references": ["Game.App", "Game.Menu", "Game.Net", "Game.UiKit", "Game.Contracts", "Game.Strings"],
+    "references": ["Game.Sim.FromConfig", "Game.Sim", "Game.Config", "Game.BattleView", "Game.App", "Game.Menu", "Game.Net", "Game.UiKit", "Game.Contracts", "Game.Strings"],
     "autoReferenced": true
 }

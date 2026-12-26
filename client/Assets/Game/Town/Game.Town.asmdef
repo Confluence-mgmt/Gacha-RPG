@@ -2,6 +2,10 @@
     "name": "Game.Town",
     "rootNamespace": "Game.Town",
     "references": [
+        "Game.Sim.FromConfig",
+        "Game.Sim",
+        "Game.Config",
+        "Game.BattleView",
         "Game.App",
         "Game.Menu",
         "Game.Net",
