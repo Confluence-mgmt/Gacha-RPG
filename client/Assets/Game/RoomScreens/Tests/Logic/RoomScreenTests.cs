@@ -5,7 +5,6 @@ using Game.Contracts;
 using Game.Menu;
 using Game.Menu.Tests;
 using Game.MenuPages;
-using Game.MenuPages.Tests;
 using Game.Quests;
 using Game.Quests.Tests;
 using NUnit.Framework;
@@ -222,7 +221,7 @@ namespace Game.RoomScreens.Tests
         [Test]
         public void ACodeIsTyped()
         {
-            using var keys = new PaperKeyboard();
+            using var keys = new CodeKeyboard();
             var room = _rooms.Open(Giant, RoomKind.Code, 222_222);
             _menu.Desk.Go(RoomPlaces.Join);
             Pass(900);
@@ -584,15 +583,42 @@ namespace Game.RoomScreens.Tests
             Assert.IsFalse(_rooms.IsConnected);
         }
 
+        /// <summary>Our own mistake is reported and never told as a plain no, whether it is a tap, a sticker or the end of the room.</summary>
+        [Test]
+        public void AFaultOfOursIsReported([Values("tap", "sticker", "closed")] string how)
+        {
+            Guest();
+            if (how == "sticker") Tap("Say/stickers");
+            if (how != "closed") _rooms.No = new RoomAnswer { Refused = ErrorCodes.BadRequest };
+            if (how == "closed") _rooms.Close(ErrorCodes.BadRequest);
+            else Tap(how == "tap" ? MenuFrame.Main : "Phrase/0");
+            Pass(200);
+            Assert.AreEqual(PaperMenu.Words.Text(Menu.TextIds.TroubleTitle), _menu.Part("Box").Text);
+            Assert.AreEqual(1, _menu.Faults.Count);
+            _menu.Faults.Clear();
+        }
+
+        /// <summary>
+        /// MenuDesk.Tell reports a refusal as a fault only when there are no words for it. With words for these codes of the whole app
+        /// under "refused." every malformed request of every page would look like a plain no, and nobody would ever hear of it.
+        /// </summary>
+        [Test]
+        public void NoWordsHideAFaultOfTheApp()
+        {
+            foreach (var code in new[] { ErrorCodes.BadRequest, ErrorCodes.NotLoggedIn, ErrorCodes.TryAgain })
+                Assert.IsFalse(PaperMenu.Words.HasText(Menu.TextIds.Refused + code), code);
+        }
+
         [Test]
         public void EveryTextIsThere()
         {
-            foreach (var field in typeof(TextIds).GetFields().Where(f => f.Name != nameof(TextIds.Phrase) && f.Name != nameof(TextIds.Closed) && f.Name != nameof(TextIds.ClosedAbout)))
+            foreach (var field in typeof(TextIds).GetFields().Where(f => f.Name != nameof(TextIds.Phrase) && f.Name != nameof(TextIds.No) && f.Name != nameof(TextIds.Closed) && f.Name != nameof(TextIds.ClosedAbout)))
                 Assert.IsTrue(PaperMenu.Words.HasText((string)field.GetValue(null)!), field.Name);
             for (var i = 0; i < RoomPlaces.Phrases; i++) Assert.IsTrue(PaperMenu.Words.HasText(TextIds.Phrase + i), "phrase " + i);
             // What the fight itself refuses belongs to its view, and nobody taps in it yet.
             foreach (var code in typeof(RoomsErrorCodes).GetFields().Select(f => (string)f.GetValue(null)!).Where(c => c != RoomsErrorCodes.InputLate && c != RoomsErrorCodes.InputAhead))
                 Assert.IsTrue(PaperMenu.Words.HasText(Menu.TextIds.Refused + code), code);
+            foreach (var code in new[] { ErrorCodes.TryAgain, ErrorCodes.NotLoggedIn }) Assert.IsTrue(PaperMenu.Words.HasText(TextIds.No + code), code);
             foreach (var code in new[] { RoomsErrorCodes.Barred, RoomsErrorCodes.NoRoom, RoomsErrorCodes.OtherPhone, RoomsErrorCodes.ServerStops, RoomsErrorCodes.Broken, ErrorCodes.NotLoggedIn })
                 Assert.IsTrue(PaperMenu.Words.HasText(TextIds.Closed + code) && PaperMenu.Words.HasText(TextIds.ClosedAbout + code), code);
         }

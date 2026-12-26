@@ -198,7 +198,7 @@ namespace Game.RoomScreens
         {
             var words = Desk.Words;
             var code = _session.Closed!;
-            var about = words.HasText(TextIds.ClosedAbout + code) ? words.Text(TextIds.ClosedAbout + code) : words.HasText(Menu.TextIds.Refused + code) ? words.Text(Menu.TextIds.Refused + code) : words.Text(Menu.TextIds.TroubleBody);
+            var about = words.HasText(TextIds.ClosedAbout + code) ? words.Text(TextIds.ClosedAbout + code) : RoomPlaces.Why(Desk, code) ?? words.Text(Menu.TextIds.TroubleBody);
             return Make.Part("Closed", "pop-up", "middle", 60, 800, 960, 560, e => (e.Text, e.Text2) = (words.Text(words.HasText(TextIds.Closed + code) ? TextIds.Closed + code : TextIds.Over), about));
         }
 
@@ -287,7 +287,8 @@ namespace Game.RoomScreens
                 Desk.Open(new MessagePopUp(words.Text(TextIds.Problem), words.Text(_session.IsHost ? Menu.TextIds.Refused + problem : TextIds.ProblemEnergy), words.Text(Menu.TextIds.Close)));
                 return;
             }
-            Desk.Open(new MessagePopUp(words.Text(TextIds.Problem), room.Off?.Text ?? words.Text(words.HasText(Menu.TextIds.Refused + problem) ? Menu.TextIds.Refused + problem : Menu.TextIds.TroubleBody), words.Text(Menu.TextIds.Close)));
+            if ((room.Off?.Text ?? RoomPlaces.Why(Desk, problem)) is { } why) Desk.Open(new MessagePopUp(words.Text(TextIds.Problem), why, words.Text(Menu.TextIds.Close)));
+            else RoomPlaces.Fault(Desk, problem);
         }
 
         private bool _overSeen;
@@ -299,6 +300,7 @@ namespace Game.RoomScreens
             _overSeen = true;
             _drawer = null;
             if (Desk.PopUp is UnitsPopUp || Desk.PopUp is InvitePopUp || Desk.PopUp is SurePopUp) Desk.Close(Desk.PopUp);
+            if (!Desk.Words.HasText(TextIds.ClosedAbout + _session.Closed) && RoomPlaces.Why(Desk, _session.Closed!) == null) RoomPlaces.Fault(Desk, _session.Closed!);
             if (!CanGoOn && _session.Fight is { } fight && fight.Info.Fight != _ended && _session.Closed != RoomsErrorCodes.Left)
             {
                 _ended = fight.Info.Fight;
@@ -398,7 +400,8 @@ namespace Game.RoomScreens
             var answer = await _session.SayAsync(phrase);
             _sends = false;
             if (!(answer?.Refused is { } no) || _free) return;
-            Tell(Desk.Words.Text(Desk.Words.HasText(Menu.TextIds.Refused + no) ? Menu.TextIds.Refused + no : Menu.TextIds.TroubleBody));
+            if (RoomPlaces.Why(Desk, no) is { } why) Tell(why);
+            else RoomPlaces.Fault(Desk, no);
             Show();
         }
 

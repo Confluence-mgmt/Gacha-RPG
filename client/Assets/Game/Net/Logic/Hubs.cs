@@ -10,8 +10,13 @@ namespace Game.Net
     /// <summary>The live connections: rooms and the search for people. They go through the same GameConnection, which gives them the session.</summary>
     public static class Hubs
     {
-        /// <summary>A line that is dead without a word is found out within these two together. How long the server waits before it lets auto fight or gives a seat away is its own matter.</summary>
-        private static readonly TimeSpan Beat = TimeSpan.FromSeconds(2), Silence = TimeSpan.FromSeconds(4);
+        /// <summary>
+        /// A line that is dead without a word is found out within these two together. Not sooner than the server gives it up (10 seconds,
+        /// PhoneSilentMs), else the phone cuts what would have come back, and a scene that loads for long is silence too. And not many
+        /// questions at once: MagicOnion takes only the answer to the newest one (StreamingHubClientHeartbeatManager.cs, 7.12.0), so
+        /// a line whose answers need longer than Beat would be cut although it is well. The server asks by itself, often enough for a sign of life.
+        /// </summary>
+        private static readonly TimeSpan Beat = TimeSpan.FromSeconds(4), Silence = TimeSpan.FromSeconds(10);
 
         /// <summary>
         /// Connects, once. A live connection cannot renew a session that is over, so an ordinary question goes first: that one can.

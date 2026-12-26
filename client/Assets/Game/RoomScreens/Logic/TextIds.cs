@@ -80,6 +80,8 @@ namespace Game.RoomScreens
         public const string Words = "rooms.words";
 
         /// <summary>One for each sticker and each quick word, by its number.</summary>
+        /// <summary>With a code behind it: what a room refuses with words that are common to the whole app. Under "refused." they would hide a fault of ours on every page (MenuDesk.Tell).</summary>
+        public const string No = "rooms.no.";
         public const string Phrase = "rooms.phrase.";
 
         // What went wrong.

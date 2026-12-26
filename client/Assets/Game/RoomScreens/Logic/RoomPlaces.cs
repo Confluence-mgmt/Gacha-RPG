@@ -60,8 +60,18 @@ namespace Game.RoomScreens
         public static void Refuse(MenuDesk desk, string code, SwitchedOff? off)
         {
             if (off != null) desk.Open(new MessagePopUp(desk.Words.Text(Menu.TextIds.OffTitle), off.Text, desk.Words.Text(Menu.TextIds.Close)));
-            else desk.Say(code);
+            else if (Why(desk, code) is { } why) desk.Open(new MessagePopUp(desk.Words.Text(Menu.TextIds.RefusedTitle), why, desk.Words.Text(Menu.TextIds.Close)));
+            else Fault(desk, code);
         }
+
+        /// <summary>What a code means, in words. Null: there are none, so it is a fault of ours, such as bad_request.</summary>
+        public static string? Why(MenuDesk desk, string code) =>
+            desk.Words.HasText(TextIds.No + code) ? desk.Words.Text(TextIds.No + code)
+            : desk.Words.HasText(Menu.TextIds.Refused + code) ? desk.Words.Text(Menu.TextIds.Refused + code)
+            : null;
+
+        /// <summary>It is reported, and the player reads that something went wrong.</summary>
+        public static void Fault(MenuDesk desk, string code) => desk.Trouble(new InvalidOperationException("The room said " + code));
 
         /// <summary>
         /// Six letters and numbers out of what was typed or copied, also out of the middle of a sentence. Null: there is no code. Which

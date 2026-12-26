@@ -52,7 +52,7 @@ namespace Game.RoomScreens
             else if (session.Closed is { } code)
             {
                 _session = null;
-                Desk.Say(code);
+                RoomPlaces.Refuse(Desk, code, null);
                 Show();
             }
         }

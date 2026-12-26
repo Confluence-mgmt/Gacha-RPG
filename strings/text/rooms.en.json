@@ -147,7 +147,6 @@
   "refused.rooms_somebody_busy": "Somebody in the room is still in another fight.",
   "refused.rooms_server_stops": "We bring an update. No new rooms for a moment.",
   "refused.rooms_broken": "Something in this room broke. Nobody has paid anything.",
-  "refused.try_again": "That did not work just now. Try again in a moment.",
-  "refused.bad_request": "That is not possible.",
-  "refused.not_logged_in": "You are signed in on another phone."
+  "rooms.no.try_again": "That did not work just now. Try again in a moment.",
+  "rooms.no.not_logged_in": "You are signed in on another phone."
 }
