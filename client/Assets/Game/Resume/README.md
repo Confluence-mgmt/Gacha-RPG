@@ -35,6 +35,7 @@ player taps Go on. The way is that of replays in deterministic games and of the 
 
 `FightRecorder.MostBehind`: when the disk is 15 ticks late, the fight is held (`Hold.Saving`) until it has caught up. A disk that answers within 200 ms at 2x is never seen. After two real seconds
 (`LongestHoldMs`) the fight goes on all the same.
+What the player sees then: the figures stand still, without a sign; a cut-in runs on. His taps wait and count afterwards.
 
 Whoever plays a fight in a test much faster than a person has to let the writer come along: `Phone.Step` in the tests.
 

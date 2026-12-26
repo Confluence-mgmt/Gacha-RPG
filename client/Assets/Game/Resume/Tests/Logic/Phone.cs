@@ -165,7 +165,6 @@ namespace Game.Resume.Tests
 
         public static void Step(Fight fight, FightRecorder? recorder)
         {
-            if ((fight.Clock.Holds & Hold.Saving) != 0) recorder!.Settle(5000);
             fight.SkipMoment();
             fight.Pass(Tick);
             if ((fight.Clock.Holds & Hold.Saving) != 0) recorder!.Settle(5000);

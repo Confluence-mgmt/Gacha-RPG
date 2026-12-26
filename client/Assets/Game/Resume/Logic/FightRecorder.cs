@@ -35,7 +35,11 @@ namespace Game.Resume
         public int Written => _writer.Written;
 
         /// <summary>The app goes to the back, where it may be ended without a word: waits a moment until all is on the disk.</summary>
-        public void Settle(int milliseconds = 500) => _writer.Settle(milliseconds);
+        public void Settle(int milliseconds = 500)
+        {
+            _writer.Settle(milliseconds);
+            LetGo(); // nothing is late any more, unless it took longer
+        }
 
         public void Dispose()
         {
