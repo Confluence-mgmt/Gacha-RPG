@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T06:19Z | Lesson of the hang
+Heartbeat: 2026-12-26T06:29Z | T-084 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,7 @@ Enough to pick each one up again after a crash.
 | T-040 plain look and parts (PR 83) approved at e720769. Merge only after the Unity repair of T-028 (its scene tests load the same scene) | - | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
 | T-020 battle on screen (PR 84) approved at c651b03. Order of the client merges: Unity repair of T-028, T-040, T-020 | - | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
 | T-059 public matchmaking part 2 (PR 87): strict review refused 4af6624, a rush of joins stops the server for 15 s and four more: builder | worker | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
-| T-084 selling items (PR 90, 853d744 green, rooms wired): strict fresh review running | reviewer | - | claude/T-084-selling | ../Gacha-RPG-T-084 |
+| T-084 selling items (PR 90) approved at 853d744, merges after PR 92 | orchestrator | - | claude/T-084-selling | ../Gacha-RPG-T-084 |
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-077 menu frame and Home, begun on top of T-040 and T-020 (both approved) | worker | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
 | T-021 battle controls and overlay, begun on top of T-040 and T-020 | worker | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
