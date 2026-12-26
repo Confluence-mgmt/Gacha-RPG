@@ -1,0 +1,5 @@
+{
+  "resume.title": "This battle cannot go on",
+  "resume.body": "The game has changed since you left {stage}, or its file on this phone is damaged. It can only be given up. No energy comes back.",
+  "resume.body_back": "The game has changed since you left {stage}, or its file on this phone is damaged. Give it up and get {energy} energy back."
+}

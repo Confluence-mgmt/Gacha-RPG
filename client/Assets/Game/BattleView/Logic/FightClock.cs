@@ -14,6 +14,8 @@ namespace Game.BattleView
         Reading = 2,
         /// <summary>A cut-in runs (ruling R6).</summary>
         CutIn = 4,
+        /// <summary>The phone is late with keeping the taps (Resume/README.md).</summary>
+        Saving = 8,
     }
 
     /// <summary>

@@ -27,6 +27,15 @@ namespace Game.Quests
         /// </summary>
         public static Func<Guid?, MenuPage?>? Result { get; set; }
 
+        /// <summary>
+        /// Brings a fight that was begun before to where it stood on this phone. Resume sets it. The order is null when this app would play another
+        /// fight. The answer: what to open, or what to say instead when it cannot go on. Null: every fight begins at its start.
+        /// </summary>
+        public static Func<MenuDesk, BattleInfo, FightOrder?, Task<(FightOrder? Order, MenuPopUp? Instead)>>? GoOn { get; set; }
+
+        /// <summary>The server has heard how the fight with this token ended. What the phone kept of it can go. Resume sets it.</summary>
+        public static Action<Guid>? Over { get; set; }
+
         private static BattleInfo? _now;
         private static Guid _whose;
 
@@ -81,11 +90,14 @@ namespace Game.Quests
 
         /// <summary>Also a fight that was begun before and is still open.</summary>
         /// <param name="untilMs">When the time to finish it is over, by the clock of the server.</param>
-        public static void Enter(MenuDesk desk, BattleInfo battle, long untilMs)
+        /// <param name="goesOn">It was begun before, so it goes on where it stood.</param>
+        public static void Enter(MenuDesk desk, BattleInfo battle, long untilMs, bool goesOn = false)
         {
             if (Now?.Token != battle.Token) Now = null; // only one can be open, so that one is over
             var order = new FightOrder(battle.Stage, battle.Units.Select(ToSim).ToArray(), battle.Seed);
-            if (!IsTheSame(desk.Config, order, battle.StartHash))
+            var goOn = goesOn ? GoOn : null;
+            var same = IsTheSame(desk.Config, order, battle.StartHash);
+            if (!same && goOn == null)
             {
                 GiveUp(desk, battle, true);
                 return;
@@ -93,14 +105,35 @@ namespace Game.Quests
             // First the sheet that takes the taps. Where none can come up the menus are gone, or another fight is loading.
             var leaving = new LeavingPopUp();
             if (!desk.Open(leaving)) return;
+            if (goOn == null) Begin(desk, battle, untilMs, order, leaving);
+            else _ = GoOnAsync(desk, battle, untilMs, goOn(desk, battle, same ? order : null), leaving);
+        }
+
+        private static void Begin(MenuDesk desk, BattleInfo battle, long untilMs, FightOrder order, LeavingPopUp leaving)
+        {
             if (Open(order)) (Now, UntilMs) = (battle, untilMs);
             else desk.Close(leaving);
         }
 
+        private static async Task GoOnAsync(MenuDesk desk, BattleInfo battle, long untilMs, Task<(FightOrder? Order, MenuPopUp? Instead)> asked, LeavingPopUp leaving)
+        {
+            var player = SignIn.Player;
+            var (order, instead) = await asked;
+            if (leaving.IsGone || player != SignIn.Player) desk.Close(leaving);
+            else if (order != null) Begin(desk, battle, untilMs, order, leaving);
+            else
+            {
+                desk.Close(leaving);
+                if (instead != null) desk.Open(instead);
+            }
+        }
+
         /// <summary>The server has heard how this one ended, or will not hear of it any more.</summary>
-        public static void Ended(Guid token)
+        /// <param name="isSure">False: nobody knows whether it is over.</param>
+        public static void Ended(Guid token, bool isSure = true)
         {
             if (Now?.Token == token) Now = null;
+            if (isSure) Over?.Invoke(token);
         }
 
         /// <param name="otherVersion">Not the player wants it: this app would play it in another way.</param>
@@ -111,7 +144,7 @@ namespace Game.Quests
             var back = reply.CostBack > 0;
             var says = otherVersion ? back ? TextIds.OtherVersionBack : TextIds.OtherVersion : back ? TextIds.GaveUpBack : TextIds.GaveUp;
             desk.Open(new MessagePopUp(desk.Words.Text(otherVersion ? TextIds.OtherVersionTitle : TextIds.GaveUpTitle), desk.Words.Text(says, ("energy", reply.CostBack)), desk.Words.Text(TextIds.Ok)));
-        }, null, () => Ended(battle.Token)); // perhaps it is over. If not, Battle finds it and goes on with it
+        }, null, () => Ended(battle.Token, false)); // perhaps it is over. If not, Battle finds it and goes on with it
 
         /// <summary>The same few lines as in Game.Server/Battles/Fighters.cs. Nothing is worked out here.</summary>
         public static PlayerUnit ToSim(BattleUnit unit) => new PlayerUnit

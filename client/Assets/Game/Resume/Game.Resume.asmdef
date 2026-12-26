@@ -1,0 +1,6 @@
+{
+    "name": "Game.Resume",
+    "rootNamespace": "Game.Resume",
+    "references": ["Game.App", "Game.BattleOverlay", "Game.BattleView", "Game.Config", "Game.Contracts", "Game.Menu", "Game.Net", "Game.Quests", "Game.Sim", "Game.Sim.FromConfig", "Game.Strings", "Game.UiKit"],
+    "autoReferenced": true
+}
