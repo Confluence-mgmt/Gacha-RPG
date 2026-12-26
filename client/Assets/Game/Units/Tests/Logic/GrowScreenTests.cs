@@ -168,7 +168,7 @@ namespace Game.Units.Tests
                 Assert.AreEqual("5/3", menu.Part("Place/0").Text);
                 Assert.AreEqual("20/10", menu.Part("Place/1").Text);
                 Assert.AreEqual("Awaken", menu.Part("Main").Text);
-                Assert.AreEqual("True Arts", menu.Part("Plate/1/Then").Text);
+                Assert.AreEqual(PaperMenu.Words.Name("true_arts"), menu.Part("Plate/1/Then").Text);
                 menu.Tap("Main");
                 menu.Pass(300);
                 menu.Tap("Yes");

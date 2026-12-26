@@ -141,6 +141,26 @@ namespace Game.Equip.Tests
             Assert.AreEqual("off", menu.Part("Main").Tint);
         }
 
+        /// <summary>A unit that is not in this team lost its item. Reset gives it back to that one too.</summary>
+        [Test]
+        public void ResetGivesBackToAnotherTeam()
+        {
+            using var menu = Open(p => p.Wears(105, 2, 307));
+            menu.Tap("Slot/0/2");
+            menu.Pass(1000);
+            TapCard(menu, "Lv 4", "guard", "In use");
+            menu.Tap("Main");
+            menu.Pass(300);
+            menu.Tap("Yes");
+            menu.Pass(1000);
+            Assert.AreEqual("101.2=307", Worn(menu));
+            menu.Tap("Reset");
+            menu.Pass(300);
+            menu.Tap("Yes");
+            menu.Pass(500);
+            Assert.AreEqual("105.2=307", Worn(menu));
+        }
+
         [Test]
         public void TakeOff()
         {
@@ -207,6 +227,10 @@ namespace Game.Equip.Tests
             menu.Tap("Auto");
             menu.Pass(100);
             Assert.AreEqual(State.Loading, menu.Part("Auto").State);
+            menu.Tap("Slot/0/0");
+            menu.Tap("Member/0");
+            menu.Pass(1000);
+            Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page, "nothing else opens while it works");
             Assert.IsTrue(menu.Tap("Finish"));
             menu.Pass(1000);
             Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);

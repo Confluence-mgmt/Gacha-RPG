@@ -53,10 +53,10 @@ namespace Game.Units.Tests
             StringAssert.Contains("Physical damage of this unit +10%", menu.Part("Passive/0/Words").Text!);
             menu.Tap("Turn");
             menu.Pass(300);
-            Assert.AreEqual("True Arts", menu.Part("Arts/Kind").Text);
+            Assert.AreEqual(PaperMenu.Words.Name("true_arts"), menu.Part("Arts/Kind").Text);
             menu.Tap("Turn");
             menu.Pass(300);
-            Assert.AreEqual("Super Arts", menu.Part("Arts/Kind").Text);
+            Assert.AreEqual(PaperMenu.Words.Name("super_arts"), menu.Part("Arts/Kind").Text);
             StringAssert.StartsWith("120,000%", menu.Part("Arts/Words").Text!);
             menu.Tap("Turn");
             menu.Pass(300);

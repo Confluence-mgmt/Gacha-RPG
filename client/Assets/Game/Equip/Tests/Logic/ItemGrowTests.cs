@@ -260,6 +260,23 @@ namespace Game.Equip.Tests
             Assert.IsFalse(menu.Has("Sum"));
         }
 
+        /// <summary>He taps one more while the server is asked: no question about the old choice comes up.</summary>
+        [Test]
+        public void AnotherChoiceMeanwhile()
+        {
+            using var menu = Open(EquipPlaces.Sell);
+            TapCard(menu, "Lv 4", "guard");
+            menu.Hold = true;
+            menu.Tap("Main");
+            menu.Pass(100);
+            TapCard(menu, "Lv 2", "horn");
+            menu.Hold = false;
+            menu.Pass(500);
+            Assert.IsNull(menu.Desk.PopUp);
+            Assert.AreEqual("2 of 100", menu.Part("Sum/Count").Text);
+            Assert.IsNull(menu.Part("Main").Tint);
+        }
+
         [Test]
         public void NoMoreThanTheServerTakes()
         {

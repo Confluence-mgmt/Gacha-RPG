@@ -11,7 +11,7 @@ using State = Game.UiKit.State;
 namespace Game.Units
 {
     /// <summary>
-    /// One unit: its picture, its values, what it wears and what it can do. The large panel turns from the Arts to the True Arts and on, as in the
+    /// One unit: its picture, its values, what it wears and what it can do. The large panel turns from the Arts to the stronger kinds, as in the
     /// reference; one that the unit has not reached yet is there and says so. Places: README.md.
     /// </summary>
     public sealed class UnitPage : MenuPage
