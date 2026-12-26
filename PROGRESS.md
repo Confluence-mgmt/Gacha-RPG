@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T07:46Z | First real pictures, look not loaded
+Heartbeat: 2026-12-26T07:47Z | T-051 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,7 +22,7 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-086 one connection at a time | worker | - | claude/T-086-connections | ../Gacha-RPG-T-086 |
-| T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
+| T-051 a thousand rooms of bots (PR 97, 7e35d5c green): 994 of 996 finished, 239,938 hashes equal; fresh review running | reviewer | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-077 menu frame and Home (PR 93): review refused b9736fe, two high (endless reload after a refused read, gifts box locks the player in), four medium; builder fixes | worker | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
 | T-079 units, equipment and growing, begun on top of T-077 (b9736fe) | worker | - | claude/T-079-units | ../Gacha-RPG-T-079 |
 | T-021 battle controls and overlay, begun on top of T-040 and T-020 | worker | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
