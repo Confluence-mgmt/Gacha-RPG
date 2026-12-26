@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T19:51Z | T-085 approved
+Heartbeat: 2026-12-26T19:52Z | T-092 started
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it. T-039 parked on 2026-12-26 (R58), T-076 brings the look back later
-- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place, T-092 first (small follow-ups of T-087: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json; of the pictures: overlaps in town, login rewards): T-093 after T-085, T-087 and T-091, T-088 after T-085, T-095 after T-049 and T-085, T-082 after T-085 and T-078, then T-069 and T-090
+- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place (small follow-ups of T-087: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json; of the pictures: overlaps in town, login rewards): T-093 after T-085, T-087 and T-091, T-088 after T-085, T-095 after T-049 and T-085, T-082 after T-085 and T-078, then T-069 and T-090
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -26,6 +26,7 @@ Enough to pick each one up again after a crash.
 | T-029 effects for the five elements, and the leftovers of the impact | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | T-094 art tools (PR 126): money faults repaired at bf5f113 and cleared for the first eight stills; findings 3 to 6 in one further push, then the last round | worker | claude/T-094-key-poses | `/home/user/Gacha-RPG-T-094` | R66 |
 | T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits until the person has time to set up fal.ai: do not ask again, look for the key at check-ins | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
+| T-092 a closed app goes on with the same fight | worker | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
 | T-085 raid ranking (PR 118): approved 5eadb3c, merges after PR 125, then 123, 122 | orchestrator | - | claude/T-085-ranking | ../Gacha-RPG-T-085 |
 | Guard: each .asmdef compiled by itself, so that Unity never finds a fault of names after a merge (PR 128 repaired the one of T-078) | worker | - | claude/asmdef-guard | ../Gacha-RPG-asmdef-guard |
 | T-049 economy simulator (PR 125): approved e49e380, merges after PR 127. From then on: whoever changes a number in config/ writes tools/economy REPORT.md again | orchestrator | - | claude/T-049-economy | ../Gacha-RPG-T-049 |
