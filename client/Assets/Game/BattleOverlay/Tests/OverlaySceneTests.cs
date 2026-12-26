@@ -38,7 +38,7 @@ namespace Game.BattleOverlay.Tests
 
             // What the overlay says stands where it says, on this glass too.
             var card = Group("Card 1");
-            var painted = _it.GetComponentsInChildren<RectTransform>().Single(t => t.name == "Card 1");
+            var painted = _it.GetComponentsInChildren<RectTransform>().Single(t => t.name == "Card 1" && t.GetComponent<CanvasGroup>() != null); // a picture in the group has the same name
             var corners = new Vector3[4];
             painted.GetWorldCorners(corners);
             var from = _it.GetComponentsInChildren<Touchpad>().Single().From.InverseTransformPoint(corners[1]);

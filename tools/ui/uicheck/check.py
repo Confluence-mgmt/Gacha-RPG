@@ -209,6 +209,11 @@ def on_its_owner(m, o, by_id):
     return False
 
 
+def floats(low, top):
+    """A button that stands over the end of a list: the player pushes the row out from under it. Only in the lowest fifth of what is seen of the list."""
+    return "y" in low.scroll and not top.scroll and low.order < top.order and all(s[1] >= low.clip[3] - .2 * (low.clip[3] - low.clip[1]) for s in top.seen)
+
+
 def overlap_faults(live, excused):
     """Two things in one place, without what is allowed. The second result: texts that cannot be measured because something lies on them.
     When two parents are told, their children are not told again. An allowed overlap of parents says nothing about the children."""
@@ -223,6 +228,7 @@ def overlap_faults(live, excused):
             # drawn later and wholly on top of a larger thing: a layer, not a clash. Two of one size are a clash: the lower one is never seen
             if not hits or not texts and low.kind != "text" and all(inside(y, x) for x, y in hits) and not equal(low, top): continue
             unreadable.add(low.id)
+            if floats(low, top): continue
             up = lambda s: ["/".join(s.split("/")[:n]) for n in range(1, s.count("/") + 2)]
             if not texts and any(frozenset((x, y)) in told for x in up(a.id) for y in up(b.id)): continue
             c = cut(*hits[0])
@@ -237,7 +243,7 @@ def hit_overlaps(live):
     for i, low in enumerate(pressed):
         for top in pressed[i + 1:]:        # in drawing order
             if above(low.id, top.id) or above(top.id, low.id) or not meet(low.hit, top.hit): continue
-            if low.kind == "art": continue  # a figure or a background behind the buttons
+            if low.kind == "art" or floats(low, top): continue  # a figure or a background behind the buttons
             out.append(Fault("tap", low.id, f"the tap areas of {low.name} and {top.name} share {size_of(cut(low.hit, top.hit))}", top.id))
     return out
 
