@@ -777,11 +777,11 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
             Assert.Contains($"stages.json, {stage}: has drops, but no luckTable that its Luck slots roll", refused.Message);
         Assert.DoesNotContain("st_bare", refused.Message);
 
-        // The book would say it too, and what else keeps this one from starting.
+        // The book would say it too, and what else keeps this one from starting: an event that is open, and nothing says since when.
         var services = new ServiceCollection().AddLogging();
         new DropsFeature().AddServices(services);
         using var real = services.BuildServiceProvider();
-        var problem = Assert.Throws<InvalidOperationException>(() => real.GetRequiredService<DropBook>().Check(Load(without)));
+        var problem = Assert.Throws<InvalidOperationException>(() => real.GetRequiredService<DropBook>().Check(Load(Changed("events", events => events.Row("ev_one").Remove("closed"), without))));
         foreach (var stage in new[] { "st_boss", "st_twin", "st_plain", "st_event" })
             Assert.Contains($"{stage}: has drops, but the config does not say which table its Luck slots roll", problem.Message);
         Assert.Contains("d_luck: a drop table that no stage rolls", problem.Message);
@@ -840,8 +840,16 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         // An event without drops hides nothing, so the server starts.
         var terms2 = new DropTermsOf(c => Terms(c));
         var book = new DropBook(terms2, release, real.GetRequiredService<ILogger<DropBook>>());
-        book.Check(Load(Changed("events", events => events.Row("ev_one")["stages"] = new JArray("st_bare"))));
-        Assert.Contains("st_event: has drops, but nothing says", Assert.Throws<InvalidOperationException>(() => book.Check(config)).Message);
+        var bare = Changed("events", events =>
+        {
+            events.Row("ev_one").Remove("closed");
+            events.Row("ev_one")["stages"]![0]!["stage"] = "st_bare";
+        });
+        book.Check(Load(bare));
+        // Nor does one that is closed. Of one that is open somebody must say since when.
+        book.Check(config);
+        var open = Load(Changed("events", events => events.Row("ev_one").Remove("closed")));
+        Assert.Contains("st_event: has drops, but nothing says", Assert.Throws<InvalidOperationException>(() => book.Check(open)).Message);
         // Today's config is fine as it is.
         real.GetRequiredService<DropBook>().Check(Load(TestConfig.Shipped));
     }

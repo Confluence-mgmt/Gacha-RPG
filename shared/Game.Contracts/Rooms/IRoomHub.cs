@@ -429,6 +429,9 @@ namespace Game.Contracts
         /// Received.Balances. Null: none.
         /// </summary>
         [Key(7)] public AutoSold? Sold { get; set; }
+
+        /// <summary>The player's own units that got XP, as they are now. Empty after a defeat, and for a win from before rooms gave any.</summary>
+        [Key(8)] public UnitInfo[] Units { get; set; } = Array.Empty<UnitInfo>();
     }
 
     [MessagePackObject]

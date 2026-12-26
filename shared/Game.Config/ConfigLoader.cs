@@ -49,6 +49,7 @@ namespace Game.Config
             builder.Append(Rows<Boss>(files, "bosses", "bosses"));
             builder.Append(Rows<Banner>(files, "banners", "banners"));
             builder.Append(Rows<Drop>(files, "drops", "drops"));
+            builder.Append(OneIfThere<DropRules>(files, "drops", "rules"));
             builder.Append(Rows<Material>(files, "growth", "materials"));
             builder.Append(Rows<GrowthStep>(files, "growth", "steps"));
             builder.Append(OneIfThere<UnitGrowthRules>(files, "growth", "rules"));
@@ -57,8 +58,10 @@ namespace Game.Config
             // Versions from before this file stay readable, for their battles.
             builder.Append(files.Text("player_ranks") == null ? new PlayerRankRules[0] : One<PlayerRankRules>(files, "player_ranks", "rules"));
             builder.Append(Rows<Currency>(files, "shop", "currencies"));
-            builder.Append(Rows<ShopItem>(files, "shop", "items"));
+            builder.Append(OneIfThere<ShopNumbers>(files, "shop", "rules"));
+            builder.Append(HasKey(files, "shop", "shops") ? Rows<ShopRow>(files, "shop", "shops") : new List<ShopRow>());
             builder.Append(Rows<Mission>(files, "missions", "missions"));
+            builder.Append(OneIfThere<EventNumbers>(files, "events", "rules"));
             builder.Append(Rows<GameEvent>(files, "events", "events"));
             builder.Append(Rows<ArenaRank>(files, "arena", "ranks"));
             builder.Append(Rows<Raid>(files, "raids", "raids"));

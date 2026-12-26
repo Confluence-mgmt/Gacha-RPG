@@ -10,7 +10,7 @@ first run had one red test, the second none: 2 in edit mode, 27 in play mode. Wh
 | Proved in Unity | Still open |
 |---|---|
 | Everything compiles, `Game.Sim`, `Game.Config`, `Game.Contracts` and `Game.Strings` too: `ClientBuildCheck.Compiles` | `ClientBuild` for iOS and Android: never run. The job installs neither of the two build modules |
-| The four scenes load, Boot and Home too: `SceneTests.FourScenesLoad` | A phone: IL2CPP, frame rate, touch, how it looks. The runs have no screen |
+| The four scenes load, Boot and Home too: `SceneTests.FourScenesLoad` | A phone: IL2CPP, frame rate, touch. How it looks: the pictures of every run, drawn by a computer |
 | `ProjectSetup` ran and made the URP assets. Portrait, versions, ARM64, Force Text: `PortraitOnlyOnTheRightPhones` | Whether a run with the committed files changes them again: the log of the next run names each file ("not as in the repo") |
 | Unity calls a `Register` method: `SceneTests.FeatureRegistersItself` | |
 | The safe area on three screens, in the Battle scene: `SceneTests.PortraitAndSafeArea` | |
@@ -61,8 +61,10 @@ public sealed class ComfortFeature : IFeature
 
 - Never list it anywhere, never edit a scene: the scenes hold only the `SceneFrame`.
 - Everything goes into `frame.Safe` or `frame.Menu`: both stay clear of the notch and the home bar. `frame.Background` does not.
+- In a fresh work folder first `bash client/ci/prepare.sh`: it makes `Assets/Plugins`, and `meta.py check` is red without it.
 - `python3 -I client/ci/meta.py fix` makes the `.meta` files. Commit them, `Comfort.meta` beside the folder too.
 - `scripts/turn.sh dotnet test client/Dotnet/Tests` after `bash client/ci/prepare.sh`.
+- Both sides of `Assert.AreEqual` with tuples need the same kinds of numbers: Unity's NUnit never finds `(1, 2)` and `(1L, 2)` the same. `Dotnet/Tests/Assert.cs` says so.
 
 ## Talk to the server
 
@@ -108,6 +110,47 @@ one call of Unity, play mode one for each test assembly, so that one red assembl
 When a test hangs, the log has the stacks of all threads and the C# methods of the main one (`ci/stacks.sh`, with gdb), the name of the test
 (`Assets/Editor/Tests/SaysWhichTest.cs`) and the last 150 lines. Then the others run again without it, three times at most, and the run is red.
 
+### Pictures of every screen
+
+After all tests the job runs `ci/unity-tests.sh pictures`: the play mode tests of the category `Pictures` once more, and this time Unity draws.
+Every registered screen on small phone, tall phone and tablet, with its words and without, two moments of the test fight too. No other call draws.
+A new screen needs one line in its own tests: `Assets/Game/UiKit/README.md`, Pictures.
+
+**See them:** download `pictures` at the bottom of the run's page (kept for 14 days) and open `index.html` in it. Or, with the number of the run:
+
+```bash
+id=$(gh api repos/Confluence-mgmt/Gacha-RPG/actions/runs/<run>/artifacts --jq '.artifacts[] | select(.name == "pictures") | .id')
+gh api repos/Confluence-mgmt/Gacha-RPG/actions/artifacts/$id/zip > /tmp/pictures.zip && unzip -q /tmp/pictures.zip -d /tmp/pictures
+```
+
+| Step of the run | Red when | What the log says |
+|---|---|---|
+| Pictures of every screen | Ubuntu's packages, the X server or OpenGL are missing. Unity has no graphics device, a test is red or hangs | `pictures: ` and what is missing, or the test by its name |
+| Measure the pictures | None were made, a size is missing, a file is more than a picture, Git would take one, or `tools/ui` finds a fault | Each fault with its screen, in `check.txt` and `index.html` of the download too |
+
+**A red one turns the whole run red, from the first run on.** A warning would be read by nobody. It hides nothing: these are steps of their own
+behind all other tests, whose step is green or red by itself, and the pictures are handed over all the same. Then `unity-state.sh` says "red",
+and the list of steps says whether it is only the pictures.
+
+- **How it draws:** Mesa's llvmpipe, which is OpenGL 4.5 on the processor, into Xvfb, and Unity with `-batchmode -force-glcore`
+  ([Unity's options](https://docs.unity.com/en-us/engine/6000.3/manual/unity-editor/command-line-arguments/editor)). Unity 6000.3 brings nothing of its own for
+  this: `-nographics` makes no graphics device at all. Vulkan on the processor (lavapipe) was left out, because
+  [others saw it crash](https://github.com/darrisbutcher/Nexium/pull/169) on GitHub's machines where OpenGL did not.
+- **Traps, each answered in `UiKit/Tests/TestGlass.cs`:** `WaitForEndOfFrame` [never comes in batch mode](https://docs.unity.com/en-us/engine/current/script-reference/unityengine/waitforendofframe).
+  There is no game view, so the camera and the panels are told to draw. Shaders are made before the picture, not beside it. The camera's
+  picture has one sample for each pixel like the pipeline, because Mesa refuses a mix. Reading back is `ReadPixels`, which waits, and not `AsyncGPUReadback`.
+- **Without a graphics device** (every other call) no `RenderTexture` may be made: Unity reports `RenderTexture.Create failed`, and any error in the log
+  turns a test red. So `TestGlass` gives the canvas its size without one, and a menu of the kit keeps no picture atlas there
+  (`ToolkitSurface.WithoutGraphics`). The same tests run in both calls, so a broken virtual screen never hides or breaks the check of the layout.
+- **Every picture must load by its name**: a check in edit mode (`Assets/Editor/PicturesThere.cs`). For one that does not, it says what Unity made of the
+  file and what it said about it. The settings call imports such a picture once more first, and tells: `project setup: pictures`.
+  Pictures that are only pointers of Git LFS stop the job before Unity starts.
+- **Nothing secret:** all pictures come from tests with made-up players. `ci/handover.py` looks through `layout.json` and `words.txt`, where all words
+  of a picture stand, and lets only a PNG pass that has pixels and nothing else (`ci/png.py`). One find stops both downloads.
+- **Time:** the run of 26 December 2026 before the pictures took 7 min 18 s, 3 min 41 s of it Unity's tests. With pictures the
+  first run (51916382626, the same day) took 9 min 26 s, 37 s of it the picture step, but only the fight was drawn: the pages of the kit were red.
+  The call ends after 7 minutes, once more without a test that hung, never longer. The goal for the whole run is under 12 minutes.
+
 A run that wrote something new, or changed a committed file, says so in its log ("not as in the repo") and stays green. The third one
 wrote only `URPProjectSettings.asset`, which is committed now.
 
@@ -139,7 +182,7 @@ addresses, base64 (also twice, and of UTF-16), hex, over two lines, with colours
 - a value it was not told, without the look of a login: a word, or a random text of under 40 characters, like `kp4qr`. What follows
   "access token" it does hide, unless it is a plain word.
 
-**Pictures come through Git LFS**, `lfs: true` at its checkout: without it they are 130 bytes of text each. One run fetches 1.4 MB
+**The app's own pictures come through Git LFS**, `lfs: true` at its checkout: without it they are 130 bytes of text each. One run fetches 1.4 MB
 (130 files, 26 December 2026). A free account has 10 GiB of traffic and 10 GiB of storage a month, and what GitHub's own machines
 fetch counts
 ([GitHub](https://docs.github.com/en/billing/concepts/product-billing/git-lfs), looked up on that day): enough for about 7,000 runs, so

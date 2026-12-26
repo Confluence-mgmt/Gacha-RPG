@@ -34,7 +34,10 @@ namespace Game.BattleView.Tests
             {
                 var worn = unit.Equipment.Select(id => Shipped.Value.Tables.EquipmentTable.FindById(id!).Stats).ToArray();
                 var own = Shipped.Value.Tables.UnitTable.FindById(unit.UnitId).Stats90;
-                Assert.AreEqual((own.Hp + worn.Sum(w => w.Hp), own.Atk + worn.Sum(w => w.Atk), own.Def + worn.Sum(w => w.Def)), (unit.MaxHealth, unit.Attack, unit.Defense), unit.UnitId);
+                // One by one: a tuple of int never equals a tuple of long. Only NUnit in dotnet looks into them, Unity's older one (3.5) does not.
+                Assert.AreEqual(own.Hp + worn.Sum(w => w.Hp), unit.MaxHealth, unit.UnitId);
+                Assert.AreEqual(own.Atk + worn.Sum(w => w.Atk), unit.Attack, unit.UnitId);
+                Assert.AreEqual(own.Def + worn.Sum(w => w.Def), unit.Defense, unit.UnitId);
             }
             PlayToTheEnd(fight);
             Assert.AreEqual(BattleOutcome.Victory, fight.State.Outcome, "somebody who looks for the first time should see it won");
@@ -45,6 +48,24 @@ namespace Game.BattleView.Tests
                 PlayToTheEnd(other);
                 Assert.IsTrue(other.IsOver, "seed {0}", seed);
             }
+        }
+
+        /// <summary>What Unity draws for people: once with the party on its way in, once with everybody there and somebody being hit.</summary>
+        [Test]
+        public void ThePicturesShowSomething()
+        {
+            var opening = FightOrder.Test(Shipped.Value, FightPictures.Seed).Start(Shipped.Value);
+            FightPictures.Stop(opening, FightPictures.Opening);
+            Assert.AreEqual(MomentKind.Opening, opening.Moment.Kind);
+            Assert.IsTrue(opening.Figures.Take(4).Any(f => f.ArrivalAt(opening.Clock.Time) is var a && a > 0 && a < 1), "somebody is just coming");
+            var middle = FightOrder.Test(Shipped.Value, FightPictures.Seed).Start(Shipped.Value);
+            FightPictures.Stop(middle, FightPictures.Middle);
+            var time = middle.Clock.Time;
+            Assert.AreEqual((MomentKind.None, false), (middle.Moment.Kind, middle.IsOver));
+            Assert.IsTrue(middle.Strikes.Any(s => time - s.Since < 7), "a hit is to be seen for 7 ticks");
+            Assert.IsTrue(middle.Figures.Take(4).All(f => f.OpacityAt(time) > 0) && middle.Figures.Any(f => f.IsEnemy && f.Unit.Alive && f.OpacityAt(time) == 1), "both sides are there");
+            middle.Pass(1);
+            Assert.AreEqual(time, middle.Clock.Time, "it stands still for the picture");
         }
 
         /// <summary>Whatever the screen does, the sim is played as if nobody looked, and no code here touches a number of the fight.</summary>
@@ -426,7 +447,7 @@ namespace Game.BattleView.Tests
             {
                 if (fight.Moment.Kind == MomentKind.None) continue;
                 fight.SkipMoment();
-                foreach (var figure in fight.Figures.Where(f => f.Unit.Present)) Assert.AreEqual((1, 1), (figure.OpacityAt(fight.Clock.Time), figure.ArrivalAt(fight.Clock.Time)), "{0}, moment {1}", figure.Id, skipped);
+                foreach (var figure in fight.Figures.Where(f => f.Unit.Present)) Assert.AreEqual((1f, 1f), (figure.OpacityAt(fight.Clock.Time), figure.ArrivalAt(fight.Clock.Time)), "{0}, moment {1}", figure.Id, skipped);
                 skipped++;
             }
         }

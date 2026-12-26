@@ -80,6 +80,23 @@ public sealed class ConfigArchiveTests(PostgresFixture postgres)
         Assert.Contains(hash.ToString(), gone.Message);
     }
 
+    /// <summary>Found in the review of T-055: it could be read and played, and then nobody could say what the win gives, at each try anew.</summary>
+    [Fact]
+    public async Task OneThatCannotSayWhatAWinGivesIsGoneToo()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using (await TestServer.StartAsync(database, Other)) { }
+        var content = await ScalarAsync<byte[]>(database, "SELECT content FROM config_contents");
+        var files = ServerConfig.FilesOf(content);
+        var drops = Game.Config.ConfigLoader.Parse(files, "drops");
+        Assert.True(drops.Remove("rules"));
+        files = files.With("drops", drops.ToString());
+        var hash = await StoreAsync(database, Encoding.UTF8.GetString(ServerConfig.ContentOf(files)));
+        await using var server = await TestServer.StartAsync(database);
+        var gone = await Assert.ThrowsAsync<ConfigGoneException>(() => server.Services.GetRequiredService<ConfigArchive>().GetAsync(hash, default));
+        Assert.Contains("before drops.json had rules", gone.InnerException!.Message);
+    }
+
     [Fact]
     public async Task OneThatWasNeverThereSaysSo() => await Assert.ThrowsAsync<ConfigGoneException>(() =>
         postgres.Server.Services.GetRequiredService<ConfigArchive>().GetAsync(new(SHA256.HashData("never"u8)), default));

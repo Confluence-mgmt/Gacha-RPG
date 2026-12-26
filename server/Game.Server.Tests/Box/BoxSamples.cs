@@ -10,7 +10,7 @@ namespace Game.Server.Tests.Box;
 /// <summary>A config with a few units and items, until /config has some, and what the tests of the box do again and again.</summary>
 internal static class BoxSamples
 {
-    public static (string Name, string Value) Content { get; } = With("""{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }], "items": [] }""");
+    public static (string Name, string Value) Content { get; } = With("""{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }], "shops": [] }""");
 
     /// <summary>With another shop.json.</summary>
     public static (string Name, string Value) With(string shop) => TestConfig.With(

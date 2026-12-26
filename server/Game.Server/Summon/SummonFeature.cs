@@ -16,13 +16,15 @@ internal sealed class SummonFeature : IFeature
         services.AddHostedService<BannerPromises>();
     }
 
-    /// <summary>The server does not start with a banner that must never open.</summary>
-    private sealed class CheckAtStart(IServiceScopeFactory scopes) : IHostedService
+    /// <summary>The server does not start with a banner that must never open. What is closed is said.</summary>
+    private sealed class CheckAtStart(IServiceScopeFactory scopes, ILogger<SummonFeature> log) : IHostedService
     {
         public async Task StartAsync(CancellationToken cancel)
         {
             await using var scope = scopes.CreateAsyncScope();
             scope.ServiceProvider.GetRequiredService<SummonBook>().Check();
+            foreach (var row in scope.ServiceProvider.GetRequiredService<GameConfig>().Tables.BannerTable.All.Where(row => row.Closed != null))
+                log.LogWarning("The banner {Banner} stays closed: {Reason}", row.Id, row.Closed);
         }
 
         public Task StopAsync(CancellationToken cancel) => Task.CompletedTask;

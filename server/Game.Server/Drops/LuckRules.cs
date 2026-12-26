@@ -1,3 +1,5 @@
+using Game.Config;
+
 namespace Game.Server.Drops;
 
 /// <summary>From this much Luck on, so many extra slots.</summary>
@@ -6,9 +8,32 @@ public sealed record LuckStep(int Luck, int Slots);
 /// <summary>The most Luck a unit can have. Farmed units may have another cap than summoned ones.</summary>
 public sealed record LuckCap(int Stars, int Summoned, int Farmed);
 
-/// <summary>Spec section 10. Every number comes from the config, none has a default here.</summary>
+/// <summary>Spec section 10. Every number comes from "rules" in drops.json, none has a default here.</summary>
 public sealed record LuckRules
 {
+    /// <exception cref="InvalidOperationException">The config is from before drops.json had rules.</exception>
+    public static LuckRules From(GameConfig config)
+    {
+        var luck = RulesOf(config).Luck;
+        return new()
+        {
+            ChancePerLuckBp = luck.ChancePerLuckBp,
+            SureFrom = luck.SureFrom,
+            Steps = [.. luck.Steps.Select(step => new LuckStep(step.Luck, step.Slots))],
+            HostCounts = luck.HostCounts,
+            GuestCounts = luck.GuestCounts,
+            MostGuests = luck.MostGuests,
+            RoomSlots = luck.RoomSlots,
+            Caps = [.. luck.Caps.Select(cap => new LuckCap(cap.Stars, cap.Summoned, cap.Farmed))],
+            StartLowest = luck.StartLowest,
+            StartHighest = luck.StartHighest,
+            PerGem = luck.PerGem,
+        };
+    }
+
+    internal static DropRules RulesOf(GameConfig config) => config.Drops
+        ?? throw new InvalidOperationException("drops.json has no \"rules\": this version is from before them, and nobody could say what Luck does in it");
+
     /// <summary>Below the first step: this chance of one slot for each point of Luck. 100 is 1%.</summary>
     public required int ChancePerLuckBp { get; init; }
 

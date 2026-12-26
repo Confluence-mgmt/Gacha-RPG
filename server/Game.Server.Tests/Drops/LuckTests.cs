@@ -86,6 +86,17 @@ public sealed class LuckTests
     public void FuseAndCap(int stars, bool farmed, int luck, int other, int after) =>
         Assert.Equal(after, Luck.Fuse(luck, other, stars, farmed));
 
+    /// <summary>The spec leaves it out and so does the config. The day it is written there it must count.</summary>
+    [Fact]
+    public void TheSureOneOfTheConfigCounts()
+    {
+        Assert.Null(LuckRules.From(Game.Config.ConfigLoader.Load(TestConfig.Shipped)).SureFrom);
+        var drops = Game.Config.ConfigLoader.Parse(TestConfig.Shipped, "drops");
+        drops["rules"]!["luck"]!["sureFrom"] = 77;
+        var luck = LuckRules.From(Game.Config.ConfigLoader.Load(TestConfig.Shipped.With("drops", drops.ToString())));
+        Assert.Equal((77, 1), (luck.SureFrom, luck.Slots(77, _ => 9_999)));
+    }
+
     [Fact]
     public void GemsAddUpToTheCap()
     {
