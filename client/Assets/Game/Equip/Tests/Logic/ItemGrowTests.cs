@@ -87,6 +87,30 @@ namespace Game.Equip.Tests
             Assert.AreEqual("Not enough", menu.Part("Main").Text);
         }
 
+        /// <summary>He taps twice to end the show, or once in the very moment in which it ends by itself: that buys no other level. The next tap does.</summary>
+        [Test]
+        public void ADoubleTapEndsTheShowAndPaysNothing([Values(0, 80, 200, 400)] int between, [Values] bool byItself)
+        {
+            using var menu = Open(EquipPlaces.Enhance);
+            TapCard(menu, "Lv 5");
+            menu.Tap("Main");
+            menu.Pass(2000);
+            var page = (GrowPage)menu.Desk.Page!;
+            Assert.IsTrue(page.Running);
+            if (byItself)
+                while (page.Running) menu.Pass(PaperMenu.Picture);
+            else menu.Tap("Main");
+            Assert.IsFalse(page.Running);
+            menu.Pass(between);
+            menu.Tap("Main");
+            menu.Pass(100);
+            Assert.AreEqual((6, 1), (Item(menu, 301).Level, Count(menu, "Enhance")));
+            menu.Pass(500);
+            menu.Tap("Main");
+            menu.Pass(100);
+            Assert.AreEqual((7, 2), (Item(menu, 301).Level, Count(menu, "Enhance")));
+        }
+
         [Test]
         public void TheTopIsTheEnd()
         {

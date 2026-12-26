@@ -155,7 +155,8 @@ and the list of steps says whether it is only the pictures.
   about 14 s beside its tests, ten starts), the 102 pictures 212 s, measuring them 34 s, looking through them 25 s. The goal is under 12 minutes. Since then
   Unity is unpacked on all processors, and the pictures are packed two at a time. `pictures time:` in the log says what drawing and packing took. The
   largest saving that is left is one start of Unity for all play mode tests, about 100 s, but then one that crashes takes the others with it.
-  The call ends after 7 minutes, once more without a test that hung, never longer.
+  The pictures too have one start of Unity for each test assembly that makes some, since one start for all needed 7 minutes (run 51960538375). Each
+  ends after 7 minutes, once more without a test that hung, never longer, and all of them together after 30.
 - **A look at the download:** `index.html` shows every screen in three sizes with its faults above it, `check.txt` has all faults as text. Beside each
   `picture.png` lies `bare.png`, the same without words, and `layout.json`, what should be where. For how it is meant: the preview of the same page
   (`Assets/Game/UiKit/README.md`).

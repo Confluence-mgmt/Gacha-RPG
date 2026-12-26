@@ -260,7 +260,9 @@ namespace Game.Equip.Tests
             menu.Pass(100);
             Assert.AreEqual(1, Count(menu, "Equip"));
             Assert.IsTrue(menu.Tap("Finish"));
-            menu.Pass(1000);
+            menu.Pass(300);
+            Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page, "it goes with the answer: what he changes on the next page would be lost");
+            Assert.AreEqual(State.Loading, menu.Part("Finish").State);
             menu.Server.Slow = slow;
             menu.Hold = false;
             menu.Pass(1000);
@@ -321,22 +323,65 @@ namespace Game.Equip.Tests
             Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
         }
 
-        /// <summary>The phone's own way back does not wait. Then it goes on behind the next page.</summary>
+        /// <summary>
+        /// The phone's own way back waits as Finish does, at each of its calls: nothing of Reset runs behind the next page. So what he changes there
+        /// goes out at once, and Reset is whole.
+        /// </summary>
         [Test]
-        public void ResetGoesOnAfterLeaving()
+        public void LeavingWaitsForReset()
+        {
+            for (var at = 0; at < 12; at++)
+            {
+                using var menu = OpenToReset();
+                menu.Hold = true;
+                menu.Tap("Yes");
+                menu.Pass(300);
+                for (var i = 0; i < at; i++) menu.LetOneCome();
+                Assert.IsTrue(menu.Desk.BackPressed(), "or the app would close");
+                Assert.IsFalse(menu.Desk.Go(UnitPlaces.List));
+                menu.Pass(1000);
+                Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page, "call " + at);
+                Assert.AreEqual(State.Loading, menu.Part("Finish").State);
+                while (menu.Desk.Page is ColumnsPage)
+                {
+                    Assert.IsTrue(menu.Desk.BackPressed(), "once more changes nothing");
+                    menu.LetOneCome();
+                }
+                Assert.AreEqual(Before, Worn(menu), "call " + at);
+                Assert.IsFalse(menu.Desk.Busy, "nothing of it is on its way any more");
+                _ = menu.Desk.ChangeAsync(new LockItemRequest { RequestId = Guid.NewGuid(), ItemId = 302, Locked = true }, (s, r) => s.Service<IBoxService>().LockItem(r), _ => { });
+                menu.Hold = false;
+                menu.Pass(1000);
+                Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
+                Assert.IsTrue(menu.Player.Items.Single(i => i.Id == 302).Locked, "call " + at);
+                Assert.AreEqual(Before, Worn(menu));
+            }
+        }
+
+        /// <summary>A step got no answer, he goes back, and a day later nobody can say any more what became of it: it is told, and the page leaves.</summary>
+        [TestCase(25)]
+        [TestCase(-2)]
+        public void ResetThatStoppedKeepsNobody(int hours)
         {
             using var menu = OpenToReset();
+            for (var i = 0; i < 1; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.None);
+            for (var i = 0; i < 4; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
             menu.Hold = true;
             menu.Tap("Yes");
             menu.Pass(300);
             Assert.IsTrue(menu.Desk.BackPressed());
-            menu.Pass(1000);
-            Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
             menu.Hold = false;
+            menu.Pass(300);
+            Assert.AreEqual("No connection", menu.Part("Box").Text);
+            Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page);
+            menu.Server.TimeMs += hours * 3_600_000L;
+            menu.Tap("Yes");
+            menu.Pass(500);
+            Assert.AreEqual("No answer came", menu.Part("Box").Text);
+            menu.Tap("Close");
             menu.Pass(1000);
-            Assert.AreEqual(Before, Worn(menu));
+            Assert.IsNull(menu.Desk.PopUp);
             Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page);
-            Assert.IsEmpty(menu.Faults);
         }
 
         /// <summary>The net is gone at any one of its calls, on the way there or back: it is told, and after Retry it goes on to its end.</summary>

@@ -181,16 +181,49 @@ namespace Game.Client.Tests
             Assert.That(plain.Ways, Is.All.EqualTo("-nographics, no screen"));
             var drawn = Run("none", Good, 0, screen: "");
             Assert.AreEqual(0, drawn.Code, drawn.Text);
-            Assert.AreEqual(new[] { "PlayMode Pictures" }, drawn.Calls);
+            Assert.AreEqual(new[] { "PlayMode Game.A.Tests Pictures" }, drawn.Calls);
             Assert.AreEqual(new[] { "-force-glcore, :7 true llvmpipe 1" }, drawn.Ways);
-            Assert.AreEqual(new[] { "PlayMode-Pictures.xml" }, drawn.Left.Keys);
+            Assert.AreEqual(new[] { "PlayMode-Pictures-Game.A.Tests.xml" }, drawn.Left.Keys);
             StringAssert.Contains("OpenGL renderer string: llvmpipe", drawn.Text);
             StringAssert.Contains("Renderer: pretend llvmpipe", drawn.Text, "what Unity says it draws with");
-            StringAssert.Contains("pictures time: 2 s drawing", drawn.Text);
+            StringAssert.Contains("pictures time: 2 s drawing, PlayMode-Pictures-Game.A.Tests\n", drawn.Text);
             StringAssert.DoesNotContain("pictures time: 1 s", drawn.Text, "it counts on, so the last one says all");
             StringAssert.IsMatch("pictures: 0 made in [0-9]+ s", drawn.Text);
             StringAssert.Contains("the X server is gone\n", drawn.Text, "it does not live on");
         }
+
+        /// <summary>One call for all took longer with every new screen. In the real project: each assembly whose tests say the category, and no other.</summary>
+        [Test]
+        public void EachAssemblyWithPicturesDrawsInACallOfItsOwn()
+        {
+            var run = Run("none", Good, 0, assets: true, screen: "");
+            Assert.AreEqual(0, run.Code, run.Text);
+            CollectionAssert.AreEquivalent(Drawing().Select(d => "PlayMode " + Path.GetFileNameWithoutExtension(d) + " Pictures"), run.Calls);
+            CollectionAssert.IsSupersetOf(run.Calls, new[] { "Quests", "UiKit", "Units" }.Select(name => $"PlayMode Game.{name}.Tests Pictures"));
+            CollectionAssert.DoesNotContain(run.Calls, "PlayMode Game.Net.Tests Pictures");
+        }
+
+        /// <summary>The next assembly still has its turn, and the step is red.</summary>
+        [Test]
+        public void ARedAssemblyDoesNotHideThePicturesOfTheOthers()
+        {
+            var run = Run("PlayMode-Game.Home.Tests-Pictures", Bad, 2, assets: true, screen: "");
+            Assert.AreEqual(1, run.Code, run.Text);
+            Assert.AreEqual(Drawing().Length, run.Calls.Length);
+            Assert.AreEqual(Drawing().Length, run.Left.Count);
+        }
+
+        [Test]
+        public void NoPicturesAtAllIsRed()
+        {
+            var run = Run("none", Good, 0, screen: "", draws: false);
+            Assert.AreEqual(1, run.Code, run.Text);
+            StringAssert.Contains("pictures: RED, no test makes any\n", run.Text);
+        }
+
+        /// <summary>The assemblies of the real project that make pictures.</summary>
+        private static string[] Drawing() => Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*.asmdef", SearchOption.AllDirectories)
+            .Where(a => Directory.GetFiles(Path.GetDirectoryName(a)!, "*.cs").Any(f => File.ReadAllText(f).Contains("Category(Captures.Category)]"))).ToArray();
 
         [TestCase("no packages", "pictures: Ubuntu's packages xvfb libgl1-mesa-dri mesa-utils could not be installed")]
         [TestCase("no server", "pictures: the X server (Xvfb) did not start")]
@@ -210,7 +243,7 @@ namespace Game.Client.Tests
         {
             var run = Run("none", Good, 0, screen: "packages missing");
             Assert.AreEqual(0, run.Code, run.Text);
-            Assert.AreEqual(new[] { "PlayMode Pictures" }, run.Calls);
+            Assert.AreEqual(new[] { "PlayMode Game.A.Tests Pictures" }, run.Calls);
         }
 
         [Test]
@@ -218,11 +251,11 @@ namespace Game.Client.Tests
         {
             foreach (var (report, unity) in new[] { (Bad, 2), (Good, 2), (null, 0) })
             {
-                var run = Run("PlayMode-Pictures", report, unity, screen: "");
+                var run = Run("PlayMode-Game.A.Tests-Pictures", report, unity, screen: "");
                 Assert.AreEqual(1, run.Code, run.Text);
                 StringAssert.Contains("pictures: RED. The other tests ended before", run.Text);
             }
-            var hung = Run("PlayMode-Pictures", Good, 0, hangs: "One Two Three", screen: "");
+            var hung = Run("PlayMode-Game.A.Tests-Pictures", Good, 0, hangs: "One Two Three", screen: "");
             Assert.AreEqual(1, hung.Code, hung.Text);
             Assert.AreEqual(2, hung.Calls.Length, "the licence waits: only once more");
             StringAssert.Contains("too many hang", hung.Text);
@@ -237,7 +270,7 @@ namespace Game.Client.Tests
         {
             var script = ClientFolder.Read("ci/unity-tests.sh");
             var captures = ClientFolder.Read("Assets/Game/UiKit/Tests/Captures.cs");
-            StringAssert.Contains("tests PlayMode-Pictures -testPlatform PlayMode -testCategory Pictures\n", script);
+            StringAssert.Contains("tests \"PlayMode-Pictures-$assembly\" -testPlatform PlayMode -assemblyNames \"$assembly\" -testCategory Pictures\n", script);
             StringAssert.Contains("const string Category = \"Pictures\";", captures);
             StringAssert.Contains("export GAME_PICTURES=1\n", script);
             StringAssert.Contains("$\"pictures time: {", ClientFolder.Read("Assets/Game/UiKit/Tests/TestGlass.cs"));
@@ -263,7 +296,7 @@ namespace Game.Client.Tests
         /// mode: the call that the test is about, such as EditMode or PlayMode-Game.A.Tests. PlayMode means both assemblies. hangs: names of
         /// tests of Game.A, and the first of them that is not filtered out hangs. assets: with the assemblies of the real project.
         /// </summary>
-        private static (int Code, string Text, Dictionary<string, string> Left, string[] Calls, string[] Ways) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", string hangs = "", bool assets = false, string? screen = null, byte[]? picture = null)
+        private static (int Code, string Text, Dictionary<string, string> Left, string[] Calls, string[] Ways) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", string hangs = "", bool assets = false, string? screen = null, byte[]? picture = null, bool draws = true)
         {
             var temp = Directory.CreateTempSubdirectory("client-unity-").FullName;
             try
@@ -271,16 +304,17 @@ namespace Game.Client.Tests
                 Directory.CreateDirectory(temp + "/client/ci");
                 Directory.CreateDirectory(temp + "/unity/Editor");
                 foreach (var script in new[] { "unity-tests.sh", "stacks.sh", "managed.py" }) File.Copy(Path.Combine(ClientFolder.Path, "ci", script), temp + "/client/ci/" + script);
-                void Assembly(string name, string text)
+                void Assembly(string name, string text, bool draws = false)
                 {
                     Directory.CreateDirectory($"{temp}/client/Assets/{name}");
                     File.WriteAllText($"{temp}/client/Assets/{name}/{name}.asmdef", text);
+                    if (draws) File.WriteAllText($"{temp}/client/Assets/{name}/Pictures.cs", "[UnityTest, Category(Captures.Category)]");
                 }
                 if (assets)
-                    foreach (var file in Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*.asmdef", SearchOption.AllDirectories)) Assembly(Path.GetFileNameWithoutExtension(file), File.ReadAllText(file));
+                    foreach (var file in Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*.asmdef", SearchOption.AllDirectories)) Assembly(Path.GetFileNameWithoutExtension(file), File.ReadAllText(file), Drawing().Contains(file));
                 else
                 {
-                    foreach (var name in new[] { "Game.A.Tests", "Game.B.Tests" }) Assembly(name, "{ \"defineConstraints\": [\"UNITY_INCLUDE_TESTS\"] }");
+                    foreach (var name in new[] { "Game.A.Tests", "Game.B.Tests" }) Assembly(name, "{ \"defineConstraints\": [\"UNITY_INCLUDE_TESTS\"] }", draws && name == "Game.A.Tests");
                     Assembly("Game.A", "{ \"includePlatforms\": [] }");
                     Assembly("Game.Editor.Tests", "{ \"includePlatforms\": [\"Editor\"], \"defineConstraints\": [\"UNITY_INCLUDE_TESTS\"] }");
                 }
@@ -306,7 +340,7 @@ namespace Game.Client.Tests
                 File.WriteAllText(temp + "/unity/Editor/Unity", $@"#!/usr/bin/env bash
 mode=settings name=settings
 while [ $# -gt 0 ]; do
-  case $1 in -logFile) log=$2;; -testPlatform) mode=$2; name=$2;; -testResults) xml=$2;; -assemblyNames|-testCategory) name=$mode-$2; assembly=$2;; -nographics|-force-glcore) way=$1;; -testFilter) without=$2;; esac
+  case $1 in -logFile) log=$2;; -testPlatform) mode=$2; name=$2;; -testResults) xml=$2;; -assemblyNames|-testCategory) name=$name-$2; assembly=""${{assembly:+$assembly }}$2"";; -nographics|-force-glcore) way=$1;; -testFilter) without=$2;; esac
   shift
 done
 echo ""$mode${{assembly:+ $assembly}}${{without:+ $without}}"" >> {temp}/calls
@@ -326,7 +360,7 @@ exit {unity}
                 if (missing)
                 {
                     Directory.CreateDirectory(temp + "/few");
-                    foreach (var program in new[] { "bash", "env", "cat", "cp", "mv", "mkdir", "mktemp", "dirname", "basename", "python3", "grep", "sed", "sort", "head", "tail", "seq", "sleep", "timeout", "id", "find", "wc", "rm" })
+                    foreach (var program in new[] { "bash", "env", "cat", "cp", "mv", "mkdir", "mktemp", "dirname", "basename", "xargs", "python3", "grep", "sed", "sort", "head", "tail", "seq", "sleep", "timeout", "id", "find", "wc", "rm" })
                         File.CreateSymbolicLink(temp + "/few/" + program, ClientFolder.Run("bash", "", null, "-c", "readlink -f $(command -v " + program + ")").Text.Trim());
                     path = temp + "/bin:" + temp + "/few";
                 }

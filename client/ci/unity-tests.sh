@@ -109,16 +109,26 @@ screen() {
   # What the 2D renderer of URP may ask for in Unity 6.
   grep -qE '^OpenGL core profile version string: 4\.[5-9]' <<< "$said" || { echo "pictures: this OpenGL is older than 4.5"; return 1; }
 }
+# The test assemblies that are not for the editor alone: each gets a call of its own, so one that crashes does not take the others with it.
+grep -rlF UNITY_INCLUDE_TESTS --include='*.asmdef' Assets | xargs -r grep -LE '"includePlatforms": *\[ *"Editor" *\]' | sort > "$log/assemblies"
+[ -s "$log/assemblies" ] || { echo "unity: no test assemblies found"; exit 1; }
 if [ "$what" = pictures ]; then
   screen || { echo "pictures: RED, Unity was not started"; exit 1; }
   # A call that hangs starts only once more: the other tests are done, and the licence waits to go back.
   draw=(-force-glcore) longest=420 most=1
   export GAME_PICTURES=1
-  tests PlayMode-Pictures -testPlatform PlayMode -testCategory Pictures
+  # And one call for each assembly that has some: with every new screen a single one took longer, until it met its limit.
+  while read -r file <&3; do
+    grep -rqF 'Category(Captures.Category)]' --include='*.cs' "$(dirname "$file")" || continue
+    assembly=$(basename "$file" .asmdef) some=1
+    tests "PlayMode-Pictures-$assembly" -testPlatform PlayMode -assemblyNames "$assembly" -testCategory Pictures
+  done 3< "$log/assemblies"
+  [ "${some:-}" ] || { echo "pictures: RED, no test makes any"; exit 1; }
   # What Unity itself says it draws with. Null Device: it does not.
   grep -hE '^ *(Renderer|Version): ' "$log"/PlayMode-Pictures*.shown | sort -u | head -n 4 || true
   # Where its own time went: Tests/TestGlass.cs of the UiKit. The rest of the seconds is Unity's start and putting up the screens.
-  grep -hE '^pictures time: ' "$log"/PlayMode-Pictures*.shown | tail -n 1 || true
+  # It counts on within a call, so the last line of each says all.
+  for shown in "$log"/PlayMode-Pictures*.shown; do grep -hE '^pictures time: ' "$shown" | tail -n 1 | sed "s/\$/, $(basename "$shown" .shown)/" || true; done
   echo "pictures: $(find Build/captures -name picture.png 2> /dev/null | wc -l) made in $SECONDS s"
   [ "$red" = 0 ] || { echo "pictures: RED. The other tests ended before, in their own step"; exit 1; }
   exit 0
@@ -128,9 +138,6 @@ pointers=$(grep -rlaE --include='*.png' '^version https://git-lfs' Assets || tru
 [ -z "$pointers" ] || { head -n 5 <<< "$pointers"; echo "unity: RED, $(wc -l <<< "$pointers") pictures are only pointers. Git LFS did not bring them"; exit 1; }
 run settings 600 -quit -executeMethod Game.Editor.ProjectSetup.Apply || exit 1
 tests EditMode -testPlatform EditMode
-# One call for each test assembly that is not for the editor alone.
-grep -rlF UNITY_INCLUDE_TESTS --include='*.asmdef' Assets | xargs -r grep -LE '"includePlatforms": *\[ *"Editor" *\]' | sort > "$log/assemblies"
-[ -s "$log/assemblies" ] || { echo "unity: no test assemblies found"; exit 1; }
 while read -r file <&3; do
   assembly=$(basename "$file" .asmdef)
   tests "PlayMode-$assembly" -testPlatform PlayMode -assemblyNames "$assembly"
