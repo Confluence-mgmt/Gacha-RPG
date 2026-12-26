@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The app's own net code against the real server. It borrows TestServer and Postgres from the server's tests. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14.0</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Game/Net/Tests/Logic/FakeServer.cs" Link="FakeServer.cs" />
+    <PackageReference Include="MagicOnion.Client" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <ProjectReference Include="../Logic/Game.Client.Logic.csproj" />
+    <ProjectReference Include="../../../server/Game.Server.Tests/Game.Server.Tests.csproj" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,7 @@
+{
+    "name": "Game.Boot.Editor",
+    "rootNamespace": "Game.Boot.Editor",
+    "references": ["Game.Boot"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

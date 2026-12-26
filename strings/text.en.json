@@ -9,5 +9,15 @@
   "offline.retry": "Retry",
   "update_required.title": "Update required",
   "update_required.body": "A new version of {name:game_title} is ready. Update to keep playing.",
-  "update_required.button": "Update"
+  "update_required.button": "Update",
+  "trouble.title": "Something went wrong",
+  "trouble.body": "The server could not do that just now. Your progress is safe. Please try again in a moment.",
+  "secret_later.title": "Please try again",
+  "secret_later.body": "Your phone did not open the safe place where the key to your account is kept. Your account is safe. Unlock your phone and try again. If that does not help, restart your phone.",
+  "secret_later.give_up": "This does not help",
+  "secret_lost.title": "Your account is not on this phone",
+  "secret_lost.body": "You played on this phone or an older one, but the key to that account is gone. That happens with a new phone, or when the phone was reset. You can try again, or start a new account. A new account begins from zero, and this phone will not open the old one again.",
+  "secret_lost.body_closed": "Your phone has not opened the key to your account. You can try again later, or start a new account. A new account begins from zero, and this phone will not open the old one again.",
+  "secret_lost.player": "Number of the old account, for support: {player}",
+  "secret_lost.start_new": "Start a new account"
 }

@@ -64,6 +64,34 @@ public sealed class ComfortFeature : IFeature
 - `python3 -I client/ci/meta.py fix` makes the `.meta` files. Commit them, `Comfort.meta` beside the folder too.
 - `scripts/turn.sh dotnet test client/Dotnet/Tests` after `bash client/ci/prepare.sh`.
 
+## Talk to the server
+
+`await GameNet.Server.Service<IDailyService>().Open(request)`, from the main thread, with `Game.Net` in the asmdef. Every service
+in `Game.Contracts` works at once. The connection does the rest: the session, a new login when it is over, and for a request that
+changes something it keeps the bytes in a file and repeats exactly these until there is an answer, for one day at most. What still
+goes wrong comes as `RpcException`: `ServerFaults.Of` says what it means for the app.
+
+**The address** is in `Assets/Game/Net/Resources/app-settings.json`: `server`, and `store` for the Update button. A build for players
+writes its own before it starts. No secret goes in there. `http` is refused, except for this machine and the house (10.x, 172.16-31.x,
+192.168.x), and a build that is not a development build refuses it altogether: `Net/Editor/SettingsBeforeTheBuild.cs`. For
+`ClientBuild` that is `-development`. Committed is `http://localhost:5000`: on a phone nobody is there, so it shows "No connection".
+
+**The device secret** is the whole account, and only the phone has it: iOS Keychain (`Net/Plugins/DeviceSecret.mm`), Android Keystore
+(`Net/Plugins/DeviceSecretStore.java`). In the editor a stand-in keeps it in `Library`. It cannot get into an app.
+
+| What happens | What the player sees |
+|---|---|
+| New phone, with a backup | "Your account is not on this phone", with its number. Try again, or start a new account |
+| New phone without a backup | A new guest |
+| App deleted and installed again | iOS: the old account, as iOS keeps the Keychain. Android: a new guest, or the question above when a backup came back |
+| The phone does not open the storage now | "Please try again". After three tries also "This does not help", which leads to the question above |
+| Android has lost the key | The same question as on a new phone. The old file is kept. Before Android 13 a broken key looks like the row above |
+
+**The words** come from `/strings`. The editor reads the files there, and `Boot/Editor/TextsIntoTheBuild.cs` takes them into a build.
+
+Without Unity: `Net/Tests/Logic` and `Boot/Tests/Logic` with a stand-in for the network, and `Dotnet/ServerTests` with the real server
+(`scripts/check.d/45-client-server.sh`).
+
 ## What is never committed
 
 `ci/prepare.sh` brings in the NuGet libraries (`NuGet/Game.Client.NuGet.csproj`) and the links to `/sim` and `/shared`. A new
@@ -110,6 +138,8 @@ addresses, base64 (also twice, and of UTF-16), hex, over two lines, with colours
 
 The job uses actions from GitHub alone, each by its full commit. A newer one is a change like any other.
 
-`ci/handover.py` looks for the same, but lets a long random text pass: Unity's files are full of ids and commits.
+`ci/handover.py` looks for the same, but lets a long random text pass: Unity's files are full of ids and commits. A find names its shape, line and test, never the
+value. A test of ours can trip it: a value like `me@example.com` in a `TestCase` is part of the test's name, and so of Unity's report.
+`HandoverTests.OurOwnTestsDoNotLookLikeALogin` finds that before the merge.
 
 A login value of under 4 characters stops it, and then nothing of the log is shown.

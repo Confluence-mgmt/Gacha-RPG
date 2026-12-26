@@ -26,7 +26,7 @@
 
 **Must-hold:** 2
 
-**Notes:** Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. u01: fire, human, physical, attacker, dash. "Stronger the longer the boss is Broken."
+**Notes:** **First real pictures in the app:** `client/Assets/Art/**/*.png` is in Git LFS, but `client.yml` checks out without `lfs: true`, so Unity would get pointer files. Change that (and the test that pins the checkout lines) in a small PR before the first picture reaches main; look at the free LFS traffic of GitHub (1 GB a month in the free plan, check today's number) and cache if needed. Look at the real screenshots first: `docs/REFERENCE_SCREENS.md` says where they are and what to see. u01: fire, human, physical, attacker, dash. "Stronger the longer the boss is Broken."
 
 **Tags in the spec:** [GS] build as written. [OURS] build it, the number may be tuned in config. [CHECK] build it behind a config value.
 
