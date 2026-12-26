@@ -149,12 +149,17 @@ public sealed class RoomStore(NpgsqlDataSource database)
     /// </summary>
     /// <param name="command">Makes a command in the transaction of RoomJob.</param>
     /// <returns>False: it had an end already.</returns>
-    public static async Task<bool> EndAsync(Func<string, NpgsqlCommand> command, FightReport report, CancellationToken cancel)
+    public static async Task<bool> EndAsync(Func<string, NpgsqlCommand> command, FightReport report, TimeSpan? silent, CancellationToken cancel)
     {
-        await using (var end = command("UPDATE room_fights SET ended_at = clock_timestamp(), result = @result, ticks = @ticks, end_hash = @hash WHERE id = @fight AND ended_at IS NULL"))
+        await using (var end = command(
+            """
+            UPDATE room_fights SET ended_at = clock_timestamp(), result = @result, ticks = @ticks, end_hash = @hash
+            WHERE id = @fight AND ended_at IS NULL AND (@silent IS NULL OR alive_at < clock_timestamp() - @silent)
+            """))
         {
             end.Parameters.AddWithValue("fight", report.Fight);
             end.Parameters.AddWithValue("result", report.Result);
+            end.Parameters.Add(new NpgsqlParameter("silent", NpgsqlTypes.NpgsqlDbType.Interval) { Value = (object?)silent ?? DBNull.Value });
             end.Parameters.Add(new NpgsqlParameter<int?>("ticks", report.Ticks));
             end.Parameters.Add(new NpgsqlParameter<long?>("hash", report.Hash is { } hash ? unchecked((long)hash) : null));
             if (await end.ExecuteNonQueryAsync(cancel) == 0) return false;

@@ -159,6 +159,47 @@ public sealed class RoomGateTests(PostgresFixture postgres)
         static long Got(RoomPlayer player) => player.Reward!.Received.Lines.Where(line => line.Id == "ma_tooth").Sum(line => line.Count);
     }
 
+    /// <summary>A win is owed for longer than event_fights are kept, and the player goes on playing. What nobody owes any more goes away.</summary>
+    [Fact]
+    public async Task AnOldWinStillGivesItsCurrency()
+    {
+        var log = new LogCatcher();
+        await using var server = await RoomServer.StartAsync(postgres, log, ShopKnobs.Start(Fair()));
+        var ann = await server.PlayerAsync();
+        await server.RoomAsync("r_rats", ann);
+        await server.FightAsync(ann);
+        await ExecuteAsync(server.Server.Database,
+            """
+            CREATE FUNCTION on_purpose() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.state = 'paid' THEN RAISE EXCEPTION 'on purpose'; END IF; RETURN NEW; END $$;
+            CREATE TRIGGER on_purpose BEFORE UPDATE ON room_fighters FOR EACH ROW EXECUTE FUNCTION on_purpose()
+            """);
+        await server.UntilAsync(() => ann.Room!.Stage == RoomStage.Results && log.Lines.Any(line => line.Contains("still owed the reward", StringComparison.Ordinal)), 330);
+        await ann.DoAsync(hub => hub.Leave(RoomPlayer.Plain));
+
+        await NineDaysAsync();
+        await server.RoomAsync("r_rats", ann);
+        await server.FightAsync(ann); // cleans up
+        await ExecuteAsync(server.Server.Database, "DROP TRIGGER on_purpose ON room_fighters; DROP FUNCTION on_purpose()");
+        await server.RunJobAsync();
+        Assert.Equal(8, await ann.HasAsync("ma_tooth"));
+
+        await ann.DoAsync(hub => hub.Leave(RoomPlayer.Plain));
+        await server.UntilAsync(() => server.Keeper.OpenFights.Count == 0, 33);
+        Assert.Equal(2L, await RowsAsync());
+        await NineDaysAsync();
+        await server.RoomAsync("r_rats", ann);
+        await server.FightAsync(ann);
+        Assert.Equal(1L, await RowsAsync()); // the won one is paid, the left one gives nothing
+
+        Task<long> RowsAsync() => ScalarAsync<long>(server.Server.Database, "SELECT count(*) FROM event_fights");
+
+        async Task NineDaysAsync()
+        {
+            await server.AgeAsync(TimeSpan.FromDays(9));
+            await ExecuteAsync(server.Server.Database, "UPDATE event_fights SET began_at = began_at - interval '9 days', paid_at = paid_at - interval '9 days'");
+        }
+    }
+
     /// <summary>R56: host and guest get a new rank by one win, and with it all their energy.</summary>
     [Fact]
     public async Task AWinMovesTheRankOn()

@@ -36,6 +36,9 @@ public sealed class RoomKeeper(
 
     public IReadOnlyCollection<Guid> OpenFights => [.. _open.Keys];
 
+    /// <summary>Whether it is one of them.</summary>
+    public bool Plays(Guid fight) => _open.ContainsKey(fight);
+
     public int RoomCount => _live.Count;
 
     public int PhoneCount => _phones.Count;

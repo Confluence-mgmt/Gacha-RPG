@@ -27,7 +27,7 @@ public sealed class RoomEnder(
     /// <returns>How it really ended. That can be something else, if another server was first.</returns>
     public async Task<SavedFight> EndAsync(FightReport report, CancellationToken cancel)
     {
-        await job.EndAsync(report, cancel);
+        await job.EndAsync(report, silent: null, cancel);
         return await store.FindAsync(report.Fight, cancel) ?? throw new InvalidOperationException($"Room fight {report.Fight} is not there");
     }
 

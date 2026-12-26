@@ -109,7 +109,9 @@ One `LogicLooperPool`, half of the cores, 30 rounds a second. Each room is one a
 - A win moves the guild's goal on (13.6) for each member who did something in the fight. The table of the guild counts a fight once, whoever reports it.
 
 - The server says every `JobSeconds` that its fights are alive, in a round of its own, so that much work after an outage does not hold it up. After `SilentSeconds` without that any other server cancels the fight, and the energy goes
-  back. What is owed for `SilentSeconds` is paid by any server too. Each step works once, whoever does it.
+  back. A server never judges a fight that it plays itself, and it judges
+  those of others only after its own signs of life got through for `SilentSeconds` without a gap: after an outage of the database all rows look old, and the first server that is back must not cancel the fights of the rest.
+  A server that has just started waits as long. What is owed for `SilentSeconds` is paid by any server too. Each step works once, whoever does it.
 - The end is told to the players after it is saved. If the database is away the room waits, and a win stays a win.
 - The energy comes back after every fight that was not won: "Failure costs nothing" (13.1). A cancelled one gives nobody a reward.
 - "Nobody is in two fights" is an index in the database, because two servers know nothing of each other's rooms: `rooms_somebody_busy`.
