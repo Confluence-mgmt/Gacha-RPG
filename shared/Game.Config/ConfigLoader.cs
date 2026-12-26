@@ -57,6 +57,7 @@ namespace Game.Config
             builder.Append(One<EnergyRules>(files, "energy", "rules"));
             // Versions from before this file stay readable, for their battles.
             builder.Append(files.Text("player_ranks") == null ? new PlayerRankRules[0] : One<PlayerRankRules>(files, "player_ranks", "rules"));
+            builder.Append(files.Text("impact") == null ? new ImpactRules[0] : One<ImpactRules>(files, "impact", "rules"));
             builder.Append(Rows<Currency>(files, "shop", "currencies"));
             builder.Append(OneIfThere<ShopNumbers>(files, "shop", "rules"));
             builder.Append(HasKey(files, "shop", "shops") ? Rows<ShopRow>(files, "shop", "shops") : new List<ShopRow>());
