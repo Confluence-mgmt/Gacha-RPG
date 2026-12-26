@@ -42,7 +42,7 @@ namespace Game.Results.Tests
         public void Places()
         {
             var open = QuestFight.Open;
-            var keeper = AfterTheFight.Keeper;
+            var (keeper, first) = (AfterTheFight.Keeper, MenuPlaces.First);
             try
             {
                 foreach (var (name, glass) in PaperMenu.Glasses)
@@ -53,7 +53,7 @@ namespace Game.Results.Tests
             }
             finally
             {
-                MenuPlaces.First = null;
+                MenuPlaces.First = first;
                 QuestFight.Open = open;
                 AfterTheFight.Keeper = keeper;
             }

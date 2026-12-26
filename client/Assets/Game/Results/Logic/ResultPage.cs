@@ -153,7 +153,7 @@ namespace Game.Results
         private IEnumerable<Element> Waits()
         {
             if (!_idle) yield break;
-            yield return Make.Text("Words", "top", 130, 760, 820, 220, Desk.Words.Text(TextIds.Waiting), "body", "center", true);
+            yield return Make.Text("Words", "top", 130, 760, 820, 220, Desk.Words.Text(TextIds.Waiting), "number", "center", true);
             yield return Make.Part("Later", "second-button", "bottom", 44, 2103, 286, 104, e => e.Text = Desk.Words.Text(TextIds.Later));
             yield return Make.Part("Send", "main-button", "bottom", 400, 2103, 286, 104, e => e.Text = Desk.Words.Text(TextIds.Send));
         }
@@ -163,7 +163,7 @@ namespace Game.Results
             var text = _over != null ? Desk.Words.Text(_over.Value.Text)
                 : _reply!.Result == BattleResult.Lost ? Desk.Words.Text(TextIds.LostBody)
                 : Desk.Words.Text(_reply.CostBack > 0 ? TextIds.NotCountedBack : TextIds.NotCountedBody, ("energy", _reply.CostBack));
-            yield return Make.Text("Words", "top", 130, 760, 820, 260, text, "body", "center", true);
+            yield return Make.Text("Words", "top", 130, 760, 820, 260, text, "number", "center", true);
             foreach (var e in Buttons()) yield return e;
         }
 

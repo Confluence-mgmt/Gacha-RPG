@@ -23,6 +23,8 @@ namespace Game.Quests.Tests
         private QuestCalls _calls = null!;
         private readonly List<FightOrder> _fights = new List<FightOrder>();
 
+        private Func<FightOrder, bool> _before = null!;
+
         [SetUp]
         public void Open()
         {
@@ -31,6 +33,7 @@ namespace Game.Quests.Tests
             _menu.Player.Energy.Points = 100;
             _menu.Player.Teams.Add(new TeamInfo { Number = 3, Units = new long[] { 105, 0, 0, 0 } });
             _fights.Clear();
+            _before = QuestFight.Open;
             QuestFight.Open = order =>
             {
                 _fights.Add(order);
@@ -45,7 +48,7 @@ namespace Game.Quests.Tests
         public void Close()
         {
             _menu.Dispose();
-            QuestFight.Open = _ => false;
+            QuestFight.Open = _before; // in Unity the scene tests come after these and need the real one
         }
 
         private void Tap(string id)

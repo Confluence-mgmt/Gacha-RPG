@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Threading.Tasks;
 using Game.App;
 using Game.BattleOverlay;
 using Game.BattleView;
@@ -31,6 +30,9 @@ namespace Game.Results.Tests
         private ResultKeeper _keeper = null!;
         private string _folder = "";
 
+        private Func<MenuDesk, MenuPage?>? _first;
+        private string _version = "";
+
         [SetUp]
         public void SetUp()
         {
@@ -45,19 +47,20 @@ namespace Game.Results.Tests
                 _order = order;
                 return true;
             };
-            _keeper = AfterTheFight.Keeper;
+            (_keeper, _version) = (AfterTheFight.Keeper, AfterTheFight.AppVersion);
             NewApp();
             AfterTheFight.AppVersion = "1.0 (beta)";
+            _first = MenuPlaces.First;
             MenuPlaces.First = AfterTheFight.First;
         }
 
         [TearDown]
         public void TearDown()
         {
-            MenuPlaces.First = null;
+            MenuPlaces.First = _first; // in Unity the scene tests need the real one
             QuestFight.Open = _before;
             AfterTheFight.Keeper = _keeper;
-            AfterTheFight.AppVersion = "";
+            AfterTheFight.AppVersion = _version;
             SignIn.Leave();
             _menu.Dispose();
             if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
@@ -262,14 +265,14 @@ namespace Game.Results.Tests
         {
             var grown = FakePlayer.Unit(101, "u01", 4, 89);
             _calls.Also = reply => reply.Units = new[] { grown };
-            var late = AfterTheReload(true);
+            AfterTheReload(true);
             Assert.AreEqual(184_250 + 800, _menu.Desk.Player.Count("gold"));
             Assert.AreEqual(6030, _menu.Desk.Player.Rank.Xp);
             Assert.AreEqual(89, _menu.Desk.Player.Unit(101)!.Level);
             var goals = PaperMenu.Config.Tables.StageTable.FindById(Easy).Story!.Goals;
             Assert.IsTrue(goals.All(g => _menu.Part("Goal/" + g.Id).State == State.Loading));
             Assert.IsFalse(_menu.Has("All"));
-            late.SetResult(true);
+            _menu.Hold = false;
             _menu.Pass(100);
             Assert.IsTrue(goals.All(g => _menu.Part("Goal/" + g.Id + "/Sign").Tint == "star"));
             Assert.IsTrue(_menu.Has("All"));
@@ -279,24 +282,24 @@ namespace Game.Results.Tests
         public void TheEnergyIsBackAtOnce()
         {
             _calls.Says = BattleResult.CannotCheck;
-            var late = AfterTheReload(false);
+            AfterTheReload(false);
             Assert.AreEqual(100, _menu.Desk.Player.Daily.Energy.Points);
-            late.SetResult(true);
+            _menu.Hold = false;
         }
 
         /// <summary>The first tries fail and the menus have their old numbers. Then the answer comes, and everything that is asked after it is still on its way.</summary>
-        private TaskCompletionSource<bool> AfterTheReload(bool wins)
+        private void AfterTheReload(bool wins)
         {
             Begin(Easy);
             for (var i = 0; i < 4; i++) _menu.Server.Accidents.Enqueue(FakeServer.Accident.TryAgain);
             Play();
             Assert.AreEqual(184_250, _menu.Desk.Player.Count("gold"));
             Assert.Less(_menu.Desk.Player.Daily.Energy.Points, 100);
-            var late = new TaskCompletionSource<bool>();
-            _menu.Server.Slow = () => _menu.Server.Calls.Last() == "FinishBattle" ? Task.CompletedTask : late.Task;
-            Tap("Yes", 200);
+            _menu.Hold = true;
+            Tap("Yes", 0);
+            _menu.LetOneCome();
+            _menu.Pass(200);
             Assert.AreEqual(wins, _menu.Has("Gold"));
-            return late;
         }
 
         /// <summary>The server is in trouble. The player can go and do something else, and the result comes back after the next start.</summary>

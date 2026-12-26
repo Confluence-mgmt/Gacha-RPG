@@ -56,7 +56,7 @@ namespace Game.Results.Tests
         }
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator FirstPicture() => Captures.Of("result", () => Then(Result(), Until(() => Finger.Part("Gold")!.Text == "800")));
+        public IEnumerator FirstPicture() => Captures.Of("result", () => Then(Result(), Until(() => Finger.Part("Gold")!.Text == "800", "all the gold")));
 
         [UnityTest, Category(Captures.Category)]
         public IEnumerator DropsPicture() => Captures.Of("result-drops", () => Then(Result(), Drops()));
@@ -78,13 +78,13 @@ namespace Game.Results.Tests
         }
 
         private IEnumerator Drops() => Then(Go(EndPage.Anywhere, () => Finger.Part("Gold")?.Text == "800"),
-            Go(EndPage.Anywhere, () => Finger.Part("Drop") != null), Until(() => Finger.Part("Drop/0") != null));
+            Go(EndPage.Anywhere, () => Finger.Part("Drop") != null), Until(() => Finger.Part("Drop/0") != null, "open chests"));
 
         /// <summary>Through a whole fight, once for each glass.</summary>
         private IEnumerator Result(bool wins = true)
         {
             var config = GameConfigText.LoadAsync();
-            yield return Until(() => config.IsCompleted);
+            yield return Until(() => config.IsCompleted, "the config");
             if (_quests == null)
             {
                 _quests = new QuestCalls(_phone.Player, config.Result);
@@ -98,16 +98,17 @@ namespace Game.Results.Tests
             yield return Until(() =>
             {
                 if (Finger.Part("title") != null) return false;
-                if (Finger.Part("Figure") != null) return Finger.Part("Top/Gold") != null;
+                // The page before stands there for one more frame while it goes.
+                if (Finger.Part("Figure") != null) return Finger.Part("Top/Gold") != null && new[] { "Stage/" + QuestCalls.Next, "Band", "Head", "Gold", "Drop", "Ok" }.All(id => Finger.Part(id) == null);
                 if (Time.realtimeSinceStartup >= again && (Finger.Tap("Close") || Finger.Tap("Ok") || Finger.Tap(EndPage.Anywhere) || Finger.Tap("Tabs/Home") || Finger.Tap("Places/Home"))) again = Time.realtimeSinceStartup + 1;
                 return false;
-            });
+            }, "home");
             yield return Go("Quests", () => Finger.Part("Stage/" + QuestCalls.Next) != null);
             yield return Go("Stage/" + QuestCalls.Next, () => Finger.Part("Band") != null);
             yield return Go(MenuFrame.Main, () => SceneManager.GetActiveScene().name == SceneNames.Battle);
             BattleScreen? screen = null;
             OverlayScreen? overlay = null;
-            yield return Until(() => (screen = One<BattleScreen>()) != null && (overlay = One<OverlayScreen>()) != null && screen!.Fight != null && overlay!.Overlay != null);
+            yield return Until(() => (screen = One<BattleScreen>()) != null && (overlay = One<OverlayScreen>()) != null && screen!.Fight != null && overlay!.Overlay != null, "the fight");
             screen!.Fight!.SkipMoment();
             for (var i = 0; i < 5000 && !screen.Fight.IsOver; i++) screen.Fight.Pass(.1f);
             Assert.IsTrue(screen.Fight.IsOver);
@@ -115,8 +116,8 @@ namespace Game.Results.Tests
             {
                 overlay!.Overlay!.End.Skip();
                 return SceneManager.GetActiveScene().name == SceneNames.Home;
-            });
-            yield return Until(() => Finger.Part("Head") != null && (wins ? Finger.Part("Gold") != null : Finger.Part("Ok") != null));
+            }, "out of the fight");
+            yield return Until(() => Finger.Part("Head") != null && (wins ? Finger.Part("Gold") != null : Finger.Part("Ok") != null), "the result");
         }
 
         private static T? One<T>() where T : MonoBehaviour => UnityEngine.Object.FindObjectsByType<T>(FindObjectsSortMode.None).SingleOrDefault();
@@ -130,15 +131,15 @@ namespace Game.Results.Tests
                 if (there()) return true;
                 if (Time.realtimeSinceStartup >= again && Finger.Tap(button)) again = Time.realtimeSinceStartup + 1;
                 return false;
-            });
+            }, "after " + button);
         }
 
-        private static IEnumerator Until(Func<bool> done)
+        private static IEnumerator Until(Func<bool> done, string step)
         {
             var end = Time.realtimeSinceStartup + 20;
             while (!done())
             {
-                if (Time.realtimeSinceStartup > end) Assert.Fail("after 20 seconds: " + Finger.Everything());
+                if (Time.realtimeSinceStartup > end) Assert.Fail("20 seconds, " + step + ", scene " + SceneManager.GetActiveScene().name + ": " + Finger.Everything());
                 yield return null;
             }
         }
