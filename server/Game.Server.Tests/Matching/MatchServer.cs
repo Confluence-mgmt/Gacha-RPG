@@ -1,6 +1,7 @@
 using System.Globalization;
 using Game.Contracts;
 using Game.Server.Arena;
+using Game.Server.Hosting;
 using Game.Server.Matching;
 using Game.Server.Rooms;
 using Game.Server.Tests.Rooms;

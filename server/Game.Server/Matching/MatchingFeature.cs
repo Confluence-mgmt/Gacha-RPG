@@ -19,8 +19,8 @@ public sealed class MatchSettings
     /// <summary>A connection that has not waited for so long is ended.</summary>
     [Range(1, 86_400)] public int IdlePhoneSeconds { get; set; } = 120;
 
-    /// <summary>Messages of one phone. Twice as many may come at once, and joining counts for ten.</summary>
-    [Range(5, 1_000)] public int MessagesPerSecond { get; set; } = 10;
+    /// <summary>Messages of one phone. Twice as many may come at once, and joining counts for ten: so nobody joins more often than twice a second.</summary>
+    [Range(5, 1_000)] public int MessagesPerSecond { get; set; } = 20;
 }
 
 public sealed class MatchingFeature : IFeature

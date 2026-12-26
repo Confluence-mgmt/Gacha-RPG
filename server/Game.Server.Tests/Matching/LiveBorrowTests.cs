@@ -1,11 +1,11 @@
 using System.Text.Json;
 using Game.Contracts;
 using Game.Server.Matching;
-using Game.Server.Privacy;
 using Game.Server.Rooms;
 using Game.Server.Tests.Rooms;
 using Microsoft.Extensions.DependencyInjection;
 using static Game.Server.Tests.PostgresFixture;
+using AgeBand = Game.Server.Privacy.AgeBand;
 
 namespace Game.Server.Tests.Matching;
 

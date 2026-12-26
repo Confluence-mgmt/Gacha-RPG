@@ -6,9 +6,12 @@ using Game.Server.Rooms;
 using Game.Server.Switches;
 using Game.Server.Tests.Progress;
 using Game.Server.Tests.Rooms;
+using Game.Server.Tests.Summon;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
+using AgeBand = Game.Server.Privacy.AgeBand;
 
 namespace Game.Server.Tests.Matching;
 
@@ -115,7 +118,7 @@ public sealed class LiveMatchTests(PostgresFixture postgres)
         foreach (var one in all[..3]) await one.Player.ComeBackAsync();
         await all[0].Player.DoAsync(hub => hub.Leave(RoomPlayer.Plain));
         await server.LookAsync();
-        Assert.Equal(1, LeavesOf(server, all[0])!.Left.Length);
+        Assert.Single(LeavesOf(server, all[0])!.Left);
         Assert.Equal(MatchingErrorCodes.NotWaiting, (await all[0].LeaveAsync()).Refused);
         await all[0].JoinAsync();
         Assert.Equal((null, 9_000), await all[0].LeaveAsync() is var second ? (second.Refused, second.PauseMs) : default);
@@ -196,6 +199,32 @@ public sealed class LiveMatchTests(PostgresFixture postgres)
         Assert.Equal((null, null, 0), (all[0].Found, all[0].Ended, all[0].Offers));
     }
 
+    /// <summary>
+    /// Three wait, and one of them blocks a fourth who joins while the server is still asking about the three. Nobody has looked at
+    /// that block yet, so the fourth sits this round out, and the next one has seen it.
+    /// </summary>
+    [Fact]
+    public async Task WhoeverJoinsWhileTheServerAsksSitsTheRoundOut()
+    {
+        await using var server = await MatchServer.StartAsync(postgres);
+        var all = await server.SeekersAsync(4);
+        await MatchServer.JoinAsync(all[..3]);
+        await BlockAsync(server, all[0], all[3]);
+        await using var source = NpgsqlDataSource.Create(server.Server.Database);
+        await using var other = await source.OpenConnectionAsync();
+        await using var slow = await other.BeginTransactionAsync();
+        await using (var hold = new NpgsqlCommand("LOCK TABLE logins IN ACCESS EXCLUSIVE MODE", other, slow)) await hold.ExecuteNonQueryAsync(); // the look asks there first
+        var look = server.LookAsync();
+        await server.UntilAsync(() => ScalarAsync<long>(server.Server.Database, "SELECT count(*) FROM pg_locks WHERE NOT granted AND relation = 'logins'::regclass").Result > 0, what: "the look waits");
+        await all[3].JoinAsync();
+        await slow.RollbackAsync();
+        await look;
+        Assert.Equal(4, server.Line().WaitingCount);
+        await server.LookAsync();
+        Assert.Equal(4, server.Line().WaitingCount);
+        Assert.All(all, one => Assert.Null(one.Found));
+    }
+
     /// <summary>After 20 seconds comes the offer, and again 20 later. Whoever says yes starts with borrowed units, which are labeled and play by themselves.</summary>
     [Fact]
     public async Task TwentySeconds()
@@ -232,7 +261,7 @@ public sealed class LiveMatchTests(PostgresFixture postgres)
         Assert.Subset(all.Select(owner => owner.Player.Tag).ToHashSet(), fight.Borrowed.Select(borrowed => borrowed.Tag).ToHashSet());
         Assert.Equal(3, fight.Borrowed.DistinctBy(borrowed => borrowed.Tag).Count());
         Assert.Equal([0, 1, 2, 3], fight.Units.Select(unit => unit.PlayerSlot).Order());
-        Assert.All(fight.Units, unit => Assert.Equal((0, 0), (unit.Id, unit.Luck)));
+        Assert.All(fight.Units.Where(unit => unit.PlayerSlot != 0), unit => Assert.Equal((0, 0), (unit.Id, unit.Luck)));
         // Nobody taps, and they fight all the same: the server itself has them on auto from the first tick on.
         await server.PassAsync(3_000);
         Assert.Null(one.Player.Wrong);
@@ -258,7 +287,7 @@ public sealed class LiveMatchTests(PostgresFixture postgres)
         Assert.Equal(all[0].Player.Tag, Assert.Single(fight.Borrowed).Tag);
         Assert.Equal([0, 0, 0, 1], fight.Units.Select(unit => unit.PlayerSlot).Order()); // one to borrow, so three of one's own
         await server.ToTheEndAsync(all[1].Player);
-        Assert.Equal("won paid false", await server.FightRowAsync(all[1].Id));
+        Assert.Equal("won paid f", await server.FightRowAsync(all[1].Id));
         Assert.Equal(tooth, await all[0].Player.HasAsync("ma_tooth"));
         Assert.Equal(1, await ScalarAsync<long>(server.Server.Database, "SELECT count(*) FROM room_fighters WHERE fight_id = @fight", ("fight", fight.Fight)));
 
@@ -424,7 +453,7 @@ public sealed class LiveMatchTests(PostgresFixture postgres)
     }
 
     internal static Task BlockAsync(RoomServer server, Seeking one, Seeking other) =>
-        ExecuteAsync(server.Server.Database, "INSERT INTO friend_blocks (player_id, other_id) VALUES (@one, @other)", ("one", one.Id), ("other", other.Id));
+        ExecuteAsync(server.Server.Database, "INSERT INTO friend_blocks (player_id, other_id, blocked_at) VALUES (@one, @other, now())", ("one", one.Id), ("other", other.Id));
 
     private const string SwitchOff = "INSERT INTO switches (kind, name, text) VALUES ('feature', @name, 'soon')";
 

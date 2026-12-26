@@ -121,7 +121,8 @@ One `LogicLooperPool`, half of the cores, 30 rounds a second. Each room is one a
   the database. If the block comes when both sit there already, the later one is put out at the start, and it looks as if the host had done it.
 - `RoomKind.Friends`: only friends of the host, by `JoinRoomRequest.Friend` (the entry in one's own list) or by code. `RoomKind.Guild`:
   for the guild that the host is in when the room is opened, while both are still in it. Its page lists these rooms, but none in which the member could not sit down: so a
-  room with somebody who blocks you is just not there. The list knows only the rooms of this server. `RoomKind.Public`: closed until T-051.
+  room with somebody who blocks you is just not there. The list knows only the rooms of this server. `RoomKind.Public`: only for a group of
+  `Matching/`, which opens it by `RoomGroups.cs`. Nobody can open one or come in with its code.
 - Host and guests need co-op unlocked, and the Giant Bosses for a raid with a boss: `IRoomGate`, which is `Progress/StageEntry`. Asked when a room is opened, a raid is chosen
   and somebody sits down, and at the start for all. Nobody needs to have won a certain stage. The door of `Battles/` stays shut for every raid.
 - The others are a number of the seat and the tag that friends show (`FriendReplies.Tag`). No player id, no unit id and no Luck of somebody else.
