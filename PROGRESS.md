@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T23:12Z | T-029: first strict review
+Heartbeat: 2026-12-26T23:29Z | T-090: first strict review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-088 raids hold on a bad line (PR 135): a9c1c72, green, 13 broken connections before, 0 now; two strict reviews running (server; bots and judge) | reviewers | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
 | T-099 the full test of the app is green | worker | - | claude/T-099-green-pictures | ../Gacha-RPG-T-099 |
 | T-096 word lists, the last gaps | worker | - | claude/T-096-words | ../Gacha-RPG-T-096 |
-| T-090 the file with the own data reaches the player (PR 138): 36dffd2, green, strict review runs; merges after T-092 | reviewer | - | claude/T-090-hand-over | ../Gacha-RPG-T-090 |
+| T-090 the file with the own data reaches the player (PR 138): 36dffd2 refused (saving over an old file breaks it, window over another page, wiring untested); repair runs; second look by ae05aa31b17d6c40f, whose breaks were stopped by the permission check, so the wiring and the Java rest on reading; merges after T-092 | worker | - | claude/T-090-hand-over | ../Gacha-RPG-T-090 |
 
 ## Order into main
 
