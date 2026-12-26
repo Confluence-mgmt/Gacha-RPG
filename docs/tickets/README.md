@@ -100,3 +100,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | todo |
 | T-093 | No file that every ticket has to change | serial | T-055, T-085, T-087, T-091 | todo |
 | T-094 | Art tools for key poses in pixels | parallel | T-036, T-037 | in flight |
+| T-095 | Enough crystals for a free player, every month | parallel | T-049, T-085 | todo |
