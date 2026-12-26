@@ -1,0 +1,84 @@
+# Menu: the frame all menu screens stand in
+
+Top bar, title plate, Back, main button, six tabs, quest bar, pop-ups, waiting sheet and flying rewards are here, once. A screen says
+what is on it. `Logic/` is plain C# and runs in a test without Unity, `MenuRoot` and `KitGlass` put it into the Home scene.
+
+## Add a screen: only files of your own
+
+Nothing here, in `Home`, `App`, `Boot`, `UiKit` or in another feature's folder needs a change. A shop would be:
+
+| What | Where |
+|---|---|
+| Page | `Assets/Game/Shop/Logic/ShopPage.cs`, `Game.Shop.asmdef` with `Game.App`, `Game.Menu`, `Game.Net`, `Game.UiKit`, `Game.Contracts`, `Game.Strings` |
+| One line that makes it known | `Assets/Game/Shop/ShopFeature.cs` |
+| Words | `strings/text/shop.en.json`, names in `strings/names/shop.en.json`, ids beginning with `shop.` |
+| Stand-in answers | `Assets/Game/Shop/Tests/Logic/ShopCalls.cs` |
+| Tests | `Assets/Game/Shop/Tests/Logic/`, `Game.Shop.Tests.asmdef` as that of Home |
+
+```csharp
+[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+private static void Register() => MenuPlaces.Add(new MenuPlace("Shop", () => new ShopPage()) { Feature = "Shops", Mark = p => ... });
+
+public sealed class ShopPage : MenuPage
+{
+    private GetShopsReply? _shops;
+    public override string? Title => Desk.Words.Text("shop.title");
+    public override async Task LoadAsync()                      // each time it comes up; what fails is told to the player
+    {
+        _shops = await Desk.Server.Service<IShopsService>().GetShops();
+        Show();
+    }
+    public override IEnumerable<Element> Parts() { ... yield return Make.Part("Buy/" + id, "main-button", "list", 700, y, 260, 120, e => e.Text = ...); }
+    public override void Tapped(string id) => _ = Desk.ChangeAsync(new BuyRequest { RequestId = Guid.NewGuid(), ... },
+        (server, request) => server.Service<IShopsService>().Buy(request),
+        reply => { Desk.Fly(reply.Received, id); Desk.Player.Take(reply.Received); Show(); });
+}
+```
+
+- **Show** as often as you like: what is new comes in as rows do, what was there only changes, the list stays where it is.
+- **Measures**: UiKit/README.md. A list ends above the tabs by itself. End it with `Make.Room` so that its last row clears Back.
+- **Ways**: `Desk.Go("Units", with)` to a place, `Desk.Go(page)` to a page of your own, `Desk.Open(popUp)`, `Desk.Close(popUp)`,
+  `Desk.Back()`. A second tap does nothing by itself. The gesture of the phone taps the part `Close` of a pop-up.
+- **ChangeAsync** for everything that changes something: one at a time, waits, sends the very same request again on Retry, and tells a
+  refusal in the words `refused.[code of the server]`. Put yours into your own file of words.
+- **Value**: only what the server says. Give each answer to `Desk.Player.Take`, and the top bar and the red marks follow.
+- **Off or not open yet**: `Feature` (name of the part of the server) and `Needs` on the place. The button turns dull and says why.
+- **Offers on Home**: `MenuPlaces.AddBanners("Shop", desk => ...)`. **Missions**: `Missions = new[] { "summoned" }` on the place, then
+  GO! of such a mission leads to it.
+- **Name, Art, Line, Flag** on the place: words, picture, second line and flag of its button, when they change.
+- **Is the player signed in?** `Game.App.SignIn`, never Boot. **A file that is packed along**: `Game.App.PackedFiles.TextAsync(path)`.
+  Words: `Game.App.Words.LoadAsync()`, but on a page they are `Desk.Words`.
+- The same word id in two files is an error that names both, in the test run and in the build.
+
+## Places
+
+A button is there when somebody brings its place. Nobody does, and its room stays free. `StandIn` is for a plain one until then.
+
+| Where | Ids |
+|---|---|
+| Tabs | `Home`, `Units`, `Equip`, `Shop`, `Summon`, `Menu` |
+| Quest bar (`Foot => MenuFoot.Quests`, `Way => Way.Fade`) | `Home`, `World`, `Shrines`, `Side`, `Exploring` |
+| Home | `Gifts`, `News`, `Items`, `Starter`, `Event_missions`, `Expedition`, `Pass`, `Missions`, `Event`, `Raid`, `Quests`, `Arena`, `Exploring`, `Town`, `Join` |
+
+Now there: Home, Gifts, Items, Missions, and Quests as a stand-in that opens the test fight. News has no source on the server.
+
+## Test it
+
+```csharp
+using var menu = new PaperMenu(new MenuPlace("Shop", () => new ShopPage()));
+menu.Server.Read("IShopsService/GetShops", () => new GetShopsReply { ... });     // Change for what changes something: it checks the RequestId
+menu.Start();
+menu.Tap("Tabs/Shop");
+menu.Pass(500);                                                                  // milliseconds; the same on every machine
+Assert.AreEqual("5", menu.Part("Row/1").Text2);
+```
+
+- `menu.Player` is a player with units, teams, goods, mail and missions behind the usual calls (`Net/Tests/Logic/FakePlayer.cs`). Your
+  own calls go into an extension method in your own test folder: `player.WithShops()`. A call that the real server does not have, or
+  that has another type, is an error at once.
+- `menu.Hold = true` keeps answers back: what does the page show while it waits? `menu.Server.Offline`, `Accidents` and
+  `FakeServer.Refused(code)`: what does it say when something goes wrong?
+- `PaperMenu.Glasses`: small phone, tall phone, tablet. `menu.Place(id)` is where it stands now, with every movement.
+- See it: `menu.WritePieces("Shop", "tall")`, then `node client/Assets/Game/UiKit/Preview~/preview.mjs shots [folder]`.
+- In Unity: `using Game.Boot.Tests` for `TestPhone` (a signed-in player and no network), `Game.UiKit.Tests` for `Finger.Tap(id)`,
+  `Finger.Part(id)` and `TestGlass`. Example: `Home/Tests/HomeSceneTests.cs`.
