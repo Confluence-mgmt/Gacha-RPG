@@ -208,7 +208,7 @@ namespace Game.BattleOverlay.Tests
         [Test]
         public void TheSpeedStaysFromFightToFight()
         {
-            var folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "speed-" + Guid.NewGuid().ToString("N"));
+            var folder = Path.Combine(Path.GetTempPath(), "speed-" + Guid.NewGuid().ToString("N"));
             var file = Path.Combine(folder, "battle-speed.txt");
             var reports = new List<string>();
             SavedSpeed Phone() => new SavedSpeed(file, reports.Add);

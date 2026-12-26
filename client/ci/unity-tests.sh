@@ -78,7 +78,13 @@ read_report() {
 import sys, xml.etree.ElementTree as ET
 root = ET.parse(sys.argv[1]).getroot()
 # Whole lines only: redact.py cannot know half a value. It cuts long lines itself.
-for case in root.iter("test-case"): print(case.get("result"), case.get("fullname"), *(case.findtext("failure/message") or "").strip().splitlines()[:40], sep="\n  ")
+traces = set()
+for case in root.iter("test-case"):
+    print(case.get("result"), case.get("fullname"), *(case.findtext("failure/message") or "").strip().splitlines()[:40], sep="\n  ")
+    # Where it happened. One fault often fails many tests: each way there is told once.
+    trace = (case.findtext("failure/stack-trace") or "").strip()
+    if trace and trace not in traces and len(traces) < 8:
+        traces.add(trace); print("  where:", *trace.splitlines()[:14], sep="\n    ")
 if root.get("failed") != "0" or int(root.get("passed", 0)) < 1: sys.exit("unity: tests FAILED")
 P
 }

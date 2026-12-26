@@ -174,10 +174,11 @@ namespace Game.BattleOverlay
 
             public void Paint(Group group, KitArt art, bool isDark)
             {
-                if (_said != _mark.Said)
+                if (_image == null && _said != _mark.Said) // a picture has no words
                 {
                     _said = _mark.Said;
-                    _words[0].SetCharArray(_mark.Letters, 0, _mark.Count);
+                    if (_mark.Count > 0) _words[0].SetCharArray(_mark.Letters, 0, _mark.Count);
+                    else _words[0].text = "";
                 }
                 if (_version == _mark.Version && !isDark) return;
                 _version = _mark.Version;
