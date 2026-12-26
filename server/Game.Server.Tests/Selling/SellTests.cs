@@ -484,6 +484,8 @@ public sealed class SellTests(SellServers servers, PostgresFixture postgres) : I
         {
             await HasTinAsync(server, player);
             await ChooseAsync(server, player, three: true);
+            using var phone = server.Server.Connect(player.Account.Token);
+            await phone.GiveAsync(Gift.Goods("gold", 5)); // so that there is a row to hold too early
         }
         await server.RoomAsync("r_rats", players);
         await server.FightAsync(players);
@@ -504,7 +506,7 @@ public sealed class SellTests(SellServers servers, PostgresFixture postgres) : I
             var order = await ScalarAsync<string[]>(server.Server.Database,
                 "SELECT array_agg(name ORDER BY nr) FROM written WHERE tx = (SELECT max(tx::text::bigint)::text::xid8 FROM written WHERE player = @me AND name = 'room_fighters')", ("me", player.Id));
             Assert.Equal(["drop_fights", "drop_clears", "wallet", "room_fighters"], order.Distinct());
-            Assert.Equal((1L, 7L), (await TinsAsync(server, player), await player.HasAsync("gold")));
+            Assert.Equal((1L, 12L), (await TinsAsync(server, player), await player.HasAsync("gold")));
         }
     }
 
