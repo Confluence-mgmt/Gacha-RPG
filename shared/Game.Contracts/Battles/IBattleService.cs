@@ -251,6 +251,9 @@ namespace Game.Contracts
         /// gave neither XP for the rank nor currency of an event (ruling R57). Drops and XP for the units it gave.
         /// </summary>
         [Key(7)] public bool FreeAgain { get; set; }
+
+        /// <summary>Copies that the player lets the game sell. Say it on the results screen. Loot has them too, Received does not. Null: none.</summary>
+        [Key(8)] public AutoSold? Sold { get; set; }
     }
 
     [MessagePackObject]

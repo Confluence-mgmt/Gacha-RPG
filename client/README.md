@@ -105,8 +105,10 @@ package: one line there, and its version in `Directory.Packages.props`. A new Un
 `.md` files, the folders that `ci/link_shared.py` links in, and what builds them. Its `paths` list says it, and a test keeps that
 complete. Server, notes, tickets, `config/` start none. Each run tests all of main. It also starts by hand on main. Never for a pull
 request, another branch or a copy of the repo. One at a time, none is cut off, and of those that wait only the newest stays.
-A red run is repaired before the next change to the app is merged. Each part has 10 minutes, a normal one takes about one. After that it is ended, and
-the log names the last test that began (`Assets/Editor/Tests/SaysWhichTest.cs`).
+A red run is repaired before the next change to the app is merged. Edit mode is
+one call of Unity, play mode one for each test assembly, so that one red assembly hides no other. A call has 4 minutes, a normal one takes less than one.
+When a test hangs, the log has the stacks of all threads and the C# methods of the main one (`ci/stacks.sh`, with gdb), the name of the test
+(`Assets/Editor/Tests/SaysWhichTest.cs`) and the last 150 lines. Then the others run again without it, three times at most, and the run is red.
 
 A run that wrote something new, or changed a committed file, says so in its log ("not as in the repo") and stays green. The third one
 wrote only `URPProjectSettings.asset`, which is committed now.
