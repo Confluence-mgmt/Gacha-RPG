@@ -95,9 +95,14 @@ namespace Game.FramePlayer.Tests
             var view = FigureView.Create(pictures, lab.transform);
             view.Player.Play("basic_1");
             view.Advance(0);
-            Assert.IsNotNull(pictures.SpriteOf(part, "basic_1", 1));
+            var atlas = pictures.SpriteOf(part, "basic_1", 1)!.texture;
+            Assert.IsTrue(atlas != null);
 
             UnitLibrary.Clear();
+            UnitLibrary.Clear();
+            Assert.IsEmpty(_source.Held);
+            var again = UnitLibrary.Load(DrawnUnits.Boss)!;
+            Assert.AreNotSame(pictures, again, "in the same frame");
             // Every step is a new frame, in the lab too. An exception in its Update is a red test here.
             for (var i = 0; i < 3; i++)
             {
@@ -108,6 +113,8 @@ namespace Game.FramePlayer.Tests
             Assert.AreEqual(4, view.Player.Frame, "the clock goes on");
             Assert.IsTrue(view.GetComponentsInChildren<SpriteRenderer>().All(r => r.sprite == null));
             Assert.IsNull(pictures.SpriteOf(part, "basic_1", 2));
+            Assert.IsTrue(atlas == null, "its memory is free");
+            Assert.IsTrue(again.SpriteOf(again.Figure.Parts[0], "basic_1", 2)!.texture != null, "and the new one stays");
             Assert.Throws<KeyNotFoundException>(() => pictures.SpriteOf(part, "dance", 1));
             Assert.Catch<Exception>(() => pictures.SpriteOf(part, "basic_1", 7));
         }
@@ -126,6 +133,7 @@ namespace Game.FramePlayer.Tests
             yield return null;
             Assert.IsTrue(before == null, "the scene did not load again");
             Assert.IsNotNull(Lab());
+            Assert.AreEqual(DrawnUnits.Boss, _source.Held.Single().name, "the scene that went has freed its unit, the new one has its own");
         }
 
         [UnityTest]
@@ -181,12 +189,22 @@ namespace Game.FramePlayer.Tests
             public string LastLoaded { get; private set; } = "";
             public int ViewsAtLastLoad { get; private set; }
             public IReadOnlyList<string> Names => _drawn.Names;
+            /// <summary>Loaded and not freed yet.</summary>
+            public List<UnitArt> Held { get; } = new List<UnitArt>();
 
             public UnitArt? Load(string unit)
             {
                 LastLoaded = unit;
                 ViewsAtLastLoad = UnityEngine.Object.FindObjectsByType<FigureView>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
-                return _drawn.Load(unit);
+                var art = _drawn.Load(unit);
+                if (art != null) Held.Add(art);
+                return art;
+            }
+
+            public void Free(UnitArt art)
+            {
+                Assert.IsTrue(Held.Remove(art), "freed twice, or not from here");
+                _drawn.Free(art);
             }
         }
 

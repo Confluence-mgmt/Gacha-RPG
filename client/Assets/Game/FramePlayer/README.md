@@ -16,7 +16,7 @@ figure.Player.Happened += e =>
 figure.Player.Play("skill");                          // false: this figure has no such action, nothing changes
 
 figure.Advance(Time.deltaTime);                       // once for each picture of the screen, and nothing moves without it
-UnitLibrary.Clear();                                  // when the battle is over: gives the memory back. A figure that still lives is empty then
+UnitLibrary.Clear();                                  // when the battle is over, best in OnDestroy: frees all units at once
 ```
 
 `Game.FramePlayer` in the asmdef is enough.
@@ -33,6 +33,11 @@ UnitLibrary.Clear();                                  // when the battle is over
 | On a page (uGUI, UI Toolkit), where a `FigureView` would lie behind it | An `ActionPlayer` of your own, and `pictures.SpriteOf(part, action, frame)` for each part of `pictures.Figure.Parts`. Each frame has another size: place it by `sprite.pivot`, the ground point |
 | Only the timing, without pictures | `new ActionPlayer(...)`: plain C#, tested without Unity |
 
+- **`UnitLibrary.Clear()` is right at any time**: in `OnDestroy`, while scenes change, twice, and with a `Load` in the same frame. Nobody waits for it. It frees
+  every unit, so only the screen that owns the figures calls it. A figure that still lives is empty then and its clock goes on. A sprite of your own page is gone: ask for it again.
+- **Never call `Resources.UnloadUnusedAssets()`**, a test looks for it. Unity's tracker has cases where the app stands still when a scene goes away
+  meanwhile (UUM-79718, seen in 2022.3). Free what you loaded: `Destroy` for what you made, `Resources.UnloadAsset` in a player for what came from Resources.
+- An `IUnitSource` of your own (tests) frees in `Free` what its `Load` made.
 - **It decides nothing.** Damage and its moment come from the sim. `Hit` only says that the picture of the strike is there.
 - Frames count from 1 (ruling R26). An action without a loop stays on its last frame: a `ko` lies there until the next `Play`.
 - A long step skips pictures, never events. All come in their order, each while `Player.Frame` is its frame.
