@@ -112,7 +112,7 @@ public sealed class EventBook
                 ? new(EventRefusal.NotStarted, [], starts.Min()) { WasOn = starts.Length < owners.Length }
                 : new(EventRefusal.Over, []);
         }
-        return new(null, [.. running.SelectMany(Earns).Where(earning => earning.Gives.Count > 0)]);
+        return new(null, [.. running.SelectMany(Earns).Where(earning => earning.Gives.Count > 0)]) { OpenThrough = facts.EventOnly ? [.. owners.Where(running.Contains).Select(plan => plan.Id)] : [] };
 
         IEnumerable<EventEarning> Earns(EventPlan plan)
         {

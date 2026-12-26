@@ -5,6 +5,7 @@ using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Switches;
 using Grpc.Core;
+using MessagePack;
 using Microsoft.Extensions.Options;
 
 namespace Game.Server.Shops;
@@ -16,10 +17,10 @@ namespace Game.Server.Shops;
 /// </summary>
 public sealed class EventEarnings(ShopsOfConfig live, TimeProvider clock, IOptions<ServerSettings> server, PlayerBox box, ILogger<EventEarnings> log)
 {
-    /// <summary>Refuses a stage that is closed: "not_found" when nobody may know of it, "events_over" when its event has ended.</summary>
+    /// <summary>Refuses a stage that is closed: "not_found" when nobody may know of it, "events_over" when its event has ended, and what the switches say when it or the whole game has just gone off.</summary>
     /// <param name="fight">An id that the server made for it. A second time is a fault of ours: the call fails and nothing changes.</param>
     /// <param name="others">In a room the other players. The one of this change is always in it.</param>
-    /// <returns>What a win will give to each of them. Often nothing. Nothing from an event that is switched off now, or when the whole game is.</returns>
+    /// <returns>What a win will give to each of them. Often nothing. Nothing from an event that is switched off now.</returns>
     /// <remarks>In a room all the energy of the stage counts for everybody, also for whoever joined for free (ruling R57).</remarks>
     public Task<IReadOnlyList<EventEarning>> BeginAsync(Change change, Guid fight, string stage, params IReadOnlyCollection<Guid> others) =>
         BeginAsync(change, fight, stage, null, others);
@@ -39,8 +40,13 @@ public sealed class EventEarnings(ShopsOfConfig live, TimeProvider clock, IOptio
                 throw reason == EventRefusal.Over || entry.WasOn ? new(StatusCode.FailedPrecondition, EventsErrorCodes.Over) : RefusedException.NotFound();
 
             // In this change, like the gate of the switches: a promise is never made from what a server remembers.
-            var off = (await SwitchStore.OffAsync(change.Command, change.Cancel)).Select(one => one.Key).ToHashSet();
-            IReadOnlyList<EventEarning> earns = [.. entry.Earns.Where(earning => !off.Contains(SwitchKey.All) && !off.Contains(new(SwitchKinds.Event, earning.Event)))];
+            // It may have gone off since the gate looked, and the energy is taken by now. A refusal brings that back.
+            var off = (await SwitchStore.OffAsync(change.Command, change.Cancel)).ToDictionary(one => one.Key);
+            if (off.TryGetValue(SwitchKey.All, out var game)) throw Closed(game, SwitchesErrorCodes.Maintenance);
+            if (entry.OpenThrough.Count > 0 && entry.OpenThrough.All(IsOff)) throw Closed(off[KeyOf(entry.OpenThrough[0])], SwitchesErrorCodes.Off);
+            IReadOnlyList<EventEarning> earns = [.. entry.Earns.Where(earning => !IsOff(earning.Event))];
+
+            bool IsOff(string id) => off.ContainsKey(KeyOf(id));
 
             await using var begin = change.Command(
                 "INSERT INTO event_fights (player_id, fight_id, stage, earns, began_at) SELECT player, @fight, @stage, @earns::jsonb, @now FROM unnest(@players) AS player");
@@ -83,6 +89,14 @@ public sealed class EventEarnings(ShopsOfConfig live, TimeProvider clock, IOptio
     /// <param name="reason">A fixed name for the ledger, best the name of the call.</param>
     public async Task<Received> GiveAsync(Change change, IChangeRequest request, string reason, Guid fight) =>
         await box.GiveAsync(change, request, reason, await WonAsync(change, fight));
+
+    private static SwitchKey KeyOf(string id) => new(SwitchKinds.Event, id);
+
+    /// <summary>As SwitchGate refuses. What the player reads goes with it, under the name of the trailer: a job has no answer to put it in.</summary>
+    private static RefusedException Closed(OffTime off, string code) => new(StatusCode.FailedPrecondition, code)
+    {
+        Data = { [SwitchedOff.Trailer] = MessagePackSerializer.Serialize(SwitchesService.Show(off), Wire.Options, CancellationToken.None) },
+    };
 
     /// <summary>A win must not be lost because somebody forgot BeginAsync, but we have to hear of it.</summary>
     private async Task<IReadOnlyList<Gift>> NothingAsync(Change change, Guid fight)

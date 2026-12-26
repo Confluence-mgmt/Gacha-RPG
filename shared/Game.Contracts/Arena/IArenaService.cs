@@ -256,7 +256,7 @@ namespace Game.Contracts
 
         [Key(3)] public BattleUnit[] Mine { get; set; } = Array.Empty<BattleUnit>();
 
-        /// <summary>The saved copy with the numbers that the fight needs. Id, Luck and Worn are always empty: they are nobody's business.</summary>
+        /// <summary>The saved copy with the numbers that the fight needs. Id and Luck are always 0: they are nobody's business. Worn is filled, or the fight would be another one.</summary>
         [Key(4)] public BattleUnit[] Theirs { get; set; } = Array.Empty<BattleUnit>();
 
         /// <summary>What is left of damage and of healing in this fight, for both teams. 10000 is all of it.</summary>

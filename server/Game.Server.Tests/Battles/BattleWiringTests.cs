@@ -16,6 +16,7 @@ using Game.Sim.FromConfig;
 using Grpc.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
 using static Game.Server.Tests.Summon.SummonContent;
 using IDailyFight = Game.Server.Tests.Daily.ITestFightService;
@@ -103,6 +104,57 @@ public sealed class BattleWiringTests(WiringServer world) : IClassFixture<Wiring
         await ExecuteAsync(world.Server.Database, "UPDATE players SET created_at = @at WHERE id = @me", ("me", fighter.Id), ("at", ProgressServer.Now.AddDays(-40)));
         await WinAsync(fighter, await fighter.StartAsync("t_b"));
         Assert.Equal((24, WiringServer.FullEnergy - WiringServer.StoryEnergy), (await fighter.HeldAsync("flake"), await EnergyAsync(fighter)));
+    }
+
+    /// <summary>
+    /// The founder switches something off after the door was asked and before the event is: the start waits at the energy meanwhile.
+    /// Nobody pays for a battle that gives less than the player was shown. A stage of the story is worth it without its event.
+    /// </summary>
+    [Theory]
+    [InlineData("all", "", "v_wild", SwitchesErrorCodes.Maintenance)]
+    [InlineData("all", "", "t_a", SwitchesErrorCodes.Maintenance)]
+    [InlineData("event", "wild", "v_wild", SwitchesErrorCodes.Off)]
+    [InlineData("event", "snow", "v_wild", null)]
+    [InlineData("event", "snow", "t_a", null)]
+    public async Task SwitchedOffInTheMiddleOfAStart(string kind, string name, string stage, string? code)
+    {
+        using var fighter = await world.FighterAsync();
+        var before = await WiringServer.EverythingAsync(fighter);
+        Task<BattleInfo> start;
+        await using (var other = await world.Server.Services.GetRequiredService<NpgsqlDataSource>().OpenConnectionAsync())
+        await using (var hold = await other.BeginTransactionAsync())
+        {
+            await using (var take = new NpgsqlCommand("LOCK TABLE energy", other, hold)) await take.ExecuteNonQueryAsync();
+            start = fighter.StartAsync(stage);
+            for (var i = 0; await ScalarAsync<long>(world.Server.Database, "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'") == 0; i++)
+            {
+                Assert.True(i < 400 && !start.IsCompleted, "the start never came to the energy");
+                await Task.Delay(10);
+            }
+            await ExecuteAsync(world.Server.Database, "INSERT INTO switches (kind, name, text) VALUES (@kind, @name, 'back at noon')", ("kind", kind), ("name", name));
+        }
+
+        try
+        {
+            if (code is null)
+            {
+                var info = await start;
+                Assert.Equal((WiringServer.FullEnergy - WiringServer.StoryEnergy, WiringServer.StoryEnergy), (info.Energy!.Points, info.CostBack));
+                Assert.Equal(BattleResult.Won, (await WinAsync(fighter, info)).Item1);
+                Assert.Equal((0, stage == "v_wild" ? 17 : 0), (await fighter.HeldAsync("flake"), await fighter.HeldAsync("wild_coin")));
+                return;
+            }
+
+            var refusal = await Assert.ThrowsAsync<RpcException>(() => start);
+            Assert.Equal((StatusCode.FailedPrecondition, code), (refusal.StatusCode, refusal.Status.Detail));
+            var off = SwitchedOff.Of(refusal)!; // the player reads why, as from the door
+            Assert.Equal((kind, name, "back at noon"), (off.Kind, off.Name, off.Text));
+            Assert.Equal(before, await WiringServer.EverythingAsync(fighter));
+        }
+        finally
+        {
+            await ExecuteAsync(world.Server.Database, "UPDATE switches SET on_at = clock_timestamp() WHERE on_at IS NULL");
+        }
     }
 
     /// <summary>What the player reads on the two screens, added up by hand, is what fights.</summary>

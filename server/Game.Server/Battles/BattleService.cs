@@ -53,7 +53,16 @@ public sealed class BattleService(
             var beginning = Replay.Begin(config, stage.Id, fight, seed.Number);
             _ = beginning.Create(); // what the sim cannot play fails here, and the change with it
             var token = Guid.NewGuid();
-            var paid = await cost.TakeAsync(change, token, stage);
+            EnergyMove paid;
+            try
+            {
+                paid = await cost.TakeAsync(change, token, stage);
+            }
+            catch (RefusedException e) when (e.Data[SwitchedOff.Trailer] is byte[] off)
+            {
+                Context.CallContext.ResponseTrailers.Add(SwitchedOff.Trailer, off); // what the player reads
+                throw;
+            }
             var saved = await store.BeginAsync(
                 change, request, token, stage.Id, server.LiveHash, seed, fight, beginning.Fingerprint, paid.Points,
                 TimeSpan.FromMilliseconds(config.Combat.Battle.TimeLimitMs) + BattleTerms.From(config).ResumeWithin);
