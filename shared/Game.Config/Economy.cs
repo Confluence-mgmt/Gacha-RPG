@@ -224,6 +224,8 @@ namespace Game.Config
         public int Stars { get; init; }
         /// <summary>What such an item has of the 5-star one that it is a smaller copy of. Only the validator reads it.</summary>
         public int PowerBp { get; init; }
+        /// <summary>What a player gets for such an item, whatever was done to it.</summary>
+        public int SellGold { get; init; }
         /// <summary>Level 1 first.</summary>
         public IReadOnlyList<EquipmentLevel> Levels { get; init; } = new EquipmentLevel[0];
     }

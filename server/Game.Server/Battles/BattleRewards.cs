@@ -2,29 +2,33 @@ using Game.Config;
 using Game.Contracts;
 using Game.Server.Box;
 using Game.Server.Data;
+using Game.Server.Selling;
 
 namespace Game.Server.Battles;
 
 /// <summary>Gives what a win brings, in the change that ends the battle, so once like the end itself.</summary>
 public sealed class BattleRewards(
-    GameConfig live, PlayerBox box, IStageDrops drops, IEnumerable<IWinReport> reports, IUnitNumbers numbers, ILogger<BattleRewards> log)
+    GameConfig live, PlayerBox box, AutoSeller seller, IStageDrops drops, IEnumerable<IWinReport> reports, IUnitNumbers numbers, ILogger<BattleRewards> log)
 {
-    public async Task<(Received Received, UnitInfo[] Units, StageLoot? Loot)> GiveAsync(Change change, IChangeRequest request, string reason, WonBattle won)
+    public async Task<(Received Received, UnitInfo[] Units, StageLoot? Loot, AutoSold? Sold)> GiveAsync(Change change, IChangeRequest request, string reason, WonBattle won)
     {
         var win = await drops.RollAsync(change, won);
         // Before the reports: a unit that reaches its cap with this win can open something, and Progress/ looks at the units.
         var units = await GiveXpAsync(change, request, reason, won.Units, win.UnitXp);
-        List<Gift> gifts = [.. win.Gifts];
-        foreach (var report in reports) gifts.AddRange(await report.WonAsync(change, won));
+        var rewards = new List<Gift>();
+        foreach (var report in reports) rewards.AddRange(await report.WonAsync(change, won));
 
         // The battle may have begun with an older config. What the live one does not know cannot be given, and one such thing must
         // not keep the player from all the rest.
-        foreach (var gift in gifts.Where(gift => gift.Problem(live) is not null).ToArray())
+        var (received, sold) = await seller.PlaceAsync(change, request, reason, won.Config, won.Stage.Id, Known(win.Gifts), Known(rewards));
+        return (received, units, win.Loot, sold);
+
+        Gift[] Known(IEnumerable<Gift> gifts) => [.. gifts.Where(gift =>
         {
-            log.LogError("Battle {Token} should give {Gift}, but: {Problem}", won.Token, gift, gift.Problem(live));
-            gifts.Remove(gift);
-        }
-        return (await box.GiveAsync(change, request, reason, gifts), units, win.Loot);
+            if (gift.Problem(live) is not { } problem) return true;
+            log.LogError("Battle {Token} should give {Gift}, but: {Problem}", won.Token, gift, problem);
+            return false;
+        })];
     }
 
     /// <summary>To the units as they are now. One that is gone meanwhile gets nothing.</summary>

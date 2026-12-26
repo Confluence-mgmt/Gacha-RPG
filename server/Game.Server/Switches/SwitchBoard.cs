@@ -36,6 +36,7 @@ internal sealed class SwitchBoard(ShopsOfConfig shops, SummonBook banners)
         ["Guilds"] = "Guilds",
         ["Progress"] = "The first session and what it gives",
         ["Rooms"] = "Raid rooms: new rooms and new fights",
+        ["Selling"] = "Selling equipment, also by itself after a win",
         ["Shops"] = "All shops",
         ["Social"] = "Friends",
         ["Summon"] = "All summoning",
