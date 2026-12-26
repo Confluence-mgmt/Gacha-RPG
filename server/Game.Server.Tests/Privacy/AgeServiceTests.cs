@@ -1,11 +1,13 @@
 using System.Security.Cryptography;
 using System.Text;
+using Game.Config;
 using Game.Contracts;
 using Game.Server.Privacy;
 using Grpc.Core;
 using MessagePack;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Newtonsoft.Json.Linq;
 using static Game.Server.Tests.PostgresFixture;
 using static Game.Server.Tests.Privacy.PrivacyPlayer;
 using static Game.Server.Tests.Privacy.PrivacySamples;
@@ -376,14 +378,12 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
         Assert.True(CountryCodes.Count > 480, $"{CountryCodes.Count} codes: this machine has no list of countries (ICU)");
     }
 
-    /// <summary>The config of today has none of the values. Then everything is closed, everybody is a child, and the log names each of them.</summary>
+    /// <summary>A version from before has none of the values. Then everything is closed, everybody is a child, and the log names each of them.</summary>
     [Fact]
     public async Task WithoutTheConfigEverythingStaysClosed()
     {
         var log = new LogCatcher();
-        // A version from before the story. Today's has the ages, and nothing else of this.
-        var stages = TestConfig.WithoutStory(TestConfig.Shipped).Text("stages")!;
-        await using var server = await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), log, TestConfig.With(("stages", stages), ("regions", """{ "regions": [] }""")));
+        await using var server = await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), log, PrivacyKnobsFeature.FromBefore);
         Assert.Equal(10, log.Lines.Count(line => line.StartsWith("Error The config does not have ", StringComparison.Ordinal) || line.StartsWith("Error Privacy:CountryHeader", StringComparison.Ordinal)));
         using var player = new PrivacyPlayer(server, await server.NewPlayerAsync());
         await RefusedAsync(PrivacyErrorCodes.Closed, () => player.AnswerAsync(1980, 6));
@@ -406,6 +406,13 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
         Assert.True((await player.DeleteAsync(DeletionChoice.Now)).IsDone);
     }
 
+    private static (string Name, string Value) Regions(Action<JObject> change)
+    {
+        var root = ConfigLoader.Parse(TestConfig.Shipped, "regions");
+        change(root);
+        return TestConfig.With(("regions", root.ToString()));
+    }
+
     [Fact]
     public async Task NonsenseInTheTermsStopsTheServer()
     {
@@ -414,7 +421,7 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
         Assert.ThrowsAny<ArgumentException>(() => new PrivacyRules(terms with { DeviceRemembers = TimeSpan.Zero }));
         Assert.ThrowsAny<ArgumentException>(() => new PrivacyRules(terms with { DeletionWait = TimeSpan.FromDays(27) }));
         // The check runs when a real server starts. A region is a country, and that is read from the config today.
-        var region = TestConfig.With(("regions", """{ "ages": { "youngTeenFrom": 13, "oldTeenFrom": 16, "adultFrom": 18, "oldest": 120 }, "regions": [{ "id": "europe", "paidRandomItems": true }] }"""));
+        var region = Regions(root => root["regions"] = JArray.Parse("""[{ "id": "europe", "paidRandomItems": true }]"""));
         var e = await Assert.ThrowsAnyAsync<ArgumentException>(async () => await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), region));
         Assert.Contains("a region is not a country code", e.Message);
     }
@@ -422,7 +429,11 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
     [Fact]
     public async Task TheConfigSwitchesACountryOff()
     {
-        var on = TestConfig.With(("regions", """{ "ages": { "youngTeenFrom": 14, "oldTeenFrom": 17, "adultFrom": 21, "oldest": 99 }, "regions": [{ "id": "de", "paidRandomItems": true }, { "id": "br", "paidRandomItems": false }] }"""));
+        var on = Regions(root =>
+        {
+            root["ages"] = JObject.Parse("""{ "youngTeenFrom": 14, "oldTeenFrom": 17, "adultFrom": 21, "oldest": 99 }""");
+            root["regions"] = JArray.Parse("""[{ "id": "de", "paidRandomItems": true }, { "id": "br", "paidRandomItems": false }]""");
+        });
         await using var server = await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), on);
         await using var scope = server.Services.CreateAsyncScope();
         Assert.Equal([new("br", false), new("de", true)], scope.ServiceProvider.GetRequiredService<PrivacyTerms>().Countries.OrderBy(rule => rule.Country));

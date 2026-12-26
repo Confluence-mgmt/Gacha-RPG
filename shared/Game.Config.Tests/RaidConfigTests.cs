@@ -26,6 +26,8 @@ public class RaidConfigTests
         ["a level without rewards"] = ("dawn_herald_1", "needs always, full and crystals", r => ((JObject)r["raids"]![0]!).Remove("full")),
         ["a level of another fight"] = ("dawn_herald_1", "its stage has no boss of the kind weekly_raid", r => r["raids"]![0]!["stage"] = "s1_1"),
         ["a reward that nobody knows"] = ("dawn_herald_1", "material \"golb\", which does not exist", r => r["raids"]![0]!["full"] = Goods("material", "golb")),
+        ["one thing twice with every win"] = ("dawn_herald_1", "names \"gold\" 2 times", r => Twice(r["raids"]![0]!["always"]!)),
+        ["one thing twice with a full win"] = ("dawn_herald_1", "names \"raid_core\" 2 times", r => Twice(r["raids"]![0]!["full"]!)),
         ["cores with every win"] = ("dawn_herald_1", "gives \"raid_core\" with every win", r => r["raids"]![0]!["always"] = Goods("material", "raid_core")),
         ["souls with every win"] = ("dawn_herald_1", "gives \"soul\" with every win", r => r["raids"]![0]!["always"] = Goods("currency", "soul")),
         ["crystals that nobody counts"] = ("dawn_herald_1", "\"crystals\" cannot stand in full", r => r["raids"]![0]!["full"] = Goods("currency", "crystals")),
@@ -53,6 +55,8 @@ public class RaidConfigTests
         ["a week with a rule too few"] = ("weeks", "has 1 rules, not 3", r => r["weeks"]![0]!["turns"]![0]!["rules"] = new JArray("cracks")),
         ["bosses without numbers"] = ("rules", "are missing", r => r.Remove("rules")),
     };
+
+    private static void Twice(JToken goods) => ((JArray)goods).Add(goods[0]!.DeepClone());
 
     public static IEnumerable<object[]> Names => Cases.Keys.Select(name => new object[] { name });
 
