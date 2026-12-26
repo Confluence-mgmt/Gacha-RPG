@@ -14,7 +14,7 @@ namespace Game.UiKit.Tests
     /// Needs Unity: play mode. The pictures of a screen, on the three kinds of glass. A screen makes itself known with one line in its own
     /// tests, and nothing else has to change:
     /// <code>[UnityTest, Category(Captures.Category)] public IEnumerator HomePicture() => Captures.Of("home", OpenHome);</code>
-    /// client/ci/unity-tests.sh runs this category once more on a machine that draws. Everywhere else the test proves that the screen can be put up.
+    /// client/ci/unity-tests.sh runs this category alone, in the step that draws. In the editor of a developer it is a test like the others.
     /// </summary>
     public static class Captures
     {

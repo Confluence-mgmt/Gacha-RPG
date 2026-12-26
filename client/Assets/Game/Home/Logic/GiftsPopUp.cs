@@ -53,7 +53,7 @@ namespace Game.Home
             yield return Make.Text("Pages", "bottom", 90, 1789, 230, 60, words.Text(TextIds.GiftsPages, ("pages", Written.Number(pages))), "label");
             yield return Make.Text("Page", "bottom", 440, 1789, 200, 60, words.Text(TextIds.GiftsPage, ("page", _pages.Count)), "label", "center");
             yield return Make.Text("Count", "bottom", 760, 1789, 230, 60, words.Text(TextIds.GiftsCount, ("count", Written.Number(waiting))), "label", "right");
-            if (_pages.Count > 1) yield return Make.Part("Newer", "icon-button", "bottom", 322, 1757, 124, 124, e => e.Icon = "back");
+            if (_pages.Count > 1) yield return Make.Part("Newer", "icon-button", "bottom", 322, 1757, 124, 124, e => e.Icon = "before");
             if (_mail.More) yield return Make.Part("Older", "icon-button", "bottom", 634, 1757, 124, 124, e => e.Icon = "next");
             yield return Make.Part("All", "second-button", "bottom", 746, 1893, 270, 112, e =>
             {
