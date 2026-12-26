@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T05:20Z | T-021 begun
+Heartbeat: 2026-12-26T05:26Z | T-050 part 2 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,10 +28,9 @@ Enough to pick each one up again after a crash.
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
 | T-077 menu frame and Home, begun on top of T-040 and T-020 (both approved) | worker | - | claude/T-077-menu | ../Gacha-RPG-T-077 |
 | T-021 battle controls and overlay, begun on top of T-040 and T-020 | worker | - | claude/T-021-controls | ../Gacha-RPG-T-021 |
-| T-050 earnings in rooms, part 2 (PR 82, 6d745c5 green): three fixes read, breaks running, then merge | orchestrator | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
+| T-050 earnings in rooms, part 2 (PR 82) approved at 83320bb, merging | orchestrator | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
 | T-055 parts 1 and 2 on main. Part 3 (giant drops, banners, Luck, shops, events) being built | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
 | Unity still hangs in ArtLabSceneTests.ClearWhileFiguresLive (run 51900046065), behind Clear, inside of the next frame. The next PR takes the stacks of the hung Unity, one call for each test assembly, the case in small tests, no renderer keeps a destroyed sprite. T-040 and T-020 wait for it | worker | - | claude/T-028-hang | ../Gacha-RPG-T-028 |
-| Shaky test ReadLimitTests.Bystander: PR 88 approved, merging | orchestrator | - | claude/T-068-waits | scratchpad |
 | T-075 parts 1 and 2 on main. Its last half (rank XP from rooms) is in PR 82 of T-050. Also: server/README lock row "A battle is won" gets rank_xp, players, energy, progress_features | - | - | - | - |
 
 ## Order into main
