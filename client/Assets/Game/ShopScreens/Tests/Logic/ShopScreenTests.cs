@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Menu;
 using Game.Menu.Tests;
@@ -134,6 +135,37 @@ namespace Game.ShopScreens.Tests
             Assert.IsFalse(menu.Has("Buy"));
         }
 
+        /// <summary>
+        /// Paid, no answer, and the clock of the phone moved before Retry: nobody can ask for that answer any more. It is not called a
+        /// no, and the box with its price is gone, so that no tap in the same place pays again.
+        /// </summary>
+        [TestCase(25)]
+        [TestCase(-2)]
+        public void WhenNobodyKnowsWhetherItWasPaidTheBoxIsGone(int hours)
+        {
+            using var menu = Open(out var shops);
+            menu.Tap(Pack);
+            menu.Pass(300);
+            for (var i = 0; i < 4; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            menu.Tap("Buy");
+            menu.Pass(1000);
+            Assert.AreEqual(90, menu.Player.Wallet["market_bell"]);
+            menu.Server.TimeMs += hours * 3_600_000L;
+            menu.Tap("Yes");
+            menu.Pass(1000);
+            Assert.AreEqual(PaperMenu.Words.Text(Menu.TextIds.LostBody), menu.Part("Box").Text2);
+            Assert.IsFalse(menu.Has("Buy"));
+            for (var i = 0; i < 5; i++)
+            {
+                foreach (var id in new[] { "Yes", "Buy", "Close" }) menu.Tap(id);
+                menu.Pass(500);
+            }
+            Assert.AreEqual(90, menu.Player.Wallet["market_bell"], "nothing is paid a second time");
+            Assert.AreEqual(90, menu.Desk.Player.Count("market_bell"));
+            Assert.AreEqual(4, shops.Line("market_pack").Left);
+            Assert.AreEqual("4 of 5 left", menu.Part(Pack + "/Stock").Text, "the player sees how it is");
+        }
+
         /// <summary>Another price than the one that was seen: nothing is paid, the new one is there, and only the player taps again.</summary>
         [Test]
         public void AnotherPriceIsSaidAndNotPaid()
@@ -231,13 +263,14 @@ namespace Game.ShopScreens.Tests
             menu.Pass(50);
             StringAssert.DoesNotContain("Still missing", menu.Part("Notes").Text);
 
-            // Some were spent elsewhere: the server knows it, the app does not yet.
+            // Some were spent elsewhere: the server knows it, and the app does not, because its own question stays without an answer.
             menu.Player.Wallet["market_bell"] = 100;
-            menu.Hold = true;
+            var (before, asked) = (menu.Server.Slow, 0);
+            menu.Server.Slow = () => asked++ == 0 ? Task.CompletedTask : new TaskCompletionSource<bool>().Task;
             menu.Tap("Buy");
-            menu.Pass(50);
-            menu.Hold = false;
             menu.Pass(500);
+            menu.Server.Slow = before;
+            Assert.AreEqual(130, menu.Desk.Player.Count("market_bell"));
             Assert.AreEqual(PaperMenu.Words.Text("refused.wallet_not_enough"), menu.Part("Box").Text2);
             menu.Tap("Close");
             menu.Pass(300);

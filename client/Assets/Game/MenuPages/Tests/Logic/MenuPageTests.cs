@@ -379,7 +379,7 @@ namespace Game.MenuPages.Tests
         private static void NothingLogsIn(PaperMenu menu, Here here, Guid me)
         {
             Assert.AreEqual("Your account is deleted", menu.Part("Box").Text);
-            Assert.IsFalse(menu.Has("Close"));
+            Assert.IsFalse(menu.Tap("Close"), "there is no way round it");
             menu.Server.Arrived.Clear();
             menu.Desk.BackPressed();
             menu.Desk.Refresh();
@@ -458,6 +458,23 @@ namespace Game.MenuPages.Tests
                 CollectionAssert.DoesNotContain(menu.Server.Calls, "Login");
                 NothingLogsIn(menu, here, me);
             }
+        }
+
+        /// <summary>The clock of the phone moved before Retry, so the deletion cannot be sent again. What asks next finds it out.</summary>
+        [TestCase(25)]
+        [TestCase(-2)]
+        public void DeletedNowAndTheClockMoves(int hours)
+        {
+            using var menu = BeforeTheEnd(out _);
+            menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            for (var i = 0; i < 3; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
+            menu.Tap("Sure");
+            menu.Pass(1000);
+            menu.Server.TimeMs += hours * 3_600_000L;
+            Assert.IsTrue(menu.Tap("Yes"));
+            menu.Pass(1000);
+            CollectionAssert.DoesNotContain(menu.Server.Calls, "Login");
+            NothingLogsIn(menu, new Here(), Guid.NewGuid());
         }
 
         /// <summary>The session was over for another reason: then the new game is the old one, and that is said.</summary>

@@ -144,6 +144,29 @@ namespace Game.Town.Tests
             Assert.AreEqual(15, menu.Player.Wallet["enhance_small"]);
         }
 
+        /// <summary>Made, no answer, and the clock of the phone moved before Retry: see the same test of the shop.</summary>
+        [TestCase(25)]
+        [TestCase(-2)]
+        public void WhenNobodyKnowsWhetherItWasMadeTheBoxIsGone(int hours)
+        {
+            using var menu = Open(out _, out _);
+            Tap(menu, "House/Forge", "Recipe/0");
+            for (var i = 0; i < 4; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            Tap(menu, "Craft");
+            Assert.AreEqual(15, menu.Player.Wallet["enhance_small"]);
+            menu.Server.TimeMs += hours * 3_600_000L;
+            Tap(menu, "Yes");
+            Assert.AreEqual(PaperMenu.Words.Text(Menu.TextIds.LostBody), menu.Part("Box").Text2);
+            Assert.IsFalse(menu.Has("Craft"));
+            for (var i = 0; i < 5; i++)
+            {
+                foreach (var id in new[] { "Yes", "Craft", "Close" }) menu.Tap(id);
+                menu.Pass(500);
+            }
+            Assert.AreEqual(15, menu.Player.Wallet["enhance_small"], "nothing is paid a second time");
+            Assert.AreEqual("You can make 1", menu.Part("Recipe/0").Text3);
+        }
+
         /// <summary>While the numbers of another count are still on their way, the old ones cannot be tapped through.</summary>
         [Test]
         public void OnlyWhatStandsThereIsMade()
