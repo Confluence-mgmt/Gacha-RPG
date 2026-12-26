@@ -1,4 +1,5 @@
 using Game.Contracts;
+using Game.Server.Tests.Data;
 using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Privacy;
@@ -195,13 +196,10 @@ public sealed class GuildGoalTests(FriendServer server) : IClassFixture<FriendSe
         foreach (var player in all) await player.WinAsync(2); // six: three steps each
         await server.Server.Keeper().RunOnceAsync(false, default);
         var week = (await server.NowAsync()).Week;
-        // Somebody was faster with the id of the job, with another content.
-        await using (var scope = server.Server.Services.CreateAsyncScope())
-        {
-            var day = DateOnly.FromDateTime(DateTime.UtcNow);
-            var id = new Guid(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"Guild.Goal.{week:yyyy-MM-dd}.1\n{day:yyyy-MM-dd}\n{all[1].Id}")).AsSpan(0, 16));
-            await all[1].Phone.Service<ITestBattleService>().End(new() { RequestId = id });
-        }
+        // A phone that wants to use up the id of the job is turned away. Here it is used up all the same.
+        var day = DateOnly.FromDateTime(DateTime.UtcNow);
+        var id = await JobIds.TurnedAwayAsync($"Guild.Goal.{week:yyyy-MM-dd}.1", day, all[1].Id, async id => await all[1].Phone.Service<ITestBattleService>().End(new() { RequestId = id }));
+        await JobIds.UseUpAsync(server.Database, all[1].Id, id);
         await server.Server.Mail().RunOnceAsync(default);
         await server.Second.Mail().RunOnceAsync(default);
         var sent = new List<int>();

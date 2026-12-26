@@ -9,6 +9,7 @@ namespace Game.Editor
 {
     /// <summary>
     /// Builds from the command line: -executeMethod Game.Editor.ClientBuild.Ios (or Android) -out (folder).
+    /// With -development it may use a server without TLS. Without it, app-settings.json must say https: SettingsBeforeTheBuild.
     /// Nothing is signed here. Signing and TestFlight are T-008.
     /// </summary>
     public static class ClientBuild
@@ -30,7 +31,7 @@ namespace Game.Editor
                 locationPathName = Path.Combine(arguments[at + 1], name),
                 target = target,
                 targetGroup = group,
-                options = BuildOptions.StrictMode,
+                options = BuildOptions.StrictMode | (arguments.Contains("-development") ? BuildOptions.Development : BuildOptions.None),
             });
             if (report.summary.result != BuildResult.Succeeded)
                 throw new BuildFailedException($"{target}: {report.summary.result}, {report.summary.totalErrors} errors");

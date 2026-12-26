@@ -35,6 +35,7 @@ internal sealed class SwitchBoard(ShopsOfConfig shops, SummonBook banners)
         ["Growth"] = "Making units stronger",
         ["Guilds"] = "Guilds",
         ["Progress"] = "The first session and what it gives",
+        ["Rooms"] = "Raid rooms: new rooms and new fights",
         ["Shops"] = "All shops",
         ["Social"] = "Friends",
         ["Summon"] = "All summoning",
@@ -71,7 +72,7 @@ internal sealed class SwitchBoard(ShopsOfConfig shops, SummonBook banners)
         IEnumerable<ShownEnd> closed = key switch
         {
             { Kind: SwitchKinds.All } => [.. events, .. allShops, .. allBanners],
-            { Kind: SwitchKinds.Feature, Name: "Battles" } => events,
+            { Kind: SwitchKinds.Feature, Name: "Battles" or Rooms.RoomSwitch.Feature } => events,
             { Kind: SwitchKinds.Feature, Name: "Shops" } => allShops,
             { Kind: SwitchKinds.Feature, Name: "Summon" } => allBanners,
             { Kind: SwitchKinds.Event } => [.. events.Where(one => one.Key == key), .. allShops.Where(one => one.Key.Name == Plan(plan => plan.Id == key.Name)?.Shop)],

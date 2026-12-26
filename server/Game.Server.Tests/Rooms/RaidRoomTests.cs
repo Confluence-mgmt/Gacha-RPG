@@ -404,7 +404,8 @@ public sealed class RaidRoomTests
     public void Codes()
     {
         var codes = Enumerable.Range(0, 2_000).Select(_ => RoomCode.New(RandomNumberGenerator.GetInt32)).ToArray();
-        Assert.Equal(codes.Length, codes.Distinct().Count());
+        // 887 million codes: two alike among these come once in 440 runs, four such pairs once in a million million.
+        Assert.InRange(codes.Distinct().Count(), codes.Length - 3, codes.Length);
         Assert.All(codes, code => Assert.Equal(code, RoomCode.Read($" {code.ToLowerInvariant()}\n")));
         Assert.Equal(31, codes.SelectMany(code => code).Distinct().Count());
         Assert.Equal("222222", RoomCode.New(_ => 0));
