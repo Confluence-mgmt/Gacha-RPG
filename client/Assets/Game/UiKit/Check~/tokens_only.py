@@ -15,6 +15,9 @@ from pathlib import Path
 NOT_YET = {
     "Boot/StartView.cs": "T-077",
     "BuildInfo/BuildInfoPanel.cs": "T-077",
+    "BattleView/PlainControls.cs": "T-021",
+    "BattleView/BattleStage.cs": "T-034",
+    "BattleView/PlainPictures.cs": "T-034",
 }
 
 # What is there before any look is loaded, value by value.
