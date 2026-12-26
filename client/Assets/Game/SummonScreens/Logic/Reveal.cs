@@ -1,0 +1,174 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Contracts;
+using Game.Menu;
+
+namespace Game.SummonScreens
+{
+    /// <summary>One thing that was pulled, as the reveal shows it.</summary>
+    public sealed class RevealCard
+    {
+        public RevealCard(string id, SummonTier tier, bool featured, bool isNew, ReceivedAs @as)
+        {
+            Id = id;
+            Tier = tier;
+            Featured = featured;
+            IsNew = isNew;
+            As = @as;
+        }
+
+        public string Id { get; }
+        public SummonTier Tier { get; }
+        public bool Featured { get; }
+
+        /// <summary>The player has no other one of it.</summary>
+        public bool IsNew { get; }
+        public ReceivedAs As { get; }
+
+        /// <summary>It gets a strike of its own, also in a pull of ten.</summary>
+        public bool IsBig => Tier >= SummonTier.Star5;
+
+        /// <summary>Skip stops here all the same: a new unit of 5 stars, and every Ascended one.</summary>
+        public bool StopsSkip => Tier >= SummonTier.Ascended || IsBig && IsNew;
+
+        /// <summary>
+        /// In the order in which they are shown, the best last. Works before and after the player has taken the answer: an answer that was
+        /// lost comes when the box holds its units already.
+        /// </summary>
+        public static RevealCard[] Of(PullReply reply, PlayerStore player)
+        {
+            var lines = reply.Received.Lines;
+            var mine = new HashSet<long>(lines.Where(l => l.Unit != null).Select(l => l.Unit!.Id).Concat(lines.Where(l => l.Item != null).Select(l => l.Item!.Id)));
+            var had = new HashSet<string>(player.Units.Where(u => !mine.Contains(u.Id)).Select(u => u.Unit).Concat(player.Items.Where(i => !mine.Contains(i.Id)).Select(i => i.Item)));
+            var cards = new List<RevealCard>();
+            for (var i = 0; i < reply.Pulls.Length; i++)
+            {
+                var pull = reply.Pulls[i];
+                var how = i < lines.Length ? lines[i].As : ReceivedAs.Unit;
+                cards.Add(new RevealCard(pull.Id, pull.Tier, pull.Featured, had.Add(pull.Id) && how != ReceivedAs.UnitAsTokens, how));
+            }
+            // OrderBy keeps the order of those that are equal.
+            return cards.OrderBy(c => c.Tier).ThenBy(c => c.Featured).ToArray();
+        }
+    }
+
+    public enum Beat
+    {
+        /// <summary>The rope waits for the player, as long as it takes.</summary>
+        Rope,
+
+        /// <summary>The clapper hits, and nothing else happens.</summary>
+        Strike,
+
+        /// <summary>Rings of light, as many as the one that comes next has stars, in its color.</summary>
+        Rings,
+
+        /// <summary>One of the many of a pull of ten, quickly.</summary>
+        Run,
+
+        /// <summary>It lands on the island.</summary>
+        Arrive,
+
+        /// <summary>The whole picture and the name. Only somebody new.</summary>
+        Art,
+
+        /// <summary>All of them, until the player goes.</summary>
+        All,
+    }
+
+    /// <summary>
+    /// What the bell does and when (docs/DESIGN_ADDON.md, 8). No picture in it: a test plays ten thousand pulls. A strike always tells the
+    /// truth about the one that comes right after it, never about a later one.
+    /// </summary>
+    public sealed class Reveal
+    {
+        // Milliseconds, from the table of the add-on.
+        public const float StrikeTime = 400, RingsTime = 1200, ArriveTime = 1000, ArtTime = 1500, RunTime = 350;
+
+        private readonly List<(Beat Beat, int Card)> _steps = new List<(Beat, int)>();
+        private int _at;
+
+        /// <param name="cards">In the order of RevealCard.Of.</param>
+        public Reveal(IReadOnlyList<RevealCard> cards)
+        {
+            Cards = cards;
+            _steps.Add((Beat.Rope, 0));
+            for (var i = 0; i < cards.Count; i++)
+            {
+                var alone = cards.Count == 1 || cards[i].IsBig;
+                if (alone || i == 0)
+                {
+                    _steps.Add((Beat.Strike, i));
+                    _steps.Add((Beat.Rings, i));
+                }
+                _steps.Add((alone ? Beat.Arrive : Beat.Run, i));
+                if (alone && cards[i].IsNew) _steps.Add((Beat.Art, i));
+            }
+            _steps.Add((Beat.All, Math.Max(0, cards.Count - 1)));
+        }
+
+        public IReadOnlyList<RevealCard> Cards { get; }
+        public Beat Beat => _steps[_at].Beat;
+
+        /// <summary>Its number in Cards.</summary>
+        public int Card => _steps[_at].Card;
+
+        /// <summary>Milliseconds in this step.</summary>
+        public float Since { get; private set; }
+
+        /// <summary>3, 4 or 5. An Ascended one has five too, and the sky cracks open.</summary>
+        public static int RingsOf(SummonTier tier) => tier == SummonTier.Star3 ? 3 : tier == SummonTier.Star4 ? 4 : 5;
+
+        /// <summary>A color of the look for each tier, for everything that tells it: rings, frames, signs.</summary>
+        public static string TintOf(SummonTier tier) => tier switch
+        {
+            SummonTier.Star3 => "edge",
+            SummonTier.Star4 => "crystal",
+            SummonTier.Star5 => "gold",
+            _ => "element_dark",
+        };
+
+        public static float TimeOf(Beat beat) => beat switch
+        {
+            Beat.Strike => StrikeTime,
+            Beat.Rings => RingsTime,
+            Beat.Run => RunTime,
+            Beat.Arrive => ArriveTime,
+            Beat.Art => ArtTime,
+            _ => float.PositiveInfinity,
+        };
+
+        public void Advance(float milliseconds)
+        {
+            Since += milliseconds;
+            while (Since >= TimeOf(Beat))
+            {
+                Since -= TimeOf(Beat);
+                _at++;
+                if (Beat == Beat.All) Since = 0;
+            }
+        }
+
+        /// <summary>The rope is down.</summary>
+        public void Ring()
+        {
+            if (Beat == Beat.Rope) Go(_at + 1);
+        }
+
+        /// <summary>A tap: on to the next step.</summary>
+        public void Hurry()
+        {
+            if (Beat != Beat.Rope && Beat != Beat.All) Go(_at + 1);
+        }
+
+        /// <summary>To the next one that nobody may miss, or to the end.</summary>
+        public void Skip()
+        {
+            var to = _steps.FindIndex(_at + 1 < _steps.Count ? _at + 1 : _at, s => s.Beat == Beat.Strike && Cards[s.Card].StopsSkip);
+            Go(to >= 0 ? to : _steps.Count - 1);
+        }
+
+        private void Go(int step) => (_at, Since) = (step, 0);
+    }
+}

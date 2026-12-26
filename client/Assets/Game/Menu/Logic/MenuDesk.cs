@@ -73,7 +73,7 @@ namespace Game.Menu
             _frame = new Layer(glass, FrameLayer);
             _frame.Tapped += id =>
             {
-                if (_popUps.Count > 0) return;
+                if (_popUps.Count > 0 || _shown!.Foot == MenuFoot.Dark) return;
                 foreach (var bar in new[] { MenuFrame.TabPrefix, MenuFrame.PlacePrefix })
                     if (id.StartsWith(bar, StringComparison.Ordinal)) Go(id.Substring(bar.Length), null, true);
             };
@@ -317,10 +317,15 @@ namespace Game.Menu
                 if (ServerFaults.CodeOf(e) == ErrorCodes.RequestIdReused)
                 {
                     Lost();
-                    lost?.Invoke();
+                    try { lost?.Invoke(); }
+                    catch (Exception wrong) { Trouble(wrong); }
                     return;
                 }
-                if (ServerFaults.Of(e) == ServerFault.Refused && refused?.Invoke(e) == true) return;
+                try
+                {
+                    if (ServerFaults.Of(e) == ServerFault.Refused && refused?.Invoke(e) == true) return;
+                }
+                catch (Exception wrong) { Trouble(wrong); }
                 // Nobody knows whether it happened, so there is no way but to ask again.
                 Tell(e, () => _ = ChangeAsync(request, call, done, refused, lost), true);
                 return;
@@ -341,8 +346,7 @@ namespace Game.Menu
         /// <summary>The phone or the server does not take the same request any more (WaitingRequests), and there was no answer to it before.</summary>
         private void Lost()
         {
-            foreach (var (popUp, _) in _popUps.ToArray())
-                if (!(popUp is MessagePopUp)) Close(popUp);
+            while (_popUps.Select(p => p.PopUp).LastOrDefault(p => !(p is MessagePopUp { Stays: true })) is { } open) Close(open);
             Open(new MessagePopUp(Words.Text(TextIds.LostTitle), Words.Text(TextIds.LostBody), Words.Text(TextIds.Close)) { OfAChange = true });
             Refresh();
         }
@@ -438,6 +442,18 @@ namespace Game.Menu
             foreach (var (popUp, layer) in _popUps)
                 if (popUp == page) layer.ListAt = 0;
             if (page == _shown && !_page.Leaving) _page.ListAt = 0;
+        }
+
+        internal float Pushed(MenuPage page) => LayerOf(page)?.ListAt ?? page.ListAt;
+
+        internal void Change(MenuPage page, Element part) => LayerOf(page)?.Change(part);
+
+        /// <summary>Where a page stands, unless it is leaving.</summary>
+        private Layer? LayerOf(MenuPage page)
+        {
+            foreach (var (popUp, layer) in _popUps)
+                if (popUp == page) return layer;
+            return page == _shown && _page.IsOpen && !_page.Leaving ? _page : null;
         }
 
         internal void ShowAgain(MenuPage page)
