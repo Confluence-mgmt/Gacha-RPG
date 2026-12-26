@@ -21,7 +21,7 @@ for name in UNITY_EMAIL UNITY_PASSWORD; do [ -n "${!name:-}" ] || { echo "licenc
 python3 -I "$here/serial.py" "$private/serial" || exit 9
 UNITY_SERIAL=$(cat "$private/serial"); export UNITY_SERIAL # redact.py must know it too
 
-way=(-serial "$UNITY_SERIAL"); [ "$1" = take ] || way=(-returnlicense)
+way=(-serial "$UNITY_SERIAL") word=activated; [ "$1" = take ] || { way=(-returnlicense); word=returned; }
 code=0
 "$UNITY_ROOT/Editor/Unity" -batchmode -nographics -quit "${way[@]}" -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" \
   -logFile "$private/log" > /dev/null 2>&1 || code=$?
@@ -30,4 +30,6 @@ if [ -f "$private/log" ]; then
   grep -iE 'licen|entitle|activat|factor|captcha|locked|returned|error' "$private/shown" | cut -c1-300 | tail -n 40 || true
 fi
 [ $code = 0 ] || { echo "licence: $1 FAILED, Unity ended with $code"; exit 9; }
+# Unity's own words in every good run so far. An end that nobody understands counts as a refusal: ci/sign_in.py stops the next run.
+grep -q "Successfully $word" "$private/log" || { echo "licence: $1 FAILED, Unity ended well but did not say 'Successfully $word'"; exit 9; }
 echo "licence: $1 ok"

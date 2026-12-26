@@ -4,7 +4,7 @@
 
 **Lane:** serial
 
-**Read:** This file is enough. The spec sections 14.3, 14.4, 6.1, 6.3, 6.7, 4.2 and the laws are copied below. Rulings that apply:
+**Read:** Ruling R58 (`docs/RULINGS.md`): a plain look now. This file is enough. The spec sections 14.3, 14.4, 6.1, 6.3, 6.7, 4.2 and the laws are copied below. Rulings that apply:
 
 - R6: A solo cut-in is a pause of the display. The sim does not tick during it, so length and skipping never change a result or a replay
 - R8: Client logic is plain C# compiled and tested by `dotnet` too. Unity builds run in their own GitHub workflow, so the fast check stays under 5 minutes (19.1)
@@ -27,7 +27,7 @@
 7. Cards as in 6.3: status row under the face with at most 5 and "+n", three rings, ready, low health, dead → `OverlayTests.CardStates`
 8. At most 8 numbers on screen, hits within 0.3 s join. Critical, weak, resisted and healing differ by shape or sign, not only by color → `OverlayTests.NumbersStayReadable`
 9. Results over the frozen field, defeat and Continue. Results and Pause show damage, damage taken, healing and Break for each unit, taken from the events of the sim → `OverlayTests.EndScreens`
-10. Captures, the score of 12.1 by a fresh judge (14 of 16 or more, no zero, "Ours" 2) and its notes are attached. A new player casts Arts within 60 seconds with no help → `docs/style/battle-score.md`
+10. A new player casts Arts within 60 seconds with no help, captures are attached. The score for looks waits for T-076 (R58) → `docs/style/battle-score.md`
 
 **Must-hold:** 3
 

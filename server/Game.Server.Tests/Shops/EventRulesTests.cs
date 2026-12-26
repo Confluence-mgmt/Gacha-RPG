@@ -29,6 +29,24 @@ public sealed class EventRulesTests
         Assert.Equal([new("e2", new("t2", 5), new("money", 30))], book.TurnLeftovers(Has(("t2", 5)), Noon.AddDays(3).AddHours(50)));
     }
 
+    /// <summary>Ruling R57: what was not paid counts for the first win only. Never more than the stage costs.</summary>
+    [Fact]
+    public void WhatWasReallyPaid()
+    {
+        var events = new EventBook(new(TimeSpan.FromHours(50), "money", 1, 0, 11),
+            [
+                new("e1", EventTemplate.Unit, Noon, Noon.AddHours(5), "shop1", "t1", 9, [new("own", 10)], Unit: "u9"),
+                new("e2", EventTemplate.Collection, Noon, Noon.AddDays(3), "shop2", "t2", 6, [], CurrencyPerEnergy: 3),
+            ], [new("own", 4, 80, EventOnly: true), new("any", 7, 700), new("nothing", 0, 700)], Noon);
+
+        Assert.Equal([new("e1", new("t1", 10), true), new("e2", new("t2", 12), true)], events.Enter("own", Noon, 0).Earns);
+        Assert.Equal([new("e2", new("t2", 21), true)], events.Enter("any", Noon, 0).Earns);
+        Assert.Equal([new("e2", new("t2", 6)), new("e2", new("t2", 15), true)], events.Enter("any", Noon, 2).Earns);
+        foreach (var paid in new int?[] { null, 7, 8 }) Assert.Equal([new("e2", new("t2", 21))], events.Enter("any", Noon, paid).Earns);
+        Assert.Equal([new("e1", new("t1", 10)), new("e2", new("t2", 12))], events.Enter("own", Noon, 4).Earns);
+        Assert.Empty(events.Enter("nothing", Noon, 0).Earns);
+    }
+
     [Fact]
     public void Edges()
     {

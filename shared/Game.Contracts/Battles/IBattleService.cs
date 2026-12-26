@@ -66,7 +66,7 @@ namespace Game.Contracts
         [Key(2)] public int Action { get; set; }
     }
 
-    /// <summary>A unit as it fights, fixed at the start. Nothing here is worked out by the app: it becomes a PlayerUnit as it is.</summary>
+    /// <summary>A unit as it fights, fixed at the start. Nothing here is worked out by the app: it becomes a PlayerUnit as it is, Worn too.</summary>
     [MessagePackObject]
     public sealed class BattleUnit
     {
@@ -105,7 +105,7 @@ namespace Game.Contracts
     [MessagePackObject]
     public sealed class BattleItem
     {
-        /// <summary>For heals and effects, against level 1. 10000 is as written in the config.</summary>
+        /// <summary>For heals, effects, gauge and break: how much of what the config says. 10000 is all of it.</summary>
         [Key(0)] public int StrengthBp { get; set; }
 
         /// <summary>Of its damage. 0: it does none.</summary>
@@ -240,8 +240,8 @@ namespace Game.Contracts
         /// <summary>The energy after that. Null when nothing came back.</summary>
         [Key(4)] public EnergyInfo? Energy { get; set; }
 
-        // Key 5 is kept for "StageLoot? Loot" of the drops (T-047): what came from Luck, and the count to the guaranteed item. A new
-        // key at the end needs no new contract version. An older app leaves it out, and for a newer one it is null until then.
+        /// <summary>For the results screen: what dropped, what of it came from Luck, and the count to the guaranteed item. All of it is in Received too. Null when it was not won.</summary>
+        [Key(5)] public StageLoot? Loot { get; set; }
     }
 
     [MessagePackObject]

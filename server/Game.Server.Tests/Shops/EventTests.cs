@@ -1,7 +1,11 @@
 using Game.Contracts;
+using Game.Server.Box;
+using Game.Server.Data;
+using Game.Server.Hosting;
 using Game.Server.Shops;
 using Game.Server.Tests.Box;
 using Grpc.Core;
+using Microsoft.Extensions.DependencyInjection;
 using static Game.Server.Tests.PostgresFixture;
 using static Game.Server.Tests.Shops.ShopContents;
 using static Game.Server.Tests.Shops.ShopSamples;
@@ -14,7 +18,9 @@ public sealed class EventTests : IClassFixture<ShopServer>, IDisposable
 {
     private readonly TestServer _server;
 
-    public EventTests(ShopServer shops) => _server = shops.Server;
+    private readonly PostgresFixture postgres;
+
+    public EventTests(ShopServer shops, PostgresFixture postgres) => (_server, this.postgres) = (shops.Server, postgres);
 
     private DateTimeOffset Now
     {
@@ -114,6 +120,94 @@ public sealed class EventTests : IClassFixture<ShopServer>, IDisposable
         // Somebody else's fight, and one that nobody began.
         Assert.Equal(("", ""), (await stranger.WinAsync(first), await stranger.WinAsync(Guid.NewGuid())));
         Assert.Equal("", await stranger.HasAsync());
+    }
+
+    /// <summary>Two free battles that both began before the first win: whichever is won first is it, and the other one gives nothing.</summary>
+    [Fact]
+    public async Task OnlyTheFirstWinOfAFreeStagePays()
+    {
+        using var player = await _server.PlayerAsync();
+        var (one, other, paid, room) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        Assert.Equal("first snow/snowflake 12", await player.BeginAloneAsync(one, "farm", 0));
+        await player.BeginAloneAsync(other, "farm", 0);
+        Assert.Equal("snow/snowflake 12", await player.BeginAloneAsync(paid, "farm", 6));
+        Assert.Equal("snow/snowflake 12", await player.BeginAsync(room, "farm"));
+
+        Assert.Equal("Goods snowflake 12", await player.WinAsync(other));
+        await ExecuteAsync(_server.Database, "INSERT INTO progress_stages (player_id, stage, won_at) VALUES (@me, 'farm', now()), (@me, 'story', now())", ("me", player.Id)); // as Progress/ does in that change
+        Assert.Equal("", await player.WinAsync(one));
+        await BoxSamples.RefusedAsync("events_already_paid", () => player.WinAsync(one));
+        Assert.Equal(("Goods snowflake 12", "Goods snowflake 12"), (await player.WinAsync(paid), await player.WinAsync(room)));
+
+        // Open and not won, another stage, or the win of somebody else: that is no win of this stage.
+        using var friend = await _server.PlayerAsync();
+        await ExecuteAsync(_server.Database, "INSERT INTO progress_stages (player_id, stage, won_at) VALUES (@me, 'farm', NULL), (@me, 'story', now())", ("me", friend.Id));
+        var fight = Guid.NewGuid();
+        await friend.BeginAloneAsync(fight, "farm", 0);
+        Assert.Equal("Goods snowflake 12", await friend.WinAsync(fight));
+    }
+
+    /// <summary>
+    /// What began before the switch is given, also while it is off. What begins while it is off gets nothing from it, also when it is
+    /// won after. A stage that is only there for the event is closed with it, and with the whole game each is.
+    /// </summary>
+    [Theory]
+    [InlineData("event", "snow", "kx_1", "kaeda_farm/kaeda_token 3", "Goods kaeda_token 3")]
+    [InlineData("event", "snow", "farm", "", "")]
+    [InlineData("event", "kaeda_farm", "farm", "snow/snowflake 12", "Goods snowflake 12")]
+    [InlineData("event", "kaeda_farm", "kx_1", null, "switches_off")]
+    [InlineData("event", "ice_fest", "kx_1", "kaeda_farm/kaeda_token 3, snow/snowflake 14", "Goods kaeda_token 3, Goods snowflake 14")]
+    [InlineData("shop", "snow", "kx_1", "kaeda_farm/kaeda_token 3, snow/snowflake 14", "Goods kaeda_token 3, Goods snowflake 14")]
+    [InlineData("all", "", "kx_1", null, "switches_maintenance")]
+    [InlineData("all", "", "farm", null, "switches_maintenance")]
+    public async Task AnEventThatIsOffPromisesNothing(string kind, string name, string stage, string? promised, string given)
+    {
+        await using var server = await StartAsync(await postgres.NewDatabaseAsync(), Noon);
+        using var player = await server.PlayerAsync();
+        var (before, during, after) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        await player.BeginAsync(before, "kx_1");
+        await ExecuteAsync(server.Database, "INSERT INTO switches (kind, name, text) VALUES (@kind, @name, 'x')", ("kind", kind), ("name", name));
+
+        // As a job, because that asks no gate: so this is the look of the events alone.
+        IReadOnlyList<EventEarning> earns = [];
+        Task BeginAsync() => FightsAsync(async (events, change) => earns = await events.BeginAsync(change, during, stage));
+        if (promised is null) Assert.Equal(given, (await Assert.ThrowsAsync<RefusedException>(BeginAsync)).Message);
+        else await BeginAsync();
+        Assert.Equal(promised is null ? 0L : 1L, await ScalarAsync<long>(server.Database, "SELECT count(*) FROM event_fights WHERE fight_id = @fight", ("fight", during)));
+        Assert.Equal(promised ?? "", Show(earns.Select(earning => new ItemCount { Item = $"{earning.Event}/{earning.Gives.Item}", Count = earning.Gives.Count })));
+        IReadOnlyList<Gift> won = [];
+        await FightsAsync(async (events, change) => won = await events.WonAsync(change, before));
+        Assert.Equal([Gift.Goods("kaeda_token", 3), Gift.Goods("snowflake", 14)], won);
+
+        await ExecuteAsync(server.Database, "UPDATE switches SET on_at = clock_timestamp() WHERE on_at IS NULL");
+        if (promised is not null) Assert.Equal(given, await player.WinAsync(during));
+        Assert.Equal("kaeda_farm/kaeda_token 3, snow/snowflake 14", await player.BeginAsync(after, "kx_1"));
+
+        async Task FightsAsync(Func<EventEarnings, Change, Task> work)
+        {
+            await using var scope = server.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<ChangeHandler>().RunForJobAsync($"Test.{Guid.NewGuid()}", DateOnly.FromDateTime(Noon.UtcDateTime), player.Id, async (change, _) =>
+            {
+                await work(scope.ServiceProvider.GetRequiredService<EventEarnings>(), change);
+                return 0;
+            }, default);
+        }
+    }
+
+    /// <summary>A stage of two events that are on stays open as long as one of them is.</summary>
+    [Fact]
+    public async Task AStageOfTwoEventsClosesWithTheLastOne()
+    {
+        var both = LatePlan with { Start = KaedaPlan.Start, End = KaedaPlan.End };
+        await using var server = await StartAsync(await postgres.NewDatabaseAsync(), Noon, With(both));
+        using var player = await server.PlayerAsync();
+        Assert.Equal("kaeda_farm/kaeda_token 3, late_farm/late_token 6, snow/snowflake 14", string.Join(", ", (await player.BeginAsync(Guid.NewGuid(), "kx_1")).Split(", ").Order(StringComparer.Ordinal)));
+        await OffAsync("kaeda_farm");
+        Assert.Equal("late_farm/late_token 6, snow/snowflake 14", string.Join(", ", (await player.BeginAsync(Guid.NewGuid(), "kx_1")).Split(", ").Order(StringComparer.Ordinal)));
+        await OffAsync("late_farm");
+        await BoxSamples.RefusedAsync("switches_off", () => player.BeginAsync(Guid.NewGuid(), "kx_1"));
+
+        Task OffAsync(string name) => ExecuteAsync(server.Database, "INSERT INTO switches (kind, name, text) VALUES ('event', @name, 'x')", ("name", name));
     }
 
     [Fact]
