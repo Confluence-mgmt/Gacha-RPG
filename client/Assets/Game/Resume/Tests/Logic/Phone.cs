@@ -129,7 +129,13 @@ namespace Game.Resume.Tests
         public void Kill()
         {
             var next = NewFolder();
-            foreach (var file in Kept) File.Copy(Path.Combine(Folder, file), Path.Combine(next, file));
+            foreach (var file in Kept)
+                // A block is one call to the system, which a killed app does not cut. Whoever reads beside it could see half of it.
+                WaitUntil(() =>
+                {
+                    File.Copy(Path.Combine(Folder, file), Path.Combine(next, file), true);
+                    return Recorder == null || SavedFight.Read(File.ReadAllBytes(Path.Combine(next, file))) != null;
+                }, "a whole file");
             var (old, recorder) = (Folder, Recorder);
             recorder?.Dispose();
             if (Directory.Exists(old)) Directory.Delete(old, true);

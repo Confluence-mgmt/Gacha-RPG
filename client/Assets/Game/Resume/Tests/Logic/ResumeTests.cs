@@ -55,17 +55,18 @@ namespace Game.Resume.Tests
         {
             var disk = new Disk();
             _phone.Files.OpenFile = disk.Open;
-            _phone.Begin(Phone.Long);
+            _phone.BeginATough();
             var fight = _phone.Fight!;
             if (speed == 2) fight.Clock.NextSpeed();
             Assert.AreEqual(speed, fight.Clock.Speed);
             fight.SkipMoment();
             var thumbs = new Thumbs(3);
-            for (var i = 0; i < 700 && !fight.IsOver; i++)
+            while (fight.State.Tick < 1500 && !fight.IsOver)
             {
                 thumbs.Maybe(fight);
+                fight.SkipMoment();
                 fight.Pass(Phone.Tick);
-                if (i % 10 == 0) Thread.Sleep(1);
+                if (fight.Clock.IsHeld || fight.State.Tick % 10 == 0) Thread.Sleep(1);
                 var old = fight.State.Tick - FightRecorder.MostBehind;
                 if (old < 1) continue;
                 var saved = OnTheDisk() ?? SecondLook();
@@ -151,6 +152,26 @@ namespace Game.Resume.Tests
             Assert.AreEqual((_phone.Fight!.State.Tick, _phone.Fight.Hash), (saved.Marks.Last().Tick, saved.Marks.Last().Hash));
             Same(_phone.Fight.Inputs, saved.Taps, "all");
             Assert.AreEqual(1, _phone.Reports.Count, "said once");
+        }
+
+        /// <summary>The disk takes its part at any moment, also between a tap and its tick: no mark may hold a tap that comes after it.</summary>
+        [Test]
+        public void TheDiskComesAtAnyMoment()
+        {
+            _phone.Files.OpenFile = new Disk().Open;
+            var name = new FightName(Guid.NewGuid(), Guid.NewGuid(), "1.0", "config", 1);
+            using (var writer = _phone.Files.Writer(name, null, 7))
+            {
+                var tap = new BattleInput[1];
+                for (var tick = 1; tick <= 200_000; tick++)
+                {
+                    tap[0] = new BattleInput(tick, 0, 0, InputAction.Skill);
+                    writer.Reached(tick, 7, tap, 1, false);
+                }
+            }
+            Assert.IsTrue(_phone.Files.TryRead(name, out var saved));
+            Assert.IsNotNull(saved);
+            Assert.AreEqual(200_000, saved!.Taps.Count);
         }
 
         /// <summary>What the fight hands over after each tick makes no garbage.</summary>
@@ -369,7 +390,8 @@ namespace Game.Resume.Tests
                 foreach (var tap in taps.Where(t => t.Tick == _phone.Fight.State.Tick + 1)) _phone.Fight.Press(tap);
                 _phone.Step();
             }
-            _phone.WaitUntil(() => _phone.Recorder!.Written >= _phone.Fight.State.Tick - TapWriter.EveryTicks, "the disk");
+            // The last blow is written at once, any other tick with the next mark.
+            _phone.WaitUntil(() => _phone.Recorder!.Written > _phone.Fight.State.Tick - (ticksBefore == 0 ? 1 : TapWriter.EveryTicks), "the disk");
             var reached = _phone.Fight.State.Tick;
             if (killed) _phone.Kill();
             else _phone.Close();
@@ -448,7 +470,7 @@ namespace Game.Resume.Tests
                 new FightName(name.Player, name.Token, name.AppVersion, name.ConfigHash, name.StartHash + 1),
             })
             {
-                File.WriteAllBytes(file, Named(other));
+                File.WriteAllBytes(file, Named(other, SavedFight.Read(good)!.Marks[0].Hash));
                 Assert.IsNotNull(SavedFight.Read(File.ReadAllBytes(file)));
                 CannotGoOn();
             }
@@ -467,12 +489,12 @@ namespace Game.Resume.Tests
             Assert.Greater(_phone.Menu.Player.Energy.Points, before);
             Assert.IsEmpty(_phone.Kept);
 
-            static byte[] Named(FightName name)
+            static byte[] Named(FightName name, ulong start)
             {
                 ulong sum = 0;
                 var head = SavedFight.Write(name, ref sum);
                 var mark = new byte[SavedFight.SizeOf(0)];
-                SavedFight.Write(mark, 0, 1, Array.Empty<BattleInput>(), 0, ref sum);
+                SavedFight.Write(mark, 0, start, Array.Empty<BattleInput>(), 0, ref sum);
                 return head.Concat(mark).ToArray();
             }
         }

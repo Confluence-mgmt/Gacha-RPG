@@ -40,7 +40,9 @@ namespace Game.Resume
         }
 
         /// <param name="saved">Null: the fight begins, and every older one of this player goes.</param>
-        public FightRecorder Record(Fight fight, FightName name, SavedFight? saved) => new FightRecorder(fight, new TapWriter(isNew =>
+        public FightRecorder Record(Fight fight, FightName name, SavedFight? saved) => new FightRecorder(fight, Writer(name, saved, fight.Hash));
+
+        public TapWriter Writer(FightName name, SavedFight? saved, ulong startHash) => new TapWriter(isNew =>
         {
             if (isNew)
             {
@@ -48,7 +50,7 @@ namespace Game.Resume
                 Sweep(name.Player, name.Token);
             }
             return OpenFile(PathOf(name.Player, name.Token), isNew);
-        }, name, saved, fight.Hash, _report));
+        }, name, saved, startHash, _report);
 
         /// <summary>The server knows how it ended.</summary>
         public void Forget(Guid player, Guid token) => Try(() => File.Delete(PathOf(player, token)));

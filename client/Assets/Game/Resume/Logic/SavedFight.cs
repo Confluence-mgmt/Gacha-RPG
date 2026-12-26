@@ -50,7 +50,6 @@ namespace Game.Resume
     {
         public const string Format = "taps-1";
         public const int Head = 4, Foot = 8, TapSize = 20, MarkSize = 16;
-        private const int LongestBlock = 1 << 20;
 
         private SavedFight(FightName name, List<Mark> marks, List<BattleInput> taps, ulong sum, long length) => (Name, Marks, Taps, Sum, Length) = (name, marks, taps, sum, length);
 
@@ -78,7 +77,7 @@ namespace Game.Resume
                 {
                     reader.BaseStream.Position = at;
                     var length = reader.ReadInt32();
-                    if (length <= 0 || length > LongestBlock || at + Head + length + Foot > file.Length) return null;
+                    if (length <= 0 || length > file.Length - at - Head - Foot) return null;
                     sum = Add(sum, file, at, Head + length);
                     var next = at + Head + length + Foot;
                     if (name == null) name = ReadName(reader);

@@ -53,20 +53,15 @@ namespace Game.Resume
         /// <summary>It cannot write now, and tries again and again.</summary>
         public bool Fails => Volatile.Read(ref _failed);
 
-        public void Tap(BattleInput tap)
+        /// <summary>The fight has played this tick with these taps. All in one step: the thread may take what is there at any moment, and a mark must not hold a tap that comes after it.</summary>
+        /// <param name="now">Do not wait for the next mark.</param>
+        public void Reached(int tick, ulong hash, BattleInput[] taps, int count, bool now)
         {
             lock (_gate)
             {
-                if (_count == _taps.Length) Array.Resize(ref _taps, _count * 2);
-                _taps[_count++] = tap;
-            }
-        }
-
-        /// <summary>The fight has played this tick, and Tap was called for all of its taps.</summary>
-        public void Reached(int tick, ulong hash, bool now)
-        {
-            lock (_gate)
-            {
+                while (_taps.Length < _count + count) Array.Resize(ref _taps, _taps.Length * 2);
+                Array.Copy(taps, 0, _taps, _count, count);
+                _count += count;
                 (_tick, _hash, _hasNew) = (tick, hash, true);
                 if (!now && _count == 0 && tick - _taken < EveryTicks) return;
                 _wantsNow = true;

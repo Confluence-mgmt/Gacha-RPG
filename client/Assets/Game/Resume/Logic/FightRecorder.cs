@@ -18,6 +18,7 @@ namespace Game.Resume
 
         private readonly Fight _fight;
         private readonly TapWriter _writer;
+        private BattleInput[] _new = new BattleInput[32];
         private int _given, _continues, _heldSince;
         private bool _holds, _gaveUp;
 
@@ -49,11 +50,16 @@ namespace Game.Resume
         {
             var state = _fight.State;
             // Fight.Inputs leaves it out, because the server writes it itself. Without it the fight would end at the defeat.
-            if (state.Continues != _continues) _writer.Tap(BattleInput.Continue(state.Tick, state.Units[0].Setup.PlayerSlot));
+            var count = state.Continues != _continues ? 1 : 0;
+            if (count == 1) _new[0] = BattleInput.Continue(state.Tick, state.Units[0].Setup.PlayerSlot);
             _continues = state.Continues;
-            for (; _given < _fight.Inputs.Count; _given++) _writer.Tap(_fight.Inputs[_given]);
+            for (; _given < _fight.Inputs.Count; _given++)
+            {
+                if (count == _new.Length) Array.Resize(ref _new, count * 2);
+                _new[count++] = _fight.Inputs[_given];
+            }
             var isOver = _fight.IsOver;
-            _writer.Reached(state.Tick, _fight.Hash, isOver);
+            _writer.Reached(state.Tick, _fight.Hash, _new, count, isOver);
             if (isOver || _gaveUp || state.Tick - _writer.Written < MostBehind || _writer.Fails) return;
             _holds = true;
             _heldSince = Environment.TickCount;
