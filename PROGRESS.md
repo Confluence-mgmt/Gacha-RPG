@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T04:01Z | Unity hang: limit approved, repair begun; shaky test found
+Heartbeat: 2026-12-26T04:02Z | T-061 back to the builder, R62
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,7 @@ Enough to pick each one up again after a crash.
 | T-059 public matchmaking part 2 (PR 87, 4af6624), check running, then strict review | worker | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-084 selling items (migration 0022) | worker | - | claude/T-084-selling | ../Gacha-RPG-T-084 |
 | T-051 a thousand rooms of bots | worker | - | claude/T-051-roombots | ../Gacha-RPG-T-051 |
-| T-061 weekly raid part 2 (PR 85, b2de21e green), strict fresh review running | reviewer | - | claude/T-061-raid | ../Gacha-RPG-T-061 |
+| T-061 weekly raid part 2 (PR 85): strict review refused c458ce1, five points, one can lose a reward during a deploy: builder | worker | - | claude/T-061-raid | ../Gacha-RPG-T-061 |
 | T-050: rooms are on main. Second part (events and rank XP in rooms, four fixes; PR 82, 057f797 green), fresh attack running | reviewer | - | claude/T-050-earnings | ../Gacha-RPG-T-050 |
 | T-055 parts 1 and 2 on main. Part 3 (giant drops, banners, Luck, shops, events) being built | worker | - | claude/T-055-goods | ../Gacha-RPG-T-055-story |
 | Unity hangs with T-028 (run 51890174084). PR 86 (time limit, names the test) approved, merging. Likely cause: `Resources.UnloadUnusedAssets` started in OnDestroy during a scene change; repair being built | worker | - | claude/T-028-unload | ../Gacha-RPG-T-028 |
