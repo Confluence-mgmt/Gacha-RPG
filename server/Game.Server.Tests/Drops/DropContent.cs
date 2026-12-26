@@ -220,7 +220,7 @@ internal static class DropContent
         var bosses = JObject.Parse(box.Text("bosses")!);
         ((JArray)bosses["bosses"]!).Add(JObject.Parse("""{ "id": "b_rat", "enemy": "e_rat", "breakBar": 100, "bigAttack": "k_bite" }"""));
         return box.With("drops", Tables).With("stages", Stages).With("skills", skills.ToString()).With("bosses", bosses.ToString())
-            .With("events", """{ "events": [{ "id": "ev_one", "stages": ["st_event"] }] }""")
+            .With("events", """{ "events": [{ "id": "ev_one", "closed": "a test", "stages": [{ "stage": "st_event" }] }] }""")
             .With("growth", """{ "materials": [{ "id": "ma_1" }, { "id": "ma_2" }], "steps": [] }""")
             .With("enemies", """
                 { "enemies": [{ "id": "e_rat", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 400, "atk": 90, "def": 100 }, "skills": ["k_bite"] }] }

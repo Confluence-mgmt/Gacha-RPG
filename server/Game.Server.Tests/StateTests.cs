@@ -36,7 +36,7 @@ public sealed class StateTests(PostgresFixture postgres)
 
         var answer = await phone.Player.GetConfigVersion();
 
-        Assert.Equal((1, Convert.ToHexStringLower(ServerConfig.Hash(TestConfig.Shipped))), (answer.Version, answer.ContentHash));
+        Assert.Equal((1, Convert.ToHexStringLower(ServerConfig.Hash(TestConfig.Quiet))), (answer.Version, answer.ContentHash));
     }
 
     [Fact]

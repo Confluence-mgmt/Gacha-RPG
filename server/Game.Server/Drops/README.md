@@ -4,7 +4,7 @@
 - `DropBook`: makes a stage of a config into those rules, or says why it must never be played. The page and the roll both come through it.
 - `StageLooter`: **the one entrance.** It rolls, counts the clear, writes the history and gives, inside the caller's change.
 - `DropService`: the public page, `IDropService.GetStageDrops`. `DropStore`: all SQL. `DropReplies` only copies.
-- `DropTerms`: the Luck table and the main item of a stage are in the config. What it cannot say yet, the numbers of Luck, comes with part 3 of T-055: this is the one place to change.
+- `DropTerms`: the Luck table and the main item of each stage, and `rules` of `drops.json`. `LuckRules.From` is the one reader of Luck, also for `Growth/` and `Summon/`.
 
 ## Plugging it in
 
@@ -20,7 +20,7 @@ internal sealed class StageDropsOfBattles(StageLooter looter) : IStageDrops   //
     {
         Guid me = change.PlayerId;
         var roll = await looter.RollAsync(change, new(won.Token, won.Stage.Id, won.Config, Payer: me, [new(me, [.. won.Units.Select(unit => unit.Luck)])]));
-        return new(roll.Gifts, unitXp, roll.Loot);   // unitXp is no drop, no config says it yet. Loot goes into the reply as it is
+        return new(roll.Gifts, unitXp, roll.Loot);   // unitXp is no drop, it stands at the stage. Loot goes into the reply as it is
     }
 }
 ```

@@ -95,7 +95,7 @@ namespace Game.Sim.Tests
                     "stats90": { "hp": 1, "atk": 1, "def": 1 }, "basic": "h_basic", "skill": "h_skill", "arts": "h_arts", "trueArts": "h_true", "superArts": "h_super",
                     "passives": ["p_one", "p_two"], "gauge": "no_ailment", "criticalChanceBp": 506, "resist": [{ "status": "blind", "bp": 3100 }, { "status": "curse", "bp": 3200 }],
                     "slots": [{ "type": "magic", "start": 5, "max": 5, "startAwakened": 5, "maxAwakened": 5 }] },
-                  { "id": "u_plain", "stars": 4, "unearnable": "left the banners", "tier": "star4", "element": "water", "race": "spirit", "damageType": "magic", "role": "healer", "movement": "ranged",
+                  { "id": "u_plain", "stars": 4, "farmed": true, "unearnable": "left the banners", "tier": "star4", "element": "water", "race": "spirit", "damageType": "magic", "role": "healer", "movement": "ranged",
                     "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "h_skill", "arts": "h_arts", "passives": [], "slots": [] }] }
                 """)
             .With("enemies", """
@@ -106,7 +106,7 @@ namespace Game.Sim.Tests
                 """)
             .With("stages", """
                 { "stages": [
-                  { "id": "s_one", "energy": 1, "level": 80, "drops": ["dr_one"], "luckTable": "dr_one", "mainItem": "eq_knife", "daily": { "element": "fire" },
+                  { "id": "s_one", "energy": 1, "level": 80, "unitXp": 9, "drops": ["dr_one"], "luckTable": "dr_one", "mainItem": "eq_knife", "daily": { "element": "fire" },
                     "story": { "chapter": 1, "number": 2, "hardOf": "s_easy", "after": ["s_easy"], "goals": [{ "id": "standing", "count": "falls", "most": 3, "gets": [{ "kind": "currency", "id": "gold", "count": 4 }] }] }, "waves": [
                     { "enemies": [{ "enemy": "e_rat", "xMilli": 15000, "depthMilli": 2000 }, { "enemy": "e_rat", "xMilli": 16000, "depthMilli": 1000 }] },
                     { "enemies": [{ "boss": "b_dragon", "xMilli": 17000, "depthMilli": 2501 }] }] },

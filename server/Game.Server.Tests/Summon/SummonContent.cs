@@ -14,10 +14,13 @@ using static Game.Server.Tests.PostgresFixture;
 
 namespace Game.Server.Tests.Summon;
 
-/// <summary>What a test can turn on its own server: the values that /config does not have yet, and the dice.</summary>
+/// <summary>What a test can turn on its own server: the times and the choice of a banner, and the dice.</summary>
 public sealed class SummonKnobs
 {
     public ConcurrentDictionary<string, BannerTerms> Terms { get; init; } = new();
+
+    /// <summary>Banners that end before they start, which no check of the config lets through.</summary>
+    public Func<Banner, bool> IsBroken { get; set; } = _ => false;
 
     /// <summary>For servers that are only being started: the setting SummonTest:Terms names one of these.</summary>
     public static ConcurrentDictionary<string, ConcurrentDictionary<string, BannerTerms>> Named { get; } = new();
@@ -42,7 +45,7 @@ internal sealed class SummonKnobsFeature : IFeature
         {
             var real = SummonTerms.From(s.GetRequiredService<GameConfig>());
             var knobs = s.GetRequiredService<SummonKnobs>();
-            return real with { Of = banner => knobs.Terms.TryGetValue(banner.Id, out var terms) ? terms : real.Of(banner) };
+            return real with { Of = banner => knobs.IsBroken(banner) ? new(DateTimeOffset.MaxValue, DateTimeOffset.MinValue, null) : knobs.Terms.TryGetValue(banner.Id, out var terms) ? terms : real.Of(banner) };
         });
         services.AddSingleton(s => new SummonDice(limit =>
             (s.GetRequiredService<SummonKnobs>().Dice ?? System.Security.Cryptography.RandomNumberGenerator.GetInt32)(limit)));
@@ -51,23 +54,23 @@ internal sealed class SummonKnobsFeature : IFeature
 
 /// <summary>
 /// Banners with numbers that are neither those of the spec nor equal to each other. The equipment banner has the same name of
-/// a group as the limited ones, and the standard banners a hardAt that would show at once if it counted.
+/// a group as the limited ones. All with an end or a guarantee begin far away, so only a test opens them.
 /// </summary>
 internal static class SummonContent
 {
     public const string Banners = """
         { "banners": [
-          { "id": "lim_a", "kind": "limited", "featured": "ua", "pool": ["ub", "u5", "uw", "u4"], "ratesBp": { "ascended": 1100, "star5": 2300, "star4": 6600 },
+          { "id": "lim_a", "kind": "limited", "startsAt": "2999-01-01T04:00:00Z", "endsAt": "2999-02-01T04:00:00Z", "featured": "ua", "pool": ["ub", "u5", "uw", "u4"], "ratesBp": { "ascended": 1100, "star5": 2300, "star4": 6600 },
             "softFrom": 4, "softStepBp": 1700, "hardAt": 7, "featuredShareBp": 4500, "carryGroup": "lim", "crystalsSingle": 7, "crystalsMulti": 40, "multiCount": 6, "multiFloor": "star5" },
-          { "id": "lim_b", "kind": "limited", "featured": "ub", "pool": ["ua", "u5", "u4"], "ratesBp": { "ascended": 900, "star5": 2100, "star4": 7000 },
+          { "id": "lim_b", "kind": "limited", "startsAt": "2999-01-01T04:00:00Z", "endsAt": "2999-02-01T04:00:00Z", "featured": "ub", "pool": ["ua", "u5", "u4"], "ratesBp": { "ascended": 900, "star5": 2100, "star4": 7000 },
             "softFrom": 5, "softStepBp": 1900, "hardAt": 9, "featuredShareBp": 5500, "carryGroup": "lim", "crystalsSingle": 8, "crystalsMulti": 47, "multiCount": 7, "multiFloor": "star5" },
-          { "id": "lim_far", "kind": "limited", "featured": "ua", "pool": ["ub", "u4"], "ratesBp": { "ascended": 800, "star4": 9200 },
+          { "id": "lim_far", "kind": "limited", "startsAt": "2999-01-01T04:00:00Z", "endsAt": "2999-02-01T04:00:00Z", "featured": "ua", "pool": ["ub", "u4"], "ratesBp": { "ascended": 800, "star4": 9200 },
             "softFrom": 6, "softStepBp": 1000, "hardAt": 12, "featuredShareBp": 3500, "carryGroup": "far", "crystalsSingle": 4, "crystalsMulti": 19, "multiCount": 5, "multiFloor": "star4" },
           { "id": "std_a", "kind": "standard", "pool": ["u5", "uw", "u4"], "ratesBp": { "star5": 1300, "star4": 8700 },
-            "softFrom": 0, "softStepBp": 0, "hardAt": 1, "featuredShareBp": 0, "carryGroup": "std", "crystalsSingle": 3, "crystalsMulti": 29, "multiCount": 11, "multiFloor": "star5" },
+            "softFrom": 0, "softStepBp": 0, "featuredShareBp": 0, "carryGroup": "std", "crystalsSingle": 3, "crystalsMulti": 29, "multiCount": 11, "multiFloor": "star5" },
           { "id": "std_b", "kind": "standard", "pool": ["ua", "u4"], "ratesBp": { "ascended": 1400, "star4": 8600 },
-            "softFrom": 0, "softStepBp": 0, "hardAt": 1, "featuredShareBp": 0, "carryGroup": "std_two", "crystalsSingle": 2, "crystalsMulti": 9, "multiCount": 5, "multiFloor": "star4" },
-          { "id": "gear", "kind": "equipment", "featured": "eq_1", "pool": ["eq_2", "eq_4", "eq_3"], "ratesBp": { "star5": 1500, "star4": 2500, "star3": 6000 },
+            "softFrom": 0, "softStepBp": 0, "featuredShareBp": 0, "carryGroup": "std_two", "crystalsSingle": 2, "crystalsMulti": 9, "multiCount": 5, "multiFloor": "star4" },
+          { "id": "gear", "kind": "equipment", "startsAt": "2999-01-01T04:00:00Z", "featured": "eq_1", "pool": ["eq_2", "eq_4", "eq_3"], "ratesBp": { "star5": 1500, "star4": 2500, "star3": 6000 },
             "softFrom": 5, "softStepBp": 1200, "hardAt": 8, "featuredShareBp": 6500, "carryGroup": "lim", "crystalsSingle": 6, "crystalsMulti": 21, "multiCount": 4, "multiFloor": "star4" }
         ] }
         """;
@@ -105,9 +108,9 @@ internal static class SummonContent
     {
         var knobs = server.Knobs();
         knobs.Dice = null;
-        foreach (var id in new[] { "lim_a", "lim_b", "lim_far", "gear" }) knobs.Terms[id] = new(Hours(-1), Hours(24), true, null);
-        knobs.Terms["std_a"] = new(null, null, false, 13);
-        knobs.Terms["std_b"] = new(null, null, false, 4);
+        foreach (var id in new[] { "lim_a", "lim_b", "lim_far", "gear" }) knobs.Terms[id] = new(Hours(-1), Hours(24), null);
+        knobs.Terms["std_a"] = new(null, null, 13);
+        knobs.Terms["std_b"] = new(null, null, 4);
     }
 
     /// <summary>Another server on the same database, with the same config: also the times, or its versions would be others.</summary>

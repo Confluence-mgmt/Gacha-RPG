@@ -3,7 +3,8 @@ using Game.Sim.FromConfig;
 namespace Game.Config.Validator;
 
 /// <summary>What a schema cannot see: links between files, sums, and rows that do not make sense together.</summary>
-internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
+/// <param name="now">Only for what is over: it is no longer compared with the numbers of today.</param>
+internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTimeOffset now)
 {
     private const int Whole = 10_000;
     /// <summary>So many places the sim has: Skill and EnemySkill2 to 4.</summary>
@@ -31,6 +32,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
         PlayerRanks();
         Rewards();
         Economy();
+        Goods();
         Progress();
         Earnable();
         Fights();
@@ -346,20 +348,10 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
 
     private void Rewards()
     {
-        foreach (var item in tables.ShopItemTable.All)
-        {
-            CheckReward("shop", item.Id, item.Reward);
-            Need("shop", item.Id, Exists(item.Price.Kind, item.Price.Id), $"{Name(item.Price.Kind)} \"{item.Price.Id}\"");
-        }
         foreach (var mission in tables.MissionTable.All)
             foreach (var reward in mission.Rewards) CheckReward("missions", mission.Id, reward);
         foreach (var rank in tables.ArenaRankTable.All)
             foreach (var reward in rank.Rewards) CheckReward("arena", rank.Id, reward);
-        foreach (var e in tables.GameEventTable.All)
-        {
-            foreach (var reward in e.Rewards) CheckReward("events", e.Id, reward);
-            foreach (var stage in e.Stages) Need("events", e.Id, tables.StageTable.TryFindById(stage, out _), $"stage \"{stage}\"");
-        }
         foreach (var raid in tables.RaidTable.All) Need("raids", raid.Id, tables.StageTable.TryFindById(raid.Stage, out _), $"stage \"{raid.Stage}\"");
     }
 
@@ -391,7 +383,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
         var sources = new HashSet<(RewardKind, string)>();
         void Give(IEnumerable<Reward> rewards) { foreach (var r in rewards) if (r.Id != null) sources.Add((r.Kind, r.Id)); }
 
-        foreach (var b in tables.BannerTable.All)
+        foreach (var b in OpenBanners)
         {
             var kind = b.Kind == BannerKind.Equipment ? RewardKind.Equipment : RewardKind.Unit;
             // A featured share of 0 means that the banner never gives it.
@@ -404,18 +396,20 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
         foreach (var stage in tables.StageTable.All) Give((stage.Story?.Goals ?? []).SelectMany(goal => goal.Gets));
         // The free summon of the first session. What has no chance is refused in its own check.
         foreach (var id in config.Story?.FirstSession.FreeSummon.Pool ?? []) sources.Add((RewardKind.Unit, id));
-        Give(tables.ShopItemTable.All.Select(i => i.Reward));
         foreach (var mission in tables.MissionTable.All) Give(mission.Rewards);
-        foreach (var e in tables.GameEventTable.All) Give(e.Rewards);
+        // While it runs, every win gives it.
+        foreach (var e in OpenEvents.Where(e => e.Currency != null)) sources.Add((RewardKind.Currency, e.Currency!));
         foreach (var rank in tables.ArenaRankTable.All) Give(rank.Rewards);
         if (config.Growth is { } growth && tables.UnitTable.All.Any(u => u.Starter || sources.Contains((RewardKind.Unit, u.Id)))) sources.Add((RewardKind.Currency, growth.DupeToken));
-        // A recipe gives nothing as long as nobody can pay it. One recipe may need what another one makes.
+        // A recipe or a line of a shop gives nothing as long as nobody can pay it. One recipe may need what another one makes.
         bool more;
         do
         {
             more = false;
             foreach (var recipe in tables.CraftRecipeTable.All.Where(r => r.Costs.All(cost => Items(cost).All(item => sources.Contains((cost.Kind, item))))))
                 more |= sources.Add((RewardKind.Equipment, recipe.Makes));
+            foreach (var gain in ShopLines.Where(line => line.Price.All(cost => sources.Contains((cost.Kind, cost.Id)))).SelectMany(line => line.Gives).Where(gain => gain.Id != null))
+                more |= sources.Add((gain.Kind, gain.Id!));
         }
         while (more);
 
@@ -425,6 +419,10 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
                 Bad(file, id, "nobody can earn it: no banner, stage drop, bonus goal, shop, mission, event, arena rank or recipe gives it. If that is meant, say why in \"unearnable\"");
         }
         foreach (var u in tables.UnitTable.All.Where(u => !u.Starter)) Check("units", RewardKind.Unit, u.Id, u.Unearnable);
+        // Section 9.3: two caps for Luck. Whoever is only won or bought is farmed.
+        var summoned = OpenBanners.Where(b => b.Kind != BannerKind.Equipment).SelectMany(b => b.Featured is { } best ? b.Pool.Append(best) : b.Pool).Concat(config.Story?.FirstSession.FreeSummon.Pool ?? []).ToHashSet(StringComparer.Ordinal);
+        foreach (var u in tables.UnitTable.All.Where(u => !u.Starter && !u.Farmed && u.Unearnable == null && sources.Contains((RewardKind.Unit, u.Id)) && !summoned.Contains(u.Id)))
+            Bad("units", u.Id, "comes from no banner, no free summon and is no starter, so it is farmed. Say so with \"farmed\": true, or it gets the Luck cap of a summoned one");
         foreach (var e in tables.EquipmentTable.All) Check("equipment", RewardKind.Equipment, e.Id, e.Unearnable);
         foreach (var m in tables.MaterialTable.All) Check("growth", RewardKind.Material, m.Id, m.Unearnable);
         foreach (var c in tables.CurrencyTable.All) Check("shop", RewardKind.Currency, c.Id, c.Unearnable);
@@ -433,19 +431,6 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt)
     /// <summary>Awakened is grown, not pulled: such a unit comes as 5 stars.</summary>
     private static Tier PulledAs(Unit unit) => unit.Tier == Tier.Awakened ? Tier.Star5 : unit.Tier;
 
-    private int RateOf(Banner b, RewardKind kind, string id)
-    {
-        Tier tier;
-        if (kind == RewardKind.Unit)
-        {
-            if (!tables.UnitTable.TryFindById(id, out var unit)) return 0;
-            tier = PulledAs(unit);
-        }
-        else
-        {
-            if (!tables.EquipmentTable.TryFindById(id, out var item)) return 0;
-            tier = item.Stars switch { 5 => Tier.Star5, 4 => Tier.Star4, _ => Tier.Star3 };
-        }
-        return tier switch { Tier.Ascended => b.RatesBp.Ascended, Tier.Star5 => b.RatesBp.Star5, Tier.Star4 => b.RatesBp.Star4, _ => b.RatesBp.Star3 };
-    }
+    private int RateOf(Banner b, RewardKind kind, string id) => !Exists(kind, id) ? 0
+        : TierOf(kind, id) switch { Tier.Ascended => b.RatesBp.Ascended, Tier.Star5 => b.RatesBp.Star5, Tier.Star4 => b.RatesBp.Star4, _ => b.RatesBp.Star3 };
 }

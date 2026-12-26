@@ -31,4 +31,4 @@ What a unit has in a battle, before equipment: `book.Rules.StatsOf(owned.Kind, o
 
 Levels, prices, boosts and tokens stand in `config/growth.json`, the fragment of its Giant Boss at each unit. What is ours and not from the spec stands in `config/README.md`. `GrowthTerms.From` reads them, and `EconomyIsReadTests` changes each once to see that it counts. The server does not start when a price names an item that the config lacks.
 
-Not in the config yet: Luck, and which units count as farmed. Now that is a unit that no banner holds, that is no starter and has no `unearnable`.
+Luck stands in `rules` of `drops.json`. Farmed is what `units.json` says is farmed.
