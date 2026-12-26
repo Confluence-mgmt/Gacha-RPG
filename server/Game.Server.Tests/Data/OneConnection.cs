@@ -34,7 +34,6 @@ internal sealed class OneConnection : ILoggerFactory, ILogger
     private static readonly Dictionary<string, string[]?> OtherLoop = new()
     {
         ["RoomJob.MarkOpenFightsAsync"] = null,
-        ["GuildKeeper.AskAsync"] = ["GuildKeeper.AskAsync", "GuildKeeper.KeepAsync", "GuildKeeper.TidyAsync"],
     };
 
     private static readonly ConcurrentDictionary<Type, bool> Tests = [];
