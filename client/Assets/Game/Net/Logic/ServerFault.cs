@@ -28,9 +28,9 @@ namespace Game.Net
         {
             switch (CodeOf(fault))
             {
-                // Words that are not from our server: a cut line, a time limit, the login page of a hotel, a proxy.
-                // One of them is clear all the same: the server does not know this call any more.
-                case null: return fault.StatusCode == StatusCode.Unimplemented ? ServerFault.UpdateNeeded : ServerFault.NoAnswer;
+                // Words that are not from our server: a cut line, a time limit, the login page of a hotel, a proxy. Also a plain
+                // 404 on the way, while the server is being replaced: gRPC turns it into Unimplemented too, with other words.
+                case null: return IsUnknownCall(fault.Status) ? ServerFault.UpdateNeeded : ServerFault.NoAnswer;
                 case ErrorCodes.TryAgain:
                 case ErrorCodes.TooManyRequests: return ServerFault.NoAnswer;
                 case ErrorCodes.NotLoggedIn: return ServerFault.NotLoggedIn;
@@ -38,6 +38,10 @@ namespace Game.Net
                 default: return ServerFault.Refused;
             }
         }
+
+        /// <summary>The words of Grpc.AspNetCore (ServerCallHandlerFactory), so of our own server: this call is gone for good.</summary>
+        private static bool IsUnknownCall(Status status) =>
+            status.StatusCode == StatusCode.Unimplemented && (status.Detail == "Service is unimplemented." || status.Detail == "Method is unimplemented.");
 
         /// <summary>The code from Game.Contracts, or null when the words are not from our server. Never show it to the player.</summary>
         public static string? CodeOf(RpcException fault)

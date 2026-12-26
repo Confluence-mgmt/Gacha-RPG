@@ -27,7 +27,7 @@ namespace Game.Boot
                 _flow = BootFeature.Flow;
                 _texts = await GameTexts.LoadAsync();
                 if (this == null) return; // the scene is gone already
-                _start = new StartView(() => Run(_flow.RunAsync), () => Run(_flow.StartAnewAsync), () => Application.OpenURL(GameNet.Settings.Store));
+                _start = new StartView(() => Run(_flow.RunAsync), () => Run(_flow.StartAnewAsync), () => Application.OpenURL(GameNet.Settings.Store), _flow.GiveUp);
                 frame.Menu.Add(_start.Root);
                 if (frame.SceneName == SceneNames.Home) frame.Menu.Add((_home = new HomeView()).Root);
                 _flow.Changed += Show;
@@ -43,7 +43,7 @@ namespace Game.Boot
             var atHome = ready && _home != null;
             Looks.Show(_start.Root, !atHome);
             if (_home != null) Looks.Show(_home.Root, atHome);
-            _start.Show(_texts.Text(TextIds.Title), StartPage.For(_flow.Step, _texts, _flow.OldPlayer, GameNet.Settings.Store.Length > 0));
+            _start.Show(_texts.Text(TextIds.Title), StartPage.For(_flow.Step, _texts, _flow.OldPlayer, GameNet.Settings.Store.Length > 0, _flow.CanGiveUp, _flow.GaveUp));
             _second = -1;
             if (atHome) ShowHome();
             if (!ready || _home != null || _leaving) return;

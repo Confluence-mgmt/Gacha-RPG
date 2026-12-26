@@ -1,6 +1,8 @@
 package com.game.net;
 
 import android.content.Context;
+import android.os.Build;
+import android.security.KeyStoreException;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyPermanentlyInvalidatedException;
 import android.security.keystore.KeyProperties;
@@ -15,7 +17,6 @@ import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.security.Key;
 import java.security.KeyStore;
-import java.security.UnrecoverableKeyException;
 import javax.crypto.AEADBadTagException;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
@@ -55,14 +56,27 @@ public final class DeviceSecretStore {
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, iv));
             return "found:" + Base64.encodeToString(cipher.doFinal(locked), Base64.NO_WRAP);
-        } catch (KeyPermanentlyInvalidatedException | AEADBadTagException e) {
+        } catch (AEADBadTagException e) {
             return "lost:" + e.getClass().getSimpleName();
-        } catch (UnrecoverableKeyException e) {
-            // Android also throws this when its key service does not answer. Only this cause means that the key is gone.
-            return (e.getCause() instanceof KeyPermanentlyInvalidatedException ? "lost:" : "later:") + e.getClass().getSimpleName();
         } catch (IOException | GeneralSecurityException | RuntimeException e) {
-            return "later:" + e.getClass().getSimpleName();
+            return (isGone(e) ? "lost:" : "later:") + e.getClass().getSimpleName();
         }
+    }
+
+    /**
+     * True only when Android itself says that the key will never work again. Android 13 and newer say it in the cause: not passing,
+     * not a question of the lock screen, not a fault of the whole key service. Older ones throw a plain exception for a broken key
+     * and for a busy service alike. Then it is "later", and after some tries the player may decide (StartFlow.GiveUp).
+     */
+    private static boolean isGone(Throwable problem) {
+        for (Throwable at = problem; at != null; at = at.getCause()) {
+            if (at instanceof KeyPermanentlyInvalidatedException) return true;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && at instanceof KeyStoreException) {
+                KeyStoreException said = (KeyStoreException) at;
+                return !said.isTransientFailure() && !said.requiresUserAuthentication() && !said.isSystemError();
+            }
+        }
+        return false;
     }
 
     /** Null when it is saved. Without replace a file that is there already stays. */

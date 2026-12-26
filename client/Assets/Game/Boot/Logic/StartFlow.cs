@@ -36,13 +36,24 @@ namespace Game.Boot
         private readonly DeviceAccount _account;
         private readonly GameConnection _server;
         private readonly Action<Exception> _report;
+        private int _closed;
+        private bool _gaveUp;
+        private bool _openDue;
         private bool _running;
+
+        /// <summary>After so many tries in a row with a closed storage the player may give up. The app never does it by itself.</summary>
+        private const int ClosedTries = 3;
 
         public StartFlow(DeviceAccount account, GameConnection server, Action<Exception> report)
         {
             _account = account;
             _server = server;
             _report = report;
+            server.Renewed += () =>
+            {
+                _openDue = true;
+                if (!_running) _ = OpenInTheBackgroundAsync();
+            };
         }
 
         /// <summary>After each change of Step, and when State is a newer one.</summary>
@@ -59,12 +70,30 @@ namespace Game.Boot
         /// <summary>For SecretLost: with this number support can find the old account.</summary>
         public Guid? OldPlayer => _account.KnownPlayer;
 
+        /// <summary>On SecretLater: the storage was closed again and again. Some phones never say that a key is broken for good.</summary>
+        public bool CanGiveUp => Step == StartStep.SecretLater && _closed >= ClosedTries;
+
+        /// <summary>On SecretLost: the player came here with GiveUp, so the old account may still come back.</summary>
+        public bool GaveUp => Step == StartStep.SecretLost && _gaveUp;
+
         /// <summary>The cold start, and each press of Retry. A second press while it runs does nothing.</summary>
-        public Task RunAsync(CancellationToken stop = default) => InTurnAsync(() => SignInAsync(_account.Open(), stop), stop);
+        public Task RunAsync(CancellationToken stop = default)
+        {
+            if (!_running) _gaveUp = false;
+            return InTurnAsync(() => SignInAsync(_account.Open(), stop), stop);
+        }
+
+        /// <summary>The button on SecretLater. It changes nothing yet, it only leads to the question of SecretLost.</summary>
+        public void GiveUp()
+        {
+            if (!CanGiveUp || _running) return;
+            _gaveUp = true;
+            Go(StartStep.SecretLost);
+        }
 
         /// <summary>The button on SecretLost. It cannot be reached from anywhere else.</summary>
         public Task StartAnewAsync(CancellationToken stop = default) =>
-            Step == StartStep.SecretLost ? InTurnAsync(() => SignInAsync(_account.StartAnew(), stop), stop) : Task.CompletedTask;
+            Step == StartStep.SecretLost ? InTurnAsync(() => SignInAsync(_account.StartAnew(_gaveUp), stop), stop) : Task.CompletedTask;
 
         /// <summary>When the app comes back to the front: the clock may have stood still. Home stays where it is meanwhile.</summary>
         public Task RefreshAsync(CancellationToken stop = default) =>
@@ -73,22 +102,44 @@ namespace Game.Boot
         private async Task<StartStep> SignInAsync(SecretRead device, CancellationToken stop)
         {
             if (device.State == SecretState.Lost) return StartStep.SecretLost;
+            _closed = device.State == SecretState.Found ? 0 : _closed + 1;
             if (device.State != SecretState.Found) return StartStep.SecretLater;
             Go(StartStep.LoggingIn);
             var login = await _server.LoginAsync(device.Secret!, stop);
+            _openDue = true;
             _account.Remember(login.PlayerId);
             await _server.ResendWaitingAsync(stop);
-            // Once after each login, before the first screen (IDailyService).
-            Daily = (await _server.Service<IDailyService>().WithCancellationToken(stop).Open(new OpenDailyRequest { RequestId = Guid.NewGuid() })).Daily;
             return await LoadStateAsync(stop);
         }
 
         private async Task<StartStep> LoadStateAsync(CancellationToken stop)
         {
+            await OpenIfDueAsync(stop);
             var state = await _server.Service<IPlayerService>().WithCancellationToken(stop).GetState();
             State = state;
             Clock = new ServerClock(state.ServerTimeMs);
+            await OpenIfDueAsync(stop); // when that very call had to log in again
             return StartStep.Ready;
+        }
+
+        /// <summary>Once after each login, before the first screen (IDailyService).</summary>
+        private async Task OpenIfDueAsync(CancellationToken stop)
+        {
+            if (!_openDue) return;
+            Daily = (await _server.Service<IDailyService>().WithCancellationToken(stop).Open(new OpenDailyRequest { RequestId = Guid.NewGuid() })).Daily;
+            _openDue = false;
+        }
+
+        /// <summary>After a login in the middle of the game. No screen changes: when it does not work, it stays due for the next refresh.</summary>
+        private async Task OpenInTheBackgroundAsync()
+        {
+            try
+            {
+                await OpenIfDueAsync(default);
+                Changed?.Invoke();
+            }
+            catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.NoAnswer) { }
+            catch (Exception e) { _report(e); }
         }
 
         private async Task InTurnAsync(Func<Task<StartStep>> steps, CancellationToken stop)

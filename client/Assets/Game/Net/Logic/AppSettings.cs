@@ -41,6 +41,15 @@ namespace Game.Net
             return new AppSettings(address.GetLeftPart(UriPartial.Authority), store);
         }
 
+        /// <summary>The same before a build. Only a development build may use a server without TLS: players would talk to nobody.</summary>
+        public static AppSettings ReadForBuild(string json, bool development)
+        {
+            var settings = Read(json);
+            if (!development && !settings.Server.StartsWith("https:", StringComparison.Ordinal))
+                throw new FormatException($"app-settings: '{settings.Server}' is for developers only. A build for players needs https");
+            return settings;
+        }
+
         private static string Text(JObject file, string name) =>
             file[name] is JValue { Type: JTokenType.String } value ? (string)value! : throw new FormatException($"app-settings: '{name}' is missing");
 

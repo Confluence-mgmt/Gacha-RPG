@@ -73,7 +73,8 @@ goes wrong comes as `RpcException`: `ServerFaults.Of` says what it means for the
 
 **The address** is in `Assets/Game/Net/Resources/app-settings.json`: `server`, and `store` for the Update button. A build for players
 writes its own before it starts. No secret goes in there. `http` is refused, except for this machine and the house (10.x, 172.16-31.x,
-192.168.x). Committed is `http://localhost:5000`: on a phone nobody is there, so it shows "No connection".
+192.168.x), and a build that is not a development build refuses it altogether: `Net/Editor/SettingsBeforeTheBuild.cs`. For
+`ClientBuild` that is `-development`. Committed is `http://localhost:5000`: on a phone nobody is there, so it shows "No connection".
 
 **The device secret** is the whole account, and only the phone has it: iOS Keychain (`Net/Plugins/DeviceSecret.mm`), Android Keystore
 (`Net/Plugins/DeviceSecretStore.java`). In the editor a stand-in keeps it in `Library`. It cannot get into an app.
@@ -83,8 +84,8 @@ writes its own before it starts. No secret goes in there. `http` is refused, exc
 | New phone, with a backup | "Your account is not on this phone", with its number. Try again, or start a new account |
 | New phone without a backup | A new guest |
 | App deleted and installed again | iOS: the old account, as iOS keeps the Keychain. Android: a new guest, or the question above when a backup came back |
-| The phone does not open the storage now | "Please try again". Never a new account |
-| Android has lost the key | The same question as on a new phone. The old file is kept |
+| The phone does not open the storage now | "Please try again". After three tries also "This does not help", which leads to the question above |
+| Android has lost the key | The same question as on a new phone. The old file is kept. Before Android 13 a broken key looks like the row above |
 
 **The words** come from `/strings`. The editor reads the files there, and `Boot/Editor/TextsIntoTheBuild.cs` takes them into a build.
 

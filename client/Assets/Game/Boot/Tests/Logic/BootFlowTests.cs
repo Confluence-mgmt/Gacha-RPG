@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Game.Contracts;
 using Game.Net;
 using Game.Net.Tests;
 using Game.Strings;
@@ -22,6 +23,7 @@ namespace Game.Boot.Tests
         private StringTable _texts = null!;
         private FakeServer _server = null!;
         private FakeSecretStore _store = null!;
+        private GameConnection _connection = null!;
         private string _folder = "";
 
         [SetUp]
@@ -122,7 +124,7 @@ namespace Game.Boot.Tests
             var page = Page(flow, hasStorePage: true);
             Assert.AreEqual("Update required", page.Title);
             Assert.AreEqual("Update", page.Update);
-            Assert.IsNull(page.Retry);
+            Assert.AreEqual("Retry", page.Retry, "always a way on");
             Assert.IsNull(Page(flow).Update, "a button that leads nowhere");
             Assert.AreEqual("Retry", Page(flow).Retry);
         }
@@ -155,6 +157,92 @@ namespace Game.Boot.Tests
             await flow.RunAsync();
             Assert.AreEqual(StartStep.Ready, flow.Step);
             Assert.AreEqual(1, _server.Players);
+        }
+
+        /// <summary>Some phones say "later" for a key that is broken for good. The app cannot know it, so the player decides.</summary>
+        [Test]
+        public async Task AfterThreeClosedDoorsThePlayerMayGiveUp()
+        {
+            var before = App();
+            await before.RunAsync();
+            var player = before.State!.PlayerId;
+            _store.Trouble = SecretState.Later;
+            _store.Saves.Clear();
+            var flow = App();
+            for (var tries = 1; tries <= 3; tries++)
+            {
+                await flow.RunAsync();
+                Assert.AreEqual(StartStep.SecretLater, flow.Step);
+                Assert.AreEqual(tries == 3, Page(flow).GiveUp != null, "try " + tries);
+                if (tries == 3) break;
+                flow.GiveUp();
+                Assert.AreEqual(StartStep.SecretLater, flow.Step, "too early");
+            }
+
+            flow.GiveUp();
+            Assert.AreEqual(StartStep.SecretLost, flow.Step);
+            StringAssert.Contains("has not opened", Page(flow).Body);
+            StringAssert.Contains(player.ToString(), Page(flow).Body);
+            Assert.IsEmpty(_store.Saves, "only a question so far");
+
+            await flow.RunAsync();
+            Assert.AreEqual(StartStep.SecretLater, flow.Step, "Retry asks the phone again");
+            await flow.StartAnewAsync();
+            Assert.IsEmpty(_store.Saves);
+
+            flow.GiveUp();
+            await flow.StartAnewAsync();
+            Assert.AreEqual(StartStep.Ready, flow.Step);
+            Assert.AreNotEqual(player, flow.State!.PlayerId);
+            Assert.AreEqual(new[] { true }, _store.Saves);
+        }
+
+        [Test]
+        public async Task ADoorThatOpensStartsTheCountAnew()
+        {
+            var flow = App();
+            _store.Trouble = SecretState.Later;
+            await flow.RunAsync();
+            await flow.RunAsync();
+            _store.Trouble = null;
+            await flow.RunAsync();
+            Assert.AreEqual(StartStep.Ready, flow.Step);
+            _server.Offline = true;
+            await flow.RefreshAsync();
+            _store.Trouble = SecretState.Later;
+            await flow.RunAsync();
+            Assert.IsFalse(flow.CanGiveUp);
+        }
+
+        /// <summary>The session ends while a feature talks to the server. The daily screen is opened again without a word.</summary>
+        [Test]
+        public async Task ALoginInTheMiddleOfTheGameIsFollowedByOpen()
+        {
+            var flow = App();
+            await flow.RunAsync();
+            _server.EndSession();
+            _server.TimeMs += 1000;
+            var opened = new TaskCompletionSource<bool>();
+            flow.Changed += () => opened.TrySetResult(true);
+
+            await _connection.Service<IPlayerService>().GetState();
+            await opened.Task;
+
+            CollectionAssert.AreEquivalent(new[] { "Login", "Open", "GetState", "GetState", "Login", "GetState", "Open" }, _server.Calls);
+            Assert.AreEqual(_server.TimeMs, flow.Daily!.ServerTimeMs);
+            Assert.AreEqual(StartStep.Ready, flow.Step);
+        }
+
+        [Test]
+        public async Task ARefreshThatHadToLogInOpensOnce()
+        {
+            var flow = App();
+            await flow.RunAsync();
+            _server.EndSession();
+            await flow.RefreshAsync();
+            Assert.AreEqual(new[] { "Login", "Open", "GetState", "GetState", "Login", "GetState", "Open" }, _server.Calls);
+            await flow.RefreshAsync();
+            Assert.AreEqual("GetState", _server.Calls.Last());
         }
 
         [Test]
@@ -228,7 +316,7 @@ namespace Game.Boot.Tests
             Assert.That(ids, Is.SubsetOf(_texts.TextIds.ToArray()));
 
             foreach (StartStep step in Enum.GetValues(typeof(StartStep)))
-                foreach (var store in new[] { true, false }) StartPage.For(step, _texts, Guid.NewGuid(), store);
+                foreach (var yes in new[] { true, false }) StartPage.For(step, _texts, Guid.NewGuid(), yes, yes, yes);
             _texts.Text(TextIds.Title);
             HomeWords.Rank(_texts, 1);
             HomeWords.Time(_texts, DateTimeOffset.UnixEpoch);
@@ -246,18 +334,19 @@ namespace Game.Boot.Tests
                 if (page.Status != null) continue;
                 Assert.IsNotEmpty(page.Title, step.ToString());
                 Assert.IsNotEmpty(page.Body, step.ToString());
-                Assert.IsNotNull(page.Retry ?? page.Update, step.ToString());
+                Assert.IsNotNull(page.Retry, step.ToString());
                 Assert.AreEqual(step == StartStep.SecretLost, page.StartNew != null, step.ToString());
             }
         }
 
-        private StartPage Page(StartFlow flow, bool hasStorePage = false) => StartPage.For(flow.Step, _texts, flow.OldPlayer, hasStorePage);
+        private StartPage Page(StartFlow flow, bool hasStorePage = false) => StartPage.For(flow.Step, _texts, flow.OldPlayer, hasStorePage, flow.CanGiveUp, flow.GaveUp);
 
         /// <summary>The app is started: same phone, same server.</summary>
         private StartFlow App()
         {
             var waiting = new WaitingRequests(Path.Combine(_folder, "waiting"), "1.0", () => _server.TimeMs, _ => { });
-            var flow = new StartFlow(new DeviceAccount(_store, Path.Combine(_folder, "account.txt"), _ => { }), _server.Connect(waiting), _ => { });
+            _connection = _server.Connect(waiting);
+            var flow = new StartFlow(new DeviceAccount(_store, Path.Combine(_folder, "account.txt"), _ => { }), _connection, _ => { });
             flow.Changed += () => _steps.Add(flow.Step);
             return flow;
         }

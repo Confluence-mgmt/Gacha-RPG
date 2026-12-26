@@ -27,6 +27,12 @@ namespace Game.Net.Tests
         /// <summary>No network at all, until it is false again.</summary>
         public bool Offline { get; set; }
 
+        /// <summary>For each call, how long the app was ready to wait for this one try.</summary>
+        public List<TimeSpan> Limits { get; } = new List<TimeSpan>();
+
+        /// <summary>Where a test moves its clock on, by the time that the silence took.</summary>
+        public Action<TimeSpan>? Silent { get; set; }
+
         public string Session { get; private set; } = "";
 
         public int Rank { get; set; } = 7;
@@ -51,12 +57,14 @@ namespace Game.Net.Tests
             UpdateNeeded,
             UnknownCall,
             Fault,
+            /// <summary>The line is dead and nobody says so. It ends only when the app itself stops waiting.</summary>
+            Silence,
         }
 
         public string[] Calls => Arrived.Select(a => a.Call.Split('/')[2]).ToArray();
 
-        public GameConnection Connect(WaitingRequests waiting, Func<long>? nowMs = null) =>
-            new GameConnection(this, waiting, nowMs ?? (() => TimeMs), (_, stop) => stop.IsCancellationRequested ? Task.FromCanceled(stop) : Task.CompletedTask);
+        public GameConnection Connect(WaitingRequests waiting, Func<long>? nowMs = null, Func<TimeSpan>? clock = null) =>
+            new GameConnection(this, waiting, nowMs ?? (() => TimeMs), (_, stop) => stop.IsCancellationRequested ? Task.FromCanceled(stop) : Task.CompletedTask, clock);
 
         public void EndSession() => Session = "";
 
@@ -71,7 +79,14 @@ namespace Game.Net.Tests
         {
             await Task.Yield();
             options.CancellationToken.ThrowIfCancellationRequested();
+            var limit = options.Deadline is { } end ? end - DateTime.UtcNow : TimeSpan.MaxValue;
+            Limits.Add(limit);
             var accident = Offline ? Accident.LostOnTheWay : Accidents.Count > 0 ? Accidents.Dequeue() : Accident.None;
+            if (accident == Accident.Silence)
+            {
+                Silent?.Invoke(limit);
+                throw No(StatusCode.DeadlineExceeded, "");
+            }
             if (accident == Accident.LostOnTheWay) throw No(StatusCode.Unavailable, "Error connecting to subchannel.");
             var token = options.Headers?.FirstOrDefault(h => h.Key == "authorization")?.Value;
             Arrived.Add((call, bytes, token));

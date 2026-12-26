@@ -91,11 +91,12 @@ namespace Game.Net
         }
 
         /// <summary>Only after the player was told that the old account cannot be opened here, and chose this.</summary>
-        public SecretRead StartAnew()
+        /// <param name="gaveUp">The player also wants it when the phone says "later" once more: it has said so again and again.</param>
+        public SecretRead StartAnew(bool gaveUp = false)
         {
             // Asked once more: between the question and the press the old one may have come back.
             var read = Open();
-            return read.State == SecretState.Lost ? Make(true) : read;
+            return read.State == SecretState.Lost || (gaveUp && read.State == SecretState.Later) ? Make(true) : read;
         }
 
         /// <summary>After a login.</summary>

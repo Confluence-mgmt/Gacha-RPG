@@ -67,6 +67,95 @@ namespace Game.Client.Tests
             StringAssert.DoesNotContain("SharedPreferences", android);
         }
 
+        /// <summary>
+        /// The app's own Java, unchanged, with small stand-ins for Android's classes (Boot/java). What Android's key store may throw
+        /// comes from its source; whether a phone does it, only a phone can show.
+        /// </summary>
+        [Test]
+        public void WhatTheKeystorePartAnswers()
+        {
+            var github = Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != null;
+            try { ClientFolder.Run("javac", "", null, "-version"); }
+            catch (System.ComponentModel.Win32Exception) when (!github) { Assert.Ignore("NOT RUN: there is no JDK on this computer. GitHub's has one."); }
+
+            var folder = Directory.CreateTempSubdirectory("game-java-").FullName;
+            try
+            {
+                var sources = Directory.GetFiles(Path.Combine(ClientFolder.Path, "Dotnet/Tests/Boot/java"), "*.java", SearchOption.AllDirectories)
+                    .Append(Path.Combine(Game, "Net/Plugins/DeviceSecretStore.java"));
+                var (code, text) = ClientFolder.Run("javac", "", null, new[] { "-encoding", "UTF-8", "-d", folder }.Concat(sources).ToArray());
+                Assert.AreEqual(0, code, text);
+                (code, text) = ClientFolder.Run("java", "", null, "-cp", folder, "PhoneRun", folder);
+                Assert.AreEqual(0, code, text);
+                var answers = text.Split('\n').Select(l => l.Trim()).Where(l => l.Contains('=') && !l.StartsWith("Picked up", StringComparison.Ordinal));
+                Assert.AreEqual(new[]
+                {
+                    "empty=none",
+                    "save=null",
+                    "read=found:AAEC",
+                    "save again=there is one already",
+                    "read again=found:AAEC",
+                    "passing=later:InvalidKeyException",
+                    "locked=later:InvalidKeyException",
+                    "key service ill=later:InvalidKeyException",
+                    "broken=lost:InvalidKeyException",
+                    "no reason=later:InvalidKeyException",
+                    "invalidated=lost:KeyPermanentlyInvalidatedException",
+                    "busy at the key=later:UnrecoverableKeyException",
+                    "broken at the key=lost:UnrecoverableKeyException",
+                    "no reason at the key=later:UnrecoverableKeyException",
+                    "no store=later:IllegalStateException",
+                    "broken, Android 12=later:InvalidKeyException",
+                    "fine again=found:AAEC",
+                    "changed file=lost:AEADBadTagException",
+                    "cut file=lost:broken file",
+                    "no key=lost:no key",
+                    "replace=null",
+                    "read the new one=found:AwQF",
+                    "the old one is kept=true",
+                    "keys=2",
+                }, answers.ToArray());
+            }
+            finally { Directory.Delete(folder, true); }
+        }
+
+        /// <summary>Only its text: there is no Apple compiler here. Deleting stands once, and only behind "replace".</summary>
+        [Test]
+        public void TheKeychainPartDeletesOnlyToReplace()
+        {
+            var ios = File.ReadAllText(Path.Combine(Game, "Net/Plugins/DeviceSecret.mm"));
+            Assert.AreEqual(1, Regex.Matches(ios, "SecItemDelete").Count);
+            StringAssert.DoesNotContain("SecItemUpdate", ios);
+            StringAssert.IsMatch(@"int GameDeviceSecretSave\(.*, int replace\)\n\{\n    @autoreleasepool \{\n        if \(replace\) \{\n[^{}]*SecItemDelete[^{}]*\n        \}\n", ios);
+            StringAssert.IsMatch(@"GameDeviceSecretSave\(secret, secret\.Length, replace \? 1 : 0\)", File.ReadAllText(Path.Combine(Game, "Net/Phone/KeychainSecretStore.cs")));
+        }
+
+        /// <summary>Without these three the real network waits for ever on a dead line. NetTests has the times themselves.</summary>
+        [Test]
+        public void TheRealNetworkHasItsLimits()
+        {
+            var made = Trees("UNITY_IOS").SelectMany(t => t.GetRoot().DescendantNodes().OfType<ObjectCreationExpressionSyntax>())
+                .Where(o => o.Type.ToString() == "YetAnotherHttpHandler").ToArray();
+            Assert.AreEqual(1, made.Length);
+            Assert.That(made[0].Initializer!.Expressions.Select(e => e.ToString()), Is.SupersetOf(new[]
+            {
+                "ConnectTimeout = NetTimes.Connect",
+                "Http2KeepAliveInterval = NetTimes.Ping",
+                "Http2KeepAliveTimeout = NetTimes.PingAnswer",
+            }));
+        }
+
+        /// <summary>The rule itself: NetTests.ABuildForPlayersNeedsTls. Here: every build asks it.</summary>
+        [Test]
+        public void EveryBuildAsksWhetherItsServerIsGoodEnough()
+        {
+            var hook = File.ReadAllText(Path.Combine(Game, "Net/Editor/SettingsBeforeTheBuild.cs"));
+            StringAssert.Contains(": IPreprocessBuildWithReport", hook);
+            StringAssert.Contains("var development = (report.summary.options & BuildOptions.Development) != 0;", hook);
+            StringAssert.Contains("AppSettings.ReadForBuild(File.ReadAllText(file), development)", hook);
+            StringAssert.Contains("throw new BuildFailedException", hook);
+        }
+
         /// <summary>A wrong name shows only when a phone calls it.</summary>
         [Test]
         public void TheNamesOnBothSidesAreTheSame()

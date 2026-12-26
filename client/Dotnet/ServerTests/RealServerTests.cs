@@ -93,17 +93,19 @@ public sealed class RealServerTests(PostgresFixture postgres) : IDisposable
         await flow.RefreshAsync();
 
         Assert.Equal(StartStep.Ready, flow.Step);
-        Assert.Equal(["Login", "Open", "GetState", "GetState", "Login", "GetState"], wire.Calls);
+        Assert.Equal(["Login", "Open", "GetState", "GetState", "Login", "GetState", "Open"], wire.Calls);
     }
 
     /// <summary>The real answer to a call that this server does not have. The app takes it for "update required".</summary>
-    [Fact]
-    public async Task ACallTheServerDoesNotHaveMeansUpdate()
+    [Theory]
+    [InlineData("IGoneService", "Gone")]
+    [InlineData("IPlayerService", "Gone")]
+    public async Task ACallTheServerDoesNotHaveMeansUpdate(string service, string name)
     {
         var (flow, wire) = App();
         await flow.RunAsync();
         var bytes = Marshallers.Create<byte[]>(b => b, b => b);
-        var gone = new Method<byte[], byte[]>(MethodType.Unary, "IGoneService", "Gone", bytes, bytes);
+        var gone = new Method<byte[], byte[]>(MethodType.Unary, service, name, bytes, bytes);
         var fault = await Assert.ThrowsAsync<RpcException>(async () => await wire.Server.AsyncUnaryCall(gone, null, default, [0xC0]));
         Assert.Equal(ServerFault.UpdateNeeded, ServerFaults.Of(fault));
     }

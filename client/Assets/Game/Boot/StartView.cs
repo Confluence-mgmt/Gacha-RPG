@@ -17,8 +17,9 @@ namespace Game.Boot
         private readonly Button _retry;
         private readonly Button _startNew;
         private readonly Button _update;
+        private readonly Button _giveUp;
 
-        public StartView(Action retry, Action startNew, Action update)
+        public StartView(Action retry, Action startNew, Action update, Action giveUp)
         {
             Root = Looks.Screen(Name);
             _title = Looks.Line("title", 92, Looks.Gold, bold: true);
@@ -32,7 +33,8 @@ namespace Game.Boot
             _retry = Looks.Press("retry", retry, main: true);
             _update = Looks.Press("update", update, main: true);
             _startNew = Looks.Press("start-new", startNew, main: false);
-            foreach (var part in new VisualElement[] { _boxTitle, _body, _retry, _update, _startNew }) _box.Add(part);
+            _giveUp = Looks.Press("give-up", giveUp, main: false);
+            foreach (var part in new VisualElement[] { _boxTitle, _body, _update, _retry, _startNew, _giveUp }) _box.Add(part);
             foreach (var part in new VisualElement[] { _title, _status, _box }) Root.Add(part);
         }
 
@@ -48,6 +50,7 @@ namespace Game.Boot
             Looks.Set(_retry, page.Retry);
             Looks.Set(_startNew, page.StartNew);
             Looks.Set(_update, page.Update);
+            Looks.Set(_giveUp, page.GiveUp);
         }
     }
 

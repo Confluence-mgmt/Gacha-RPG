@@ -32,8 +32,14 @@ namespace Game.Net
         private static GameConnection Connect()
         {
             var address = Settings.Server;
+            // From the handler itself there is no limit at all: a connection that died without a word would stay in use.
+            var http = new YetAnotherHttpHandler
+            {
+                ConnectTimeout = NetTimes.Connect,
+                Http2KeepAliveInterval = NetTimes.Ping,
+                Http2KeepAliveTimeout = NetTimes.PingAnswer,
+            };
             // Without TLS there is nobody who could agree on HTTP/2, so it has to be said.
-            var http = new YetAnotherHttpHandler();
             if (address.StartsWith("http:", StringComparison.Ordinal)) http.Http2Only = true;
             var channel = GrpcChannel.ForAddress(address, new GrpcChannelOptions { HttpHandler = http, DisposeHttpClient = true });
             var waiting = new WaitingRequests(Path.Combine(Application.persistentDataPath, "waiting"), Application.version, NowMs, Report);

@@ -24,16 +24,11 @@ namespace Game.Net
         /// <summary>Between the tries, growing. After the last one the player decides.</summary>
         private static readonly TimeSpan[] Pauses = { TimeSpan.FromSeconds(0.5), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2) };
 
-        /// <summary>One try. The server itself gives up after 10 seconds at most (server/README.md, "Lock order").</summary>
-        private static readonly TimeSpan OneTry = TimeSpan.FromSeconds(10);
-
-        /// <summary>No new try after this long: a player who waits in front of a dead line wants to know it.</summary>
-        private static readonly TimeSpan Patience = TimeSpan.FromSeconds(12);
-
         private readonly CallInvoker _wire;
         private readonly WaitingRequests _waiting;
         private readonly Func<long> _nowMs;
         private readonly Func<TimeSpan, CancellationToken, Task> _pause;
+        private readonly Func<TimeSpan> _clock;
         private readonly SemaphoreSlim _oneLogin = new SemaphoreSlim(1);
         private byte[]? _secret;
         private WaitingRequest? _login;
@@ -42,13 +37,19 @@ namespace Game.Net
 
         /// <param name="wire">The real one is a GrpcChannel's. Tests put a stand-in here, and everything above stays the real code.</param>
         /// <param name="pause">Task.Delay, or in a test something quicker.</param>
-        public GameConnection(CallInvoker wire, WaitingRequests waiting, Func<long> nowMs, Func<TimeSpan, CancellationToken, Task>? pause = null)
+        /// <param name="clock">How long the app runs. Not the phone's time of day: that one can jump.</param>
+        public GameConnection(CallInvoker wire, WaitingRequests waiting, Func<long> nowMs, Func<TimeSpan, CancellationToken, Task>? pause = null, Func<TimeSpan>? clock = null)
         {
             _wire = wire;
             _waiting = waiting;
             _nowMs = nowMs;
             _pause = pause ?? Task.Delay;
+            var running = Stopwatch.StartNew();
+            _clock = clock ?? (() => running.Elapsed);
         }
+
+        /// <summary>After a login that the connection made by itself, in the middle of the game. StartFlow answers it with Open.</summary>
+        public event Action? Renewed;
 
         /// <summary>The calls of one service. To give up waiting: WithCancellationToken. Other options are not used.</summary>
         public T Service<T>() where T : IService<T> =>
@@ -135,15 +136,17 @@ namespace Game.Net
             await _oneLogin.WaitAsync(stop);
             try
             {
-                if (_token == oldToken && _secret != null) await LoginInTurnAsync(_secret, stop);
+                if (_token != oldToken || _secret == null) return;
+                await LoginInTurnAsync(_secret, stop);
             }
             finally { _oneLogin.Release(); }
+            Renewed?.Invoke();
         }
 
         /// <summary>Until there is an answer, or the patience is over. Then a kept request goes on waiting.</summary>
         private async Task<byte[]> SendAsync(string call, byte[] bytes, WaitingRequest? kept, CancellationToken stop)
         {
-            var since = Stopwatch.StartNew();
+            var since = _clock();
             var renewed = false;
             for (var tries = 0; ;)
             {
@@ -165,10 +168,11 @@ namespace Game.Net
                     }
                     if (fault != ServerFault.NoAnswer)
                     {
-                        if (kept != null) _waiting.Done(kept);
+                        // Still not logged in is no answer to the request: an earlier try may have happened.
+                        if (kept != null && fault != ServerFault.NotLoggedIn) _waiting.Done(kept);
                         throw;
                     }
-                    if (tries >= Pauses.Length || since.Elapsed > Patience) throw;
+                    if (tries >= Pauses.Length || _clock() - since > NetTimes.Patience) throw;
                 }
                 await _pause(Pauses[tries++], stop);
             }
@@ -178,7 +182,7 @@ namespace Game.Net
         {
             var names = call.Split('/'); // "", service, method
             var method = new Method<byte[], byte[]>(MethodType.Unary, names[1], names[2], MessageBytes.AsTheyAre, MessageBytes.AsTheyAre);
-            var options = new CallOptions(token == null ? new Metadata() : Session(token), DateTime.UtcNow + OneTry, stop);
+            var options = new CallOptions(token == null ? new Metadata() : Session(token), DateTime.UtcNow + NetTimes.OneTry, stop);
             using var running = _wire.AsyncUnaryCall(method, null, options, bytes);
             return await running.ResponseAsync;
         }

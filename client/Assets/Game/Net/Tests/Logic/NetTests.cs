@@ -202,6 +202,63 @@ namespace Game.Net.Tests
             Assert.AreEqual(ServerFault.NotLoggedIn, ServerFaults.Of(fault));
         }
 
+        /// <summary>An earlier try may have happened, and "log in first" does not say.</summary>
+        [Test]
+        public async Task ARequestWithoutASessionIsKept()
+        {
+            var phone = await LoggedIn();
+            _server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            _server.Accidents.Enqueue(FakeServer.Accident.SessionOver);
+            _server.Accidents.Enqueue(FakeServer.Accident.None);
+            _server.Accidents.Enqueue(FakeServer.Accident.SessionOver);
+            var fault = await Fault(async () => await phone.Service<IDailyService>().Open(new OpenDailyRequest { RequestId = Guid.NewGuid() }));
+            Assert.AreEqual(ServerFault.NotLoggedIn, ServerFaults.Of(fault));
+            Assert.AreEqual(1, Files().Length);
+            var sent = _server.Arrived[1].Bytes;
+
+            await phone.LoginAsync(Secret);
+            await phone.ResendWaitingAsync();
+            Assert.AreEqual(sent, _server.Arrived.Last().Bytes);
+            Assert.IsEmpty(Files());
+        }
+
+        [Test]
+        public async Task ARequestThatNeedsANewerAppIsAnswered()
+        {
+            var phone = await LoggedIn();
+            _server.Accidents.Enqueue(FakeServer.Accident.UpdateNeeded);
+            await Fault(async () => await phone.Service<IDailyService>().Open(new OpenDailyRequest { RequestId = Guid.NewGuid() }));
+            Assert.IsEmpty(Files());
+        }
+
+        /// <summary>A network that never says anything: the app stops each try, and soon it stops trying.</summary>
+        [Test]
+        public async Task SilenceEndsInTime()
+        {
+            var clock = TimeSpan.Zero;
+            _server.Silent = limit => clock += limit;
+            for (var i = 0; i < 9; i++) _server.Accidents.Enqueue(FakeServer.Accident.Silence);
+            var phone = _server.Connect(new WaitingRequests(_folder, "1.0", () => _now, _ => { }), () => _now, () => clock);
+
+            var fault = await Fault(() => phone.LoginAsync(Secret));
+
+            Assert.AreEqual(ServerFault.NoAnswer, ServerFaults.Of(fault));
+            // The first try ends before the patience does, the second after it.
+            Assert.AreEqual(2, _server.Limits.Count);
+            foreach (var limit in _server.Limits) Assert.That(limit.TotalSeconds, Is.InRange(5, 10));
+        }
+
+        /// <summary>A dead connection is found out within one try, with time left for a new one. Otherwise each Retry goes into it again.</summary>
+        [Test]
+        public void ADeadConnectionIsFoundWithinOneTry()
+        {
+            Assert.Less(NetTimes.Ping + NetTimes.PingAnswer, NetTimes.OneTry - TimeSpan.FromSeconds(2));
+            Assert.Less(NetTimes.Connect, NetTimes.OneTry);
+            Assert.Greater(NetTimes.Ping, TimeSpan.Zero);
+            // A slow phone network needs seconds, and must not be taken for a dead one.
+            Assert.GreaterOrEqual(NetTimes.PingAnswer, TimeSpan.FromSeconds(3));
+        }
+
         [Test]
         public async Task ALoginRepeatsItsBytesAndIsNeverWritten()
         {
@@ -264,7 +321,11 @@ namespace Game.Net.Tests
         [TestCase(StatusCode.ResourceExhausted, ErrorCodes.TooManyRequests, ServerFault.NoAnswer)]
         [TestCase(StatusCode.Internal, "Error starting gRPC call. IOException: broken", ServerFault.NoAnswer)]
         [TestCase(StatusCode.DeadlineExceeded, "", ServerFault.NoAnswer)]
-        [TestCase(StatusCode.Unimplemented, "Bad gRPC response. HTTP status code: 404", ServerFault.UpdateNeeded)]
+        [TestCase(StatusCode.Unimplemented, "Bad gRPC response. HTTP status code: 404", ServerFault.NoAnswer)]
+        [TestCase(StatusCode.Unimplemented, "", ServerFault.NoAnswer)]
+        [TestCase(StatusCode.Unimplemented, "Service is unimplemented.", ServerFault.UpdateNeeded)]
+        [TestCase(StatusCode.Unimplemented, "Method is unimplemented.", ServerFault.UpdateNeeded)]
+        [TestCase(StatusCode.Unavailable, "Service is unimplemented.", ServerFault.NoAnswer)]
         [TestCase(StatusCode.FailedPrecondition, ServerFaults.UpdateNeededCode, ServerFault.UpdateNeeded)]
         [TestCase(StatusCode.Unauthenticated, ErrorCodes.NotLoggedIn, ServerFault.NotLoggedIn)]
         [TestCase(StatusCode.Internal, ErrorCodes.Internal, ServerFault.Refused)]
@@ -294,6 +355,20 @@ namespace Game.Net.Tests
             try { server = AppSettings.Read("{\"server\":\"" + address + "\",\"store\":\"\"}").Server; }
             catch (FormatException) { }
             Assert.AreEqual(expected, server);
+        }
+
+        [TestCase("https://play.example.com", false, true)]
+        [TestCase("https://play.example.com", true, true)]
+        [TestCase("http://localhost:5000", false, false)]
+        [TestCase("http://192.168.1.20:5000", false, false)]
+        [TestCase("http://localhost:5000", true, true)]
+        [TestCase("http://play.example.com", true, false)]
+        public void ABuildForPlayersNeedsTls(string address, bool development, bool allowed)
+        {
+            var went = true;
+            try { AppSettings.ReadForBuild("{\"server\":\"" + address + "\",\"store\":\"\"}", development); }
+            catch (FormatException) { went = false; }
+            Assert.AreEqual(allowed, went);
         }
 
         [TestCase("{\"server\":\"https://a.example\"}")]
@@ -344,6 +419,17 @@ namespace Game.Net.Tests
             Assert.IsEmpty(store.Saves);
             Assert.AreEqual(SecretState.Found, Account(store).StartAnew().State);
             Assert.AreEqual(new[] { true }, store.Saves);
+        }
+
+        [Test]
+        public void AClosedStorageIsReplacedOnlyWhenThePlayerGaveUp()
+        {
+            var store = new FakeSecretStore { Trouble = SecretState.Later };
+            Assert.AreEqual(SecretState.Found, Account(store).StartAnew(gaveUp: true).State);
+            Assert.AreEqual(new[] { true }, store.Saves);
+            var back = new FakeSecretStore { Secret = Secret };
+            Assert.AreEqual(Secret, Account(back).StartAnew(gaveUp: true).Secret, "it came back meanwhile");
+            Assert.IsEmpty(back.Saves);
         }
 
         [Test]

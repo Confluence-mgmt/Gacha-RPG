@@ -18,8 +18,10 @@ namespace Game.Boot
         public const string TroubleBody = "trouble.body";
         public const string SecretLaterTitle = "secret_later.title";
         public const string SecretLaterBody = "secret_later.body";
+        public const string SecretLaterGiveUp = "secret_later.give_up";
         public const string SecretLostTitle = "secret_lost.title";
         public const string SecretLostBody = "secret_lost.body";
+        public const string SecretLostBodyClosed = "secret_lost.body_closed";
         public const string SecretLostPlayer = "secret_lost.player";
         public const string SecretLostStartNew = "secret_lost.start_new";
     }
