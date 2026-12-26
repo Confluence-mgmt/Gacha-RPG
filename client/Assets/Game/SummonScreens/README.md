@@ -38,7 +38,7 @@ run the tests (`--filter FullyQualifiedName~SummonScreens`), copy the pictures o
 
 | Capture | Second | The same | Not the same, and why |
 |---|---|---|---|
-| `Summon` | 395 | first banner 966 x 440, the next 1016 x 255, one every 325, ends at the right corner, over the first picture and on the edge of the others, no Back | no flag for trying a unit out and no tickets: we have neither. An end is told as the time that is left |
+| `Summon` | 395 | first banner 966 x 440, the next 1016 x 255, one every 325, ends at the right corner, over the first picture and on the edge of the others (an exception for `overlap` in `SummonSceneTests`), no Back | no flag for trying a unit out and no tickets: we have neither. An end is told as the time that is left |
 | `Banner` | 396.5 | stage from edge to edge, 383 to 1137, words about what is sure at its foot, arrows that blink, dots, room and crystals, counter, bought and free, both pulls, end and Details | no try-out, no pull for bought crystals only: their places are free. The counter says how near the sure one is, or the free choice; there is no exchange. `Counter` and `Details` are larger on purpose (240 x 124 and 200 x 124, there 170 x 95 and 135 x 67): each has to be hit with a finger and holds a word beside its sign |
 | `Banner-draws`, `-moves`, `-arts` | 402 to 415 | name and kind at the top left, small figure on a floor that goes back, note at the foot, moves one after the other for as long as there, page stays until the player turns it | a plain figure until there is art. No name of the move: there are none in `strings/` yet, `skill.[id]` in the names shows one |
 | `Banner-slides` | 401 | a page goes out sideways, the next one comes after it | in the time of the look, 0.25 s, there about 0.3 |

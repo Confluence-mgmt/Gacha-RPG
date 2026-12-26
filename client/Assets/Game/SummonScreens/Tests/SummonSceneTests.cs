@@ -21,6 +21,9 @@ namespace Game.SummonScreens.Tests
     /// <summary>Needs Unity: play mode. The summon tab in the real Home scene, with a stand-in for the network.</summary>
     public sealed class SummonSceneTests
     {
+        /// <summary>For tools/ui: it is one element for the banner and one for the words, and they are meant to touch.</summary>
+        private const string EndsOnTheEdge = "[{\"check\": \"overlap\", \"id\": \"Banner/*\", \"with\": \"Ends/*\", \"reason\": \"the end stands on the edge of the smaller banners, as measured in the recording\"}]";
+
         private TestPhone _phone = null!;
         private FakeSummon _summon = null!;
         private string _folder = "";
@@ -46,7 +49,7 @@ namespace Game.SummonScreens.Tests
         }
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator SummonPicture() => Captures.Of("summon", OpenList);
+        public IEnumerator SummonPicture() => Captures.Of("summon", OpenList, exceptions: EndsOnTheEdge);
 
         [UnityTest, Category(Captures.Category)]
         public IEnumerator BannerPicture() => Captures.Of("banner", () => OpenBanner());
