@@ -12,13 +12,13 @@
   },
   "types": [
     {
-      "id": "free_casual", "name": "Free, now and then", "players": 400,
+      "id": "free_casual", "name": "Free, now and then", "players": 600,
       "playsPercent": 55, "sessionHours": [15], "sessionMinutes": 20,
       "byHand": false, "goalPercent": 50, "comesBackForGoals": false,
       "refillsPerDay": 0, "coopJoinsPerDay": 1, "hostsOneRoomIn": 4, "arenaFightsPerDay": 2, "arenaWinPercent": 90, "seasonPlace": 5000,
       "guildWinsOfOthers": 20, "redrawsForAllUnits": false, "buys": [],
       "why": {
-        "players": "Enough that chance does not move the middle one, and each type is reported alone. How many of each there will be says nothing here.",
+        "players": "The most, because their lives differ the most. Each type is reported alone, so how many there are changes no result, only how much chance is in it.",
         "playsPercent": "Four days of seven. Ours.",
         "sessionHours": "One evening visit, hours after the day of the game starts (04:00 UTC).",
         "sessionMinutes": "The middle mobile game is played 22 minutes a day (GameAnalytics, benchmarks 2025).",
@@ -37,13 +37,13 @@
       }
     },
     {
-      "id": "free_daily", "name": "Free, every day", "players": 400,
+      "id": "free_daily", "name": "Free, every day", "players": 250,
       "playsPercent": 100, "sessionHours": [3, 9, 15], "sessionMinutes": 25,
       "byHand": true, "goalPercent": 70, "comesBackForGoals": true,
       "refillsPerDay": 0, "coopJoinsPerDay": 4, "hostsOneRoomIn": 4, "arenaFightsPerDay": 5, "arenaWinPercent": 95, "seasonPlace": 1000,
       "guildWinsOfOthers": 60, "redrawsForAllUnits": true, "buys": [],
       "why": {
-        "players": "As above.",
+        "players": "Their lives differ little: these are enough.",
         "playsPercent": "By name: this is the player whom the promises of spec 11.3 and 11.5 are about.",
         "sessionHours": "Morning, midday, evening. More would be usual for this kind of game (6 to 7 short visits a day, GameAnalytics 2025), but a promise should not need that.",
         "sessionMinutes": "75 minutes a day, enough to use up the energy. Above the middle of all games (22), far below the top (4 hours).",
@@ -62,7 +62,7 @@
       }
     },
     {
-      "id": "card_buyer", "name": "Buys the Monthly Card", "players": 150,
+      "id": "card_buyer", "name": "Buys the Monthly Card", "players": 100,
       "playsPercent": 100, "sessionHours": [3, 9, 15], "sessionMinutes": 25,
       "byHand": true, "goalPercent": 70, "comesBackForGoals": true,
       "refillsPerDay": 1, "coopJoinsPerDay": 4, "hostsOneRoomIn": 4, "arenaFightsPerDay": 5, "arenaWinPercent": 95, "seasonPlace": 1000,
@@ -73,7 +73,7 @@
         { "what": "Monthly Card, each day", "day": 1, "every": 1, "crystals": 2 }
       ],
       "why": {
-        "players": "As above.",
+        "players": "Their lives differ little: these are enough.",
         "playsPercent": "Who pays for something daily comes daily.",
         "sessionHours": "As the free daily player: so the difference between the two is what money buys.",
         "sessionMinutes": "As above.",
@@ -105,7 +105,7 @@
         { "what": "Pack of 300 crystals", "day": 1, "every": 7, "crystals": 300 }
       ],
       "why": {
-        "players": "Few are enough: they differ little from each other.",
+        "players": "Their lives differ little: these are enough.",
         "playsPercent": "As above.",
         "sessionHours": "Five visits, so that no energy runs over.",
         "sessionMinutes": "More than three hours a day, near the top of what GameAnalytics saw in 2025 (4 hours).",

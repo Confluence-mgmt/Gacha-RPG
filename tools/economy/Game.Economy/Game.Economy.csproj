@@ -16,5 +16,6 @@
     <!-- Plays the fights of the checks and knows how long a stage takes. -->
     <ProjectReference Include="../../balance/Game.Balance/Game.Balance.csproj" />
     <None Include="../players.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../open-findings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

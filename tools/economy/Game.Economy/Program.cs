@@ -1,17 +1,23 @@
 using System.Diagnostics;
 using Game.Economy;
-var clock = Stopwatch.StartNew();
-var a = Assumptions.Shipped;
-if (args.Length > 1) a = a.Smaller(int.Parse(args[1]), 90);
-var o = Simulation.Run(Path.GetFullPath(args[0]), a);
-Console.WriteLine($"{clock.Elapsed.TotalSeconds:0.0} s");
-foreach (var t in a.Types)
+
+// Lives all players on one config, writes the report and says what is wrong.
+//   dotnet run -c Release --project tools/economy/Game.Economy                       the shipped config, writes tools/economy/REPORT.md
+//   dotnet run -c Release --project tools/economy/Game.Economy <config> <report>     another config, to try a change
+// Exit: 0 as expected, 1 something new is wrong or something listed is repaired, 2 wrong call.
+if (args.Length is not (0 or 2))
 {
-    var l = o.Of(t.Id).ToList();
-    Console.WriteLine("== " + t.Id);
-    foreach (var d in Simulation.ShownDays) Console.WriteLine(l.Select(x => x.Days[d]).OrderBy(x => x.Rank).ToList()[l.Count / 2]);
-    foreach (var k in l.SelectMany(x => x.FirstDay.Keys).Distinct().Where(k=>!k.StartsWith("level")).Order()) { var ds = l.Where(x => x.FirstDay.ContainsKey(k)).Select(x => x.FirstDay[k]).Order().ToList(); Console.Write($"{k}: {ds.Count}x d{ds[ds.Count / 2]} | "); }
-    Console.WriteLine();
-    for (var m = 0; m < 3; m++) Console.WriteLine($"m{m + 1} free crystals {l.Select(x => x.FreeCrystals(m)).Order().ToList()[l.Count / 2]}: " + string.Join(", ", l.SelectMany(x => x.Purse.Sources("crystals", m)).GroupBy(s => s.From).Select(g => $"{g.Key} {(double)g.Sum(s => s.Count) / l.Count:0.0}")));
-    foreach (var g in o.Rules.Goods) Console.WriteLine($"  {g.Id}: " + string.Join(" | ", Enumerable.Range(0, 3).Select(m => $"+{l.Average(x => x.Purse.Came(g.Id, m)):0} -{l.Average(x => x.Purse.Went(g.Id, m)):0}")) + $" = {l.Average(x => x.Purse.Held(g.Id)):0}");
+    Console.Error.WriteLine("economy: nothing, or a folder with a config and a file for the report");
+    return 2;
 }
+var (config, report) = args is [var folder, var file] ? (folder, file) : ("config", "tools/economy/REPORT.md");
+var clock = Stopwatch.StartNew();
+var outcome = Simulation.Run(Path.GetFullPath(config), Assumptions.Shipped);
+var fights = RealFights.Play(outcome);
+var findings = Checks.All(outcome, fights);
+File.WriteAllText(report, ReportText.Of(outcome, fights, findings, OpenFindings.Shipped));
+foreach (var finding in findings) Console.WriteLine($"found: {finding.Id}. {finding.Text}");
+var surprises = OpenFindings.Shipped.Surprises(findings);
+foreach (var surprise in surprises) Console.Error.WriteLine($"economy: {surprise}");
+Console.WriteLine($"economy: {(surprises.Count == 0 ? "ok" : "NOT as expected")}, {outcome.Lives.Count} players, {outcome.Assumptions.Days} days, {findings.Count} open findings, {clock.Elapsed.TotalSeconds:0} seconds");
+return surprises.Count == 0 ? 0 : 1;

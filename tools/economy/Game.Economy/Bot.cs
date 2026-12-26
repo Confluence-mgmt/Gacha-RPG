@@ -22,6 +22,7 @@ public sealed class Bot(Rules rules, Habits habits, Player player, Dice dice, in
     private StoryState? _story;
     private string? _nextToWin, _nextGoals;
     private List<Place>? _open;
+    private readonly Dictionary<string, Place?> _farms = new(StringComparer.Ordinal);
 
     /// <summary>With which units the player first came to a boss. <see cref="RealFights"/> plays with them.</summary>
     public Dictionary<string, BattleUnit[]> Teams { get; } = new(StringComparer.Ordinal);
@@ -70,13 +71,14 @@ public sealed class Bot(Rules rules, Habits habits, Player player, Dice dice, in
         while (_arena < tries && player.FightInArena(dice.Percent(habits.ArenaWinPercent), habits.SeasonPlace)) _arena++;
 
         player.ClaimMissions();
-        Grow();
+        // Otherwise the next visit begins with it.
+        if (isLast) Grow();
     }
 
     private void Grow()
     {
         player.Grow();
-        _open = null;
+        LookAgain();
         _sinceGrown = 0;
     }
 
@@ -103,7 +105,7 @@ public sealed class Bot(Rules rules, Habits habits, Player player, Dice dice, in
             _story = player.Story;
             _nextToWin = rules.Progress.Stages!.NextToWin(_story);
             _nextGoals = habits.ComesBackForGoals ? rules.Progress.Stages.NextWithGoals(_story) : null;
-            _open = null;
+            LookAgain();
         }
         if (_nextToWin is { } story)
         {
@@ -113,7 +115,7 @@ public sealed class Bot(Rules rules, Habits habits, Player player, Dice dice, in
         }
         if (_nextGoals is { } goals && Open(rules.Places[goals])) return (rules.Places[goals], How.Alone);
         if (MissionStage() is { } mission) return (mission, How.Alone);
-        return Farm(place => player.CostOf(place, HowOf(place))) is { } farm ? (farm, HowOf(farm)) : null;
+        return Farm("energy", place => player.CostOf(place, HowOf(place))) is { } farm ? (farm, HowOf(farm)) : null;
     }
 
     /// <summary>With his own energy a player opens the room of a Giant Boss himself.</summary>
@@ -125,10 +127,18 @@ public sealed class Bot(Rules rules, Habits habits, Player player, Dice dice, in
 
     private Place? Strongest(IEnumerable<Place> places, How how) => places.Where(place => Open(place, how)).MaxBy(place => place.Level);
 
-    /// <summary>The stage that gives the most of what is needed, for its energy.</summary>
-    private Place? Farm(Func<Place, int> cost)
+    private void LookAgain()
     {
-        // One look at the map is enough until the units have grown or the story goes on.
+        _open = null;
+        _farms.Clear();
+    }
+
+    /// <summary>The stage that gives the most of what is needed, for its energy.</summary>
+    /// <param name="why">One name for one way to count the cost. One look at the map is enough until the units have grown or the story goes on.</param>
+    private Place? Farm(string why, Func<Place, int> cost) => _farms.TryGetValue(why, out var known) ? known : _farms[why] = LookForFarm(cost);
+
+    private Place? LookForFarm(Func<Place, int> cost)
+    {
         _open ??= [.. rules.Places.Values.Where(place => place.Kind != PlaceKind.WeeklyRaid && Open(place, HowOf(place)))];
         foreach (var want in player.Wants)
             if (Best(place => rules.Worth(place, want) / cost(place)) is { } best) return best;
@@ -146,13 +156,13 @@ public sealed class Bot(Rules rules, Habits habits, Player player, Dice dice, in
     }
 
     /// <summary>A mission that counts stages and gives crystals, and is not done: the story and daily stages count, bosses do not.</summary>
-    private Place? MissionStage() => player.WantsStagesForMissions() ? Farm(place => place.Kind == PlaceKind.Giant ? 0 : player.CostOf(place, How.Alone)) : null;
+    private Place? MissionStage() => player.WantsStagesForMissions() ? Farm("missions", place => place.Kind == PlaceKind.Giant ? 0 : player.CostOf(place, How.Alone)) : null;
 
     /// <summary>In the free first week the story costs nothing (section 11.2), so the rest of the time goes into it.</summary>
     private Place? Free()
     {
         if (rules.Places.Values.FirstOrDefault(place => place.Kind == PlaceKind.Story) is not { } any || player.CostOf(any, How.Alone) > 0) return null;
-        return Farm(place => place.Kind == PlaceKind.Story ? 1 : 0);
+        return Farm("free", place => place.Kind == PlaceKind.Story ? 1 : 0);
     }
 
     private bool Play(Place place, How how)

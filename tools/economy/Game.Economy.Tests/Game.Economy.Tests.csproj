@@ -12,5 +12,6 @@
     <PackageReference Include="xunit.runner.visualstudio" />
     <ProjectReference Include="../Game.Economy/Game.Economy.csproj" />
     <Content Include="../../../config/*.json" Link="config/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../REPORT.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -40,6 +40,8 @@ public sealed class Purse(int months)
     /// <summary>For each source, in one month.</summary>
     public IEnumerable<(string From, long Count)> Sources(string item, int month) => _in.Where(line => line.Key.Item == item && line.Value[month] > 0).Select(line => (line.Key.Why, line.Value[month]));
 
+    public long Spent(string item, string what, int month) => _out.TryGetValue((item, what), out var line) ? line[month] : 0;
+
     public IEnumerable<string> Items => _held.Keys;
 
     private long[] Book(Dictionary<(string, string), long[]> book, string item, string why)

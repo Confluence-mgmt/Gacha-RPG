@@ -29,21 +29,25 @@ public static class Checks
     /// <summary>Under half of the fights won by hand means that his team is not one for that stage. What it needs in full stands in tools/balance.</summary>
     public const int LeastRealWinsPercent = 50;
 
-    public static IReadOnlyList<Finding> All(Outcome outcome) => [.. OnlyGrows(outcome), .. FreePlayer(outcome), .. RealFights.Findings(outcome)];
+    /// <summary>In the last month a type uses at least so much of what it gets. Below a tenth the pile grows for ever, whether or not one is used now and then.</summary>
+    public const int LeastUsedPercent = 10;
+
+    public static IReadOnlyList<Finding> All(Outcome outcome, IReadOnlyList<RealFights.Line> fights) => [.. OnlyGrows(outcome), .. FreePlayer(outcome), .. RealFights.Findings(fights)];
 
     /// <summary>
-    /// For each type and each thing: it still came in the last month, and nobody of that type found a use for any of it. What the config itself
-    /// calls "unspendable", with a reason, is left out: the report lists it.
+    /// For each thing: a type still got it in the last month, and used less than a tenth of that. What the config itself calls "unspendable",
+    /// with a reason, is left out: the report lists it.
     /// </summary>
     public static IEnumerable<Finding> OnlyGrows(Outcome outcome)
     {
         var last = outcome.Months - 1;
-        foreach (var (item, unspendable, _) in outcome.Rules.Goods.Where(good => good.Unspendable == null))
+        foreach (var (item, _, _) in outcome.Rules.Goods.Where(good => good.Unspendable == null))
         {
-            var stuck = outcome.Assumptions.Types.Where(type => outcome.Of(type.Id).Sum(life => life.Purse.Came(item, last)) > 0 && outcome.Of(type.Id).All(life => life.Purse.Went(item, last) == 0)).ToList();
-            if (stuck.Count == 0) continue;
-            var worst = stuck.MaxBy(type => outcome.Of(type.Id).Average(life => life.Purse.Held(item)))!;
-            yield return new($"only_grows:{item}", $"{item} can only grow for {string.Join(", ", stuck.Select(type => type.Id))}: in the last month it came in and nobody used any. {worst.Id} ends with {Text.Number(Middle(outcome.Of(worst.Id).Select(life => life.Purse.Held(item))))}.");
+            var stuck = outcome.Assumptions.Types.Select(type => (type.Id, Came: outcome.Of(type.Id).Sum(life => life.Purse.Came(item, last)), Went: outcome.Of(type.Id).Sum(life => life.Purse.Went(item, last)), Players: outcome.Of(type.Id).Count()))
+                // Less than one for each player in a month is too little to say anything.
+                .Where(type => type.Came >= type.Players && type.Went * 100 < type.Came * LeastUsedPercent).ToList();
+            if (stuck.Count > 0)
+                yield return new($"only_grows:{item}", $"{Text.Name(item)} can only grow. In the last month {string.Join(", ", stuck.Select(type => $"{type.Id} got {Text.Number(type.Came / type.Players)} each and used {Text.Number(type.Went / type.Players)}"))}.");
         }
     }
 
@@ -117,11 +121,14 @@ public static class RealFights
         return Fight.Play(config, RulesFromConfig.Make(config), setup, seed, style).Won;
     }
 
-    public static IEnumerable<Finding> Findings(Outcome outcome) => Play(outcome).Where(line => line.ByHandPercent < Checks.LeastRealWinsPercent)
+    public static IEnumerable<Finding> Findings(IEnumerable<Line> lines) => lines.Where(line => line.ByHandPercent < Checks.LeastRealWinsPercent)
         .Select(line => new Finding($"real_fight:{line.Stage}", $"Free daily players who come to {line.Stage} for the first time win only {line.ByHandPercent}% of {line.Fights} real fights by hand, and {line.AutoPercent}% on auto."));
 }
 
 public static class Text
 {
+    /// <summary>As the config calls it, only readable.</summary>
+    public static string Name(string id) => id.Replace('_', ' ');
+
     public static string Number(long number) => number.ToString("#,0", CultureInfo.InvariantCulture);
 }

@@ -1,0 +1,45 @@
+{
+  "about": "What the simulator finds wrong in the shipped /config, and the smallest change that would repair it. The check is red when something new comes up, and also when one of these is repaired: then take its line out here.",
+  "findings": [
+    {
+      "id": "only_grows:gold",
+      "repair": "Until then nothing: no single number does it. The game has five units, and after about two months everything they need is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened and ascended at once uses 700,000 gold. One a month would use a tenth of the income of a free daily player."
+    },
+    {
+      "id": "only_grows:soul",
+      "repair": "Until then nothing: no single number does it. The game has five units, and after about two months everything they need is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened and ascended at once uses 90 souls. Even one a month would use only 6 of 100 that a free daily player gets, so the Giant Boss then has to give fewer, or later steps have to cost more."
+    },
+    {
+      "id": "only_grows:raid_core",
+      "repair": "Until then nothing: no single number does it. The game has five units, and after about two months everything they need is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened and ascended at once uses 10 cores, and a free daily player gets about 45 a month. One a month is enough."
+    },
+    {
+      "id": "only_grows:giant_fire_fragment",
+      "repair": "Awakening costs 5, a daily player gets about 280 a month, and only two of the five units use them at all. It needs a second use, for example a shop line or a recipe that takes them."
+    },
+    {
+      "id": "only_grows:xp_big",
+      "repair": "Until then nothing: no single number does it. The game has five units, and after about two months everything they need is paid. A trial with shop lines that sell boosts for it only moved the pile. It needs new units. A new one that is awakened and ascended at once uses about 2,000 of these. One a month would use a tenth of what a free daily player gets."
+    },
+    {
+      "id": "only_grows:enhance_small",
+      "repair": "As with the gold: all equipment that the five units wear is at its highest level. New units bring new places for equipment. Recipes for more than the three-star copies would help too."
+    },
+    {
+      "id": "only_grows:enhance_large",
+      "repair": "The same as enhance small. The guild shop also sells them, to players who have too many already."
+    },
+    {
+      "id": "only_grows:stone_physical",
+      "repair": "Only the big spender, whose physical equipment has all its breaks. Goes away with new equipment."
+    },
+    {
+      "id": "free_crystals_month_2",
+      "repair": "Two events a month, as the spec plans, instead of one in three months: a trial with one like ev_market_01 (30 crystals) twice a month gives 196. With week_stages in missions.json from 3 to 5 crystals on top it gives 204 in month 2 and 216 in month 3."
+    },
+    {
+      "id": "free_crystals_month_3",
+      "repair": "The same change as for month 2."
+    }
+  ]
+}
