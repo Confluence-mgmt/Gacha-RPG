@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T06:41Z | T-084 merged
+Heartbeat: 2026-12-26T06:52Z | T-040 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,6 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-040 plain look and parts (PR 83) approved at e720769. Unity is green again (run 51909424726): merging after T-084 | orchestrator | - | claude/T-040-parts | ../Gacha-RPG-T-039 |
 | T-020 battle on screen (PR 84) approved at c651b03, merging after T-040 | orchestrator | - | claude/T-020-battle-view | ../Gacha-RPG-T-020 |
 | T-059 public matchmaking part 2 (PR 87, b946d49 green): five fixes read, my breaks running, then merge | orchestrator | - | claude/T-059-matching | ../Gacha-RPG-T-059 |
 | T-086 one connection at a time | worker | - | claude/T-086-connections | ../Gacha-RPG-T-086 |
