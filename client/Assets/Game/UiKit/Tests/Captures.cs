@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Game.App;
 using NUnit.Framework;
 using UnityEngine;
@@ -64,12 +65,18 @@ namespace Game.UiKit.Tests
             byte[]? picture = null, bare = null;
             if (TestGlass.CanDraw)
             {
-                yield return paper.Picture(p => picture = p);
+                Task<byte[]>? first = null, second = null;
+                yield return paper.Picture(p => first = p);
                 if (screens.Length > 0)
                 {
                     foreach (var screen in screens) screen.ShowWords(false);
-                    yield return paper.Picture(p => bare = p);
+                    yield return paper.Picture(p => second = p);
                     foreach (var screen in screens) screen.ShowWords(true);
+                }
+                picture = TestGlass.Packed(first!);
+                if (second != null)
+                {
+                    bare = TestGlass.Packed(second);
                     if (paper.Words() != "") Assert.IsFalse(picture!.SequenceEqual(bare!), $"{name} on {glass}: the words did not go");
                 }
             }
