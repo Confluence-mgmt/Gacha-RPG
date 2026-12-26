@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T13:03Z | T-087 built
+Heartbeat: 2026-12-26T13:21Z | T-080 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
