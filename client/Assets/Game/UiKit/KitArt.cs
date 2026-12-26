@@ -87,9 +87,27 @@ namespace Game.UiKit
             return _materials[roleName] = material;
         }
 
+        /// <summary>
+        /// Everything about a word in uGUI but its place and its letters. Its object has to be off meanwhile: a TextMeshPro that wakes up
+        /// without a font looks for a default one, and there is none.
+        /// </summary>
+        public void Dress(TextMeshProUGUI text, string roleName, string wordColor = "")
+        {
+            var role = Look.Role(roleName);
+            text.font = Letters(role);
+            text.fontSharedMaterial = LettersMaterial(roleName);
+            text.fontSize = role.Size;
+            text.color = Color(wordColor == "" ? role.Color : wordColor);
+            text.richText = false;
+            text.raycastTarget = false;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Overflow;
+        }
+
         /// <summary>How far the pen goes for these words, in units of the design.</summary>
         public float Width(string text, Role role)
         {
+            if (text == "") return 0;
             var font = Letters(role);
             font.TryAddCharacters(text);
             var scale = role.Size / font.faceInfo.pointSize * font.faceInfo.scale;
