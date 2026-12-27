@@ -1,0 +1,73 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "effects",
+  "name": "slash_a_3",
+  "trial": "motion",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "eec589ca5d76c8c3c2fd10db6c43c74a4069be44b04a1a21a718d87943d6169a",
+    "bytes": 713842
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/edit-image",
+  "prompt": "The last drawing of the same fire effect animation, much later. Same place, same size, same curve and direction, same crisp anime style with hard clean shapes, same perfectly black background. No white core any more. Only thin separate curled wisps of orange and dark red flame remain along the old shape, with large empty black gaps between them, and many small glowing embers.",
+  "date": "2026-12-27T05:09:36Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/edit-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/edit-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-aa4727214d92.json",
+        "sha256": "aa4727214d927cff83e677ca5df90a61cb55c46e0e7b03d61817b3afcc8cb761"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "1K",
+    "shape": "4:3"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/effects/still/slash_a/level-0-1/generated.png",
+      "sha256": "b6b4af461bef440bd339d0bc249eb4759efa821b2dd0527e85e53a6f7f70ab70"
+    }
+  ],
+  "request_id": "01a2b5e7-8076-7d10-91d0-60dfc1c140eb",
+  "reservation": "94d066644fb041b79be07b8db52b5dbd",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.03,
+    "state": "list_price",
+    "estimate_usd": 0.03,
+    "basis": "1 picture x 0.03 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

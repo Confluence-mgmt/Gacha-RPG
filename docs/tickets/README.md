@@ -162,14 +162,14 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-154 | The check guards itself | parallel | T-151 | merged |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | merged |
 | T-156 | Abilities get the time they need | serial | T-128, T-155 | in flight |
-| T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | approved 9fa938cefa8fa9796973719d257b7809b74db55b |
+| T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | merged |
 | T-158 | The packer writes sheets, effects and enemy drawings | parallel | T-152, T-155 | merged |
 | T-159 | The body on its path | serial | T-137, T-157, T-158 | todo |
 | T-160 | Painted effects for abilities | serial | T-029, T-157, T-158 | todo |
 | T-161 | Camera, darkness and the dark enemy at a hit | serial | T-029, T-098, T-157, T-167 | todo |
 | T-162 | Three showcases, each a step above the last | serial | T-161 | todo |
 | T-163 | The enemy takes part | parallel | T-159 | todo |
-| T-164 | A player has a name: server | serial | T-117 | in flight |
+| T-164 | A player has a name: server | serial | T-117 | review |
 | T-165 | Choosing a name: screen | serial | T-164, T-136 | todo |
 | T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153 | todo |
 | T-167 | The check is short again | serial | T-029 | merged |
@@ -177,5 +177,6 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-169 | The summon runs from the tab to the result in Unity | serial | T-167 | todo |
 | T-170 | The picture tool refuses what the north star forbids | serial | T-158 | todo |
 | T-171 | The mannequin: we pose the body before a model paints | parallel | none | in flight |
-| T-172 | The judges of pictures pass an exam | parallel | none | todo |
+| T-172 | The judges of pictures pass an exam | parallel | none | in flight |
 | T-173 | The first Android build | serial | T-159 | todo |
+| T-174 | A bad name can be reported | serial | T-164 | todo |

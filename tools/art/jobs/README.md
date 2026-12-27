@@ -90,6 +90,10 @@ One for each asset, in the folder of its file. `file` (name, sha256, bytes), `to
 `model`, `motion` and full `prompt`, `date`, `terms`, `settings`, `references` with sha256, `request_id`, `reservation` (its number in the ledger), `try`, `level`, `outcome`,
 `review` (verdict, by, why), `changes`, `pretend`.
 
+`seed` is the number the seller's answer named, exactly. It is `null` when none came, and `seed_note` then says so. We send
+none. Of our models only Wan promises one on its page (read on 2026-12-27), FLUX, Nano Banana and GPT Image do not.
+Records from before that day have neither field and stay as they are.
+
 `cost.state` says how sure the number is: `held` (on its way or unknown, counts in full), `list_price` (done, price
 from the list), `reported` (what the answer said), `billed` (what fal.ai really took), `not_charged`. fal.ai shows bills only to a key with the billing right,
 so put such a key in `FAL_BILLING_KEY` and run `run.sh settle` within 90 days, the longest span fal.ai answers for.
