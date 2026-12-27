@@ -2,12 +2,12 @@
   "schema": "asset.v1",
   "kind": "still",
   "unit": "u08",
-  "name": "battle",
+  "name": "battle_2",
   "level": 0,
   "file": {
     "name": "pixels.png",
-    "sha256": "95f656a25a5f806e3a462c3ff659c772092b1189e897c2826e54c729e8a69c01",
-    "bytes": 14687
+    "sha256": "3cde1b19ebed2116ea630a08bec452d8c3bc7f3f99f83ee6f56404f62b196c83",
+    "bytes": 15188
   },
   "tool": {
     "name": "tools/art/jobs, our own",
@@ -15,8 +15,8 @@
   },
   "provider": "fal.ai",
   "model": "google/nano-banana-3/edit",
-  "prompt": "Picture 1 is a finished battle figure in true pixel art, a grid of 256 by 256 large flat squares. Draw exactly the same picture again: the same face, body, clothes, colors, size, place and pose, every square where it is. Only this is different: First, all five round seals carry the very same simple sign: three short upright straight strokes side by side, not touching, the middle one longer than the other two, in flat orange. No other letters or signs, nothing slanted, no zigzag. Second, the hands are real closed fists in black gloves without fingertips: bare fingers are seen, closed around the chain. Third, the feet are well drawn black boots with a sole, a heel, a buckle and toes that point to the left, in dark grey tones that show their form; the trousers end above them. The same square pixel grid, hard edges, no blur, a dark outline of one pixel. The flat blue background stays. No glow, no writing.",
-  "date": "2026-12-27T04:32:27Z",
+  "prompt": "Picture 1 shows a sly fighter of thirty with a heavy chain of seals. Picture 2 is a rough plan of blocks for the battle figure of this person: it only says how tall and broad the figure is, how large head and hands are, the stance, and where the weapon is. Picture 3 is a finished battle figure of the same game: it shows the finish, the size of the square pixels, the dark outline, the three steps of shading and how a face is drawn. Take nothing else from picture 3. Draw the person of picture 1 as such a battle figure in true pixel art, with the same face, hair, clothes, weapon and colors as in picture 1: short black hair swept back with a few orange tips, orange red eyes, crooked smile, red tattoo lines on the neck and the bare chest, long open red coat with black collar and gold edges, black sash, black trousers, black gloves without fingertips, black boots with buckles. Strong arms in full red sleeves, both arms equally long, big fists as in picture 3. The figure stands exactly in the size, proportions and place of picture 2: 104 square pixels from the soles to the top of the hair, the head alone 38 of them, so it is a chunky figure with a big head, not a slim one. Build and finish are those of picture 3. Side view turned a little to us: face, eyes and body look to the left side of the picture. He stands with soft knees, sure of himself. A heavy iron chain of thick single links, each link three square pixels wide, is wound three times around each fist. Between the fists it hangs down by its own weight in one deep soft curve in front of his thighs, like a hanging rope; from each fist one short end hangs straight down beside him. It is never straight or stiff. Five round dark clay seals hang on it: three on the curve, one at each loose end. Every seal carries the same simple mark: three short upright strokes side by side in flat orange, the middle one longer. No letters, no spirals. Exactly two arms and two hands, each hand clearly seen, closed fingers around what it holds. Both soles flat on one ground line, the front foot at the left. The picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams and ornament become a few clear shapes: an eye is four pixels wide, with a bright color. A dark outline of one pixel runs around the whole figure. Light from above and slightly in front. One flat pure blue background as in picture 2, without ground, shadow or gradient. Nothing floats in the air: no water, no sparks, no flames, no smoke, no rays, no glow, no writing.",
+  "date": "2026-12-27T05:21:03Z",
   "terms": {
     "read_on": "2026-12-27",
     "model_licence": "commercial",
@@ -47,12 +47,22 @@
     "shape": "1:1"
   },
   "sent": [
+    {},
+    {},
     {}
   ],
   "references": [
     {
-      "path": "art-src/units/u08/still/battle/level-0-1/generated.png",
-      "sha256": "d1c938767eb2b96ae6ae6fdf96288a9f0ea96ec1022c805e81b44b90c7bd6321"
+      "path": "art-src/units/u01/still/key_u08/level-0-1/generated.png",
+      "sha256": "7dd629cf18f59ea6a3270cb1b46128fec6ac4a7b7d6f16f0e3dbb67eee98a91e"
+    },
+    {
+      "path": "art-src/units/u08/still/battle_guide_3/battle_guide_3.png",
+      "sha256": "289b9d322f7467f5f8a9357260e20ddb67105573595a5d90e92bc8db94faee8c"
+    },
+    {
+      "path": "art-src/units/u10/still/battle/level-0-1/generated.png",
+      "sha256": "39dffcdad5ad78e474692136b9ec6ac63f5cebacac268e756a902bd1bf567dba"
     }
   ],
   "cost": {
@@ -62,20 +72,20 @@
   "review": null,
   "changes": [
     {
-      "what": "read back into its pixels by tools/art/post: {\"cell\": [8.0, 8.0], \"in_step\": 0.816, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0, \"colors\": 48}",
+      "what": "read back into its pixels by tools/art/post: {\"cell\": [8.0, 8.0], \"in_step\": 0.852, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0, \"colors\": 48}",
       "by": "agent",
-      "date": "2026-12-27T04:33:53Z",
-      "from_sha256": "e56d5acd20fe9745f4967e2a0c7b9fce737782d01218ef477ae4f2fef91580cb"
+      "date": "2026-12-27T05:22:07Z",
+      "from_sha256": "f6a2d87c119596990d768011dd5e0bc1f420b4137d59caeb413221b8499c142f"
     }
   ],
   "pretend": false,
   "from": {
-    "reservation": "f4d79e4d7a4f40529da71e73e381f568",
-    "request_id": "01a2b5c5-7c07-7251-ada2-0e59da70ac97",
+    "reservation": "fa57c80432474ab393972f7df751e471",
+    "request_id": "01a2b5f1-fef4-7b22-aad5-025ee01a07a0",
     "ledger_status": "done",
     "trial": "still",
     "outcome": "done",
     "try": 2,
-    "sha256": "e56d5acd20fe9745f4967e2a0c7b9fce737782d01218ef477ae4f2fef91580cb"
+    "sha256": "f6a2d87c119596990d768011dd5e0bc1f420b4137d59caeb413221b8499c142f"
   }
 }

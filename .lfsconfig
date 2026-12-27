@@ -1,0 +1,3 @@
+# The pictures the app is made from are large (200 MB and more) and only the art tools need them. How to get them: art-src/style.md, "Getting the pictures".
+[lfs]
+	fetchexclude = art-src/**

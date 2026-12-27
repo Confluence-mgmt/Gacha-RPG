@@ -1,7 +1,8 @@
 """Size guides for the battle stills of the first ten: blocks of color drawn by script, as tank_guide.py does for u07.
 
 They say only how tall and broad each hero is, how large the head is, and where hands and weapon are: 256 x 256, soles on row 232,
-rows by figure.json (ruling R77), all facing left. Rough on purpose.
+rows by figure.json (ruling R77), all facing left. Rough on purpose. The plans with a b are the
+second round, after the blind judge.
 
 python3 art-src/u01/guide/heroes_guide.py <new folder>      writes u02.png, u03.png and so on, 2048 x 2048
 """
@@ -176,7 +177,123 @@ def u15():
     return p
 
 
+def sag(p, a, b, low, wide=4):
+    """A heavy chain between two points, its middle low rows under the straight line. Gives its points."""
+    pts = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + 4 * low * t * (1 - t)) for t in np.linspace(0, 1, 13)]
+    for one, two in zip(pts, pts[1:]): p.bar(one, two, wide - 2, STEEL)
+    for q in pts: p.ball(*q, wide * .75, wide * .6, STEEL)
+    return pts
+
+
+def seal(p, x, y):
+    p.ball(x, y, 10, 10, (92, 52, 48))
+    for dx, h in ((-4, 2), (0, 4), (4, 2)): p.bar((x + dx, y - h), (x + dx, y + h), 1, (244, 120, 40))
+
+
+def grown(p, legs, boots):
+    """Legs, boots, neck of a grown woman: the head is a third of her, not more, long legs, block boots."""
+    for x in (114, 141):
+        p.bar((120 if x < 128 else 135, 190), (x, 214), 11, legs)
+        p.shape([(x - 7, 208), (x + 7, 208), (x + 8, 232), (x - 13, 232), (x - 12, 225), (x - 6, 221)], boots)
+
+
+def u05b():
+    p = Plan("green")
+    navy, white, blond = (52, 74, 146), (238, 230, 220), (232, 192, 108)
+    p.shape([(108, 170), (150, 170), (172, 226), (150, 224), (98, 226)], navy)
+    p.shape([(134, 140), (150, 148), (160, 190), (150, 206), (140, 180)], blond)
+    grown(p, white, (120, 96, 78))
+    p.shape([(116, 192), (141, 192), (152, 222), (104, 222)], white)
+    p.shape([(112, 168), (146, 168), (140, 180), (138, 188), (142, 196), (115, 196), (119, 188), (117, 180)], white)
+    p.shape([(108, 166), (150, 166), (152, 182), (141, 179), (117, 179), (106, 182)], navy)
+    p.shape([(117, 186), (140, 186), (141, 191), (116, 191)], GOLD)
+    p.bar((128, 160), (128, 166), 8, SKIN)
+    p.head(128, 33, blond)
+    p.bar((162, 108), (162, 230), 4, WOOD)
+    p.shape([(158, 106), (132, 72), (134, 94), (145, 108)], GOLD); p.shape([(166, 106), (192, 72), (190, 94), (179, 108)], GOLD)
+    p.shape([(152, 98), (172, 98), (168, 112), (156, 112)], GOLD); p.shape([(162, 70), (171, 86), (166, 102), (158, 102), (153, 86)], (255, 244, 190))
+    p.arm((145, 172), (154, 188), (162, 178), 9, navy); p.arm((112, 172), (102, 188), (88, 184), 9, navy)
+    p.ball(162, 178, 6, 6, SKIN)
+    return p
+
+
+def u15b():
+    p = Plan("yellow")
+    violet, light, black, hair = (132, 66, 176), (176, 116, 216), (72, 60, 92), (58, 62, 84)
+    p.shape([(112, 186), (144, 186), (176, 222), (154, 218), (136, 228), (116, 216), (94, 224)], violet)
+    p.shape([(132, 140), (150, 148), (160, 200), (142, 194)], hair)
+    grown(p, black, (62, 54, 76))
+    p.shape([(116, 188), (141, 188), (156, 218), (134, 212), (106, 220)], black)
+    p.shape([(110, 167), (147, 167), (141, 180), (138, 187), (144, 196), (114, 196), (119, 187), (116, 180)], black)
+    p.shape([(120, 180), (137, 180), (138, 190), (118, 190)], violet)
+    p.bar((128, 160), (128, 167), 8, black)
+    p.head(128, 33, hair)
+    p.shape([(88, 143), (108, 133), (113, 120), (126, 98), (152, 102), (142, 112), (144, 131), (168, 139), (140, 142), (114, 143)], black); p.shape([(108, 133), (144, 130), (144, 136), (108, 139)], light)
+    p.bar((84, 74), (84, 230), 5, WOOD)
+    p.shape([(92, 76), (92, 90), (72, 90), (50, 98), (32, 116), (18, 142), (22, 110), (38, 84), (62, 74)], (190, 186, 208)); p.shape([(72, 90), (50, 98), (32, 116), (18, 142), (26, 112), (44, 92), (66, 84)], (232, 230, 244))
+    p.shape([(77, 72), (92, 72), (92, 94), (77, 94)], STEEL)
+    p.bar((92, 96), (100, 96), 2, BLACK); p.shape([(95, 98), (107, 98), (108, 118), (94, 118)], (236, 92, 210))
+    p.arm((112, 172), (100, 188), (85, 180), 9, black); p.arm((146, 172), (163, 184), (148, 196), 9, black)
+    p.ball(85, 180, 6, 6, SKIN); p.ball(148, 196, 6, 6, SKIN)
+    return p
+
+
+def u01b():
+    p = Plan("blue")
+    red, coat, clay, steel = (214, 62, 32), (240, 230, 212), (196, 168, 130), (206, 212, 228)
+    p.shape([(110, 176), (148, 176), (180, 222), (162, 226), (150, 212), (108, 212), (98, 222), (90, 214)], (160, 28, 36))
+    p.shape([(140, 176), (150, 174), (184, 222), (166, 226)], coat); p.shape([(108, 176), (116, 176), (108, 222), (90, 216)], coat)
+    p.body(129, 38, 20, (66, 58, 60), (52, 46, 50), coat, (176, 34, 40), wide=12, spread=14)
+    for x in (112, 140): p.shape([(x - 12, 226), (x + 1, 226), (x + 1, 232), (x - 15, 232)], GOLD)
+    p.shape([(140, 164), (156, 168), (156, 180), (142, 178)], GOLD)
+    p.head(129, 38, red); p.ball(146, 154, 8, 11, red)
+    # One great sword, upright in the front hand: pommel, grip, guard, clay shell, bare steel.
+    p.bar((96, 204), (89, 178), 5, BLACK); p.ball(97, 207, 5, 5, GOLD)
+    p.shape([(56, 88), (68, 72), (82, 84), (86, 110), (64, 114)], steel)
+    p.shape([(63, 108), (72, 116), (76, 106), (86, 104), (101, 168), (78, 174)], clay)
+    p.shape([(67, 124), (90, 118), (92, 125), (69, 131)], GOLD); p.shape([(74, 154), (97, 148), (99, 155), (76, 161)], GOLD)
+    p.shape([(68, 176), (106, 166), (108, 173), (70, 183)], GOLD)
+    p.arm((112, 174), (108, 194), (93, 191), 11, coat); p.arm((148, 176), (164, 188), (152, 200), 11, coat)
+    p.ball(93, 191, 6.5, 6.5, SKIN); p.ball(152, 200, 6, 6, SKIN)
+    return p
+
+
+def u08b():
+    p = Plan("blue")
+    red = (178, 36, 38)
+    p.shape([(112, 188), (146, 188), (176, 220), (158, 218), (142, 226), (124, 212), (102, 222)], red)
+    p.body(128, 38, 21, BLACK, (44, 42, 48), red, SKIN, wide=11, spread=14)
+    p.shape([(114, 192), (143, 192), (143, 199), (114, 199)], BLACK)
+    p.head(128, 38, BLACK)
+    one = sag(p, (82, 184), (170, 160), 42)
+    for i in (3, 6, 9): seal(p, one[i][0], one[i][1] + 5)
+    for x, y, to in ((78, 186, 216), (174, 160, 200)): sag(p, (x, y), (x + (-6 if x < 128 else 6), to), 0); seal(p, x + (-6 if x < 128 else 6), to + 4)
+    p.arm((110, 172), (98, 190), (82, 180), 12, red, BLACK); p.arm((148, 172), (166, 178), (168, 156), 12, red, BLACK)
+    for x, y in ((82, 180), (168, 156)):
+        p.ball(x, y, 7, 7, SKIN)
+        p.bar((x - 6, y + 5), (x + 6, y + 5), 2, STEEL); p.bar((x - 6, y + 9), (x + 6, y + 9), 2, STEEL)
+    return p
+
+
+def u08c():
+    """The model drew u08b 8 rows higher than planned, so this one is 8 rows lower. The chain is thicker."""
+    p = Plan("blue")
+    red = (178, 36, 38)
+    p.shape([(112, 188), (146, 188), (176, 220), (158, 218), (142, 226), (124, 212), (102, 222)], red)
+    p.body(136, 36, 21, BLACK, (44, 42, 48), red, SKIN, wide=11, spread=14)
+    p.shape([(114, 192), (143, 192), (143, 199), (114, 199)], BLACK)
+    p.head(136, 36, BLACK)
+    one = sag(p, (82, 188), (170, 166), 38, 6)
+    for i in (3, 6, 9): seal(p, one[i][0], one[i][1] + 5)
+    for x, y, to in ((78, 190, 216), (174, 166, 202)): sag(p, (x, y), (x + (-6 if x < 128 else 6), to), 0, 6); seal(p, x + (-6 if x < 128 else 6), to + 4)
+    p.arm((110, 178), (98, 193), (82, 184), 12, red, BLACK); p.arm((148, 178), (166, 184), (168, 162), 12, red, BLACK)
+    for x, y in ((82, 184), (168, 162)):
+        p.ball(x, y, 7, 7, SKIN)
+        p.bar((x - 6, y + 5), (x + 6, y + 5), 2, STEEL); p.bar((x - 6, y + 9), (x + 6, y + 9), 2, STEEL)
+    return p
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1])
     out.mkdir(parents=True)
-    for make in (u02, u03, u04, u05, u08, u10, u14, u15): cv2.imwrite(str(out / f"{make.__name__}.png"), make().picture())
+    for make in (u02, u03, u04, u05, u08, u10, u14, u15, u05b, u15b, u01b, u08b, u08c): cv2.imwrite(str(out / f"{make.__name__}.png"), make().picture())

@@ -2,12 +2,12 @@
   "schema": "asset.v1",
   "kind": "still",
   "unit": "u05",
-  "name": "battle",
+  "name": "battle_2",
   "level": 0,
   "file": {
     "name": "pixels.png",
-    "sha256": "6182fc4f2c7186356f6e876a8c799c571520e4fc4319d17dcc050833ca90ded5",
-    "bytes": 16154
+    "sha256": "2e41bce40e2cbfe48841739658b0327f3fba0d8cd453fc98c109f0a04514981e",
+    "bytes": 18480
   },
   "tool": {
     "name": "tools/art/jobs, our own",
@@ -15,8 +15,8 @@
   },
   "provider": "fal.ai",
   "model": "google/nano-banana-3/edit",
-  "prompt": "Picture 1 is a finished battle figure in true pixel art, a grid of 256 by 256 large flat squares. Draw exactly the same picture again: the same face, body, clothes, colors, size, place and pose, every square where it is. Only this is different: the big yellow crystal no longer floats. It moves down until its lower third sits firmly in a gold setting right between the roots of the two wings, where wings and staff meet: crystal, setting, wings and staff are one solid piece without any gap of background between them. And the shoes are two small brown boots with toes that point to the left. The same square pixel grid, hard edges, no blur, a dark outline of one pixel. The flat green background stays. No glow, no writing.",
-  "date": "2026-12-27T04:31:55Z",
+  "prompt": "Picture 1 shows a healer with a winged crystal staff, a woman of thirty four. Picture 2 is a rough plan of blocks for the battle figure of this person: it only says how tall and broad the figure is, how large head and hands are, the stance, and where the weapon is. Picture 3 is a finished battle figure of the same game: it shows the finish, the size of the square pixels, the dark outline, the three steps of shading and how a face is drawn. Take nothing else from picture 3. Draw the person of picture 1 as such a battle figure in true pixel art, with the same face, hair, clothes, weapon and colors as in picture 1: She is clearly a grown woman of thirty four: a longer oval face with cheekbones and a defined chin, narrow calm eyes only three pixels high with upper lashes, slim brows, full small lips, a slender neck that is clearly seen between chin and collar, adult shoulders, waist and hips, long legs, upright bearing. Never a girl, no round child's face, no huge eyes. Long blond hair with a braided crown, one thick strand behind her, blue eyes, a wise composed look, deep blue mantle with gold edges, modest long white dress that is drawn in at the waist by a gold belt and falls in long folds to her ankles, brown heeled boots. The figure stands exactly in the size, proportions and place of picture 2: 104 square pixels from the soles to the top of the hair, the head alone 33 of them, so it is a chunky figure with a big head, not a slim one. Build and finish are those of picture 3. Side view turned a little to us: face, eyes and body look to the left side of the picture. Her rear hand at the right holds the staff: the wood runs through her closed fist, four fingers lie in front of it, the thumb behind. The staff stands upright on the ground and is much longer than she is tall. On its top one large pale yellow crystal sits firmly in a gold setting between two spread gold wings, all one solid piece. Her front arm reaches to the left with an open hand, palm up. There is no bell anywhere. Exactly two arms and two hands, each hand clearly seen, closed fingers around what it holds. Both soles flat on one ground line, the front foot at the left. The picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams and ornament become a few clear shapes: an eye is four pixels wide, with a bright color. A dark outline of one pixel runs around the whole figure. Light from above and slightly in front. One flat pure green background as in picture 2, without ground, shadow or gradient. Nothing floats in the air: no water, no sparks, no flames, no smoke, no rays, no glow, no writing.",
+  "date": "2026-12-27T05:17:51Z",
   "terms": {
     "read_on": "2026-12-27",
     "model_licence": "commercial",
@@ -47,12 +47,22 @@
     "shape": "1:1"
   },
   "sent": [
+    {},
+    {},
     {}
   ],
   "references": [
     {
-      "path": "art-src/units/u05/still/battle/level-0-1/generated.png",
-      "sha256": "490ace4bd609576f9db2da5878d335f7c0645e114e418b60ce92b6c40443693c"
+      "path": "art-src/units/u01/still/key_u05b/level-0-1/generated.png",
+      "sha256": "2601094498ffdd707a113e573f0222306e64b794393a6938a52b5948cdc13a30"
+    },
+    {
+      "path": "art-src/units/u05/still/battle_guide_2/battle_guide_2.png",
+      "sha256": "d4030bf264f5e45b549f598f8f04dcaa5a8f39916b4f426b5dddc600c2974d65"
+    },
+    {
+      "path": "art-src/units/u02/still/battle/level-0-1/generated.png",
+      "sha256": "ee8eb5a9221448cb444b4d7590725235c132b8d8fdc9ca10c2c3c44f7b48768f"
     }
   ],
   "cost": {
@@ -62,20 +72,20 @@
   "review": null,
   "changes": [
     {
-      "what": "read back into its pixels by tools/art/post: {\"cell\": [8.0, 8.0], \"in_step\": 0.852, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0, \"colors\": 48}",
+      "what": "read back into its pixels by tools/art/post: {\"cell\": [8.0, 8.0], \"in_step\": 0.852, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0011, \"colors\": 48}",
       "by": "agent",
-      "date": "2026-12-27T04:33:50Z",
-      "from_sha256": "682e459af116a16cc49eb90d8f832d631840f0db132f00b50bb1c582972d9709"
+      "date": "2026-12-27T05:22:01Z",
+      "from_sha256": "5bb187f0686377f28ec6915a482e9638756a8f528ddddba85e317d88f0356f0b"
     }
   ],
   "pretend": false,
   "from": {
-    "reservation": "791691d6d739493387730ec472a56965",
-    "request_id": "01a2b5c5-012b-7073-a2ac-0f258fe677e7",
+    "reservation": "2cf0524eef5a47ef8d4bff0e52d33bff",
+    "request_id": "01a2b5ef-1114-7ae1-a52a-8f9d1b54945e",
     "ledger_status": "done",
     "trial": "still",
     "outcome": "done",
-    "try": 2,
-    "sha256": "682e459af116a16cc49eb90d8f832d631840f0db132f00b50bb1c582972d9709"
+    "try": 1,
+    "sha256": "5bb187f0686377f28ec6915a482e9638756a8f528ddddba85e317d88f0356f0b"
   }
 }

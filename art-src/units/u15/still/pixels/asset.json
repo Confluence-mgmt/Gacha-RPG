@@ -2,12 +2,12 @@
   "schema": "asset.v1",
   "kind": "still",
   "unit": "u15",
-  "name": "battle",
+  "name": "battle_2",
   "level": 0,
   "file": {
     "name": "pixels.png",
-    "sha256": "cab3bbf331edb3b4dc24b5f05f77ca1cac208704627c7ed1b54b8336be43c9bd",
-    "bytes": 18935
+    "sha256": "b82cc7703f4830976ad46bf079813a552edbcbe1e69a7c271cd7e0f719a3eb86",
+    "bytes": 17240
   },
   "tool": {
     "name": "tools/art/jobs, our own",
@@ -15,8 +15,8 @@
   },
   "provider": "fal.ai",
   "model": "google/nano-banana-3/edit",
-  "prompt": "Picture 1 shows a young witch with a scythe. Picture 2 is a rough plan of blocks for the battle figure of this person: it only says how tall and broad the figure is, how large head and hands are, the stance, and where the weapon is. Picture 3 is a finished battle figure of the same game: it shows the finish, the size of the square pixels, the dark outline, the three steps of shading and how a face is drawn. Take nothing else from picture 3. Draw the person of picture 1 as such a battle figure in true pixel art, with the same face, hair, clothes, weapon and colors as in picture 1: large pointed hat with a small silver moon and a broad light violet band, long black hair with teal and silver strands, bright magenta eyes, sly smile, dress with long torn sleeves, corset, lace boots. So that she is seen on a dark ground her black cloth is painted in middle violet grey, the lining and the ruffles in light violet, and a thin light violet rim lies along hat, shoulders, sleeves and skirt just inside the dark outline. The figure stands exactly in the size, proportions and place of picture 2: 104 square pixels from the soles to the top of the head without the hat, the head alone 38 of them, so it is a chunky figure with a big head, not a slim one. Side view turned a little to us: face, eyes and body look to the left side of the picture. The hat rises 24 square pixels above her head. Her front hand at the left clearly grips the scythe, which stands upright in front of her with its foot on the ground; it is longer than she is tall. At its top the great pale silver violet blade curves to the left and down, as long as half her height. A small black lantern with a flat magenta light hangs right under the blade. The other hand is raised beside her, one finger up. Exactly two arms and two hands, each hand clearly seen, closed fingers around what it holds. Both soles flat on one ground line, the front foot at the left. The picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams and ornament become a few clear shapes: an eye is four pixels wide, with a bright color. A dark outline of one pixel runs around the whole figure. Light from above and slightly in front. One flat pure yellow background as in picture 2, without ground, shadow or gradient. Nothing floats in the air: no water, no sparks, no flames, no smoke, no rays, no glow, no writing.",
-  "date": "2026-12-27T04:30:00Z",
+  "prompt": "Picture 1 shows a witch with a scythe, a woman of thirty. Picture 2 is a rough plan of blocks for the battle figure of this person: it only says how tall and broad the figure is, how large head and hands are, the stance, and where the weapon is. Picture 3 is a finished battle figure of the same game: it shows the finish, the size of the square pixels, the dark outline, the three steps of shading and how a face is drawn. Take nothing else from picture 3. Draw the person of picture 1 as such a battle figure in true pixel art, with the same face, hair, clothes, weapon and colors as in picture 1: She is clearly a grown woman of thirty: a longer oval face with cheekbones and a defined chin, narrow calm eyes only three pixels high with upper lashes, slim brows, full small lips, a slender neck that is clearly seen between chin and collar, adult shoulders, waist and hips, long legs, upright bearing. Never a girl, no round child's face, no huge eyes. Large pointed hat with a small silver moon and a broad light violet band, long black hair with teal and silver strands, magenta eyes, a cool knowing smile. Different from picture 1 her dress is closed: high collar up to the neck, no skin at chest or shoulders, a long torn skirt to the shins with light violet lining, thick dark leggings and laced boots below it, no bare leg anywhere. So that she is seen on a dark ground her black cloth is painted in middle violet grey, and a thin light violet rim lies along hat, shoulders, sleeves and skirt just inside the dark outline. The figure stands exactly in the size, proportions and place of picture 2: 104 square pixels from the soles to the top of the head without the hat, the head alone 33 of them, so it is a chunky figure with a big head, not a slim one. Build and finish are those of picture 3. Side view turned a little to us: face, eyes and body look to the left side of the picture. The hat rises 24 square pixels above her head. Her front hand at the left holds the scythe: the pole runs through her closed fist. It stands upright with its foot on the ground and is longer than she is tall. At its top a thick iron socket with two rivets holds the blade firmly, blade and pole are one solid weapon: a broad curved blade to the left and down, in five tones from dark violet steel at its back to a white cutting edge. A small black lantern with a flat magenta light hangs on a hook at the socket. Her other hand at the right rests as a clear closed hand on her hip, elbow out. Exactly two arms and two hands, each hand clearly seen, closed fingers around what it holds. Both soles flat on one ground line, the front foot at the left. The picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams and ornament become a few clear shapes: an eye is four pixels wide, with a bright color. A dark outline of one pixel runs around the whole figure. Light from above and slightly in front. One flat pure yellow background as in picture 2, without ground, shadow or gradient. Nothing floats in the air: no water, no sparks, no flames, no smoke, no rays, no glow, no writing.",
+  "date": "2026-12-27T05:18:18Z",
   "terms": {
     "read_on": "2026-12-27",
     "model_licence": "commercial",
@@ -57,12 +57,12 @@
       "sha256": "3f55f290ddc87911c33fd0641b546889adc862df470d17f926a94f9f84bf513b"
     },
     {
-      "path": "art-src/units/u15/still/battle_guide/battle_guide.png",
-      "sha256": "80cda62dd857e687510352155f380cfd16236ad82c2396da97397c7138bad68c"
+      "path": "art-src/units/u15/still/battle_guide_2/battle_guide_2.png",
+      "sha256": "6e6468b6a301746b04ed4109904ee49971d49729f5b30b43022e696be4579cf6"
     },
     {
-      "path": "art-src/units/u01/still/battle/level-0-4/generated.png",
-      "sha256": "003d58ba785eba2e62dc73f51e10e59029c4562888c645b53c474eab71f7517f"
+      "path": "art-src/units/u02/still/battle/level-0-1/generated.png",
+      "sha256": "ee8eb5a9221448cb444b4d7590725235c132b8d8fdc9ca10c2c3c44f7b48768f"
     }
   ],
   "cost": {
@@ -72,20 +72,20 @@
   "review": null,
   "changes": [
     {
-      "what": "read back into its pixels by tools/art/post: {\"cell\": [8.0, 8.0], \"in_step\": 0.862, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0004, \"colors\": 48}",
+      "what": "read back into its pixels by tools/art/post: {\"cell\": [8.0, 8.0], \"in_step\": 0.856, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0, \"colors\": 48}",
       "by": "agent",
-      "date": "2026-12-27T04:34:05Z",
-      "from_sha256": "eb5d51e9f1af1aba693a3c712d80ac2082a0fa152613df8c7e3e69b77ff0aae2"
+      "date": "2026-12-27T05:22:04Z",
+      "from_sha256": "6127c7e5109ae3c11db7c49626d2fa0659f1b60c8c8e5047080bbaf8fed7d54f"
     }
   ],
   "pretend": false,
   "from": {
-    "reservation": "dc522c1aefbe4eab8503ead871427386",
-    "request_id": "01a2b5c3-44b3-79c0-8e22-a71063a7a753",
+    "reservation": "0fa1e4bda77e494ba599ae357a5314d2",
+    "request_id": "01a2b5ef-7dfe-7230-855c-792356c61cbf",
     "ledger_status": "done",
     "trial": "still",
     "outcome": "done",
     "try": 1,
-    "sha256": "eb5d51e9f1af1aba693a3c712d80ac2082a0fa152613df8c7e3e69b77ff0aae2"
+    "sha256": "6127c7e5109ae3c11db7c49626d2fa0659f1b60c8c8e5047080bbaf8fed7d54f"
   }
 }

@@ -6,8 +6,8 @@
   "level": 0,
   "file": {
     "name": "pixels.png",
-    "sha256": "95f3978bdb12b25210ef217d9d2405a959ffa942413e25dd14abfe87263c1f50",
-    "bytes": 13605
+    "sha256": "7bbbd85bd8d9639bcbfa9c93a3f4d613f09b07914a2aaade043c7d142f2d2eb9",
+    "bytes": 9780
   },
   "tool": {
     "name": "tools/art/jobs, our own",
@@ -71,6 +71,12 @@
       "by": "agent",
       "date": "2026-12-27T04:33:41Z",
       "from_sha256": "5072ddbfe0201893c42fb78c0661cc321b769a26e994ed4a13fc23af9da071e4"
+    },
+    {
+      "what": "336 pixels just inside the outline of hair, coat and legs one step lighter, by art-src/units/touch_up.py, in colors the still has",
+      "by": "agent",
+      "date": "2026-12-27T05:22:11Z",
+      "from_sha256": "95f3978bdb12b25210ef217d9d2405a959ffa942413e25dd14abfe87263c1f50"
     }
   ],
   "pretend": false,
