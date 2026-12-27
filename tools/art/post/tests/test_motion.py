@@ -354,6 +354,7 @@ class Motion(unittest.TestCase):
             self.spoiled(name, "damaged", lambda p: p.write_bytes(p.read_bytes()[:len(p.read_bytes()) // 2]))
             self.spoiled(name, "damaged", lambda p: p.write_bytes(b"not a picture"))
             self.spoiled(name, "damaged", lambda p: p.write_bytes(b""))
+        self.spoiled("burst.npy", "damaged", lambda p: p.write_bytes(p.read_bytes().replace(b"'shape'", b"'shape\0", 1)))
 
     def test_nothing_is_written_through_a_link(self):
         there, out = self.dir / "elsewhere", self.dir / "linked"

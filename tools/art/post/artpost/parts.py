@@ -4,8 +4,6 @@ Writes motion_*.png and motion_parts.json, which says where each picture lies; t
 import json
 import os
 import tempfile
-import zipfile
-import zlib
 from pathlib import Path
 
 import cv2
@@ -18,7 +16,6 @@ from .settings import SETTINGS, InputError
 
 BUDGET = SETTINGS["motion"]
 FIGURE = (256, 256, 4)  # a drawing of the hero in true pixels (R75)
-DAMAGED = (ValueError, TypeError, KeyError, EOFError, zipfile.BadZipFile, zlib.error, NotImplementedError, AttributeError)
 SERIES = {"slash_a": ("slash_a", 13), "slash_b": ("slash_b", 13), "burst": ("burst", 13), "pillar": ("pillar", 13), "cone": ("pillar", 13), "comet": ("comet", 3), "crack": ("crack", 1), "aura": ("aura", 2)}
 STONES = ("rocks", "crater")  # they throw or lay the same stones
 TOWERS = "towers"
@@ -76,7 +73,8 @@ class Parts:
         try:
             with open(self.pic / f"{name}.npz", "rb") as file, np.load(file) as z: found = {k: z[k] for k in z.files}
         except FileNotFoundError: raise InputError(f"the pack has no {name}: {self.pic / name}.npz is missing") from None
-        except (OSError, *DAMAGED): raise InputError(f"{self.pic / name}.npz is damaged and cannot be read") from None
+        except Exception:  # A damaged header ends numpy in a dozen different ways.
+            raise InputError(f"{self.pic / name}.npz is damaged and cannot be read") from None
         for k, p in found.items(): self.colored(f"{k} in {name}.npz", p, 3)
         return found
 
@@ -85,7 +83,8 @@ class Parts:
             found = np.load(self.pic / f"{name}.npy", mmap_mode="r")
             if not isinstance(found, np.ndarray): raise ValueError
         except FileNotFoundError: raise InputError(f"the sheets name {name}, but {self.pic / name}.npy is missing") from None
-        except (OSError, *DAMAGED): raise InputError(f"{self.pic / name}.npy is damaged and cannot be read") from None
+        except Exception:  # A damaged header ends numpy in a dozen different ways.
+            raise InputError(f"{self.pic / name}.npy is damaged and cannot be read") from None
         return self.colored(f"{name}.npy", found, dimensions)
 
     def colored(self, name, p, dimensions):
