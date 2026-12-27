@@ -753,13 +753,13 @@ namespace Game.RoomScreens.Tests
             _rooms.Friend(222_222, hosts: room);
             _menu.Desk.Go(RoomPlaces.Join);
             Pass(900);
-            _rooms.HoldAnswers = true;
+            _rooms.HoldRequests = true;
             Tap("Row/0", 200);
             _menu.Desk.Page!.Tapped("Row/0");
             Pass(200);
-            Assert.AreEqual(1, _rooms.Calls.Count(c => c == "Join"));
-            _rooms.LetCome();
+            _rooms.LetArrive();
             Pass(900);
+            Assert.AreEqual(1, _rooms.Calls.Count(c => c == "Join"));
             Assert.AreSame(room, Room);
         }
 
