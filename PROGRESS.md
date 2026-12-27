@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T10:30Z | PR 163 merged
+Heartbeat: 2026-12-27T11:06Z | Unity: raid crash proven gone
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -33,7 +33,6 @@ Enough to pick each one up again after a crash.
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
 | T-082 part 3, the arena: PR 157 REFUSED (round 1) at 1e8c1cd: an answer reaches the next player on the same phone, expired fight can stay untold, tests missing; a92274ed99fd9785a repairs since 11:20Z, round 2 by a1f56d52bd3acc4ad | worker | a92274ed99fd9785a | claude/T-082-arena | ../Gacha-RPG-T-082 |
 | T-154 merged. Leftovers for a later ticket: assert `-fsSL` and a 408 case in the install test; guard `ran` in 30-sim.sh and the steps of rules and tools too; server-2 takes 10:47, move a folder to server-3 | orchestrator | - | - | - |
-| Unity run on the first-frame repair (PR 156 merged) is watched: the raid test must be green now, 12 known faults on 4 screens remain until claude/T-076-four-faults is in | orchestrator | - | - | - |
 
 ## Order into main
 
