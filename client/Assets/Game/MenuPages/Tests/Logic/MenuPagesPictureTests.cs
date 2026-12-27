@@ -111,6 +111,11 @@ namespace Game.MenuPages.Tests
                 Show("Guild", "GuildAsk", "Guild/0");
                 Show("Friends", "Friend", "Person/0");
                 Show("Friends", "AddFriend", "Main");
+                using (var phone = new PaperWindow())
+                {
+                    Show("PersonalData", "PersonalDataFile", "Export");
+                    phone.Ends(HandOver.WindowSays.Kept);
+                }
                 Show("PersonalData", "Deletion", "Delete");
                 Show("PersonalData", "DeletionSure", "Delete", "Now");
                 social.In(SocialCalls.Guild("Night Lanterns", false, 3), GuildPlace.Leader, SocialCalls.Member(555555, GuildPlace.Officer), SocialCalls.Member(4242, GuildPlace.Member));

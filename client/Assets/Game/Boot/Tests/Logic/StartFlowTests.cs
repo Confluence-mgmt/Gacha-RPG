@@ -244,6 +244,7 @@ namespace Game.Boot.Tests
             Assert.AreEqual(new[]
             {
                 "BootFeature.cs: ", // the folder itself, for the notes of the start and for what follows
+                "EditorOnlyWindow.cs: export", // the account: only in the editor. On a phone the folder comes from the native part: HandOverTests.NobodyElseReads. It says so to AccountPlaces
                 "GameComfort.cs: comfort.json", // the phone: sound and size of letters
                 "GameNet.cs: account.txt", // the account: DeviceAccount.Forget
                 "GameNet.cs: waiting", // the account, also the month of birth until it is answered: WaitingRequests.Drop
@@ -256,8 +257,8 @@ namespace Game.Boot.Tests
             StringAssert.Contains("\"pulls\"", boot);
             StringAssert.Contains("\"pulls\"", File.ReadAllText(Path.Combine(game, "SummonScreens/Logic/SummonPlaces.cs")));
             StringAssert.Contains("\"result\"", boot);
-            StringAssert.Contains("\"export\"", boot);
-            StringAssert.Contains("\"export\"", File.ReadAllText(Path.Combine(game, "MenuPages/Logic/PersonalDataPage.cs")));
+            StringAssert.Contains("AccountPlaces.All()", boot);
+            StringAssert.Contains("AccountPlaces.Add(\"HandOver\", () => Folder)", File.ReadAllText(Path.Combine(game, "HandOver/HandOverFeature.cs")));
         }
 
         // Criterion 3
