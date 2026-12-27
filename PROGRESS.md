@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T20:51Z | The paid pictures are on main; T-174 for reports of names; T-172 begins
+Heartbeat: 2026-12-27T20:53Z | Unity: 99 pictures without a fault, one red test left (T-169)
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -12,7 +12,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 - **New here? Read `docs/HANDOFF.md` first.** It has the order of work, the reasons and everything the old chat knew.
 - Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 101 of 174 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
 - R65: more than five pull requests are open, so nothing new starts. First finish and merge, in the order of the handoff, part 3.
-- The shaky arena test is cured (PR 177). Unity on main is red for three known reasons (handoff, part 4). PR 168 and PR 175 cure two and are on main; the next run must show it. T-169 is the third.
+- The shaky arena test is cured (PR 177). Unity on main: the run of `6528a0f1` has two red tests left and no picture fault (99 of 99). One is cured by T-167, which that run did not have yet; the other is T-169, and there the app itself works. T-169 starts as soon as an agent is free.
 - Pictures: 15.66 of 39 dollars spent, all of it on main. Only one branch buys at a time. The other nine heroes wait for the person's yes.
 - The Super Arts picture of Kaeda is refused by the person (R95). The person, 27 December: **no picture is bought until a researched, fixed way of making art stands in the repo** (`docs/ART_NORTH_STAR.md`, R97). The page stands; T-170, T-171, T-172 make it real. The person sees 37 dollars at fal.ai; by our ledger 15.66 of our limit of 39 are spent.
 - Cap for one run: 60 merged tickets or 300 turns
