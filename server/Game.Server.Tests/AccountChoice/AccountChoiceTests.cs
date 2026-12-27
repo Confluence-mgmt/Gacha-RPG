@@ -1,3 +1,5 @@
+using System.Buffers.Text;
+using System.Security.Cryptography;
 using System.Text;
 using Game.Config;
 using Game.Contracts;
@@ -10,6 +12,7 @@ using Game.Server.Growth;
 using Game.Server.Privacy;
 using Game.Server.Tests.Linking;
 using Game.Server.Tests.Privacy;
+using Game.Server.Tests.Rooms;
 using Game.Server.Tests.Wiring;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -435,6 +438,167 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
         Assert.Equal(AgeBand.YoungTeen, await teen.BandAsync());
     }
 
+    /// <summary>The child's account is gone, and the same phone is a new guest that nobody has asked. The server still knows.</summary>
+    [Fact]
+    public async Task WhatTheServerRemembersOfThePhoneCounts()
+    {
+        var (theirs, subject) = await world.LinkedAsync();
+        using var other = theirs;
+        using var child = await GuestAfterAsync(8);
+        Assert.Null(await child.BandAsync());
+        var age = PlayerAccess.Refusal(AccessRefusal.Age).Message;
+        await Refusal.IsAsync(StatusCode.FailedPrecondition, age, async () => await child.LookAtBothAsync(subject));
+        // Remembered only after the look: by another phone that was signed out into this one, for example.
+        using var guest = await world.PlayerAsync(born: null);
+        var shown = await guest.LookAtBothAsync(subject);
+        await ExecuteAsync(Database, "INSERT INTO privacy_devices (device, band, correction, kept_month) SELECT sha256('privacy-device'::bytea || secret_hash), 0, 0, '2099-01-01' FROM logins WHERE player_id = @me", ("me", guest.Id));
+        await Refusal.IsAsync(StatusCode.FailedPrecondition, age, async () => await guest.GoOnAsync(world, shown.ChoiceId));
+        Assert.Equal((AgeBand.Adult, 1L), (await other.BandAsync(), await PhonesAsync(other)));
+
+        using var teen = await GuestAfterAsync(14);
+        shown = await teen.LookAtBothAsync(subject);
+        Assert.True(shown.MakesOtherYounger);
+        using var there = await teen.GoOnAsync(world, shown.ChoiceId);
+        Assert.Equal(AgeBand.YoungTeen, await other.BandAsync());
+
+        // Support has looked at the account on that phone and says adult: what is remembered does nothing any more.
+        var (second, seconds) = await world.LinkedAsync();
+        using var adult = second;
+        await child.AnswerAgeAsync(1990);
+        Assert.Equal(AgeBand.Child, await child.BandAsync());
+        await child.CorrectAsync(AgeBand.Adult);
+        shown = await child.LookAtBothAsync(seconds);
+        Assert.False(shown.MakesOtherYounger);
+        using var opened = await child.GoOnAsync(world, shown.ChoiceId);
+        Assert.Equal((adult.Id, AgeBand.Adult), (opened.Id, await adult.BandAsync()));
+
+        async Task<LinkPhone> GuestAfterAsync(int years)
+        {
+            using var before = await world.PlayerAsync(DateTime.UtcNow.Year - years);
+            await DeleteAsync(before, DeletionChoice.Now);
+            return await before.LogInAsync();
+        }
+    }
+
+    /// <summary>What the page said about the age is what happens, or it is shown anew.</summary>
+    [Fact]
+    public async Task NobodyBecomesYoungerWithoutAWord()
+    {
+        var (theirs, subject) = await world.LinkedAsync();
+        using var other = theirs;
+        using var guest = await world.PlayerAsync(born: null);
+        var request = await guest.LookRequestAsync(subject);
+        var shown = await guest.Choices().Look(request);
+        Assert.False(shown.MakesOtherYounger);
+        await guest.AnswerAgeAsync(DateTime.UtcNow.Year - 17);
+        await IsChangedAsync(guest, shown.ChoiceId);
+        await Refusal.IsAsync(StatusCode.FailedPrecondition, AccountChoiceErrorCodes.Changed, async () => await guest.Choices().Look(request)); // a repeat would say it, and the choice not
+        Assert.Equal((AgeBand.Adult, 1L), (await other.BandAsync(), await PhonesAsync(other)));
+
+        shown = await guest.LookAtBothAsync(subject);
+        Assert.True(shown.MakesOtherYounger);
+        // Said was one band, and it would be two.
+        await Refusal.IsAsync(StatusCode.FailedPrecondition, AccountChoiceErrorCodes.Changed, async () => await guest.GoOnAsync(world, shown.ChoiceId, PlayerAgeBand.YoungTeen));
+        using var there = await guest.GoOnAsync(world, shown.ChoiceId);
+        Assert.Equal(AgeBand.OldTeen, await other.BandAsync());
+    }
+
+    [Fact]
+    public async Task TriesAreCounted()
+    {
+        await using var strict = await world.StartAsync(("Linking:TriesPerMinutePerPlayer", "3"));
+        using var guest = await world.PlayerAsync(on: strict);
+        var ends = new List<string?>();
+        for (var i = 0; i < 5; i++)
+            ends.Add((await Record.ExceptionAsync(async () => await guest.Choices().Look(new() { RequestId = Guid.NewGuid(), Login = new() { Provider = Apple, Number = "a", Token = "b" } })) as RpcException)?.Status.Detail);
+        Assert.Equal([.. Enumerable.Repeat(LinkingErrorCodes.NotProven, 3), .. Enumerable.Repeat(ErrorCodes.TooManyRequests, 2)], ends);
+    }
+
+    [Fact]
+    public async Task ItCanBeSwitchedOff()
+    {
+        await using var server = await world.StartAsync();
+        var (theirs, subject) = await world.LinkedAsync(on: server);
+        using var other = theirs;
+        using var mine = await world.PlayerAsync(on: server);
+        var shown = await mine.LookAtBothAsync(subject);
+        await ExecuteAsync(server.Database, "INSERT INTO switches (kind, name, text) VALUES ('feature', 'AccountChoice', 'Back at 3')");
+        await Refusal.IsAsync(StatusCode.FailedPrecondition, SwitchesErrorCodes.Off, async () => await mine.LookAtBothAsync(subject));
+        await Refusal.IsAsync(StatusCode.FailedPrecondition, SwitchesErrorCodes.Off, async () => await mine.GoOnAsync(world, shown.ChoiceId));
+        await ExecuteAsync(server.Database, "UPDATE switches SET on_at = clock_timestamp()");
+        using var there = await mine.GoOnAsync(world, shown.ChoiceId);
+        Assert.Equal(other.Id, there.Id);
+    }
+
+    /// <summary>A room that is open on the phone that has to go ends at once.</summary>
+    [Fact]
+    public async Task ThePhoneThatGoesLosesItsRoom()
+    {
+        await using var rooms = await RoomServer.StartAsync(world.Postgres, [.. world.Provider.Settings, ("Linking:MostPhones", "2")]);
+        var (first, subject) = await world.LinkedAsync(on: rooms.Server);
+        using var forgotten = first;
+        using var second = await world.SignInAsync(Apple, subject, rooms.Server);
+        await ExecuteAsync(rooms.Server.Database, "UPDATE logins SET session_expires_at = session_expires_at - interval '1 hour' WHERE id = (SELECT min(id) FROM logins WHERE player_id = @me)", ("me", forgotten.Id));
+        using var mine = await world.PlayerAsync(on: rooms.Server);
+        var shown = await mine.LookAtBothAsync(subject);
+        var screen = new RoomScreen();
+        var hub = rooms.Keeper.Open(forgotten.Id, Guid.NewGuid(), screen, () => { }, SHA256.HashData(Base64Url.DecodeFromChars(forgotten.Account.Token)));
+        using var third = await mine.GoOnAsync(world, shown.ChoiceId);
+        Assert.Equal(ErrorCodes.NotLoggedIn, hub.ClosedFor);
+        rooms.Keeper.Gone(hub);
+    }
+
+    /// <summary>Two phones that looked at one account leave nothing by which their rows could be laid side by side.</summary>
+    [Fact]
+    public async Task NoTwoRowsShowThatTheyAreAboutOneLogin()
+    {
+        var (theirs, subject) = await world.LinkedAsync();
+        using var other = theirs;
+        for (var i = 0; i < 2; i++)
+        {
+            using var mine = await world.PlayerAsync();
+            await mine.LookAtBothAsync(subject);
+        }
+        Assert.Equal((2L, 2L), (await ScalarAsync<long>(Database, "SELECT count(*) FROM account_choices WHERE other_id = @me", ("me", other.Id)),
+            await ScalarAsync<long>(Database, "SELECT count(DISTINCT login_hash) FROM account_choices WHERE other_id = @me", ("me", other.Id))));
+    }
+
+    /// <summary>Two accounts that looked at each other. Whoever goes takes the locks of the rows in one order, and holds none while it waits for a lower one.</summary>
+    [Fact]
+    public async Task TwoThatLookedAtEachOtherGoAtOnce()
+    {
+        for (var round = 0; round < 10; round++)
+        {
+            var (one, two, _) = await PairAsync();
+            var ends = await Task.WhenAll(Record.ExceptionAsync(() => DeleteAsync(one, DeletionChoice.Now)), Record.ExceptionAsync(() => DeleteAsync(two, DeletionChoice.Now)));
+            Assert.All(ends, Assert.Null);
+            one.Dispose();
+            two.Dispose();
+        }
+        for (var goes = 0; goes < 2; goes++)
+        {
+            var (one, two, rows) = await PairAsync();
+            await using var held = await HoldAsync(Database);
+            await held.RunAsync("SELECT FROM account_choices WHERE login_id = @row FOR UPDATE", ("row", rows[0]));
+            var going = DeleteAsync(goes == 0 ? one : two, DeletionChoice.Now);
+            await held.UntilWaitingAsync(1);
+            await using (var free = await HoldAsync(Database)) await free.RunAsync("SELECT FROM account_choices WHERE login_id = @row FOR UPDATE NOWAIT", ("row", rows[1]));
+            await held.CommitAsync();
+            await going;
+            Assert.Equal(0L, await ChoicesOfAsync(one) + await ChoicesOfAsync(two));
+            one.Dispose();
+            two.Dispose();
+        }
+
+        async Task<(LinkPhone One, LinkPhone Two, long[] Rows)> PairAsync()
+        {
+            var ((one, ones), (two, twos)) = (await world.LinkedAsync(), await world.LinkedAsync());
+            await one.LookAtBothAsync(twos);
+            await two.LookAtBothAsync(ones);
+            return (one, two, await ScalarAsync<long[]>(Database, "SELECT array_agg(login_id ORDER BY login_id) FROM account_choices WHERE player_id IN (@one, @two)", ("one", one.Id), ("two", two.Id)));
+        }
+    }
+
     [Fact]
     public async Task AnAccountThatLeaves()
     {
@@ -470,12 +634,6 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
         await mine.LookAtBothAsync(lates);
         await ExecuteAsync(Database, "DELETE FROM logins WHERE player_id = @me", ("me", mine.Id));
         Assert.Equal(0L, await ChoicesOfAsync(mine));
-
-        static async Task DeleteAsync(LinkPhone phone, DeletionChoice choice)
-        {
-            var privacy = phone.Client.Service<IPrivacyService>();
-            await privacy.DeleteAccount(new() { RequestId = Guid.NewGuid(), Choice = choice, Seen = await privacy.GetDeletionWarning(new() { Choice = choice }) });
-        }
     }
 
     /// <summary>As after a sign-in: with too many phones the one that was silent the longest goes.</summary>
@@ -493,6 +651,12 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
         await second.IsInAsync();
         await third.IsInAsync();
         await mine.IsInAsync();
+    }
+
+    private static async Task DeleteAsync(LinkPhone phone, DeletionChoice choice)
+    {
+        var privacy = phone.Client.Service<IPrivacyService>();
+        await privacy.DeleteAccount(new() { RequestId = Guid.NewGuid(), Choice = choice, Seen = await privacy.GetDeletionWarning(new() { Choice = choice }) });
     }
 
     private static Task IsOverAsync(LinkPhone phone, Guid choice) => IsAsync(phone, choice, AccountChoiceErrorCodes.Over);

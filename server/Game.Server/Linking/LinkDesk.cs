@@ -147,18 +147,22 @@ public sealed class LinkDesk(PrivacyRules rules, PlayersWho players, LoginProofs
     }
 
     /// <summary>
-    /// The stricter age of the account, of what its phones remember of accounts that they lost, and of what this phone says. It is saved.
+    /// The age of the account, and the stricter one of it, of what its phones remember of accounts that they lost, and of what this phone says.
     /// Never older, and nothing in an account that support has corrected.
     /// </summary>
-    /// <returns>Whether it made the account younger.</returns>
-    public async Task<bool> JoinAgeAsync(Change change, PlayerAgeBand? phoneSays)
+    /// <param name="command">With @me: this player.</param>
+    public async Task<(AgeState Now, AgeState Joined)> AgesAsync(Func<string, NpgsqlCommand> command, Guid player, PlayerAgeBand? phoneSays, CancellationToken cancel)
     {
         var said = phoneSays is not { } band ? (AgeBand?)null : Enum.IsDefined(band) ? (AgeBand)band : throw RefusedException.BadRequest();
-        var mine = (await players.ReadAsync(change.Command, change.PlayerId, change.Cancel)).Age;
-        var joined = mine.JoinPhone(await PrivacyStore.DeviceBandAsync(change)).JoinPhone(said);
-        if (joined.Band >= mine.Band) return false;
-        await PrivacyStore.SaveAsync(change, joined);
-        return true;
+        var now = (await players.ReadAsync(command, player, cancel)).Age;
+        return (now, now.JoinPhone(await PrivacyStore.DeviceBandAsync(command, cancel)).JoinPhone(said));
+    }
+
+    /// <summary>The stricter age of <see cref="AgesAsync"/> is saved, if it is younger.</summary>
+    public async Task JoinAgeAsync(Change change, PlayerAgeBand? phoneSays)
+    {
+        var (now, joined) = await AgesAsync(change.Command, change.PlayerId, phoneSays, change.Cancel);
+        if (joined.Band < now.Band) await PrivacyStore.SaveAsync(change, joined);
     }
 
     /// <summary>
@@ -166,12 +170,21 @@ public sealed class LinkDesk(PrivacyRules rules, PlayersWho players, LoginProofs
     /// by now, or whoever finds the phone could answer the age question and lock the owner out, and also when it is about to be deleted,
     /// because the way to take that back is inside. Refused is only a phone that would itself make the account a child's.
     /// </summary>
+    /// <param name="command">With @me: this player.</param>
+    /// <returns>As young as the phone makes the account. Null: it stays as it is.</returns>
+    public async Task<AgeState?> YoungerByNewPhoneAsync(Func<string, NpgsqlCommand> command, Guid player, PlayerAgeBand? phoneSays, CancellationToken cancel)
+    {
+        var (now, joined) = await AgesAsync(command, player, phoneSays, cancel);
+        if (joined.Band >= now.Band) return null;
+        var who = await players.ReadAsync(command, player, cancel);
+        return rules.Access.Ask(Feature.Linking, who with { Age = joined, Deletion = DeletionState.None }, clock.GetUtcNow()).Refused == AccessRefusal.Age
+            ? throw PlayerAccess.Refusal(AccessRefusal.Age) : joined;
+    }
+
+    /// <summary>The same rule, and what comes of it is saved.</summary>
     public async Task JoinAgeOfNewPhoneAsync(Change change, PlayerAgeBand? phoneSays)
     {
-        if (!await JoinAgeAsync(change, phoneSays)) return;
-        var who = await players.ReadAsync(change.Command, change.PlayerId, change.Cancel);
-        if (rules.Access.Ask(Feature.Linking, who with { Deletion = DeletionState.None }, clock.GetUtcNow()).Refused == AccessRefusal.Age)
-            throw PlayerAccess.Refusal(AccessRefusal.Age);
+        if (await YoungerByNewPhoneAsync(change.Command, change.PlayerId, phoneSays, change.Cancel) is { } joined) await PrivacyStore.SaveAsync(change, joined);
     }
 
     /// <param name="command">With @me. In a change, or in a transaction with one view.</param>

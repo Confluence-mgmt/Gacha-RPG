@@ -39,8 +39,8 @@ public sealed class AccountChoiceService(
             // It came to an account that is not locked. The app repeats the same request.
             if (owner != other?.PlayerId) throw new RefusedException(StatusCode.Unavailable, ErrorCodes.TryAgain);
             var age = await choices.AgeOfPhoneAsync(mine.Command, mine.PlayerId, request.PhoneSays, mine.Cancel);
-            await choices.NeedAgeAsync(mine.Command, other.PlayerId, age, mine.Cancel);
-            return new ChoiceReply { Opens = LoginOpens.OtherAccount, ChoiceId = await choices.SaveAsync(mine, phone, other.PlayerId, login) };
+            var younger = await desk.YoungerByNewPhoneAsync(other.Command, other.PlayerId, age, other.Cancel);
+            return new ChoiceReply { Opens = LoginOpens.OtherAccount, ChoiceId = await choices.SaveAsync(mine, phone, other.PlayerId, login, younger) };
         });
         // The cards come after the change: its answer is stored for days under this account, and what the other one has does not belong there.
         return reply.Opens == LoginOpens.OtherAccount ? await ShowAsync(reply.ChoiceId, session, request.PhoneSays) : reply;
@@ -70,6 +70,7 @@ public sealed class AccountChoiceService(
             // From here on it is a sign-in on a new phone, as in SignInService. In the own account nothing changes.
             var age = await choices.AgeOfPhoneAsync(mine.Command, mine.PlayerId, request.PhoneSays, mine.Cancel);
             var (added, isNew) = await LinkDesk.AddPhoneAsync(other, secretHash);
+            ChoiceStore.NeedSaid(choice, await desk.YoungerByNewPhoneAsync(other.Command, other.PlayerId, age, other.Cancel));
             await desk.JoinAgeOfNewPhoneAsync(other, age);
             if (isNew)
             {
@@ -94,12 +95,13 @@ public sealed class AccountChoiceService(
         var choice = await ChoiceStore.NeedAsync(mine, await LinkDesk.ThisPhoneAsync(mine, session, Cancel), id, Cancel);
         var other = As(choice.Other);
         await ChoiceStore.NeedSameOwnerAsync(other, choice, Cancel);
+        ChoiceStore.NeedSaid(choice, await desk.YoungerByNewPhoneAsync(other, choice.Other, await choices.AgeOfPhoneAsync(mine, PlayerId, says, Cancel), Cancel));
         return new()
         {
             Opens = LoginOpens.OtherAccount,
             ChoiceId = id,
             EndsAtMs = choice.EndsAt.ToUnixTimeMilliseconds(),
-            MakesOtherYounger = await choices.NeedAgeAsync(mine, choice.Other, await choices.AgeOfPhoneAsync(mine, PlayerId, says, Cancel), Cancel),
+            MakesOtherYounger = choice.YoungerTo != null,
             Mine = await cards.ReadAsync(mine, PlayerId, Cancel),
             Other = await cards.ReadAsync(other, choice.Other, Cancel),
         };

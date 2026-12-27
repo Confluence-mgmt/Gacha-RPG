@@ -55,12 +55,13 @@ public static class PrivacyStore
     /// The youngest band that accounts which are gone, or signed the device out, left on the devices of this player. For
     /// <see cref="AgeState.JoinPhone"/>: it only makes younger, and does nothing in an account that support has corrected.
     /// </summary>
+    /// <param name="command">With @me.</param>
     /// <returns>Null: nothing is remembered.</returns>
-    public static async Task<AgeBand?> DeviceBandAsync(Change change)
+    public static async Task<AgeBand?> DeviceBandAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
     {
-        await using var read = change.Command(
+        await using var read = command(
             $"SELECT min(band) FROM privacy_devices WHERE device IN (SELECT {DeviceOfLogin} FROM logins WHERE player_id = @me)");
-        return await read.ExecuteScalarAsync(change.Cancel) is short band ? (AgeBand)band : null;
+        return await read.ExecuteScalarAsync(cancel) is short band ? (AgeBand)band : null;
     }
 
     public static async Task SaveAsync(Change change, RegionState region)

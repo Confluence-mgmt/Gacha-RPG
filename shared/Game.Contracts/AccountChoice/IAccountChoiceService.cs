@@ -147,7 +147,10 @@ namespace Game.Contracts
         /// <summary>What was shown is too old, was used, was replaced by a newer look or belongs to another phone. Look again.</summary>
         public const string Over = "account_choice_over";
 
-        /// <summary>The login does not open the account that was shown any more. Nothing has happened. Look again.</summary>
+        /// <summary>
+        /// The login does not open the account that was shown any more, or going on would make it younger than ChoiceReply said. Nothing has
+        /// happened. Look again.
+        /// </summary>
         public const string Changed = "account_choice_changed";
     }
 }

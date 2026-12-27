@@ -12,8 +12,9 @@ The login that a player wants to link opens another account already. `Look` show
 |---|---|
 | The choice is good for | this phone of this account, the newest look, some minutes, one switch |
 | `account_choice_changed` | The login does not open that account any more. Asked under the locks of both |
-| Age (ruling R81) | An existing link always opens its account. Refused is a phone that would make it a child's: one that says so, or one whose own account answered so. An account in which nobody has answered yet says nothing. A teenager's phone makes the other account younger, and `MakesOtherYounger` says it before. A correction by support does not travel |
+| Age (ruling R81) | An existing link always opens its account. Refused is a phone that would make it a child's: one that says so, one whose own account answered so, or one for which the server remembers a child's account that is gone (`privacy_devices`), also when nobody has answered in the own account yet. A guest of whom nothing at all is known says nothing. A teenager's phone makes the other account younger, and `MakesOtherYounger` says it before. If it would become younger than was said, `account_choice_changed`. A correction by support holds in its own account against what is remembered, and does not travel. The rule is one: `LinkDesk.YoungerByNewPhoneAsync` |
 | What stays behind | `AccountCard.HasBought`. Days of a card and open payments come from the same question as the warning before a deletion (`ILeavingAccount.LosesAsync`), so whatever sells something has answered it already |
+| An account that is deleted | takes every choice that names it along, `ChoicesLeave` |
 | An account that is about to be deleted | It opens, because the way to take that back is inside. `DeletedAtMs` says it |
 
 **Two players.** `ChangeAsync(call, request, findOther, change)` takes both locks in one statement in the order of their ids. `change` gets one `Change` for each, in one transaction. `findOther` runs before the locks, so ask once more in the change whether it is still that one. The request and its answer belong to the player who asks.

@@ -5,6 +5,7 @@ CREATE TABLE account_choices (
     player_id  uuid NOT NULL REFERENCES players (id),
     other_id   uuid NOT NULL REFERENCES players (id),
     login_hash bytea NOT NULL CHECK (octet_length(login_hash) = 32), -- of the login that was proven, with the id in it
+    younger_to smallint CHECK (younger_to BETWEEN 0 AND 3), -- the number of Privacy.AgeBand: what the player was told that the other account becomes. Null: nothing
     ends_at    timestamptz NOT NULL,
     CHECK (player_id <> other_id)
 );
