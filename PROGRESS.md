@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T07:47Z | Raid fight merged, arena started, T-138 in review
+Heartbeat: 2026-12-27T07:48Z | T-082 may move the arena setup into shared code
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
