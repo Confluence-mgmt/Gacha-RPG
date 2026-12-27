@@ -93,15 +93,16 @@ namespace Game.MenuPages
             if (Helps) tabs.AddRange(new[] { ("asking", Many(mine.Asking.Length)), ("invited", (string?)null) });
             foreach (var e in Tabs(tabs.ToArray(), Open)) yield return e;
             yield return Make.Part("Name", "name-plate", "top", 60, 704, 960, 76, e => (e.Text, e.Role) = (mine.Info.Name, "section"));
-            if (Open == "goal") yield return Make.Text("Goal/State", "top", 80, 790, 920, 205, words.Text(TextIds.GoalState, ("wins", Written.Number(mine.Goal.Wins)), ("own", Written.Number(mine.Members.FirstOrDefault(m => m.IsMe)?.Wins ?? 0)), ("needed", mine.Goal.OwnWinsNeeded), ("time", Desk.Left(mine.Goal.EndsAtMs))), "body", "center", true);
-            else yield return Make.Text("About", "top", 80, 790, 920, 205, mine.Info.About, "quiet", "center", true);
-            yield return Make.Part("Leave", "second-button", "top", 60, 1005, 300, 126, e => e.Text = words.Text(TextIds.Leave));
-            if (Leads) yield return Make.Part("Edit", "second-button", "top", 390, 1005, 300, 126, e =>
+            yield return Make.Part("Ground", "panel", "top", 60, 786, 960, 226); // the words below lie on it
+            if (Open == "goal") yield return Make.Text("Goal/State", "top", 96, 797, 888, 205, words.Text(TextIds.GoalState, ("wins", Written.Number(mine.Goal.Wins)), ("own", Written.Number(mine.Members.FirstOrDefault(m => m.IsMe)?.Wins ?? 0)), ("needed", mine.Goal.OwnWinsNeeded), ("time", Desk.Left(mine.Goal.EndsAtMs))), "body", "center", true);
+            else yield return Make.Text("About", "top", 96, 797, 888, 205, mine.Info.About, "quiet", "center", true);
+            yield return Make.Part("Leave", "second-button", "top", 60, 1019, 300, 126, e => e.Text = words.Text(TextIds.Leave));
+            if (Leads) yield return Make.Part("Edit", "second-button", "top", 390, 1019, 300, 126, e =>
             {
                 e.Text = words.Text(TextIds.Edit);
                 if (mine.EditFromMs > Desk.Now.ToUnixTimeMilliseconds()) e.Tint = "off";
             });
-            else yield return Make.Part("Report", "second-button", "top", 390, 1005, 300, 126, e => e.Text = words.Text(TextIds.Report));
+            else yield return Make.Part("Report", "second-button", "top", 390, 1019, 300, 126, e => e.Text = words.Text(TextIds.Report));
             if (Count == 0) yield return Nobody(InsideFirst, TextIds.None + Open);
             foreach (var e in _inside.Parts(Count, InsideRow, Pushed)) yield return e;
         }

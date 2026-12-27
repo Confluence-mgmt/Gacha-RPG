@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "menu",
+  "name": "home_day",
+  "trial": "menu",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "547cae49f7fb00b277449f69c766b66dbec44a49cddd401c8dfe46fb8e902f62",
+    "bytes": 6582236
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "Painted for the menus of a Japanese style fantasy role playing game: polished anime background art, crisp confident brushwork, rich saturated color, strong light and deep shadow. A tall view for a phone. The open top hall of a white bell tower on a floating island on a clear bright morning. In the lower third a wide round floor of pale marble with a large inlaid pattern of a golden sun and blue enamel, polished, with soft reflections, seen slightly from above, empty: a hero will stand there. Left and right slender white columns with golden capitals carry high round arches with stained glass in blue and gold, colored light falls on the floor. High up in the middle hangs one enormous golden bell. Behind it an open view: green floating islands with white towers and hanging bells, waterfalls, long banners in the wind, white birds, towering summer clouds, turquoise sky. Fresh cool shadows, sunlight from the upper left. No people, no letters, no writing, no logo, no frame, no border.",
+  "date": "2026-12-27T01:58:59Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "9:16"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b538-fa63-7983-ab16-7c421da1aeb6",
+  "reservation": "786a898865ff4585bae960f084fb2879",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

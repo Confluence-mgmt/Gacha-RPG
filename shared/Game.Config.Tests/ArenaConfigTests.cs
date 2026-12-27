@@ -41,7 +41,7 @@ public class ArenaConfigTests
         ["a tier below the pulled one"] = ("house_01", "u01 is never Star4", r => r["house"]![0]!["units"]![0]!["tier"] = "star4"),
         ["a level above the cap"] = ("house_01", "u01 has level 71 and 0 breaks, but Star5 ends at 70 and 5", r => r["house"]![0]!["units"]![0]!["level"] = 71),
         ["a team too big"] = ("house_01", "has 5 units, more than teamSize 4", r => ((JArray)r["house"]![0]!["units"]!).Add(new JObject { ["unit"] = "u06", ["tier"] = "star5", ["level"] = 5, ["breaks"] = 0, ["items"] = JArray.Parse("[null, null, null]") })),
-        ["breaks above the cap"] = ("house_21", "u01 has level 120 and 8 breaks, but Ascended ends at 120 and 7", r => r["house"]![20]!["units"]![0]!["breaks"] = 8),
+        ["breaks above the cap"] = ("house_21", "u01 has level 90 and 6 breaks, but Awakened ends at 90 and 5", r => r["house"]![20]!["units"]![0]!["breaks"] = 6),
         ["a slot too few"] = ("house_21", "u01 has 3 slots, not 2", r => r["house"]![20]!["units"]![0]!["items"]![2]!.Remove()),
         ["an item that nobody knows"] = ("house_21", "equipment \"eq_no\", which does not exist", r => r["house"]![20]!["units"]![0]!["items"]![0]!["id"] = "eq_no"),
         ["an item in a wrong slot"] = ("house_21", "u01 cannot wear \"eq_storm_glass\" there", r => r["house"]![20]!["units"]![0]!["items"]![0]!["id"] = "eq_storm_glass"),
@@ -85,7 +85,7 @@ public class ArenaConfigTests
     [Fact]
     public void AHouseTeamIsWhatAPlayerCouldHave()
     {
-        Named("house_21", "u01 is never Ascended", unit => { unit["tier"] = "awakened"; unit.Remove("superArts"); });
+        Named("house_21", "u01 is never Awakened", unit => { unit["tier"] = "star5"; unit.Remove("superArts"); });
         Named("house_21", "u01 cannot wear \"eq_clapper_spear\" there", unit => (unit["slots"]![0]!["start"], unit["slots"]![0]!["max"]) = (4, 4));
 
         static void Named(string team, string reason, Action<JObject> change)

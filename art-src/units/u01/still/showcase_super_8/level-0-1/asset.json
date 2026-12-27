@@ -1,0 +1,78 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "showcase_super_8",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "f4814d0a6eb3cc5cdbe18cf86da1a5db65eb159c1369711013bf2c1dd365a63a",
+    "bytes": 5789297
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "21df6ea8856fab8349668dc5d5a6a7d8a9d7ec85b4a804c0fdf280d22d59e054"
+  },
+  "provider": "fal.ai",
+  "model": "openai/gpt-image-2.6/sunburst/edit",
+  "prompt": "Make a square picture. Picture 1 is a finished painting. Paint it again: the same fall out of the sky, the same pose, camera, clothes, colors, light and manner, the same hand with glowing golden cracks, the ring of eleven slender black burning towers below, the black sky that breaks like a mirror. Picture 2 shows the same woman's face and freckles. Only these things are better: 1. The whole sword is inside the picture, from the pommel to the sharp point, with dark sky around the point. Her raised hand at the upper right holds it nearly level above her head, the blade runs to the left and ends clearly before the left edge. It is ONE clean, straight, broad blade shape of solid white light with a sharp outline and a narrow golden rim, only a few short flames at its edge, nothing covers it. 2. The fire behind her is calmer by a third: fewer and larger ribbons of burning cloth and hair in long clear curves, deeper red and orange, much less white and yellow in them, dark sky between them. Directly around her face and along the blade it is dark and quiet, so that face and blade are the first things one sees. 3. Her face is exactly the woman of picture 2: the same fine nose, mouth and strong brows, clearly visible freckles over nose and both cheeks, green eyes that glow, a small daring smile. A few golden cracks on one cheek beside the freckles. 4. She wears flat black boots with golden toe caps and a flat low sole, no high heels at all. 5. The reaching hand is relaxed and alive: five slender fingers in different curves, the index finger a little ahead, the small finger bent, natural joints. She is tall, slim and feminine, fully clothed. One person only, one sword only, no writing, no frame.",
+  "date": "2026-12-27T07:20:23Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/openai/gpt-image-2.6/sunburst/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=openai/gpt-image-2.6/sunburst/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-3c294ec68e09.json",
+        "sha256": "3c294ec68e09817f639abd60e82f717f1c487a123e1fd813c53f8d6a2826bac9"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "auto"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/showcase_super_7/level-0-1/generated.png",
+      "sha256": "bc6dc62e9e1f9bf05f9b447686f7c83b34a67fa12e427999abba5370144e7513"
+    },
+    {
+      "path": "art-src/units/u01/still/showcase_true_3/level-0-1/generated.png",
+      "sha256": "f64e84a6a07198c7d8a237269ad2c18fdd7f9854fbaefc80718b9a06885ef255"
+    }
+  ],
+  "request_id": "01a2b65f-3eda-7ef1-a65f-ad130999ec9e",
+  "reservation": "c36705d9045242dbbfce300b886335cb",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.3477,
+    "state": "list_price",
+    "estimate_usd": 0.3477,
+    "basis": "at most 1712 tokens text_in, 14000 tokens image_in, 12000 tokens text_out, 3568 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

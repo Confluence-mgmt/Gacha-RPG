@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "menu",
+  "name": "signs_1",
+  "trial": "menu",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "91bfcdb5f79a98cd19a2251d32c9b0b74bfce360432601a44a60291cf20f4757",
+    "bytes": 5043139
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "A sheet of separate painted signs for the menu of a fantasy role playing game, in three rows of three, evenly spaced, equally large, none touches another. Each is one plump clear object seen slightly from above, polished anime game art: thick dark contour line around it, rich saturated color, glossy highlights, strong light from above left, deep violet shadows. Each reads at the size of a thumbnail. No letters, no numbers, no text, no boxes around them. First row: a cosy red roofed house with a small golden bell on a chunk of floating rock; a knight's silver helmet with a big flame red plume; a broad shining sword crossed over a blue and gold shield. Second row: an open wooden treasure chest overflowing with gold coins and blue crystals; a big golden bell with a burst of violet and white starlight under it; a thick open old book with a red ribbon. Third row: a red present with a golden bow; a rolled parchment with a red wax seal; a brown leather satchel with a red potion bottle sticking out. The background and every opening are one perfectly flat pure bright green (#00FF00), without shadow, gradient or reflection.",
+  "date": "2026-12-27T02:01:49Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b53b-90c7-7dd2-a078-abb4f9207be9",
+  "reservation": "d57a8fcffe7447f4a59f20e2ce4dcbd1",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

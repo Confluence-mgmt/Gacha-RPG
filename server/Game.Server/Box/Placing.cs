@@ -15,10 +15,10 @@ internal sealed record Placed(Gift Gift, ReceivedAs As, int Tokens, long? FromMa
 /// lock what there is, then ask once for everything that is given: it counts the places down as it goes.
 /// </summary>
 /// <param name="unitsFree">Below zero when the places were made fewer later.</param>
-/// <param name="mostBreaks">For each kind of unit in the box, the breaks of the copy that has most.</param>
+/// <param name="grown">For each kind of unit in the box how far its copies are.</param>
 /// <param name="held">For Claim: how much there is of each of the goods.</param>
 internal sealed class Placing(
-    GameConfig config, BoxRules rules, int unitsFree, int itemsFree, IReadOnlyDictionary<string, int> mostBreaks, IReadOnlyDictionary<string, long>? held = null)
+    GameConfig config, BoxRules rules, int unitsFree, int itemsFree, IReadOnlyDictionary<string, Grown> grown, IReadOnlyDictionary<string, long>? held = null)
 {
     private Dictionary<string, long> goods = new(held ?? new Dictionary<string, long>(), StringComparer.Ordinal);
 
@@ -75,11 +75,11 @@ internal sealed class Placing(
     /// <summary>Tokens as soon as one copy has every break it can ever have. They need no place.</summary>
     private Placed PlaceUnit(Gift gift, long? mail)
     {
-        if (mostBreaks.TryGetValue(gift.Id, out var breaks))
+        if (grown.TryGetValue(gift.Id, out var best))
         {
             var type = config.Tables.UnitTable.FindById(gift.Id).Tier;
             var line = rules.Duplicates.Single(line => line.Type == type);
-            if (breaks >= line.LastBreak) return new(gift, ReceivedAs.UnitAsTokens, line.Tokens, mail);
+            if (rules.IsFull(line, best)) return new(gift, ReceivedAs.UnitAsTokens, line.Tokens, mail);
         }
         return new(gift, Fits(ref unitsFree) ? ReceivedAs.Unit : ReceivedAs.UnitInMail, 0, mail);
     }

@@ -39,9 +39,9 @@ public sealed partial class Player
     internal void AddUnit(string kind, int luck)
     {
         var row = _rules.Config.Tables.UnitTable.FindById(kind);
-        var most = _units.Where(unit => unit.Unit == kind).Select(unit => (int?)unit.State.Breaks).Max();
+        var copies = _units.Where(unit => unit.Unit == kind).Select(unit => unit.State).ToList();
         // Placing of the server: tokens as soon as one copy has every break it can have.
-        if (most is { } breaks && _rules.Box.Duplicates.Single(line => line.Type == row.Tier) is var line && breaks >= line.LastBreak)
+        if (copies.Count > 0 && _rules.Box.Duplicates.Single(line => line.Type == row.Tier) is var line && _rules.Box.IsFull(line, new(copies.Max(copy => copy.Breaks), copies.Max(copy => copy.Tier))))
         {
             Purse.Get(_rules.Box.DupeToken, line.Tokens, "copies");
             return;
