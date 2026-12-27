@@ -36,7 +36,7 @@ Four files. "Team of the house" is now "House team" so that it fits. After the m
 
 ## PR 174, T-140: names and lines
 
-- The saved state did not compile (`PreviewFile.cs`); repaired in one line on 27 December, nothing else checked by hand. **Red before that because of** `BattleView/Tests/Logic/LightGateTests.cs`, `ItMakesNoGarbage` (640 bytes, once). Not its own fault: the runtime collects in the background while the test counts. Use the cure of PR 172, last commit.
+- The saved state did not compile (`PreviewFile.cs`); repaired in one line on 27 December, nothing else checked by hand. Now red (run 52150040892), both from the piece that was cut off: `PreviewFile.cs:19` uses `CollectionAssert`, which that assembly may not see in Unity (`EachAssemblyUsesOnlyWhatItMay`); and `Places` says the map asks for `icon_element_fire`, `_water`, `_earth`, while the pictures are called `element_…` without `icon_`. **Red before that because of** `BattleView/Tests/Logic/LightGateTests.cs`, `ItMakesNoGarbage` (640 bytes, once). Not its own fault: the runtime collects in the background while the test counts. Use the cure of PR 172, last commit.
 - Written: names, 9 scenes, 66 lines, bosses Gorvane the Gatebreaker, Saint Maelis, Harrec the Rooted King. New item names: Breach Spear, Mending Vial, War Coin, Drawn Steel.
 - It was in the middle of the last piece: the map shows the signs of the elements as round buttons, for which `Pen.Icon` in `UiKit/Logic/Parts.cs` learns `element_…`, and `PreviewFile.cs` its preview.
 - Allowed beyond its files: `StringsTests.cs`, names of events and units, product name in `ProjectSettings`, `MapPage.cs` line 20, `Parts.cs` as above, `FightWords.cs` and `BossPanel.cs` (short name in front of " the "), `SceneTests`; two assertions from the review of the paintings (`TheMapGrowsAndMoves` asks for the pictures land, land2, land3 and the place of the emblem; the test of a skipped reveal ends with Star3 silent).
@@ -60,7 +60,7 @@ Four files. "Team of the house" is now "House team" so that it fits. After the m
 
 - A first whole draft, migration 0029, 46 files. The tests in `PlayerNames/` compile; four are red.
 - Red in `PlayerNameTests` (run 52148719642): `TheFilterDecides` gets `player_names_too_long` where it wants `player_names_not_possible`; `EverywhereTheSameInTheArena` finds `player_names.name` in the answer beside `requests.answer`; `EverywhereTheSame` stops with a null at `RoomServer.cs:362`; `SupportTakesItAway` misses "nobody" on the page.
-- Red in the run before: `AdminTests.FindPlayerGoesThroughALongLedgerPageByPage` (the key "Name and reports" exists twice on the page) and `AdminTests.Names` ("Not on this page yet" is gone, because the page now shows it). The first is a fault of the draft, the second a test that must learn the new page.
+- Red too, `FindPlayer` and `GiftOnce` for the same double key: `AdminTests.FindPlayerGoesThroughALongLedgerPageByPage` (the key "Name and reports" exists twice on the page) and `AdminTests.Names` ("Not on this page yet" is gone, because the page now shows it). The first is a fault of the draft, the second a test that must learn the new page.
 
 ## Tickets that changed late
 
