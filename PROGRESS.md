@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T03:08Z | Two quest tests red in Unity, repair started
+Heartbeat: 2026-12-27T03:17Z | PR 144 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,6 @@ Enough to pick each one up again after a crash.
 | T-101 pages left by going forward (Auto equip) . BUILT: PR 145 c274b75 green; review by ae05aa31b17d6c40f runs since 03:00Z | reviewer | - | claude/T-101-forward-pages | ../Gacha-RPG-T-101 |
 | T-102 full test of the app: leftovers of T-099 (Unity run 52033097809 of 037f55b: ALL GREEN for the first time, 96 screens, 288 pictures in 857 s) . BUILT: PR 141 e5cd1b2 green; review by aa978304c3a2d7ef4 runs since 02:58Z (look at TuplesOfOtherKindsAreFoundBeforeTheMerge, changed) | reviewer | - | claude/T-102-check-leftovers | ../Gacha-RPG-T-102 |
 | T-116 link an account and get it back on a new phone: server (first of T-103 to T-127) BUILT: PR 143 faf0876 green; strict review: first fresh agent runs since 02:45Z, second with the next free place (they judge: FeatureTests list for SignInService, a secret stored in part goes unnoticed, trigger on logins) | worker | - | claude/T-116-linking | ../Gacha-RPG-T-116 |
-| T-082 part 1 (co-op rooms) is on main. a92274ed99fd9785a builds part 2: first the two faults and six tests of the second review, then the raid with a view that shows a fight run by the server (steps fed by the server, joining in the middle, only own units, hash, end into the room); may change Fight.cs, FightOrder.cs, BattleScreen.cs, OverlayScreen.cs (Overlay.cs if needed) AFTER T-092 is on main: tell it then; PR 144 9cda7a9 holds points A to D: APPROVED at 9cda7a9, merging since 02:45Z (first check red only by ACommitIsNotTorn, which fails from 02:58 to 03:00 UTC every night: LedgerProof; failed part started once more, repair is with T-088); part 3 arena, then strangers and changing the boss in a room | worker | - | claude/T-082-raid-view | ../Gacha-RPG-T-082 |
 | T-088 raids hold on a bad line (PR 135): a8c9886 repaired, green, 0 broken connections in 299 min with 4 to 5% loss (13 before); second look by a67d0c0b7c3308067 (server, new: two signs of life) runs; bots APPROVED at a8c9886 (three small gaps of the judge for later: InHole ends at hole.To, compare the number of inputs, test with two slots off); server REFUSED only for two tests (race in ASteadyLineOfOneAndAHalfSecondsIsNeverCut, no test for IsQuiet) and a small seat time; abbd84627ed27c8bf repairs, a67d0c0b7c3308067 looks at the new lines only, then merge, then T-069 | reviewer | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
 
 ## Order into main
