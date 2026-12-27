@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T13:48Z | Portal repaired
+Heartbeat: 2026-12-27T13:51Z | T-103 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Enough to pick each one up again after a crash.
 | Standing rule since T-152 (merged): only ONE branch buys pictures at a time; a new money ruling names one sum only | orchestrator | - | - | - |
 | T-156 abilities get their time and blows: FIRST for the next free place, by aeac7570eaa7da7f6 (PR 165 merged) | orchestrator | - | claude/T-156-ability-times | ../Gacha-RPG-T-156 |
 | T-139 story scenes: PR 167 REFUSED round 1 at 545d535 (one tap too many starts the fight and costs energy); a77a67e4e95a92609 repairs since 13:42Z, round 2 by a42540560cfcfbcbf | worker | a77a67e4e95a92609 | claude/T-139-story-scenes | ../Gacha-RPG-T-139 |
-| T-103 the price list for real money, since 12:35Z; then T-105 | worker | a0b7584ba83e5237b | claude/T-103-price-list | ../Gacha-RPG-T-103 |
+| T-103 price list: PR 169 13d03f7 green, review by adf91148e3456828f since 13:56Z; product ids are final only when the store accounts exist; then T-105 (builder a0b7584ba83e5237b free) | reviewer | adf91148e3456828f | claude/T-103-price-list | ../Gacha-RPG-T-103 |
 | T-150 a way back: PR 166 c13c3f7 green, strict review by a49aa2dd93fb0d7cf since 13:12Z; then T-164 (0029) by a556f870c7a4bf320 | reviewer | a49aa2dd93fb0d7cf | claude/T-150-way-back | ../Gacha-RPG-T-150 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | T-136 the portal: PR 164 repaired dcc20ff, green; a42540560cfcfbcbf looks at the difference since 13:52Z, then merge; then five paintings by ae3b3f273b87c19ae (under 1 dollar) | reviewer | a42540560cfcfbcbf | claude/T-136-portal | ../Gacha-RPG-T-136 |
