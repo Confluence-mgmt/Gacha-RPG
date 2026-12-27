@@ -34,6 +34,30 @@ namespace Game.RoomScreens.Tests
         };
 
         /// <summary>Holds the places and writes the pieces for the preview, on a tall phone, a small one and a tablet.</summary>
+        /// <summary>The steps of the picture room-host (RoomSceneTests), which only Unity makes: he is the host, and nothing lies over the crosses.</summary>
+        [Test]
+        public void TheWayToThePictureOfTheHost()
+        {
+            using var menu = new PaperMenu(RoomPlaces.All().Concat(Quests.Tests.ScreenshotTests.Everything().Where(p => p.Id != RoomPlaces.Room && p.Id != RoomPlaces.Join)).ToArray());
+            _ = new QuestCalls(menu.Player, PaperMenu.Config);
+            menu.Player.Energy.Points = 100;
+            using var rooms = new FakeRooms(menu.Player, PaperMenu.Config);
+            menu.Start();
+            Assert.IsTrue(menu.Desk.Go(Samples.HostWay[0]), "this home has other buttons");
+            menu.Pass(1200);
+            foreach (var step in Samples.HostWay.Skip(1).Take(Samples.HostWay.Length - 3))
+            {
+                Assert.IsTrue(menu.Tap(step), step + ": " + string.Join(", ", menu.Ids));
+                menu.Pass(1200);
+            }
+            Assert.IsTrue(menu.Has(Samples.HostWay[Samples.HostWay.Length - 2]));
+            Samples.Guests(rooms.Mine!);
+            menu.Pass(500);
+            Assert.AreEqual(rooms.Mine!.You!.Number, rooms.Mine.Host);
+            for (var seat = 1; seat < 4; seat++) Assert.IsTrue(menu.Has("Remove/" + seat));
+            Assert.IsNull(menu.Desk.PopUp);
+        }
+
         [Test]
         public void Places()
         {
@@ -135,6 +159,19 @@ namespace Game.RoomScreens.Tests
                     var (a, b) = (menu.Place(buttons[i].Id).AtLeast(tap, tap), menu.Place(buttons[j].Id).AtLeast(tap, tap));
                     Assert.IsFalse(a.X < b.Right - 1 && b.X < a.Right - 1 && a.Y < b.Bottom - 1 && b.Y < a.Bottom - 1, buttons[i].Id + " and " + buttons[j].Id + " in " + where);
                 }
+            // The cross lies on the card of his seat on purpose: that one takes no tap. It lies on nothing else, and its room ends on the glass.
+            foreach (var e in layout.Elements.Where(e => e.Id.StartsWith("Remove/", StringComparison.Ordinal)))
+            {
+                var at = e.HitNumbers!;
+                Assert.IsTrue(at[2] >= tap && at[3] >= tap && at[0] >= 0 && at[0] + at[2] <= 1080, e.Id + " in " + where);
+                foreach (var other in layout.Elements.Where(o => (o.Part.EndsWith("-button", StringComparison.Ordinal) || o.Part == "unit-card") && o.Id != "Unit/" + e.Id.Substring(7) && o.Id != e.Id && menu.Has(o.Id)))
+                {
+                    var (a, side) = (menu.Place(other.Id).AtLeast(tap, tap), menu.Place("Stage").X - 20);
+                    var (cross, y) = (menu.Place(e.Id), menu.Place("Stage").Y - 166 + at[1]);
+                    Assert.IsTrue(cross.Bottom > 0);
+                    Assert.IsFalse(a.X < side + at[0] + at[2] - 1 && side + at[0] < a.Right - 1 && a.Y < y + at[3] - 1 && y < a.Bottom - 1, e.Id + " and " + other.Id + " in " + where);
+                }
+            }
             var pieces = menu.Pieces.ToLookup(p => p.Id);
             foreach (var e in layout.Elements.Where(e => e.Part == "icon-button" && e.Text != null))
             {

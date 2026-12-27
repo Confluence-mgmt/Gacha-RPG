@@ -1,0 +1,73 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_u15b",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "2c84b855cd95428f2fcbe1738fb5014507d8936fd2c90cccbd13b42607343fa3",
+    "bytes": 5355191
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 is a finished painting of a witch with a scythe. Draw it again in exactly the same manner: the same person with the same face, hair, build and colors, the same clean anime line, cel shading, warm light, rim light and plain pale grey background. Only this is different: she is clearly a grown woman of thirty with a longer face, defined cheekbones and calm narrow eyes. Her dress is closed: a high laced collar up to the neck, dark cloth over the whole chest and both shoulders, no skin below the neck. Her long torn skirt falls closed to her shins without any slit, and below it she wears thick black leggings and the same laced boots: no bare leg anywhere. The curved blade is held by a thick iron socket with two rivets at the end of the pole, so blade and pole are one solid weapon, and the lantern hangs from that socket. Same hat with the silver moon, same hair, same smile, same pose and magenta flames. Exactly two arms and two hands. The whole figure is in the picture, nothing is cut off. No writing.",
+  "date": "2026-12-27T06:12:56Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "3:4"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/key_d/level-0-1/generated.png",
+      "sha256": "3f55f290ddc87911c33fd0641b546889adc862df470d17f926a94f9f84bf513b"
+    }
+  ],
+  "request_id": "01a2b621-7d34-7b71-a5b0-a951d63bb553",
+  "reservation": "722d9bd2df3148749f220468bb34399c",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.067712019,
+    "state": "reported",
+    "estimate_usd": 0.6414,
+    "basis": "at most 1019 tokens text_in, 1120 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

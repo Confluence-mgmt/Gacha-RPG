@@ -1,0 +1,28 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u14",
+  "tool": {
+    "name": "own script, art-src/u01/guide/heroes_guide.py"
+  },
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Size guide for the battle still of u14, blocks of color drawn by art-src/u01/guide/heroes_guide.py.",
+  "date": "2026-12-27T04:25:39Z",
+  "terms": {
+    "page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "read_on": "2026-12-27"
+  },
+  "references": [],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "battle_guide.png",
+    "sha256": "5d453d41077e6e5e76fee5c4df5403d068f38d185e5b1b20612b5e5059bc24ea",
+    "bytes": 96610
+  }
+}

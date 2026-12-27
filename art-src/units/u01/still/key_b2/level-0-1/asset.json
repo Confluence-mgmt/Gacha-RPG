@@ -1,0 +1,73 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_b2",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "1cd6994e711990fab1c7a940ab9dc71c4120164896662e30ea137f40e7bad5bd",
+    "bytes": 6305380
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 shows a knight with a gate shield and a small mace. Draw the same picture again with one change: the small mace is gone, and in its place he carries one colossal war mace. Everything else stays exactly as in picture 1: his face, dark brown hair, scar, green eyes, black armor with bronze and gold edges, torn green cape, wide stance, and the gate shield with its rocks and green glow at the left. The same Japanese anime drawing style with crisp ink lines and hard cel shading. The same plain light grey background. The war mace is as long as he is tall. Its thick black iron shaft with gold rings lies over his shoulder at the right side of the picture. His one hand on that side is raised in front of that shoulder and grips the shaft firmly, all fingers around it, the elbow bent; the shaft ends in a gold pommel just below that hand. The shaft goes up behind the shoulder to the upper right, and there, high above and beside his head and well away from it, is the gigantic mace head: wider and higher than his whole chest, a block of rough dark stone held in a black iron cage with two heavy gold bands and six massive pointed flanges. The stone is cracked open, and the same bright green light as at the shield glows in the cracks. Five small rocks float around the mace head. It looks immensely heavy and magnificent. The mace does not touch or overlap the shield. There is exactly one mace and one shield, he has exactly two arms and two hands. The picture is wider than picture 1, with free space at the right and above, so that the whole knight, the whole shield and the whole mace are inside it. No writing.",
+  "date": "2026-12-27T01:47:02Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/key_b/level-0-1/generated.png",
+      "sha256": "6a8c1c794ec4c2543ee7cc105738dcd896ace145141e6c795761b65aa7c68c01"
+    }
+  ],
+  "request_id": "01a2b52e-0c2b-7663-a4d4-2148204d6de7",
+  "reservation": "a61b847be3e2490dac56df83fc0e7c82",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.113593302,
+    "state": "reported",
+    "estimate_usd": 0.6425,
+    "basis": "at most 1627 tokens text_in, 1120 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

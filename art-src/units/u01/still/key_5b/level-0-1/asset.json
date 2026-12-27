@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_5b",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "72e3b821dab6abb5e1f9f69d2721a956ad890e2b4b1067d4f9e71979db0c3dad",
+    "bytes": 5558690
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "Key art of a collectible hero for a Japanese style fantasy role playing game, polished anime illustration: clean flowing line art, smooth luminous cel shading with soft painted gradients, clean saturated colors, crisp bright highlights in eyes, hair and metal. One adult woman of 30, clearly grown up, tall and athletic, seven and a half heads tall, whole figure from the hair to the shoes. A beautiful regal face with high cheekbones, full lips, large glowing amber eyes with heavy lids, long lashes and a proud calm look. Radiant deep brown skin. Long black locs with gold rings, tied high, swinging out behind her in the wind. She is a temple dancer and warrior in full splendor: a tailored long sleeved jacket of thick crimson cloth that closes at the neck, with a layered gold collar and one golden shoulder plate; very wide flowing saffron silk trousers gathered at the ankle; a broad violet sash whose two long ends stream far out behind her like ribbons of flame; golden bracers and elegant pointed golden shoes with closed toes. Her weapon is a colossal round golden battle gong, a full disc as wide as from her shoulder to her feet, much larger than her body, held like a giant throwing shield by a grip at its center back. Its rim is a sharp polished blade with five deep notches, and rings of glowing fire run outward over its hammered face. She stands in a strong wide dancer's stance, front knee bent, back leg long, the colossal gong held upright beside and behind her by one straight arm so that her whole body and face are free in front of it, the other hand stretched forward with open fingers. The figure is turned to the left side of the picture, both hands visible. Saffron gold is the one strong main color. Crimson red, violet and white hot orange support it. Accents of glowing fire orange. Fine ornament is gathered around the face, the collar and the weapon, all other cloth is smooth, clean and calm in large shapes. Strong warm key light from above and in front, deep cool shadows, a bright orange rim light along the back, a few drifting embers. Simple smooth background, pale warm grey fading to white. The whole weapon, all cloth and both feet are inside the picture with space around them. One person only, no writing, no frame.",
+  "date": "2026-12-27T01:31:59Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "3:4"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b520-40b2-7460-8e6b-62285cade00d",
+  "reservation": "908444f0bdbb42af8c1efc5090df55e1",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

@@ -59,6 +59,7 @@ namespace Game.RoomScreens
                 {
                     case RoomStage.Lobby: return Desk.Words.Text(_session.You?.Ready == true ? TextIds.NotReady : _session.IsHost && Waited(room).All(s => s.Number == room.You) ? TextIds.Start : TextIds.Ready);
                     case RoomStage.Countdown: return _session.IsHost ? Desk.Words.Text(TextIds.Stop) : null;
+                    case RoomStage.Fighting: return MayWatch ? Desk.Words.Text(TextIds.ToTheFight) : null;
                     case RoomStage.Results: return Desk.Words.Text(TextIds.Again);
                     default: return null;
                 }
@@ -72,6 +73,9 @@ namespace Game.RoomScreens
 
         /// <summary>The seat is only on another phone, or this one was signed out: it can take the seat back.</summary>
         private bool CanGoOn => _session.Closed == RoomsErrorCodes.OtherPhone || _session.Closed == ErrorCodes.NotLoggedIn;
+
+        /// <summary>He came back from the view of the fight, and it still runs.</summary>
+        private bool MayWatch => RoomPlaces.ShowFight != null && _session.Fight is { } fight && fight.Info.Fight == _seen && !_away && !RoomFights.IsBroken(_seen);
 
         private string Stage => RoomPlaces.StageOf(Desk, _session.Room?.Raid ?? "");
         private int Most => Desk.Config.Combat.Battle.UnitsPerParty;
@@ -138,7 +142,8 @@ namespace Game.RoomScreens
                 yield return Make.Part("Remove/" + number, "icon-button", "top", x + Wide - 70, 392, 64, 64, e =>
                 {
                     (e.Form, e.Icon, e.Tint) = ("round", "close", "danger");
-                    e.HitNumbers = new[] { x + Wide - 114, 362, 124, 124 };
+                    // It ends where the glass does. Its corner of the card is his: a tap on the card itself does nothing, and this one asks first.
+                    e.HitNumbers = new[] { x + Wide - 119, 362, 124, 124 };
                 });
         }
 
@@ -248,17 +253,28 @@ namespace Game.RoomScreens
             if (_session.Fight is { } fight && fight.Info.Fight != _seen && _session.Room?.Stage == RoomStage.Fighting)
             {
                 _seen = fight.Info.Fight;
-                _away = RoomPlaces.ShowFight?.Invoke(Desk, _session) == true;
+                Watch();
             }
             if (_session.Result is { } result && result.Fight != _ended && !(Desk.PopUp is ResultPopUp))
             {
                 _ended = result.Fight;
                 Desk.Open(new ResultPopUp(_session, result, Stage, _session.IsHost, Again));
             }
+            else if (_session.Room is { Stage: RoomStage.Results } or { Stage: RoomStage.Lobby } && _seen != _ended && _session.Result?.Fight != _seen && !(Desk.PopUp is ResultPopUp))
+            {
+                _ended = _seen; // it ended while the line was cut, and that is not told twice
+                Desk.Open(new ResultPopUp(_session, new RoomResult { Fight = _ended, Outcome = RoomOutcome.Running }, Stage, _session.IsHost, Again));
+            }
             var rested = _rests > 0;
             _rests -= milliseconds;
             fresh |= !Means() || rested && _rests <= 0; // it looks dull while it rests
             if (fresh) Show();
+        }
+
+        private void Watch()
+        {
+            _away = RoomPlaces.ShowFight?.Invoke(Desk, _session) == true;
+            if (_away) Desk.Open(new LoadingPopUp());
         }
 
         /// <summary>Whether the main button still means what it did when the player could last read it.</summary>
@@ -372,6 +388,7 @@ namespace Game.RoomScreens
             }
             if (_session.Line != RoomLine.Open || !(_session.Room is { } room)) return;
             if (room.Stage == RoomStage.Results) Again();
+            else if (room.Stage == RoomStage.Fighting && MayWatch) Watch();
             else if (room.Stage == RoomStage.Countdown && _session.IsHost) Ask(session => session.ReadyAsync(false));
             else if (room.Stage != RoomStage.Lobby || !(_session.You is { } you)) return;
             else if (!HasUnits) Choose();

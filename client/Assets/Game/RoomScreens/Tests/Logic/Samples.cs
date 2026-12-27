@@ -1,11 +1,22 @@
 using System;
 using Game.Contracts;
 using Game.Net.Tests;
+using Game.Quests.Tests;
 
 namespace Game.RoomScreens.Tests
 {
     internal static class Samples
     {
+        /// <summary>From home into a room of his own. With the last but one the others come (Guests), and the last is a cross on one of them.</summary>
+        public static readonly string[] HostWay = { "Quests", "Back", "Places/Exploring", "Event/ev_test", "Stage/" + QuestCalls.Giant, "Together", "Kind/friends", "Invite", "Remove/1" };
+
+        public static void Guests(FakeRoom room)
+        {
+            room.Sit(222_222);
+            room.Sit(333_333);
+            room.Ready(room.Sit(444_444), true); // whoever comes undoes it for all
+        }
+
         /// <summary>What one win brings, given to this player as the server does: first the drops, then the first meeting.</summary>
         public static RoomReward Win(FakePlayer player) => new RoomReward
         {

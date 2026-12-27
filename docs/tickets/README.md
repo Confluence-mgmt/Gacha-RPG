@@ -35,8 +35,8 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-027 | Art tools: cut out, check, pack | parallel | none | merged |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | merged |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | in flight |
-| T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | in flight |
-| T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | todo |
+| T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | merged |
+| T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | in flight |
 | T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
 | T-033 | Fire Giant Boss art | parallel | T-031, T-041 | todo |
 | T-034 | Art gate: real art in the real fight | serial | T-024, T-029, T-032, T-033, T-076 | todo |
@@ -74,14 +74,14 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-066 | Arts Chain in the fight | serial | T-018 | merged |
 | T-067 | A battle uses everything the player has | serial | T-045, T-047, T-052, T-055, T-058, T-060 | merged |
 | T-068 | Limits for reading and for stuck changes | serial | T-065 | merged |
-| T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067, T-075, T-085, T-087, T-088 | todo |
+| T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067, T-075, T-085, T-087, T-088, T-143 | todo |
 | T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069, T-133 | todo |
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | todo |
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
-| T-076 | The look, second round, with real art | serial | T-021, T-040 | todo |
+| T-076 | The look, second round, with real art | serial | T-021, T-040 | approved 906886169774e8db22bec73ffed2447e3f937ba7 |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | merged |
 | T-078 | From the map to the result | parallel | T-021, T-055, T-077 | merged |
 | T-079 | Units, equipment and growing | parallel | T-077 | merged |
@@ -107,7 +107,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-099 | The full test of the app is green | parallel | T-079, T-097 | merged |
 | T-100 | What the app keeps on the phone is private | serial | T-090, T-092 | todo |
 | T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | merged |
-| T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | merged |
+| T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | approved 59503a4ee82a46485b7e8042c14145c97086a37e |
 | T-103 | The price list for real money | parallel | none | todo |
 | T-104 | Crystals owed after a refund | serial | none | todo |
 | T-105 | The book of purchases | serial | T-103 | todo |
@@ -121,7 +121,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-113 | The app's side of a purchase | parallel | T-105 | todo |
 | T-114 | The shop for real money on screen | parallel | T-110, T-111, T-113 | todo |
 | T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | todo |
-| T-116 | Link an account and get it back on a new phone: server | serial | none | in flight |
+| T-116 | Link an account and get it back on a new phone: server | serial | none | merged |
 | T-117 | Two accounts, one login: server | serial | T-116 | todo |
 | T-118 | Deleting a linked account: server | parallel | T-116 | todo |
 | T-119 | "Move the account" and "I already have an account" | serial | T-098, T-100, T-116, T-117, T-118 | todo |
@@ -156,3 +156,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146 | todo |
 | T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147 | todo |
 | T-150 | A way back after a link was taken off | serial | T-116 | todo |
+| T-151 | The check runs in more parts | parallel | none | merged |
+| T-152 | Proof for the art tools that make the figures | parallel | T-030 | todo |
+| T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
+| T-154 | The check guards itself | parallel | T-151 | todo |

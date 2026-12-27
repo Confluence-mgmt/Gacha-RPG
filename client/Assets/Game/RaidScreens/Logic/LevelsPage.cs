@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Menu;
 using Game.Quests;
@@ -13,18 +14,34 @@ namespace Game.RaidScreens
     public sealed class LevelsPage : MenuPage
     {
         private const string Level = "Level/";
-        private readonly WeeklyRaidInfo _info;
+        private readonly WeekEnd _week = new WeekEnd();
+        private WeeklyRaidInfo _info;
 
+        /// <param name="info">What the page before knows, so that something stands here at once.</param>
         public LevelsPage(WeeklyRaidInfo info) => _info = info;
 
         public override string? Title => Desk.Words.Text(TextIds.Levels);
         public override string? TitleCount => Desk.Words.Text(TextIds.FullWins, ("left", _info.FullWinsLeft), ("most", _info.FullWinsPerWeek));
 
+        /// <summary>Also on the way back from a room: a fight since has taken a full win, and another boss may be there.</summary>
+        public override async Task LoadAsync()
+        {
+            _info = await Desk.Server.Service<IWeeklyRaidService>().GetWeeklyRaid();
+            _week.Heard(_info, Desk.Now);
+            Show();
+        }
+
+        public override void Tick(float milliseconds)
+        {
+            if (_info.Levels.Length == 0) Desk.Back(); // no raid any more. The page before says so
+            else if (_week.IsDue(Desk.Now)) Desk.Load(this);
+        }
+
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
             var y = 500f;
-            yield return Make.Part("Boss", "name-plate", "list", 140, y, 800, 84, e => (e.Text, e.Role) = (words.Name("raid." + _info.Boss), "title"));
+            if (_info.Boss != "") yield return Make.Part("Boss", "name-plate", "list", 140, y, 800, 84, e => (e.Text, e.Role) = (words.Name("raid." + _info.Boss), "title"));
             y += 100;
             yield return Make.Part("Rules", "panel", "list", 20, y, 1040, 104 + 62 * _info.Rules.Length, e => e.Text = words.Text(TextIds.Rules));
             y += 92;
@@ -54,6 +71,11 @@ namespace Game.RaidScreens
         public override void Tapped(string id)
         {
             if (!id.StartsWith(Level, StringComparison.Ordinal)) return;
+            if (_info.Refused is { } why)
+            {
+                RaidPlaces.Refuse(Desk, why);
+                return;
+            }
             var stage = RoomPlaces.StageOf(Desk, _info.Levels[int.Parse(id.Substring(Level.Length))].Raid);
             // A level that this app does not know: the server has a newer game.
             if (Stages.Row(Desk, stage) == null) RaidPlaces.Refuse(Desk, RoomsErrorCodes.WrongVersion);

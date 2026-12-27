@@ -814,6 +814,41 @@ namespace Game.RoomScreens.Tests
             Assert.IsFalse(_rooms.IsConnected);
         }
 
+        /// <summary>The seat is there while he already goes: he is not pulled into the room, and it is given back.</summary>
+        [Test]
+        public void ADoorDoesNotFollowHim()
+        {
+            var room = _rooms.Open(Giant, RoomKind.Friends, 222_222);
+            _rooms.Friend(222_222, hosts: room);
+            _menu.Desk.Go(RoomPlaces.Join);
+            Pass(900);
+            _rooms.HoldRequests = true;
+            Tap("Row/0", 100);
+            _menu.Desk.Go(MenuFrame.Home);
+            _rooms.LetArrive();
+            Pass(1500);
+            Assert.IsNotInstanceOf<RoomPage>(_menu.Desk.Page);
+            Assert.IsNull(_rooms.Mine);
+        }
+
+        /// <summary>Another page lies over the door by now. The no of the server is not for that one.</summary>
+        [Test]
+        public void ANoForACoveredDoorOpensNoWindow()
+        {
+            var room = _rooms.Open(Giant, RoomKind.Friends, 222_222);
+            _rooms.Friend(222_222, hosts: room);
+            _menu.Desk.Go(RoomPlaces.Join);
+            Pass(900);
+            _rooms.HoldRequests = true;
+            Tap("Row/0", 100);
+            _menu.Desk.Go(RoomPlaces.Room, Giant);
+            _rooms.No = new RoomAnswer { Refused = RoomsErrorCodes.Full };
+            _rooms.LetArrive();
+            Pass(900);
+            Assert.IsInstanceOf<OpenPage>(_menu.Desk.Page);
+            Assert.IsNull(_menu.Desk.PopUp);
+        }
+
         /// <summary>He goes before the server has answered. It does what he asked for, so he has to be taken out again.</summary>
         [Test]
         public void ADoorLeftWhileAskingKeepsNoSeat([Values(false, true)] bool joins, [Values("answer comes", "answer is lost", "refused")] string how)

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using Game.BattleView;
 using Game.Contracts;
 using Game.Net;
 using Game.RoomScreens;
@@ -88,6 +89,53 @@ public sealed class RealRoomTests(PostgresFixture postgres)
             await one.UntilAsync(() => two.Session.Room!.Stage == RoomStage.Lobby, "the lobby again", two);
             Assert.Null(two.Session.Fight);
             Assert.NotNull(two.Session.Reward); // he still reads
+        });
+    }
+
+    /// <summary>What the player sees is the server's fight, to its last blow: with taps, over a line that breaks, and without a word about a difference.</summary>
+    [Fact]
+    public async Task TheViewPlaysTheFightOfTheServer()
+    {
+        await using var server = await RoomServer.StartAsync(postgres);
+        var (ann, bob) = (await server.PlayerAsync(connected: false), await server.PlayerAsync(connected: false));
+        var reports = new List<Exception>();
+        await OneThread.RunAsync(async () =>
+        {
+            await using var one = await App.StartAsync(server, ann);
+            await using var two = await App.StartAsync(server, bob);
+            await one.Session.OpenAsync();
+            await two.Session.OpenAsync();
+            await one.DoAsync(s => s.CreateAsync("r_rats", RoomKind.Code));
+            await one.UntilAsync(() => one.Session.Room != null, "the room");
+            await two.DoAsync(s => s.JoinAsync(one.Session.Room!.Code));
+            await one.UntilAsync(() => one.Session.Room!.Seats.Length == 2 && two.Session.Room != null, "both sit there", two);
+            await one.DoAsync(s => s.ChooseAsync(ann.Units));
+            await two.DoAsync(s => s.ChooseAsync(bob.Units));
+            await ReadyAsync(one, two);
+            await ReadyAsync(two, one);
+            await one.UntilAsync(() => one.Session.Fight != null && two.Session.Fight != null, "the fight", two, playing: true);
+
+            var config = BattleSamples.Load(server.Played);
+            if (RoomFights.Order(two.Session, config, reports.Add) is not { } made) throw new InvalidOperationException("another start: " + string.Join("\n", reports));
+            var fight = two.Shows = made.Order.Start(config);
+            var me = two.Session.Room!.You;
+            Assert.Equal(me, made.Order.Player);
+            fight.Press(BattleInput.SetAuto(0, me, 0, AutoSlot.Skill, AutoMode.Off));
+            await one.UntilAsync(() => fight.Inputs.Any(i => i.Action == InputAction.SetAuto && i.PlayerSlot == me), "the tap", two, playing: true);
+
+            two.Session.HangUp();
+            var last = two.Session.Fight!;
+            await one.UntilAsync(() =>
+            {
+                last = two.Session.Fight ?? last;
+                return fight.IsOver && one.Session.Reward != null;
+            }, "the last blow", two, playing: true);
+            two.Shows = null;
+            Assert.Empty(reports);
+            Assert.Null(made.Source.WrongSince);
+            Assert.Equal((last.Hash!.Value.Tick, last.Hash.Value.Hash), (fight.State.Tick, fight.Hash));
+            Assert.Equal(BattleOutcome.Victory, fight.State.Outcome);
+            await one.UntilAsync(() => two.Session.Reward != null, "his reward", two, playing: true);
         });
     }
 
@@ -268,6 +316,9 @@ public sealed class RealRoomTests(PostgresFixture postgres)
 
         public RoomSession Session { get; private set; }
 
+        /// <summary>The Battle scene is open with this.</summary>
+        public Fight? Shows { get; set; }
+
         public static async Task<App> StartAsync(RoomServer server, RoomPlayer player, string? address = null, bool pings = false)
         {
             var app = new App(server, address ?? server.Address, pings);
@@ -309,7 +360,9 @@ public sealed class RealRoomTests(PostgresFixture postgres)
         private void Picture()
         {
             var now = Stopwatch.GetTimestamp();
-            Session.Tick((float)Stopwatch.GetElapsedTime(_ticked, now).TotalMilliseconds);
+            var ms = (float)Stopwatch.GetElapsedTime(_ticked, now).TotalMilliseconds;
+            if (Shows != null) Shows.Pass(.1f); // it takes the session along. The clock of the rooms goes 99 ms for each picture
+            else Session.Tick(ms);
             _ticked = now;
         }
 

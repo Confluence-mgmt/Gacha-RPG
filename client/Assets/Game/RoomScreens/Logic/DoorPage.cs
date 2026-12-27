@@ -63,8 +63,7 @@ namespace Game.RoomScreens
                 if (session.TakeFault() is { } fault) RoomPlaces.Trouble(Desk, fault, Stands);
                 if (session.Room != null)
                 {
-                    if (!Stands) return; // he is on his way somewhere else, and Left ends it
-                    if (!Desk.Go(new RoomPage(session, _back))) return;
+                    if (!Desk.Go(new RoomPage(session, _back))) return; // he is on his way somewhere else, and Left ends it
                     (_session, _wanted) = (null, null);
                     Forget();
                     return;
