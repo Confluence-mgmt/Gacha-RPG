@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T07:12Z | Film 4 of Kaeda is sent
+Heartbeat: 2026-12-27T07:16Z | T-153: a word while the line is lost
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -31,7 +31,7 @@ Enough to pick each one up again after a crash.
 | T-076 (PR 148) repaired at 906886169774e8db, green; second look by a5ffc6503a5736ea7 since 06:52Z, then merge AFTER PR 150. Left over for T-136: contrast of RoomScreens/Logic/OpenPage.cs:39 (panel like the guild's), empty top of the Shop, old summon banners and world map | worker | ae3b3f273b87c19ae | - | - |
 | T-076 (PR 148) repaired at 906886169774e8db, green; second look by a5ffc6503a5736ea7 since 06:52Z, then merge AFTER PR 150. Left over for T-136: contrast of RoomScreens/Logic/OpenPage.cs:39 (panel like the guild's), empty top of the Shop, old summon banners and world map | worker | - | claude/T-076-look | ../Gacha-RPG-T-076 |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
-| T-082: raid page on main (548b69e). Raid fight PR 149 d4c5c79 REFUSED (06:35Z, three small findings, scratchpad/T-082-fight-review.md); a92274ed99fd9785a repairs, then a1f56d52bd3acc4ad looks again; after the merge a Unity run must show TheFightOfTheServerAndTheWayBack and the picture room-host. Then part 3, the arena, by a92274ed99fd9785a. Open: a goodbye without a code can leave a lobby joined from another phone (server should say when a seat was taken) | reviewer | a1f56d52bd3acc4ad | claude/T-082-raid-fight | ../Gacha-RPG-T-082 |
+| T-082: raid page on main (548b69e). Raid fight PR 149 repaired at 7d8c6511892e4775, green; a1f56d52bd3acc4ad looks at the repairs since 07:20Z, then merge and Unity; after the merge a Unity run must show TheFightOfTheServerAndTheWayBack and the picture room-host. Then part 3, the arena, by a92274ed99fd9785a. Open: a goodbye without a code can leave a lobby joined from another phone (server should say when a seat was taken) | reviewer | a1f56d52bd3acc4ad | claude/T-082-raid-fight | ../Gacha-RPG-T-082 |
 | T-102 follow-up, one small PR on a new branch claude/T-102-second: the six points in scratchpad/T-102-followups.md (tests for the second start and the log folder, one warning line, install-unity.sh downloads again when the transfer breaks) | worker | a0b7584ba83e5237b, since 06:45Z | claude/T-102-second | ../Gacha-RPG-T-102 |
 
 ## Order into main
@@ -44,7 +44,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-153 |
+| Ticket | T-154 |
 | Ruling | R91 |
 | Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
 
