@@ -68,3 +68,11 @@ Collected from reviews. Take them along when a ticket touches the place. Nothing
 - `MotionShow.cs`, `Seat.Flinch`: a blow that stuns the hero during his own ability never shows `hurt`. No enemy stuns today. Into T-159 or T-163, before one does.
 - Missing tests, code right: `Gifts.cs` (`Remember()` after each tick, source or end of a heal each second, size and length of a buff, `OtherAllies`, `AllEnemies`); `MotionShow.cs` (a blow around `tail`, while he acts without a sheet, `hurt` giving way to walking); `MotionSheet.Opens` upwards.
 - The cure for the garbage count is harmless, but the fault could not be made again, so its effect is not proved.
+
+## From the last review of PR 174 (T-140), one small PR
+
+- `story.s3_1.before.7`: "at the market" is wrong, they spoke in the street of 1-6. Same in `docs/handoff/story-lines.md`.
+- A test that ties each text key to `story.<stage>.<when>.<number>` and each line to its speaker; a scene moved to another stage stays unnoticed today.
+- `Letters.Fit` for the words of every stage row.
+- "Gacha RPG" still stands in the title of `docs/GACHA_RPG_SPEC.md` and in `.gitleaks.toml`.
+- Hooks left at null by `PrepareTests` (`QuestFight.GoOn`, `QuestFight.Over`) and `FakeRooms` (`RoomPlaces.ShowFight`), see T-169.

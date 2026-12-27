@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T21:40Z | T-140 is approved
+Heartbeat: 2026-12-27T21:41Z | T-140 is on main: names and story of the first three worlds
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the order of work, the reasons and everything the old chat knew.
-- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 101 of 174 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
+- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 102 of 174 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
 - R65: more than five pull requests are open, so nothing new starts. First finish and merge, in the order of the handoff, part 3.
 - The shaky arena test is cured (PR 177). Unity on main: the run of `6528a0f1` has two red tests left and no picture fault (99 of 99). One is cured by T-167, which that run did not have yet; the other is T-169, and there the app itself works. T-169 is being built (branch `claude/T-169-portal-sound`).
 - Pictures: 15.66 of 39 dollars spent, all of it on main. Only one branch buys at a time. The other nine heroes wait for the person's yes.
@@ -20,12 +20,11 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: reviews of PR 170, 174 and 176 (two), builders of T-105, T-156, T-172 (branch `claude/T-172-judges-exam`) and T-171 (the mannequin, branch `claude/T-171-mannequin`). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: last review of PR 170, reviews of PR 176, 179 (strict) and 182, builders of T-156, T-171 (PR 180) and T-172 (PR 181). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-137 | PR 170: repaired at `3a560103`, review 2 (last) | claude/T-137-sharp-figures |
-| T-140 | PR 174: texts written anew, `d58cb020`; review 1 approved `306ed860`; approved at `ab86c19c`, merging. After it, one small PR: line 7 of scene 3-1 says "at the market", it was the street (1-6); a test that ties each scene to its stage, time and speakers; the length of stage lines; the person reads chapter 1 | claude/T-140-names |
 | T-171 | PR 180: the mannequin works at `5c417edb`; Super and True Arts get more force, then review 1; the person looks at the poses | claude/T-171-mannequin |
 | T-172 | PR 181: exam 1 held with 18 fresh judges, NOT passed: 24 of 30, 2 false alarms in 32 (forearm 0 of 3, gaze 4 of 6, knee 2 of 3, all else found). Better questions and a second exam with new faults are being built | claude/T-172-judges-exam |
 | T-169 | PR 182: cause found, built at `2ff6bf68`, short review | claude/T-169-portal-sound |
@@ -60,4 +59,4 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 101 | Three red things in Unity (handoff, part 4) |
+| 102 | Three red things in Unity (handoff, part 4) |

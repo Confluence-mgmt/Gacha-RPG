@@ -145,7 +145,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | review |
 | T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | merged |
 | T-139 | Story scenes that can be skipped | parallel | T-138 | merged |
-| T-140 | The first three worlds get their names and lines | serial | T-139 | approved ab86c19ca4aa8d85749cca5d415ecae8b8e85b81 |
+| T-140 | The first three worlds get their names and lines | serial | T-139 | merged |
 | T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140, T-156 | todo |
 | T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140 | todo |
 | T-143 | The launch ends at Awakened | serial | none | merged |
