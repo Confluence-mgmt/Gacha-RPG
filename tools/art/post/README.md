@@ -10,6 +10,7 @@ tools/art/post/run.sh run <unit folder> --out <folder> --action skill   look at 
 tools/art/post/run.sh run <unit folder> --out <folder> --partial        pack although actions are missing
 tools/art/post/run.sh grid <large picture> --out <new folder>/still.png     read a large picture back into its pixels
 tools/art/post/run.sh compare --way "A=<pack>" --way "B=<pack>" --action skill --out <folder>     several ways beside each other
+tools/art/post/run.sh motion u01 --out <folder> [--parts <home of tools/motion>]                  the score sheets for the app, and their pictures
 tools/art/post/run.sh --test                                            the tests
 ```
 
@@ -65,6 +66,13 @@ A battle figure is 96 to 110 pixels high on 256 x 256, made of a few poses that 
    - Clips are not taken: a clip can be the guide of a pose, see `../jobs/README.md`. Units made of clips work as before.
 4. `run.sh run` packs it into the same format as clips. A held pose lies in the atlas once and is named in many frames.
 5. `run.sh compare` reads finished packs and writes `compare_<action>.webp` (1080 wide, one row for each way, quiet and busy ground, real holds) and `compare_<action>.png` (every pose).
+
+## The score sheets of the abilities (T-158)
+
+`run.sh motion u01 --out <folder>` turns the sheets the film plays (`tools/motion/scores/u01`) into `motion.json`; with `--parts` it also packs every picture
+they name: drawings of the hero, large effects, showcases, and the enemy into `enemy/`. Files, fields and budget: `docs/MOTION.md`, "The data of an ability".
+There is no frame number in `motion.json`: it counts in seconds. Only the hits have numbers, and those are the ones of the sim, whose first hit is called 0.
+Something unknown, missing, empty or too large is refused (exit 2) and an older pack stays as it was.
 
 ## What goes in (T-026 writes this)
 

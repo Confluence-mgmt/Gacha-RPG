@@ -76,13 +76,19 @@ namespace Game.Impact.Tests
         [UnityTest]
         public IEnumerator WhenItCannotStartTheFightGoesOn()
         {
-            ImpactScreen.Making = () => throw new InvalidOperationException("Impact cannot start");
+            var isMaking = false;
+            ImpactScreen.Making = () =>
+            {
+                isMaking = true;
+                throw new InvalidOperationException("Impact cannot start");
+            };
             try
             {
                 LogAssert.Expect(LogType.Exception, "InvalidOperationException: Impact cannot start");
                 var before = Find();
                 Assert.IsTrue(BattleScreen.OpenTest());
-                yield return Until(() => Find() != null && Find() != before && Find()!.GetComponent<OverlayScreen>().OverTheField != null);
+                // Its pictures are painted beside the fight, and that can end long after the overlay is there.
+                yield return Until(() => isMaking && Find() != null && Find() != before && Find()!.GetComponent<OverlayScreen>().OverTheField != null);
                 _it = Find()!;
                 Assert.IsNull(_it.Show);
                 var fight = _it.GetComponent<BattleScreen>().Fight!;
