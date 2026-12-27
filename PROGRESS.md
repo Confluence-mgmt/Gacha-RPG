@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T20:06Z | Android first (R99, T-173); T-157 is approved
+Heartbeat: 2026-12-27T20:08Z | Builders for T-105 and T-164, PR 177 is approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,7 +20,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: repair of PR 170, merge of PR 171, review of PR 177 (cure of the shaky arena test), builders of T-140, T-156 and T-171 (the mannequin, branch `claude/T-171-mannequin`; it starts although six pull requests are open, because all pictures wait for it and it touches no file of theirs). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: repair of PR 170, merge of PR 171, merges of PR 177 (cure of the shaky arena test) and PR 172 one after the other, builders of T-105, T-140, T-156, T-164 and T-171 (the mannequin, branch `claude/T-171-mannequin`; it starts although six pull requests are open, because all pictures wait for it and it touches no file of theirs). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
