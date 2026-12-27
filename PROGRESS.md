@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T01:39Z | T-088: bots approved
+Heartbeat: 2026-12-27T01:42Z | R70: 2b is the look of the game
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,7 +22,7 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
-| T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); fal.ai key is there since 27 December 01:15Z (25 USD, top-up off; the go: under 20 USD in all, report the cost). Eight designs made (0.48 USD by list price, 54f5195), shown to the person; they look like a western comic, so four heroic versions (1, 2, 4, 5) are made from the budgeted second round, round one refused by the person ("none fits": wants the anime look and archetypes of the reference game, R69), round two better; round three: four anime heroes A to D (fighter, tank, healer, witch), then the person picks one for the trial | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
+| T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); fal.ai key is there since 27 December 01:15Z (25 USD, top-up off; the go: under 20 USD in all, report the cost). Eight designs made (0.48 USD by list price, 54f5195), shown to the person; they look like a western comic, so four heroic versions (1, 2, 4, 5) are made from the budgeted second round, round one refused by the person ("none fits": wants the anime look and archetypes of the reference game, R69), round two better; PICKED: 2b is the style of the game and the heroine of the trial (R70). Now: battle still, then three finishes in the real fight, then the person picks the finish | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
 | T-092 saved taps (PR 137): c697421 repaired, green, T-090 joined; second look by a7762040220918752 runs. If T-029 merges after it: "Game.Effects" into Resume/Tests/Game.Resume.Tests.asmdef and the ImpactShow call in Tests/Logic/ResumeTests.cs | reviewer | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
 | T-101 pages left by going forward (Auto equip) | worker | - | claude/T-101-forward-pages | ../Gacha-RPG-T-101 |
 | T-102 full test of the app: leftovers of T-099 (Unity run 52033097809 of 037f55b: ALL GREEN for the first time, 96 screens, 288 pictures in 857 s) | worker | - | claude/T-102-check-leftovers | ../Gacha-RPG-T-102 |
@@ -41,7 +41,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-128 |
-| Ruling | R70 |
+| Ruling | R71 |
 | Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
 
 ## Waiting
@@ -50,7 +50,7 @@ Only the orchestrator hands these out.
 |---|---|
 | T-008 | Apple Developer account and key |
 | T-009 | AWS account, budget approval |
-| T-030 | the person picks one of eight designs (when they are drawn); later the PixelLab key for way B |
+| T-030 | the person picks one of three finishes (when they are made); later the PixelLab key for way B |
 
 ## Numbers
 
