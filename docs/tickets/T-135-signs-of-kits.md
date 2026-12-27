@@ -1,0 +1,23 @@
+## T-135 The fight shows what the kits do
+
+**User:** I see at one look that the tank takes the hits, that Kaeda burns and that a boss has three wounds
+
+**Lane:** parallel
+
+**Read:** This file, `docs/tickets/first-ten.md`, `client/Assets/Game/BattleOverlay/README.md`, design add-on on battle, rulings R59 (5 signs a card, two lines), R25
+
+**Borrows:** The signs of the overlay of today
+
+**Owns:** `client/Assets/Game/BattleOverlay/`
+
+**Stays out of:** `sim/`, `config/`, `client/Assets/Game/BattleView/`
+
+**Blocked by:** T-131, T-133
+
+**Done when:**
+1. Signs for cover, barrier with its rest, state with stage and rest, wounds 1 to 3, item speed, resistance down with layers → `OverlayTests.SignOfEveryKind`
+2. More than 5 signs: the most important 5, always in the same order → `OverlayTests.FiveSigns`
+3. A kind without a sign turns the check red → `OverlayTests.NoKindForgotten`
+4. Captures, and a fresh judge names what each sign means (R25) → `docs/style/judge.md`
+
+**Must-hold:** none
