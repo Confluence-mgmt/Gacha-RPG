@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T15:12Z | T-150 merged; free now: T-164, T-118, T-168
+Heartbeat: 2026-12-27T15:13Z | T-140: short names over heads
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
