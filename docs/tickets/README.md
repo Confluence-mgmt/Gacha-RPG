@@ -123,13 +123,13 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | todo |
 | T-116 | Link an account and get it back on a new phone: server | serial | none | merged |
 | T-117 | Two accounts, one login: server | serial | T-116 | merged |
-| T-118 | Deleting a linked account: server | parallel | T-116 | todo |
+| T-118 | Deleting a linked account: server | parallel | T-116, T-150 | todo |
 | T-119 | "Move the account" and "I already have an account" | serial | T-098, T-100, T-116, T-117, T-118 | todo |
 | T-120 | Native sign-in with Apple and Google | parallel | T-116 | todo |
 | T-121 | Unity's purchasing package behind our interface | serial | T-113 | todo |
 | T-122 | Apple's sandbox: a real purchase and a real refund | serial | T-008, T-009, T-109, T-114, T-121 | todo |
 | T-123 | Google's test purchases: a real purchase and a real refund | serial | T-008, T-009, T-109, T-114, T-121 | todo |
-| T-124 | Real sign-in on both platforms | serial | T-008, T-009, T-118, T-119, T-120, T-150 | todo |
+| T-124 | Real sign-in on both platforms | serial | T-008, T-009, T-118, T-119, T-120, T-150, T-168 | todo |
 | T-125 | The web page for deleting an account | serial | T-009, T-118, T-124 | todo |
 | T-126 | Age signals of the stores | serial | T-109, T-122, T-123 | todo |
 | T-127 | Open the shop | serial | T-112, T-115, T-122, T-123, T-124, T-125, T-126 | todo |
@@ -155,7 +155,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | todo |
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146 | todo |
 | T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147 | todo |
-| T-150 | A way back after a link was taken off | serial | T-116 | review |
+| T-150 | A way back after a link was taken off | serial | T-116 | approved e3aabac80a313fe42d5eacf682653559af32ad66 |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
@@ -173,3 +173,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-165 | Choosing a name: screen | serial | T-164, T-136 | todo |
 | T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153 | todo |
 | T-167 | The check is short again | serial | T-029 | in flight |
+| T-168 | Support ends a login on the admin page | parallel | T-150 | todo |

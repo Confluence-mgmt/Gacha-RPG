@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T14:52Z | T-157 refused, repair
+Heartbeat: 2026-12-27T14:59Z | T-150 approved; R94; T-168
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Enough to pick each one up again after a crash.
 | Standing rule since T-152 (merged): only ONE branch buys pictures at a time; a new money ruling names one sum only | orchestrator | - | - | - |
 | T-156 abilities get the time and the blows of the recordings (R92), since 14:40Z | worker | aeac7570eaa7da7f6 | claude/T-156-ability-times | ../Gacha-RPG-T-156 |
 | T-105 the book of purchases (strict), since 14:55Z; T-139 story scenes are on main (PR 167), T-140 is free | worker | a0b7584ba83e5237b | claude/T-105-purchases | ../Gacha-RPG-T-105 |
-| T-150 way back: PR 166 e3aabac green, built by R93 without exception; round 2 (last) by a49aa2dd93fb0d7cf; then T-164 by a556f870c7a4bf320 | reviewer | a49aa2dd93fb0d7cf | claude/T-150-way-back | ../Gacha-RPG-T-150 |
+| T-150 way back: PR 166 e3aabac APPROVED, merging; then T-164 (a556f870c7a4bf320), T-118 (R94: never deleted at once with a login), T-168 (support ends a login) | orchestrator | - | claude/T-150-way-back | ../Gacha-RPG-T-150 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | T-136 the portal is on main (PR 164). Now a small PR: five paintings (under 1 dollar), a test for the tear with "Fewer flashes", no silent portal | worker | ae3b3f273b87c19ae | claude/T-136-paintings | ../Gacha-RPG-T-136b |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
