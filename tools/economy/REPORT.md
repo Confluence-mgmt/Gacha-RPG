@@ -8,7 +8,7 @@ This page is written by a program, `tools/economy`. It lets 1,000 invented playe
 - **Yes.** He wins a Weekly Raid within three weeks. 100% do by day 21, the middle one on day 15.
 - **Yes.** He gets about 600 free crystals in the first month, and 200 to 240 in each one after it. He gets 600 in month 1, 224 in month 2, 224 in month 3, on average over 7 start dates.
 - **No.** Everything that comes in is also good for something, still in the last month. These only pile up: gold, soul, break stone, enhance large, enhance small, giant fire fragment, xp big.
-- **Yes.** His team can win against a boss when he first comes there. At least 50% of the real fights by hand should be won. Played with the units he then has: fire giant advanced 66% won by hand and 76% on auto, raid dawn herald 5 100% won by hand and 100% on auto, raid hollow mountain 5 100% won by hand and 100% on auto.
+- **Yes.** His team can win against a boss when he first comes there. At least 50% of the real fights by hand should be won. Played with the units he then has: fire giant advanced 64% won by hand and 72% on auto, raid dawn herald 5 100% won by hand and 100% on auto, raid hollow mountain 5 100% won by hand and 100% on auto.
 
 ## What a player has
 
