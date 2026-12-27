@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T02:14Z | Review of PR 144 runs, PR 141 next
+Heartbeat: 2026-12-27T02:17Z | R74: look of the menus picked, portals in place of bells
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,7 +23,7 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); fal.ai key is there since 27 December 01:15Z (25 USD, top-up off; the go: under 20 USD in all, report the cost). Eight designs made (0.48 USD by list price, 54f5195), shown to the person; they look like a western comic, so four heroic versions (1, 2, 4, 5) are made from the budgeted second round, round one refused by the person ("none fits": wants the anime look and archetypes of the reference game, R69), round two better; PICKED: 2b is the style of the game and the heroine of the trial (R70). Now: battle still, then three finishes in the real fight, then the person picks the finish. Tank drawn anew (key_b3 barrel mace, key_b2_giant spiked ball): answer: keep the man, NO weapon, one massive shield, bare fist (kaeda_b4.jpg is coming); 1.38 of 20 dollars spent | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
-| T-076 painted look of the menus (R72): ae3b3f273b87c19ae builds, at most 4 dollars; first a list of pictures, then one Home picture, then two proposals, then a fresh judge, then the person. T-128 (words for the ten kits, first-ten.md) starts with the next free place. | worker | - | claude/T-076-look | ../Gacha-RPG-T-076 |
+| T-076 painted look of the menus (R72): ae3b3f273b87c19ae builds, at most 4 dollars; PICKED: direction A (R74); no proposal B, no bells, Summon is a portal. New Home, then Battle, then a fresh judge, then the PR. After it T-136 (portal, no bells). T-128 (words for the ten kits, first-ten.md) starts with the next free place. | worker | - | claude/T-076-look | ../Gacha-RPG-T-076 |
 | T-101 pages left by going forward (Auto equip) | worker | - | claude/T-101-forward-pages | ../Gacha-RPG-T-101 |
 | T-102 full test of the app: leftovers of T-099 (Unity run 52033097809 of 037f55b: ALL GREEN for the first time, 96 screens, 288 pictures in 857 s) . BUILT: PR 141 e5cd1b2 green; review by aa978304c3a2d7ef4 with the next free place (look at TuplesOfOtherKindsAreFoundBeforeTheMerge, changed) | reviewer | - | claude/T-102-check-leftovers | ../Gacha-RPG-T-102 |
 | T-116 link an account and get it back on a new phone: server (first of T-103 to T-127) PR 143 faf0876 open, builder report awaited, then strict review by two fresh agents | worker | - | claude/T-116-linking | ../Gacha-RPG-T-116 |
@@ -40,8 +40,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-136 |
-| Ruling | R74 |
+| Ticket | T-137 |
+| Ruling | R75 |
 | Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
 
 ## Waiting

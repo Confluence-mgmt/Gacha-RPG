@@ -31,6 +31,7 @@ Only money, legal agreements, public or irreversible steps, and taste.
 | 14 | How much a free player gets in the first month | About 600 crystals, as the spec says. Who saves all of it has the main unit of the first banner in about 74 of 100 cases after one week and almost for sure (99.6%) after the month. After that about 224 a month | Two gifts and the event shops in the config |
 | 15 | A new EU proposal (November 2026) would forbid random pulls for money under 18 | Purchases stay from 16 for now; the lawyer decides for the EU before the shop opens (R46, R68) | One value in the config |
 | 16 | In refund disputes the stores ask how much a player has used | We send them nothing at launch: it is personal data, and a refund takes the crystals back anyway | One small ticket later |
+| 17 | You do not want bells, but the whole story was built around great bells that hold up the sky | Great portals take their place: they join the floating islands, heroes step through them, and one after the other they go dark. The rest of the story stays (ruling R74) | Say so. No story text is written yet, so changing it costs nothing |
 
 ## Stopped at a one-way door
 
