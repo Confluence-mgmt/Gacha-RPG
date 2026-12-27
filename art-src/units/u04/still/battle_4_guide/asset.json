@@ -1,0 +1,33 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u04",
+  "tool": {
+    "name": "own script, art-src/u01/guide/smaller_fists.py"
+  },
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Size guide for the fourth battle still of u04: the third one with both arms painted over by art-src/u01/guide/smaller_fists.py.",
+  "date": "2026-12-27T06:43:05Z",
+  "terms": {
+    "page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "read_on": "2026-12-27"
+  },
+  "references": [
+    {
+      "path": "art-src/units/u04/still/battle_3/level-0-2/generated.png",
+      "sha256": "651dd7ecabe8e1253a51767ba2d4a0faf4c6f8c0b520a6cead0d0d0a5eee618c"
+    }
+  ],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "battle_4_guide.png",
+    "sha256": "c0035ef409db2e5c44f20539475f341fb962983bac36ce01e868d6838aa6b4df",
+    "bytes": 39621
+  }
+}

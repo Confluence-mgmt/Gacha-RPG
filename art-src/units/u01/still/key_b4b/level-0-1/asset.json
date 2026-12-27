@@ -1,0 +1,73 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_b4b",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "b8660080d3070aa3781947c1434e8207290c445d6abf179aec379d087853b8af",
+    "bytes": 7566558
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 shows a giant warrior with a colossal shield. Draw exactly the same picture again with one small change on the shield: the two crossing gold bands and the round gold boss are gone. Instead two broad level gold bands with rivets run straight across the shield from its left iron frame to its right iron frame, one in the upper third and one in the lower third, both parallel. There is no band from top to bottom and nothing that looks like a cross. Between the bands is plain dark cracked rock, and the bright green cracks spread from its middle. Everything else stays exactly as it is: the man, his face, beard, fur, fist, clothes, the pose, the iron frame with battlements, the moss, the split ground, the rocks, the light, the background and the drawing style. No writing.",
+  "date": "2026-12-27T01:54:09Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/key_b4/level-0-1/generated.png",
+      "sha256": "bdb80266917918ecf707e6fbb27572a45091b2518df4a2bd812512a58ca681cb"
+    }
+  ],
+  "request_id": "01a2b534-8f11-7c21-b055-618a3452601e",
+  "reservation": "b187aa8adbdf459e819f2b0d32745cae",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.069568413,
+    "state": "reported",
+    "estimate_usd": 0.641,
+    "basis": "at most 784 tokens text_in, 1120 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

@@ -1,0 +1,33 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "tool": {
+    "name": "own script, art-src/u01/guide/make_guide.py"
+  },
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Our own first try of the battle still (still/battle, level-0-1), read into pixels and shrunk by art-src/u01/guide/make_guide.py: body and head in different sizes, 104 rows on 256 x 256. A guide for size and place only.",
+  "date": "2026-12-27T01:50:20Z",
+  "terms": {
+    "page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "read_on": "2026-12-27"
+  },
+  "references": [
+    {
+      "path": "art-src/units/u01/still/battle/level-0-1/generated.png",
+      "sha256": "51a44b1e2f852efc0cc4bd389f194c16fc6cc1a56308986bb092957fdd2a6245"
+    }
+  ],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "battle_guide.png",
+    "sha256": "dbfe3faf8d5a56d9d2b5ee1d3c82a05731eb96e557d91cd1e748c166c55d098f",
+    "bytes": 34685
+  }
+}

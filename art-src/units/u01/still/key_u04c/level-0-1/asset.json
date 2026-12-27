@@ -1,0 +1,73 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_u04c",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "95f09fc7d9eed386003a7fb791a751123a9c541a16076dd1ffb3be87bac214df",
+    "bytes": 6697673
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 is a finished painting of a lion man who fights with his fists. Draw it again in exactly the same manner: the same person with the same face, hair, build and colors, the same clean anime line, cel shading, warm light, rim light and plain pale grey background. Only this is different: the two gauntlets are clearly smaller, so that hands and arms belong together. Each gauntlet is now a strong armored fist, about half as large as his head and only a little wider than his forearm: a close fitting glove of dark cracked stone plates with small bronze knuckles, glowing orange lava cracks also on the fingers, a short cuff with two narrow bronze bands that ends at the middle of the forearm. His arms are fuller for it: thick bare muscled forearms and mighty upper arms, wider than the wrists. The raised arm at the right is drawn rightly: shoulder, upper arm, bent elbow, forearm going up, wrist, a closed fist with the thumb laid across the fingers. The dark blue ragged cloth at the right under the tail is gone, there is only his one lion tail with a dark brush. Same punch, same low stance Exactly two arms and two hands. The whole figure is in the picture, nothing is cut off. No writing.",
+  "date": "2026-12-27T06:40:34Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "3:4"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/key_u04b/level-0-1/generated.png",
+      "sha256": "9c3c04e7265cecad34c52b732ee66ecb6d15a5dcff4df7ee3e39420d14a8b73e"
+    }
+  ],
+  "request_id": "01a2b63a-c94a-7df2-9e6c-08a8d3c3f443",
+  "reservation": "1702b89f84c84916aee904cbb16e9014",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.082993434,
+    "state": "reported",
+    "estimate_usd": 0.6417,
+    "basis": "at most 1202 tokens text_in, 1120 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

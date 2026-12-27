@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_a",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "726df59bde4485bf028639873c40418bfe31a5d1d327f99e67fadcaa72e302cc",
+    "bytes": 5246293
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "Japanese anime character art for a fantasy hero collecting game, 2D hand drawn cel animation look: crisp thin dark ink lines that taper, flat colors with hard edged cel shading in two or three steps, sharp white highlights, no airbrush, no realistic skin, no 3D rendering. An anime face: large bright eyes with layered irises and white highlights, small simple nose, small mouth, sharp chin. A cool young swordswoman of fire, 24 years old, clearly an adult, slim and tall with long legs, seven and a half heads tall. Wild raven black hair to the shoulder blades in long pointed strands, whipped to one side by the wind, the undersides glowing ember orange. Narrowed amber eyes and a cold, daring half smile. A long black battle coat with a tall stiff collar and a ragged crimson lining, open below the waist and streaming behind her in torn points; under it a high necked black tunic with crossed belts, black trousers and knee high armored boots. One dark steel pauldron with three overlapping spikes and a clawed gauntlet on her sword arm only. A huge two handed greatsword as long as her body, sealed in a jagged shell of black stone; the shell is splitting open along glowing crimson cracks, a few shards float off, and a bright steel edge shows underneath. A normal two handed leather grip ends in a plain pommel just below her hands. A low twisting stance seen slightly from below: hips to the left, shoulders turned back, the sword drawn behind her in both hands with the blade pointing up to the upper right, one knee bent. Dark elegant fantasy clothing, matte leather, dark steel and heavy cloth, practical boots, with few bright metal parts. Black and crimson with ember orange light. The body is turned to the left side of the picture. Whole figure from hair to boots with the whole weapon inside the picture, both hands visible. Ribbons of sharp stylized flame curl around the blade and her feet. Plain very light grey background. One person only, no writing, no frame.",
+  "date": "2026-12-27T01:40:08Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "3:4"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b527-b820-7611-8d59-ef1cdf2cc724",
+  "reservation": "d800aea2ffb54d9f9a02b640220e555f",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}
