@@ -133,7 +133,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-125 | The web page for deleting an account | serial | T-009, T-118, T-124 | todo |
 | T-126 | Age signals of the stores | serial | T-109, T-122, T-123 | todo |
 | T-127 | Open the shop | serial | T-112, T-115, T-122, T-123, T-124, T-125, T-126 | todo |
-| T-128 | Words for effects that the fight already knows | serial | T-143 | approved ffe55dc7cb11b114894e504b72e72349a0325462 |
+| T-128 | Words for effects that the fight already knows | serial | T-143 | merged |
 | T-129 | Effects with a condition | serial | T-128, T-156 | todo |
 | T-130 | Things that happen by themselves | serial | T-129 | todo |
 | T-131 | The burning state | serial | T-130, T-156 | todo |
@@ -144,7 +144,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | in flight |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | todo |
 | T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | merged |
-| T-139 | Story scenes that can be skipped | parallel | T-138 | todo |
+| T-139 | Story scenes that can be skipped | parallel | T-138 | in flight |
 | T-140 | The first three worlds get their names and lines | serial | T-139 | todo |
 | T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140, T-156 | todo |
 | T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140 | todo |

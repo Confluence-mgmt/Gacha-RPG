@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T11:18Z | T-152 approved
+Heartbeat: 2026-12-27T11:22Z | T-128 merged, T-139 starts
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,8 @@ Enough to pick each one up again after a crash.
 | T-031: the first part, three showcases, is on main (PR 155). The rest (drawings, sheets, packed u01) is written anew after T-155 and T-158. Folders ../Gacha-RPG-T-030 and -T-031 stay while the motion agent reads them | orchestrator | - | - | - |
 | T-155 PR 158 repaired 3247b2a, green; round 2 by a5ffc6503a5736ea7 since 11:12Z; film 6 is rendering (a9561d5c033d4040c) | reviewer | a5ffc6503a5736ea7 | claude/T-155-motion-way | ../Gacha-RPG-motion |
 | T-152 PR 161 59b31bb APPROVED, merges after PR 162. Rule from now on: only ONE branch buys pictures at a time (two ledgers do not see each other); a new money ruling names one sum only | orchestrator | - | claude/T-152-art-proof | ../Gacha-RPG-T-152 |
-| T-128 PR 162 ffe55dc APPROVED, merging; then aeac7570eaa7da7f6 makes the small repair claude/T-128-second (scratchpad/T-128-followups.md), then T-156 | orchestrator | - | claude/T-128-effect-words | ../Gacha-RPG-T-128 |
+| T-128 merged; small repair of the reviewers list (scratchpad/T-128-followups.md) since 11:22Z, then T-156 | worker | aeac7570eaa7da7f6 | claude/T-128-second | ../Gacha-RPG-T-128 |
+| T-139 story scenes that can be skipped, since 11:25Z | worker | a77a67e4e95a92609 | claude/T-139-story-scenes | ../Gacha-RPG-T-139 |
 | T-117 PR 159 REFUSED (round 1) at 2f89746: a remembered child could come round R81; a556f870c7a4bf320 repairs since 11:20Z, round 2 by a762e3a98e00633c7. Migrations: 0027 T-117, 0028 T-150, 0029 T-164, 0030 T-148 | worker | a556f870c7a4bf320 | claude/T-117-account-choice | ../Gacha-RPG-T-117 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | PR 163 the four faulty screens merged, its Unity run is watched; ae3b3f273b87c19ae builds T-136, the portal, since 10:00Z (scratchpad/T-076-followups.md) | worker | ae3b3f273b87c19ae | claude/T-136-portal | ../Gacha-RPG-T-076 |

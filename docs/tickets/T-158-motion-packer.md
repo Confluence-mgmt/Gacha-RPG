@@ -8,7 +8,7 @@
 
 **Borrows:** The packer of T-027 and the tools of T-155
 
-**Owns:** `tools/art/post/`, `docs/MOTION.md`
+**Owns:** `tools/art/post/`, `docs/MOTION.md`, `tools/art/jobs/artjobs/purse.py`, `tools/art/jobs/README.md`
 
 **Stays out of:** `client/`, buying pictures
 
