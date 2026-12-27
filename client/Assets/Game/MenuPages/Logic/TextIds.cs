@@ -55,6 +55,10 @@ namespace Game.MenuPages
         public const string ExportSaved = "menu_pages.export_saved";
         public const string ExportThere = "menu_pages.export_there";
         public const string ExportFailed = "menu_pages.export_failed";
+        public const string ExportWhere = "menu_pages.export_where";
+        public const string ExportCancelled = "menu_pages.export_cancelled";
+        public const string ExportNotTaken = "menu_pages.export_not_taken";
+        public const string ExportGone = "menu_pages.export_gone";
         public const string Delete = "menu_pages.delete";
         public const string DeleteAbout = "menu_pages.delete_about";
         public const string DeleteOpen = "menu_pages.delete_open";

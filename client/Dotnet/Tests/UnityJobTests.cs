@@ -355,7 +355,7 @@ namespace Game.Client.Tests
             string[] Step(string name) => Lines.SkipWhile(l => l != "      - name: " + name).Skip(1).TakeWhile(l => !l.StartsWith("      - ", StringComparison.Ordinal)).ToArray();
             Assert.AreEqual(new[] { "        id: tests", "        run: exec bash client/ci/unity-tests.sh" }, Step("Settings, then every test in edit and play mode"));
             Assert.AreEqual(
-                new[] { "        id: pictures", "        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}", "        timeout-minutes: 30", "        run: exec bash client/ci/unity-tests.sh pictures" },
+                new[] { "        id: pictures", "        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}", "        timeout-minutes: 40", "        run: exec bash client/ci/unity-tests.sh pictures" },
                 Step("Pictures of every screen"));
             Assert.AreEqual(
                 new[] { "        if: ${{ !cancelled() && steps.pictures.outcome != 'skipped' }}", "        timeout-minutes: 10", "        run: python3 -I client/ci/pictures.py" },
@@ -405,7 +405,7 @@ namespace Game.Client.Tests
 
         /// <summary>
         /// Somebody stops the run while it signs in. That ends only the shell of the step, and Unity goes on signing in behind it: it would take the
-        /// licence after it was given back. deaf: it stands still, has the licence already and does not listen.
+        /// licence after it was given back. deaf: it stands still, has the licence already and does not listen. (refused: it ends without one.)
         /// </summary>
         [TestCase("")]
         [TestCase("deaf")]
@@ -417,9 +417,22 @@ namespace Game.Client.Tests
             Assert.IsFalse(run.Taken, run.Shown);
         }
 
+        /// <summary>
+        /// The sign-in came to its end behind a stopped run, and no licence lies on this machine: there is none to give back, and giving back needs
+        /// the login, so it would be one more try after a refusal.
+        /// </summary>
+        [Test]
+        public void NothingTakenNothingReturned()
+        {
+            var run = Cancelled("refused").Value;
+            Assert.AreEqual("sign-in began, sign-in ended", run.Order, run.Shown);
+            StringAssert.Contains("licence: the sign-in ended by itself and took nothing, so there is nothing to give back\n", run.Shown);
+        }
+
         /// <summary>What a step prints is public, also what it still prints after it was cut off. LicenceTests has the runs that nobody stops.</summary>
         [TestCase("")]
         [TestCase("deaf")]
+        [TestCase("refused")]
         public void TheSerialIsNeverPrinted(string how)
         {
             var shown = Cancelled(how).Value.Shown;
@@ -430,9 +443,9 @@ namespace Game.Client.Tests
         /// <summary>Put together here, so that no text in the repo looks like a serial (R34).</summary>
         private static readonly string Serial = "F4-" + string.Join("-", "AB12", "CD34", "EF56", "GH78", "JK90");
 
-        private static readonly Lazy<(string Shown, string Order, bool Taken)> Slow = new(() => Cancel("")), Deaf = new(() => Cancel("deaf"));
+        private static readonly Lazy<(string Shown, string Order, bool Taken)> Slow = new(() => Cancel("")), Deaf = new(() => Cancel("deaf")), Refused = new(() => Cancel("refused"));
 
-        private static Lazy<(string Shown, string Order, bool Taken)> Cancelled(string how) => how == "deaf" ? Deaf : Slow;
+        private static Lazy<(string Shown, string Order, bool Taken)> Cancelled(string how) => how == "deaf" ? Deaf : how == "refused" ? Refused : Slow;
 
         /// <summary>
         /// The two steps of the job as GitHub runs them, with a pretend Unity that needs 16 s to sign in and 2 s to give back. Stopped after a second:
@@ -452,13 +465,14 @@ namespace Game.Client.Tests
                     File.WriteAllText($"{temp}/{what}.sh", Lines.Single(l => l.EndsWith("/licence.sh " + what, StringComparison.Ordinal)).Trim()["run: ".Length..] + "\n");
                 File.WriteAllText(temp + "/unity/Editor/Unity", $@"#!/usr/bin/env bash
 echo ""printed license $*""
-what=sign-in all=$*
+what=sign-in all=$* own={temp}/home/.local/share/unity3d/Unity/Unity_lic.ulf
 while [ $# -gt 0 ]; do case $1 in -logFile) log=$2;; -returnlicense) what=return;; esac; shift; done
 echo ""$what began"" >> {temp}/order
 echo ""license $all"" > ""$log""
-if [ $what = return ]; then ! pgrep -f '{temp}/unity/Editor/Unity .*-serial' > /dev/null || echo 'a sign-in goes on beside it' >> {temp}/order; sleep 2; rm -f {temp}/taken; echo Successfully returned license >> ""$log""
-elif [ '{how}' = deaf ]; then trap '' TERM; touch {temp}/taken; while :; do sleep 0.2; done
-else sleep 16; touch {temp}/taken; echo Successfully activated license >> ""$log""; fi
+if [ $what = return ]; then ! pgrep -f '{temp}/unity/Editor/Unity .*-serial' > /dev/null || echo 'a sign-in goes on beside it' >> {temp}/order; sleep 2; rm -f {temp}/taken ""$own""; echo Successfully returned license >> ""$log""
+elif [ '{how}' = deaf ]; then trap '' TERM; touch {temp}/taken ""$own""; while :; do sleep 0.2; done
+elif [ '{how}' = refused ]; then sleep 16; echo a code is asked for >> ""$log""
+else sleep 16; touch {temp}/taken ""$own""; echo Successfully activated license >> ""$log""; fi
 echo ""$what ended"" >> {temp}/order
 ");
                 // set -m: else the step would be deaf to INT, which it is not at GitHub.
@@ -468,7 +482,7 @@ signs_in() {{ pgrep -f '{temp}/unity/Editor/Unity .*-serial' > /dev/null; }}
 tree() {{ local one; for one in $(pgrep -P $1); do tree $one; done; kill -9 $1 2> /dev/null; }}
 until_gone() {{ for _ in $(seq $2); do kill -0 $1 2> /dev/null || return 0; sleep 0.1; done; return 1; }}
 : > shown; bash -e take.sh >> shown 2>&1 & step=$!
-until [ -s order ]; do sleep 0.1; done; sleep 1
+for _ in $(seq 600); do [ -s order ] && break; sleep 0.1; done; sleep 1
 kill -INT $step; until_gone $step 75 || kill -TERM $step; until_gone $step 25 || tree $step
 TAKEN=cancelled bash -e return.sh >> shown 2>&1
 # A sign-in that goes on behind it takes the licence only now.

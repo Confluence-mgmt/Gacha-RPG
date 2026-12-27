@@ -47,6 +47,26 @@ namespace Game.MenuPages.Tests
             }
         }
 
+        /// <summary>The sign of the day that can be claimed hangs over its upper edge, and must not reach the day above (run 52004880640).</summary>
+        [Test]
+        public void TheTickStaysInItsDay()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = Open(glass, out _, out _);
+                menu.Desk.Go("LoginRewards");
+                menu.Pass(1000);
+                var ticks = menu.Pieces.Where(p => p.Id.StartsWith("Day/", StringComparison.Ordinal) && p.Id.EndsWith("/Tick", StringComparison.Ordinal)).ToArray();
+                Assert.AreEqual(2, ticks.Length);
+                foreach (var tick in ticks)
+                {
+                    var own = tick.Id[..^"/Tick".Length];
+                    foreach (var day in menu.Ids.Where(i => i.StartsWith("Day/", StringComparison.Ordinal) && i.Split('/').Length == 3 && i != own).Select(i => menu.Pieces.First(p => p.Id == i).Box))
+                        Assert.IsFalse(tick.Box.X < day.Right && day.X < tick.Box.Right && tick.Box.Y < day.Bottom && day.Y < tick.Box.Bottom, name + ": " + tick.Id);
+                }
+            }
+        }
+
         /// <summary>The main button stands in the middle: a list that runs on under it as it does under Back shows rows cut in half (run 51968749000).</summary>
         [Test]
         public void NoListRunsUnderAMainButton()
@@ -91,6 +111,11 @@ namespace Game.MenuPages.Tests
                 Show("Guild", "GuildAsk", "Guild/0");
                 Show("Friends", "Friend", "Person/0");
                 Show("Friends", "AddFriend", "Main");
+                using (var phone = new PaperWindow())
+                {
+                    Show("PersonalData", "PersonalDataFile", "Export");
+                    phone.Ends(HandOver.WindowSays.Kept);
+                }
                 Show("PersonalData", "Deletion", "Delete");
                 Show("PersonalData", "DeletionSure", "Delete", "Now");
                 social.In(SocialCalls.Guild("Night Lanterns", false, 3), GuildPlace.Leader, SocialCalls.Member(555555, GuildPlace.Officer), SocialCalls.Member(4242, GuildPlace.Member));

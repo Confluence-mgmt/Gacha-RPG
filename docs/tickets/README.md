@@ -87,7 +87,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-079 | Units, equipment and growing | parallel | T-077 | merged |
 | T-080 | Summon | parallel | T-028, T-077 | merged |
 | T-081 | Shop, menu, friends and town | parallel | T-077 | merged |
-| T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-085, T-077, T-078 | in flight |
+| T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-085, T-077, T-078 | approved d7a47cdc5585ba6d03b2d9a4d2ce6b0f34bc28a8 |
 | T-083 | Real pictures out of Unity | serial | T-040 | merged |
 | T-084 | Selling items | parallel | T-048, T-055 | merged |
 | T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061, T-086 | merged |
@@ -95,7 +95,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-087 | Several breaks in one tap | parallel | T-055, T-086 | merged |
 | T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | in flight |
 | T-089 | The first start, and the start after a deletion | serial | T-081 | merged |
-| T-090 | The file with my data really reaches me | serial | T-081, T-089 | approved 908966c85d917155d63710e6cf9707485671ae84 |
+| T-090 | The file with my data really reaches me | serial | T-081, T-089 | merged |
 | T-091 | A real list of words for names | parallel | T-055 | merged |
 | T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | in flight |
 | T-093 | No file that every ticket has to change | serial | T-055, T-085, T-087, T-091 | merged |
@@ -104,6 +104,32 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-096 | Word lists: what the last review left over | parallel | T-091, T-093 | merged |
 | T-097 | The Unity licence always comes back | parallel | T-073 | merged |
 | T-098 | First start: what the last review left over | parallel | T-089, T-029 | todo |
-| T-099 | The full test of the app is green | parallel | T-079, T-097 | in flight |
+| T-099 | The full test of the app is green | parallel | T-079, T-097 | merged |
 | T-100 | What the app keeps on the phone is private | serial | T-090, T-092 | todo |
-| T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | todo |
+| T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | in flight |
+| T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | in flight |
+| T-103 | The price list for real money | parallel | none | todo |
+| T-104 | Crystals owed after a refund | serial | none | todo |
+| T-105 | The book of purchases | serial | T-103 | todo |
+| T-106 | Purchases of Apple are checked | parallel | T-105 | todo |
+| T-107 | Purchases of Google are checked | parallel | T-105 | todo |
+| T-108 | A refund takes back what it gave | serial | T-104, T-105 | todo |
+| T-109 | The stores' notices reach us | serial | T-106, T-107, T-108 | todo |
+| T-110 | Monthly Card and Starter Pack | parallel | T-105, T-108 | todo |
+| T-111 | A pull bought directly with money | parallel | T-105, T-108 | todo |
+| T-112 | Purchases on the admin page | parallel | T-105, T-108 | todo |
+| T-113 | The app's side of a purchase | parallel | T-105 | todo |
+| T-114 | The shop for real money on screen | parallel | T-110, T-111, T-113 | todo |
+| T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | todo |
+| T-116 | Link an account and get it back on a new phone: server | serial | none | in flight |
+| T-117 | Two accounts, one login: server | serial | T-116 | todo |
+| T-118 | Deleting a linked account: server | parallel | T-116 | todo |
+| T-119 | "Move the account" and "I already have an account" | serial | T-098, T-100, T-116, T-117, T-118 | todo |
+| T-120 | Native sign-in with Apple and Google | parallel | T-116 | todo |
+| T-121 | Unity's purchasing package behind our interface | serial | T-113 | todo |
+| T-122 | Apple's sandbox: a real purchase and a real refund | serial | T-008, T-009, T-109, T-114, T-121 | todo |
+| T-123 | Google's test purchases: a real purchase and a real refund | serial | T-008, T-009, T-109, T-114, T-121 | todo |
+| T-124 | Real sign-in on both platforms | serial | T-008, T-009, T-118, T-119, T-120 | todo |
+| T-125 | The web page for deleting an account | serial | T-009, T-118, T-124 | todo |
+| T-126 | Age signals of the stores | serial | T-109, T-122, T-123 | todo |
+| T-127 | Open the shop | serial | T-112, T-115, T-122, T-123, T-124, T-125, T-126 | todo |
