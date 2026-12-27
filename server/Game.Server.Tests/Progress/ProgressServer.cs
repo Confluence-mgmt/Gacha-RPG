@@ -304,7 +304,7 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
 
     private static string Unit(string id, int stars, string tier) => $$"""
         { "id": "{{id}}", "stars": {{stars}}, "tier": "{{tier}}", "element": "fire", "race": "human", "damageType": "physical", "role": "attacker", "movement": "melee",
-          "stats90": { "hp": 1, "atk": 1, "def": 1 }, "basic": "k_basic", "skill": "k_skill", "arts": "k_arts", {{(tier == "star4" ? "" : "\"trueArts\": \"k_true\",")}} {{(tier == "ascended" ? "\"superArts\": \"k_super\"," : "")}} "passives": [], "unearnable": "test",
+          "stats90": { "hp": 1, "atk": 1, "def": 1 }, "basic": "k_basic", "skill": "k_skill", "arts": "k_arts", {{(tier == "star4" ? "" : "\"trueArts\": \"k_true\",")}} {{(tier is "awakened" or "ascended" ? "\"superArts\": \"k_super\"," : "")}} "passives": [], "unearnable": "test",
           "slots": [{ "type": "physical", "start": 5, "max": 5 }, { "type": "heal", "start": 3, "max": 5 }, { "type": "support", "start": 2, "max": 4 }] }
         """;
 }

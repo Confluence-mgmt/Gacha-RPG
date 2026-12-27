@@ -37,6 +37,7 @@ internal static class WorstFight
               { "id": "w_arts", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 1500000, "breakValue": 2000, "durationTicks": 30, "area": { "type": "all" }, "hits": [{ "atTick": 10, "shareBp": 10000 }],
                 "effects": [{ "effect": "w_bleed", "chanceBp": 10000, "target": "hit" }], {{Art}} },
               { "id": "w_true", "kind": "true_arts", "element": "fire", "damageType": "physical", "powerBp": 3000000, "breakValue": 3000, "durationTicks": 30, "area": { "type": "all" }, "hits": [{ "atTick": 10, "shareBp": 10000 }], {{Art}} },
+              { "id": "w_super", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 3000000, "breakValue": 3000, "durationTicks": 30, "area": { "type": "all" }, "hits": [{ "atTick": 10, "shareBp": 10000 }], {{Art}} },
               { "id": "w_passive", "kind": "passive", "effects": [{ "effect": "w_gauge", "chanceBp": 10000, "target": "allies" }], {{Art}} },
               { "id": "w_strong", "kind": "passive", "effects": [{ "effect": "w_strong", "chanceBp": 10000, "target": "allies" }], {{Art}} },
               { "id": "w_sharp", "kind": "passive", "effects": [{ "effect": "w_sharp", "chanceBp": 10000, "target": "allies" }], {{Art}} },
@@ -66,7 +67,7 @@ internal static class WorstFight
 
     private static string Unit(int number) => $$"""
         { "id": "w_unit{{number}}", "stars": 5, "tier": "awakened", "element": "fire", "race": "human", "damageType": "physical", "role": "attacker", "movement": "melee",
-          "stats90": { "hp": 1, "atk": 1, "def": 1 }, "basic": "w_basic", "skill": "w_skill", "arts": "w_arts", "trueArts": "w_true", "passives": ["w_passive", "w_strong", "w_sharp"], "unearnable": "test",
+          "stats90": { "hp": 1, "atk": 1, "def": 1 }, "basic": "w_basic", "skill": "w_skill", "arts": "w_arts", "trueArts": "w_true", "superArts": "w_super", "passives": ["w_passive", "w_strong", "w_sharp"], "unearnable": "test",
           "slots": [{ "type": "heal", "start": 5, "max": 5 }, { "type": "heal", "start": 3, "max": 5 }, { "type": "heal", "start": 2, "max": 4 }] }
         """;
 }

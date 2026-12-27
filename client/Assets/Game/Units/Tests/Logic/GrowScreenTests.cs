@@ -189,11 +189,12 @@ namespace Game.Units.Tests
                 Assert.AreEqual(2, menu.Player.Wallet["dupe_token"], "with the second way");
             }
 
-            // Ascend.
+            // Ascend, on a server where that is open.
             using (var menu = Open("Units_evolve", 110, p =>
             {
                 p.Units.Add(FakePlayer.Unit(110, "u01", 3, 90));
                 (p.Wallet["giant_dark_fragment"], p.Wallet["raid_core"]) = (20, 5);
+                p.OpenAscension();
             }))
             {
                 Assert.AreEqual("Ascend", menu.Part("Main").Text);
@@ -458,6 +459,30 @@ namespace Game.Units.Tests
             Assert.AreEqual("center", menu.Part("Says/Words").Align);
         }
 
+        /// <summary>T-143: awakening is the last step of the launch, and brings both Arts. No screen speaks of a tier above it.</summary>
+        [Test]
+        public void AwakenedIsTheEnd()
+        {
+            using (var menu = Open("Units_evolve", 110, p => p.Units.Add(FakePlayer.Unit(110, "u01", 2, 70))))
+            {
+                Assert.AreEqual((PaperMenu.Words.Name("arts"), PaperMenu.Words.Name("true_arts")), (menu.Part("Plate/1").Text, menu.Part("Plate/1/Then").Text));
+                Assert.AreEqual((PaperMenu.Words.Name("true_arts"), PaperMenu.Words.Name("super_arts")), (menu.Part("Plate/2").Text, menu.Part("Plate/2/Then").Text));
+                SaysNothingOf("ascend", menu);
+            }
+
+            foreach (var place in new[] { "Units_evolve", "Units_break", "Units_enhance" })
+            {
+                using var menu = Open(place, 110, p => p.Units.Add(FakePlayer.Unit(110, "u01", 3, 90)));
+                if (place == "Units_evolve") Assert.AreEqual(("Highest rank", "Awakened"), (menu.Part("Main").Text, menu.Part("Plate/0").Text));
+                SaysNothingOf("ascend", menu);
+            }
+        }
+
+        public static void SaysNothingOf(string word, PaperMenu menu)
+        {
+            foreach (var id in menu.Ids) StringAssert.DoesNotContain(word, (menu.Part(id).Text ?? "").ToLowerInvariant(), id);
+        }
+
         /// <summary>The button that pays is tapped to end the show: that is all it does then, whatever would be there to buy.</summary>
         [Test]
         public void TheTapThatEndsTheShowPaysNothing()
@@ -466,6 +491,7 @@ namespace Game.Units.Tests
             {
                 p.Units.Add(FakePlayer.Unit(110, "u01", 2, 70));
                 p.Wallet["soul"] = 200;
+                p.OpenAscension();
             });
             menu.Tap("Main");
             menu.Pass(300);

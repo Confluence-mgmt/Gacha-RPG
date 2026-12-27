@@ -17,16 +17,15 @@ internal static class Sample
     /// <summary>The full sample with one file changed.</summary>
     public static ConfigFiles Changed(string file, Action<JObject> change) => Change(Full, file, change);
 
-    /// <summary>The config of the launch with the Ascended tier open, as it will be one day: every unit goes there.</summary>
+    /// <summary>The config of the launch with the Ascended tier open, as it may be one day: u01 goes there.</summary>
     public static ConfigFiles Ascension(ConfigFiles files)
     {
-        files = Change(files, "units", r => { foreach (var unit in r["units"]!) unit["tier"] = "ascended"; });
+        files = Change(files, "units", r => r["units"]!.Single(row => (string?)row["id"] == "u01")["tier"] = "ascended");
         files = Change(files, "growth", r => ((JObject)r["materials"]!.Single(row => (string?)row["id"] == "raid_core")).Remove("unspendable"));
         return Change(files, "stages", r =>
         {
             ((JObject)r["rules"]!["unlocks"]!.Single(row => (string?)row["feature"] == "ascension")).Remove("closed");
-            var free = r["rules"]!["firstSession"]!["freeSummon"]!;
-            (free["ratesBp"], free["multiFloor"]) = (JObject.Parse("""{ "ascended": 10000, "star5": 0, "star4": 0, "star3": 0 }"""), "ascended");
+            r["rules"]!["firstSession"]!["freeSummon"]!["ratesBp"] = JObject.Parse("""{ "ascended": 2000, "star5": 8000, "star4": 0, "star3": 0 }""");
         });
     }
 

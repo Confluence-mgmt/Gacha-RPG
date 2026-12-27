@@ -45,6 +45,8 @@ A locked feature is refused by the feature itself. These lines are not there yet
 
 Giant Bosses are refused here, at the door: a stage with a boss that is in no other list. The first session needs no line anywhere: a level up is read from `box_history` (reason `GrowthService.LevelUpCall`: its value is saved, so it never changes) and a worn item from `equipment`.
 
+A row with `closed` in the config (at the launch: `Feature.Ascension`) is refused for everybody and is not in `ProgressInfo.Unlocks`, also for a player for whom it is written down as open. Growth/ refuses the step by itself with `growth_last_tier`, because no unit of the launch goes further than Awakened.
+
 `NeedAsync` is one statement, and a second one only when something is new. Without `SettleAsync` nothing is lost but the case that the unit is gone before the next battle or `Open`.
 
 ## When the others are on main

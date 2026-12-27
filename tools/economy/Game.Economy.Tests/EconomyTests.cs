@@ -62,18 +62,27 @@ public class EconomyTests
 
     // ---- What turns it red ----
 
-    /// <summary>In the first month a daily player still uses his raid cores. If ascending can never be paid, they only pile up.</summary>
+    /// <summary>The Ascended tier is closed at the launch (R79). With these changes it is open, as it was, so that what it costs can still be measured.</summary>
+    private static readonly (string File, string From, string To)[] Ascension =
+    [
+        ("units", "\"tier\": \"awakened\"", "\"tier\": \"ascended\""),
+        ("stages", ", \"closed\": \"the game starts without the Ascended tier, it comes with the first big update (ruling R79)\"", ""),
+        ("stages", "\"ratesBp\": { \"ascended\": 0, \"star5\": 10000,", "\"ratesBp\": { \"ascended\": 10000, \"star5\": 0,"),
+        ("growth", ", \"unspendable\": \"only the step to Ascended costs it, and that is closed at the launch. T-145 gives it another use\"", ""),
+    ];
+
+    /// <summary>In the first month a daily player still uses his raid cores, once the tier is open. If ascending can never be paid, they only pile up.</summary>
     [Fact]
     public void OnlyGrows()
     {
-        var good = Run(6, 30);
+        var good = Run(6, 30, Ascension);
         Assert.DoesNotContain(Checks.OnlyGrows(good), finding => finding.Id is "only_grows:raid_core" or "only_grows:soul" or "only_grows:gold");
 
-        var tooDear = Run(6, 30, ("growth", "\"raid_core\", \"count\": 10", "\"raid_core\", \"count\": 9000"));
+        var tooDear = Run(6, 30, [.. Ascension, ("growth", "\"raid_core\", \"count\": 10", "\"raid_core\", \"count\": 9000")]);
         Assert.Contains(Checks.OnlyGrows(tooDear), finding => finding.Id == "only_grows:raid_core");
 
         // The way out of the config itself: with a reason, and the report shows it.
-        var marked = Run(6, 30, ("growth", "\"raid_core\", \"count\": 10", "\"raid_core\", \"count\": 9000"), ("growth", "\"kind\": \"raid_core\", \"limit\": 999999", "\"kind\": \"raid_core\", \"limit\": 999999, \"unspendable\": \"for a test\""));
+        var marked = Run(6, 30, [.. Ascension, ("growth", "\"raid_core\", \"count\": 10", "\"raid_core\", \"count\": 9000"), ("growth", "\"kind\": \"raid_core\", \"limit\": 999999", "\"kind\": \"raid_core\", \"limit\": 999999, \"unspendable\": \"for a test\"")]);
         Assert.DoesNotContain(Checks.OnlyGrows(marked), finding => finding.Id == "only_grows:raid_core");
     }
 
@@ -249,7 +258,7 @@ public class EconomyTests
     [Fact]
     public void ACopyTooManyBecomesTokens()
     {
-        // In the shipped config the last two breaks need an ascended unit. Here all of them can be had at once.
+        // More breaks than in the shipped config, and all of them can be had at once.
         var player = NewPlayer(new(2027, 1, 1, 12, 0, 0, TimeSpan.Zero), out var rules, With(("growth", "\"levelCap\": 70, \"maxBreaks\": 5", "\"levelCap\": 70, \"maxBreaks\": 7"), ("growth", "\"levelCap\": 90, \"maxBreaks\": 5", "\"levelCap\": 90, \"maxBreaks\": 7")));
         var kind = player.Units[0].Unit;
         var line = rules.Box.Duplicates.Single(line => line.Type == rules.Config.Tables.UnitTable.FindById(kind).Tier);
@@ -311,7 +320,9 @@ public class EconomyTests
     [InlineData("equipment", "\"id\": \"enhance_small\", \"count\": 27", "\"id\": \"enhance_small\", \"count\": 90", "enhance used", +1)]
     public void SameRules(string file, string from, string to, string what, int moves)
     {
-        var (before, after) = (Measure(Base.Value, what), Measure(Run(4, 30, (file, from, to)), what));
+        // Nobody ascends at the launch.
+        (string, string, string)[] open = what == "ascended" ? Ascension : [];
+        var (before, after) = (Measure(open.Length > 0 ? Run(4, 30, open) : Base.Value, what), Measure(Run(4, 30, [.. open, (file, from, to)]), what));
         Assert.True(Math.Sign(after - before) == moves, $"{file}.json: {from} is now {to}, and \"{what}\" went from {before} to {after}");
     }
 

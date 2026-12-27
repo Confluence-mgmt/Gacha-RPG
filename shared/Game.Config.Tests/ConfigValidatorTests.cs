@@ -72,8 +72,8 @@ public class ConfigValidatorTests
         // Only a banner that waits may still speak of the tier.
         Named("banners", "ba_limited_01", "features u01, which is Star5 and not of the best tier, Ascended", "banners", r => ((JObject)r["banners"]![0]!).Remove("closed"));
 
-        // The day it opens: with this one line gone and units that go there, the config is valid again.
-        Assert.DoesNotContain(Check(Sample.Ascension(Sample.Shipped)), problem => problem.File is not "banners");
+        // The day it opens: without that line, and with a unit that goes there, the config is valid.
+        Assert.Empty(Check(Sample.Ascension(Sample.Shipped)));
 
         static void Named(string file, string id, string reason, string changed, Action<JObject> change)
         {
