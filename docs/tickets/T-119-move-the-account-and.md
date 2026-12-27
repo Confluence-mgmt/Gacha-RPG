@@ -27,4 +27,4 @@
 
 **Must-hold:** 1, 2, 4
 
-**Notes:** Uses the kept text `menu_pages.button.linking`. Waiting requests belong to an account: `AccountPlaces` gets the new places. A few lines in `Boot/` and `MenuPages/`: list them. Strict review (R11), because of line 4.
+**Notes:** Uses the kept text `menu_pages.button.linking`. Waiting requests belong to an account: `AccountPlaces` gets the new places. A few lines in `Boot/` and `MenuPages/`: list them. Strict review (R11), because of line 4. From the review of T-117: the app must make a truly fresh secret for `GoOn`; one the server remembers as a teenager's is answered with `account_choice_changed` each time.
