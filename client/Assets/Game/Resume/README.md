@@ -24,7 +24,7 @@ player taps Go on. The way is that of replays in deterministic games and of the 
 
 ## The file
 
-`<app's folder>/taps/<player>-<token>.taps`, about 170 KB for ten minutes. It belongs to the account: `BootFeature.Make` takes the folder away with it.
+`<app's folder>/taps/<player>-<token>.taps`, about 170 KB for ten minutes. It belongs to the account: `ResumeFeature` says so to `AccountPlaces`, and Boot takes the folder away with it.
 
 - Blocks: length, content, sum (FNV-1a over this block and all before it). The first names the fight (`FightName`), and is written together with the mark of the start. Each other one is a mark: tick, hash, and the taps since the last mark.
 - A mark comes at once with a tap and at the last blow, else every 3 ticks (`TapWriter.EveryTicks`). It reaches the system then, so it survives a killed app. An empty battery is another thing: `fsync`

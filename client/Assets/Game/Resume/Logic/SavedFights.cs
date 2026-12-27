@@ -18,7 +18,7 @@ namespace Game.Resume
         private volatile TapWriter? _last;
         private string? _lastPath;
 
-        /// <param name="folder">It belongs to the account and goes with it (BootFeature.Make).</param>
+        /// <param name="folder">It belongs to the account and goes with it (AccountPlaces).</param>
         public SavedFights(string folder, Action<string> report) => (_folder, _report) = (folder, report);
 
         /// <summary>For tests: a disk that is slow, or full.</summary>

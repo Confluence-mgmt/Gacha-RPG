@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using Game.App;
 using Game.Net;
 using UnityEngine;
@@ -39,7 +40,7 @@ namespace Game.Boot
         {
             var folder = Folder ?? Application.persistentDataPath;
             // What other features keep there of the account, and what goes with it: StartFlowTests.EveryPlaceOnThePhoneIsKnown.
-            var notes = new PhoneNotes(Path.Combine(folder, "start"), problem => Debug.LogWarning("Boot: " + problem), Path.Combine(folder, "pulls"), Path.Combine(folder, "result"), Path.Combine(folder, "taps"), Path.Combine(folder, "export"));
+            var notes = new PhoneNotes(Path.Combine(folder, "start"), problem => Debug.LogWarning("Boot: " + problem), AccountPlaces.All().Append(Path.Combine(folder, "pulls")).Append(Path.Combine(folder, "result")).ToArray());
             var flow = new StartFlow(GameNet.Account, GameNet.Server, Debug.LogException, notes);
             flow.TellSignIn(() => flow == _flow);
             return flow;

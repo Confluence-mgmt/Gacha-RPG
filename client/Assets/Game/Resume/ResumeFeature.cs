@@ -13,6 +13,9 @@ namespace Game.Resume
         /// <summary>A test sets its own, with a folder that it takes away.</summary>
         public static OpenFights Fights { get; set; } = null!;
 
+        /// <summary>It belongs to the account, and Boot takes it away with it (AccountPlaces).</summary>
+        private static string Folder => Path.Combine(Application.persistentDataPath, "taps");
+
         public string Id => "Resume";
 
         /// <summary>After the Battle scene itself.</summary>
@@ -26,7 +29,8 @@ namespace Game.Resume
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Register()
         {
-            Fights = new OpenFights(new SavedFights(Path.Combine(Application.persistentDataPath, "taps"), text => Debug.LogWarning("Resume: " + text)), Application.version);
+            Fights = new OpenFights(new SavedFights(Folder, text => Debug.LogWarning("Resume: " + text)), Application.version);
+            AccountPlaces.Add("Resume", () => Folder);
             QuestFight.GoOn = (desk, battle, order) => Fights.GoOnAsync(desk, battle, order);
             QuestFight.Over = token => Fights.Over(token);
             Features.Add(new ResumeFeature());
