@@ -33,7 +33,8 @@ A sentence for a unit: `summon.line.[unit]` in `strings/text/summon.en.json`; wi
   With "Fewer flashes" (`RevealPopUp.Calm`) nothing bursts: a soft light comes and goes in 0.4 s.
 - **Sound**: `Sounds.Make(Sound.Portal)`, a deep rush, then a clear high note as the rings begin. No louder
   than a Break. Later portals of the same pull, and one he skips to, have `PortalShort`, the later ones at about half.
-  `PortalSound` plays both, as loud as effects are set.
+  `PortalSound` plays both, as loud as effects are set. `SummonFeature` tells `RevealPopUp` once, at the start of the app: a test that
+  puts something else there puts back what it found, or the scene tests after it have a silent portal (`WhatUnityToldThePortalStays`).
 
 ## A unit on the stage
 
