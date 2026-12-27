@@ -75,25 +75,20 @@ namespace Game.Sim
             return false;
         }
 
-        /// <summary>
-        /// It can only bring somebody back, and there is nobody. Auto play waits then. What it costs is no reason to use it, anything
-        /// else that it does is one.
-        /// </summary>
+        /// <summary>It can only bring somebody back, and there is nobody. Auto play waits then.</summary>
         internal static bool IsForNobody(BattleContext ctx, UnitState source, ActionConfig action)
         {
-            bool revives = false;
+            if (!action.OnlyRevives || FindsSomebody(ctx, source, action.Effects)) return false;
             foreach (HitConfig hit in action.Hits)
-                if (hit.RateBp > 0 || hit.BreakDamage > 0 || IsOfUse(ctx, source, hit.Effects, ref revives)) return false;
-            return !IsOfUse(ctx, source, action.Effects, ref revives) && revives;
+                if (FindsSomebody(ctx, source, hit.Effects)) return false;
+            return true;
         }
 
-        private static bool IsOfUse(BattleContext ctx, UnitState source, EffectConfig[] effects, ref bool revives)
+        private static bool FindsSomebody(BattleContext ctx, UnitState source, EffectConfig[] effects)
         {
             foreach (EffectConfig effect in effects)
             {
-                if (effect.Kind == EffectKind.SpendHealth) continue;
-                if (effect.Kind != EffectKind.Revive) return true;
-                revives = true;
+                if (effect.Kind != EffectKind.Revive) continue;
                 foreach (UnitState unit in ctx.State.Units)
                     if (unit.Side == source.Side && CanGet(unit, effect)) return true;
             }

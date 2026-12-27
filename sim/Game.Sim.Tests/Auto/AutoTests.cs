@@ -19,7 +19,7 @@ namespace Game.Sim.Tests
         [InlineData(AutoSlot.Equip2, ActionSlot.Equip2, EffectTarget.LowestHealthAlly)]
         public void NoReviveForNobody(AutoSlot slot, ActionSlot action, EffectTarget target)
         {
-            ActionConfig revive = Kit.Action(action) with { Hits = Array.Empty<HitConfig>(), Effects = new[] { StandUp with { Target = target }, new EffectConfig { Id = 2, Kind = EffectKind.SpendHealth, Target = EffectTarget.Self, RateBp = 100 } } };
+            ActionConfig revive = Kit.Action(action) with { OnlyRevives = true, Hits = Array.Empty<HitConfig>(), Effects = new[] { StandUp with { Target = target }, new EffectConfig { Id = 2, Kind = EffectKind.SpendHealth, Target = EffectTarget.Self, RateBp = 100 } } };
             foreach (bool byRule in new[] { false, true })
             {
                 var auto = new AutoSetup { Modes = AutoBench.Only(slot, AutoMode.On), Rules = byRule ? new[] { Rule(AutoCondition.EnemiesAtLeast, 1, action) } : Array.Empty<AutoRule>() };
@@ -34,23 +34,15 @@ namespace Game.Sim.Tests
             }
         }
 
-        /// <summary>It holds nothing else back: neither what does something besides, nor the other slots.</summary>
+        /// <summary>One that does something besides is used, and one that waits holds no other slot back.</summary>
         [Fact]
         public void AReviveThatDoesMoreIsUsed()
         {
-            var auto = new AutoSetup { Modes = AutoBench.Only(AutoSlot.Arts, AutoMode.On) };
-            ActionConfig plain = Kit.Action(ActionSlot.TrueArts) with { Hits = Array.Empty<HitConfig>(), Effects = new[] { StandUp } };
-            HitConfig hit = new HitConfig { AtTick = 1 };
-            ActionConfig[] useful =
-            {
-                plain with { Hits = new[] { hit with { RateBp = 10_000 } } },
-                plain with { Hits = new[] { hit with { BreakDamage = 5 } } },
-                plain with { Effects = new[] { StandUp, new EffectConfig { Id = 2, Kind = EffectKind.Cleanse, Target = EffectTarget.AllAllies } } },
-                plain with { Hits = new[] { hit with { Effects = new[] { new EffectConfig { Id = 2, Kind = EffectKind.Push, Amount = 5 } } } } },
-            };
-            foreach (ActionConfig action in useful) Assert.Equal(ActionSlot.TrueArts, new AutoBench(auto, With(action), new[] { Kit.Boss }).Next()?.Slot);
-            Assert.Null(new AutoBench(auto, With(plain), new[] { Kit.Boss }).Next());
-            Assert.Equal(ActionSlot.Skill, new AutoBench(new AutoSetup { Modes = AutoBench.AllOn }, With(plain), new[] { Kit.Boss }).Next()?.Slot);
+            ActionConfig waits = Kit.Action(ActionSlot.TrueArts) with { OnlyRevives = true, Effects = new[] { StandUp } };
+            ActionSlot? Acts(AutoMode[] modes, ActionConfig action) => new AutoBench(new AutoSetup { Modes = modes }, With(action), new[] { Kit.Boss }).Next()?.Slot;
+            Assert.Equal(ActionSlot.TrueArts, Acts(AutoBench.AllOn, waits with { OnlyRevives = false }));
+            Assert.Null(Acts(AutoBench.Only(AutoSlot.Arts, AutoMode.On), waits));
+            Assert.Equal(ActionSlot.Skill, Acts(AutoBench.AllOn, waits));
         }
 
         private static UnitConfig With(ActionConfig action) =>

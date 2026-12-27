@@ -20,8 +20,10 @@ internal sealed partial class LinkCheck
             Bad("skills", skill.Id, "cooldown_cut is for a skill, Arts or an item. This comes so often, or from so many at once, that nobody could say what is too much");
 
         var items = tables.EquipmentTable.All.Select(e => Find(e.Skill)).OfType<Skill>().ToList();
-        var (fromOne, others) = tables.UnitTable.All.Select(u => Bring(u, items, own: false)).DefaultIfEmpty((0, [])).MaxBy(one => one.Cut);
-        foreach (var unit in tables.UnitTable.All)
+        var units = tables.UnitTable.All;
+        if (units.Count == 0) return;
+        var (fromOne, others) = units.Select(u => Bring(u, items, own: false)).MaxBy(one => one.Cut);
+        foreach (var unit in units)
         {
             if (Find(unit.Skill) is not { } skill) continue;
             var (self, mine) = Bring(unit, items, own: true);

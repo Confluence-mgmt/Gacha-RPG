@@ -47,7 +47,28 @@ namespace Game.Sim.FromConfig
                 Effects = others.ToArray(),
                 // With the first hit, or without hits halfway through.
                 EffectsAtTick = hits.Length > 0 ? hits[0].AtTick : duration / 2,
+                OnlyRevives = OnlyRevives(hits, others),
             };
+        }
+
+        /// <summary>What it costs is no reason to use it. Anything else that it does is one.</summary>
+        private static bool OnlyRevives(HitConfig[] hits, List<EffectConfig> others)
+        {
+            var effects = new List<EffectConfig>(others);
+            foreach (HitConfig hit in hits)
+            {
+                if (hit.RateBp > 0 || hit.BreakDamage > 0) return false;
+                effects.AddRange(hit.Effects);
+            }
+
+            bool revives = false;
+            foreach (EffectConfig effect in effects)
+            {
+                if (effect.Kind != EffectKind.Revive && effect.Kind != EffectKind.SpendHealth) return false;
+                revives |= effect.Kind == EffectKind.Revive;
+            }
+
+            return revives;
         }
 
         public C.Skill Row(string id, out int number)

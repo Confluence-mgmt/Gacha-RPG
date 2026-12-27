@@ -149,7 +149,7 @@ what a unit gains by itself, without an effect.
 
 ## Auto play
 
-An action that can only bring somebody back waits until there is somebody (`EffectFlow.IsForNobody`), also in a rule. It keeps its gauge and its cooldown.
+An action that can only bring somebody back waits until there is somebody (`ActionConfig.OnlyRevives`, set from the config), also in a rule. It keeps its gauge and its cooldown.
 One that does anything besides is used like every other. A tap is never held back.
 
 `UnitSetup.Auto` is how a unit comes in, `SetAuto` and `SetAutoArts` change it in the fight. `AutoCheck.Find` says whether settings are allowed,

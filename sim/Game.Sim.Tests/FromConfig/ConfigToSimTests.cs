@@ -335,6 +335,38 @@ namespace Game.Sim.Tests
             Assert.Contains("durationMs", Assert.Throws<ConfigToSimException>(() => SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", ConfigKit.Words)).Message);
         }
 
+        /// <summary>Auto play keeps such a one until somebody has fallen. What it costs does not count, everything else does.</summary>
+        [Theory]
+        [InlineData(true, "w_revive")]
+        [InlineData(true, "w_revive", "w_spend")]
+        [InlineData(false, "w_spend")]
+        [InlineData(false, "w_revive", "w_regen")]
+        [InlineData(false, "w_revive", "w_phys_down")]
+        [InlineData(false)]
+        public void WhatOnlyBringsBack(bool expected, params string[] effects)
+        {
+            Assert.Equal(expected, Arts(_ => { }).OnlyRevives);
+            Assert.False(Arts(row => row["breakValue"] = 5).OnlyRevives);
+            Assert.False(Arts(row =>
+            {
+                (row["element"], row["damageType"], row["powerBp"]) = ("fire", "magic", 1_000);
+                row["area"] = new JObject { ["type"] = "all" };
+                row["hits"] = new JArray(new JObject { ["atTick"] = 5, ["shareBp"] = 10_000 });
+            }).OnlyRevives);
+
+            ActionConfig Arts(Action<JObject> change) => SetupFromConfig.Make(ConfigLoader.Load(ConfigKit.Changed(ConfigKit.Full, "skills", root =>
+            {
+                var row = (JObject)root["skills"]!.Single(one => (string?)one["id"] == "w_arts");
+                row["effects"] = new JArray(effects.Select(id => new JObject
+                {
+                    ["effect"] = id,
+                    ["chanceBp"] = 10_000,
+                    ["target"] = id == "w_revive" ? "allies" : id == "w_phys_down" ? "hit" : "self",
+                }));
+                change(row);
+            })), "s_one", ConfigKit.Words).Players[0].Unit.ActionIn(ActionSlot.Arts)!;
+        }
+
         /// <summary>An enemy fights units, and they have no break bar.</summary>
         [Theory]
         [InlineData("w_break", "hit", true)]
