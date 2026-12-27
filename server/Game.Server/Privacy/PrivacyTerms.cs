@@ -35,6 +35,9 @@ public sealed record PrivacyTerms
     /// <summary>So long the age band of a deleted account holds for the same device. Null: for ever.</summary>
     public TimeSpan? DeviceRemembers { get; init; }
 
+    /// <summary>So long a login that was taken off still opens its account (Linking/README.md). Null: none can be taken off.</summary>
+    public TimeSpan? LinkWayBack { get; init; }
+
     public required GameCalendar Calendar { get; init; }
 
     /// <summary>All of it stands in regions.json. A row that is closed there is none here. A version from before a value closes what needs it.</summary>
@@ -55,6 +58,7 @@ public sealed record PrivacyTerms
             PaymentWait = TimeSpan.FromDays(privacy.PaymentWaitDays),
             ExportEvery = TimeSpan.FromHours(privacy.ExportEveryHours),
             DeviceRemembers = TimeSpan.FromDays(privacy.DeviceRemembersDays),
+            LinkWayBack = privacy.LinkWayBackDays > 0 ? TimeSpan.FromDays(privacy.LinkWayBackDays) : null, // a version from before it has none
         };
     }
 
@@ -75,6 +79,7 @@ public sealed record PrivacyTerms
         if (PaymentWait == null) yield return "the extra time for a payment under way: a deletion could not wait for it, so nothing can be bought";
         if (ExportEvery == null) yield return "how often an export can be made: nobody can make one";
         if (DeviceRemembers == null) yield return "how long a device remembers the band of a deleted account: it is never forgotten";
+        if (LinkWayBack == null) yield return "how long a login that was taken off opens its account: none can be taken off";
     }
 }
 
@@ -94,6 +99,7 @@ public sealed class PrivacyRules
         Deletion = new(terms.DeletionWait ?? NeverUsed, terms.PaymentWait ?? TimeSpan.Zero); // without it only "at once" is offered
         if (terms.ExportEvery <= TimeSpan.Zero) throw new ArgumentException("an export at any time", nameof(terms));
         if (terms.DeviceRemembers <= TimeSpan.Zero) throw new ArgumentException("a device remembers nothing", nameof(terms));
+        if (terms.LinkWayBack <= TimeSpan.Zero) throw new ArgumentException("no way back for a login that was taken off", nameof(terms));
     }
 
     public PrivacyTerms Terms { get; }
