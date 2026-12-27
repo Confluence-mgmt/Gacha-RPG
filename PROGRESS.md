@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T13:23Z | PR 165 approved
+Heartbeat: 2026-12-27T13:24Z | T-158 starts
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,7 @@ Enough to pick each one up again after a crash.
 | (REFUSED 71aed1e, round 2, 05:25Z: scratchpad/T-029-review2.md; repair by R85, one last gate for light, since 05:28Z; then a7b65878f221bd8f3 looks only at the gate and point 2) T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | 16 recordings of the person are in /home/user/gs-reference/abilities (look only, never in the repo; the originals stay on the computer of the person in the folder "Gacha RPG Examples", their word of 06:22Z); a9561d5c033d4040c cuts and measures them. The computer is connected, all reminders were deleted for that: ask whether the connection may end, then set them again | orchestrator | - | - | - |
 | T-031: the first part, three showcases, is on main (PR 155). The rest (drawings, sheets, packed u01) is written anew after T-155 and T-158. Folders ../Gacha-RPG-T-030 and -T-031 stay while the motion agent reads them | orchestrator | - | - | - |
-| T-155 merged (PR 158). Next as soon as five or fewer PRs are open: T-158 by a9561d5c033d4040c (first one real motion.json of u01, film to size 2, after-158.patch), then T-157 beside it, T-156 after PR 165 | orchestrator | - | - | ../Gacha-RPG-motion |
+| T-158 the packer: film and app out of one sheet, film to size 2, showcase of the Super; since 13:25Z. T-157 (reader in the app) starts as soon as its first real motion.json stands | worker | a9561d5c033d4040c | claude/T-158-packer | ../Gacha-RPG-T-158 |
 | Standing rule since T-152 (merged): only ONE branch buys pictures at a time; a new money ruling names one sum only | orchestrator | - | - | - |
 | T-128 second part: PR 165 f146522 APPROVED, merging; then T-156 by aeac7570eaa7da7f6 | orchestrator | - | claude/T-128-second | ../Gacha-RPG-T-128 |
 | T-139 story scenes: PR 167 545d535 green, review by a42540560cfcfbcbf since 13:16Z; then T-140; builder a77a67e4e95a92609 free | reviewer | a42540560cfcfbcbf | claude/T-139-story-scenes | ../Gacha-RPG-T-139 |
