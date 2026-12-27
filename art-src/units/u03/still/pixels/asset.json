@@ -1,0 +1,92 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u03",
+  "name": "battle",
+  "level": 0,
+  "file": {
+    "name": "pixels.png",
+    "sha256": "7bbbd85bd8d9639bcbfa9c93a3f4d613f09b07914a2aaade043c7d142f2d2eb9",
+    "bytes": 9780
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 is a finished battle figure in true pixel art, a grid of 256 by 256 large flat squares. Picture 2 shows the same woman and her sword as a painting. Draw exactly the same picture again: the same face, body, clothes, colors, size, place and pose, every square where it is. Only this is different: First, the sword: now it looks like a beam. Make it a real flat great sword blade as in picture 2, seen from its flat side: thin, broad at the guard, tapering in two straight lines to one sharp point, one dark red cutting edge, a narrow groove along the middle, a clear black cross guard. Same length, same direction, tip low at the right. Second, she is clearly a woman, as in picture 2: a softer slimmer face with large red eyes and lashes, a slender waist, narrower shoulders, long wild hair down to the middle of her back. The same square pixel grid, hard edges, no blur, a dark outline of one pixel. The flat blue background stays. No glow, no writing.",
+  "date": "2026-12-27T04:31:17Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u03/still/battle/level-0-1/generated.png",
+      "sha256": "81e20ca2f400c502fdd1d71687e12019ed91fbd99a1e80643221cb1bfb01a8b7"
+    },
+    {
+      "path": "art-src/units/u01/still/key_u03/level-0-1/generated.png",
+      "sha256": "cf1c479db5be21afa62b004a37594158ef466f757801c221a5b01e26bbe33ff3"
+    }
+  ],
+  "cost": {
+    "usd": 0,
+    "state": "part of the large picture"
+  },
+  "review": null,
+  "changes": [
+    {
+      "what": "read back into its pixels by tools/art/post: {\"cell\": [8.001, 8.0], \"in_step\": 0.812, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0, \"colors\": 48}",
+      "by": "agent",
+      "date": "2026-12-27T04:33:41Z",
+      "from_sha256": "5072ddbfe0201893c42fb78c0661cc321b769a26e994ed4a13fc23af9da071e4"
+    },
+    {
+      "what": "336 pixels just inside the outline of hair, coat and legs one step lighter, by art-src/units/touch_up.py, in colors the still has",
+      "by": "agent",
+      "date": "2026-12-27T05:22:11Z",
+      "from_sha256": "95f3978bdb12b25210ef217d9d2405a959ffa942413e25dd14abfe87263c1f50"
+    }
+  ],
+  "pretend": false,
+  "from": {
+    "reservation": "a612fa5f76074a0bb1e47a0513319314",
+    "request_id": "01a2b5c4-6d53-7ab0-8955-7f80aac0ddcf",
+    "ledger_status": "done",
+    "trial": "still",
+    "outcome": "done",
+    "try": 2,
+    "sha256": "5072ddbfe0201893c42fb78c0661cc321b769a26e994ed4a13fc23af9da071e4"
+  }
+}

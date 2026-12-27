@@ -15,7 +15,7 @@
 
 **Stays out of:** `config/`, `sim/`, `client/`, the rules of the features
 
-**Blocked by:** T-050, T-055, T-056, T-057, T-058, T-067, T-075, T-085, T-087, T-088
+**Blocked by:** T-050, T-055, T-056, T-057, T-058, T-067, T-075, T-085, T-087, T-088, T-143
 
 **Done when:**
 1. Every row of the table "One line for each feature" is in the code → `UnlockTests.EveryFeature`, one case for each feature: locked is refused with the reason and nothing changed, unlocked works
@@ -29,4 +29,4 @@
 
 **Must-hold:** 1, 3
 
-**Notes:** Made from the report of T-058 (PR 55). The Weekly Raid (T-061) brings its own line.
+**Notes:** Made from the report of T-058 (PR 55). The Weekly Raid (T-061) brings its own line. From T-143: the closed line `ascension` gets the common answer for locked features here too, then `UnlockTests.AscensionIsClosed` follows.

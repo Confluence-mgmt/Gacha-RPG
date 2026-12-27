@@ -1,0 +1,20 @@
+{
+  "rows": 104,
+  "frame": 256,
+  "feet": [
+    128,
+    232
+  ],
+  "crown": [
+    132,
+    130
+  ],
+  "key_art": "art-src/units/u01/still/key_u08c/level-0-1/generated.png",
+  "face": {
+    "centre": [
+      845,
+      342
+    ],
+    "height": 295
+  }
+}

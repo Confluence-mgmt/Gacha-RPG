@@ -35,7 +35,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-027 | Art tools: cut out, check, pack | parallel | none | merged |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | merged |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | in flight |
-| T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | in flight |
+| T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | merged |
 | T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | todo |
 | T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
 | T-033 | Fire Giant Boss art | parallel | T-031, T-041 | todo |
@@ -74,7 +74,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-066 | Arts Chain in the fight | serial | T-018 | merged |
 | T-067 | A battle uses everything the player has | serial | T-045, T-047, T-052, T-055, T-058, T-060 | merged |
 | T-068 | Limits for reading and for stuck changes | serial | T-065 | merged |
-| T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067, T-075, T-085, T-087, T-088 | todo |
+| T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067, T-075, T-085, T-087, T-088, T-143 | todo |
 | T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069, T-133 | todo |
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | todo |
 | T-072 | The check runs in parts | serial | none | merged |
@@ -87,7 +87,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-079 | Units, equipment and growing | parallel | T-077 | merged |
 | T-080 | Summon | parallel | T-028, T-077 | merged |
 | T-081 | Shop, menu, friends and town | parallel | T-077 | merged |
-| T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-085, T-077, T-078 | in flight |
+| T-082 | Raid, arena and rooms | parallel | T-050, T-057, T-061, T-085, T-077, T-078 | approved 7d8c6511892e47751cd15ed2d9d98f9307e46e66 |
 | T-083 | Real pictures out of Unity | serial | T-040 | merged |
 | T-084 | Selling items | parallel | T-048, T-055 | merged |
 | T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061, T-086 | merged |
@@ -156,3 +156,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146 | todo |
 | T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147 | todo |
 | T-150 | A way back after a link was taken off | serial | T-116 | todo |
+| T-151 | The check runs in more parts | parallel | none | approved d5afbda59efa533ca60088be32c9d739be84ad53 |
+| T-152 | Proof for the art tools that make the figures | parallel | T-030 | todo |
+| T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
+| T-154 | The check guards itself | parallel | T-151 | todo |

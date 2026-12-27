@@ -39,6 +39,12 @@ namespace Game.RoomScreens.Tests
         [UnityTest, Category(Captures.Category)]
         public IEnumerator RoomPicture() => Captures.Of("room", () => Open(null, "Join", "Row/0", "Sign/2"));
 
+        /// <summary>The player is the host: a cross on each of the others.</summary>
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator HostPicture() => Captures.Of("room-host", () => Open(_ => Samples.Guests(_rooms!.Mine!), Samples.HostWay), exceptions: TheCross);
+
+        private const string TheCross = "[{\"check\": \"tap\", \"id\": \"Unit/*\", \"with\": \"Remove/*\", \"reason\": \"the card takes no tap, and the cross asks first\"}]";
+
         [UnityTest, Category(Captures.Category)]
         public IEnumerator StickersPicture() => Captures.Of("room-stickers", () => Open(null, "Join", "Row/0", "Say/stickers", "Phrase/11"));
 
@@ -69,6 +75,56 @@ namespace Game.RoomScreens.Tests
                 _rooms.Pass(Time.unscaledDeltaTime * 1000);
                 return Finger.Part("Fight") != null;
             }, "the fight");
+        }
+
+        /// <summary>The whole way with the real scenes: from the room into the fight of the server, a call holds nothing, and out of it into the room again, where the way back in stands.</summary>
+        [UnityTest]
+        public IEnumerator TheFightOfTheServerAndTheWayBack()
+        {
+            yield return Open(null, "Join", "Row/0", "Sign/2");
+            RoomPlaces.ShowFight = RoomFights.Show;
+            var room = _rooms!.Mine!;
+            room.Runs = id => new FakeFight(_rooms.Config, id, _rooms.StageOf(QuestCalls.Giant), room.Seats.Select(s => (s.Number, s.Units[0].Unit)).ToArray());
+            yield return Until(() => Finger.Part("Unit/3") != null && room.You!.Units.Length > 0, "his units");
+            yield return Go(MenuFrame.Main, () => room.You!.Ready);
+            foreach (var seat in room.Seats.Where(s => !s.IsPlayer).ToArray()) room.Ready(seat, true);
+            var ticks = 0f;
+            void Goes()
+            {
+                _rooms.Pass(Time.unscaledDeltaTime * 1000);
+                for (ticks += Time.unscaledDeltaTime * Sim.SimInfo.TicksPerSecond; ticks >= 1; ticks--) room.Play(1);
+            }
+
+            BattleScreen? screen = null;
+            yield return Until(() =>
+            {
+                Goes();
+                if (screen == null) screen = UnityEngine.Object.FindFirstObjectByType<BattleScreen>();
+                return screen != null && screen.Fight != null && screen.Fight.State.Tick > 30;
+            }, "the fight of the server");
+            Assert.AreEqual(room.You!.Number, screen!.Order!.Player);
+            Assert.IsTrue(BattleOverlay.BattleOverlayFeature.Ended!(screen.Order, null!, BattleOverlay.EndPhase.Standing), "its end is the room's");
+            screen.Pause();
+            var tick = screen.Fight!.State.Tick;
+            yield return Until(() =>
+            {
+                Goes();
+                return screen.Fight.State.Tick > tick + 30;
+            }, "it goes on");
+            yield return Until(() =>
+            {
+                Goes();
+                return room.Running!.Tick - screen.Fight.State.Tick <= Fight.SkipsFrom;
+            }, "it is beside the server");
+
+            screen.Leave();
+            yield return Until(() =>
+            {
+                Goes();
+                return SceneManager.GetActiveScene().name == SceneNames.Home && Finger.Part("Fight") != null && Finger.Part(MenuFrame.Main) != null;
+            }, "the room");
+            Assert.IsNotNull(room.You);
+            Assert.IsTrue(_rooms.IsConnected);
         }
 
         /// <summary>

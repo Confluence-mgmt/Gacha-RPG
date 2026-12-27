@@ -6,7 +6,8 @@ How a screen is made and tested: `Menu/README.md`. The rules of a room, and what
 |---|---|---|
 | Open a room, from "Together" of a stage (place `Room`) | `OpenPage` | `Create` |
 | Join a room, from Home (place `Join`) | `JoinPage` | `GetGuild`, `GetFriends` every 15 seconds, `Join` |
-| The room, from the first seat to the results and again | `RoomPage`, `InvitePopUp`, `UnitsPopUp` | all others of `IRoomHub` but `ChooseRaid` and `Tap` |
+| The room, from the first seat to the results and again | `RoomPage`, `InvitePopUp`, `UnitsPopUp` | all others of `IRoomHub` but `ChooseRaid` |
+| The fight, in the Battle scene | `RoomFights`, `ServerFight` | `Tap` |
 | How it ended | `ResultPopUp` | `GetLastRoomFight` when nothing came over the live line, `AskFriend` |
 
 - `RoomSession` is the player in a room: the live line, what the server said, the way back after the line broke. It knows no screen. What comes in counts from the next `Tick` on, whatever thread it came on.
@@ -34,12 +35,22 @@ How a screen is made and tested: `Menu/README.md`. The rules of a room, and what
 | The room is closed, the server gets an update, our fault | which of them | Go back. If a fight ran, its end is looked up and shown |
 | Another phone took the seat | he plays there | Go on here. It never takes the seat back by itself |
 
-## No view of the fight yet
+## The view of the fight
 
-`BattleView` and `BattleOverlay` play a fight that runs on the phone. A room's fight runs on the server, and nothing can show it today. The
-room says that it is on and for how long, the units fight by their auto settings, and the result comes as it should.
-`RoomPlaces.ShowFight` is called once at the start of each fight and gets the session. `RoomSession.Fight` holds all that a view needs: the
-beginning, every input since, the tick of the server and its newest fingerprint. `RealRoomTests` plays the fight from that alone and gets the server's own.
+The server runs the fight (`RaidFight`), and the phone only shows it. `RoomPage` calls `RoomPlaces.ShowFight` when a fight begins, `RoomFights` opens the Battle scene, and `ServerFight` is the
+`IFightSource` between them (BattleView/README.md). While that scene stands it keeps the line alive, the room does not.
+
+- **A tap** goes to the server with the tick on the screen, and counts when it comes back with the ticks. Refused as late, it is offered again with a newer tick, until 1.5 s after the tap, the way to the server included. The switches of Auto wait until they arrive,
+  a few at a time, because the server takes five in a second; an Arts goes before them.
+- **Another state** than the server's (its fingerprint once a second and at the end): reported, the line is made anew, and a new view begins with all that the server says. A second time, or without an answer
+  for 10 s, he is back in the room, which says how the fight goes. The start is compared too: with other numbers in the app nothing opens, and a window says why.
+- **The scene loads on another thread** while the menus still hear the server. `ServerFight` takes a tick with all its inputs in one piece (`RoomFight.Read`): when the fight begins, and then once for each picture.
+- **An end while the line was cut** is not told twice. The view is over when the room is not in this fight any more, and the room asks for the result (`GetLastRoomFight`).
+- **The end, the damage and the reward** come from the server alone. The view ends with the last blow and leads back to the room, where the result opens. `BattleOverlayFeature.Ended` is asked here
+  first for a fight of a room and by whoever was there before (Results) for every other one. So a raid never gets the results of a quest.
+- **Nothing is kept on the phone**: Resume does not know this fight. After a restart the doors ask the server, and he is back in the room and in the fight.
+- **Leave** in the menu of the fight leaves the view, not the room. "To the fight" leads back in. Whoever wants to leave for good does it in the room, which says what it costs.
+- Another feature that ends a fight of its own: chain `Ended` as `RoomScreensFeature.Listen` does, never overwrite it.
 
 ## Beside the picture
 
@@ -58,7 +69,7 @@ as in `Quests/README.md`, `RoomPlaceTests` holds the places on three kinds of gl
 | `Rooms-units`, `-invite`, `-remove`, `-fight`, `-line`, `-kicked` | none | - | ours |
 | `Rooms-result` | 256 to 259 of the tour | title, stage, drops, Again and OK | a sheet over the room, because the people stay together. Below stand those he met |
 
-Pictures from Unity after each merge: `room-open`, `room-join`, `room`, `room-stickers`, `room-result`, `room-kicked`.
+Pictures from Unity after each merge: `room-open`, `room-join`, `room`, `room-host`, `room-stickers`, `room-result`, `room-kicked`.
 
 ## What the server does not say yet
 

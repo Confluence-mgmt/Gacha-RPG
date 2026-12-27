@@ -324,6 +324,18 @@ namespace Game.Impact.Tests
             Assert.IsFalse(stage.Fight.Clock.IsHeld);
         }
 
+        /// <summary>On the phone of the third player it is his one that is whole, and of the others, the first one too, only the names.</summary>
+        [Test]
+        public void EachPhoneShowsItsOwnOneWhole([Values(0, 1, 2, 3)] int caster)
+        {
+            var stage = Stage.Of(Fights.Start(3, Fights.OfFourPlayers, skip: false), null, 2);
+            stage.Show.Call(caster, ActionSlot.SuperArts);
+            stage.Rest(.6f);
+            Assert.AreEqual(caster == 2 ? 1 : 0, stage.Count(ImpactPicture.FigureBody));
+            Assert.Greater(stage.Show.Name.Alpha, caster == 2 ? -1 : .9f);
+            Assert.IsFalse(stage.Fight.Clock.IsHeld);
+        }
+
         [Test]
         public void TogetherNobodyWaitsForTheNameOfSomebodyElse()
         {

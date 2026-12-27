@@ -26,6 +26,7 @@ namespace Game.BattleOverlay
             _fight = fight;
             _sums = new long[fight.State.PlayerCount * Counts];
             fight.Ticked += Read;
+            fight.Skipped += Read;
         }
 
         /// <param name="unit">Its place in BattleState.Units.</param>
@@ -39,7 +40,11 @@ namespace Game.BattleOverlay
             return most;
         }
 
-        public void Stop() => _fight.Ticked -= Read;
+        public void Stop()
+        {
+            _fight.Ticked -= Read;
+            _fight.Skipped -= Read;
+        }
 
         private void Read()
         {
