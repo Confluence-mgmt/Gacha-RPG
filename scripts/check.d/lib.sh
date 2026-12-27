@@ -11,3 +11,10 @@ ran() {
   rm -f "$log"
   [ $code = 0 ] || { echo "check: FAILED ($*)"; exit 1; }
 }
+# timed <command...>: "ran" for one "dotnet test", and then which test classes took longest. The parts of the check are cut by that.
+timed() {
+  local trx; trx=$(mktemp -d)
+  (ran 'Passed! .*Passed: +[1-9]' "$@" --logger 'console;verbosity=minimal' --logger "trx;LogFileName=$trx/run.trx") || { rm -rf "$trx"; return 1; }
+  python3 -I scripts/slowest.py "$trx/run.trx" 40
+  rm -rf "$trx"
+}

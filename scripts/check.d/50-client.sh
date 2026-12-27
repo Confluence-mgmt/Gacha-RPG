@@ -9,4 +9,4 @@ for class in LicenceTests PublicLogTests UnityTestsScriptTests; do # about half 
   first+="|FullyQualifiedName~Game.Client.Tests.$class." second+="&FullyQualifiedName!~Game.Client.Tests.$class."
 done
 case ${CHECK_PART:-all} in client-1) only=(--filter "${first:1}") ;; client-2) only=(--filter "${second:1}") ;; *) only=() ;; esac
-ran 'Passed! .*Passed: +[1-9]' dotnet test client/Dotnet/Tests "${only[@]}"
+timed dotnet test client/Dotnet/Tests "${only[@]}"
