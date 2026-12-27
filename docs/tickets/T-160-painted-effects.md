@@ -21,4 +21,4 @@
 
 **Must-hold:** 2, 3
 
-**Notes:** Other elements use recoloured series until they have their own.
+**Notes:** Other elements use recoloured series until they have their own. From the review of T-155: "ok" of `tools/motion/check.py` does not mean that a sheet fits the app: there no PLACE outside the core (12% of the field) may be covered by more than 35%. Of the sheets of film 6 above that: skill 8 of 83 pictures, arts 22 of 111, true 14 of 116, super 41 of 206; and up to half of the field flickers more than three times a second. Calm them before they go into the app.

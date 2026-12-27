@@ -82,7 +82,7 @@ Each part of a unit is written by one module. Everybody may read all of it.
 | State | Written by | Read by |
 |---|---|---|
 | `Health`, `Alive`, `Present` | Flow, `LoseHealth`; healing: Status | Everybody. Gauge: category `Hp50` |
-| `Stats` (sum of base and buffs) | Status | Damage (all buckets), Break (`BreakDamageUp`), Gauge (`GaugeGainUp`), Movement (`MoveSpeedUp`) |
+| `Stats` (sum of base and buffs) | Status | Damage (all buckets), Break (`BreakDamageUp`, `BreakDamageTakenUp`), Gauge (`GaugeGainUp`), Movement (`MoveSpeedUp`) |
 | `Status` | Status | Flow (stun, Seal, Curse), Break (a stun empties the orbs), Gauge (`NoAilment`), Movement (taunt, stun) |
 | `Break` | Break | Damage (broken factor), Flow (cannot act), Gauge (broken targets drop no orbs), Auto |
 | `Gauge` | Gauge | Flow (cost of Arts), Auto |
@@ -185,7 +185,7 @@ everything one use of an action causes. Fields not named here are 0. Modules emi
 | `DamageOverTime` | caster > unit | Kind: `StatusKind`. Amount |
 | `Healed` | healer > unit | Amount: really healed. Extra: asked for |
 | `HealthSpent` | who caused it > who pays | Amount |
-| `BreakDamaged` | attacker > boss | Amount. Extra: left on the bar |
+| `BreakDamaged` | attacker > boss | Amount. Extra: left on the bar. Also right after `WaveStarted`, when it arrives with a shorter one |
 | `Broken` | attacker > boss | Amount: length in ticks |
 | `BreakRecovered`, `BossOrbsEmptied` | > boss | |
 | `BossOrbFilled` | > boss | Amount: full orbs |

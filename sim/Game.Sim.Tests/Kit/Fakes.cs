@@ -78,6 +78,8 @@ namespace Game.Sim.Tests
         public void AddBreakDamage(BattleContext ctx, UnitState source, UnitState target, long amount) =>
             BreakDamage.Add((source.Index, target.Index, amount));
 
+        public void CutBar(BattleContext ctx, UnitState source, UnitState target, long shareBp) { }
+
         public bool AllowsDamage(BattleContext ctx, UnitState target, DamageType? type) => Allows?.Invoke(target, type) ?? true;
     }
 
