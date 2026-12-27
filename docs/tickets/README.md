@@ -106,7 +106,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-098 | First start: what the last review left over | parallel | T-089, T-029 | todo |
 | T-099 | The full test of the app is green | parallel | T-079, T-097 | merged |
 | T-100 | What the app keeps on the phone is private | serial | T-090, T-092 | todo |
-| T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | in flight |
+| T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | approved c274b7585a4dd1f1da5d1f4fdac8494d23240ae3 |
 | T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | in flight |
 | T-103 | The price list for real money | parallel | none | todo |
 | T-104 | Crystals owed after a refund | serial | none | todo |
@@ -141,5 +141,6 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-133 | Strength that grows | serial | T-132 | todo |
 | T-134 | The kits of the first ten units | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
-| T-136 | Heroes come through a portal, and no bells | serial | T-076 | todo |
+| T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | todo |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | todo |
+| T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | todo |

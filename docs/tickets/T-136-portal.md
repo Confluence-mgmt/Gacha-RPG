@@ -12,7 +12,7 @@
 
 **Stays out of:** `sim/`, `server/`, ids in `config/` (an id may keep its old word, the player never sees it)
 
-**Blocked by:** T-076
+**Blocked by:** T-076, T-138
 
 **Done when:**
 1. The player opens the portal with a drag of his own: the ring turns, runes light up, light bursts out. Same steps and times as the bell had → `RevealTests.Order`

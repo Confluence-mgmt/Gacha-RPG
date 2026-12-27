@@ -90,6 +90,19 @@ namespace Game.RoomScreens.Tests
         /// <summary>Requests are done, and their answers need until LetCome. When the line breaks before, they never come.</summary>
         public bool HoldAnswers { get; set; }
 
+        /// <summary>Requests, except coming back, are on their way until LetArrive. Nothing of them is done before.</summary>
+        public bool HoldRequests { get; set; }
+
+        private readonly List<Action> _under = new List<Action>();
+
+        public void LetArrive()
+        {
+            HoldRequests = false;
+            var all = _under.ToArray();
+            _under.Clear();
+            foreach (var one in all) one();
+        }
+
         /// <summary>This happens instead of a line.</summary>
         public Exception? Fault { get; set; }
 
@@ -101,6 +114,12 @@ namespace Game.RoomScreens.Tests
 
         /// <summary>The next team does not arrive: the line breaks before.</summary>
         public bool LosesTeam { get; set; }
+
+        /// <summary>The next request, except coming back, ends like this and does nothing. The line itself does not break.</summary>
+        public Exception? Throws { get; set; }
+
+        /// <summary>The line is dead, and nobody knows it: what goes over it arrives nowhere and has no answer. A new one works.</summary>
+        public void Freeze() => _line!.IsDead = true;
 
         /// <summary>What the player had seen, with his last "ready".</summary>
         public int Seen { get; private set; }
@@ -212,6 +231,11 @@ namespace Game.RoomScreens.Tests
             Calls.Add(name);
             if (line != _line) throw new RpcException(new Status(StatusCode.Unavailable, "The line is gone."));
             if (name == "Back" && BackSays != null) return new RoomAnswer { Refused = BackSays };
+            if (name != "Back" && Throws is { } fault)
+            {
+                Throws = null;
+                throw fault;
+            }
             if (name == "ChooseUnits" && LosesTeam)
             {
                 LosesTeam = false;
@@ -277,6 +301,7 @@ namespace Game.RoomScreens.Tests
             public Line(FakeRooms all, IRoomHubReceiver phone) => (_all, _phone) = (all, phone);
 
             public IRoomHubReceiver Phone => _phone;
+            public bool IsDead { get; set; }
 
             public void Say(Action<IRoomHubReceiver> what) => what(_phone);
             public void End() => _gone.TrySetResult(true);
@@ -315,6 +340,19 @@ namespace Game.RoomScreens.Tests
             private Task<RoomAnswer> Do<T>(string name, T request, Func<T, string?> deed) where T : IChangeRequest
             {
                 if (request.RequestId == Guid.Empty) throw new InvalidOperationException("a request without an id");
+                if (IsDead) return new TaskCompletionSource<RoomAnswer>().Task;
+                if (!_all.HoldRequests || name == "Back") return Now(name, request, deed);
+                var later = new TaskCompletionSource<RoomAnswer>();
+                _all._under.Add(async () =>
+                {
+                    try { later.SetResult(await Now(name, request, deed)); }
+                    catch (RpcException e) { later.SetException(e); }
+                });
+                return later.Task;
+            }
+
+            private Task<RoomAnswer> Now<T>(string name, T request, Func<T, string?> deed) where T : IChangeRequest
+            {
                 try
                 {
                     var answer = _all.Do(this, name, () => deed(MessagePackSerializer.Deserialize<T>(MessagePackSerializer.Serialize(request))));
