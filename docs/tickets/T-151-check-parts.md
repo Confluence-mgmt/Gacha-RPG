@@ -8,7 +8,7 @@
 
 **Borrows:** nothing
 
-**Owns:** `scripts/check.sh`, `scripts/check.d/15-scripts.sh`, `scripts/check.d/40-server.sh`, `scripts/check.d/50-client.sh`, `scripts/tests/test_check_parts.py`, `.github/workflows/check.yml`
+**Owns:** `scripts/check.sh`, `scripts/slowest.py`, `scripts/check.d/lib.sh`, `scripts/check.d/15-scripts.sh`, `scripts/check.d/40-server.sh`, `scripts/check.d/50-client.sh`, `scripts/tests/test_check_parts.py`, `.github/workflows/check.yml`
 
 **Stays out of:** every test of the game, `.github/workflows/client.yml`
 

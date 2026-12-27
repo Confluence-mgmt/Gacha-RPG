@@ -158,3 +158,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-150 | A way back after a link was taken off | serial | T-116 | todo |
 | T-151 | The check runs in six parts | parallel | none | in flight |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | todo |
+| T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
