@@ -100,7 +100,7 @@ namespace Game.Equip
                 _asks = false;
                 Show();
             }
-            if (Desk.Page != this || !_chosen.SetEquals(request.Items)) return;
+            if (!Stands || !_chosen.SetEquals(request.Items)) return;
             if (!(preview.Step is { } step))
             {
                 foreach (var blocked in preview.Blocked) _chosen.Remove(blocked.ItemId);

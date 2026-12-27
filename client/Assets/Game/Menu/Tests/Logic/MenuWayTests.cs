@@ -364,6 +364,71 @@ namespace Game.Menu.Tests
             Assert.That(menu.Server.Calls.Length, Is.GreaterThan(asked), "Retry asks again");
         }
 
+        /// <summary>
+        /// T-101: what lies over the page, such as the keyboard, goes with it, whatever way the player takes, and once. Left comes only when the page
+        /// is gone for good or another scene comes. Whether it is shown the menu knows, and a page that is not asks for nothing.
+        /// </summary>
+        [Test]
+        public void TheKeyboardGoesWithThePage([Values("back", "forward", "tab", "home", "scene")] string way)
+        {
+            var page = new Typed();
+            using var menu = new PaperMenu(Tabs().Append(new MenuPlace("World", () => page)).ToArray());
+            menu.Start();
+            Assert.IsFalse(menu.Desk.Stands(page));
+            Assert.IsTrue(menu.Desk.Go("World"));
+            Assert.IsTrue(menu.Desk.Stands(page), "it is about to come");
+            menu.Pass(500);
+            var popUp = new MessagePopUp("a", "b", "c");
+            Assert.IsFalse(menu.Desk.Stands(popUp));
+            menu.Desk.Open(popUp);
+            Assert.IsTrue(menu.Desk.Stands(popUp));
+            Assert.IsTrue(menu.Desk.Stands(page), "a pop-up is over it");
+            Assert.AreEqual((0, 0, true), (page.Covers, page.Lefts, page.Is));
+            menu.Desk.Close(popUp);
+            Assert.IsFalse(menu.Desk.Stands(popUp), "it counts as gone from now on");
+            menu.Pass(500);
+            var loads = page.Loads;
+            menu.Desk.Load(page);
+            Assert.AreEqual(++loads, page.Loads);
+
+            if (way == "back") menu.Desk.Back();
+            else if (way == "forward") menu.Desk.Go("Shrine");
+            else if (way == "tab") menu.Tap("Tabs/Units");
+            else if (way == "home") menu.Tap("Tabs/Home");
+            else menu.Desk.End();
+            Assert.AreEqual((1, way == "forward" ? 0 : 1, false), (page.Covers, page.Lefts, page.Is), "at once");
+            menu.Desk.Load(page);
+            Assert.AreEqual(loads, page.Loads);
+            if (way == "scene") return;
+            menu.Pass(500);
+            menu.Desk.End();
+            Assert.AreEqual(1, page.Covers);
+            if (way != "forward") return;
+            menu.ComeBack();
+            menu.Desk.Back();
+            menu.Pass(500);
+            Assert.IsTrue(page.Is, "it stands there again");
+            Assert.AreEqual(loads + 1, page.Loads);
+        }
+
+        private sealed class Typed : MenuPage
+        {
+            public int Covers { get; private set; }
+            public int Lefts { get; private set; }
+            public int Loads { get; private set; }
+            public bool Is => Stands;
+            public override string? Title => "Typed";
+            public override IEnumerable<Element> Parts() => Array.Empty<Element>();
+            public override void Covered() => Covers++;
+            public override void Left() => Lefts++;
+
+            public override Task LoadAsync()
+            {
+                Loads++;
+                return Task.CompletedTask;
+            }
+        }
+
         private sealed class Long : MenuPage
         {
             private readonly LongList _list = new LongList("Unit", 5, new Game.UiKit.Box(36, 552, 168, 168), 204, 184);

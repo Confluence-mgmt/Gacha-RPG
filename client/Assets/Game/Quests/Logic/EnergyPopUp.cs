@@ -19,7 +19,7 @@ namespace Game.Quests
 
         private readonly string _stage;
         private readonly EnergyInfo? _wrong;
-        private bool _asked, _left;
+        private bool _asked;
 
         /// <param name="wrong">What the phone believed when the server said that it is too little. Null: the phone knows it by itself.</param>
         public EnergyPopUp(string stage, EnergyInfo? wrong = null) => (_stage, _wrong) = (stage, wrong);
@@ -27,7 +27,7 @@ namespace Game.Quests
         public override async Task LoadAsync()
         {
             var open = await Desk.Server.Service<IBattleService>().GetOpenBattle();
-            if (_left) return;
+            if (!Stands) return;
             if (open.Battle != null && !_asked)
             {
                 Desk.Close(this);
@@ -37,8 +37,6 @@ namespace Game.Quests
             _asked = true;
             Show();
         }
-
-        public override void Left() => _left = true;
 
         /// <summary>There is enough by now: the clock brought it, or a refill whose answer was lost.</summary>
         public override void Tick(float milliseconds)
@@ -73,6 +71,7 @@ namespace Game.Quests
 
         public override void Tapped(string id)
         {
+            if (Desk.Busy) return; // it is being paid: what comes of it is said here
             if (id == "Close") Desk.Close(this);
             if (id != Use) return;
             // It costs crystals, so one tap is not enough. The offer goes back as it was shown: another price is refused.
