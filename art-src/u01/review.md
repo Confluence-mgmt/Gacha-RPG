@@ -26,4 +26,4 @@ What he found in Y (the poses are counted 1 to 12, idle first):
 ## Still open
 
 - The battle stills of u02, u03, u04, u05, u08, u10, u14 and u15 were looked at only by the agent that made them.
-- Point 9.1 of the spec for u01 (one big idea, 70% calm) and the effects wait for the new way of the movement.
+- Point 9.1 of the spec for u01 (one big idea, 70% calm), the effects and all movement: T-031.

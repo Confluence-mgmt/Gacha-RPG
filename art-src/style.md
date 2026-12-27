@@ -79,18 +79,18 @@ These hold whatever way the movement is made. **The movement of the trial (few h
 
 ## 4. The first ten: who comes near
 
-Looked at on 2026-12-27 by the agent that made them, for law 7. A web search for each found no character with the same marks, and that proves nothing for sure. The names below come from memory, unless "search" is written. The blind judge still has to look at each.
+Looked at on 2026-12-27 by the agent that made them, for law 7. A web search for each found no character with the same marks, and that proves nothing for sure. Names of others are kept outside this project. The blind judge still has to look at each.
 
 | Unit | Picture | Nearest known | What sets ours apart, and what to watch |
 |---|---|---|---|
-| u01 | `key_2b` | Himeko in Honkai Impact 3rd (search) | See `u01/brief.md` |
-| u02 | `key_u02` | Hooded mages with violet hair, Medea in the Fate series | Driftwood staff with a great water lantern, no dagger, face free. Keep the light blue white |
-| u03 | `key_u03` | Guts in Berserk for the huge dark sword; dark swordswomen of many games | A woman, red threads from her own arm into the blade, no cape, both arms her own |
-| u04 | `key_u04` | Lion warriors with a mane, Leomon in Digimon | A man's face with ears and tail, bronze, a maul. Give the tail the red of the hair. In the battle still: Tail tuft red, the tail itself orange |
-| u05 | `key_u05b` | Priestess in Goblin Slayer (search: long blond hair, white and blue robe) | Winged crystal in place of a ringed staff, braid, large mantle. In the battle still: Crystal in a gold setting between the wings |
-| u07 | `key_b4b` | Braum in League of Legends, the wish of the person as a type | Long hair and full beard, earth and green, a rock wall as shield. Never bald, no moustache alone, no tattoos, no ice, no door, no ram |
-| u08 | `key_u08` | A lone spiral is the sign of a clan in Naruto | Straight runes of our own on the seals from the battle still on. In the battle still: Three upright strokes |
-| u10 | `key_u10` | Grimmjow in Bleach for hair and grin | Fur, scars, harpoon glaive. One blade only, the small hook at the other end goes. In the battle still: Done: a plain cap |
+| u01 | `key_2b` | A tall heroine with long red hair, fire and a great sword | See `u01/brief.md` |
+| u02 | `key_u02` | Hooded mages with violet hair | Driftwood staff with a great water lantern, no dagger, face free. Keep the light blue white |
+| u03 | `key_u03` | A dark swordsman with a huge black slab of a sword; dark swordswomen of many games | A woman, red threads from her own arm into the blade, no cape, both arms her own |
+| u04 | `key_u04` | Lion warriors with a mane | A man's face with ears and tail, bronze, a maul. Give the tail the red of the hair. In the battle still: Tail tuft red, the tail itself orange |
+| u05 | `key_u05b` | A blond priestess in white and blue with a ringed staff | Winged crystal in place of a ringed staff, braid, large mantle. In the battle still: Crystal in a gold setting between the wings |
+| u07 | `key_b4b` | A strong shield man with a moustache, the wish of the person as a type | Long hair and full beard, earth and green, a rock wall as shield. Never bald, no moustache alone, no tattoos, no ice, no door, no ram |
+| u08 | `key_u08` | A lone spiral is the sign of a clan in a known series | Straight runes of our own on the seals from the battle still on. In the battle still: Three upright strokes |
+| u10 | `key_u10` | A wild fighter with teal hair and a wide grin | Fur, scars, harpoon glaive. One blade only, the small hook at the other end goes. In the battle still: Done: a plain cap |
 | u14 | `key_u14` | Officers in white with long pale hair; time mages with a clock ring | A sundial without hands of a clock or numbers. The spear longer than he is |
 | u15 | `key_d` | Witches with hat and scythe are a common type | Lantern grown into the scythe, magenta fire. One hand must hold the scythe. In the battle still: Done. The lantern hangs under the blade, no fire in the still |
 

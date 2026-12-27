@@ -139,6 +139,17 @@ class Grid(unittest.TestCase):
         self.assertFalse([n for n in family(still, rows, 232 - top) if "px high" in n])
         self.assertTrue([n for n in family(still, rows, 232 - top + 5) if "px high" in n])
 
+    def test_the_first_ten_stills_have_their_papers(self):
+        root = Path(__file__).resolve().parents[4]
+        for unit in ("u01", "u02", "u03", "u04", "u05", "u07", "u08", "u10", "u14", "u15"):
+            still = root / "art-src" / "units" / unit / "still" / "pixels" / "pixels.png"
+            told, data = papers.figure_of(still), still.read_bytes()
+            self.assertTrue({"rows", "frame", "feet", "key_art", "face"} <= set(told), unit)
+            self.assertTrue((root / told["key_art"]).is_file(), unit)
+            # Without Git LFS the file is only a pointer, which names the same sum.
+            sum_ = data.split(b"sha256:")[1][:64].decode() if data.startswith(b"version https://git-lfs") else hashlib.sha256(data).hexdigest()
+            self.assertEqual(json.loads((still.parent / "asset.json").read_text(encoding="utf-8"))["file"]["sha256"], sum_, unit)
+
     def test_a_grid_that_drifts_is_followed(self):
         still, _ = pixel.figure()
         pose, _ = pixel.figure(arm=130, lean=-4)

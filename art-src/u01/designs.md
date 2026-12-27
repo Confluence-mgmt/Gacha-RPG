@@ -31,15 +31,4 @@ Everything else is different: age, body, hair, clothes, weapon, attitude. The ex
 
 ## Nearest known characters
 
-Searched on 2026-12-26 (S), or from our own memory (M).
-
-| | Nearest | Difference |
-|---|---|---|
-| 1 | See `brief.md` | |
-| 2 | The Stone-Sheathed Sword in Elden Ring, an item (S). No woman with such a sword found | Clay and wire instead of a stone sheath, a thin woman in a coat |
-| 3 | Doomfist in Overwatch (S), Vi in League of Legends: two mechanical gloves, pink hair (M) | One broken bell without any machine, headscarf, 41 years old |
-| 4 | Hu Tao and Xiangling in Genshin Impact: fire and a polearm (S) | A tool with a hook, hood and stripes, no spear tip, no hat, no twin tails |
-| 5 | Tira in Soul Calibur: one giant ring (S) | A closed disc, not a ring. Covered, calm, broad |
-| 6 | Temari in Naruto: a giant folding fan with three circles (S). Kitana and Mai: hand fans (S) | Five plain iron blades without a surface or signs, closed most of the time, a woman of 45 in riding boots |
-| 7 | None found with a tuning fork (S) | |
-| 8 | Amy Rose in Sonic: a big hammer (S). Mellow in Monarch Spring: a hammer with an air jet (S) | A wood and leather bellows, a grown heavy woman |
+Searched on 2026-12-26 for each design. Near ones were found for 2 (a sword stuck in stone), 3 (two mechanical gloves), 4 (fire and a polearm), 5 (one giant ring), 6 (a giant folding fan) and 8 (a big hammer, one with an air jet), none for 7. Each differs in person, clothes and in what the weapon is. Names of others are kept outside this project.

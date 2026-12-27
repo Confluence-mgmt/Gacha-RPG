@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
-"""Writes the job files of Kaeda (T-030) from one list of words, so that one change reaches every way of the trial.
+"""Writes the job files of the key art and the battle stills of the first ten (T-030) from one list of words.
 
-  python3 art-src/u01/jobs/make.py          the eight designs, and everything after them for design 1
-  python3 art-src/u01/jobs/make.py 7        the same after the person has chosen design 7
+  python3 art-src/u01/jobs/make.py 2b       for the design the person picked
 
-Sends nothing. The jobs are run with tools/art/jobs/run.sh, see ../trial.md."""
+The files are not kept in git: they come out the same each time, and the asset.json of each picture holds the words that were sent.
+Sends nothing. The jobs are run with tools/art/jobs/run.sh, see ../../style.md."""
 import json
-import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 UNIT = "art-src/units/u01"
-STILL = f"{UNIT}/still/pixels/pixels.png"
-EDIT, SECOND, LAB = "google/nano-banana-3/edit", "openai/gpt-image-2.6/sunburst/edit", "pixellab/edit-image-pro-flash"
+EDIT = "google/nano-banana-3/edit"
 
 # What each design is. words: person, clothes, weapon, attitude. detail: the third place that may be busy, besides face and weapon.
 # weapon, end, never: how the poses speak of a weapon that is held by its shaft or grip. None: the poses must be written anew.
@@ -233,16 +231,13 @@ COARSE = ("Picture 1 is a small battle figure in pixel art. Picture 2 is the sam
 SMOOTH = ("Picture 1 is a small battle figure in pixel art. Picture 2 is the key art of the same woman. Draw the battle figure of picture 1 as a smooth clean anime illustration without any pixels: exactly the same size, place in the picture, pose, large head, short body, broad sword and outline as in picture 1, "
           "but with fine smooth dark ink lines, soft edges and crisp cel shading in the drawing style of picture 2. The same face, green eyes, daring smile and clothes. No square pixels, no steps at the edges. One flat pure blue background without ground, shadow or gradient, no glow, no fire, no loose pieces, no writing.")
 
-# How the battle still and the poses speak of a design of round two: only what differs from round one.
+# How the battle still speaks of a design of round two: only what differs from round one.
 IN_BATTLE = {
     "2b": dict(weapon="the great sword, one broad straight blade of bright steel with a short black two handed grip, a gold guard and a small gold pommel; a thick cracked shell of pale clay with orange cracks and two gold bands sits on the lower two thirds of the blade, the last third is bare steel with a pointed tip",
                end="the bare steel tip", never="two swords, a curved sword, a staff, a spear, a pole that goes on below the hands, or a sword with loose pieces around it", screen="blue",
                keep="Keep these marks: short to middle long curly copper red hair, green eyes, daring smile, ivory white long coat with gold edges and a standing collar, scarlet lining that shows in the two coat tails behind her, one dark and gold shoulder plate, scarlet jacket with gold clasps, black belt, black trousers, black boots with gold tips. "
                     "The sword is colossal: as long as she is tall from pommel to tip and nearly as broad as her chest, the clay shell is clearly seen on both sides of her head; the grip and pommel together are only half as long as her head is high. Nothing floats in the air: no loose pieces of clay, no embers. The cracks are only drawn lines of flat orange. "),
 }
-
-REFINE = ("Picture 1 is the chosen design. Keep this woman exactly: face, hair, body, clothes, weapon and colors. The only change: {change} "
-          "The whole figure and the whole weapon stay inside the picture. No glow, no writing.")
 
 BATTLE = ("Picture 1 shows a woman and her weapon. Picture 2 is the battle figure of this woman, nearly finished: size, proportions, place in the picture, pose, face, green eyes, size of the square pixels and the very broad sword are right and stay. Only the sword was pasted in roughly, and hand, guard and collar are untidy there. Draw the same woman as a small battle figure in true pixel art: the same face, hair, clothes, weapon and colors as in picture 1, in exactly the size, proportions and place of picture 2, every pixel redrawn clean and sharp by hand. "
           "She is about two and three quarter heads tall, so the head is large and hands and weapon are a little larger than life. Strict side view, she faces the left side of the picture. She stands with soft knees, feet a shoulder width apart, both soles flat on one ground line, the front foot to the left. "
@@ -292,39 +287,6 @@ MENDS = {
     "u08": dict(key="", screen="blue", also="", change="First, all five round seals carry the very same simple sign: three short upright straight strokes side by side, not touching, the middle one longer than the other two, in flat orange. No other letters or signs, nothing slanted, no zigzag. Second, the hands are real closed fists in black gloves without fingertips: bare fingers are seen, closed around the chain. Third, the feet are well drawn black boots with a sole, a heel, a buckle and toes that point to the left, in dark grey tones that show their form; the trousers end above them."),
 }
 
-# A repair the blind judge asked for in way A: the pose taken is picture 1, her still picture 2. One was sent, then the person refused
-# the movement and pose repairs stopped (trial.md).
-MEND_POSE = ("Picture 1 is a pose of a battle figure in true pixel art, a grid of 256 by 256 large flat squares. Picture 2 shows the same woman standing. Draw exactly picture 1 again: the same pose, face, hair, clothes, sword, colors, size and place, every square where it is. Only this is different: {change}. "
-             "The same square pixel grid, hard edges, no blur, a dark outline of one pixel. The flat magenta background stays. No line, light or slash.")
-MEND_POSES = {
-    "lift": (1, "the clay shell of the sword right above the gold guard. Now a torn, crumpled piece hangs out below the lower gold band. The shell ends there in one smooth straight edge, as broad as the band, close above the guard, with nothing torn, crumpled or hanging"),
-}
-
-# name, frames it is held, what is different from the still. {w} the weapon, {e} its far end.
-IDLE = [
-    ("settle", 8, "she has breathed out and sinks into her stance. Both knees are clearly bent, so that hips, shoulders and head all sit a little lower, the shoulders are rounded, the chin is down. The two coat tails hang close to her legs and the curls hang straight down. {w} rests on her shoulder. She is as large as in picture 1, her head exactly as large."),
-    ("rise", 4, "she begins to breathe in. The knees straighten, the chest lifts, the chin comes up. The coat tails begin to swing out to the right and the curls lift a little at the right. {w} rests on her shoulder. She is as large as in picture 1."),
-    ("tap", 7, "she is full of breath and stands tall: legs straight, chest far out, chin up. The coat tails are blown wide to the right, the longest curls stream to the right. The first two fingers of the hand on the weapon are lifted off it. {w} rests on her shoulder. She is as large as in picture 1."),
-    ("sink", 5, "she lets the breath go. The knees begin to bend, the shoulders drop. The coat tails swing back to the left, their tips curl forward, the curls fall forward beside her cheek. Mouth, eyebrows and eyes stay exactly as in picture 1: the same daring smile. One hand holds the weapon, exactly as in picture 1. The other arm hangs straight down at her side with an open hand, exactly as in picture 1, far away from the weapon. {w} rests on her shoulder. She is as large as in picture 1."),
-]
-SKILL = [
-    ("lift", 2, "she takes {w} off her shoulder with both hands, the hands one above the other in front of the chest. It points straight up, {e} is above her head. Her weight moves to the back foot at the right, both soles stay on the ground."),
-    ("coil", 2, "her body turns away and leans to the right, away from the enemy. Both hands are beside the ear at the right, {w} points to the upper right, {e} is behind her, higher than her head. The front knee is slightly bent."),
-    ("wind_up", 3, "the strongest wind-up, held still. The whole body leans far to the right, away from the enemy, the back knee is deeply bent and carries all the weight, the front leg to the left is stretched and only its heel touches the ground. Both hands are behind her head at the right, {w} points down to the lower right behind her back, {e} is behind her at the height of her hip. Her face still looks to the left over the front shoulder."),
-    ("strike", 1, "the moment before the hit. She has stepped to the left into a wide stance, the knees bent, the hips are ahead of the shoulders, the back heel is lifted. Both arms are stretched up in front of her forehead, {w} points up and slightly to the left, {e} is high above her and in front of her."),
-    ("hit", 4, "the hit, held like a statue. She has thrown her whole weight forward and down. She is as large as in picture 1, her head exactly as large; she only bends. A very deep wide lunge to the left: the hips are nearly as low as the front knee, the front thigh is level with the ground, the upper body leans far forward over it, so the head is low and ahead of the front knee; the front knee is bent over the front foot, the back leg is one straight line to the ground at the right, back, neck and back leg form one slope. Both hands are together close in front of her belt, the elbows slightly bent. The blow has landed: {w} points down to the left like the hand of a clock at eight, it slopes from her hands DOWN to the ground, the guard is the highest part of the sword and {e} is its lowest part and the farthest point at the left, about three quarters of her height in front of her hands. Head up, eyes on {e}. It stays well inside the left edge of the picture."),
-    ("press", 3, "the weight still goes into the blow. A wide deep lunge to the left: the front thigh is level with the ground, the back leg is stretched to the right. The upper body is bent far forward over the front thigh, the head is down and looks along the sword, the shoulders are above the front knee. Both hands are low beside the front knee. {w} points down to the left like the hand of a clock at eight, {e} rests on the ground line far in front of her front foot. The hair and the coat tails have swung forward to the left. She is exactly as large as in picture 1: the same large head, the same long sword with the same two gold bands around its shell."),
-    ("haul", 3, "she pulls herself back. She has half risen, both knees are bent, the weight is in the middle, the front foot is still ahead at the left. Both hands are in front of her belly, {w} points up and to the left like the hand of a clock at eleven, {e} is in front of her at the height of her forehead."),
-    ("rest", 2, "she stands almost as in picture 1. {w} is just coming back to her shoulder: one hand holds it in front of the chest, the other hand has just let go and is open beside it. {e} is above and behind her head at the upper right."),
-]
-NOT = " The weapon is one single piece and must not become {n}. The fingers that hold it close around it. No line, light, arc or slash shows where it moved."
-# What a video model is asked for: only where arms and legs go, for way c.
-MOTION = {
-    "idle": "The woman stands still with her weapon on her shoulder, breathes in and out slowly once, and taps two fingers on the weapon.",
-    "skill": "The woman lifts the weapon off her shoulder with both hands, leans far back to the right, then lunges to the left and brings the weapon over her head down in front of her, stops there for a moment, and pulls it back to her shoulder.",
-}
-
-
 def write(folder, name, job):
     (HERE / folder).mkdir(parents=True, exist_ok=True)
     (HERE / folder / f"{name}.json").write_text(json.dumps(job, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -360,30 +322,13 @@ def main():
     for n, f in MENDS.items():
         first = f"art-src/units/{n}/still/battle/level-0-1/generated.png"
         write("still", f"{n}_mend", {**still("battle", MEND.format(**f), EDIT, "1:1", [first] + ([f"{UNIT}/still/key_{f['key']}/level-0-1/generated.png"] if f["key"] else [])), "unit": n})
-    for n, (t, change) in MEND_POSES.items():
-        write("still", f"pose_{n}", still(f"pose_{n}", MEND_POSE.format(change=change), EDIT, "1:1", [f"{UNIT}/poses/a-skill-{n}/level-0-{t}/generated.png", small]))
     for n, d in CLASSICS.items():
         write("key", f"key_{n}", still(f"key_{n}", ANIME.format(**d), "blackforestlabs/flux-3.1/text-to-image", "3:4"))
     d = DESIGNS[pick]
     d = {"screen": "green", "keep": "Its length compared with her height is the same as in picture 1. ", **d, **IN_BATTLE.get(which, {})}
     if not d["weapon"] or which in HEROES and which not in IN_BATTLE: sys.exit(f"the designs are written. Design {pick} has a weapon without a shaft: write its poses anew first (IDLE, SKILL, BATTLE)")
     chosen = f"{UNIT}/still/key_{which}/level-0-1/generated.png"
-    write("still", "refined", still("refined", REFINE.format(change="WRITE HERE what the person asked for."), EDIT, "3:4", [chosen]))
     write("still", "battle", still("battle", BATTLE.format(**d), EDIT, "1:1", [chosen, f"{UNIT}/still/battle_guide_2/battle_guide_2.png"]))  # The person approved 2b as it is, so not from "refined".
-    for action, poses in (("idle", IDLE), ("skill", SKILL)):
-        for n, (pose, _, change) in enumerate(poses, 1):
-            words = (change + NOT).replace("{w}", "{weapon}", 1).replace("{w}", "the weapon").replace("{e}", "{end}").replace("{n}", "{never}").format(**d)
-            words = words[0] + re.sub(r"(?<=[.] )[a-z]", lambda m: m.group().upper(), words[1:])  # A sentence may begin with the name of the weapon.
-            job = {"kind": "pose", "unit": "u01", "action": action, "pose": pose, "trial": "a", "still": STILL, "change": words, "model": EDIT, "resolution": "2K"}
-            name = f"{action}_{n}_{pose}"
-            write("a", name, job)
-            if pose in ("wind_up", "hit"): write("a2", name, {**job, "trial": "a2", "model": SECOND})
-            short = words.replace(d["weapon"], "the great sword in its clay shell")  # PixelLab takes 2000 signs.
-            write("b", name, {k: v for k, v in {**job, "change": short, "trial": "b", "model": LAB}.items() if k != "resolution"})
-            write("c", name, {**job, "trial": "c", "guide": f"{UNIT}/guide/{action}_{pose}/{action}_{pose}.png"})
-        write("c", f"clip_{action}", {"unit": "u01", "action": action, "trial": "c", "still": STILL, "motion": MOTION[action], "seconds": 3, "model": "alibaba/wan-3.0/image-to-video", "resolution": "720p"})
-    (HERE / "holds.json").write_text(json.dumps({"about": "Frames each pose is held, 24 a second. The hit begins on frame 9 of skill (spec 15.6, add-on 9.2).",
-        "idle": {p: h for p, h, _ in IDLE}, "skill": {p: h for p, h, _ in SKILL}, "hit": [p for p, _, _ in SKILL].index("hit") + 1}, indent=2) + "\n", encoding="utf-8")
     print(f"written for design {which}")
 
 

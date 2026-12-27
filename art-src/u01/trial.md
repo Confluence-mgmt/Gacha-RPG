@@ -2,6 +2,8 @@
 
 Ruling R66, ticket T-030. **Written on 2026-12-26, before the first picture existed. The pass mark does not change after that.** A change needs a line here with date and reason, and stays visible.
 
+**Closed.** The person refused the movement of all three ways, so the pictures, clips and job files of the 12 poses are not in the project. They are kept outside of it, and the names `jobs/a`, `jobs/b`, `jobs/c`, `jobs/key`, `jobs/still` and `jobs/holds.json` below speak of files that are gone or are written anew by `jobs/make.py`. What stays: this page, the ledgers and the stills. Movement goes on in T-031.
+
 ## The pass mark
 
 A way passes when all of these hold:
@@ -130,7 +132,7 @@ One request each, 4 x 0.06 = 0.24 dollars by the list price. **All together 0.72
 | | Good | Weak |
 |---|---|---|
 | 1b | Weapon 0.99 of her height, one clear shape, the red arm, five hot rings, the best line in the stance | Six dark ribs around the five hot rings, to be drawn as five plain rings. Blue leads, not red. The head has a small nub at the end. Ear guards became earrings |
-| 2b | Strongest first look: coat, clay bursting off, face | The grip runs on as a second pole down to the ground: must go. **Red hair, fire and a great sword are near to Himeko in Honkai Impact 3rd** (search: tall, long red hair, great sword). If picked: other hair and a sword with a plainer, blunter mould |
+| 2b | Strongest first look: coat, clay bursting off, face | The grip runs on as a second pole down to the ground: must go. **Red hair, fire and a great sword are near to a known heroine of another game** (search: tall, long red hair, great sword). If picked: other hair and a sword with a plainer, blunter mould |
 | 4b | Violet and orange, clear weapon, 0.98 long, cape | Her face is nearly that of 1b. A staff with a flame says mage, she fights with her body |
 | 5b | Best movement, best hair, weapon seen in no other game we know | Gong 0.40, wanted 0.70. Three strong colors compete. A disc is hard to turn in small pixels, and its poses must be written anew |
 
@@ -153,7 +155,7 @@ Hands and faces are whole in all four, all are dressed adults. For the battle st
 
 The reader lost the green of her eyes, because it kept the 48 colors used most. Repaired in `tools/art/post`, with a test.
 
-**The three finishes** (coarse 62 rows 0.08, smooth 0.07 dollars) in the real fight picture of the app: `finishes/`, made by `finishes/fight.py`, because the Unity editor is not on this machine. **The person picked B**, 104 rows: "perfect, the source of truth for our entire app" (R75).
+**The three finishes** (coarse 62 rows 0.08, smooth 0.07 dollars) in the real fight picture of the app: `finishes/`, made by a script, because the Unity editor is not on this machine. **The person picked B**, 104 rows: "perfect, the source of truth for our entire app" (R75).
 
 ## The trial of the poses, 2026-12-27
 
@@ -261,4 +263,4 @@ How sure: dollars of A and the pictures of C are what the answers said, the clip
 | u14 | 1 | 0.075 | **Yes** |
 | u15 | 1 | 0.080 | **Yes** |
 
-**One repair of a pose** (`lift`, 0.082) was already sent when the person's word came. It is kept in `units/u01/still/pose_lift` and not used.
+**One repair of a pose** (`lift`, 0.082) was already sent when the person's word came. It is not used and not in the project.

@@ -46,15 +46,11 @@ Measured in the finished still (`still/pixels`), 48 in all. The leading ones: co
 
 ## Is she like somebody we know?
 
-Searched on 2026-12-26 and 27. "Search" is what results said, "memory" is what we know and did not open.
+Searched on 2026-12-26 and 27.
 
-| Nearest | What they share | What sets ours apart |
-|---|---|---|
-| **Himeko, Honkai Impact 3rd** (search: tall, long red hair, great sword, red knight armor with a dark cape). The nearest of all | Red hair, fire, a great sword, a grown confident woman | White coat with gold instead of red and black armor, curls to the shoulder instead of long straight hair, green eyes, a clay shell that breaks off the blade |
-| Surtr, Arknights (search: long red hair, horns, purple eyes, black dress) | Red hair, fire, great sword | No horns, white coat, green eyes, curls |
-| Erza Scarlet, Fairy Tail (search: long scarlet hair, brown eyes, armor) | Red hair, swords | No armor, curls, one weapon |
-| Shana (search: burning hair and eyes) | Fire, a woman with a sword | A grown woman, a broad blade, no black coat |
-| Kaede in Final Fantasy Brave Exvius and others (search) | Nearly the same first name | Nothing in the looks. The name needs the trademark check (15.8) |
+Names of others do not belong in this project, they are kept outside of it. The nearest five were: a tall heroine with long red hair and a great sword in dark red armor, a horned woman with red hair and fire, an armored woman with scarlet hair, a girl with burning hair and a sword, and a few with nearly the same first name.
+
+**What sets her apart from all of them:** white coat with gold instead of armor or black, curls to the shoulder instead of long straight hair, green eyes, no horns, a grown woman, one broad blade with a clay shell that breaks off. The first name needs the trademark check (15.8).
 
 No woman with red curls, a white coat and a sword in a clay shell was found. A search proves nothing for sure: the blind judge is asked for names again.
 
