@@ -34,7 +34,7 @@ public sealed class PrivacyService(
         var book = rules.Age ?? throw Refused(PrivacyErrorCodes.Closed);
         var now = clock.GetUtcNow();
         var mine = (await WhoAsync(change)).Age;
-        var known = mine.JoinPhone(await PrivacyStore.DeviceBandAsync(change));
+        var known = mine.JoinPhone(await PrivacyStore.DeviceBandAsync(change.Command, change.Cancel));
         var answer = book.Answer(known, new(request.Year, request.Month), now);
         // Younger because of what this device remembers of an account that is gone: no word about it, as with the phone's own
         // band. A refusal would tell what to type, and the question would come back for ever.

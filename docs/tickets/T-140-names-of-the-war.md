@@ -24,4 +24,4 @@
 
 **Must-hold:** 2, 4
 
-**Notes:** The texts are read by a fresh judge for clichés before the review. Names of items that say what they do stay plain.
+**Notes:** The texts are read by a fresh judge for clichés before the review. Names of items that say what they do stay plain. From T-139: speakers without a unit in `config/units.json` bring their name from `strings/text/story.en.json` until T-134 has them; the entry on the Options page that skips all scenes is still open.

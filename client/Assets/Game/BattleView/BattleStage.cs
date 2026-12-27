@@ -160,7 +160,7 @@ namespace Game.BattleView
         private void DrawWay(double time)
         {
             var moment = _fight.Moment;
-            var dark = moment.DarkAtTime(time);
+            var dark = _fight.WayDark;
             _dark.enabled = dark > 0;
             _dark.color = new Color(0, 0, 0, dark);
             var solid = WithPlainSigns ? moment.LineAtTime(time) : 0;

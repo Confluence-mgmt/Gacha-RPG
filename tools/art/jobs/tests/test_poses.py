@@ -219,10 +219,10 @@ class Prices(Case):
             studio.run(self.pose())
             studio.run(self.pose(trial="b"))
             self.assertEqual(studio.spent("u01", trial=True), 0.12)
-            self.refused("budget: the trial used 0.12 of 0.16", studio.run, self.pose(trial="c"))
-            studio.run(self.job())  # Not a part of the trial.
+            self.refused("budget: the purse used 0.12 of 0.16", studio.run, self.pose(trial="c"))
+            self.refused("budget: the purse", studio.run, self.job())  # Names no trial, but takes the same money (T-152).
             studio.ledger("u01").path.unlink()  # A lost ledger frees nothing here either.
-            self.refused("budget: the trial used 0.12", studio.run, self.pose(trial="c"))
+            self.refused("budget: the purse used 0.12", studio.run, self.pose(trial="c"))
         with mock.patch.dict("artjobs.job.LIMITS", {"trial_open": True}):  # Every kind, so that all of it counts.
             picture = {"kind": "still", "unit": "u01", "name": "key_1", "prompt": "A short fighter in a red coat.", "references": [], "model": "blackforestlabs/flux-3.1/text-to-image", "resolution": "1K", "shape": "auto", "level": 0}
             for job in (self.pose(trial=None), self.job(action="ko"), picture, {"kind": "joints", "unit": "u01", "name": "j", "still": STILL, "model": FIND, "level": 0}): self.refused("name what it is for", studio.run, job)
@@ -382,7 +382,7 @@ class Keys(Case):
             def __init__(self, *_): pass
             def api(self, method, url, key, *a, **k): raise ValueError(f"Invalid header value b'Bearer {key}'")
         said = io.StringIO()
-        with mock.patch.dict(os.environ, {"PIXELLAB_KEY": real}), redirect_stderr(said), redirect_stdout(said), mock.patch.object(provider, "Transport", Quotes), \
+        with mock.patch.dict(os.environ, {"PIXELLAB_KEY": real}), redirect_stderr(said), redirect_stdout(said), mock.patch.object(provider, "Transport", Quotes), mock.patch.object(cli, "PROJECT", self.root), \
                 mock.patch.object(cli, "Studio", lambda root, pretend: Studio(root, pretend=pretend, get=studio.get)):
             self.assertNotEqual(cli.outermost(["--root", str(self.root), "run", str(path), "--send"]), 0)
         self.assertIn("broke off", said.getvalue())
