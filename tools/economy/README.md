@@ -9,7 +9,7 @@ dotnet run -c Release --project tools/economy/Game.Economy
 # Another config, to try a change first: a copy of the folder config/, and a file for the report.
 dotnet run -c Release --project tools/economy/Game.Economy /tmp/my-config /tmp/my-report.md
 # The tests, as in the check.
-bash scripts/check.d/36-economy.sh
+bash scripts/check.d/65-economy.sh
 ```
 
 **Write REPORT.md again** and commit it whenever you change `config/`, `players.json`, `open-findings.json`, a rule of the server that a player
