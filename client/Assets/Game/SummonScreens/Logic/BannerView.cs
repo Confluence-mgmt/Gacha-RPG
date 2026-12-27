@@ -267,7 +267,7 @@ namespace Game.SummonScreens
                 if (PullsBefore.NeverHappened(refused)) _memory.Forget(kept.Request.RequestId);
                 Desk.Load(this);
                 return false;
-            }, () => _later = true); // nobody knows yet what became of it: the page finds out when the message of the frame is closed
+            }); // when nobody knows what became of it the frame says so and loads the page again, which looks back then
         }
 
         private void Turn(int way)

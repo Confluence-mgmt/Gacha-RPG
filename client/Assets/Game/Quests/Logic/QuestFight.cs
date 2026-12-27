@@ -52,13 +52,11 @@ namespace Game.Quests
         /// <summary>Until then the server takes the end of Now, by his clock.</summary>
         public static long UntilMs { get; private set; }
 
-        /// <summary>An older fight was closed, and the player has not read it yet. As long as the app runs.</summary>
+        /// <summary>An older fight was closed, and the player has not read it yet. As long as the app runs. Another player has another way.</summary>
         private static readonly ConditionalWeakTable<MenuWay, Unread> News = new ConditionalWeakTable<MenuWay, Unread>();
 
         private sealed class Unread
         {
-            /// <summary>It is about him and nobody else.</summary>
-            public Guid Player { get; set; }
             public ClosedBattle? Closed { get; set; }
         }
 
@@ -68,7 +66,7 @@ namespace Game.Quests
         /// </summary>
         internal static void TellOfTheOld(MenuDesk desk, MenuPage page)
         {
-            if (!News.TryGetValue(desk.Way, out var news) || news.Closed == null || news.Player != SignIn.Player || desk.PopUp != null || desk.Busy || !desk.Stands(page)) return;
+            if (!News.TryGetValue(desk.Way, out var news) || news.Closed == null || desk.PopUp != null || !desk.Stands(page)) return;
             var (title, text) = AboutTheOld(desk, news.Closed);
             desk.Open(new MessagePopUp(title, text, desk.Words.Text(TextIds.Ok), back: () => news.Closed = null));
         }
@@ -88,12 +86,12 @@ namespace Game.Quests
                 Auto = auto ? Array.Empty<BattleAuto?>() : units.Select(_ => (BattleAuto?)Off()).ToArray(),
                 ConfigHash = configHash,
             };
-            var (from, player, news) = (desk.Page!, SignIn.Player, News.GetOrCreateValue(desk.Way));
+            var (from, news) = (desk.Page!, News.GetOrCreateValue(desk.Way));
             // Kept as soon as it is here: when another scene came meanwhile, nobody below hears of the answer.
             async UnaryResult<BattleInfo> Call(GameConnection server, StartBattleRequest r)
             {
                 var battle = await server.Service<IBattleService>().StartBattle(r);
-                if (battle.Closed != null) (news.Player, news.Closed) = (player, battle.Closed);
+                if (battle.Closed != null) news.Closed = battle.Closed;
                 return battle;
             }
             _ = desk.ChangeAsync(request, Call, battle =>

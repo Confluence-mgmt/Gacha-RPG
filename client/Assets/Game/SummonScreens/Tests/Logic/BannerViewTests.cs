@@ -114,6 +114,40 @@ namespace Game.SummonScreens.Tests
             Assert.Fail("the bell never rang");
         }
 
+        /// <summary>He taps a pull while the page looks back, after each of its calls. The bell does not lie over the question, and rings when that is closed.</summary>
+        [Test]
+        public void NothingLiesOverAQuestion()
+        {
+            for (var calls = 2; calls < 8; calls++) // before that nothing can be bought
+            {
+                var (menu, summon) = SummonScreenTests.Open(Path.Combine(_folder, calls.ToString()), null, new MenuPlace("Units", () => new Elsewhere()));
+                using var _1 = menu;
+                Ring(menu, summon);
+                Assert.IsTrue(menu.Desk.Go("Units"));
+                menu.Hold = false;
+                menu.Pass(1500);
+                menu.Hold = true;
+                menu.Desk.Back();
+                menu.Pass(700);
+                for (var i = 0; i < calls; i++) menu.LetOneCome();
+                menu.Pass(100);
+                if (menu.Desk.PopUp != null)
+                {
+                    Assert.Greater(calls, 3, "a question was there while it looked back");
+                    return;
+                }
+                Assert.IsTrue(menu.Tap("Single"));
+                menu.Pass(300);
+                menu.Hold = false;
+                menu.Pass(1000);
+                Assert.IsInstanceOf<AskPopUp>(menu.Desk.PopUp, "after " + calls + " answers");
+                Assert.IsTrue(menu.Desk.BackPressed());
+                menu.Pass(1500);
+                Assert.AreEqual(1, Close(menu), "after " + calls + " answers");
+            }
+            Assert.Fail("the bell never rang");
+        }
+
         /// <summary>Until the answer to one pull is under way.</summary>
         private static void Ring(PaperMenu menu, FakeSummon summon)
         {

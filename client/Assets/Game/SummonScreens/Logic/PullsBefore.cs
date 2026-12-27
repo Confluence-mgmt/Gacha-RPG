@@ -77,7 +77,6 @@ namespace Game.SummonScreens
                 if (!desk.Stands(page)) return false;
                 if (!memory.Of(Player).Contains(kept)) continue; // the page may ask twice at the same time, and the other one was faster: he has seen it
                 if (Hidden(desk) || !Open(desk, memory, kept, reply, info, null)) return true;
-                return memory.Of(Player).Count > 1;
             }
             return false;
         }

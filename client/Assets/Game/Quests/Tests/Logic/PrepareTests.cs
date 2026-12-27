@@ -287,6 +287,7 @@ namespace Game.Quests.Tests
             Says("An old battle has ended", "The time for A Broken Bellows was over. 6 energy came back.");
             Tap("Yes");
             Assert.AreEqual("s2_4", _fights.Single().Stage);
+            Assert.IsFalse(_menu.Has("Box"), "he reads it once");
 
             _menu.ComeBack();
             _calls.Battle = null;
@@ -300,7 +301,7 @@ namespace Game.Quests.Tests
         /// he is back at the battle or at any list of battles, once, and no fight begins with it: the next tap on Battle asks about the new one.
         /// </summary>
         [Test]
-        public void TheNewsWaits([Values("back", "quests", "scene")] string way)
+        public void TheNewsWaits([Values("back", "at once", "quests", "scene")] string way)
         {
             _calls.Old = new ClosedBattle { Stage = "s1_5", CostBack = 6 };
             Tap("Stage/s2_4");
@@ -308,7 +309,7 @@ namespace Game.Quests.Tests
             Assert.IsTrue(_menu.Tap(MenuFrame.Main));
             _menu.Pass(100);
             Assert.IsTrue(_menu.Desk.Go(way == "quests" ? MenuFrame.Home : QuestPlaces.Columns));
-            _menu.Pass(700);
+            if (way != "at once") _menu.Pass(700); // else the page with Battle still leaves
             if (way == "scene") _menu.ComeBack(); // the answer finds nobody
             _menu.Hold = false;
             _menu.Pass(1500);
