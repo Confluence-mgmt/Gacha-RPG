@@ -71,7 +71,7 @@ namespace Game.Story
             foreach (var part in Figure(words, config, OnTheRight, scene.Right, RightMiddle, line).Concat(Figure(words, config, OnTheLeft, scene.Left, LeftMiddle, line))) yield return part;
             var speaker = _file.Who(line.Who);
             yield return Make.Part("Box", "panel", "bottom", 20, 1776, 1040, 344);
-            yield return Make.Part("Name", "title-plate", "bottom", 104, 1722, 640, 92, e => e.Text = NameOf(words, config, speaker));
+            yield return Make.Part("Name", "name-plate", "bottom", 96, 1722, 560, 92, e => (e.Text, e.Tint, e.Role) = (NameOf(words, config, speaker), "title", "section"));
             yield return Make.Part("Sign", "element-badge", "bottom", 22, 1708, 120, 120, e => e.Icon = speaker.Element);
             yield return Make.Text("Words", "bottom", 76, 1846, 888, 220, words.Text(line.Text), "section", "left", true);
             yield return Make.Part("More", "art", "bottom", 978, 2030, 48, 56, e => (e.Art, e.Tint) = ("icon_next", "ready"));

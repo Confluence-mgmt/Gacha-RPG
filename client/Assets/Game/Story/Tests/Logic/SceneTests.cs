@@ -405,5 +405,23 @@ namespace Game.Story.Tests
             Tap(Skip);
             Assert.IsTrue(_menu.Has("Story"));
         }
+
+        /// <summary>He was faster than the file and has begun the fight: no scene comes over it, neither while the server is asked nor while the fight loads.</summary>
+        [Test]
+        public void ALateFileDoesNotComeOverAFight()
+        {
+            var late = new TaskCompletionSource<string>();
+            NewApp(null, () => late.Task);
+            Prepare();
+            _menu.Hold = true;
+            Tap(MenuFrame.Main);
+            late.SetResult(Real);
+            _menu.Pass(300);
+            Assert.IsFalse(Speaks);
+            _menu.Hold = false;
+            _menu.Pass(1500);
+            Assert.AreEqual(Stage, _fights.Single().Stage);
+            Assert.IsFalse(Speaks);
+        }
     }
 }

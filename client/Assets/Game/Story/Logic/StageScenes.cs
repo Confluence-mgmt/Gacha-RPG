@@ -18,6 +18,9 @@ namespace Game.Story
         private StoryFile? _file;
         private bool _asked, _quiet;
 
+        /// <summary>Battle was tapped here before the file came: the one before the fight comes too late now.</summary>
+        private MenuPage? _begun;
+
         /// <param name="read">The text of config/story.json.</param>
         public StageScenes(Func<Task<string>> read, StoryMemory memory, Action<Exception> report) => (_read, _memory, _report) = (read, memory, report);
 
@@ -25,6 +28,7 @@ namespace Game.Story
         public void Tick(MenuDesk desk, MenuPage page, string? stage)
         {
             if (!_asked) _ = LoadAsync();
+            if (desk.Busy) _begun = page;
             if (_file == null || _quiet || desk.PopUp != null || desk.Busy || !desk.Player.Loaded || !desk.Stands(page)) return;
             try
             {
@@ -34,7 +38,7 @@ namespace Game.Story
                     if (_memory.Seen(scene.Id) || !(IsWon(desk, scene.Stage) is { } won)) continue;
                     if (scene.When == Scene.After && !won) _memory.SetWaits(scene.Id, true);
                     else if (scene.When == Scene.After && _memory.SkipsAll) _memory.SetWaits(scene.Id, false);
-                    else if (scene.When == Scene.After ? _memory.Waits(scene.Id) : !won && !_memory.SkipsAll)
+                    else if (scene.When == Scene.After ? _memory.Waits(scene.Id) : !won && !_memory.SkipsAll && page != _begun)
                     {
                         Open(desk, new[] { scene }, () => _memory.SetSeen(scene.Id));
                         return;
