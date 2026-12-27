@@ -6,8 +6,8 @@ using Npgsql;
 namespace Game.Server.PlayerNames;
 
 /// <summary>
-/// Who the opponents in the Arena are. Name and number only of somebody with whom this player could sit in a room of strangers now, as in
-/// the ranking of the Weekly Raid: the Arena is open to children too, and nobody must recognise one there or learn that it is one.
+/// Who the opponents in the Arena are. Name and number only of somebody with whom this player could sit in a room of strangers now, and none
+/// blocked the other, as in the ranking of the Weekly Raid: the Arena is open to children too, and nobody must recognise one there or learn that it is one.
 /// It comes into an answer after the change, never into the stored bytes: <see cref="EntryNames"/> says why.
 /// </summary>
 public sealed class ArenaNames(NpgsqlDataSource database, NameBook names, PlayersWho players, AccessTable access, TimeProvider clock)
@@ -48,8 +48,10 @@ public sealed class ArenaNames(NpgsqlDataSource database, NameBook names, Player
         var rivals = new Dictionary<Guid, Guid>();
         await using (var read = command(
             """
-            SELECT id, rival_id FROM arena_offers WHERE player_id = @player AND id = ANY(@lines) AND rival_id IS NOT NULL
-            UNION ALL SELECT id, rival_id FROM arena_fights WHERE player_id = @player AND id = ANY(@lines) AND rival_id IS NOT NULL
+            SELECT id, rival_id FROM (
+                SELECT id, rival_id FROM arena_offers WHERE player_id = @player AND id = ANY(@lines) AND rival_id IS NOT NULL
+                UNION ALL SELECT id, rival_id FROM arena_fights WHERE player_id = @player AND id = ANY(@lines) AND rival_id IS NOT NULL) a
+            WHERE NOT EXISTS (SELECT FROM friend_blocks b WHERE (b.player_id, b.other_id) IN ((@player, a.rival_id), (a.rival_id, @player)))
             """))
         {
             read.Parameters.AddWithValue("player", me);

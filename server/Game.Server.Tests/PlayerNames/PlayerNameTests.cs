@@ -286,6 +286,14 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
             await BandAsync(one, AgeBand.Adult);
         }
 
+        // Nor of somebody who was blocked after the list was drawn, whoever did it.
+        foreach (var (who, whom) in new[] { (me, rival), (rival, me) })
+        {
+            await ExecuteAsync(arena.Database, "INSERT INTO friend_blocks (player_id, other_id, blocked_at) VALUES (@who, @whom, now())", ("who", who.Id), ("whom", whom.Id));
+            Assert.Equal((0, "", null), Of((await me.OpenAsync()).Now));
+            await ExecuteAsync(arena.Database, "DELETE FROM friend_blocks");
+        }
+
         var request = me.Start(line);
         for (var i = 0; i < 2; i++) // the repeat is the stored answer
         {
