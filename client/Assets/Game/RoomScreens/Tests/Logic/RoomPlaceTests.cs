@@ -7,6 +7,7 @@ using Game.Menu.Tests;
 using Game.Quests;
 using Game.Quests.Tests;
 using Game.UiKit;
+using Game.UiKit.Tests;
 using NUnit.Framework;
 
 namespace Game.RoomScreens.Tests
@@ -23,8 +24,9 @@ namespace Game.RoomScreens.Tests
             ("lobby", "Unit/2", 547, 804, 246, 585, false),
             ("lobby", "Player/0", 5, 262, 589, 638, false),
             ("lobby", "Player/2", 547, 804, 589, 638, false),
-            ("lobby", "Say/log", 14, 122, 1137, 1245, true),
-            ("lobby", "Say/stickers", 134, 242, 1137, 1245, true),
+            // Not as in the picture, where they are 108 wide and have no words: a word under each needs the room (Unity run 52041039246).
+            ("lobby", "Say/log", 14, 158, 1115, 1259, true),
+            ("lobby", "Say/stickers", 170, 314, 1115, 1259, true),
             ("lobby", MenuFrame.Main, 300, 780, 1523, 1655, true),
             ("stickers", "Drawer", 20, 1059, 1275, 1831, true),
             ("stickers", "Phrase/0", 56, 220, 1305, 1466, true),
@@ -37,7 +39,7 @@ namespace Game.RoomScreens.Tests
         {
             foreach (var (name, glass) in PaperMenu.Glasses)
             {
-                using var menu = new PaperMenu(glass, RoomPlaces.All().Concat(ScreenshotTests.Everything().Where(p => p.Id != RoomPlaces.Room && p.Id != RoomPlaces.Join)).ToArray());
+                using var menu = new PaperMenu(glass, RoomPlaces.All().Concat(Quests.Tests.ScreenshotTests.Everything().Where(p => p.Id != RoomPlaces.Room && p.Id != RoomPlaces.Join)).ToArray());
                 _ = new QuestCalls(menu.Player, PaperMenu.Config);
                 menu.Player.Energy.Points = 100;
                 using var rooms = new FakeRooms(menu.Player, PaperMenu.Config) { InGuild = true };
@@ -118,17 +120,32 @@ namespace Game.RoomScreens.Tests
             }
         }
 
-        /// <summary>No button lies on another one, so no tap goes to the wrong one.</summary>
+        /// <summary>
+        /// No button lies on another one, so no tap goes to the wrong one: with the room that a finger gets around a small one. No word lies
+        /// on its icon, and none is wider than its button. In Unity words are up to 6 of 100 wider than in the font (measured there, "Sticker").
+        /// </summary>
         private static void Apart(PaperMenu menu, string where)
         {
             var layout = menu.Opened.Last();
+            var tap = menu.Look.Size(Parts.Tap);
             var buttons = layout.Elements.Where(e => e.Part.EndsWith("-button", StringComparison.Ordinal) || e.Part == "sticker" && e.Id.StartsWith("Phrase/", StringComparison.Ordinal)).Where(e => menu.Has(e.Id) && !e.Id.StartsWith("Remove/", StringComparison.Ordinal)).ToArray();
             for (var i = 0; i < buttons.Length; i++)
                 for (var j = i + 1; j < buttons.Length; j++)
                 {
-                    var (a, b) = (menu.Place(buttons[i].Id), menu.Place(buttons[j].Id));
+                    var (a, b) = (menu.Place(buttons[i].Id).AtLeast(tap, tap), menu.Place(buttons[j].Id).AtLeast(tap, tap));
                     Assert.IsFalse(a.X < b.Right - 1 && b.X < a.Right - 1 && a.Y < b.Bottom - 1 && b.Y < a.Bottom - 1, buttons[i].Id + " and " + buttons[j].Id + " in " + where);
                 }
+            var pieces = menu.Pieces.ToLookup(p => p.Id);
+            foreach (var e in layout.Elements.Where(e => e.Part == "icon-button" && e.Text != null))
+            {
+                if (!(pieces[e.Id + "/Label"].FirstOrDefault() is { } word) || !(pieces[e.Id + "/Icon"].FirstOrDefault() is { } icon)) continue;
+                var role = menu.Look.Role(word.Role);
+                Assert.LessOrEqual(Letters.Width(word.Text, role) * 1.06f, word.Box.Width, e.Id + " is wider than its button in " + where);
+                Assert.LessOrEqual(icon.Box.Bottom, word.Box.MiddleY - .38f * role.Size, "the word of " + e.Id + " lies on its icon in " + where);
+            }
+            foreach (var sign in pieces.Where(p => p.Key.StartsWith("Sign/", StringComparison.Ordinal) && !p.Key.EndsWith("/Name", StringComparison.Ordinal)))
+                if (pieces["Unit/" + sign.Key.Substring(5) + "/Band"].FirstOrDefault() is { } band)
+                    Assert.LessOrEqual(sign.First().Box.Bottom, band.Box.Y, sign.Key + " in " + where);
         }
     }
 }

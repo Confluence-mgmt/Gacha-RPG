@@ -12,6 +12,7 @@ namespace Game.RoomScreens
             foreach (var place in RoomPlaces.All()) MenuPlaces.Add(place);
             RoomPlaces.Copy = text => GUIUtility.systemCopyBuffer = text;
             RoomPlaces.Paste = () => GUIUtility.systemCopyBuffer;
+            RoomPlaces.Report = Debug.LogException;
         }
     }
 }

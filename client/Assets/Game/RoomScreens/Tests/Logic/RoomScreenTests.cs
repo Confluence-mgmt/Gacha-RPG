@@ -253,6 +253,42 @@ namespace Game.RoomScreens.Tests
             Assert.AreSame(room, Room);
         }
 
+        /// <summary>He began to type and then tapped a friend: the keyboard does not stay over the room.</summary>
+        [Test]
+        public void TheKeyboardGoesWhenHeGoesOn()
+        {
+            using var keys = new CodeKeyboard();
+            _rooms.Friend(222_222, hosts: _rooms.Open(Giant, RoomKind.Friends, 222_222));
+            _menu.Desk.Go(RoomPlaces.Join);
+            Pass(900);
+            Tap("Typed");
+            Assert.IsTrue(keys.Open);
+            Tap("Row/0");
+            Assert.IsInstanceOf<RoomPage>(_menu.Desk.Page);
+            Assert.IsFalse(keys.Open);
+        }
+
+        /// <summary>He is at home when the answer comes. A no does not matter to him any more, and a fault of ours is reported without a window.</summary>
+        [Test]
+        public void AnAnswerForSomebodyWhoHasGoneOpensNoWindow([Values("no", "fault", "bad_request")] string what)
+        {
+            var faults = new List<Exception>();
+            RoomPlaces.Report = faults.Add;
+            _rooms.Friend(222_222, hosts: _rooms.Open(Giant, RoomKind.Friends, 222_222));
+            _menu.Desk.Go(RoomPlaces.Join);
+            Pass(900);
+            _rooms.HoldRequests = true;
+            Tap("Row/0", 100);
+            _menu.Desk.Go(MenuFrame.Home);
+            Pass(300);
+            if (what == "fault") _rooms.Throws = new ArgumentException("ours");
+            else _rooms.No = new RoomAnswer { Refused = what == "no" ? RoomsErrorCodes.Full : ErrorCodes.BadRequest };
+            _rooms.LetArrive();
+            Pass(500);
+            Assert.IsNull(_menu.Desk.PopUp);
+            Assert.AreEqual(what == "fault" ? 1 : 0, faults.Count);
+        }
+
         /// <summary>Each says what happened, and what leads on works.</summary>
         [Test]
         public void WhatWentWrong([Values("line", "line for long", "host gone", "host gone, he pays now", "kicked", "closed", "other phone", "update", "broken")] string what)
@@ -1147,6 +1183,89 @@ namespace Game.RoomScreens.Tests
             return room;
         }
 
+        /// <summary>He went before the room had said its code, and nobody knows whether he sat down.</summary>
+        private void GoneBeforeTheCode()
+        {
+            var room = _rooms.Open(Giant, RoomKind.Friends, 222_222);
+            _rooms.Friend(222_222, hosts: room);
+            _menu.Desk.Go(RoomPlaces.Join);
+            Pass(900);
+            _rooms.HoldRequests = true;
+            Tap("Row/0", 100);
+            _menu.Desk.Go(MenuFrame.Home);
+            Pass(100);
+            _rooms.Offline = true;
+            _rooms.Cut();
+            _rooms.LetArrive();
+            Pass(100);
+            Assert.IsTrue(Goodbye.IsOpen);
+            Assert.IsNull(room.You);
+        }
+
+        /// <summary>Without a code it can only be about a lobby: a fight is another room, from another phone.</summary>
+        [Test]
+        public void AGoodbyeWithoutACodeSparesAFight([Values(false, true)] bool fights)
+        {
+            GoneBeforeTheCode();
+            var other = _rooms.Open(Giant, RoomKind.Code, 555_555);
+            other.SitPlayer();
+            if (fights)
+            {
+                foreach (var seat in other.Seats.ToArray()) other.Ready(seat, true);
+                Pass(3400);
+                Assert.AreEqual(RoomStage.Fighting, other.Stage);
+            }
+            _rooms.Offline = false;
+            Pass(9000);
+            Assert.AreEqual(fights, other.You != null);
+            Assert.IsFalse(Goodbye.IsOpen);
+        }
+
+        /// <summary>A seat in a lobby is held for about a minute, and nobody asks for longer than that.</summary>
+        [Test]
+        public void AGoodbyeWithoutACodeTriesTenTimes()
+        {
+            GoneBeforeTheCode();
+            var before = _rooms.Connects;
+            Pass(120_000);
+            Assert.AreEqual(Goodbye.MostUnknown, _rooms.Connects - before);
+            Assert.IsFalse(Goodbye.IsOpen);
+        }
+
+        [Test]
+        public void AGoodbyeThatTheServerPutsOffIsSaidAgain([Values(ErrorCodes.TryAgain, ErrorCodes.TooManyRequests)] string code)
+        {
+            var room = GoneWithoutALine();
+            _rooms.LeaveSays = code;
+            _rooms.Offline = false;
+            Pass(20_000);
+            Assert.IsNull(room.You);
+            Assert.AreEqual(2, _rooms.Calls.Count(c => c == "Leave"));
+            Assert.IsFalse(Goodbye.IsOpen);
+        }
+
+        /// <summary>It is told once, and the next tap goes in.</summary>
+        [Test]
+        public void AFaultInAGoodbyeDoesNotShutTheDoors()
+        {
+            GoneWithoutALine();
+            Pass(500);
+            _rooms.Offline = false;
+            _rooms.Fault = new ArgumentException("ours");
+            _menu.Desk.Go(RoomPlaces.Join);
+            Pass(900);
+            Assert.IsFalse(Goodbye.IsOpen);
+            Assert.IsInstanceOf<ArgumentException>(_menu.Faults.Single());
+            _menu.Faults.Clear();
+            _rooms.Fault = null;
+            if (_menu.Has("Box")) Tap("Close");
+            _menu.Desk.Go(MenuFrame.Home);
+            Pass(500);
+            _menu.Desk.Go(RoomPlaces.Join);
+            Pass(900);
+            Assert.IsTrue(_rooms.IsConnected);
+        }
+
         /// <summary>Whoever plays on this phone now has nothing to do with the room of the one before.</summary>
         [Test]
         public void AGoodbyeIsOnlyForItsPlayer([Values(false, true)] bool door)
@@ -1213,7 +1332,7 @@ namespace Game.RoomScreens.Tests
             Assert.AreEqual(gold - 1000, _menu.Desk.Player.Count("gold"));
         }
 
-        /// <summary>Not below 10 seconds, or the phone gives up a line that the server still holds. And the interval is how slow a steady line may be.</summary>
+        /// <summary>The second net, behind the 7 seconds of the connection. The interval is how slow a steady line may be.</summary>
         [Test]
         public void TheLiveLineHasPatience()
         {

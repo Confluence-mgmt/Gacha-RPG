@@ -1,0 +1,6 @@
+{
+    "name": "Game.RaidScreens",
+    "rootNamespace": "Game.RaidScreens",
+    "references": ["Game.App", "Game.Menu", "Game.Net", "Game.Quests", "Game.HandOver", "Game.RoomScreens", "Game.MenuPages", "Game.Units", "Game.UiKit", "Game.Config", "Game.Contracts", "Game.Sim", "Game.Sim.FromConfig", "Game.BattleView", "Game.Comfort", "Game.Strings"],
+    "autoReferenced": true
+}

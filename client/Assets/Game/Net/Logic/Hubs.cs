@@ -11,8 +11,9 @@ namespace Game.Net
     public static class Hubs
     {
         /// <summary>
-        /// A line that is dead without a word is found out within interval and timeout together. Not sooner than the server gives it up (10 seconds,
-        /// PhoneSilentMs), else the phone cuts what would have come back, and a scene that loads for long is silence too. And not many
+        /// On the phone a line that is dead without a word is found out by its connection, after about 7 seconds (GameNet: NetTimes.Ping and PingAnswer).
+        /// That is sooner than the server gives it up (10 seconds, PhoneSilentMs), and meant so: after 3 seconds auto plays for him, and a new
+        /// line brings him back. These two times are the second net, for a connection that still answers while the room does not. A scene that loads for long is silence too, so they have patience. And not many
         /// questions at once: MagicOnion takes only the answer to the newest one (StreamingHubClientHeartbeatManager.cs, 7.12.0), so
         /// a line whose answers need longer than the interval would be cut although it is well. The server asks by itself, often enough for a sign of life.
         /// </summary>
