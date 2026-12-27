@@ -35,7 +35,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-027 | Art tools: cut out, check, pack | parallel | none | merged |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | merged |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | in flight |
-| T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | in flight |
+| T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | approved 0ca74198934dc356b412fcfb42f591a065997192 |
 | T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | todo |
 | T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
 | T-033 | Fire Giant Boss art | parallel | T-031, T-041 | todo |
@@ -157,3 +157,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147 | todo |
 | T-150 | A way back after a link was taken off | serial | T-116 | todo |
 | T-151 | The check runs in six parts | parallel | none | in flight |
+| T-152 | Proof for the art tools that make the figures | parallel | T-030 | todo |
