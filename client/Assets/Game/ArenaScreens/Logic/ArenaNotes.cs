@@ -75,12 +75,11 @@ namespace Game.ArenaScreens
             return ask;
         }
 
-        /// <summary>It has its answer, or can have none any more.</summary>
-        public void Answered(ArenaExpired? expired = null)
+        /// <summary>It has its answer, or can have none any more. When that brought something to read (Take), it stays on the disk until then.</summary>
+        public void Answered()
         {
             var mine = Mine;
             mine.Ask = null;
-            if (expired != null) mine.Expired = expired;
             if (mine.Expired == null) Remove("ask");
         }
 

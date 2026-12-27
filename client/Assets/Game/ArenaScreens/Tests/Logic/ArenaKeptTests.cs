@@ -102,7 +102,8 @@ namespace Game.ArenaScreens.Tests
         {
             Expires();
             var request = ArenaPlaces.Notes.Ask(out _);
-            ArenaPlaces.Notes.Answered(Menu.Desk.Server.Service<IArenaService>().OpenArena(request).GetAwaiter().GetResult().Expired);
+            ArenaPlaces.Take(Menu.Desk.Server.Service<IArenaService>().OpenArena(request).GetAwaiter().GetResult());
+            ArenaPlaces.Notes.Answered();
             Assert.AreNotEqual(request.RequestId, ArenaPlaces.Notes.Ask(out var isOld).RequestId);
             Assert.IsFalse(isOld);
             ArenaPlaces.Notes.Answered();
@@ -112,6 +113,60 @@ namespace Game.ArenaScreens.Tests
             _app.Go();
             IsTold();
             CollectionAssert.IsEmpty(_app.Kept);
+        }
+
+        /// <summary>Nothing lies down over a window that the player reads. It is told when that is shut, or after a new start.</summary>
+        [Test]
+        public void NothingComesOverAWindow([Values(false, true)] bool closed)
+        {
+            _app.Go();
+            _app.Tap("Rewards");
+            Expires();
+            Menu.Desk.Load(_app.Page!);
+            Menu.Pass(1000);
+            Assert.IsFalse(Menu.Has("Box"));
+            Assert.IsNotEmpty(_app.Kept);
+            if (closed)
+            {
+                _app.Kill();
+                _app.Go();
+            }
+            else _app.Tap("Close");
+            IsTold();
+        }
+
+        /// <summary>The same for the way to the end of a fight.</summary>
+        [Test]
+        public void NobodyIsTakenAwayFromAWindow()
+        {
+            _app.Begin();
+            Menu.Server.Offline = true;
+            _app.ToTheEnd();
+            Menu.Server.Offline = false;
+            _app.Kill();
+            _app.Go();
+            _app.Tap("Rewards");
+            (Arena.Fight, Arena.Info.FightEndsAtMs, Arena.Info.Refused) = (null, null, null);
+            Menu.Desk.Load(_app.Page!);
+            Menu.Pass(1000);
+            Assert.IsInstanceOf<ArenaPage>(_app.Page);
+            _app.Tap("Close");
+            Menu.Pass(1000);
+            Assert.IsInstanceOf<ArenaEndPage>(_app.Page);
+        }
+
+        /// <summary>The page asks, and is told to ask again meanwhile, as when the app comes back to the front.</summary>
+        [Test]
+        public void OneQuestionAtATime()
+        {
+            _app.Go();
+            var before = Arena.Opened.Count;
+            Menu.Hold = true;
+            Menu.Desk.Load(_app.Page!);
+            Menu.Desk.Load(_app.Page!);
+            Menu.Hold = false;
+            Menu.Pass(1000);
+            Assert.AreEqual(before + 1, Menu.Server.Arrived.Count(a => a.Call.EndsWith("/OpenArena", StringComparison.Ordinal)));
         }
 
         /// <summary>The answer to something else settles what waited, too.</summary>

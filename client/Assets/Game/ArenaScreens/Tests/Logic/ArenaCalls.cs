@@ -89,6 +89,9 @@ namespace Game.ArenaScreens.Tests
         public string? StartRefused { get; set; }
         public string? FinishRefused { get; set; }
 
+        /// <summary>After one RequestIdReused.</summary>
+        public string? FinishRefusedNext { get; set; }
+
         /// <summary>Instead of what the server finds out by itself.</summary>
         public ArenaResult? Says { get; set; }
 
@@ -165,7 +168,7 @@ namespace Game.ArenaScreens.Tests
             Finished.Add(request);
             if (FinishRefused is { } code)
             {
-                if (code == ErrorCodes.RequestIdReused) FinishRefused = null; // that is about this one id
+                if (code == ErrorCodes.RequestIdReused) (FinishRefused, FinishRefusedNext) = (FinishRefusedNext, null); // that is about this one id
                 throw No(code);
             }
             if (Fight?.Token != request.Token) throw No(ArenaErrorCodes.FightOver);

@@ -12,7 +12,6 @@ namespace Game.ArenaScreens
     {
         private ArenaFightInfo? _fight;
         private long _until;
-        private bool _late;
 
         public override async Task LoadAsync()
         {
@@ -26,15 +25,13 @@ namespace Game.ArenaScreens
             }
             _fight = open.Fight;
             _until = Desk.Now.ToUnixTimeMilliseconds() + (_fight?.FinishWithinMs ?? 0);
-            if (_fight == null || _fight.FinishWithinMs <= 0) Late();
+            if (_fight == null) Late();
             else Show();
         }
 
         /// <summary>It is over meanwhile. The page asks anew, and the server says what became of it.</summary>
         private void Late()
         {
-            if (_late) return;
-            _late = true;
             Desk.Close(this);
             Desk.Load(Desk.Page!);
         }
@@ -57,7 +54,7 @@ namespace Game.ArenaScreens
         public override void Tapped(string id)
         {
             if (id == "Close") Desk.Close(this);
-            if (_fight == null || _late || id != "GoOn" && id != "Quit") return;
+            if (_fight == null || id != "GoOn" && id != "Quit") return;
             Desk.Close(this);
             if (id == "GoOn") ArenaFights.Enter(Desk, _fight, _until, true);
             else AskToQuit(Desk, _fight.Token);

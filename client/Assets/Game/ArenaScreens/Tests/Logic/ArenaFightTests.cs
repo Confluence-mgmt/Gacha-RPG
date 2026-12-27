@@ -356,6 +356,19 @@ namespace Game.ArenaScreens.Tests
             Assert.AreEqual(Words("arena.won"), Menu.Part("Head").Text);
         }
 
+        /// <summary>The second one is not answered either. It is the one that stays, also over a closed app, and no third one goes out by itself.</summary>
+        [Test]
+        public void TheNewIdStays([Values(ErrorCodes.TryAgain, ErrorCodes.RequestIdReused)] string then)
+        {
+            (Arena.FinishRefused, Arena.FinishRefusedNext) = (ErrorCodes.RequestIdReused, then);
+            _app.Begin();
+            _app.ToTheEnd();
+            Menu.Pass(20_000);
+            Assert.AreEqual(2, Arena.Finished.Select(f => f.RequestId).Distinct().Count());
+            _app.Kill();
+            Assert.AreEqual(Arena.Finished.Last().RequestId, ArenaFights.End!.Request.RequestId);
+        }
+
         /// <summary>A fight that the server has long forgotten is over too. Nobody is asked to try again for ever.</summary>
         [Test]
         public void AFightThatNobodyKnows()
@@ -383,6 +396,8 @@ namespace Game.ArenaScreens.Tests
             _app.Tap("GoOn");
             Assert.IsInstanceOf<ArenaPage>(_app.Page);
             Assert.IsTrue(Menu.Has("Quit"));
+            ArenaPlaces.Take(new ArenaReply { Now = Arena.Info, Expired = new ArenaExpired { Token = Arena.Fight.Token } });
+            Assert.IsNotNull(ArenaFights.End, "it was that other one that ran out");
             _app.Tap("GoOn", 300);
             Assert.IsTrue(Menu.Has("Anywhere"));
         }

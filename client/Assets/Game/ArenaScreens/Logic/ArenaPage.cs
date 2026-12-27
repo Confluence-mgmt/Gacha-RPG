@@ -48,11 +48,11 @@ namespace Game.ArenaScreens
                     {
                         var reply = await Desk.Server.Service<IArenaService>().OpenArena(request);
                         if (player != SignIn.Player) return;
-                        ArenaPlaces.Notes.Answered(reply.Expired);
                         ArenaPlaces.Take(reply);
+                        ArenaPlaces.Notes.Answered();
                         _isOver = reply.Now.FightEndsAtMs == null;
                     }
-                    catch (RpcException e) when (player == SignIn.Player && ServerFaults.CodeOf(e) != GameConnection.SignedOutCode && ServerFaults.Of(e) == ServerFault.Refused)
+                    catch (RpcException e) when (player == SignIn.Player && ServerFaults.Of(e) == ServerFault.Refused)
                     {
                         ArenaPlaces.Notes.Answered();
                         if (!again) throw;
@@ -83,7 +83,7 @@ namespace Game.ArenaScreens
             if (Desk.PopUp == null && ArenaPlaces.Notes.TakeExpired() is { } gone)
                 Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Expired), gone.RatingMoved == 0 ? Desk.Words.Text(TextIds.ExpiredAbout) : Desk.Words.Text(TextIds.ExpiredRating, ("rating", ArenaPlaces.Signed(gone.RatingMoved))), Desk.Words.Text(Menu.TextIds.Close)));
             // It ended on this phone and at the server, and the answer in between was lost: the player has not read it yet.
-            else if (_isOver && Desk.PopUp == null && !Desk.Busy && ArenaFights.End is { IsPutOff: false } end) Desk.Go(new ArenaEndPage(end));
+            else if (_isOver && Desk.PopUp == null && ArenaFights.End is { IsPutOff: false } end) Desk.Go(new ArenaEndPage(end));
             if (Desk.Now.ToUnixTimeMilliseconds() < _next) return;
             _next = long.MaxValue; // once for each answer: when none comes the desk has said so
             Desk.Load(this);
