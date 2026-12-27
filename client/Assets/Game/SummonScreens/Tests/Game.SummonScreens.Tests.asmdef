@@ -24,6 +24,7 @@
         "Game.BattleOverlay",
         "Game.Comfort",
         "Game.Impact",
+        "Game.Effects",
         "UnityEngine.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

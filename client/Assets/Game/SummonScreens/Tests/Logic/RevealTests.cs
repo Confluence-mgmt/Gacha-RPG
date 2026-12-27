@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Game.Contracts;
+using Game.Impact;
 using Game.Menu;
 using Game.Menu.Tests;
 using Game.Net.Tests;
@@ -116,7 +117,10 @@ namespace Game.SummonScreens.Tests
         [Test]
         public void NoBells()
         {
-            var bell = new Regex(@"\b(bells?|ropes?|clappers?)\b", RegexOptions.IgnoreCase);
+            // A word of its own, also inside a name: great_bell, BellTower, TheBell. Not belly, not European.
+            var bell = new Regex(@"(?:(?<![A-Za-z])|(?<=[a-z])(?=[A-Z]))(?i:bells?|ropes?|clappers?)(?![a-z])");
+            foreach (var one in new[] { "great_bell", "BellTower", "TheBell", "bells", "BELL", "stage-rope" }) Assert.IsTrue(bell.IsMatch(one), one);
+            foreach (var one in new[] { "belly", "European", "label" }) Assert.IsFalse(bell.IsMatch(one), one);
             var folder = Path.Combine(KitFiles.Assets, "Game/SummonScreens");
             foreach (var line in File.ReadAllLines(Path.Combine(KitFiles.Repo, "strings/text/summon.en.json"))) Assert.IsFalse(bell.IsMatch(line), line);
             foreach (var path in Directory.GetFiles(folder + "/Resources", "*", SearchOption.AllDirectories)) Assert.IsFalse(bell.IsMatch(Path.GetFileNameWithoutExtension(path)), path);
@@ -131,7 +135,7 @@ namespace Game.SummonScreens.Tests
             var (menu, _) = SummonScreenTests.Open(_folder);
             using var _1 = menu;
             var opened = 0;
-            RevealPopUp.Opened = () => opened++;
+            RevealPopUp.Opened = (_, _2) => opened++;
             try
             {
                 menu.Start();
@@ -164,6 +168,147 @@ namespace Game.SummonScreens.Tests
                 Assert.AreEqual((0f, 0f), (menu.Part("Portal").Turn, menu.Part("Portal/Light").Turn));
             }
             finally { (RevealPopUp.Opened, RevealPopUp.Still) = (null, null); }
+        }
+
+        /// <summary>Opens a reveal of these alone, on a list without anything else in front.</summary>
+        private (PaperMenu Menu, RevealPopUp PopUp) Shown(params RevealCard[] cards)
+        {
+            var (menu, _) = SummonScreenTests.Open(_folder);
+            menu.Start();
+            var popUp = new RevealPopUp(cards, null, null, null);
+            Assert.IsTrue(menu.Desk.Open(popUp));
+            menu.Pass(500);
+            return (menu, popUp);
+        }
+
+        private static void Until(PaperMenu menu, RevealPopUp popUp, Beat beat, float since)
+        {
+            for (var i = 0; popUp.Now.Beat != beat || popUp.Now.Since < since; i++)
+            {
+                Assert.Less(i, 2000, beat + " never came");
+                menu.Pass(10);
+            }
+        }
+
+        /// <summary>
+        /// What each tier looks like at each step. Before the rings nothing on the glass differs between the tiers. With them come the color inside
+        /// the portal and, for an Ascended one alone, the tear, and both stay when he has stepped out. The name comes with him.
+        /// </summary>
+        [Test]
+        public void EachTierAtEachStep()
+        {
+            var before = new Dictionary<Beat, string>();
+            foreach (var tier in new[] { SummonTier.Star3, SummonTier.Star4, SummonTier.Star5, SummonTier.Ascended })
+            {
+                var (menu, popUp) = Shown(Card(tier));
+                using var _1 = menu;
+                bool There(string part) => menu.Place(part) is var at && at.X < 1080 && at.Width > 20;
+                string Seen() => string.Join("\n", menu.Opened.Last().Elements.Select(e => menu.Part(e.Id)).Where(e => e.Part == "text" ? e.Text != null : e.Numbers[0] < 1080)
+                    .Select(e => e.Id + " " + e.Art + " " + e.Tint + " " + e.Text + " " + string.Join(",", e.Numbers.Select(n => n.ToString("0")))));
+                var tint = Reveal.TintOf(tier);
+                foreach (var beat in new[] { Beat.Wait, Beat.Open, Beat.Rings, Beat.Arrive })
+                {
+                    if (beat == Beat.Open) menu.Pull("Handle", RevealPopUp.DragWay + 20, letGo: true);
+                    Until(menu, popUp, beat, beat switch { Beat.Wait => 0, Beat.Open => 100, Beat.Rings => 1000, _ => 500 });
+                    var where = tier + " at " + beat;
+                    var (told, came) = (beat == Beat.Rings || beat == Beat.Arrive, beat == Beat.Arrive);
+                    Assert.AreEqual(told, There("Portal/Shine"), "the color inside, " + where);
+                    Assert.AreEqual(told && tier == SummonTier.Ascended, There("Tear"), "the tear, " + where);
+                    Assert.AreEqual(came, There("Name/Plate"), "the plate, " + where);
+                    Assert.AreEqual((came ? "Kaeda Voss" : null, came), (menu.Part("Name").Text, menu.Part("Tier").Text != null), "the name, " + where);
+                    if (told) Assert.AreEqual(tint, menu.Part("Portal/Shine").Tint, "the color inside, " + where);
+                    if (told) Assert.AreEqual(528, menu.Place("Portal/Shine").Width, 5, "all of the portal has it, " + where);
+                    if (told && tier == SummonTier.Ascended) Assert.AreEqual((tint, true), (menu.Part("Tear").Tint, menu.Place("Tear").Width > 1200), where);
+                    if (told) continue;
+                    var seen = Seen();
+                    if (!before.TryGetValue(beat, out var first)) before[beat] = first = seen;
+                    Assert.AreEqual(first, seen, "nothing tells the tier yet, " + where);
+                }
+            }
+        }
+
+        /// <summary>R87: one burst for each opening, small, over in 160 ms, and only ever smaller. With fewer flashes there is none: a soft light comes and goes.</summary>
+        [Test]
+        public void TheBurstIsSmallAndShort([Values] bool calm)
+        {
+            RevealPopUp.Calm = () => calm;
+            try
+            {
+                var (menu, popUp) = Shown(Card(SummonTier.Star4), Card(SummonTier.Star5), Card(SummonTier.Ascended, isNew: true));
+                using var _1 = menu;
+                menu.Pull("Handle", RevealPopUp.DragWay + 20, letGo: true);
+                var (lasts, most, turns, before, up, opened, card) = (0, 0f, 0, 0f, true, 0, -1);
+                for (var i = 0; popUp.Now.Beat != Beat.All; i++)
+                {
+                    Assert.Less(i, 3000);
+                    if (popUp.Now.Beat == Beat.Open && popUp.Now.Card != card)
+                    {
+                        (lasts, turns, up, before, card) = (0, 0, true, calm ? 0 : 640, popUp.Now.Card);
+                        opened++;
+                    }
+                    var at = menu.Place("Burst");
+                    var size = at.X < 1080 && at.Width > 10 ? at.Width : 0;
+                    Assert.AreEqual(size, size > 0 ? at.Height : 0, 1);
+                    if (size > 0) lasts += 10;
+                    most = Math.Max(most, size);
+                    if (calm)
+                    {
+                        Assert.AreEqual("rune", menu.Part("Burst").Art, "the soft one");
+                        Assert.Less(Math.Abs(size - before), 60, "no jump");
+                        if (size != before && size > before != up) (up, turns) = (!up, turns + 1);
+                        Assert.LessOrEqual(turns, 1, "it comes and goes, once");
+                        Assert.LessOrEqual(lasts, 1100);
+                    }
+                    else
+                    {
+                        Assert.LessOrEqual(size, before + 1, "it only gets smaller");
+                        Assert.LessOrEqual(lasts, 160);
+                    }
+                    before = size;
+                    menu.Pass(10);
+                }
+                Assert.AreEqual(3, opened);
+                Assert.That(most, Is.InRange(calm ? 200 : 500, calm ? 450 : 640));
+            }
+            finally { RevealPopUp.Calm = null; }
+        }
+
+        /// <summary>Each portal that opens is heard once: the first by his own hand whole, one he skipped to short, and each later one short and quieter.</summary>
+        [Test]
+        public void EachPortalIsHeard([Values] bool skips)
+        {
+            var heard = new List<(Sound Sound, float Loud)>();
+            RevealPopUp.Opened = (sound, loud) => heard.Add((sound, loud));
+            try
+            {
+                var (menu, popUp) = Shown(Card(SummonTier.Star4), Card(SummonTier.Star5, isNew: true), Card(SummonTier.Ascended));
+                using var _1 = menu;
+                Assert.IsEmpty(heard);
+                if (skips) menu.Tap("Close");
+                else menu.Pull("Handle", RevealPopUp.DragWay + 20, letGo: true);
+                Assert.AreEqual((skips ? Sound.PortalShort : Sound.Portal, 1f), heard.Single());
+                while (popUp.Now.Beat != Beat.All) menu.Pass(10);
+                Assert.AreEqual(skips ? 2 : 3, heard.Count);
+                foreach (var (sound, loud) in heard.Skip(1)) Assert.IsTrue(sound == Sound.PortalShort && loud > .3f && loud < .8f);
+            }
+            finally { RevealPopUp.Opened = null; }
+        }
+
+        /// <summary>He lets go and taps at once, while the crystal is on its way up: it goes down from where it is.</summary>
+        [Test]
+        public void ATapAfterLettingGoDoesNotJump()
+        {
+            var (menu, popUp) = Shown(Card(SummonTier.Star4));
+            using var _1 = menu;
+            menu.Pull("Handle", 340, letGo: true);
+            menu.Pass(20);
+            var at = menu.Place("Handle").Y;
+            Assert.IsTrue(menu.Tap("Open"));
+            Assert.AreEqual(at, menu.Place("Handle").Y, 30);
+            menu.Pass(20);
+            Assert.AreEqual(at, menu.Place("Handle").Y, 60);
+            menu.Pass(RevealPopUp.DragTime);
+            Assert.AreEqual(Beat.Open, popUp.Now.Beat);
         }
 
         /// <summary>The same on the glass: what stands there while the portal is open.</summary>

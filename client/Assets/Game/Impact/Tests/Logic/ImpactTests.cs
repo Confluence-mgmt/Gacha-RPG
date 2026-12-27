@@ -928,6 +928,27 @@ namespace Game.Impact.Tests
             Assert.Less(Loud(note, 0, .3), .02 * Loud(note, .6, 1), "and not before its time");
         }
 
+        /// <summary>As loud as a Break at most, over the loudest tenth of a second. The short one for the portals after the first is no louder.</summary>
+        [Test]
+        public void ThePortalIsNoLouderThanABreak()
+        {
+            double Loudest(Sound sound)
+            {
+                var wave = Sounds.Make(sound);
+                var (window, sum, most) = (Sounds.Rate / 10, 0.0, 0.0);
+                for (var i = 0; i < wave.Length; i++)
+                {
+                    sum += wave[i] * wave[i] - (i >= window ? wave[i - window] * wave[i - window] : 0);
+                    most = Math.Max(most, sum);
+                }
+                return Math.Sqrt(most / window);
+            }
+            var limit = Loudest(Sound.Break);
+            Assert.That(Loudest(Sound.Portal), Is.InRange(.6 * limit, 1.05 * limit));
+            Assert.That(Loudest(Sound.PortalShort), Is.InRange(.4 * limit, 1.05 * limit));
+            Assert.Less(Sounds.Make(Sound.PortalShort).Length, Sounds.Make(Sound.Portal).Length / 2);
+        }
+
         [Test]
         public void PicturesHaveAShapeAndAnEmptyRim()
         {

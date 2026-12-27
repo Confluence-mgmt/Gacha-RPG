@@ -151,8 +151,10 @@ namespace Game.RoomScreens.Tests
         private static void Apart(PaperMenu menu, string where)
         {
             var layout = menu.Opened.Last();
-            // Not yet for "Unit/": the window for choosing units calls its cards as the page calls its seats, and the arena (T-082) uses it too.
-            CollectionAssert.IsEmpty(menu.Pieces.Where(p => !p.Id.StartsWith("Unit/", StringComparison.Ordinal)).GroupBy(p => p.Id).Where(p => p.Count() > 1).Select(p => p.Key), "each part has a name of its own in " + where);
+            // Only the window for choosing units may call a card as the page behind it calls a seat (the arena uses that window too): one here and one there.
+            bool IsPair(IGrouping<string, Piece> same) => menu.Desk.PopUp is UnitsPopUp && same.Count() == 2 && same.Key.StartsWith("Unit/", StringComparison.Ordinal)
+                && layout.Elements.Count(e => e.Id == string.Join("/", same.Key.Split('/').Take(2))) == 1;
+            CollectionAssert.IsEmpty(menu.Pieces.GroupBy(p => p.Id).Where(p => p.Count() > 1 && !IsPair(p)).Select(p => p.Key), "each part has a name of its own in " + where);
             var tap = menu.Look.Size(Parts.Tap);
             var buttons = layout.Elements.Where(e => e.Part.EndsWith("-button", StringComparison.Ordinal) || e.Part == "sticker" && e.Id.StartsWith("Phrase/", StringComparison.Ordinal)).Where(e => menu.Has(e.Id) && !e.Id.StartsWith("Remove/", StringComparison.Ordinal)).ToArray();
             for (var i = 0; i < buttons.Length; i++)

@@ -248,10 +248,10 @@ namespace Game.UiKit
             return rect;
         }
 
-        /// <summary>Puts a rectangle where the box is, inside a parent whose box is "from". The pivot is a share from the bottom left.</summary>
         /// <summary>Unity's z turns the other way round.</summary>
         private static void Turn(RectTransform rect, Piece p) => rect.localRotation = Quaternion.Euler(0, 0, -p.Turn);
 
+        /// <summary>Puts a rectangle where the box is, inside a parent whose box is "from". The pivot is a share from the bottom left.</summary>
         private static void Lay(RectTransform rect, Box box, Box from, float pivotX, float pivotY)
         {
             rect.anchorMin = rect.anchorMax = new Vector2(0, 1);

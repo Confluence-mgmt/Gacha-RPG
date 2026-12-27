@@ -11,6 +11,8 @@ namespace Game.Impact
         Rush, Tear,
         /// <summary>The portal of the summon opens. No bell in it: a deep rush, then a clear high note.</summary>
         Portal,
+        /// <summary>The same in short, for a portal that opens after another one or is skipped to.</summary>
+        PortalShort,
     }
 
     /// <summary>One sound to be played now.</summary>

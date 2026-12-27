@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Contracts;
+using Game.Impact;
 using Game.Menu;
 using Game.UiKit;
 
@@ -32,7 +33,10 @@ namespace Game.SummonScreens
         public static Func<bool>? Still { get; set; }
 
         /// <summary>Unity makes the sound of the moment it opens.</summary>
-        public static Action? Opened { get; set; }
+        public static Action<Sound, float>? Opened { get; set; }
+
+        /// <summary>Unity says it: this player wants fewer flashes, so nothing bursts.</summary>
+        public static Func<bool>? Calm { get; set; }
 
         private readonly RevealCard[] _cards;
         private readonly Reveal _reveal;
@@ -129,7 +133,7 @@ namespace Game.SummonScreens
         {
             _pulled = DragWay;
             _reveal.Open();
-            Opened?.Invoke();
+            Opened?.Invoke(Sound.Portal, 1);
             Move();
         }
 
