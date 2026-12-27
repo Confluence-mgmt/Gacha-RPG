@@ -104,6 +104,40 @@ HEROES = {
         main="Saffron gold", colors="Crimson red, violet and white hot orange support it"),
 }
 
+# Round two, second part (2026-12-27): classic fantasy heroes in an anime look, for the taste of the person. a: fighter, b: tank, c: healer, d: witch.
+ANIME = ("Japanese anime character art for a fantasy hero collecting game, 2D hand drawn cel animation look: crisp thin dark ink lines that taper, flat colors with hard edged cel shading in two or three steps, sharp white highlights, no airbrush, no realistic skin, no 3D rendering. "
+         "An anime face: large bright eyes with layered irises and white highlights, small simple nose, small mouth, sharp chin. {who}, {age} years old, clearly an adult, slim and tall with long legs, seven and a half heads tall. "
+         "{looks} {costume} {weapon} {pose} "
+         "Dark elegant fantasy clothing, matte leather, dark steel and heavy cloth, practical boots, with few bright metal parts. {colors}. "
+         "The body is turned to the left side of the picture. Whole figure from hair to boots with the whole weapon inside the picture, both hands visible. {aura} "
+         "Plain very light grey background. One person only, no writing, no frame.")
+CLASSICS = {
+    "a": dict(who="A cool young swordswoman of fire", age="24",
+        looks="Wild raven black hair to the shoulder blades in long pointed strands, whipped to one side by the wind, the undersides glowing ember orange. Narrowed amber eyes and a cold, daring half smile.",
+        costume="A long black battle coat with a tall stiff collar and a ragged crimson lining, open below the waist and streaming behind her in torn points; under it a high necked black tunic with crossed belts, black trousers and knee high armored boots. One dark steel pauldron with three overlapping spikes and a clawed gauntlet on her sword arm only.",
+        weapon="A huge two handed greatsword as long as her body, sealed in a jagged shell of black stone; the shell is splitting open along glowing crimson cracks, a few shards float off, and a bright steel edge shows underneath. A normal two handed leather grip ends in a plain pommel just below her hands.",
+        pose="A low twisting stance seen slightly from below: hips to the left, shoulders turned back, the sword drawn behind her in both hands with the blade pointing up to the upper right, one knee bent.",
+        colors="Black and crimson with ember orange light", aura="Ribbons of sharp stylized flame curl around the blade and her feet."),
+    "b": dict(who="A proud young knight, a man who shields the others", age="25",
+        looks="Short tousled dark brown hair with sharp uneven strands over the forehead, one strand between the eyes, a thin scar across the bridge of the nose. Steady deep green eyes and a calm, defiant look.",
+        costume="Heavy angular armor of nearly black steel with bronze edges, worn over dark cloth: a high gorget, one very large layered shoulder guard on the shield arm and a small one on the other, narrow waist, long armored skirt plates, pointed greaves. A tattered moss green half cape hangs from the right shoulder and blows behind him. No helmet, the face is free.",
+        weapon="A gigantic tower shield almost as tall as he is, built like a castle gate: dark iron bound planks with thick studs, a barred window slit and a great ring in the middle, the lower edge cut into teeth that bite into the ground. In the other hand a short heavy flanged mace held low.",
+        pose="A braced wide stance, body turned behind the shield, the shield planted at the left in front of him at an angle so that his face, chest and both legs can be seen, the mace drawn back at the right.",
+        colors="Black steel and bronze with moss green light", aura="Broken slabs of stone hang in the air around the shield with a green glow in their cracks."),
+    "c": dict(who="A gentle young healer of light, a woman", age="24",
+        looks="Very long flowing honey blond hair to the knees in soft waves and fine strands, a thin braid around the crown of the head, lifted by the wind. Large kind sky blue eyes, a quiet tender smile.",
+        costume="A layered long robe of ivory cloth under a midnight blue mantle with a high collar, wide pointed sleeves, a narrow belt with a hanging prayer cord, a long split hem that shows dark blue under layers and laced boots; closed to the neck, thin gold lines at the edges only.",
+        weapon="A tall slender staff longer than her body: dark wood, crowned by an open golden ring in which one small silver bell floats free, with thin light rays standing off the ring like a half opened wing.",
+        pose="She steps forward on the tips of her boots with a soft turn of the waist, the staff upright in her right hand, the left hand stretched out to the left with open palm, hair and robe swinging in one long curve.",
+        colors="Ivory and midnight blue with pale golden light", aura="Thin circles of golden light and small feathers of light float around her open hand."),
+    "d": dict(who="A sly young witch of darkness, a woman", age="26",
+        looks="Long straight black hair with a dark teal sheen, blunt bangs, two thin silver strands at the front, ends cut in points. Half closed bright magenta eyes and a sly crooked smile.",
+        costume="A very large black witch hat with a bent tip and a wide torn brim, held by a silver crescent pin; a long dark dress closed to the throat with a high lace collar, long sleeves that widen at the wrist, a laced waist, a long skirt in uneven pointed layers of black and deep violet to the ankle, narrow laced boots.",
+        weapon="A scythe as long as her body: a crooked black wooden shaft like a branch, a long thin crescent blade of dark silver, and a small iron lantern grown into the joint, with a cold magenta flame in it.",
+        pose="She leans back in an elegant curve with one hip to the left, the scythe resting across her shoulders behind the neck, She has exactly two arms: the far arm is bent over the shaft and holds it, the near arm is raised beside her face with one crooked finger, and a small flame floats above that finger.",
+        colors="Black and deep violet with cold magenta light", aura="Three small magenta flames with sharp stylized shapes circle around her."),
+}
+
 REFINE = ("Picture 1 is the chosen design. Keep this woman exactly: face, hair, body, clothes, weapon and colors. The only change: {change} "
           "The whole figure and the whole weapon stay inside the picture. No glow, no writing.")
 
@@ -156,6 +190,8 @@ def main():
         write("key", f"key_{n}", still(f"key_{n}", KEY.format(**d), "blackforestlabs/flux-3.1/text-to-image", "3:4"))
     for n, d in HEROES.items():
         write("key", f"key_{n}", still(f"key_{n}", HERO.format(**d), "blackforestlabs/flux-3.1/text-to-image", "3:4"))
+    for n, d in CLASSICS.items():
+        write("key", f"key_{n}", still(f"key_{n}", ANIME.format(**d), "blackforestlabs/flux-3.1/text-to-image", "3:4"))
     d = DESIGNS[pick]
     if not d["weapon"]: sys.exit(f"the designs are written. Design {pick} has a weapon without a shaft: write its poses anew first (IDLE, SKILL, BATTLE)")
     chosen = f"{UNIT}/still/key_{which}/level-0-1/generated.png"
