@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T07:48Z | T-082 may move the arena setup into shared code
+Heartbeat: 2026-12-27T07:51Z | Plan for the drawings of all ten
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -54,7 +54,7 @@ Collect here, best first, each with its path; one message, no questions that res
 - Rusk before and after (scratchpad/kaeda/rusk_before_after.png), Kaeda A: SENT 07:15Z
 - Kaeda film without blinding (scratchpad/motion/kaeda_proof4.mp4): SENT 07:15Z; ask how it feels; later with real movement
 - Kaeda's three showcases (scratchpad/kaeda/showcase_kaeda.png): SENT 07:30Z; blind judge: right order, 96% sure, 5.5 / 7.5 / 8. A mended Super Arts follows. ASK: yes for the other nine?
-- cost of art so far, and what all ten will cost
+- cost of art so far, and what all ten will cost: at most 11.74 spent at 07:30Z; estimate for the other nine 12 dollars (four poses on one picture) to 27 (single drawings), plus the dearer showcase model; proof with Kaeda runs
 - what was merged
 
 While away: check-ins run as a background timer of 50 minutes, because reminders are refused as long as the computer is attached. Kaeda is the pattern: the other nine are bought only after the person has seen hers. Everything that costs nothing goes on.
