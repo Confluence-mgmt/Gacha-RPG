@@ -36,8 +36,8 @@ namespace Game.BattleView
 
     /// <summary>
     /// Where the art comes in (T-034). Make puts its sprites under the holder. The holder stands at the feet, is turned to the
-    /// right side and has the right size, when a sprite has 100 pixels per unit, its pivot at the feet (192, 344 from the top of
-    /// 384 x 384, twice that for a boss) and looks to the left.
+    /// right side and has the right size, when a sprite has 100 pixels per unit, its pivot at the feet (Figure.Body) and looks to the
+    /// left. The stage gives its sprites the material that keeps every pixel of the art equally large.
     /// </summary>
     public interface IFigureLooks
     {

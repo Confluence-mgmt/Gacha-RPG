@@ -1,0 +1,73 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "sheet_b",
+  "trial": "motion",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "4df956df37bd9819846e4dda1166d8a92e51bdb9a7a332621947a2dc12b91113",
+    "bytes": 2965574
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 is the finished figure, true pixel art. Draw FOUR drawings of this one figure on one picture, two above and two below, each alone in its own quarter with empty background between them, nothing touches or crosses the middle lines. They are key drawings of one attack animation, so all four show exactly the same person at exactly the same size: the same slim young woman, same face, same wavy red hair, white and gold coat, red vest, dark trousers and boots.\nHer weapon in every quarter is the same one: the great sword, one broad straight blade of bright steel with a short black two handed grip, a gold guard and a small gold pommel; a thick cracked shell of pale clay with orange cracks and two gold bands sits on the lower two thirds of the blade, the last third is bare steel with a pointed tip. Same length and form each time, one single piece, one weapon only, two arms, two legs, the fingers close around the grip.\nUPPER LEFT, faces left: she leaps straight up. Body stretched long, one knee pulled up, toes pointing down, both hands hold the grip above her head, the sword points straight up, coat tails and hair hang down below her.\nUPPER RIGHT, faces left: at the top of the leap, curled up in the air like a spring. Both knees pulled to the chest, back round, both hands hold the grip behind her neck, the sword lies behind her back pointing down to the lower right, hair floats up.\nLOWER LEFT, faces left: beaten, on one knee. Head hanging, one hand on the thigh, the other hand holds the grip of the sword, which stands with its tip on the ground in front of her and carries her weight.\nLOWER RIGHT, turned half toward us: victory. She stands relaxed with one hand on her hip, a grin on her face, the other arm stretched straight up and holds the sword high above her head pointing up to the upper right, hair and coat swing to the right.\nEach drawing is seen from the side, strong clear silhouette, big readable pose, light quick and feminine, the weight comes from the sword.\nThe same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.\nThe background is the same flat plain blue as in picture 1 everywhere, no lines, no frames.\nNo light and no effects: no glow, no slash, no trail, no smear, no sparks, no shadow, no ground, no text, no numbers.",
+  "date": "2026-12-27T07:54:09Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/battle/level-0-4/generated.png",
+      "sha256": "003d58ba785eba2e62dc73f51e10e59029c4562888c645b53c474eab71f7517f"
+    }
+  ],
+  "request_id": "01a2b67e-26db-7d40-9d79-833b7089c143",
+  "reservation": "b5ae9e5df6894bf18e159343300f04f5",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.088763505,
+    "state": "reported",
+    "estimate_usd": 0.6438,
+    "basis": "at most 2385 tokens text_in, 1120 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

@@ -1,0 +1,73 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "menu",
+  "name": "giant_fight",
+  "trial": "motion",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "ee2f5a3133dec64b2062467d3aa869fba9e8f8949c1bc742d8a66fb4483463f6",
+    "bytes": 6817406
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 is the finished figure of a battle game: a giant of molten iron. Draw FOUR new drawings of exactly this giant on one picture, two above and two below, each alone in its own quarter, all the same size, as large as fits, with empty background between them, nothing touches or crosses the middle lines. Same cracked iron furnace helm with the tall crown of broken spikes, same white hot fire in the eye slits and jaw, same huge curved shoulder plates with flames, same dark iron body with glowing orange cracks, same broken chains, same painting style with crisp dark contour lines and strong cel shading, same orange light from inside and violet rim light. All are turned to the right, seen from the side and a little from the front, whole body inside its quarter.\nUPPER LEFT: he winds up for a punch. His weight is on the back leg, the upper body is turned away to the left, the fist nearer to us is pulled far back and up behind his head, the other arm is stretched forward to the right to aim, jaw open.\nUPPER RIGHT: he strikes. A huge step to the right, the whole body leans far forward to the right, the fist nearer to us is slammed low to the right in front of him at the height of his knees, arm stretched, the other arm swings back behind him, chains whip to the left.\nLOWER LEFT: the first moment of being struck from the right. Both feet still on the ground, chest pushed in, the shoulders curl forward around the blow, head snaps down, both arms just begin to fly up.\nLOWER RIGHT: he is about to fall. Knees half bent and buckling, the body sinks and tips forward to the right, both arms hang loose, head low.\nThe background and every opening are one perfectly flat pure bright green (#00FF00), without shadow, ground, gradient or reflection. No sparks, no smoke, no light effects around him, no text.",
+  "date": "2026-12-27T09:04:10Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/menu/still/boss_giant2/level-0-1/generated.png",
+      "sha256": "10a2d77d61014fc7b90555239ba9b0e6d3aeacdcd2f46005bd439f818a26d4f0"
+    }
+  ],
+  "request_id": "01a2b6be-3f8f-7201-8244-0b011a66a477",
+  "reservation": "6de9806282e74328b0a31013c3216b78",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.112661565,
+    "state": "reported",
+    "estimate_usd": 0.6428,
+    "basis": "at most 1820 tokens text_in, 1120 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

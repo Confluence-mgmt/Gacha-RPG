@@ -148,7 +148,7 @@ namespace Game.Quests.Tests
             Tap("Stage/s2_4");
             Tap(MenuFrame.Main);
             Assert.IsEmpty(_fights);
-            StringAssert.Contains("A Broken Bellows", _menu.Part("Box").Text2);
+            StringAssert.Contains("The Captain of the Breach", _menu.Part("Box").Text2);
             Tap("GoOn");
             Assert.AreEqual("s1_5", _fights.Single().Stage);
             Assert.AreEqual(_calls.Battle!.Token, QuestFight.Now!.Token);
@@ -271,7 +271,7 @@ namespace Game.Quests.Tests
             _calls.Battle = QuestCalls.Make(PaperMenu.Config, new StartBattleRequest { Stage = "s1_5", Units = new long[] { 102 } }, _menu.Player.Units, 0);
             Tap("Stage/s2_4");
             Tap(MenuFrame.Main);
-            Assert.AreEqual("You are in the middle of A Broken Bellows. Go on, or give it up.", _menu.Part("Box").Text2);
+            Assert.AreEqual("You are in the middle of The Captain of the Breach. Go on, or give it up.", _menu.Part("Box").Text2);
             Tap("GiveUp");
             Says("Battle given up", "The battle is over. No energy came back.");
         }
@@ -284,7 +284,7 @@ namespace Game.Quests.Tests
             Tap("Stage/s2_4");
             Tap(MenuFrame.Main);
             Assert.IsEmpty(_fights);
-            Says("An old battle has ended", "The time for A Broken Bellows was over. 6 energy came back.");
+            Says("An old battle has ended", "The time for The Captain of the Breach was over. 6 energy came back.");
             Tap("Yes");
             Assert.AreEqual("s2_4", _fights.Single().Stage);
             Assert.IsFalse(_menu.Has("Box"), "he reads it once");
@@ -293,7 +293,7 @@ namespace Game.Quests.Tests
             _calls.Battle = null;
             _calls.Old = new ClosedBattle { Stage = "s1_5" };
             Tap(MenuFrame.Main);
-            Says("An old battle has ended", "The time for A Broken Bellows was over. No energy came back.");
+            Says("An old battle has ended", "The time for The Captain of the Breach was over. No energy came back.");
         }
 
         /// <summary>
@@ -318,7 +318,7 @@ namespace Game.Quests.Tests
             if (way == "quests") _menu.Desk.Go("Quests");
             else _menu.Desk.Back();
             _menu.Pass(900);
-            Says("An old battle has ended", "The time for A Broken Bellows was over. 6 energy came back.");
+            Says("An old battle has ended", "The time for The Captain of the Breach was over. 6 energy came back.");
             _menu.Desk.Refresh();
             _menu.Pass(300);
             Tap("Close");
@@ -342,7 +342,7 @@ namespace Game.Quests.Tests
             Tap(MenuFrame.Main);
             Assert.IsInstanceOf<MessagePopUp>(_menu.Desk.PopUp);
             _menu.ComeBack();
-            Says("An old battle has ended", "The time for A Broken Bellows was over. 6 energy came back.");
+            Says("An old battle has ended", "The time for The Captain of the Breach was over. 6 energy came back.");
             Tap("Close");
             _menu.ComeBack();
             Assert.IsNull(_menu.Desk.PopUp);
@@ -372,7 +372,7 @@ namespace Game.Quests.Tests
             Assert.IsNull(_menu.Desk.PopUp, "not over an answer that is on its way");
             _menu.Hold = false;
             _menu.Pass(1500);
-            Says("An old battle has ended", "The time for A Broken Bellows was over. 6 energy came back.");
+            Says("An old battle has ended", "The time for The Captain of the Breach was over. 6 energy came back.");
             Tap("Close");
             Says("An old battle has ended", "The time for " + Stages.Name(_menu.Desk, "s1_4") + " was over. No energy came back.");
             Tap("Close");
@@ -390,7 +390,7 @@ namespace Game.Quests.Tests
             Assert.IsTrue(_menu.Has("GoOn"));
             _menu.Pass(5000);
             Assert.IsFalse(_menu.Has("GoOn"));
-            Assert.AreEqual("The time for A Broken Bellows is over. Give it up and get 6 energy back.", _menu.Part("Box").Text2);
+            Assert.AreEqual("The time for The Captain of the Breach is over. Give it up and get 6 energy back.", _menu.Part("Box").Text2);
             Tap("GiveUp");
             Assert.IsNull(_calls.Battle);
         }

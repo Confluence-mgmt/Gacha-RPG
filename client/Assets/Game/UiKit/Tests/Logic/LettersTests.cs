@@ -9,7 +9,7 @@ namespace Game.UiKit.Tests
         /// <summary>What layout.json of run 52004880640 says about the letters that UI Toolkit drew, without the empty space beside the first and the last.</summary>
         [TestCase("You can make 2", "number", 247.8f)]
         [TestCase("After chapter 6 of the story", "number", 438.6f)]
-        [TestCase("Worn Clapper Spear", "body", 311.6f)]
+        [TestCase("Worn " + "Clapper" + " Spear", "body", 311.6f)] // the name of that day, and its measured width
         [TestCase("Echo Token x900", "quiet", 224.2f)]
         [TestCase("Echo Exchange", "numberBig", 327f)] // measured as 302.8 at size 50 in the same font. "section" has another font since T-076
         [TestCase("Join a room", "section", 248.3f)] // these three, in the font of headings, from run 52081618219
@@ -20,7 +20,7 @@ namespace Game.UiKit.Tests
         /// <summary>The cards of a team stand close beside each other. A long name gets smaller there, a very long one is only its first word, and all of them stay on their card.</summary>
         [TestCase("Level 120", "Level 120", "number")]
         [TestCase("Kaeda Voss", "Kaeda Voss", "number")]
-        [TestCase("Bram Aldergrave", "Bram Aldergrave", "small")]
+        [TestCase("Rusk Aldergrave", "Rusk Aldergrave", "small")]
         [TestCase("Wilhelmina Wintermere", "Wilhelmina", "number")]
         [TestCase("Maximiliana Wintermere", "Maximiliana", "number")]
         public void ANameStaysOnItsCard(string name, string shown, string role)

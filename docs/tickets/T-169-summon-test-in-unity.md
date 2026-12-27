@@ -23,3 +23,5 @@
 **Must-hold:** 2, 3
 
 **Notes:** The test waits after "Open" for an object called "Portal sound" (`SummonSceneTests.cs:74`, made in `PortalSound.cs:17`, both new with T-136). Find out whether it is ever made on a machine without sound, or is gone before the test looks. `AUnitWithArtPlaysItsOwnMoves` passes in the same runs. Suspects: the portal (T-136) or the loading of the five paintings, which are not compressed. Two tries, then the orchestrator looks.
+
+**Seen on 27 December in run 52159648575 (commit 6528a0f1):** when the test gives up, the result stands there: `Head=What came | Card/1 | Name/1=Maren Sol | Close=OK`. So the player does get to the result; the object "Portal sound" was never seen, or was gone too soon. `PortalSound.Play` makes no object when the volume of effects is 0 (`PortalSound.cs:14`): look whether an earlier test leaves that setting behind, and whether the reveal is skipped by the second tap of `Go`. All 99 pictures of that run have no fault. The other red test, `ImpactSceneTests.WhenItCannotStartTheFightGoesOn`, is cured by T-167.

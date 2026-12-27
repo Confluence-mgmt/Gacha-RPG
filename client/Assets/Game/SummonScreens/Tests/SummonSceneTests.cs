@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Game.App;
 using Game.Boot.Tests;
+using Game.Comfort;
 using Game.Contracts;
 using Game.FramePlayer;
 using Game.FramePlayer.Tests;
@@ -35,6 +36,8 @@ namespace Game.SummonScreens.Tests
             _phone = new TestPhone();
             _summon = new FakeSummon(_phone.Player);
             _folder = Path.Combine(Application.temporaryCachePath, "pulls-" + Guid.NewGuid().ToString("N"));
+            // As new, effects at their loudest: whatever is stored on this machine does not count.
+            GameComfort.Use(new ComfortSettings(_folder + "-comfort.json", Assert.Fail));
             _places = MenuPlaces.Only(SummonPlaces.All(new PullMemory(_folder, Assert.Fail)).Prepend(MenuPlaces.Find(MenuFrame.Home)!).ToArray());
         }
 
@@ -44,6 +47,7 @@ namespace Game.SummonScreens.Tests
             _places?.Dispose();
             _places = null;
             UnitLibrary.Use(null);
+            GameComfort.Use(null);
             _phone.Dispose();
             if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
         }
@@ -63,10 +67,11 @@ namespace Game.SummonScreens.Tests
         [UnityTest, Category(Captures.Category)]
         public IEnumerator PortalPicture() => Captures.Of("portal", OpenPortal);
 
-        /// <summary>The portal opens by a real finger's tap, skips and shows what came, in the real scene.</summary>
+        /// <summary>The portal opens by a real finger's tap, is heard, and shows what came, in the real scene.</summary>
         [UnityTest]
         public IEnumerator FromTheTabToTheResult()
         {
+            Assert.IsNotNull(RevealPopUp.Opened, "SummonFeature gives the portal its sound once, at the start of the app: an earlier test took it away");
             _summon.Next.Enqueue(FakeSummon.One("u02", SummonTier.Star4));
             yield return OpenBanner();
             yield return Go("Single", () => Finger.Part("Yes") != null);

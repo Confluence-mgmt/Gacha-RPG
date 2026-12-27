@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -82,21 +83,21 @@ namespace Game.Quests.Tests
             Go("Quests");
             CollectionAssert.AreEqual(new[] { "Stage/s2_4", "Stage/s2_3" }, Ids("Stage/"));
             Tap("Back");
-            Assert.AreEqual("The Drowned Choir", _menu.Part("Title").Text);
+            Assert.AreEqual("The Drowned Crusade", _menu.Part("Title").Text);
             CollectionAssert.AreEqual(new[] { "Place/1", "Place/2", "Place/3", "Place/4", "Place/5" }, Ids("Place/"));
             Assert.IsFalse(_menu.Has("Back"), "the bar leads on");
             Assert.IsFalse(_menu.Has("Top/Gold"));
             Tap("Places/World");
             CollectionAssert.AreEquivalent(new[] { "Chapter/1", "Chapter/2", "Chapter/3" }, Ids("Chapter/"));
-            Assert.AreEqual("The Last Forge", _menu.Part("Chapter/1/Name").Text);
+            Assert.AreEqual("The Burning Gate", _menu.Part("Chapter/1/Name").Text);
             Tap("Chapter/1");
-            Assert.AreEqual("The Last Forge", _menu.Part("Title").Text);
+            Assert.AreEqual("The Burning Gate", _menu.Part("Title").Text);
             Tap("Place/1");
             CollectionAssert.AreEqual(new[] { "Stage/h1_1", "Stage/s1_2", "Stage/s1_1" }, Ids("Stage/"), "the Hard one first, then the newest");
 
             // The magnifier: goals, who waits there, what it gives with every chance.
             Tap("Look/s1_1");
-            Assert.AreEqual("Cold Ashes", _menu.Part("Name").Text);
+            Assert.AreEqual("The Siege Camp", _menu.Part("Name").Text);
             Assert.AreEqual(3, Ids("Goal/").Length);
             Assert.AreEqual("Yoke Hammer x1", _menu.Part("Drop/1/0").Text);
             Assert.AreEqual("2.50%", _menu.Part("Drop/1/0").Text3);
@@ -106,7 +107,7 @@ namespace Game.Quests.Tests
 
             // A stage for one goes straight to the team, and back to where it was.
             Tap("Stage/s1_1");
-            Assert.AreEqual("Cold Ashes", _menu.Part("Title").Text);
+            Assert.AreEqual("The Siege Camp", _menu.Part("Title").Text);
             Assert.AreEqual("Energy cost: 5", _menu.Part("Cost").Text);
             Tap("Back");
             CollectionAssert.Contains(_menu.Ids, "Stage/s1_1");
@@ -156,7 +157,7 @@ namespace Game.Quests.Tests
             Assert.AreEqual("New", _menu.Part("Chapter/2").Flag);
             Assert.IsNull(_menu.Part("Chapter/3").Flag);
             Tap("Chapter/3");
-            Assert.AreEqual("It opens when you have won The Tide Cantor.", ((MessagePopUp)_menu.Desk.PopUp!).Says);
+            Assert.AreEqual("It opens when you have won Saint Maelis.", ((MessagePopUp)_menu.Desk.PopUp!).Says);
             Tap("Close");
 
             Tap("Chapter/1");
@@ -450,15 +451,42 @@ namespace Game.Quests.Tests
             Assert.IsTrue(_menu.Desk.PopUp is EnergyPopUp);
         }
 
+        /// <summary>The chapters that are not built yet have their sign already: one without a picture would be an empty button on the day they come.</summary>
+        [Test]
+        public void EverySignOfTheMapIsPainted()
+        {
+            var icons = (string[])typeof(MapPage).GetField("Icons", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+            CollectionAssert.AreEqual(new[] { "element_fire", "element_water", "element_earth", "element_light", "element_dark" }, icons, "the elements of the first five worlds, docs/CAMPAIGN.md");
+            foreach (var icon in icons)
+            {
+                var sign = Game.UiKit.Parts.Build(new Element { Id = "X", Part = "icon-button", Form = "round", Icon = icon, Text = "Chapter" }, new Box(0, 0, 190, 190), _menu.Look).Single(p => p.Id == "X/Icon").Picture;
+                foreach (var picture in new[] { sign, icon }) // open, and gray when closed
+                    Assert.IsTrue(File.Exists(Path.Combine(PaperMenu.Repo, "client/Assets/Art/UiKit/Resources/Looks/Plain/Pictures", picture + ".png")), picture);
+            }
+        }
+
         [Test]
         public void TheMapGrowsAndMoves()
         {
             _menu.Start();
             Go("World");
+            // Each chapter has its own island, the sign of its element, and stands at the same point of its island in both sizes: before the gate, the cathedral, the tree.
+            void OnItsIsland()
+            {
+                foreach (var (chapter, land, sign) in new[] { (1, "land", "element_fire"), (2, "land2", "element_water"), (3, "land3", "element_earth") })
+                {
+                    Assert.AreEqual((land, sign), (_menu.Pieces.Single(p => p.Id == "Land/" + chapter).Picture, _menu.Part("Chapter/" + chapter).Icon), "chapter " + chapter);
+                    var (island, emblem) = (_menu.Place("Land/" + chapter), _menu.Place("Chapter/" + chapter));
+                    Assert.AreEqual(.5f, (emblem.MiddleX - island.X) / island.Width, .002f, "chapter " + chapter + " from the left");
+                    Assert.AreEqual(.56f, (emblem.MiddleY - island.Y) / island.Height, .002f, "chapter " + chapter + " from above");
+                }
+            }
+            OnItsIsland();
             var small = _menu.Place("Chapter/2").X;
             Assert.AreEqual("Sea", _menu.Pieces.Single(p => p.Picture == "sea").Id, "one sky, and it stands still: one that moves along ends at the edges of a tablet");
             Assert.IsFalse(_menu.Tap("Smaller"));
             Tap("Larger");
+            OnItsIsland();
             var large = _menu.Place("Chapter/2").X;
             Assert.AreNotEqual(small, large);
             _menu.Swipe("Water", 1);
@@ -481,7 +509,7 @@ namespace Game.Quests.Tests
             Assert.IsTrue(_menu.Has("Coming 0"));
             _menu.Hold = false;
             _menu.Pass(500);
-            Assert.AreEqual("The Drowned Choir", _menu.Part("Title").Text);
+            Assert.AreEqual("The Drowned Crusade", _menu.Part("Title").Text);
             Assert.IsTrue(_menu.Desk.Back());
             _menu.Pass(900);
             Assert.IsTrue(_menu.Has("Chapter/2"));

@@ -274,9 +274,9 @@ namespace Game.BattleView.Tests
             }
             foreach (var (x, depth) in new[] { (0, 0), (5_000, 1_500), (20_000, 3_500) })
             {
-                var here = layout.Place(x, depth, false, false, 0);
-                Assert.AreEqual(1080 - here.X, layout.Place(20_000 - x, depth, false, false, 0).X, 0.01f);
-                Assert.Greater(layout.Place(x, depth + 1, false, false, 0).FeetY, here.FeetY);
+                var here = layout.Place(x, depth, false, Body.Normal, 0);
+                Assert.AreEqual(1080 - here.X, layout.Place(20_000 - x, depth, false, Body.Normal, 0).X, 0.01f);
+                Assert.Greater(layout.Place(x, depth + 1, false, Body.Normal, 0).FeetY, here.FeetY);
             }
             Assert.AreEqual(Alone(fight).StateHash(), fight.Hash);
             PlayToTheEnd(fight);
@@ -292,29 +292,29 @@ namespace Game.BattleView.Tests
             var layout = Layout(width, height, safeBottom);
             Assert.AreEqual(field, layout.FieldHeight, 0.01f);
             Assert.AreEqual(1871 - 1085, height - safeBottom - layout.FieldHeight, 0.01f, "cards and items keep their distance from the bottom");
-            Assert.AreEqual(420, layout.BandBottom - layout.BandTop, 0.01f);
+            Assert.AreEqual(480, layout.BandBottom - layout.BandTop, 0.01f);
             Assert.That(layout.BandBottom, Is.InRange(field - 160, field - 125), "nobody stands behind the boss strip");
 
             foreach (var depth in new[] { 0, 500, 1_500, 2_000, 2_500, 3_500, 4_000 })
             {
-                var figure = layout.Place(10_000, depth, false, false, 0);
-                Assert.That(figure.Height, Is.InRange(180, 220));
+                var figure = layout.Place(10_000, depth, false, Body.Normal, 0);
+                Assert.AreEqual(208, figure.Height, "104 rows, each two units high: FieldTests");
                 Assert.That(figure.FeetY, Is.InRange(layout.BandTop, layout.BandBottom));
-                Assert.AreEqual(figure.Height, figure.Scale * 260, 0.01f, "260 px of its frame of 384");
-                var giant = layout.Place(15_000, depth, true, true, 9);
+                Assert.AreEqual(figure.Height, figure.PlainScale * 260, 0.01f, "a stand-in: 260 px of its frame of 384");
+                var giant = layout.Place(15_000, depth, true, Boss, 9);
                 Assert.That(giant.Width, Is.InRange(figure.Width * 3, width / 2f), "huge, and at most half the field");
-                Assert.AreEqual(giant.Width, giant.Scale * 768, 0.01f);
+                Assert.AreEqual(giant.Width, giant.PlainScale * 768, 0.01f);
                 Assert.Greater(giant.HeadY, 0, "its head is on the screen");
             }
 
             // Nobody of the party is cut off, wherever the sim lets it stand.
             foreach (var x in new[] { 0, 20_000 })
             {
-                var figure = layout.Place(x, 4_000, false, false, 0);
+                var figure = layout.Place(x, 4_000, false, Body.Normal, 0);
                 Assert.That(figure.X, Is.InRange(figure.Width / 2, width - (figure.Width / 2)));
             }
-            Assert.Greater(layout.Place(0, 3_000, false, false, 0).Order, layout.Place(0, 1_000, false, true, 9).Order, "nearer is drawn later");
-            Assert.Greater(layout.Place(0, 1_000, false, false, 3).Order, layout.Place(0, 1_000, false, false, 2).Order);
+            Assert.Greater(layout.Place(0, 3_000, false, Body.Normal, 0).Order, layout.Place(0, 1_000, false, Boss, 9).Order, "nearer is drawn later");
+            Assert.Greater(layout.Place(0, 1_000, false, Body.Normal, 3).Order, layout.Place(0, 1_000, false, Body.Normal, 2).Order);
         }
 
         [Test]
@@ -539,7 +539,7 @@ namespace Game.BattleView.Tests
                     var fight = new FightOrder(stage.Id, team, (ulong)seed).Start(Shipped.Value);
                     fight.SkipMoment();
                     var party = fight.Figures.Take(4).ToArray();
-                    foreach (var one in party) Assert.AreEqual(one.Unit.Movement.Y, one.RowAt(1), "at the start they stand where the sim says");
+                    CollectionAssert.AreEqual(party.OrderBy(p => p.Unit.Movement.Y), party.OrderBy(p => p.RowAt(1)), "further apart than in the sim, but who is nearer there is nearer here");
                     for (var i = 0; i < 120 * SimInfo.TicksPerSecond && !fight.IsOver; i++)
                     {
                         Tick(fight, 1f / SimInfo.TicksPerSecond);
@@ -556,9 +556,22 @@ namespace Game.BattleView.Tests
                 }
             Assert.Greater(sameSpot, 100, "otherwise this test sees nothing");
 
-            // And whatever the sim does: the rows of the start are far enough apart for the worst case, two who changed sides.
-            var rows = Shipped.Value.Combat.Battle.PartyPlaces!.Select(p => p.DepthMilli).OrderBy(d => d).ToArray();
-            for (var i = 1; i < rows.Length; i++) Assert.GreaterOrEqual(rows[i] - rows[i - 1], 1_000);
+            // And whatever the sim does, against enemies and against a team: the rows where they are drawn (Stands) are far enough apart for the worst case,
+            // the one behind comes as far forward as the field goes, and the one before him goes as far back.
+            var alone = FightOrder.Test(Shipped.Value, 1).Start(Shipped.Value);
+            var theirs = alone.Setup.Players.Select(p => p with { StartX = alone.Rules.Movement.FieldWidthMilli - p.StartX }).ToArray();
+            var ids = alone.Figures.Take(4).Select(f => f.Id).ToArray();
+            var arena = new Fight(alone.Rules, alone.Setup with { Waves = new[] { new WaveSetup { Enemies = theirs } } }, 1, ids.Concat(ids).ToArray(), new[] { 1 });
+            float depth = alone.Rules.Movement.FieldDepthMilli, pixels = Game.BattleView.FieldLayout.BandHeight / depth;
+            foreach (var (team, least) in new[] { (alone.Figures.Take(4), 56), (arena.Figures.Take(4), 48), (arena.Figures.Skip(4), 48) })
+            {
+                var rows = team.OrderBy(f => f.RowAt(1)).ToArray();
+                for (var i = 1; i < rows.Length; i++)
+                {
+                    float far = rows[i - 1].RowAt(1) + ((depth - rows[i - 1].DepthAt(1)) * Figure.Lean), near = rows[i].RowAt(1) - (rows[i].DepthAt(1) * Figure.Lean);
+                    Assert.GreaterOrEqual((near - far) * pixels, least, "{0} and {1}", rows[i - 1].Id, rows[i].Id);
+                }
+            }
         }
 
         [Test]
@@ -737,6 +750,8 @@ namespace Game.BattleView.Tests
 
         /// <summary>The same battle, run by nobody but the sim.</summary>
         private static Battle Alone(Fight fight) => Battle.Create(fight.Rules, fight.Setup, fight.Seed);
+
+        private static readonly Body Boss = Body.Of("any", true);
 
         private static FieldLayout Layout(int width, int height, int safeBottom) => new FieldLayout(width, height, safeBottom, 20_000, 4_000);
 

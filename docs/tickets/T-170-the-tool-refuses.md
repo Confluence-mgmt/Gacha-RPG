@@ -25,3 +25,5 @@
 **Must-hold:** 1, 2
 
 **Notes:** Everything is proven with the pretend seller, no money. A picture without a figure (menu, item, effect) needs brief and limits, not the mannequin.
+
+**From the reviews of PR 171 and PR 178:** never a reference, because of a fault: `fall_nano`, `sheet_b` (upper left), `fall_flux` and `sheet_d` (weapon), `key_2b`, `showcase_super_3`, `_7`, `_8`, `_9`, `showcase_true_3`. The purse passes over a newer ruling with an odd number or title (`purse.py:21-28`): refuse every table row whose first cell is not `R<number>`, add `buy, bought, purchase, pay, paid, pictures only` to the title words. `job.py:408` needs the mirror case of `test_the_seed_survives_a_lost_download`.

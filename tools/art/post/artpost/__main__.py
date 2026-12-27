@@ -3,7 +3,7 @@ import sys
 import traceback
 from pathlib import Path
 
-from . import grid, papers
+from . import grid, motion, papers, parts
 from .clip import read_image
 from .compare import compare
 from .look import NOTHING, Still, family
@@ -42,6 +42,10 @@ c = sub.add_parser("compare", help="several ways beside each other, moving, at p
 c.add_argument("--way", type=way, action="append", required=True, help='"A=folder with a pack". Repeat for each way')
 c.add_argument("--action", action="append", required=True)
 c.add_argument("--out", required=True)
+c = sub.add_parser("motion", help="the score sheets of the film as motion.json for the app")
+c.add_argument("unit", help="such as u01: a folder in tools/motion/scores")
+c.add_argument("--out", type=Path, required=True, help="the folder for motion.json")
+c.add_argument("--parts", type=Path, help="also pack every picture it names: the home folder of tools/motion with the prepared parts")
 a = p.parse_args()
 
 
@@ -79,11 +83,22 @@ def do_run():
     return 0 if report["ok"] else 1
 
 
+def do_motion():
+    for said in motion.warnings(a.unit): print(f"  look here: {said}", file=sys.stderr)
+    if a.parts:
+        mb = parts.write(a.unit, a.out, a.parts)
+        print(f"{a.out}: " + ", ".join(f"{n} {v} MB" for n, v in mb.items()) + " on the phone")
+        return
+    text = motion.write(a.unit)
+    parts.put(a.out, {}, {"motion.json": text})
+    print(f"{a.out / 'motion.json'}: {len(text) // 1024} KB")
+
+
 def do_compare():
     for action in a.action: print(*compare(a.way, action, a.out), sep="\n")
 
 
-try: sys.exit({"run": do_run, "grid": do_grid, "compare": do_compare}[a.command]() or 0)
+try: sys.exit({"run": do_run, "grid": do_grid, "compare": do_compare, "motion": do_motion}[a.command]() or 0)
 except InputError as e: print(f"art: {e}", file=sys.stderr); sys.exit(2)
 except Exception:  # Our own mistake. Exit 1 would read as "retake the clip".
     traceback.print_exc()

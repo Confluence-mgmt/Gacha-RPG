@@ -18,7 +18,8 @@
   {"at":0.87,"for":0.20,"what":"all fades"}]},
  "super":{"for":1.50,"beats":[
   {"at":0.00,"for":0.07,"what":"pane of ONE loud color over the whole field with a frame of light: two burning lines at the sides or at top and bottom"},
-  {"at":0.07,"for":0.36,"what":"under the veil of color the look travels along the figure, very close, up to the face"},
+  {"at":0.00,"for":0.12,"ours":true,"what":"we add: the whole figure stands still under the veil, so that everybody sees at once who it is"},
+  {"at":0.12,"for":0.31,"what":"under the veil of color the look travels along the figure, very close, up to the face"},
   {"at":0.23,"for":0.24,"what":"words appear in the bar"},
   {"at":0.43,"for":0.07,"what":"jump back to the whole figure, veil gone, own colors"},
   {"at":0.47,"for":0.83,"what":"stands, grows by about .05, frame of light burns and flickers softly, sparks"},
