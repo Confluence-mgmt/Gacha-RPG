@@ -13,13 +13,14 @@
     { "stage": "s1_1", "when": "before", "left": "u01", "right": "u02", "lines": [
       { "who": "u01", "text": "story.s1_1.before.1" },
       { "who": "u02", "text": "story.s1_1.before.2" },
-      { "who": "u01", "text": "story.s1_1.before.3" },
-      { "who": "u02", "text": "story.s1_1.before.4" },
-      { "who": "u01", "text": "story.s1_1.before.5" },
-      { "who": "u02", "text": "story.s1_1.before.6" },
-      { "who": "u01", "text": "story.s1_1.before.7" },
-      { "who": "u02", "text": "story.s1_1.before.8" },
-      { "who": "u01", "text": "story.s1_1.before.9" }
+      { "who": "u02", "text": "story.s1_1.before.3" },
+      { "who": "u01", "text": "story.s1_1.before.4" },
+      { "who": "u02", "text": "story.s1_1.before.5" },
+      { "who": "u01", "text": "story.s1_1.before.6" },
+      { "who": "u02", "text": "story.s1_1.before.7" },
+      { "who": "u01", "text": "story.s1_1.before.8" },
+      { "who": "u02", "text": "story.s1_1.before.9" },
+      { "who": "u01", "text": "story.s1_1.before.10" }
     ] },
     { "stage": "s1_4", "when": "before", "left": "u01", "right": "u07", "lines": [
       { "who": "u07", "text": "story.s1_4.before.1" },
@@ -68,6 +69,14 @@
       { "who": "u01", "text": "story.s2_7.before.7" },
       { "who": "u05", "text": "story.s2_7.before.8" }
     ] },
+    { "stage": "s2_9", "when": "before", "left": "u05", "right": "u02", "lines": [
+      { "who": "u05", "text": "story.s2_9.before.1" },
+      { "who": "u02", "text": "story.s2_9.before.2" },
+      { "who": "u05", "text": "story.s2_9.before.3" },
+      { "who": "u02", "text": "story.s2_9.before.4" },
+      { "who": "u05", "text": "story.s2_9.before.5" },
+      { "who": "u02", "text": "story.s2_9.before.6" }
+    ] },
     { "stage": "s2_10", "when": "after", "left": "u05", "right": "maelis", "lines": [
       { "who": "maelis", "text": "story.s2_10.after.1" },
       { "who": "u05", "text": "story.s2_10.after.2" },
@@ -83,8 +92,9 @@
       { "who": "u01", "text": "story.s3_1.before.4" },
       { "who": "u07", "text": "story.s3_1.before.5" },
       { "who": "u01", "text": "story.s3_1.before.6" },
-      { "who": "u07", "text": "story.s3_1.before.7" },
-      { "who": "u01", "text": "story.s3_1.before.8" }
+      { "who": "u01", "text": "story.s3_1.before.7" },
+      { "who": "u07", "text": "story.s3_1.before.8" },
+      { "who": "u01", "text": "story.s3_1.before.9" }
     ] },
     { "stage": "s3_10", "when": "after", "left": "u02", "right": "harrec", "lines": [
       { "who": "harrec", "text": "story.s3_10.after.1" },
