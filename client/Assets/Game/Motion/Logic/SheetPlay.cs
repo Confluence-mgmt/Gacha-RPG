@@ -19,7 +19,7 @@ namespace Game.Motion
         private readonly int _figures;
         private SheetClock? _clock;
         private double _start, _leftAt, _leftSeconds, _burnt;
-        private bool _isFree, _gave;
+        private bool _isFree, _gave, _hasGifts;
 
         internal SheetPlay(int figure, int figures, int mostHits)
         {
@@ -61,8 +61,8 @@ namespace Game.Motion
         internal bool IsBurnt => _burnt >= BurnsOutTicks;
 
         /// <summary>
-        /// Is this line to be seen now? Not before its time, not without its hit, and what had not begun when the action was cut off never comes. A line that
-        /// begins before its hit comes with the hit and is that old already.
+        /// Is this line to be seen now? Not before its time, not without its hit, not when it shows a gift that nobody got, and what had not begun when the action was cut off never comes. A line that
+        /// begins before that moment comes with it and is that old already.
         /// </summary>
         /// <param name="age">Seconds since its "at".</param>
         /// <param name="longer">So many seconds more than the file says, for whoever lets something sink back.</param>
@@ -84,6 +84,7 @@ namespace Game.Motion
         internal void Begin(SheetClock clock, double start, int serial, int target)
         {
             _clock = clock;
+            _hasGifts = clock.Sheet.HasGifts;
             _start = start;
             Serial = serial;
             Target = target;
@@ -93,20 +94,23 @@ namespace Game.Motion
         }
 
         /// <summary>A hit that did something to somebody.</summary>
-        internal void Lands(int hit, int target)
+        internal void Lands(int serial, int hit, int target)
         {
-            if (hit < 0 || hit >= Sheet.Hits.Length) return;
+            if (serial != Serial || hit < 0 || hit >= Sheet.Hits.Length) return;
             if (_first[hit] < 0) _first[hit] = target;
             _struck[(hit * _figures) + target] = true;
         }
 
-        /// <summary>The unit brought something about in this tick. It counts when the last hit lies there (R92).</summary>
-        internal void Brings(int tick) => _gave |= tick - _start == Clock.LastTick;
+        /// <summary>Is this the tick in which it brings what lines wait for? With the last hit (R92), and without hits at the moment of "gives".</summary>
+        internal bool IsGiving(int tick) => _hasGifts && tick - _start == Clock.LastTick;
+
+        /// <summary>Somebody got something.</summary>
+        internal void Gave() => _gave = true;
 
         internal void AimAt(int target) => Target = target;
 
-        /// <summary>Is a hit still to come?</summary>
-        internal bool IsPending(int tick) => Sheet.Hits.Length > 0 && tick - _start < Clock.LastTick;
+        /// <summary>Is a hit still to come, or the moment at which it gives?</summary>
+        internal bool IsPending(int tick) => Sheet.Moments.Length > 0 && tick - _start < Clock.LastTick;
 
         /// <summary>How far it is in this tick, also when no picture was made since.</summary>
         internal double TicksIn(int tick) => Math.Max(Ticks, tick - _start);

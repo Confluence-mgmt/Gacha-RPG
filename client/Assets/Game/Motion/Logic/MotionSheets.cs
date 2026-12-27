@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Config;
+using Game.Sim;
+using Game.Sim.FromConfig;
 
 namespace Game.Motion
 {
@@ -19,6 +21,9 @@ namespace Game.Motion
             "slash_a", "slash_b", "burst", "pillar", "comet", "crack", "aura", "gather", "glint", "ring", "rays", "embers", "rocks", "dust", "cone", "crater", "towers", "cut",
         };
 
+        /// <summary>So many seconds an effect that waits for the moment of "gives" may begin before it (docs/MOTION.md).</summary>
+        private const double Lead = .07;
+
         public static readonly IReadOnlyList<string> EnemyPoses = new[] { "stand", "struck", "sink", "hurt", "knee" };
 
         internal static readonly (string Word, MotionAction Means)[] Actions =
@@ -34,7 +39,7 @@ namespace Game.Motion
         private static readonly string[]
             FileKeys = { "unit", "pixel", "drawings", "actions" },
             DrawingKeys = { "pictures", "fps", "breaking", "breaking_fps", "freed", "freed_fps", "guard", "tip" },
-            ActionKeys = { "for", "length", "start", "tail", "hits", "showcase", "body", "effects", "enemy", "lean", "camera", "dark", "flood", "weapon" },
+            ActionKeys = { "for", "length", "start", "tail", "hits", "gives", "showcase", "body", "effects", "enemy", "lean", "camera", "dark", "flood", "weapon" },
             ShowcaseKeys = { "kind", "layers" },
             BodyKeys = { "at", "pose", "way", "up", "go", "ease", "look", "ghosts", "smear", "mirror", "rot", "punch", "stiff", "shade", "behind" },
             EffectKeys =
@@ -91,23 +96,45 @@ namespace Game.Motion
         public IReadOnlyList<string> FaultsAgainst(GameConfig config)
         {
             var faults = new List<string>();
-            var unit = config.Tables.UnitTable.All.FirstOrDefault(u => u.Id == Unit);
-            if (unit == null) return new[] { $"{Unit}/{FileName}: the config has no unit '{Unit}'" };
-            var names = new[] { unit.Basic, unit.Skill, unit.Arts, unit.TrueArts, unit.SuperArts };
-            for (var i = 0; i < names.Length; i++)
-            {
-                if (!(_sheets[i] is { } sheet)) continue;
-                var where = $"{Unit}/{FileName}, {Actions[i].Word}: ";
-                if (sheet.Ability != names[i])
-                {
-                    faults.Add($"{where}it is for '{sheet.Ability}', and in the config {Unit} has '{names[i]}' there");
-                    continue;
-                }
-                var ticks = config.Tables.SkillTable.FindById(names[i]!).Hits.Select(h => h.AtTick).ToArray();
-                if (SheetClock.Fault(sheet, ticks) is { } fault) faults.Add(where + fault);
-            }
+            if (config.Tables.UnitTable.All.All(u => u.Id != Unit)) return new[] { $"{Unit}/{FileName}: the config has no unit '{Unit}'" };
+            // As the sim gets it, so that nothing is reckoned here once more. The stage does not matter.
+            var setup = SetupFromConfig.Make(config, config.Tables.StageTable.All[0].Id, new[] { new PlayerUnit { UnitId = Unit, MaxHealth = 1, StartX = 0, StartY = 0 } });
+            foreach (var sheet in _sheets)
+                if (sheet?.Ability != null) ClockOf(sheet, config, setup.Players[0].Unit, faults.Add);
             return faults;
         }
+
+        /// <summary>The clock of a sheet of an ability in the hands of this unit, or null and the reason in words.</summary>
+        internal SheetClock? ClockOf(MotionSheet sheet, GameConfig config, UnitConfig unit, Action<string> say)
+        {
+            var action = unit.Actions.FirstOrDefault(a => ActionOf(a.Slot) == sheet.Action);
+            var rows = config.Tables.SkillTable.All;
+            var row = action == null || action.Id < 1 || action.Id > rows.Count ? null : rows[action.Id - 1]; // ActionConfig.Id is its place
+            string fault;
+            if (row?.Id != sheet.Ability) fault = $"it is for '{sheet.Ability}', and in the config {Unit} has {(row == null ? "nothing" : $"'{row.Id}'")} there";
+            else
+            {
+                // An ability without hits has one in the sim all the same when it brings something to an enemy. It has no power, and nobody is told of it.
+                var hits = row!.Hits.Count == 0 ? Array.Empty<int>() : action!.Hits.Select(h => h.AtTick).ToArray();
+                var ticks = sheet.Gives == null ? hits : new[] { action!.EffectsAtTick };
+                if (sheet.Hits.Length != hits.Length) fault = $"the sheet has {(sheet.Hits.Length == 1 ? "1 hit" : $"{sheet.Hits.Length} hits")}, and in the config '{sheet.Ability}' has {hits.Length}";
+                else if ((SheetClock.Fault(sheet, ticks) ?? (sheet.HasGifts ? Gifts.Fault(action!, ticks[ticks.Length - 1]) : null)) is { } other) fault = other;
+                else return new SheetClock(sheet, ticks);
+            }
+            say($"{Unit}/{FileName}, {Actions[(int)sheet.Action].Word}: {fault}");
+            return null;
+        }
+
+        /// <summary>Null: an item, or something only enemies do.</summary>
+        internal static MotionAction? ActionOf(ActionSlot slot) => slot switch
+        {
+            ActionSlot.Basic => MotionAction.Basic,
+            ActionSlot.Skill => MotionAction.Skill,
+            ActionSlot.Arts => MotionAction.Arts,
+            ActionSlot.TrueArts => MotionAction.TrueArts,
+            ActionSlot.SuperArts => MotionAction.SuperArts,
+            _ => null,
+        };
 
         private static Drawing ReadDrawing(string name, Row row)
         {
@@ -135,8 +162,12 @@ namespace Game.Motion
             if (!isAbility && hits.Length > 0) throw row.Fault("only an ability has hits");
             for (var i = 0; i < hits.Length; i++)
                 if (i == 0 ? hits[0] < start : hits[i] <= hits[i - 1]) throw row.Fault($"the hits must follow one another from 'start' on, and hit {i} does not");
-            var last = hits.Length == 0 ? start : hits[hits.Length - 1];
-            if (tail < last || tail > length || length <= start) throw row.Fault("first comes 'start', then the last hit, then 'tail', then 'length'");
+            var isGift = isAbility && hits.Length == 0;
+            if (isGift != row.Has("gives")) throw row.Fault(isGift ? "it has no hits, so 'gives' must say when it brings what it brings" : "only an ability without hits says when it 'gives'. The others give with their last hit (R92)");
+            var gives = isGift ? row.Number("gives", start) : (double?)null;
+            if (gives > length) throw row.Fault($"'gives' is {Row.Say(gives.Value)}, and the sheet ends at {Row.Say(length)}");
+            var last = gives ?? (hits.Length == 0 ? start : hits[hits.Length - 1]);
+            if (tail < last || tail > length || length <= start) throw row.Fault("first comes 'start', then the last hit or 'gives', then 'tail', then 'length'");
 
             var body = Body(row, drawings);
             if (body.Length == 0 || body[0].At > start) throw row.Fault("no line of 'body' says what is to be seen at 'start'");
@@ -148,7 +179,7 @@ namespace Game.Motion
             }).ToArray();
             if (weapon.Zip(weapon.Skip(1), (a, b) => b.At <= a.At).Contains(true)) throw row.Fault("the lines of 'weapon' must follow one another");
 
-            var sheet = new MotionSheet(action, row.MaybeText("for"), length, start, tail, hits) { Body = body, Weapon = weapon };
+            var sheet = new MotionSheet(action, row.MaybeText("for"), length, start, tail, hits, gives) { Body = body, Weapon = weapon };
             for (var i = 0; i < body.Length; i++)
                 foreach (var at in weapon.Select(w => w.At).Where(at => at > body[i].At && (i + 1 == body.Length || at < body[i + 1].At)).Prepend(body[i].At))
                     if (body[i].Drawing is { } drawing && drawing.Of(sheet.WeaponAt(at)) == null)
@@ -178,6 +209,9 @@ namespace Game.Motion
             foreach (var line in sheet.Effects.Concat<SheetLine>(sheet.Enemy).Concat(sheet.Lean).Concat(sheet.Camera).Concat(sheet.Dark).Concat(sheet.Flood))
                 if (line.Hit >= 0 && line.At + line.Lasts + line.Leaves <= hits[line.Hit])
                     throw row.Fault($"the line at {Row.Say(line.At)} waits for hit {line.Hit} at {Row.Say(hits[line.Hit])} and is over before it, so nobody would see it");
+            foreach (var line in sheet.Effects)
+                if (line.Gives && line.At + line.Lasts <= gives)
+                    throw row.Fault($"the {line.What} at {Row.Say(line.At)} waits for what comes at {Row.Say(gives.Value)} and is over before it, so nobody would see it");
             return sheet;
         }
 
@@ -215,7 +249,8 @@ namespace Game.Motion
         {
             row.Knows(EffectKeys);
             var (at, hit, gives) = (At(row, sheet), HitOf(row, sheet, false), row.Flag("gives"));
-            if (gives && (hit < 0 || hit != sheet.Hits.Length - 1)) throw row.Fault("what an ability brings besides damage lands with its last hit (R92), so 'gives' needs that 'hit'");
+            if (gives && at < sheet.Gives - Lead - 1e-9) throw row.Fault($"it begins more than {Row.Say(Lead)} s before the ability gives, at {Row.Say(sheet.Gives!.Value)}");
+            if (gives && sheet.Gives == null && (hit < 0 || hit != sheet.Hits.Length - 1)) throw row.Fault("what an ability brings besides damage lands with its last hit (R92), so 'gives' needs that 'hit'");
             // Without "for" it lasts as long as it does by itself, at most to the end.
             var line = new EffectLine(at, hit, row.Has("for") ? Lasts(row) : Math.Max(0, sheet.Length - at), OneOf(row, "what", Effects), gives)
             {

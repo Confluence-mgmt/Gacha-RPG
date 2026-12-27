@@ -1,10 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Game.BattleView;
 using Game.Sim;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
+using EffectKind = Game.Sim.EffectKind;
+using Element = Game.Sim.Element;
+using GameConfig = Game.Config.GameConfig;
+using Race = Game.Sim.Race;
 using EffectTarget = Game.Sim.EffectTarget;
 using StatusKind = Game.Sim.StatusKind;
 
@@ -114,7 +119,6 @@ namespace Game.Motion.Tests
             ADeathInTheMiddle();
             TheEndOfTheFightInTheMiddle();
             NothingAheadOfAServer();
-            NothingThatOnlyWouldHaveBeenGiven();
         }
 
         private static void AHoldHoldsIt()
@@ -233,7 +237,7 @@ namespace Game.Motion.Tests
             var play = scene.Now!;
             scene.Until(() => !scene.Unit.Alive);
             Assert.AreEqual(MotionAction.Ko, scene.Now!.Action);
-            Assert.Less(scene.Now.Seconds, .1, "he begins to fall when the sim says so");
+            Assert.Less(scene.Now.Seconds - scene.Now.Sheet.Start, .1, "he begins to fall when the sim says so");
             Assert.AreSame(play, scene.Show.Leaving(Scene.Hero));
             Assert.IsEmpty(Scene.Seen(play).Where(l => l.Hit > 0), "of the hits that he owed nothing comes");
             scene.Pictures(600);
@@ -296,31 +300,6 @@ namespace Game.Motion.Tests
             source.Tick++;
             scene.Fight.Pass(Picture);
             Assert.IsTrue(scene.Now.Seconds >= sheet.Hits[0] && scene.Now.Struck(0, Scene.Enemy));
-        }
-
-        /// <summary>What an ability brings besides damage: seen with its last hit, and only when somebody got it (R92).</summary>
-        private static void NothingThatOnlyWouldHaveBeenGiven()
-        {
-            var all = JObject.Parse(Scene.Json);
-            var effects = (JArray)all["actions"]!["skill"]!["effects"]!;
-            effects.Add(new JObject { ["at"] = 1.45, ["hit"] = 1, ["gives"] = true, ["what"] = "aura", ["from"] = "enemy", ["layer"] = "over", ["for"] = .4 });
-            var sheets = MotionSheets.Read(all.ToString(), "u01");
-            // A burn that lands, one that is resisted, and one that landed with the first hit already.
-            foreach (var (chance, on) in new[] { (1_000_000, 1), (0, 1), (1_000_000, 0) })
-            {
-                var burn = Scene.Ailment(StatusKind.Burn, EffectTarget.HitTarget, 60, chance);
-                var scene = new Scene(Scene.Make(u => Scene.With(Scene.OnlyTaps(u), ActionSlot.Skill, a => a with { Hits = a.Hits.Select((h, i) => h with { Effects = i == on ? new[] { burn } : Array.Empty<EffectConfig>() }).ToArray() })), sheets);
-                scene.Perform(InputAction.Skill, MotionAction.Skill);
-                var line = scene.Now!.Sheet.Effects.Single(e => e.Gives);
-                var seen = false;
-                for (; scene.Now?.Action == MotionAction.Skill; scene.Fight.Pass(Picture))
-                    if (scene.Now.Shows(line, out _))
-                    {
-                        seen = true;
-                        Assert.IsTrue(scene.Now.Struck(1, Scene.Enemy));
-                    }
-                Assert.AreEqual(chance > 0 && on == 1, seen, $"a burn with a chance of {chance} on hit {on}");
-            }
         }
 
         /// <summary>All of it is out of the sim, so whoever hears nothing else sees the same as whoever saw each picture.</summary>
@@ -468,7 +447,7 @@ namespace Game.Motion.Tests
             var scene = new Scene(Scene.Make(Scene.OnlyTaps, Striking(10, null)));
             scene.Until(() => scene.Unit.Health < scene.Unit.MaxHealth);
             Assert.AreEqual(MotionAction.Hit, scene.Now!.Action);
-            Assert.Less(scene.Now.Seconds, .1);
+            Assert.Less(scene.Now.Seconds - scene.Now.Sheet.Start, .1);
             scene.Until(() => scene.Now == null);
 
             scene = new Scene(Scene.Make(Scene.OnlyTaps, Striking(40, null)));
@@ -486,6 +465,407 @@ namespace Game.Motion.Tests
                 before = scene.Now?.Ticks ?? double.MaxValue;
             }
             Assert.AreEqual(2, begun);
+        }
+
+        /// <summary>In the very picture of a blow he shows that it hurts, also when a hit-stop holds him back, and however often it comes.</summary>
+        [Test]
+        public void ItHurtsAtOnce()
+        {
+            foreach (var pictures in new[] { 24, 60 })
+                foreach (var late in new[] { 0, 3f })
+                {
+                    var blows = Enumerable.Range(0, 10).Select(i => 10 + (12 * i)).ToArray();
+                    var scene = new Scene(Scene.Make(Scene.OnlyTaps, unit => Scene.With(Striking(10, null)(unit), ActionSlot.Basic, a => a with { DurationTicks = 200, Hits = blows.Select(t => a.Hits[0] with { AtTick = t }).ToArray() })));
+                    scene.Fight.Figures[Scene.Hero].Late = late;
+                    var (begun, before) = (0, double.MaxValue);
+                    scene.Until(() => scene.Now != null, 1f / pictures);
+                    for (var from = scene.Fight.State.Tick; scene.Fight.State.Tick < from + (12 * 9) + 8; scene.Fight.Pass(1f / pictures))
+                    {
+                        // The drawing itself stands for 11 ticks.
+                        if (scene.Now?.Ticks < 10) Assert.AreEqual("Hit, hurt", Shown(scene), $"{scene.Fight.State.Tick - from} ticks after the first blow");
+                        Assert.AreEqual(MotionAction.Hit, scene.Now!.Action);
+                        if (scene.Now.Ticks < before) begun++;
+                        before = scene.Now.Ticks;
+                        if (scene.Now.Ticks < 1) Assert.IsNotEmpty(Scene.Seen(scene.Now), "and the light of the blow is there");
+                    }
+                    Assert.AreEqual(10, begun, "each of them is a new one");
+
+                    scene = new Scene(Scene.Make(u => Scene.OnlyTaps(u) with { MaxHealth = 1 }, Striking(20, null, 1_000_000)));
+                    scene.Fight.Figures[Scene.Hero].Late = late;
+                    scene.Until(() => !scene.Unit.Alive, 1f / pictures);
+                    Assert.AreEqual("Ko, hurt", Shown(scene), "and when he falls");
+                }
+
+            static string Shown(Scene scene) => scene.Now is { } now ? $"{now.Action}, {now.Sheet.Body[now.Sheet.BodyAt(now.SecondsAt(scene.Fight.Figures[Scene.Hero].Late))].Pose}" : "nothing";
+        }
+
+        /// <summary>A shield took all of it: nothing hurts.</summary>
+        [Test]
+        public void WhatTookNothingHurtsNobody()
+        {
+            var shield = new EffectConfig { Id = 950, Kind = EffectKind.Barrier, Target = EffectTarget.Self, Amount = 1_000_000_000, DurationTicks = SimInfo.Forever };
+            var scene = new Scene(Scene.Make(u => Scene.OnlyTaps(u) with { Passives = new[] { shield } }, Striking(10, null)));
+            var struck = false;
+            scene.Fight.Ticked += () =>
+            {
+                for (var i = 0; i < scene.Fight.Events.Count; i++) struck |= scene.Fight.Events[i].Type == BattleEventType.Hit && scene.Fight.Events[i].Target == Scene.Hero;
+            };
+            scene.Until(() => struck);
+            Assert.IsNull(scene.Now);
+        }
+
+        /// <summary>One use of a Skill whose sheet shows what it gives. Its last blow, and so the gift, falls on tick 90.</summary>
+        private sealed class Gift
+        {
+            public EffectConfig[] Own = Array.Empty<EffectConfig>(), OnHit = Array.Empty<EffectConfig>(), Passives = Array.Empty<EffectConfig>();
+            public Func<UnitConfig, UnitConfig>? Enemy;
+            public long LastRateBp = 1;
+            public int[] Enemies = { 1 };
+            public Action<Scene> Before = _ => { };
+
+            /// <summary>What must have happened in that tick, or the case would prove nothing.</summary>
+            public Func<BattleEvent, bool>? Told;
+
+            public Scene Scene()
+            {
+                var fight = Tests.Scene.Make(u => Tests.Scene.With(Tests.Scene.FromAfar(u), ActionSlot.Skill, a => a with
+                {
+                    Effects = Own,
+                    EffectsAtTick = 33,
+                    Hits = a.Hits.Select((h, i) => h with { RateBp = i == 0 ? 1 : LastRateBp, BreakDamage = 0, Effects = i == 0 ? Array.Empty<EffectConfig>() : OnHit }).ToArray(),
+                }) with { Passives = Passives }, Enemy, Enemies, hasFriend: true);
+                return new Scene(fight, WithGift);
+            }
+
+            public bool IsSeen(string where)
+            {
+                var scene = Scene();
+                CollectionAssert.IsEmpty(scene.Said, where);
+                scene.Until(() => scene.Fight.State.Tick == 56);
+                Before(scene);
+                scene.Tap(InputAction.Skill);
+                scene.Fight.Pass(Picture);
+                scene.Until(() => scene.Now?.Action == MotionAction.Skill);
+                Assert.AreEqual(57, scene.Unit.Action.StartTick, where);
+                var line = scene.Now!.Sheet.Effects.Single(e => e.Gives);
+                var (seen, told) = (false, Told == null);
+                scene.Fight.Ticked += () =>
+                {
+                    if (scene.Fight.State.Tick != 90) return;
+                    for (var i = 0; i < scene.Fight.Events.Count; i++) told |= Told != null && Told(scene.Fight.Events[i]);
+                };
+                for (var i = 0; i < 200; i++)
+                {
+                    foreach (var play in new[] { scene.Now, scene.Show.Leaving(Tests.Scene.Hero) })
+                    {
+                        if (play?.Action != MotionAction.Skill || !play.Shows(line, out _)) continue;
+                        if (!seen) Assert.AreEqual(90, scene.Fight.State.Tick, $"{where}: it comes with the last blow");
+                        seen = true;
+                    }
+                    scene.Fight.Pass(Picture);
+                }
+                Assert.IsTrue(told, $"{where}: the case itself did not happen");
+                return seen;
+            }
+        }
+
+        private static readonly MotionSheets WithGift = MotionSheets.Read(With(Scene.Json, "actions.skill.effects[0]", "{ 'at': 1.45, 'hit': 1, 'gives': true, 'what': 'aura', 'from': 'hero', 'layer': 'over', 'for': .4 }"), "u01");
+
+        private static EffectConfig Brings(EffectKind kind, EffectTarget target, long amount = 1000, int ticks = 0, int chanceBp = SimInfo.FullBp) =>
+            new EffectConfig { Id = 960 + (int)kind, Kind = kind, Target = target, Amount = amount, RateBp = amount, DurationTicks = ticks, ChanceBp = chanceBp };
+
+        /// <summary>What an ability brings besides damage: seen with its last hit when somebody got it, whatever it is (R92).</summary>
+        [Test]
+        public void AGiftIsSeen()
+        {
+            Action<Scene> hurt = scene => scene.Unit.Health /= 2;
+            var disease = Scene.Ailment(StatusKind.Disease, EffectTarget.Self, SimInfo.Forever);
+            foreach (var (name, gift) in new (string, Gift)[]
+            {
+                ("an ailment", new Gift { OnHit = new[] { Scene.Ailment(StatusKind.Burn, EffectTarget.HitTarget, 60) } }),
+                ("a buff", new Gift { Own = new[] { Brings(EffectKind.StatBuff, EffectTarget.Self, ticks: 60) } }),
+                ("a shield", new Gift { Own = new[] { Brings(EffectKind.Barrier, EffectTarget.AllAllies, ticks: 60) } }),
+                ("a cover", new Gift { Own = new[] { Brings(EffectKind.Cover, EffectTarget.OtherAllies, ticks: 60) } }),
+                ("a taunt", new Gift { Own = new[] { Brings(EffectKind.Taunt, EffectTarget.Self, ticks: 60) } }),
+                ("a heal", new Gift { Own = new[] { Brings(EffectKind.Heal, EffectTarget.AllAllies) }, Before = hurt }),
+                ("a heal for the weakest", new Gift { Own = new[] { Brings(EffectKind.Heal, EffectTarget.LowestHealthAlly) }, Before = hurt }),
+                ("a heal each second", new Gift { Own = new[] { Brings(EffectKind.Heal, EffectTarget.Self, ticks: 60) } }),
+                ("a cleansing", new Gift { Own = new[] { Brings(EffectKind.Cleanse, EffectTarget.AllAllies) }, Passives = new[] { disease } }),
+                ("gauge", new Gift { Own = new[] { Brings(EffectKind.GaugeGift, EffectTarget.AllAllies) } }),
+                ("gauge each second", new Gift { Own = new[] { Brings(EffectKind.GaugePerSecond, EffectTarget.Self, ticks: 60) } }),
+                ("a push", new Gift { OnHit = new[] { Brings(EffectKind.Push, EffectTarget.HitTarget) } }),
+                ("break damage", new Gift { OnHit = new[] { Brings(EffectKind.BreakDamage, EffectTarget.HitTarget) }, Enemy = u => u with { Break = new BreakSpec { BarMax = 100_000 } } }),
+                ("a revival", new Gift { Own = new[] { Brings(EffectKind.Revive, EffectTarget.AllAllies) }, Before = scene => scene.Fight.State.Units[1].Health = 0 }),
+                ("the second of two", new Gift { Own = new[] { Brings(EffectKind.SpendHealth, EffectTarget.Self), Brings(EffectKind.Cleanse, EffectTarget.Self), Brings(EffectKind.GaugeGift, EffectTarget.Self) } }),
+                ("he falls in the same tick", new Gift { OnHit = new[] { Scene.Ailment(StatusKind.Burn, EffectTarget.HitTarget, 60) }, Enemy = Striking(89, null, 1_000_000_000), Told = e => e.Type == BattleEventType.UnitDied && e.Target == Scene.Hero }),
+            }) Assert.IsTrue(gift.IsSeen(name), name);
+
+            // It runs already, and is only lengthened: the sim has no event for that.
+            var scene = new Gift { Own = new[] { Brings(EffectKind.GaugePerSecond, EffectTarget.Self, ticks: 600) } }.Scene();
+            for (var use = 0; use < 2; use++)
+            {
+                scene.Perform(InputAction.Skill, MotionAction.Skill);
+                var line = scene.Now!.Sheet.Effects.Single(e => e.Gives);
+                scene.Until(() => scene.Now!.Struck(1, 2));
+                Assert.IsTrue(scene.Now!.Shows(line, out _), $"use {use}");
+                scene.Until(() => scene.Now == null);
+            }
+        }
+
+        /// <summary>The same things happen in that very tick, but not through this ability, or it changed nothing.</summary>
+        [Test]
+        public void NothingThatOnlyWouldHaveBeenGiven()
+        {
+            Action<Scene> hurt = scene => scene.Unit.Health /= 2;
+            var older = Brings(EffectKind.Heal, EffectTarget.Self, 5, SimInfo.Forever);
+            var never = Brings(EffectKind.StatBuff, EffectTarget.Self, ticks: 60, chanceBp: 0);
+            var disease = Scene.Ailment(StatusKind.Disease, EffectTarget.Self, SimInfo.Forever);
+            Func<BattleEvent, bool> cleansed = e => e.Type == BattleEventType.StatusEnded;
+            foreach (var (name, gift) in new (string, Gift)[]
+            {
+                ("a burn that is resisted", new Gift { OnHit = new[] { Scene.Ailment(StatusKind.Burn, EffectTarget.HitTarget, 60, 0) }, Told = e => e.Type == BattleEventType.StatusResisted }),
+                ("an older heal pays", new Gift { Own = new[] { never }, Passives = new[] { older }, Before = hurt, Told = e => e.Type == BattleEventType.Healed && e.Amount > 0 }),
+                ("he is whole, is struck, and an older heal pays", new Gift { Own = new[] { Brings(EffectKind.Heal, EffectTarget.Self) }, Passives = new[] { older }, Enemy = Striking(89, null), Told = e => e.Type == BattleEventType.Healed && e.Amount > 0 }),
+                ("the weakest is whole, and an older heal pays", new Gift { Own = new[] { Brings(EffectKind.Heal, EffectTarget.LowestHealthAlly) }, Passives = new[] { older with { Target = EffectTarget.OtherAllies }, older }, Enemy = Striking(89, null), Told = e => e.Type == BattleEventType.Healed && e.Amount > 0 }),
+                ("stunned before, and an older heal pays", new Gift { Own = new[] { Brings(EffectKind.Heal, EffectTarget.Self) }, Passives = new[] { older }, Before = hurt, Enemy = Striking(80, Scene.Ailment(StatusKind.Faint, EffectTarget.HitTarget, 90)), Told = e => e.Type == BattleEventType.Healed && e.Amount > 0 }),
+                ("a full gauge", new Gift { Own = new[] { Brings(EffectKind.GaugeGift, EffectTarget.Self) }, Before = scene => scene.Unit.Gauge.Milli = scene.Unit.Gauge.MaxMilli }),
+                ("nothing to cleanse", new Gift { Own = new[] { Brings(EffectKind.Cleanse, EffectTarget.AllAllies) } }),
+                ("an ailment that is over by itself", new Gift { Own = new[] { Brings(EffectKind.Cleanse, EffectTarget.Self, chanceBp: 0) }, Passives = new[] { disease with { DurationTicks = 90 } }, Told = cleansed }),
+                ("he falls, and his ailment ends", new Gift { Own = new[] { Brings(EffectKind.Cleanse, EffectTarget.Self, chanceBp: 0) }, Passives = new[] { disease with { DurationTicks = 900 } }, Enemy = Striking(89, null, 1_000_000_000), Told = cleansed }),
+                ("the enemy cleanses himself", new Gift { Own = new[] { Brings(EffectKind.Cleanse, EffectTarget.Self) }, Enemy = u => Striking(89, Brings(EffectKind.Cleanse, EffectTarget.Self))(u) with { Passives = new[] { disease } }, Told = cleansed }),
+                ("only for another element", new Gift { Own = new[] { Brings(EffectKind.Cleanse, EffectTarget.Self) with { OnlyElement = Element.Water } }, Passives = new[] { disease }, Enemy = Striking(89, Brings(EffectKind.Cleanse, EffectTarget.HitTarget)), Told = cleansed }),
+                ("only for another race", new Gift { Own = new[] { Brings(EffectKind.Cleanse, EffectTarget.Self) with { OnlyRace = Race.God } }, Passives = new[] { disease }, Enemy = Striking(89, Brings(EffectKind.Cleanse, EffectTarget.HitTarget)), Told = cleansed }),
+                ("the enemy strengthens himself", new Gift { Own = new[] { Brings(EffectKind.StatBuff, EffectTarget.AllEnemies, ticks: 60, chanceBp: 0) }, Enemy = Striking(89, Brings(EffectKind.StatBuff, EffectTarget.Self, ticks: 60)), Told = e => e.Type == BattleEventType.BuffStarted }),
+                ("the next battle brings it", new Gift { OnHit = new[] { disease with { Target = EffectTarget.HitTarget } }, Passives = new[] { disease with { Target = EffectTarget.AllEnemies } }, Enemies = new[] { 1, 1 }, Enemy = u => u with { MaxHealth = 1000 }, LastRateBp = 1_000_000_000, Told = e => e.Type == BattleEventType.StatusLanded }),
+            }) Assert.IsFalse(gift.IsSeen(name), name);
+        }
+
+        /// <summary>Where nobody could say whether it came, it is said before the fight, and the ability has no sheet.</summary>
+        [Test]
+        public void GiftsThatNobodyCouldTell()
+        {
+            foreach (var (says, gift) in new (string, Gift)[]
+            {
+                ("brings nothing besides damage", new Gift()),
+                ("brings nothing besides damage", new Gift { Own = new[] { Brings(EffectKind.SpendHealth, EffectTarget.Self) } }),
+                ("a shorter cooldown", new Gift { Own = new[] { Brings(EffectKind.CooldownCut, EffectTarget.Self), Brings(EffectKind.GaugeGift, EffectTarget.Self) } }),
+                ("gauge for the weakest", new Gift { Own = new[] { Brings(EffectKind.GaugeGift, EffectTarget.LowestHealthAlly) } }),
+                ("without an end", new Gift { Own = new[] { Brings(EffectKind.GaugePerSecond, EffectTarget.Self, ticks: SimInfo.Forever) } }),
+                ("without an end", new Gift { Own = new[] { Brings(EffectKind.Heal, EffectTarget.Self, ticks: SimInfo.Forever) } }),
+                ("comes only sometimes", new Gift { Own = new[] { Brings(EffectKind.Heal, EffectTarget.Self, chanceBp: 9999) } }),
+                ("comes only sometimes", new Gift { OnHit = new[] { Brings(EffectKind.GaugeGift, EffectTarget.HitTarget, chanceBp: 9999) } }),
+                ("two heals at once", new Gift { Own = new[] { Brings(EffectKind.Heal, EffectTarget.LowestHealthAlly), Brings(EffectKind.Heal, EffectTarget.Self) } }),
+            }) StringAssert.Contains(says, gift.Scene().Said.Single());
+
+            foreach (var kind in new[] { EffectKind.BreakDamage, EffectKind.BreakBarCut }) StringAssert.Contains("break damage beside that of the hit", Said(a => a with { Effects = new[] { Brings(kind, EffectTarget.AllEnemies) }, EffectsAtTick = 33, Hits = a.Hits.Select(h => h with { BreakDamage = 5 }).ToArray() }));
+            var burn = new[] { Scene.Ailment(StatusKind.Burn, EffectTarget.HitTarget, 60) };
+            StringAssert.Contains("tick 33, and the sim brings it at tick 9", Said(a => a with { Hits = a.Hits.Select((h, i) => h with { Effects = i == 0 ? burn : Array.Empty<EffectConfig>() }).ToArray(), Effects = Array.Empty<EffectConfig>() }));
+            StringAssert.Contains("tick 33, and the sim brings it at tick 9", Said(a => a with { Effects = burn, EffectsAtTick = 9 }));
+
+            static string Said(Func<ActionConfig, ActionConfig> change) => new Scene(Scene.Make(u => Scene.With(u, ActionSlot.Skill, change)), WithGift).Said.Single();
+        }
+
+        /// <summary>u01 with Arts that strike nobody, as u02 and u05 have them: one thing for somebody, 19 ticks after the start.</summary>
+        private static GameConfig PureArts(string target) => Scene.WithHits(row =>
+        {
+            if ((string)row["id"]! != "u01_arts") return;
+            foreach (var name in new[] { "element", "damageType", "powerBp", "breakValue", "area", "hits" }) row.Remove(name);
+            row["durationTicks"] = 38;
+            row["effects"] = new JArray(new JObject { ["effect"] = target == "hit" ? "u01_crack" : "u02_tide", ["chanceBp"] = 10000, ["target"] = target });
+        });
+
+        /// <summary>The sheet for it: an aura that shows the gift and begins .05 s before it, and dust that waits for nothing.</summary>
+        private static string Giving(double at) => With(Scene.Json, "actions.arts", new JObject
+        {
+            ["for"] = "u01_arts", ["length"] = 2, ["start"] = 0, ["tail"] = 1.2, ["hits"] = new JArray(), ["gives"] = at,
+            ["body"] = new JArray(new JObject { ["at"] = 0, ["pose"] = "idle" }),
+            ["effects"] = new JArray(
+                new JObject { ["at"] = at - .05, ["gives"] = true, ["what"] = "aura", ["from"] = "hero", ["layer"] = "over", ["for"] = .5 },
+                new JObject { ["at"] = .2, ["what"] = "dust", ["from"] = "hero", ["layer"] = "over", ["for"] = .5 }),
+        }.ToString());
+
+        /// <summary>The moment of the gift lies on the tick of the sim, as a single hit would.</summary>
+        [Test]
+        public void AnAbilityWithoutHits()
+        {
+            var sheets = MotionSheets.Read(Giving(.7), "u01");
+            foreach (var target in new[] { "allies", "hit" })
+            {
+                var config = PureArts(target);
+                var scene = Fresh(config);
+                CollectionAssert.IsEmpty(scene.Said);
+                scene.Perform(InputAction.Arts, MotionAction.Arts);
+                var sheet = scene.Now!.Sheet;
+                Assert.AreEqual(.7, sheet.Gives);
+                var (aura, dust, had) = (sheet.Effects[0], sheet.Effects[1], false);
+                for (var last = -1.0; scene.Now?.Action == MotionAction.Arts; scene.Fight.Pass(Picture))
+                {
+                    var gone = scene.Fight.State.Tick - scene.Unit.Action.StartTick + Math.Min(.999, (double)scene.Fight.Clock.Blend);
+                    Assert.AreEqual(gone < 19 ? gone / 19 * .7 : .7 + ((gone - 19) / 30), scene.Now.Seconds, 1e-5, $"{target}, {gone} ticks");
+                    Assert.Greater(scene.Now.Seconds, last);
+                    last = scene.Now.Seconds;
+                    Assert.AreEqual(last >= .7 && last < 1.15, scene.Now.Shows(aura, out var age), $"{target}: it waits for the gift, at {last}");
+                    Assert.AreEqual(last - .65, age, 1e-5, "and is that old already");
+                    Assert.AreEqual(last >= .2 && last < .7, scene.Now.Shows(dust, out _), "this one goes by its time alone");
+                    had |= last >= .7;
+                }
+                Assert.IsTrue(had);
+            }
+
+            // Nobody got anything, or he was stunned before.
+            Assert.IsFalse(Ever(u => Scene.With(Scene.FromAfar(u), ActionSlot.Arts, a => a with { Effects = a.Effects.Select(e => e with { ChanceBp = 0 }).ToArray() }), null));
+            Assert.IsFalse(Ever(Scene.FromAfar, Striking(14, Scene.Ailment(StatusKind.Faint, EffectTarget.HitTarget, 90))));
+            Assert.IsTrue(Ever(Scene.FromAfar, Striking(24, Scene.Ailment(StatusKind.Faint, EffectTarget.HitTarget, 90))), "stunned after it");
+
+            // The server is late: it stands just before the gift, for that may still not come.
+            var source = new Told();
+            var late = new Scene(Scene.Make(Scene.FromAfar, source: source, config: PureArts("allies")), sheets, PureArts("allies"));
+            source.Tick = 3;
+            source.Taps.Add(new BattleInput(4, 0, 0, InputAction.Arts));
+            for (; source.Tick < 4 + 18; source.Tick++) late.Pictures(3);
+            late.Pictures(300);
+            Assert.AreEqual(4, late.Unit.Action.StartTick);
+            Assert.That(late.Now!.Seconds, Is.InRange(.66, .69999));
+
+            Scene Fresh(GameConfig config, Func<UnitConfig, UnitConfig>? hero = null, Func<UnitConfig, UnitConfig>? enemy = null) => new Scene(Scene.Make(hero ?? Scene.FromAfar, enemy, config: config), sheets, config);
+            bool Ever(Func<UnitConfig, UnitConfig> hero, Func<UnitConfig, UnitConfig>? enemy)
+            {
+                var scene = Fresh(PureArts("allies"), hero, enemy);
+                scene.Tap(InputAction.Arts);
+                scene.Until(() => scene.Now != null);
+                var (play, seen) = (scene.Now!, false);
+                Assert.AreEqual(MotionAction.Arts, play.Action);
+                for (var i = 0; i < 60; i++)
+                {
+                    seen |= (scene.Now == play || scene.Show.Leaving(Scene.Hero) == play) && play.Action == MotionAction.Arts && play.Shows(play.Sheet.Effects[0], out _);
+                    scene.Fight.Pass(Picture);
+                }
+                return seen;
+            }
+        }
+
+        /// <summary>A SheetPlay is used again. What was struck the time before is forgotten.</summary>
+        [Test]
+        public void EachUseBeginsAnew()
+        {
+            var scene = new Scene(Scene.Make(Scene.OnlyTaps));
+            var plays = new List<SheetPlay>();
+            for (var use = 0; use < 4; use++)
+            {
+                scene.Perform(InputAction.Skill, MotionAction.Skill);
+                var play = scene.Now!;
+                Assert.IsFalse(play.Struck(0, Scene.Enemy) || play.Struck(1, Scene.Enemy), $"use {use}");
+                Assert.IsTrue(!play.IsLeaving && !play.IsFinished && play.Strength == 1);
+                scene.Until(() => play.Struck(1, Scene.Enemy));
+                plays.Add(play);
+                scene.Until(() => scene.Now == null);
+            }
+            Assert.Less(plays.Distinct().Count(), 4, "one was used again, or this proves nothing");
+        }
+
+        /// <summary>As in Impact: whoever loses nothing by it shows nothing.</summary>
+        [Test]
+        public void AnImmuneOneShowsNothing()
+        {
+            var scene = new Scene(Scene.Make(Scene.OnlyTaps, unit => unit with { Break = new BreakSpec { BarMax = 1_000_000_000, DamageOnlyWhileBroken = true } }));
+            var immune = 0;
+            scene.Fight.Ticked += () =>
+            {
+                for (var i = 0; i < scene.Fight.Events.Count; i++)
+                    if (scene.Fight.Events[i].Type == BattleEventType.Hit && (scene.Fight.Events[i].Flags & HitFlags.Immune) != 0) immune++;
+            };
+            scene.Perform(InputAction.Skill, MotionAction.Skill);
+            for (; scene.Now?.Action == MotionAction.Skill; scene.Fight.Pass(Picture))
+            {
+                Assert.IsFalse(scene.Now.Struck(0, Scene.Enemy) || scene.Now.Struck(1, Scene.Enemy));
+                Assert.IsEmpty(Scene.Seen(scene.Now).Where(l => l.Hit >= 0));
+            }
+            Assert.AreEqual(2, immune);
+        }
+
+        /// <summary>He falls in the very tick of his own blow: it struck, and its light burns out with the rest.</summary>
+        [Test]
+        public void HisLastBlow()
+        {
+            var scene = new Scene(Scene.Make(u => Scene.FromAfar(u) with { MaxHealth = 1 }, Striking(31, null, 1_000_000), hasFriend: true));
+            scene.Tap(InputAction.Arts); // hit 0 on tick 31 after it begins, and both begin at once
+            scene.Until(() => scene.Now != null);
+            var play = scene.Now!;
+            scene.Until(() => !scene.Unit.Alive);
+            Assert.AreEqual(scene.Unit.Action.StartTick + 31, scene.Fight.State.Tick, "in that tick");
+            Assert.AreSame(play, scene.Show.Leaving(Scene.Hero));
+            Assert.IsTrue(play.Struck(0, 2) && !play.Struck(1, 2), "2: there is a friend");
+            Assert.IsNotEmpty(Scene.Seen(play).Where(l => l.Hit == 0));
+        }
+
+        /// <summary>The one it was aimed at was missed: then the first of those who were struck.</summary>
+        [Test]
+        public void SeveralAreStruckButNotTheTarget()
+        {
+            var fight = Scene.Make(u => Scene.With(Scene.OnlyTaps(u), ActionSlot.Skill, a => a with { Area = new AreaSpec { Shape = AreaShape.All } }) with { Passives = new[] { Scene.Ailment(StatusKind.Blind, EffectTarget.Self, SimInfo.Forever) } },
+                enemies: new[] { 4 }, rules: r => r with { Status = Missing(r.Status) });
+            var scene = new Scene(fight);
+            var struck = new List<(int Hit, int Who)>();
+            fight.Ticked += () =>
+            {
+                for (var i = 0; i < fight.Events.Count; i++)
+                    if (fight.Events[i].Type == BattleEventType.Hit && fight.Events[i].Flags != HitFlags.Missed && (fight.Events[i].Flags & HitFlags.Missed) == 0) struck.Add((fight.Events[i].HitIndex, fight.Events[i].Target));
+            };
+            var looked = 0;
+            for (var use = 0; use < 12; use++)
+            {
+                scene.Until(() => scene.Now == null);
+                struck.Clear();
+                scene.Perform(InputAction.Skill, MotionAction.Skill);
+                scene.Until(() => fight.State.Tick >= scene.Unit.Action.StartTick + 33);
+                for (var hit = 0; hit < 2; hit++)
+                {
+                    var those = struck.Where(s => s.Hit == hit).Select(s => s.Who).ToArray();
+                    var line = scene.Now!.Sheet.Effects.First(e => e.Hit == hit);
+                    var expected = those.Contains(scene.Now.Target) ? scene.Now.Target : those.Length > 0 ? those[0] : -1;
+                    Assert.AreEqual(expected, scene.Now.TargetOf(line), $"use {use}, hit {hit}: struck were {string.Join(", ", those)}");
+                    if (those.Length > 1 && !those.Contains(scene.Now.Target)) looked++;
+                }
+            }
+            Assert.Greater(looked, 0, "it happened that several were struck and the target was not");
+        }
+
+        /// <summary>Far behind the server after the last blow: the tail is as far as the fight, not as far as the pictures.</summary>
+        [Test]
+        public void SkippedInTheTail()
+        {
+            var source = new Told();
+            var scene = new Scene(Scene.Make(Scene.FromAfar, source: source));
+            source.Tick = 3;
+            source.Taps.Add(new BattleInput(4, 0, 0, InputAction.Arts));
+            for (; source.Tick < 4 + 66; source.Tick++) scene.Pictures(3);
+            Assert.IsTrue(scene.Now!.Struck(6, Scene.Enemy));
+            source.Tick = 4 + 66 + 30;
+            scene.Fight.Pass(Picture);
+            Assert.AreEqual(4 + 96, scene.Fight.State.Tick, "it skipped");
+            Assert.AreEqual(scene.Now!.Sheet.Hits[6] + ((31 + Math.Min(.999, scene.Fight.Clock.Blend)) / 30), scene.Now.Seconds, 1e-5);
+        }
+
+        /// <summary>Enemies may have sheets too (T-163). They play theirs, and no victory.</summary>
+        [Test]
+        public void AnEnemyWithSheets()
+        {
+            var scene = new Scene(Scene.Make(Scene.OnlyTaps, unit => unit with { MaxHealth = 10_000 }, new[] { 2 }), ofEnemies: Scene.Sheets);
+            CollectionAssert.IsEmpty(scene.Said);
+            var flinched = false;
+            for (var i = 0; !scene.Fight.IsOver && i < 20_000; i++)
+            {
+                if (scene.Now == null) scene.Tap(InputAction.Skill);
+                scene.Fight.Pass(Picture);
+                foreach (var enemy in new[] { 1, 2 })
+                {
+                    flinched |= scene.Show.Of(enemy)?.Action == MotionAction.Hit;
+                    Assert.AreEqual(!scene.Fight.Figures[enemy].Unit.Alive, scene.Show.Of(enemy)?.Action == MotionAction.Ko);
+                }
+            }
+            Assert.IsTrue(flinched && scene.Fight.State.Outcome == BattleOutcome.Victory);
+            scene.Pictures(300);
+            Assert.AreEqual((MotionAction.Victory, MotionAction.Ko, MotionAction.Ko), (scene.Now!.Action, scene.Show.Of(1)!.Action, scene.Show.Of(2)!.Action));
         }
 
         /// <summary>The enemy falls with other blows still to come, and the next battle is far away.</summary>
@@ -587,76 +967,44 @@ namespace Game.Motion.Tests
             Assert.AreEqual("hurt", u01.Drawings["hurt"].Of(WeaponState.Whole)!.At(9), "one that does not move");
         }
 
-        private static readonly (string Says, string Path, string? Value)[] Broken =
-        {
-            ("is not JSON", "", "{ \"unit\": "),
-            ("nobody knows 'speed'", "speed", "2"),
-            ("'pixel' must be more than 0", "pixel", "0"),
-            ("'unit' is missing", "unit", null),
-            ("there is no action in it", "actions", "{}"),
-            ("nobody knows the action 'jump'", "actions.jump", "{}"),
-            ("drawings, leap: 'pictures' is missing", "drawings.leap.pictures", null),
-            ("'pictures' must be a list of texts", "drawings.leap.pictures", "[]"),
-            ("'tip' must be 2 numbers", "drawings.leap.tip", "[1]"),
-            ("actions, skill: 'for' is missing", "actions.skill.for", null),
-            ("only an ability has a 'for'", "actions.hit.for", "'u01_hit'"),
-            ("only an ability has hits", "actions.ko.hits", "[1]"),
-            ("'length' must be a number", "actions.skill.length", "'long'"),
-            ("'start' is -1, and must be 0 or more", "actions.skill.start", "-1"),
-            ("the hits must follow one another", "actions.skill.hits", "[1.45, 0.64]"),
-            ("the hits must follow one another", "actions.skill.hits", "[0.1, 1.45]"),
-            ("first comes 'start'", "actions.skill.tail", "1.2"),
-            ("first comes 'start'", "actions.skill.length", "1.9"),
-            ("no line of 'body'", "actions.skill.body", "[]"),
-            ("no line of 'body'", "actions.skill.body[0]", null),
-            ("the lines of 'body' must follow", "actions.skill.body[1].at", "0.1"),
-            ("body 2: there is no drawing 'dance'", "actions.skill.body[1].pose", "'dance'"),
-            ("nobody knows the look 'proud'", "actions.skill.body[1].look", "'proud'"),
-            ("nobody knows the ease 'out of it'", "actions.skill.body[1].ease", "'out of it'"),
-            ("nobody knows 'jump'", "actions.skill.body[1].jump", "1"),
-            ("'smear' must be true or false", "actions.skill.body[1].smear", "1"),
-            ("'ghosts' must be a whole number", "actions.skill.body[1].ghosts", "1.5"),
-            ("effects 1: nobody knows the what 'bubble'", "actions.skill.effects[0].what", "'bubble'"),
-            ("nobody knows the from 'sky'", "actions.skill.effects[0].from", "'sky'"),
-            ("nobody knows the layer 'front'", "actions.skill.effects[0].layer", "'front'"),
-            ("nobody knows the tone 'pink'", "actions.skill.effects[0].tone", "'pink'"),
-            ("nobody knows 'sparkle'", "actions.skill.effects[0].sparkle", "1"),
-            ("is no color", "actions.skill.effects[0].color", "'red'"),
-            ("it waits for hit 2, and there are 2, counted from 0", "actions.skill.effects[0].hit", "2"),
-            ("it waits for hit -1", "actions.skill.effects[0].hit", "-1"),
-            ("the sheet ends at", "actions.skill.effects[0].at", "9"),
-            ("'at' is 0.1, and must be 0.34 or more", "actions.skill.effects[0].at", "0.1"),
-            ("is over before it", "actions.skill.effects[0].hit", "1"),
-            ("lands with its last hit (R92)", "actions.skill.effects[0].gives", "true"),
-            ("needs both, 'x1' and 'y1'", "actions.skill.effects[0].x1", "1"),
-            ("does not say where its 'tip' is", "actions.skill.effects[0]", "{ 'at': 0.61, 'what': 'glint', 'from': 'weapon', 'layer': 'over', 'for': 1 }"),
-            ("nobody knows the pose 'angry'", "actions.skill.enemy[0].pose", "'angry'"),
-            ("the enemy does nothing without a hit", "actions.skill.enemy[0].hit", null),
-            ("the enemy does nothing without a hit", "actions.skill.lean[0].hit", null),
-            ("nobody knows 'turn'", "actions.skill.lean[0].turn", "1"),
-            ("'zoom' must be more than 0", "actions.skill.camera[0].zoom", "0"),
-            ("'much' is at most 1", "actions.skill.dark[0].much", "1.5"),
-            ("nobody knows the state 'broken'", "actions.super_arts.weapon[0].state", "'broken'"),
-            ("the lines of 'weapon' must follow", "actions.super_arts.weapon[1].at", "0"),
-            ("the weapon is freed, and the drawing", "actions.skill.weapon", "[{ 'at': 0, 'state': 'freed' }]"),
-            ("does not belong to this action (R88)", "actions.arts.showcase.kind", "'super'"),
-            ("nobody knows the kind 'small'", "actions.arts.showcase.kind", "'small'"),
-            ("'layers' must be a list of texts", "actions.arts.showcase.layers", "[]"),
-        };
-
         [Test]
         public void WrongSheets()
         {
-            foreach (var (says, path, value) in Broken)
+            // The packer reads the same list, and never writes any of it.
+            foreach (var one in JArray.Parse(File.ReadAllText(Scene.InRepo("client/Assets/Game/Motion/Tests/Sheets~/broken.json"))))
+                Refused(With(Scene.Json, (string)one["path"]!, one["value"]?.ToString(Newtonsoft.Json.Formatting.None)), (string)one["says"]!);
+            Refused("{ \"unit\": ", "is not JSON");
+
+            // The same for one without hits, which u01 does not have.
+            var gift = Giving(.7);
+            MotionSheets.Read(gift, "u01");
+            foreach (var (path, value, says) in new[]
             {
-                var text = path.Length == 0 ? value! : With(Scene.Json, path, value);
-                var fault = Assert.Throws<FormatException>(() => MotionSheets.Read(text, "u01"), $"{path} = {value}");
+                ("actions.arts.gives", "'soon'", "'gives' must be a number"),
+                ("actions.arts.gives", "-.1", "'gives' is -0.1, and must be 0 or more"),
+                ("actions.arts.gives", "2.1", "'gives' is 2.1, and the sheet ends at 2"),
+                ("actions.arts.tail", ".6", "then the last hit or 'gives'"),
+                ("actions.arts.effects[0].at", ".62", "it begins more than 0.07 s before the ability gives, at 0.7"),
+                ("actions.arts.effects[0].for", ".05", "the aura at 0.65 waits for what comes at 0.7 and is over before it"),
+                ("actions.arts.effects[0].hit", "0", "it waits for hit 0, and there are 0"),
+            }) Refused(With(gift, path, value), says);
+            foreach (var (path, value) in new[] { ("actions.arts.effects[0].at", ".63"), ("actions.arts.effects[0].at", "1"), ("actions.arts.gives", "0.7"), ("actions.arts.tail", ".7") }) MotionSheets.Read(With(gift, path, value), "u01");
+
+            static void Refused(string text, string says)
+            {
+                var fault = Assert.Throws<FormatException>(() => MotionSheets.Read(text, "u01"), says);
                 StringAssert.Contains(says, fault!.Message);
                 StringAssert.StartsWith("u01/motion.json", fault.Message, "the place comes first");
             }
 
             // Against the config.
             CollectionAssert.IsEmpty(Scene.Sheets.FaultsAgainst(Scene.Config));
+            var pure = MotionSheets.Read(gift, "u01");
+            CollectionAssert.IsEmpty(pure.FaultsAgainst(PureArts("allies")));
+            CollectionAssert.IsEmpty(pure.FaultsAgainst(PureArts("hit")), "the sim makes a blow without power of it");
+            StringAssert.Contains("arts: the sheet has 0 hits, and in the config 'u01_arts' has 7", pure.FaultsAgainst(Scene.Config).Single());
+            StringAssert.Contains("arts: the sheet has 7 hits, and in the config 'u01_arts' has 0", Scene.Sheets.FaultsAgainst(PureArts("allies")).Single());
+            StringAssert.Contains("from the start to the moment at which it gives the sheet takes 1.1 s and the sim 0.633 s. It would run too fast: 1.737 times", MotionSheets.Read(Giving(1.1), "u01").FaultsAgainst(PureArts("allies")).Single());
             OneFault("u01/motion.json, arts: the sheet has 7 hits, and in the config 'u01_arts' has 1", "u01_arts", 40);
             OneFault("skill: the sheet has 2 hits, and in the config 'u01_skill' has 3", "u01_skill", 9, 33, 40);
             // .30 s of the sheet until its first hit, then .81 s.
@@ -678,6 +1026,11 @@ namespace Game.Motion.Tests
             Assert.IsNull(scene.Now);
             scene.Until(() => scene.Unit.Action.Phase == ActionPhase.None);
             scene.Perform(InputAction.Skill, MotionAction.Skill);
+            scene = new Scene(Scene.Make(Scene.OnlyTaps), other);
+            StringAssert.Contains("skill: it is for 'u02_skill', and in the config u01 has 'u01_skill' there", scene.Said.Single());
+            scene.Tap(InputAction.Skill);
+            scene.Until(() => scene.Unit.Action.Phase == ActionPhase.Performing);
+            Assert.IsNull(scene.Now);
 
             void OneFault(string says, string ability, params int[] ticks) => StringAssert.Contains(says, Faults(ability, ticks).Single());
             IReadOnlyList<string> Faults(string ability, params int[] ticks) => Scene.Sheets.FaultsAgainst(Scene.WithHits(row =>
@@ -719,13 +1072,13 @@ namespace Game.Motion.Tests
             Assert.AreEqual(0, made, "bytes for looking at it");
 
             // Following the fight. Only what is heard between two of our own listeners is counted, so not what the sim and the figures make.
-            Assert.AreEqual(0, Following(fight => new MotionShow(fight, id => id == "u01" ? Scene.Sheets : null, _ => { })), "bytes for following the fight");
+            Assert.AreEqual(0, Following(fight => new MotionShow(fight, Scene.Config, id => id == "u01" ? WithGift : null, _ => { })), "bytes for following the fight");
             // Unity's Mono counts in large steps, so there this says nothing. dotnet runs it for each change.
             if (Type.GetType("Mono.Runtime") == null) Assert.Greater(Following(fight => fight.Ticked += () => GC.KeepAlive(new object())), 10_000, "and it would find one small object in each tick");
 
             static long Following(Action<Fight> listens)
             {
-                var fight = Scene.Make(null, Striking(40, null));
+                var fight = Scene.Make(u => Scene.With(u, ActionSlot.Skill, a => a with { EffectsAtTick = 33 }), Striking(40, null));
                 var (sum, since) = (0L, 0L);
                 fight.Ticked += Begins;
                 fight.Passed += Begins;

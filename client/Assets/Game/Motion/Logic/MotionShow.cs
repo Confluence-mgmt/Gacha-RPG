@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.BattleView;
+using Game.Config;
 using Game.Sim;
 
 namespace Game.Motion
@@ -14,13 +15,16 @@ namespace Game.Motion
     {
         private readonly Fight _fight;
         private readonly Seat?[] _seats;
+        private readonly Gifts _gifts;
         private double _time;
 
+        /// <param name="config">The one that this fight was made from.</param>
         /// <param name="sheets">The sheets of a unit by its id (Figure.Id). Null: it has none, and nothing is ever played for it.</param>
         /// <param name="say">What does not belong to this fight, in words. Such an action has no sheet, the others go on.</param>
-        public MotionShow(Fight fight, Func<string, MotionSheets?> sheets, Action<string> say)
+        public MotionShow(Fight fight, GameConfig config, Func<string, MotionSheets?> sheets, Action<string> say)
         {
             _fight = fight;
+            _gifts = new Gifts(fight);
             _time = fight.Clock.Time;
             _seats = new Seat?[fight.Figures.Count];
             var known = new Dictionary<string, MotionSheets?>();
@@ -28,7 +32,7 @@ namespace Game.Motion
             {
                 var figure = fight.Figures[i];
                 if (!known.TryGetValue(figure.Id, out var all)) known.Add(figure.Id, all = sheets(figure.Id));
-                if (all != null) _seats[i] = new Seat(figure, _seats.Length, ClocksOf(all, figure, say));
+                if (all != null) _seats[i] = new Seat(figure, _seats.Length, ClocksOf(all, config, figure.Unit.Config, say));
             }
             Join();
             fight.Ticked += Tick;
@@ -59,7 +63,7 @@ namespace Game.Motion
                 if (seat == null || !seat.Unit.Present) continue;
                 var action = seat.Unit.Action;
                 if (!seat.Unit.Alive) seat.Begin(MotionAction.Ko, tick - (seat.LengthOf(MotionAction.Ko) * SimInfo.TicksPerSecond));
-                else if (action.Phase == ActionPhase.Performing && ActionOf(action.Slot) is { } kind) seat.Begin(kind, action.StartTick, action.Serial, action.Target);
+                else if (action.Phase == ActionPhase.Performing && MotionSheets.ActionOf(action.Slot) is { } kind) seat.Begin(kind, action.StartTick, action.Serial, action.Target);
                 seat.Now?.Follow(tick, _fight.Clock.Blend, 0);
             }
         }
@@ -78,7 +82,7 @@ namespace Game.Motion
                 {
                     case BattleEventType.ActionStarted:
                         source?.Leave(tick, tick);
-                        if (ActionOf((ActionSlot)what.Kind) is { } action) source?.Begin(action, tick, what.ActionSerial, what.Target);
+                        if (MotionSheets.ActionOf((ActionSlot)what.Kind) is { } action) source?.Begin(action, tick, what.ActionSerial, what.Target);
                         break;
                     case BattleEventType.ActionFinished:
                         if (source?.Now is { } done && done.Serial == what.ActionSerial) done.IsFinished = true;
@@ -88,18 +92,8 @@ namespace Game.Motion
                         break;
                     case BattleEventType.Hit:
                         // As in Impact: light only where a blow did something.
-                        if (what.Target >= 0 && (what.Flags & (HitFlags.Missed | HitFlags.Immune)) == 0) source?.Playing(what.ActionSerial)?.Lands(what.HitIndex, what.Target);
+                        if (what.Target >= 0 && (what.Flags & (HitFlags.Missed | HitFlags.Immune)) == 0) source?.Now?.Lands(what.ActionSerial, what.HitIndex, what.Target);
                         if (what.Amount > 0) target?.Flinch(tick);
-                        break;
-                    case BattleEventType.StatusLanded:
-                    case BattleEventType.BuffStarted:
-                    case BattleEventType.BarrierStarted:
-                    case BattleEventType.CoverStarted:
-                    case BattleEventType.TauntStarted:
-                    case BattleEventType.GeneratorStarted:
-                    case BattleEventType.Healed:
-                    case BattleEventType.Pushed:
-                        source?.Now?.Brings(tick);
                         break;
                     case BattleEventType.UnitDied:
                         target?.Leave(tick, tick);
@@ -110,8 +104,22 @@ namespace Game.Motion
                         break;
                 }
             }
+            foreach (var seat in _seats)
+            {
+                if (seat == null) continue;
+                Give(seat.Unit, seat.Now, tick);
+                Give(seat.Unit, seat.Leaving, tick); // he may have fallen in the same tick
+            }
+            _gifts.Remember();
             // Asked in each tick: of a walk in ticks that nobody saw nothing is left in the next picture.
             foreach (var seat in _seats) seat?.GiveWay(_fight, tick, tick);
+        }
+
+        private void Give(UnitState unit, SheetPlay? play, int tick)
+        {
+            // An action that was cut off before never got there.
+            if (play == null || !play.IsGiving(tick) || unit.Action.Serial != play.Serial || !unit.Action.EffectsDone) return;
+            if (unit.Config.ActionIn(unit.Action.Slot) is { } action && _gifts.Came(unit, action)) play.Gave();
         }
 
         /// <summary>Before each picture.</summary>
@@ -122,32 +130,14 @@ namespace Game.Motion
             foreach (var seat in _seats) seat?.Pass(_fight, passed);
         }
 
-        private static MotionAction? ActionOf(ActionSlot slot) => slot switch
-        {
-            ActionSlot.Basic => MotionAction.Basic,
-            ActionSlot.Skill => MotionAction.Skill,
-            ActionSlot.Arts => MotionAction.Arts,
-            ActionSlot.TrueArts => MotionAction.TrueArts,
-            ActionSlot.SuperArts => MotionAction.SuperArts,
-            _ => null, // an item, or something only enemies do
-        };
-
-        private static SheetClock?[] ClocksOf(MotionSheets all, Figure figure, Action<string> say)
+        private static SheetClock?[] ClocksOf(MotionSheets all, GameConfig config, UnitConfig unit, Action<string> say)
         {
             var clocks = new SheetClock?[MotionSheets.Actions.Length];
             for (var i = 0; i < clocks.Length; i++)
             {
                 if (!(all.Of((MotionAction)i) is { } sheet)) continue;
-                var ticks = Array.Empty<int>();
-                if (sheet.Ability != null)
-                {
-                    var action = figure.Unit.Config.Actions.FirstOrDefault(a => ActionOf(a.Slot) == sheet.Action);
-                    if (action == null) continue; // it cannot do that in this fight
-                    // An ability without hits has one in the sim all the same when it brings something to an enemy. It has no power, and nobody is told of it.
-                    if (sheet.Hits.Length > 0 || action.Hits.Any(h => h.RateBp > 0)) ticks = action.Hits.Select(h => h.AtTick).ToArray();
-                }
-                if (SheetClock.Fault(sheet, ticks) is { } fault) say($"{all.Unit}/{MotionSheets.FileName}, {MotionSheets.Actions[i].Word}: {fault}");
-                else clocks[i] = new SheetClock(sheet, ticks);
+                if (sheet.Ability == null) clocks[i] = new SheetClock(sheet, Array.Empty<int>());
+                else if (unit.Actions.Any(a => MotionSheets.ActionOf(a.Slot) == sheet.Action)) clocks[i] = all.ClockOf(sheet, config, unit, say); // else it cannot do that in this fight
             }
             return clocks;
         }
@@ -172,8 +162,6 @@ namespace Game.Motion
             public SheetPlay? Leaving { get; private set; }
 
             public double LengthOf(MotionAction action) => _clocks[(int)action] is { } clock ? clock.Sheet.Length - clock.Sheet.Start : 0;
-
-            public SheetPlay? Playing(int serial) => serial == 0 ? null : Now?.Serial == serial ? Now : Leaving?.Serial == serial ? Leaving : null;
 
             /// <summary>Whoever begins leaves before.</summary>
             public void Begin(MotionAction action, double start, int serial = 0, int target = -1)
@@ -211,7 +199,7 @@ namespace Game.Motion
                 Now?.Follow(tick, blend, passed);
                 if (Now != null && Unit.Action.Phase == ActionPhase.Performing && Unit.Action.Serial == Now.Serial && Unit.Action.Target >= 0) Now.AimAt(Unit.Action.Target);
                 GiveWay(fight, tick, tick + blend);
-                if (fight.State.Outcome == BattleOutcome.Victory && !_figure.IsEnemy && Unit.Alive && Unit.Present && (Now == null || (Now.Serial > 0 && Now.Seconds >= Now.Sheet.Tail)))
+                if (fight.State.Outcome == BattleOutcome.Victory && Unit.Alive && Unit.Present && (Now == null || (Now.Serial > 0 && Now.Seconds >= Now.Sheet.Tail)))
                 {
                     Leave(tick, tick + blend);
                     Begin(MotionAction.Victory, tick + blend);

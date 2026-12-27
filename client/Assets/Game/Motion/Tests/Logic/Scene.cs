@@ -39,10 +39,10 @@ namespace Game.Motion.Tests
         private static readonly Lazy<ConfigFiles> Files = new Lazy<ConfigFiles>(() => ConfigFiles.FromFolder(InRepo("config")));
         private static readonly Lazy<GameConfig> Changed = new Lazy<GameConfig>(() => WithHits(_ => { }));
 
-        public Scene(Fight fight, MotionSheets? sheets = null)
+        public Scene(Fight fight, MotionSheets? sheets = null, GameConfig? config = null, MotionSheets? ofEnemies = null)
         {
             Fight = fight;
-            Show = new MotionShow(fight, id => id == "u01" ? sheets ?? Sheets : null, Said.Add);
+            Show = new MotionShow(fight, config ?? Config, id => id == "u01" ? sheets ?? Sheets : id == "en_x" ? ofEnemies : null, Said.Add);
         }
 
         public static GameConfig Config => Changed.Value;
@@ -74,9 +74,9 @@ namespace Game.Motion.Tests
         /// <param name="enemy">What is different about each enemy.</param>
         /// <param name="enemies">So many in each battle. The last one stands nearest.</param>
         /// <param name="hasFriend">Then the fight goes on when he falls. The friend is number 1.</param>
-        public static Fight Make(Func<UnitConfig, UnitConfig>? hero = null, Func<UnitConfig, UnitConfig>? enemy = null, int[]? enemies = null, Func<BattleConfig, BattleConfig>? rules = null, IFightSource? source = null, bool hasFriend = false)
+        public static Fight Make(Func<UnitConfig, UnitConfig>? hero = null, Func<UnitConfig, UnitConfig>? enemy = null, int[]? enemies = null, Func<BattleConfig, BattleConfig>? rules = null, IFightSource? source = null, bool hasFriend = false, GameConfig? config = null)
         {
-            var whole = FightOrder.Test(Config, 1).Start(Config);
+            var whole = FightOrder.Test(config ?? Config, 1).Start(config ?? Config);
             var first = whole.Setup.Players[0];
             var free = first.Unit with { Passives = Array.Empty<EffectConfig>(), Actions = first.Unit.Actions.Select(a => a with { GaugeCostMilli = 0, CooldownTicks = a.Slot == ActionSlot.Basic ? a.CooldownTicks : 0 }).ToArray() };
             var one = whole.Setup.Waves[0].Enemies[0];
