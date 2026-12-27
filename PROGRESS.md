@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T03:37Z | Campaign of 40 worlds sent
+Heartbeat: 2026-12-27T03:39Z | R79: launch without Ascended, a plan for power creep first
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,6 +26,7 @@ Enough to pick each one up again after a crash.
 | (Home and Battle APPROVED by the person apart from the tank: portrait cut off, body too small, R77; 1.59 of 4 dollars; then tests, contrast, judge, PR) T-076 painted look of the menus (R72): ae3b3f273b87c19ae builds, at most 4 dollars; PICKED: direction A (R74); no proposal B, no bells, Summon is a portal. New Home, then Battle, then a fresh judge, then the PR. After it T-136 (portal, no bells). T-128 (words for the ten kits, first-ten.md) starts with the next free place. | worker | - | claude/T-076-look | ../Gacha-RPG-T-076 |
 | Main red in Unity (run 52042476102, 893871a): PrepareTests.ALostStartAndAMovedClock(25) and AStageThatTheAppDoesNotKnow, from T-092; a1819a504d5745124 repairs on claude/T-092-unity since 03:10Z | worker | - | - | - |
 | Campaign for "Fragments of Infinity" (R78): plan of 40 worlds in 7 arcs is written (scratchpad/campaign/CAMPAIGN.md, research.md), short PDF SENT to the person at 03:55Z, WAITING for the yes. After it: docs/CAMPAIGN.md (no names of the reference), ruling, tickets: names and lines of chapters 1 to 3, four boss skills and balance, art of chapter 1 | orchestrator | - | - | - |
+| Power over the years (R79): ab68824a3d5280673 studies the tiers and the newest Japanese layer of the reference (scratchpad/creep/gs.md), a1630a76624505b09 how the industry paces and measures power creep (creep/industry.md); both since 04:00Z. Then one planner writes the plan (docs/POWER_PLAN.md: tiers, budget per kit, pace per year, measures with alarms, checks in tools/balance, changes to config, spec, banners, T-134) | general-purpose | - | - | - |
 | T-082 raid page and the rest (rooms and PR 144 are on main): a92274ed99fd9785a builds: seven layout faults of the rooms (Unity run 52042476102), follow-ups of the review of 144 (7 s, four tests), RoomScreens to MenuPage.Stands once PR 145 is on main, then the raid with a view that shows a fight run by the server (steps fed by the server, joining in the middle, only own units, hash, end into the room); may change Fight.cs, FightOrder.cs, BattleScreen.cs, OverlayScreen.cs, Tally.cs and ImpactScreen.cs (one line each); fights without an outside source stay the same tick for tick; T-092 never saves a server fight | worker | a92274ed99fd9785a | claude/T-082-raid-page | ../Gacha-RPG-T-082 |
 | T-101 pages left by going forward (Auto equip) . BUILT: PR 145 c274b75 green; APPROVED at c274b75, merging since 03:36Z; then T-138 (builder a77a67e4e95a92609) | reviewer | - | claude/T-101-forward-pages | ../Gacha-RPG-T-101 |
 | T-102 (to add after the review: install-unity.sh downloads again when the transfer breaks off, run 52049587418 of c3260d6 died so before the licence; that run is not repeated, the next merge covers it) full test of the app: leftovers of T-099 (Unity run 52033097809 of 037f55b: ALL GREEN for the first time, 96 screens, 288 pictures in 857 s) . BUILT: PR 141 e5cd1b2 green; review by aa978304c3a2d7ef4 runs since 02:58Z (look at TuplesOfOtherKindsAreFoundBeforeTheMerge, changed) | reviewer | - | claude/T-102-check-leftovers | ../Gacha-RPG-T-102 |
@@ -43,7 +44,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-139 |
-| Ruling | R79 |
+| Ruling | R80 |
 | Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
 
 ## Waiting

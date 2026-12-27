@@ -25,4 +25,4 @@
 
 **Must-hold:** 1, 2, 5
 
-**Notes:** Two parts if it grows: first the five in config today, then the five new ones.
+**Notes:** WAIT (R79): launch has no Ascended tier; this ticket is rewritten when the plan for power over the years stands. Two parts if it grows: first the five in config today, then the five new ones.
