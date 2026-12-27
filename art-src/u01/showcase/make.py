@@ -95,12 +95,31 @@ FOURTH = {
         "She is tall, slim and feminine. Everything else stays. One person only, one sword only, no writing, no frame.")),
 }
 
+# After the blind judge: the final form again, quieter around face and blade.
+BETTER = {
+    "showcase_super_8": (["art-src/units/u01/still/showcase_super_7/level-0-1/generated.png", "art-src/units/u01/still/showcase_true_3/level-0-1/generated.png"], (
+        "Make a square picture. Picture 1 is a finished painting. Paint it again: the same fall out of the sky, the same pose, camera, clothes, colors, light and manner, the same hand with glowing golden cracks, the ring of eleven slender black burning towers below, the black sky that breaks like a mirror. Picture 2 shows the same woman's face and freckles. Only these things are better: "
+        "1. The whole sword is inside the picture, from the pommel to the sharp point, with dark sky around the point. Her raised hand at the upper right holds it nearly level above her head, the blade runs to the left and ends clearly before the left edge. It is ONE clean, straight, broad blade shape of solid white light with a sharp outline and a narrow golden rim, only a few short flames at its edge, nothing covers it. "
+        "2. The fire behind her is calmer by a third: fewer and larger ribbons of burning cloth and hair in long clear curves, deeper red and orange, much less white and yellow in them, dark sky between them. Directly around her face and along the blade it is dark and quiet, so that face and blade are the first things one sees. "
+        "3. Her face is exactly the woman of picture 2: the same fine nose, mouth and strong brows, clearly visible freckles over nose and both cheeks, green eyes that glow, a small daring smile. A few golden cracks on one cheek beside the freckles. "
+        "4. She wears flat black boots with golden toe caps and a flat low sole, no high heels at all. "
+        "5. The reaching hand is relaxed and alive: five slender fingers in different curves, the index finger a little ahead, the small finger bent, natural joints. "
+        "She is tall, slim and feminine, fully clothed. One person only, one sword only, no writing, no frame.")),
+    "showcase_super_9": (["art-src/units/u01/still/showcase_super_8/level-0-1/generated.png", "art-src/units/u01/still/showcase_super_7/level-0-1/generated.png"], (
+        "Make a square picture. Picture 1 is a finished painting. Paint it again with exactly the same drawing: her face with freckles, smile and cracks, body, clothes, the reaching hand with glowing cracks, flat boots, sky, cracks in the sky, eleven towers, all in the same place. Only the fire is too weak: she must BE fire. Picture 2 shows how her hair and coat burn; take about two thirds of that fire. "
+        "1. Her hair: red around the face and at the crown as now, but from the ears on the long strands turn into living flame, orange, then gold, then white hot at the tips, streaming far to the left in long clear curves. "
+        "2. Her coat: the two long tails and the ribbons behind her burn. From the gold edges the ivory cloth tears into broad ribbons of scarlet, orange and golden flame that spread like two gigantic wings to both edges of the picture, white hot only at a few edges, with dark sky between the ribbons. Sparks and burning scraps fly off. "
+        "3. The sword: the same place, whole inside the picture with its point visible, one clean blade shape, but nearly twice as broad at the guard and tapering to the point like the blade of a great sword, white in the middle, golden toward its sharp edges, with a lively fringe of flames streaming off its upper edge. It does not look like a tube or a lamp. "
+        "4. Directly around her face it stays dark and quiet, so that face and blade are seen first. Golden rim light from the fire on shoulders, arms and legs. "
+        "One person only, one sword only, no writing, no frame.")),
+}
+
 if __name__ == "__main__":
     out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
     jobs = [(name, prompt, [KEY], NANO) for name, prompt in PICTURES.items()]
     jobs += [(name, prompt + END, [KEY, FIRST.format(first)], NANO) for name, (first, prompt) in AGAIN.items()]
     jobs += [(name, WHO + BUILD + FORM + IDEAS[idea] + LIGHT + END, [KEY if model == NANO else SQUARE], model) for name, (idea, model) in THIRD.items()]
-    jobs += [(name, prompt, pictures, SUN) for name, (pictures, prompt) in FOURTH.items()]
+    jobs += [(name, prompt, pictures, SUN) for name, (pictures, prompt) in {**FOURTH, **BETTER}.items()]
     for name, prompt, pictures, model in jobs:
         if model != NANO and not prompt.startswith("Make a square"): prompt = "Make a square picture. " + prompt
         job = {"kind": "still", "unit": "u01", "name": name, "trial": "still", "prompt": prompt, "references": pictures,

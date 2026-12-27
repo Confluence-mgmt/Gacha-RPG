@@ -23,11 +23,18 @@
     "state": "stated"
   },
   "review": null,
-  "changes": [],
+  "changes": [
+    {
+      "what": "A small grey patch between the golden edges under the belt darkened to the color of the trousers, by art-src/u01/showcase/cut.py.",
+      "by": "agent",
+      "date": "2026-12-27T07:38:44Z",
+      "from_sha256": "226ee71373ae957ab36723a65912abcbe41a158b28b5c6d2b20ca8fda9cb1bd2"
+    }
+  ],
   "pretend": false,
   "file": {
     "name": "showcase_arts_cut.png",
-    "sha256": "226ee71373ae957ab36723a65912abcbe41a158b28b5c6d2b20ca8fda9cb1bd2",
-    "bytes": 4489704
+    "sha256": "c8796e517ee06650bca5bf7f69870f5e8866b791418d2e83d531058e1924d644",
+    "bytes": 4488267
   }
 }
