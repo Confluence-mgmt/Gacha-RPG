@@ -56,7 +56,8 @@ One JSON file for an ability, `tools/motion/scores/<unit>/`. Seconds count from 
 
 ## Rules for every ability
 
-- **The limits of R87 and R91** stand in `tools/motion/rules.json`; `check.py` measures all of them on every second picture: white, light over the field, a layer over the whole field, cover of the enemy, his outline by color and by lightness, how long the hero is gone, words that touch. The explanation of each number stands beside it. Large effects are at the lightest a deep yellow, thin ones a pale yellow, white is only the small core of a blow.
+- **The limits of R87 and R91** stand in `tools/motion/rules.json`; `check.py` measures all of them on every second picture: white, light over the field (the whole and each half alone), a layer over the whole field, cover of the enemy, his outline by color and by lightness, how long the hero is gone, words that touch. The explanation of each number stands beside it. Large effects are at the lightest a deep yellow, thin ones a pale yellow, white is only the small core of a blow.
+- **The app is stricter than `check.py`. "ok" there does not mean "fits the app".** Here the 35% of light is an average over the picture and over each half. In the app (`client/Assets/Game/Impact/README.md`, T-029) it holds at **every place** outside one core of at most 12% of the field. Measured that way, the sheets here are over it in many pictures: skill 8 of 83, arts 22 of 111, true 14 of 116, super 41 of 206. Whoever builds T-160 and T-161 has to make them weaker, or the app does it by itself and they look different.
 - **At a hit the enemy is a dark shape with a cool rim.** What burns right behind him is darker than the rest of the fire. Of a cut that passes over him only its bright heart stays, in its own color, a little slimmer: a half clear veil turns brown on him. Neither he nor the hero is tinted or half clear.
 - **The three finishes of a hero never look alike**, each has a shape, a color and an end pose of its own. For Kaeda: Arts throws a cone of fire forward; True Arts leaves a crater with one upright column; Super Arts is a dark storm of fire with white gold edges and the eleven towers on the horizon. For every hero: Arts goes **forward**, True Arts goes **up or down in one place**, Super Arts changes **the whole field**.
 - **The weapon changes with the level** where the paintings show it: whole in the Arts, breaking in the True Arts, freed in the Super Arts.
@@ -69,7 +70,7 @@ One JSON file for an ability, `tools/motion/scores/<unit>/`. Seconds count from 
 - **A showcase never fades into the field.** It burns up and is gone at once; both through each other is a muddle. No color shift either when a figure slides in: green and purple patches look like an error.
 - Small numbers live .2 to .5 s when many come, on six places around the enemy, and go when the great one comes.
 - **Judged by eye, not measured:** that the hurt drawing is seen, that the three finishes look different, that a cut follows the weapon.
-- No place of the field changes between light and dark more than three times in a second (`flash.py`). Film 5 broke this in the storm of the Super Arts; the sheets here are those of film 6, which has not been measured for it yet.
+- No place of the field changes between light and dark more than three times in a second (`flash.py`). **Our film does not hold this.** Share of the field with more than three flashes in one second, film 6: skill 22%, arts 34%, true 49%, super 34%; when only changes twice as strong count: 5%, 15%, 23%, 27%. Moves of the camera count too. Nobody copies this rhythm into the app: there the last gate for light (R85) holds the limit, whatever a sheet asks for.
 
 ## Into the app
 
@@ -148,8 +149,8 @@ Each stays under 60 files.
 | T-157 | Reader and clock of the sheet, plain C# | `client/Assets/Game/Motion/Logic/` and tests | none | each hit of the sheet lies on the tick of the sim, at 1x and 2x, after a pause, a miss, a cancel; a wrong sheet is refused in words |
 | T-158 | The packer writes `motion.json` and packs effect pictures and enemy drawings | `tools/art/post/` | none | same files twice; what a sheet names is in the pack |
 | T-159 | The body on its path: way, height, ghosts, smear, looks, tail, shadow | `client/Assets/Game/Motion/` (Unity part) | T-157, T-158, T-137 | five moments of the film and of the app side by side |
-| T-160 | Painted effects: the series in place of the small shapes, behind and before the figures | `client/Assets/Game/Effects/` | T-157, T-158, T-029 | the measured limits of T-029 hold with all five elements |
-| T-161 | Camera, flood, dark, and the enemy as a dark shape with a rim at each hit | `client/Assets/Game/Impact/` | T-157, T-029 | R91 holds in the crowded fight; the guard is asked for each change |
+| T-160 | Painted effects: the series in place of the small shapes, behind and before the figures | `client/Assets/Game/Effects/` | T-157, T-158, T-029 | the measured limits of T-029, 35% at every place, hold with all five elements |
+| T-161 | Camera, flood, dark, and the enemy as a dark shape with a rim at each hit | `client/Assets/Game/Impact/` | T-157, T-029 | R91 and 35% at every place hold in the crowded fight; the last gate (R85) is asked for each change |
 | T-162 | Three showcases from layers, each with its own movement (`tools/motion/showcase.json`) | `client/Assets/Game/Impact/CutIn*` | T-161 | told apart by a judge without words; each fits the beat |
 | T-163 | The enemy takes part: stand, between, struck, knee; wind-up and strike | `client/Assets/Game/Motion/Enemy/`, `boss_fire` pictures | T-159 | no change from drawing to drawing without one between them |
 

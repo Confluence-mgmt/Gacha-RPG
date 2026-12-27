@@ -397,7 +397,8 @@ def frame(sc,t,T):
             hot=np.clip((th-np.abs(v))/2,0,1)[...,None]*k; warm=np.clip((th*2.6+2-np.abs(v))/6,0,1)[...,None]*k*(np.abs(u)<L)[...,None]; f=f*(1-warm)+np.float32([1,.52,.10])*warm; f=f*(1-hot)+np.float32([1,.98,.88])*hot
     now,was=[np.clip(cv2.resize(v,(W//6,H//6),interpolation=cv2.INTER_AREA),0,1)@np.float32([.2126,.7152,.0722]) for v in (f,plain)]; hm=pc.hm
     if hm is not None and behind: hm=hm*(1-(pc.bm if pc.bm is not None else 0))*(1-pc.cov)
-    STAT.update(veil=float(pc.veil),light=float((np.maximum(now-was,0)/np.maximum(1-was,.02)).mean()),hero=min(1.,float(hm.sum())/max(pc.whole,1)) if hm is not None else 0.)
+    come=np.maximum(now-was,0)/np.maximum(1-was,.02); h,w=come.shape
+    STAT.update(veil=float(pc.veil),light=float(come.mean()),half=float(max(come[:,:w//2].mean(),come[:,w//2:].mean(),come[:h//2].mean(),come[h//2:].mean())),hero=min(1.,float(hm.sum())/max(pc.whole,1)) if hm is not None else 0.)
     pc.f=f
     numbers(pc,sc,t); STAT['touch']=touching(pc.words)
     if sc.show: showcase(pc,sc.show,t0,T)

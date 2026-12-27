@@ -119,13 +119,24 @@ class Motion(unittest.TestCase):
     def test_judged_at_the_very_limit(self):
         """A hair over is broken, on the limit is allowed."""
         rows, L = self.rows(), play.RULES
-        for column, limit, worse, rule in (('light', L['light_over_field_most'], .01, 'light'), ('veil', L['veil_most'], .01, 'veil'), ('covered', L['boss_covered_most'], .01, 'covered'),
+        for column, limit, worse, rule in (('light', L['light_over_field_most'], .01, 'light'), ('half', L['light_over_field_most'], .01, 'light'), ('veil', L['veil_most'], .01, 'veil'), ('covered', L['boss_covered_most'], .01, 'covered'),
                                            ('lab', L['outline_lab_least'], -.01, 'lab'), ('lightness', L['outline_light_least'], -.01, 'lightness'), ('touch', 0, 1, 'words')):
             for value, found in ((limit, []), (limit + worse, [rule])):
                 with self.subTest(column=column, value=value): self.assertEqual(found, check.judge([{**r, column: value} if i == 3 else r for i, r in enumerate(rows)])['broken'])
         for column, value, rule, allowed in (('white', L['white_share_most'] + .01, 'white', 3), ('hero', L['hero_seen_least'] - .01, 'hero', 9)):
             for many, found in ((allowed, []), (allowed + 1, [rule])):
                 with self.subTest(column=column, many=many): self.assertEqual(found, check.judge([{**r, column: value} if i < many else r for i, r in enumerate(rows)])['broken'])
+
+    def test_a_flood_in_one_half_is_found(self):
+        """Five comets on one spot leave the middle of the whole picture under the limit."""
+        rows = self.rows(effects=[{'at': 0, 'what': 'comet', 'x': .8, 'y': .5, 'x1': .8, 'y1': .5, 'w': 1.2, 'layer': 'over', 'for': 3}] * 5)
+        self.assertLess(max(r['light'] for r in rows), play.RULES['light_over_field_most'])
+        self.assertIn('light', check.judge(rows)['broken'])
+
+    def test_each_half_is_looked_at(self):
+        for name, x, y in (('left', .1, .4), ('right', .9, .4), ('top', .5, .75), ('bottom', .5, 0)):
+            r = self.rows(length=.2, effects=[{'at': 0, 'what': 'burst', 'x': x, 'y': y, 'w': .7, 'for': 3, 'hot': 3, 'layer': 'back'}])[2]
+            with self.subTest(half=name): self.assertGreater(r['half'], r['light'] * 1.3)
 
     def test_what_is_just_allowed(self):
         self.assertNotIn('veil', self.broken(flood=[{'at': 0, 'for': 1, 'much': .34}]))

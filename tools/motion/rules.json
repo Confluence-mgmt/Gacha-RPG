@@ -15,7 +15,7 @@
  "thin_effect_lightest": "#ffed94",
  "how": {
   "white": "R87. Share of the picture in which all three channels are at least 204 of 255. Counts in the showcase too.",
-  "light": "R87. How far the picture has come from the plain field to white, by lightness, on average over the whole picture. An even white veil of 35% gives .35.",
+  "light": "R87. How far the picture has come from the plain field to white, by lightness, on average over the whole picture, and over each half of it alone (left, right, top, bottom). An even white veil of 35% gives .35. The app is stricter: docs/MOTION.md.",
   "veil": "R87. How much of what is behind it a layer over the whole field takes away (flood, white).",
   "covered": "R87. Share of the boss where something in front of him is stronger than half.",
   "outline": "R91. Of the places along the edge of the boss, the share where inside and outside, five pixels to each side, differ by 10 in CIE Lab, and the share where they differ by 5 in lightness alone. A boss who is not there has no outline: 0.",
