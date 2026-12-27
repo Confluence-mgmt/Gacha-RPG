@@ -319,6 +319,12 @@ server says it at each start.
 | 50 | 152 days | 607,995 | 29,605 |
 | 100 | 548 days | 2,193,745 | 33,430 |
 
+## Names of players
+
+`player_names.json`: a name has 2 to 12 letters. The first one is free, and so is one after support took a name away. After each change it takes `changeDays`
+until the next one. `reserved` are names that nobody can have, also not with a number behind them or with letters that look the same: a player without a name
+is shown as "Player" and the number. The words that are refused are those for guilds (`words/`, and `social.badWords` beside them).
+
 ## Impact: hits and cut-ins on the screen
 
 `impact.json` says how a hit and a cut-in look and sound. No fight reads it and the server does not either, so nothing in it can change a result.

@@ -7,6 +7,7 @@ using Game.Server.Configs;
 using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.PlayerNames;
 using Game.Server.Privacy;
 using Grpc.Core;
 using MagicOnion;
@@ -15,16 +16,16 @@ using MessagePack;
 namespace Game.Server.Arena;
 
 /// <summary>Reads, asks the rules, writes what they say, and answers with the next screen. No rule of the Arena is in here.</summary>
-[AsksNobody("nobody here can be found, written to or recognised, and nothing can be paid for",
+[AsksNobody("nobody here can be found or written to, ArenaNames asks for each opponent before it says who that is, and nothing can be paid for",
     nameof(OpenArena), nameof(SetDefense), nameof(FindOpponents), nameof(StartArena), nameof(GetArenaFight), nameof(FinishArena), nameof(GiveUpArena))]
 public sealed class ArenaService(
     ChangeHandler changes, GameConfig config, ServerConfig server, ArenaDoor door, ArenaKeeper keeper, ArenaTeams teams, ArenaRivals rivals, ArenaStore store, ArenaJudge judge,
-    BattleStore battles, ReplayRoom room, IMissionReports missions, TimeProvider clock)
+    BattleStore battles, ReplayRoom room, IMissionReports missions, TimeProvider clock, ArenaNames names)
     : PlayerServiceBase<IArenaService>(changes), IArenaService
 {
     [Switch]
     public async UnaryResult<ArenaReply> OpenArena(OpenArenaRequest request) =>
-        await ChangeAsync("Arena.Open", request, async change =>
+        await names.AddAsync(PlayerId, await ChangeAsync("Arena.Open", request, async change =>
         {
             _ = door.Enter();
             if (await keeper.HoldAsync(change) is { } held)
@@ -39,11 +40,11 @@ public sealed class ArenaService(
             if (opened.Refused is { } reason) throw Refused(ArenaReplies.CodeOf(reason));
             await ArenaStore.AddAsync(change, opened.Change!.After, now);
             return new() { Now = await InfoAsync(change, new(opened.Change.After, [], 0), now) };
-        });
+        }), Cancel);
 
     [Switch]
     public async UnaryResult<ArenaReply> SetDefense(SetDefenseRequest request) =>
-        await InArenaAsync("Arena.SetDefense", request, async (change, held) =>
+        await names.AddAsync(PlayerId, await InArenaAsync("Arena.SetDefense", request, async (change, held) =>
         {
             var (team, kindOf) = await TeamAsync(change, request.Units, request.Auto);
             var after = Must(keeper.Book.SetDefense(held.State, request.Units, kindOf)).After;
@@ -52,11 +53,11 @@ public sealed class ArenaService(
             var mine = held.Mine with { State = after, Power = copy.Power };
             await ArenaStore.SaveAsync(change, mine, held.Now);
             return new ArenaReply { Now = await InfoAsync(change, mine, held.Now) };
-        });
+        }), Cancel);
 
     [Switch]
     public async UnaryResult<ArenaReply> FindOpponents(FindOpponentsRequest request) =>
-        await InArenaAsync("Arena.FindOpponents", request, async (change, held) =>
+        await names.AddAsync(PlayerId, await InArenaAsync("Arena.FindOpponents", request, async (change, held) =>
         {
             var terms = door.Enter();
             // Asked first with nobody to draw from: the search costs more than all the rest.
@@ -69,11 +70,11 @@ public sealed class ArenaService(
             var mine = held.Mine with { State = after, Offers = offers };
             await ArenaStore.SaveAsync(change, mine, held.Now);
             return new ArenaReply { Now = await InfoAsync(change, mine, held.Now) };
-        });
+        }), Cancel);
 
     [Switch]
     public async UnaryResult<ArenaFightInfo> StartArena(StartArenaRequest request) =>
-        await InArenaAsync("Arena.Start", request, async (change, held) =>
+        await names.AddAsync(PlayerId, await InArenaAsync("Arena.Start", request, async (change, held) =>
         {
             var terms = door.Enter();
             if (request.ConfigHash != server.LiveHash.ToString()) throw Refused(BattleErrorCodes.OtherConfig);
@@ -108,12 +109,12 @@ public sealed class ArenaService(
             var info = ArenaReplies.Fight(saved, held.Now);
             info.Now = await InfoAsync(change, row, held.Now);
             return info;
-        });
+        }), Cancel);
 
     public async UnaryResult<GetArenaFightReply> GetArenaFight()
     {
         _ = door.Enter();
-        return new() { Fight = await store.FindFightAsync(PlayerId, null, Cancel) is { } open ? ArenaReplies.Fight(open, clock.GetUtcNow()) : null };
+        return new() { Fight = await store.FindFightAsync(PlayerId, null, Cancel) is { } open ? await names.AddAsync(PlayerId, ArenaReplies.Fight(open, clock.GetUtcNow()), Cancel) : null };
     }
 
     [Switch(StaysOpen = "a fight that has begun counts, with its rating and its reward")]
@@ -128,12 +129,12 @@ public sealed class ArenaService(
         // An id that is known gets its first answer or a refusal from the handler below, and costs no replay. Nor does a fight whose time is over.
         if (!fight.Ended && clock.GetUtcNow() < fight.Deadline && !await battles.IsKnownAsync(PlayerId, request.RequestId, Cancel))
             verdict = await judge.JudgeAsync(fight, request, Cancel);
-        return await InArenaAsync("Arena.Finish", request, async (change, held) => await EndAsync(change, request, held, request.Token, verdict));
+        return await names.AddAsync(PlayerId, await InArenaAsync("Arena.Finish", request, async (change, held) => await EndAsync(change, request, held, request.Token, verdict)), Cancel);
     }
 
     [Switch(StaysOpen = "whoever has begun a fight can always end it")]
     public async UnaryResult<ArenaFightReply> GiveUpArena(GiveUpArenaRequest request) =>
-        await InArenaAsync("Arena.GiveUp", request, async (change, held) => await EndAsync(change, request, held, request.Token, FightEnds.GivenUp));
+        await names.AddAsync(PlayerId, await InArenaAsync("Arena.GiveUp", request, async (change, held) => await EndAsync(change, request, held, request.Token, FightEnds.GivenUp)), Cancel);
 
     /// <param name="verdict">One of <see cref="FightEnds"/>. Null: nobody looked, because the fight had ended or its time was over.</param>
     private async Task<ArenaFightReply> EndAsync(Change change, IChangeRequest request, Held held, Guid token, string? verdict)
@@ -179,6 +180,7 @@ public sealed class ArenaService(
             {
                 // Nothing was written before a refusal, so this is still true.
                 var more = new ArenaRefused { Now = await InfoAsync(change, held.Mine, held.Now) };
+                await names.AddAsync(change.Command, change.PlayerId, more.Now, null, change.Cancel); // a refusal is not stored
                 Context.CallContext.ResponseTrailers.Add(ArenaRefused.Trailer, MessagePackSerializer.Serialize(more, Wire.Options));
                 throw;
             }

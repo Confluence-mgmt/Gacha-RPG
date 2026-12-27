@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Game.Contracts;
 using Game.Server.Hosting;
+using Game.Server.PlayerNames;
 using Game.Server.Social;
 using Game.Sim;
 
@@ -28,6 +29,7 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
 
     private readonly Dictionary<Guid, RoomPhone> _phones = [];
     private readonly Dictionary<Guid, RoomChoice> _choices = [];
+    private readonly Dictionary<Guid, string> _names = []; // only of those who have one
     private int _shown = -1; // the Version that the phones have
     private int _tidied = -1;
     private Guid _asked; // the fight whose start is under way
@@ -83,6 +85,31 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
             var refused = deed(Room);
             Show(now);
             return refused;
+        }
+    }
+
+    /// <summary>
+    /// How these players are called now, also of somebody who is just about to sit down. The room keeps no name longer than until the next
+    /// look (RoomKeeper.NamesAsync): support can take one away, and an account can go.
+    /// </summary>
+    /// <param name="names">Only of those who have one.</param>
+    public void Call(IReadOnlyCollection<Guid> players, IReadOnlyDictionary<Guid, string> names, long now)
+    {
+        lock (Room.Gate)
+        {
+            var changed = false;
+            foreach (var player in players)
+            {
+                var name = names.GetValueOrDefault(player);
+                if (name == _names.GetValueOrDefault(player)) continue;
+                changed |= Room.SeatOf(player) is not null;
+                if (name is null) _names.Remove(player);
+                else _names[player] = name;
+            }
+            foreach (var player in _names.Keys.Where(player => Room.SeatOf(player) is null && !players.Contains(player)).ToArray()) _names.Remove(player);
+            if (!changed || _isBroken) return;
+            _shown = -1; // the same Version once more
+            Show(now);
         }
     }
 
@@ -320,6 +347,7 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         {
             Number = seat.Number,
             Tag = FriendReplies.Tag(seat.Player),
+            Name = _names.GetValueOrDefault(seat.Player, NameBook.None),
             Here = seat is { LostAt: null, Left: false, IsQuiet: false },
             Ready = seat.Ready,
             Brings = Room.UnitsOf(seat),

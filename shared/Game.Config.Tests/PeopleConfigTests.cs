@@ -23,6 +23,10 @@ public class PeopleConfigTests
         ["a letter as a mark"] = ("social", "texts", "the mark \"x\" is none", r => r["texts"]!["marks"] = "-x"),
         ["a bad word with a space"] = ("social", "badWords", "\"so bad\" has other signs than letters", r => r["badWords"] = Bad("so bad")),
         ["a word that is bad and allowed"] = ("social", "allowedWords", "is bad and allowed", r => (r["badWords"], r["allowedWords"]) = (Bad("blorp"), new JArray("Blorp"))),
+        ["a player's name that does not fit"] = ("player_names", "name", "2 to 12 letters do not fit, or not into 11 bytes", r => r["rules"]!["name"]!["maxBytes"] = 11),
+        ["a letter as a mark in a player's name"] = ("player_names", "name", "the mark \"x\" is none", r => r["rules"]!["name"]!["marks"] = "x"),
+        ["a reserved name with a digit"] = ("player_names", "reserved", "\"Player1\" has other signs than A to Z", r => ((JArray)r["rules"]!["reserved"]!).Add("Player1")),
+        ["no days between two names"] = ("player_names", "-", "changeDays: number too small", r => r["rules"]!["changeDays"] = 0),
         ["a number too few"] = ("rooms", "-", "countdownMs: is missing", r => ((JObject)r["rules"]!).Remove("countdownMs")),
         ["more than all of the reward"] = ("rooms", "-", "idleShareBp: number too big", r => r["rules"]!["idleShareBp"] = 10_001),
         ["nothing for whoever does nothing"] = ("rooms", "-", "idleShareBp: number too small", r => r["rules"]!["idleShareBp"] = 0),
@@ -68,6 +72,20 @@ public class PeopleConfigTests
         Assert.Equal((100, 14, "crystals", 1, 100), (friends.MostFriends, friends.RequestDays, friends.FirstBattle.Id, friends.FirstBattle.Count, friends.FirstBattlesMost));
         Assert.Equal((30, 3, 30, 14, 24, 5), (guilds.MostMembers, guilds.MostOfficers, guilds.LeaderGoneDays, guilds.RequestDays, guilds.LeaveWaitHours, guilds.ReportsPerDay));
         Assert.Equal([(20, "guild_mark", 50), (50, "guild_mark", 100), (100, "guild_mark", 150)], guilds.GoalSteps.Select(step => (step.Wins, step.Gives.Single().Id, step.Gives.Single().Count)));
+    }
+
+    /// <summary>Ticket T-164: 2 to 12 letters, and one change in 30 days. The other numbers are ours.</summary>
+    [Fact]
+    public void PlayerNameNumbers()
+    {
+        var names = Shipped.PlayerNames!;
+        Assert.Equal((2, 12, 30), (names.Name.MinLetters, names.Name.MaxLetters, names.ChangeDays));
+        Assert.Contains("Player", names.Reserved); // what the app calls somebody without a name
+
+        // A version from before the file stays readable, and the validator wants it now.
+        var before = Sample.Shipped.With("player_names", null);
+        Assert.Null(ConfigLoader.Load(before).PlayerNames);
+        Assert.Contains(Check(before), p => p is { File: "player_names", Reason: "the file is missing" });
     }
 
     /// <summary>13.1, 13.2 and 13.4.</summary>

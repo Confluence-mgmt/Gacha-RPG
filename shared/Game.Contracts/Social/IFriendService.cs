@@ -95,6 +95,9 @@ namespace Game.Contracts
         [Key(3)] public bool Online { get; set; }
 
         [Key(4)] public long SinceMs { get; set; }
+
+        /// <summary>Empty: this player has none. Show "Player" and the Tag then, and never say why: IPlayerNameService.</summary>
+        [Key(5)] public string Name { get; set; } = "";
     }
 
     [MessagePackObject]
@@ -105,6 +108,9 @@ namespace Game.Contracts
         [Key(1)] public int Tag { get; set; }
 
         [Key(2)] public int Rank { get; set; }
+
+        /// <summary>Empty: this player has none. Show "Player" and the Tag then, and never say why: IPlayerNameService.</summary>
+        [Key(3)] public string Name { get; set; } = "";
     }
 
     [MessagePackObject]
@@ -125,6 +131,9 @@ namespace Game.Contracts
 
         /// <summary>From then on the player can ask again.</summary>
         [Key(4)] public long EndsAtMs { get; set; }
+
+        /// <summary>As FriendInfo.Name. Always empty where Tag is 0.</summary>
+        [Key(5)] public string Name { get; set; } = "";
     }
 
     [MessagePackObject]
@@ -135,6 +144,9 @@ namespace Game.Contracts
         [Key(1)] public int Tag { get; set; }
 
         [Key(2)] public long AtMs { get; set; }
+
+        /// <summary>As FriendInfo.Name.</summary>
+        [Key(3)] public string Name { get; set; } = "";
     }
 
     [MessagePackObject]
@@ -148,6 +160,9 @@ namespace Game.Contracts
 
         /// <summary>A friend already, so the results screen offers nothing.</summary>
         [Key(3)] public bool IsFriend { get; set; }
+
+        /// <summary>As FriendInfo.Name.</summary>
+        [Key(4)] public string Name { get; set; } = "";
     }
 
     /// <summary>For the results screen. The call that ends a battle has it in its answer.</summary>

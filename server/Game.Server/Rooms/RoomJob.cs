@@ -51,6 +51,7 @@ public sealed class RoomJob(
         await using var scope = scopes.CreateAsyncScope();
         var (store, ender) = (scope.ServiceProvider.GetRequiredService<RoomStore>(), scope.ServiceProvider.GetRequiredService<RoomEnder>());
         await EndOldSessionsAsync(store, stop);
+        await keeper.NamesAsync(people => scope.ServiceProvider.GetRequiredService<RoomDoor>().NamesAsync(people, stop));
         // The server that ended a fight is at it by itself for the first moment.
         var silent = Silent;
         if (mayJudge()) await ForAllAsync("end", after => store.SilentAsync(silent, after, stop), async due =>

@@ -6,6 +6,7 @@ using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Drops;
 using Game.Server.Hosting;
+using Game.Server.PlayerNames;
 using Game.Server.Ranks;
 using Game.Server.Selling;
 using Game.Server.Shops;
@@ -20,7 +21,7 @@ namespace Game.Server.Rooms;
 /// </summary>
 public sealed class RoomEnder(
     RoomJob job, ChangeHandler changes, RoomStore store, RoomDoor door, RoomTerms terms, DailyRules daily, ConfigArchive archive, StageLooter looter, EventEarnings events, StageXpOf stageXp, TeamXp units, AutoSeller seller, IPlayerRanks ranks, IPlayerEnergy energy,
-    IMissionReports missions, PlayerFriends friends, PlayerGuild guild, IOptions<ServerSettings> settings, TimeProvider clock, ILogger<RoomEnder> log)
+    IMissionReports missions, PlayerFriends friends, PlayerGuild guild, IOptions<ServerSettings> settings, TimeProvider clock, ILogger<RoomEnder> log, EntryNames names)
 {
     /// <summary>Also the reason in the ledger, the box and the mail. Stored: never rename them.</summary>
     private const string Back = "Rooms.Back", Win = "Rooms.Win";
@@ -74,7 +75,7 @@ public sealed class RoomEnder(
             return null;
         var won = saved.Result == RoomEnds.Won;
         var config = won ? await archive.GetAsync(saved.Config, cancel) : null; // before the change: it may have to read and check a lot
-        return await changes.RunForJobAsync($"{Win}.{fight}", Today, player, async (change, request) =>
+        return await names.AddAsync(player, await changes.RunForJobAsync($"{Win}.{fight}", Today, player, async (change, request) =>
         {
             // Again, now that nobody else is at it.
             var me = (await RoomStore.LoadAsync(change, fight)).Players.Single(one => one.Player == player);
@@ -107,7 +108,7 @@ public sealed class RoomEnder(
             reward.First = await friends.BattleOverAsync(change, request, [.. saved.Players.Where(one => one.Player != player && one.State != RoomStore.Gone).Select(one => one.Player)]);
             await RoomStore.PaidAsync(change, fight, reward, won && !me.Acted ? endedAt : null);
             return reward;
-        }, cancel);
+        }, cancel), cancel);
     }
 
     /// <summary>The currency of events, which is always counted, cut like all the rest of a win of somebody who did nothing (R50): rounded down.</summary>

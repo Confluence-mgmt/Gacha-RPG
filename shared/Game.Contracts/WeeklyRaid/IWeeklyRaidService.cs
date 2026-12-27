@@ -71,6 +71,9 @@ namespace Game.Contracts
         [Key(3)] public bool IsMe { get; set; }
 
         [Key(4)] public bool IsFriend { get; set; }
+
+        /// <summary>As FriendInfo.Name. Always empty where Tag is 0.</summary>
+        [Key(5)] public string Name { get; set; } = "";
     }
 
     [MessagePackObject]

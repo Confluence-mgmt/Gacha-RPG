@@ -111,6 +111,7 @@ public sealed partial class RoomKeeper(
         if (!phone.MayAsk(clock.Now(), WeightOfDatabase)) return ErrorCodes.TooManyRequests;
         if (WrongApp(request.Version, request.ConfigHash) is { } wrong) return wrong;
         Guid? guild = null;
+        IReadOnlyDictionary<Guid, string> names;
         await using (var scope = scopes.CreateAsyncScope())
         {
             var door = scope.ServiceProvider.GetRequiredService<RoomDoor>();
@@ -118,6 +119,7 @@ public sealed partial class RoomKeeper(
             if (request.Kind == RoomKind.Guild && (guild = await door.GuildOfAsync(phone.Player, cancel)) is null) return RoomsErrorCodes.KindClosed;
             if (await door.WhyLockedAsync(phone.Player, request.Raid, cancel) is { } locked) return locked;
             await door.CheckSwitchAsync(request.Raid, cancel);
+            names = await door.NamesAsync([phone.Player], cancel);
         }
         cancel.ThrowIfCancellationRequested();
         if (phone.ClosedFor is { } closed) return closed;
@@ -127,6 +129,7 @@ public sealed partial class RoomKeeper(
         if (room is null) return refused;
         var live = NewLive(room, request.Kind, guild);
         _live[room] = live;
+        live.Call([phone.Player], names, clock.Now());
         live.EnterFirst(phone, clock.Now());
         _ = loops.RegisterActionAsync((in LogicLooperActionContext _) => Frame(live));
         if (_stops) CloseForStop(live); // it began to stop meanwhile, and may have looked at all rooms already
@@ -178,6 +181,7 @@ public sealed partial class RoomKeeper(
             var (host, people) = room is null ? (null, []) : PeopleIn(room);
             if (!await door.MayMeetAsync(me, live?.Kind ?? RoomKind.Code, live?.Guild, host, people, cancel)) break;
             if (await door.WhyLockedAsync(me, RaidOf(room!), cancel) is { } locked) return locked; // only for somebody who may know of the room
+            live!.Call([me, .. people], await door.NamesAsync([me, .. people], cancel), clock.Now());
             var refused = Enter(phone, room!, people);
             if (refused == RoomsErrorCodes.NoRoom) break; // closed meanwhile
             if (refused != ErrorCodes.TryAgain || look == LooksAtTheDoor - 1) return refused;
@@ -241,6 +245,18 @@ public sealed partial class RoomKeeper(
             lock (live.Room.Gate)
                 if (live.Room.HasSeatFor(viewer)) found.Add(new(live.Room.Code, live.Room.Raid, live.Room.Host, [.. live.Room.Seats.Select(seat => seat.Player)]));
         return found;
+    }
+
+    /// <summary>
+    /// How everybody in the rooms of this server is called now. RoomJob asks for it in each of its rounds, so that a name that support took
+    /// away, or one of an account that goes, is off every screen a few seconds later. One question for all of them.
+    /// </summary>
+    public async Task NamesAsync(Func<IReadOnlyCollection<Guid>, Task<IReadOnlyDictionary<Guid, string>>> read)
+    {
+        var rooms = _live.Values.Select(live => (Live: live, PeopleIn(live.Room).People)).ToArray();
+        if (rooms.Length == 0) return;
+        var names = await read([.. rooms.SelectMany(room => room.People).Distinct()]);
+        foreach (var (live, people) in rooms) live.Call(people, names, clock.Now());
     }
 
     /// <summary>Saved by whatever server. The phone of this player may be here.</summary>

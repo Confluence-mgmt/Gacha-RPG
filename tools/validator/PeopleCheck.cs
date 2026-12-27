@@ -1,6 +1,6 @@
 namespace Game.Config.Validator;
 
-/// <summary>social.json, and "privacy" in regions.json. rooms.json has only numbers, which its schema holds.</summary>
+/// <summary>social.json, player_names.json, and "privacy" in regions.json. rooms.json has only numbers, which its schema holds.</summary>
 internal sealed partial class LinkCheck
 {
     /// <summary>GDPR 12(3): one month, and February has 28 days.</summary>
@@ -22,6 +22,21 @@ internal sealed partial class LinkCheck
         if (matching.GatherMs >= config.Rooms!.HoldSeatMs) Bad("matching", "gatherMs", $"{matching.GatherMs} is not less than the {config.Rooms.HoldSeatMs} for which a room holds a seat");
     }
 
+    /// <summary>player_names.json.</summary>
+    [Check]
+    private void PlayerNames()
+    {
+        var names = config.PlayerNames!;
+        CheckText("player_names", "name", names.Name);
+        foreach (var word in names.Reserved.Where(word => !word.All(char.IsAsciiLetter))) Bad("player_names", "reserved", $"\"{word}\" has other signs than A to Z");
+    }
+
+    private void CheckText(string file, string id, TextLimits text)
+    {
+        if (text.MinLetters > text.MaxLetters || text.MaxBytes < text.MaxLetters) Bad(file, id, $"{text.MinLetters} to {text.MaxLetters} letters do not fit, or not into {text.MaxBytes} bytes");
+        foreach (var mark in text.Marks.Where(mark => !char.IsPunctuation(mark) && !char.IsSymbol(mark))) Bad(file, id, $"the mark \"{mark}\" is none");
+    }
+
     [Check]
     private void People()
     {
@@ -36,11 +51,7 @@ internal sealed partial class LinkCheck
             foreach (var good in step.Gives) CheckGood("guilds.goalSteps", good);
             Once("social", "guilds.goalSteps", step.Gives.Select(good => good.Id));
         }
-        foreach (var (name, text) in new[] { ("names", social.Names), ("texts", social.Texts) })
-        {
-            if (text.MinLetters > text.MaxLetters || text.MaxBytes < text.MaxLetters) Bad("social", name, $"{text.MinLetters} to {text.MaxLetters} letters do not fit, or not into {text.MaxBytes} bytes");
-            foreach (var mark in text.Marks.Where(mark => !char.IsPunctuation(mark) && !char.IsSymbol(mark))) Bad("social", name, $"the mark \"{mark}\" is none");
-        }
+        foreach (var (name, text) in new[] { ("names", social.Names), ("texts", social.Texts) }) CheckText("social", name, text);
         foreach (var word in social.BadWords.Select(bad => bad.Word).Concat(social.AllowedWords).Where(word => !word.All(char.IsLetter))) Bad("social", "badWords", $"\"{word}\" has other signs than letters");
         foreach (var word in social.BadWords.Select(bad => bad.Word).Intersect(social.AllowedWords, StringComparer.OrdinalIgnoreCase)) Bad("social", "allowedWords", $"\"{word}\" is bad and allowed");
 

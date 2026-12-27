@@ -3,6 +3,7 @@ using Game.Config;
 using Game.Contracts;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.PlayerNames;
 using Game.Server.Privacy;
 using Grpc.Core;
 using MagicOnion;
@@ -11,7 +12,7 @@ using Npgsql;
 namespace Game.Server.Social;
 
 public sealed class GuildService(
-    NpgsqlDataSource database, ChangeHandler changes, GameConfig config, GuildTerms terms, GuildClock clock, GuildStore store, FriendStore friends, FriendPlaces places, SocialPeople people, IGuildRooms rooms)
+    NpgsqlDataSource database, ChangeHandler changes, GameConfig config, GuildTerms terms, GuildClock clock, GuildStore store, FriendStore friends, FriendPlaces places, SocialPeople people, IGuildRooms rooms, NameBook names, EntryNames entries)
     : PlayerServiceBase<IGuildService>(changes), IGuildService
 {
     private readonly GuildHall hall = new(terms.Guild);
@@ -114,7 +115,7 @@ public sealed class GuildService(
 
     [Asks(Feature.Guild)]
     [Switch(Feature = "Guilds")]
-    public async UnaryResult<InviteToGuildReply> InviteToGuild(InviteToGuildRequest request) => await ChangeAsync("Social.InviteToGuild", request, async change =>
+    public async UnaryResult<InviteToGuildReply> InviteToGuild(InviteToGuildRequest request) => await entries.AddAsync(PlayerId, await ChangeAsync("Social.InviteToGuild", request, async change =>
     {
         if (string.IsNullOrEmpty(request.Code) == (request.PersonId == Guid.Empty)) throw RefusedException.BadRequest();
         var code = request.PersonId == Guid.Empty ? FriendCode.Read(request.Code) ?? throw Refused(SocialErrorCodes.CodeWrong) : null;
@@ -152,7 +153,7 @@ public sealed class GuildService(
             return await FriendStore.FriendAsync(change, request.PersonId) is { } friend
                 && (await people.ReadAsync(change.Command, [me, friend], now, change.Cancel)).Open(me, friend) ? friend : null;
         }
-    });
+    }), Cancel);
 
     [Asks(Feature.Guild)]
     [Switch(Feature = "Guilds")]
@@ -250,16 +251,18 @@ public sealed class GuildService(
         var officer = GuildHall.May(me.Role, GuildRight.Accept);
         var asking = !officer ? [] : state.Requests.Where(request => !request.Hidden && !request.Taken).Select(request => guild.Row.Requests.Single(row => guild.Number(row.Player) == request.Player)).ToArray();
         var theirs = (await store.PlayersAsync(command, [.. asking.Select(request => request.Player)], now.Now, Cancel)).ToDictionary(row => row.Player);
+        var invites = !officer ? [] : guild.Row.Invites.Where(invite => invite.At > now.Now.AddDays(-terms.Guild.RequestDays)).ToArray();
+        var named = await names.ReadAsync(command, [.. state.Members.Select(guild.Player), .. asking.Select(request => request.Player), .. invites.Select(invite => invite.Player).OfType<Guid>()], Cancel);
         return new()
         {
             Info = GuildReplies.Info(guild, terms)!,
             Members = [.. state.Members.OrderByDescending(member => member.Role).ThenBy(member => member.JoinedAt).ThenBy(member => member.Player)
-                .Select(member => GuildReplies.Member(member, guild, known, guild.Player(me), now.Week))],
+                .Select(member => GuildReplies.Member(member, guild, known, guild.Player(me), now.Week, named))],
             MyRole = (GuildPlace)me.Role,
             Goal = GuildReplies.Goal(guild, me, terms, clock, now.Week),
             // Somebody who went into another guild meanwhile, or cannot be in one, is not told to be there.
-            Asking = [.. asking.Where(request => CanCome(theirs[request.Player], now, known)).Select(request => new GuildAskingInfo { Id = request.Id, Tag = FriendReplies.Tag(request.Player), Rank = known.Rank(request.Player) })],
-            Invited = !officer ? [] : [.. guild.Row.Invites.Where(invite => invite.At > now.Now.AddDays(-terms.Guild.RequestDays)).Select(invite => GuildReplies.Invited(invite.Id, invite.Player, invite.Code, invite.At, terms))],
+            Asking = [.. asking.Where(request => CanCome(theirs[request.Player], now, known)).Select(request => new GuildAskingInfo { Id = request.Id, Tag = FriendReplies.Tag(request.Player), Rank = known.Rank(request.Player), Name = named.GetValueOrDefault(request.Player, NameBook.None) })],
+            Invited = [.. invites.Select(invite => GuildReplies.Invited(invite.Id, invite.Player, invite.Code, invite.At, terms, invite.Player is { } to ? named.GetValueOrDefault(to, NameBook.None) : NameBook.None))],
             EditFromMs = guild.Row.EditFrom > now.Now ? guild.Row.EditFrom.ToUnixTimeMilliseconds() : 0,
         };
     }
