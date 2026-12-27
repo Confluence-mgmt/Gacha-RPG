@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 
 namespace Game.Client.Tests
@@ -114,6 +115,52 @@ namespace Game.Client.Tests
             var run = Run("take", Licence, "", filter: "import sys\nprint('license half a line')\nsys.exit(3)");
             Assert.AreEqual(9, run.Code);
             StringAssert.DoesNotContain("half a line", run.Shown);
+        }
+
+        /// <summary>
+        /// What is left of a stopped run: GitHub gives 5 minutes for all of it. A normal sign-in needs 16 s, and so does giving back. Whoever changes a
+        /// number here counts again: too short, and the licence is taken after it was given back. Too long, and nobody gives it back.
+        /// </summary>
+        [Test]
+        public void TheTimesFit()
+        {
+            var script = ClientFolder.Read("ci/licence.sh");
+            int[] Numbers(string pattern) => Regex.Matches(script, pattern).Select(m => int.Parse(m.Groups[1].Value)).ToArray();
+            CollectionAssert.AreEqual(new[] { 60 }, Numbers(@"\$\{SIGN_IN_LIMIT:-(\d+)\}"));
+            StringAssert.DoesNotContain("SIGN_IN_LIMIT", ClientFolder.Read("../.github/workflows/client.yml"));
+            var ends = Numbers("wait_for \"\\$unity\" (\\d+)");
+            CollectionAssert.AreEqual(new[] { 10, 10 }, ends);
+            StringAssert.Contains("wait_for() { for _ in $(seq $(($2 * 5))); do", script);
+            StringAssert.Contains("|| return 0; sleep 0.2; done; }", script, "five times a fifth of a second");
+            const int GitHub = 300, Normal = 16;
+            Assert.LessOrEqual(60 + ends.Sum() + 5 * Normal, GitHub - 60);
+        }
+
+        /// <summary>What is ended is the Unity of this job: another one on the machine is not waited for and goes on, also one that signs in.</summary>
+        [Test]
+        public void OnlyThisUnity()
+        {
+            var temp = Directory.CreateTempSubdirectory("client-only-").FullName;
+            try
+            {
+                foreach (var folder in new[] { "/ci", "/unity/Editor", "/other/Editor", "/home", "/tmp" }) Directory.CreateDirectory(temp + folder);
+                foreach (var file in new[] { "licence.sh", "serial.py", "redact.py" }) File.Copy(Path.Combine(ClientFolder.Path, "ci", file), $"{temp}/ci/{file}");
+                File.WriteAllText(temp + "/ci/versions.sh", $"UNITY_ROOT={temp}/unity\n");
+                foreach (var one in new[] { "unity", "other" }) File.WriteAllText($"{temp}/{one}/Editor/Unity", "#!/usr/bin/env bash\nfor _ in $(seq 300); do sleep 0.2; done\n");
+                File.WriteAllText(temp + "/both.sh", $@"chmod +x {temp}/*/Editor/Unity
+{temp}/other/Editor/Unity -serial nobody & other=$!
+{temp}/unity/Editor/Unity -runTests & own=$!
+sleep 1
+TAKEN=failure bash {temp}/ci/licence.sh return
+for one in other own; do kill -0 ${{!one}} 2> /dev/null && echo $one lives || echo $one ended; done
+kill $other
+");
+                var run = ClientFolder.Run("bash", "", new() { ["HOME"] = temp + "/home", ["TMPDIR"] = temp + "/tmp", ["SIGN_IN_LIMIT"] = "1" }, temp + "/both.sh");
+                StringAssert.DoesNotContain("the sign-in still runs", run.Text);
+                StringAssert.Contains("licence: a Unity still runs and is ended\n", run.Text);
+                StringAssert.Contains("other lives\nown ended\n", run.Text);
+            }
+            finally { Directory.Delete(temp, true); }
         }
 
         [Test]

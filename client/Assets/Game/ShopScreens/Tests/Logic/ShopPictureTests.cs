@@ -1,3 +1,4 @@
+using System.Linq;
 using Game.Menu.Tests;
 using NUnit.Framework;
 
@@ -22,6 +23,32 @@ namespace Game.ShopScreens.Tests
             {
                 using var menu = Open(glass);
                 PictureTable.Holds(menu, glass, name, Table);
+            }
+        }
+
+        /// <summary>Only a plate that is nothing but ground may run to the edge of the glass, as that of every bar does.</summary>
+        [Test]
+        public void TheHeadStaysInside()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = Open(glass);
+                var out_ = menu.Pieces.Where(p => p.Counts != "art" && p.Counts != "scrim" && p.Window == null && (p.Box.Y < glass.Above || p.Box.Bottom > glass.Height - glass.Below || p.Box.X < 0 || p.Box.Right > glass.Width));
+                CollectionAssert.IsEmpty(out_.Select(p => p.Id), name);
+                Assert.AreEqual(0, menu.Pieces.First(p => p.Id == "Head").Box.Y, name + ": its ground still reaches the edge");
+            }
+        }
+
+        [Test]
+        public void TheArrowsAreAPair()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = Open(glass);
+                Assert.AreEqual(("icon_before", "icon_next"), (menu.Part("Before/sh_market").Art, menu.Part("After/sh_market").Art));
+                var (before, after) = (menu.Place("Before/sh_market"), menu.Place("After/sh_market"));
+                Assert.AreEqual(glass.Width, before.MiddleX + after.MiddleX, 1, name + ": as far from one side as from the other");
+                Assert.AreEqual((before.Y, before.Width, before.Height), (after.Y, after.Width, after.Height), name);
             }
         }
 

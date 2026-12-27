@@ -8,7 +8,8 @@
 
 - R24: No third-party skill, agent plugin, prompt pack or community MCP server
 - R28, R30: The real screenshots are the source of truth
-- R58: Why this comes late, and that nothing waits for it
+- R58, R72: Why this came late, and why it starts now
+- R70, R71: The look of the figures; the menus must fit them
 
 **Borrows:** The parts and the token file of T-040, the art tool of T-036, the real figure of T-030
 
@@ -16,7 +17,7 @@
 
 **Stays out of:** Screen code, `sim/`, `server/`, `config/`
 
-**Blocked by:** T-021, T-030, T-040
+**Blocked by:** T-021, T-040
 
 **Done when:**
 1. Home and Battle with real painted art, in the running app: two proposals that differ in shape, material and light, not only in color → `docs/style/look2.md`

@@ -509,7 +509,7 @@ namespace Game.Boot.Tests
             Assert.AreEqual(StartStep.Offline, flow.Step);
             foreach (var id in new[] { "change", "month-1", "send" }) await flow.TapAgeAsync(id);
             await flow.RunAsync();
-            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Child), (flow.Step, _band));
+            Assert.AreEqual((StartStep.Ready, (PlayerAgeBand?)PlayerAgeBand.Child), (flow.Step, _band));
             var bytes = _server.Arrived.Where(a => a.Call.EndsWith("/AnswerAge", StringComparison.Ordinal)).Select(a => Convert.ToBase64String(a.Bytes)).ToArray();
             Assert.AreEqual((arrived ? 2 : 1, 1), (bytes.Length, bytes.Distinct().Count()));
         }
@@ -538,7 +538,7 @@ namespace Game.Boot.Tests
             _server.Offline = false;
             _steps.Clear();
             await App("1.1").RunAsync();
-            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Child), (_now.Step, _band));
+            Assert.AreEqual((StartStep.Ready, (PlayerAgeBand?)PlayerAgeBand.Child), (_now.Step, _band));
             CollectionAssert.DoesNotContain(_steps, StartStep.AgeQuestion);
             Assert.AreEqual((arrived ? 2 : 1, 1), (Answers().Length, Answers().Select(a => a.RequestId).Distinct().Count()));
             Assert.AreEqual((0, "Child"), (Waiting(), Text("start/age-band.txt")));
@@ -563,7 +563,7 @@ namespace Game.Boot.Tests
             _store.Trouble = SecretState.Lost;
             await App().RunAsync();
             await _now.StartAnewAsync();
-            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Child, 0), (_now.Step, _band, Waiting()));
+            Assert.AreEqual((StartStep.Ready, (PlayerAgeBand?)PlayerAgeBand.Child, 0), (_now.Step, _band, Waiting()));
         }
 
         /// <summary>With the account it goes too, whether the phone knows at once or finds it out later.</summary>
@@ -600,7 +600,7 @@ namespace Game.Boot.Tests
             Assert.AreEqual((StartStep.Trouble, 1), (_now.Step, Waiting()));
             _faultyAnswer = false;
             await _now.RunAsync();
-            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Child, 0), (_now.Step, _band, Waiting()));
+            Assert.AreEqual((StartStep.Ready, (PlayerAgeBand?)PlayerAgeBand.Child, 0), (_now.Step, _band, Waiting()));
         }
 
         /// <summary>The phone is full: the log says that, and nothing of what was typed.</summary>
@@ -644,7 +644,7 @@ namespace Game.Boot.Tests
             foreach (var digit in "1998") await flow.TapAgeAsync("year-" + digit);
             await flow.TapAgeAsync("next");
             await flow.TapAgeAsync("send");
-            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Adult), (flow.Step, _band));
+            Assert.AreEqual((StartStep.Ready, (PlayerAgeBand?)PlayerAgeBand.Adult), (flow.Step, _band));
         }
 
         /// <summary>Deleting and starting again is no way to an older band: the server knows the phone by its key, and says nothing about it.</summary>
@@ -659,7 +659,7 @@ namespace Game.Boot.Tests
             await _now.StartAsync();
             Assert.AreEqual(StartStep.AgeQuestion, _now.Step);
             await AnswerAsync(_now, 5, 1998);
-            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Child), (_now.Step, _band));
+            Assert.AreEqual((StartStep.Ready, (PlayerAgeBand?)PlayerAgeBand.Child), (_now.Step, _band));
         }
 
         /// <summary>With another key the server does not know the phone. The phone still knows the band, and says it.</summary>
@@ -676,7 +676,7 @@ namespace Game.Boot.Tests
             Assert.AreEqual(StartStep.AgeQuestion, _now.Step, "the player chose it, so nobody says that the old account is deleted");
             await AnswerAsync(_now, 5, 1998);
             Assert.AreEqual(PlayerAgeBand.Child, Answers().Last().PhoneSays);
-            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Child), (_now.Step, _band));
+            Assert.AreEqual((StartStep.Ready, (PlayerAgeBand?)PlayerAgeBand.Child), (_now.Step, _band));
         }
 
         /// <summary>
@@ -769,7 +769,7 @@ namespace Game.Boot.Tests
             Assert.AreEqual(StartStep.AgeQuestion, _now.Step);
             CollectionAssert.DoesNotContain(Files(), "pulls/1.pull", "it was the old account's");
             await AnswerAsync(_now, 5, 1998);
-            Assert.AreEqual((PlayerAgeBand.Child, PlayerAgeBand.Child), (_band, Answers().Last().PhoneSays));
+            Assert.AreEqual(((PlayerAgeBand?)PlayerAgeBand.Child, (PlayerAgeBand?)PlayerAgeBand.Child), (_band, Answers().Last().PhoneSays));
             Erase();
             await App().RunAsync();
             Assert.AreEqual(StartStep.NewGame, _now.Step, "the choice counted once");
@@ -802,7 +802,7 @@ namespace Game.Boot.Tests
             await _now.GoOn();
             Assert.AreEqual(StartStep.AgeQuestion, _now.Step);
             await AnswerAsync(_now, 5, 1998);
-            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Adult), (_now.Step, Answers().Single().PhoneSays));
+            Assert.AreEqual((StartStep.Ready, (PlayerAgeBand?)PlayerAgeBand.Adult), (_now.Step, Answers().Single().PhoneSays));
             Assert.AreNotEqual(old, SignIn.Player);
             Assert.AreEqual(0, Waiting());
         }

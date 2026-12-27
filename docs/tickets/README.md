@@ -75,13 +75,13 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-067 | A battle uses everything the player has | serial | T-045, T-047, T-052, T-055, T-058, T-060 | merged |
 | T-068 | Limits for reading and for stuck changes | serial | T-065 | merged |
 | T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067, T-075, T-085, T-087, T-088 | todo |
-| T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069 | todo |
+| T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069, T-133 | todo |
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | todo |
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
-| T-076 | The look, second round, with real art | serial | T-021, T-030, T-040 | todo |
+| T-076 | The look, second round, with real art | serial | T-021, T-040 | todo |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | merged |
 | T-078 | From the map to the result | parallel | T-021, T-055, T-077 | merged |
 | T-079 | Units, equipment and growing | parallel | T-077 | merged |
@@ -97,14 +97,47 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-089 | The first start, and the start after a deletion | serial | T-081 | merged |
 | T-090 | The file with my data really reaches me | serial | T-081, T-089 | merged |
 | T-091 | A real list of words for names | parallel | T-055 | merged |
-| T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | in flight |
+| T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | approved c69742197f38c6d32e5cb30996a542b3b458541f |
 | T-093 | No file that every ticket has to change | serial | T-055, T-085, T-087, T-091 | merged |
 | T-094 | Art tools for key poses in pixels | parallel | T-036, T-037 | merged |
 | T-095 | Enough crystals for a free player, every month | parallel | T-049, T-085 | merged |
 | T-096 | Word lists: what the last review left over | parallel | T-091, T-093 | merged |
 | T-097 | The Unity licence always comes back | parallel | T-073 | merged |
 | T-098 | First start: what the last review left over | parallel | T-089, T-029 | todo |
-| T-099 | The full test of the app is green | parallel | T-079, T-097 | approved 989bb60c7ef2c4388d84d8705a9b251d82fcc971 |
+| T-099 | The full test of the app is green | parallel | T-079, T-097 | merged |
 | T-100 | What the app keeps on the phone is private | serial | T-090, T-092 | todo |
-| T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | todo |
-| T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | todo |
+| T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | in flight |
+| T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | in flight |
+| T-103 | The price list for real money | parallel | none | todo |
+| T-104 | Crystals owed after a refund | serial | none | todo |
+| T-105 | The book of purchases | serial | T-103 | todo |
+| T-106 | Purchases of Apple are checked | parallel | T-105 | todo |
+| T-107 | Purchases of Google are checked | parallel | T-105 | todo |
+| T-108 | A refund takes back what it gave | serial | T-104, T-105 | todo |
+| T-109 | The stores' notices reach us | serial | T-106, T-107, T-108 | todo |
+| T-110 | Monthly Card and Starter Pack | parallel | T-105, T-108 | todo |
+| T-111 | A pull bought directly with money | parallel | T-105, T-108 | todo |
+| T-112 | Purchases on the admin page | parallel | T-105, T-108 | todo |
+| T-113 | The app's side of a purchase | parallel | T-105 | todo |
+| T-114 | The shop for real money on screen | parallel | T-110, T-111, T-113 | todo |
+| T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | todo |
+| T-116 | Link an account and get it back on a new phone: server | serial | none | in flight |
+| T-117 | Two accounts, one login: server | serial | T-116 | todo |
+| T-118 | Deleting a linked account: server | parallel | T-116 | todo |
+| T-119 | "Move the account" and "I already have an account" | serial | T-098, T-100, T-116, T-117, T-118 | todo |
+| T-120 | Native sign-in with Apple and Google | parallel | T-116 | todo |
+| T-121 | Unity's purchasing package behind our interface | serial | T-113 | todo |
+| T-122 | Apple's sandbox: a real purchase and a real refund | serial | T-008, T-009, T-109, T-114, T-121 | todo |
+| T-123 | Google's test purchases: a real purchase and a real refund | serial | T-008, T-009, T-109, T-114, T-121 | todo |
+| T-124 | Real sign-in on both platforms | serial | T-008, T-009, T-118, T-119, T-120 | todo |
+| T-125 | The web page for deleting an account | serial | T-009, T-118, T-124 | todo |
+| T-126 | Age signals of the stores | serial | T-109, T-122, T-123 | todo |
+| T-127 | Open the shop | serial | T-112, T-115, T-122, T-123, T-124, T-125, T-126 | todo |
+| T-128 | Words for effects that the fight already knows | serial | none | todo |
+| T-129 | Effects with a condition | serial | T-128 | todo |
+| T-130 | Things that happen by themselves | serial | T-129 | todo |
+| T-131 | The burning state | serial | T-130 | todo |
+| T-132 | Faster items | serial | T-131 | todo |
+| T-133 | Strength that grows | serial | T-132 | todo |
+| T-134 | The kits of the first ten units | serial | T-128, T-129, T-130, T-131, T-132, T-133 | todo |
+| T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
