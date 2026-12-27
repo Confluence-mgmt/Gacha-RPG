@@ -10,6 +10,7 @@ using ActionSlot = Game.Sim.ActionSlot;
 namespace Game.Impact.Tests
 {
     /// <summary>The one guard knows of every large change of brightness when and where it is, and whoever wants one asks it first.</summary>
+    [Parallelizable(Fights.AtOnce)]
     public sealed class LightBudgetTests
     {
         private static readonly LightBox Large = LightBox.Around(400, 600, 420, 420), Small = LightBox.Around(400, 600, 180, 180), Beside = LightBox.Around(800, 600, 180, 180), Far = LightBox.Around(400, 200, 180, 180);

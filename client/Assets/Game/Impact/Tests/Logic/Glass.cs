@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -17,7 +18,7 @@ namespace Game.Impact.Tests
     internal sealed class Glass
     {
         private static readonly Dictionary<PlainShape, (byte[] Bytes, int Size)> Shapes = new[] { PlainShape.Person, PlainShape.Beast, PlainShape.Giant }.ToDictionary(s => s, s => (PlainLooks.Paint(s, 384), 384));
-        private static readonly Dictionary<ImpactPicture, byte[]> Pictures = new Dictionary<ImpactPicture, byte[]>();
+        private static readonly ConcurrentDictionary<ImpactPicture, byte[]> Pictures = new ConcurrentDictionary<ImpactPicture, byte[]>();
         private static readonly byte[] Dot = PlainLooks.PaintDot(64), White = Enumerable.Repeat((byte)255, 4).ToArray();
         private static readonly float[] Linears = Enumerable.Range(0, 256).Select(v => Linear(v / 255f)).ToArray();
 
@@ -132,7 +133,7 @@ namespace Game.Impact.Tests
         private void Put(in Piece piece)
         {
             if (piece.Alpha <= 0) return;
-            if (!Pictures.TryGetValue(piece.Picture, out var bytes)) Pictures.Add(piece.Picture, bytes = Painter.Paint(piece.Picture));
+            var bytes = Pictures.GetOrAdd(piece.Picture, one => Painter.Paint(one));
             var (width, height) = Painter.SizeOf(piece.Picture);
             var rgb = Rgb(piece.Tint);
             Put(bytes, width, height, piece.X, piece.Y, piece.Width, piece.Height, piece.Turn, false, rgb[0], rgb[1], rgb[2], piece.Alpha * Desk.Look.Color(piece.Tint).A);
