@@ -123,7 +123,7 @@ When a test hangs, the log has the stacks of all threads and the C# methods of t
 Unity itself can hang before the first test (run 52031110486): the main thread waited for ever on its way into the empty scene of the test runner.
 Mono had stopped the other threads to clean up its memory, and Unity's own cleaning up was just then asking Mono for something. `unity-tests.sh` sees that after 2 minutes, writes the stacks and starts
 it once more, with a yellow warning on the page of the run. Only a second time is red.
-When the server breaks off the download of Unity in the middle, `ci/install-unity.sh` begins it again, three times at most (run 52049587418).
+When the download of Unity breaks off or stands still for a minute, `ci/install-unity.sh` begins it again, three times at most (run 52049587418).
 
 ### Pictures of every screen
 
