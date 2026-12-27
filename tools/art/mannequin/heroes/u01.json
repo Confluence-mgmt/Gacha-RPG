@@ -14,7 +14,7 @@
     "buttocks/buttocks-volume-incr": 0.2,
     "stomach/stomach-tone-decr": 0.3,
     "torso/torso-scale-horiz-decr": 0.15,
-    "arms/measure-lowerarm-length-decr": 0.35,
+    "arms/measure-lowerarm-length-decr": 0.1,
     "arms/l-lowerarm-muscle-decr": 0.5,
     "arms/r-lowerarm-muscle-decr": 0.5,
     "arms/l-upperarm-muscle-decr": 0.4,
@@ -47,7 +47,8 @@
     "chin/chin-height-decr": 0.2,
     "head/head-oval": 0.4,
     "head/head-fat-decr": 0.3,
-    "head/head-age-decr": 0.4
+    "head/head-age-decr": 0.4,
+    "arms/measure-upperarm-length-incr": 0.15
   },
   "dress": {
     "coat": true,

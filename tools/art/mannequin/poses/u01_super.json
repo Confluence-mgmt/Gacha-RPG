@@ -7,10 +7,10 @@
  "camera": {
   "look": [
    -0.2,
-   4.3,
+   4.75,
    0
   ],
-  "wide": 13.6,
+  "wide": 13.4,
   "lens": 85,
   "below": 11,
   "roll": 5
@@ -99,16 +99,16 @@
   "eye-right-slit": 0.45,
   "eyebrows-left-down": 0.8,
   "eyebrows-right-down": 0.8,
-  "mouth-corner-puller": 0.3
+  "mouth-corner-puller": 0.15
  },
  "brows": {
   "L": [
-   -0.1,
-   0.09
+   -0.08,
+   0.07
   ],
   "R": [
-   -0.1,
-   0.09
+   -0.08,
+   0.07
   ]
  },
  "hair": {

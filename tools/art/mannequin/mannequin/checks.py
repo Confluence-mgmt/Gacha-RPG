@@ -28,7 +28,7 @@ LIMITS = {
     "eye off the point": (0, 1.5, "degrees between where an eye points and the named point"),
     "eye turned": (0, 32, "degrees out of the middle; more, and the iris is hidden (ours)"),
     "knee missing": (0, 25, "degrees a thigh in the picture points at the lens and hides its knee (ours: 90 is straight at us)"),
-    "thighs apart": (.10, 99, "smallest distance of the two thigh lines in the picture, in thigh widths; below 0 they cross (ours)"),
+    "thighs apart": (.80, 99, "smallest distance of the two thigh lines in the picture, in thigh widths: 1 they touch, 0 they cross (ours)"),
     "cut": (.15, .85, "where the edge of the picture cuts each thigh: 0 the hip, 1 the knee (ours)"),
     "toward the lens": (.8, 1.15, "size of a hand or knee through its distance, against the face (ours)"),
     "blade toward the lens": (-90, 20, "degrees the point of the weapon comes out of the picture (ours)"),

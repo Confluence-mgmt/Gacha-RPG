@@ -49,9 +49,9 @@ def scene(parts, camera, told, samples, threads=4):
         data[f"c{i}"] = np.concatenate([np.asarray(f, np.int32) for f in faces])
         data[f"s{i}"] = np.array([len(f) for f in faces], np.int32)
     light = told.get("light", {})
-    key = np.array(light.get("from", [-.9, .9, 1.1]), float)
+    key = np.array(light.get("from", [-.85, .6, 1.2]), float)
     world = lambda v: (camera.right * v[0] + camera.up * v[1] + camera.back * v[2]).tolist()  # noqa: E731
-    lamps = [{"from": world(key), "power": light.get("power", 2.6), "soft": .12},
+    lamps = [{"from": world(key), "power": light.get("power", 2.6), "soft": .25},
              {"from": world(np.array([-key[0] * 1.1, .5, -1.3])), "power": light.get("rim", 2.0), "soft": .2}]
     data["told"] = json.dumps({
         "parts": [{k: v for k, v in p.items() if k not in ("points", "faces")} for p in parts],

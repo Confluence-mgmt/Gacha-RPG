@@ -4,7 +4,7 @@ Left and right are hers. x to her left (the right of the picture when she faces 
 """
 import numpy as np
 
-from .turns import about, between, body_turn, cross, frame, part, swing, turned_about, unit, vector
+from .turns import about, between, body_turn, cross, frame, part, swing, turned_about, unit
 
 SPINE = {"spine05": .10, "spine04": .20, "spine03": .25, "spine02": .25, "spine01": .20}
 NECK = {"neck01": .3, "neck02": .25, "neck03": .25, "head": .2}
@@ -316,9 +316,10 @@ class Pose:
         straight = swing(rest_ankle - rest_knee, rest_knee - rest_hip)
         hinge = down.T @ np.array([1, 0, 0])
         shin = about(hinge, told.get("knee", 3)) @ straight
-        self.own[f"upperleg01.{s}"] = part(thigh, .85)
-        self._spread()
-        self._set(f"upperleg02.{s}", self.turn["root"] @ thigh)
+        whole, carried = self.turn["root"] @ thigh, self.turn[f"pelvis.{s}"]
+        only_swing = swing(carried @ (rest_knee - rest_hip), whole @ (rest_knee - rest_hip)) @ carried
+        self._set(f"upperleg01.{s}", part(whole @ only_swing.T, .5) @ only_swing)
+        self._set(f"upperleg02.{s}", whole)
         self.own[f"lowerleg01.{s}"] = shin
         self.own[f"foot.{s}"] = about([1, 0, 0], told.get("foot", 0))
         self.notes["knee." + s] = float(told.get("knee", 3))

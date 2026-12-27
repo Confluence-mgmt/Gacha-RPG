@@ -33,6 +33,9 @@ class Dress:
         waist = self.waist = mesh.bones["spine04"]["head"][1] + .35
         # Each piece is where its number is above zero; the edge is cut through the faces, so it is smooth.
         cloth = np.where(self.bare & (share["neck01"] < .3), -1.0, 1.0)
+        along = np.where(x > 0, self._along("L"), self._along("R"))
+        self.sleeve = np.where(arms > .5, along, 0)  # wrist and hand stay bare
+        cloth = np.where(arms > .5, np.minimum(1, (.72 - along) * 4), cloth)
         self.inside = {
             "suit": cloth,
             "belt": np.where((arms < .1) & ~self.bare, .34 - np.abs(y - waist), -1),
@@ -94,7 +97,7 @@ class Dress:
     def parts(self, pose, posed):
         told, looks = pose.told, self.hero["dress"]
         mesh = self.mesh
-        skin = [f for f in mesh.faces if self.bare[f].any()]
+        skin = [f for f in mesh.faces if self.bare[f].any() or self.sleeve[f].max() > .55]
         everything = posed(mesh.points, mesh.weights)
         out = [{"name": "skin", "points": everything[:BODY_END], "faces": skin, "grey": .58, "finer": 2, "shine": .2},
                self.shell("suit", np.array(.03), posed, .34),
@@ -130,6 +133,9 @@ class Dress:
             faces = [[i - lo for i in f] for f in mesh.all_faces
                      if lo <= min(f) and max(f) < hi and mesh.points[f, 1].mean() > level]
             out.append({"name": "lashes", "points": everything[lo:hi], "faces": faces, "grey": .02, "thick": .018})
+        lo, hi = 15060, 15128  # the upper teeth, seen only in an open mouth
+        out.append({"name": "teeth", "points": everything[lo:hi], "faces": [[i - lo for i in f] for f in mesh.all_faces if lo <= min(f) and max(f) < hi],
+                    "grey": .85, "finer": 1, "flat": .1})
         out += [self._brow(pose, s, everything) for s in "LR"]
         return out
 
@@ -142,8 +148,8 @@ class Dress:
         flat = self.mesh.points[front]
         top, bottom = [], []
         for t in np.linspace(0, 1, 9):
-            x = sign * (.10 + .50 * t)
-            y = eye[1] + .235 + (inner * (1 - t) + outer * t) + .07 * np.sin(np.pi * min(1, t * 1.15))
+            x = sign * (.13 + .47 * t)
+            y = eye[1] + .235 + (inner * (1 - t) + outer * t) + .05 * np.sin(np.pi * t)
             half = .035 * (1 - t) ** .5 + .006
             for row, dy in ((top, half), (bottom, -half)):
                 near = np.argsort((flat[:, 0] - x) ** 2 + (flat[:, 1] - y - dy) ** 2 + 0 * flat[:, 2])[:6]
@@ -326,7 +332,7 @@ class Dress:
                     p, q = count + j * around, count + (j + 1) * around
                     out_faces.append([p + i, p + (i + 1) % around, q + (i + 1) % around, q + i])
             count += steps * around
-        cap = {"name": "cap", "points": (mesh.points[roots] + outs * .05) @ turn.T + move, "grey": .10}
+        cap = {"name": "cap", "points": (mesh.points[roots] + outs * .05) @ turn.T + move, "grey": .17, "shine": .5, "rough": .45}
         place = np.full(BODY_END, -1)
         place[roots] = np.arange(len(roots))
         cap["faces"] = [place[f] for f in mesh.faces if (self.inside["scalp"][f] > 0).all()]
