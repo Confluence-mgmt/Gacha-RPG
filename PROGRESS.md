@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T20:02Z | T-158 is approved
+Heartbeat: 2026-12-27T20:04Z | Film 7 is the measure for movement (R98)
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -45,7 +45,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-173 |
-| Ruling | R98 |
+| Ruling | R99 |
 | Migration | 0031 (0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting
