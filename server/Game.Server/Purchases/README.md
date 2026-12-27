@@ -4,7 +4,7 @@ What a player paid for arrives exactly once. The calls: `shared/Game.Contracts/P
 
 1. `StartPurchase` asks age, country, a running deletion and the monthly limit (`PlayerSpending`), and gives a random id. The app hands it to the store with the purchase.
 2. `DeliverPurchase` brings the proof. The server asks the store (`IStore.CheckAsync`), then `PurchaseDesk` books everything in one change: `purchase_payments`, `purchase_starts`, the monthly count, the goods, `purchase_closings`.
-3. `ClosingJob` tells the store. It tries again after 2, 4, 8 ... 60 minutes until that works, for each store in a line of its own, so that a broken one delays no other. For whatever a store does not know of `closingAlarmHours` after the payment, tried or not, there is a critical line for that store each hour: somebody has to look, Google takes the purchase back after three days. A payment that claims to be from the future counts from now.
+3. `ClosingJob` tells the store. It tries again after 1, 2, 4 ... 60 minutes until that works, for each store in a line of its own, so that a broken one delays no other. For whatever a store does not know of `closingAlarmHours` after the payment, tried or not, there is a critical line for that store each hour: somebody has to look, Google takes the purchase back after three days. A payment that claims to be from the future counts from now.
 
 | The store says | What happens |
 |---|---|
