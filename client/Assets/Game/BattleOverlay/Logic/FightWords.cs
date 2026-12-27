@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.Config;
 using Game.Sim;
+using Game.Sim.FromConfig;
 using Game.Strings;
 using StatusKind = Game.Sim.StatusKind;
 using Element = Game.Sim.Element;
@@ -69,6 +70,7 @@ namespace Game.BattleOverlay
         /// <summary>As the map says it. A stage that is not on the map, such as that of a raid, has no name of its own there: it is called by whom the party meets last.</summary>
         public string NameOfStage(string stage)
         {
+            if (stage == ArenaSetup.StageId) return Table.Text(TextIds.Arena);
             if (_config.Tables.StageTable.All.First(s => s.Id == stage) is { Story: null, Daily: null } off)
             {
                 var last = off.Waves[^1].Enemies[0];

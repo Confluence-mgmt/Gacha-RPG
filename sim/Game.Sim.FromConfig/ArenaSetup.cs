@@ -15,6 +15,9 @@ namespace Game.Sim.FromConfig
     /// </remarks>
     public static class ArenaSetup
     {
+        /// <summary>What a fight of the Arena is called where every other one has the id of its stage. No stage of the config may have it: the validator looks.</summary>
+        public const string StageId = "arena";
+
         private static readonly ActionSlot[] Free = { ActionSlot.EnemySkill2, ActionSlot.EnemySkill3, ActionSlot.EnemySkill4 };
 
         /// <param name="damageBp">What is left of all damage, 10,000 = all of it. So a fight of two teams takes longer than one with a stage.</param>
