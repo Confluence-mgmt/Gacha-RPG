@@ -60,7 +60,13 @@
     "estimate_usd": 0.06,
     "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
   },
-  "review": null,
+  "review": {
+    "verdict": "approved",
+    "by": "founder",
+    "why": "Picked on 2026-12-27: exactly the look we are going for. She has aura.",
+    "date": "2026-12-27T01:44:02Z",
+    "sha256": "f0232d50779d194bde9ede0542a1f8c62aaeb238019190b0a24d0e3afdd6e504"
+  },
   "changes": [],
   "pretend": false
 }

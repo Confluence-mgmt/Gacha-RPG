@@ -138,15 +138,48 @@ CLASSICS = {
         colors="Black and deep violet with cold magenta light", aura="Three small magenta flames with sharp stylized shapes circle around her."),
 }
 
+# The person wants the knight with "a way cooler mace, bigger" (27 December): an edit of our own key_b.
+MACE = ("Picture 1 shows a knight with a gate shield and a small mace. Draw the same picture again with one change: the small mace is gone, and in its place he carries one colossal war mace. "
+        "Everything else stays exactly as in picture 1: his face, dark brown hair, scar, green eyes, black armor with bronze and gold edges, torn green cape, wide stance, and the gate shield with its rocks and green glow at the left. The same Japanese anime drawing style with crisp ink lines and hard cel shading. The same plain light grey background. "
+        "The war mace is as long as he is tall. Its thick black iron shaft with gold rings lies over his shoulder at the right side of the picture. His one hand on that side is raised in front of that shoulder and grips the shaft firmly, all fingers around it, the elbow bent; the shaft ends in a gold pommel just below that hand. "
+        "The shaft goes up behind the shoulder to the upper right, and there, high above and beside his head and well away from it, is the gigantic mace head: wider and higher than his whole chest, a block of rough dark stone held in a black iron cage with two heavy gold bands and six massive pointed flanges. The stone is cracked open, and the same bright green light as at the shield glows in the cracks. Five small rocks float around the mace head. "
+        "It looks immensely heavy and magnificent. The mace does not touch or overlap the shield. There is exactly one mace and one shield, he has exactly two arms and two hands. The picture is wider than picture 1, with free space at the right and above, so that the whole knight, the whole shield and the whole mace are inside it. No writing.")
+
+# After that the person wanted the tank "way buffer, a big Viking-looking guy". A new picture from words in the manner of 2b.
+GIANT = ("Key art of a collectible hero for a Japanese style fantasy role playing game, polished anime illustration: clean flowing dark line art, sharp cel shading with hard edged shadows and a few soft gradients, clean saturated colors, crisp bright highlights in eyes, hair and metal, an anime face. "
+         "A giant of a man, 35 years old, a northern warrior who shields the others. He is enormously broad and muscular, twice as wide as an ordinary man: a mountain of a body with a bull neck, massive round shoulders, a huge deep chest, bare arms as thick as tree trunks with old scars, big fists, thick strong legs planted wide like pillars. His head is small against his shoulders. Seven heads tall. "
+         "Wild long ash blond hair blown back by the wind, a big full beard in two thick braids with gold rings, heavy brows, bright green eyes, a proud fearless grin. "
+         "A thick dark fur mantle lies around his neck, over it on one shoulder a single heavy black iron shoulder plate with gold edges; a dark leather harness crosses his chest and leaves only part of it open; a very broad belt with a gold buckle, black iron bracers with gold edges, heavy dark trousers, a torn moss green waist cloth and a long torn moss green cloak that streams behind him, fur topped iron boots. "
+         "In his one hand at the right side of the picture he carries a colossal war mace as if it weighed nothing: the arm is bent, the fist closed firmly around the thick black iron shaft in front of his shoulder, the shaft rests on that shoulder and goes up behind it to the upper right. The mace is as long as he is tall. Its gigantic round head stands high above and beside his head, wider than a man's chest: rough dark stone in a black iron cage, two heavy gold bands, eight massive pointed flanges all around, the stone cracked open with bright green light glowing in the cracks. Small rocks float around the mace head. "
+         "His other hand, at the left side of the picture, holds the top edge of a thick iron bound shield like a small castle gate, only as high as his hip, that stands on the ground beside his leg; it covers neither his body nor his legs. "
+         "Exactly two arms, two hands, one mace and one shield; mace and shield are far apart. His face and chest are turned a little to the left. "
+         "Black iron and moss green with gold accents and bright green light of the earth: a green rim light along his back, a few rocks and glowing green sparks rising around his feet. Large calm shapes, fine ornament only at the shoulder plate, the belt and the mace. Strong warm key light from above and in front, deep cool shadows. Simple smooth background, pale warm grey fading to white. "
+         "Seen slightly from below. The whole figure from hair to boots and the whole mace are inside the picture with free space around them. No helmet, no horns, no lightning, no axe, no hammer, no writing, no frame, one person only.")
+
+# The giant with the weapon of key_b2, which the coordinator chose.
+GIANT_MACE = ("Picture 1 shows a giant bearded warrior. Picture 2 shows another man with a war mace. Draw picture 1 again with one change: the round spiked ball on his shaft is replaced by the mace head of picture 2. Take nothing else from picture 2. "
+              "The mace head: a thick barrel of rough grey stone blocks with two gold bands with rivets, a black iron crown of short pointed flanges at both ends, a long iron spike in the middle of each crown, and more iron spikes standing out of the stone all the way round between the bands, so that it is a mace with spikes in every direction and not a hammer with flat faces. A star shaped crack in the middle of the stone glows bright green. Small rocks float around it. "
+              "It is gigantic, a little larger than the ball in picture 1: wider than his chest, high above and beside his head. The shaft stays where it is, thick black iron with gold rings, held firmly by the same hand. "
+              "Everything else stays exactly as in picture 1: his face, braided beard, blond hair, scars, huge muscles, fur, shoulder plate, belt, green cloth, boots, the small gate shield under his other hand, the pose, the green light, the background and the anime drawing style with crisp dark lines and hard cel shading. "
+              "He has exactly two arms and two hands, there is one mace and one shield. The whole mace with all spikes is inside the picture with free space around it. No writing.")
+
+# How the battle still and the poses speak of a design of round two: only what differs from round one.
+IN_BATTLE = {
+    "2b": dict(weapon="the great sword, one broad straight blade of bright steel with a short black two handed grip, a gold guard and a small gold pommel; a cracked shell of pale clay with orange cracks and two gold bands sits on the lower half of the blade, the upper half is bare steel with a pointed tip",
+               end="the bare steel tip", never="two swords, a curved sword, a staff, a spear, a pole that goes on below the hands, or a sword with loose pieces around it", screen="blue",
+               keep="Keep these marks: short to middle long curly copper red hair, green eyes, daring smile, ivory white long coat with gold edges and a standing collar, scarlet lining that shows in the two coat tails behind her, one dark and gold shoulder plate, scarlet jacket with gold clasps, black belt, black trousers, black boots with gold tips. "
+                    "The sword is 0.95 of her height from pommel to tip: the grip and pommel together are only as long as her head, the blade is as broad as her upper arm is long. Nothing floats in the air: no loose pieces of clay, no embers. The cracks are only drawn lines of flat orange. "),
+}
+
 REFINE = ("Picture 1 is the chosen design. Keep this woman exactly: face, hair, body, clothes, weapon and colors. The only change: {change} "
           "The whole figure and the whole weapon stay inside the picture. No glow, no writing.")
 
 BATTLE = ("Picture 1 shows a woman and her weapon. Draw the same woman as a small battle figure in true pixel art: the same face, hair, clothes, weapon and colors. "
           "She is about two and three quarter heads tall, so the head is large and hands and weapon are a little larger than life. Strict side view, she faces the left side of the picture. She stands with soft knees, feet a shoulder width apart, both soles flat on one ground line, the front foot to the left. "
-          "She holds {weapon}. It rests on her shoulder, one hand on it in front of the chest, {end} up behind her at the upper right. Its length compared with her height is the same as in picture 1. "
-          "The whole figure is about 104 square pixels high from the soles to the top of the hair, all pixels are flat squares of one size on one grid, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams and buttons become a few clear shapes. "
-          "Dark colored outline, three steps of shading, light from above and slightly in front. The figure stands in the lower middle and takes up seven tenths of the height of the picture, with free space above and on both sides. "
-          "One flat pure green background without ground, shadow or gradient. No glow, no fire, no slash, no writing.")
+          "She holds {weapon}. It rests on her shoulder, one hand on it in front of the chest, {end} up behind her at the upper right. {keep}"
+          "The whole figure is only 104 square pixels high from the soles to the top of the hair: the picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams and buttons become a few clear shapes. "
+          "Dark colored outline, three steps of shading, light from above and slightly in front. The figure stands in the lower middle and is small: she takes up only two fifths of the height of the picture, with much free space above and on both sides. "
+          "One flat pure {screen} background without ground, shadow or gradient. No glow, no fire, no slash, no writing.")
 
 # name, frames it is held, what is different from the still. {w} the weapon, {e} its far end.
 IDLE = [
@@ -160,7 +193,7 @@ SKILL = [
     ("coil", 2, "her body turns away and leans to the right, away from the enemy. Both hands are beside the ear at the right, {w} points to the upper right, {e} is behind her, higher than her head. The front knee is slightly bent."),
     ("wind_up", 3, "the strongest wind-up, held still. The whole body leans far to the right, away from the enemy, the back knee is deeply bent and carries all the weight, the front leg to the left is stretched and only its heel touches the ground. Both hands are behind her head at the right, {w} points down to the lower right behind her back, {e} is behind her at the height of her hip. Her face still looks to the left over the front shoulder."),
     ("strike", 1, "the moment before the hit. She has stepped to the left into a wide stance, the hips are ahead of the shoulders, the back heel is lifted. Both arms are stretched up in front of her forehead, {w} points up and slightly to the left, {e} is high above her and in front of her."),
-    ("hit", 4, "the hit, held like a statue. A deep wide lunge to the left: the front knee is bent over the front foot, the back leg is one straight line to the ground at the right, back, neck and back leg form one slope. Both arms are straight, both hands in front of her at the height of her hip. {w} points straight to the left and slightly down, {e} is the farthest point at the left, about two thirds of her height in front of her hands, at the height of her knee. Head up, eyes on {e}. It stays well inside the left edge of the picture."),
+    ("hit", 4, "the hit, held like a statue. A deep wide lunge to the left: the front knee is bent over the front foot, the back leg is one straight line to the ground at the right, back, neck and back leg form one slope. Both hands are together close in front of her belt, the elbows slightly bent. {w} points straight to the left and slightly down, {e} is the farthest point at the left, about three quarters of her height in front of her hands, at the height of her knee. Head up, eyes on {e}. It stays well inside the left edge of the picture."),
     ("press", 3, "the weight still goes into the blow. The same deep lunge to the left, but shoulders and hands are lower, at the height of the front knee. {w} points to the lower left, {e} rests on the ground line in front of her front foot. The hair and the loose cloth have swung forward to the left."),
     ("haul", 3, "she pulls herself back. She has half risen, both knees are bent, the weight is in the middle, the front foot is still ahead at the left. Both hands are in front of her belly, {w} points up and to the left like the hand of a clock at eleven, {e} is in front of her at the height of her forehead."),
     ("rest", 2, "she stands almost as in picture 1. {w} is just coming back to her shoulder: one hand holds it in front of the chest, the other hand has just let go and is open beside it. {e} is above and behind her head at the upper right."),
@@ -190,13 +223,17 @@ def main():
         write("key", f"key_{n}", still(f"key_{n}", KEY.format(**d), "blackforestlabs/flux-3.1/text-to-image", "3:4"))
     for n, d in HEROES.items():
         write("key", f"key_{n}", still(f"key_{n}", HERO.format(**d), "blackforestlabs/flux-3.1/text-to-image", "3:4"))
+    write("key", "key_b2", still("key_b2", MACE, EDIT, "1:1", [f"{UNIT}/still/key_b/level-0-1/generated.png"]))
+    write("key", "key_b2_giant", still("key_b2_giant", GIANT, "blackforestlabs/flux-3.1/text-to-image", "3:4"))
+    write("key", "key_b3", still("key_b3", GIANT_MACE, EDIT, "3:4", [f"{UNIT}/still/key_b2_giant/level-0-1/generated.png", f"{UNIT}/still/key_b2/level-0-1/generated.png"]))
     for n, d in CLASSICS.items():
         write("key", f"key_{n}", still(f"key_{n}", ANIME.format(**d), "blackforestlabs/flux-3.1/text-to-image", "3:4"))
     d = DESIGNS[pick]
-    if not d["weapon"]: sys.exit(f"the designs are written. Design {pick} has a weapon without a shaft: write its poses anew first (IDLE, SKILL, BATTLE)")
+    d = {"screen": "green", "keep": "Its length compared with her height is the same as in picture 1. ", **d, **IN_BATTLE.get(which, {})}
+    if not d["weapon"] or which in HEROES and which not in IN_BATTLE: sys.exit(f"the designs are written. Design {pick} has a weapon without a shaft: write its poses anew first (IDLE, SKILL, BATTLE)")
     chosen = f"{UNIT}/still/key_{which}/level-0-1/generated.png"
     write("still", "refined", still("refined", REFINE.format(change="WRITE HERE what the person asked for."), EDIT, "3:4", [chosen]))
-    write("still", "battle", still("battle", BATTLE.format(**d), EDIT, "1:1", [f"{UNIT}/still/refined/level-0-1/generated.png"]))
+    write("still", "battle", still("battle", BATTLE.format(**d), EDIT, "1:1", [chosen]))  # The person approved 2b as it is, so not from "refined".
     for action, poses in (("idle", IDLE), ("skill", SKILL)):
         for n, (pose, _, change) in enumerate(poses, 1):
             words = (change + NOT).replace("{w}", "{weapon}", 1).replace("{w}", "the weapon").replace("{e}", "{end}").replace("{n}", "{never}").format(**d)
