@@ -287,7 +287,11 @@ namespace Game.Impact.Tests
                 Assert.AreEqual(0, stage.Dark, "it is still to come");
                 stage.Show.Strike(StrikeKind.Arts, 0, stage.Enemy.Unit.Index, Element.Fire);
             }
-            else FillBehind(stage);
+            else
+            {
+                FillBehind(stage);
+                Assert.Greater(Shown().Max(), .1f, "the star is there when the walls are gone");
+            }
             var kept = 0;
             for (var picture = 0; picture < 60; picture++)
             {
