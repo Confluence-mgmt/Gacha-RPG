@@ -16,6 +16,9 @@ namespace Game.BattleView.Tests
     {
         private const float Near = 4_000;
 
+        /// <summary>Units of the canvas for 1/1000 of a field unit, on a phone.</summary>
+        private const float Pixel = 900f / 20_000;
+
         /// <summary>The one that the review found: the hound came from the left and bit, and was drawn behind the back of the hero.</summary>
         [Test]
         public void TheHoundStaysBeforeTheHeroItBites()
@@ -85,6 +88,147 @@ namespace Game.BattleView.Tests
                 longest = Math.Max(longest, fight.State.Tick);
             }
             TestContext.Out.WriteLine($"at most {most:0} in one tick; the longest fight {longest} ticks");
+        }
+
+        /// <summary>
+        /// Whoever strikes keeps his ground (the review of T-137: the healer glided 126 pixels backwards in her second blow, 333 of 5,345 blows glided, and in the
+        /// Arena 366 of 2,777). What the sim itself moves is not counted. One thing is stronger: nobody may be drawn past the one who fights him (NoHitChangesSides). Some
+        /// strike without a pause while an enemy runs at them, and those go back with him, as late as possible.
+        /// </summary>
+        [TestCase(false, 400), TestCase(true, 70)]
+        public void WhoeverStrikesKeepsHisGround(bool arena, int oneIn)
+        {
+            float most = 0, all = 0;
+            var (blows, slid, first) = (0, 0, "");
+            var fights = Fights(arena);
+            if (!arena) fights = fights.Append(("the healer of the review", new FightOrder("h2_1", Grown(new[] { "u06", "u04", "u05", "u01" }.Select(id => Units.Single(u => u.Id == id)).ToArray()), 2).Start(Shipped.Value)));
+            foreach (var (name, fight) in fights)
+            {
+                var glides = new (int Serial, float Way)[fight.Figures.Count];
+                Play(fight, 3_000, (_, _) =>
+                {
+                    for (var i = 0; i < glides.Length; i++)
+                    {
+                        var figure = fight.Figures[i];
+                        if (figure.Unit.Action.Phase != ActionPhase.Performing) { glides[i] = default; continue; }
+                        if (glides[i].Serial != figure.Unit.Action.Serial) { glides[i] = (figure.Unit.Action.Serial, 0); blows++; }
+                        var step = Math.Abs(figure.ColumnAt(1) - figure.ColumnAt(0) - (figure.XAt(1) - figure.XAt(0)));
+                        if (step <= .5f) continue;
+                        var where = $"{name}, tick {fight.State.Tick}: {figure.Id} in {figure.Pose}";
+                        // Somebody comes at him, stands before him or ran past him, or he had no reason.
+                        Assert.IsTrue(fight.Figures.Any(f => f.IsEnemy != figure.IsEnemy && f.Unit.Alive && f.Unit.Present && Math.Abs(f.XAt(1) - figure.XAt(1)) < 16_000 &&
+                            (f.XAt(1) != f.XAt(0) || Math.Abs(f.XAt(1) - figure.XAt(1)) <= Near)), where);
+                        if (glides[i].Way == 0) slid++;
+                        glides[i].Way += step;
+                        all += step;
+                        if (glides[i].Way <= most) continue;
+                        most = glides[i].Way;
+                        first = where;
+                    }
+                });
+            }
+            TestContext.Out.WriteLine($"{blows} blows, {slid} of them glide, at most {most * Pixel:0} units of the canvas, {all * Pixel:0} together: {first}");
+            Assert.Greater(blows, 1_000);
+            Assert.LessOrEqual(slid, blows / oneIn, first);
+        }
+
+        /// <summary>Whoever goes to an enemy is never drawn going back, as the hero in the middle of an Arena team was in his first seven ticks.</summary>
+        [TestCase(false), TestCase(true)]
+        public void NobodyWalksBackwardsIntoAFight(bool arena)
+        {
+            var (most, first) = (0f, "");
+            foreach (var (name, fight) in Fights(arena))
+            {
+                var back = new float[fight.Figures.Count];
+                Play(fight, 3_000, (_, _) =>
+                {
+                    for (var i = 0; i < back.Length; i++)
+                    {
+                        var figure = fight.Figures[i];
+                        float walked = figure.XAt(1) - figure.XAt(0), drawn = figure.ColumnAt(1) - figure.ColumnAt(0);
+                        back[i] = walked * drawn < 0 ? back[i] + Math.Abs(drawn) : 0;
+                        if (back[i] <= most) continue;
+                        most = back[i];
+                        first = $"{name}, tick {fight.State.Tick}: {figure.Id}";
+                    }
+                });
+            }
+            TestContext.Out.WriteLine($"at most {most * Pixel:0} units of the canvas the wrong way: {first}");
+            Assert.LessOrEqual(most, 1, first);
+        }
+
+        /// <summary>
+        /// Somebody waits 3,067 ahead of his place in the sim, and a slow enemy comes. From 9,000 on he goes back to where the sim has him, on his feet and away from
+        /// the enemy, and at 2,500 he is there. Before that he does not stir.
+        /// </summary>
+        [Test]
+        public void AnEnemyWhoComesSendsHimBackOnHisFeet()
+        {
+            var fight = OneWaits((19_000, false), (4_000, false));
+            var hero = fight.Figures[0];
+            var stand = hero.ColumnAt(1) - hero.XAt(1);
+            var (steps, still, there) = (0, 0, 0);
+            Assert.Greater(stand, 1_000);
+            Play(fight, 400, (_, tick) =>
+            {
+                if (hero.Pose == Pose.Hit) return; // it bites
+                Assert.AreEqual(0, hero.XAt(1) - hero.XAt(0), "the sim lets him stand");
+                float away = fight.Figures[1].XAt(1) - hero.XAt(1), shift = hero.ColumnAt(1) - hero.XAt(1), step = hero.ColumnAt(1) - hero.ColumnAt(0);
+                Assert.AreEqual(stand * Math.Min(1, Math.Max(0, (away - 2_500) / 6_500)), shift, 1, $"tick {tick}, {away} away");
+                Assert.AreEqual(step == 0 ? Pose.Idle : Pose.Move, hero.Pose, $"tick {tick}, {away} away");
+                Assert.LessOrEqual(step, 0, "away from the enemy, who is at larger numbers");
+                if (step < 0) steps++;
+                else if (away >= 9_000) still++;
+                else if (away <= 2_500) there++;
+            });
+            Assert.That(new[] { steps, still, there }, Has.All.GreaterThan(5));
+        }
+
+        /// <summary>Who lies there and who comes only in the next battle sends nobody back.</summary>
+        [Test]
+        public void TheDeadAndThoseWhoWaitDoNotCount()
+        {
+            // The other battle waits at arm's length. OneWaits has it always; here nobody else comes near.
+            var fight = OneWaits((19_000, true), (4_000, false));
+            var (hero, stand) = (fight.Figures[0], fight.Figures[0].ColumnAt(1));
+            Assert.Less(Math.Abs(fight.Figures[2].XAt(1) - hero.XAt(1)), 2_500);
+            Play(fight, 60, (_, _) => Assert.AreEqual(stand, hero.ColumnAt(1)));
+
+            // He stands 2,600 away and falls before the hero has gone back.
+            fight = OneWaits((hero.Unit.Movement.X + 2_600, true), (19_000, true), true);
+            hero = fight.Figures[0];
+            var (alive, dead) = (0, 0);
+            Play(fight, 60, (_, _) =>
+            {
+                var victim = fight.Figures.First(f => f.IsEnemy);
+                Assert.Less(Math.Abs(victim.XAt(1) - hero.XAt(1)), 9_000);
+                if (victim.Unit.Alive) alive++;
+                else if (hero.ColumnAt(1) == hero.ColumnAt(0)) dead++;
+                else Assert.AreEqual(0, dead, "he goes back before somebody who lies there");
+            });
+            Assert.Greater(alive, 0);
+            Assert.Greater(dead, 10);
+            Assert.Greater(hero.ColumnAt(1) - hero.XAt(1), 500);
+        }
+
+        /// <summary>One hero at the front who does nothing, one enemy, and one in the next battle. With a friend, who strikes the first one down, both are in one battle.</summary>
+        private static Fight OneWaits((int X, bool Stands) enemy, (int X, bool Stands) next, bool withFriend = false)
+        {
+            var whole = FightOrder.Test(Shipped.Value, 1).Start(Shipped.Value);
+            var kind = whole.Setup.Waves[0].Enemies[0];
+            var players = whole.Setup.Players;
+            UnitConfig Calm(UnitConfig unit) => unit with { Passives = Array.Empty<EffectConfig>(), Actions = Array.Empty<ActionConfig>() };
+            WaveSetup Wave((int X, bool Stands) who, long health)
+            {
+                var slow = kind.Unit with { MaxHealth = health, Passives = Array.Empty<EffectConfig>(), Movement = kind.Unit.Movement with { SpeedMilli = 60, Style = MovementStyle.Melee } };
+                return new WaveSetup { Enemies = new[] { kind with { Unit = who.Stands ? Calm(slow) : slow, StartX = who.X } } };
+            }
+            var party = new List<UnitSetup> { players[0] with { Unit = Calm(players[0].Unit) with { MaxHealth = 1_000_000_000 } } };
+            if (withFriend) party.Add(players[1] with { Unit = players[1].Unit with { Actions = players[1].Unit.Actions.Select(a => a with { ReachMilli = 20_000, Hits = a.Hits.Select(h => h with { AtTick = 1 }).ToArray() }).ToArray() } });
+            var setup = whole.Setup with { Players = party.ToArray(), Waves = new[] { Wave(enemy, withFriend ? 1 : 1_000_000_000), Wave(next, 1_000_000_000) } };
+            // The one who falls has somebody beside him, or the battle would be over and he gone.
+            if (withFriend) setup = setup with { Waves = new[] { new WaveSetup { Enemies = setup.Waves.SelectMany(w => w.Enemies).ToArray() } } };
+            return new Fight(whole.Rules, setup, 1, party.Select((_, i) => "u0" + (i + 1)).Concat(new[] { "en_x", "en_y" }).ToArray(), new[] { 1 });
         }
 
         /// <summary>What is only for the picture stays there.</summary>

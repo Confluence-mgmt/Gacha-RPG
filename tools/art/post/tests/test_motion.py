@@ -113,6 +113,23 @@ class Motion(unittest.TestCase):
         self.refused("name arts_sky", parts.collect, act(showcase={"kind": "arts", "layers": ["sky"]}), self.dir)
         self.refused("prep.py", parts.collect, self.doc, self.dir / "nowhere")
 
+    def test_only_the_hero(self):
+        """What the app can show before the effects are there: the same drawings at the same places, and nothing else. A poor home does for it."""
+        home, out = self.dir / "hero", self.dir / "only_hero"
+        (home / "pic").mkdir(parents=True)
+        (home / "pic/poses.npz").write_bytes((self.dir / "pic/poses.npz").read_bytes())
+        mb = parts.write_drawings("u01", out, home)
+        self.assertEqual({"drawings": self.mb["drawings"]}, mb)
+        self.assertEqual(["motion.json", "motion_drawings_0.png", "motion_parts.json"], sorted(p.name for p in out.iterdir()))
+        self.assertEqual((self.out / "motion_drawings_0.png").read_bytes(), (out / "motion_drawings_0.png").read_bytes())
+        found = json.loads((out / "motion_parts.json").read_text(encoding="utf-8"))
+        self.assertEqual(self.parts["drawings"], found["drawings"])
+        self.assertEqual({"motion_drawings_0.png": self.parts["atlases"]["motion_drawings_0.png"]}, found["atlases"])
+        with np.load(home / "pic/poses.npz") as z: poses = dict(z)
+        poses["hit"] = poses["hit"] * 0
+        np.savez(home / "pic/poses.npz", **poses)
+        self.refused("hit .* is empty", parts.write_drawings, "u01", out, home)
+
     def test_a_missing_or_empty_picture_leaves_the_old_pack(self):
         home = self.dir / "poor"
         home.mkdir()

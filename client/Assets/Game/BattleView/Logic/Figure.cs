@@ -23,6 +23,9 @@ namespace Game.BattleView
         /// <summary>On his way home he turns aside to his stand no faster than this part of his walk, so he is never drawn walking the wrong way.</summary>
         private const float Turns = 0.75f;
 
+        /// <summary>Who comes closer than this stands before the other, and is drawn so.</summary>
+        private const float ArmsLength = 1_000;
+
         private readonly float _homeX, _homeRow;
         private (float X, float Row)? _stand;
         private float _fromX, _fromDepth, _x, _depth, _fromBeside, _beside;
@@ -96,18 +99,26 @@ namespace Game.BattleView
         /// fighting games), and what is only a shift of the picture is worked off little by little, never at once (the mesh offset of Unreal's
         /// character movement). In one tick the figure is never drawn further than it can walk in it, or than the sim itself moved it (but <see cref="Hurry"/>).
         /// </summary>
-        private void StepAside(float enemy)
+        private void StepAside(in Foe foe)
         {
             _fromBeside = _beside;
             if (_stand is not { } stand || !Unit.Alive) return;
-            var share = Math.Min(1 - (Math.Abs(_x - _homeX) / WalksInto), (enemy - FaceToFace) / (FarEnough - FaceToFace));
+            var ahead = IsEnemy ? -1 : 1;
+            var share = Math.Min(1 - (Math.Abs(_x - _homeX) / WalksInto), (foe.Nearest - FaceToFace) / (FarEnough - FaceToFace));
             var wanted = (stand.X - _homeX) * Math.Min(1, Math.Max(0, share));
             float walked = _x - _fromX, change = wanted - _beside;
             var most = Math.Max(Unit.Config.Movement.SpeedMilli, Math.Abs(walked));
-            var ahead = IsEnemy ? -1 : 1;
             if (walked * ahead > 0 && _beside * ahead < 0 && Math.Abs(wanted) < Math.Abs(_beside)) most *= Hurry; // he catches up
-            // Whoever stands does not slide to his stand: he goes there when he walks.
-            if (Math.Abs(wanted) > Math.Abs(_beside)) change = Between(change, -Turns * Math.Abs(walked), Turns * Math.Abs(walked));
+            if (Unit.Action.Phase == ActionPhase.Performing) change = 0; // whoever strikes keeps his ground
+            // Whoever stands does not slide to his stand: he goes there when he walks. And whoever walks is not drawn going the other way.
+            else if (Math.Abs(wanted) > Math.Abs(_beside) || change * walked < 0) change = Between(change, -Turns * Math.Abs(walked), Turns * Math.Abs(walked));
+
+            // Nobody is drawn past the one who comes at him. Where they meet in the sim is known, and when. So whoever waits ahead of that point stops,
+            // and goes back only when he could not be there in time any more: also in the middle of a blow, for his next one comes a tick after it.
+            float tooFar = ((_beside + change) * ahead) - Math.Max(0, foe.Meets * walked * ahead) - ArmsLength;
+            if (tooFar > 0 && change * ahead > -Math.Max(0, walked * ahead)) change = Math.Min(change * ahead, -Math.Max(0, Math.Min(walked * ahead, tooFar))) * ahead;
+            if (walked * ahead <= 0 && tooFar > most * (foe.Meets - 1)) change = Math.Min(change * ahead, -tooFar) * ahead;
+            if (_beside * ahead < -foe.Passed) change = -_beside; // one ran past him in the sim, and is before his picture still
             _beside += Between(change, -most - walked, most - walked);
         }
 
@@ -124,9 +135,8 @@ namespace Game.BattleView
         /// <summary>For the circle of light: 0 when it comes, 1 when it is there. Below 0: not yet.</summary>
         public float ArrivalAt(double time) => _seen ? (float)Math.Min(1, (time - _cameAt) / ArriveTicks) : -1;
 
-        /// <param name="enemy">How far away the nearest living enemy is, across the field.</param>
         /// <param name="comesAt">When it is to be seen, if it is new.</param>
-        internal void Read(EventLog events, float enemy, double now, double comesAt, bool isMoment, BattleOutcome outcome)
+        internal void Read(EventLog events, in Foe foe, double now, double comesAt, bool isMoment, BattleOutcome outcome)
         {
             var isNew = Unit.Present && !_seen;
             if (isNew)
@@ -134,9 +144,7 @@ namespace Game.BattleView
                 _seen = true;
                 _cameAt = comesAt;
             }
-            (_fromX, _fromDepth) = (_x, _depth); // for a new one the place where it waited
-            (_x, _depth) = (Unit.Movement.X, Unit.Movement.Y);
-            StepAside(enemy);
+            StepAside(foe);
             IsHelpless = Unit.Status.IsStunned || Unit.Break.IsBroken;
 
             var began = false;
@@ -156,10 +164,47 @@ namespace Game.BattleView
 
             var pose = outcome != BattleOutcome.Running ? AtTheEnd(outcome)
                 : !Unit.Alive ? Pose.Ko
-                : _action ?? (now < _hitUntil ? Pose.Hit : !isMoment && (_x != _fromX || _depth != _fromDepth || _beside != _fromBeside) ? Pose.Move : Pose.Idle);
+                : _action ?? (now < _hitUntil ? Pose.Hit : !isMoment && (_x + _beside != _fromX + _fromBeside || _depth != _fromDepth) ? Pose.Move : Pose.Idle);
             if (pose == Pose && !(began && pose == _action)) return;
             Pose = pose;
             PoseSince = now;
+        }
+
+        /// <summary>First of all in each tick, for everybody: so all of them ask the same places of each other.</summary>
+        internal void Go()
+        {
+            (_fromX, _fromDepth) = (_x, _depth); // for a new one the place where it waited
+            (_x, _depth) = (Unit.Movement.X, Unit.Movement.Y);
+        }
+
+        /// <summary>What the enemies mean for the place at which he is drawn.</summary>
+        internal readonly struct Foe
+        {
+            /// <summary>Who is hardly a tenth of a step nearer than before does not come.</summary>
+            private const float Comes = 20;
+
+            private Foe(float nearest, float meets, float passed) => (Nearest, Meets, Passed) = (nearest, meets, passed);
+
+            /// <summary>How far away the nearest living one is, across the field. None: endlessly far.</summary>
+            public float Nearest { get; }
+
+            /// <summary>In so many ticks the first of those ahead of him is before him, as both walk now. 0: he is there. Endless: nobody comes.</summary>
+            public float Meets { get; }
+
+            /// <summary>How far behind him the nearest of those is that ran past him.</summary>
+            public float Passed { get; }
+
+            public static readonly Foe None = new Foe(float.PositiveInfinity, float.PositiveInfinity, float.PositiveInfinity);
+
+            /// <summary>And this one too.</summary>
+            public Foe With(Figure me, Figure other)
+            {
+                if (other.IsEnemy == me.IsEnemy || !other.Unit.Present || !other.Unit.Alive) return this;
+                var ahead = me.IsEnemy ? -1 : 1;
+                float away = (other._x - me._x) * ahead, closer = ((me._x - me._fromX) - (other._x - other._fromX)) * ahead;
+                var meets = away <= 0 ? float.PositiveInfinity : away <= FaceToFace ? 0 : closer > Comes ? (away - FaceToFace) / closer : float.PositiveInfinity;
+                return new Foe(Math.Min(Nearest, Math.Abs(away)), Math.Min(Meets, meets), away < 0 ? Math.Min(Passed, -away) : Passed);
+            }
         }
 
         private Pose AtTheEnd(BattleOutcome outcome)
