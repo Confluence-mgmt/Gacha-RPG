@@ -265,6 +265,21 @@ namespace Game.RaidScreens.Tests
 
         private const int WeekAgainMs = 122_000;
 
+        /// <summary>The answer needs a while. Until then nobody asks a second time.</summary>
+        [Test]
+        public void ANewWeekIsAskedForOnce()
+        {
+            _raid.Info.EndsAtMs = _menu.Server.TimeMs + 5000;
+            Go();
+            var before = _raid.InfoAsked;
+            var held = new TaskCompletionSource<bool>();
+            _menu.Server.Slow = () => held.Task;
+            _menu.Pass(5000 + MenuDesk.DaySpread);
+            Assert.AreEqual(before + 1, _raid.InfoAsked);
+            _menu.Server.Slow = null;
+            held.SetResult(true);
+        }
+
         /// <summary>He comes back from a fight: a full win is gone, and the boss is another one.</summary>
         [Test]
         public void TheLevelsAreNewAfterAFight()
