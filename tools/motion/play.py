@@ -7,23 +7,25 @@ from PIL import Image,ImageDraw,ImageFont,ImageFilter
 from pathlib import Path
 cv2.setNumThreads(1); M=os.path.join(os.environ.get('MOTION_HOME') or '/tmp/gacha-motion','')   # the pictures and everything made: README.md
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'; UNIT=os.environ.get('MOTION_UNIT','u01'); SCORES=os.environ.get('MOTION_SCORES') or HERE+'scores/'+UNIT; FONT=HERE+'../../client/Assets/Art/UiKit/Resources/Looks/Plain/'
-W,H,GY,FPS=1080,1200,965,60; HOME=.80; BOSS=.335
+from links import HOME,BOSS,PIXEL,TONES,ENEMY,ENEMY_SOLES; from towers import towers_drawing
+W,H,GY,FPS=1080,1200,965,60
 P=M+'pic/'; plate=np.load(P+'plate.npy'); giant=np.load(P+'giant.npy'); RAW=dict(np.load(P+'poses.npz')); _p={}; stones=list(np.load(P+'stones.npz').values())
 RULES=json.loads(Path(HERE+'rules.json').read_text()); CAP_BIG,CAP_THIN=[np.float32([int(RULES[k][i:i+2],16)/255 for i in(1,3,5)]) for k in('large_effect_lightest','thin_effect_lightest')]   # the lightest an effect may be: large ones deep yellow, thin ones pale yellow
 FX={n:np.load(P+n+'.npy',mmap_mode='r') for n in ('slash_a','slash_b','burst','pillar','comet','crack','aura')}
 F1=FONT+'Grenze-800.ttf'
 F2=FONT+'BarlowSemiCondensed-700.ttf'
-def pose(n,state=0,T=0,sway=0,grow=1):
-    """one drawing, premultiplied, enlarged by whole pixels. state: 0 whole weapon, 1 breaking, 2 freed. sway: cloth and hair still go on by so many pixels of the art"""
+def pose(n,state=0,T=0,sway=0,rows=256):
+    """one drawing, premultiplied, enlarged by whole pixels. state: 0 whole weapon, 1 breaking, 2 freed. sway: cloth and hair still go on by so many pixels of the art.
+    rows: stretched to so many rows of the art and as much narrower. Whole pixels are doubled or left out, so one pixel stays as large as any other (R75)"""
     k=f'{n}~{state}' if n.startswith('sm_') else n if not state else f'{n}~1{int(T*12)%2}' if state==1 else f'{n}~2{int(T*15)%3}'
     if k not in RAW: k=n
-    q=(k,sway,grow)
+    q=(k,sway,rows)
     if q not in _p:
-        if len(_p)>40: _p.pop(next(iter(_p)))
+        if len(_p)>60: _p.pop(next(iter(_p)))
         a=RAW[k]
         if sway:   # what lies behind her body is drawn out or pushed together in whole pixels, most at its end
             y,x=np.mgrid[:256,:256]; x0=134; hair=np.clip((y-128)/10,0,1)*np.clip((172-y)/12,0,1); coat=np.clip((y-186)/8,0,1)*np.clip((222-y)/8,0,1); m=np.round(sway*np.clip((x-x0)/22,0,1)*np.maximum(hair*.75,coat)).astype(int); a=a[y,np.clip(x-m,0,255)]
-        z=round(1024*grow); a=cv2.resize(a,(z,z),interpolation=cv2.INTER_NEAREST).astype('f4')/255; a[...,:3]*=a[...,3:]; _p[q]=a
+        wide=2*round(128*(256/rows)**.5); a=cv2.resize(cv2.resize(a,(wide,rows),interpolation=cv2.INTER_NEAREST),(4*wide,4*rows),interpolation=cv2.INTER_NEAREST).astype('f4')/255; a[...,:3]*=a[...,3:]; _p[q]=a
     return _p[q]
 def ease(t): t=min(max(t,0),1); return 1-(1-t)**3
 def smooth(t): t=min(max(t,0),1); return t*t*(3-2*t)
@@ -119,15 +121,15 @@ def draw_body(pc,sc,t,T,under):
     for w in sc.d.get('weapon',[]):
         if t>=w['at']: st=w['state']
     rest=t-k['at']-k.get('go',0); sway=0 if rest<0 or k.get('stiff') or not(k.get('go') or k.get('flash')) else 5 if rest<.05 else 3 if rest<.10 else -2 if rest<.15 else 0
-    im=pose(n,st,T,sway,1.13 if n=='fall' else 1); S=.62*k.get('size',1); look=k.get('look',''); X,Y=x*W,GY+18-y*W
+    age=max(t-k['at'],0); rows=256+round(25.6*math.exp(-age*22)*k.get('punch',1)); im=pose(n,st,T,sway,rows); S=PIXEL/4; foot=round(232*rows/256)/rows; look=k.get('look',''); X,Y=round(x*W),GY+18-round(y*W)
     if y<.6: 
-        d=np.clip(1-np.hypot((xx-pc.at(X+k.get('shade_x',0)*W,GY+18)[0])/(105*pc.z*k.get('shade',1)),(yy-pc.at(X,GY+18)[1])/(24*pc.z)),0,1)*.6*(1-min(y/.6,1)); pc.f*=(1-d[...,None])
-    age=t-k['at']; sq=1+.10*math.exp(-age*22)*k.get('punch',1); f=-1 if k.get('right') else 1; rot=math.radians(k.get('rot',0))
+        d=np.clip(1-np.hypot((xx-pc.at(X+k.get('shade_x',0)*W,GY+18)[0])/(85*pc.z*k.get('shade',1)),(yy-pc.at(X,GY+18)[1])/(19*pc.z)),0,1)*.6*(1-min(y/.6,1)); pc.f*=(1-d[...,None])
+    f=-1 if k.get('right') else 1; rot=math.radians(k.get('rot',0))
     if moving and look!='plain':
-        for j in range(4,0,-1): u=j/5; pc.put(im,(x+(x0-x)*u)*W,GY+18-(y+(y0-y)*u)*W,S*f,S,rot,.5,232/256,alpha=.34*(1-u),tint=np.float32([1,.42,.08]),mix=.85,add=True)
+        for j in range(4,0,-1): u=j/5; pc.put(im,(x+(x0-x)*u)*W,GY+18-(y+(y0-y)*u)*W,S*f,S,rot,.5,foot,alpha=.34*(1-u),tint=np.float32([1,.42,.08]),mix=.85,add=True)
     tint,mix=(np.float32([1,.45,.1]),.30) if look=='fire' else (None,0)   # she keeps her own colors at every blow
-    pc.put(im,X+(2.5*noise1(3,T) if look=='tense' else 0),Y,S*f/sq**.5,S*sq,rot,.5,232/256,tint=tint,mix=mix)
-    old=pc.bm; pc.put(im,X,Y,S*f/sq**.5,S*sq,rot,.5,232/256,mask=True); pc.hm=pc.bm if pc.bm is not old else None; pc.bm=old; pc.whole=float(im[...,3].sum())*(S*pc.z)**2*sq**.5
+    pc.put(im,X+(2*round(1.25*noise1(3,T)) if look=='tense' else 0),Y,S*f,S,rot,.5,foot,tint=tint,mix=mix)
+    old=pc.bm; pc.put(im,X,Y,S*f,S,rot,.5,foot,mask=True); pc.hm=pc.bm if pc.bm is not old else None; pc.bm=old; pc.whole=float(im[...,3].sum())*(S*pc.z)**2
 def giant_state(sc,t,T):
     x=r=0; fl=0; sag=0
     for h in sc.hits:
@@ -144,16 +146,16 @@ def draw_giant(pc,sc,t,T,shade=0):
     if gp=='hurt' and was in('stand','windup','punch') and ga<.05: gp='struck'
     if gp=='knee' and was!='knee' and ga<.10 and ga<t: gp='sink'
     if gp=='stand' and was=='hurt' and ga<.07: gp='struck'
-    br=math.sin(T*2.1)*.006+(.03*math.exp(-ga*16)*(ga<t)); X=BOSS*W+x+(.035*W if gp=='hurt' else 0); s=.93; giant,HALO,RIM,hs=[G[gp][k] for k in('im','halo','rim','s')]
+    br=math.sin(T*2.1)*.006+(.03*math.exp(-ga*16)*(ga<t)); X=BOSS*W+x+(.035*W if gp=='hurt' else 0); s=ENEMY; giant,HALO,RIM,hs=[G[gp][k] for k in('im','halo','rim','s')]
     d=np.clip(1-np.hypot((xx-pc.at(X,GY)[0])/(400*pc.z),(yy-pc.at(X,GY)[1])/(52*pc.z)),0,1)*.75; pc.f*=(1-d[...,None])
     w=0; m=max([win(t,g['at'],g['at']+g['for'],.05,.2)*g.get('much',1) for g in sc.d.get('giant_dark',[])] or [0])
     for g in sc.d.get('stagger',[]):
         k=smooth((t-g['at'])/.12)*(1-smooth((t-g['at']-g['for'])/.45)); r+=math.radians(g.get('rot',0))*k; X+=g.get('x',0)*W*k; br-=g.get('sink',0)*k
     if shade:   # he stands dark before the fire: the light near his edge is taken back
         pc.put(HALO,X,GY+12,s*hs*1.06,s*hs*1.04,r,.5,.94,own=True,alpha=.92); return
-    cold=max(fl,dk:=max([1-smooth((t-h['at']-(.30 if h.get('big') else .12))/.25) if t>=h['at'] else 0 for h in sc.hits if not h.get('on')] or [0])); pc.put(RIM*np.float32([.42,.72,1.12,1]),X,GY+12,s*(1-br),s*(1+br),r,.5,.985,alpha=.30+.65*cold)
-    pc.put(giant,X,GY+12,s*(1-br),s*(1+br),r,.5,.985,tint=np.float32([.05,.03,.10]),mix=.46*dk,own=True)
-    pc.put(giant,X,GY+12,s*(1-br),s*(1+br),r,.5,.985,mask=True)
+    cold=max(fl,dk:=max([1-smooth((t-h['at']-(.30 if h.get('big') else .12))/.25) if t>=h['at'] else 0 for h in sc.hits if not h.get('on')] or [0])); pc.put(RIM*np.float32([.42,.72,1.12,1]),X,GY+12,s*(1-br),s*(1+br),r,.5,ENEMY_SOLES,alpha=.30+.65*cold)
+    pc.put(giant,X,GY+12,s*(1-br),s*(1+br),r,.5,ENEMY_SOLES,tint=np.float32([.05,.03,.10]),mix=.46*dk,own=True)
+    pc.put(giant,X,GY+12,s*(1-br),s*(1+br),r,.5,ENEMY_SOLES,mask=True)
     for h in [h for h in sc.hits if not h.get('on')]:   # chips of stone fly from the place that was struck
         rocks(pc,int(h['at']*100),(BOSS+.02)*W,GY-h.get('y',.42)*W,9 if h.get('big') else 4,h['at'],t,.75,38 if h.get('big') else 24)
 def embers(pc,seed,x,y,n,t0,t,life,sp,up=.25,spread=6.28,ang=0,c0='#ffe9a0',c1='#ff4a10',w=5,g=0,suck=False,wide=0):
@@ -188,8 +190,8 @@ def toned(name,i,tone):
         if len(_c)>60: _c.pop(next(iter(_c)))
         a=np.asarray(FX[name][i]); a=cv2.resize(a,(a.shape[1]//2,a.shape[0]//2),interpolation=cv2.INTER_AREA).astype('f4')/255; al=a[...,3]; L=(a[...,:3]@np.float32([.35,.45,.2]))/np.maximum(al,.05)
         if tone=='storm':
-            L=np.clip(L*(1.0 if i>3 else .72+.09*i),0,1)*(.55+.45*np.clip(cv2.GaussianBlur(np.abs(L-cv2.GaussianBlur(L,(0,0),6)),(0,0),2)*6,0,1)) if i<4 else L; solid=np.clip((al-.42)*5,0,1); far=np.clip(cv2.GaussianBlur(solid,(0,0),3.2)*1.0,0,1); edge=np.clip(1-np.abs(far-.52)*4.2,0,1)*solid*(1 if i<5 else max(.15,1-(i-4)*.22)); st=[(0,'#0d0210'),(.35,'#26040f'),(.6,'#5c0a0c'),(.82,'#8f1a0a'),(.95,'#c22c0a'),(1,'#d8400c')]; c=np.stack([np.interp(L,[q for q,_ in st],[col(v)[j] for _,v in st]) for j in range(3)],-1); c=c*(1-edge[...,None])+np.float32([1,.86,.50])*edge[...,None]; al=np.clip(solid,0,1)
-        else: st=[(0,'#1c0206'),(.3,'#7a0a08'),(.55,'#c8240a'),(.78,'#f06a10'),(1,'#ffc040')]; c=np.stack([np.interp(L,[q for q,_ in st],[col(v)[j] for _,v in st]) for j in range(3)],-1)
+            L=np.clip(L*(1.0 if i>3 else .72+.09*i),0,1)*(.55+.45*np.clip(cv2.GaussianBlur(np.abs(L-cv2.GaussianBlur(L,(0,0),6)),(0,0),2)*6,0,1)) if i<4 else L; solid=np.clip((al-.42)*5,0,1); far=np.clip(cv2.GaussianBlur(solid,(0,0),3.2)*1.0,0,1); edge=np.clip(1-np.abs(far-.52)*4.2,0,1)*solid*(1 if i<5 else max(.15,1-(i-4)*.22)); st=TONES['storm']; c=np.stack([np.interp(L,[q for q,_ in st],[col(v)[j] for _,v in st]) for j in range(3)],-1); c=c*(1-edge[...,None])+np.float32([1,.86,.50])*edge[...,None]; al=np.clip(solid,0,1)
+        else: st=TONES['deep']; c=np.stack([np.interp(L,[q for q,_ in st],[col(v)[j] for _,v in st]) for j in range(3)],-1)
         _c[k]=(np.dstack([c*al[...,None],al]).clip(0,1)*255).astype('u1')
     return _c[k]
 def cone_of(i,tone):
@@ -198,14 +200,7 @@ def cone_of(i,tone):
         a=np.asarray(toned('pillar',i,tone)); h,w=a.shape[:2]; X,Y=np.meshgrid(np.arange(720,dtype='f4'),np.arange(620,dtype='f4')); u=(720-X)/720; v=(Y-310)/np.maximum(26+284*u**.8,1); fade=np.clip((u-.02)/.08,0,1)[...,None]; _c[k]=cv2.remap(a,(.5+v*.42).astype('f4')*w,(.95-u*.93).astype('f4')*h,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT); _c[k]=(_c[k]*fade).astype('u1')
     return _c[k]
 def towers():
-    if 'tw' not in _c:   # the eleven cities: dark towers, burning at the top
-        q=np.random.default_rng(11); im=Image.new('RGBA',(1500,560)); d=ImageDraw.Draw(im)
-        for i in range(11):
-            c=70+i*136; w=int(q.integers(30,46)); top=int((150,230,110,200,60,170,90,215,130,190,100)[i]); dark=(26,6,22,255); d.polygon([(c-w,560),(c-w+7,top),(c+w-7,top),(c+w,560)],fill=dark)
-            for j in range(3): d.rectangle((c-w+5+j*(w-8)//1.35,top-18,c-w+5+j*(w-8)//1.35+w//3,top),fill=dark)
-            d.line([(c+w-7,top),(c+w,560)],fill=(255,150,50,255),width=4); d.line([(c-w+5,top-18),(c+w-5,top-18)],fill=(255,190,90,255),width=3)
-            for j in range(7): y=top+30+j*52+int(q.integers(0,14)); x=c-w//2+int(q.integers(0,w)); d.rectangle((x-3,y,x+3,y+13),fill=(255,150,40,255))
-        a=np.asarray(im).astype('f4')/255; a[...,:3]*=a[...,3:]; _c['tw']=a
+    if 'tw' not in _c: _c['tw']=towers_drawing()
     return _c['tw']
 def effect(pc,e,t,T):
     a=t-e['at']; n=e['what']
@@ -328,17 +323,22 @@ def show_true(pc,c,a,T):   # a step up: the whole picture, torn in from the left
     if fade>0: b=BAND[np.clip((yy*.75).astype(int),0,899),((xx+T*3000)%2300).astype(int)]; edge=edge*np.clip((b-(fade*1.3-.15))*7,0,1)
     f[:]=keep*(1-edge[...,None])+f*edge[...,None]; ring_of_light(f,W*.45,H*.45,(a-.16)/.26,.55)
     n=ease(a/.08)*(1-ease((a-.90)/.12)); bar(f,1062,60,n); s=1+1.0*(1-ease(a/.17)); pc.put(word(c['name'],100),W*.5,1062,s,screen=True,alpha=min(1,.4+a/.17*.6)*(1-smooth((a-.90)/.12)))
-def show_super(pc,c,a,T):  # the last form: a pane of one color, the look runs along her up to the face, jumps back, frame burns, bursts into light
+def show_super(pc,c,a,T):  # the last form: the whole painting in one color, then close, the look runs along her up to the face, jumps back, frame burns, bursts into light
     if a>=1.38: return   # it burns up and is gone at once: never the painting and the field through each other
     f=pc.f; o=smooth((a-1.27)/.11); al=ease(a/.05); keep=f.copy(); N=('super_layer_back','super_layer_figure','super_layer_hand')
-    if a<.43:
-        u=smooth((a-.05)/.36); P=np.array([[.30,.62],[.36,.38],[.535,.215]]); v=u*2; k=int(min(v,1.999)); p=P[k]+(P[k+1]-P[k])*(v-k); z=2.35-.15*u; layers(pc,N,W*.5-(p[0]-.5)*1500*z,H*.46-(p[1]-.5)*1500*z,z,((0,0),)*3)
+    SEEN=.12   # who it is, at once: first the whole painting stands still, then the look jumps to the weapon and runs up to the face
+    if a<SEEN:
+        z=.875*(1.10-.4*a); layers(pc,N,W*.50-6,H*.485,z,((0,0),)*3); L=f@np.float32([.3,.5,.2]); k=.62; f[:]=f*(1-k)+(np.float32([.95,.13,.03])*(L*1.45+.05)[...,None])*k
+    elif a<.43:
+        u=smooth((a-SEEN)/.25); P=np.array([[.30,.62],[.36,.38],[.535,.215]]); v=u*2; k=int(min(v,1.999)); p=P[k]+(P[k+1]-P[k])*(v-k); z=2.35-.15*u; layers(pc,N,W*.5-(p[0]-.5)*1500*z,H*.46-(p[1]-.5)*1500*z,z,((0,0),)*3)
+        d=np.array([-(P[k+1]-P[k])[0],-(P[k+1]-P[k])[1]])*1500*z*2*max(0,smooth((a-SEEN+.01)/.25)-smooth((a-SEEN-.01)/.25)); l=float(np.hypot(*d))   # as far as the look moves, the painting is drawn out along its way: no flicker
+        if l>6: q=cv2.resize(f,(W//2,H//2),interpolation=cv2.INTER_AREA); m=max(3,int(l*1.1)|1); K=np.zeros((m,m),'f4'); mi=m//2; cv2.line(K,(int(mi-d[0]/l*mi),int(mi-d[1]/l*mi)),(int(mi+d[0]/l*mi),int(mi+d[1]/l*mi)),1.,1); f[:]=cv2.resize(cv2.filter2D(q,-1,K/K.sum(),borderType=cv2.BORDER_REPLICATE),(W,H),interpolation=cv2.INTER_LINEAR)
         L=f@np.float32([.3,.5,.2]); veil=(np.float32([.95,.13,.03])*(L*1.25+.10)[...,None]); k=.88*(1-.5*smooth((a-.22)/.2)); f[:]=f*(1-k)+veil*k
     else:
         b=a-.43; z=.875*(1+.05*b/.87)*(1+.35*(1-ease(b/.09)))*(1+.4*o); q=min(b/.9,1); layers(pc,N,W*.50-6,H*.485,z,((10*(1-q),0),(-12*q,6*(1-q)),(-22*q,8*q)))
         if b<.10: f[:]=f*(1-.55*(1-b/.10))+np.float32([1,.62,.18])*.55*(1-b/.10)
     # frame of light on both sides, it burns
-    fr=np.exp(-np.minimum(xx,W-xx)/(26+22*BAND[np.clip((yy*.75).astype(int),0,899),int(T*2600)%2300][...]))*(1-o*.6); f+=fr[...,None]*np.float32([1,.52,.12])*(1.1+.25*math.sin(T*40))
+    fr=np.exp(-np.minimum(xx,W-xx)/(26+22*BAND[np.clip((yy*.75).astype(int),0,899),int(T*900)%2300][...]))*(1-o*.6); f+=fr[...,None]*np.float32([1,.52,.12])*(1.1+.12*math.sin(T*9))
     embers(pc,77,W*.5,H*1.0,60,T-a+.40,T,1.0,.1,up=.9,wide=1.1,w=6); g=pc.lin.copy(); pc.lin[:]=0; f+=g
     f[:]=np.minimum(f,1); f[:]=keep*(1-al)+f*al
     if o>0: k=min(1,o*1.3)*.86*(np.clip(1.25-np.hypot(xx-W*.5,yy-H*.45)/900,.35,1))[...,None]; f[:]=f*(1-k)+np.float32([1,.62,.17])*k
