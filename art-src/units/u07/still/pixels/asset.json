@@ -6,8 +6,8 @@
   "level": 0,
   "file": {
     "name": "pixels.png",
-    "sha256": "4280281af48759c3694021a9a3cd676198c0f7d2e54a672830debf26193a2372",
-    "bytes": 28597
+    "sha256": "8aa7c564b1c45c8270dfe09ecbe17cd11b691fe0b39e3d1f05dafb8b4c2dc465",
+    "bytes": 29194
   },
   "tool": {
     "name": "tools/art/jobs, our own",
@@ -72,9 +72,9 @@
   "review": {
     "verdict": "approved",
     "by": "founder",
-    "why": "The person, 27 December, passed on by the coordinator: Tank is perfect",
-    "date": "2026-12-27T03:22:52Z",
-    "sha256": "4280281af48759c3694021a9a3cd676198c0f7d2e54a672830debf26193a2372"
+    "why": "The person, 27 December, passed on by the coordinator: Tank is perfect. Afterwards only clear room was added around him, every pixel is the same",
+    "date": "2026-12-27T03:37:30Z",
+    "sha256": "8aa7c564b1c45c8270dfe09ecbe17cd11b691fe0b39e3d1f05dafb8b4c2dc465"
   },
   "changes": [
     {
@@ -82,6 +82,12 @@
       "by": "agent",
       "date": "2026-12-27T03:20:45Z",
       "from_sha256": "59bbfa390d1e02c8e77e8bf09d5c92e67b4d0852adefdef451adbe37e9b6dbe6"
+    },
+    {
+      "what": "Same pixels on a canvas of 320 x 320, feet on 160,296 instead of 128,232 (R77, figure.json)",
+      "by": "agent",
+      "date": "2026-12-27T03:37:29Z",
+      "from_sha256": "4280281af48759c3694021a9a3cd676198c0f7d2e54a672830debf26193a2372"
     }
   ],
   "pretend": false,
