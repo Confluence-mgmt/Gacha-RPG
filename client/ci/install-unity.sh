@@ -6,10 +6,22 @@ cd "$(dirname "$0")"
 . ./versions.sh
 
 # fetch <address> <md5 in base64> <command that reads the file from its input...>
+# The server sometimes ends a transfer in the middle: run 52049587418. curl's own --retry does not help then, because what it handed on is unpacked
+# already. So all of it begins again, three times at most, and overwrites what is there. A normal one takes about a minute.
 fetch() {
-  local url=$1 want=$2 sum got; shift 2
-  sum=$(mktemp)
-  curl -fsSL --retry 3 "$url" | tee >(openssl md5 -binary | base64 > "$sum") | "$@"
+  local url=$1 want=$2 sum got ended try; shift 2
+  for try in 1 2 3; do
+    sum=$(mktemp) ended=(0 0 0)
+    curl -fsSL --retry 3 "$url" | tee >(openssl md5 -binary | base64 > "$sum") | "$@" || ended=("${PIPESTATUS[@]}")
+    [ "${ended[0]}" != 0 ] || break
+    rm -f "$sum"
+    echo "install-unity: the transfer failed, curl ended with ${ended[0]}: $url"
+    # 22: the server refuses it. 23: nobody takes it, so unpacking failed first.
+    case ${ended[0]} in 22 | 23) exit 1;; esac
+    [ "$try" != 3 ] || exit 1
+    echo "install-unity: once more from the beginning"; sleep 5
+  done
+  [ "${ended[1]}${ended[2]}" = 00 ] || { echo "install-unity: could not unpack $url"; exit 1; }
   for _ in $(seq 20); do [ -s "$sum" ] && break; sleep 0.5; done
   got=$(cat "$sum"); rm -f "$sum"
   [ "$got" = "$want" ] || { echo "install-unity: wrong checksum for $url: $got"; exit 1; }

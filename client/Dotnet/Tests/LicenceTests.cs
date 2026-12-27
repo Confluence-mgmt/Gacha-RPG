@@ -175,10 +175,14 @@ kill $other
             finally { Directory.Delete(temp, true); }
         }
 
+        /// <summary>The log of the sign-in names the login and stays on the machine for a while. The machine itself would let everybody read it.</summary>
+        [Test]
+        public void NobodyElseReadsTheLogOfTheSignIn() => Assert.AreEqual("700 600", Run("take", Licence, "").Modes);
+
         [Test]
         public void NothingStaysBehind() => Assert.IsEmpty(Run("take", Licence, "").Left);
 
-        private static (int Code, string Shown, string[] Lines, string Arguments, string[] Left) Run(
+        private static (int Code, string Shown, string[] Lines, string Arguments, string[] Left, string Modes) Run(
             string what, string licence, string serial, int unity = 0, string? filter = null, string taken = "success", bool licenceIsThere = true, string? says = null)
         {
             var temp = Directory.CreateTempSubdirectory("client-licence-").FullName;
@@ -202,6 +206,7 @@ COMMAND LINE ARGUMENTS: license -serial {Serial} -username {Mail} -password {Pas
 [Licensing] license is fine
 {says ?? (what == "take" ? "[Licensing::Client] Successfully activated ULF license" : "[Licensing::Client] Successfully returned ULF license")}
 L
+echo $(stat -c %a ""$(dirname ""$log"")"" ""$log"") > {temp}/modes
 exit {unity}
 ");
                 ClientFolder.Run("chmod", "", null, "+x", temp + "/unity/Editor/Unity");
@@ -214,10 +219,11 @@ exit {unity}
                     ["TAKEN"] = taken,
                     ["HOME"] = temp + "/home",
                     ["TMPDIR"] = temp + "/tmp",
-                }, "-c", $"code=0; for step in {what}; do bash {temp}/ci/licence.sh $step || code=$?; done; exit $code");
+                }, "-c", $"umask 022; code=0; for step in {what}; do bash {temp}/ci/licence.sh $step || code=$?; done; exit $code");
                 var lines = run.Text.Split('\n');
                 var arguments = File.Exists(temp + "/arguments") ? File.ReadAllText(temp + "/arguments") : "";
-                return (run.Code, string.Join("\n", lines.Where(l => !l.StartsWith(Mask, StringComparison.Ordinal))), lines, arguments, Directory.GetFileSystemEntries(temp + "/tmp").Concat(what == "take" ? Array.Empty<string>() : Directory.GetFileSystemEntries(temp + "/home", ".unity-*")).Concat(Directory.GetFiles(temp + "/home", "log", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 })).ToArray());
+                return (run.Code, string.Join("\n", lines.Where(l => !l.StartsWith(Mask, StringComparison.Ordinal))), lines, arguments, Directory.GetFileSystemEntries(temp + "/tmp").Concat(what == "take" ? Array.Empty<string>() : Directory.GetFileSystemEntries(temp + "/home", ".unity-*")).Concat(Directory.GetFiles(temp + "/home", "log", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 })).ToArray(),
+                    File.Exists(temp + "/modes") ? File.ReadAllText(temp + "/modes").Trim() : "");
             }
             finally { Directory.Delete(temp, true); }
         }

@@ -101,6 +101,8 @@ tests() {
     code=0 last=
     run "$name" "$longest" -runTests -testResults "$log/$name.xml" "$@" ${without:+-testFilter "$without"} || code=$?
     if [ "$early" ] && [ -z "$anew" ] && ! late; then
+      # GitHub shows this line on the page of the run, also of a green one.
+      echo "::warning::Unity hung before any test of ${name%-again*} and was started once more"
       anew=yes number=$((number + 1)); name="${name%-again*}-again$number"
       echo "unity: it hung by itself before any test, so it starts once more"
       continue
