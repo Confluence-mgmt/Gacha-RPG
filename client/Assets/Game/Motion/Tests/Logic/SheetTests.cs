@@ -651,7 +651,6 @@ namespace Game.Motion.Tests
             for (var i = 0; i < 3000; i++)
             {
                 if (i % 200 == 0) scene.Tap(Scene.Tapped[i / 200 % Scene.Tapped.Length].Tap);
-                // The sim and the figures are not ours: what the fight makes without us is taken away below.
                 scene.Fight.Pass(Picture);
                 var before = GC.GetAllocatedBytesForCurrentThread();
                 seen += Look(scene.Show.Of(Scene.Hero)) + Look(scene.Show.Leaving(Scene.Hero));
@@ -661,21 +660,30 @@ namespace Game.Motion.Tests
             Assert.IsTrue(seen > 3000 && played > 1000, $"{seen} lines in {played} pictures");
             Assert.AreEqual(0, made, "bytes for looking at it");
 
-            // Following the fight. Twice the same one, with us and without.
-            Following(new Scene(Scene.Make()).Fight); // everything is compiled
-            Assert.AreEqual(Following(Scene.Make()), Following(new Scene(Scene.Make()).Fight), "bytes for following the fight");
-            Assert.Greater(Following(Wasting(Scene.Make())), Following(Scene.Make()), "and this would find 24 bytes in each tick");
+            // Following the fight. Only what is heard between two of our own listeners is counted, so not what the sim and the figures make.
+            Assert.AreEqual(0, Following(fight => new MotionShow(fight, id => id == "u01" ? Scene.Sheets : null, _ => { })), "bytes for following the fight");
+            // Unity's Mono counts in large steps, so there this says nothing. dotnet runs it for each change.
+            if (Type.GetType("Mono.Runtime") == null) Assert.Greater(Following(fight => fight.Ticked += () => GC.KeepAlive(new object())), 10_000, "and it would find one small object in each tick");
 
-            static long Following(Fight fight)
+            static long Following(Action<Fight> listens)
             {
-                var before = GC.GetAllocatedBytesForCurrentThread();
-                for (var i = 0; i < 2000; i++) fight.Pass(Picture);
-                return GC.GetAllocatedBytesForCurrentThread() - before;
-            }
-            static Fight Wasting(Fight fight)
-            {
-                fight.Ticked += () => GC.KeepAlive(new object());
-                return fight;
+                var fight = Scene.Make(null, Striking(40, null));
+                var (sum, since) = (0L, 0L);
+                fight.Ticked += Begins;
+                fight.Passed += Begins;
+                listens(fight);
+                fight.Ticked += Ends;
+                fight.Passed += Ends;
+                for (var i = 0; i < 3000; i++)
+                {
+                    if (i == 100) sum = 0; // everything is compiled
+                    if (i % 200 == 0) fight.Press(new BattleInput(0, 0, 0, Scene.Tapped[i / 200 % Scene.Tapped.Length].Tap));
+                    fight.Pass(Picture);
+                }
+                return sum;
+
+                void Begins() => since = GC.GetAllocatedBytesForCurrentThread();
+                void Ends() => sum += GC.GetAllocatedBytesForCurrentThread() - since;
             }
             static int Look(SheetPlay? play)
             {
