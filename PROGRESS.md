@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T10:19Z | Arena refused once
+Heartbeat: 2026-12-27T10:20Z | Effects in last look; ticket T-167
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
