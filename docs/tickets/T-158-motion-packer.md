@@ -22,4 +22,4 @@
 
 **Must-hold:** 1, 2
 
-**Notes:** The film and the app must come out of the same sheet, never two that drift apart.
+**Notes:** The film and the app must come out of the same sheet, never two that drift apart. From the review of T-152: `tools/art/jobs/README.md:59` still says 20 instead of 39 dollars; `purse.py:19-21` takes the largest sum in the row of a ruling and does not see a newer one: one fixed form for the sum, and refuse when a newer "Money for art" row stands.

@@ -157,7 +157,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147 | todo |
 | T-150 | A way back after a link was taken off | serial | T-116 | todo |
 | T-151 | The check runs in more parts | parallel | none | merged |
-| T-152 | Proof for the art tools that make the figures | parallel | T-030 | in flight |
+| T-152 | Proof for the art tools that make the figures | parallel | T-030 | approved 59b31bb6afc45c1093e97954726ab4195f484783 |
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
 | T-154 | The check guards itself | parallel | T-151 | merged |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | in flight |
