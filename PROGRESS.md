@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T14:23Z | T-158 in review, film 7 sent
+Heartbeat: 2026-12-27T14:26Z | Portal merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -32,7 +32,7 @@ Enough to pick each one up again after a crash.
 | T-103 price list: PR 169 13d03f7 APPROVED, goes in after 164; whoever changes money.json later: the reviewer looks that no line of `EverOnMain` in the test was edited | orchestrator | - | claude/T-103-price-list | ../Gacha-RPG-T-103 |
 | T-150 a way back: PR 166 REFUSED round 1 at c13c3f7 (two ways to shut the owner out); a556f870c7a4bf320 repairs by R93 since 14:02Z, round 2 (last) by a49aa2dd93fb0d7cf; then T-164 (0029) | worker | a556f870c7a4bf320 | claude/T-150-way-back | ../Gacha-RPG-T-150 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
-| T-136 the portal: PR 164 dcc20ff APPROVED, merging; then small PR by ae3b3f273b87c19ae: five paintings (under 1 dollar), a test for the tear with "Fewer flashes", a portal is never silent after a long frame | orchestrator | - | claude/T-136-portal | ../Gacha-RPG-T-136 |
+| T-136 the portal is on main (PR 164). Now a small PR: five paintings (under 1 dollar), a test for the tear with "Fewer flashes", no silent portal | worker | ae3b3f273b87c19ae | claude/T-136-paintings | ../Gacha-RPG-T-136b |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
 | T-137 sharp figures: PR 170 b59114b green, but the tank hides Kaeda: rows apart, then partyPlaces; after it 13 picture faults of the arena (claude/arena-faults); fight-1080 SENT to the person | worker | a92274ed99fd9785a | claude/T-137-sharp-figures | ../Gacha-RPG-T-137 |
 | T-154 merged. Leftovers for a later ticket: assert `-fsSL` and a 408 case in the install test; guard `ran` in 30-sim.sh and the steps of rules and tools too; server-2 takes 10:47, move a folder to server-3 | orchestrator | - | - | - |

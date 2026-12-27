@@ -141,7 +141,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-133 | Strength that grows | serial | T-132, T-156 | todo |
 | T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
-| T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | approved dcc20ff7d4851e618b3edc393d8a32d670677b8d |
+| T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | merged |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | in flight |
 | T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | merged |
 | T-139 | Story scenes that can be skipped | parallel | T-138 | approved c6f4f45e9fdde2643712bc945c16207bd6800d64 |
