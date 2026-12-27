@@ -336,8 +336,8 @@ namespace Game.Sim.Tests
         }
 
         /// <summary>
-        /// T-143, done when 1: with the config of the game and in a real fight. An awakened hero gets to 300 of gauge and lets the
-        /// Super Arts go; the same hero with 5 stars stops at 100 and has none.
+        /// T-143, done when 1: with the config of the game and in a real fight. An awakened hero gets to 300 of gauge and lets its
+        /// super_arts go; the same hero with 5 stars stops at 100 and has none.
         /// </summary>
         [Theory]
         [InlineData("u01")]
@@ -356,7 +356,7 @@ namespace Game.Sim.Tests
 
             (long Most, bool Has, bool Used) Fight(Tier tier)
             {
-                var hero = new PlayerUnit { UnitId = id, Tier = tier, MaxHealth = 1_000_000_000, Attack = 1, Defense = 10_000, Auto = new AutoSetup { Arts = AutoArts.SuperArts } };
+                var hero = new PlayerUnit { UnitId = id, Tier = tier, MaxHealth = 1_000_000_000, Attack = 1, Defense = 10_000, Auto = new AutoSetup { Modes = Enumerable.Repeat(AutoMode.On, 5).ToArray(), Arts = AutoArts.SuperArts } };
                 BattleSetup setup = SetupFromConfig.Make(config, "fire_giant_advanced", new[] { hero });
                 Battle battle = Battle.Create(RulesFromConfig.Make(config), setup, 7);
                 UnitState unit = battle.State.Units[0];

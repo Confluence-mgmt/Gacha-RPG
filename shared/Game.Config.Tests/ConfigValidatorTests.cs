@@ -635,7 +635,7 @@ public class ConfigValidatorTests
         ["combat.cutIn.coopOnlyCasterSeesFull"] = true,
         // 6.4
         ["combat.gauge.max"] = 100,
-        ["combat.gauge.maxAwakened"] = 300, // R79: 200 in the spec, but the Super Arts of 300 come with awakening now
+        ["combat.gauge.maxAwakened"] = 300, // R79: 200 in the spec, but the super_arts of 300 come with awakening now
         ["combat.gauge.maxAscended"] = 300,
         ["combat.gauge.hp50ThresholdBp"] = 5000,
         ["combat.gauge.targetMilliPerSecond.newTeam.min"] = 1000,

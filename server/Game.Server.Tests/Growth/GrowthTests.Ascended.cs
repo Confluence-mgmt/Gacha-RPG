@@ -29,7 +29,7 @@ public sealed partial class GrowthTests
         Assert.Equal((short)4, await ScalarAsync<short>(server.Database, "SELECT tier FROM units WHERE id = @id", ("id", hero.Unit.Id)));
         // The feature has opened at level 90, and the app hears of it.
         Assert.True((await walker.LookAsync()).Unlocks.Single(row => row.What == Game.Contracts.Unlock.Ascension).Open);
-        Assert.Contains("Super Arts", (await FightAsync(walker, hero.Unit.Id)).Name, StringComparison.Ordinal);
+        Assert.True(await FightAsync(walker, hero.Unit.Id));
     }
 
     /// <summary>T-143, done when 6: a hero that ascended before, on a server with the config of the launch. It keeps the tier, the level, the breaks and its strength, grows on to its own ends and fights.</summary>
@@ -46,6 +46,7 @@ public sealed partial class GrowthTests
             using var there = new Walker(old, player);
             before = await AscendAsync(there);
             food = await GiveUnitAsync(there, 1);
+            await there.Phone.GiveAsync(Gift.Goods("break_stone", 1));
         }
 
         await using var server = await ShippedAsync(database, TestConfig.Quiet);
@@ -65,8 +66,7 @@ public sealed partial class GrowthTests
 
         // From 90 on only battles give levels, and they still do.
         await BoxSamples.ChangeAsync(server, player.Id, (box, change, request) => box.SaveAsync(change, request, "Test", id, new GrowthState(Server.Growth.UnitTier.Ascended, 119, 0, 7, now.Unit.Luck, None)));
-        var win = await FightAsync(walker, id);
-        Assert.Equal("Super Arts", win.Name);
+        Assert.True(await FightAsync(walker, id));
         now = await growth.GetGrowth(new() { UnitId = id });
         Assert.True(now.Unit is { Level: 119, Xp: > 0 } or { Level: 120 }, $"level {now.Unit.Level}, {now.Unit.Xp} XP");
         Assert.True(now.Stats.Atk > before.Stats.Atk);
@@ -103,8 +103,8 @@ public sealed partial class GrowthTests
     }
 
     /// <summary>A real battle of stage 1-1 from the start to the win that the server believes.</summary>
-    /// <returns>What the hero can do last, as the sim has it.</returns>
-    private static async Task<(string Name, FinishBattleReply Won)> FightAsync(Walker walker, long hero)
+    /// <returns>Whether the hero has super_arts, as the sim has it.</returns>
+    private static async Task<bool> FightAsync(Walker walker, long hero)
     {
         var battles = walker.Phone.Service<IBattleService>();
         var info = await battles.StartBattle(new()
@@ -122,10 +122,10 @@ public sealed partial class GrowthTests
         Assert.Equal(300_000, battle.State.Units[0].Gauge.MaxMilli);
         while (battle.State.Outcome == BattleOutcome.Running) battle.Step();
         Assert.Equal(BattleOutcome.Victory, battle.State.Outcome);
-        var won = await battles.FinishBattle(new()
+        await battles.FinishBattle(new()
         {
             RequestId = Guid.NewGuid(), Token = info.Token, Taps = [], Won = true, Ticks = battle.State.Tick, EndHash = battle.StateHash(), AppVersion = "1.2.3-test",
         });
-        return (setup.Players[0].Unit.ActionIn(ActionSlot.SuperArts) is null ? "" : "Super Arts", won);
+        return setup.Players[0].Unit.ActionIn(ActionSlot.SuperArts) is not null;
     }
 }
