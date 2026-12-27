@@ -1,0 +1,94 @@
+using System.Collections.Concurrent;
+using Game.Config;
+using Game.Contracts;
+using Game.Server.Data;
+using Game.Server.Hosting;
+using Game.Server.Purchases;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Game.Server.Tests.Purchases;
+
+/// <summary>
+/// Plays Apple or Google behind <see cref="IStore"/>. What a player has is the proof, a word that only leads to what this knows. It cannot
+/// show whether the real ones are read rightly: that is for T-106 and T-107.
+/// </summary>
+internal sealed class StandInStore(PurchaseStore store) : IStore
+{
+    private readonly ConcurrentDictionary<string, StorePurchase> sold = new();
+    private int last;
+
+    public PurchaseStore Store => store;
+
+    /// <summary>Apple leaves that to its own support.</summary>
+    public bool GivesMoneyBack => store == PurchaseStore.Google;
+
+    /// <summary>"check", "close" or "back", and which purchase, in the order in which they came.</summary>
+    public ConcurrentQueue<string> Calls { get; } = new();
+
+    /// <summary>Runs before each answer. What it throws is what a store does that is down.</summary>
+    public Func<string, CancellationToken, Task>? Before { get; set; }
+
+    public StorePurchase Of(string proof) => sold[proof];
+
+    /// <summary>Somebody pays, or not. The proof is what the phone gets.</summary>
+    public string Sell(string product, Guid? id, DateTimeOffset paidAt, StoreState state = StoreState.Paid, int pieces = 1, bool sandbox = false)
+    {
+        var key = $"{store}.{Interlocked.Increment(ref last)}.{Guid.NewGuid():N}";
+        sold[$"proof-{key}"] = new(new(store, sandbox, key), state, product, pieces, id, paidAt);
+        return $"proof-{key}";
+    }
+
+    public void Now(string proof, Func<StorePurchase, StorePurchase> change) => sold[proof] = change(sold[proof]);
+
+    public async Task<StorePurchase?> CheckAsync(string proof, CancellationToken cancel)
+    {
+        await CallAsync("check", proof, cancel);
+        return sold.GetValueOrDefault(proof);
+    }
+
+    public Task CloseAsync(StoreKey purchase, string product, CancellationToken cancel) => TellAsync("close", purchase, product, cancel);
+
+    public Task GiveMoneyBackAsync(StoreKey purchase, string product, CancellationToken cancel) => TellAsync("back", purchase, product, cancel);
+
+    private async Task TellAsync(string what, StoreKey purchase, string product, CancellationToken cancel)
+    {
+        var known = sold.Values.Single(one => one.Key == purchase);
+        Assert.Equal(known.Product, product);
+        await CallAsync(what, purchase.Key, cancel);
+    }
+
+    private async Task CallAsync(string what, string which, CancellationToken cancel)
+    {
+        if (Before is { } before) await before(what, cancel);
+        Calls.Enqueue($"{what} {which}");
+    }
+}
+
+/// <summary>What a test can see of the direct pulls, which T-111 will give: they are random, so another gate asks.</summary>
+internal sealed class TestPulls : IOfferGoods
+{
+    public OfferKind Kind => OfferKind.DirectPull;
+
+    public long CrystalsOf(MoneyOffer offer, int pieces, bool isDouble) => 0;
+
+    public Task GiveAsync(Change change, IChangeRequest request, MoneyOffer offer, int pieces, bool isDouble) => Task.CompletedTask;
+}
+
+/// <summary>Only a server that a test starts with this setting works with a store.</summary>
+internal sealed class StandInStoresFeature : IFeature
+{
+    public static readonly (string Name, string Value) On = ("Test:Stores", "yes");
+
+    public void AddServices(IServiceCollection services)
+    {
+        foreach (var store in new[] { PurchaseStore.Apple, PurchaseStore.Google })
+            services.AddKeyedSingleton(store, (_, _) => new StandInStore(store));
+        services.AddSingleton(s => s.GetRequiredService<IConfiguration>()[On.Name] is null
+            ? new Stores([], s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>())
+            : new Stores([Of(s, PurchaseStore.Apple), Of(s, PurchaseStore.Google)], s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>()));
+        services.AddScoped<IOfferGoods, TestPulls>();
+    }
+
+    public static StandInStore Of(IServiceProvider services, PurchaseStore store) => services.GetRequiredKeyedService<StandInStore>(store);
+}

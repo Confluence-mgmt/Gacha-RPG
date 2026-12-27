@@ -1,0 +1,135 @@
+using Game.Config;
+using Game.Contracts;
+using Game.Server.Data;
+using Game.Server.Hosting;
+using Game.Server.Privacy;
+using Grpc.Core;
+using Microsoft.Extensions.Options;
+using Npgsql;
+
+namespace Game.Server.Purchases;
+
+/// <summary>
+/// Books what a store has said about a purchase, all of it in one change: the payment, the start, the monthly count, the goods, and the
+/// note that the store has to be told. Whoever brings the same purchase later, from anywhere, finds the payment and gets the first answer.
+/// </summary>
+internal sealed class PurchaseDesk(
+    GameConfig config, IEnumerable<IOfferGoods> goods, Stores stores, PurchaseStarts starts, PlayersWho players, PlayerAccess access, PlayerSpending spending,
+    IOptions<PurchasesSettings> settings, TimeProvider clock, ILogger<PurchaseDesk> log)
+{
+    /// <summary>Whose it is, if somebody else brings it. It never changes: neither the player of a payment nor that of a start does.</summary>
+    public static async Task<Guid?> OwnerAsync(Func<string, NpgsqlCommand> command, StorePurchase purchase, CancellationToken cancel) =>
+        (await PurchaseRows.PaymentAsync(command, purchase.Key, cancel))?.Player
+        ?? (purchase.PurchaseId is { } id ? (await PurchaseRows.StartAsync(command, id, cancel))?.Player : null);
+
+    /// <param name="mine">Of the player who brings it.</param>
+    /// <param name="other">Of <see cref="OwnerAsync"/>, if that is another one.</param>
+    /// <param name="purchase">Fresh from the store.</param>
+    public async Task<PurchaseReceipt> BookAsync(Change mine, Change? other, IChangeRequest request, StorePurchase purchase)
+    {
+        var known = await PurchaseRows.PaymentAsync(mine.Command, purchase.Key, mine.Cancel);
+        if (known is { Step: not PaymentStep.Held }) return Receipt(known, mine.PlayerId);
+
+        var start = purchase.PurchaseId is { } id ? await PurchaseRows.StartAsync(mine.Command, id, mine.Cancel) : null;
+        var owner = known?.Player ?? start?.Player ?? mine.PlayerId;
+        // Held for somebody since we looked: the next try finds that player.
+        var change = owner == mine.PlayerId ? mine : other?.PlayerId == owner ? other : throw new RefusedException(StatusCode.Unavailable, ErrorCodes.TryAgain);
+        if (purchase.Key.Sandbox && !settings.Value.IsTester(owner))
+        {
+            log.LogWarning("A purchase in the sandbox of {Store} came from {Player}, and account {Owner} is no tester. Nothing was given", purchase.Key.Store, mine.PlayerId, owner);
+            throw NotGood();
+        }
+        if (purchase.State != StoreState.Paid) return await NotYetAsync(change, purchase, start);
+
+        var payment = await JudgeAsync(change, purchase, start);
+        var now = clock.GetUtcNow();
+        // First of all, so that of two who bring it at once only one goes on.
+        if (!await PurchaseRows.ClaimAsync(change.Command, payment, now, change.Cancel))
+            return Receipt(await PurchaseRows.PaymentAsync(change.Command, purchase.Key, change.Cancel) ?? throw new InvalidOperationException("A payment that is there is gone"), mine.PlayerId);
+
+        if (payment.Step == PaymentStep.Given)
+        {
+            var offer = config.Tables.MoneyOfferTable.FindById(payment.Offer!);
+            if (payment.Start is { } paid) await PurchaseRows.MoveAsync(change.Command, paid, StartStep.Paid, change.Cancel);
+            await spending.PaidAsync(change, payment.CountId!.Value.ToString(), payment.Cents);
+            await GoodsOf(offer)!.GiveAsync(change, request, offer, payment.Pieces, payment.Doubled);
+        }
+        else if (payment.Step == PaymentStep.Held && known?.Why != payment.Why)
+        {
+            log.LogCritical("A purchase at {Store} was paid and gives nothing: {Why}. Product {Product}, account {Player}. Somebody has to look at it", purchase.Key.Store, payment.Why, purchase.Product, owner);
+        }
+        if (payment.Step != PaymentStep.Held) await PurchaseRows.TellLaterAsync(change.Command, payment, now, change.Cancel);
+        return Receipt(payment, mine.PlayerId);
+    }
+
+    public static RefusedException NotGood() => new(StatusCode.FailedPrecondition, PurchasesErrorCodes.NotGood);
+
+    /// <summary>A repeat gets this from the row, so it is the same after years.</summary>
+    private static PurchaseReceipt Receipt(PaymentRow payment, Guid viewer) => payment.Step switch
+    {
+        PaymentStep.Given when payment.Player == viewer =>
+            new() { Outcome = PurchaseOutcome.Given, Offer = payment.Offer!, Crystals = payment.Crystals, WasDouble = payment.Doubled, Finish = true },
+        PaymentStep.Given => new() { Outcome = PurchaseOutcome.OtherAccount, Offer = payment.Offer!, Finish = true },
+        PaymentStep.MoneyBack => new() { Outcome = PurchaseOutcome.MoneyBack, Offer = payment.Offer ?? "", Finish = true },
+        _ => new() { Outcome = PurchaseOutcome.Held, Offer = payment.Offer ?? "" },
+    };
+
+    private async Task<PurchaseReceipt> NotYetAsync(Change change, StorePurchase purchase, StartRow? start)
+    {
+        var offer = OfferOf(purchase);
+        var its = start is { } one && one.Offer == offer?.Id ? one : null; // else it is not that start which waits
+        if (purchase.State == StoreState.Over)
+        {
+            if (its is { IsHeld: true }) await starts.EndAsync(change, its);
+            return new() { Outcome = PurchaseOutcome.NotPaid, Offer = offer?.Id ?? "" };
+        }
+        // Once only. When its time was over it does not begin again.
+        if (its is { WaitsSince: null, Step: not StartStep.Paid }) await PurchaseRows.MoveAsync(change.Command, its.Id, StartStep.Waits, change.Cancel, clock.GetUtcNow());
+        return new() { Outcome = PurchaseOutcome.Waiting, Offer = offer?.Id ?? "" };
+    }
+
+    /// <summary>What happens with money that was taken. It is never dropped without a row.</summary>
+    private async Task<PaymentRow> JudgeAsync(Change change, StorePurchase purchase, StartRow? start)
+    {
+        var offer = OfferOf(purchase);
+        // One start is good for one payment. A second one with the same id counts as one that nobody started.
+        var paid = start is { Step: not StartStep.Paid } ? start : null;
+        var why = await WhyNotAsync(change, purchase, start, paid, offer);
+        var cents = checked((paid?.Cents ?? offer?.UsCents ?? 0) * purchase.Pieces);
+        var none = new PaymentRow(purchase.Key, change.PlayerId, null, null, purchase.Product, offer?.Id, purchase.Pieces, PaymentStep.Held, why, cents, 0, false, purchase.PaidAt);
+        if (why is WhyHeld.NotAllowed or WhyHeld.AccountGone && stores.Find(purchase.Key.Store) is { GivesMoneyBack: true }) return none with { Step = PaymentStep.MoneyBack };
+        if (why != null) return none;
+
+        var isDouble = offer!.FirstDouble && !(await PurchaseRows.DoubledAsync(change.Command, change.Cancel)).Contains(offer.Id);
+        return none with
+        {
+            Step = PaymentStep.Given, Start = paid?.Id, CountId = paid?.Id ?? Guid.NewGuid(), Doubled = isDouble,
+            Crystals = GoodsOf(offer)!.CrystalsOf(offer, purchase.Pieces, isDouble),
+        };
+    }
+
+    private async Task<WhyHeld?> WhyNotAsync(Change change, StorePurchase purchase, StartRow? start, StartRow? paid, MoneyOffer? offer)
+    {
+        if (purchase.PurchaseId != null && start == null) return WhyHeld.UnknownStart;
+        if ((await players.ReadAsync(change.Command, change.PlayerId, change.Cancel)).Deletion.IsDone) return WhyHeld.AccountGone;
+        if (offer == null) return WhyHeld.UnknownProduct;
+        if (start != null && start.Offer != offer.Id) return WhyHeld.OtherProduct;
+        if (GoodsOf(offer) == null) return WhyHeld.NoGoods;
+        if (paid != null) return null; // whoever was let in before the store took the money gets it, whatever changed since
+        try
+        {
+            await access.NeedAsync(change, offer.Random ? Feature.PaidPull : Feature.Purchase);
+            return null;
+        }
+        catch (RefusedException)
+        {
+            return WhyHeld.NotAllowed;
+        }
+    }
+
+    /// <summary>A closed offer too: what was bought before it closed gives what stands there.</summary>
+    private MoneyOffer? OfferOf(StorePurchase purchase) => config.Tables.MoneyOfferTable.All.FirstOrDefault(offer =>
+        (purchase.Key.Store == PurchaseStore.Apple ? offer.Apple : offer.Google) == purchase.Product);
+
+    private IOfferGoods? GoodsOf(MoneyOffer offer) => goods.FirstOrDefault(one => one.Kind == offer.Kind);
+}

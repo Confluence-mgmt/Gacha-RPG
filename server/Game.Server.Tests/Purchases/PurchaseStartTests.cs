@@ -1,0 +1,194 @@
+using Game.Config;
+using Game.Contracts;
+using Game.Server.Privacy;
+using Game.Server.Purchases;
+using Game.Server.Tests.Daily;
+using Game.Server.Tests.Privacy;
+using Grpc.Core;
+using Microsoft.Extensions.DependencyInjection;
+using Newtonsoft.Json.Linq;
+using static Game.Server.Tests.Privacy.PrivacyPlayer;
+
+namespace Game.Server.Tests.Purchases;
+
+[Collection(ServerTests.Name)]
+public sealed class PurchaseStartTests : IClassFixture<PurchaseServer>
+{
+    private const string Pack = "crystals_13"; // 499 cents
+    private const string Pull = "pull_1"; // random, 199 cents
+    private readonly PurchaseServer _shop;
+    private readonly PostgresFixture _postgres;
+
+    public PurchaseStartTests(PurchaseServer shop, PostgresFixture postgres)
+    {
+        (_shop, _postgres) = (shop, postgres);
+        shop.Now = PrivacySamples.Now;
+    }
+
+    /// <summary>The refusal comes before a store is asked, it stands on the screen before the tap (R51), and nothing is written.</summary>
+    [Theory]
+    [InlineData("too young", Pack, PrivacyErrorCodes.NotForThisAccount)]
+    [InlineData("too young for random", Pull, PrivacyErrorCodes.NotForThisAccount)]
+    [InlineData("wrong country", Pull, PrivacyErrorCodes.CountryClosed)]
+    [InlineData("wrong connection", Pull, PrivacyErrorCodes.CountryClosed)]
+    [InlineData("over the limit", Pack, PrivacyErrorCodes.OverLimit)]
+    [InlineData("leaving", Pack, PrivacyErrorCodes.AccountLeaves)]
+    public async Task AsksTheGateFirst(string who, string offer, string code)
+    {
+        using var buyer = await _shop.BuyerAsync(
+            who switch { "too young" => AgeBand.YoungTeen, "too young for random" => AgeBand.OldTeen, _ => AgeBand.Adult }, who == "wrong country" ? "BR" : "DE");
+        if (who == "wrong connection") buyer.Player.Lands = ["BR"];
+        if (who == "over the limit") await buyer.Player.Privacy.SetSpendingLimit(new() { RequestId = Guid.NewGuid(), LimitCents = 498 });
+        if (who == "leaving") await buyer.Player.DeleteAsync(DeletionChoice.AfterWait);
+        var (asked, starts, counted) = (_shop.Google.Calls.Count, await buyer.Player.RowAsync("purchase_starts"), await buyer.UsedAsync());
+
+        Assert.Equal(code, (await buyer.OfferAsync(offer)).Refused);
+        var now = await buyer.RefusedAsync(code, () => buyer.StartAsync(offer));
+
+        Assert.Equal(code, now.Offers.Single(one => one.Id == offer).Refused);
+        Assert.Equal((asked, starts, counted), (_shop.Google.Calls.Count, await buyer.Player.RowAsync("purchase_starts"), await buyer.UsedAsync()));
+        Assert.Equal(offer == Pull ? null : code, (await buyer.OfferAsync("crystals_300")).Refused); // what is not random is open to them
+    }
+
+    [Fact]
+    public async Task AStartHasAnIdWithoutMeaning()
+    {
+        using var buyer = await _shop.BuyerAsync(AgeBand.OldTeen);
+        Assert.Equal((null, true, false), await OfferAsync());
+        var request = new StartPurchaseRequest { RequestId = Guid.NewGuid(), Store = PurchaseStore.Google, Offer = Pack };
+        var started = await buyer.Purchases.StartPurchase(request);
+        Assert.Equal(4, started.PurchaseId.Version); // random: a UUIDv7 would tell when
+        Assert.Equal(_shop.Now.AddMinutes(60).ToUnixTimeMilliseconds(), started.HeldUntilMs);
+        Assert.Equal(started.PurchaseId, (await buyer.Purchases.StartPurchase(request)).PurchaseId); // the same call again
+        Assert.Equal(499, await buyer.UsedAsync());
+
+        // Once more, because the window of the store was closed without a word: another one, and it counts once.
+        Assert.NotEqual(started.PurchaseId, await buyer.StartAsync());
+        Assert.Equal(499, await buyer.UsedAsync());
+        await buyer.StartAsync("crystals_5");
+        Assert.Equal(499 + 199, await buyer.UsedAsync());
+
+        async Task<(string?, bool, bool)> OfferAsync() => await buyer.OfferAsync() is var offer ? (offer.Refused, offer.IsDouble, offer.Waits) : default;
+    }
+
+    [Fact]
+    public async Task ACancelledStartFreesTheLimit()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        using var other = await _shop.BuyerAsync();
+        var id = await buyer.StartAsync();
+        await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => CancelAsync(other, id));
+        await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => CancelAsync(buyer, Guid.NewGuid()));
+        Assert.Null((await CancelAsync(buyer, id)).Offers.Single(offer => offer.Id == Pack).Refused);
+        await CancelAsync(buyer, id);
+        Assert.Equal(0, await buyer.UsedAsync());
+
+        static async Task<PurchasesInfo> CancelAsync(Buyer who, Guid id) =>
+            await who.Purchases.CancelPurchase(new() { RequestId = Guid.NewGuid(), PurchaseId = id, Store = PurchaseStore.Google });
+    }
+
+    /// <summary>What nobody sells, and a store that this server has not.</summary>
+    [Fact]
+    public async Task OnlyWhatIsForSale()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        foreach (var offer in new[] { "monthly_card", "starter_pack", "nothing", "" }) // no goods for the first two yet: T-110
+            await buyer.RefusedAsync(PurchasesErrorCodes.NotForSale, () => buyer.StartAsync(offer));
+        await buyer.RefusedAsync(PurchasesErrorCodes.StoreOff, () => buyer.StartAsync(store: PurchaseStore.None));
+        Assert.Equal(PurchasesErrorCodes.StoreOff, (await buyer.OfferAsync(store: (PurchaseStore)7)).Refused);
+        await Refusal.IsAsync(StatusCode.FailedPrecondition, PurchasesErrorCodes.StoreOff, () => buyer.DeliverAsync("x", (PurchaseStore)7));
+        foreach (var proof in new[] { "", "two words", new string('x', 20_001), "zero\0" })
+            await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, () => buyer.DeliverAsync(proof, PurchaseStore.Google));
+    }
+
+    /// <summary>As the config is today nobody can start anything. A test that opens it brings a regions.json of its own.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ClosedUntilTheConfigOpensIt(bool open)
+    {
+        var regions = ConfigLoader.Parse(TestConfig.Shipped, "regions");
+        var row = regions["privacy"]!["access"]!.Single(one => (string?)one["feature"] == "purchase");
+        Assert.NotNull(row["closed"]);
+        if (open) ((JObject)row).Remove("closed");
+        await using var server = await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), StandInStoresFeature.On, TestConfig.With(("regions", regions.ToString())));
+        using var player = new PrivacyPlayer(server, await server.NewPlayerAsync());
+        await player.AnswerAsync(1990, 6);
+        var start = async () => await player.Phone.Service<IPurchasesService>().StartPurchase(new() { RequestId = Guid.NewGuid(), Store = PurchaseStore.Apple, Offer = Pack });
+        if (open) Assert.NotEqual(Guid.Empty, (await start()).PurchaseId);
+        else await RefusedAsync(PrivacyErrorCodes.Closed, start);
+    }
+
+    [Fact]
+    public async Task OldStartsAreFreed()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        await buyer.Player.Privacy.SetSpendingLimit(new() { RequestId = Guid.NewGuid(), LimitCents = 499 });
+        var proof = await buyer.PayAsync();
+        var waiting = await _shop.BuyerAsync();
+        var slow = await waiting.PayAsync(state: StoreState.Waits);
+        Assert.Equal(PurchaseOutcome.Waiting, (await waiting.DeliverAsync(slow)).Outcome);
+
+        _shop.Now += TimeSpan.FromMinutes(59);
+        await _shop.Starts.RunOnceAsync(default);
+        Assert.Equal((499, PrivacyErrorCodes.OverLimit), (await buyer.UsedAsync(), (await buyer.OfferAsync("crystals_5")).Refused));
+        _shop.Now += TimeSpan.FromMinutes(1);
+        await _shop.Starts.RunOnceAsync(default);
+        Assert.Equal((0, null, 499), (await buyer.UsedAsync(), (await buyer.OfferAsync("crystals_5")).Refused, await waiting.UsedAsync()));
+
+        // The money comes after all, a day later, and over a limit that was lowered since.
+        _shop.Now += TimeSpan.FromDays(1);
+        await buyer.Player.Privacy.SetSpendingLimit(new() { RequestId = Guid.NewGuid(), LimitCents = 0 });
+        Assert.Equal((PurchaseOutcome.Given, 26), await buyer.DeliverAsync(proof) is var receipt ? (receipt.Outcome, receipt.Crystals) : default);
+        Assert.Equal((499, (26, 0)), (await buyer.UsedAsync(), await buyer.CrystalsAsync()));
+
+        // What waits for cash has 72 hours, counted from when the store said so.
+        await waiting.RefusedAsync(PurchasesErrorCodes.Waits, () => waiting.StartAsync());
+        _shop.Now += TimeSpan.FromDays(2);
+        await _shop.Starts.RunOnceAsync(default);
+        Assert.Equal((0, null, false), await waiting.OfferAsync() is var now ? (await waiting.UsedAsync(), now.Refused, now.Waits) : default);
+        await waiting.DeliverAsync(slow); // it still waits, and does not close the pack again
+        Assert.Null((await waiting.OfferAsync()).Refused);
+        _shop.Google.Now(slow, one => one with { State = StoreState.Paid });
+        Assert.Equal(PurchaseOutcome.Given, (await waiting.DeliverAsync(slow)).Outcome);
+        Assert.Equal((499, (26, 0)), (await waiting.UsedAsync(), await waiting.CrystalsAsync()));
+        waiting.Dispose();
+    }
+
+    /// <summary>A start that is over is freed by the next start too, not only by the job.</summary>
+    [Fact]
+    public async Task WhatIsOverDoesNotStandInTheWay()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        await buyer.Player.Privacy.SetSpendingLimit(new() { RequestId = Guid.NewGuid(), LimitCents = 499 });
+        await buyer.StartAsync();
+        await buyer.RefusedAsync(PrivacyErrorCodes.OverLimit, () => buyer.StartAsync("crystals_5"));
+        _shop.Now += TimeSpan.FromMinutes(60);
+        await buyer.StartAsync("crystals_5");
+        Assert.Equal(199, await buyer.UsedAsync());
+    }
+
+    [Fact]
+    public async Task OnlySoManyADay()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(_postgres, null, ("Purchases:MostStartsPerDay", "2"), ("Purchases:DeliveriesPerMinutePerPlayer", "3"));
+        using var buyer = await shop.BuyerAsync();
+        await buyer.StartAsync();
+        await buyer.StartAsync();
+        Assert.Equal(PurchasesErrorCodes.TooMany, (await buyer.OfferAsync()).Refused);
+        await buyer.RefusedAsync(PurchasesErrorCodes.TooMany, () => buyer.StartAsync());
+        shop.Now += TimeSpan.FromHours(24);
+        await buyer.StartAsync();
+
+        for (var i = 0; i < 3; i++) await Buyer.NotGoodAsync(() => buyer.DeliverAsync("made-up"));
+        await Refusal.IsAsync(StatusCode.ResourceExhausted, ErrorCodes.TooManyRequests, () => buyer.DeliverAsync("made-up"));
+        Assert.Equal(3, shop.Google.Calls.Count);
+    }
+
+    [Fact]
+    public async Task ABadSettingStopsTheServer()
+    {
+        var e = await Assert.ThrowsAnyAsync<Exception>(async () => await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), ("Purchases:Testers", "somebody")));
+        Assert.Contains("Purchases:Testers", e.Message);
+    }
+}
