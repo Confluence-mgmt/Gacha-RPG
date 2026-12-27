@@ -1,0 +1,33 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "tool": {
+    "name": "OpenCV copyMakeBorder and resize"
+  },
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "key_2b with a wider border at both sides, made square, because the second model takes square pictures only.",
+  "date": "2026-12-27T06:56:06Z",
+  "terms": {
+    "page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "read_on": "2026-12-27"
+  },
+  "references": [
+    {
+      "path": "art-src/units/u01/still/key_2b/level-0-1/generated.png",
+      "sha256": "f0232d50779d194bde9ede0542a1f8c62aaeb238019190b0a24d0e3afdd6e504"
+    }
+  ],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "key_2b_square.png",
+    "sha256": "55562bc95a259c63c5dfc1199df537991b514fbbe6c3a5ddd2edf19820b74369",
+    "bytes": 4152028
+  }
+}

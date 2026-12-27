@@ -1,0 +1,13 @@
+"""Cuts the Arts figure off its blue background. usage: cut.py <generated.png> <out.png>"""
+import sys
+
+import numpy as np
+from PIL import Image
+
+pic = np.asarray(Image.open(sys.argv[1]).convert("RGB")).astype(float)
+blue = np.median(pic[:40, :40].reshape(-1, 3), axis=0)
+over = pic[..., 2] - pic[..., :2].max(-1)  # how much more blue than anything else
+alpha = 1 - np.clip((over - 25) / ((blue[2] - blue[:2].max()) * .85 - 25), 0, 1)
+color = np.clip((pic - (1 - alpha[..., None]) * blue) / np.maximum(alpha, .05)[..., None], 0, 255)
+color[..., 2] = np.minimum(color[..., 2], color[..., :2].max(-1) + 20)
+Image.fromarray(np.dstack([color, alpha * 255]).round().astype(np.uint8), "RGBA").save(sys.argv[2])
