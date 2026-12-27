@@ -77,9 +77,9 @@ One JSON file for an ability, `tools/motion/scores/<unit>/`. Seconds count from 
 
 ### What does not fit: the sim is much shorter
 
-The sim gives each ability one hit and little time. The film, and the abilities we measured, take three times as long and hit many times. The picture may not decide, so this has to be settled in the config first.
+The sim gives each ability one hit and little time. The film, and the abilities we measured, take three times as long and hit many times. The picture may not decide, so the config gives them the time: ruling R92, and T-156 does it after a balance check.
 
-| Ability of u01 | Today: ends at tick, hit at | Measured middle, s | Film 5, s | **Proposal: ends at tick** | **Hits at tick (share in 1/10000)** |
+| Ability of u01 | Today: ends at tick, hit at | Measured middle, s | Film 5, s | **R92: ends at tick** | **Hits at tick (share in 1/10000)** |
 |---|---|---|---|---|---|
 | basic | 15 (.5 s), 5 | 1.6 | 1.75 | 15 | 7 (10000) |
 | skill | 25 (.8 s), 10 | 1.93 | 2.75 | 45 (1.5 s) | 9 (2090), 33 (7910) |
@@ -90,8 +90,8 @@ The sim gives each ability one hit and little time. The film, and the abilities 
 - **The end in the sim is not the end of the picture.** The sim lets go about half a second after the last hit. The rest of the sheet (pulling the sword out, hopping back) is a tail that plays only while the unit does nothing else. That is how the film's 3.7 s become 2.7.
 - The way to the enemy is not in these times: in the sim a unit walks first and `ActionStarted` comes when it is in reach.
 - The sim can do this today without new code: `hits` is a list with shares, `durationTicks` has no upper limit in the schema. The shares add up to 10000.
-- **It changes the balance.** A unit is busy longer, a fall or a stun in the middle loses the hits that are still to come, criticals are rolled for each hit, and what counts by hit counts more often. So it belongs before the kits are settled (T-134, T-146), and `tools/balance` has to run again. The strength of an ability stays, only its time changes.
-- **If it is not wanted:** the sheets have to be made anew for .5 to 1.5 s and one hit. Then the seven cuts, the leap with its silence and the storm cannot be shown. I advise against it.
+- **It changes the balance.** A unit is busy longer, a fall or a stun in the middle loses the hits that are still to come, criticals are rolled for each hit, and what counts by hit counts more often. So `tools/balance` runs again, before the kits are settled (T-134, T-146). The strength of an ability stays, and what a hit gives (gauge, break) does not grow with the number of hits.
+- If a number moves by a few ticks there, the sheet stretches with it. Nothing has to be drawn again.
 
 ### The data of an ability
 
@@ -132,20 +132,20 @@ Four large shapes of an element are 13 pictures each. At 512 x 512 in ASTC 6x6 t
 
 ### The cut into tickets
 
-Numbers come from the orchestrator. Each stays under 60 files.
+Each stays under 60 files.
 
-| | Ticket | Owns | After | Done when |
+| Ticket | What | Owns | After | Done when |
 |---|---|---|---|---|
-| A | Abilities get the time they need: lengths and hits in the config | `config/skills.json`, limits in `tools/balance` | the decision above | shares add up, balance check green, `DeterminismTests` green |
-| B | Reader and clock of the sheet, plain C# | `client/Assets/Game/Motion/Logic/` and tests | none | each hit of the sheet lies on the tick of the sim, at 1x and 2x, after a pause, a miss, a cancel; a wrong sheet is refused in words |
-| C | The packer writes `motion.json` and packs effect pictures and enemy drawings | `tools/art/post/` | none | same files twice; what a sheet names is in the pack |
-| D | The body on its path: way, height, ghosts, smear, looks, tail, shadow | `client/Assets/Game/Motion/` (Unity part) | B, C, T-137 | five moments of the film and of the app side by side |
-| E | Painted effects: the series in place of the small shapes, behind and before the figures | `client/Assets/Game/Effects/` | B, C, T-029 | the measured limits of T-029 hold with all five elements |
-| F | Camera, flood, dark, and the enemy as a dark shape with a rim at each hit | `client/Assets/Game/Impact/` | B, T-029 | R91 holds in the crowded fight; the guard is asked for each change |
-| G | Three showcases from layers, each with its own movement (`tools/motion/showcase.json`) | `client/Assets/Game/Impact/CutIn*` | F | told apart by a judge without words; each fits the beat |
-| H | The enemy takes part: stand, between, struck, knee; wind-up and strike | `client/Assets/Game/Motion/Enemy/`, `boss_fire` pictures | D | no change from drawing to drawing without one between them |
+| T-156 | Abilities get the time they need: lengths and hits in the config | `config/skills.json`, limits in `tools/balance` | R92 | shares add up, balance check green, `DeterminismTests` green |
+| T-157 | Reader and clock of the sheet, plain C# | `client/Assets/Game/Motion/Logic/` and tests | none | each hit of the sheet lies on the tick of the sim, at 1x and 2x, after a pause, a miss, a cancel; a wrong sheet is refused in words |
+| T-158 | The packer writes `motion.json` and packs effect pictures and enemy drawings | `tools/art/post/` | none | same files twice; what a sheet names is in the pack |
+| T-159 | The body on its path: way, height, ghosts, smear, looks, tail, shadow | `client/Assets/Game/Motion/` (Unity part) | T-157, T-158, T-137 | five moments of the film and of the app side by side |
+| T-160 | Painted effects: the series in place of the small shapes, behind and before the figures | `client/Assets/Game/Effects/` | T-157, T-158, T-029 | the measured limits of T-029 hold with all five elements |
+| T-161 | Camera, flood, dark, and the enemy as a dark shape with a rim at each hit | `client/Assets/Game/Impact/` | T-157, T-029 | R91 holds in the crowded fight; the guard is asked for each change |
+| T-162 | Three showcases from layers, each with its own movement (`tools/motion/showcase.json`) | `client/Assets/Game/Impact/CutIn*` | T-161 | told apart by a judge without words; each fits the beat |
+| T-163 | The enemy takes part: stand, between, struck, knee; wind-up and strike | `client/Assets/Game/Motion/Enemy/`, `boss_fire` pictures | T-159 | no change from drawing to drawing without one between them |
 
-**T-031** then is: Kaeda's drawings, sheets, showcases and the packed `u01` (after C). **T-032** Maren and **T-033** the giant the same way, T-033 with the drawings of H. **T-034** puts u01, u02 and the giant into the real fight (after D to H). B and C can begin today; A needs a yes; D is the first moment at which Kaeda moves in the app.
+**T-031** then is: Kaeda's drawings, sheets, showcases and the packed `u01` (after T-158). **T-032** Maren and **T-033** the giant the same way, T-033 with the drawings of T-163. **T-034** puts u01, u02 and the giant into the real fight (after T-159 to T-163). T-157 and T-158 wait for nobody. T-159 is the first moment at which Kaeda moves in the app.
 
 ## Not proved
 
