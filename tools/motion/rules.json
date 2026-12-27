@@ -1,0 +1,12 @@
+{
+ "white_share_most": 0.12,
+ "white_seconds_most": 0.1,
+ "boss_covered_most": 0.3,
+ "hero_hidden_seconds_most": 0.3,
+ "numbers_touch": false,
+ "large_effect_lightest": "#faa82b",
+ "thin_effect_lightest": "#ffed94",
+ "how": "white: all three channels at least 204 of 255, share of the picture. covered: share of the boss where something in front is stronger than half. The showcase before the ability does not count for the boss. outline: of the places along the edge of the boss, the share where inside and outside, five pixels to each side, differ by 10 in CIE Lab, and by 5 in lightness alone (R91).",
+ "outline_lab_least": 0.6,
+ "outline_light_least": 0.45
+}

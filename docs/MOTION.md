@@ -1,0 +1,154 @@
+# How our heroes move
+
+From an approved still to a hero who does all his abilities, and from there into the app. Worked out on Kaeda (film 5, 27 December 2026).
+The numbers we follow: `docs/ABILITIES.md`. The tools: `tools/motion/README.md`. What the person wants: rulings R86, R87, R88.
+
+## The way for the next hero
+
+About 1.75 to 2.25 dollars a hero, most of it the three showcases.
+
+**There first:** the approved still in true pixels (256 x 256, feet on row 232), the large picture it was read from (2048 x 2048), the approved key art, and the name of the one who leads him (last table of `docs/ABILITIES.md`).
+
+1. **Read the five abilities of the leader.** Note for each when a hold begins, how long it lasts and when the light comes. Keep these times. Every blow has the same order: a held wind-up (.15 to .5 s), one picture of smear (.03), the blow, a stop (.05 to .18), a held drawing after it (.3 to .8).
+2. **List the drawings.** Four for standing; weapon lifted, wound up, wound far back, in the swing, hit low, pressed low, swung through, back turned, pulled out; run (two legs); leap; curled in the air; fall; hurt; on the knee, lying, win. Leave out what he does not do. A mage has: staff up, at the hip, thrust forward, floating, instead of wound back, pressed and pulled out.
+3. **Buy them** ("Buying" below). `drawings.py` writes the job, `tools/art/jobs` sends it and keeps the record.
+4. **Read them into pixels.** `split.py` cuts the sheet, then `tools/art/post/run.sh grid <picture> --still <still> --out <file>`. It must report cells of 8.0. Another number is another size: throw the drawing away.
+5. **Measure** with `lineup.py`: the hair as wide as in the still within 3 pixels, the feet on rows 231 to 235, at most 48 colors. Then look: the same face, hands, side of the light.
+6. **Lay the right weapon in** with `sword.py`: cut from one approved drawing, turned in whole pixels, laid over the one that was drawn too short. You give the points of guard and tip for each drawing. Free. In the lying and the kneeling drawing the weapon must touch the ground.
+7. **Showcases**: `art-src/u01/showcase/showcase.md` (comes with T-031). Three paintings, told apart by light and by the direction of the weapon, then cut into layers.
+8. **Effects.** Three drawings for each shape, .03 a drawing; what comes between them, the tearing and the cooling is code (`prep.py`). The fire set exists: slash, second slash, burst, column, comet, crack, swirl, stones.
+9. **Write the score sheets.** `score_u01.py` is the example. Look at each with `play.py sheet` at .07 s a picture.
+10. **Check** with `check.py`, then the film, then a blind judge. Two tries for a drawing, then change the words or the way.
+
+### Buying
+
+Four drawings on one 2K picture cost .07 to .09, a single one .075 to .099. Ten of Kaeda and two of the giant: 8 pictures, .59 dollars, two of them thrown away.
+
+| What worked | What failed |
+|---|---|
+| Picture 1 is the large picture of the still. From the second sheet on picture 2 is the first good sheet: "the right size" | Without picture 2 the figures of the second sheet were too small |
+| "Do not make the figure smaller to make room for the weapon; let the weapon be shorter", then the weapon by code | Asking for the full weapon: a small figure or a weapon of another form |
+| Say for each quarter where the weapon points, where hips and feet are | "A dynamic pose" |
+| Tall drawings (leap, win with the weapon up) two on a picture | Four tall ones: cut off or small |
+| No light, no smear, no effects in the drawing | Light painted into the body cannot be moved or dimmed |
+| One single drawing (the fall) came 12% too small, the second try 30% too large. The first, enlarged without soft edges, for .1 s inside the comet | A third try. Another seller at .03 got the shell of the sword wrong |
+
+| For one hero | Pictures | Dollars |
+|---|---|---|
+| 16 to 18 drawings of the body, one sheet drawn again | 5 to 6 | .40 to .55 |
+| Three showcases, one drawn again, at the seller who draws light best | 4 | 1.25 to 1.40 |
+| Shapes of his own element, shared by all of that element | 3 to 4 | .10 to .30 |
+
+## The score sheet
+
+One JSON file for an ability, `tools/motion/scores/<unit>/`. Seconds count from the end of the showcase. x: 0 left, 1 right, y: height over the ground, both in widths of the field.
+
+| Field | Says |
+|---|---|
+| `length`, `ability`, `name`, `showcase {kind, name}` | `kind`: arts, true or super. A Skill and the plain attack have none (R88) |
+| `body` | `at, pose, x, y, go` (how long the move takes), `look` (plain, tense, white, fire), `flash`, `right`, `shade`. `none`: not to be seen |
+| `effects` | `at, what, x, y, w, for, rot, flip`, `layer` (floor, under, mid, over), `hot` (how long at full light), `alpha`, `thin`. `what`: slash_a, slash_b, burst, pillar, comet, crack, aura, gather, glint, ring, rays, embers, rocks, dust |
+| `hits` | `at, push, numbers, row, big, core, on` (`on`: the hero is the one who is struck) |
+| `freeze`, `shake`, `camera`, `dark`, `flood` | the stop, the shake, the zoom, the dark behind the figures, a color behind them |
+| `giant`, `stagger`, `total` | which drawing the enemy shows, how far he leans, the sum at the end |
+
+## Rules for every ability
+
+- **The limits of R87 and R91** stand in `tools/motion/rules.json`; `check.py` measures them on every second picture. Large effects are at the lightest a deep yellow, thin ones a pale yellow, white is only the small core of a blow.
+- **At a hit the enemy is a dark shape with a cool rim.** What burns right behind him is darker than the rest of the fire. Neither he nor the hero is tinted or half clear.
+- **The three finishes of a hero never look alike**, each has a shape, a color and an end pose of its own. For Kaeda: Arts throws a cone of fire forward; True Arts leaves a crater with one upright column; Super Arts is a dark storm of fire with white gold edges and the eleven towers on the horizon. For every hero: Arts goes **forward**, True Arts goes **up or down in one place**, Super Arts changes **the whole field**.
+- **The weapon changes with the level** where the paintings show it: whole in the Arts, breaking in the True Arts, freed in the Super Arts.
+- **A cut follows the path of the weapon**, at the height of the enemy's chest, and is another one each time. No cross on the same spot.
+- **Whoever strikes, moves.** An enemy who hurts a hero winds up and strikes too, and the burst stands beside or behind the hero, so that the hurt drawing is seen.
+- The hero is never gone for more than .30 s. Numbers never touch each other or a word.
+- Nobody stops dead: coat, hair and tails arrive 2 to 4 pictures later (add-on 9.2).
+- No place of the field changes between light and dark more than three times in a second (`flash.py`). Film 5 still breaks this in the storm of the Super Arts.
+
+## Into the app
+
+### What is there
+
+| Part | Does already | Where |
+|---|---|---|
+| Frame player | Plays held drawings, 24 a second for a unit, with hits, smear and effects as events; packs, memory, ArtLab | `client/Assets/Game/FramePlayer` |
+| Battle view | Which pose since which tick, where a figure stands, `BattleLooks.Art` as the door for real art, holds of the clock, one guard for all light | `client/Assets/Game/BattleView` |
+| Impact | Stop, shake, dark, light, sparks, push, small zoom, sounds, the showcase as a band or a whole panel | `client/Assets/Game/Impact` |
+| Effects (T-029, not merged) | Charge, slash, impact, floor, screen and spray for five elements, cheap (at most 2 draw calls), at the frame that `animation.json` names; it starts the impact when the sim says "hit" | `client/Assets/Game/Effects` |
+
+### What does not fit: the sim is much shorter
+
+The sim gives each ability one hit and little time. The film, and the abilities we measured, take three times as long and hit many times. The picture may not decide, so this has to be settled in the config first.
+
+| Ability of u01 | Today: ends at tick, hit at | Measured middle, s | Film 5, s | **Proposal: ends at tick** | **Hits at tick (share in 1/10000)** |
+|---|---|---|---|---|---|
+| basic | 15 (.5 s), 5 | 1.6 | 1.75 | 15 | 7 (10000) |
+| skill | 25 (.8 s), 10 | 1.93 | 2.75 | 45 (1.5 s) | 9 (2090), 33 (7910) |
+| arts | 38 (1.3 s), 17 | 3.03 | 3.7 | 80 (2.7 s) | 31 (405), 35 (427), 39 (451), 43 (476), 46 (501), 49 (527), 65 (7213) |
+| true_arts | 45 (1.5 s), 22 | 4.87 | 3.85 | 80 (2.7 s) | 52 (7878), 59 (675), 62 (700), 65 (747) |
+| super_arts | 45 (1.5 s), 22 | 5.99 | 6.9 | 150 (5 s) | 17 (298), 87 (1092), 103 (272), 106 (285), 109 (300), 112 (315), 115 (331), 117 (348), 120 (366), 122 (385), 129 (6008) |
+
+- **The end in the sim is not the end of the picture.** The sim lets go about half a second after the last hit. The rest of the sheet (pulling the sword out, hopping back) is a tail that plays only while the unit does nothing else. That is how the film's 3.7 s become 2.7.
+- The way to the enemy is not in these times: in the sim a unit walks first and `ActionStarted` comes when it is in reach.
+- The sim can do this today without new code: `hits` is a list with shares, `durationTicks` has no upper limit in the schema. The shares add up to 10000.
+- **It changes the balance.** A unit is busy longer, a fall or a stun in the middle loses the hits that are still to come, criticals are rolled for each hit, and what counts by hit counts more often. So it belongs before the kits are settled (T-134, T-146), and `tools/balance` has to run again. The strength of an ability stays, only its time changes.
+- **If it is not wanted:** the sheets have to be made anew for .5 to 1.5 s and one hit. Then the seven cuts, the leap with its silence and the storm cannot be shown. I advise against it.
+
+### The data of an ability
+
+`client/Assets/Art/Units/<unit>/motion.json`, beside `animation.json`. The packer writes it out of the score sheets and refuses a sheet that names something unknown.
+
+```json
+{ "unit": "u01", "actions": { "arts": {
+  "for": "u01_arts",
+  "length": 3.7, "tail": 2.67,
+  "hits": [1.04, 1.17, 1.30, 1.42, 1.53, 1.63, 2.17],
+  "showcase": { "kind": "arts", "layers": ["cut"] },
+  "body":    [{ "at": 0.90, "pose": "wind_far", "way": 0, "up": 0, "go": 0.05, "look": "tense" },
+              { "at": 1.01, "pose": "strike", "way": 1, "up": 0, "go": 0.03, "smear": true, "ghosts": 3 }],
+  "effects": [{ "at": 2.12, "hit": 6, "what": "slash_a", "from": "enemy", "x": 0.08, "y": 0.30, "w": 1.2, "rot": -20, "for": 0.4, "layer": "under" }],
+  "enemy":   [{ "hit": 6, "pose": "struck", "for": 0.5 }],
+  "camera":  [{ "at": 1.0, "zoom": 1.18, "for": 1.6 }], "dark": [], "flood": [], "weapon": "stone"
+} } }
+```
+
+| Field | Rule |
+|---|---|
+| `hits` | As many as in the config. The k-th one is the k-th hit of the sim. **No number, no push, no stop and no light of a hit comes from here**, only when that hit happens. A miss has none |
+| `hit` in a line | It waits for that hit and does not come without it. `at` then only says how far before or after |
+| Time between hits | The sheet is stretched so that each of its hits lies on the tick of the sim, evenly between two of them. A sheet that would run faster than 1.6 times or slower than .6 is refused by a test: then sheet and config do not belong together |
+| `way` | 0: where the figure stands, 1: at the enemy's edge. Not a place on the screen, so it is right for every size of enemy, on every phone and in every row |
+| Places of effects | From the enemy, from the hero or from his weapon, in widths of the field |
+| `tail` | From here on anything else may begin |
+
+**One clock.** The sheet asks `fight.Clock.Time` and `PoseSince`, has no clock of its own, and so stands still in a pause and runs twice as fast at 2x. Light and showcase stay on a real clock, as in `Impact`. A cancelled action drops its sheet at once: what already flies burns out in .2 s.
+
+**Many at once.** The film shows one hero. In a fight four act together. Proposal: zoom, flood and the dark only for the player's own Arts and above, one at a time, the later one waits for nothing and simply has no camera; body, effects and enemy always. If the enemy is struck by two, the stronger drawing wins (knee, struck, stand).
+
+**In a fight together nothing stops** (R6), and a showcase of 1.0 to 1.55 s would hide the first hits. Proposal: there the showcase is the band only, high on the field, and the sheet runs under it.
+
+### Cost on the phone
+
+Four large shapes of an element are 13 pictures each. At 512 x 512 in ASTC 6x6 that is about 6 MB an element, 12 MB for hero and boss of different elements, out of the 200 MB for a battle. Reckoned, not measured. Three showcases in layers of 1500 x 1500 are 8 layers, about 8 MB, and are loaded only for heroes of the player.
+
+### The cut into tickets
+
+Numbers come from the orchestrator. Each stays under 60 files.
+
+| | Ticket | Owns | After | Done when |
+|---|---|---|---|---|
+| A | Abilities get the time they need: lengths and hits in the config | `config/skills.json`, limits in `tools/balance` | the decision above | shares add up, balance check green, `DeterminismTests` green |
+| B | Reader and clock of the sheet, plain C# | `client/Assets/Game/Motion/Logic/` and tests | none | each hit of the sheet lies on the tick of the sim, at 1x and 2x, after a pause, a miss, a cancel; a wrong sheet is refused in words |
+| C | The packer writes `motion.json` and packs effect pictures and enemy drawings | `tools/art/post/` | none | same files twice; what a sheet names is in the pack |
+| D | The body on its path: way, height, ghosts, smear, looks, tail, shadow | `client/Assets/Game/Motion/` (Unity part) | B, C, T-137 | five moments of the film and of the app side by side |
+| E | Painted effects: the series in place of the small shapes, behind and before the figures | `client/Assets/Game/Effects/` | B, C, T-029 | the measured limits of T-029 hold with all five elements |
+| F | Camera, flood, dark, and the enemy as a dark shape with a rim at each hit | `client/Assets/Game/Impact/` | B, T-029 | R91 holds in the crowded fight; the guard is asked for each change |
+| G | Three showcases from layers, each with its own movement (`tools/motion/showcase.json`) | `client/Assets/Game/Impact/CutIn*` | F | told apart by a judge without words; each fits the beat |
+| H | The enemy takes part: stand, between, struck, knee; wind-up and strike | `client/Assets/Game/Motion/Enemy/`, `boss_fire` pictures | D | no change from drawing to drawing without one between them |
+
+**T-031** then is: Kaeda's drawings, sheets, showcases and the packed `u01` (after C). **T-032** Maren and **T-033** the giant the same way, T-033 with the drawings of H. **T-034** puts u01, u02 and the giant into the real fight (after D to H). B and C can begin today; A needs a yes; D is the first moment at which Kaeda moves in the app.
+
+## Not proved
+
+- Everything here was seen in our own player on a computer, not in Unity and not on a phone. The sound is made by numbers and nobody has listened to it.
+- The way was walked once, for one hero with a sword. For a mage, a chain and a shield the list of drawings is a plan. `lineup.py` and `sword.py` know red hair, skin and gold by their colors: others need other numbers.
+- The figures of `docs/ABILITIES.md` were counted by a machine. One ability was counted again by eye.

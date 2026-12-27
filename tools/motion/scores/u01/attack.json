@@ -1,0 +1,127 @@
+{
+ "ability": "Attack",
+ "length": 1.75,
+ "body": [
+  {
+   "at": 0,
+   "pose": "idle"
+  },
+  {
+   "at": 0.3,
+   "pose": "run",
+   "x": 0.72,
+   "go": 0.1,
+   "look": "plain"
+  },
+  {
+   "at": 0.42,
+   "pose": "run",
+   "x": 0.6,
+   "y": 0.02,
+   "go": 0.08,
+   "look": "plain"
+  },
+  {
+   "at": 0.52,
+   "pose": "wind_far",
+   "x": 0.595,
+   "go": 0.04,
+   "look": "plain"
+  },
+  {
+   "at": 0.72,
+   "pose": "strike",
+   "x": 0.57,
+   "go": 0.03,
+   "look": "plain"
+  },
+  {
+   "at": 0.75,
+   "pose": "hit",
+   "x": 0.55,
+   "go": 0.03,
+   "flash": 1
+  },
+  {
+   "at": 0.84,
+   "pose": "through",
+   "x": 0.55
+  },
+  {
+   "at": 1.12,
+   "pose": "haul",
+   "x": 0.57
+  },
+  {
+   "at": 1.24,
+   "pose": "rest",
+   "x": 0.68,
+   "y": 0.06,
+   "go": 0.09,
+   "look": "plain"
+  },
+  {
+   "at": 1.33,
+   "pose": "rest",
+   "x": 0.8,
+   "go": 0.09,
+   "look": "plain"
+  },
+  {
+   "at": 1.45,
+   "pose": "idle"
+  }
+ ],
+ "effects": [
+  {
+   "at": 0.32,
+   "what": "dust",
+   "x": 0.82,
+   "w": 0.25,
+   "for": 0.3
+  },
+  {
+   "at": 0.73,
+   "what": "slash_a",
+   "x": 0.42,
+   "y": 0.24,
+   "w": 0.62,
+   "rot": -10,
+   "for": 0.26
+  },
+  {
+   "at": 0.76,
+   "what": "embers",
+   "x": 0.36,
+   "y": 0.24,
+   "n": 26,
+   "reach": 0.4,
+   "seed": 7,
+   "for": 0.45
+  }
+ ],
+ "hits": [
+  {
+   "at": 0.76,
+   "push": 0.03,
+   "numbers": [
+    2914
+   ],
+   "row": 0
+  }
+ ],
+ "freeze": [
+  {
+   "at": 0.78,
+   "for": 0.04
+  }
+ ],
+ "shake": [
+  {
+   "at": 0.76,
+   "much": 0.007,
+   "for": 0.05
+  }
+ ],
+ "rules": "see rules.json"
+}

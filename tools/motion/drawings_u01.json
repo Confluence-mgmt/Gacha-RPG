@@ -1,0 +1,27 @@
+{
+ "unit": "u01",
+ "person": "slim young woman, same face, same wavy red hair, white and gold coat, red vest, dark trousers and boots",
+ "manner": "light quick and feminine, the weight comes from the sword",
+ "weapon": "the great sword, one broad straight blade of bright steel with a short black two handed grip, a gold guard and a small gold pommel; a thick cracked shell of pale clay with orange cracks and two gold bands sits on the lower two thirds of the blade, the last third is bare steel with a pointed tip",
+ "references": [
+  "art-src/units/u01/still/battle/level-0-1/generated.png"
+ ],
+ "sheets": {
+  "sheet_a": [
+   "UPPER LEFT, faces left: the full wind up. Wide stance, front foot pointing left, hips turned, her back is half toward us, she looks over her front shoulder to the left. Both hands hold the grip far behind her at hip height on the right, the sword points away to the right and slightly down behind her.",
+   "UPPER RIGHT, faces left: the end of a full swing. She has swung through and past the target, body twisted, front knee deeply bent, both arms carried across her body, the sword points up and to the left high above and beyond her front knee, hair and coat fly to the right behind the turn.",
+   "LOWER LEFT, faces left: a quick running step to the left. Body leans far forward, the front leg reaches out, the back leg is stretched behind, coat and hair stream to the right, both hands hold the grip low, the sword trails behind her to the right, close to level.",
+   "LOWER RIGHT, faces left: she is struck hard from the left. Head thrown back, eyes squeezed shut, chest pushed back to the right, one foot off the ground, the arm nearer to us flung up, the other hand still holds the grip, the sword hangs down behind her to the right."
+  ],
+  "sheet_d": [
+   "UPPER LEFT, faces left: at the top of a leap, curled up in the air like a spring. Both knees pulled to the chest, back round, both hands hold the grip behind her neck, the sword points down to the lower right behind her back, hair and coat float up.",
+   "UPPER RIGHT, faces left: beaten, on one knee. Head hanging, eyes closed, one hand on the thigh, the other hand holds the grip of the sword, which stands with its tip on the ground in front of her and carries her weight.",
+   "LOWER LEFT: defeated, lying flat on the ground on her side, head to the right, legs to the left, eyes closed, red hair spread on the ground, one arm stretched out, the sword lies flat beside her in front of her on the ground.",
+   "LOWER RIGHT, faces left: the end of a full spinning swing seen from behind. Her back is turned to us, face in lost profile to the left, legs wide and deeply bent, both arms stretched to the upper left, the sword points to the upper left away from her, the coat fans out in a circle, hair flies to the right."
+  ],
+  "sheet_c": [
+   "LEFT HALF, faces left: she leaps straight up. Body stretched long, one knee pulled up, the other leg straight with the toes pointing down, both hands hold the grip above her head, the sword points straight up above her head, coat tails and hair hang down below her. Her face is free and looks to the left.",
+   "RIGHT HALF, turned half toward us: victory. She stands relaxed with one hand on her hip, a grin on her face, the other arm stretched straight up holds the sword high above her head, the sword points straight up, hair and coat swing to the right."
+  ]
+ }
+}
