@@ -203,16 +203,16 @@ One server has one config from start to end. If that changes one day, `RoomTerms
 Longer would cost the others little, since auto plays after 3 s anyway. But a phone that comes back over a new network (from Wi-Fi to mobile) needs a new connection in any case, and TCP waits longer and longer before it tries again: after
 a hole of 10 s the next try can be 6 s and more away (RFC 6298, 5.5), so a new connection is quicker by then.
 
-**What it brought.** The bots of T-051 on 26 December 2026, seed 51, every line with 4 to 5% loss (their plan has 0 to 5%, changed in a copy): 60 rooms at once with 192 phones, four to six minutes, on 4 cores that
-others used 3.1 to 3.7 of.
+**What it brought.** The bots of T-051 on 26 and 27 December 2026, seed 51, every line with 4 to 5% loss (their plan has 0 to 5%, changed in a copy): 60 rooms at once with 192 phones, four to six minutes, on 4 cores that
+others used 1.4 to 3.7 of.
 
 | | Broken connections | In minutes of all phones | Auto because of a hole, connection kept |
 |---|---|---|---|
 | Before (2 s from the first question without an answer) | **13** | 296 | - |
-| Now | **0** | 313 | 9 |
+| Now | **0** | 299 | 9 |
 
-Before is one run. Now is the last of three whole ones, and the only one with the code as it is; the two before it, with `RoomSeat.Here` not yet false for a silent phone, had 0 in 301 and 0 in 309 minutes. The first of them was red for the
-judge: 16 switches of auto had no hole, because it asked for 2.5 seconds without bytes. It asks for 2 since then, and `tools/roombots/README.md` says why. A fourth run was stopped before its end and says nothing.
+Before is one run. Now is the last of four whole ones, and the only one with the server and the judge as they are. The three before it, with older states of this change, had 0 in 301, 309 and 313 minutes. The first of them was red for
+the judge: it called 16 switches of auto faults that were none, and `tools/roombots/README.md` says what a hole is since then. One more run was stopped before its end and says nothing.
 
 All rooms finished in each whole run, with one truth in all. A connection that ends after 10 seconds came in neither run, so what that costs is not measured here.
 
