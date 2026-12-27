@@ -122,6 +122,7 @@
   "quests.energy_short": "Not enough energy",
   "quests.battle": "Battle",
   "quests.auto": "Auto",
+  "quests.result_waits": "Result",
   "quests.open_title": "A battle is still open",
   "quests.open_body": "You are in the middle of {stage}. Go on, or give it up.",
   "quests.open_body_back": "You are in the middle of {stage}. Go on, or give it up and get {energy} energy back.",

@@ -74,14 +74,14 @@ namespace Game.Quests.Tests
         {
             yield return Open("Quests", "Stage/" + QuestCalls.Next, "Band");
             yield return Go(MenuFrame.Main, () => _calls!.Started.Count > 0);
-            yield return Until(() => SceneManager.GetActiveScene().name == SceneNames.Battle);
+            yield return Until(() => SceneManager.GetActiveScene().name == SceneNames.Battle, "the Battle scene");
             BattleScreen? screen = null;
-            yield return Until(() => (screen = UnityEngine.Object.FindObjectsByType<BattleScreen>(FindObjectsSortMode.None).SingleOrDefault()) != null && screen.Fight != null);
+            yield return Until(() => (screen = UnityEngine.Object.FindObjectsByType<BattleScreen>(FindObjectsSortMode.None).SingleOrDefault()) != null && screen.Fight != null, "the fight");
             Assert.AreEqual(QuestCalls.Next, _calls!.Started.Single().Stage);
             Assert.AreEqual(_calls.Battle!.Token, QuestFight.Now!.Token);
             screen!.Leave();
             // He comes back to where he left, and the fight he did not finish is still there.
-            yield return Until(() => SceneManager.GetActiveScene().name == SceneNames.Home && Finger.Part("Band") != null && Finger.Part("Word") == null);
+            yield return Until(() => SceneManager.GetActiveScene().name == SceneNames.Home && Finger.Part("Band") != null && Finger.Part("Word") == null, "back on Prepare");
             yield return Go(MenuFrame.Main, () => Finger.Part("GiveUp") != null);
             yield return Go("GiveUp", () => _calls.Battle == null);
             Assert.AreEqual(100, _phone.Player.Energy.Points);
@@ -93,7 +93,7 @@ namespace Game.Quests.Tests
             if (_calls == null)
             {
                 var config = GameConfigText.LoadAsync();
-                yield return Until(() => config.IsCompleted);
+                yield return Until(() => config.IsCompleted, "the config");
                 _calls = new QuestCalls(_phone.Player, config.Result);
             }
             yield return SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
@@ -102,17 +102,18 @@ namespace Game.Quests.Tests
             yield return Until(() =>
             {
                 if (Finger.Part("title") != null) return false; // the start screen: still signing in
-                if (Finger.Part("Figure") != null) return Finger.Part("Top/Gold")?.Text == "184,250";
+                // The page before stands there for one more frame while it goes. Whoever looks for its parts then finds them, and taps nothing.
+                if (Finger.Part("Figure") != null) return Finger.Part("Top/Gold")?.Text == "184,250" && way.Skip(1).All(id => Finger.Part(id) == null);
                 if (Time.realtimeSinceStartup >= again && (Finger.Tap("Close") || Finger.Tap("Tabs/Home") || Finger.Tap("Places/Home"))) again = Time.realtimeSinceStartup + 1;
                 return false;
-            });
+            }, "home");
             for (var i = 0; i < way.Length - 1; i++)
             {
                 var next = way[i + 1];
                 var button = way[i];
                 yield return Go(button, () => Finger.Part(next) != null);
                 // The page before stands there for a moment while it leaves. Under a pop-up it stays, and so do the bars at the foot.
-                if (next != "Close" && next != "Row/refill" && !button.StartsWith(MenuFrame.PlacePrefix, StringComparison.Ordinal)) yield return Until(() => Finger.Part(button) == null);
+                if (next != "Close" && next != "Row/refill" && !button.StartsWith(MenuFrame.PlacePrefix, StringComparison.Ordinal)) yield return Until(() => Finger.Part(button) == null, button + " is gone");
             }
         }
 
@@ -128,15 +129,15 @@ namespace Game.Quests.Tests
                 if (there()) return true;
                 if (Time.realtimeSinceStartup >= again && Finger.Tap(button)) again = Time.realtimeSinceStartup + 1;
                 return false;
-            });
+            }, "after " + button);
         }
 
-        private static IEnumerator Until(Func<bool> done)
+        private static IEnumerator Until(Func<bool> done, string step)
         {
             var end = Time.realtimeSinceStartup + 20;
             while (!done())
             {
-                if (Time.realtimeSinceStartup > end) Assert.Fail("after 20 seconds: " + Finger.Everything());
+                if (Time.realtimeSinceStartup > end) Assert.Fail("20 seconds, " + step + ", scene " + SceneManager.GetActiveScene().name + ": " + Finger.Everything());
                 yield return null;
             }
         }

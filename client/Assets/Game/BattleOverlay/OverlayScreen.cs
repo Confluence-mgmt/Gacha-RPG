@@ -152,6 +152,7 @@ namespace Game.BattleOverlay
 
         private void OnPhase(EndPhase phase)
         {
+            var elsewhere = _order != null && phase != EndPhase.Fighting && BattleOverlayFeature.Ended?.Invoke(_order, Overlay!, phase) == true;
             if (phase == EndPhase.Standing || phase == EndPhase.Fighting) Shut();
             else if (phase == EndPhase.Offer || phase == EndPhase.Asking)
             {
@@ -169,6 +170,11 @@ namespace Game.BattleOverlay
             else if (phase == EndPhase.Results)
             {
                 Shut();
+                if (elsewhere)
+                {
+                    _screen.Leave();
+                    return;
+                }
                 var page = Open(_pages.Results(_results));
                 page.Tapped += id =>
                 {

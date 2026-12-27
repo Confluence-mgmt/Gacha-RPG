@@ -11,17 +11,26 @@ namespace Game.Quests
     {
         private BattleInfo? _battle;
         private long _until;
-        private bool _late;
+        private bool _late, _left;
 
         public override async Task LoadAsync()
         {
             var open = await Desk.Server.Service<IBattleService>().GetOpenBattle();
+            if (_left) return;
+            if (open.Battle != null && QuestFight.Result?.Invoke(open.Battle.Token) is { } result)
+            {
+                Desk.Close(this);
+                Desk.Go(result); // it is not open for the player: he has ended it, and only the answer is missing
+                return;
+            }
             _battle = open.Battle;
             _until = Desk.Now.ToUnixTimeMilliseconds() + (_battle?.FinishWithinMs ?? 0);
             _late = _battle?.FinishWithinMs <= 0;
             if (_battle == null) Desk.Close(this); // it is over meanwhile, and the next tap on Battle begins the new one
             else Show();
         }
+
+        public override void Left() => _left = true;
 
         /// <summary>Its time can run out while the player thinks about it.</summary>
         public override void Tick(float milliseconds)
@@ -50,7 +59,7 @@ namespace Game.Quests
         {
             if (_battle == null || id != "GiveUp" && (id != "GoOn" || _late)) return;
             Desk.Close(this);
-            if (id == "GoOn") QuestFight.Enter(Desk, _battle);
+            if (id == "GoOn") QuestFight.Enter(Desk, _battle, _until);
             else QuestFight.GiveUp(Desk, _battle);
         }
     }

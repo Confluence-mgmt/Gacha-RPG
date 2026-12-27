@@ -65,6 +65,12 @@ public sealed class ComfortFeature : IFeature
 - `python3 -I client/ci/meta.py fix` makes the `.meta` files. Commit them, `Comfort.meta` beside the folder too.
 - `scripts/turn.sh dotnet test client/Dotnet/Tests` after `bash client/ci/prepare.sh`.
 - Both sides of `Assert.AreEqual` with tuples need the same kinds of numbers: Unity's NUnit never finds `(1, 2)` and `(1L, 2)` the same. `Dotnet/Tests/Assert.cs` says so.
+- dotnet builds all features as one assembly, Unity one per `.asmdef`. `Dotnet/Tests/AssemblyWallsTests.cs` therefore compiles every
+  `.asmdef` of `Assets` by itself: an `internal` of another one, or a type of one that is not under `references`, is red with file, line and
+  what to do. In the `Logic` folders it reports every error of the compiler, against .NET Standard 2.1 as in Unity. In the files that need Unity it reports only what is surely ours,
+  and these stay unseen until Unity runs: wrong names of Unity or of its packages, a missing `UnityEngine.UI` or `Unity.*` under
+  `references`, a line where the type of ours comes out of a call of Unity (`GetComponent<X>().Hidden`), and code under `#if` for a phone
+  or a player, because it looks through the editor's eyes.
 
 ## Talk to the server
 
@@ -114,7 +120,7 @@ When a test hangs, the log has the stacks of all threads and the C# methods of t
 
 ### Pictures of every screen
 
-After all tests the job runs `ci/unity-tests.sh pictures`: the play mode tests of the category `Pictures` once more, and this time Unity draws.
+After all tests the job runs `ci/unity-tests.sh pictures`: the play mode tests of the category `Pictures`, for which Unity draws. The step before leaves them out.
 Every registered screen on small phone, tall phone and tablet, with its words and without, two moments of the test fight too. No other call draws.
 A new screen needs one line in its own tests: `Assets/Game/UiKit/README.md`, Pictures.
 
@@ -143,7 +149,7 @@ and the list of steps says whether it is only the pictures.
   picture has one sample for each pixel like the pipeline, because Mesa refuses a mix. Reading back is `ReadPixels`, which waits, and not `AsyncGPUReadback`.
 - **Without a graphics device** (every other call) no `RenderTexture` may be made: Unity reports `RenderTexture.Create failed`, and any error in the log
   turns a test red. So `TestGlass` gives the canvas its size without one, and a menu of the kit keeps no picture atlas there
-  (`ToolkitSurface.WithoutGraphics`). The same tests run in both calls, so a broken virtual screen never hides or breaks the check of the layout.
+  (`ToolkitSurface.WithoutGraphics`). Every assembly with pictures has tests without any too, so a broken virtual screen hides only the pictures.
 - **Every picture must load by its name**: a check in edit mode (`Assets/Editor/PicturesThere.cs`). For one that does not, it says what Unity made of the
   file and what it said about it. The settings call imports such a picture once more first, and tells: `project setup: pictures`.
   Pictures that are only pointers of Git LFS stop the job before Unity starts.
@@ -156,7 +162,12 @@ and the list of steps says whether it is only the pictures.
   Unity is unpacked on all processors, and the pictures are packed two at a time. `pictures time:` in the log says what drawing and packing took. The
   largest saving that is left is one start of Unity for all play mode tests, about 100 s, but then one that crashes takes the others with it.
   The pictures too have one start of Unity for each test assembly that makes some, since one start for all needed 7 minutes (run 51960538375). Each
-  ends after 7 minutes, once more without a test that hung, never longer, and all of them together after 30.
+  ends after 7 minutes, once more without a test that hung. After 27 minutes none starts any more: those left out are named and the run is red. After 40
+  GitHub cuts the step off, and then the script ends its Unity before the licence goes back. For that the workflow starts it with `exec`.
+- **What a picture costs** (run 52004880640): a screen about 12 s for its three sizes, so 4 s each. A fifth of a picture's time is drawing and packing, the
+  rest is loading the scene and walking to the page anew for each size. Each start of Unity costs 17 s, the X server too, the gallery of the kit 194 s. The
+  dearest are the four pages after a fight, 17 to 34 s, since each one plays through a fight and waits for what flies. `NoPictureIsLeftOut` counts the
+  screens and adds it up with thirty more: then the pictures need 26 minutes and the whole job about 45. The step before saves 5 since it leaves them out.
 - **A look at the download:** `index.html` shows every screen in three sizes with its faults above it, `check.txt` has all faults as text. Beside each
   `picture.png` lies `bare.png`, the same without words, and `layout.json`, what should be where. For how it is meant: the preview of the same page
   (`Assets/Game/UiKit/README.md`).
@@ -165,6 +176,10 @@ A run that wrote something new, or changed a committed file, says so in its log 
 wrote only `URPProjectSettings.asset`, which is committed now.
 
 `scripts/unity-state.sh <merge commit>` says how it ended: not started, running, green, red or refused.
+
+A run that somebody stops gives the licence back too. GitHub ends only the shell of a step, so `ci/licence.sh return` first waits up to a minute
+for a sign-in that still runs, and ends whatever Unity is left. After a stop during the sign-in or the
+return the next run waits for step 2 below. After one between them, with the licence given back well, it goes on by itself.
 
 It uses the serial from the founder's own Personal licence file (`ci/serial.py`, ruling R32), for the whole development (R53).
 

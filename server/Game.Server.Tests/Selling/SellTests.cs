@@ -2,6 +2,7 @@ using System.Text;
 using Game.Config;
 using Game.Contracts;
 using Game.Server.Box;
+using Game.Server.Data;
 using Game.Server.Drops;
 using Game.Server.Hosting;
 using Game.Server.Privacy;
@@ -373,6 +374,41 @@ public sealed class SellTests(SellServers servers, PostgresFixture postgres) : I
         }
 
         static string Names(IEnumerable<string> items) => string.Join(", ", items.CountBy(item => item).OrderBy(line => line.Key, StringComparer.Ordinal).Select(line => $"{line.Key} {line.Value}"));
+    }
+
+    /// <summary>
+    /// The config changed while the fight was on. A stage that is of an event in one of the two sells nothing, whichever it is, and
+    /// the main item is the one that the fight had: only that one came for sure.
+    /// </summary>
+    [Fact]
+    public async Task ByTheConfigOfTheFight()
+    {
+        await using var server = await TestServer.StartAsync(await postgres.NewDatabaseAsync(), Fights);
+        using var fighter = await server.NewFighterAsync();
+        using var phone = server.Connect(fighter.Player.Token);
+        await phone.GiveAsync(Gift.Item("eq_tin"), Gift.Item("eq_iron"));
+        await ShopOf(phone).ChooseAutoSell(new() { RequestId = Guid.NewGuid(), Auto = new() { ThreeStars = true, FourStars = true } });
+
+        // The live one has an event with st_more. The one of the fight has another event, or none.
+        var other = BattleSamples.Load(WithEvents("""{ "events": [{ "id": "old", "closed": "a test", "stages": [{ "stage": "st_rats" }] }] }"""));
+        var none = BattleSamples.Load(WithEvents("""{ "events": [] }"""));
+        Assert.Equal(("eq_iron 1, eq_tin 1", ""), await WonAsync(other, "st_rats"));
+        Assert.Equal(("eq_iron 1, eq_tin 1", ""), await WonAsync(none, "st_more"));
+        Assert.Equal(("", "eq_iron 1, eq_tin 1"), await WonAsync(none, "st_rats")); // else the two above would say nothing
+
+        server.Services.GetRequiredService<DropKnobs>().Terms = config => DropTerms.From(config) with { Of = _ => new(null, ReferenceEquals(config, none) ? "eq_tin" : "eq_iron") };
+        Assert.Equal(("eq_tin 1", "eq_iron 1"), await WonAsync(none, "st_rats"));
+
+        async Task<(string Came, string Sold)> WonAsync(GameConfig config, string stage)
+        {
+            await using var scope = server.Services.CreateAsyncScope();
+            var get = scope.ServiceProvider;
+            var (received, sold) = await get.GetRequiredService<ChangeHandler>().RunForJobAsync($"Test.Won.{Guid.NewGuid()}", DateOnly.FromDateTime(get.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime), fighter.Id,
+                (change, request) => get.GetRequiredService<AutoSeller>().PlaceAsync(change, request, "Test.Won", config, stage, [Gift.Item("eq_tin"), Gift.Item("eq_iron")], []), default);
+            return (Names(received.Lines.Select(line => (line.Id, (int)line.Count))), Names((sold?.Items ?? []).Select(line => (line.Item, line.Count))));
+        }
+
+        static string Names(IEnumerable<(string Item, int Count)> lines) => string.Join(", ", lines.OrderBy(line => line.Item, StringComparer.Ordinal).Select(line => $"{line.Item} {line.Count}"));
     }
 
     /// <summary>

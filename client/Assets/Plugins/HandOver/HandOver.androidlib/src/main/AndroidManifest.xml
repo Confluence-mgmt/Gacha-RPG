@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Nobody but this app can start it. No provider and no permission: the file is written into the place that the player chose, and nothing is opened to others. -->
+        <activity
+            android:name="com.game.handover.HandOverActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+</manifest>

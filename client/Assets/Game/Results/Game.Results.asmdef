@@ -1,0 +1,20 @@
+{
+    "name": "Game.Results",
+    "rootNamespace": "Game.Results",
+    "references": [
+        "Game.App",
+        "Game.BattleOverlay",
+        "Game.BattleView",
+        "Game.Config",
+        "Game.Contracts",
+        "Game.Menu",
+        "Game.Net",
+        "Game.Quests",
+        "Game.Sim",
+        "Game.Strings",
+        "Game.UiKit",
+        "Game.Comfort",
+        "Game.Sim.FromConfig"
+    ],
+    "autoReferenced": true
+}

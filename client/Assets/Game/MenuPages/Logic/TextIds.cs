@@ -55,6 +55,10 @@ namespace Game.MenuPages
         public const string ExportSaved = "menu_pages.export_saved";
         public const string ExportThere = "menu_pages.export_there";
         public const string ExportFailed = "menu_pages.export_failed";
+        public const string ExportWhere = "menu_pages.export_where";
+        public const string ExportCancelled = "menu_pages.export_cancelled";
+        public const string ExportNotTaken = "menu_pages.export_not_taken";
+        public const string ExportGone = "menu_pages.export_gone";
         public const string Delete = "menu_pages.delete";
         public const string DeleteAbout = "menu_pages.delete_about";
         public const string DeleteOpen = "menu_pages.delete_open";
@@ -80,12 +84,6 @@ namespace Game.MenuPages
         public const string SureWaitYes = "menu_pages.sure_wait_yes";
         public const string SureNow = "menu_pages.sure_now";
         public const string SureNowYes = "menu_pages.sure_now_yes";
-        public const string Gone = "menu_pages.gone";
-        public const string GoneAbout = "menu_pages.gone_about";
-        public const string NewGame = "menu_pages.new_game";
-        public const string StillThere = "menu_pages.still_there";
-        public const string StillThereAbout = "menu_pages.still_there_about";
-        public const string PhoneLocked = "menu_pages.phone_locked";
         public const string PlayerTag = "menu_pages.player_tag";
         public const string NotNow = "menu_pages.not_now";
         public const string AskFriend = "menu_pages.ask_friend";

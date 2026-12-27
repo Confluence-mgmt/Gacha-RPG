@@ -16,13 +16,13 @@ namespace Game.Quests
 
         public static IEnumerable<MenuPlace> All()
         {
-            yield return new MenuPlace(Quests, ToTheNewest) { Missions = new[] { "stage_won", "story", "boss_won" } };
+            yield return new MenuPlace(Quests, ToTheNewest) { Missions = new[] { "stage_won", "story", "boss_won" }, Flag = _ => QuestFight.Result?.Invoke(null) == null ? null : TextIds.ResultWaits };
             yield return new MenuPlace(World, () => new MapPage());
             yield return new MenuPlace(Exploring, () => new ExploringPage());
         }
 
         /// <summary>The team and the tick that were chosen last, as long as the app runs.</summary>
-        internal static Choice ChoiceOf(MenuDesk desk) => Choices.GetOrCreateValue(desk.Way);
+        public static Choice ChoiceOf(MenuDesk desk) => Choices.GetOrCreateValue(desk.Way);
 
         /// <summary>A stage was tapped. Alone or together is only asked where both are possible.</summary>
         internal static void Choose(MenuDesk desk, string id, bool together)
@@ -40,7 +40,7 @@ namespace Game.Quests
         }
 
         /// <summary>True: no fight can begin there, and the player was told why.</summary>
-        internal static bool IsShut(MenuDesk desk, string id)
+        public static bool IsShut(MenuDesk desk, string id)
         {
             if (!(Stages.Row(desk, id) is { } stage)) return true;
             if (!(Stages.WhyNot(desk, stage) is { } why)) return false;
@@ -49,23 +49,29 @@ namespace Game.Quests
         }
 
         /// <summary>True: there is not enough energy, and the player sees what helps.</summary>
-        internal static bool IsShort(MenuDesk desk, string id)
+        public static bool IsShort(MenuDesk desk, string id)
         {
             if (!(Stages.Row(desk, id) is { } stage) || desk.Player.EnergyAt(desk.Now).Points >= Stages.Cost(desk, stage)) return false;
             desk.Open(new EnergyPopUp(id));
             return true;
         }
 
-        /// <summary>First the newest stages. Back leads to their chapter, then to the map.</summary>
+        /// <summary>First the newest stages, and in front of them the result that the player has not seen. Back leads to their chapter, then to the map.</summary>
         private static void ToTheNewest(MenuDesk desk)
         {
             var spot = new Spot();
             desk.Way.Push(World, new MapPage());
             desk.Way.Push(World, new ChapterPage(spot));
-            desk.Go(new StoryListPage(spot));
+            var list = new StoryListPage(spot);
+            if (QuestFight.Result?.Invoke(null) is { } result)
+            {
+                desk.Way.Push(World, list);
+                desk.Go(result);
+            }
+            else desk.Go(list);
         }
 
-        internal sealed class Choice
+        public sealed class Choice
         {
             /// <summary>0: none yet.</summary>
             public int Team { get; set; }

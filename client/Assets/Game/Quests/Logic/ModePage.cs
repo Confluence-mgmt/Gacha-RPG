@@ -29,7 +29,7 @@ namespace Game.Quests
                     if (room != null) Desk.Sign(e, room);
                 });
                 yield return Make.Text(id + "/Name", "top", x, 1162, 443, 60, words.Text(below), "section", "center");
-                yield return Make.Text(id + "/Cost", "top", x, 1232, 443, 56, words.Text(TextIds.EnergyCost, ("energy", cost)), "body", "center");
+                yield return Make.Text(id + "/Cost", "top", x, 1232, 443, 56, words.Text(TextIds.EnergyCost, ("energy", cost)), "number", "center");
             }
         }
 

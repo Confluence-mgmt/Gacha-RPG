@@ -16,6 +16,12 @@ namespace Game.BattleOverlay
         /// </summary>
         public static Func<FightOrder, string, Task<bool>>? AskToContinue { get; set; }
 
+        /// <summary>
+        /// Hears of every phase after the last blow of a fight that was asked for, not of the test fight. True: the results stand somewhere else (T-078),
+        /// so the overlay opens no page of its own for them and leaves the scene.
+        /// </summary>
+        public static Func<FightOrder, Overlay, EndPhase, bool>? Ended { get; set; }
+
         public string Id => "BattleOverlay";
 
         /// <summary>After the Battle scene itself.</summary>
@@ -30,6 +36,7 @@ namespace Game.BattleOverlay
         private static void Register()
         {
             AskToContinue = null;
+            Ended = null;
             Features.Add(new BattleOverlayFeature());
         }
     }

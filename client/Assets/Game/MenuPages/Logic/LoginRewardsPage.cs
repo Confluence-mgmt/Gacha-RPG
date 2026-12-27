@@ -20,6 +20,7 @@ namespace Game.MenuPages
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
+            yield return SocialPage.EndOfList();
             if (!Desk.Player.Loaded)
             {
                 for (var i = 0; i < 2; i++) yield return Make.Part("Coming " + i, "panel", "list", 60, 563 + 560 * i, 960, 540, e => (e.Text, e.State) = ("", State.Loading));
@@ -40,7 +41,7 @@ namespace Game.MenuPages
                 {
                     var (day, gives) = (i + 1, track.Days[i].Rewards);
                     var id = Day(track, i);
-                    float x = 60 + 194 * (i % Across), top = y + 222 * (i / Across);
+                    float x = 60 + 194 * (i % Across), top = y + 228 * (i / Across);
                     yield return Make.Part(id, "panel", "list", x, top, 184, 212, e =>
                     {
                         if (i == track.Claimed && login.CanClaim) e.State = State.Selected;
@@ -51,7 +52,7 @@ namespace Game.MenuPages
                     yield return Make.Part(id + "/Sign", "art", "list", x + 46, top + 56, 92, 92, e => (e.Art, e.Tint) = done ? ("icon_check", "gain") : ("icon_" + Things.Icon(gives[0].Item), Things.Tint(gives[0].Item)));
                     yield return Make.Text(id + "/Count", "list", x + 8, top + 156, 168, 46, gives.Length > 1 ? words.Text(TextIds.AndMore, ("count", Written.Number(gives[0].Count)), ("more", gives.Length - 1)) : Written.Number(gives[0].Count), "number", "center");
                 }
-                y += 222 * ((track.Days.Length + Across - 1) / Across) + 24;
+                y += 228 * ((track.Days.Length + Across - 1) / Across) + 24;
             }
         }
 

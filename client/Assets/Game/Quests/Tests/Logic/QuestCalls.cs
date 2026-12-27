@@ -70,6 +70,9 @@ namespace Game.Quests.Tests
         /// <summary>Another version of the game than the app has.</summary>
         public ulong Off { get; set; }
 
+        /// <summary>What each unit has. With very little the fight is lost.</summary>
+        public long Health { get; set; } = 20_000;
+
         private static StageInfo Open(Stage stage, bool won) => new StageInfo
         {
             Id = stage.Id,
@@ -110,7 +113,7 @@ namespace Game.Quests.Tests
             var stage = _config.Tables.StageTable.FindById(request.Stage);
             if (_player.Energy.Points < stage.Energy) throw FakeServer.Refused(DailyErrorCodes.NotEnoughEnergy);
             _player.Energy.Points -= stage.Energy;
-            Battle = Make(_config, request, _player.Units, stage.Energy);
+            Battle = Make(_config, request, _player.Units, stage.Energy, Health);
             Battle.StartHash += Off;
             Battle.Energy = _player.Energy;
             (Battle.Closed, Old) = (Old, null);
@@ -127,7 +130,7 @@ namespace Game.Quests.Tests
         }
 
         /// <summary>As the server makes it, but with plain numbers for the units.</summary>
-        public static BattleInfo Make(GameConfig config, StartBattleRequest request, IEnumerable<UnitInfo> box, int cost)
+        public static BattleInfo Make(GameConfig config, StartBattleRequest request, IEnumerable<UnitInfo> box, int cost, long health = 20_000)
         {
             var units = request.Units.Select((id, place) =>
             {
@@ -137,7 +140,7 @@ namespace Game.Quests.Tests
                     Id = id,
                     Unit = unit.Unit,
                     Tier = unit.Tier,
-                    MaxHealth = 20_000 + place,
+                    MaxHealth = health + place,
                     Attack = 4000,
                     Defense = 2000,
                     UnitSlot = place,

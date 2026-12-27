@@ -2,6 +2,8 @@
 import re
 import shutil
 
+import cv2
+
 from . import Refused, guard, record
 
 
@@ -29,4 +31,27 @@ def add(root, unit, name, source, tool, model, prompt, terms_page, terms_read_on
     shutil.copyfile(source, new / target.name)
     record.write(new, {**papers, "file": record.file_of(new / target.name)})
     new.rename(folder)
+    return target
+
+
+def frame(root, paper, number, name):
+    """One frame of a clip we made, as a guide for a pose. Frames count from 1 (ruling R26)."""
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,30}", name): raise Refused("name is a plain id such as hit")
+    about = record.read(paper)
+    clip = paper.parent / ((about.get("file") or {}).get("name") or "-")
+    if about.get("kind") != "clip" or not clip.is_file() or guard.sha256(clip) != about["file"]["sha256"]: raise Refused(f"{paper} does not describe a clip that is there")
+    video = cv2.VideoCapture(str(clip))
+    count = int(video.get(cv2.CAP_PROP_FRAME_COUNT))
+    if number > 1: video.set(cv2.CAP_PROP_POS_FRAMES, number - 1)
+    good, picture = video.read() if 1 <= number <= count else (False, None)
+    video.release()
+    if not good: raise Refused(f"the clip has the frames 1 to {count}")
+    folder = root / "art-src" / "units" / about["unit"] / "guide" / name
+    if folder.exists(): raise Refused(f"{folder.relative_to(root)} exists already. Take a new name")
+    folder.mkdir(parents=True)
+    target = folder / f"{name}.png"
+    if not cv2.imwrite(str(target), picture): raise RuntimeError(f"could not write {target}")
+    record.write(folder, {"schema": "asset.v1", "kind": "guide", "unit": about["unit"], "tool": about["tool"], "model": about["model"], "prompt": about["prompt"], "date": record.now(),
+                          "terms": about["terms"], "references": about["references"], "from": {"clip_sha256": about["file"]["sha256"], "action": about["action"], "frame": number},
+                          "cost": {"usd": 0, "state": "part of the clip"}, "review": None, "changes": [], "pretend": about["pretend"], "file": record.file_of(target)})
     return target

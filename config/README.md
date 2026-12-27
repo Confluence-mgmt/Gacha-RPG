@@ -1,9 +1,11 @@
 # Config: every number in the game
 
-25 files, one schema each in `schemas/`. Code never holds a balance number: it reads one from here.
+One schema for each file in `schemas/`. Code never holds a balance number: it reads one from here.
 
 **Check it:** `dotnet run --project tools/validator` (also part of `scripts/check.sh`). It names the file, the row and the
 reason. Add `-- config --final-art` to refuse placeholder art too (Phase 8).
+
+**Changed a number?** Write `tools/economy/REPORT.md` again too: `tools/economy/README.md` says how.
 
 ## Units: the end of the name says it
 
@@ -191,7 +193,7 @@ Left out on purpose, because they only compare with another game: 1.3 for a Brok
   also over sold items (ruling R61). It does so before a config goes live and at the start, and its tests do it with these files.
 - `events.rules.goldWorthPerEnergy`: what an event gives for a point of energy may be worth so much gold at most. The validator holds it below what
   the poorest stage of the story gives, so nobody farms an event for gold.
-- **The event of March 2027 begins by itself.** An event that has begun cannot be taken back (ruling R52). To move it, change it before.
+- **The events begin by themselves**, one after the other from 4 January to 26 April 2027. Their dates are examples. An event that has begun cannot be taken back (ruling R52). To move it, change it before.
 
 **From the spec** (9.2, 9.3, 9.4, 10.2, 10.3, 11.1, 11.3, 12.1, 12.2): all of `drops.rules`, all chances, guarantees and prices of the banners, a floor of
 one 5-star in 11 for units, 700 medals for a Bond Stone, 30 crystals an event, 14 days, shop open 7 days more, 4 levels and a boss, 6 copies, last line gold.
@@ -212,21 +214,21 @@ Abilities of items take 30 to 40 s, the healing one gives 25%.
 | `sh_arena` | 5 souls for 200 medals (10 times a month), whetstones 250 (one of each a month), large seeds 100 (5 of each a month) |
 | `sh_guild` | 5 souls for 100 marks (twice a week), whetstones 150 (one of each a week), 5 `enhance_large` for 50 (5 times a week) |
 | `sh_supplies` | 50 places for units or items for 3 crystals, at most 1,000 more of each |
-| `ev_market_01`, `sh_market` | 1 to 15 March 2027, one Market Bell for each point of energy. All lines with a stock cost 6,000 together, about 430 energy a day |
+| the eight events and their shops | 14 days each, two a month without a gap, one of its currency for each point of energy. All lines with a stock cost 5,200 together, about 370 energy a day. The Bell Market also sells a Bond Stone, so there it is 6,000 and about 430. After the last one the crystals of a free player fall: `tools/economy/README.md` |
 | `leftoverGold`, last line | 50 gold for one left over, 100 gold for one in the shop |
 | `goldWorthPerEnergy` | 100. 1-1 gives 144 |
 | `mostAtOnce`, `unitLuck` | 100 pieces in one purchase, a bought unit has 1 Luck |
 
 **Closed for now:** `ba_limited_01` and `ba_standard_01`, because units with 4 and 5 stars do not exist yet. There is no unit event for the same reason. The Water
 and Dark Giants do not exist, so their fragments have no source. The 5-star choice ticket for the mission list of day 1 (spec 5.3) is not there either: there are
-no 5-star units to choose from, so the four missions of the first days (`first_...`) have no list with a prize yet.
+no 5-star units to choose from, so the four missions of the first two days (`first_stages`, `first_summon`, `first_growth`, `first_return`) have no list with a prize yet.
 
 ## Every day, friends, rooms, Arena and raids
 
 - `missions.rules`: when a day and a week begin. The Arena season, the goal of guilds and the Weekly Raid use the same hour, nothing says it twice.
 - `missions.missions`: `counts` is what the server reports, `rewards` go to whoever takes them. **The id of a mission is never used again for something else.**
 - `energy.rules`: one point each `regenMs`, the cap by rank, and what a refill costs.
-- `social.json`: limits of friends and guilds, the steps of the weekly goal, letters of names and texts, bad words. `rooms.json`: a room and what it does with idle players.
+- `social.json`: limits of friends and guilds, the steps of the weekly goal, letters of names and texts. The bad words are in `words/`. `rooms.json`: a room and what it does with idle players.
 - `regions.privacy.access`: which feature opens in which band, `closed` says why not at all. A feature without a row is closed. `regions.regions`: countries in which
   something random may be bought. Empty is none, until a lawyer has filled it (ruling R46).
 - `arena.json`: `ranks` from the lowest one up with their badges and rewards, `places` for the season (the first line that fits), `expected` is the table of FIDE for the
@@ -245,7 +247,8 @@ five levels and three rules of a raid, 3 full wins and 7 crystals a week, 25% di
 
 | Where | What |
 |---|---|
-| `missions` | how often each one counts (3 stages a day, 20 a week, 5 logins), 500 gold where the spec names no reward |
+| `missions` | how often each one counts (3 stages a day, 20 a week, 5 logins), 500 gold where the spec names no reward, 30 crystals once after 14 days of play and once after 28 |
+| Login week, day 7 | 7 crystals, the spec says 2. The 5 more stand in for new story and mail and go away when those exist |
 | `social.friends` | 30 requests sent and 50 waiting at once, 14 days each, 200 blocked, 5 minutes "online", 20 people met in the last 24 h |
 | `social.guilds` | invites 30 sent and 20 waiting, requests 50 for a guild and 5 for a player, 24 h wait after leaving, 5 removed a day, one own win to take part in the goal, 50, 100 and 150 marks |
 | `rooms` | a seat is held for 60 s, an idle room closes after 15 minutes, 2 times leaving, 1 s delay, 5 taps a second and 10 at once |
@@ -264,8 +267,9 @@ five levels and three rules of a raid, 3 full wins and 7 crystals a week, 25% di
 
 **Closed for now:** buying with real money and paid pulls (R46), and every country.
 
-**Known gap: the bad words are made up.** `social.badWords` has three words that mean nothing, so that the filter can be tried. Nearly every rude name passes today.
-`badWordsMissing` says so, and the server says it at each start. The real list is T-091, before the first real player. It takes the key away.
+**Bad words** are not in `social.json` but in `words/`, for the server only: `words/README.md`. `social.badWords` and `social.allowedWords` are used
+beside them and stay empty, because this file goes to every phone. While `social.badWordsMissing` gives a reason why the words are only a sample, the
+server says it at each start.
 
 ## Player ranks
 
@@ -309,6 +313,9 @@ five levels and three rules of a raid, 3 full wins and 7 crystals a week, 25% di
 - An enemy: write `"stats": { "hp": 1, "atk": 1, "def": 1000 }` and `"powerBp": 1`, give it `kind` and `level` and its skills a
   `healthShareBp`. Then `dotnet run -c Release --project tools/balance/Game.Balance -- config --write` fills in the real numbers, and
   the same command without `--write` plays every stage and says what is out of balance. See `tools/balance/README.md`.
+- A new file: with its schema it is known everywhere, there is no list or count to change. What it is and where its numbers come from stands in the
+  `description` of the schema, not here, so that two new files never meet in this page. Its links to other files are checked in a new
+  `tools/validator/<Name>Check.cs`: a method with `[Check]` is found by itself.
 - A new key: the schema, the record in `shared/Game.Config`, and, if a fight reads it, `CombatNumbersMatchSpec`. A key that is in
   the file but in no record is refused.
 - Later systems have only small schemas. Each grows in the ticket that builds it.

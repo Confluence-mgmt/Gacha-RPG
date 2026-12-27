@@ -70,8 +70,9 @@ namespace Game.Quests
                 });
                 yield return Make.Part(Emblem + chapter + "/Name", "name-plate", "list", middle.X - 190, middle.Y + 104, 380, 58, e => e.Text = ChapterPage.NameOf(Desk, chapter));
             }
-            yield return Make.Part("Larger", "icon-button", "over", 26, 1779, 96, 96, e => (e.Icon, e.State) = ("plus", _large ? State.Disabled : State.Normal));
-            yield return Make.Part("Smaller", "icon-button", "over", 26, 1881, 96, 96, e => (e.Icon, e.State) = ("minus", _large ? State.Normal : State.Disabled));
+            // A finger needs 124, so they share the room between them and reach further outwards. The lock stands over the edge.
+            yield return Make.Part("Larger", "icon-button", "over", 26, 1775, 96, 96, e => (e.Icon, e.State, e.HitNumbers) = ("plus", _large ? State.Disabled : State.Normal, new[] { 12f, 1754, 124, 124 }));
+            yield return Make.Part("Smaller", "icon-button", "over", 26, 1885, 96, 96, e => (e.Icon, e.State, e.HitNumbers) = ("minus", _large ? State.Normal : State.Disabled, new[] { 12f, 1878, 124, 124 }));
         }
 
         public override void Swiped(string name, int way)

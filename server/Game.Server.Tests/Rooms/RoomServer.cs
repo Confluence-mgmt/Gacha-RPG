@@ -80,14 +80,15 @@ internal sealed class RoomKnobs
     /// <summary>It is asked before and after a tick.</summary>
     private long Stamp() => Interlocked.Add(ref _stamp, (long)(TickMs * Stopwatch.Frequency / 1000));
 
-    /// <summary>How often something of the server has begun to wait for its next turn.</summary>
+    /// <summary>How often something of the server has begun to wait for its next turn. Whoever has none (<see cref="Never"/>) does not count.</summary>
     public int Waits => Volatile.Read(ref _waits);
 
     private async Task WaitAsync(TimeSpan time, CancellationToken stop)
     {
-        Interlocked.Increment(ref _waits);
         if (time >= Never) await Task.Delay(Timeout.Infinite, stop);
-        for (var until = Now + (long)time.TotalMilliseconds; Now < until;) await Task.Delay(1, stop);
+        var until = Now + (long)time.TotalMilliseconds;
+        Interlocked.Increment(ref _waits); // only now: the test may move the clock as soon as it sees this
+        while (Now < until) await Task.Delay(1, stop);
     }
 }
 
@@ -214,7 +215,7 @@ internal sealed class RoomServer : IAsyncDisposable
     public static async Task<RoomServer> OnAsync(string database, ILoggerProvider? log, params (string Name, string Value)[] settings)
     {
         var server = await TestServer.StartAsync(database, log,
-            [Content, (DropContent.Test, "yes"), DailyServer.AnyTime, ("Rooms:JobSeconds", "60"), ("Rooms:SilentSeconds", "240"), ("Rooms:HeartbeatMs", "600000"), ("Rooms:WrongCodesSeconds", "80000"), .. settings]);
+            [Content, (DropContent.Test, "yes"), DailyServer.AnyTime, ("Rooms:JobSeconds", "60"), ("Matching:RoundMs", "60000"), ("Rooms:SilentSeconds", "240"), ("Rooms:HeartbeatMs", "600000"), ("Rooms:WrongCodesSeconds", "80000"), .. settings]);
         var social = server.Services.GetRequiredService<FriendKnobs>();
         (social.Terms, social.Guilds) = (FriendServer.Odd with { FirstBattle = new(new("ma_tooth", 100), 1_000) },
             GuildSamples.Odd with { Guild = GuildSamples.Odd.Guild with { GoalSteps = [new(99, [new("dupe_token", 1)])] } });
@@ -378,7 +379,10 @@ internal sealed class RoomServer : IAsyncDisposable
 
     public Task RunJobAsync() => Server.Services.GetRequiredService<RoomJob>().RunOnceAsync(default);
 
-    /// <summary>So many rounds of both loops of the job, as they really run. For a server with a small Rooms:JobSeconds.</summary>
+    /// <summary>
+    /// So many rounds of both loops of the job, as they really run. For a server with a small Rooms:JobSeconds. It counts two waits for
+    /// each round, so nothing else may have turns on this clock: not the line of Matching/ either.
+    /// </summary>
     public async Task RoundsAsync(int count)
     {
         await UntilAsync(() => Knobs.Waits >= 2, what: "the job waits");

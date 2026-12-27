@@ -21,6 +21,14 @@ namespace Game.Boot.Tests
             Player = new FakePlayer(Server);
             var waiting = new WaitingRequests(Path.Combine(_folder, "waiting"), "1.0", () => Server.TimeMs, _ => { });
             GameNet.Use(Server.Connect(waiting), new DeviceAccount(Store, Path.Combine(_folder, "account.txt"), _ => { }));
+            BootFeature.Folder = _folder;
+            BootFeature.Forget();
+        }
+
+        /// <summary>The app ends and is started again on the same phone. Then load the Boot scene.</summary>
+        public void CloseTheApp()
+        {
+            GameNet.Use(Server.Connect(new WaitingRequests(Path.Combine(_folder, "waiting"), "1.0", () => Server.TimeMs, _ => { })), new DeviceAccount(Store, Path.Combine(_folder, "account.txt"), _ => { }));
             BootFeature.Forget();
         }
 
@@ -32,6 +40,7 @@ namespace Game.Boot.Tests
         {
             SafeArea.Phone = null;
             GameNet.Use(null, null);
+            BootFeature.Folder = null;
             BootFeature.Forget();
             if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
         }

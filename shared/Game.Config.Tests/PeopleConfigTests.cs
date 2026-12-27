@@ -21,8 +21,8 @@ public class PeopleConfigTests
         ["a name that does not fit"] = ("social", "names", "do not fit, or not into 15 bytes", r => r["names"]!["maxBytes"] = 15),
         ["a name with more letters at least than at most"] = ("social", "names", "17 to 16 letters do not fit", r => r["names"]!["minLetters"] = 17),
         ["a letter as a mark"] = ("social", "texts", "the mark \"x\" is none", r => r["texts"]!["marks"] = "-x"),
-        ["a bad word with a space"] = ("social", "badWords", "\"so bad\" has other signs than letters", r => r["badWords"]![0]!["word"] = "so bad"),
-        ["a word that is bad and allowed"] = ("social", "allowedWords", "is bad and allowed", r => r["allowedWords"] = new JArray("Blorp")),
+        ["a bad word with a space"] = ("social", "badWords", "\"so bad\" has other signs than letters", r => r["badWords"] = Bad("so bad")),
+        ["a word that is bad and allowed"] = ("social", "allowedWords", "is bad and allowed", r => (r["badWords"], r["allowedWords"]) = (Bad("blorp"), new JArray("Blorp"))),
         ["a number too few"] = ("rooms", "-", "countdownMs: is missing", r => ((JObject)r["rules"]!).Remove("countdownMs")),
         ["more than all of the reward"] = ("rooms", "-", "idleShareBp: number too big", r => r["rules"]!["idleShareBp"] = 10_001),
         ["nothing for whoever does nothing"] = ("rooms", "-", "idleShareBp: number too small", r => r["rules"]!["idleShareBp"] = 0),
@@ -110,6 +110,8 @@ public class PeopleConfigTests
         Assert.Equal((null, null, null), (old.Social, old.Rooms, old.Privacy));
         Assert.Equal(["rooms", "social"], Check(Sample.Shipped.With("social", null).With("rooms", null)).Where(p => p.Reason == "the file is missing").Select(p => p.File).Order());
     }
+
+    private static JArray Bad(string word) => [new JObject { ["word"] = word, ["wholeOnly"] = false }];
 
     private static JObject Row(JObject root, string feature) => root["privacy"]!["access"]!.OfType<JObject>().First(row => (string?)row["feature"] == feature);
 }

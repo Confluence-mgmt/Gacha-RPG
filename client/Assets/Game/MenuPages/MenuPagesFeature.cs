@@ -1,5 +1,6 @@
 using Game.App;
 using Game.Comfort;
+using Game.HandOver;
 using Game.Menu;
 using Game.Net;
 using UnityEngine;
@@ -23,7 +24,7 @@ namespace Game.MenuPages
             foreach (var place in MenuPagesPlaces.All()) MenuPlaces.Add(place);
             OptionsPage.Settings = () => GameComfort.Settings;
             SupportPage.Copy = words => GUIUtility.systemCopyBuffer = words;
-            GonePopUp.Phone = () => GameNet.Account;
+            PersonalDataPage.HandOver = () => HandOverFeature.Files;
             Typing.Start = PhoneKeyboard.Open;
             HereKeeper.Forget();
             Features.Add(new MenuPagesFeature());

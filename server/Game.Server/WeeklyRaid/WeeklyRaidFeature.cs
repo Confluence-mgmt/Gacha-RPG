@@ -16,16 +16,19 @@ internal sealed class WeeklyRaidFeature : IFeature
         services.TryAddSingleton(new RaidTermsOf(RaidTerms.From)); // features come in the order of their names, and the tests bring their own before this one
         services.AddSingleton<RaidBooks>();
         services.AddScoped<IRoomRaids, WeeklyRaids>();
+        services.AddSingleton<IRoomEnds, RaidDamage>();
+        services.AddScoped<RaidRanking>();
         services.AddSingleton<RaidCleanup>();
         services.AddHostedService(s => s.GetRequiredService<RaidCleanup>());
         services.AddHostedService<CheckAtStart>();
         services.AddPlayerTables(
-            PlayerTable.Removed("weekly_raid_weeks", "Your wins against the bosses of the weekly raid.", ["player_id"],
+            PlayerTable.Removed("weekly_raid_weeks", "Your weeks against the bosses of the weekly raid.", ["player_id"],
                 Show("week", "The day on which the week began."),
                 Show("wins", "How often you won with a reward."),
                 Show("crystals", "Crystals from the raid in this week."),
                 Show("last_win_at", "When your last win of this week was."),
-                Show("best_damage", "Your highest damage in one fight, once the game counts it.")),
+                Show("best_damage", "Your highest damage in one fight."),
+                Show("best_damage_at", "When that fight ended.")),
             PlayerTable.Removed("weekly_raid_fights", "Your fights in the weekly raid.", ["player_id"],
                 Show("fight_id", "The random number of the fight."),
                 Show("week", "The week for which it counts."),

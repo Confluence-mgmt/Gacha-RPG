@@ -25,6 +25,7 @@ public sealed class RaidFight
     private readonly List<BattleInput> _next = [];
     private readonly List<BattleInput> _log = [];
     private readonly List<BattleInput> _restores = [];
+    private readonly long[] _health;
     private bool _abandoned;
 
     /// <param name="setup">Made with <see cref="Battles.Replay.Begin"/>, from the config with which the room began.</param>
@@ -32,6 +33,7 @@ public sealed class RaidFight
     {
         (_rules, _setup, Seed) = (rules, setup, seed);
         _battle = Battle.Create(config, setup, seed);
+        _health = new long[_battle.State.Units.Length];
         _hands = [.. setup.Players.Select(unit => unit.PlayerSlot).Distinct().Select(seat => new Hand(seat, rules.InputsAtOnce * SimInfo.TicksPerSecond))];
     }
 
@@ -55,6 +57,12 @@ public sealed class RaidFight
     public bool Acted(int seat) => Of(seat).Acted;
 
     public bool HasLeft(int seat) => Of(seat).Left;
+
+    /// <summary>
+    /// What the enemies have lost by the units of this seat, until the end or until it left. Whether the player did it or auto does not
+    /// matter. A blow counts no more than the enemy had left, else the last one would decide a ranking by chance.
+    /// </summary>
+    public long DamageOf(int seat) => Of(seat).Damage;
 
     /// <summary>A tap comes in. Null: it counts in the next tick, or has already counted. Else the code why not.</summary>
     public string? Offer(int seat, in Tap tap)
@@ -129,8 +137,41 @@ public sealed class RaidFight
         _restores.Clear();
         _next.Clear();
         var inputs = CollectionsMarshal.AsSpan(_log)[first..];
+        for (var i = 0; i < _health.Length; i++) _health[i] = _battle.State.Units[i].Health;
         _battle.Step(inputs);
+        CountDamage();
         return inputs;
+    }
+
+    /// <summary>
+    /// The events of this tick, in the order in which they happened. A blow tells what it was worth, so what was left of the enemy goes
+    /// along here. Whoever left gets nothing any more, also not for what burns on.
+    /// </summary>
+    private void CountDamage()
+    {
+        var (units, players) = (_battle.State.Units, _battle.State.PlayerCount);
+        for (var i = 0; i < _battle.Events.Count; i++)
+        {
+            var one = _battle.Events[i];
+            if (one.Target < players) continue; // one of the players' own, or nobody
+            switch (one.Type)
+            {
+                case BattleEventType.Hit or BattleEventType.DamageOverTime:
+                    var lost = Math.Min(one.Amount, _health[one.Target]);
+                    _health[one.Target] -= lost;
+                    if (one.Source >= 0 && one.Source < players && Of(units[one.Source].Setup.PlayerSlot) is { Left: false } hand) hand.Damage += lost;
+                    break;
+                case BattleEventType.HealthSpent:
+                    _health[one.Target] -= one.Amount;
+                    break;
+                case BattleEventType.Healed:
+                    _health[one.Target] += one.Amount;
+                    break;
+                case BattleEventType.UnitRevived:
+                    _health[one.Target] = one.Amount;
+                    break;
+            }
+        }
     }
 
     /// <summary>
@@ -177,6 +218,7 @@ public sealed class RaidFight
         public bool OnAuto { get; set; }
         public bool Left { get; set; }
         public bool Acted { get; set; }
+        public long Damage { get; set; }
         /// <summary>1/30 of an input each.</summary>
         public int Tokens { get; set; } = tokens;
         public Queue<(Guid Id, int Tick)> Seen { get; } = [];

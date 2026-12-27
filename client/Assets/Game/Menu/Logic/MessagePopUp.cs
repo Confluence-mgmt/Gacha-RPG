@@ -9,14 +9,16 @@ namespace Game.Menu
     {
         private readonly string _title, _text;
         private readonly string? _yes, _no;
+        private readonly Action? _back;
         private Action? _go;
 
         /// <param name="yes">The orange button, which does go. Null: only the other one.</param>
         /// <param name="no">Closes it. Null: there is no way round it.</param>
-        public MessagePopUp(string title, string text, string? no, string? yes = null, Action? go = null)
+        /// <param name="back">What the button that closes it does besides. Null: nothing.</param>
+        public MessagePopUp(string title, string text, string? no, string? yes = null, Action? go = null, Action? back = null)
         {
             if (yes == null && no == null) throw new ArgumentException("nobody could close it");
-            (_title, _text, _no, _yes, _go) = (title, text, no, yes, go);
+            (_title, _text, _no, _yes, _go, _back) = (title, text, no, yes, go, back);
         }
 
         public string Says => _text;
@@ -57,7 +59,7 @@ namespace Game.Menu
         {
             if (id != "Close" && id != "Yes") return;
             Desk.Close(this);
-            if (id == "Yes") _go?.Invoke();
+            (id == "Yes" ? _go : _back)?.Invoke();
         }
     }
 }

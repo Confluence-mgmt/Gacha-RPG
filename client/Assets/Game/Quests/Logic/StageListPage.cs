@@ -42,7 +42,7 @@ namespace Game.Quests
                 for (var i = 0; i < 4; i++) yield return Make.Part("Coming " + i, "stage-row", "list", 20, y + Step * i, 1040, 246, e => e.State = State.Loading);
                 yield break;
             }
-            if (rows.Count == 0) yield return Make.Text("None", "list", 80, y + 60, 920, 110, Nothing, "body", "center", true);
+            if (rows.Count == 0) yield return Make.Text("None", "list", 80, y + 60, 920, 110, Nothing, "number", "center", true);
             foreach (var stage in rows)
             {
                 yield return One(stage, y);
