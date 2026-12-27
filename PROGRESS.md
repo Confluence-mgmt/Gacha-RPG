@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T23:17Z | T-172 is on main
+Heartbeat: 2026-12-27T23:18Z | T-170 begins; Unity is green
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,11 +20,12 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: two strict reviews of PR 176, builders of T-105 (repair), T-156 (drawing), T-159 and T-171 (repair). The Unity run after T-169 has to turn green. The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: two strict reviews of PR 176, builders of T-105 (repair), T-156 (drawing), T-159 and T-171 (repair). Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-159 | Kaeda moves in the real app; the first big thing to show | claude/T-159-body-on-its-path |
+| T-170 | The buying tool refuses whatever skipped a step (strict); in work | claude/T-170-the-tool-refuses |
 | T-171 | PR 180: the person keeps Arts and Super Arts, refuses True Arts; it becomes a knight with the sword pointing down, three variants for the person to choose from; review 1 refused `6ceb928d`: it still lets bad bodies pass (fingers in the hip, guard through the shoulder, draws another body than it checks); repair runs, then review 2. True Arts is knight 1, close cut, chosen by the person | claude/T-171-mannequin |
 | T-156 | PR 183: config, sim and balance done at `e50491d5`; a fresh builder cures the eight client tests on the same branch, no limit loosened; then review 1 | claude/T-156-ability-times |
 | T-105 | PR 179: refused by the attacker at `8c219b58` (a waiting payment falls out of the limit; `Finish` on money back; one broken store delays the other; five gaps in tests); repair runs, then two fresh reviews of the whole (strict). Decided: money that was taken is never refused by the own monthly limit, it is counted | claude/T-105-purchases |
