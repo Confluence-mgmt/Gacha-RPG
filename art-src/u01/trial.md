@@ -264,3 +264,5 @@ How sure: dollars of A and the pictures of C are what the answers said, the clip
 | u15 | 1 | 0.080 | **Yes** |
 
 **One repair of a pose** (`lift`, 0.082) was already sent when the person's word came. It is not used and not in the project.
+
+**Second round of four stills**, after the blind judge, 0.42 of 1.20 dollars allowed: u05 0.084, u15 0.101, u01 as a variant 0.074, u08 0.075 (too tall, not taken) and 0.082. All taken but that one. Why: `review.md`.

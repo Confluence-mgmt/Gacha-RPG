@@ -63,6 +63,14 @@ Cost for u01: four tries, 0.31 dollars.
 - Black cloth is asked for as dark cool grey, the witch in middle violet grey with light violet edges: so both can be read on dark stone.
 - `units/line_up.py <out.png>` puts all ten side by side at two screen pixels each, on dark and on light ground.
 
+**Second round after the blind judge**, five pictures for 0.42 dollars (`SECOND` in `make.py`, plans with a `b` or `c`):
+
+- **A grown woman reads as one** with a head of 33 rows instead of 38, a neck that is seen, a waist, narrow eyes three pixels high, and "a woman of thirty four, never a girl". With 38 rows and large round eyes she looked like a child. No woman of ours shows bare thighs or an open neckline in the battle still.
+- The third reference carries the build: with the sturdy mage or the hunter in place of the first Kaeda, legs, boots and hands became as strong as theirs.
+- A plan is not always met: Pell came out 8 rows too tall and was right with a plan 8 rows lower.
+- Dark figures get a lighter pixel just inside the outline (`units/touch_up.py`, u03).
+
+
 ## 3. Poses
 
 Every pose is an edit of the finished still, never of another pose. What was learned stands in `u01/trial.md`. The most important: say how the body bends and that "she is as large as in picture 1". Numbers such as "22 pixels lower" make the model shrink her.
