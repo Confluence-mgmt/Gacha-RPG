@@ -26,6 +26,62 @@ public class ConfigValidatorTests
         [Role.Defender] = (7600, 2200, 3100),
     };
 
+    /// <summary>T-143, done when 2.</summary>
+    [Theory]
+    [InlineData("awakened", true, "")]
+    [InlineData("awakened", false, "an awakened unit needs trueArts and superArts")]
+    [InlineData("star5", true, "only a unit that awakens may have superArts")]
+    [InlineData("star5", false, "")]
+    public void AwakenedNeedsSuperArts(string tier, bool has, string reason)
+    {
+        var problems = Check(Sample.Change(Sample.Full, "units", r =>
+        {
+            var unit = (JObject)r["units"]!.Single(row => (string?)row["id"] == "u_gen");
+            unit["tier"] = tier;
+            (unit["trueArts"], unit["superArts"]) = ("t_f01", "x_f01");
+            if (!has) unit.Remove("superArts");
+        }));
+        Assert.Equal(reason.Length == 0 ? [] : [reason], problems.Where(p => p is { File: "units", Id: "u_gen" } && p.Reason.Contains("superArts", StringComparison.Ordinal)).Select(p => p.Reason));
+    }
+
+    /// <summary>T-143, done when 3: awakened, level 90 and 5 breaks is the end of everybody at the launch (R79), and the validator keeps it so.</summary>
+    [Fact]
+    public void NobodyAboveTheLaunch()
+    {
+        var config = ConfigLoader.Load(Sample.Shipped);
+        var tables = config.Tables;
+        Assert.All(tables.UnitTable.All, unit => Assert.InRange(unit.Tier, Tier.Star4, Tier.Awakened));
+        foreach (var unit in tables.UnitTable.All)
+        {
+            var last = config.Growth!.Tiers.Single(tier => tier.Tier == config.Growth.Types.Single(type => type.Type == unit.Tier).Last);
+            Assert.Equal((Tier.Awakened, 90, 5, 0), (last.Tier, last.LevelCap, last.MaxBreaks, last.StatBonusBp));
+        }
+        var free = config.Story!.FirstSession.FreeSummon;
+        Assert.Equal((0, 10_000, Tier.Star5), (free.RatesBp.Ascended, free.RatesBp.Star5, free.MultiFloor));
+        Assert.All(config.Arena!.House.SelectMany(team => team.Units), unit => Assert.True(unit is { Tier: <= Tier.Awakened, Level: <= 90, Breaks: <= 5 }));
+        Assert.Contains(config.Arena.House[^1].Units, unit => unit is { Tier: Tier.Awakened, Level: 90, Breaks: 5 });
+        Assert.DoesNotContain(tables.BannerTable.All, banner => banner is { Closed: null, RatesBp.Ascended: > 0 });
+        // The team of the balance tool. What tier it has at a level is held there: BalanceTests.ThePartyGrowsLikeTheTable.
+        Assert.DoesNotContain("scended", File.ReadAllText(Path.Combine(Sample.Root, "tools", "balance", "party.json")), StringComparison.Ordinal);
+
+        Named("units", "u01", "is Ascended, but", "units", r => r["units"]![0]!["tier"] = "ascended");
+        Named("growth", "rules.types", "Awakened ends at Ascended, but", "growth", r => r["rules"]!["types"]!.Single(line => (string?)line["type"] == "awakened")["last"] = "ascended");
+        Named("arena", "house_21", "u01 is never Ascended", "arena", r => r["house"]![20]!["units"]![0]!["tier"] = "ascended");
+        Named("stages", "rules.firstSession.freeSummon", "Ascended has a chance of 1, but no unit in the pool", "stages", r =>
+            r["rules"]!["firstSession"]!["freeSummon"]!["ratesBp"] = JObject.Parse("""{ "ascended": 1, "star5": 9999, "star4": 0, "star3": 0 }"""));
+        // Only a banner that waits may still speak of the tier.
+        Named("banners", "ba_limited_01", "features u01, which is Star5 and not of the best tier, Ascended", "banners", r => ((JObject)r["banners"]![0]!).Remove("closed"));
+
+        // The day it opens: with this one line gone and units that go there, the config is valid again.
+        Assert.DoesNotContain(Check(Sample.Ascension(Sample.Shipped)), problem => problem.File is not "banners");
+
+        static void Named(string file, string id, string reason, string changed, Action<JObject> change)
+        {
+            var problems = Check(Sample.Change(Sample.Shipped, changed, change));
+            Assert.True(problems.Any(p => p.File == file && p.Id == id && p.Reason.Contains(reason, StringComparison.Ordinal)), string.Join("\n", problems));
+        }
+    }
+
     /// <summary>Section 21 for who they are, and nothing of a kit is missing.</summary>
     [Theory]
     [InlineData("u01", Element.Fire, Race.Human, DamageType.Physical, Role.Attacker, null)]
@@ -37,7 +93,7 @@ public class ConfigValidatorTests
     {
         var tables = ConfigLoader.Load(Sample.Shipped).Tables;
         var unit = tables.UnitTable.FindById(id);
-        Assert.Equal((5, Tier.Ascended, element, race, type, role, gauge), (unit.Stars, unit.Tier, unit.Element, unit.Race, unit.DamageType, unit.Role, unit.Gauge));
+        Assert.Equal((5, Tier.Awakened, element, race, type, role, gauge), (unit.Stars, unit.Tier, unit.Element, unit.Race, unit.DamageType, unit.Role, unit.Gauge));
         Assert.Equal(Budgets[role], (unit.Stats90.Hp, unit.Stats90.Atk, unit.Stats90.Def));
         Assert.Equal(3, unit.Passives.Count);
         Assert.Equal(3, unit.Slots.Count);
@@ -300,6 +356,7 @@ public class ConfigValidatorTests
         ["cooldown outside its span"] = () => Row("skills", "s_f01", "cooldownMs 9900", r => r["cooldownMs"] = 9900),
         ["break outside its span"] = () => Row("skills", "a_f01", "breakValue 3001", r => r["breakValue"] = 3001),
         ["ascended without its last action"] = () => Row("units", "u_fire_attacker_01", "needs trueArts and superArts", r => r.Remove("superArts")),
+        ["awakened without superArts"] = () => Row("units", "u_fire_attacker_01", "an awakened unit needs trueArts and superArts", r => { r["tier"] = "awakened"; r.Remove("superArts"); }),
         ["awakened without trueArts"] = () => Row("units", "u_fire_attacker_01", "an awakened unit needs trueArts", r => { r["tier"] = "awakened"; r.Remove("trueArts"); }),
         ["stars against tier"] = () => Row("units", "u_fire_attacker_01", "do not fit the tier", r => r["stars"] = 4),
         ["generator without category"] = () => Row("effects", "ef_gauge", "category is missing", r => r.Remove("category")),
@@ -327,8 +384,9 @@ public class ConfigValidatorTests
         ["soft start after the hard end"] = () => Row("banners", "banner_launch_limited", "softFrom 71 comes after hardAt 70", r => r["softFrom"] = 71),
         ["slot starts above its max"] = () => Row("units", "u_fire_attacker_01", "above its max 4", r => r["slots"]![0]!["max"] = 4),
         ["arts cost above the gauge"] = () => Case("combat", "actions.arts.gaugeCost", "above gauge.max", r => r["rules"]!["actions"]!["arts"]!["gaugeCost"] = 101),
-        ["trueArts cost above the gauge"] = () => Case("combat", "actions.trueArts.gaugeCost", "above gauge.maxAwakened", r => r["rules"]!["actions"]!["trueArts"]!["gaugeCost"] = 201),
-        ["superArts cost above the gauge"] = () => Case("combat", "actions.superArts.gaugeCost", "above gauge.maxAscended", r => r["rules"]!["actions"]!["superArts"]!["gaugeCost"] = 301),
+        ["trueArts cost above the gauge"] = () => Case("combat", "actions.trueArts.gaugeCost", "above gauge.maxAwakened", r => r["rules"]!["actions"]!["trueArts"]!["gaugeCost"] = 301),
+        ["superArts cost above the gauge"] = () => Case("combat", "actions.superArts.gaugeCost", "above gauge.maxAwakened", r => r["rules"]!["actions"]!["superArts"]!["gaugeCost"] = 301),
+        ["ascended with a smaller gauge"] = () => Case("combat", "gauge.maxAscended", "is below gauge.maxAwakened", r => r["rules"]!["gauge"]!["maxAscended"] = 299),
         ["gauge summary of another category"] = () => Row("units", "u_gen", "gauge says A, its effects say NoAilment", r => r["gauge"] = "a"),
         ["gauge summary missing"] = () => Row("units", "u_gen", "gauge says none, its effects say NoAilment", r => r.Remove("gauge")),
         ["gauge summary without an effect"] = () => Row("units", "u_fire_attacker_01", "gauge says Fire, its effects say none", r => r["gauge"] = "fire"),
@@ -577,7 +635,7 @@ public class ConfigValidatorTests
         ["combat.cutIn.coopOnlyCasterSeesFull"] = true,
         // 6.4
         ["combat.gauge.max"] = 100,
-        ["combat.gauge.maxAwakened"] = 200,
+        ["combat.gauge.maxAwakened"] = 300, // R79: 200 in the spec, but the Super Arts of 300 come with awakening now
         ["combat.gauge.maxAscended"] = 300,
         ["combat.gauge.hp50ThresholdBp"] = 5000,
         ["combat.gauge.targetMilliPerSecond.newTeam.min"] = 1000,

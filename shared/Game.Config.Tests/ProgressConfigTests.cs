@@ -45,6 +45,8 @@ public class ProgressConfigTests
             (UnlockFeature.Arena, null, null, 10, null), (UnlockFeature.Awakening, null, 2, null, null), (UnlockFeature.Guilds, null, null, 15, null),
             (UnlockFeature.WeeklyRaid, null, null, 20, UnlockUnit.AwakenedUnit), (UnlockFeature.Ascension, null, null, null, UnlockUnit.AscendedUnitAtCap),
         ], Shipped.Story!.Unlocks.Select(row => ((UnlockFeature, string?, int?, int?, UnlockUnit?))(row.Feature, row.Stage, row.Chapter, row.Rank, row.Unit)));
+        // R79: it is there and shut, and says why.
+        Assert.Equal(UnlockFeature.Ascension, Assert.Single(Shipped.Story!.Unlocks, row => row.Closed != null).Feature);
     }
 
     /// <summary>The highest rank that an unlock needs may be the last one of the table.</summary>
@@ -58,7 +60,7 @@ public class ProgressConfigTests
         var session = Shipped.Story!.FirstSession;
         Assert.Equal((["s1_1"], ["s1_2", "s1_3"]), (session.FirstStages, session.LaterStages), new Lists());
         Assert.Equal(3, Shipped.Tables.UnitTable.All.Count(unit => unit.Starter));
-        Assert.Equal((11, 10, Tier.Ascended), (session.FreeSummon.MultiCount, session.FreeSummon.Redraws, session.FreeSummon.MultiFloor));
+        Assert.Equal((11, 10, Tier.Star5), (session.FreeSummon.MultiCount, session.FreeSummon.Redraws, session.FreeSummon.MultiFloor));
     }
 
     /// <summary>Section 12: gold, XP, items every day, and what a unit needs to grow on the day of its element. All five on the weekend.</summary>
@@ -286,7 +288,10 @@ public class ProgressConfigTests
         ["a feature after no stage"] = Rule("rules.unlocks", "Shop: the stage of the story", r => r["unlocks"]!.Single(row => (string?)row["feature"] == "shop")["stage"] = "d_xp_1"),
         ["a feature after no chapter"] = Rule("rules.unlocks", "the story has no chapter 4", r => r["unlocks"]!.Single(row => (string?)row["feature"] == "awakening")["chapter"] = 4),
         ["a feature after the last rank"] = ("player_ranks", "rules.unlocks", "WeeklyRaid never opens: it needs rank 20, and player_ranks.json ends at rank 19", r => EndAt(r, 19)),
-        ["a feature for a unit that nobody can have"] = ("growth", "rules.unlocks", "Ascension never opens: no unit of the config gets so far", r => r["rules"]!["types"]!.Single(line => (string?)line["type"] == "ascended")["last"] = "awakened"),
+        ["a feature for a unit that nobody can have"] = ("growth", "rules.unlocks", "WeeklyRaid never opens: no unit of the config gets so far", r => r["rules"]!["types"]!.Single(line => (string?)line["type"] == "awakened")["last"] = "star5"),
+        ["ascension open, and nobody can have it"] = Rule("rules.unlocks", "Ascension never opens: no unit of the config gets so far", r => ((JObject)Row(r, "ascension")).Remove("closed")),
+        ["friends that are closed only on paper"] = Rule("rules.unlocks", "Friends has to name a stage and nothing else", r => Row(r, "friends")["closed"] = "why"),
+        ["closed without a reason"] = Rule("rules.unlocks[10].closed", "", r => Row(r, "ascension")["closed"] = "") with { Item2 = "-" },
         ["a feature that waits for itself"] = Rule("rules.unlocks", "Awakening never opens: it needs an awakened unit, and nobody can awaken one before it", r => Row(r, "awakening").Replace(JObject.Parse("""{ "feature": "awakening", "unit": "awakened_unit" }"""))),
         ["friends without a stage"] = Rule("rules.unlocks", "Friends has to name a stage and nothing else", r => Row(r, "friends").Replace(JObject.Parse("""{ "feature": "friends", "chapter": 1 }"""))),
         ["friends with a stage and a rank"] = Rule("rules.unlocks", "Friends has to name a stage and nothing else", r => Row(r, "friends")["rank"] = 2),
@@ -298,15 +303,15 @@ public class ProgressConfigTests
         ["nothing to grow with"] = Of("s1_1", "", s => ((JArray)s["drops"]!).RemoveAt(0)) with { Item2 = "rules.firstSession", Item3 = "gives an XP item for sure" },
         ["perhaps nothing to grow with"] = ("drops", "rules.firstSession", "gives an XP item for sure", r => r["drops"]!.Single(d => (string?)d["id"] == "dr_l01_xp")["entries"]![2]!["reward"]!["id"] = "enhance_small"),
         ["nothing to wear"] = ("units", "rules.firstSession", "what the starter u02 can wear", r => r["units"]!.Single(u => (string?)u["id"] == "u02")["slots"]![0]!["start"] = 1),
-        ["odds of the free draw"] = Free("rates add up to 9999", r => r["ratesBp"]!["ascended"] = 9_999),
+        ["odds of the free draw"] = Free("rates add up to 9999", r => r["ratesBp"]!["star5"] = 9_999),
         ["more than all of the free draw"] = Free("rates add up to 10001", r => r["ratesBp"]!["star3"] = 1),
         ["one draw that is called many"] = Free("rules.firstSession.freeSummon.multiCount", r => r["multiCount"] = 1) with { Item2 = "-" },
-        ["a promise nobody can keep"] = Free("promises Ascended, which has no chance", r => r["ratesBp"] = JObject.Parse("""{ "ascended": 0, "star5": 0, "star4": 10000, "star3": 0 }""")),
+        ["a promise nobody can keep"] = Free("promises Star5, which has no chance", r => r["ratesBp"] = JObject.Parse("""{ "ascended": 0, "star5": 0, "star4": 10000, "star3": 0 }""")),
         ["a free unit of nowhere"] = Free("u99", r => ((JArray)r["pool"]!).Add("u99")),
         ["a banner with the id of the free draw"] = ("banners", "rules.firstSession.freeSummon", "has the id of the banner free_first_summon", r => ((JArray)r["banners"]!).Add(Banner)),
         ["a free unit twice"] = Free("u01", r => ((JArray)r["pool"]!).Add("u01")),
-        ["a free unit without a chance"] = Free("is in the pool, but Ascended has no chance", r => r["ratesBp"] = JObject.Parse("""{ "ascended": 0, "star5": 10000, "star4": 0, "star3": 0 }""")),
-        ["a chance without a unit"] = Free("Star5 has a chance of 100, but no unit in the pool", r => r["ratesBp"] = JObject.Parse("""{ "ascended": 9900, "star5": 100, "star4": 0, "star3": 0 }""")),
+        ["a free unit without a chance"] = Free("is in the pool, but Star5 has no chance", r => r["ratesBp"] = JObject.Parse("""{ "ascended": 0, "star5": 0, "star4": 10000, "star3": 0 }""")),
+        ["a chance without a unit"] = Free("Star4 has a chance of 100, but no unit in the pool", r => r["ratesBp"] = JObject.Parse("""{ "ascended": 0, "star5": 9900, "star4": 100, "star3": 0 }""")),
         ["an element without a day"] = ("stages", "d_evolve_fire_1", "no day of rules.week has Fire", r => { foreach (var day in r["rules"]!["week"]!) foreach (var fire in day.First!.Where(e => (string?)e == "fire").ToList()) fire.Remove(); }
         ),
         ["a day of an element without a stage"] = ("stages", "rules.week", "has Earth, but no daily stage does", r => { foreach (var stage in r["stages"]!.Where(s => (string?)s["daily"]?["element"] == "earth").ToList()) stage.Remove(); }
