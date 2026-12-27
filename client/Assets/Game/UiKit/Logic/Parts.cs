@@ -87,8 +87,7 @@ namespace Game.UiKit
             if (p.Dull) (tint, role) = ("off", "button");
             if (e.Form == "round")
             {
-                p.Plate("disc", tint);
-                p.Icon("/Icon", b.Part(b.Width * .27f, b.Height * .12f, b.Width * .46f, b.Height * .46f), e.Icon ?? "map", role + "Icon");
+                if (!p.Plate("disc", tint)) p.Icon("/Icon", b.Part(b.Width * .27f, b.Height * .12f, b.Width * .46f, b.Height * .46f), e.Icon ?? "map", role + "Icon");
                 p.Word("/Label", b.Part(b.Width * .08f, b.Height * .565f, b.Width * .84f, b.Height * .22f), e.Text, role == "main" ? "mainBig" : "section");
                 if (e.Text2 != null) p.Word("/Cost", b.Part(b.Width * .3f, b.Height * .81f, b.Width * .4f, b.Height * .13f), e.Text2, "mainSmall");
                 return;
@@ -102,10 +101,10 @@ namespace Game.UiKit
                 return;
             }
             var back = e.Form == "back";
-            p.Plate(back ? "back" : plate, tint);
+            var painted = p.Plate(back ? "back" : plate, tint);
             var sink = p.State == State.Pressed ? 4 : 0;
             float left = back ? 44 : 14, right = p.E.Text2 != null ? 28 : 14;
-            if (e.Icon != null)
+            if (e.Icon != null && !painted)
             {
                 var size = Math.Min(84, Math.Min(b.Height - 32, b.Width * .27f));
                 p.Icon("/Icon", b.Part(left + 4, (b.Height - size) / 2 + sink, size, size), e.Icon, role + "Icon");
@@ -122,15 +121,14 @@ namespace Game.UiKit
             if (p.E.Form == "round")
             {
                 // The word lies over the foot of the picture, as wide as the button.
-                p.Plate("disc", p.E.Tint ?? "button");
-                p.Icon("/Icon", b.Part(b.Width * .22f, b.Height * (p.E.Text == null ? .22f : .12f), b.Width * .56f, b.Height * .56f), p.E.Icon ?? "menu", "buttonIcon");
+                if (!p.Plate("disc", p.E.Tint ?? "button")) p.Icon("/Icon", b.Part(b.Width * .22f, b.Height * (p.E.Text == null ? .22f : .12f), b.Width * .56f, b.Height * .56f), p.E.Icon ?? "menu", "buttonIcon");
                 p.Word("/Label", b.Part(0, b.Height - 52, b.Width, 50), p.E.Text, "number");
                 return;
             }
-            p.Plate("button", p.E.Tint ?? "button");
+            var painted = p.Plate("button", p.E.Tint ?? "button");
             var label = p.E.Text != null;
             var size = Math.Min(b.Width, b.Height - (label ? 34 : 0)) - 28;
-            p.Icon("/Icon", b.Part((b.Width - size) / 2, label ? 10 : (b.Height - size) / 2, size, size), p.E.Icon ?? "menu", "buttonIcon");
+            if (!painted) p.Icon("/Icon", b.Part((b.Width - size) / 2, label ? 10 : (b.Height - size) / 2, size, size), p.E.Icon ?? "menu", "buttonIcon");
             if (label) p.Word("/Label", b.Part(4, b.Height - 46, b.Width - 8, 38), p.E.Text, "small");
         }
 
@@ -149,9 +147,9 @@ namespace Game.UiKit
         {
             var b = p.Box;
             var on = p.State == State.Selected;
-            p.Plate(on ? "tab_on" : "tab", on ? "chosen" : p.E.Tint ?? "tab");
+            var painted = p.Plate(on ? "tab_on" : "tab", on ? "chosen" : p.E.Tint ?? "tab");
             var size = Math.Min(b.Width - 40, b.Height - 74);
-            if (p.E.Icon != null) p.Icon("/Icon", b.Part((b.Width - size) / 2, 12, size, size), p.E.Icon, on ? "onChosen" : "buttonIcon");
+            if (p.E.Icon != null && !painted) p.Icon("/Icon", b.Part((b.Width - size) / 2, 12, size, size), p.E.Icon, on ? "onChosen" : "buttonIcon");
             p.Word("/Label", p.E.Icon != null ? b.Part(4, b.Height - 58, b.Width - 8, 44) : b.Part(8, 8, b.Width - 16, b.Height - 16), p.E.Text, on ? "tabOn" : "tab");
         }
 
@@ -548,18 +546,31 @@ namespace Game.UiKit
             /// <summary>Gold has a color of its own, a chest does not need one.</summary>
             public string ColorOf(string icon) => _look.HasColor(icon) ? icon : "sign";
 
-            public void Plate(string picture, string tint, Box? at = null)
+            /// <summary>True: the look has painted this plate for the very sign that the part shows, such as button-arena, and the sign with it.</summary>
+            public bool Plate(string picture, string tint, Box? at = null)
             {
                 if (State == State.Disabled) tint = "off";
+                var sign = tint != "off" && E.Icon != null && _look.Has(picture + "-" + E.Icon);
+                if (sign) (picture, tint) = (picture + "-" + E.Icon, "");
+                else (picture, tint) = InColor(picture, tint);
                 // Sunk in and flat are other pictures, if the look has them: a shape, not only a color.
                 var name = State == State.Pressed && _look.Has(picture + "_down") ? picture + "_down"
                     : State == State.Disabled && _look.Has(picture + "_flat") ? picture + "_flat" : picture;
                 Picture("", at ?? Box, name, tint, "box");
+                return sign;
             }
+
+            /// <summary>
+            /// A look may paint a picture once more for one color, such as button-heal. It is drawn as it is painted: a gold frame stays gold,
+            /// where a tint would color all of it. Pictures of the look that do not come in colors are tinted.
+            /// </summary>
+            private (string Picture, string Tint) InColor(string picture, string tint) =>
+                tint != "" && _look.Has(picture + "-" + tint) ? (picture + "-" + tint, "") : (picture, tint);
 
             public void Picture(string name, Box box, string picture, string tint, string counts, bool cover = false)
             {
                 if (State == State.Disabled && tint == "ready") tint = "off";
+                (picture, tint) = InColor(picture, tint);
                 if (State == State.Loading && name != "" && (picture.StartsWith("band", StringComparison.Ordinal) || !_look.Has(picture))) Bone(name, box);
                 else _pieces.Add(new Piece(E.Id + name, PieceKind.Picture, box) { Picture = picture, Tint = tint, Counts = counts, Cover = cover });
             }
