@@ -473,9 +473,9 @@ public class ConfigValidatorTests
         ["a heal of nothing each second"] = () => Row("effects", "ef_barrier", "a heal of 9 each second is outside 10 to 200", r => { r["kind"] = "heal"; r["amountBp"] = 9; }),
         ["a heal that goes on too long"] = () => Row("effects", "ef_barrier", "a heal of 200 each second for 26000 ms is 5200 in all, more than the 5000", r => { r["kind"] = "heal"; r["amountBp"] = 200; r["durationMs"] = 26_000; }),
         ["heals each second the wrong way round"] = () => Case("combat", "actions.healPerSecondBp", "is above max", r => r["rules"]!["actions"]!["healPerSecondBp"]!["min"] = 201),
-        ["a bonus beyond counting"] = () => Row("effects", "ef_barrier", "number too large", r => r["amountBp"] = 100_001),
-        ["break beyond counting"] = () => Row("effects", "ef_barrier", "number too large", r => { r["kind"] = "break_damage"; r["breakValue"] = 100_001; }),
-        ["break of a skill beyond counting"] = () => Row("skills", "s_f01", "number too large", r => r["breakValue"] = 100_001),
+        ["a bonus beyond counting"] = () => Row("effects", "ef_barrier", "number too big", r => r["amountBp"] = 100_001),
+        ["break beyond counting"] = () => Row("effects", "ef_barrier", "number too big", r => { r["kind"] = "break_damage"; r["breakValue"] = 100_001; }),
+        ["break of a skill beyond counting"] = () => Row("skills", "s_f01", "number too big", r => r["breakValue"] = 100_001),
         ["break damage that lasts"] = () => Row("effects", "ef_barrier", "BreakDamage happens at once", r => r["kind"] = "break_damage"),
         ["a cut of the bar that lasts"] = () => Row("effects", "ef_barrier", "BreakBarCut happens at once", r => r["kind"] = "break_bar_cut"),
         ["a price that lasts"] = () => Row("effects", "ef_barrier", "SpendHealth happens at once", r => r["kind"] = "spend_health"),
@@ -716,17 +716,17 @@ public class ConfigValidatorTests
     /// Whatever a team brings, a skill waits at least half of its cooldown. Four units; the shortest cooldown of the game is the 13 s of u01.
     /// </summary>
     [Theory]
-    // The skill of one unit, for all: four of it in a team.
-    [InlineData("u05_skill", "allies", 13_000 / 8, "u01")]
-    [InlineData("u05_skill", "ally", 13_000 / 8, "u01")]
+    // Four of u05 in a team, each gives it to all: 4 on the 16 s of its own skill. Three beside a u01 are 3 on 13 s, which is less.
+    [InlineData("u05_skill", "allies", 16_000 / 8, "u05")]
+    [InlineData("u05_skill", "ally", 16_000 / 8, "u05")]
     // Not for himself: three others.
     [InlineData("u05_skill", "other_allies", 13_000 / 6, "u01")]
     // Only its own, 16 s.
     [InlineData("u05_skill", "self", 16_000 / 2, "u05")]
-    [InlineData("u05_arts", "allies", 13_000 / 8, "u01")]
+    [InlineData("u05_arts", "allies", 16_000 / 8, "u05")]
     // Only one kind of Arts at a time, but beside the skill.
-    [InlineData("u05_arts u05_true u05_super", "allies", 13_000 / 8, "u01")]
-    [InlineData("u05_skill u05_arts", "allies", 13_000 / 16, "u01")]
+    [InlineData("u05_arts u05_true u05_super", "allies", 16_000 / 8, "u05")]
+    [InlineData("u05_skill u05_arts", "allies", 16_000 / 16, "u05")]
     // Three items on each of four units.
     [InlineData("eq_tuning_fork_use", "allies", 13_000 / 24, "u01")]
     [InlineData("eq_tuning_fork_use", "self", 13_000 / 6, "u01")]
