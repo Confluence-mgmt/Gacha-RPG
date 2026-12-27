@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T13:51Z | T-103 in review
+Heartbeat: 2026-12-27T13:52Z | Two decisions for the list
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
