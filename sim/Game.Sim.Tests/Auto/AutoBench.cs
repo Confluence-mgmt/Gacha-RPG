@@ -8,9 +8,14 @@ namespace Game.Sim.Tests
         public static readonly AutoMode[] AllOff = Modes(AutoMode.Off);
         public static readonly AutoMode[] AllOn = Modes(AutoMode.On);
 
-        public AutoBench(AutoSetup auto, params UnitConfig[] enemies)
+        public AutoBench(AutoSetup auto, params UnitConfig[] enemies) : this(auto, Fighter, enemies)
         {
-            BattleSetup setup = Kit.Setup(new[] { Fighter, Fighter, Fighter, Fighter }, enemies);
+        }
+
+        /// <param name="first">The one with settings.</param>
+        public AutoBench(AutoSetup auto, UnitConfig first, UnitConfig[] enemies)
+        {
+            BattleSetup setup = Kit.Setup(new[] { first, Fighter, Fighter, Fighter }, enemies);
             for (int i = 0; i < 4; i++)
                 setup.Players[i] = setup.Players[i] with { Auto = i == 0 ? auto : new AutoSetup { Modes = AllOff } };
             Ctx = Kit.Context(Kit.Fakes(auto: new AutoModule(), actions: Actions), setup);

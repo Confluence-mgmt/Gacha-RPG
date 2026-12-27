@@ -58,7 +58,7 @@
           },
           "stacks": { "type": "boolean" },
           "durationMs": { "type": "integer", "minimum": 100, "multipleOf": 100 },
-          "amountBp": { "type": "integer", "minimum": 1 },
+          "amountBp": { "type": "integer", "minimum": 1, "maximum": 100000 },
           "gauge": { "type": "integer", "minimum": 1 },
           "gaugeMilliPerSecond": { "type": "integer", "minimum": 1 },
           "category": {
@@ -113,7 +113,7 @@
             "description": "For resistance_up and resistance_down, in place of element"
           },
           "cooldownMs": { "type": "integer", "minimum": 100, "multipleOf": 100, "description": "For cooldown_cut: the skill is ready so much sooner" },
-          "breakValue": { "type": "integer", "minimum": 1, "description": "For break_damage" },
+          "breakValue": { "type": "integer", "minimum": 1, "maximum": 100000, "description": "For break_damage" },
           "raidAmountBp": { "type": "integer", "minimum": 1, "description": "For break_bar_cut: in place of amountBp when the fight has a boss of the Weekly Raid" },
           "race": {
             "type": "string",
