@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T00:11Z | T-090 approved
+Heartbeat: 2026-12-27T00:24Z | T-090 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it. T-039 parked on 2026-12-26 (R58), T-076 brings the look back later
-- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place (small follow-ups of T-087: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json; of T-093: `[Check]` found by reflection in every file, conflicts.sh goes on after a branch it cannot try, `--prune`, `core.quotePath=false`): T-098 after T-029, T-096 free, then T-069 after T-088. Whichever of T-029 and T-092 merges second adds "Game.Effects" to Game.Resume.Tests.asmdef (guard, red together) Before 26 April 2027 new events are needed (ticket with the launch dates); economy README says 84% for 438 crystals, it is 83%. T-100 after T-090 and T-092, T-101 after T-090 and T-099. Word filter later (review of T-096): a harmless word may begin at a big letter; an accented harmless word matches exactly (town, es.txt 25); letter and digit as one run (`HasBadWord`); plural of the French pair in `[inside]`; `NoTextIsSlow`: space + sharp s takes 363,200 steps, give it and `s 5 ` the limit 500,000.
+- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place (small follow-ups of T-087: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json; of T-093: `[Check]` found by reflection in every file, conflicts.sh goes on after a branch it cannot try, `--prune`, `core.quotePath=false`): T-098 after T-029, T-096 free, then T-069 after T-088. Whichever of T-029 and T-092 merges second adds "Game.Effects" to Game.Resume.Tests.asmdef (guard, red together) Before 26 April 2027 new events are needed (ticket with the launch dates); economy README says 84% for 438 crystals, it is 83%. T-100 after T-090 and T-092, T-101 after T-090 and T-099. Word filter later (review of T-096): a harmless word may begin at a big letter; an accented harmless word matches exactly (town, es.txt 25); letter and digit as one run (`HasBadWord`); plural of the French pair in `[inside]`; `NoTextIsSlow`: space + sharp s takes 363,200 steps, give it and `s 5 ` the limit 500,000. T-090 later: a place that hangs for ever keeps the save button off until the app is started again; harness for the Java tests of T-100 in `/tmp/gacha-T-090-reviewer/java`.
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -27,7 +27,6 @@ Enough to pick each one up again after a crash.
 | T-082 part 1 co-op rooms (PR 136): fb86efb refused (stuck at the door after the idle end, a tap without a line swallowed, double tap on Start stops it, eight small ones, tests); repair runs, second look by a1f56d52bd3acc4ad. Then part 2 raid with a view that shows a fight run by the server (steps fed by the server, joining in the middle, only own units, hash, end into the room), part 3 arena, then strangers and changing the boss in a room | worker | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
 | T-088 raids hold on a bad line (PR 135): a9c1c72 refused twice, both small (server: no bug, one unsteady test and missing ones; bots: judge blames a right server); builder repairs all and adds: auto counts only requests and answers as a sign of life, the end of the connection every message. Second look: a67d0c0b7c3308067 (server), a228d8347f2687c34 (bots) | worker | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
 | T-099 the full test of the app is green (PR 139): 989bb60, review by aa978304c3a2d7ef4 runs; after the merge look at the Unity run: 23 Boot tests, 21 faults, time | reviewer | - | claude/T-099-green-pictures | ../Gacha-RPG-T-099 |
-| T-090 the file with the own data reaches the player (PR 138): 908966c approved, merging BEFORE T-092 (changed: it was ready first). Watch HandOverSceneTests in the Unity run. Later: a place that hangs for ever keeps the button off until the app is started again | orchestrator | - | claude/T-090-hand-over | ../Gacha-RPG-T-090 |
 
 ## Order into main
 
