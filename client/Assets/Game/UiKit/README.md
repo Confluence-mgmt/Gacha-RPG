@@ -26,6 +26,7 @@ screen.Change("Quests", e => e.State = State.Loading);
 - **A rope**: `"pull": true` on a part that a finger pulls down. `Slid` says how far below its start the finger is, and 0 when it
   lets go; the tap comes after that. Not in a list, which would walk too.
 - **A list with a button in each row**: `list-row` with form `button`, or `stage-row`, and the button as an element of its own on top.
+- **A row that ends in a sentence**: `list-row` with form `words`. `"text3"` gets two lines there; without the form it has room for a number.
 - **Rows that walk**: `Change` with another rect moves a row of a list, and another picture or tint is only painted over: nothing is
   built. `Game.Menu.LongList` makes a list of a thousand out of a few rows with it. Another state or a sign more builds that row again.
 - **Five beside each other**: `unit-card` with form `list`, 168 x 168: element, level, orbs, `"on"` for the lock. `item-card` takes `"on"` too.

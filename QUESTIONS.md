@@ -8,6 +8,8 @@ Only money, legal agreements, public or irreversible steps, and taste.
 |---|---|---|---|
 | 1 | Optional, two minutes: on GitHub under Settings, Environments, open `unity`, allow only the branch `main`, and move the Unity secrets there | Until then, anybody with write access to the repo could read the login | Today that is only you and this project's agents, so it can wait |
 | 2 | Optional, one minute: on GitHub under Settings, Actions, General, "Approval for running fork pull request workflows": choose "Require approval for all external contributors" | The repo is public. Without it a stranger may be able to cut off a running Unity test. They cannot read anything | Do it together with number 1 |
+| 3 | Later, no hurry: may we use Unity's own package for purchases? It means accepting Unity's terms for it, and it sends data about each purchase to Unity, with no documented way to switch that off | The part of the app that opens the real store window (T-121) waits for it, nothing else | Yes, the newest version, named openly in the privacy text. Writing payment code ourselves would be the bigger risk. It can be replaced later |
+| 4 | Later, no hurry: open the Apple and Google developer accounts as a company or as a person? The name of the seller becomes public, and changing it later is hard | Real test purchases and real sign-ins need the accounts. Forms and tax papers take time | As a company, once the server side of purchases is built. I tell you when |
 
 ## Decided while you were away
 
@@ -27,6 +29,8 @@ Only money, legal agreements, public or irreversible steps, and taste.
 | 12 | Events need dates, and an event that has begun cannot be shortened | Eight events one after the other, 4 January to 26 April 2027, for now. Nothing is live before launch, so it does no harm. The dates are set again before launch, and there must be new events before the last one ends, or free crystals drop by about 60 a month | The dates in the config |
 | 13 | Arena fights: the design asks for 40 to 90 seconds and for 60% damage, and with 60% most are over in one second | The 40 to 90 seconds count, so damage goes far down (R63). Attackers still win nearly always, until defending teams play as cleverly as attackers do. That is planned before the first real player (R64, T-070) | One number in the config |
 | 14 | How much a free player gets in the first month | About 600 crystals, as the spec says. Who saves all of it has the main unit of the first banner in about 74 of 100 cases after one week and almost for sure (99.6%) after the month. After that about 224 a month | Two gifts and the event shops in the config |
+| 15 | A new EU proposal (November 2026) would forbid random pulls for money under 18 | Purchases stay from 16 for now; the lawyer decides for the EU before the shop opens (R46, R68) | One value in the config |
+| 16 | In refund disputes the stores ask how much a player has used | We send them nothing at launch: it is personal data, and a refund takes the crystals back anyway | One small ticket later |
 
 ## Stopped at a one-way door
 

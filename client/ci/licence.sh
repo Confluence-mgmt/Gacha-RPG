@@ -19,7 +19,13 @@ mkdir -p "$HOME/.local/share/unity3d/Unity"
 unity="$UNITY_ROOT/Editor/Unity "
 wait_for() { for _ in $(seq $(($2 * 5))); do pgrep -f "$1" > /dev/null || return 0; sleep 0.2; done; }
 if [ "$1" = return ]; then
-  if pgrep -f "$unity.*-serial " > /dev/null; then echo "licence: the sign-in still runs, so its end comes first"; wait_for "$unity.*-serial " "${SIGN_IN_LIMIT:-60}"; fi
+  if pgrep -f "$unity.*-serial " > /dev/null; then
+    echo "licence: the sign-in still runs, so its end comes first"; wait_for "$unity.*-serial " "${SIGN_IN_LIMIT:-60}"
+    # It came to its end and left no licence, so it was refused. Only here is that certain: one that was killed can have taken it without a file.
+    if ! pgrep -f "$unity" > /dev/null && [ ! -e "$HOME/.local/share/unity3d/Unity/Unity_lic.ulf" ]; then
+      echo "licence: the sign-in ended by itself and took nothing, so there is nothing to give back"; exit 0
+    fi
+  fi
   if pgrep -f "$unity" > /dev/null; then
     echo "licence: a Unity still runs and is ended"
     pkill -f "$unity" || true; wait_for "$unity" 10

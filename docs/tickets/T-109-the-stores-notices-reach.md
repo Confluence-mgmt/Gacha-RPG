@@ -1,0 +1,29 @@
+## T-109 The stores' notices reach us
+
+**User:** A purchase paid at the kiosk arrives although my app is closed
+
+**Lane:** serial
+
+**Read:** `docs/PURCHASES_AND_LINKING.md` 2.1, 2.2, 3.1, 3.3; `server/Game.Server/Admin/AdminHost.cs` as the example of a second door; `server/README.md` on jobs
+
+**Borrows:** Apple's Notifications V2 and history calls; Google's Pub/Sub and voided purchases; our own `AdminHost`
+
+**Owns:** `server/Game.Server/StoreNotices/`, `server/Game.Server.Tests/StoreNotices/`, `server/Game.Server/Migrations/<number>_store_notices.sql`
+
+**Stays out of:** booking and refund rules, setting up the stores (T-122, T-123)
+
+**Blocked by:** T-106, T-107, T-108
+
+**Done when:**
+1. Apple's notices enter through a web door with a port of its own that knows this one address, a size limit and a rate limit → `AppleDoorTests.OnlyOneAddress`
+2. An unsigned or forged notice changes nothing and learns nothing; an unknown kind is kept and answered with success → `AppleDoorTests.RefusesForgeries`
+3. A notice is stored before it is answered, and handled once, also after a crash → `NoticeTests.KeptThenHandledOnce`
+4. Google's notices are fetched by us, so no second public door is needed; each only makes us ask Google about that purchase → `GoogleNoticeTests.OnlyAHint`
+5. Paid, waiting then paid, cancelled, refund, partial refund and refund taken back lead to the same result as through the app, in any order → `NoticeTests.AnyOrderSameEnd`, many random orders
+6. A job asks both stores for what we missed: started purchases, Apple's history of notices and refunds, Google's voided purchases of 30 days → `CatchUpTests.FindsWhatWasLost`
+7. If the job did not run for some days it takes up where it stopped, and warns before Google's 30 days are over → `CatchUpTests.GoesOnAfterAGap`
+8. Questions about a player's use (Apple) and reviews of chargebacks (Google) are kept for the admin page and not answered → `NoticeTests.NoPlayDataLeaves`
+
+**Must-hold:** 1, 2, 4
+
+**Notes:** Google suggests push; fetching costs a little more and leaves one door less open. Line 8 follows decision 4. If the PR grows beyond 60 files, the catch-up job (6, 7) becomes a PR of its own. Strict review (R11).

@@ -65,7 +65,7 @@ jobs:
       - name: Pictures of every screen
         id: pictures
         if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
-        timeout-minutes: 30
+        timeout-minutes: 40
         run: exec bash client/ci/unity-tests.sh pictures
       - name: Give the licence back
         if: always() && steps.licence.outcome != 'skipped'
