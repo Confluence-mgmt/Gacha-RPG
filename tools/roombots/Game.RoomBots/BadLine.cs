@@ -35,6 +35,9 @@ public sealed record LinePlan(int DelayMs, int JitterMs, int LossBp, ulong Seed)
 public sealed class BadLine : Stream
 {
     private readonly Socket _socket;
+    private readonly Func<int> _screen;
+    private readonly LifeSigns _signs;
+    private readonly Frames _frames = new();
     private readonly NetworkStream _inner;
     private readonly LinePlan _plan;
     private readonly long _began = Stopwatch.GetTimestamp();
@@ -46,9 +49,12 @@ public sealed class BadLine : Stream
     private Piece _open; // what was not read to its end
     private int _isDisposed;
 
-    public BadLine(Socket socket, LinePlan plan)
+    /// <param name="screen">The tick on the screen of this phone.</param>
+    /// <param name="found">Hears of each <see cref="Hole"/> when it is over.</param>
+    public BadLine(Socket socket, LinePlan plan, Func<int>? screen = null, Action<Hole>? found = null)
     {
-        (_socket, _plan) = (socket, plan);
+        (_socket, _plan, _screen) = (socket, plan, screen ?? (() => -1));
+        _signs = new(found ?? (_ => { }), _screen());
         socket.NoDelay = true;
         _inner = new(socket, ownsSocket: true);
         _ = SendAsync();
@@ -65,8 +71,15 @@ public sealed class BadLine : Stream
 
     public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
 
+    /// <summary>The tick on the screen when the last message of this phone reached the server.</summary>
+    public int HeardAt => _signs.LastTick;
+
     /// <summary>From now on nothing goes through, and the connection is still there.</summary>
-    public void FallSilent() => _isSilent = true;
+    public void FallSilent()
+    {
+        _signs.End(Now);
+        _isSilent = true;
+    }
 
     public void HangUp() => Dispose();
 
@@ -112,6 +125,7 @@ public sealed class BadLine : Stream
     {
         if (disposing && Interlocked.Exchange(ref _isDisposed, 1) == 0)
         {
+            _signs.End(Now);
             _closed.Cancel();
             _up.Writer.TryComplete();
             _inner.Dispose();
@@ -122,7 +136,13 @@ public sealed class BadLine : Stream
     private long Now => (long)Stopwatch.GetElapsedTime(_began).TotalMilliseconds;
 
     /// <summary>Never before what was sent earlier: TCP keeps the order.</summary>
-    private long Due(bool up, ref long last) => last = Math.Max(last, Now + _plan.DelayAt(Now / LinePlan.SlotMs, up));
+    private long Due(bool up, ref long last)
+    {
+        var now = Now;
+        var delay = _plan.DelayAt(now / LinePlan.SlotMs, up);
+        if (delay - _plan.DelayMs - _plan.JitterMs >= LifeSigns.LeastHeldMs) _signs.Held(now, now + delay);
+        return last = Math.Max(last, now + delay);
+    }
 
     private async ValueTask WaitAsync(long due, CancellationToken cancel)
     {
@@ -136,7 +156,9 @@ public sealed class BadLine : Stream
             await foreach (var piece in _up.Reader.ReadAllAsync(_closed.Token))
             {
                 await WaitAsync(piece.Due, _closed.Token);
-                if (!_isSilent) await _inner.WriteAsync(piece.Bytes, _closed.Token);
+                if (_isSilent) continue;
+                if (_frames.Read(piece.Bytes.Span)) _signs.Heard(Now, _screen());
+                await _inner.WriteAsync(piece.Bytes, _closed.Token);
             }
         }
         catch (Exception e) when (e is IOException or OperationCanceledException or ObjectDisposedException)

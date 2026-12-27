@@ -53,6 +53,11 @@ public sealed class MatchKeeper(
         get { lock (_gate) return _queue.Waiting.Count; }
     }
 
+    internal IReadOnlyList<MatchPhone> Phones
+    {
+        get { lock (_gate) return [.. _open.Values]; }
+    }
+
     public long Now => clock.Now();
 
     /// <summary>What is remembered of a player who left or was lost. Null: nothing.</summary>
@@ -200,7 +205,8 @@ public sealed class MatchKeeper(
             }
             // Whoever joined while we asked sits this round out: nobody has looked yet whether the others have blocked this one.
             var before = _queue;
-            var fresh = _tickets.Where(pair => asked.GetValueOrDefault(pair.Key) is not { } known || known.Raid != pair.Value.Raid).Select(pair => before.Waiting[pair.Key]).ToArray();
+            // So does a phone that says nothing: it may be in a tunnel or gone, and the others would wait for it. It keeps its place.
+            var fresh = _tickets.Where(pair => keeper.IsQuiet(pair.Value.Phone.Line) || asked.GetValueOrDefault(pair.Key) is not { } known || known.Raid != pair.Value.Raid).Select(pair => before.Waiting[pair.Key]).ToArray();
             var round = _maker.Round(before with { Waiting = before.Waiting.RemoveRange(fresh.Select(one => one.Who.Player)) }, Time(), RandomNumberGenerator.GetInt32);
             _queue = WithBack(round.Queue, fresh);
             foreach (var match in round.Starts)
