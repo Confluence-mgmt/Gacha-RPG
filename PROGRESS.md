@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T23:32Z | T-088: review of the bots
+Heartbeat: 2026-12-27T00:11Z | T-090 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it. T-039 parked on 2026-12-26 (R58), T-076 brings the look back later
-- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place (small follow-ups of T-087: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json; of T-093: `[Check]` found by reflection in every file, conflicts.sh goes on after a branch it cannot try, `--prune`, `core.quotePath=false`): T-098 after T-029, T-096 free, then T-069 after T-088. Whichever of T-029 and T-092 merges second adds "Game.Effects" to Game.Resume.Tests.asmdef (guard, red together) Before 26 April 2027 new events are needed (ticket with the launch dates); economy README says 84% for 438 crystals, it is 83%. T-100 after T-090 and T-092.
+- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place (small follow-ups of T-087: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json; of T-093: `[Check]` found by reflection in every file, conflicts.sh goes on after a branch it cannot try, `--prune`, `core.quotePath=false`): T-098 after T-029, T-096 free, then T-069 after T-088. Whichever of T-029 and T-092 merges second adds "Game.Effects" to Game.Resume.Tests.asmdef (guard, red together) Before 26 April 2027 new events are needed (ticket with the launch dates); economy README says 84% for 438 crystals, it is 83%. T-100 after T-090 and T-092, T-101 after T-090 and T-099. Word filter later (review of T-096): a harmless word may begin at a big letter; an accented harmless word matches exactly (town, es.txt 25); letter and digit as one run (`HasBadWord`); plural of the French pair in `[inside]`; `NoTextIsSlow`: space + sharp s takes 363,200 steps, give it and `s 5 ` the limit 500,000.
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -23,12 +23,11 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits until the person has time to set up fal.ai: do not ask again, look for the key at check-ins | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
-| T-092 a closed app goes on with the same fight (PR 137): 74ba8d2, green, strict review runs; has the repair of the unsteady arena test (fbf99a5) | reviewer | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
-| T-082 part 1 co-op rooms (PR 136): fb86efb, green, strict review runs. Then part 2 raid with a view that shows a fight run by the server (list in the report: steps fed by the server, joining in the middle, only own units, hash, end into the room), part 3 arena, then strangers and changing the boss in a room | reviewer | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
-| T-088 raids hold on a bad line (PR 135): a9c1c72, green; review of the bots refused (judge blames a right server: own tap in a hole, silence measured in bytes), numbers confirmed: 0 breaks in 316 min; builder repairs tools/roombots, pushes only after the server review (a67d0c0b7c3308067) | worker, reviewer | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
-| T-099 the full test of the app is green | worker | - | claude/T-099-green-pictures | ../Gacha-RPG-T-099 |
-| T-096 word lists, the last gaps | worker | - | claude/T-096-words | ../Gacha-RPG-T-096 |
-| T-090 the file with the own data reaches the player (PR 138): 36dffd2 refused (saving over an old file breaks it, window over another page, wiring untested); repair runs; second look by ae05aa31b17d6c40f, whose breaks were stopped by the permission check, so the wiring and the Java rest on reading; merges after T-092 | worker | - | claude/T-090-hand-over | ../Gacha-RPG-T-090 |
+| T-092 saved taps (PR 137): 74ba8d2 refused for one fault (on a full phone a half block stays in the file and the fight cannot go on), the rest held (240 closes of the app, same hash as the server); a1819a504d5745124 repairs, second look by a7762040220918752; joins main with T-090 in it and settles the three Boot files | worker | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
+| T-082 part 1 co-op rooms (PR 136): fb86efb refused (stuck at the door after the idle end, a tap without a line swallowed, double tap on Start stops it, eight small ones, tests); repair runs, second look by a1f56d52bd3acc4ad. Then part 2 raid with a view that shows a fight run by the server (steps fed by the server, joining in the middle, only own units, hash, end into the room), part 3 arena, then strangers and changing the boss in a room | worker | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
+| T-088 raids hold on a bad line (PR 135): a9c1c72 refused twice, both small (server: no bug, one unsteady test and missing ones; bots: judge blames a right server); builder repairs all and adds: auto counts only requests and answers as a sign of life, the end of the connection every message. Second look: a67d0c0b7c3308067 (server), a228d8347f2687c34 (bots) | worker | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
+| T-099 the full test of the app is green (PR 139): 989bb60, review by aa978304c3a2d7ef4 runs; after the merge look at the Unity run: 23 Boot tests, 21 faults, time | reviewer | - | claude/T-099-green-pictures | ../Gacha-RPG-T-099 |
+| T-090 the file with the own data reaches the player (PR 138): 908966c approved, merging BEFORE T-092 (changed: it was ready first). Watch HandOverSceneTests in the Unity run. Later: a place that hangs for ever keeps the button off until the app is started again | orchestrator | - | claude/T-090-hand-over | ../Gacha-RPG-T-090 |
 
 ## Order into main
 
@@ -40,7 +39,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-101 |
+| Ticket | T-102 |
 | Ruling | R68 |
 
 ## Waiting

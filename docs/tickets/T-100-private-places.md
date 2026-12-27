@@ -20,6 +20,7 @@
 3. A phone without that folder, or one that cannot write there, starts as it does today with a full phone → `PhoneFolderTests.AFolderThatIsNotThere`
 4. After a restore of the phone from a backup the app starts clean, asks nothing twice that the server knows, and makes no second account by mistake while the secret came along → `PhoneFolderTests.AfterARestore`
 5. Everything that has to go with a deleted account still goes → `StartFlowTests.EveryPlaceOnThePhoneIsKnown`
+6. The Java part of the hand-over (T-090) runs in the check against stand-ins of our own for the Android classes: whole, cancelled, over a longer file, a place without "wt", a slow place, the app ended → `HandOverJavaTests.EveryEnd`
 
 **Must-hold:** 1, 4
 

@@ -8,9 +8,9 @@
 
 **Borrows:** What known network makers use as their limit for a silent phone: look it up at the source, for at least two of them, and write the numbers with the link into the README
 
-**Owns:** `server/Game.Server/Rooms/RoomHub.cs` `server/Game.Server/Rooms/RoomSettings.cs` `server/Game.Server/Rooms/RoomsFeature.cs` `server/Game.Server/Matching/MatchHub.cs` and their tests `tools/roombots/` (allowed by the orchestrator during the work: its judge called every takeover a fault)
+**Owns:** `server/Game.Server/Rooms/RoomHub.cs` `server/Game.Server/Rooms/RoomSettings.cs` `server/Game.Server/Rooms/RoomsFeature.cs` `server/Game.Server/Matching/MatchHub.cs` and their tests `tools/roombots/` (allowed by the orchestrator during the work: its judge called every takeover a fault), and what listening needs in `Rooms/` and `Matching/` (also allowed)
 
-**Stays out of:** (T-051)
+**Stays out of:** `client/`
 
 **Blocked by:** T-051, T-085, T-086
 
