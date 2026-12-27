@@ -1,5 +1,5 @@
 """The parts GitHub runs side by side are together the whole check (T-151)."""
-import pathlib, re, subprocess, unittest
+import os, pathlib, re, shutil, subprocess, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -8,6 +8,42 @@ def steps(part):
     run = subprocess.run(["bash", "scripts/check.sh", part, "--list"], cwd=ROOT, capture_output=True, text=True)
     assert run.returncode == 0, run.stdout + run.stderr
     return run.stdout.split()
+
+
+PASSED = "echo 'Passed!  - Failed:     0, Passed:     3, Skipped:     0, Total:     3'"
+# How a pretend dotnet ends. What the real one says when no test fits the filter is green for it: it ends with 0.
+RED = {
+    "fails": "echo 'Failed!  - Failed:     1, Passed:     2, Skipped:     0, Total:     3'; exit 1",
+    "crashes": "kill -SEGV $$",
+    "finds no test": "echo 'No test matches the given testcase filter'",
+    "crashes after its tests": PASSED + "; exit 134",
+}
+LIST = ('<UnitTest name="A" id="1"><TestMethod className="Some.Tests" name="A" /></UnitTest>'
+        '<UnitTestResult testId="1" duration="00:00:02.5" outcome="Passed" />')
+
+
+def pretend(part, folder="", ends=PASSED, trx=LIST):
+    """Runs the real steps of a part on a copy, with a pretend dotnet: in this folder of tests it ends like that, else well.
+    Gives the end of the part, what it said and what dotnet was asked for each time. No test runs, so it takes no time."""
+    with tempfile.TemporaryDirectory(prefix="check-parts-") as temp:
+        root = pathlib.Path(temp)
+        shutil.copytree(ROOT / "scripts", root / "scripts")
+        for name, text in {
+            "client/ci/prepare.sh": "echo 'prepare: ok'\n",
+            "dotnet/list.trx": trx or "",
+            "dotnet/dotnet": f"""#!/usr/bin/env bash
+printf '%s\\n' "$@" END >> "{root}/asked"
+for one in "$@"; do case $one in "trx;LogFileName="*) [ ! -s "{root}/dotnet/list.trx" ] || cp "{root}/dotnet/list.trx" "${{one#*=}}" ;; esac; done
+if [ "$2" = "{folder}" ]; then {ends}; else {PASSED}; fi
+"""}.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(text)
+        (root / "dotnet/dotnet").chmod(0o755)
+        env = {key: value for key, value in os.environ.items() if key != "GITHUB_ACTIONS"}  # there it would install Postgres
+        run = subprocess.run(["bash", "scripts/check.sh", part], cwd=root, env={**env, "DOTNET_ROOT": f"{root}/dotnet"},
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        asked = (root / "asked").read_text().split("END\n")[:-1] if (root / "asked").exists() else []
+        return run.returncode, run.stdout, [one.splitlines() for one in asked]
 
 
 class CheckParts(unittest.TestCase):
@@ -41,6 +77,55 @@ class CheckParts(unittest.TestCase):
             self.assertTrue(all(re.fullmatch(r"FullyQualifiedName~[\w.]+\.", one) for one in every), every)
             self.assertEqual(sorted(one.replace("~", "!~") for one in every), sorted(self.filters(step, own[-1]).split("&")))
             self.assertEqual("", self.filters(step, "all"))
+
+    folders = {"server-1": ["server/Game.Server.Tests"], "server-2": ["server/Game.Server.Tests"], "server-3": ["server/Game.Server.Tests"],
+               "client-1": ["client/Dotnet/ServerTests", "client/Dotnet/Tests"], "client-2": ["client/Dotnet/Tests"]}
+
+    def test_a_red_run_makes_the_part_red(self):
+        for part, folders in self.folders.items():
+            code, said, _ = pretend(part)
+            self.assertEqual(0, code, said)
+            for folder in folders:
+                for how, ends in RED.items():
+                    with self.subTest(part=part, folder=folder, how=how):
+                        code, said, _ = pretend(part, folder, ends)
+                        self.assertEqual(1, code, said)
+                        self.assertNotIn("check: PASSED", said)
+
+    def test_the_workflow_hides_nothing(self):
+        for part, folders in self.folders.items():
+            _, _, asked = pretend(part)
+            self.assertEqual([["test", folder] for folder in folders], [one[:2] for one in asked])
+            for one in asked:
+                step = next((step for step, own in self.cut.items() if part in own and one[1] != "client/Dotnet/ServerTests"), None)
+                own = ["--filter", self.filters(step, part)] if step else []
+                self.assertEqual(own, one[2:2 + len(own)])
+                rest = one[2 + len(own):]
+                loggers = [rest[i + 1].split(";")[0] for i, word in enumerate(rest) if word == "--logger"]
+                self.assertEqual(["console", "trx"] if step else [], loggers)
+                self.assertEqual(2 * len(loggers), len(rest), "and nothing else, no second filter: " + str(rest))
+        workflow = (ROOT / ".github/workflows/check.yml").read_text()
+        for word in ("exclude", "include:", "--list", "continue-on-error"):
+            self.assertNotIn(word, workflow)
+        part, last = re.search(r"\n  part:\n(.*?)(?:\n  #.*)?\n  check:\n(.*)", workflow, re.S).groups()
+        self.assertEqual(["bash scripts/check.sh ${{ matrix.part }}"], re.findall(r"run: (.*check\.sh.*)", part))
+        self.assertNotRegex(part, r"(?m)^ *(- )?if:")
+        self.assertIn("\n    if: always()\n", last)
+        self.assertRegex(last, r"^    needs: part\n")
+        self.assertEqual(["'[ \"${{ needs.part.result }}\" = success ]'"], re.findall(r"run: (.*)", last))
+
+    def test_a_missing_list_changes_nothing(self):
+        for part, folders in self.folders.items():
+            self.assertIn("Some.Tests", pretend(part)[1])
+            for trx in (None, "half a <UnitTestResult testId=", LIST.replace('testId="1"', 'testId="2"')):
+                with self.subTest(part=part, trx=trx):
+                    code, said, _ = pretend(part, trx=trx)
+                    self.assertEqual(0, code, said)
+                    self.assertIn("check: PASSED", said)
+                    self.assertIn("no timing list", said)
+                    self.assertNotIn("Traceback", said)
+            code, said, _ = pretend(part, folders[-1], RED["fails"], trx=None)
+            self.assertEqual(1, code, said)
 
     def test_an_unknown_part_is_red(self):
         run = subprocess.run(["bash", "scripts/check.sh", "client"], cwd=ROOT, capture_output=True)
