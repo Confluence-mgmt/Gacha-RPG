@@ -18,10 +18,10 @@ namespace Game.UiKit.Tests
         public void OneSource()
         {
             var look = KitFiles.Plain();
-            Assert.AreEqual("#101B26", look.Color("night").Hex);
-            Assert.AreEqual("#F27A45", look.Color("main").Hex);
-            Assert.AreEqual("#5DB5A4", look.Color("chosen").Hex);
-            Assert.AreEqual("#EEF2EC", look.Color("text").Hex);
+            Assert.AreEqual("#1A0D3A", look.Color("night").Hex);
+            Assert.AreEqual("#FFC24A", look.Color("main").Hex);
+            Assert.AreEqual("#FFD24A", look.Color("chosen").Hex);
+            Assert.AreEqual("#FFFFFF", look.Color("text").Hex);
             Assert.AreEqual(124f, look.Size("tap"));
             CollectionAssert.AreEqual(new[] { 8f, 16f, 24f, 40f, 64f }, new[] { "8", "16", "24", "40", "64" }.Select(look.Space));
             foreach (var name in look.Roles) Assert.That(look.Role(name).Size, Is.GreaterThanOrEqualTo(30f), name);
@@ -49,9 +49,9 @@ namespace Game.UiKit.Tests
         {
             Look plain = KitFiles.Plain(), tiny = KitFiles.Tiny();
             Assert.AreEqual("#2E5CB8", tiny.Color("main").Hex);
-            Assert.AreEqual("#EEF2EC", tiny.Color("text").Hex, "what it leaves out comes from the plain look");
+            Assert.AreEqual("#FFFFFF", tiny.Color("text").Hex, "what it leaves out comes from the plain look");
             Assert.AreEqual(52f, tiny.Role("main").Size, "a role follows the size it points at");
-            Assert.AreEqual(46f, plain.Role("main").Size, "the plain look must not change with it");
+            Assert.AreEqual(44f, plain.Role("main").Size, "the plain look must not change with it");
             Assert.AreEqual(40, tiny.Slice("button"));
             Assert.AreEqual(200f, tiny.Time("open"));
             foreach (var layout in All())

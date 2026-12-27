@@ -212,7 +212,7 @@ namespace Game.UiKit
             p.Plate("card", ElementTint(e));
             var medium = e.Form == "medium";
             var art = medium ? b.Part(10, 10, b.Width - 20, b.Height - 118) : b.Grown(-10);
-            p.Picture("/Face", art, e.Art ?? "face", "", "art");
+            p.Picture("/Face", art, e.Art ?? "face", "", "art", true);
             if (medium)
             {
                 p.Word("/Name", b.Part(12, b.Height - 106, b.Width - 24, 48), e.Text, "label");
@@ -233,7 +233,7 @@ namespace Game.UiKit
             var b = p.Box;
             p.MarksFrom = b.Height - 48;
             p.Plate("card", ElementTint(e));
-            p.Picture("/Face", b.Grown(-10), e.Art ?? "face", "", "art");
+            p.Picture("/Face", b.Grown(-10), e.Art ?? "face", "", "art"); // square like the card: one that covers would be built again when the row walks
             p.Picture("/Band", b.Part(10, 26, b.Width - 20, 40), "band", "shade", "box");
             p.Word("/Level", b.Part(50, 26, b.Width - 64, 40), e.Text, "small", "right");
             p.Badge("/Element", b.Part(4, 28, 48, 48), e.Icon ?? "fire", "mark");
@@ -266,7 +266,7 @@ namespace Game.UiKit
             var low = e.Value < .25f;
             p.Plate(ready ? "card_ready" : "card", low ? "danger" : ready ? "ready" : "edge");
             var face = b.Part(10, 10, b.Width - 20, b.Height - 122);
-            p.Picture("/Face", face, e.Art ?? "face", "", "art");
+            p.Picture("/Face", face, e.Art ?? "face", "", "art", true);
             p.Badge("/Element", b.Part(6, 90, 56, 56), e.Icon ?? "fire", "mark");
             p.MarksFrom = 40;
             if (e.Text != null) p.Above = 12;
@@ -584,7 +584,11 @@ namespace Game.UiKit
             public void Badge(string name, Box box, string element, string counts)
             {
                 if (State == State.Loading && name != "") Bone(name, box);
-                else _pieces.Add(new Piece(E.Id + name, PieceKind.Picture, box) { Picture = "element_" + element, Tint = State == State.Disabled ? "faded" : "element_" + element, Counts = counts });
+                else
+                {
+                    var (picture, tint) = InColor("element_" + element, State == State.Disabled ? "faded" : "element_" + element);
+                    _pieces.Add(new Piece(E.Id + name, PieceKind.Picture, box) { Picture = picture, Tint = tint, Counts = counts });
+                }
             }
 
             public void Ring(string name, Box box, float share, string tint) =>

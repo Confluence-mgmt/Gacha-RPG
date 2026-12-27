@@ -36,6 +36,11 @@ screen.Change("Quests", e => e.State = State.Loading);
 - **A button that cannot be used now** has `"tint": "off"`: it looks dull, and a tap still says why. `Disabled` takes no taps.
 - **Another look**: a folder `Resources/Looks/[name]` with `look.json` and `Pictures`. What it leaves out comes from Plain. The tests
   wear one, `Tests/Resources/Looks/Tiny`. Drop a better picture with the same name into `Art/UiKit` and every screen has it.
+- **Painted plates**: every picture is gray and gets the color of its tint. A look may also bring one painted in full color, which is drawn as it is:
+  `[picture]-[tint]` for one color (`button-heal`, `card-element_fire`), and `[plate]-[icon]` for one sign (`button-arena`, `disc-map`, `tab-home`), which has the
+  sign painted in, so the sign is not drawn again. `_down` and `_flat` come last. Each needs its line under `slice` in `look.json`, or it is not found. What a screen
+  tints itself while it runs (`BattleOverlay`, effects) does not look for them, so the colors in `look.json` stay real colors: hits and cut-ins shine in them.
+- **Portraits** (`face`) are square, with the middle of the head at 53 of 100 from the top and the head 40 high. Every card covers its place with them, so no head is cut off.
 - **On a phone**: a development build, Art Lab on Home, then Parts. A build for players has none of it (`ArtLab/`).
 - **New picture or part**: pictures are drawn by `node Preview~/preview.mjs pictures`, parts are built in `Logic/Parts.cs`. A new part
   needs a line in `gallery.json`, or `GalleryTests` goes red.

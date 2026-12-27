@@ -12,7 +12,7 @@
   {"id": "Fighter 1", "part": "art", "rect": [830, 520, 200, 240], "at": "field", "art": "fighter"},
   {"id": "Fighter 2", "part": "art", "rect": [660, 600, 200, 240], "at": "field", "art": "fighter2"},
   {"id": "Fighter 3", "part": "art", "rect": [850, 790, 200, 240], "at": "field", "art": "fighter3"},
-  {"id": "Fighter 4", "part": "art", "rect": [670, 880, 200, 240], "at": "field", "art": "fighter4"},
+  {"id": "Fighter 4", "part": "art", "rect": [560, 870, 360, 320], "at": "field", "art": "fighter4"},
   {"id": "Hits/1", "part": "text", "rect": [60, 780, 380, 96], "at": "field", "text": "9,436", "role": "hit", "align": "center"},
   {"id": "Hits/2", "part": "text", "rect": [330, 890, 300, 70], "at": "field", "text": "1,770", "role": "hitSmall", "align": "center"},
   {"id": "Hits/3", "part": "text", "rect": [830, 440, 220, 70], "at": "field", "text": "+640", "role": "healed", "align": "center"},

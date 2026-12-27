@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -83,6 +84,26 @@ namespace Game.UiKit.Tests
         {
             var art = Parts.Build(new Element { Id = "X", Part = "art", Art = "icon_arena", Tint = "skill" }, Place, With("icon_arena-skill"));
             Assert.AreEqual(("icon_arena-skill", ""), (art[0].Picture, art[0].Tint));
+        }
+
+        /// <summary>The gem of an element can have its own painting, and is still tinted where a look has none.</summary>
+        [Test]
+        public void AGemCanBePaintedForItsElement()
+        {
+            Piece Gem(Look look) => Draw(look, "unit-card", "water", null).Single(p => p.Id == "X/Element");
+            Assert.AreEqual(("element_water", "element_water"), (Gem(With()).Picture, Gem(With()).Tint));
+            Assert.AreEqual(("element_water-element_water", ""), (Gem(With("element_water-element_water")).Picture, Gem(With("element_water-element_water")).Tint));
+        }
+
+        /// <summary>A portrait keeps its shape on every card: it covers its place, or its place is square.</summary>
+        [Test]
+        public void AFaceIsNeverStretched()
+        {
+            foreach (var (form, box) in new[] { ("", new Box(0, 0, 190, 300)), ("medium", new Box(0, 0, 300, 420)), ("battle", new Box(0, 0, 258, 268)), ("list", new Box(0, 0, 168, 168)) })
+            {
+                var face = Parts.Build(new Element { Id = "X", Part = "unit-card", Form = form, Icon = "fire", Text = "Go", Max = 2 }, box, With()).Single(p => p.Id == "X/Face");
+                Assert.IsTrue(face.Cover || Math.Abs(face.Box.Width - face.Box.Height) < .01f, form);
+            }
         }
     }
 }

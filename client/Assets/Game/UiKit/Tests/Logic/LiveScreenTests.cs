@@ -105,7 +105,7 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(built, paper.Order.Count, "it was built again");
             Assert.AreEqual(new Box(240, 920, 168, 168), paper.Moved["A"]);
             Assert.AreEqual("face2", paper.Now["A/Face"].Picture);
-            Assert.AreEqual("element_water", paper.Now["A"].Tint);
+            Assert.AreEqual(("card-element_water", ""), (paper.Now["A"].Picture, paper.Now["A"].Tint));
             Assert.AreEqual("orb_on", paper.Now["A/Orb 1"].Picture);
             Assert.AreEqual("orb", paper.Now["A/Orb 2"].Picture);
             Assert.AreEqual(new Box(290, 946, 104, 40), live.Pieces.Single(p => p.Id == "A/Level").Box);
