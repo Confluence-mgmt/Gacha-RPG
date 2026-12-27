@@ -198,11 +198,10 @@ namespace Game.ArenaScreens.Tests
         [Test]
         public void TheSameQuestionUntilAnAnswer()
         {
-            Menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
-            Menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
-            Menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            for (var i = 0; i < 4; i++) Menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
             Menu.Desk.Go(ArenaPlaces.Id);
             Menu.Pass(20_000);
+            _app.Tap("Yes"); // the page asks once more
             var sent = Menu.Server.Arrived.Where(a => a.Call.EndsWith("/OpenArena", StringComparison.Ordinal)).Select(a => MessagePack.MessagePackSerializer.Deserialize<OpenArenaRequest>(a.Bytes).RequestId).ToArray();
             Assert.Greater(sent.Length, 1);
             Assert.AreEqual(1, sent.Distinct().Count());

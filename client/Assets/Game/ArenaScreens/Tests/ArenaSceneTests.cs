@@ -31,6 +31,10 @@ namespace Game.ArenaScreens.Tests
         [UnityTest, Category(Captures.Category)]
         public IEnumerator TeamsPicture() => Captures.Of("arena-teams", () => Open("Arena", "Row/1", "Theirs/3"));
 
+        /// <summary>Boot takes away what stands there when the account is deleted.</summary>
+        [Test]
+        public void TheTapsGoWithTheAccount() => CollectionAssert.Contains(AccountPlaces.All(), System.IO.Path.Combine(Application.persistentDataPath, "arena-taps"));
+
         /// <summary>From Home through these buttons. Each is tapped until the next one is there.</summary>
         private IEnumerator Open(params string[] way)
         {

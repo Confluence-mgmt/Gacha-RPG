@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using Game.App;
 using Game.BattleOverlay;
 using Game.Contracts;
 using Game.Menu;
@@ -154,6 +155,70 @@ namespace Game.ArenaScreens.Tests
                 Menu.Pass(5000);
             }
             Assert.IsNotInstanceOf<ArenaEndPage>(_app.Page, string.Join(", ", Menu.Ids));
+        }
+
+        /// <summary>Another player signs in on this phone. He sees nothing of the fight before, nothing of it is sent for him, and it is there again for the first one.</summary>
+        [Test]
+        public void TheNextPlayerOnThisPhone()
+        {
+            var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+            try
+            {
+                SignIn.Enter(first, () => DateTimeOffset.UnixEpoch);
+                _app.Begin();
+                _app.Play(100_000);
+                Assert.IsTrue(ArenaFights.Ended(_app.Order!, _app.Fight!, EndPhase.Results));
+                _app.Recorder!.Settle(5000);
+                _app.Recorder.Dispose();
+                var info = Arena.Fight!;
+                Assert.IsNotNull(ArenaFights.End);
+                Assert.IsNotNull(ArenaPlaces.Info);
+
+                SignIn.Enter(second, () => DateTimeOffset.UnixEpoch);
+                Assert.IsNull(ArenaFights.End);
+                Assert.IsNull(ArenaPlaces.Info);
+                Assert.IsNull(ArenaFights.Ended(_app.Order!, _app.Fight!, EndPhase.Results), "it is none of his");
+                (Arena.Fight, Arena.Info.FightEndsAtMs, Arena.Info.Refused) = (null, null, null);
+                Arena.List();
+                Menu.Desk.Way.Forget(); // the menus of the first one are gone
+                _app.Back();
+                Assert.IsNotInstanceOf<ArenaEndPage>(_app.Page);
+                _app.Go();
+                Assert.IsTrue(Menu.Has("Row/0") && !Menu.Has("GoOn"));
+                CollectionAssert.IsEmpty(Arena.Finished);
+                Assert.AreEqual(0, ArenaFights.PrepareAsync(PaperMenu.Config, info, 0, true).Result.Order!.Start(PaperMenu.Config).State.Tick, "the taps of another one are not his");
+                Assert.AreEqual(1, _app.Kept.Length, "and they stay until their player comes back");
+
+                SignIn.Enter(first, () => DateTimeOffset.UnixEpoch);
+                Assert.AreEqual(info.Token, ArenaFights.End!.Request.Token);
+                Assert.AreEqual(ArenaStart.IsOver, ArenaFights.PrepareAsync(PaperMenu.Config, info, 0, true).Result.How);
+            }
+            finally { SignIn.Leave(); }
+        }
+
+        /// <summary>The medals are there with the answer itself, and not only after the next question.</summary>
+        [Test]
+        public void TheMedalsComeWithTheAnswer()
+        {
+            _app.Begin();
+            Menu.Hold = true;
+            var fight = Arena.Fight!;
+            _app.ToTheEnd();
+            for (var i = 0; i < 20 && Arena.Fight == fight; i++)
+            {
+                Menu.LetOneCome();
+                Menu.Pass(100);
+            }
+            Assert.IsNull(Arena.Fight, "it was sent");
+            int Wallets() => Menu.Server.Arrived.Count(a => a.Call.EndsWith("/GetWallet", StringComparison.Ordinal));
+            var before = Wallets();
+            for (var i = 0; i < 20 && !Menu.Has("Got/arena_medal"); i++)
+            {
+                Assert.AreEqual(before, Wallets(), "the wallet was asked for before the answer was there");
+                Menu.LetOneCome();
+            }
+            Assert.AreEqual(145, Menu.Desk.Player.Count(ArenaPlaces.Medal));
+            Menu.Hold = false;
         }
 
         /// <summary>The answer got lost, and asked again the server gives the same one: the medals are there once.</summary>
