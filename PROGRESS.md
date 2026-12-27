@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T12:13Z | T-155: last repair
+Heartbeat: 2026-12-27T12:46Z | T-155 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,15 +24,16 @@ Enough to pick each one up again after a crash.
 | (REFUSED 71aed1e, round 2, 05:25Z: scratchpad/T-029-review2.md; repair by R85, one last gate for light, since 05:28Z; then a7b65878f221bd8f3 looks only at the gate and point 2) T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | 16 recordings of the person are in /home/user/gs-reference/abilities (look only, never in the repo; the originals stay on the computer of the person in the folder "Gacha RPG Examples", their word of 06:22Z); a9561d5c033d4040c cuts and measures them. The computer is connected, all reminders were deleted for that: ask whether the connection may end, then set them again | orchestrator | - | - | - |
 | T-031: the first part, three showcases, is on main (PR 155). The rest (drawings, sheets, packed u01) is written anew after T-155 and T-158. Folders ../Gacha-RPG-T-030 and -T-031 stay while the motion agent reads them | orchestrator | - | - | - |
-| T-155 PR 158: five old points closed, at 3247b2a one gap (a flood in one half passes) and two sentences; a9561d5c033d4040c repairs since 12:20Z, a5ffc6503a5736ea7 looks at those lines only, then merge | worker | a9561d5c033d4040c | claude/T-155-motion-way | ../Gacha-RPG-motion |
+| T-155 PR 158 162db3b APPROVED, goes in after 157. Then T-158 (a9561d5c033d4040c; writes one real motion.json of u01 first) and T-157 beside it (takes that file as its example; the patch after-158.patch belongs to T-158) | orchestrator | - | claude/T-155-motion-way | ../Gacha-RPG-motion |
 | Standing rule since T-152 (merged): only ONE branch buys pictures at a time; a new money ruling names one sum only | orchestrator | - | - | - |
-| T-128 merged; small repair of the reviewers list (scratchpad/T-128-followups.md) since 11:22Z, then T-156 | worker | aeac7570eaa7da7f6 | claude/T-128-second | ../Gacha-RPG-T-128 |
+| T-128 second part: PR 165 f146522 green, review by a762e3a98e00633c7 since 12:47Z, then merge; builder aeac7570eaa7da7f6 then T-156 (needs PR 158 too) | reviewer | a762e3a98e00633c7 | claude/T-128-second | ../Gacha-RPG-T-128 |
 | T-139 story scenes that can be skipped, since 11:25Z | worker | a77a67e4e95a92609 | claude/T-139-story-scenes | ../Gacha-RPG-T-139 |
-| T-117 PR 159 1971f70 APPROVED, merging. Then T-150 (0028) by a556f870c7a4bf320, then T-164 (0029); 0030 T-148 | orchestrator | - | claude/T-117-account-choice | ../Gacha-RPG-T-117 |
+| T-103 the price list for real money, since 12:35Z; then T-105 | worker | a0b7584ba83e5237b | claude/T-103-price-list | ../Gacha-RPG-T-103 |
+| T-150 a way back after a link was taken off, migration 0028, since 12:25Z; then T-164 (0029); 0030 is T-148 | worker | a556f870c7a4bf320 | claude/T-150-way-back | ../Gacha-RPG-T-150 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | T-136 the portal: PR 164 befb9e1, green; review by a42540560cfcfbcbf since 11:50Z; goes in after PR 130 and 157. Builder ae3b3f273b87c19ae free; needs 5 paintings later (3 chapter islands, cloud bank, guild sign), under 1 dollar | reviewer | a42540560cfcfbcbf | claude/T-136-portal | ../Gacha-RPG-T-136 |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
-| T-082 part 3, the arena: PR 157 REFUSED (round 1) at 1e8c1cd: an answer reaches the next player on the same phone, expired fight can stay untold, tests missing; a92274ed99fd9785a repairs since 11:20Z, round 2 by a1f56d52bd3acc4ad | worker | a92274ed99fd9785a | claude/T-082-arena | ../Gacha-RPG-T-082 |
+| T-082 part 3, the arena: PR 157 a42bb0e APPROVED, merging; then T-082 merged and T-137 (figures) by a92274ed99fd9785a | orchestrator | - | claude/T-082-arena | ../Gacha-RPG-T-082 |
 | T-154 merged. Leftovers for a later ticket: assert `-fsSL` and a 408 case in the install test; guard `ran` in 30-sim.sh and the steps of rules and tools too; server-2 takes 10:47, move a folder to server-3 | orchestrator | - | - | - |
 
 ## Order into main

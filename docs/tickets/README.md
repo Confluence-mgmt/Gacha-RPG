@@ -34,7 +34,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-026 | Art tools: clips from approved stills | parallel | none | merged |
 | T-027 | Art tools: cut out, check, pack | parallel | none | merged |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | merged |
-| T-029 | Effects kit for five elements | parallel | T-028, T-023 | in flight |
+| T-029 | Effects kit for five elements | parallel | T-028, T-023 | merged |
 | T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | merged |
 | T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | in flight |
 | T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
@@ -108,7 +108,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-100 | What the app keeps on the phone is private | serial | T-090, T-092 | todo |
 | T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | merged |
 | T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | merged |
-| T-103 | The price list for real money | parallel | none | todo |
+| T-103 | The price list for real money | parallel | none | in flight |
 | T-104 | Crystals owed after a refund | serial | none | todo |
 | T-105 | The book of purchases | serial | T-103 | todo |
 | T-106 | Purchases of Apple are checked | parallel | T-105 | todo |
@@ -122,7 +122,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-114 | The shop for real money on screen | parallel | T-110, T-111, T-113 | todo |
 | T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | todo |
 | T-116 | Link an account and get it back on a new phone: server | serial | none | merged |
-| T-117 | Two accounts, one login: server | serial | T-116 | approved 1971f70df7e3699649d3b89eb4caae35c0a672a7 |
+| T-117 | Two accounts, one login: server | serial | T-116 | merged |
 | T-118 | Deleting a linked account: server | parallel | T-116 | todo |
 | T-119 | "Move the account" and "I already have an account" | serial | T-098, T-100, T-116, T-117, T-118 | todo |
 | T-120 | Native sign-in with Apple and Google | parallel | T-116 | todo |
@@ -155,12 +155,12 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | todo |
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146 | todo |
 | T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147 | todo |
-| T-150 | A way back after a link was taken off | serial | T-116 | todo |
+| T-150 | A way back after a link was taken off | serial | T-116 | in flight |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
 | T-154 | The check guards itself | parallel | T-151 | merged |
-| T-155 | The way of motion, written down and kept | parallel | T-030 | in flight |
+| T-155 | The way of motion, written down and kept | parallel | T-030 | approved 162db3b4db7c6197d0d1263c3aa08f30c96d424a |
 | T-156 | Abilities get the time they need | serial | T-128, T-155 | todo |
 | T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | todo |
 | T-158 | The packer writes sheets, effects and enemy drawings | parallel | T-152, T-155 | todo |
@@ -172,4 +172,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-164 | A player has a name: server | serial | T-117 | todo |
 | T-165 | Choosing a name: screen | serial | T-164, T-136 | todo |
 | T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153 | todo |
-| T-167 | The check is short again | serial | T-029 | todo |
+| T-167 | The check is short again | serial | T-029 | in flight |

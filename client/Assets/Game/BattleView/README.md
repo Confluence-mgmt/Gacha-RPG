@@ -36,7 +36,8 @@ screen.WhenReady(() => Build(screen));   // at once, or when the fight is loaded
 | Which hits are shown now? | `fight.Strikes`, with the time since when |
 | Draw the hits myself | `screen.HidePlainHits()`, and `screen.Field`: shake it, put sprites under it. `figure.Late`, `AsideX`, `AsideY` hold back or move the picture of one figure, never the unit |
 | Once for each picture, before it is drawn | `fight.Passed`. What was pressed while the clock is held: `fight.Waiting` |
-| Let something shine | Ask `fight.Flashes` first: `Ask()` for a small light, `AskWhole` for one over a large part of the glass, `Change()` when something large comes or goes in any case. One guard for hits, cut-ins, words and all that is still to come: at most three flashes in a second, two of them large (spec 15.5) |
+| Let something shine | Ask `fight.Flashes` first: `Ask()` for a small light, `AskWhole` for one over a large part of the glass, `AskHere` for a place, light or dark, `Change()` when something large comes or goes in any case, `Open()` and `Close()` when nobody knows yet how long it stays. One guard for hits, cut-ins, words and all that is still to come: at most three flashes in a second, two of them large (spec 15.5) |
+| Cover the screen with light or dark | The guard is only the plan. What really lies over the glass goes on a sheet of the last gate: `fight.Gate.Paint(LightSheet...)`, lay it, `Gate.Shows()`. False: show what was there before, or less. Others may use five changes in a second, a cut-in beside which nothing else shone also the sixth, to leave. It never lets a seventh opposing change of a place begin within a second, over an area that counts, whatever was asked. So never draw light past it. It looks at 18 x 18 places, each at its middle; thin things that fly (sparks, splinters) are left out. The dark on the way is `fight.WayDark`, what the gate let through, and not `Moment.DarkAtTime` |
 | A tap | `fight.Press(new BattleInput(...))`. It counts in the next tick. Never change `State` |
 | The taps for the server | `fight.Inputs`. A Continue is not in there: it costs crystals, so the server writes it itself and refuses a list with one. Press it (`InputAction.Continue`) only when the server has said yes. It counts after a defeat and nowhere else |
 | Speed | `fight.Clock.NextSpeed()`, `Speed`. The steps come from the config |
@@ -47,7 +48,7 @@ screen.WhenReady(() => Build(screen));   // at once, or when the fight is loaded
 
 **Moments** (`fight.Moment`): the sim waits while the party comes in (`Opening`) and on the way to the next battle (`Between`). Order and times
 follow docs/REFERENCE_TOUR.md. This folder draws the circles of light, the dark and a plain line with a mark. The words START, LAST BATTLE and
-the name of the stage belong to T-021: `LeadsToTheLast`, `DarkAtTime`, `LineAtTime`, `MarkAtTime` say when. `fight.SkipMoment()` ends one, and everybody is there.
+the name of the stage belong to T-021: `LeadsToTheLast`, `LineAtTime`, `MarkAtTime` say when, `fight.WayDark` how dark it is. `fight.SkipMoment()` ends one, and everybody is there.
 A tap during a moment is kept and counts in the first tick after it.
 
 Layers: `frame.Background` and `frame.Menu` lie over the figures. The sorting orders of the sprites are the constants at the top of `BattleStage.cs`.

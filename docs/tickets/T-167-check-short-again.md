@@ -8,7 +8,7 @@
 
 **Borrows:** The list of slowest tests that each part prints
 
-**Owns:** `.github/workflows/check.yml`, `scripts/check.d/`, `scripts/tests/test_check_parts.py`, `client/Assets/Game/Impact/Tests/Logic/`, `client/Dotnet/Tests/UnityJobTests.cs`
+**Owns:** `.github/workflows/check.yml`, `scripts/check.sh` (the lines that name the parts), `scripts/check.d/`, `scripts/tests/test_check_parts.py`, `client/Assets/Game/Impact/Tests/Logic/`, `client/Dotnet/Tests/UnityJobTests.cs`
 
 **Stays out of:** what a test proves: no test is skipped, no limit widened, no case or seed dropped without a proof that another catches the same break
 
@@ -20,6 +20,7 @@
 3. A new test folder can never be left out by a split → `test_no_test_is_left_out`
 4. `ran` in the parts rules and tools is guarded as in the app and the server parts → `test_a_red_run_makes_the_part_red`
 5. The install of Unity is asked with `-fsSL`, and 408 is asked again → `UnityJobTests.AsksWithTheRightSigns`
+6. Five gaps from the review of T-029 are closed: the white of a cut-in over the whole field (R87), the gate's "no" for the dark on the way and the overlay, `Keep` for target and dark and `Drop` at the end, the end of the core as .5 (R91), "alone" for a leaving cut-in → `LightLimitsTests.TheGapsOfT029`
 
 **Must-hold:** 3, 4
 
