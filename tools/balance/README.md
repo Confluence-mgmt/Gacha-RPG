@@ -3,7 +3,7 @@
     dotnet run -c Release --project tools/balance/Game.Balance              plays every stage, says what is out of balance
     dotnet run -c Release --project tools/balance/Game.Balance -- config --write    first fills in health, attack and power of the enemies
 
-More: `--fights 200` for a quick look (1,000 without it), `--only raid_dawn` for the stages whose id begins like that, `--settings` for the table of new units below. It is also a step of `scripts/check.sh`. The same config gives the same table on
+More: `--fights 200` for a quick look (1,000 without it), `--only raid_dawn` for the stages whose id begins like that, `--settings` for the table of new units below, `--uses` for what becomes of each ability. It is also a step of `scripts/check.sh`. The same config gives the same table on
 every machine: the seeds are 1, 2, 3 and so on, and nothing in it reads a clock.
 
 ## Where the numbers of an enemy come from
@@ -72,6 +72,39 @@ Players change it for each unit as before. 2026-12-25, `--settings`:
 
 In a and b the items wait for the boss, and with them all the healing. After a change of the fight, look at this table again;
 `ANewUnitHasTheFirstSettingThatWins` holds the choice.
+
+## Abilities that last longer (ruling R92, T-156)
+
+Skills last 45 ticks instead of 25, Arts 80 instead of 38, and strike up to 12 times. Before and after, 27 December 2026, 1,000 fights (raid 250, with
+4,000 the same picture):
+
+| Fight, who | Time before, s | After | Wins before | After |
+|---|---|---|---|---|
+| Fire Giant, auto | 98 | 98 | 90% | 86% |
+| Fire Giant, plays well | 85 | 84 | 95% | 95% |
+| Dawn Herald 5, auto | 209 | 215 | 82% | 88% |
+| Dawn Herald 5, plays well | 193 | 205 | 95% | 95% |
+| Hollow Mountain 5, auto | 193 | 195 | 73% | 85% |
+| Hollow Mountain 5, plays well | 186 | 194 | 100% | 98% |
+| First daily stages of gold and XP, auto (1,000 fights) | 35 and 36 | 38 and 36 | 100% | 100% |
+
+| Fire Giant, plays well | Uses of Skill before | After | Of Arts before | After | Share of the damage before | After |
+|---|---|---|---|---|---|---|
+| u01, attacker | 7.8 | 7.3 | 7.6 | 7.2 | 52.6% | 51.7% |
+| u02, supporter | 7.7 | 7.3 | 7.7 | 7.4 | 13.1% | 13.4% |
+| u04, breaker | 7.3 | 7.0 | 7.9 | 7.5 | 27.4% | 27.7% |
+| u05, healer | 2.7 | 2.6 | 5.3 | 5.2 | 6.9% | 7.3% |
+
+**A hero who falls before the last blow brings nothing.** That happens in 0.15% (by hand) and 0.37% (auto) of the uses in the fight with the giant, 0.07% and
+0.09% before; in the raids 0.04% and 0.12%. The most is 5.7%: the Arts of u01 on auto in 1-10. No hero was stunned in the middle of an ability.
+
+What had to give way, one thing at a time, each the smallest step that keeps the limits:
+
+- `contentBp` of level 15: 2,750 to 2,800. The longer Skill of u01 alone cost the first daily stages 3 of 4 s; they took 40 s, and 40 s is the most.
+- `orbMs` of the Dawn Herald: 6.4 to 6.5 s. By hand 87% of the fights were left of 95%: 0.9 big attacks in a fight came through instead of 0.4. No single
+  length was the cause (all Arts as before: 92%, all Skills: 90%), and neither longer cooldowns of its other skills nor a higher `contentBp` helped.
+- `wr_bright_plate_glow`, its magic: 5% to 2.5%. **The tool had counted wrong**: whoever falls loses his protection in the same tick, so a blow that killed through
+  a protection stood in the table as an open one, 30% too small. Counted right, its big attack took 88% also before T-156, and 87% is the most.
 
 ## Words in the table
 
