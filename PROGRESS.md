@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T20:08Z | Builders for T-105 and T-164, PR 177 is approved
+Heartbeat: 2026-12-27T20:14Z | T-140 is in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,7 @@ Running: repair of PR 170, merge of PR 171, merges of PR 177 (cure of the shaky 
 | T-137 | PR 170: refused at `a2d44391`, in repair, then review 2 | claude/T-137-sharp-figures |
 | T-158 | PR 171: approved, merging; then a PR for claude/T-158-paid | claude/T-158-packer |
 | T-157 | PR 172: approved, waits for its merge | claude/T-157-sheet-reader |
-| T-140 | PR 174: finish, judge, review | claude/T-140-names |
+| T-140 | PR 174: built at `306ed860`, fresh reader and review 1 | claude/T-140-names |
 | T-156 | finish, then PR | claude/T-156-ability-times |
 | T-105 | last proofs, then PR, strict review | claude/T-105-purchases |
 | T-164 | PR 176: tests, finish, strict review | claude/T-164-player-names |
