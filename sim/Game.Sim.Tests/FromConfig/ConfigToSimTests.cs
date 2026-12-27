@@ -324,6 +324,13 @@ namespace Game.Sim.Tests
             Assert.Contains(reason, Assert.Throws<ConfigToSimException>(() => SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", ConfigKit.Words)).Message);
         }
 
+        [Fact]
+        public void ATauntNeedsAnEnd()
+        {
+            ConfigFiles files = ConfigKit.Changed(ConfigKit.Full, "effects", root => ((JObject)root["effects"]!.Single(row => (string?)row["id"] == "w_taunt")).Remove("durationMs"));
+            Assert.Contains("durationMs", Assert.Throws<ConfigToSimException>(() => SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", ConfigKit.Words)).Message);
+        }
+
         /// <summary>A weak item is weaker, not cheaper.</summary>
         [Fact]
         public void AWeakItemCostsAsMuchHealth()

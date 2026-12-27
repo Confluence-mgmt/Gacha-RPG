@@ -159,7 +159,14 @@ namespace Game.Sim.Tests
         /// <summary>One with everything that came with T-128, and a friend. They do only what they are told.</summary>
         public static PlayerUnit[] Words => new[] { "u_words", "u_plain" }.Select((id, i) => new PlayerUnit
         {
-            UnitId = id, MaxHealth = 9_000 - (i * 1_000), Attack = 3_000, Defense = 900, UnitSlot = i, StartX = 4_000 - (i * 1_000), StartY = 1_500, Auto = new AutoSetup { Modes = AutoBench.AllOff },
+            UnitId = id,
+            MaxHealth = 9_000 - (i * 1_000),
+            Attack = 3_000,
+            Defense = 900,
+            UnitSlot = i,
+            StartX = 4_000 - (i * 1_000),
+            StartY = 1_500,
+            Auto = new AutoSetup { Modes = AutoBench.AllOff },
         }).ToArray();
 
         /// <summary>The same with a rule for every condition there is.</summary>
