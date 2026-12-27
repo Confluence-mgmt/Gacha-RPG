@@ -14,7 +14,7 @@ namespace Game.UiKit.Tests
         {
             // Every page of the game comes by here. A sign that nobody has painted would be an empty button in Unity.
             var signs = Path.Combine(build, "../Assets/Art/UiKit/Resources/Looks", UiKit.Look.Plain, "Pictures");
-            var gone = pieces.Where(p => p.Kind == PieceKind.Picture && (p.Picture.StartsWith("icon_", StringComparison.Ordinal) || p.Picture.StartsWith("element_", StringComparison.Ordinal)))
+            var gone = pieces.Where(p => p.Kind == PieceKind.Picture && (p.Picture.StartsWith("icon_", System.StringComparison.Ordinal) || p.Picture.StartsWith("element_", System.StringComparison.Ordinal)))
                 .Where(p => !File.Exists(Path.Combine(signs, p.Picture + ".png"))).Select(p => p.Id + ": " + p.Picture).ToArray();
             CollectionAssert.IsEmpty(gone, screen + " asks for a sign that is not there");
             var file = Path.Combine(build, "pieces", look.Name, screen, glassName + ".json");
