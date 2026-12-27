@@ -71,6 +71,7 @@ A battle figure is 96 to 110 pixels high on 256 x 256, made of a few poses that 
 
 `run.sh motion u01 --out <folder>` turns the sheets the film plays (`tools/motion/scores/u01`) into `motion.json`; with `--parts` it also packs every picture
 they name: drawings of the hero, large effects, showcases, and the enemy into `enemy/`. Files, fields and budget: `docs/MOTION.md`, "The data of an ability".
+There is no frame number in `motion.json`: it counts in seconds. Only the hits have numbers, and those are the ones of the sim, whose first hit is called 0.
 Something unknown, missing, empty or too large is refused (exit 2) and an older pack stays as it was.
 
 ## What goes in (T-026 writes this)

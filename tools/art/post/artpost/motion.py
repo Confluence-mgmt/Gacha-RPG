@@ -59,7 +59,7 @@ def sheet_of(name, s, unit, points):
 
     def tied(line, e):
         if "hit" not in e: return line
-        if not 0 <= e["hit"] < len(hits): raise InputError(f"{say}: a line belongs to hit {e['hit']}, there are {len(hits)}, counted from 0")
+        if not 0 <= e["hit"] < len(hits): raise InputError(f"{say}: a line belongs to hit {e['hit']}, there are {len(hits)}, and the first one is called 0 as in the sim")
         return line | {"hit": e["hit"]}
 
     if s.get("showcase"): out["showcase"] = {"kind": s["showcase"]["kind"], "layers": LAYERS[s["showcase"]["kind"]]}
