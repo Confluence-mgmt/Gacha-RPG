@@ -7,6 +7,7 @@
         "Game.BattleView",
         "Game.App",
         "Game.Boot.Tests",
+        "Game.HandOver",
         "Game.Quests",
         "Game.Quests.Tests",
         "Game.RoomScreens",
