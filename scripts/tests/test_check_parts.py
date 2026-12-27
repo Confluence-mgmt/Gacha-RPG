@@ -1,5 +1,5 @@
 """The parts GitHub runs side by side are together the whole check (T-151)."""
-import os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
+import concurrent.futures, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -114,7 +114,8 @@ class CheckParts(unittest.TestCase):
                     "50-client": tests_in("client/Dotnet/Tests/**/*.cs", "client/Assets/Game/*/Tests/Logic/**/*.cs")}
         for step, own in self.cut.items():
             self.assertGreater(len(projects[step]), 50)
-            new = {"Game.Server.Tests.BrandNew.SomeTests.", "Game.Server.Tests.SomeTests.", "Game.Client.Tests.SomeTests.", "Game.BrandNew.Tests.SomeTests."}
+            new = {"40-server": {"Game.Server.Tests.BrandNew.SomeTests.", "Game.Server.Tests.SomeTests."},
+                   "50-client": {"Game.Client.Tests.SomeTests.", "Game.BrandNew.Tests.SomeTests."}}[step]
             filters = {part: self.filters(step, part) for part in own}
             for name in sorted(projects[step] | new):
                 self.assertEqual(1, sum(picks(only, name + "Method") for only in filters.values()), f"{name} runs in none of the parts, or in two")
@@ -138,11 +139,11 @@ class CheckParts(unittest.TestCase):
             # Each command as far as it is written in the step: "timed" puts more words behind it.
             commands = [" ".join(one).split(" --filter")[0] for one in asked]
             self.assertGreaterEqual(len(commands), len(steps(part)), "a step that calls nothing: " + str(commands))
-            for command in commands:
-                for how, ends in RED.items():
-                    if command in SAYS_NOTHING and how in ("finds no test", "runs none"): continue
+            cases = [(command, how) for command in commands for how in RED if not (command in SAYS_NOTHING and how in ("finds no test", "runs none"))]
+            with concurrent.futures.ThreadPoolExecutor() as many:  # each runs in a folder of its own
+                ends = many.map(lambda case: pretend(part, case[0], RED[case[1]]), cases)
+                for (command, how), (code, said, _) in zip(cases, ends):
                     with self.subTest(part=part, command=command, how=how):
-                        code, said, _ = pretend(part, command, ends)
                         self.assertEqual(1, code, said)
                         self.assertNotIn("check: PASSED", said)
 
