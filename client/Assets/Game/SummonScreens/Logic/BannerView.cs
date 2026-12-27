@@ -258,7 +258,8 @@ namespace Game.SummonScreens
             _memory.Keep(kept);
             _ = Desk.ChangeAsync(kept.Request, (s, r) => s.Service<ISummonService>().Pull(r), reply =>
             {
-                if (!Stands || !PullsBefore.Open(Desk, _memory, kept, reply, info, () => Ask(multi))) _later = true;
+                // Else it stays in the memory, and the page looks there each time it loads.
+                if (Stands) PullsBefore.Open(Desk, _memory, kept, reply, info, () => Ask(multi));
                 Desk.Player.Take(reply.Received);
                 Desk.Load(this); // the counts are others now
             }, refused =>

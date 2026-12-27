@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Game.App;
 using Game.Contracts;
@@ -74,6 +75,7 @@ namespace Game.SummonScreens
                     continue;
                 }
                 if (!desk.Stands(page)) return false;
+                if (!memory.Of(Player).Contains(kept)) continue; // the page may ask twice at the same time, and the other one was faster: he has seen it
                 if (Hidden(desk) || !Open(desk, memory, kept, reply, info, null)) return true;
                 return memory.Of(Player).Count > 1;
             }

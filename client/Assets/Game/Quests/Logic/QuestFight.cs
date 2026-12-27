@@ -1,13 +1,16 @@
 using System;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Game.App;
 using Game.BattleView;
 using Game.Config;
 using Game.Contracts;
 using Game.Menu;
+using Game.Net;
 using Game.Sim;
 using Game.Sim.FromConfig;
+using MagicOnion;
 using GameConfig = Game.Config.GameConfig;
 
 namespace Game.Quests
@@ -49,6 +52,30 @@ namespace Game.Quests
         /// <summary>Until then the server takes the end of Now, by his clock.</summary>
         public static long UntilMs { get; private set; }
 
+        /// <summary>An older fight was closed, and the player has not read it yet. As long as the app runs.</summary>
+        private static readonly ConditionalWeakTable<MenuWay, Unread> News = new ConditionalWeakTable<MenuWay, Unread>();
+
+        private sealed class Unread
+        {
+            /// <summary>It is about him and nobody else.</summary>
+            public Guid Player { get; set; }
+            public ClosedBattle? Closed { get; set; }
+        }
+
+        /// <summary>
+        /// Says it to who was somewhere else when the answer came. The page with Battle and every list of stages call it with each picture; it waits until
+        /// nothing is in front. The new fight does not begin with it: the next tap on Battle asks about that one.
+        /// </summary>
+        internal static void TellOfTheOld(MenuDesk desk, MenuPage page)
+        {
+            if (!News.TryGetValue(desk.Way, out var news) || news.Closed == null || news.Player != SignIn.Player || desk.PopUp != null || desk.Busy || !desk.Stands(page)) return;
+            var (title, text) = AboutTheOld(desk, news.Closed);
+            desk.Open(new MessagePopUp(title, text, desk.Words.Text(TextIds.Ok), back: () => news.Closed = null));
+        }
+
+        private static (string Title, string Text) AboutTheOld(MenuDesk desk, ClosedBattle old) => (desk.Words.Text(TextIds.ClosedTitle),
+            desk.Words.Text(old.CostBack > 0 ? TextIds.ClosedOldBack : TextIds.ClosedOld, ("stage", Stages.Name(desk, old.Stage)), ("energy", old.CostBack)));
+
         /// <param name="auto">False: nothing happens by itself. True: each unit as a new one is. The server keeps no settings of the player yet.</param>
         /// <param name="otherConfig">The server plays with another config by now than the one that was named.</param>
         public static void Start(MenuDesk desk, string stage, long[] units, bool auto, string configHash, Action otherConfig)
@@ -61,19 +88,33 @@ namespace Game.Quests
                 Auto = auto ? Array.Empty<BattleAuto?>() : units.Select(_ => (BattleAuto?)Off()).ToArray(),
                 ConfigHash = configHash,
             };
-            var from = desk.Page!;
-            _ = desk.ChangeAsync(request, (s, r) => s.Service<IBattleService>().StartBattle(r), battle =>
+            var (from, player, news) = (desk.Page!, SignIn.Player, News.GetOrCreateValue(desk.Way));
+            // Kept as soon as it is here: when another scene came meanwhile, nobody below hears of the answer.
+            async UnaryResult<BattleInfo> Call(GameConnection server, StartBattleRequest r)
+            {
+                var battle = await server.Service<IBattleService>().StartBattle(r);
+                if (battle.Closed != null) (news.Player, news.Closed) = (player, battle.Closed);
+                return battle;
+            }
+            _ = desk.ChangeAsync(request, Call, battle =>
             {
                 TakeEnergy(desk, battle.Energy);
                 if (!desk.Stands(from)) return; // he has gone on: it stays open, and the next tap on Battle asks about it
                 var until = desk.Now.ToUnixTimeMilliseconds() + battle.FinishWithinMs;
                 if (battle.Closed == null) Enter(desk, battle, until);
-                else desk.Open(new MessagePopUp(desk.Words.Text(TextIds.ClosedTitle), desk.Words.Text(battle.Closed.CostBack > 0 ? TextIds.ClosedOldBack : TextIds.ClosedOld, ("stage", Stages.Name(desk, battle.Closed.Stage)), ("energy", battle.Closed.CostBack)),
-                    null, desk.Words.Text(TextIds.Ok), () => Enter(desk, battle, until)));
+                else
+                {
+                    var (title, text) = AboutTheOld(desk, battle.Closed);
+                    desk.Open(new MessagePopUp(title, text, null, desk.Words.Text(TextIds.Ok), () =>
+                    {
+                        news.Closed = null;
+                        Enter(desk, battle, until);
+                    }));
+                }
             }, refusal =>
             {
                 if (!desk.Stands(from)) return false;
-                switch (Game.Net.ServerFaults.CodeOf(refusal))
+                switch (ServerFaults.CodeOf(refusal))
                 {
                     case BattleErrorCodes.StillOpen:
                         desk.Open(new OpenBattlePopUp());

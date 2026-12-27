@@ -1,0 +1,145 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Game.Contracts;
+using Game.Menu;
+using Game.Menu.Tests;
+using Game.UiKit;
+using NUnit.Framework;
+
+namespace Game.SummonScreens.Tests
+{
+    /// <summary>T-138: the player goes on, back or out of the app while a pull is under way, and sees what it brought once.</summary>
+    public sealed class BannerViewTests
+    {
+        private string _folder = null!;
+
+        [SetUp]
+        public void MakeFolder() => _folder = Path.Combine(Path.GetTempPath(), "banner-" + Guid.NewGuid().ToString("N"));
+
+        [TearDown]
+        public void DropFolder()
+        {
+            if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
+        }
+
+        private sealed class Elsewhere : MenuPage
+        {
+            public override string? Title => "Elsewhere";
+            public override IEnumerable<Element> Parts() => Array.Empty<Element>();
+        }
+
+        /// <summary>
+        /// One answer after the way back comes late, each in its turn: after the bell has rung and was closed. "early": he is back before the
+        /// answer to the pull itself. "front": the app was away and comes to the front, so all is asked twice. "scene": another scene lay between.
+        /// </summary>
+        [Test]
+        public void ShownOnce([Values("back", "early", "home", "front", "scene")] string way)
+        {
+            var (lag, isHeld) = (0, true);
+            for (; isHeld; lag++)
+            {
+                Assert.Less(lag, 40, "it asks for ever");
+                var (menu, summon) = SummonScreenTests.Open(Path.Combine(_folder, lag.ToString()), null, new MenuPlace("Units", () => new Elsewhere()));
+                using var _1 = menu;
+                Ring(menu, summon);
+                Assert.IsTrue(menu.Desk.Go(way == "home" ? MenuFrame.Home : "Units"));
+                menu.Pass(700);
+                if (way != "early") menu.Hold = false;
+                menu.Pass(1000);
+                Assert.IsNull(menu.Desk.PopUp, "nothing lies over the next page");
+
+                var held = new TaskCompletionSource<bool>();
+                var (slow, calls, at) = (menu.Server.Slow!, 0, lag);
+                isHeld = false;
+                menu.Server.Slow = () =>
+                {
+                    if (calls++ != at) return slow();
+                    isHeld = true;
+                    return held.Task;
+                };
+                if (way == "home") menu.Tap("Tabs/Summon");
+                else menu.Desk.Back();
+                if (way == "scene") menu.ComeBack();
+                menu.Pass(700);
+                menu.Hold = false;
+                if (way == "front") menu.Desk.Refresh();
+                menu.Pass(1000);
+                var seen = Close(menu);
+                held.SetResult(true);
+                menu.Pass(1000);
+                seen += Close(menu);
+                if (way == "home") menu.Tap("Banner/ba_lim");
+                menu.Pass(1500);
+                seen += Close(menu);
+                Assert.AreEqual(1, seen, way + ", call " + lag);
+                Assert.AreEqual(1, summon.Done.Count);
+                Assert.IsNull(menu.Part("Tabs/Summon").Mark);
+                Assert.IsEmpty(Directory.GetFiles(Path.Combine(_folder, lag.ToString())));
+            }
+            Assert.Greater(lag, 5, "each call was late once");
+        }
+
+        /// <summary>He goes on while the page looks back, at each of its calls. The bell does not ring over the next page, and rings when he is back.</summary>
+        [Test]
+        public void TheLookBackEndsWithThePage()
+        {
+            for (var calls = 0; calls < 8; calls++)
+            {
+                var (menu, summon) = SummonScreenTests.Open(Path.Combine(_folder, calls.ToString()), null, new MenuPlace("Units", () => new Elsewhere()));
+                using var _1 = menu;
+                Ring(menu, summon);
+                Assert.IsTrue(menu.Desk.Go("Units"));
+                menu.Hold = false;
+                menu.Pass(1500);
+                menu.Hold = true;
+                menu.Desk.Back();
+                menu.Pass(700);
+                try
+                {
+                    for (var i = 0; i < calls; i++) menu.LetOneCome();
+                }
+                catch (InvalidOperationException) { } // all of them are there already
+                if (menu.Desk.PopUp != null) return;
+                Assert.IsTrue(menu.Desk.Go("Units"));
+                menu.Hold = false;
+                menu.Pass(1500);
+                Assert.IsNull(menu.Desk.PopUp, "after " + calls + " answers");
+                menu.Desk.Back();
+                menu.Pass(1500);
+                Assert.AreEqual(1, Close(menu), "after " + calls + " answers");
+            }
+            Assert.Fail("the bell never rang");
+        }
+
+        /// <summary>Until the answer to one pull is under way.</summary>
+        private static void Ring(PaperMenu menu, FakeSummon summon)
+        {
+            summon.Next.Enqueue(FakeSummon.One("u06", SummonTier.Ascended));
+            menu.Start();
+            SummonScreenTests.ToBanner(menu, "ba_lim");
+            menu.Tap("Single");
+            menu.Pass(300);
+            menu.Hold = true;
+            menu.Tap("Yes");
+            menu.Pass(100);
+        }
+
+        /// <summary>Closes every bell that is there, and says how many there were.</summary>
+        private static int Close(PaperMenu menu)
+        {
+            var seen = 0;
+            while (menu.Desk.PopUp is RevealPopUp bell)
+            {
+                Assert.AreEqual("u06", bell.Now.Cards.Single().Id);
+                Assert.Less(++seen, 5, "it rings for ever");
+                for (var i = 0; i < 6 && menu.Desk.PopUp == bell; i++) menu.Tap("Close");
+                menu.Pass(1000);
+            }
+            Assert.IsNull(menu.Desk.PopUp);
+            return seen;
+        }
+    }
+}

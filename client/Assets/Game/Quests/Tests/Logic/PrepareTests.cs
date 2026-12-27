@@ -295,6 +295,58 @@ namespace Game.Quests.Tests
             Says("An old battle has ended", "The time for A Broken Bellows was over. No energy came back.");
         }
 
+        /// <summary>
+        /// T-138: he has gone on before the answer to Battle says that an old one was closed. Nothing opens over the next page. He reads it as soon as
+        /// he is back at the battle or at any list of battles, once, and no fight begins with it: the next tap on Battle asks about the new one.
+        /// </summary>
+        [Test]
+        public void TheNewsWaits([Values("back", "quests", "scene")] string way)
+        {
+            _calls.Old = new ClosedBattle { Stage = "s1_5", CostBack = 6 };
+            Tap("Stage/s2_4");
+            _menu.Hold = true;
+            Assert.IsTrue(_menu.Tap(MenuFrame.Main));
+            _menu.Pass(100);
+            Assert.IsTrue(_menu.Desk.Go(way == "quests" ? MenuFrame.Home : QuestPlaces.Columns));
+            _menu.Pass(700);
+            if (way == "scene") _menu.ComeBack(); // the answer finds nobody
+            _menu.Hold = false;
+            _menu.Pass(1500);
+            Assert.IsNull(_menu.Desk.PopUp);
+
+            if (way == "quests") _menu.Desk.Go("Quests");
+            else _menu.Desk.Back();
+            _menu.Pass(900);
+            Says("An old battle has ended", "The time for A Broken Bellows was over. 6 energy came back.");
+            _menu.Desk.Refresh();
+            _menu.Pass(300);
+            Tap("Close");
+            Assert.IsNull(_menu.Desk.PopUp, "once");
+            Assert.IsEmpty(_fights);
+            _menu.ComeBack();
+            Assert.IsNull(_menu.Desk.PopUp, "once");
+            if (way == "quests") Tap("Stage/s2_4");
+            Tap(MenuFrame.Main);
+            Tap("GoOn");
+            Assert.AreEqual("s2_4", _fights.Single().Stage);
+            Assert.IsNull(_menu.Desk.PopUp as MessagePopUp);
+        }
+
+        /// <summary>T-138: the app went away while it stood there unread. It is there again.</summary>
+        [Test]
+        public void TheNewsIsReadBeforeItGoes()
+        {
+            _calls.Old = new ClosedBattle { Stage = "s1_5", CostBack = 6 };
+            Tap("Stage/s2_4");
+            Tap(MenuFrame.Main);
+            Assert.IsInstanceOf<MessagePopUp>(_menu.Desk.PopUp);
+            _menu.ComeBack();
+            Says("An old battle has ended", "The time for A Broken Bellows was over. 6 energy came back.");
+            Tap("Close");
+            _menu.ComeBack();
+            Assert.IsNull(_menu.Desk.PopUp);
+        }
+
         /// <summary>The time of the open one ends while the player thinks about it.</summary>
         [Test]
         public void TheTimeRunsOutMeanwhile()
