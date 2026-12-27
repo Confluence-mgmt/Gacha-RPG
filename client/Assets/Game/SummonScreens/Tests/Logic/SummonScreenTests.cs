@@ -252,6 +252,26 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual("Your next summon is Ascended for sure", menu.Part("Stage/Line/0").Text);
         }
 
+        /// <summary>Of three pages the middle one has both.</summary>
+        [Test]
+        public void TheArrowsAreAPair()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            summon.Pulled(120);
+            menu.Start();
+            ToBanner(menu, "ba_lim");
+            menu.Tap("Details");
+            menu.Tap("Pulls");
+            menu.Pass(300);
+            menu.Tap("Older");
+            menu.Pass(300);
+            Assert.AreEqual(("before", "next"), (menu.Part("Newer").Icon, menu.Part("Older").Icon));
+            var (newer, older) = (menu.Place("Newer"), menu.Place("Older"));
+            Assert.AreEqual((newer.Y, newer.Width, newer.Height), (older.Y, older.Width, older.Height));
+            Assert.Less(newer.X, older.X);
+        }
+
         [Test]
         public void OwnPullsAPageAtATime()
         {

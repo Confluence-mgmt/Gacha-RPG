@@ -375,6 +375,23 @@ namespace Game.Home.Tests
             Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "GetDaily"), "an answer that has the old day still is no reason to ask for ever");
         }
 
+        /// <summary>Of three pages the middle one has both. "back" is the sign for leaving, and it is no mirror of "next".</summary>
+        [Test]
+        public void TheArrowsAreAPair()
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            for (var i = 10; i < 60; i++) menu.Player.Mail.Add(menu.Player.Letter(i, "Admin.Gift", ("gold", i)));
+            menu.Start();
+            menu.Tap("Gifts");
+            menu.Pass(300);
+            menu.Tap("Older");
+            menu.Pass(300);
+            Assert.AreEqual(("before", "next"), (menu.Part("Newer").Icon, menu.Part("Older").Icon));
+            var (newer, older) = (menu.Place("Newer"), menu.Place("Older"));
+            Assert.AreEqual((newer.Y, newer.Width, newer.Height), (older.Y, older.Width, older.Height));
+            Assert.Less(newer.X, older.X);
+        }
+
         [Test]
         public void ManyGiftsComePageByPage()
         {
