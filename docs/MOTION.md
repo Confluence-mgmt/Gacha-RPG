@@ -69,7 +69,7 @@ One JSON file for an ability, `tools/motion/scores/<unit>/`. Seconds count from 
 - **A showcase never fades into the field.** It burns up and is gone at once; both through each other is a muddle. No color shift either when a figure slides in: green and purple patches look like an error.
 - Small numbers live .2 to .5 s when many come, on six places around the enemy, and go when the great one comes.
 - **Judged by eye, not measured:** that the hurt drawing is seen, that the three finishes look different, that a cut follows the weapon.
-- No place of the field changes between light and dark more than three times in a second (`flash.py`). FLASHLINE
+- No place of the field changes between light and dark more than three times in a second (`flash.py`). Film 5 broke this in the storm of the Super Arts; the sheets here are those of film 6, which has not been measured for it yet.
 
 ## Into the app
 

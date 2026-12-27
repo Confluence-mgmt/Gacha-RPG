@@ -275,8 +275,9 @@ def numbers(pc,sc,t):
             big=h.get('big',0) and m==0; r=np.random.default_rng(i*7+len(sc.name)); im=word(f'{v:,}',150 if big else 74,*(() if big else ('#ffffff','#fff0cf','#ffd9a0','#4a0a10')))
             life=h.get('life',1.25 if big else .78); s=(1+(.22 if big else .45)*(1-ease(a/.11)))*(1.12 if h.get('core') else 1); row=h.get('row',i%6); f=1 if a<life else max(0,1-(a-life)/.16)
             if big: x,y=.70*W,GY-h.get('ny',.72)*W
-            else: x,y=((.60,.50),(.87,.57),(.63,.66),(.86,.73),(.88,.41),(.64,.80))[row%6]; x,y=x*W,GY-y*W-46*ease(a/.6)
+            else: x,y=((.60,.50),(.87,.53),(.63,.66),(.86,.73),(.88,.41),(.64,.80))[row%6]; x,y=x*W,GY-y*W-46*ease(a/.6)
             nb=[q['at'] for q in sc.hits if q.get('big') and q['at']>h['at']]; f*=1 if not nb or t<nb[0] else max(0,1-(t-nb[0]+.05)/.05)
+            if sc.d.get('total'): f*=min(1,max(0,(sc.d['total']['at']-t)/.12))   # the sum stands alone
             if h.get('on'): x,y=h['x']*W,GY-h['ny']*W-70*a
             half=im.shape[1]*s/2; x=min(max(x,half-10),W-half+10); say(pc,im,150 if big else 74,x,max(y,210 if big else 90),s,alpha=f,tint=np.float32([1,1,1]),mix=.5 if a<.035 else 0)
             if big and f>0: im2=word('Critical',92,'#ffffff','#ffd0c0','#ff5a3a','#4a0410'); say(pc,im2,92,x,max(y,210)-128*s,s,alpha=f)

@@ -112,7 +112,20 @@ class Motion(unittest.TestCase):
         self.assertIn('covered', self.broken(effects=[burst]))
         self.assertIn('hero', self.broken(body=[{'at': 0, 'pose': 'none'}]), 'a sheet without any hero')
         self.assertIn('hero', self.broken(body=[{'at': 0, 'pose': 'idle', 'x': 3}]), 'a hero beside the picture')
+        self.assertIn('hero', self.broken(body=[{'at': 0, 'pose': 'idle', 'x': 1.09}]), 'only an edge of him is on the picture')
+        self.assertIn('hero', self.broken(body=[{'at': 0, 'pose': 'idle', 'x': play.BOSS, 'y': .2, 'behind': 1}]), 'the enemy stands before him')
         self.assertIn('words', self.broken(hits=[hit, dict(hit)]))
+
+    def test_judged_at_the_very_limit(self):
+        """A hair over is broken, on the limit is allowed."""
+        rows, L = self.rows(), play.RULES
+        for column, limit, worse, rule in (('light', L['light_over_field_most'], .01, 'light'), ('veil', L['veil_most'], .01, 'veil'), ('covered', L['boss_covered_most'], .01, 'covered'),
+                                           ('lab', L['outline_lab_least'], -.01, 'lab'), ('lightness', L['outline_light_least'], -.01, 'lightness'), ('touch', 0, 1, 'words')):
+            for value, found in ((limit, []), (limit + worse, [rule])):
+                with self.subTest(column=column, value=value): self.assertEqual(found, check.judge([{**r, column: value} if i == 3 else r for i, r in enumerate(rows)])['broken'])
+        for column, value, rule, allowed in (('white', L['white_share_most'] + .01, 'white', 3), ('hero', L['hero_seen_least'] - .01, 'hero', 9)):
+            for many, found in ((allowed, []), (allowed + 1, [rule])):
+                with self.subTest(column=column, many=many): self.assertEqual(found, check.judge([{**r, column: value} if i < many else r for i, r in enumerate(rows)])['broken'])
 
     def test_what_is_just_allowed(self):
         self.assertNotIn('veil', self.broken(flood=[{'at': 0, 'for': 1, 'much': .34}]))
