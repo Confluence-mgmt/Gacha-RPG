@@ -13,6 +13,7 @@
         "Game.Sim.FromConfig",
         "Game.Strings",
         "Game.UiKit",
+        "Game.UiKit.Tests",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

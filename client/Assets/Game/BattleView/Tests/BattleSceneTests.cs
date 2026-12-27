@@ -16,7 +16,8 @@ namespace Game.BattleView.Tests
     /// <summary>Needs Unity: play mode. The real Battle scene with the shipped config.</summary>
     public sealed class BattleSceneTests
     {
-        [TearDown]
+        /// <summary>Before as well: when the app starts, Motion brings its own art.</summary>
+        [SetUp, TearDown]
         public void NoArt() => BattleLooks.Art = null;
 
         [UnityTest]
