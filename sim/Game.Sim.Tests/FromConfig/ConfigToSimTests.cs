@@ -243,7 +243,7 @@ namespace Game.Sim.Tests
             Assert.Equal((250, 750), (setup.Waves[0].Enemies[0].Unit.Movement.HalfWidthMilli, setup.Waves[1].Enemies[0].Unit.Movement.HalfWidthMilli));
         }
 
-        /// <summary>A copy that is not grown yet has less: no true_arts, no super_arts, a smaller gauge and the first passives only.</summary>
+        /// <summary>A copy that is not grown yet has less: no true_arts, no super_arts, a smaller gauge and the first passives only, until it is awakened.</summary>
         [Fact]
         public void ACopyOnItsWay()
         {
@@ -251,7 +251,7 @@ namespace Game.Sim.Tests
             UnitSetup[] copies = SetupFromConfig.Make(ConfigLoader.Load(one), "s_one", ConfigKit.Copies).Players;
             Assert.Equal(new[] { UnitTier.Base, UnitTier.Base, UnitTier.Awakened, UnitTier.Ascended }, copies.Select(unit => unit.Unit.Tier));
             Assert.Equal(new[] { false, false, true, true }, copies.Select(unit => unit.Unit.ActionIn(ActionSlot.TrueArts) != null));
-            Assert.Equal(new[] { false, false, false, true }, copies.Select(unit => unit.Unit.ActionIn(ActionSlot.SuperArts) != null));
+            Assert.Equal(new[] { false, false, true, true }, copies.Select(unit => unit.Unit.ActionIn(ActionSlot.SuperArts) != null));
             Assert.Equal(new[] { 6, 6, 18, 18 }, copies.Select(unit => unit.Unit.Passives.Length));
             // Where they start, in the order of the party.
             Assert.Equal(new[] { (5_000, 1_500), (3_000, 500), (5_000, 2_500), (3_000, 3_500) }, copies.Select(unit => (unit.StartX, unit.StartY)));
@@ -331,8 +331,63 @@ namespace Game.Sim.Tests
                 Assert.Equal(places.Take(party.Length), units.Select(unit => (unit.StartX, unit.StartY)));
                 Assert.Equal(party.Select(unit => unit.Tier switch { Tier.Ascended => UnitTier.Ascended, Tier.Awakened => UnitTier.Awakened, _ => UnitTier.Base }), units.Select(unit => unit.Unit.Tier));
                 Assert.Equal(party.Select(unit => unit.Tier >= Tier.Awakened), units.Select(unit => unit.Unit.ActionIn(ActionSlot.TrueArts) != null));
-                Assert.Equal(party.Select(unit => unit.Tier == Tier.Ascended), units.Select(unit => unit.Unit.ActionIn(ActionSlot.SuperArts) != null));
+                Assert.Equal(party.Select(unit => unit.Tier >= Tier.Awakened), units.Select(unit => unit.Unit.ActionIn(ActionSlot.SuperArts) != null));
             }
+        }
+
+        /// <summary>
+        /// T-143, done when 1: with the config of the game and in a real fight. An awakened hero gets to 300 of gauge and lets its
+        /// super_arts go; the same hero with 5 stars stops at 100 and has none.
+        /// </summary>
+        [Theory]
+        [InlineData("u01")]
+        [InlineData("u02")]
+        [InlineData("u04")]
+        [InlineData("u05")]
+        [InlineData("u06")]
+        public void AwakenedHasSuperArts(string id)
+        {
+            GameConfig config = ConfigLoader.Load(ConfigKit.Shipped);
+            Assert.Equal((Tier.Awakened, true), (config.Tables.UnitTable.FindById(id).Tier, config.Tables.UnitTable.FindById(id).SuperArts != null));
+            var awakened = Fight(Tier.Awakened);
+            Assert.Equal((300_000L, true, true), (awakened.Most, awakened.Has, awakened.Used));
+            var star5 = Fight(Tier.Star5);
+            Assert.Equal((100_000L, false, false), (star5.Most, star5.Has, star5.Used));
+
+            (long Most, bool Has, bool Used) Fight(Tier tier)
+            {
+                var hero = new PlayerUnit { UnitId = id, Tier = tier, MaxHealth = 1_000_000_000, Attack = 1, Defense = 10_000, Auto = new AutoSetup { Modes = Enumerable.Repeat(AutoMode.On, 5).ToArray(), Arts = AutoArts.SuperArts } };
+                BattleSetup setup = SetupFromConfig.Make(config, "fire_giant_advanced", new[] { hero });
+                Battle battle = Battle.Create(RulesFromConfig.Make(config), setup, 7);
+                UnitState unit = battle.State.Units[0];
+                bool used = false;
+                for (int i = 0; i < 900; i++)
+                {
+                    unit.Gauge.Milli = Math.Min(unit.Gauge.MaxMilli, unit.Gauge.Milli + 2_000);
+                    battle.Step();
+                    used |= battle.Events.All(BattleEventType.ActionStarted).Any(e => e.Source == 0 && (ActionSlot)e.Kind == ActionSlot.SuperArts);
+                }
+
+                return (unit.Gauge.MaxMilli, setup.Players[0].Unit.ActionIn(ActionSlot.SuperArts) != null, used);
+            }
+        }
+
+        /// <summary>A copy that ascended while the config still let it, in the config of the launch: it fights with all it has. No other copy may be further than its unit.</summary>
+        [Fact]
+        public void OneThatAscendedBefore()
+        {
+            GameConfig config = ConfigLoader.Load(ConfigKit.Shipped);
+            UnitConfig Hero(Tier tier) => SetupFromConfig.Make(config, "s1_1", new[] { new PlayerUnit { UnitId = "u01", Tier = tier, MaxHealth = 9_000, Attack = 900, Defense = 900 } }).Players[0].Unit;
+            UnitConfig old = Hero(Tier.Ascended);
+            Assert.Equal(UnitTier.Ascended, old.Tier);
+            Assert.Equal(ConfigKit.Text(Hero(Tier.Awakened) with { Tier = UnitTier.Ascended }), ConfigKit.Text(old));
+            ConfigFiles star5 = ConfigKit.Changed(ConfigKit.Shipped, "units", root =>
+            {
+                var row = (JObject)root["units"]![0]!;
+                row["tier"] = "star5";
+                row.Remove("superArts");
+            });
+            Assert.Contains("cannot grow", Assert.Throws<ConfigToSimException>(() => SetupFromConfig.Make(ConfigLoader.Load(star5), "s1_1", new[] { new PlayerUnit { UnitId = "u01", Tier = Tier.Ascended, MaxHealth = 1 } })).Message);
         }
 
         [Fact]

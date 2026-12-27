@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "menu",
+  "name": "gems",
+  "trial": "menu",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "c3ceeb8e22583156696e4c240474846d6e088cc3a8e9b291b749df486c9b67b3",
+    "bytes": 4297454
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "A sheet of separate painted signs for the menu of a fantasy role playing game, in one row of three above one row of two, evenly spaced, equally large, none touches another. Each is one plump clear object seen slightly from above, polished anime game art: thick dark contour line around it, rich saturated color, glossy highlights, strong light from above left, deep violet shadows. Each reads at the size of a thumbnail. No letters, no numbers, no text, no boxes around them. Five cut gems, each in a gold setting, glowing from inside, each with its own outline: first a red ruby shaped like a tall pointed flame with a small flame inside it; second a blue sapphire shaped like a round water drop with a wave inside it; third an emerald shaped like a six sided stone block with a mountain inside it; fourth a brilliant yellow topaz shaped like an eight pointed sun star; fifth a violet amethyst shaped like a crescent moon with sharp horns. The background is one perfectly flat pure white, without shadow, gradient or reflection.",
+  "date": "2026-12-27T02:02:19Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "3:2"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b53c-0690-7a32-a6a3-fccd36851211",
+  "reservation": "5316b007ac2044b796c45d6e41197a4d",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

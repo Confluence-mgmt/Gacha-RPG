@@ -12,6 +12,11 @@ namespace Game.Units.Tests
     /// </summary>
     public static class FakeGrowth
     {
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FakePlayer, object> Ascends = new System.Runtime.CompilerServices.ConditionalWeakTable<FakePlayer, object>();
+
+        /// <summary>At the launch Awakened is the end (T-143). On this server it is not.</summary>
+        public static void OpenAscension(this FakePlayer player) => Ascends.Add(player, player);
+
         public static readonly int[] Caps = { 40, 60, 70, 90, 120 };
         private static readonly (string Item, int Xp)[] Xp = { ("xp_small", 10), ("xp_big", 100), ("xp_fire", 150), ("xp_water", 80) };
         private static readonly (string Item, StatsInfo Adds)[] Boosts = { ("boost_hp", new StatsInfo { Hp = 10 }), ("boost_atk", new StatsInfo { Atk = 5 }), ("boost_def", new StatsInfo { Def = 5 }) };
@@ -111,7 +116,7 @@ namespace Game.Units.Tests
             };
             var after = Stats(u, u.Tier + 1);
             if (u.Tier < 3) info.NextTier = new TierStep { Call = TierCall.Evolve, Level = cap, Ways = new[] { Price(player, after, ("medium_light", 10), ("gold", 20_000)) } };
-            if (u.Tier == 3) info.NextTier = new TierStep { Call = TierCall.Ascend, Level = cap, Ways = new[] { Price(player, after, ("giant_dark_fragment", 20), ("raid_core", 5), ("gold", 100_000)) } };
+            if (u.Tier == 3 && Ascends.TryGetValue(player, out _)) info.NextTier = new TierStep { Call = TierCall.Ascend, Level = cap, Ways = new[] { Price(player, after, ("giant_dark_fragment", 20), ("raid_core", 5), ("gold", 100_000)) } };
             if (u.Tier == 2) info.NextTier = new TierStep { Call = TierCall.Awaken, Level = cap, Ways = new[] { Price(player, after, ("soul", 50), ("gold", 50_000)), Price(player, after, ("dupe_token", 3), ("soul", 10), ("gold", 50_000)) } };
             info.Seen = Mark(info, null);
             return info;

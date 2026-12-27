@@ -21,7 +21,7 @@ So when a fight is too long or too short, **change the kits, never the health**.
 
 The reference party stands in `party.json`: four units with three items each. At level 90 it has the stats of `units.json` and `equipment.json`,
 below that 15% at level 1 and an equal step up with each level, the curve of the table. Below level 80 it is not awakened: 100 gauge,
-Arts only, two passives. From 90 on it is ascended. That it wears three 5-star items at level 70 is a little more than a normal player has.
+Arts only, two passives. From 80 on it is awakened, with True Arts, Super Arts and 300 gauge, and that is the end of the launch (R79). That it wears three 5-star items at level 70 is a little more than a normal player has.
 
 | Line | Who |
 |---|---|

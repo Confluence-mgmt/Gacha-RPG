@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Game.Config;
 using Game.Contracts;
 using Game.Server.Box;
+using Game.Server.Growth;
 
 namespace Game.Server.Tests.Box;
 
@@ -43,8 +44,12 @@ public sealed partial class BoxRulesTests
     [InlineData("uw", 5, ReceivedAs.UnitAsTokens)]
     [InlineData("ua", 6, ReceivedAs.Unit)]
     [InlineData("ua", 7, ReceivedAs.UnitAsTokens)]
-    public void TokensOnlyAboveTheLastBreak(string unit, int breaks, ReceivedAs expected) =>
-        Assert.Equal(expected, new Placing(Content, Rules, 1, 0, new Dictionary<string, int> { [unit] = breaks }).Give([Gift.Unit(unit, 1)]).Single().As);
+    // It ascended while its type still could: seven breaks, whatever its type ends at now.
+    [InlineData("uw", 5, ReceivedAs.Unit, UnitTier.Ascended)]
+    [InlineData("uw", 6, ReceivedAs.Unit, UnitTier.Ascended)]
+    [InlineData("uw", 7, ReceivedAs.UnitAsTokens, UnitTier.Ascended)]
+    public void TokensOnlyAboveTheLastBreak(string unit, int breaks, ReceivedAs expected, UnitTier tier = UnitTier.Star5) =>
+        Assert.Equal(expected, new Placing(Content, Rules, 1, 0, new Dictionary<string, Grown> { [unit] = new(breaks, tier) }).Give([Gift.Unit(unit, 1)]).Single().As);
 
     [Fact]
     public void EveryTypeOfUnitNeedsItsLine()
@@ -59,13 +64,13 @@ public sealed partial class BoxRulesTests
     [Fact]
     public void AMailThatStaysTakesNoPlace()
     {
-        var placing = new Placing(Content, Rules, 2, 1, new Dictionary<string, int>());
+        var placing = new Placing(Content, Rules, 2, 1, new Dictionary<string, Grown>());
         Assert.Null(placing.Claim([Gift.Unit("u4", 1), Gift.Item("eq_1", 2)], 1));
         Assert.NotNull(placing.Claim([Gift.Unit("u4", 1), Gift.Unit("u4", 1), Gift.Item("eq_1")], 2));
         Assert.Null(placing.Claim([Gift.Item("eq_1")], 3));
         Assert.NotNull(placing.Claim([Gift.Goods("gold", 1)], 4));
         // Places that were made fewer later.
-        Assert.Equal(ReceivedAs.UnitInMail, new Placing(Content, Rules, -3, 0, new Dictionary<string, int>()).Give([Gift.Unit("u4", 1)]).Single().As);
+        Assert.Equal(ReceivedAs.UnitInMail, new Placing(Content, Rules, -3, 0, new Dictionary<string, Grown>()).Give([Gift.Unit("u4", 1)]).Single().As);
     }
 
     [Fact]

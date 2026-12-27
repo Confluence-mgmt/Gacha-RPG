@@ -36,7 +36,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | merged |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | in flight |
 | T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | merged |
-| T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | todo |
+| T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | in flight |
 | T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
 | T-033 | Fire Giant Boss art | parallel | T-031, T-041 | todo |
 | T-034 | Art gate: real art in the real fight | serial | T-024, T-029, T-032, T-033, T-076 | todo |
@@ -81,7 +81,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | todo |
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
-| T-076 | The look, second round, with real art | serial | T-021, T-040 | todo |
+| T-076 | The look, second round, with real art | serial | T-021, T-040 | merged |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | merged |
 | T-078 | From the map to the result | parallel | T-021, T-055, T-077 | merged |
 | T-079 | Units, equipment and growing | parallel | T-077 | merged |
@@ -122,7 +122,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-114 | The shop for real money on screen | parallel | T-110, T-111, T-113 | todo |
 | T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | todo |
 | T-116 | Link an account and get it back on a new phone: server | serial | none | merged |
-| T-117 | Two accounts, one login: server | serial | T-116 | todo |
+| T-117 | Two accounts, one login: server | serial | T-116 | in flight |
 | T-118 | Deleting a linked account: server | parallel | T-116 | todo |
 | T-119 | "Move the account" and "I already have an account" | serial | T-098, T-100, T-116, T-117, T-118 | todo |
 | T-120 | Native sign-in with Apple and Google | parallel | T-116 | todo |
@@ -133,7 +133,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-125 | The web page for deleting an account | serial | T-009, T-118, T-124 | todo |
 | T-126 | Age signals of the stores | serial | T-109, T-122, T-123 | todo |
 | T-127 | Open the shop | serial | T-112, T-115, T-122, T-123, T-124, T-125, T-126 | todo |
-| T-128 | Words for effects that the fight already knows | serial | T-143 | todo |
+| T-128 | Words for effects that the fight already knows | serial | T-143 | in flight |
 | T-129 | Effects with a condition | serial | T-128 | todo |
 | T-130 | Things that happen by themselves | serial | T-129 | todo |
 | T-131 | The burning state | serial | T-130 | todo |
@@ -143,12 +143,12 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | todo |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | todo |
-| T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | in flight |
+| T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | approved a5ed354c61b086961ea496337513be7daf89a79b |
 | T-139 | Story scenes that can be skipped | parallel | T-138 | todo |
 | T-140 | The first three worlds get their names and lines | serial | T-139 | todo |
 | T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140 | todo |
 | T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140 | todo |
-| T-143 | The launch ends at Awakened | serial | none | in flight |
+| T-143 | The launch ends at Awakened | serial | none | merged |
 | T-144 | The banner of one hero | serial | T-133, T-136, T-143 | todo |
 | T-145 | Growth that lasts until the next step | serial | T-134, T-144 | todo |
 | T-146 | The power budget is a file and a check | serial | T-144 | todo |
@@ -156,6 +156,8 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146 | todo |
 | T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147 | todo |
 | T-150 | A way back after a link was taken off | serial | T-116 | todo |
-| T-151 | The check runs in more parts | parallel | none | in flight |
+| T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | todo |
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
+| T-154 | The check guards itself | parallel | T-151 | in flight |
+| T-155 | The way of motion, written down and kept | parallel | T-030 | in flight |

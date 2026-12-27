@@ -70,7 +70,7 @@
     },
     "gauge": {
       "max": 100,
-      "maxAwakened": 200,
+      "maxAwakened": 300,
       "maxAscended": 300,
       "hp50ThresholdBp": 5000,
       "targetMilliPerSecond": {

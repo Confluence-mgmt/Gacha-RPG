@@ -83,6 +83,7 @@ internal sealed partial class LinkCheck
             if (lines.Count > 1) Bad("growth", "rules.types", $"has {lines.Count} lines for {type}");
             if (lines.Count == 0 && tables.UnitTable.All.Any(u => u.Tier == type)) Bad("growth", "rules.types", $"has no line for {type}, and there are such units");
             if (lines.Any(line => line.Last < type)) Bad("growth", "rules.types", $"{type} ends before it begins");
+            if (type != Tier.Ascended && AscensionIsClosed && lines.Any(line => line.Last == Tier.Ascended)) Bad("growth", "rules.types", $"{type} ends at Ascended, but \"ascension\" in stages.json is closed");
         }
     }
 
@@ -267,7 +268,8 @@ internal sealed partial class LinkCheck
     /// <summary>What nobody can spend is as useless as what nobody can earn.</summary>
     private void Usable(UnitGrowthRules growth, EquipmentRules equipment)
     {
-        var prices = tables.GrowthStepTable.All.SelectMany(Prices)
+        // A price that nobody can pay yet is no use.
+        var prices = tables.GrowthStepTable.All.Where(step => !(step.From == Tier.Awakened && AscensionIsClosed)).SelectMany(Prices)
             .Concat(equipment.Stars.SelectMany(line => line.Levels).SelectMany(level => level.Costs))
             .Concat(tables.CraftRecipeTable.All.SelectMany(recipe => recipe.Costs));
         // What only one element needs is of no use while no unit has it.

@@ -179,6 +179,7 @@ public sealed class ShippedStoryTests(PostgresFixture postgres)
             "fire" => "water",
             "water" or "earth" or "light" or "dark" => "fire",
             "ascended" => "star5",
+            "star5" => "star4",
             "awakened_unit" => "ascended_unit_at_cap",
             "ascended_unit_at_cap" => "awakened_unit",
             "currency" => "material",
@@ -217,7 +218,7 @@ public sealed class ShippedStoryTests(PostgresFixture postgres)
         Assert.Equal(("a", "b c", 6), (string.Join(' ', terms.FirstStages!), string.Join(' ', terms.LaterStages!), terms.Redraws));
         var free = terms.FreeBanner!;
         Assert.Equal(("f", 5, Game.Server.Summon.PullTier.Star4, null, null), (free.Id, free.MultiCount, free.MultiFloor, free.HardAt, free.ChoiceAfter));
-        Assert.Equal(["Ascended 1 u02 u01", "Star5 2 ", "Star4 3 ", "Star3 4 "], free.Tiers.Select(line => $"{line.Tier} {line.ChanceBp} {string.Join(' ', line.Pool)}"));
+        Assert.Equal(["Ascended 1 ", "Star5 2 u02 u01", "Star4 3 ", "Star3 4 "], free.Tiers.Select(line => $"{line.Tier} {line.ChanceBp} {string.Join(' ', line.Pool)}"));
         Assert.Equal(["dark dark", "day "], terms.Daily!.Select(stage => $"{stage.Id} {stage.Element}"));
         Assert.Equal(["Sunday dark fire", "Monday fire", "Tuesday water", "Wednesday earth", "Thursday light", "Friday dark", "Saturday "],
             Enum.GetValues<DayOfWeek>().Select(day => $"{day} {string.Join(' ', terms.Week![day])}"));

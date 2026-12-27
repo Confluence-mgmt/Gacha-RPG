@@ -3,3 +3,4 @@
 set -euo pipefail
 . scripts/check.d/lib.sh
 ran '^Ran [1-9][0-9]* tests?' python3 -I scripts/tests/test_conflicts.py
+ran '^Ran [1-9][0-9]* tests?' python3 -I scripts/tests/test_check_parts.py

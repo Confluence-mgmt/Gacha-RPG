@@ -16,7 +16,8 @@ namespace Game.Client.Tests
     public sealed class UnityJobTests
     {
         /// <summary>v4.4.0 and v4.6.2, looked up at github.com/actions on 2026-12-26: the same two that the three real runs loaded.</summary>
-        private const string Checkout = "actions/checkout@11d5960a326750d5838078e36cf38b85af677262", Upload = "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02";
+        private const string Checkout = "actions/checkout@11d5960a326750d5838078e36cf38b85af677262", Upload = "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+            Restore = "actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25", Save = "actions/cache/save@caa296126883cff596d87d8935842f9db880ef25";
         private const string Gate = "if: github.ref == 'refs/heads/main'";
 
         /// <summary>Without comments, so that a sentence can neither break nor fulfil a rule.</summary>
@@ -57,20 +58,45 @@ namespace Game.Client.Tests
         public void TestsAllOfMain()
         {
             Assert.AreEqual(
-                new[] { "      - uses: " + Checkout, "        with:", "          persist-credentials: false", "          lfs: true", "      - name: Was the last sign-in refused" },
-                Lines.SkipWhile(l => l != "      - uses: " + Checkout).Take(5));
+                new[] { "      - uses: " + Checkout, "        with:", "          persist-credentials: false", "      - name: Was the last sign-in refused" },
+                Lines.SkipWhile(l => l != "      - uses: " + Checkout).Take(4));
             Assert.IsEmpty(Lines.Where(l => l.Contains("github.event") || l.Contains("sparse") || l.Contains("ref:")));
         }
 
-        /// <summary>Without `lfs: true` a checkout holds 130 bytes of text for each picture, and the app would start without any.</summary>
+        /// <summary>
+        /// A checkout holds 130 bytes of text for each picture, and the app would start without any. They are fetched before Unity, those of the
+        /// app alone: art-src is four times as large, and GitHub stops LFS for the rest of the month when 10 GiB are used up.
+        /// </summary>
         [Test]
         public void FetchesThePictures()
         {
             var kinds = ClientFolder.Read("../.gitattributes").Split('\n').Where(l => l.StartsWith("client/Assets/", StringComparison.Ordinal) && l.Contains("filter=lfs")).Select(l => l.Split(' ')[0]).ToArray();
             var files = kinds.SelectMany(k => Directory.GetFiles(Path.Combine(ClientFolder.Path, "..", k.Substring(0, k.IndexOf("/**", StringComparison.Ordinal))), Path.GetFileName(k), SearchOption.AllDirectories)).ToArray();
             Assert.IsNotEmpty(files, "there are pictures in LFS today");
-            var checkout = Lines.SkipWhile(l => l != "      - uses: " + Checkout).Skip(1).TakeWhile(l => !l.StartsWith("      - ", StringComparison.Ordinal));
-            CollectionAssert.Contains(checkout, "          lfs: true", files.Length + " files of client/Assets are in Git LFS");
+            Assert.IsTrue(kinds.All(k => k.StartsWith("client/Assets/Art/", StringComparison.Ordinal)), "the key of the cache looks only there: client.yml");
+            Assert.AreEqual(
+                new[]
+                {
+                    "      - name: Pictures that a run before has kept",
+                    "        id: kept",
+                    "        uses: " + Restore,
+                    "        with:",
+                    "          path: .git/lfs",
+                    "          key: lfs-${{ hashFiles('client/Assets/Art/**') }}",
+                    "          restore-keys: lfs-",
+                    "      - name: Fetch the pictures of the app that are missing",
+                    "        run: git lfs install --local && git lfs pull --include 'client/**' && git lfs prune --recent && du -sh .git/lfs",
+                    "      - name: Keep them for the next run",
+                    "        if: steps.kept.outputs.cache-hit != 'true'",
+                    "        uses: " + Save,
+                    "        with:",
+                    "          path: .git/lfs",
+                    "          key: ${{ steps.kept.outputs.cache-primary-key }}",
+                    "      - run: bash scripts/setup.sh",
+                },
+                Lines.SkipWhile(l => l != "      - name: Pictures that a run before has kept").Take(16));
+            Assert.AreEqual(1, Lines.Count(l => l.Contains("lfs pull")));
+            Assert.IsEmpty(Lines.Where(l => l.Contains("lfs: true")), "that fetches all of art-src");
         }
 
         /// <summary>
@@ -324,7 +350,7 @@ namespace Game.Client.Tests
         [Test]
         public void HandsOverItsOwnFoldersOnly()
         {
-            Assert.AreEqual(new[] { "      - uses: " + Checkout, "        uses: " + Upload, "        uses: " + Upload }, Lines.Where(l => l.Contains("uses:")));
+            Assert.AreEqual(new[] { "      - uses: " + Checkout, "        uses: " + Restore, "        uses: " + Save, "        uses: " + Upload, "        uses: " + Upload }, Lines.Where(l => l.Contains("uses:")));
             Assert.AreEqual(
                 new[]
                 {
@@ -403,6 +429,43 @@ namespace Game.Client.Tests
             }
             finally { Directory.Delete(temp, true); }
             StringAssert.IsMatch("export UNITY_EDITOR_MD5=[A-Za-z0-9+/]{22}==\n", ClientFolder.Read("ci/versions.sh"));
+        }
+
+        /// <summary>
+        /// Run 52049587418 was red after 17 s: the server ended the transfer in the middle (curl 18), and curl begins nothing again that it has handed on
+        /// already. breaks: how many transfers break, how: with which number of curl. What the server refuses, or a wrong file, is not asked for again.
+        /// </summary>
+        [TestCase(1, 18, true, 0, 2)]
+        [TestCase(2, 56, true, 0, 3)]
+        [TestCase(9, 18, true, 1, 3)]
+        [TestCase(9, 22, true, 1, 1)]
+        [TestCase(0, 0, false, 1, 1)]
+        [TestCase(1, 18, false, 1, 2)]
+        public void ABrokenTransferIsBegunAgain(int breaks, int how, bool rightSum, int code, int transfers)
+        {
+            var temp = Directory.CreateTempSubdirectory("client-install-").FullName;
+            try
+            {
+                Directory.CreateDirectory(temp + "/pack/Editor");
+                Directory.CreateDirectory(temp + "/bin");
+                var unity = new byte[300000];
+                new Random(1).NextBytes(unity);
+                File.WriteAllBytes(temp + "/pack/Editor/Unity", unity);
+                Assert.AreEqual(0, ClientFolder.Run("tar", "", null, "-cJf", temp + "/unity.tar.xz", "-C", temp + "/pack", ".").Code);
+                File.Copy(Path.Combine(ClientFolder.Path, "ci/install-unity.sh"), temp + "/install-unity.sh");
+                var sum = Convert.ToBase64String(rightSum ? System.Security.Cryptography.MD5.HashData(File.ReadAllBytes(temp + "/unity.tar.xz")) : new byte[16]);
+                File.WriteAllText(temp + "/versions.sh", $"UNITY_BASE=file://{temp}\nUNITY_EDITOR_FILE=unity.tar.xz\nUNITY_EDITOR_MD5='{sum}'\nUNITY_ROOT={temp}/out\n");
+                File.WriteAllText(temp + "/bin/curl", $"#!/usr/bin/env bash\necho one >> {temp}/transfers\n"
+                    + $"if [ $(wc -l < {temp}/transfers) -le {breaks} ]; then [ {how} = 22 ] || head -c 150000 {temp}/unity.tar.xz; exit {how}; fi\ncat {temp}/unity.tar.xz\n");
+                File.WriteAllText(temp + "/bin/sleep", "#!/usr/bin/env bash\nexec /usr/bin/env -i /bin/sleep 0.1\n");
+                ClientFolder.Run("chmod", "", null, "+x", temp + "/bin/curl", temp + "/bin/sleep");
+                var run = ClientFolder.Run("bash", "", new() { ["PATH"] = temp + "/bin:" + Environment.GetEnvironmentVariable("PATH") }, temp + "/install-unity.sh");
+                Assert.AreEqual(code, run.Code, run.Text);
+                Assert.AreEqual(transfers, File.ReadAllLines(temp + "/transfers").Length, run.Text);
+                if (code == 0) CollectionAssert.AreEqual(unity, File.ReadAllBytes(temp + "/out/Editor/Unity"));
+                else StringAssert.Contains(rightSum ? $"install-unity: the transfer failed, curl ended with {how}" : "install-unity: wrong checksum", run.Text);
+            }
+            finally { Directory.Delete(temp, true); }
         }
 
         /// <summary>

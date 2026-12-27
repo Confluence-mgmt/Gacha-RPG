@@ -217,7 +217,7 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
         Assert.Equal(2_900, stats.Average(s => s.Atk));
         Assert.InRange(stats.Average(s => s.Hp), 6_400, 6_500);
         Assert.Empty(Party.Shipped.Problems(Kit.Config));
-        Assert.Equal([Tier.Star5, Tier.Star5, Tier.Awakened, Tier.Ascended], new[] { 1, 70, 80, 90 }.Select(Party.Shipped.TierAt));
+        Assert.Equal([Tier.Star5, Tier.Star5, Tier.Awakened, Tier.Awakened, Tier.Awakened], new[] { 1, 70, 80, 90, 120 }.Select(Party.Shipped.TierAt));
     }
 
     [Fact]

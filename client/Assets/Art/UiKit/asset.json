@@ -1,20 +1,30 @@
 {
-  "about": "One record for the whole folder (law 8). Every picture is drawn by our own code. No picture model was used, nothing was fetched, traced or measured from another game.",
+  "about": "One record for the whole folder (law 8). The pictures of the look are painted since T-076. Nothing was fetched, traced, measured or colour-picked from another game, and no prompt names a game, an artist or a character.",
   "pictures": {
-    "where": "Resources/Looks/Plain/Pictures, and the two of the test look in client/Assets/Game/UiKit/Tests/Resources/Looks/Tiny/Pictures",
-    "tool": "client/Assets/Game/UiKit/Preview~/preview.mjs pictures (SVG, drawn by a headless Chromium)",
-    "model": "none for the pictures. The drawing code was written by a coding agent (Claude) for ticket T-040",
-    "prompt": "none. What each picture shows stands in client/Assets/Game/UiKit/Preview~/pictures.mjs",
-    "date": "2026-12-26",
-    "licence": "ours",
-    "changed_by_a_person": "nothing",
-    "stand_ins": "figure, boss, fighter to fighter4, face to face4, place, place_field, sea, land to land3 and cloud only hold the place of real art. They are not characters of the game"
+    "where": "Resources/Looks/Plain/Pictures",
+    "tool": "Paint~/look.py puts them together from the sources below: cuts out, frames, colours, scales",
+    "sources": "art-src/units/menu/still, one folder for each paid picture with its own asset.json: model, full prompt, date, terms, cost. ledger.jsonl beside them",
+    "model": "blackforestlabs/flux-3.1/text-to-image by fal.ai for grounds, scenes, frames, signs, gems, fire and the boss",
+    "heroes": "figure, face to face5, fighter to fighter5 come from the approved key pictures and battle figures of T-030 (art-src/units), cut out with Paint~/cut.py: u01 fire, u02 water, u07 earth, u05 light, u15 dark. Only fighter and fighter3 are battle figures. The other three are scaled down stand-ins. Where each head is: Paint~/faces.json, taken from the figure.json of T-030",
+    "cut_out_with": "the model isnet-anime of github.com/SkyTNT/anime-segmentation, Apache License 2.0, in the file that github.com/danielgatis/rembg (MIT) offers. Used on our machine, not in the repo and not in the app",
+    "still_drawn_by_code": "sea, land to land3, cloud, crack, burst, line, arrows and other small signs, by client/Assets/Game/UiKit/Preview~/pictures.mjs (T-040), and the two of the test look Tiny",
+    "date": "2026-12-27",
+    "licence": "ours, under the terms named in each asset.json",
+    "changed_by_a_person": "nothing"
   },
-  "fonts": {
-    "where": "Resources/Looks/Plain/BarlowSemiCondensed-600.ttf and -700.ttf",
-    "source": "Barlow Semi Condensed SemiBold and Bold, github.com/jpt/barlow, unchanged but for the file names",
-    "licence": "SIL Open Font License 1.1, BarlowSemiCondensed-OFL.txt beside them"
-  },
+  "fonts": [
+    {
+      "where": "Resources/Looks/Plain/BarlowSemiCondensed-600.ttf and -700.ttf",
+      "source": "Barlow Semi Condensed SemiBold and Bold, github.com/jpt/barlow, unchanged but for the file names",
+      "licence": "SIL Open Font License 1.1, BarlowSemiCondensed-OFL.txt beside them"
+    },
+    {
+      "where": "Resources/Looks/Plain/Grenze-800.ttf",
+      "source": "Grenze ExtraBold 1.003, Copyright 2019 The Grenze Project Authors, github.com/Omnibus-Type/Grenze, Latin letters as packed by @fontsource/grenze",
+      "changed": "the digits 0 to 9 point at the font's own lining digits (one.lf and so on). No reserved font name is declared",
+      "licence": "SIL Open Font License 1.1, Grenze-OFL.txt beside it"
+    }
+  ],
   "text_mesh_pro": {
     "where": "Resources/TextMeshPro and Resources/TMP Settings.asset",
     "source": "TMP Essential Resources in com.unity.textmeshpro 3.2.0-pre.15, from packages.unity.com, Unity's own registry",

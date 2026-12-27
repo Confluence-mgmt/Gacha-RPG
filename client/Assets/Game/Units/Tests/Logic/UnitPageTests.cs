@@ -157,6 +157,42 @@ namespace Game.Units.Tests
             for (var tier = 0; tier <= (int)Tier.Ascended; tier++) Assert.IsTrue(words.HasText(TextIds.Tier + tier));
         }
 
+        /// <summary>T-143: at the launch the app does not speak of the tier above Awakened, and an awakened hero has all its Arts.</summary>
+        [Test]
+        public void NothingSaysAscended()
+        {
+            using var menu = Open(0, p =>
+            {
+                foreach (var unit in p.Units) unit.Tier = Math.Min(unit.Tier, 3);
+            });
+            foreach (var kind in new[] { "true_arts", "super_arts" })
+            {
+                menu.Tap("Turn");
+                menu.Pass(300);
+                Assert.AreEqual(PaperMenu.Words.Name(kind), menu.Part("Arts/Kind").Text);
+                Assert.AreNotEqual(State.Disabled, menu.Part("Arts/Kind").State);
+            }
+            Assert.AreEqual("Awakened", menu.Part("Tier").Text);
+            GrowScreenTests.SaysNothingOf("ascend", menu);
+            menu.Desk.Go("Units_list");
+            menu.Pass(1000);
+            GrowScreenTests.SaysNothingOf("ascend", menu);
+            menu.Tap("Filter");
+            menu.Pass(500);
+            GrowScreenTests.SaysNothingOf("ascend", menu);
+        }
+
+        /// <summary>The stars of awakening on a card: never more than there are places, also for one that ascended before the launch ended at Awakened.</summary>
+        [TestCase(2, 0, 1)]
+        [TestCase(3, 1, 1)]
+        [TestCase(4, 2, 2)]
+        public void StarsHavePlaces(int tier, int count, int places)
+        {
+            using var menu = new PaperMenu(UnitPlaces.All().ToArray());
+            var card = UnitCards.Small(menu.Desk, FakePlayer.Unit(110, "u01", tier, 60));
+            Assert.AreEqual((count, places), (card.Count, card.Max));
+        }
+
         /// <summary>Every text there is, and a sentence for every refusal of the server.</summary>
         [Test]
         public void EveryWordIsThere()

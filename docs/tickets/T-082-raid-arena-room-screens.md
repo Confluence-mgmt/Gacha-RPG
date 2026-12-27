@@ -30,3 +30,5 @@
 **Must-hold:** none
 
 **Notes:** Texts in a file of its own, see T-077. The ranking of the arena is T-071: its tab comes with it. Everything of value is decided by the server; the screen asks and shows (law 1). Words only from `/strings`. A feature that is switched off or not unlocked says so in the words of the server. A thing of the recording that we do not have gets no button, its place stays free. In an arena fight a tap on "Boss only" is sent as On (`server/Game.Server/Arena/README.md`, R64).
+
+**Allowed on 27 December (law 2):** part 3 moves the setup of an arena fight unchanged from `server/Game.Server/Arena/ArenaFight.cs` to the new shared file `ArenaSetup.cs` beside `RaidSetup`, in a commit of its own. T-132 and T-133 come later and join it.
