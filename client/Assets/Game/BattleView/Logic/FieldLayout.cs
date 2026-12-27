@@ -59,8 +59,8 @@ namespace Game.BattleView
         public const float ControlsHeight = 1871 - 1085, BossStripHeight = 1085 - 960;
 
         // Design add-on 6.2. The sizes of the figures there gave way to rulings R75 and R77.
-        public const float BandHeight = 420;
-        private const float HeadRoom = 220, UnderBand = BossStripHeight + 10, Side = 90, BodyWidth = 0.62f;
+        public const float BandHeight = 480;
+        private const float HeadRoom = 160, UnderBand = BossStripHeight + 10, Side = 90, BodyWidth = 0.62f;
         private const int Orders = 1_000;
 
         private readonly float _fieldWidth, _fieldDepth;

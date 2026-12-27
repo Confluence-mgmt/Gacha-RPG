@@ -4,6 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Game.Config;
+using Game.Sim;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 
 namespace Game.BattleView.Tests
@@ -151,9 +154,201 @@ namespace Game.BattleView.Tests
                     "{0}: Body.cs says something else than its figure.json", id);
                 Assert.AreEqual(id == "u07" ? 320 : 256, body.Frame, id);
                 Assert.LessOrEqual(body.Rows, body.FeetY, "wholly inside its picture");
+                CollectionAssert.Contains(Heroes.Value.Select(h => h.Name), id, "Tests/silhouettes.py");
             }
             var unknown = Body.Of("u99", false);
             Assert.AreEqual((104, 256, 128, 232), (unknown.Rows, unknown.Frame, unknown.FeetX, unknown.FeetY));
+        }
+
+        /// <summary>
+        /// Every hero in every place of the team, with whoever stands before him at the start of a real wave: wholly on the glass, at most a third of
+        /// him hidden, and never his face. Counted for the worst neighbours together, so it holds for all 10,000 teams, four tanks too.
+        /// </summary>
+        [Test]
+        public void NobodyIsCutOff()
+        {
+            var waves = Shipped.Value.Tables.StageTable.All.SelectMany(stage => stage.Waves.Select(wave => (stage.Id, wave)))
+                .GroupBy(w => string.Join(" ", w.wave.Enemies.Select(e => $"{e.XMilli} {e.DepthMilli} {e.Boss != null}"))).Select(g => g.First()).ToArray();
+            Assert.Greater(waves.Length, 2, "a crowd, one enemy, one boss");
+            var worst = 0f;
+            foreach (var (stage, wave) in waves)
+                foreach (var glass in OnTheseGlasses)
+                {
+                    var layout = Layout(glass.Width, glass.Height, glass.Below);
+                    var fight = Party(stage);
+                    var all = Team(fight, layout, 0, 4).ToList();
+                    foreach (var enemy in wave.Enemies)
+                    {
+                        var body = Body.Of("en_anybody", enemy.Boss != null);
+                        all.Add(new Standing(layout.Place(enemy.XMilli, enemy.DepthMilli, true, body, all.Count), new[] { StandIn(enemy.Boss != null ? PlainShape.Giant : PlainShape.Beast, body) }));
+                    }
+                    worst = Math.Max(worst, Check(all, layout, 1f / 3, .03f, stage + " on " + glass));
+                }
+            TestContext.Out.WriteLine($"at most {worst:0.00} of one is hidden");
+        }
+
+        /// <summary>
+        /// Eight figures in the Arena. Four tanks beside four others do not fit on a phone 1080 wide without hiding more than a third, so here the limit
+        /// is what the best places come to, tried out for the distance of the columns and for the rows: .553, and a twentieth of a face.
+        /// </summary>
+        [Test]
+        public void TwoTeamsFaceEachOther()
+        {
+            foreach (var glass in OnTheseGlasses)
+            {
+                var layout = Layout(glass.Width, glass.Height, glass.Below);
+                var fight = Party(FightOrder.TestStage, true);
+                TestContext.Out.WriteLine($"{glass}: at most {Check(Team(fight, layout, 0, 8).ToList(), layout, .56f, .06f, "arena on " + glass):0.00} of one is hidden");
+            }
+        }
+
+        /// <summary>Whoever fights is where the sim says, and nobody jumps on the way there.</summary>
+        [Test]
+        public void TheWayFromTheStandLeadsToTheRealPlace()
+        {
+            var fight = Party(FightOrder.TestStage);
+            var layout = Layout(1080, 2340);
+            var seen = 0;
+            var before = fight.Figures.Take(4).Select(f => f.ColumnAt(1)).ToArray();
+            for (var i = 0; i < 600; i++)
+            {
+                fight.SkipMoment();
+                fight.Pass(1f / 30);
+                for (var k = 0; k < 4; k++)
+                {
+                    var figure = fight.Figures[k];
+                    float real = figure.XAt(1), drawn = figure.ColumnAt(1), walked = Math.Abs(real - figure.XAt(0));
+                    Assert.LessOrEqual(Math.Abs(drawn - before[k]), (walked * 1.7f) + 1, "{0}, tick {1}", figure.Id, i);
+                    before[k] = drawn;
+                    if (Math.Abs(real - Shipped.Value.Combat.Battle.PartyPlaces![k].XMilli) < 6_000) continue;
+                    Assert.AreEqual(real, drawn, 1);
+                    seen++;
+                }
+            }
+            Assert.Greater(seen, 50);
+        }
+
+        private static readonly (float Width, float Height, float Below)[] OnTheseGlasses = { (1080, 1920, 24), (1080, 2340, 100), (1440, 1920, 24) };
+
+        private static readonly Lazy<GameConfig> Shipped = new Lazy<GameConfig>(() => ConfigLoader.Load(ConfigFiles.FromFolder(InRepo("config"))));
+
+        /// <summary>One place, and everybody who may stand there.</summary>
+        private sealed class Standing
+        {
+            public Standing(FigurePlace place, Shape[] shapes) => (Place, Shapes) = (place, shapes);
+            public FigurePlace Place { get; }
+            public Shape[] Shapes { get; }
+        }
+
+        /// <summary>What is solid, in cells of so many pixels of the art, seen from the feet. It looks to the left.</summary>
+        private sealed class Shape
+        {
+            public string Name = "";
+            public int Left, Top, Right, Head, Rows;
+            public float Cell = 4;
+            public bool[][] Solid = Array.Empty<bool[]>();
+
+            public bool At(float x, float y)
+            {
+                int column = (int)Math.Floor((x - Left) / Cell), row = (int)Math.Floor((y - Top) / Cell);
+                return row >= 0 && row < Solid.Length && column >= 0 && column < Solid[row].Length && Solid[row][column];
+            }
+
+            /// <summary>The upper quarter of the body, as wide as a head.</summary>
+            public bool IsFace(float x, float y) => y >= -Rows && y < -Rows * .75f && Math.Abs(x - Head) < 28;
+        }
+
+        private static readonly Lazy<Shape[]> Heroes = new Lazy<Shape[]>(() => JObject.Parse(File.ReadAllText(Path.Combine(Here(), "silhouettes.json"))).Properties().Select(unit => new Shape
+        {
+            Name = unit.Name,
+            Left = (int)unit.Value["x"]!,
+            Top = (int)unit.Value["y"]!,
+            Right = (int)unit.Value["right"]!,
+            Head = (int)unit.Value["head"]!,
+            Rows = Body.Of(unit.Name, false).Rows,
+            Solid = unit.Value["cells"]!.Select(row => ((string)row!).SelectMany(digit => Enumerable.Range(0, 4).Select(bit => (Convert.ToInt32(digit.ToString(), 16) & (8 >> bit)) != 0)).ToArray()).ToArray(),
+        }).ToArray());
+
+        private static Shape StandIn(PlainShape shape, Body body)
+        {
+            const int cells = 64;
+            var frame = (body.IsBoss ? FieldLayout.BossFrame : FieldLayout.Frame) * body.PlainScale;
+            return new Shape
+            {
+                Name = shape.ToString(),
+                Left = (int)(-frame / 2),
+                Top = (int)(-frame * FieldLayout.FeetFromTop / FieldLayout.Frame),
+                Right = (int)(frame / 2),
+                Rows = body.Rows,
+                Cell = frame / cells,
+                Solid = Enumerable.Range(0, cells).Select(row => Enumerable.Range(0, cells).Select(column => PlainLooks.Pixel(shape, (column + .5f) / cells, (row + .5f) / cells, 1f / cells).Solid > .5f).ToArray()).ToArray(),
+            };
+        }
+
+        private static IEnumerable<Standing> Team(Fight fight, FieldLayout layout, int from, int count) =>
+            fight.Figures.Skip(from).Take(count).Select(figure => new Standing(fight.Place(layout, figure), Heroes.Value));
+
+        /// <summary>At the start, everybody there. Against a team: the same four on the other side, as ArenaSetup puts them.</summary>
+        private static Fight Party(string stage, bool againstATeam = false)
+        {
+            var test = FightOrder.Test(Shipped.Value, 1);
+            var fight = new FightOrder(stage, test.Party, 1).Start(Shipped.Value);
+            if (againstATeam)
+            {
+                var ids = test.Party.Select(p => p.UnitId).ToArray();
+                var theirs = fight.Setup.Players.Select(p => p with { StartX = fight.Rules.Movement.FieldWidthMilli - p.StartX }).ToArray();
+                fight = new Fight(fight.Rules, fight.Setup with { Waves = new[] { new WaveSetup { Enemies = theirs } } }, 1, ids.Concat(ids).ToArray(), new[] { 1 });
+            }
+            fight.SkipMoment();
+            return fight;
+        }
+
+        /// <returns>The largest part of one that others hide.</returns>
+        private static float Check(IReadOnlyList<Standing> all, FieldLayout layout, float most, float mostOfTheFace, string where)
+        {
+            var worst = 0f;
+            foreach (var one in all)
+                foreach (var shape in one.Shapes)
+                {
+                    int way = one.Place.Flipped ? -1 : 1;
+                    float a = one.Place.X + (way * shape.Left * one.Place.Scale), b = one.Place.X + (way * shape.Right * one.Place.Scale);
+                    var name = $"{where}, {shape.Name} at {one.Place.X:0} {one.Place.FeetY:0}";
+                    Assert.GreaterOrEqual(Math.Min(a, b), -.5f, name + ": left edge");
+                    Assert.LessOrEqual(Math.Max(a, b), layout.Width + .5f, name + ": right edge");
+                    Assert.GreaterOrEqual(one.Place.FeetY + (shape.Top * one.Place.Scale), 0, name + ": top");
+                    float hidden = 0, face = 0;
+                    var by = "";
+                    foreach (var other in all.Where(o => o.Place.Order > one.Place.Order))
+                    {
+                        var worstOther = other.Shapes.Select(front => (Part: Hidden(one.Place, shape, other.Place, front), front.Name)).OrderByDescending(h => h.Part.All).First();
+                        hidden += worstOther.Part.All;
+                        by += $" {worstOther.Name} {worstOther.Part.All:0.00}";
+                        face = Math.Max(face, other.Shapes.Max(front => Hidden(one.Place, shape, other.Place, front).Face));
+                    }
+                    Assert.LessOrEqual(hidden, most, "{0} is hidden by{1}", name, by);
+                    if (one.Shapes.Length > 1) Assert.LessOrEqual(face, mostOfTheFace, "{0}: the face", name);
+                    worst = Math.Max(worst, hidden);
+                }
+            return worst;
+        }
+
+        private static (float All, float Face) Hidden(in FigurePlace behind, Shape shape, in FigurePlace before, Shape front)
+        {
+            int all = 0, hidden = 0, face = 0, hiddenFace = 0;
+            for (var row = 0; row < shape.Solid.Length; row++)
+                for (var column = 0; column < shape.Solid[row].Length; column++)
+                {
+                    if (!shape.Solid[row][column]) continue;
+                    float x = shape.Left + ((column + .5f) * shape.Cell), y = shape.Top + ((row + .5f) * shape.Cell);
+                    float overX = behind.X + ((behind.Flipped ? -x : x) * behind.Scale) - before.X, overY = behind.FeetY + (y * behind.Scale) - before.FeetY;
+                    var isHidden = front.At((before.Flipped ? -overX : overX) / before.Scale, overY / before.Scale);
+                    var isFace = shape.IsFace(x, y);
+                    all++;
+                    if (isFace) face++;
+                    if (isHidden) hidden++;
+                    if (isHidden && isFace) hiddenFace++;
+                }
+            return (hidden / (float)all, hiddenFace / (float)Math.Max(1, face));
         }
 
         /// <summary>
@@ -198,7 +393,7 @@ namespace Game.BattleView.Tests
 
         private static float Off(float at) => at - (float)Math.Round(at);
 
-        private static FieldLayout Layout(float width, float height) => new FieldLayout(width, height, 0, 20_000, 4_000);
+        private static FieldLayout Layout(float width, float height, float below = 0) => new FieldLayout(width, height, below, 20_000, 4_000);
 
         private static string Here([CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
 

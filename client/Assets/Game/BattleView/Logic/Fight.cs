@@ -93,6 +93,7 @@ namespace Game.BattleView
             if (ids.Count != State.Units.Length) throw new ArgumentException($"{State.Units.Length} units and {ids.Count} ids", nameof(ids));
             _figures = new Figure[ids.Count];
             for (var i = 0; i < _figures.Length; i++) _figures[i] = new Figure(State.Units[i], ids[i]);
+            Stands.Give(_figures, rules.Movement.FieldWidthMilli);
             Read(true);
             if (source == null) return;
             SkipMoment();
@@ -195,7 +196,7 @@ namespace Game.BattleView
         }
 
         public FigurePlace Place(FieldLayout layout, Figure figure) => layout.Place(
-            figure.XAt(Clock.Blend), figure.RowAt(Clock.Blend), figure.IsEnemy, figure.Body, figure.Unit.Index);
+            figure.ColumnAt(Clock.Blend), figure.RowAt(Clock.Blend), figure.IsEnemy, figure.Body, figure.Unit.Index);
 
         /// <summary>
         /// The time is the server's: nothing holds it, no way between two battles stops it, and a display that is behind hurries.

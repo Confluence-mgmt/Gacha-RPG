@@ -292,7 +292,7 @@ namespace Game.BattleView.Tests
             var layout = Layout(width, height, safeBottom);
             Assert.AreEqual(field, layout.FieldHeight, 0.01f);
             Assert.AreEqual(1871 - 1085, height - safeBottom - layout.FieldHeight, 0.01f, "cards and items keep their distance from the bottom");
-            Assert.AreEqual(420, layout.BandBottom - layout.BandTop, 0.01f);
+            Assert.AreEqual(480, layout.BandBottom - layout.BandTop, 0.01f);
             Assert.That(layout.BandBottom, Is.InRange(field - 160, field - 125), "nobody stands behind the boss strip");
 
             foreach (var depth in new[] { 0, 500, 1_500, 2_000, 2_500, 3_500, 4_000 })
@@ -539,7 +539,7 @@ namespace Game.BattleView.Tests
                     var fight = new FightOrder(stage.Id, team, (ulong)seed).Start(Shipped.Value);
                     fight.SkipMoment();
                     var party = fight.Figures.Take(4).ToArray();
-                    foreach (var one in party) Assert.AreEqual(one.Unit.Movement.Y, one.RowAt(1), "at the start they stand where the sim says");
+                    CollectionAssert.AreEqual(party.OrderBy(p => p.Unit.Movement.Y), party.OrderBy(p => p.RowAt(1)), "further apart than in the sim, but who is nearer there is nearer here");
                     for (var i = 0; i < 120 * SimInfo.TicksPerSecond && !fight.IsOver; i++)
                     {
                         Tick(fight, 1f / SimInfo.TicksPerSecond);
