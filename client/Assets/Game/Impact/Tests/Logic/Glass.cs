@@ -21,6 +21,7 @@ namespace Game.Impact.Tests
         private static readonly byte[] Dot = PlainLooks.PaintDot(64), White = Enumerable.Repeat((byte)255, 4).ToArray();
         private static readonly float[] Linears = Enumerable.Range(0, 256).Select(v => Linear(v / 255f)).ToArray();
 
+        private int _who = -1;
         private readonly Fight _fight;
         private readonly FieldLayout _layout;
         private readonly float _scale;
@@ -32,6 +33,7 @@ namespace Game.Impact.Tests
             (_fight, _layout, _scale) = (fight, layout, scale);
             (Width, Height) = ((int)(layout.Width * scale), (int)(layout.FieldHeight * scale));
             Light = new float[Width * Height * 3];
+            Who = new int[Width * Height];
         }
 
         public int Width { get; }
@@ -39,6 +41,9 @@ namespace Game.Impact.Tests
 
         /// <summary>Red, green and blue of each pixel, linear, the highest row first.</summary>
         public float[] Light { get; }
+
+        /// <summary>Which figure is there, the front one, by its index. Below 0: none.</summary>
+        public int[] Who { get; }
 
         /// <summary>The colors of the elements as EffectPainter hands them over.</summary>
         public static float[] Colors { get; } = ((Element[])Enum.GetValues(typeof(Element))).SelectMany(e => Rgb(ImpactRows.TintOf(e))).ToArray();
@@ -60,7 +65,13 @@ namespace Game.Impact.Tests
             }
             for (var i = ImpactShow.BehindTheFigures; i < ImpactShow.UnderTheFigures; i++) Put(show.Field[i]);
             if (effects != null && !without) Put(effects.Under);
-            foreach (var figure in figures) Put(figure, time);
+            for (var i = 0; i < Who.Length; i++) Who[i] = -1;
+            foreach (var figure in figures)
+            {
+                _who = figure.Unit.Index;
+                Put(figure, time);
+            }
+            _who = -1;
             if (without) return;
             if (effects != null) Put(effects.Over);
             for (var i = ImpactShow.UnderTheFigures; i < show.Field.Length; i++) Put(show.Field[i]);
@@ -139,6 +150,7 @@ namespace Game.Impact.Tests
                     var there = picture[from + 3] / 255f * alpha;
                     if (there <= 0) continue;
                     var gray = Linears[picture[from]];
+                    if (_who >= 0 && there > .5f) Who[(row * Width) + column] = _who;
                     var at = ((row * Width) + column) * 3;
                     Light[at] += ((gray * red) - Light[at]) * there;
                     Light[at + 1] += ((gray * green) - Light[at + 1]) * there;

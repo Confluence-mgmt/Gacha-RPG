@@ -46,6 +46,10 @@ namespace Game.Impact
         /// <summary>A light over the field falls so long at least, in seconds.</summary>
         private const double MostAlong = .1;
 
+        // A star from this size on is asked for with its place. So much of its picture is light.
+        private const int LargeStar = 260;
+        private const float StarFills = .65f;
+
         // Half dark and then black are one change only when they follow at once. Later a cut-in has come and gone between them.
         private const double MostOneChange = .3;
         private const string Night = "night";
@@ -73,7 +77,9 @@ namespace Game.Impact
         private double _shoneAt = double.NegativeInfinity, _deeperAt = double.NegativeInfinity;
         private float _dark, _aim;
         private bool _isDeeper;
-        private string? _covered;
+        private bool _hadPanel, _hadBand, _hadFigure, _hasPanel, _hasFigure, _hasBand, _isBandAsked, _isFollowed;
+        private double _panelAt = double.NegativeInfinity;
+        private ActionSlot _level = ActionSlot.Arts;
         private string _panel = Night;
 
         /// <param name="player">Whose phone this is, by BattleInput.PlayerSlot.</param>
@@ -181,7 +187,7 @@ namespace Game.Impact
             if ((_fight.Clock.Holds & (Hold.Player | Hold.Reading)) == 0) Run(Math.Min(seconds, FightClock.LongestFrame) * Ms);
             _hits.Draw(_field, _over, CutInShow.FirstShard, _time, ReducedFlashes ? _rules.Comfort.FlashBp / 10_000f : 1, ReducedShake ? _rules.Comfort.ShakeBp / 10_000f : 1, _layout);
             _effects?.Draw(_time, ReducedFlashes, _layout);
-            if (_isOn) CutInShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _now.Tint, _panel, _isLit, _isStill, _now.IsWhole, _layout);
+            if (_isOn) CutInShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _now.Tint, _hasPanel ? _panel : null, _hasFigure, _hasBand, _isFollowed, _isLit, _isStill, _now.IsWhole, _layout);
             else CutInShow.Clear(_over, ref _name, ref _levelWord);
             Darken(seconds);
             CountCutIn();
@@ -246,14 +252,24 @@ namespace Game.Impact
                 if (!(KindOf(what) is { } kind)) continue;
                 var isAll = kind == StrikeKind.Last;
                 var brings = Brings(what);
+                var isRefused = false;
+                // Where too much changed already, there is no effect, and the hit has the plain sparks.
+                if ((brings.OnTarget || brings.Floor || brings.Screen) && !_effects!.Hit(what.Source, what.Target, SlotOf(what).Slot, what.HitIndex, light.OnTarget, isLarge, isWhole && brings.Screen, _time)) isRefused = true;
                 // A plain hit has a few pieces of its element in place of the plain sparks.
-                var flies = brings.OnTarget || (_effects != null && what.Type == BattleEventType.Hit && _effects.Spray(what.Source, what.Target, (Element)what.Kind, light.OnTarget));
+                var flies = (brings.OnTarget && !isRefused) || (_effects != null && what.Type == BattleEventType.Hit && _effects.Spray(what.Source, what.Target, (Element)what.Kind, light.OnTarget));
                 Strike(kind, isAll ? -1 : what.Source, isAll ? fallen : what.Target, what.Type == BattleEventType.Hit ? (Element)what.Kind : Element.Neutral, light, (brings.OnTarget, brings.Floor, flies), (int)kind == strongest);
                 if ((int)kind == strongest) strongest = -1;
-                if (!brings.OnTarget && !brings.Floor && !brings.Screen) continue;
                 if (isWhole && brings.Screen) _shoneAt = _time;
-                _effects!.Hit(what.Source, what.Target, SlotOf(what).Slot, what.HitIndex, light.OnTarget, isLarge, isWhole, _time);
             }
+        }
+
+        /// <summary>The plain star of a hit covers as much as an effect does.</summary>
+        private bool HasRoomForAStar(StrikeRules row, int target)
+        {
+            if (target < 0 || row.FlashSize < LargeStar) return true;
+            var place = _fight.Place(_layout!, _fight.Figures[target]);
+            var size = row.FlashSize * StarFills;
+            return _guard.AskHere(LightBox.Around(place.X, place.FeetY - (place.Height / 2), size, size), row.FlashMs / Ms);
         }
 
         private (bool OnTarget, bool Floor, bool Screen) Brings(in BattleEvent what) =>
@@ -291,7 +307,7 @@ namespace Game.Impact
             var row = _rules.Strikes.Of(kind);
             Struck?.Invoke(kind, source, target);
             if (_layout == null) return;
-            _hits.Strike(kind, row, source, target, element, light.OnTarget && !has.OnTarget, light.Everywhere, !has.Sparks, !has.Floor, _time, _layout);
+            _hits.Strike(kind, row, source, target, element, light.OnTarget && !has.OnTarget && (light.Everywhere || HasRoomForAStar(row, target)), light.Everywhere, !has.Sparks, !has.Floor, _time, _layout);
             if (source >= 0 && !_fight.Figures[source].IsEnemy && IsArts(_fight.Figures[source].Unit.Action.Slot)) _struck[source] = true;
             if (light.Everywhere && kind != StrikeKind.Last) _shoneAt = _time;
             if (row.DarkMs > 0) _blackUntil = _fight.Clock.Time + (row.DarkMs / Ms * SimInfo.TicksPerSecond);
@@ -341,6 +357,9 @@ namespace Game.Impact
             // One that follows another begins with its figure, else the field would blink between the two.
             if (follows) (_ms, _from, _length) = (steps.StrikeMs, steps.StrikeMs, _length + steps.StrikeMs);
             else _from = 0;
+            _isFollowed = false;
+            if (!follows) (_hasPanel, _hasFigure) = (false, false);
+            if (!follows) (_hasBand, _isBandAsked) = (false, false);
             (_isLit, _isStill, _isAsked, _hasRushed, _hasTorn) = (false, false, !_now.IsWhole, !_now.IsWhole, !_now.IsWhole);
             Ask(Sound.Bell, 0, _now.IsWhole ? 1 : .5f);
             if (follows) Arrive(steps);
@@ -359,11 +378,13 @@ namespace Game.Impact
             var steps = _rules.CutIns.Of(_now.Level);
             _ms += ms;
             Arrive(steps);
+            // The band of its name, as soon as there is room for it.
+            if (!_isBandAsked && _ms >= steps.StrikeMs / 2f) (_isBandAsked, _hasBand) = (true, _hasPanel || _guard.HasRoom(CutInShow.BandOf(_layout!), ComesAndGoes));
             if (!_isAsked && steps.FlashMs > 0 && _ms >= steps.FlashAtMs)
             {
                 _isAsked = true;
                 // Its panel is still to come, or it is there and still has to go.
-                _isLit = !ReducedFlashes && _ms < steps.FlashAtMs + steps.FlashMs && _guard.AskWhole(steps.FlashMs / Ms, _hasRushed ? 1 : ComesAndGoes);
+                _isLit = !ReducedFlashes && (_hasPanel || !_hasRushed) && _ms < steps.FlashAtMs + steps.FlashMs && _guard.AskWhole(steps.FlashMs / Ms, _hasPanel || _hasRushed ? 0 : ComesAndGoes);
             }
             // Nobody else cuts my own one short.
             var isWaiting = (_waits > 0 && (_waiting[0].IsMine || !_now.IsMine)) || ArtsArePressed();
@@ -379,13 +400,15 @@ namespace Game.Impact
                 LetGo();
                 return;
             }
+            // Whoever waits comes with the end of this one, so its picture stays until then. To fade and be there again would be one more flash.
+            if (_ms < _length - steps.ExitMs) _isFollowed = _waits > 0;
             if (!_hasTorn && _ms >= _length - steps.ExitMs)
             {
                 _hasTorn = true;
                 Ask(Sound.Tear, 0, .6f);
             }
-            if (_ms < _length + (_holds ? _still : 0)) return;
-            _isOn = false;
+            if (_ms < _length + (_holds && !_isFollowed ? _still : 0)) return;
+            _isOn = _isFollowed;
             if (_waits > 0) Begin();
             else LetGo();
         }
@@ -396,17 +419,29 @@ namespace Game.Impact
             _hasRushed = true;
             Ask(Sound.Rush, 0, .7f);
             // It comes and goes. One that follows another at once changes the whole picture once more: the figure goes pale and gets its colors.
-            // When there was too much of that already, the figure only stands there, on the panel of the one before or on a dark one.
-            var follows = !string.IsNullOrEmpty(_covered);
-            // Its own white of a moment ago got its light only because there was room for the panel too: that room is not asked for twice.
-            _isStill = !_guard.HasRoom(follows ? ComesAndGoes + 1 : _isLit ? 1 : ComesAndGoes);
-            if (_isStill && follows && !CutInShow.IsPanelLeaving(_over)) return;
-            if (follows && !_isStill) _guard.Change();
-            if (_isStill && !follows)
+            // When there was too much of that already, the figure only stands there, on the panel of the one before.
+            var follows = _hadPanel && _hasPanel;
+            var isLeaving = follows && CutInShow.IsPanelLeaving(_over);
+            var figure = CutInShow.FigureOf(_now.Level, _layout!);
+            // The figure comes pale and gets its colors, which is one change. In the place of another one it is two.
+            _isStill = !_guard.HasRoom(figure, follows ? 2 : 1, follows && !isLeaving ? 1 : ComesAndGoes);
+            if (follows && !(isLeaving && _isStill))
             {
-                _panel = Night;
-                return;
+                if (_isStill) return;
+                _guard.Change();
+                if (isLeaving) _guard.Change(); // it went a part of its way already
             }
+            else
+            {
+                // No room for a panel at all: the figure stands in the field, or only the name is there.
+                _hasPanel = !_isStill;
+                _hasFigure = _hasPanel || _guard.HasRoom(figure, ComesAndGoes);
+                if (!_hasPanel) return;
+                _panelAt = _time;
+            }
+            _hasBand = true;
+            if (follows) _guard.Change(figure);
+            _guard.Change(figure, (_rules.CutIns.Of(_now.Level).ColorMs - _rules.CutIns.Of(_now.Level).StrikeMs) / Ms);
             _panel = !ReducedFlashes && _guard.Ask() ? _now.Tint : Night;
         }
 
@@ -440,7 +475,11 @@ namespace Game.Impact
                 _struck[i] &= works;
                 if (works) wanted = Math.Max(wanted, _struck[i] ? rules.StrikeBp : rules.ArtsBp);
             }
+            // His cut-in runs, so his Arts comes next: the field gets dark together with the panel, and not in a second step after it.
+            if (_isOn && _now.IsWhole && _hasPanel && !_fight.IsOver) wanted = Math.Max(wanted, rules.ArtsBp);
             if (_fight.Clock.Time < _blackUntil) wanted = Math.Max(wanted, rules.StrikeBp);
+            // The way to the next battle gets dark by itself in a moment. A dark of ours that came now would only blink before it.
+            if (_fight.Moment.Kind == MomentKind.Between) wanted = 0;
             if (ReducedFlashes) wanted = Math.Min(wanted, rules.ArtsBp); // no jump to black and back
             Aim(wanted / 10_000);
             var isFaster = _aim > _dark || _isOn;
@@ -471,8 +510,8 @@ namespace Game.Impact
         {
             if (wanted == _aim) return;
             var isDeeper = wanted > _aim;
-            var isWhole = _isOn && _now.IsWhole;
-            var goesAlong = _time - _shoneAt < MostAlong || (isWhole && (_now.Level != ActionSlot.Arts ? CutInShow.Covering(_over) > 0 : (CutInShow.Covering(_over) > 0 && CutInShow.IsPanelLeaving(_over)) || CutInShow.IsLightLeaving(_over)));
+            var isWhole = _isOn && _now.IsWhole && _hasPanel;
+            var goesAlong = _time - _shoneAt < MostAlong || _time - _panelAt < MostAlong || (isWhole && (_now.Level != ActionSlot.Arts ? CutInShow.Covering(_over) > 0 : (CutInShow.Covering(_over) > 0 && CutInShow.IsPanelLeaving(_over)) || CutInShow.IsLightLeaving(_over)));
             // Half dark and then black is one change, and so is a black that was only on its way back to half.
             if (!goesAlong && !(isDeeper && _isDeeper && _aim > 0 && _time - _deeperAt < MostOneChange))
             {
@@ -485,14 +524,16 @@ namespace Game.Impact
             if (isDeeper) _deeperAt = _time;
         }
 
-        /// <summary>A panel or a band that comes, goes or gets another color changes a large part of the glass. The guard counts it.</summary>
+        /// <summary>What a cut-in lays over the field changes it when it comes and when it goes. The guard counts it, each where it is.</summary>
         private void CountCutIn()
         {
-            var covers = CutInShow.CoverOf(_over);
-            if (covers == _covered) return;
-            // The band of its name is there a moment before the panel: one coming, not two.
-            if (_covered != "" || covers == null) _guard.Change();
-            _covered = covers;
+            bool panel = CutInShow.HasPanel(_over), band = CutInShow.HasBand(_over), figure = CutInShow.HasFigure(_over) && !panel;
+            if (panel && !_hadPanel) _guard.Open();
+            if (!panel && _hadPanel) _guard.Close();
+            if (_layout != null && band != _hadBand && panel == _hadPanel) _guard.Change(CutInShow.BandOf(_layout));
+            if (_layout != null && figure != _hadFigure && panel == _hadPanel) _guard.Change(CutInShow.FigureOf(_level, _layout));
+            (_hadPanel, _hadBand, _hadFigure) = (panel, band, figure);
+            _level = _now.Level;
         }
 
         private bool IsOnTheWay => _fight.Moment.DarkAtTime(_fight.Clock.Time) > 0;
@@ -503,7 +544,7 @@ namespace Game.Impact
             _effects?.Clear();
             if (_isOn || _waits > 0) LetGo();
             (_isOn, _waits, _goodbye, _asked, _dark, _aim) = (false, 0, 0, 0, 0, 0);
-            _blackUntil = _shoneAt = _deeperAt = double.NegativeInfinity;
+            _blackUntil = _shoneAt = _deeperAt = _panelAt = double.NegativeInfinity;
             for (var i = 0; i < _field.Length; i++) _field[i].Alpha = 0;
             for (var i = 0; i < _over.Length; i++) _over[i].Alpha = 0;
             CountCutIn();

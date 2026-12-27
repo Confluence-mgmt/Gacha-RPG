@@ -457,32 +457,52 @@ namespace Game.Impact.Tests
                 }
         }
 
-        /// <summary>With the words of the overlay, at both speeds, with and without less light, on a dark and on a bright ground.</summary>
+        /// <summary>
+        /// Whole fights with the words of the overlay: each kind of cut-in, alone, twice as fast and together, with a finger that taps every Arts
+        /// and without one. Each fight is measured on all four grounds at once, so every seed counts on every ground. Twenty fights for each kind
+        /// of cut-in and finger: every third one alone, twice as fast or together, and all twenty in each of the three when the build machine is
+        /// given time (GAME_ALL_FIGHTS=1, six minutes).
+        /// </summary>
         [Test, Combinatorial]
-        public void OneLimitForTheWholeScreen([Values("alone", "alone at 2x", "together")] string how, [Values] bool isCalm)
+        public void OneLimitForTheWholeScreen([Values("alone", "alone at 2x", "together")] string how, [Values(CutInMode.Full, CutInMode.Short, CutInMode.Off)] CutInMode mode, [Values] bool isTapping)
+        {
+            var third = how == "alone" ? 0 : how == "together" ? 2 : 1; // so 15, with many short cut-ins one after the other, is alone, and the worst one, 11, together
+            var isAll = Environment.GetEnvironmentVariable("GAME_ALL_FIGHTS") == "1";
+            Assert.Greater(Measure(how, mode, isTapping, false, Enumerable.Range(1, 20).Where(seed => isAll || seed % 3 == third)), 0, "the words may still shine when there is room");
+        }
+
+        [Test, Combinatorial]
+        public void OneLimitWithLessLight([Values("alone", "alone at 2x", "together")] string how, [Values(CutInMode.Full, CutInMode.Short)] CutInMode mode) =>
+            Measure(how, mode, false, true, new[] { 1, 2, 3, 4, 15 });
+
+        /// <returns>How many words shone.</returns>
+        private static int Measure(string how, CutInMode mode, bool isTapping, bool isCalm, IEnumerable<int> seeds)
         {
             var isTogether = how == "together";
+            var grounds = new float?[] { null, .2f, .45f, .8f };
             var words = 0;
-            var grounds = new float?[] { null, .45f };
-            foreach (var seed in new ulong[] { 1, 2, 3, 4, 15 }) // 15: many short cut-ins, one after the other
+            var tooMuch = new List<string>();
+            foreach (var seed in seeds)
             {
-                var fight = Fights.Start(seed, isTogether ? Fights.OfTwoPlayers : seed >= 4 ? Fights.WithAWeakBoss : null, false);
+                var fight = Fights.Start((ulong)seed, isTogether ? Fights.OfTwoPlayers : seed >= 4 ? Fights.WithAWeakBoss : null, false);
                 if (how == "alone at 2x") fight.Clock.NextSpeed();
                 Assert.AreEqual(how == "alone at 2x" ? 2 : 1, fight.Clock.Speed);
-                var seen = new SeenCutIns(null, _ => { }) { Mode = seed == 3 || seed == 15 ? CutInMode.Short : CutInMode.Full };
-                var screen = new WholeScreen(fight, isCalm, grounds, seen);
-                for (var after = 0f; after < 6; after += fight.IsOver ? Stage.Picture : 0) screen.Next();
-                for (var g = 0; g < grounds.Length; g++)
+                var screen = new WholeScreen(fight, isCalm, grounds, new SeenCutIns(null, _ => { }) { Mode = mode });
+                var (mine, others) = (Attacks.Tapping(fight), Attacks.Tapping(fight, 1));
+                for (var after = 0f; after < 6; after += fight.IsOver ? Stage.Picture : 0)
                 {
-                    var (area, at) = screen.LargestThrice(g);
-                    var what = $"seed {seed}, {screen.Show.Seen.Mode}, ground {grounds[g]}: {screen.MostBegan} [{screen.WhichBegan}], {area / 1000:0}k at {at:0.00}, words {screen.WordsShone}, hits {screen.HitsShone}";
-                    TestContext.Out.WriteLine(what);
-                    Assert.LessOrEqual(screen.MostBegan, 3, "lights in one second, " + what);
-                    Assert.Less(area, WholeScreen.LargeArea, "a large place flashed three times in one second, " + what);
+                    if (isTapping) mine();
+                    if (isTapping && isTogether) others();
+                    screen.Next();
                 }
                 words += screen.WordsShone;
+                var areas = grounds.Select((_, g) => screen.LargestThrice(g)).ToArray();
+                var what = $"seed {seed}: {screen.MostBegan} [{screen.WhichBegan}], {string.Join(" ", areas.Select(a => $"{a.Area / 1000:0}k at {a.At:0.00}"))}, words {screen.WordsShone}, hits {screen.HitsShone}";
+                TestContext.Out.WriteLine(what);
+                if (screen.MostBegan > 3 || areas.Any(a => a.Area >= WholeScreen.LargeArea)) tooMuch.Add(what);
             }
-            Assert.Greater(words, 0, "the words may still shine when there is room");
+            CollectionAssert.IsEmpty(tooMuch, "more than three lights, or a large place that flashed three times, in one second");
+            return words;
         }
 
         [Test]

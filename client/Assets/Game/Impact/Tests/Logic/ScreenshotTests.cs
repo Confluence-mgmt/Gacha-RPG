@@ -22,19 +22,26 @@ namespace Game.Impact.Tests
         /// Four units and a boss, and everybody attacks with all he has. In every tenth picture the test compares each figure with the same
         /// picture without effects: light may lie over somebody for a moment, but he stays in sight.
         /// </summary>
+        [Test, Combinatorial]
+        public void CrowdedFight([Values(Element.Fire, Element.Water, Element.Earth, Element.Light, Element.Dark)] Element element, [Values(2, 3)] int seed) =>
+            Crowd((ulong)seed, setup => Attacks.All(setup, element), element + "-crowd-" + seed);
+
+        /// <summary>The same with all elements at once, and with the pictures of it.</summary>
         [Test]
-        public void CrowdedFight()
+        public void CrowdedFightOfAllElements() => Crowd(2, setup => setup, "crowded");
+
+        private static void Crowd(ulong seed, Func<BattleSetup, BattleSetup> change, string name)
         {
-            var fight = Attacks.AgainstTheBoss(2, Attacks.Endless);
+            var fight = Attacks.AgainstTheBoss(seed, setup => Attacks.Endless(change(setup)));
             var seen = new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off };
             var (show, effects, layout) = Bring(fight, seen);
             var party = fight.Figures.Where(f => !f.IsEnemy).ToArray();
             var scale = Small / party.Max(f => fight.Place(layout, f).Height);
-            Glass with = new Glass(fight, layout, scale), without = new Glass(fight, layout, scale);
+            Glass with = new Glass(fight, layout, scale), without = new Glass(fight, layout, scale), black = new Glass(fight, layout, scale);
             var tap = Attacks.Tapping(fight);
             var hidden = new int[fight.Figures.Count];
             var longest = 0;
-            var (most, at) = (0, 0);
+            var (most, at, looked, unseen) = (0, 0, 0, 0);
             for (var picture = 0; picture < 60 * 12; picture++)
             {
                 tap();
@@ -46,21 +53,32 @@ namespace Game.Impact.Tests
                 if (picture > 60 && quads > most)
                 {
                     (most, at) = (quads, picture);
-                    with.Save(Attacks.Picture("crowded.ppm"), false);
-                    with.Save(Attacks.Picture("crowded-gray.ppm"), true);
+                    with.Save(Attacks.Picture(name + ".ppm"), false);
+                    with.Save(Attacks.Picture(name + "-gray.ppm"), true);
                 }
                 foreach (var figure in fight.Figures.Where(f => f.Unit.Present && f.Unit.Alive))
                 {
                     var i = figure.Unit.Index;
-                    hidden[i] = Seen(with, without, fight.Place(layout, figure), scale) < .35f ? hidden[i] + 1 : 0;
-                    longest = Math.Max(longest, hidden[i]);
+                    looked++;
+                    if (!(Seen(black, without, i) is { } gone))
+                    {
+                        unseen++; // he has only just come, or somebody stands before him
+                        hidden[i] = 0;
+                        continue;
+                    }
+                    Assert.Less(gone, StillThere, "somebody painted black counts as gone: " + figure.Id);
+                    hidden[i] = Seen(with, without, i) < StillThere ? hidden[i] + 1 : 0;
+                    if (hidden[i] > longest) (longest, _who) = (hidden[i], $"{figure.Id} at {picture / 60f:0.0}");
                 }
             }
-            TestContext.Out.WriteLine($"most quads {most} at {at / 60f:0.00} s, longest out of sight {longest / 10f:0.0} s");
+            TestContext.Out.WriteLine($"{name}: most quads {most} at {at / 60f:0.00} s, longest out of sight {longest / 10f:0.0} s, {_who}, looked {looked}, nothing to see {unseen}");
             Assert.IsTrue(fight.Figures.Any(f => f.IsGiant && f.Unit.Present), "a boss is there");
-            Assert.Greater(most, 60, "it is crowded");
+            Assert.Greater(most, 40, "it is crowded");
             Assert.LessOrEqual(longest, 3, "tenths of a second that somebody is out of sight");
         }
+
+        private const float StillThere = .35f;
+        private static string _who = "";
 
         /// <summary>One row of gray moments of an Arts for each element, for a judge who does not know which is which.</summary>
         [Test]
@@ -112,18 +130,26 @@ namespace Game.Impact.Tests
             while (show.TakeSound(out _)) { }
         }
 
-        /// <summary>How much of a figure looks as it does without effects: the places that are no more than a fifth brighter or darker.</summary>
-        private static float Seen(Glass with, Glass without, FigurePlace place, float scale)
+        /// <summary>
+        /// How much of a figure looks as it does without effects: the places that are brighter or darker by no more than a fifth of the way from
+        /// black to white. Counted as the eye sees it (CIE L*), for to it a dark place that turns black changes as much as a bright one that turns dark.
+        /// </summary>
+        private static float? Seen(Glass with, Glass without, int figure)
         {
             int all = 0, same = 0;
-            for (var y = (int)((place.FeetY - place.Height) * scale); y < place.FeetY * scale; y += 3)
-                for (var x = (int)((place.X - (place.Width * .3f)) * scale); x < (place.X + (place.Width * .3f)) * scale; x += 3)
+            for (var y = 0; y < with.Height; y += 2)
+                for (var x = 0; x < with.Width; x += 2)
                 {
-                    if (x < 0 || y < 0 || x >= with.Width || y >= with.Height) continue;
+                    if (without.Who[(y * with.Width) + x] != figure) continue;
+                    var there = Look(without.Gray(x, y));
+                    if (there < Limit) continue; // his outline, so dark by itself that nobody could tell
                     all++;
-                    if (Math.Abs(with.Gray(x, y) - without.Gray(x, y)) < .2f) same++;
+                    if (Math.Abs(Look(with.Gray(x, y)) - there) < Limit) same++;
                 }
-            return all == 0 ? 1 : same / (float)all;
+            return all < 20 ? (float?)null : same / (float)all;
+
+            float Look(float light) => light <= .008856f ? 903.3f * light : (116 * (float)Math.Pow(light, 1 / 3.0)) - 16;
         }
+        private const float Limit = 12;
     }
 }

@@ -40,6 +40,13 @@ light back in the same picture. `EffectsTests.ItStaysCheapAndMakesNoGarbage` has
 **Light and the guard.** With a light from the guard an impact is there at once, white in its middle. Without one it grows for four ticks, weaker and with no
 white. What lies over the whole field never moves, also when the one who was hit does: each piece only goes, so it is one flash and not several.
 
+Before it comes, each effect tells the guard its place and how much of the glass it changes (`EffectShow.AreaOf`, measured on four grounds, and
+`LightBudgetTests.AnEffectIsNoLargerThanItSays` holds it to that). Where the place flashed twice already it comes at .7 of its size, and where that is too
+much as well the hit has its plain sparks. Whoever makes a shape larger or brighter sees that test go red, and writes the new area down.
+
+**Whoever is hit stays in sight.** `ScreenshotTests.CrowdedFight`: one Arts after the other from everybody, for each element. A figure counts as gone when
+fewer than a third of its places look as they do without effects, as the eye counts light and dark (CIE L*). Never longer than .3 s.
+
 **Real pictures later.** Paint the atlas anew with the same cells (`EffectAtlas.PlaceOf`), as a file or in `EffectAtlas.Paint`. Nothing else changes.
 Record of the stand-ins: `client/Assets/Art/Effects/asset.json`.
 

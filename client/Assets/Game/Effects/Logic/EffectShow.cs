@@ -17,12 +17,21 @@ namespace Game.Effects
         /// <summary>The most quads in one picture, for the buffers.</summary>
         public const int MostUnder = 96, MostOver = 320;
 
+        /// <summary>
+        /// How much of the glass changes by a tenth or more when an effect of size 1 is on somebody of full height, in square units, measured on
+        /// four grounds from dark to bright: before the hit, and on the target with the floor under him. In the order of the elements.
+        /// </summary>
+        public static float AreaOf(Element element, bool isBefore) => (isBefore ? Before : OnHit)[(int)element];
+
+        private static readonly float[] Before = { 0, 44_000, 47_000, 23_000, 47_000, 33_000 }, OnHit = { 0, 100_000, 90_000, 125_000, 150_000, 145_000 };
+
         private const int MostRuns = 48;
         private const float ImpactTicks = 12, GlowTicks = 26, FloorTicks = 24, SprayTicks = 9, GrowsIn = 4, Small = .7f;
 
         private static readonly EffectCue[] Sprays = Array.ConvertAll((Element[])Enum.GetValues(typeof(Element)), e => new EffectCue(EffectId.Spray(e), 0, 0, 0, 0, 0));
 
         private readonly Fight _fight;
+        private readonly FlashGuard _guard;
         private readonly EffectBook _book;
         private readonly Run[] _runs = new Run[MostRuns];
         private readonly double[] _since;
@@ -35,11 +44,12 @@ namespace Game.Effects
         private Run _screen;
         private double _screenAt = double.NegativeInfinity;
         private EffectPlace _screenPlace;
-        private FieldLayout? _screenLayout;
+        private FieldLayout? _screenLayout, _layout;
 
         public EffectShow(Fight fight, EffectBook book)
         {
             _fight = fight;
+            _guard = fight.Flashes;
             _book = book;
             var count = fight.Figures.Count;
             (_since, _pose, _next) = (new double[count], new Pose[count], new int[count]);
@@ -77,14 +87,18 @@ namespace Game.Effects
 
         /// <summary>A hit of the fight.</summary>
         /// <param name="isLit">The guard allows a small light. Without it the shapes come softly, and nothing in them is white.</param>
-        /// <param name="isLarge">It allows one over a large part of the glass. Without it the effect stays below that.</param>
+        /// <param name="isLarge">It allows one over a large part of the glass. Without it, or without room in this place, the effect is small.</param>
         /// <param name="hasScreen">Then the light over the whole field comes too, one for all hits of a moment.</param>
         /// <param name="now">On a real clock, in seconds.</param>
-        public void Hit(int source, int target, ActionSlot slot, int hit, bool isLit, bool isLarge, bool hasScreen, double now)
+        /// <returns>False: too much changed in this place already, also for a small one. Nothing comes on the target.</returns>
+        public bool Hit(int source, int target, ActionSlot slot, int hit, bool isLit, bool isLarge, bool hasScreen, double now)
         {
-            if (source < 0 || target < 0 || !IsShown(slot)) return;
+            if (source < 0 || target < 0 || !IsShown(slot)) return false;
             var cues = _book.Of(source, Poses.Of(slot, 0));
-            if (isLit && _litAt != now) (_litAt, Shone) = (now, Shone + 1);
+            var most = isLarge ? float.PositiveInfinity : Small;
+            // Together with the light over the field it is one change for the eye, up and down again.
+            var comes = hasScreen || AsksOnTarget(cues, HitOf(cues, hit), source, target, ref most);
+            if (isLit && comes && _litAt != now) (_litAt, Shone) = (now, Shone + 1);
             foreach (var cue in cues)
             {
                 if (cue.Hit < 0 || cue.Hit != HitOf(cues, hit)) continue;
@@ -97,8 +111,33 @@ namespace Game.Effects
                     _screenLayout = null;
                     continue;
                 }
-                Start(cue, source, target, _fight.Clock.Time + cue.Ticks, layer == EffectLayer.Impact ? ImpactTicks : layer == EffectLayer.Floor ? FloorTicks : GlowTicks, isLit, isLarge ? cue.Id.Scale : Math.Min(cue.Id.Scale, Small));
+                if (comes) Start(cue, source, target, _fight.Clock.Time + cue.Ticks, layer == EffectLayer.Impact ? ImpactTicks : layer == EffectLayer.Floor ? FloorTicks : GlowTicks, isLit, Math.Min(cue.Id.Scale, most));
             }
+            return comes;
+        }
+
+        /// <summary>All layers of a hit are one in this place. As large as it is written, or small, or not at all.</summary>
+        private bool AsksOnTarget(EffectCue[] cues, int hit, int source, int target, ref float most)
+        {
+            var scale = 0f;
+            var element = Element.Neutral;
+            foreach (var cue in cues)
+                if (cue.Hit == hit && cue.Id.Layer != EffectLayer.Screen && cue.Id.Scale > scale) (scale, element) = (cue.Id.Scale, cue.Id.Element);
+            if (scale == 0) return true;
+            if (Asks(source, target, 1, OnHit[(int)element], Math.Min(scale, most), ImpactTicks)) return true;
+            var fits = scale > Small && most > Small && Asks(source, target, 1, OnHit[(int)element], Small, ImpactTicks);
+            most = Small;
+            return fits;
+        }
+
+        /// <param name="way">How far from the one who does it to the other.</param>
+        private bool Asks(int source, int target, float way, float area, float scale, float ticks)
+        {
+            if (_layout == null) return true; // nobody sees it
+            FigurePlace from = _fight.Place(_layout, _fight.Figures[source]), to = target < 0 ? from : _fight.Place(_layout, _fight.Figures[target]);
+            var size = (float)Math.Sqrt(area) * scale * Math.Min(1, (way > 0 ? to : from).Height / EffectMoves.FullHeight);
+            var middle = LightBox.Around(from.X + ((to.X - from.X) * way), from.FeetY - (from.Height / 2) + ((to.FeetY - (to.Height / 2) - from.FeetY + (from.Height / 2)) * way), size, size);
+            return _guard.AskHere(middle, ticks / SimInfo.TicksPerSecond / _fight.Clock.Speed);
         }
 
         /// <summary>A hit without an effect of its own, such as a basic attack.</summary>
@@ -126,6 +165,7 @@ namespace Game.Effects
         {
             Under.Clear();
             Over.Clear();
+            _layout = layout;
             var time = _fight.Clock.Time;
             for (var i = 0; i < _since.Length; i++) Follow(i, time);
             // Light over the field first: the shapes on the one who was hit lie over it.
@@ -195,7 +235,10 @@ namespace Game.Effects
                 if (cue.Hit >= 0) continue;
                 if (time < _since[index] + cue.Ticks) return;
                 if (cue.Id.Layer != EffectLayer.Charge && action.Target < 0) continue;
-                Start(cue, index, action.Target, _since[index] + cue.Ticks, Math.Max(1, cue.Until), true, cue.Id.Scale);
+                var (scale, lasts, way) = (cue.Id.Scale, Math.Max(1, cue.Until), cue.Id.Layer == EffectLayer.Charge ? 0 : cue.Id.Layer == EffectLayer.Travel ? .5f : 1);
+                var area = Before[(int)cue.Id.Element];
+                if (!Asks(index, action.Target, way, area, scale, lasts) && !Asks(index, action.Target, way, area, scale = Math.Min(scale, Small), lasts)) continue;
+                Start(cue, index, action.Target, _since[index] + cue.Ticks, lasts, true, scale);
             }
         }
 

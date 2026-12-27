@@ -24,7 +24,7 @@ namespace Game.Impact.Tests
         /// <summary>Not in git.</summary>
         public static string Picture(string name) => Path.Combine(Fights.Project, "client/Build/effects", name);
 
-        public static EffectBook Book(Fight fight) => new EffectBook(fight, _ => null, StandIn, text => throw new InvalidOperationException(text));
+        public static EffectBook Book(Fight fight) => new EffectBook(fight, _ => null, element => element == Element.Neutral ? null : StandIn(element), text => throw new InvalidOperationException(text));
 
         public static EffectShow Of(Fight fight) => new EffectShow(fight, Book(fight));
 

@@ -144,15 +144,19 @@ namespace Game.Impact.Tests
             var cells = Attacks.Elements.Select(element =>
             {
                 var used = new HashSet<EffectCell>();
-                var fight = Fights.Start(3, setup => Attacks.Endless(Attacks.All(setup, element)));
-                var stage = new WholeScreen(fight, false, (float?)null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
-                var tap = Attacks.Tapping(fight);
-                while (stage.Now < 8)
+                // Everything at once, and one alone: that one has room for the light over the field.
+                foreach (var isAlone in new[] { false, true })
                 {
-                    tap();
-                    stage.Next();
-                    foreach (var sheet in new[] { stage.Effects.Under, stage.Effects.Over })
-                        for (var i = 0; i < sheet.Count; i++) used.Add(sheet.Quads[i].Cell);
+                    var fight = isAlone ? Attacks.AgainstTheBoss(2, setup => Attacks.OnlyOneArts(Attacks.Endless(Attacks.All(setup, element)))) : Fights.Start(3, setup => Attacks.Endless(Attacks.All(setup, element)));
+                    var stage = new WholeScreen(fight, false, (float?)null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
+                    var tap = Attacks.Tapping(fight);
+                    while (stage.Now < 8)
+                    {
+                        tap();
+                        stage.Next();
+                        foreach (var sheet in new[] { stage.Effects.Under, stage.Effects.Over })
+                            for (var i = 0; i < sheet.Count; i++) used.Add(sheet.Quads[i].Cell);
+                    }
                 }
                 used.Remove(EffectCell.Shine); // plain light
                 return used;

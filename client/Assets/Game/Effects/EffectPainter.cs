@@ -32,14 +32,16 @@ namespace Game.Effects
         /// <param name="atlas">What EffectAtlas.Paint made, beside the main thread.</param>
         public EffectPainter(Transform root, byte[] atlas, Func<Element, Color> colorOf, EffectShow show)
         {
+            // First what can be missing: nothing is made yet that would stay behind.
+            var shader = Resources.Load<Shader>("Effects");
+            if (shader == null) throw new InvalidOperationException("the shader of the effects is not in this build");
+            if (atlas.Length != EffectAtlas.Bytes) throw new ArgumentException($"the atlas of the effects has {atlas.Length} bytes instead of {EffectAtlas.Bytes}", nameof(atlas));
             _holder = new GameObject("Effects");
             _holder.transform.SetParent(root, false);
             // Smaller copies of itself, for a shape on somebody small. They are linear numbers and not colors.
             _atlas = new Texture2D(EffectAtlas.Width, EffectAtlas.Height, TextureFormat.RG16, true, true) { name = "Effects", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             _atlas.SetPixelData(atlas, 0);
             _atlas.Apply(true, true);
-            var shader = Resources.Load<Shader>("Effects");
-            if (shader == null) throw new InvalidOperationException("the shader of the effects is not in this build");
             _material = new Material(shader) { mainTexture = _atlas };
             var elements = (Element[])Enum.GetValues(typeof(Element));
             _colors = new float[elements.Length * 3];

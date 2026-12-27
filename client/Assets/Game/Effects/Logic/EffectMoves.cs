@@ -11,6 +11,9 @@ namespace Game.Effects
     /// </summary>
     internal static class EffectMoves
     {
+        /// <summary>Whoever is taller, a giant, gets effects no larger than this one.</summary>
+        internal const float FullHeight = 240;
+
         private const float Floor = .32f, Pi = (float)Math.PI;
 
         /// <param name="t">How much of it has passed, 0 to 1.</param>
@@ -41,8 +44,9 @@ namespace Game.Effects
                     {
                         var turn = ((i / 7f) + (t * .8f)) * 2 * Pi;
                         pen.IsUnder = Math.Sin(turn) > 0;
-                        var high = own * (.5f + (.35f * t)) * Rise(t - (i * .05f), 5);
-                        pen.Up(Tongue(t, i), at.X + (Cos(turn) * own * .46f * (1 - (.3f * t))), at.Feet + 8 - (Sin(turn) * own * .15f), 90 + (Cos(turn) * 12), high, high * .8f, .8f * Fall(t, .82f), .7f, i % 2 == 0);
+                        // Those before him only reach his hips and are fainter, so he stays in sight.
+                        var high = own * (pen.IsUnder ? .5f + (.35f * t) : .34f + (.12f * t)) * Rise(t - (i * .05f), 5);
+                        pen.Up(Tongue(t, i), at.X + (Cos(turn) * own * .46f * (1 - (.3f * t))), at.Feet + 8 - (Sin(turn) * own * .15f), 90 + (Cos(turn) * 12), high, high * .8f, (pen.IsUnder ? .8f : .5f) * Fall(t, .82f), .7f, i % 2 == 0);
                     }
                     pen.IsUnder = false;
                     Embers(pen, at.X, at.Feet, own * .7f, t, 6, .9f * Fall(t, .8f));
@@ -80,7 +84,7 @@ namespace Game.Effects
                         var high = (i < 3 ? Math.Min(at.ToHigh * at.Scale, 400) * .8f : its) * (1.75f - (.75f * Math.Abs(side)) + (.4f * pen.Dice(i))) * (.4f + (.6f * Settle((t * 2.4f) - (.12f * pen.Dice(i + 9)))));
                         var x = at.ToX + (side * its * .62f);
                         if (i < 3) pen.Up(EffectCell.Flame, x, at.ToFeet + 12 - (its * .5f * t), 90 - (side * 16), high, high * .62f, .85f * Fall(t, .45f), .6f, i % 2 == 0);
-                        else pen.Up(Tongue(0, i), x, at.ToFeet + 16 - (its * .7f * t), 90 - (side * 26), high * .72f, high * .5f, .8f * Fall(t, .4f), .8f, side < 0);
+                        else pen.Up(Tongue(0, i), x, at.ToFeet + 16 - (its * .7f * t), 90 - (side * 26), high * .66f, high * .48f, .8f * Fall(t, .2f), .8f, side < 0);
                     }
                     pen.IsUnder = false;
                     Embers(pen, at.ToX, at.ToFeet - (its * .3f), its * 1.3f, t, 12, Fall(t, .5f));
@@ -625,7 +629,7 @@ namespace Game.Effects
         }
 
         /// <summary>The effect is as large as the figure, but a giant does not fill the field with it.</summary>
-        private static float Size(float high) => Math.Min(high, 240);
+        private static float Size(float high) => Math.Min(high, FullHeight);
 
         private static float Sin(float turn) => (float)Math.Sin(turn);
         private static float Cos(float turn) => (float)Math.Cos(turn);
