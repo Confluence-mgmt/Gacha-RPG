@@ -16,6 +16,8 @@ public sealed class PlayerNameDesk(NameStore store, NameTermsNow terms) : INameD
 
     public string Kind => Name;
 
+    public string WhenNone => "Players cannot report a name yet. Find a player to see the name and to take it away.";
+
     public string By => "name, with the number behind it when several have the same one";
 
     public Task<IReadOnlyList<NameReport>> OpenAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel) => Task.FromResult<IReadOnlyList<NameReport>>([]);

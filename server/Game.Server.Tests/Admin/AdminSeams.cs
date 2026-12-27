@@ -12,7 +12,7 @@ internal sealed class SeamFeature : IFeature
 
     public void AddServices(IServiceCollection services) => services
         .AddScoped<IPlayerSearch, CodeSearch>()
-        .AddPlayerPanel("Name and reports", "What the player calls themselves.", ["Name"], $"SELECT 1::bigint, '{Hostile.Replace("'", "''")}' WHERE @me IS NOT NULL AND 1 < @before LIMIT @most")
+        .AddPlayerPanel("Shops", "What a feature adds.", ["Name"], $"SELECT 1::bigint, '{Hostile.Replace("'", "''")}' WHERE @me IS NOT NULL AND 1 < @before LIMIT @most")
         .AddScoped<IPlayerPanel, BrokenPanel>()
         .AddScoped<INameDesk, TestNames>();
 

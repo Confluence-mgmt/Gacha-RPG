@@ -28,7 +28,7 @@ internal static class NameSteps
     public static async Task<MyNameReply> MyNameAsync(this TestClient phone) => await phone.Service<IPlayerNameService>().GetMyName();
 
     /// <summary>
-    /// In how many places of the whole database this text stands, as text or as bytes, without player_names. A stored answer is bytes, and it is
+    /// In how many places of the whole database this text stands, as text or as bytes. A stored answer is bytes, and it is
     /// there for days.
     /// </summary>
     public static async Task<string[]> PlacesOfAsync(string database, string text)

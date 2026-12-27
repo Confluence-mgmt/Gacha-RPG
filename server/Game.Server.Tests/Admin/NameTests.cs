@@ -23,8 +23,8 @@ public sealed partial class AdminTests
         // What is not built yet is said, and not shown as "no reports".
         var page = (await browser.GetAsync("/Names")).Text;
         Assert.Contains("No open report", page);
-        Assert.Contains("Not on this page yet", page);
-        Assert.Contains("Players. They have no names that players choose yet", page);
+        Assert.Contains("Players cannot report a name yet", Parts(page)["Players"]);
+        Assert.Equal(["Guilds", "Players", "Tests"], Parts(page).Keys.Order()); // so there is no "Not on this page yet": both that the founder expects are there
 
         var (leader, gone) = (await one.NewPlayerAsync(), await one.NewPlayerAsync());
         await ExecuteAsync(database, "CREATE TABLE test_names (report uuid DEFAULT gen_random_uuid(), id uuid DEFAULT gen_random_uuid(), mark uuid DEFAULT gen_random_uuid(), name text, leader uuid, open boolean DEFAULT true, by_admin text)");

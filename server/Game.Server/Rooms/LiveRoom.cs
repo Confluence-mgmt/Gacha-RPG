@@ -107,7 +107,8 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
                 else _names[player] = name;
             }
             foreach (var player in _names.Keys.Where(player => Room.SeatOf(player) is null && !players.Contains(player)).ToArray()) _names.Remove(player);
-            if (!changed || _isBroken) return;
+            // Without a phone in it there is nobody to tell. The first one gets the room when it comes in, and not only if the Version is a new one.
+            if (!changed || _isBroken || _phones.Count == 0) return;
             _shown = -1; // the same Version once more
             Show(now);
         }

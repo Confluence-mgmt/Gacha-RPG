@@ -1,6 +1,8 @@
 using System.Net;
+using System.Reflection;
 using System.Text;
 using Game.Contracts;
+using Game.Server.Hosting;
 using Game.Server.PlayerNames;
 using Game.Server.Privacy;
 using Game.Server.Rooms;
@@ -15,6 +17,7 @@ using Game.Server.Tests.Privacy;
 using Game.Server.Tests.Rooms;
 using Game.Server.Tests.WeeklyRaid;
 using Grpc.Core;
+using MessagePack;
 using Microsoft.Extensions.DependencyInjection;
 using Newtonsoft.Json.Linq;
 using static Game.Server.Tests.PlayerNames.NameSteps;
@@ -76,7 +79,7 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
             Assert.DoesNotContain(log.Lines, line => line.Contains(bad, StringComparison.OrdinalIgnoreCase));
         }
         // Whoever has no name is "Player" and a number, so nobody can look like that, or like us. The answer is the same as for a word.
-        foreach (var ours in new[] { "Player", "player 123", "P1ayer 100200", "PLAYER.7", "Admin", "Adm\u00EEn 01", "Support", "System 2" }) await RefusedAsync(PlayerNamesErrorCodes.NotPossible, () => player.Phone.NameAsync(ours));
+        foreach (var ours in new[] { "Player", "player 123", "P1ayer 10020", "PLAYER.7", "Admin", "Adm\u00EEn 01", "Support", "System 2" }) await RefusedAsync(PlayerNamesErrorCodes.NotPossible, () => player.Phone.NameAsync(ours));
         Assert.Equal("Wolf", (await player.Phone.MyNameAsync()).Name);
         Assert.DoesNotContain(log.Lines, line => line.Contains("Wolf", StringComparison.Ordinal)); // not a good one either
         Assert.Equal("Players", (await player.Phone.NameAsync("Players")).Name);
@@ -125,6 +128,17 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         privacy.Now = privacy.Now.AddDays(3);
         Assert.Equivalent(first, await names.ChooseName(request), strict: true);
         Assert.Equal(row, await player.RowAsync("player_names"));
+        // Also when both come at one moment: the app asks again while the first one is still under way.
+        using var other = await privacy.PlayerAsync(AgeBand.Adult);
+        await other.Phone.NameAsync("Wolf");
+        var same = new ChooseNameRequest { RequestId = Guid.NewGuid(), Name = "Bear" };
+        var replies = await Task.WhenAll(Enumerable.Range(0, 6).Select(async _ =>
+        {
+            using var phone = privacy.Server.Connect(other.Account.Token);
+            return await phone.Service<IPlayerNameService>().ChooseName(same);
+        }));
+        Assert.All(replies, reply => Assert.Equivalent(replies[0], reply, strict: true));
+        Assert.Equal("Bear", (await other.Phone.MyNameAsync()).Name);
         // Many at one moment, each of its own: one is the change, and the others find that it was made.
         privacy.Now = privacy.Now.AddDays(30);
         var all = await Task.WhenAll(new[] { "Fox", "Owl", "Elk", "Hare" }.Select(async name =>
@@ -204,7 +218,7 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         Assert.Equal(("Annabell", "Annabell"), (blocked.Name, (await bobs.GetFriends()).Blocked.Single().Name));
 
         // The answers to all these changes are kept for days. None of them has the name of somebody else, or a deletion would leave it there.
-        Assert.Equal(["requests.answer"], await PlacesOfAsync(server.Server.Database, "Annabell"));
+        Assert.Equal(["player_names.name", "requests.answer"], await PlacesOfAsync(server.Server.Database, "Annabell"));
         Assert.Equal(ann.Id, await ScalarAsync<Guid>(server.Server.Database, "SELECT string_agg(player_id::text, ',')::uuid FROM requests WHERE position(@what IN answer) > 0", ("what", Encoding.UTF8.GetBytes("Annabell"))));
     }
 
@@ -282,7 +296,7 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         Assert.Equal((TagOf(rival.Id), "Rivalina"), (open.Tag, open.Name));
         await me.OfferHouseAsync("soft");
         Assert.Equal((0, "", "soft"), Of((await me.OpenAsync()).Now));
-        Assert.Equal(["requests.answer"], await PlacesOfAsync(arena.Database, "Rivalina"));
+        Assert.Equal(["player_names.name", "requests.answer"], await PlacesOfAsync(arena.Database, "Rivalina"));
         Assert.Equal(rival.Id, await ScalarAsync<Guid>(arena.Database, "SELECT string_agg(player_id::text, ',')::uuid FROM requests WHERE position(@what IN answer) > 0", ("what", "Rivalina"u8.ToArray())));
 
         static (int, string, string?) Of(ArenaInfo now) => now.Opponents.Select(one => (one.Tag, one.Name, one.House)).Single();
@@ -388,7 +402,7 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         Assert.Contains($"name=\"about\" value=\"{player.Id}\"><input type=\"hidden\" name=\"mark\" value=\"{mark}\"", page);
         // Two of one name are told apart by the number behind it, as on the phone.
         await twin.Phone.NameAsync(Hateful);
-        Assert.Contains("nobody", (await browser.FindAsync(Hateful)).Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("No player has this id or code", (await browser.FindAsync(Hateful)).Text);
         Assert.Contains(twin.Id.ToString(), (await browser.FindAsync($"{Hateful} {FriendReplies.Tag(twin.Id)}")).Text);
 
         // What the page did not show is not taken away, and nothing is told to somebody of whom nothing was taken.
@@ -412,6 +426,29 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
 
         Task<Guid> MarkAsync() => ScalarAsync<Guid>(database, "SELECT mark FROM player_names WHERE player_id = @me", ("me", player.Id));
         Task<AdminAnswer> TakeAsync(Guid seen) => browser.PostAsync("/Names", "/Names?handler=reset", ("kind", "Players"), ("about", player.Id.ToString()), ("mark", seen.ToString()));
+    }
+
+    /// <summary>
+    /// An app from before names reads the new answers, because the name is a new key at the end. An answer that was stored before it, and comes
+    /// again now, has an empty name and not null.
+    /// </summary>
+    [Fact]
+    public void AnOldAppAndAnOldAnswer()
+    {
+        foreach (var (type, key) in new[]
+        {
+            (typeof(FriendInfo), 5), (typeof(WaitingInfo), 3), (typeof(SentInfo), 5), (typeof(BlockedInfo), 3), (typeof(MetInfo), 4), (typeof(GuildMemberInfo), 6), (typeof(GuildAskingInfo), 3),
+            (typeof(GuildInvitedInfo), 4), (typeof(RoomSeat), 6), (typeof(RoomBorrowed), 2), (typeof(WeeklyRaidPlace), 5), (typeof(ArenaOpponent), 7), (typeof(AccountCard), 12),
+        })
+        {
+            var name = type.GetProperty("Name")!;
+            Assert.Equal((type, key), (type, name.GetCustomAttribute<KeyAttribute>()!.IntKey));
+            Assert.Equal(key, type.GetProperties().Select(one => one.GetCustomAttribute<KeyAttribute>()?.IntKey).Max());
+            var all = MessagePackSerializer.Deserialize<object?[]>(MessagePackSerializer.Serialize(type, Activator.CreateInstance(type), Wire.Options));
+            Assert.Equal((key + 1, ""), (all!.Length, all[key]));
+            var before = MessagePackSerializer.Deserialize(type, MessagePackSerializer.Serialize(all[..key]), Wire.Options);
+            Assert.Equal("", name.GetValue(before));
+        }
     }
 
     /// <summary>The card of an account, for the player who has two.</summary>

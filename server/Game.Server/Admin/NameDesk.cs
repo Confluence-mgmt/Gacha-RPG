@@ -24,6 +24,9 @@ public interface INameDesk
     /// <summary>One of NameDesks.Expected, or a new one.</summary>
     string Kind { get; }
 
+    /// <summary>What the page says when there is no open one. Not the same where players cannot report at all.</summary>
+    string WhenNone => "No open report.";
+
     /// <summary>The open ones, the oldest first.</summary>
     Task<IReadOnlyList<NameReport>> OpenAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel);
 
