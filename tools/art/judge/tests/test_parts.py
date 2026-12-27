@@ -1,7 +1,6 @@
 """Line 3 of T-172: the parts cut out, enlarged, beside the same part of the measure, by one command."""
 import json, os, pathlib, subprocess, sys, tempfile, unittest
 import numpy as np
-from PIL import Image
 from artjudge import parts, pictures
 from tests.drawn import face
 
@@ -47,7 +46,7 @@ class Parts(unittest.TestCase):
             if pictures.path("showcase_arts_2").stat().st_size > 1000:
                 self.assertEqual(0, ran.returncode, ran.stderr)
                 self.assertEqual({"figure.png", "eyes_left.png", "eyes_right.png", "hand_left.png"}, {p.name for p in (folder / "out").iterdir()})
-                self.assertEqual("PNG", Image.open(folder / "out/hand_left.png").format)
+                self.assertEqual(2 * parts.SIDE + 3 * parts.GAP, pictures.opened(folder / "out/hand_left.png").shape[1])
             else:
                 self.assertEqual(2, ran.returncode)
                 self.assertIn("git lfs pull", ran.stderr)
