@@ -317,6 +317,90 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
         Assert.Equal(499 + (4 * 199), await ScalarAsync<long>(_shop.Server.Database, "SELECT sum(cents)::bigint FROM purchase_payments WHERE player_id = @me", ("me", buyer.Id)));
     }
 
+    /// <summary>Money that was taken is never refused by the player's own limit, with a start or without. It counts, and the next start is refused (decision 0105).</summary>
+    [Fact]
+    public async Task TheLimitNeverRefusesMoneyThatWasTaken()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        await buyer.Player.Privacy.SetSpendingLimit(new() { RequestId = Guid.NewGuid(), LimitCents = 499 });
+        var first = await buyer.PayAsync();
+        await buyer.DeliverAsync(first);
+        await buyer.DeliverAsync(_shop.Google.Sell("crystals_13", _shop.Google.Of(first).PurchaseId, _shop.Now)); // its start is used
+        Assert.Equal(((39, 0), 2 * 499), (await buyer.CrystalsAsync(), await buyer.UsedAsync()));
+        await buyer.DeliverAsync(_shop.Apple.Sell("crystals_5", null, _shop.Now)); // never had one
+        Assert.Equal(((49, 0), (2 * 499) + 199), (await buyer.CrystalsAsync(), await buyer.UsedAsync()));
+        await buyer.RefusedAsync(PrivacyErrorCodes.OverLimit, () => buyer.StartAsync("crystals_5"));
+    }
+
+    /// <summary>A start that was paid says only whose the next payment with its id is. What it gives says the product.</summary>
+    [Fact]
+    public async Task AUsedStartIsGoodForAnotherPackToo()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        using var other = await _shop.BuyerAsync();
+        var first = await buyer.PayAsync();
+        await buyer.DeliverAsync(first);
+        var second = _shop.Google.Sell("crystals_5", _shop.Google.Of(first).PurchaseId, _shop.Now);
+        Assert.Equal(PurchaseOutcome.OtherAccount, (await other.DeliverAsync(second)).Outcome);
+        Assert.Equal((PurchaseOutcome.Given, 10L), await buyer.DeliverAsync(second) is var receipt ? (receipt.Outcome, receipt.Crystals) : default);
+        Assert.Equal(((36, 0), 499 + 199), (await buyer.CrystalsAsync(), await buyer.UsedAsync()));
+        Assert.Equal((0, 0), await other.CrystalsAsync());
+    }
+
+    /// <summary>The app must leave it open: Google gives back by itself what nobody consumed, should our own word not get through.</summary>
+    [Fact]
+    public async Task MoneyBackIsNotFinishedByTheApp()
+    {
+        using var child = await _shop.BuyerAsync(AgeBand.YoungTeen);
+        var proof = _shop.Google.Sell("crystals_13", null, _shop.Now);
+        for (var i = 0; i < 2; i++)
+        {
+            Assert.Equivalent(new PurchaseReceipt { Outcome = PurchaseOutcome.MoneyBack, Offer = "crystals_13" }, await child.DeliverAsync(proof), strict: true);
+            await _shop.AllToldAsync(); // at once all the same, not at the next look
+        }
+        Assert.Contains($"back {_shop.Google.Of(proof).Key.Key}", _shop.Google.Calls);
+    }
+
+    /// <summary>The price at the start is what counts, also when the offer costs something else by now.</summary>
+    [Fact]
+    public async Task ThePriceOfTheStartCounts()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var id = Guid.NewGuid();
+        await ExecuteAsync(_shop.Server.Database, "INSERT INTO purchase_starts (id, player_id, offer, cents, step, started_at) VALUES (@id, @me, 'crystals_13', 450, 1, @now)", ("id", id), ("me", buyer.Id), ("now", _shop.Now.ToUniversalTime()));
+        await buyer.DeliverAsync(_shop.Google.Sell("crystals_13", id, _shop.Now));
+        Assert.Equal((450, 450), (await buyer.UsedAsync(), await ScalarAsync<long>(_shop.Server.Database, "SELECT cents FROM purchase_payments WHERE player_id = @me", ("me", buyer.Id))));
+    }
+
+    /// <summary>
+    /// Without an id, brought by a child and an adult at the same moment. The child is first and it is held for that account; the adult, who
+    /// saw nothing of it before, must not get what stands there under another name.
+    /// </summary>
+    [Fact]
+    public async Task WhatIsHeldForOneIsNotGivenToTheNext()
+    {
+        using var child = await _shop.BuyerAsync(AgeBand.YoungTeen);
+        using var adult = await _shop.BuyerAsync();
+        var proof = _shop.Apple.Sell("crystals_13", null, _shop.Now);
+        await using var connection = new NpgsqlConnection(_shop.Server.Database);
+        await connection.OpenAsync();
+        await using var first = await connection.BeginTransactionAsync();
+        await using (var hold = new NpgsqlCommand(
+            """
+            INSERT INTO purchase_payments (store, sandbox, key, player_id, product, offer, pieces, step, reason, cents, crystals, doubled, paid_at, booked_at)
+            VALUES (1, false, @key, @child, 'crystals_13', 'crystals_13', 1, 2, 6, 499, 0, false, @now, @now)
+            """, connection, first)
+        { Parameters = { new("key", _shop.Apple.Of(proof).Key.Key), new("child", child.Id), new("now", _shop.Now.ToUniversalTime()) } })
+            await hold.ExecuteNonQueryAsync();
+        var second = adult.DeliverAsync(proof);
+        await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(_shop.Server.Database,
+            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE 'INSERT INTO purchase_payments%'") == 1, "the second one at the row of the first");
+        await first.CommitAsync();
+        Assert.Equal(PurchaseOutcome.Held, (await second).Outcome);
+        Assert.Equal((0, 0), await adult.CrystalsAsync());
+        Assert.Equal(PurchaseOutcome.Held, (await adult.DeliverAsync(proof)).Outcome);
+    }
+
     [Fact]
     public async Task SandboxIsApart()
     {
@@ -337,11 +421,18 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
         Assert.Equal((0, 0), await other.CrystalsAsync());
         Assert.True(await ScalarAsync<bool>(shop.Server.Database, "SELECT sandbox FROM purchase_payments WHERE player_id = @me", ("me", buyer.Id))); // the books can leave it out
 
+        // It goes by who gets it, not by who brings it.
+        var (his, hers) = (await buyer.StartAsync("crystals_27", PurchaseStore.Apple), await other.StartAsync("crystals_27", PurchaseStore.Apple));
+        await Buyer.NotGoodAsync(() => buyer.DeliverAsync(shop.Apple.Sell("crystals_27", hers, shop.Now, sandbox: true), phone: phone));
+        Assert.Equal((0, 0), await other.CrystalsAsync());
+        Assert.Equal(PurchaseOutcome.OtherAccount, (await other.DeliverAsync(shop.Apple.Sell("crystals_27", his, shop.Now, sandbox: true), phone: stranger)).Outcome);
+        Assert.Equal((10 + 54, 0), await buyer.CrystalsAsync());
+
         // A real purchase with the number of a test is another purchase.
         var real = await buyer.PayAsync("crystals_13", PurchaseStore.Apple);
         _shop.Apple.Now(real, one => one with { Key = shop.Apple.Of(again).Key with { Sandbox = false } });
         Assert.Equal(PurchaseOutcome.Given, (await buyer.DeliverAsync(real)).Outcome);
-        Assert.Equal((36, 0), await buyer.CrystalsAsync());
+        Assert.Equal((36 + 54, 0), await buyer.CrystalsAsync());
     }
 
     /// <summary>While a store is asked or told, this server holds no lock of a change: a slow store would stop the players, not only wait itself.</summary>

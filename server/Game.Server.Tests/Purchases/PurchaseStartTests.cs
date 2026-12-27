@@ -155,6 +155,83 @@ public sealed class PurchaseStartTests : IClassFixture<PurchaseServer>
         waiting.Dispose();
     }
 
+    /// <summary>The store says "waits" only after the time of the start was over, or after the player closed its window: it counts again, whatever the limit is now.</summary>
+    [Theory]
+    [InlineData(PurchaseStore.Apple, false)]
+    [InlineData(PurchaseStore.Google, true)]
+    public async Task WhatWaitsAfterItWasOverCountsAgain(PurchaseStore store, bool cancelled)
+    {
+        using var buyer = await _shop.BuyerAsync();
+        await buyer.Player.Privacy.SetSpendingLimit(new() { RequestId = Guid.NewGuid(), LimitCents = 499 });
+        var slow = await buyer.PayAsync(store: store, state: StoreState.Waits);
+        if (cancelled)
+        {
+            await buyer.Purchases.CancelPurchase(new() { RequestId = Guid.NewGuid(), PurchaseId = _shop.Store(store).Of(slow).PurchaseId!.Value, Store = store });
+        }
+        else
+        {
+            _shop.Now += TimeSpan.FromMinutes(61);
+            await _shop.Starts.RunOnceAsync(default);
+        }
+        Assert.Equal(0, await buyer.UsedAsync());
+        await buyer.Player.Privacy.SetSpendingLimit(new() { RequestId = Guid.NewGuid(), LimitCents = 300 }); // never refused by it
+
+        Assert.Equal(PurchaseOutcome.Waiting, (await buyer.DeliverAsync(slow)).Outcome);
+        await buyer.DeliverAsync(slow);
+        Assert.Equal(499, await buyer.UsedAsync());
+        await buyer.RefusedAsync(PrivacyErrorCodes.OverLimit, () => buyer.StartAsync("crystals_5"));
+
+        // An account that is deleted at once waits for it, and what is paid then still arrives.
+        Assert.False((await buyer.Player.DeleteAsync(DeletionChoice.Now)).IsDone);
+        _shop.Store(store).Now(slow, one => one with { State = StoreState.Paid });
+        Assert.Equal(PurchaseOutcome.Given, (await buyer.DeliverAsync(slow)).Outcome);
+        Assert.Equal(((26, 0), 499), (await buyer.CrystalsAsync(), await buyer.UsedAsync()));
+    }
+
+    /// <summary>It waits, and the account went meanwhile: nothing is counted for nobody.</summary>
+    [Fact]
+    public async Task WhatWaitsForAGoneAccountCountsForNobody()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var slow = await buyer.PayAsync(state: StoreState.Waits);
+        await buyer.Purchases.CancelPurchase(new() { RequestId = Guid.NewGuid(), PurchaseId = _shop.Google.Of(slow).PurchaseId!.Value, Store = PurchaseStore.Google });
+        Assert.True((await buyer.Player.DeleteAsync(DeletionChoice.Now)).IsDone);
+        using var next = await _shop.BuyerAsync();
+        Assert.Equal(PurchaseOutcome.Waiting, (await next.DeliverAsync(slow)).Outcome);
+        Assert.Equal(("", 0), (await buyer.Player.RowAsync("privacy_purchases"), await next.UsedAsync()));
+        _shop.Google.Now(slow, one => one with { State = StoreState.Paid });
+        Assert.Equal(PurchaseOutcome.MoneyBack, (await next.DeliverAsync(slow)).Outcome);
+    }
+
+    [Fact]
+    public async Task WhatWaitsCannotBeCancelled()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var slow = await buyer.PayAsync(state: StoreState.Waits);
+        await buyer.DeliverAsync(slow);
+        var id = _shop.Google.Of(slow).PurchaseId!.Value;
+        var now = await buyer.RefusedAsync(PurchasesErrorCodes.Waits, async () => await buyer.Purchases.CancelPurchase(new() { RequestId = Guid.NewGuid(), PurchaseId = id, Store = PurchaseStore.Google }));
+        Assert.True(now.Offers.Single(offer => offer.Id == Pack).Waits);
+        Assert.Equal(499, await buyer.UsedAsync());
+    }
+
+    /// <summary>The job leaves it alone until its 72 hours are over, and then frees it at once: a look an hour before, on the same day, must not use up its turn.</summary>
+    [Fact]
+    public async Task WhatWaitsIsFreedAfterItsOwnTime()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        await buyer.DeliverAsync(await buyer.PayAsync(state: StoreState.Waits));
+        foreach (var hours in new[] { 2, 69 }) // after 2 and 71
+        {
+            _shop.Now += TimeSpan.FromHours(hours);
+            await _shop.Starts.RunOnceAsync(default);
+            Assert.Equal(499, await buyer.UsedAsync());
+        }
+        _shop.Now += TimeSpan.FromHours(1);
+        await _shop.Starts.RunOnceAsync(default);
+        Assert.Equal(0, await buyer.UsedAsync());
+    }
+
     /// <summary>A start that is over is freed by the next start too, not only by the job.</summary>
     [Fact]
     public async Task WhatIsOverDoesNotStandInTheWay()

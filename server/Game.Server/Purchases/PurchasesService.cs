@@ -50,7 +50,7 @@ public sealed class PurchasesService(
         var receipt = await ChangeAsync("Purchases.Deliver", request,
             change => PurchaseDesk.OwnerAsync(change.Command, purchase, change.Cancel),
             (mine, other) => desk.BookAsync(mine, other, request, purchase));
-        if (receipt.Finish) closings.Wake();
+        if (receipt.Finish || receipt.Outcome == PurchaseOutcome.MoneyBack) closings.Wake();
         return receipt;
     }
 

@@ -27,7 +27,13 @@ The order, and why:
 
 A payment that cannot be given is still written down, as held or to be paid back, with the reason. "Held" is not final: each new delivery looks at it anew, because Apple offers an unfinished purchase again at every start of the app. Given and paid back are final, the database refuses to change them.
 
-One start is good for one payment. A second payment with the same id is judged like one without an id: for the player of the id, if the gate lets it.
+One start is good for one payment. The first one must be for the pack that was started: another product gives nothing and is held ("Done when" 4 of the ticket). Once the start is paid, its id only says whose a payment is. A second payment with it is judged like one without an id: for the player of the id, by the product that was really paid, also when that is another pack.
+
+**What decides about money that was taken without a usable start: age, country and a running deletion. Never the monthly limit that players set for themselves.** It is given and counted, also above the limit, and then further starts are refused. The limit stops purchases before they start. To refuse money that is already gone would help nobody.
+
+What the store says is waiting counts for the limit and holds up a deletion, also when its start was over or cancelled here: the money may still come. That too is never refused by the limit. It happens once for each start, and ends after `waitingOpenHours`.
+
+A purchase whose money goes back is not finished by the app. Only our server tells the store to give it back, and if that never gets through, Google does it by itself after three days, but only for what nobody consumed.
 
 ## What would change it
 

@@ -17,15 +17,31 @@ namespace Game.Server.Purchases;
 public sealed class ClosingJob(
     NpgsqlDataSource database, IServiceScopeFactory scopes, Stores stores, IOptions<PurchasesSettings> settings, TimeProvider clock, ILogger<ClosingJob> log) : BackgroundService
 {
-    /// <summary>With a store that is away, one after the other would wait for nothing. The next look goes on with the rest.</summary>
+    /// <summary>In one look at one store. With one that is away, one after the other would wait for nothing. The next look goes on with the rest.</summary>
     private const int MostFailures = 5;
 
-    private readonly Channel<bool> wake = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
+    private static readonly TimeSpan AlarmAgain = TimeSpan.FromHours(1);
+
+    /// <summary>What was booked so long ago should have been tried by now.</summary>
+    private static readonly TimeSpan NeverTried = TimeSpan.FromMinutes(5);
+
+    // Each store has a line of its own: one that is broken or slow keeps no other waiting.
+    private readonly Dictionary<PurchaseStore, Channel<bool>> wake = Enum.GetValues<PurchaseStore>().Where(store => store != PurchaseStore.None)
+        .ToDictionary(store => store, _ => Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite }));
+
+    private readonly Lock gate = new();
+    private readonly Dictionary<PurchaseStore, DateTimeOffset> rang = [];
 
     /// <summary>Something was booked. Costs nothing, so whoever booked it does not wait for the store.</summary>
-    public void Wake() => wake.Writer.TryWrite(true);
+    public void Wake()
+    {
+        foreach (var one in wake.Values) one.Writer.TryWrite(true);
+    }
 
-    protected override async Task ExecuteAsync(CancellationToken stop)
+    protected override Task ExecuteAsync(CancellationToken stop) => Task.WhenAll(
+        [.. wake.Select(one => LookAgainAsync(() => TellAsync(one.Key, stop), one.Value, stop)), LookAgainAsync(() => AlarmAsync(stop), null, stop)]);
+
+    private async Task LookAgainAsync(Func<Task> look, Channel<bool>? woken, CancellationToken stop)
     {
         try
         {
@@ -33,13 +49,13 @@ public sealed class ClosingJob(
             {
                 try
                 {
-                    await RunOnceAsync(stop);
+                    await look();
                 }
                 catch (Exception e) when (!stop.IsCancellationRequested)
                 {
                     log.LogError(e, "The stores were not all told about their purchases. It goes on at the next look");
                 }
-                await PauseAsync(stop);
+                await PauseAsync(woken, stop);
             }
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
@@ -48,18 +64,58 @@ public sealed class ClosingJob(
         }
     }
 
+    /// <summary>One look at every store, and at the alarm.</summary>
     /// <returns>How many the stores know of now.</returns>
     public async Task<int> RunOnceAsync(CancellationToken cancel)
+    {
+        var told = await Task.WhenAll(wake.Keys.Select(store => TellAsync(store, cancel)));
+        await AlarmAsync(cancel);
+        return told.Sum();
+    }
+
+    /// <summary>
+    /// Somebody is called for what a store does not know of long after the payment, whether it was tried or not: a failure is no condition, or
+    /// what nobody comes to would be silent. One line for each store, and again each hour until all is told.
+    /// </summary>
+    public async Task AlarmAsync(CancellationToken cancel)
     {
         TimeSpan alarm;
         await using (var scope = scopes.CreateAsyncScope())
             alarm = TimeSpan.FromHours(scope.ServiceProvider.GetRequiredService<GameConfig>().Money?.ClosingAlarmHours ?? 0);
+        var now = clock.GetUtcNow();
+        await using var read = database.CreateCommand(
+            """
+            SELECT DISTINCT ON (store) store, count(*) OVER (PARTITION BY store), player_id, paid_at, tries FROM purchase_closings
+            WHERE paid_at <= @paid AND (tries > 0 OR next_at <= @booked) ORDER BY store, paid_at
+            """);
+        read.Parameters.AddWithValue("paid", (now - alarm).ToUniversalTime());
+        read.Parameters.AddWithValue("booked", (now - NeverTried).ToUniversalTime());
+        await using var row = await read.ExecuteReaderAsync(cancel);
+        while (await row.ReadAsync(cancel))
+        {
+            var store = (PurchaseStore)row.GetInt16(0);
+            lock (gate)
+            {
+                if (rang.TryGetValue(store, out var last) && now - last < AlarmAgain) continue;
+                rang[store] = now;
+                log.LogCritical(
+                    "{Store} was not told of {Count} purchases for too long. The oldest, of {Player}, was paid {Hours} hours ago and tried {Tries} times. Google takes a purchase back after three days",
+                    store, row.GetInt64(1), row.GetGuid(2), (long)(now - row.GetFieldValue<DateTimeOffset>(3)).TotalHours, row.GetInt32(4));
+            }
+        }
+    }
+
+    private async Task<int> TellAsync(PurchaseStore name, CancellationToken cancel)
+    {
+        // Asked for first, so that each store is a part of its own for the watch of the tests (OneConnection.BeginPart): the others run beside it.
+        await using var scope = scopes.CreateAsyncScope();
+        _ = scope.ServiceProvider.GetRequiredService<GameConfig>();
         var (told, failed) = (0, 0);
-        while (failed < MostFailures && await NextAsync(cancel) is { } next)
+        while (failed < MostFailures && await NextAsync(name, cancel) is { } next)
         {
             try
             {
-                await stores.AskAsync(next.Key.Store, async (store, limit) =>
+                await stores.AskAsync(name, async (store, limit) =>
                 {
                     await (next.MoneyBack ? store.GiveMoneyBackAsync(next.Key, next.Product, limit) : store.CloseAsync(next.Key, next.Product, limit));
                     return true;
@@ -68,10 +124,8 @@ public sealed class ClosingJob(
             catch (StoreAwayException e)
             {
                 failed++;
-                var late = clock.GetUtcNow() - next.PaidAt;
-                log.Log(late >= alarm ? LogLevel.Critical : LogLevel.Warning, e,
-                    "{Store} was not told that a purchase of {Player} {What}. It was paid {Hours} hours ago, and this was try {Tries}. Google takes a purchase back after three days",
-                    next.Key.Store, next.Player, next.MoneyBack ? "must be paid back" : "arrived", (long)late.TotalHours, next.Tries);
+                log.LogWarning(e, "{Store} was not told that a purchase of {Player} {What}. It was paid {Hours} hours ago, and this was try {Tries}",
+                    name, next.Player, next.MoneyBack ? "must be paid back" : "arrived", (long)(clock.GetUtcNow() - next.PaidAt).TotalHours, next.Tries);
                 continue;
             }
             await DoneAsync(next.Key, cancel);
@@ -80,17 +134,20 @@ public sealed class ClosingJob(
         return told;
     }
 
-    /// <summary>The first that is due. The next try is set before the store is asked, so another server leaves it alone meanwhile.</summary>
-    private async Task<Closing?> NextAsync(CancellationToken cancel)
+    /// <summary>
+    /// The first that is due, and what failed least often before the rest: those that can never be told would else keep the new ones waiting. The next try is set before the store is asked, so another server leaves it alone meanwhile.
+    /// </summary>
+    private async Task<Closing?> NextAsync(PurchaseStore store, CancellationToken cancel)
     {
         await using var connection = await database.OpenConnectionAsync(cancel);
         await using var transaction = await connection.BeginWriteAsync(cancel);
         await using var take = new NpgsqlCommand(
             """
             UPDATE purchase_closings SET tries = tries + 1, next_at = @now + least(60, power(2, least(tries, 6))) * interval '1 minute'
-            WHERE (store, sandbox, key) = (SELECT store, sandbox, key FROM purchase_closings WHERE next_at <= @now ORDER BY next_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+            WHERE (store, sandbox, key) = (SELECT store, sandbox, key FROM purchase_closings WHERE store = @store AND next_at <= @now ORDER BY tries, next_at LIMIT 1 FOR UPDATE SKIP LOCKED)
             RETURNING store, sandbox, key, player_id, product, money_back, paid_at, tries
             """, connection, transaction);
+        take.Parameters.AddWithValue("store", (short)store);
         take.Parameters.AddWithValue("now", clock.GetUtcNow().ToUniversalTime());
         Closing? next = null;
         await using (var row = await take.ExecuteReaderAsync(cancel))
@@ -110,13 +167,14 @@ public sealed class ClosingJob(
         await transaction.CommitAsync(cancel);
     }
 
-    private async Task PauseAsync(CancellationToken stop)
+    private async Task PauseAsync(Channel<bool>? woken, CancellationToken stop)
     {
         using var time = new CancellationTokenSource(TimeSpan.FromSeconds(settings.Value.LookEverySeconds), clock);
         using var either = CancellationTokenSource.CreateLinkedTokenSource(stop, time.Token);
         try
         {
-            await wake.Reader.ReadAsync(either.Token);
+            if (woken == null) await Task.Delay(Timeout.Infinite, either.Token);
+            else await woken.Reader.ReadAsync(either.Token);
         }
         catch (OperationCanceledException) when (!stop.IsCancellationRequested)
         {

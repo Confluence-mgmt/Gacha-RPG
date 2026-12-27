@@ -112,6 +112,24 @@ public sealed class SpendingBook
         };
     }
 
+    /// <summary>
+    /// The store says that the money may still come: for cash, or for a parent. Never refused, also over the limit. One that was cancelled here
+    /// counts again, in the month of its start. An account that leaves waits for it.
+    /// </summary>
+    public SpendingState Waits(SpendingState state, string id, long cents, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
+        ArgumentOutOfRangeException.ThrowIfLessThan(cents, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(cents, HighestCents);
+        var settled = Settle(state, now);
+        return Find(state, id) switch
+        {
+            null => settled with { Purchases = [.. state.Purchases, new(id, cents, MonthOf(state, now), PurchaseStep.Open)] },
+            { Step: PurchaseStep.Cancelled } ended => Put(settled, ended with { Step = PurchaseStep.Open }),
+            _ => settled,
+        };
+    }
+
     /// <summary>The store says that nothing was taken. It counts no longer.</summary>
     public PrivacyAnswer<SpendingState> Cancel(SpendingState state, string id)
     {

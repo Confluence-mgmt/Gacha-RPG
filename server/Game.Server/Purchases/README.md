@@ -4,18 +4,18 @@ What a player paid for arrives exactly once. The calls: `shared/Game.Contracts/P
 
 1. `StartPurchase` asks age, country, a running deletion and the monthly limit (`PlayerSpending`), and gives a random id. The app hands it to the store with the purchase.
 2. `DeliverPurchase` brings the proof. The server asks the store (`IStore.CheckAsync`), then `PurchaseDesk` books everything in one change: `purchase_payments`, `purchase_starts`, the monthly count, the goods, `purchase_closings`.
-3. `ClosingJob` tells the store. It tries again after 1, 2, 4 ... 60 minutes until that works. From `closingAlarmHours` after the payment on, each failure is a critical line: somebody has to look, Google takes the purchase back after three days.
+3. `ClosingJob` tells the store. It tries again after 2, 4, 8 ... 60 minutes until that works, for each store in a line of its own, so that a broken one delays no other. For whatever a store does not know of `closingAlarmHours` after the payment, tried or not, there is a critical line for that store each hour: somebody has to look, Google takes the purchase back after three days. A payment that claims to be from the future counts from now.
 
 | The store says | What happens |
 |---|---|
 | Nothing: forged, another app | `purchases_not_good`, a line in the log, never why |
 | Sandbox | The same, but for the accounts in `Purchases:Testers`. Apple's reviewers need one |
-| Waiting | Nothing is given, the same pack cannot be started, the others can |
+| Waiting | Nothing is given, the same pack cannot be started, the others can. It counts for the limit and holds up a deletion, again if the start was over |
 | Declined, paid back | `NotPaid`, the limit is free |
 | Paid, started with us | The player of the start gets it, whoever brings it and whatever changed since |
-| Paid, without an id, or the second one with it | The gate is asked about whoever gets it. The country of the connection counts only if that player brings it. No: Google pays back, Apple's is held |
+| Paid, without an id, or the second one with it, also for another pack | Age, country and a running deletion of whoever gets it decide, never the monthly limit. The country of the connection counts only if that player brings it. No: Google pays back and the app must not finish it, Apple's is held |
 | Paid for an account that is gone | The same, and nothing is given |
-| An id that we never gave, another product than the one started, a product or kind that nothing gives | Held, with a critical line |
+| An id that we never gave, another product than the one started and not yet paid, a product or kind that nothing gives | Held, with a critical line |
 
 **Held** is no end: the app must not finish it (`Finish` is false), and each delivery judges it anew. Google pays a held one back by itself after three days.
 

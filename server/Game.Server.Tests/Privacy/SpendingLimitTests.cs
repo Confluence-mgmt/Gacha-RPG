@@ -271,4 +271,25 @@ public sealed class SpendingLimitTests
         }
         Assert.True(over > 300 && started > 300 && raised > 300, $"{over} {started} {raised}");
     }
+
+    /// <summary>The store says that the money may still come. That is no question to the limit.</summary>
+    [Fact]
+    public void WhatWaitsCountsAgain()
+    {
+        var state = Yes(Book.Cancel(Yes(Book.Start(Limited(1_000), "a", 900, false, May, Now)), "a"));
+        state = Yes(Book.SetLimit(state, 100, Now));
+        Assert.Equal(0, Book.Look(state, Now).Used);
+        state = Book.Waits(state, "a", 900, Now);
+        Assert.Equal((900, 0), (Book.Look(state, Now).Used, Book.Look(state, Now).Left));
+        Assert.Equal(PurchaseStep.Open, Assert.Single(state.Purchases).Step);
+        Assert.Equal(state.Purchases, Book.Waits(state, "a", 900, Now).Purchases); // twice counts once
+        var next = T("2027-01-02 12:00");
+        Assert.Equal(0, Book.Look(Book.Waits(Yes(Book.Cancel(state, "a")), "a", 900, next), next).Used); // it stays in the month of its start
+
+        var paid = Book.Paid(state, "a", 900, Now);
+        Assert.Equal(paid.Purchases, Book.Waits(paid, "a", 900, Now).Purchases); // late news changes nothing
+        var back = Yes(Book.Refund(paid, "a"));
+        Assert.Equal(back.Purchases, Book.Waits(back, "a", 900, Now).Purchases);
+        Assert.Equal(900 + 50, Book.Look(Book.Waits(paid, "b", 50, Now), Now).Used); // nobody knew of it
+    }
 }

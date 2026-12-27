@@ -49,7 +49,7 @@ namespace Game.Contracts
         NotPaid = 3,
         /// <summary>Paid, but it cannot be given now. Support has it. Send it again at the next start.</summary>
         Held = 4,
-        /// <summary>This account may not have it. The store gives the money back.</summary>
+        /// <summary>This account may not have it, and the money goes back. The app must not finish it: what is finished the store no longer gives back by itself.</summary>
         MoneyBack = 5,
         /// <summary>It was started with another account, and that one got it.</summary>
         OtherAccount = 6,
@@ -146,7 +146,7 @@ namespace Game.Contracts
 
         [Key(3)] public bool WasDouble { get; set; }
 
-        /// <summary>The app may finish it at the store now. Else it must not: the store would think that all is well.</summary>
+        /// <summary>It arrived, here or at the account that started it, and the app may finish it at the store. Else it must not, also with MoneyBack: the store would think that all is well.</summary>
         [Key(4)] public bool Finish { get; set; }
     }
 

@@ -40,9 +40,11 @@ public sealed class PurchaseDesk(
             throw NotGood();
         }
         if (purchase.State != StoreState.Paid) return await NotYetAsync(change, purchase, start);
+        // Else a store whose clock is ahead would put off the alarm for as long.
+        var now = clock.GetUtcNow();
+        if (purchase.PaidAt > now) purchase = purchase with { PaidAt = now };
 
         var payment = await JudgeAsync(change, change == mine, purchase, start);
-        var now = clock.GetUtcNow();
         // First of all, so that of two who bring it at once only one goes on.
         if (!await PurchaseRows.ClaimAsync(change.Command, payment, now, change.Cancel))
             return Receipt(await PurchaseRows.PaymentAsync(change.Command, purchase.Key, change.Cancel) ?? throw new InvalidOperationException("A payment that is there is gone"), mine.PlayerId);
@@ -70,7 +72,8 @@ public sealed class PurchaseDesk(
         PaymentStep.Given when payment.Player == viewer =>
             new() { Outcome = PurchaseOutcome.Given, Offer = payment.Offer!, Crystals = payment.Crystals, WasDouble = payment.Doubled, Finish = true },
         PaymentStep.Given => new() { Outcome = PurchaseOutcome.OtherAccount, Offer = payment.Offer!, Finish = true },
-        PaymentStep.MoneyBack => new() { Outcome = PurchaseOutcome.MoneyBack, Offer = payment.Offer ?? "", Finish = true },
+        // Not finished: Google gives back by itself what nobody consumed in three days, should our own word not get through.
+        PaymentStep.MoneyBack => new() { Outcome = PurchaseOutcome.MoneyBack, Offer = payment.Offer ?? "" },
         _ => new() { Outcome = PurchaseOutcome.Held, Offer = payment.Offer ?? "" },
     };
 
@@ -84,7 +87,12 @@ public sealed class PurchaseDesk(
             return new() { Outcome = PurchaseOutcome.NotPaid, Offer = offer?.Id ?? "" };
         }
         // Once only. When its time was over it does not begin again.
-        if (its is { WaitsSince: null, Step: not StartStep.Paid }) await PurchaseRows.MoveAsync(change.Command, its.Id, StartStep.Waits, change.Cancel, clock.GetUtcNow());
+        if (its is { WaitsSince: null, Step: not StartStep.Paid })
+        {
+            await PurchaseRows.MoveAsync(change.Command, its.Id, StartStep.Waits, change.Cancel, clock.GetUtcNow());
+            // It may have been over and free already. An account that is gone counts nothing.
+            if (!(await players.ReadAsync(change.Command, change.PlayerId, change.Cancel)).Deletion.IsDone) await spending.WaitsAsync(change, its.Id.ToString(), its.Cents);
+        }
         return new() { Outcome = PurchaseOutcome.Waiting, Offer = offer?.Id ?? "" };
     }
 
@@ -118,7 +126,7 @@ public sealed class PurchaseDesk(
         var who = await players.ReadAsync(change.Command, change.PlayerId, change.Cancel);
         if (who.Deletion.IsDone) return WhyHeld.AccountGone;
         if (offer == null) return WhyHeld.UnknownProduct;
-        if (start != null && start.Offer != offer.Id) return WhyHeld.OtherProduct;
+        if (paid != null && paid.Offer != offer.Id) return WhyHeld.OtherProduct; // a start that was used says only whose it is
         if (GoodsOf(offer) == null) return WhyHeld.NoGoods;
         if (paid != null) return null; // whoever was let in before the store took the money gets it, whatever changed since
         var feature = offer.Random ? Feature.PaidPull : Feature.Purchase;

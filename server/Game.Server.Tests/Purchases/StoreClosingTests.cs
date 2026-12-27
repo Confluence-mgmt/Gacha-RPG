@@ -90,4 +90,90 @@ public sealed class StoreClosingTests(PostgresFixture postgres)
         await buyer.DeliverAsync(await buyer.PayAsync(store: PurchaseStore.Apple));
         await Data.Waits.UntilAsync(() => Task.FromResult(shop.Apple.Calls.Any(call => call.StartsWith("close", StringComparison.Ordinal))), "the other store");
     }
+
+    /// <summary>
+    /// Apple is down with 400 purchases, or does not answer at all. Google hears of a new one all the same, and somebody is called because of
+    /// Apple, also for what was never tried yet.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ABrokenStoreDelaysNoOther(bool hangs)
+    {
+        await using var shop = await PurchaseServer.OwnAsync(postgres, null, ("Purchases:StoreSeconds", "60"));
+        using var buyer = await shop.BuyerAsync();
+        var asked = 0;
+        shop.Apple.Before = async (what, cancel) =>
+        {
+            if (what == "check") return;
+            Interlocked.Increment(ref asked);
+            if (hangs) await Task.Delay(Timeout.Infinite, cancel);
+            throw new HttpRequestException("503");
+        };
+        for (var i = 0; i < 400; i++) shop.Apple.Now(shop.Apple.Sell("crystals_5", null, shop.Now), one => one with { Key = one.Key with { Key = $"a{i}" } });
+        await ExecuteAsync(shop.Server.Database,
+            """
+            INSERT INTO purchase_payments (store, sandbox, key, player_id, count_id, product, offer, pieces, step, cents, crystals, doubled, paid_at, booked_at)
+            SELECT 1, false, 'a' || i, @me, gen_random_uuid(), 'crystals_5', 'crystals_5', 1, 1, 199, 5, false, @now, @now FROM generate_series(0, 399) i
+            """, ("me", buyer.Id), ("now", shop.Now.ToUniversalTime()));
+        await ExecuteAsync(shop.Server.Database, "INSERT INTO purchase_closings SELECT store, sandbox, key, player_id, product, false, paid_at, 0, @now FROM purchase_payments", ("now", shop.Now.AddMinutes(-1).ToUniversalTime()));
+
+        shop.Closings.Wake();
+        await Data.Waits.UntilAsync(() => Task.FromResult(Volatile.Read(ref asked) == (hangs ? 1 : 5)), "Apple, until it is enough");
+        var proof = await buyer.PayAsync();
+        await buyer.DeliverAsync(proof);
+        await Data.Waits.UntilAsync(() => Task.FromResult(shop.Google.Calls.Contains($"close {shop.Google.Of(proof).Key.Key}")), "Google");
+
+        Assert.DoesNotContain(shop.Log.Lines, IsAlarm);
+        shop.Now += TimeSpan.FromHours(24);
+        await shop.Closings.AlarmAsync(default);
+        var line = Assert.Single(shop.Log.Lines, IsAlarm);
+        Assert.Contains("Apple was not told", line);
+        Assert.Contains("400 purchases", line);
+        await shop.Closings.AlarmAsync(default);
+        Assert.Single(shop.Log.Lines, IsAlarm); // not one each minute
+        shop.Now += TimeSpan.FromHours(1);
+        await shop.Closings.AlarmAsync(default);
+        Assert.Equal(2, shop.Log.Lines.Count(IsAlarm));
+
+        static bool IsAlarm(string line) => line.StartsWith("Critical", StringComparison.Ordinal) && line.Contains("was not told", StringComparison.Ordinal);
+    }
+
+    /// <summary>More that can never be told than one look tries: a new one is told all the same.</summary>
+    [Fact]
+    public async Task ANewOneComesBeforeOldFailures()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(postgres);
+        shop.Google.Before = (what, _) => what == "close" ? throw new HttpRequestException("503") : Task.CompletedTask;
+        using var buyer = await shop.BuyerAsync();
+        for (var i = 0; i < 6; i++)
+        {
+            await buyer.DeliverAsync(await buyer.PayAsync());
+            await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM purchase_closings WHERE tries = 0") == 0, "each first try");
+        }
+        var tries = 0;
+        shop.Google.Before = (what, _) => what != "close" ? Task.CompletedTask : Interlocked.Increment(ref tries) == 1 ? Task.CompletedTask : throw new HttpRequestException("400"); // only the first one asked is good
+        shop.Now += TimeSpan.FromHours(1);
+        await ExecuteAsync(shop.Server.Database, "UPDATE purchase_closings SET next_at = @at", ("at", shop.Now.AddMinutes(-1).ToUniversalTime()));
+        var proof = await buyer.PayAsync();
+        await buyer.DeliverAsync(proof);
+        await Data.Waits.UntilAsync(() => Task.FromResult(Volatile.Read(ref tries) >= 6), "one look");
+        Assert.Contains($"close {shop.Google.Of(proof).Key.Key}", shop.Google.Calls);
+    }
+
+    /// <summary>A store whose clock is ahead, or that says nonsense, must not put the alarm off.</summary>
+    [Fact]
+    public async Task ATimeInTheFutureDoesNotSilenceTheAlarm()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(postgres);
+        shop.Google.Before = (what, _) => what == "close" ? throw new HttpRequestException("503") : Task.CompletedTask;
+        using var buyer = await shop.BuyerAsync();
+        var proof = await buyer.PayAsync();
+        shop.Google.Now(proof, one => one with { PaidAt = DateTimeOffset.MaxValue });
+        Assert.Equal(PurchaseOutcome.Given, (await buyer.DeliverAsync(proof)).Outcome);
+        Assert.Equal(2, await ScalarAsync<long>(shop.Server.Database, "SELECT (SELECT count(*) FROM purchase_payments WHERE paid_at = @now) + (SELECT count(*) FROM purchase_closings WHERE paid_at = @now)", ("now", shop.Now.ToUniversalTime())));
+        shop.Now += TimeSpan.FromHours(24);
+        await shop.Closings.RunOnceAsync(default);
+        Assert.Contains(shop.Log.Lines, line => line.StartsWith("Critical", StringComparison.Ordinal) && line.Contains("was not told", StringComparison.Ordinal));
+    }
 }
