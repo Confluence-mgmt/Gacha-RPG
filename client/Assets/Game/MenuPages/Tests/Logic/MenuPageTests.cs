@@ -235,68 +235,72 @@ namespace Game.MenuPages.Tests
             Assert.IsFalse(menu.Has("Age"), "it is asked once");
         }
 
-        /// <summary>Until the phone lets the player choose a place for it (T-090) no file is made, written or copied, and nothing offers it.</summary>
+        /// <summary>Where nobody can ask the player for a place for the file, none is made, written or copied, and nothing offers it.</summary>
         [Test]
         public void WithoutAPlaceForTheFileThereIsNoRowForIt()
         {
-            Assert.IsNull(PersonalDataPage.Save);
-            using var menu = Open(out _, out _, "PersonalData");
-            Assert.IsFalse(menu.Ids.Any(i => i.StartsWith("Export", StringComparison.Ordinal) || i == "Copy"), string.Join(" ", menu.Ids));
-            Assert.IsTrue(menu.Has("Delete"));
+            var before = PersonalDataPage.HandOver;
+            try
+            {
+                foreach (var none in new Func<HandOver.FileHandOver?>?[] { null, () => null })
+                {
+                    PersonalDataPage.HandOver = none;
+                    using var menu = Open(out _, out _, "PersonalData");
+                    Assert.IsFalse(menu.Ids.Any(i => i.StartsWith("Export", StringComparison.Ordinal) || i == "Copy"), string.Join(" ", menu.Ids));
+                    Assert.IsTrue(menu.Has("Delete"));
+                }
+            }
+            finally { PersonalDataPage.HandOver = before; }
         }
 
         private static void Export()
         {
-            var before = PersonalDataPage.Save;
-            byte[]? saved = null;
-            PersonalDataPage.Save = (name, content) =>
-            {
-                saved = content;
-                return name;
-            };
-            try
-            {
-                using var menu = Open(out var calls, out _, "PersonalData");
-                Assert.AreEqual("Make the file", menu.Part("Export").Text);
-                menu.Tap("Export");
-                menu.Pass(500);
-                Assert.AreEqual(MenuCalls.Whole, System.Text.Encoding.UTF8.GetString(saved!), "all parts in their order");
-                StringAssert.StartsWith("Saved on this phone", menu.Part("Export/State").Text);
-                Assert.AreEqual("Load it again", menu.Part("Export").Text);
-                menu.Tap("Export");
-                menu.Pass(500);
-                Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "ExportData"));
-                Assert.AreEqual(6, menu.Server.Calls.Count(c => c == "GetExportPart"));
+            using var phone = new PaperWindow();
+            using var menu = Open(out var calls, out _, "PersonalData");
+            Assert.AreEqual("Get my data", menu.Part("Export").Text);
+            menu.Tap("Export");
+            menu.Pass(500);
+            Assert.AreEqual(MenuCalls.Whole, phone.Asked.Single().Content, "all parts in their order");
+            phone.Ends(HandOver.WindowSays.Kept);
+            menu.Pass(50);
+            Assert.AreEqual("Saved where you chose.", menu.Part("Export/State").Text);
+            Assert.AreEqual("Load it again", menu.Part("Export").Text);
+            menu.Tap("Export");
+            menu.Pass(500);
+            phone.Ends(HandOver.WindowSays.Kept);
+            Assert.AreEqual(1, menu.Server.Calls.Count(c => c == "ExportData"));
+            Assert.AreEqual(6, menu.Server.Calls.Count(c => c == "GetExportPart"));
 
-                // A second tap while it loads does not load it a second time.
-                menu.Hold = true;
-                Assert.IsTrue(menu.Tap("Export"));
-                menu.Pass(50);
-                menu.Tap("Export");
-                menu.Pass(50);
-                menu.Hold = false;
-                menu.Pass(500);
-                Assert.AreEqual(9, menu.Server.Calls.Count(c => c == "GetExportPart"));
+            // A second tap while it loads does not load it a second time.
+            menu.Hold = true;
+            Assert.IsTrue(menu.Tap("Export"));
+            menu.Pass(50);
+            menu.Tap("Export");
+            menu.Pass(50);
+            menu.Hold = false;
+            menu.Pass(500);
+            Assert.AreEqual(9, menu.Server.Calls.Count(c => c == "GetExportPart"));
+            phone.Ends(HandOver.WindowSays.Kept);
+            menu.Pass(50);
 
-                // No room on the phone: said, and the button still loads it.
-                PersonalDataPage.Save = (_, _) => throw new IOException("full");
-                menu.Tap("Export");
-                menu.Pass(500);
-                Assert.AreEqual(PaperMenu.Words.Text(TextIds.ExportFailed), menu.Part("Box").Text2);
-                menu.Tap("Close");
-                menu.Pass(300);
-                Assert.IsNull(menu.Part("Export").Tint);
+            // No room on the phone: said, and the button still loads it.
+            menu.Tap("Export");
+            menu.Pass(500);
+            phone.Ends(HandOver.WindowSays.NoRoom);
+            menu.Pass(300);
+            Assert.AreEqual(PaperMenu.Words.Text(TextIds.ExportFailed), menu.Part("Box").Text2);
+            menu.Tap("Close");
+            menu.Pass(300);
+            Assert.IsNull(menu.Part("Export").Tint);
 
-                // It is not on the server any more: the page asks what there is, and another one can be made.
-                calls.Export = null;
-                menu.Tap("Export");
-                menu.Pass(500);
-                Assert.AreEqual(PaperMenu.Words.Text(Menu.TextIds.TroubleBody), menu.Part("Box").Text2);
-                menu.Tap("Close");
-                menu.Pass(300);
-                Assert.AreEqual("Make the file", menu.Part("Export").Text);
-            }
-            finally { PersonalDataPage.Save = before; }
+            // It is not on the server any more: the page asks what there is, and another one can be made.
+            calls.Export = null;
+            menu.Tap("Export");
+            menu.Pass(500);
+            Assert.AreEqual(PaperMenu.Words.Text(TextIds.ExportGone), menu.Part("Box").Text2);
+            menu.Tap("Close");
+            menu.Pass(300);
+            Assert.AreEqual("Get my data", menu.Part("Export").Text);
         }
 
         private static void DeletionLater()
