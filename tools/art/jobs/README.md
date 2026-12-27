@@ -59,7 +59,7 @@ A request of these models that fails after its number keeps the whole amount hel
 Banana at 2K fill the 39 USD of the purse although little was spent. Then: `run.sh settle` with a key in `FAL_BILLING_KEY` that may read bills. What was billed
 counts, and the rest is free again. When fal.ai lists no bill for a failed request it stays held: compare with the usage page of the account, and raise
 `usd_trial` only with a new ruling of the person, "Money for art", named in `usd_trial_ruling`. Without one every job is refused, and also as soon as a
-newer row "Money for art" stands in `docs/RULINGS.md`. The row says its sum once, in the words "39 dollars of credit"; other sums in it do not count.
+newer ruling on money for art stands in `docs/RULINGS.md`, however it is titled, indented or set bold (a newer title that only sounds like money stops them too). The row says its sum once, in the words "39 dollars of credit"; other sums in it do not count.
 **PixelLab** shows example prices only. Three times the example is held, and its answer says what it took. On a subscription it counts in
 generations, not in dollars: then the held amount stays.
 

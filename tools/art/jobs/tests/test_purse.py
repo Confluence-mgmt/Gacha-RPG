@@ -84,6 +84,17 @@ class Purse(test_poses.Case):
                 with self.subTest(text):
                     rows.write_text(text)
                     self.refused(f"{newer[2:6].strip()} stands too", purse.check, {"usd_trial": 1, "usd_trial_ruling": "R89"}, rows)
+        # Written another way it is still a word on money: refused, never passed over.
+        for newer in ("  | R101 | Money for art | stopped |", "| **R101** | Money for art | stopped |", "| R101 | **Money for art** | stopped |", "| `R101` | Art budget | stopped |", "|R 101| No more dollars for pictures | stopped |",
+                      "| R101 | The purse is shut | stopped |", "| R101 | Pictures | From today 5 dollars of credit |", "| R101 | Pictures | At fal.ai no more than $5 |", "R101 | Money for art | stopped", "- R101: money for art is stopped",
+                      "## R101 Money for art", "\t|\u00a0R101 | Money\u00a0for art | stopped |", "| <b>R101</b> | Spending | stopped |", "| r101 | Credit | stopped |", "| [R101](x.md) | Money for art | stopped |"):
+            with self.subTest(newer):
+                rows.write_text(old + newer + "\n")
+                self.refused("R101 stands too", purse.check, {"usd_trial": 1, "usd_trial_ruling": "R89"}, rows)
+        rows.write_text(old + "| **R89** | Money for art | There are 5 dollars of credit |\n")
+        self.refused("stands there 2 times", purse.check, {"usd_trial": 1, "usd_trial_ruling": "R89"}, rows)
+        rows.write_text("  | **R89** | **Money for art** | There are 39 dollars of credit |\n| R101 | Artists of the shop | R89 stays |\n")
+        purse.check({"usd_trial": 39, "usd_trial_ruling": "R89"}, rows)
         rows.write_text(old + "| R101 | Money for art | There are 5 dollars of credit |\n| R102 | Colors | money for art is no title here |\n")
         purse.check({"usd_trial": 5, "usd_trial_ruling": "R101"}, rows)
 

@@ -1,6 +1,5 @@
 """The rules of the app's reader (client/Assets/Game/Motion/Logic/MotionSheets.cs), asked here before anything is written: a motion.json that the
-app would refuse never leaves the packer. The same words, too. Both sides run against tools/motion/app/broken.json; whoever changes a rule
-changes it on both sides and adds a line there."""
+app would refuse never leaves the packer. The same words, too. Whoever changes a rule changes it on both sides and adds a line to tests/broken.json here."""
 import re
 
 from .settings import SETTINGS, InputError
@@ -11,6 +10,7 @@ EFFECTS = ("slash_a", "slash_b", "burst", "pillar", "comet", "crack", "aura", "g
 ENEMY = ("stand", "struck", "sink", "hurt", "knee")
 ORIGINS, LAYERS, STATES = ("enemy", "hero", "weapon", "field"), ("back", "floor", "under", "mid", "over"), ("whole", "breaking", "freed")
 SHOWCASES = dict(arts="arts", true="true_arts", super="super_arts")
+LEAD = .07  # so long before its moment a line may begin (LEAD in tools/motion/links.py)
 MOST = 100_000  # longer or farther than anything on a field
 KEYS = dict(
     file="unit pixel drawings actions", drawing="pictures fps breaking breaking_fps freed freed_fps guard tip",
@@ -189,7 +189,7 @@ def action(word, row, drawings):
         if at > length: raise r.fault(f"'at' is {say(at)}, and the sheet ends at {say(length)}")
         if "hit" in r:
             h = r.number("hit")
-            if h != int(h) or not 0 <= h < len(hits): raise r.fault(f"it waits for hit {say(h)}, and there are {len(hits)}, counted from 0")
+            if h != int(h) or not 0 <= h < len(hits): raise r.fault(f"it waits for hit {say(h)}, and there are {len(hits)}. The first one is called 0, as in the sim")
             return at, int(h)
         if must: raise r.fault("the enemy does nothing without a hit, so 'hit' must say which")
         return at, None
@@ -215,6 +215,7 @@ def action(word, row, drawings):
         pose = lines[max(i for i, a in enumerate(ats) if i == 0 or a <= at)].row["pose"]
         if e.row["from"] == "weapon" and "tip" not in drawings.get(pose, ()): raise e.fault(f"it comes from the weapon, and the drawing '{pose}' does not say where its 'tip' is")
         seen(e, at, None if hit is None else hits[hit], lasts, f"hit {hit}")
+        if given and not hits and at < gives - LEAD - 1e-6: raise e.fault(f"it begins more than {LEAD} s before the ability gives")
         if given and not hits: seen(e, at, gives, lasts, "what the ability gives")
     for name in ("enemy", "lean"):
         for g in row.list(name):

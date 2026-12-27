@@ -8,7 +8,7 @@ from .settings import SETTINGS, InputError
 POSES = ("stand", "windup", "punch", "hurt", "knee")  # of the enemy; the short ones between them come by themselves
 LOOKS = ("", "plain", "tense", "fire", "white")
 STATES = {0: "whole", 1: "breaking", 2: "freed"}
-NUMBER, DAMAGE, SECONDS, SWITCH, WHOLE, TEXT, NUMBERS = "a number", "a whole number from 0 on", "a number from 0 on", "0, 1, true or false", "a whole number", "a text", "a list of whole numbers from 0 on"
+NUMBER, DAMAGE, SECONDS, SWITCH, WHOLE, TEXT, NUMBERS = "a number", "a whole number, 0 or more", "a number, 0 or more", "0, 1, true or false", "a whole number", "a text", "a list of whole numbers, 0 or more"
 is_damage = lambda v: type(v) is int and 0 <= v < 10 ** 12
 FITS = {DAMAGE: is_damage, NUMBER: is_number, SECONDS: lambda v: is_number(v) and v >= 0, SWITCH: lambda v: type(v) in (bool, int, float) and v in (0, 1),
         WHOLE: lambda v: is_number(v) and v == int(v), TEXT: lambda v: isinstance(v, str), NUMBERS: lambda v: isinstance(v, list) and all(map(is_damage, v))}

@@ -2,6 +2,10 @@
 import copy
 import hashlib
 import json
+import os
+import re
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,7 +13,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from artpost import motion, parts
+from artpost import motion, parts, reader
 from artpost.motion import links
 from artpost.settings import SETTINGS, InputError
 
@@ -208,9 +212,9 @@ class Motion(unittest.TestCase):
         self.assertFalse([k for k, v in self.doc["actions"].items() if "gives" in v], "whoever strikes gives with the last hit")
 
         bad = lambda words, folder: self.refused(words, motion.write, "u01", folder)
-        bad("u01 arts: .*no hits.*gives", heal(gives=None))
-        bad("not a second", heal(gives=True))
-        bad("not a second", heal(gives="2"))
+        nothing = {k: v for k, v in FILM["arts"].items() if k in ("length", "body")}
+        bad("u01 arts: .*no hits.*gives", self.sheets(arts=nothing))
+        for odd in (None, True, "2", float("nan")): bad("gives is .* must be a number", heal(gives=odd))
         bad("between its start and its end", heal(start=2.1))
         bad("between its start and its end", heal(gives=9))
         bad("ends sooner than .5 s after", heal(gives=3.5, effects=[]))
@@ -250,6 +254,179 @@ class Motion(unittest.TestCase):
                 self.assertNotIn((was, e["pose"]), (("stand", "hurt"), ("stand", "knee"), ("hurt", "knee")), name)
                 was, end = e["pose"], e["at"] + e["for"]
             self.assertTrue(all("hit" in e for e in self.doc["actions"][name]["enemy"]))
+
+
+    # ---- what the app refuses never leaves the packer
+
+    def test_the_rules_of_the_app(self):
+        """broken.json here, and the list of the reader itself as soon as it lies in the project (T-157)."""
+        table = json.loads((Path(__file__).parent / "broken.json").read_text(encoding="utf-8"))
+        theirs = motion.PROJECT / "client/Assets/Game/Motion/Tests/Sheets~/broken.json"
+        if theirs.is_file():
+            u01 = json.loads((theirs.parent / "u01.json").read_text(encoding="utf-8"))
+            for c in json.loads(theirs.read_text(encoding="utf-8")):
+                with self.subTest("of the reader", **c), self.assertRaises(InputError): reader.check(changed(u01, c), "u01")
+        self.assertGreater(len(table["broken"]), 60)
+        for c in table["broken"] + table["gives_broken"]:
+            with self.subTest(c):
+                with self.assertRaises(InputError) as e: reader.check(changed(self.doc, c), "u01")
+                self.assertIn(c["says"], str(e.exception))
+                self.assertTrue(str(e.exception).startswith("u01/motion.json"), "the place comes first")
+        for c in table["fits"] + table["gives_fits"]:
+            with self.subTest(c): reader.check(changed(self.doc, c), "u01")
+
+    def test_a_faulty_sheet_is_refused_in_words(self):
+        """Without --parts, and nothing is written. Each of these once went out, or ended in a stack trace."""
+        arts = FILM["arts"]
+        end, last = arts["length"], arts["hits"][-1]["at"]
+        cases = [
+            ("nobody knows the what .blitz.*Known: slash_a", "effects[0].what", "blitz"), ("there is no drawing .dance.*Known: back", "body[1].pose", "dance"), ("nobody knows the look .gold", "body[1].look", "gold"),
+            ("body 2: nobody knows .jump", "body[1].jump", 1), ("nobody knows .way", "body[1].way", 1), ("nobody knows .sparkle", "effects[0].sparkle", 1), ("nobody knows .angle", "hits[0].angle", 1),
+            ("camera 1: nobody knows .speed", "camera[0].speed", 1), ("dark 1: nobody knows .light", "dark[0].light", 1), ("stagger 1: nobody knows .turn", "stagger[0].turn", 1), ("giant 1: nobody knows .for", "giant[0].for", 1),
+            ("nobody knows the pose .angry.*Known: stand", "giant[0].pose", "angry"), ("nobody knows the layer .front", "effects[0].layer", "front"), ("nobody knows the tone .pink", "effects[0].tone", "pink"),
+            ("nobody knows the kind .small", "showcase.kind", "small"), ("nobody knows the state .9", "weapon", [{"at": 0, "state": 9}]), ("nobody knows the state .True", "weapon", [{"at": 0, "state": True}]),
+            ("ends sooner than .5 s", "hits[6].at", end - .4), ("length is missing", "length"), ("length is nan", "length", float("nan")), ("at is inf", "effects[0].at", float("inf")), ("x is nan", "effects[0].x", float("nan")),
+            ("no line of the body", "body"), ("no line of the body", "body", []), ("no line of the body", "body[0]"), ("body must be a list", "body", {}), ("body 1: this is no line", "body[0]", 3), ("pose is missing", "body[1].pose"),
+            ("body do not follow", "body[1].at", 0), ("giant do not follow", "giant[1].at", 0), ("it comes at .*the sheet ends", f"body[{len(arts['body']) - 1}].at", end + 1), ("cut is missing", "hits[0].cut"),
+            ("where it flies to", "effects", [{"at": 1, "what": "comet", "from": "hero", "x": 0, "y": 0}]), ("where it flies to", "effects", [{"at": 1, "what": "ring", "from": "hero", "x": 0, "y": 0, "x1": 1}]),
+            ("over before it", "effects", [{"at": .1, "what": "ring", "from": "hero", "x": 0, "y": 0, "for": .1, "hit": 0}]), ("sooner than the drawing between", "giant", [{"at": last, "pose": "hurt", "hit": 6}, {"at": last + .04, "pose": "knee", "hit": 6}]),
+            ("While he is struck he knows", "giant[0].pose", "windup"), ("leans at 0.1, before the first hit", "stagger[0].at", .1), ("strikes 13 times", "hits", [{"at": 1 + i / 10, "cut": 0} for i in range(13)]),
+            ("does not say from where", "camera[0].from"), ("effects has 200 lines, 150 are the most", "effects", [{}] * 200), ("is no color", "dark[0].color", "red"), ("nobody writes rings", "rings", 1)]
+        for words, *where in cases:
+            with self.subTest(words, where=where[0]): self.refused(words, motion.write, "u01", self.sheets(arts=changed(arts, dict(zip(("path", "value"), where)))))
+        begins = {**FILM["skill"], "effects": [{"at": .3, "what": "slash_a", "from": "enemy", "x": .4, "hit": 0, "for": 1}]}
+        self.refused("begins before the start", motion.write, "u01", self.sheets(skill=begins))
+        self.refused("only an ability strikes", motion.write, "u01", self.sheets(win={**FILM["win"], "hits": [{"at": 1, "cut": 0}]}))
+        self.refused("struck, but there is no hit", motion.write, "u01", self.sheets(arts={"length": 2, "gives": 1, "body": [{"at": 0, "pose": "idle"}], "giant": [{"at": 1, "pose": "hurt"}]}))
+        for name, text, words in (("arts", "{", "cannot be read"), ("arts", "[]", "no score sheet"), ("arts", " " * 300000, "larger than 256 KB"), ("art", "{}", "nobody plays art.json")):
+            sheets = self.sheets()
+            (sheets / f"{name}.json").write_text(text)
+            self.refused(words, motion.write, "u01", sheets)
+        sheets = self.sheets()
+        (sheets / "arts.json").write_bytes(b"\xff\xfe")
+        self.refused("cannot be read", motion.write, "u01", sheets)
+        self.refused("is no unit", motion.write, "../u01")
+        self.refused("weapon_u77.json cannot be read", motion.write, "u77", self.sheets())
+
+    def test_the_command_says_it_in_words(self):
+        """As a person calls it: exit 2 and one line, no stack trace, no file."""
+        run = lambda *a: subprocess.run([sys.executable, "-m", "artpost", "motion", *a], cwd=motion.TOOLS.parent / "art/post", capture_output=True, text=True)
+        out = self.dir / "said"
+        for a in (("u77",), ("u01", "--parts", str(self.dir / "nowhere"))):
+            r = run(*a, "--out", str(out))
+            self.assertEqual((2, 1), (r.returncode, r.stderr.count("\n")), r.stderr)
+            self.assertFalse(out.exists())
+        self.assertEqual(0, run("u01", "--out", str(out)).returncode)
+        self.assertEqual(["motion.json"], [p.name for p in out.iterdir()])
+
+    # ---- what lies in the pack
+
+    def spoiled(self, name, words, make):
+        """One prepared picture is another one. Nothing may be written."""
+        path, out = self.dir / "pic" / name, self.dir / "spoiled"
+        was = path.read_bytes()
+        try:
+            make(path)
+            with self.subTest(name, words=words): self.refused(words, parts.write, "u01", out, self.dir)
+            self.assertFalse(out.exists())
+        finally: path.write_bytes(was)
+
+    def test_a_wrong_picture_is_never_packed(self):
+        clear = lambda path: np.save(path, np.zeros_like(np.load(path)))
+        def poses(change):
+            def make(path):
+                with np.load(path) as z: all_ = {k: z[k] for k in z.files}
+                all_["hit"] = change(all_["hit"])
+                np.savez(path, **all_)
+            return make
+        self.spoiled("super_layer_hand.npy", "super_hand .showcase. is empty", clear)
+        self.spoiled("arts_cut.npy", "arts_cut .showcase. is empty", clear)
+        self.spoiled("super_layer_hand.npy", "longer side needs 1500", lambda p: np.save(p, blob(512, 512, (1, 0, 0))))
+        self.spoiled("stones.npz", "stones .effects. is empty", lambda p: np.savez(p, s0=np.zeros((180, 180, 4), "u1")))
+        self.spoiled("stones.npz", "there is none", lambda p: np.savez(p))
+        self.spoiled("poses.npz", "hit is 512 x 512.*256 x 256 true pixels", poses(lambda a: cv2.resize(a, (512, 512), interpolation=cv2.INTER_NEAREST)))
+        self.spoiled("poses.npz", "hit is 256 x 256.*8 bits", poses(lambda a: a.astype("f4") / 255))
+        self.spoiled("poses.npz", "hit .drawings. is empty", poses(np.zeros_like))
+        self.spoiled("burst.npy", "longer side needs 504", lambda p: np.save(p, np.stack([blob(200, 200, (1, 1, 1))] * 13)))
+        self.spoiled("burst.npy", "holds no pictures", lambda p: np.save(p, np.zeros((13, 600, 600, 3), "u1")))
+        self.spoiled("giant.npy", "holds no pictures", lambda p: np.save(p, np.full((800, 780, 4), np.nan, "f4")))
+        for name in ("burst.npy", "poses.npz", "stones.npz"):
+            self.spoiled(name, "damaged", lambda p: p.write_bytes(p.read_bytes()[:len(p.read_bytes()) // 2]))
+            self.spoiled(name, "damaged", lambda p: p.write_bytes(b"not a picture"))
+            self.spoiled(name, "damaged", lambda p: p.write_bytes(b""))
+
+    def test_nothing_is_written_through_a_link(self):
+        there, out = self.dir / "elsewhere", self.dir / "linked"
+        there.mkdir()
+        (there / "motion_enemy_7.png").write_bytes(b"ours")
+        out.mkdir()
+        os.symlink(there, out / "enemy")
+        self.refused("enemy is a link", parts.write, "u01", out, self.dir)
+        os.symlink(there, self.dir / "whole")
+        self.refused("whole is a link", parts.write, "u01", self.dir / "whole", self.dir)
+        self.refused("whole is a link", parts.put, self.dir / "whole", {}, {"motion.json": "{}"})
+        os.symlink(self.dir / "gone", self.dir / "dangling")
+        self.refused("dangling is a link", parts.write, "u01", self.dir / "dangling", self.dir)
+        self.assertEqual({"motion_enemy_7.png": b"ours"}, {p.name: p.read_bytes() for p in there.iterdir()})
+        self.assertEqual(["enemy"], [p.name for p in out.iterdir()])
+        # A file that is a link is replaced, what it points to stays.
+        (there / "mine.json").write_text("mine")
+        plain = self.dir / "plain"
+        plain.mkdir()
+        os.symlink(there / "mine.json", plain / "motion.json")
+        parts.put(plain, {}, {"motion.json": "new"})
+        self.assertEqual(("mine", "new", False), ((there / "mine.json").read_text(), (plain / "motion.json").read_text(), (plain / "motion.json").is_symlink()))
+        (self.dir / "file").write_text("x")
+        self.refused("is a file, not a folder", parts.write, "u01", self.dir / "file", self.dir)
+
+    def test_old_pictures_go_and_nothing_else(self):
+        old = [self.out / "motion_effects_99.png", self.out / "enemy/motion_enemy_99.png"]
+        others = [self.out / "notes.txt", self.out / "animation.png", self.out / "enemy/face.png"]
+        for p in old + others: p.write_bytes(b"x")
+        parts.write("u01", self.out, self.dir)
+        self.assertEqual([False] * 2 + [True] * 3, [p.exists() for p in old + others])
+        for p in others: p.unlink()
+        for folder, table in ((self.out, self.parts), (self.out / "enemy", self.enemy)): self.assertEqual(set(table["atlases"]), {p.name for p in folder.glob("*.png")})
+
+    # ---- numbers reckoned by hand, not with the code that is tested
+
+    def test_the_weapon_of_a_figure_that_looks_right_is_mirrored(self):
+        points = {"a": {"tip": [-54, 90]}}
+        for right, x in ((0, .7), (1, .9)):  # 54 pixels of the art are 108 of 1080, a tenth of the field
+            sheet = {"body": [{"at": 0, "pose": "a", "x": .8, "right": right}]}
+            self.assertEqual((0, 0), motion.place(sheet, "weapon", 0, x, 162 / 1080, points))
+
+    def test_the_camera_begins_with_the_action(self):
+        line = lambda at, long: {"at": at, "zoom": 1.2, "from": "enemy", "x": .435, "y": .3, "go": .1, "for": long, "back": .2}
+        cameras = lambda *lines: json.loads(motion.write("u01", self.sheets(skill={**FILM["skill"], "camera": [*lines]})))["actions"]["skill"]["camera"]
+        self.assertEqual([{"at": .34, "zoom": 1.2, "from": "enemy", "x": .1, "y": .3, "go": .1, "for": .46, "back": .2}], cameras(line(.1, .7)), "from .34, where the run ends, to .8 as before")
+        self.assertEqual([], cameras(line(.1, .2)), "over before the action begins")
+        self.assertEqual([], cameras(line(.1, .24)))
+        self.assertEqual([1.0], [c["at"] for c in cameras(line(.1, .2), line(1.0, .5))])
+        self.assertEqual(1, cameras({**line(1.4, .5), "hit": 1})[0]["hit"], "a hit it hangs on is not lost")
+
+    def test_tones_and_soles(self):
+        self.assertEqual((.985, 1080), (self.enemy["soles"], self.enemy["field"]))
+        self.assertEqual([s for s, _ in links.TONES["storm"]], [s for s, _ in parts.tones("#ffffff")["storm"]], "without a limit nothing moves")
+        # The step at .78 of "deep". Our fire has this light at red 1, green .860, blue .216. Capped at green .6, blue .1: .35 + .45 x .6 + .2 x .1 = .640.
+        self.assertAlmostEqual(.640, parts.tones("#ff991a")["deep"][3][0], 2)
+        for size, lightest in (("large", "large_effect_lightest"), ("thin", "thin_effect_lightest")):
+            top = json.loads((motion.TOOLS / "rules.json").read_text())[lightest]
+            light = sum(k * int(top[i:i + 2], 16) / 255 for k, i in ((.35, 1), (.45, 3), (.2, 5)))
+            for name, steps in self.parts["tones"][size].items():
+                self.assertEqual([c for _, c in links.TONES[name]], [c for _, c in steps])
+                self.assertEqual(sorted(s for s, _ in steps), [s for s, _ in steps])
+                self.assertAlmostEqual(light, steps[-1][0], 3, msg=f"{size} {name}: the last step is the lightest color there is")
+
+
+def changed(doc, case):
+    """path: effects[0].at. Without a value it is taken away."""
+    doc = at = copy.deepcopy(doc)
+    *way, last = [int(s) if s.isdigit() else s for s in re.findall(r"[^.\[\]]+", case["path"])]
+    for s in way: at = at[s]
+    if "value" in case: at[last] = case["value"]
+    else: del at[last]
+    return doc
 
 
 if __name__ == "__main__": unittest.main()

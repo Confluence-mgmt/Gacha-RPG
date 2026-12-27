@@ -18,7 +18,7 @@ from .settings import SETTINGS, InputError
 
 BUDGET = SETTINGS["motion"]
 FIGURE = (256, 256, 4)  # a drawing of the hero in true pixels (R75)
-DAMAGED = (ValueError, TypeError, KeyError, EOFError, zipfile.BadZipFile, zlib.error, NotImplementedError)
+DAMAGED = (ValueError, TypeError, KeyError, EOFError, zipfile.BadZipFile, zlib.error, NotImplementedError, AttributeError)
 SERIES = {"slash_a": ("slash_a", 13), "slash_b": ("slash_b", 13), "burst": ("burst", 13), "pillar": ("pillar", 13), "cone": ("pillar", 13), "comet": ("comet", 3), "crack": ("crack", 1), "aura": ("aura", 2)}
 STONES = ("rocks", "crater")  # they throw or lay the same stones
 TOWERS = "towers"
@@ -74,9 +74,7 @@ class Parts:
 
     def archive(self, name):
         try:
-            z = np.load(self.pic / f"{name}.npz")
-            if not isinstance(z, np.lib.npyio.NpzFile): raise ValueError
-            with z: found = {k: z[k] for k in z.files}
+            with open(self.pic / f"{name}.npz", "rb") as file, np.load(file) as z: found = {k: z[k] for k in z.files}
         except FileNotFoundError: raise InputError(f"the pack has no {name}: {self.pic / name}.npz is missing") from None
         except (OSError, *DAMAGED): raise InputError(f"{self.pic / name}.npz is damaged and cannot be read") from None
         for k, p in found.items(): self.colored(f"{k} in {name}.npz", p, 3)

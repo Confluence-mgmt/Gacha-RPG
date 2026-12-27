@@ -1,5 +1,5 @@
 {
- "about": "Changes to tools/motion/app/u01/motion.json that nobody may accept: neither the packer (tools/art/post/artpost/reader.py) nor the app (client/Assets/Game/Motion). Both run their rules against each of them. path: where; value: what stands there then, without one it is taken away; says: words of the refusal. fits: changes both sides must take.",
+ "about": "Changes to tools/motion/app/u01/motion.json that nobody may accept: neither the packer (tools/art/post/artpost/reader.py) nor the app (client/Assets/Game/Motion). path: where; value: what stands there then, without one it is taken away; says: words of the refusal. fits: changes both sides must take. gives: from docs/MOTION.md, the reader learns it after T-158.",
  "broken": [
   {"says": "nobody knows 'speed'", "path": "speed", "value": 2},
   {"says": "'pixel' must be more than 0", "path": "pixel", "value": 0},
@@ -33,7 +33,7 @@
   {"says": "nobody knows the tone 'pink'", "path": "actions.skill.effects[0].tone", "value": "pink"},
   {"says": "nobody knows 'sparkle'", "path": "actions.skill.effects[0].sparkle", "value": 1},
   {"says": "is no color", "path": "actions.skill.effects[0].color", "value": "red"},
-  {"says": "it waits for hit 2, and there are 2, counted from 0", "path": "actions.skill.effects[0].hit", "value": 2},
+  {"says": "it waits for hit 2, and there are 2", "path": "actions.skill.effects[0].hit", "value": 2},
   {"says": "it waits for hit -1", "path": "actions.skill.effects[0].hit", "value": -1},
   {"says": "the sheet ends at", "path": "actions.skill.effects[0].at", "value": 9},
   {"says": "'at' is 0.1, and must be 0.34 or more", "path": "actions.skill.effects[0].at", "value": 0.1},
@@ -79,7 +79,10 @@
   {"says": "'gives' is 0.1, and must be 0.2 or more", "path": "actions.skill", "value": {"for": "u01_skill", "length": 2, "start": 0.2, "tail": 1.5, "hits": [], "gives": 0.1, "body": [{"at": 0, "pose": "idle"}]}, "note": "before its start"},
   {"says": "first comes 'start'", "path": "actions.skill", "value": {"for": "u01_skill", "length": 2, "start": 0, "tail": 1.5, "hits": [], "gives": 1.6, "body": [{"at": 0, "pose": "idle"}]}, "note": "after its tail"},
   {"says": "is over before it", "path": "actions.skill", "value": {"for": "u01_skill", "length": 2, "start": 0, "tail": 1.5, "hits": [], "gives": 1, "body": [{"at": 0, "pose": "idle"}], "effects": [{"at": 0.95, "gives": true, "what": "ring", "from": "hero", "layer": "over", "for": 0.04}]}, "note": "its line is gone before it"},
-  {"says": "lands with its last hit (R92)", "path": "actions.victory.effects[0].gives", "value": true, "note": "no ability"}
+  {"says": "lands with its last hit (R92)", "path": "actions.victory.effects[0].gives", "value": true, "note": "no ability"},
+  {"says": "more than 0.07 s before", "path": "actions.skill", "value": {"for": "u01_skill", "length": 2, "start": 0, "tail": 1.5, "hits": [], "gives": 1, "body": [{"at": 0, "pose": "idle"}], "effects": [{"at": 0.9, "gives": true, "what": "ring", "from": "hero", "layer": "over", "for": 0.5}]}, "note": "it shows it too early"},
+  {"says": "'gives'", "path": "actions.hit.gives", "value": 0.6, "note": "no ability"},
+  {"says": "'gives'", "path": "actions.ko.gives", "value": 0.6, "note": "no ability"}
  ],
  "fits": [
   {"path": "actions.skill.effects[0].rot", "value": -14.5},
