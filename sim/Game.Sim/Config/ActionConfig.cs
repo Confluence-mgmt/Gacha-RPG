@@ -33,6 +33,12 @@ namespace Game.Sim
 
         /// <summary>Ticks after the start at which <see cref="Effects"/> happen.</summary>
         public int EffectsAtTick { get; init; }
+
+        /// <summary>
+        /// It brings somebody back and does nothing else, but for what it may cost. Auto play keeps it until somebody has fallen. False in
+        /// every fight from before it was there: they keep what they did.
+        /// </summary>
+        public bool OnlyRevives { get; init; }
     }
 
     /// <summary>One hit of an action. It strikes everybody the area covers at that tick.</summary>

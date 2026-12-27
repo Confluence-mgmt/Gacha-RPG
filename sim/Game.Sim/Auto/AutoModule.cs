@@ -46,7 +46,7 @@ namespace Game.Sim
             foreach (AutoRule rule in unit.Setup.Auto.Rules)
             {
                 AutoSlot slot = SlotOf(rule.Action);
-                if (unit.Auto[slot] == AutoMode.Off || (savesGauge && slot == AutoSlot.Arts) || !CanEver(unit, rule.Action)) continue;
+                if (unit.Auto[slot] == AutoMode.Off || (savesGauge && slot == AutoSlot.Arts) || !CanEver(unit, rule.Action) || IsForNobody(ctx, unit, rule.Action)) continue;
                 if (!AutoConditions.Holds(ctx, unit, rule, out UnitState? target)) continue;
                 ActionRefusal refusal = Start(ctx, unit, rule.Action, target ?? boss);
                 if (refusal == ActionRefusal.None) return true;
@@ -60,14 +60,21 @@ namespace Game.Sim
         // Arts first, because gauge above the maximum is lost. While it saves for them, the rest goes on.
         private static void ActsWhenReady(BattleContext ctx, UnitState unit, UnitState? boss)
         {
-            if (IsFree(unit, AutoSlot.Arts, boss) && Start(ctx, unit, ArtsOf(unit), boss) == ActionRefusal.None) return;
+            if (IsReady(ctx, unit, ArtsOf(unit), boss) && Start(ctx, unit, ArtsOf(unit), boss) == ActionRefusal.None) return;
             foreach (ActionSlot action in AfterArts)
-                if (IsFree(unit, SlotOf(action), boss) && Start(ctx, unit, action, boss) == ActionRefusal.None) return;
+                if (IsReady(ctx, unit, action, boss) && Start(ctx, unit, action, boss) == ActionRefusal.None) return;
         }
 
         // Without a target of its own an action goes to the boss, and without a boss to the nearest enemy.
         private static ActionRefusal Start(BattleContext ctx, UnitState unit, ActionSlot action, UnitState? target) =>
             ctx.Modules.Actions.TryStart(ctx, unit, action, target);
+
+        private static bool IsReady(BattleContext ctx, UnitState unit, ActionSlot action, UnitState? boss) =>
+            IsFree(unit, SlotOf(action), boss) && !IsForNobody(ctx, unit, action);
+
+        // It keeps its gauge and its cooldown until somebody falls.
+        private static bool IsForNobody(BattleContext ctx, UnitState unit, ActionSlot action) =>
+            unit.Config.ActionIn(action) is { } config && EffectFlow.IsForNobody(ctx, unit, config);
 
         /// <summary>The slot acts as soon as it is ready: its setting says so and no rule speaks for it.</summary>
         private static bool IsFree(UnitState unit, AutoSlot slot, UnitState? boss)
