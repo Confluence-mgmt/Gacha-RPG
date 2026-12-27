@@ -9,11 +9,23 @@ namespace Game.BattleView
         /// <summary>A new enemy fades in, a fallen one fades out. A fallen unit of the player stays: it can be called back.</summary>
         public const float FadeTicks = 8, LieTicks = 14, ArriveTicks = 14;
 
-        private const float Lean = 0.04f, WalksInto = 4_500;
+        /// <summary>So much of the way to another row is drawn.</summary>
+        public const float Lean = 0.04f;
+
+        /// <summary>In the Arena some wait behind their place in the sim. On the way to the enemies they walk so much faster, or the enemy they are to meet would have run past them first.</summary>
+        public const float Hurry = 1.5f;
+
+        private const float WalksInto = 4_500;
+
+        // The nearest living enemy, in the sim. A wave comes 9,000 before the front of the party, and whoever bites stands 1,500 to 2,000 away.
+        private const float FarEnough = 9_000, FaceToFace = 2_500;
+
+        /// <summary>On his way home he turns aside to his stand no faster than this part of his walk, so he is never drawn walking the wrong way.</summary>
+        private const float Turns = 0.75f;
 
         private readonly float _homeX, _homeRow;
         private (float X, float Row)? _stand;
-        private float _fromX, _fromDepth, _x, _depth;
+        private float _fromX, _fromDepth, _x, _depth, _fromBeside, _beside;
         private Pose? _action;
         private int _basics;
         private double _hitUntil, _cameAt;
@@ -61,22 +73,45 @@ namespace Game.BattleView
 
         /// <summary>
         /// The depth to draw. In the sim two of a team can stand on nearly one spot, before the same enemy, or change rows. So here everyone
-        /// of a team keeps to his row of <see cref="Stands"/> and leans only a little of the way that he goes. The closest rows there are 600 apart
-        /// and the field is 4,000 deep, so two of them are never closer than 600 - 160, that is 52 pixels, in whatever fight.
+        /// of a team keeps to his row of <see cref="Stands"/> and leans only a little of the way that he goes. The closest rows are 604
+        /// apart (Arena), and the two who stand there can lean 200 towards each other at most. So two of them are never closer than 404, that is 48 pixels,
+        /// in whatever fight. Without a team on the other side it is 667 - 200, 56 pixels.
         /// </summary>
         public float RowAt(float blend) => _stand is { } stand ? stand.Row + ((DepthAt(blend) - _homeRow) * Lean) : DepthAt(blend);
 
         /// <summary>
         /// Where to draw it across. A team waits further apart than in the sim, or a large one would hide who stands behind him. On the way to the
-        /// enemies that goes away, so whoever fights is where the sim says.
+        /// enemies that goes away, and also when an enemy comes to him: whoever fights is where the sim says, and nobody is drawn past the one he fights.
         /// </summary>
-        public float ColumnAt(float blend)
+        public float ColumnAt(float blend) => XAt(blend) + _fromBeside + ((_beside - _fromBeside) * blend);
+
+        internal void StandAt((float X, float Row) stand)
         {
-            var real = XAt(blend);
-            return _stand is { } stand ? real + ((stand.X - _homeX) * Math.Max(0, 1 - (Math.Abs(real - _homeX) / WalksInto))) : real;
+            _stand = stand;
+            _fromBeside = _beside = stand.X - _homeX;
         }
 
-        internal void StandAt((float X, float Row) stand) => _stand = stand;
+        /// <summary>
+        /// How far beside its place it is drawn after this tick. Two things that games do: fighters do not pass through each other (the push box of
+        /// fighting games), and what is only a shift of the picture is worked off little by little, never at once (the mesh offset of Unreal's
+        /// character movement). In one tick the figure is never drawn further than it can walk in it, or than the sim itself moved it (but <see cref="Hurry"/>).
+        /// </summary>
+        private void StepAside(float enemy)
+        {
+            _fromBeside = _beside;
+            if (_stand is not { } stand || !Unit.Alive) return;
+            var share = Math.Min(1 - (Math.Abs(_x - _homeX) / WalksInto), (enemy - FaceToFace) / (FarEnough - FaceToFace));
+            var wanted = (stand.X - _homeX) * Math.Min(1, Math.Max(0, share));
+            float walked = _x - _fromX, change = wanted - _beside;
+            var most = Math.Max(Unit.Config.Movement.SpeedMilli, Math.Abs(walked));
+            var ahead = IsEnemy ? -1 : 1;
+            if (walked * ahead > 0 && _beside * ahead < 0 && Math.Abs(wanted) < Math.Abs(_beside)) most *= Hurry; // he catches up
+            // Whoever stands does not slide to his stand: he goes there when he walks.
+            if (Math.Abs(wanted) > Math.Abs(_beside)) change = Between(change, -Turns * Math.Abs(walked), Turns * Math.Abs(walked));
+            _beside += Between(change, -most - walked, most - walked);
+        }
+
+        private static float Between(float value, float least, float most) => Math.Min(most, Math.Max(least, value));
 
         /// <summary>0: not to be seen.</summary>
         public float OpacityAt(double time)
@@ -89,8 +124,9 @@ namespace Game.BattleView
         /// <summary>For the circle of light: 0 when it comes, 1 when it is there. Below 0: not yet.</summary>
         public float ArrivalAt(double time) => _seen ? (float)Math.Min(1, (time - _cameAt) / ArriveTicks) : -1;
 
+        /// <param name="enemy">How far away the nearest living enemy is, across the field.</param>
         /// <param name="comesAt">When it is to be seen, if it is new.</param>
-        internal void Read(EventLog events, double now, double comesAt, bool isMoment, BattleOutcome outcome)
+        internal void Read(EventLog events, float enemy, double now, double comesAt, bool isMoment, BattleOutcome outcome)
         {
             var isNew = Unit.Present && !_seen;
             if (isNew)
@@ -100,6 +136,7 @@ namespace Game.BattleView
             }
             (_fromX, _fromDepth) = (_x, _depth); // for a new one the place where it waited
             (_x, _depth) = (Unit.Movement.X, Unit.Movement.Y);
+            StepAside(enemy);
             IsHelpless = Unit.Status.IsStunned || Unit.Break.IsBroken;
 
             var began = false;
@@ -119,7 +156,7 @@ namespace Game.BattleView
 
             var pose = outcome != BattleOutcome.Running ? AtTheEnd(outcome)
                 : !Unit.Alive ? Pose.Ko
-                : _action ?? (now < _hitUntil ? Pose.Hit : !isMoment && (_x != _fromX || _depth != _fromDepth) ? Pose.Move : Pose.Idle);
+                : _action ?? (now < _hitUntil ? Pose.Hit : !isMoment && (_x != _fromX || _depth != _fromDepth || _beside != _fromBeside) ? Pose.Move : Pose.Idle);
             if (pose == Pose && !(began && pose == _action)) return;
             Pose = pose;
             PoseSince = now;

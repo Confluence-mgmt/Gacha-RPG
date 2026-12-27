@@ -160,6 +160,7 @@ namespace Game.BattleView.Tests
             Assert.AreEqual((104, 256, 128, 232), (unknown.Rows, unknown.Frame, unknown.FeetX, unknown.FeetY));
         }
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>
         /// Every hero in every place of the team, with whoever stands before him at the start of a real wave: wholly on the glass, at most a third of
         /// him hidden, and never his face. Counted for the worst neighbours together, so it holds for all 10,000 teams, four tanks too.
@@ -188,9 +189,7 @@ namespace Game.BattleView.Tests
         }
 
         /// <summary>
-        /// Eight figures in the Arena. Four tanks beside four others do not fit on a phone 1080 wide without hiding more than a third. Of some
-        /// 5,000 ways to stand this hides the least of a body: .522. There the tip of one weapon covers a corner of the face behind it, .078.
-        /// Every way that keeps the faces freer hides somebody else altogether.
+        /// Eight figures in the Arena, four tanks beside four others too. The same limits as everywhere.
         /// </summary>
         [Test]
         public void TwoTeamsFaceEachOther()
@@ -199,18 +198,18 @@ namespace Game.BattleView.Tests
             {
                 var layout = Layout(glass.Width, glass.Height, glass.Below);
                 var fight = Party(FightOrder.TestStage, true);
-                TestContext.Out.WriteLine($"{glass}: at most {Check(Team(fight, layout, 0, 8).ToList(), layout, .53f, .08f, "arena on " + glass):0.00} of one is hidden");
+                TestContext.Out.WriteLine($"{glass}: at most {Check(Team(fight, layout, 0, 8).ToList(), layout, 1f / 3, .03f, "arena on " + glass):0.00} of one is hidden");
             }
         }
+#endif
 
-        /// <summary>Whoever fights is where the sim says, and nobody jumps on the way there.</summary>
+        /// <summary>Whoever fights is where the sim says.</summary>
         [Test]
         public void TheWayFromTheStandLeadsToTheRealPlace()
         {
             var fight = Party(FightOrder.TestStage);
             var layout = Layout(1080, 2340);
             var seen = 0;
-            var before = fight.Figures.Take(4).Select(f => f.ColumnAt(1)).ToArray();
             for (var i = 0; i < 600; i++)
             {
                 fight.SkipMoment();
@@ -218,9 +217,8 @@ namespace Game.BattleView.Tests
                 for (var k = 0; k < 4; k++)
                 {
                     var figure = fight.Figures[k];
-                    float real = figure.XAt(1), drawn = figure.ColumnAt(1), walked = Math.Abs(real - figure.XAt(0));
-                    Assert.LessOrEqual(Math.Abs(drawn - before[k]), (walked * 1.7f) + 1, "{0}, tick {1}", figure.Id, i);
-                    before[k] = drawn;
+                    float real = figure.XAt(1), drawn = figure.ColumnAt(1);
+                    // How fast: SidesTests.NobodyIsDrawnFasterThanHeWalks. 1.7 times his walk was allowed here, and standing still when an enemy comes.
                     if (Math.Abs(real - Shipped.Value.Combat.Battle.PartyPlaces![k].XMilli) < 4_500) continue;
                     Assert.AreEqual(real, drawn, 1);
                     seen++;

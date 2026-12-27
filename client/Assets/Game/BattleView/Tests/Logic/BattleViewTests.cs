@@ -556,9 +556,22 @@ namespace Game.BattleView.Tests
                 }
             Assert.Greater(sameSpot, 100, "otherwise this test sees nothing");
 
-            // And whatever the sim does: the rows of the start are far enough apart for the worst case, two who changed sides.
-            var rows = Shipped.Value.Combat.Battle.PartyPlaces!.Select(p => p.DepthMilli).OrderBy(d => d).ToArray();
-            for (var i = 1; i < rows.Length; i++) Assert.GreaterOrEqual(rows[i] - rows[i - 1], 1_000);
+            // And whatever the sim does, against enemies and against a team: the rows where they are drawn (Stands) are far enough apart for the worst case,
+            // the one behind comes as far forward as the field goes, and the one before him goes as far back.
+            var alone = FightOrder.Test(Shipped.Value, 1).Start(Shipped.Value);
+            var theirs = alone.Setup.Players.Select(p => p with { StartX = alone.Rules.Movement.FieldWidthMilli - p.StartX }).ToArray();
+            var ids = alone.Figures.Take(4).Select(f => f.Id).ToArray();
+            var arena = new Fight(alone.Rules, alone.Setup with { Waves = new[] { new WaveSetup { Enemies = theirs } } }, 1, ids.Concat(ids).ToArray(), new[] { 1 });
+            float depth = alone.Rules.Movement.FieldDepthMilli, pixels = Game.BattleView.FieldLayout.BandHeight / depth;
+            foreach (var (team, least) in new[] { (alone.Figures.Take(4), 56), (arena.Figures.Take(4), 48), (arena.Figures.Skip(4), 48) })
+            {
+                var rows = team.OrderBy(f => f.RowAt(1)).ToArray();
+                for (var i = 1; i < rows.Length; i++)
+                {
+                    float far = rows[i - 1].RowAt(1) + ((depth - rows[i - 1].DepthAt(1)) * Figure.Lean), near = rows[i].RowAt(1) - (rows[i].DepthAt(1) * Figure.Lean);
+                    Assert.GreaterOrEqual((near - far) * pixels, least, "{0} and {1}", rows[i - 1].Id, rows[i].Id);
+                }
+            }
         }
 
         [Test]

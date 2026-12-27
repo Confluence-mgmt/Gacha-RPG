@@ -30,7 +30,7 @@ screen.WhenReady(() => Build(screen));   // at once, or when the fight is loaded
 
 | Question | Answer |
 |---|---|
-| Where does a unit stand on the screen? | `fight.Place(screen.Layout, fight.Figures[i])`: feet, head, width, height, in units of the canvas from its top left. `i` is the place in `BattleState.Units`, so `Figures[event.Target]` was hit. `figure.OpacityAt(fight.Clock.Time)` is 0 when it is not there. A team waits further apart than in the sim (`Logic/Stands.cs`) and keeps almost to its rows, so two of them are always 52 pixels apart in depth, in every fight. That is only in the picture, `State` has the real place, and whoever has walked 4.5 units is drawn there |
+| Where does a unit stand on the screen? | `fight.Place(screen.Layout, fight.Figures[i])`: feet, head, width, height, in units of the canvas from its top left. `i` is the place in `BattleState.Units`, so `Figures[event.Target]` was hit. `figure.OpacityAt(fight.Clock.Time)` is 0 when it is not there. A team waits further apart than in the sim (`Logic/Stands.cs`) and keeps almost to its rows, so in depth two of them are always at least 48 pixels apart, in every fight (56 where no team stands on the other side). That is only in the picture, `State` has the real place. Whoever has walked 4.5 units, or has an enemy within 2.5, is drawn there: from 9 units on he goes there step by step, no faster than he walks (in the Arena up to 1.5 times), so the picture never swaps the sides of two who fight (`SidesTests`) |
 | Where may I put things? | `screen.Layout`: the field ends at `FieldHeight`, everything below is free. Ask in each picture, a tablet can be turned into a window of another size. `frame.Menu` begins at the top of the safe area, the canvas at the top of the screen |
 | What happened? | `fight.Ticked`: after each tick, with `fight.Events` and `fight.State` of just this tick. At 2x there are two in one picture, so do not look in Update |
 | Which hits are shown now? | `fight.Strikes`, with the time since when |
@@ -65,7 +65,7 @@ Whatever filter a texture has, it reads only the middles of its pixels. The same
 
 **Nobody hides another.** `Logic/Stands.cs` has the places of a team before it goes to fight, only for the picture. `FieldTests.NobodyIsCutOff` puts every finished
 hero in every place of every kind of wave: wholly on the glass, at most a third of him hidden, never the face. It reads `Tests/Logic/silhouettes.json`; after a new
-figure run `Tests/silhouettes.py`. In the Arena eight figures stand on 1080 units, and there a tank (350 wide) hides up to .52 of who stands behind him.
+figure run `Tests/silhouettes.py`. The same limits hold for the eight figures in the Arena: `FieldTests.TwoTeamsFaceEachOther`.
 
 `FigurePlace.Scale` is for pixels of the art, `PlainScale` for those of a stand-in's frame of 384 (a boss 768).
 

@@ -269,6 +269,15 @@ namespace Game.BattleView
             if (Source?.HashAfter(tick) is { } hash && hash != Hash) Differ(Source, tick);
         }
 
+        /// <summary>Across the field, in the sim. None: endlessly far.</summary>
+        private float NearestEnemy(Figure figure)
+        {
+            var nearest = float.PositiveInfinity;
+            foreach (var other in _figures)
+                if (other.IsEnemy != figure.IsEnemy && other.Unit.Present && other.Unit.Alive) nearest = Math.Min(nearest, Math.Abs((float)other.Unit.Movement.X - figure.Unit.Movement.X));
+            return nearest;
+        }
+
         private void Read(bool isStart)
         {
             var now = Clock.Time;
@@ -279,7 +288,7 @@ namespace Game.BattleView
             foreach (var figure in _figures)
             {
                 var comesAt = !isStart ? now + Moment.NextComeAt : figure.IsEnemy ? now - Figure.ArriveTicks : now + (figure.Unit.Slot * Moment.ComesEvery);
-                figure.Read(Events, now, comesAt, Clock.TicksWait, State.Outcome);
+                figure.Read(Events, NearestEnemy(figure), now, comesAt, Clock.TicksWait, State.Outcome);
             }
             for (var i = 0; i < Events.Count && !_skips; i++)
             {

@@ -14,8 +14,9 @@ namespace Game.BattleView
         // On a canvas 1080 wide the back column stands at 834: a scythe or tail of 246 behind its hero ends at the glass. The front one stands at 618.
         private static readonly (float X, float Row)[] Alone = { (8_267, 667), (3_467, 0), (8_267, 2_500), (3_467, 4_000) };
 
-        // Two teams face each other. The front columns stand at 666 and 682, so that 252 are left in the back and 284 in front between the teams.
-        private static readonly (float X, float Row)[] Mine = { (7_200, 600), (3_467, 0), (6_844, 2_667), (3_467, 4_000) }, Theirs = { (7_200, 600), (3_467, 0), (6_844, 2_417), (3_467, 4_000) };
+        // Two teams face each other on 1080 units, 350 for a tank. So they do not mirror each other: where one team has somebody ahead, the other has
+        // a gap. One of mine and one of theirs stand in the middle, the rest at the edges. Found by a search over all ten heroes in every place.
+        private static readonly (float X, float Row)[] Mine = { (8_301, 604), (3_689, 0), (3_557, 2_308), (3_790, 4_000) }, Theirs = { (3_467, 1_845), (3_622, 0), (8_282, 2_643), (3_467, 4_000) };
 
         public static void Give(IReadOnlyList<Figure> figures, int fieldWidth)
         {
