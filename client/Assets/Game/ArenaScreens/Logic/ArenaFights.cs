@@ -45,12 +45,14 @@ namespace Game.ArenaScreens
     /// <summary>How a fight ended on this phone. The same request goes out until the server has answered.</summary>
     public sealed class ArenaEnd
     {
-        internal ArenaEnd(Guid player, ArenaFightInfo info, long untilMs, FinishArenaRequest request) => (Player, Info, UntilMs, Request) = (player, info, untilMs, request);
+        internal ArenaEnd(ArenaFightInfo info, long untilMs, FinishArenaRequest request) => (Info, UntilMs, Request) = (info, untilMs, request);
 
-        internal Guid Player { get; }
         public ArenaFightInfo Info { get; }
         public long UntilMs { get; }
         public FinishArenaRequest Request { get; private set; }
+
+        /// <summary>The player has said "Later". It does not come by itself again before he has left the Arena.</summary>
+        internal bool IsPutOff { get; set; }
 
         /// <summary>Nobody can find out any more what became of the old one. The server goes by the token, so nothing counts twice.</summary>
         internal void Renew() => Request = new FinishArenaRequest
@@ -72,7 +74,6 @@ namespace Game.ArenaScreens
     public static class ArenaFights
     {
         private static ArenaReady? _now;
-        private static ArenaEnd? _end;
         private static Guid _whose;
         private static bool _isNew;
 
@@ -85,8 +86,8 @@ namespace Game.ArenaScreens
         /// <summary>Catching up runs beside the game. A test does it at once.</summary>
         public static Func<Func<ArenaReady>, Task<ArenaReady>> Aside { get; set; } = Task.Run;
 
-        /// <summary>The end that the server has not answered yet, or that the player still looks at.</summary>
-        public static ArenaEnd? End => _end?.Player == SignIn.Player ? _end : null;
+        /// <summary>The end that the server has not answered yet.</summary>
+        public static ArenaEnd? End => ArenaPlaces.Notes.End;
 
         /// <summary>A fight that the server has just begun, or one that is still open.</summary>
         public static void Enter(MenuDesk desk, ArenaFightInfo info, long untilMs, bool goesOn) => desk.Open(new EntrancePopUp(info, untilMs, goesOn));
@@ -171,7 +172,7 @@ namespace Game.ArenaScreens
             return new ArenaEndPage(end);
         };
 
-        internal static ArenaEnd Keep(ArenaReady ready, Fight fight) => _end = new ArenaEnd(SignIn.Player, ready.Info, ready.UntilMs, new FinishArenaRequest
+        internal static ArenaEnd Keep(ArenaReady ready, Fight fight) => ArenaPlaces.Notes.End = new ArenaEnd(ready.Info, ready.UntilMs, new FinishArenaRequest
         {
             RequestId = Guid.NewGuid(),
             Token = ready.Info.Token,
@@ -183,14 +184,12 @@ namespace Game.ArenaScreens
             AppVersion = new string(AppVersion.Where(c => c < 128 && char.IsLetterOrDigit(c) || c == '.' || c == '+' || c == '-').Take(32).ToArray()),
         });
 
-        /// <summary>The player has read how it ended.</summary>
-        internal static void Seen(ArenaEnd end)
+        /// <summary>The server knows how this fight ended, so what the phone kept of it can go.</summary>
+        internal static void Over(Guid token)
         {
-            if (_end == end) _end = null;
+            Files?.Forget(SignIn.Player, token);
+            if (End?.Request.Token == token) ArenaPlaces.Notes.End = null;
         }
-
-        /// <summary>The server knows how this fight ended, so the taps can go.</summary>
-        internal static void Over(Guid token) => Files?.Forget(SignIn.Player, token);
 
         /// <summary>The fight is lost at once. The page asked the player before.</summary>
         internal static void GiveUp(MenuDesk desk, Guid token) => _ = desk.ChangeAsync(new GiveUpArenaRequest { RequestId = Guid.NewGuid(), Token = token }, (s, r) => s.Service<IArenaService>().GiveUpArena(r), reply =>
@@ -209,8 +208,8 @@ namespace Game.ArenaScreens
         /// <summary>For the start of the app and for tests: nothing of a player before stays.</summary>
         public static void Forget()
         {
-            (_now, _end, _whose, _isNew) = (null, null, default, false);
-            ArenaPlaces.Forget();
+            (_now, _whose, _isNew) = (null, default, false);
+            ArenaPlaces.Notes = new ArenaNotes(null, _ => { });
         }
 
         private static ArenaReady? Of(FightOrder? order) => order != null && _whose == SignIn.Player && _now?.Order == order ? _now : null;

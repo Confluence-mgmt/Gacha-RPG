@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Game.App;
 using Game.Contracts;
 using Game.Menu;
 using Game.Net;
@@ -24,31 +25,39 @@ namespace Game.ArenaScreens
         /// <summary>After so long the server is asked again while the page stands there: the last minutes of a season take no new fight. When its table is being made, sooner.</summary>
         public const int AgainMs = 600_000, TurnsMs = 120_000;
 
-        private OpenArenaRequest? _open;
-        private bool _asks;
+        private bool _asks, _isOver;
         private long _next = long.MaxValue;
         private readonly int _late = 1000 + new Random(Guid.NewGuid().GetHashCode()).Next(MenuDesk.DaySpread - 1000);
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
         public override string? TitleCount => ArenaPlaces.Info is { } info ? info.Tries + "/" + info.TriesCap : null;
 
-        /// <summary>It is a change: it settles what waited. So one that got no answer goes out again as the very same one.</summary>
+        /// <summary>It is a change: it settles what waited. So one that got no answer goes out again as the very same one, also after a new start (ArenaNotes).</summary>
         public override async Task LoadAsync()
         {
             if (_asks) return;
             _asks = true;
-            _open ??= new OpenArenaRequest { RequestId = Guid.NewGuid() };
+            var player = SignIn.Player;
             try
             {
-                var reply = await Desk.Server.Service<IArenaService>().OpenArena(_open);
-                _open = null;
-                ArenaPlaces.Take(reply.Now);
-                if (reply.Expired != null) ArenaPlaces.Take(reply.Expired);
-            }
-            catch (RpcException e) when (ServerFaults.Of(e) != ServerFault.NoAnswer)
-            {
-                _open = null;
-                throw;
+                var again = true;
+                while (again)
+                {
+                    var request = ArenaPlaces.Notes.Ask(out again);
+                    try
+                    {
+                        var reply = await Desk.Server.Service<IArenaService>().OpenArena(request);
+                        if (player != SignIn.Player) return;
+                        ArenaPlaces.Notes.Answered(reply.Expired);
+                        ArenaPlaces.Take(reply);
+                        _isOver = reply.Now.FightEndsAtMs == null;
+                    }
+                    catch (RpcException e) when (player == SignIn.Player && ServerFaults.CodeOf(e) != GameConnection.SignedOutCode && ServerFaults.Of(e) == ServerFault.Refused)
+                    {
+                        ArenaPlaces.Notes.Answered();
+                        if (!again) throw;
+                    }
+                }
             }
             finally { _asks = false; }
             Heard();
@@ -64,10 +73,17 @@ namespace Game.ArenaScreens
             _next = new[] { now + (info.SeasonTurns ? TurnsMs : AgainMs), info.NextTryAtMs + 1000, (info.FightEndsAtMs ?? 0) + 1000, info.SeasonEndsAtMs + _late }.Where(at => at > now).Min();
         }
 
+        public override void Left()
+        {
+            if (ArenaFights.End is { } end) end.IsPutOff = false;
+        }
+
         public override void Tick(float milliseconds)
         {
-            if (Desk.PopUp == null && ArenaPlaces.TakeExpired() is { } gone)
+            if (Desk.PopUp == null && ArenaPlaces.Notes.TakeExpired() is { } gone)
                 Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Expired), gone.RatingMoved == 0 ? Desk.Words.Text(TextIds.ExpiredAbout) : Desk.Words.Text(TextIds.ExpiredRating, ("rating", ArenaPlaces.Signed(gone.RatingMoved))), Desk.Words.Text(Menu.TextIds.Close)));
+            // It ended on this phone and at the server, and the answer in between was lost: the player has not read it yet.
+            else if (_isOver && Desk.PopUp == null && !Desk.Busy && ArenaFights.End is { IsPutOff: false } end) Desk.Go(new ArenaEndPage(end));
             if (Desk.Now.ToUnixTimeMilliseconds() < _next) return;
             _next = long.MaxValue; // once for each answer: when none comes the desk has said so
             Desk.Load(this);
@@ -219,8 +235,7 @@ namespace Game.ArenaScreens
 
         private void Ask<TRequest>(TRequest request, Func<GameConnection, TRequest, MagicOnion.UnaryResult<ArenaReply>> call) where TRequest : IChangeRequest => _ = Desk.ChangeAsync(request, call, reply =>
         {
-            ArenaPlaces.Take(reply.Now);
-            if (reply.Expired != null) ArenaPlaces.Take(reply.Expired);
+            ArenaPlaces.Take(reply);
             Heard();
             Show();
         }, refusal =>

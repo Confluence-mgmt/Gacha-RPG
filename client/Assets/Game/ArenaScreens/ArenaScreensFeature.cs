@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Game.ArenaScreens
 {
-    /// <summary>Makes the Arena known: its button at home and its house in the town lead there from now on. And it keeps the taps of its fights.</summary>
+    /// <summary>Makes the Arena known: its button at home and its house in the town lead there from now on. And it keeps the taps of its fights, and what the player has not read yet.</summary>
     public sealed class ArenaScreensFeature : IFeature
     {
         /// <summary>It belongs to the account, and Boot takes it away with it (AccountPlaces). Not the folder of Resume: a battle and a fight of the Arena can be open at the same time.</summary>
@@ -30,6 +30,7 @@ namespace Game.ArenaScreens
             MenuPlaces.Add(ArenaPlaces.Arena());
             ArenaFights.Forget();
             ArenaFights.Files = new SavedFights(Folder, text => Debug.LogWarning("Arena: " + text));
+            ArenaPlaces.Notes = new ArenaNotes(Folder, text => Debug.LogWarning("Arena: " + text));
             ArenaFights.AppVersion = Application.version;
             ArenaFights.Report = Debug.LogException;
             AccountPlaces.Add("ArenaScreens", () => Folder);

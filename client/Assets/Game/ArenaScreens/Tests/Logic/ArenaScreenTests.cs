@@ -194,6 +194,65 @@ namespace Game.ArenaScreens.Tests
             Assert.AreEqual(before + 1, Arena.Opened.Count, "once");
         }
 
+        /// <summary>Also when a fight runs out, when the season ends, and after ten minutes in any case. Not all phones ask in the same second after a season.</summary>
+        [Test]
+        public void ItAsksAgainWhenSomethingEnds([Values("fight", "season", "")] string what)
+        {
+            var at = Menu.Server.TimeMs + (long)Menu.Time + 20_000;
+            Arena.Info.NextTryAtMs = 0;
+            if (what == "fight") (Arena.Info.FightEndsAtMs, Arena.Info.Refused) = (at, ArenaErrorCodes.FightOpen);
+            if (what == "season") Arena.Info.SeasonEndsAtMs = at;
+            _app.Go();
+            var before = Arena.Opened.Count;
+            Menu.Pass(18_000);
+            Assert.AreEqual(before, Arena.Opened.Count);
+            if (what == "fight") (Arena.Info.FightEndsAtMs, Arena.Info.Refused) = (null, null);
+            if (what == "season") Arena.Info.SeasonEndsAtMs += 30 * 86_400_000L;
+            Menu.Pass(what == "fight" ? 3000 : what == "season" ? 2000 + MenuDesk.DaySpread : ArenaPage.AgainMs - 25_000);
+            Assert.AreEqual(before + (what == "" ? 0 : 1), Arena.Opened.Count);
+            if (what == "") Menu.Pass(10_000);
+            Assert.AreEqual(before + 1, Arena.Opened.Count);
+        }
+
+        /// <summary>The server plays with newer numbers than this page has asked for: it says so, and the next tap asks for them first.</summary>
+        [Test]
+        public void TheNumbersHaveChanged()
+        {
+            _app.Go();
+            _app.Tap("Row/0");
+            Arena.StartRefused = BattleErrorCodes.OtherConfig;
+            _app.Tap(MenuFrame.Main);
+            Assert.AreEqual(Words("refused." + BattleErrorCodes.OtherConfig), Menu.Part("Box").Text2);
+            _app.Tap("Close");
+            Assert.IsInstanceOf<ArenaTeamPage>(_app.Page);
+            Arena.StartRefused = null;
+            int Asked() => Menu.Server.Arrived.Count(a => a.Call.EndsWith("/GetConfigVersion", StringComparison.Ordinal));
+            var before = Asked();
+            _app.Tap(MenuFrame.Main);
+            Assert.AreEqual(before + 1, Asked());
+            Assert.AreEqual(1, Arena.Started.Count, "not with the old numbers");
+            _app.Tap(MenuFrame.Main, 300);
+            Assert.IsTrue(Menu.Has("Anywhere"));
+        }
+
+        /// <summary>Every name of a unit stays on its card, in the letters that the card chose for it.</summary>
+        [Test]
+        public void NamesStayOnTheirCards()
+        {
+            var units = PaperMenu.Config.Tables.UnitTable.All.Select(u => u.Id).ToArray();
+            for (var i = 0; i < units.Length; i += 4)
+            {
+                foreach (var o in Arena.Info.Opponents) o.Units = units.Skip(i).Take(4).ToArray();
+                _app.Go();
+                _app.Tap("Row/0");
+                var words = Menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Id.StartsWith("Theirs/", StringComparison.Ordinal) && p.Id.EndsWith("/Band/Level", StringComparison.Ordinal)).ToArray();
+                Assert.AreEqual(Math.Min(4, units.Length - i), words.Length);
+                foreach (var p in words) Assert.IsTrue(Letters.Fit(p, Menu.Look), p.Text + " as " + p.Role);
+                Menu.Desk.Go(MenuFrame.Home);
+                Menu.Pass(1000);
+            }
+        }
+
         /// <summary>The answer is lost. Whatever it settled must not be settled a second time under another name.</summary>
         [Test]
         public void TheSameQuestionUntilAnAnswer()
@@ -203,8 +262,9 @@ namespace Game.ArenaScreens.Tests
             Menu.Pass(20_000);
             _app.Tap("Yes"); // the page asks once more
             var sent = Menu.Server.Arrived.Where(a => a.Call.EndsWith("/OpenArena", StringComparison.Ordinal)).Select(a => MessagePack.MessagePackSerializer.Deserialize<OpenArenaRequest>(a.Bytes).RequestId).ToArray();
-            Assert.Greater(sent.Length, 1);
-            Assert.AreEqual(1, sent.Distinct().Count());
+            Assert.Greater(sent.Length, 2);
+            Assert.AreEqual(1, sent.Take(sent.Length - 1).Distinct().Count());
+            Assert.AreNotEqual(sent[0], sent.Last(), "an answer that is so old says how it was, so one more asks how it is");
         }
 
         /// <summary>A fight that ran out is told once, with what it took.</summary>

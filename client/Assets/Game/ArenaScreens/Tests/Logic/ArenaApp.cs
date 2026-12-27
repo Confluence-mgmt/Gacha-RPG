@@ -43,8 +43,7 @@ namespace Game.ArenaScreens.Tests
             ArenaFights.Report = Reports.Add;
             ArenaFights.Aside = work => Task.FromResult(work());
             ArenaFights.AppVersion = "1.0 (é)";
-            ArenaFights.Forget();
-            ArenaFights.Files = new SavedFights(_folder, Notes.Add);
+            Files();
             Menu.Start();
         }
 
@@ -56,7 +55,10 @@ namespace Game.ArenaScreens.Tests
         public FightOrder? Order { get; private set; }
         public Fight? Fight { get; private set; }
         public FightRecorder? Recorder { get; private set; }
+
+        /// <summary>All that the Arena has on the disk, and only the taps of it.</summary>
         public string[] Kept => Directory.Exists(_folder) ? Directory.GetFiles(_folder) : Array.Empty<string>();
+        public string[] Taps => Kept.Where(f => f.EndsWith(".taps", StringComparison.Ordinal)).ToArray();
         public MenuPage? Page => Menu.Desk.Page;
 
         public void Go()
@@ -122,10 +124,18 @@ namespace Game.ArenaScreens.Tests
             Recorder?.Settle(5000);
             Recorder?.Dispose();
             (Order, Fight, Recorder) = (null, null, null);
-            ArenaFights.Forget();
+            Files();
             Menu.Desk.End();
             Menu.Desk.Way.Forget();
             Menu.ComeBack();
+        }
+
+        /// <summary>As at the start of the app: what it remembered is gone, and what lies on the disk is there.</summary>
+        private void Files()
+        {
+            ArenaFights.Forget();
+            ArenaFights.Files = new SavedFights(_folder, Notes.Add);
+            ArenaPlaces.Notes = new ArenaNotes(_folder, Notes.Add);
         }
 
         public void Dispose()

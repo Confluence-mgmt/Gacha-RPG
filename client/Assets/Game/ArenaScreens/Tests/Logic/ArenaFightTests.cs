@@ -89,7 +89,7 @@ namespace Game.ArenaScreens.Tests
             _app.Begin();
             _app.Play(100);
             _app.Kill();
-            File.WriteAllText(_app.Kept.Single(), "no taps");
+            File.WriteAllText(_app.Taps.Single(), "no taps");
             GoOn();
             Assert.IsNull(_app.Order);
             Assert.AreEqual(Words("arena.broken"), Menu.Part("Box").Text2);
@@ -187,7 +187,7 @@ namespace Game.ArenaScreens.Tests
                 Assert.IsTrue(Menu.Has("Row/0") && !Menu.Has("GoOn"));
                 CollectionAssert.IsEmpty(Arena.Finished);
                 Assert.AreEqual(0, ArenaFights.PrepareAsync(PaperMenu.Config, info, 0, true).Result.Order!.Start(PaperMenu.Config).State.Tick, "the taps of another one are not his");
-                Assert.AreEqual(1, _app.Kept.Length, "and they stay until their player comes back");
+                Assert.AreEqual(1, _app.Taps.Length, "and they stay until their player comes back");
 
                 SignIn.Enter(first, () => DateTimeOffset.UnixEpoch);
                 Assert.AreEqual(info.Token, ArenaFights.End!.Request.Token);
@@ -315,6 +315,111 @@ namespace Game.ArenaScreens.Tests
             Assert.IsNull(_app.Order);
             _app.Tap("Anywhere", 0);
             Assert.IsNotNull(_app.Order);
+        }
+
+        /// <summary>Another program holds the file for a moment. The fight must not begin anew over its taps.</summary>
+        [Test]
+        public void ABusyDisk()
+        {
+            Arena.Health = 60_000;
+            _app.Begin();
+            _app.Play(100);
+            _app.Kill();
+            var before = File.ReadAllBytes(_app.Taps.Single());
+            using (File.Open(_app.Taps.Single(), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                GoOn();
+                Assert.IsNull(_app.Order);
+                Assert.AreEqual(Words("arena.busy"), Menu.Part("Box").Text2);
+                _app.Tap("Close");
+            }
+            CollectionAssert.AreEqual(before, File.ReadAllBytes(_app.Taps.Single()));
+            _app.Tap("GoOn");
+            _app.Tap("GoOn");
+            Menu.Pass(EntrancePopUp.StandsMs);
+            _app.Scene();
+            Assert.Greater(_app.Fight!.State.Tick, 0);
+        }
+
+        /// <summary>The phone may not send the first request any more. The server goes by the token, so a new one brings the end. Never a third.</summary>
+        [Test]
+        public void TheEndUnderANewId()
+        {
+            Arena.FinishRefused = ErrorCodes.RequestIdReused;
+            _app.Begin();
+            _app.ToTheEnd();
+            Assert.AreEqual(2, Arena.Finished.Count);
+            Assert.AreNotEqual(Arena.Finished[0].RequestId, Arena.Finished[1].RequestId);
+            Assert.AreEqual(Arena.Finished[0].Token, Arena.Finished[1].Token);
+            CollectionAssert.AreEqual(Arena.Finished[0].Taps.Select(t => (t.Tick, t.UnitSlot, t.Action, t.Target)), Arena.Finished[1].Taps.Select(t => (t.Tick, t.UnitSlot, t.Action, t.Target)));
+            Assert.AreEqual((Arena.Finished[0].Won, Arena.Finished[0].Ticks, Arena.Finished[0].EndHash, Arena.Finished[0].AppVersion), (Arena.Finished[1].Won, Arena.Finished[1].Ticks, Arena.Finished[1].EndHash, Arena.Finished[1].AppVersion));
+            Assert.AreEqual(Words("arena.won"), Menu.Part("Head").Text);
+        }
+
+        /// <summary>A fight that the server has long forgotten is over too. Nobody is asked to try again for ever.</summary>
+        [Test]
+        public void AFightThatNobodyKnows()
+        {
+            Arena.FinishRefused = ErrorCodes.NotFound;
+            _app.Begin();
+            _app.ToTheEnd();
+            Assert.AreEqual(Words("arena.changed"), Menu.Part("Head").Text);
+            Assert.IsFalse(Menu.Has("Box"));
+            Assert.IsNull(ArenaFights.End);
+            CollectionAssert.IsEmpty(_app.Kept);
+        }
+
+        /// <summary>The end of one fight waits while another one is open, begun on another phone: "Continue" is about that one.</summary>
+        [Test]
+        public void TheEndOfAnotherFight()
+        {
+            _app.Begin();
+            Menu.Server.Offline = true;
+            _app.ToTheEnd();
+            Leave();
+            Menu.Server.Offline = false;
+            Arena.Fight!.Token = Guid.NewGuid();
+            _app.Tap("Yes");
+            _app.Tap("GoOn");
+            Assert.IsInstanceOf<ArenaPage>(_app.Page);
+            Assert.IsTrue(Menu.Has("Quit"));
+            _app.Tap("GoOn", 300);
+            Assert.IsTrue(Menu.Has("Anywhere"));
+        }
+
+        /// <summary>Its time runs out while the player still thinks. Then nothing can be tapped any more, and the page asks what became of it.</summary>
+        [Test]
+        public void TheTimeRunsOutOverIt([Values(false, true)] bool before)
+        {
+            _app.Begin();
+            _app.Kill();
+            _app.Go();
+            Arena.Fight!.FinishWithinMs = before ? 0 : 5000;
+            _app.Tap("GoOn");
+            Assert.AreEqual(!before, Menu.Has("Quit"));
+            var asked = Arena.Opened.Count - (before ? 1 : 0);
+            (Arena.Fight, Arena.Info.FightEndsAtMs, Arena.Info.Refused) = (null, null, null);
+            if (before) Menu.Desk.Load(_app.Page!);
+            Menu.Pass(6000);
+            Assert.AreEqual(asked + (before ? 2 : 1), Arena.Opened.Count);
+            Assert.IsFalse(Menu.Has("Quit") || Menu.Has("GoOn"));
+        }
+
+        /// <summary>The player taps "Give up", and it had ended already: that is told, its taps go, and the page shows how it stands.</summary>
+        [Test]
+        public void GivingUpWhatIsOver()
+        {
+            _app.Begin();
+            _app.Kill();
+            _app.Go();
+            _app.Tap("GoOn");
+            _app.Tap("Quit");
+            (Arena.Fight, Arena.Info.FightEndsAtMs, Arena.Info.Refused) = (null, null, null);
+            _app.Tap("Yes");
+            Assert.AreEqual(Words("refused.arena_fight_over"), Menu.Part("Box").Text2);
+            CollectionAssert.IsEmpty(_app.Kept);
+            _app.Tap("Close");
+            Assert.IsTrue(Menu.Has("None"));
         }
     }
 }

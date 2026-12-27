@@ -42,24 +42,26 @@ namespace Game.ArenaScreens.Tests
                 .Change<OpenArenaRequest, ArenaReply>("IArenaService/OpenArena", r =>
                 {
                     Opened.Add(r.RequestId);
-                    if (OpenRefused != null) throw FakeServer.Refused(OpenRefused);
-                    var expired = Expired;
-                    Expired = null;
-                    return new ArenaReply { Now = Info, Expired = expired };
+                    if (OpenRefused is { } code)
+                    {
+                        if (code == ErrorCodes.RequestIdReused) OpenRefused = null; // that is about this one id
+                        throw FakeServer.Refused(code);
+                    }
+                    return Reply();
                 })
                 .Change<SetDefenseRequest, ArenaReply>("IArenaService/SetDefense", r =>
                 {
                     Defended.Add(r);
                     (Info.Defense, Info.DefensePower) = (r.Units, 70_000);
                     if (Info.Refused == ArenaErrorCodes.NoDefense) Info.Refused = null;
-                    return new ArenaReply { Now = Info };
+                    return Reply();
                 })
                 .Change<FindOpponentsRequest, ArenaReply>("IArenaService/FindOpponents", _ =>
                 {
                     Found++;
                     List();
                     Info.NewListAtMs = Now + rules.ListRestMs;
-                    return new ArenaReply { Now = Info };
+                    return Reply();
                 })
                 .Change<StartArenaRequest, ArenaFightInfo>("IArenaService/StartArena", Start)
                 .Read("IArenaService/GetArenaFight", () => new GetArenaFightReply { Fight = Fight })
@@ -107,6 +109,14 @@ namespace Game.ArenaScreens.Tests
             Units = Enumerable.Range(0, 4).Select(u => _config.Tables.UnitTable.All[(3 * i + u) % _config.Tables.UnitTable.Count].Id).ToArray(),
         }).ToArray();
 
+        /// <summary>Whichever question comes next settles the fight that ran out.</summary>
+        private ArenaReply Reply()
+        {
+            var expired = Expired;
+            Expired = null;
+            return new ArenaReply { Now = Info, Expired = expired };
+        }
+
         private Exception No(string code) => FakeServer.Refused(code, ArenaRefused.Trailer, new ArenaRefused { Now = Info });
 
         private ArenaFightInfo Start(StartArenaRequest request)
@@ -153,7 +163,11 @@ namespace Game.ArenaScreens.Tests
         private ArenaFightReply Finish(FinishArenaRequest request)
         {
             Finished.Add(request);
-            if (FinishRefused != null) throw No(FinishRefused);
+            if (FinishRefused is { } code)
+            {
+                if (code == ErrorCodes.RequestIdReused) FinishRefused = null; // that is about this one id
+                throw No(code);
+            }
             if (Fight?.Token != request.Token) throw No(ArenaErrorCodes.FightOver);
             return End(Says ?? Replay(Fight, request));
         }

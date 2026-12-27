@@ -47,6 +47,7 @@ namespace Game.ArenaScreens
             if (!IsWaiting || _renewed || !Stands) return;
             _renewed = true;
             _end.Renew();
+            ArenaPlaces.Notes.End = _end;
             Send();
         }
 
@@ -168,7 +169,7 @@ namespace Game.ArenaScreens
         private void Leave()
         {
             if (Desk.Busy || !Stands) return;
-            if (!IsWaiting) ArenaFights.Seen(_end);
+            _end.IsPutOff = true;
             while (Desk.Way.Now is ArenaEndPage || Desk.Way.Now is ArenaTeamPage)
                 if (!Desk.Way.Pop()) break;
             // So that the frame says the right words while this page goes, it lies right in front of the Arena for a moment.

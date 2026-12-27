@@ -18,29 +18,23 @@ namespace Game.ArenaScreens
     {
         public const string Id = "Arena", Shop = "sh_arena", Medal = "arena_medal";
 
-        private static ArenaInfo? _info;
-        private static ArenaExpired? _expired;
-        private static Guid _whose;
+        /// <summary>What this phone knows for each player. ArenaScreensFeature gives it its folder.</summary>
+        public static ArenaNotes Notes { get; set; } = new ArenaNotes(null, _ => { });
 
         public static MenuPlace Arena() => new MenuPlace(Id, () => new ArenaPage()) { Feature = "Arena", Needs = Unlock.Arena };
 
         /// <summary>How the player stands, by the last answer of the server. Each answer and each refusal brings it. Null: none yet, or another player's.</summary>
-        public static ArenaInfo? Info => _whose == SignIn.Player ? _info : null;
+        public static ArenaInfo? Info => Notes.Info;
 
-        public static void Take(ArenaInfo info) => (_info, _expired, _whose) = (info, _whose == SignIn.Player ? _expired : null, SignIn.Player);
+        public static void Take(ArenaInfo info) => Notes.Info = info;
 
         /// <summary>A fight that ran out: the player reads it once, on the next page of the Arena.</summary>
-        internal static void Take(ArenaExpired expired)
+        public static void Take(ArenaReply reply)
         {
-            _expired = expired;
-            ArenaFights.Over(expired.Token);
-        }
-
-        internal static ArenaExpired? TakeExpired()
-        {
-            var expired = _whose == SignIn.Player ? _expired : null;
-            _expired = null;
-            return expired;
+            Take(reply.Now);
+            if (reply.Expired == null) return;
+            Notes.Take(reply.Expired);
+            ArenaFights.Over(reply.Expired.Token);
         }
 
         /// <summary>For ChangeAsync. The words stand in /strings, so the desk says them; what the refusal brings is taken here.</summary>
@@ -49,8 +43,6 @@ namespace Game.ArenaScreens
             if (ArenaRefused.Of(refusal) is { } more) Take(more.Now);
             return false;
         }
-
-        public static void Forget() => (_info, _expired, _whose) = (null, null, default);
 
         /// <summary>Such as "Fighter, rank E".</summary>
         internal static string League(MenuDesk desk, ArenaLeague league, string rank) => desk.Words.Text(TextIds.League + league.ToString().ToLowerInvariant(), ("rank", Rank(rank)));
