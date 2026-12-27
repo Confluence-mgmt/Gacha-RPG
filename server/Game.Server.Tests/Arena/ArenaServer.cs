@@ -122,7 +122,7 @@ public sealed class ArenaServer : IAsyncDisposable
         return both;
     }
 
-    /// <summary>With u_ace and u_mate, who win against nearly everybody, and u_three, who only wins against "soft" and "prey".</summary>
+    /// <summary>With u_ace and u_mate, who always win against "soft", "prey" and u_three, but only one fight in seven against their equals, and u_three, who only wins against "prey" and another u_three.</summary>
     internal async Task<ArenaPhone> NewAsync(bool open = true, bool defense = true, string[]? defends = null)
     {
         var player = await Server.NewPlayerAsync();
