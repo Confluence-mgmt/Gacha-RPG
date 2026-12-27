@@ -1,0 +1,47 @@
+# Motion tools
+
+They play a score sheet into pictures, hold it against our limits and help with new drawings. The way and the fields of a sheet: `docs/MOTION.md`.
+Not part of the app, a drawing board: whatever looks right here is then built in Unity.
+
+```bash
+export MOTION_HOME=/tmp/<project>-<ticket>-worker/motion    # sources.json, the ready parts and all that is made. Never in the repo
+tools/motion/run.sh prep.py                                 # our drawings -> parts, once, about a minute
+python3 -I tools/motion/score_u01.py                        # writes scores/u01/*.json
+tools/motion/run.sh play.py sheet out.png skill 0 2.75 .07  # look at it
+tools/motion/run.sh check.py out.json skill                 # limits, and check_skill.png in the home folder
+scripts/turn.sh --long tools/motion/film.sh kaeda           # the whole film, 10 to 15 minutes on 4 cores, needs ffmpeg
+tools/motion/run.sh flash.py film.mp4                       # how often places change between light and dark
+tools/motion/run.sh --test                                  # one minute, with figures made by numbers, step 36 of the check
+```
+
+| Tool | Does |
+|---|---|
+| `play.py`, `scores/`, `score_u01.py`, `sound.py`, `film.sh` | The player, the sheets, who writes them, sounds made by numbers, the film |
+| `check.py`, `flash.py`, `rules.json` | All limits of R87 and R91, each explained in `rules.json`; `check.py` ends with 1 when one is broken and says where |
+| `states.py` | The weapon whole, breaking and freed, and the smears of a swing. Called by `prep.py` |
+| `showcase.json` | The measured beats of the three showcases |
+| `drawings.py`, `drawings_u01.json` | The job for a sheet of drawings. Buys nothing |
+| `split.py`, `lineup.py`, `sword.py` | Sheet into drawings, drawings against the still, the right weapon into each |
+| `measure.py` | A new recording into numbers and a first sheet. Recordings are only looked at: never in the repo, never traced, never in a prompt (law 7) |
+
+`MOTION_UNIT` (u01) picks the folder in `scores/`, `MOTION_SCORES` any other folder.
+
+## sources.json
+
+```json
+{ "field": { "far": "...png", "middle": "...png", "ground": "...png" },
+  "enemy": "...png", "enemy_hurt": "...png", "enemy_fight": "...png",
+  "poses": { "strike": ["<pack folder>", "skill", 7], "run": "run.png" },
+  "weapon": { "from": "strike", "guard": [93.5, 147], "tip": [69, 65], "drawings": { "hit": { "guard": [107.5, 200], "tip": [27, 228], "smears": { "sm_down": 75 } } } },
+  "showcase": ".../showcase_*/showcase_*.png", "effects": "...", "aura": "...png" }
+```
+
+- `middle`, `ground` and the enemies stand on flat green. `enemy_hurt` has two on one picture: struck at the left, on his knee at the right. `enemy_fight` has four: wind-up, strike, the first moment of a blow, sinking down.
+- `poses`: a picture of 256 x 256, or a place in a pack of `tools/art/post`. All 27 names stand in `tests/test_motion.py`.
+- `weapon`: the drawing with the best weapon, and guard and tip in every drawing that needs the three states. `smears`: a new drawing and by how many degrees the weapon came to this place.
+- `showcase`: `*` becomes `arts_cut`, `true_layer_back` and so on. `effects`: a folder with `slash_a/level-0-1/generated.png`, `slash_a_2`, `slash_a_3` and the others.
+- Field, enemy and aura are on main (`git lfs pull --include "art-src/units/menu/still/**"`). Kaeda's new drawings, the effects and the showcases come with T-031.
+
+## weapon.json, for sword.py
+
+`from`: the drawing with the right weapon, `guard` and `tip` in it, and `drawings`: for each `in`, `out`, `guard`, `tip` as drawn, and if needed `to` (where the tip shall be), `floor` (nothing below this row), `behind` (the weapon is behind the body), `above` (held overhead).

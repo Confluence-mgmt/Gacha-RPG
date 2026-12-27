@@ -37,6 +37,7 @@
       "basicPowerBp": 10000,
       "skillCancelsBasic": true,
       "healBp": { "min": 500, "max": 5000 },
+      "healPerSecondBp": { "min": 10, "max": 200 },
       "skill": {
         "gaugeCost": 0,
         "powerBp": { "min": 180000, "max": 350000 },

@@ -41,7 +41,7 @@
           },
           "damageType": { "type": "string", "enum": ["physical", "magic"] },
           "powerBp": { "type": "integer", "minimum": 0 },
-          "breakValue": { "type": "integer", "minimum": 0 },
+          "breakValue": { "type": "integer", "minimum": 0, "maximum": 100000 },
           "cooldownMs": { "type": "integer", "minimum": 100, "multipleOf": 100 },
           "durationTicks": { "type": "integer", "minimum": 1 },
           "reachMilli": {
