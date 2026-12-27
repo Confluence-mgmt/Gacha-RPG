@@ -30,7 +30,7 @@ Shader "Game/Figures"
 
             float2 Where(float2 pixel, float2 size)
             {
-                float2 whole = max(1, ceil(size - .01));
+                float2 whole = max(1, ceil(size));
                 float2 middle = floor(pixel) + .5;
                 float2 aside = pixel - middle;
                 float2 pure = .5 - .5 / whole;

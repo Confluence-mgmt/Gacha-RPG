@@ -14,7 +14,7 @@ namespace Game.BattleView
         /// <param name="size">Pixels of the glass for one pixel of the art.</param>
         public static float Where(float pixel, float size)
         {
-            var whole = (float)Math.Max(1, Math.Ceiling(size - .01f));
+            var whole = (float)Math.Max(1, Math.Ceiling(size));
             var middle = (float)Math.Floor(pixel) + .5f;
             var aside = pixel - middle;
             var pure = .5f - .5f / whole;
