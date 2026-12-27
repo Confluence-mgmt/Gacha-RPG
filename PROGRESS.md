@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T07:08Z | T-151 owns two more files
+Heartbeat: 2026-12-27T07:12Z | Film 4 of Kaeda is sent
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -51,8 +51,8 @@ Only the orchestrator hands these out.
 ## To show when the person is back (away since 07:00Z, 27 December, about 10 hours)
 
 Collect here, best first, each with its path; one message, no questions that research can answer:
-- Rusk before and after (smaller gauntlets), Kaeda A
-- Kaeda film without blinding, later with real movement
+- Rusk before and after (scratchpad/kaeda/rusk_before_after.png), Kaeda A: SENT 07:15Z
+- Kaeda film without blinding (scratchpad/motion/kaeda_proof4.mp4): SENT 07:15Z; ask how it feels; later with real movement
 - Kaeda's three showcases, with the word of the blind judge
 - cost of art so far, and what all ten will cost
 - what was merged
