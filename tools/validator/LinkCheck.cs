@@ -100,6 +100,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         Order("battle.waves", c.Battle.WavesMin, c.Battle.WavesMax);
         if (c.Battle.WavesUsual < c.Battle.WavesMin || c.Battle.WavesUsual > c.Battle.WavesMax) Bad("combat", "battle.wavesUsual", "is outside wavesMin to wavesMax");
         Range("actions.healBp", c.Actions.HealBp);
+        Range("actions.healPerSecondBp", c.Actions.HealPerSecondBp);
         Order("movement.rangedHold", c.Movement.RangedHoldMinMilli, c.Movement.RangedHoldMaxMilli);
         if (c.Battle.PartyPlaces is { } places)
         {
@@ -301,13 +302,21 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         }
     }
 
-    /// <summary>One at once has a least and a most. One for each second may be as small as it likes, it comes again.</summary>
+    /// <summary>One at once has a span, one that comes each second another. Without a time it is at once, but on a passive each second for ever.</summary>
     private void CheckHeal(Effect e)
     {
         if (e.DurationMs < 1000) Bad("effects", e.Id, $"a heal for {e.DurationMs} ms ends before its first second, so it never pays");
-        if (config.Combat.Actions.HealBp is not { } span || e.AmountBp is not { } heal) return;
-        if (e.DurationMs == null && (heal < span.Min || heal > span.Max)) Bad("effects", e.Id, $"a heal of {heal} is outside {span.Min} to {span.Max}, combat.actions.healBp");
-        if (e.DurationMs != null && heal > span.Max) Bad("effects", e.Id, $"a heal of {heal} each second is above {span.Max}, combat.actions.healBp");
+        if (e.AmountBp is not { } heal) return;
+        var kinds = tables.SkillTable.All.Where(s => s.Effects.Any(a => a.Effect == e.Id)).Select(s => s.Kind).ToHashSet();
+        if ((e.DurationMs != null || kinds.Contains(ActionKind.Passive)) && config.Combat.Actions.HealPerSecondBp is { } each && (heal < each.Min || heal > each.Max))
+            Bad("effects", e.Id, $"a heal of {heal} each second is outside {each.Min} to {each.Max}, combat.actions.healPerSecondBp");
+        if (config.Combat.Actions.HealBp is not { } span) return;
+        if (e.DurationMs is { } time)
+        {
+            var all = (long)heal * (time / 1000);
+            if (all > span.Max) Bad("effects", e.Id, $"a heal of {heal} each second for {time} ms is {all} in all, more than the {span.Max} of combat.actions.healBp");
+        }
+        else if (!kinds.SetEquals([ActionKind.Passive]) && (heal < span.Min || heal > span.Max)) Bad("effects", e.Id, $"a heal of {heal} is outside {span.Min} to {span.Max}, combat.actions.healBp");
     }
 
     private void Enemies()
