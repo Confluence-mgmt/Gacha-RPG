@@ -308,14 +308,14 @@ Backdrops: **A** road on the sea floor between two walls of water · **B** wreck
 |---|---|---|---|---|---|
 | s2_1 | Wet Stones | **The Road Through the Sea** | A | Drowned Crusader at the end | Saint Maelis promised that the sea would open, and it did. |
 | s2_2 | The Mist Ferry | **Walls of Water** | A | Drowned Crusader at the end | Fish swim past at eye level and do not look in. |
-| s2_3 | Lanterns in the Reeds | **The Drowned Vanguard** | A | Drowned Crusader at the end | Ten thousand went ahead to look for the far shore. |
+| s2_3 | Lanterns in the Reeds | **The Drowned Vanguard** | A | Drowned Crusader at the end | Ten thousand went ahead to look for the far shore, singing. |
 | s2_4 | A Song without Singers | **Camp of the Faithful** | B | Drowned Crusader at the end | Wet tents, cold kettles, and a list of who prays when. |
 | s2_5 | The Sunken Market | **The Anchor Knight** | B | Mid boss: Crusader with anchor and chain | He held the ropes when the water came. |
 | s2_6 | Crabs on the Stair | **Graveyard of Ships** | B | Drowned Crusader at the end | Thirty warships of the Empire, sent to stop the crusade. |
 | s2_7 | The Long Low Tide | **The Tide Line** | B | Drowned Crusader at the end | Oriel crawled out of the sea here, without her shoes. |
 | s2_8 | The Knight of the Deep | **The Leaning Cathedral** | C | Drowned Crusader at the end | They dragged their church along, stone by stone, on wooden sleds. |
 | s2_9 | The Flooded Nave | **The Flooded Nave** (stays) | C | Drowned Crusader at the end | The hymn books are mush, and they turn the pages anyway. |
-| s2_10 | The Tide Cantor | **Saint Maelis** | C | End boss | "Do not tell them. They believe in me." |
+| s2_10 | The Tide Cantor | **Saint Maelis** | C | End boss | "Do not tell them. Please." |
 
 ### Chapter 3: The Walking Wood
 
@@ -325,7 +325,7 @@ Backdrops: **A** battlefield overgrown by forest · **B** castle walls in the gr
 |---|---|---|---|---|---|
 | s3_1 | Moss on the Milestones | **The King's Road** | A | Briar Knight at the end | Harrec murdered his king on this road and took the crown. |
 | s3_2 | The Spore Lights | **The Witches' Clearing** | A | Briar Knight at the end | Witches swore to Harrec: he would not fall until the forest came. |
-| s3_3 | A Wall of Thorns | **The Thorn Line** | A | Briar Knight at the end | Cut the thorns low. The armies before us cut too high. |
+| s3_3 | A Wall of Thorns | **The Thorn Line** | A | Briar Knight at the end | Cut the thorns low. High ones grow back by evening. |
 | s3_4 | The Hollow Orchard | **The Hanging Wood** | B | Briar Knight at the end | The branches lift the armor a little higher every year. |
 | s3_5 | Boulders that Breathe | **The Antler Knight** | B | Mid boss: Briar Knight with antlers | The dead king's friend, who asked where Harrec was that night. |
 | s3_6 | The Green Stair | **The Eaten Wall** | B | Briar Knight at the end | When the trees came, Harrec went down and opened the gate. |
@@ -390,7 +390,7 @@ Dorrin and Kaeda stood on two sides of the same gate. That is the first scene in
 > **Kaeda:** So do I.
 > **Dorrin:** You were on the other side of it.
 > **Kaeda:** I was the first one through.
-> **Dorrin:** Four hundred of mine stood here.
+> **Dorrin:** Four hundred of us stood here.
 > **Kaeda:** I know. I counted them.
 > **Dorrin:** When this is over, you and I will talk.
 > **Kaeda:** When this is over. Move.

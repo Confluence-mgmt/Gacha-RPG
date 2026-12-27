@@ -92,9 +92,10 @@
       { "who": "u01", "text": "story.s3_1.before.4" },
       { "who": "u07", "text": "story.s3_1.before.5" },
       { "who": "u01", "text": "story.s3_1.before.6" },
-      { "who": "u01", "text": "story.s3_1.before.7" },
-      { "who": "u07", "text": "story.s3_1.before.8" },
-      { "who": "u01", "text": "story.s3_1.before.9" }
+      { "who": "u07", "text": "story.s3_1.before.7" },
+      { "who": "u01", "text": "story.s3_1.before.8" },
+      { "who": "u07", "text": "story.s3_1.before.9" },
+      { "who": "u01", "text": "story.s3_1.before.10" }
     ] },
     { "stage": "s3_10", "when": "after", "left": "u02", "right": "harrec", "lines": [
       { "who": "harrec", "text": "story.s3_10.after.1" },
