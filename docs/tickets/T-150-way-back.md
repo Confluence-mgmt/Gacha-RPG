@@ -21,7 +21,7 @@
 4. A deleted account leaves no way back, and the export names it while it lasts → `WayBackTests.GoesWithTheAccount`
 5. Two servers, way back and new link at the same moment: one wins, no fault → `WayBackTests.OneWins`
 6. The days stand in config with a check → `ConfigTests.WayBackDays`
-7. Ruling R93: the four rules, with the two ways of the review as tests: a second login taken off with the older one comes back; a login hidden on day 0 throws nobody out on day 13 → `WayBackTests.TheOwnerStaysTheOwner`
+7. Ruling R93, with the two ways of the review and the two of the builder as tests: a second login taken off with the older one comes back; a login hidden on day 0 throws nobody out on day 13 → `WayBackTests.TheOwnerStaysTheOwner`
 
 **Must-hold:** 1, 5, 7
 
