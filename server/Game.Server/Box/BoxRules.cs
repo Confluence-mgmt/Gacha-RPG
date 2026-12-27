@@ -1,4 +1,5 @@
 using Game.Config;
+using Game.Server.Growth;
 using Game.Server.Wallet;
 
 namespace Game.Server.Box;
@@ -7,6 +8,9 @@ namespace Game.Server.Box;
 /// <param name="LastBreak">With so many breaks a copy can take no more, also not after its last tier.</param>
 /// <param name="Tokens">For one more of it.</param>
 public sealed record DuplicateLine(Tier Type, int LastBreak, int Tokens);
+
+/// <summary>Of all copies of one unit in a box: the most breaks that one has, and the highest tier that one is in.</summary>
+public readonly record struct Grown(int Breaks, UnitTier Tier);
 
 /// <summary>What the config says about boxes, mail and teams.</summary>
 public sealed record BoxRules
@@ -26,7 +30,16 @@ public sealed record BoxRules
     /// <summary>Spec 7.5. One line for each type.</summary>
     public required IReadOnlyList<DuplicateLine> Duplicates { get; init; }
 
+    /// <summary>With so many breaks a copy in this tier can take no more.</summary>
+    public required IReadOnlyDictionary<UnitTier, int> LastBreaks { get; init; }
+
     public required string DupeToken { get; init; }
+
+    /// <summary>
+    /// Whether one more of the unit becomes tokens. A copy that went further, when its type still could, has the breaks of where it is,
+    /// as in Growth/ (UnitGrowth.HasAllBreaks).
+    /// </summary>
+    public bool IsFull(DuplicateLine line, Grown best) => best.Breaks >= Math.Max(line.LastBreak, LastBreaks.GetValueOrDefault(best.Tier));
 
     /// <summary>Places, mail and teams: "box" in growth.json. Tokens and breaks: its rules of growing. The places of a team: a party in combat.json.</summary>
     /// <exception cref="InvalidOperationException">The config is from before these numbers.</exception>
@@ -41,6 +54,7 @@ public sealed record BoxRules
             Teams = box.Teams,
             TeamPlaces = config.Combat.Battle.UnitsPerParty,
             Duplicates = [.. growth.Types.Select(line => new DuplicateLine(line.Type, growth.Tiers.Single(tier => tier.Tier == line.Last).MaxBreaks, line.DupeTokens))],
+            LastBreaks = growth.Tiers.ToDictionary(tier => (UnitTier)tier.Tier, tier => tier.MaxBreaks),
             DupeToken = growth.DupeToken,
         };
     }

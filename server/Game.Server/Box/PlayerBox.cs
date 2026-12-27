@@ -59,7 +59,7 @@ public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wa
         {
             Check(gifts);
             if (gifts.All(gift => gift.Count == 0)) throw new ArgumentException("There is nothing in this mail", nameof(gifts));
-            var none = new Placing(config, rules, 0, 0, new Dictionary<string, int>());
+            var none = new Placing(config, rules, 0, 0, new Dictionary<string, Grown>());
             return await StoreAsync(change, request, reason, null, [.. none.Give(gifts).Select(p => p.As == ReceivedAs.Goods ? p with { As = ReceivedAs.GoodsInMail } : p)]);
         });
 
@@ -226,12 +226,12 @@ public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wa
     {
         await using var read = change.Command(
             """
-            SELECT unit, count(*)::integer, max(breaks) FROM units WHERE player_id = @me GROUP BY unit
-            UNION ALL SELECT NULL, count(*)::integer, 0 FROM equipment WHERE player_id = @me
-            UNION ALL SELECT '', unit_places_bought, item_places_bought FROM players WHERE id = @me
+            SELECT unit, count(*)::integer, max(breaks), max(tier) FROM units WHERE player_id = @me GROUP BY unit
+            UNION ALL SELECT NULL, count(*)::integer, 0, 0 FROM equipment WHERE player_id = @me
+            UNION ALL SELECT '', unit_places_bought, item_places_bought, 0 FROM players WHERE id = @me
             """);
         await using var row = await read.ExecuteReaderAsync(change.Cancel);
-        var (unitsFree, itemsFree, breaks) = (rules.UnitPlaces, rules.ItemPlaces, new Dictionary<string, int>(StringComparer.Ordinal));
+        var (unitsFree, itemsFree, grown) = (rules.UnitPlaces, rules.ItemPlaces, new Dictionary<string, Grown>(StringComparer.Ordinal));
         while (await row.ReadAsync(change.Cancel))
         {
             if (row.IsDBNull(0)) itemsFree -= row.GetInt32(1);
@@ -243,10 +243,10 @@ public sealed class PlayerBox(GameConfig config, BoxRules rules, PlayerWallet wa
             else
             {
                 unitsFree -= row.GetInt32(1);
-                breaks.Add(row.GetString(0), row.GetInt32(2));
+                grown.Add(row.GetString(0), new(row.GetInt32(2), (UnitTier)row.GetInt32(3)));
             }
         }
-        return new(config, rules, unitsFree, itemsFree, breaks, held);
+        return new(config, rules, unitsFree, itemsFree, grown, held);
     }
 
     /// <summary>How much there is of all goods, by the names that gifts and costs use.</summary>

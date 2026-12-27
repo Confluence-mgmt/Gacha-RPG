@@ -518,6 +518,36 @@ namespace Game.Equip.Tests
             }
         }
 
+        /// <summary>
+        /// He wants to go, and then the net is gone, at any one of its calls. While its message stands there Reset waits: the page stays and its button shows it.
+        /// Retry brings all back, and then the page goes, as he wanted.
+        /// </summary>
+        [Test]
+        public void HeStillGoesAfterRetry()
+        {
+            for (var at = 0; at < 12; at++)
+            {
+                using var menu = OpenToReset();
+                for (var i = 0; i < at; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.None);
+                for (var i = 0; i < 4; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
+                menu.Hold = true;
+                menu.Tap("Yes");
+                menu.Pass(300);
+                menu.Tap("Finish");
+                menu.Hold = false;
+                menu.Pass(1000);
+                Assert.AreEqual("No connection", menu.Part("Box").Text, "call " + at);
+                Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page, "call " + at);
+                Assert.AreEqual(State.Loading, menu.Part("Finish").State, "call " + at);
+                Assert.AreEqual(State.Loading, menu.Part("Reset").State, "call " + at);
+                menu.Tap("Yes");
+                menu.Pass(1000);
+                Assert.IsNull(menu.Desk.PopUp, "call " + at);
+                Assert.AreEqual(Before, Worn(menu), "call " + at);
+                Assert.IsInstanceOf<UnitsPage>(menu.Desk.Page, "call " + at);
+            }
+        }
+
         /// <summary>An answer that is no refusal and no silence, at any of its calls: it is told, and Reset lets go of the page.</summary>
         [Test]
         public void AFaultLetsGo([Values(FakeServer.Accident.UpdateNeeded, FakeServer.Accident.BadRequest, FakeServer.Accident.Fault, null)] FakeServer.Accident? fault, [Values] bool leaves)

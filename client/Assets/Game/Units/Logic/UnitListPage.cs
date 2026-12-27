@@ -46,9 +46,13 @@ namespace Game.Units
 
         public override string? TitleCount => Desk.Player.Loaded ? Desk.Player.Units.Count + "/" + Desk.Player.Box.UnitPlaces : null;
 
+        /// <summary>Such as "5 stars". The highest tier only when there is somebody to find.</summary>
+        private string[] Rarities => new[] { TextIds.All, TextIds.Rarity3, TextIds.Rarity4, TextIds.Rarity5, TextIds.RarityAwaken }
+            .Concat(Desk.Config.Tables.UnitTable.All.Any(u => u.Tier == Tier.Ascended) ? new[] { TextIds.RarityAscend } : Array.Empty<string>()).ToArray();
+
         protected override (string Name, string[] Choices)[] Rows => new[]
         {
-            (Desk.Words.Text(TextIds.Rarity), new[] { TextIds.All, TextIds.Rarity3, TextIds.Rarity4, TextIds.Rarity5, TextIds.RarityAwaken, TextIds.RarityAscend }.Select(t => Desk.Words.Text(t)).ToArray()),
+            (Desk.Words.Text(TextIds.Rarity), Rarities.Select(t => Desk.Words.Text(t)).ToArray()),
             (Desk.Words.Text(TextIds.Element), new[] { TextIds.All, TextIds.Fire, TextIds.Water, TextIds.Earth, TextIds.Light, TextIds.Dark }.Select(t => Desk.Words.Text(t)).ToArray()),
         };
 

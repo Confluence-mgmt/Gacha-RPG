@@ -51,6 +51,7 @@ internal static class BattleSamples
               { "id": "k_skill", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 200000, "breakValue": 900, "cooldownMs": 10000, "durationTicks": 30, "area": { "type": "single" }, "hits": [{ "atTick": 10, "shareBp": 10000 }], "art": { "placeholder": true } },
               { "id": "k_arts", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 1500000, "breakValue": 2000, "durationTicks": 30, "area": { "type": "all" }, "hits": [{ "atTick": 10, "shareBp": 10000 }], "art": { "placeholder": true } },
               { "id": "k_true", "kind": "true_arts", "element": "fire", "damageType": "physical", "powerBp": 3000000, "breakValue": 3000, "durationTicks": 30, "area": { "type": "all" }, "hits": [{ "atTick": 10, "shareBp": 10000 }], "art": { "placeholder": true } },
+              { "id": "k_super", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 11000000, "breakValue": 3000, "durationTicks": 30, "area": { "type": "all" }, "hits": [{ "atTick": 10, "shareBp": 10000 }], "art": { "placeholder": true } },
               { "id": "k_item", "kind": "equipment", "cooldownMs": 30000, "durationTicks": 10, "effects": [{ "effect": "ef_heal", "chanceBp": 10000, "target": "ally" }], "art": { "placeholder": true } },
               { "id": "k_bite", "kind": "enemy", "element": "neutral", "damageType": "physical", "powerBp": 9000, "durationTicks": 25, "area": { "type": "single" }, "hits": [{ "atTick": 9, "shareBp": 10000 }], "art": { "placeholder": true } }
             ] }
@@ -78,7 +79,7 @@ internal static class BattleSamples
 
     private static string Unit(string id) => $$"""
         { "id": "{{id}}", "stars": 5, "tier": "awakened", "element": "fire", "race": "human", "damageType": "physical", "role": "attacker", "movement": "melee",
-          "stats90": { "hp": 1, "atk": 1, "def": 1 }, "basic": "k_basic", "skill": "k_skill", "arts": "k_arts", "trueArts": "k_true", "passives": [], "unearnable": "test",
+          "stats90": { "hp": 1, "atk": 1, "def": 1 }, "basic": "k_basic", "skill": "k_skill", "arts": "k_arts", "trueArts": "k_true", "superArts": "k_super", "passives": [], "unearnable": "test",
           "slots": [{ "type": "physical", "start": 5, "max": 5 }, { "type": "heal", "start": 3, "max": 5 }, { "type": "support", "start": 2, "max": 4 }] }
         """;
 

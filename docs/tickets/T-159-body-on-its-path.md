@@ -1,0 +1,25 @@
+## T-159 The body on its path
+
+**User:** Sees the hero leap, strike, slide back and land, never a picture that slides stiffly
+
+**Lane:** serial
+
+**Read:** This file, `docs/MOTION.md` ("Into the app"), `docs/ABILITIES.md`, rulings R6, R86, R87, R88, R91, R92, `client/Assets/Game/BattleView/README.md`
+
+**Borrows:** Frame player, `BattleLooks.Art`
+
+**Owns:** `client/Assets/Game/Motion/Play/`
+
+**Stays out of:** `sim/`, camera and light
+
+**Blocked by:** T-137, T-157, T-158
+
+**Done when:**
+1. Way, height, smear, after-images, looks, shadow and tail come from the sheet, feet on whole pixels → `BodyTests.FollowsTheSheet`
+2. Four heroes act at once, for every size of enemy, on three phones; nobody ends anywhere but at his place → `BodyTests.EverybodyComesHome`
+3. Without a sheet a unit moves as today → `BodyTests.WithoutASheet`
+4. Five moments of the film and of the app side by side → `client/Assets/Game/Motion/README.md`
+
+**Must-hold:** 1, 2
+
+**Notes:** The first moment at which Kaeda moves in the app: show it to the person.

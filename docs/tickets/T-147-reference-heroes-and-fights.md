@@ -12,7 +12,7 @@
 
 **Stays out of:** `sim/`, the kits, enemies of the story
 
-**Blocked by:** T-146
+**Blocked by:** T-146, T-156
 
 **Done when:**
 1. `--heroes` plays each hero of the config in place of the reference hero of its role in eight fights at level 90 and prints pace, wins, falls, breaks, gauge → `HeroTests.TableOfAll`

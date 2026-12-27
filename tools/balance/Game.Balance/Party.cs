@@ -16,7 +16,7 @@ public sealed record Member(string Unit, string?[] Equipment);
 /// The team that every stage is measured with (party.json). At level 90 it has the stats of units.json and of its items. Below
 /// that it has a share of them, the growth curve of the spec, which is how the rows of section 6.10 hang together too.
 /// </summary>
-public sealed record Party(int GrowAwakenedFrom, int GrowAscendedFrom, Member[] Units)
+public sealed record Party(int GrowAwakenedFrom, Member[] Units)
 {
     /// <summary>Who plays the first levels, the lowest first: the same game without items, then with small ones and fewer generators. Null: always Units.</summary>
     public NewTeam[]? NewTeams { get; init; }
@@ -28,7 +28,7 @@ public sealed record Party(int GrowAwakenedFrom, int GrowAscendedFrom, Member[] 
 
     public Member[] UnitsAt(int level) => NewTeams?.FirstOrDefault(team => level <= team.UpToLevel)?.Units ?? Units;
 
-    public Tier TierAt(int level) => level >= GrowAscendedFrom ? Tier.Ascended : level >= GrowAwakenedFrom ? Tier.Awakened : Tier.Star5;
+    public Tier TierAt(int level) => level >= GrowAwakenedFrom ? Tier.Awakened : Tier.Star5;
 
     public Stats StatsOf(GameConfig config, Member member, int level)
     {
