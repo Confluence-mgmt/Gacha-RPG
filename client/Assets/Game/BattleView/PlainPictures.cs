@@ -8,7 +8,7 @@ namespace Game.BattleView
     /// <summary>The few textures of the stand-ins, made by code, so that no picture file is needed.</summary>
     internal sealed class PlainPictures : IDisposable
     {
-        /// <summary>Unity units are 100 pixels of the canvas, and of the frames of the art.</summary>
+        /// <summary>A unit of Unity is 100 units of the canvas, and 100 pixels of the art or of a stand-in's frame under a holder.</summary>
         public const float PixelsPerUnit = 100;
 
         private const int DotSize = 64, GiantSize = 512, WhiteSize = 4;
@@ -85,18 +85,22 @@ namespace Game.BattleView
     {
         private readonly SpriteRenderer _body;
         private readonly Tint _tint;
+        private readonly float _scale;
 
         public PlainFigure(PlainPictures pictures, Figure figure, Transform holder)
         {
             _body = pictures.Put("Plain", holder, pictures.Of(PlainLooks.ShapeOf(figure)), 0);
             _tint = PlainLooks.Of(figure.Unit.Config.Element);
+            // The holder has the size of the art. A stand-in is drawn in a finer frame.
+            _scale = figure.Body.PlainScale;
+            _body.transform.localScale = new Vector3(_scale, _scale, 1);
         }
 
         public void Show(in FigureShot shot)
         {
             var move = PlainLooks.MotionOf(shot.Pose, shot.Ticks, shot.IsHelpless);
             // Forward is to the left, as in every picture. The holder turns it.
-            _body.transform.localPosition = new Vector3(-move.Forward, move.Up, 0) / PlainPictures.PixelsPerUnit;
+            _body.transform.localPosition = new Vector3(-move.Forward, move.Up, 0) * _scale / PlainPictures.PixelsPerUnit;
             _body.transform.localEulerAngles = new Vector3(0, 0, move.Lean);
             var tint = PlainLooks.Flashed(_tint, move.Flash);
             _body.color = new Color(tint.R, tint.G, tint.B, shot.Opacity);
