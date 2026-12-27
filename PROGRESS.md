@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T04:20Z | T-088 approved
+Heartbeat: 2026-12-27T04:22Z | T-030: the trial of the poses is done
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
