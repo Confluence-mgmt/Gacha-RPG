@@ -299,7 +299,7 @@ for t,ps in dict(bar='bar_bottom bar_top panel row',button='back',tab='tab',pane
 for k,h in ELEMENT.items():
     f=OUTP+'element_'+k+'.png';i=Image.open(f).convert('RGBA');save('element_%s-element_%s'%(k,k),i);SL['element_%s-element_%s'%(k,k)]=0
     a=np.asarray(i).astype('f4');c=np.array([int(h[j:j+2],16)/255 for j in (1,3,5)],'f4');a[...,:3]=np.clip(a[...,:3]/c,0,255);save('element_'+k,Image.fromarray(a.astype('u1')))
-for n,h in dict(night='#1A0D3A',well='#1A1036',text='#FFFFFF',quiet='#D6CCF5',outline='#12061F',shade='#12061F',scrim='#0C0420',onMain='#FFFFFF',mainIcon='#FFFFFF',main='#FFC24A',alarm='#FF8A6E',progress='#4FF0C0',health='#4BE36A',skill='#FFB02E',skillText='#FFE27A',ready='#FFD24A',lost='#FFF0D0',gain='#8CFFC4',off='#8C86A6',offText='#D8D2EA',faded='#C8C0E0',bone='#6A5AAE',knob='#FFFFFF',waiting='#FFFFFF',danger='#FF3A34',physical='#FF5A3C',magic='#B070FF',defense='#48A8FF',heal='#3CE0A0',support='#FFB43A').items(): col(n,h)
+for n,h in dict(night='#1A0D3A',well='#1A1036',text='#FFFFFF',quiet='#D6CCF5',outline='#12061F',shade='#12061F',scrim='#0C0420',onMain='#FFFFFF',mainIcon='#FFFFFF',main='#FFC24A',alarm='#FF8A6E',progress='#4FF0C0',health='#4BE36A',skill='#FFB02E',skillText='#FFE27A',ready='#FFD24A',lost='#FFF0D0',gain='#8CFFC4',off='#787290',offText='#D8D2EA',faded='#C8C0E0',bone='#6A5AAE',knob='#FFFFFF',waiting='#FFFFFF',danger='#FF3A34',physical='#FF5A3C',magic='#B070FF',defense='#48A8FF',heal='#3CE0A0',support='#FFB43A').items(): col(n,h)
 C['low']={'$value':'{color.alarm}'};C['mainIcon']={'$value':'{color.text}'}
 for n,v in SL.items():
     v=v if isinstance(v,tuple) else (v,v);L['slice'][n]={'$value':{'value':v[0],'unit':'px'}};L['sliceDown'].pop(n,None)

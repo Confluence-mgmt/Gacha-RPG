@@ -336,6 +336,9 @@ namespace Game.MenuPages.Tests
             menu.Desk.Refresh();
             menu.Pass(500);
             Fits(menu, "About", 41, 20, "Leave");
+            Box ground = menu.Place("Ground"), said = menu.Place("About");
+            Assert.IsTrue(said.X >= ground.X + 9 && said.Y >= ground.Y + 9 && said.Right <= ground.Right - 9 && said.Bottom <= ground.Bottom - 9, "the words lie inside the frame of their panel");
+            Assert.LessOrEqual(ground.Bottom, menu.Place("Leave").Y);
             Assert.That(menu.Place("Leave").Y + menu.Place("Leave").Height, Is.LessThan(menu.Place("Person/0").Y));
             Tap(menu, "Edit");
             Fits(menu, "GuildAbout/Words", 41, 20, "GuildAbout/Name");
