@@ -37,10 +37,10 @@ Shader "Game/Figures"
                 return middle + (aside - min(pure, max(-pure, aside))) * whole;
             }
 
-            // The middle of one pixel of the art, where every filter of the texture says the same. Solid colors count by how solid they are.
+            // One pixel of the art, by its number. Asked in its middle, where every filter of the texture says the same. Solid colors count by how solid they are.
             float4 Read(float2 pixel)
             {
-                float2 at = clamp(floor(pixel), 0, _MainTex_TexelSize.zw - 1);
+                float2 at = clamp(pixel, 0, _MainTex_TexelSize.zw - 1);
                 float4 art = tex2Dlod(_MainTex, float4((at + .5) * _MainTex_TexelSize.xy, 0, 0));
                 art.rgb *= art.a;
                 return art;
@@ -52,9 +52,10 @@ Shader "Game/Figures"
                 float2 right = ddx(pixel), up = ddy(pixel);
                 float2 size = 1 / max(.0001, sqrt(right * right + up * up));
                 float2 between = Where(pixel, size) - .5;
-                float2 part = frac(between);
-                float4 low = lerp(Read(between), Read(between + float2(1, 0)), part.x);
-                float4 high = lerp(Read(between + float2(0, 1)), Read(between + float2(1, 1)), part.x);
+                float2 first = floor(between); // once, so that no rounding reads the pixel after the next
+                float2 part = between - first;
+                float4 low = lerp(Read(first), Read(first + float2(1, 0)), part.x);
+                float4 high = lerp(Read(first + float2(0, 1)), Read(first + float2(1, 1)), part.x);
                 float4 art = lerp(low, high, part.y);
                 art.rgb *= here.color.rgb * here.color.a;
                 art.a *= here.color.a;

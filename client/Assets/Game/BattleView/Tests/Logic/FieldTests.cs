@@ -93,7 +93,9 @@ namespace Game.BattleView.Tests
             var reads = Regex.Matches(shader, @"tex2D\w*\([^;]*;").Cast<Match>().Select(m => m.Value).ToArray();
             Assert.AreEqual(1, reads.Length, "one place reads");
             StringAssert.Contains("(at + .5) * _MainTex_TexelSize.xy", reads[0]);
-            StringAssert.Contains("float2 at = clamp(floor(pixel)", shader);
+            StringAssert.Contains("float2 at = clamp(pixel, 0, _MainTex_TexelSize.zw - 1);", shader);
+            StringAssert.Contains("float2 first = floor(between);", shader);
+            Assert.AreEqual(5, Regex.Matches(shader, @"Read\((first|float2 pixel)").Count, "only whole numbers are asked for");
         }
 
         [Test]

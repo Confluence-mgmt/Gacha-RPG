@@ -53,11 +53,24 @@ A tap during a moment is kept and counts in the first tick after it.
 
 Layers: `frame.Background` and `frame.Menu` lie over the figures. The sorting orders of the sprites are the constants at the top of `BattleStage.cs`.
 
+## How large figures are (rulings R66, R75, R77)
+
+One pixel of the art is `FieldLayout.ArtPixel` = 2 units of the canvas, for every hero, enemy and boss in every row: two pixels of the glass at 1080 wide,
+1.33 at 720 and 2.39 at 1290. So a figure has the same share of the screen on every phone. Nobody is smaller because he stands further back: his place, the
+order and the shadow say that. Large bodies have more rows. `Logic/Body.cs` has the numbers of `art-src/units/<unit>/figure.json`; **a new `figure.json` that is not
+104 rows on 256 x 256 needs a line there**, and `FieldTests.FrameOfR66` says so. `BattleStage` puts the feet on whole pixels of the glass, also while somebody walks.
+
+The material of the art is `Shaders/Resources/Figures.shader`: enlarged by the next whole number, then brought to size with an edge of less than one pixel.
+Whatever filter a texture has, it reads only the middles of its pixels. The same steps stand in `Logic/PixelFilter.cs`, where dotnet tests them: change both.
+
+`FigurePlace.Scale` is for pixels of the art, `PlainScale` for those of a stand-in's frame of 384 (a boss 768).
+
 ## For the art (T-034)
 
 Set `BattleLooks.Art` in the Register method of a feature. `Make(figure, holder)` puts sprites under the holder and returns who shows them. Null: no
 art for this one, it stays a plain shape. The holder stands at the feet with the right size and side, if a sprite has 100 pixels per unit, its pivot
-at the feet (192, 344 from the top of 384 x 384, twice that for a boss) and looks to the left. `FigureShot.Pose` has the names of
+at the feet (`figure.Body.FeetX`, `FeetY`, from the top left of its picture) and looks to the left. The sprites that are there when `Make` returns get the
+material of the figures; one that comes later takes `sharedMaterial` from them. `FigureShot.Pose` has the names of
 `animation.json` (`Poses.Name`), `Ticks` counts 30 a second since the pose began. A frame at 24 a second is `Ticks / 30 * 24`: then the picture
 of the hit falls on the tick of the hit.
 
