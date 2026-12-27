@@ -8,7 +8,7 @@
 
 **Borrows:** The steps, times and tests of the reveal of T-080, and the portal and frames that T-076 paints
 
-**Owns:** `client/Assets/Game/SummonScreens/` `client/Assets/Game/UiKit/Resources/UiKit/` `strings/text/summon.en.json`, and for `Turn` (a picture that turns): `client/Assets/Game/UiKit/` `client/Assets/Game/Menu/Tests/Logic/PaperMenu.cs`
+**Owns:** `client/Assets/Game/SummonScreens/` `client/Assets/Game/UiKit/Resources/UiKit/` `strings/text/summon.en.json`, and for `Turn` (a picture that turns): `client/Assets/Game/UiKit/` `client/Assets/Game/Menu/Tests/Logic/PaperMenu.cs`. Handed over from T-076, T-138 and the review of PR 163, a few lines each: `client/Assets/Game/Impact/Logic/Sounds.cs` `client/Assets/Game/RoomScreens/` `client/Assets/Game/ShopScreens/Logic/ShopPage.cs` `client/Assets/Game/Quests/Logic/QuestFight.cs` `client/Assets/Game/MenuPages/Logic/GuildPlacePage.cs` `client/Assets/Game/BattleOverlay/Logic/CardPanel.cs` `client/Assets/Art/UiKit/`
 
 **Stays out of:** `sim/`, `server/`, ids in `config/` (an id may keep its old word, the player never sees it)
 
