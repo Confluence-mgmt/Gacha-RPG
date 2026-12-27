@@ -455,10 +455,23 @@ namespace Game.Quests.Tests
         {
             _menu.Start();
             Go("World");
+            // Each chapter has its own island, the sign of its element, and stands at the same point of its island in both sizes: before the gate, the cathedral, the tree.
+            void OnItsIsland()
+            {
+                foreach (var (chapter, land, sign) in new[] { (1, "land", "element_fire"), (2, "land2", "element_water"), (3, "land3", "element_earth") })
+                {
+                    Assert.AreEqual((land, sign), (_menu.Pieces.Single(p => p.Id == "Land/" + chapter).Picture, _menu.Part("Chapter/" + chapter).Icon), "chapter " + chapter);
+                    var (island, emblem) = (_menu.Place("Land/" + chapter), _menu.Place("Chapter/" + chapter));
+                    Assert.AreEqual(.5f, (emblem.MiddleX - island.X) / island.Width, .002f, "chapter " + chapter + " from the left");
+                    Assert.AreEqual(.56f, (emblem.MiddleY - island.Y) / island.Height, .002f, "chapter " + chapter + " from above");
+                }
+            }
+            OnItsIsland();
             var small = _menu.Place("Chapter/2").X;
             Assert.AreEqual("Sea", _menu.Pieces.Single(p => p.Picture == "sea").Id, "one sky, and it stands still: one that moves along ends at the edges of a tablet");
             Assert.IsFalse(_menu.Tap("Smaller"));
             Tap("Larger");
+            OnItsIsland();
             var large = _menu.Place("Chapter/2").X;
             Assert.AreNotEqual(small, large);
             _menu.Swipe("Water", 1);
