@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T12:24Z | T-117 merged, T-150 starts
+Heartbeat: 2026-12-27T12:25Z | T-029 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
