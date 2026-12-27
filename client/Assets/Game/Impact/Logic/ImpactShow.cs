@@ -48,6 +48,9 @@ namespace Game.Impact
 
         // A star from this size on is asked for with its place. So much of its picture is light.
         private const int LargeStar = 260;
+
+        // A panel or a figure that is late stays at least so long.
+        private const float WorthMs = 250;
         private const float StarFills = .65f;
 
         // Half dark and then black are one change only when they follow at once. Later a cut-in has come and gone between them.
@@ -378,6 +381,7 @@ namespace Game.Impact
             var steps = _rules.CutIns.Of(_now.Level);
             _ms += ms;
             Arrive(steps);
+            ComeLate(steps);
             // The band of its name, as soon as there is room for it.
             if (!_isBandAsked && _ms >= steps.StrikeMs / 2f) (_isBandAsked, _hasBand) = (true, _hasPanel || _guard.HasRoom(CutInShow.BandOf(_layout!), ComesAndGoes));
             if (!_isAsked && steps.FlashMs > 0 && _ms >= steps.FlashAtMs)
@@ -421,7 +425,8 @@ namespace Game.Impact
             // It comes and goes. One that follows another at once changes the whole picture once more: the figure goes pale and gets its colors.
             // When there was too much of that already, the figure only stands there, on the panel of the one before.
             var follows = _hadPanel && _hasPanel;
-            var isLeaving = follows && CutInShow.IsPanelLeaving(_over);
+            // Half a panel that gets a whole one is new light too, and so is one that has faded already.
+            var isLeaving = follows && (CutInShow.IsPanelLeaving(_over) || (_level == ActionSlot.Arts) != (_now.Level == ActionSlot.Arts));
             var figure = CutInShow.FigureOf(_now.Level, _layout!);
             // The figure comes pale and gets its colors, which is one change. In the place of another one it is two.
             _isStill = !_guard.HasRoom(figure, follows ? 2 : 1, follows && !isLeaving ? 1 : ComesAndGoes);
@@ -443,6 +448,20 @@ namespace Game.Impact
             if (follows) _guard.Change(figure);
             _guard.Change(figure, (_rules.CutIns.Of(_now.Level).ColorMs - _rules.CutIns.Of(_now.Level).StrikeMs) / Ms);
             _panel = !ReducedFlashes && _guard.Ask() ? _now.Tint : Night;
+        }
+
+        /// <summary>What had no room when it should have come, comes as soon as there is some, if it can still stay long enough to be seen.</summary>
+        private void ComeLate(CutInSteps steps)
+        {
+            if (!_hasRushed || !_now.IsWhole || _hasPanel || _length - steps.ExitMs - _ms < WorthMs) return;
+            var figure = CutInShow.FigureOf(_now.Level, _layout!);
+            if (_guard.HasRoom(figure, _hasFigure ? 0 : 1, ComesAndGoes))
+            {
+                if (!_hasFigure) _guard.Change(figure);
+                (_hasPanel, _hasFigure, _hasBand, _panelAt) = (true, true, true, _time);
+                _panel = !ReducedFlashes && _guard.Ask() ? _now.Tint : Night;
+            }
+            else if (!_hasFigure) _hasFigure = _guard.HasRoom(figure, ComesAndGoes);
         }
 
         private void LetGo()

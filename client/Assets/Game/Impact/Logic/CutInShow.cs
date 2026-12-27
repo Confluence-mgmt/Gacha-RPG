@@ -29,9 +29,10 @@ namespace Game.Impact
         /// <param name="ms">Since it began.</param>
         /// <param name="length">How long this one is, short or not.</param>
         /// <param name="panel">The color of the panel, as the guard allows it. Null: there is no room for one, and only the figure comes, if hasFigure.</param>
+        /// <param name="hasFigure">There is room for the figure, with a panel or without.</param>
         /// <param name="hasBand">The guard has room for the dark band behind the name.</param>
-        /// <param name="stays">Another one follows at once, so it does not fade.</param>
-        /// <param name="isLit">The same for the white light in the middle.</param>
+        /// <param name="isFollowed">Another one follows at once, so it does not fade.</param>
+        /// <param name="isLit">The guard has room for the white light in the middle.</param>
         /// <param name="isStill">The figure stands there at once, in its own colors. For one that follows others too fast.</param>
         /// <param name="isWhole">Else only the name, for an Arts of somebody else.</param>
         public static void Draw(Piece[] over, ref WordPlace name, ref WordPlace levelWord, float ms, float length, ActionSlot level, CutInSteps steps, string tint, string? panel, bool hasFigure, bool hasBand, bool isFollowed, bool isLit, bool isStill, bool isWhole, FieldLayout layout)

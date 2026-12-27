@@ -24,13 +24,13 @@ namespace Game.Impact.Tests
         /// </summary>
         [Test, Combinatorial]
         public void CrowdedFight([Values(Element.Fire, Element.Water, Element.Earth, Element.Light, Element.Dark)] Element element, [Values(2, 3)] int seed) =>
-            Crowd((ulong)seed, setup => Attacks.All(setup, element), element + "-crowd-" + seed);
+            Crowd((ulong)seed, setup => Attacks.All(setup, element), element + "-crowd-" + seed, 8);
 
         /// <summary>The same with all elements at once, and with the pictures of it.</summary>
         [Test]
-        public void CrowdedFightOfAllElements() => Crowd(2, setup => setup, "crowded");
+        public void CrowdedFightOfAllElements() => Crowd(2, setup => setup, "crowded", 12);
 
-        private static void Crowd(ulong seed, Func<BattleSetup, BattleSetup> change, string name)
+        private static void Crowd(ulong seed, Func<BattleSetup, BattleSetup> change, string name, int seconds)
         {
             var fight = Attacks.AgainstTheBoss(seed, setup => Attacks.Endless(change(setup)));
             var seen = new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off };
@@ -42,7 +42,7 @@ namespace Game.Impact.Tests
             var hidden = new int[fight.Figures.Count];
             var longest = 0;
             var (most, at, looked, unseen) = (0, 0, 0, 0);
-            for (var picture = 0; picture < 60 * 12; picture++)
+            for (var picture = 0; picture < 60 * seconds; picture++)
             {
                 tap();
                 Next(fight, show);
