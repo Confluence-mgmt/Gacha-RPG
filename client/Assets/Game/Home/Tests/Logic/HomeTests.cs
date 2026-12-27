@@ -325,6 +325,27 @@ namespace Game.Home.Tests
             Assert.IsTrue(menu.Tap("Missions"));
         }
 
+        /// <summary>T-101: what did not fit is said in the box of the gifts, so that stays until the answer is there.</summary>
+        [Test]
+        public void GiftsStayUntilTheyAreClaimed()
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            menu.Start();
+            menu.Tap("Gifts");
+            menu.Pass(500);
+            menu.Hold = true;
+            Assert.IsTrue(menu.Tap("All"));
+            menu.Pass(100);
+            menu.Tap("Close");
+            menu.Pass(300);
+            Assert.IsInstanceOf<GiftsPopUp>(menu.Desk.PopUp);
+            menu.Hold = false;
+            menu.Pass(300);
+            menu.Tap("Close");
+            menu.Pass(300);
+            Assert.IsNull(menu.Desk.PopUp);
+        }
+
         /// <summary>Whatever is in it, the words end before the button.</summary>
         [Test]
         public void AFullGiftDoesNotRunUnderItsButton()

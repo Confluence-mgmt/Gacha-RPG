@@ -81,7 +81,7 @@ namespace Game.SummonScreens
         /// <summary>A banner may end while the player looks at it. Then the server is asked once what there is now.</summary>
         public override void Tick(float milliseconds)
         {
-            if (_later && Desk.PopUp == null && !Desk.Busy && Desk.Page == this)
+            if (_later && Desk.PopUp == null && !Desk.Busy && Stands)
             {
                 _later = false;
                 Desk.Load(this);

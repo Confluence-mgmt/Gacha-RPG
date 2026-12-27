@@ -97,7 +97,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-089 | The first start, and the start after a deletion | serial | T-081 | merged |
 | T-090 | The file with my data really reaches me | serial | T-081, T-089 | merged |
 | T-091 | A real list of words for names | parallel | T-055 | merged |
-| T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | approved c69742197f38c6d32e5cb30996a542b3b458541f |
+| T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | merged |
 | T-093 | No file that every ticket has to change | serial | T-055, T-085, T-087, T-091 | merged |
 | T-094 | Art tools for key poses in pixels | parallel | T-036, T-037 | merged |
 | T-095 | Enough crystals for a free player, every month | parallel | T-049, T-085 | merged |
@@ -106,8 +106,8 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-098 | First start: what the last review left over | parallel | T-089, T-029 | todo |
 | T-099 | The full test of the app is green | parallel | T-079, T-097 | merged |
 | T-100 | What the app keeps on the phone is private | serial | T-090, T-092 | todo |
-| T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | in flight |
-| T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | in flight |
+| T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | merged |
+| T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | approved e5cd1b28e2fe7c6dedfb2c5836c2e17f570bb8ea |
 | T-103 | The price list for real money | parallel | none | todo |
 | T-104 | Crystals owed after a refund | serial | none | todo |
 | T-105 | The book of purchases | serial | T-103 | todo |
@@ -129,7 +129,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-121 | Unity's purchasing package behind our interface | serial | T-113 | todo |
 | T-122 | Apple's sandbox: a real purchase and a real refund | serial | T-008, T-009, T-109, T-114, T-121 | todo |
 | T-123 | Google's test purchases: a real purchase and a real refund | serial | T-008, T-009, T-109, T-114, T-121 | todo |
-| T-124 | Real sign-in on both platforms | serial | T-008, T-009, T-118, T-119, T-120 | todo |
+| T-124 | Real sign-in on both platforms | serial | T-008, T-009, T-118, T-119, T-120, T-150 | todo |
 | T-125 | The web page for deleting an account | serial | T-009, T-118, T-124 | todo |
 | T-126 | Age signals of the stores | serial | T-109, T-122, T-123 | todo |
 | T-127 | Open the shop | serial | T-112, T-115, T-122, T-123, T-124, T-125, T-126 | todo |
@@ -139,5 +139,13 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-131 | The burning state | serial | T-130 | todo |
 | T-132 | Faster items | serial | T-131 | todo |
 | T-133 | Strength that grows | serial | T-132 | todo |
-| T-134 | The kits of the first ten units | serial | T-128, T-129, T-130, T-131, T-132, T-133 | todo |
+| T-134 | The kits of the first ten units | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
+| T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | todo |
+| T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | todo |
+| T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | todo |
+| T-139 | Story scenes that can be skipped | parallel | T-138 | todo |
+| T-140 | The first three worlds get their names and lines | serial | T-139 | todo |
+| T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140 | todo |
+| T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140 | todo |
+| T-150 | A way back after a link was taken off | serial | T-116 | todo |

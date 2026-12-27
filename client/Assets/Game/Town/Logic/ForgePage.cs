@@ -124,7 +124,7 @@ namespace Game.Town
         {
             var mine = ++_asked;
             var preview = await Desk.Server.Service<IEquipmentService>().GetCraftPreview(new CraftRequest { RequestId = Guid.NewGuid(), Recipe = _recipe.Recipe, Count = _count });
-            if (mine != _asked) return;
+            if (mine != _asked || !Stands) return;
             _preview = preview;
             if (preview.Step is { } step)
             {
