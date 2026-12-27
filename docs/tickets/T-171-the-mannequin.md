@@ -24,3 +24,5 @@
 **Must-hold:** 2
 
 **Notes:** A stiff mannequin makes a stiff picture: twist shoulders against hips, tilt, look at the recordings for the feel and copy no pose. If MPFB2 cannot be driven by script, a body of our own out of simple shapes is enough: it must be right, not beautiful.
+
+**The person's verdict on the poses of Kaeda (27 December):** Arts (sword on the shoulder, hand on the hip): stays. Super Arts (sword drawn back over the head): great, stays. True Arts (leaning into a charge): refused as boring. Instead: she stands like a knight, both hands on the grip, the sword pointing down before her. The person chooses among three variants.

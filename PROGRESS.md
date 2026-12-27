@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T22:08Z | T-169 is on main
+Heartbeat: 2026-12-27T22:12Z | The person's verdict on Kaeda's poses
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,7 +25,7 @@ Running: strict review of PR 179, review of PR 180, builders of T-156 (drawing),
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-159 | Kaeda moves in the real app; the first big thing to show | claude/T-159-body-on-its-path |
-| T-171 | PR 180: new, stronger poses at `6ceb928d`; review 1 runs; blind judge read all three shapes right, but arms of True Arts vanish before the body and the blade of Super Arts touches the hair (repair with the review); the person has the sheet and is asked about the poses | claude/T-171-mannequin |
+| T-171 | PR 180: the person keeps Arts and Super Arts, refuses True Arts; it becomes a knight with the sword pointing down, three variants for the person to choose from; review 1 of the tool runs on `6ceb928d` | claude/T-171-mannequin |
 | T-172 | PR 181: exam 1 24 of 30, exam 2 (new faults, 30 fresh judges) 25 of 30, both NOT passed (28 needed); gaze only 3 of 6. No third exam: a "no" of the judges refuses, a "fine" releases nothing, the person is the only judge of gaze. The builder records it in README and north star, then review 1 | claude/T-172-judges-exam |
 | T-156 | PR 183: config, sim and balance done at `e50491d5`; a fresh builder cures the eight client tests on the same branch, no limit loosened; then review 1 | claude/T-156-ability-times |
 | T-105 | PR 179: built at `8c219b58`, two strict reviews (attacker first) | claude/T-105-purchases |
