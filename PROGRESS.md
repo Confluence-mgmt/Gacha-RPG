@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T14:48Z | T-139 merged, T-105 starts
+Heartbeat: 2026-12-27T14:50Z | T-156: one whole use counts
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
