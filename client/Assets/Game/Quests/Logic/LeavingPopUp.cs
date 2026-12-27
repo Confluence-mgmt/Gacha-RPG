@@ -9,6 +9,11 @@ namespace Game.Quests
     {
         public override bool HasClose => false;
 
+        /// <summary>The menus went, and nobody waits for the fight any more.</summary>
+        public bool IsGone { get; private set; }
+
+        public override void Left() => IsGone = true;
+
         public override IEnumerable<Element> Parts()
         {
             yield return Make.Text("Word", "middle", 240, 1140, 600, 60, Desk.Words.Text(Menu.TextIds.Wait), "section", "center");

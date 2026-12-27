@@ -59,7 +59,7 @@ namespace Game.Quests
         {
             if (_battle == null || id != "GiveUp" && (id != "GoOn" || _late)) return;
             Desk.Close(this);
-            if (id == "GoOn") QuestFight.Enter(Desk, _battle, _until);
+            if (id == "GoOn") QuestFight.Enter(Desk, _battle, _until, true);
             else QuestFight.GiveUp(Desk, _battle);
         }
     }
