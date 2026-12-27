@@ -124,6 +124,30 @@ namespace Game.Sim.Tests
             Assert.Equal(1_000 - 121 - 151 - 125, boss.Break.Bar);
         }
 
+        /// <summary>The most that the schemas let through, a thousand times on both.</summary>
+        [Fact]
+        public void TheLargestNumbersFit()
+        {
+            (BattleContext ctx, UnitState boss) = Start();
+            ctx.State.Units[0].Stats[StatKind.BreakDamageUp] = boss.Stats[StatKind.BreakDamageTakenUp] = 1_000L * 100_000;
+            Hit(ctx, 100_000);
+            Assert.True(boss.Break.IsBroken);
+        }
+
+        /// <summary>The hash says how much, not only that there is something.</summary>
+        [Fact]
+        public void TheHashKnowsHowMuchMoreATargetTakes()
+        {
+            ulong[] hashes = new[] { 0, 1_000, 2_000 }.Select(bp =>
+            {
+                var sheet = new StatSheet(new[] { new StatValue(StatKind.BreakDamageTakenUp, bp) });
+                var hash = new StateHasher();
+                sheet.AddTo(ref hash);
+                return hash.Value;
+            }).ToArray();
+            Assert.Equal(3, hashes.Distinct().Count());
+        }
+
         private static UnitConfig Cutter(long shareBp) => Idle with
         {
             Passives = new[] { new EffectConfig { Id = 9, Kind = EffectKind.BreakBarCut, Target = EffectTarget.AllEnemies, RateBp = shareBp, DurationTicks = SimInfo.Forever } },

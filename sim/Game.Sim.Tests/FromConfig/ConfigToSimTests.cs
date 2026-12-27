@@ -20,7 +20,7 @@ namespace Game.Sim.Tests
                 // Spans and goals for whoever makes the content: the validator and the balance bot read them.
                 "actions.basicPowerBp", "actions.skill.powerBp", "actions.skill.cooldownMs", "actions.skill.breakValue", "actions.arts.powerBp", "actions.arts.breakValue",
                 "actions.trueArts.powerBp", "actions.trueArts.breakValue", "actions.superArts.powerBp", "actions.superArts.breakValue", "actions.equipment.cooldownMs", "actions.equipment.breakValue",
-                "gauge.targetMilliPerSecond", "difficulty", "actions.healBp",
+                "gauge.targetMilliPerSecond", "difficulty", "actions.healBp", "actions.healPerSecondBp",
             },
             ["bosses"] = Array.Empty<string>(),
             ["status"] = Array.Empty<string>(),
@@ -311,6 +311,10 @@ namespace Game.Sim.Tests
         [InlineData("w_arts", 0, "self", "nobody calls himself back")]
         [InlineData("w_arts", 0, "enemies", "nobody calls himself back")]
         [InlineData("w_arts", 1, "enemies", "help an enemy")]
+        [InlineData("w_skill", 1, "self", "nobody else has a break bar")]
+        [InlineData("w_skill", 1, "allies", "nobody else has a break bar")]
+        [InlineData("w_passive", 1, "enemies", "it would help an enemy")]
+        [InlineData("w_passive", 2, "enemies", "it would help an enemy")]
         [InlineData("w_passive", 0, "allies", "only a passive")]
         [InlineData("w_passive", 0, "w_revive", "start of the fight")]
         [InlineData("w_passive", 0, "w_spend", "start of the fight")]
@@ -329,6 +333,31 @@ namespace Game.Sim.Tests
         {
             ConfigFiles files = ConfigKit.Changed(ConfigKit.Full, "effects", root => ((JObject)root["effects"]!.Single(row => (string?)row["id"] == "w_taunt")).Remove("durationMs"));
             Assert.Contains("durationMs", Assert.Throws<ConfigToSimException>(() => SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", ConfigKit.Words)).Message);
+        }
+
+        /// <summary>An enemy fights units, and they have no break bar.</summary>
+        [Theory]
+        [InlineData("w_break", "hit", true)]
+        [InlineData("w_break", "enemies", true)]
+        [InlineData("w_break_taken", "hit", true)]
+        [InlineData("w_break_taken", "enemies", true)]
+        [InlineData("w_break_up", "self", true)]
+        [InlineData("w_heal_up", "hit", true)]
+        [InlineData("w_heal_up", "self", false)]
+        [InlineData("w_taunt", "self", false)]
+        public void AWordOfAnEnemy(string effect, string target, bool isRefused)
+        {
+            ConfigFiles files = ConfigKit.Changed(ConfigKit.Changed(ConfigKit.Full, "effects", root =>
+            {
+                foreach (JToken row in root["effects"]!.Where(row => (string?)row["id"] is "w_break_up" or "w_heal_up")) row["durationMs"] = 5_000;
+            }), "skills", root =>
+            {
+                var skill = (JObject)root["skills"]!.Single(row => (string?)row["id"] == "n_basic");
+                skill["effects"] = new JArray(new JObject { ["effect"] = effect, ["chanceBp"] = 10_000, ["target"] = target });
+            });
+            Exception? refused = Record.Exception(() => SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", ConfigKit.Words));
+            if (!isRefused) Assert.Null(refused);
+            else Assert.Contains("effect " + effect, Assert.IsType<ConfigToSimException>(refused).Where);
         }
 
         /// <summary>A weak item is weaker, not cheaper.</summary>

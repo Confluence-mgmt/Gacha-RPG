@@ -9,6 +9,53 @@ namespace Game.Sim.Tests
     {
         private static AutoRule Rule(AutoCondition condition, long value, ActionSlot action) => AutoBench.Rule(condition, value, action);
 
+        private static readonly EffectConfig StandUp = new EffectConfig { Id = 1, Kind = EffectKind.Revive, Target = EffectTarget.AllAllies, RateBp = 3_000 };
+
+        /// <summary>One that can only bring somebody back waits until there is somebody, whatever slot it is in and whoever it is for.</summary>
+        [Theory]
+        [InlineData(AutoSlot.Arts, ActionSlot.TrueArts, EffectTarget.AllAllies)]
+        [InlineData(AutoSlot.Arts, ActionSlot.TrueArts, EffectTarget.OtherAllies)]
+        [InlineData(AutoSlot.Skill, ActionSlot.Skill, EffectTarget.AllAllies)]
+        [InlineData(AutoSlot.Equip2, ActionSlot.Equip2, EffectTarget.LowestHealthAlly)]
+        public void NoReviveForNobody(AutoSlot slot, ActionSlot action, EffectTarget target)
+        {
+            ActionConfig revive = Kit.Action(action) with { Hits = Array.Empty<HitConfig>(), Effects = new[] { StandUp with { Target = target }, new EffectConfig { Id = 2, Kind = EffectKind.SpendHealth, Target = EffectTarget.Self, RateBp = 100 } } };
+            foreach (bool byRule in new[] { false, true })
+            {
+                var auto = new AutoSetup { Modes = AutoBench.Only(slot, AutoMode.On), Rules = byRule ? new[] { Rule(AutoCondition.EnemiesAtLeast, 1, action) } : Array.Empty<AutoRule>() };
+                var bench = new AutoBench(auto, With(revive), new[] { Kit.Boss });
+                Assert.Null(bench.Next());
+                bench.Ally.Health = 0;
+                Assert.Equal(action, bench.Next()?.Slot);
+                // Another fallen one that the effect is not for does not count.
+                bench = new AutoBench(auto, With(revive with { Effects = new[] { StandUp with { Target = target, OnlyRace = (Race)(((int)Kit.Unit.Race + 1) % 5) } } }), new[] { Kit.Boss });
+                bench.Ally.Health = 0;
+                Assert.Null(bench.Next());
+            }
+        }
+
+        /// <summary>It holds nothing else back: neither what does something besides, nor the other slots.</summary>
+        [Fact]
+        public void AReviveThatDoesMoreIsUsed()
+        {
+            var auto = new AutoSetup { Modes = AutoBench.Only(AutoSlot.Arts, AutoMode.On) };
+            ActionConfig plain = Kit.Action(ActionSlot.TrueArts) with { Hits = Array.Empty<HitConfig>(), Effects = new[] { StandUp } };
+            HitConfig hit = new HitConfig { AtTick = 1 };
+            ActionConfig[] useful =
+            {
+                plain with { Hits = new[] { hit with { RateBp = 10_000 } } },
+                plain with { Hits = new[] { hit with { BreakDamage = 5 } } },
+                plain with { Effects = new[] { StandUp, new EffectConfig { Id = 2, Kind = EffectKind.Cleanse, Target = EffectTarget.AllAllies } } },
+                plain with { Hits = new[] { hit with { Effects = new[] { new EffectConfig { Id = 2, Kind = EffectKind.Push, Amount = 5 } } } } },
+            };
+            foreach (ActionConfig action in useful) Assert.Equal(ActionSlot.TrueArts, new AutoBench(auto, With(action), new[] { Kit.Boss }).Next()?.Slot);
+            Assert.Null(new AutoBench(auto, With(plain), new[] { Kit.Boss }).Next());
+            Assert.Equal(ActionSlot.Skill, new AutoBench(new AutoSetup { Modes = AutoBench.AllOn }, With(plain), new[] { Kit.Boss }).Next()?.Slot);
+        }
+
+        private static UnitConfig With(ActionConfig action) =>
+            AutoBench.Fighter with { Actions = AutoBench.Fighter.Actions.Select(one => one.Slot == action.Slot ? action : one).ToArray() };
+
         private static readonly AutoRule Always = Rule(AutoCondition.EnemiesAtLeast, 1, ActionSlot.Skill);
 
         [Theory]

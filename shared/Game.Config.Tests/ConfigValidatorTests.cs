@@ -215,6 +215,18 @@ public class ConfigValidatorTests
     private static void ByElement(JObject growth) => growth["steps"]![0]!["costs"] = JArray.Parse(
         """[{ "kind": "material", "count": 1, "byElement": { "fire": "small_fire", "water": "small_water", "earth": "small_earth", "light": "small_light", "dark": "small_dark" } }]""");
 
+    /// <summary>Both forks do this now, the small one 70% of it.</summary>
+    private static Broken SmallTune(string kind, string key, int big, int small) => new("equipment", "eq_worn_tuning_fork",
+        $"its {key} of eq_worn_tune is {small}. With 3 stars it must be 6000 of 10000 of the {big}", Sample.Change(Sample.Shipped, "effects", r =>
+    {
+        foreach (var (id, value) in new[] { ("eq_tune", big), ("eq_worn_tune", small) })
+        {
+            var row = (JObject)r["effects"]!.Single(e => (string?)e["id"] == id);
+            row.Remove("gauge");
+            (row["kind"], row[key]) = (kind, value);
+        }
+    }));
+
     /// <summary>With eq_02, a copy of eq_01 with 3 stars that says it is a smaller one.</summary>
     private static Broken Small(string reason, Action<JToken> change) => Case("equipment", "eq_02", reason, r =>
     {
@@ -317,6 +329,8 @@ public class ConfigValidatorTests
         ["a small item with too much break"] = () => Small("its breakValue is 100", r => r["skill"] = "q_02").Also("skills", Ability(q => q["breakValue"] = 100)),
         ["a small item that gives too much gauge"] = () => new("equipment", "eq_worn_tuning_fork", "its gauge of eq_worn_tune is 7. With 3 stars it must be 6000 of 10000 of the 10",
             Sample.Change(Sample.Shipped, "effects", r => r["effects"]!.Single(e => (string?)e["id"] == "eq_worn_tune")["gauge"] = 7)),
+        ["a small item that cuts too much cooldown"] = () => SmallTune("cooldown_cut", "cooldownMs", 1_000, 700),
+        ["a small item that breaks too much"] = () => SmallTune("break_damage", "breakValue", 100, 70),
         ["a small item with the ability of the big one"] = () => Small("its amountBp of ef_barrier is 1500", _ => { }),
 
         ["a small item that is too weak"] = () => Small("its atk is 5. With 3 stars it must be 6000 of 10000 of the 10 of eq_01", r => r["stats"]!["atk"] = 5),
@@ -455,7 +469,17 @@ public class ConfigValidatorTests
             """{ "enemy": "en_01", "xMilli": 19000, "depthMilli": 2000 }"""))).Also("enemies", r => r["enemies"]![0]!["kind"] = "weekly_raid"),
         ["a heal of nearly nothing"] = () => Row("effects", "ef_barrier", "a heal of 499 is outside 500 to 5000", r => { r["kind"] = "heal"; r["amountBp"] = 499; r.Remove("durationMs"); }),
         ["a heal of too much"] = () => Row("effects", "ef_barrier", "a heal of 5001 is outside 500 to 5000", r => { r["kind"] = "heal"; r["amountBp"] = 5001; r.Remove("durationMs"); }),
-        ["a heal of too much each second"] = () => Row("effects", "ef_barrier", "a heal of 5001 each second is above 5000", r => { r["kind"] = "heal"; r["amountBp"] = 5001; }),
+        ["a heal of too much each second"] = () => Row("effects", "ef_barrier", "a heal of 201 each second is outside 10 to 200", r => { r["kind"] = "heal"; r["amountBp"] = 201; }),
+        ["a heal of nothing each second"] = () => Row("effects", "ef_barrier", "a heal of 9 each second is outside 10 to 200", r => { r["kind"] = "heal"; r["amountBp"] = 9; }),
+        ["a heal that goes on too long"] = () => Row("effects", "ef_barrier", "a heal of 200 each second for 26000 ms is 5200 in all, more than the 5000", r => { r["kind"] = "heal"; r["amountBp"] = 200; r["durationMs"] = 26_000; }),
+        ["heals each second the wrong way round"] = () => Case("combat", "actions.healPerSecondBp", "is above max", r => r["rules"]!["actions"]!["healPerSecondBp"]!["min"] = 201),
+        ["a bonus beyond counting"] = () => Row("effects", "ef_barrier", "number too large", r => r["amountBp"] = 100_001),
+        ["break beyond counting"] = () => Row("effects", "ef_barrier", "number too large", r => { r["kind"] = "break_damage"; r["breakValue"] = 100_001; }),
+        ["break of a skill beyond counting"] = () => Row("skills", "s_f01", "number too large", r => r["breakValue"] = 100_001),
+        ["break damage that lasts"] = () => Row("effects", "ef_barrier", "BreakDamage happens at once", r => r["kind"] = "break_damage"),
+        ["a cut of the bar that lasts"] = () => Row("effects", "ef_barrier", "BreakBarCut happens at once", r => r["kind"] = "break_bar_cut"),
+        ["a price that lasts"] = () => Row("effects", "ef_barrier", "SpendHealth happens at once", r => r["kind"] = "spend_health"),
+        ["a cut of the cooldown that lasts"] = () => Row("effects", "ef_barrier", "CooldownCut happens at once", r => r["kind"] = "cooldown_cut"),
         ["a heal that ends too soon"] = () => Row("effects", "ef_barrier", "a heal for 900 ms ends before", r => { r["kind"] = "heal"; r["durationMs"] = 900; }),
         ["a revive of more than all"] = () => Row("effects", "ef_barrier", "more than all of it", r => { r["kind"] = "revive"; r["amountBp"] = 10001; }),
         ["a price of more than all"] = () => Row("effects", "ef_barrier", "more than all of it", r => { r["kind"] = "spend_health"; r["amountBp"] = 10001; }),
@@ -658,6 +682,88 @@ public class ConfigValidatorTests
         }));
     }
 
+    /// <summary>On a passive a heal without a time comes each second for as long as the passive holds, so it is never one at once.</summary>
+    [Fact]
+    public void AHealOfAPassiveComesEachSecond()
+    {
+        Assert.Empty(Problems(100, "passive"));
+        Assert.Contains(Problems(5000, "passive"), p => p.Reason.Contains("a heal of 5000 each second is outside 10 to 200", StringComparison.Ordinal));
+        Assert.Contains(Problems(100, "skill"), p => p.Reason.Contains("a heal of 100 is outside 500 to 5000", StringComparison.Ordinal));
+        // The same row on both is measured twice.
+        Assert.Contains(Problems(5000, "both"), p => p.Reason.Contains("each second is outside", StringComparison.Ordinal));
+        Assert.Contains(Problems(100, "both"), p => p.Reason.Contains("is outside 500 to 5000", StringComparison.Ordinal));
+
+        static IReadOnlyList<ConfigProblem> Problems(int share, string where) => Check(Sample.Change(Sample.Change(Sample.Shipped, "effects", r => ((JArray)r["effects"]!).Add(new JObject
+        {
+            ["id"] = "ef_dew",
+            ["kind"] = "heal",
+            ["stacks"] = false,
+            ["amountBp"] = share,
+        })), "skills", r =>
+        {
+            foreach (var id in where switch { "passive" => ["u05_p1"], "skill" => ["u05_skill"], _ => new[] { "u05_p1", "u05_skill" } }) Give(r, id, "ef_dew", "self");
+        }));
+    }
+
+    private static void Give(JObject skills, string id, string effect, string target)
+    {
+        var row = (JObject)skills["skills"]!.Single(s => (string?)s["id"] == id);
+        if (row["effects"] == null) row["effects"] = new JArray();
+        ((JArray)row["effects"]!).Add(new JObject { ["effect"] = effect, ["chanceBp"] = 10_000, ["target"] = target });
+    }
+
+    /// <summary>
+    /// Whatever a team brings, a skill waits at least half of its cooldown. Four units; the shortest cooldown of the game is the 13 s of u01.
+    /// </summary>
+    [Theory]
+    // The skill of one unit, for all: four of it in a team.
+    [InlineData("u05_skill", "allies", 13_000 / 8, "u01")]
+    [InlineData("u05_skill", "ally", 13_000 / 8, "u01")]
+    // Not for himself: three others.
+    [InlineData("u05_skill", "other_allies", 13_000 / 6, "u01")]
+    // Only its own, 16 s.
+    [InlineData("u05_skill", "self", 16_000 / 2, "u05")]
+    [InlineData("u05_arts", "allies", 13_000 / 8, "u01")]
+    // Only one kind of Arts at a time, but beside the skill.
+    [InlineData("u05_arts u05_true u05_super", "allies", 13_000 / 8, "u01")]
+    [InlineData("u05_skill u05_arts", "allies", 13_000 / 16, "u01")]
+    // Three items on each of four units.
+    [InlineData("eq_tuning_fork_use", "allies", 13_000 / 24, "u01")]
+    [InlineData("eq_tuning_fork_use", "self", 13_000 / 6, "u01")]
+    public void NoTeamEmptiesACooldown(string skills, string target, int most, string unit)
+    {
+        most -= most % 100;
+        // Another effect on the big fork is wrong for the small one too. That is another problem.
+        Assert.DoesNotContain(Problems(most), IsCut);
+        Assert.Contains(Problems(most + 100), p => IsCut(p) && p is { File: "units" } && p.Id == unit && skills.Split(' ').Any(id => p.Reason.Contains(id, StringComparison.Ordinal)));
+        Assert.Contains(Problems(1_000_000), IsCut);
+
+        static bool IsCut(ConfigProblem p) => p.Reason.Contains("come off the", StringComparison.Ordinal);
+        IReadOnlyList<ConfigProblem> Problems(int cut) => Check(Sample.Change(Sample.Change(Sample.Shipped, "effects", r => ((JArray)r["effects"]!).Add(new JObject
+        {
+            ["id"] = "ef_cut",
+            ["kind"] = "cooldown_cut",
+            ["stacks"] = false,
+            ["cooldownMs"] = cut,
+        })), "skills", r =>
+        {
+            foreach (var id in skills.Split(' ')) Give(r, id, "ef_cut", target);
+        }));
+    }
+
+    /// <summary>These come so often, or from so many, that nobody could say what is too much.</summary>
+    [Theory]
+    [InlineData("u05_basic")]
+    [InlineData("en_ember_hound_bite")]
+    public void NoCutWithABasicAttackOrFromAnEnemy(string skill) =>
+        Assert.Contains(Check(Sample.Change(Sample.Change(Sample.Shipped, "effects", r => ((JArray)r["effects"]!).Add(new JObject
+        {
+            ["id"] = "ef_cut",
+            ["kind"] = "cooldown_cut",
+            ["stacks"] = false,
+            ["cooldownMs"] = 100,
+        })), "skills", r => Give(r, skill, "ef_cut", "self"))), p => p is { File: "skills" } && p.Id == skill && p.Reason.Contains("cooldown_cut", StringComparison.Ordinal));
+
     /// <summary>T-128: the span is that of the game, and a version from before it has none.</summary>
     [Fact]
     public void SuperArtsBreak()
@@ -835,7 +941,7 @@ public class ConfigValidatorTests
         "combat.battle.timeLimitMs", "combat.battle.partyPlaces", "combat.damage.contentBp",
         "combat.difficulty.limits.shareBp", "combat.difficulty.limits.stunShareBp", "combat.difficulty.limits.workPerTick",
         "combat.difficulty.limits.autoWinBp", "combat.difficulty.limits.carefulWinBp", "combat.difficulty.limits.lowerWinBp",
-        "combat.actions.healBp.min", "combat.actions.healBp.max", "combat.actions.superArts.breakValue.min", "combat.actions.superArts.breakValue.max",
+        "combat.actions.healBp.min", "combat.actions.healBp.max", "combat.actions.healPerSecondBp.min", "combat.actions.healPerSecondBp.max", "combat.actions.superArts.breakValue.min", "combat.actions.superArts.breakValue.max",
         "combat.auto.newUnitArts",
         "combat.movement.meleeReachMilli", "combat.movement.walkMilliPerSecond", "combat.movement.dashMilliPerSecond",
     ];
