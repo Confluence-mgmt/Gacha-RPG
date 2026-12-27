@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T07:55Z | Kaeda's showcases in review
+Heartbeat: 2026-12-27T07:57Z | T-143 repaired
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,7 @@ Enough to pick each one up again after a crash.
 | T-138 PR 154 a5ed354, green; strict review by a1f56d52bd3acc4ad since 07:55Z, then merge, then T-139 | worker | a77a67e4e95a92609 | claude/T-138-summon-once | ../Gacha-RPG-T-138 |
 | T-031, first part: Kaeda's three showcases (R88), PR 155 8eafc7c; adf91148e3456828f reviews since 08:10Z, then merge. Person asked: yes for the other nine? Ideas for them are in art-src/u01/showcase/showcase.md. T-031 and T-034 are to be written anew with this, the score sheets and film 5 | reviewer | adf91148e3456828f | claude/T-031-showcase | ../Gacha-RPG-T-031 |
 | T-151 (PR 152 d5afbda, built by the orchestrator): the check in seven parts (app 12.5 to 6.7 minutes, server cut in three by measured times). APPROVED d5afbda 07:50Z; merges after PR 149 | orchestrator | - | claude/T-151-check-parts | ../Gacha-RPG-T-151 |
-| T-143 PR 151: REFUSED at 2d0b712 (07:05Z) for two small things (copies of an old ascended hero, `closed` only for ascension) and five tests; aeac7570eaa7da7f6 repairs, then a762e3a98e00633c7 looks at the repairs; then merge, then T-128 by the same builder | reviewer | - | claude/T-143-launch-awakened | ../Gacha-RPG-T-143 |
+| T-143 PR 151 repaired at c4d9e9f2881fc211, green; a762e3a98e00633c7 looks at the repairs since 08:15Z; then merge, then T-128 by aeac7570eaa7da7f6 | reviewer | - | claude/T-143-launch-awakened | ../Gacha-RPG-T-143 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | T-076 (PR 148) repaired at 906886169774e8db, green; second look by a5ffc6503a5736ea7 since 06:52Z, then merge AFTER PR 150. Left over for T-136: contrast of RoomScreens/Logic/OpenPage.cs:39 (panel like the guild's), empty top of the Shop, old summon banners and world map | worker | ae3b3f273b87c19ae | - | - |
 | T-076 (PR 148) repaired at 906886169774e8db, green; second look by a5ffc6503a5736ea7 since 06:52Z, then merge AFTER PR 150. Left over for T-136: contrast of RoomScreens/Logic/OpenPage.cs:39 (panel like the guild's), empty top of the Shop, old summon banners and world map | worker | - | claude/T-076-look | ../Gacha-RPG-T-076 |
