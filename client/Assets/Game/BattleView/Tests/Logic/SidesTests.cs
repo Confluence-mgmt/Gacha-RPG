@@ -128,7 +128,11 @@ namespace Game.BattleView.Tests
 
         private static PlayerUnit[] Grown(IReadOnlyList<Game.Config.Unit> units) => units.Select((unit, place) => new PlayerUnit
         {
-            UnitId = unit.Id, MaxHealth = unit.Stats90.Hp, Attack = unit.Stats90.Atk, Defense = unit.Stats90.Def, UnitSlot = place,
+            UnitId = unit.Id,
+            MaxHealth = unit.Stats90.Hp,
+            Attack = unit.Stats90.Atk,
+            Defense = unit.Stats90.Def,
+            UnitSlot = place,
         }).ToArray();
 
         private static void Play(Fight fight, int pictures, Action<Fight, int> eachTick)
