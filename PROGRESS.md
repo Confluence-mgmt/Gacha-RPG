@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T09:41Z | Arena in strict review
+Heartbeat: 2026-12-27T09:44Z | T-117 in strict review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,7 @@ Enough to pick each one up again after a crash.
 | T-155 PR 158 ba55f82, review by adf91148e3456828f since 10:15Z; the motion agent a9561d5c033d4040c makes film 6 (at most 1 dollar) | reviewer | adf91148e3456828f | claude/T-155-motion-way | ../Gacha-RPG-motion |
 | T-152 PR 161 59b31bb, green; reviewed after PR 158 by the same; ledger 14.16 of 39 dollars | reviewer | adf91148e3456828f | claude/T-152-art-proof | ../Gacha-RPG-T-152 |
 | T-128 words for effects that the fight already knows; then T-156 (abilities get time, R92, after T-155), then T-129 to T-133, T-144, T-146, T-147 by the same builder | worker | aeac7570eaa7da7f6 since 08:50Z | claude/T-128-effect-words | ../Gacha-RPG-T-128 |
-| T-117 two accounts, one login (server), migration 0027; strict review follows. T-150 gets 0028 | worker | a556f870c7a4bf320 since 08:45Z | claude/T-117-account-choice | ../Gacha-RPG-T-117 |
+| T-117 two accounts, one login: PR 159 2f89746, green; strict review round 1 by a762e3a98e00633c7 since 10:50Z; builder a556f870c7a4bf320 | reviewer | a762e3a98e00633c7 | claude/T-117-account-choice | ../Gacha-RPG-T-117 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | PR 163 the four faulty screens, 7a2bd9a, waits for a reviewer; ae3b3f273b87c19ae builds T-136, the portal, since 10:00Z (scratchpad/T-076-followups.md) | worker | ae3b3f273b87c19ae | claude/T-136-portal | ../Gacha-RPG-T-076 |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
