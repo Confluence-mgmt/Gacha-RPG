@@ -137,7 +137,15 @@ namespace Game.Config
         public StatusKind? Status { get; init; }
         public int? Level { get; init; }
         public Element? Element { get; init; }
+        /// <summary>For a resistance, in place of Element: against hits of this kind.</summary>
+        public DamageType? DamageType { get; init; }
         public Race? Race { get; init; }
+        /// <summary>For cooldown_cut: so much sooner.</summary>
+        public int? CooldownMs { get; init; }
+        /// <summary>For break_damage: as in a skill.</summary>
+        public int? BreakValue { get; init; }
+        /// <summary>For break_bar_cut: in place of AmountBp when the fight has a boss of the Weekly Raid.</summary>
+        public int? RaidAmountBp { get; init; }
         /// <summary>Only units of this element, or of this race, get it (ruling R33). Null: everybody it is for.</summary>
         public Element? OnlyElement { get; init; }
         public Race? OnlyRace { get; init; }

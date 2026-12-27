@@ -6,9 +6,10 @@ namespace Game.Sim.FromConfig
     internal static class EffectFromConfig
     {
         /// <param name="id">The number of the row. Two rows on one unit differ in it, also when they do the same.</param>
-        public static EffectConfig Make(C.Effect row, int id, C.AppliedEffect applied, bool isPassive)
+        /// <param name="isRaid">The fight has a boss of the Weekly Raid.</param>
+        public static EffectConfig Make(C.Effect row, int id, C.AppliedEffect applied, bool isPassive, bool isRaid = false)
         {
-            EffectConfig effect = Kind(row) with
+            EffectConfig effect = Kind(row, isRaid) with
             {
                 Id = id,
                 Target = applied.Target switch
@@ -18,6 +19,7 @@ namespace Game.Sim.FromConfig
                     C.EffectTarget.Ally => EffectTarget.LowestHealthAlly,
                     C.EffectTarget.Allies => EffectTarget.AllAllies,
                     C.EffectTarget.Enemies => EffectTarget.AllEnemies,
+                    C.EffectTarget.OtherAllies => EffectTarget.OtherAllies,
                     _ => throw new ConfigToSimException("effect " + row.Id, "the sim does not know who it is for"),
                 },
                 OnlyElement = (Element?)row.OnlyElement,
@@ -30,19 +32,48 @@ namespace Game.Sim.FromConfig
                 StackGroup = row.Stacks ? id : 0,
             };
             if (isPassive && effect.Target == EffectTarget.HitTarget) throw new ConfigToSimException("effect " + row.Id, "a passive hits nobody");
+            if (WhyNot(effect, isPassive) is { } reason) throw new ConfigToSimException("effect " + row.Id, reason);
             // With 0 ticks it would end in the tick it came. And a row without an end belongs to a passive: on both, one would replace the other.
             if (row.DurationMs == null && !isPassive && NeedsTime(effect.Kind))
                 throw new ConfigToSimException("effect " + row.Id, "it needs \"durationMs\" on everything but a passive");
             return effect;
         }
 
+        /// <summary>These would do nothing, or the opposite of what was meant, and nobody would be told.</summary>
+        private static string? WhyNot(EffectConfig effect, bool isPassive)
+        {
+            bool forOthers = effect.Target == EffectTarget.HitTarget || effect.Target == EffectTarget.AllEnemies;
+            switch (effect.Kind)
+            {
+                case EffectKind.Revive:
+                case EffectKind.SpendHealth:
+                case EffectKind.CooldownCut:
+                case EffectKind.BreakDamage:
+                    if (isPassive) return "a passive gives it at the start of the fight, where it is of no use";
+                    break;
+                case EffectKind.BreakBarCut:
+                    return isPassive && effect.Target == EffectTarget.AllEnemies ? null : "only a passive can have it, for \"enemies\"";
+            }
+
+            return effect.Kind switch
+            {
+                EffectKind.Revive when forOthers || effect.Target == EffectTarget.Self => "it is for allies, and nobody calls himself back",
+                EffectKind.SpendHealth when effect.Target != EffectTarget.Self => "a unit pays with its own health only: \"self\"",
+                EffectKind.CooldownCut when forOthers => "it would help an enemy",
+                EffectKind.Taunt when forOthers => "it is for whoever wants to be hit, not for the enemies",
+                EffectKind.BreakDamage when !forOthers => "it is for \"hit\" or \"enemies\", nobody else has a break bar",
+                _ => null,
+            };
+        }
+
         /// <summary>The rest happens at once, or, for an ailment, has its time in status.json.</summary>
         private static bool NeedsTime(EffectKind kind) =>
-            kind == EffectKind.StatBuff || kind == EffectKind.Barrier || kind == EffectKind.Cover || kind == EffectKind.GaugePerSecond;
+            kind == EffectKind.StatBuff || kind == EffectKind.Barrier || kind == EffectKind.Cover || kind == EffectKind.Taunt || kind == EffectKind.GaugePerSecond;
 
-        private static EffectConfig Kind(C.Effect row)
+        private static EffectConfig Kind(C.Effect row, bool isRaid)
         {
             long bp = row.AmountBp ?? 0;
+            if (row.Element != null && row.DamageType != null) throw new ConfigToSimException("effect " + row.Id, "it names an element and a damageType, only one of them can hold");
             EffectConfig Buff(StatKind stat) => new EffectConfig { Kind = EffectKind.StatBuff, StatKind = stat, RateBp = bp };
             switch (row.Kind)
             {
@@ -72,6 +103,8 @@ namespace Game.Sim.FromConfig
                 // Killers are against a race only (spec 21). One against an element would do nothing.
                 case C.EffectKind.Killer when row.Element != null: throw new ConfigToSimException("effect " + row.Id, "a killer is against a race, never against an element");
                 case C.EffectKind.Killer: return Buff(StatKinds.Killer((Race)(row.Race ?? throw Lacks(row, "race"))));
+                case C.EffectKind.ResistanceDown when row.DamageType is { } weakType: return Buff(StatKinds.ResistDown((DamageType)weakType));
+                case C.EffectKind.ResistanceUp when row.DamageType is { } strongType: return Buff(StatKinds.ResistUp((DamageType)strongType));
                 case C.EffectKind.DamageTakenUp:
                 case C.EffectKind.ResistanceDown:
                     return Buff(row.Element is { } weak ? StatKinds.ResistDown((Element)weak) : StatKind.DamageTakenUp);
@@ -84,6 +117,18 @@ namespace Game.Sim.FromConfig
                 // It is there or not, any value above 0 does it.
                 case C.EffectKind.SuperCritical: return Buff(StatKind.SuperCritical) with { RateBp = SimInfo.FullBp };
                 case C.EffectKind.StatusResistanceUp: return Buff(StatKinds.Resist(Status(row)));
+                case C.EffectKind.Revive: return new EffectConfig { Kind = EffectKind.Revive, RateBp = bp, Basis = AmountBasis.TargetMaxHealth };
+                case C.EffectKind.SpendHealth: return new EffectConfig { Kind = EffectKind.SpendHealth, RateBp = bp, Basis = AmountBasis.TargetMaxHealth };
+                case C.EffectKind.CooldownCut: return new EffectConfig { Kind = EffectKind.CooldownCut, Amount = Units.ToTicks(row.CooldownMs ?? throw Lacks(row, "cooldownMs")) };
+                case C.EffectKind.Taunt: return new EffectConfig { Kind = EffectKind.Taunt };
+                case C.EffectKind.BreakDamage: return new EffectConfig { Kind = EffectKind.BreakDamage, Amount = row.BreakValue ?? throw Lacks(row, "breakValue") };
+                case C.EffectKind.BreakDamageUp: return Buff(StatKind.BreakDamageUp);
+                case C.EffectKind.BreakDamageTakenUp: return Buff(StatKind.BreakDamageTakenUp);
+                case C.EffectKind.BreakBarCut:
+                    // Asked for in every fight, or it would be missed only in a raid.
+                    int inRaid = row.RaidAmountBp ?? throw Lacks(row, "raidAmountBp");
+                    return new EffectConfig { Kind = EffectKind.BreakBarCut, RateBp = isRaid ? inRaid : bp };
+                case C.EffectKind.HealingUp: return Buff(StatKind.HealingUp);
                 default: throw new ConfigToSimException("effect " + row.Id, "the sim does not know this kind");
             }
         }

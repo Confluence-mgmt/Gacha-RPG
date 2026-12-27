@@ -10,10 +10,13 @@ namespace Game.Sim.Tests
     public sealed class WildBattle
     {
         private readonly Random _random;
+        private readonly bool _old;
         private int _id = 1;
 
-        public WildBattle(int number, int ticks)
+        /// <param name="old">The very battles that were there before T-128, for tests with a hash from then: without the kinds and stats that came later.</param>
+        public WildBattle(int number, int ticks, bool old = false)
         {
+            _old = old;
             _random = new Random(number);
             Ticks = ticks;
             Seed = (ulong)_random.NextInt64();
@@ -149,7 +152,7 @@ namespace Game.Sim.Tests
         {
             EffectKind kind = Any<EffectKind>();
             // At the start nobody is down or hurt, so the kinds after this one would do little.
-            if (passive && kind > EffectKind.GaugePerSecond) kind = EffectKind.StatBuff;
+            if (passive && kind > EffectKind.GaugePerSecond && kind != EffectKind.BreakBarCut) kind = EffectKind.StatBuff;
             return new EffectConfig
             {
                 Id = _id++,
@@ -181,7 +184,8 @@ namespace Game.Sim.Tests
         private T Any<T>() where T : struct, Enum
         {
             T[] all = Enum.GetValues<T>();
-            return all[_random.Next(all.Length)];
+            int known = !_old ? all.Length : typeof(T) == typeof(EffectKind) ? (int)EffectKind.CooldownCut + 1 : typeof(T) == typeof(StatKind) ? (int)StatKind.MoveSpeedUp + 1 : all.Length;
+            return all[_random.Next(known)];
         }
 
         private T[] Many<T>(int least, int most, Func<T> make) => Enumerable.Range(0, _random.Next(least, most + 1)).Select(_ => make()).ToArray();

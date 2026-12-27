@@ -53,7 +53,11 @@
         "powerBp": { "min": 3000000, "max": 10000000 },
         "breakValue": { "min": 2000, "max": 4000 }
       },
-      "superArts": { "gaugeCost": 300, "powerBp": {"min": 10000000, "max": 18000000} },
+      "superArts": {
+        "gaugeCost": 300,
+        "powerBp": { "min": 10000000, "max": 18000000 },
+        "breakValue": { "min": 2000, "max": 6000 }
+      },
       "equipment": {
         "gaugeCost": 0,
         "cooldownMs": { "min": 20000, "max": 60000 },
