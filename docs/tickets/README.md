@@ -36,7 +36,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | merged |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | in flight |
 | T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | merged |
-| T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | todo |
+| T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | in flight |
 | T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
 | T-033 | Fire Giant Boss art | parallel | T-031, T-041 | todo |
 | T-034 | Art gate: real art in the real fight | serial | T-024, T-029, T-032, T-033, T-076 | todo |
@@ -107,7 +107,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-099 | The full test of the app is green | parallel | T-079, T-097 | merged |
 | T-100 | What the app keeps on the phone is private | serial | T-090, T-092 | todo |
 | T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | merged |
-| T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | merged |
+| T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | approved 59503a4ee82a46485b7e8042c14145c97086a37e |
 | T-103 | The price list for real money | parallel | none | todo |
 | T-104 | Crystals owed after a refund | serial | none | todo |
 | T-105 | The book of purchases | serial | T-103 | todo |
@@ -156,6 +156,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146 | todo |
 | T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147 | todo |
 | T-150 | A way back after a link was taken off | serial | T-116 | todo |
-| T-151 | The check runs in six parts | parallel | none | in flight |
+| T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | todo |
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
+| T-154 | The check guards itself | parallel | T-151 | todo |

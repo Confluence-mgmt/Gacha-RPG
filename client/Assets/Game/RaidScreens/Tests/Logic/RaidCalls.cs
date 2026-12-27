@@ -33,7 +33,11 @@ namespace Game.RaidScreens.Tests
             };
             Wins = Of(boss.Id, 30, 1);
             Damage = Of(boss.Id, 100, 100_000);
-            player.Server.Read("IWeeklyRaidService/GetWeeklyRaid", () => Info)
+            player.Server.Read("IWeeklyRaidService/GetWeeklyRaid", () =>
+                {
+                    InfoAsked++;
+                    return Info;
+                })
                 .Read<GetWeeklyRaidRankingRequest, WeeklyRaidRanking>("IWeeklyRaidService/GetWeeklyRaidRanking", r =>
                 {
                     Asked.Add((r.By, r.LastWeek));
@@ -42,6 +46,7 @@ namespace Game.RaidScreens.Tests
         }
 
         public WeeklyRaidInfo Info { get; set; }
+        public int InfoAsked { get; private set; }
         public WeeklyRaidRanking Wins { get; set; }
         public WeeklyRaidRanking Damage { get; set; }
         public WeeklyRaidRanking Last { get; set; } = new WeeklyRaidRanking { Boss = "hollow_mountain", Me = new WeeklyRaidPlace { Place = 12, Tag = 111_111, Value = 7, IsMe = true } };

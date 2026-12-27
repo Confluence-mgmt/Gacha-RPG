@@ -62,7 +62,7 @@ namespace Game.Impact
                     _art = KitArt.All.Rent(Look.Plain);
                     _words = new FightWords(texts, config);
                     _pictures = new ImpactPictures(made.Pictures);
-                    Show = new ImpactShow(_screen.Fight!, rules, config.Combat.CutIn, ImpactFeature.CutIns);
+                    Show = new ImpactShow(_screen.Fight!, rules, config.Combat.CutIn, ImpactFeature.CutIns, _screen.Order?.Player ?? 0);
                     _colors = ImpactRows.Tints.ToDictionary(tint => tint, _art.Color);
                     _field = new FieldPainter(_screen.Field!, _pictures, _colors, Show.Field);
                     _speaker = new Speaker(frame, made.Waves);

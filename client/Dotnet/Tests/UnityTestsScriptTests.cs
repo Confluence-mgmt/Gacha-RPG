@@ -364,13 +364,13 @@ namespace Game.Client.Tests
         }
 
         /// <summary>
-        /// Counted before the run and not found out by it: all pictures that the project has today begin in time, and so would eighteen screens more in
+        /// Counted before the run and not found out by it: all pictures that the project has today begin in time, and so would seventeen screens more in
         /// one more assembly. On 26 December 2026 there was room for thirty in three, and the rooms and the raid have used some of it up: whoever adds
         /// screens lowers the second case by them. Below (5, 1) the pictures have to get cheaper or the time longer. What each costs was measured in run 52004880640 of 26 December 2026: 53 screens on three kinds of glass took 634 s,
         /// the gallery of the kit 194 s, each start of Unity 17 s, the X server 17 s. Red here: make them cheaper, or measure anew.
         /// </summary>
         [TestCase(0, 0)]
-        [TestCase(18, 1)]
+        [TestCase(17, 1)]
         public void NoPictureIsLeftOut(int moreScreens, int moreAssemblies)
         {
             const int Start = 17, Screen = 12, Gallery = 194;
