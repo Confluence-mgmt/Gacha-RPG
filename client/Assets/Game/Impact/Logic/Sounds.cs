@@ -41,6 +41,9 @@ namespace Game.Impact
 
         private const float Peak = 0.5f, Fade = 0.012f, Swell = 0.0015f, HighNote = .42f;
 
+        /// <summary>It swells for long, so with the same peak it would be louder than a Break.</summary>
+        private const float PortalPeak = .38f;
+
         public static float[] Make(Sound sound)
         {
             var wave = new float[(int)(Seconds(sound) * Rate)];
@@ -96,8 +99,13 @@ namespace Game.Impact
                     Partial(wave, HighNote, 2640, .16f, 4.5f);
                     Partial(wave, HighNote, 3960, .05f, 7);
                     break;
+                case Sound.PortalShort:
+                    Rise(wave, 90, 260, .22f, .6f);
+                    Partial(wave, .12f, 1320, .5f, 7);
+                    Partial(wave, .12f, 2640, .16f, 9);
+                    break;
             }
-            return Quiet(wave);
+            return Quiet(wave, sound == Sound.Portal ? PortalPeak : Peak);
         }
 
         private static float Seconds(Sound sound) => sound switch
@@ -112,6 +120,7 @@ namespace Game.Impact
             Sound.Rush => .28f,
             Sound.Tear => .2f,
             Sound.Portal => 1.8f,
+            Sound.PortalShort => .6f,
             _ => 0,
         };
 
@@ -188,12 +197,12 @@ namespace Game.Impact
             }
         }
 
-        private static float[] Quiet(float[] wave)
+        private static float[] Quiet(float[] wave, float peak)
         {
             float most = 1e-6f;
             foreach (var value in wave) most = Math.Max(most, Math.Abs(value));
             var fade = (int)(Fade * Rate);
-            for (var i = 0; i < wave.Length; i++) wave[i] *= Peak / most * Math.Min(1, (wave.Length - 1 - i) / (float)fade);
+            for (var i = 0; i < wave.Length; i++) wave[i] *= peak / most * Math.Min(1, (wave.Length - 1 - i) / (float)fade);
             return wave;
         }
     }

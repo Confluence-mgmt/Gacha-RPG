@@ -44,6 +44,7 @@ namespace Game.SummonScreens
         private readonly Action? _seen, _again;
         private float _pulled, _most, _was, _sinceOpen, _here;
         private float? _falls;
+        private int _heard = -1;
         private bool _back;
         private bool _all;
 
@@ -97,7 +98,7 @@ namespace Game.SummonScreens
                 case "Open":
                 case "Night":
                     if (_reveal.Beat != Beat.Wait) _reveal.Hurry();
-                    else if (id != "Night") _falls ??= 0;
+                    else if (id != "Night") (_falls, _back) = (_falls ?? DragTime * _pulled / DragWay, false); // from where it hangs now
                     Move();
                     break;
             }
@@ -133,12 +134,21 @@ namespace Game.SummonScreens
         {
             _pulled = DragWay;
             _reveal.Open();
-            Opened?.Invoke(Sound.Portal, 1);
+            Hear(Sound.Portal);
             Move();
+        }
+
+        /// <summary>Each portal that opens is heard once, and the ones after the first more softly.</summary>
+        private void Hear(Sound sound)
+        {
+            if (_reveal.Beat != Beat.Open || _heard == _reveal.Card) return;
+            Opened?.Invoke(sound, _heard < 0 ? 1 : .55f);
+            _heard = _reveal.Card;
         }
 
         private void Move()
         {
+            Hear(Sound.PortalShort);
             if (_reveal.Beat == Beat.All)
             {
                 if (_all) return;
@@ -197,8 +207,10 @@ namespace Game.SummonScreens
             }
 
             // One burst out of the middle as it opens, small and short (ruling R87).
-            var burst = beat == Beat.Open && t < 160 ? 1 - t / 320 : 0;
-            yield return Picture("Burst", "burst", "middle", 540, Middle, 640 * burst, 640 * burst, "lost");
+            // With fewer flashes a soft light comes and goes instead, over the whole time it takes to open.
+            var calm = Calm?.Invoke() == true;
+            var burst = beat != Beat.Open ? 0 : calm ? 420 * (float)Math.Sin(Math.PI * Math.Min(1, t / Reveal.OpenTime)) : t < 160 ? 640 * (1 - t / 320) : 0;
+            yield return Picture("Burst", calm ? "rune" : "burst", "middle", 540, Middle, burst, burst, calm ? "crystal" : "lost");
 
             // What the finger pulls. It goes back up as soon as the portal is open.
             var hang = waits ? _pulled : beat == Beat.Open ? DragWay * Math.Max(0, 1 - t / 200) : 0;

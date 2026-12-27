@@ -7,11 +7,11 @@ namespace Game.SummonScreens
     /// <summary>The one sound of these pages, at the moment the portal opens. It lives as long as it is heard, and is as loud as the player has set effects.</summary>
     internal static class PortalSound
     {
-        public static void Play()
+        public static void Play(Sound sound, float loud)
         {
-            var volume = GameComfort.Settings.EffectsVolume / (float)ComfortSettings.LoudestVolume;
+            var volume = GameComfort.Settings.EffectsVolume / (float)ComfortSettings.LoudestVolume * loud;
             if (volume <= 0) return;
-            var wave = Sounds.Make(Sound.Portal);
+            var wave = Sounds.Make(sound);
             var clip = AudioClip.Create("Portal", wave.Length, 1, Sounds.Rate, false);
             clip.SetData(wave, 0);
             var holder = new GameObject("Portal sound");

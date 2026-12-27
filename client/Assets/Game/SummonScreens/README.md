@@ -30,7 +30,10 @@ A sentence for a unit: `summon.line.[unit]` in `strings/text/summon.en.json`; wi
 - **Told without color**: three, four or five rings of light. An Ascended one has five, and the portal tears the air open to both sides.
 - **Eyes**: one burst of 0.16 s in the middle of the ring, the rings are thin lines, and the shine leaves the dark arms of the light dark
   (rulings R85, R87). With "Less shaking" (`RevealPopUp.Still`) nothing turns.
-- **Sound**: `Sounds.Make(Sound.Portal)`, a deep rush, then a clear high note as the rings begin. `PortalSound` plays it, as loud as effects are set.
+  With "Fewer flashes" (`RevealPopUp.Calm`) nothing bursts: a soft light comes and goes in 0.4 s.
+- **Sound**: `Sounds.Make(Sound.Portal)`, a deep rush, then a clear high note as the rings begin. No louder
+  than a Break. Later portals of the same pull, and one he skips to, have `PortalShort`, the later ones at about half.
+  `PortalSound` plays both, as loud as effects are set.
 
 ## A unit on the stage
 
