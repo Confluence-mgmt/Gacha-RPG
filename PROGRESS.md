@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T09:41Z | T-154 approved
+Heartbeat: 2026-12-27T09:41Z | Arena in strict review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -31,7 +31,7 @@ Enough to pick each one up again after a crash.
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | PR 163 the four faulty screens, 7a2bd9a, waits for a reviewer; ae3b3f273b87c19ae builds T-136, the portal, since 10:00Z (scratchpad/T-076-followups.md) | worker | ae3b3f273b87c19ae | claude/T-136-portal | ../Gacha-RPG-T-076 |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
-| T-082: raid page on main (548b69e). Raid fight raid fight merged (PR 149, 727d83c); Unity run on it is watched (look at room-host and TheFightOfTheServerAndTheWayBack); part 3, the arena, by a92274ed99fd9785a since 07:55Z on claude/T-082-arena; after the merge a Unity run must show TheFightOfTheServerAndTheWayBack and the picture room-host. Then part 3, the arena, by a92274ed99fd9785a. Open: a goodbye without a code can leave a lobby joined from another phone (server should say when a seat was taken) | reviewer | a1f56d52bd3acc4ad | claude/T-082-raid-fight | ../Gacha-RPG-T-082 |
+| T-082 part 3, the arena: PR 157 1e8c1cd, green; strict review round 1 by a1f56d52bd3acc4ad since 10:45Z; then merge and T-082 merged. Builder a92274ed99fd9785a | reviewer | a1f56d52bd3acc4ad | claude/T-082-arena | ../Gacha-RPG-T-082 |
 | T-154 PR 160 487f114 APPROVED, merging. Leftovers for a later ticket: assert `-fsSL` and a 408 case in the install test; guard `ran` in 30-sim.sh and the steps of rules and tools too; server-2 takes 10:47, move a folder to server-3 | orchestrator | - | claude/T-154-check-guard | ../Gacha-RPG-T-154 |
 | Unity run on the first-frame repair (PR 156 merged) is watched: the raid test must be green now, 12 known faults on 4 screens remain until claude/T-076-four-faults is in | orchestrator | - | - | - |
 
