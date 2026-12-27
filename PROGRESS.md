@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T15:22Z | Paintings merged, T-164 starts
+Heartbeat: 2026-12-27T15:27Z | T-167 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
