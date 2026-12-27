@@ -152,7 +152,7 @@ namespace Game.SummonScreens.Tests
             Assert.Fail("the bell never rang");
         }
 
-        private static int Asked(PaperMenu menu) => menu.Server.Calls.Count(c => c.StartsWith("ISummonService/", StringComparison.Ordinal));
+        private static int Asked(PaperMenu menu) => menu.Server.Calls.Count(c => c == "GetBanner" || c == "Pull");
 
         /// <summary>Until the answer to one pull is under way.</summary>
         private static void Ring(PaperMenu menu, FakeSummon summon)
