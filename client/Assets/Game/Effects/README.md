@@ -44,6 +44,9 @@ Before it comes, each effect tells the guard its place and how much of the glass
 `LightBudgetTests.AnEffectIsNoLargerThanItSays` holds it to that). Where the place flashed twice already it comes at .7 of its size, and where that is too
 much as well the hit has its plain sparks. Whoever makes a shape larger or brighter sees that test go red, and writes the new area down.
 
+`EffectSheet.HidesAtMost`: no shape takes away more than 85% of what is behind it, the hole of the dark and the stones neither. `Effects.shader` has the same number.
+How bright all of it together may be is in `Impact/README.md`, "How strong light may be".
+
 **Whoever is hit stays in sight.** `ScreenshotTests.CrowdedFight`: one Arts after the other from everybody, for each element. A figure counts as gone when
 fewer than a third of its places look as they do without effects, as the eye counts light and dark (CIE L*). Never longer than .3 s.
 

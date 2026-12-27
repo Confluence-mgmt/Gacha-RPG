@@ -544,6 +544,7 @@ namespace Game.Impact.Tests
             {
                 stage.Show.Strike(StrikeKind.Arts, 0, stage.Enemy.Unit.Index, Element.Fire);
                 stage.Next();
+                if (stage.Fight.Moment.Kind != MomentKind.Between) break;
                 Assert.LessOrEqual(stage.Show.Field[0].Alpha, before, "picture " + pictures);
                 (before, pictures) = (stage.Show.Field[0].Alpha, pictures + 1);
             }

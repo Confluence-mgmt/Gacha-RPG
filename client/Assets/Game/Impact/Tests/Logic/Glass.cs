@@ -195,14 +195,15 @@ namespace Game.Impact.Tests
         {
             float x = (u * EffectAtlas.Width) - .5f, y = (v * EffectAtlas.Height) - .5f;
             int column = (int)x, row = (int)y;
-            float right = x - column, up = y - row, there = 0, hot = 0;
-            for (var i = 0; i < 4; i++)
-            {
-                var share = (i % 2 == 0 ? 1 - right : right) * (i < 2 ? 1 - up : up);
-                var at = ((Math.Min(EffectAtlas.Height - 1, row + (i / 2)) * EffectAtlas.Width) + Math.Min(EffectAtlas.Width - 1, column + (i % 2))) * 2;
-                (there, hot) = (there + (share * Attacks.Atlas[at]), hot + (share * Attacks.Atlas[at + 1]));
-            }
-            return (there / 255, hot / 255);
+            var a = ((row * EffectAtlas.Width) + column) * 2;
+            var b = column + 1 < EffectAtlas.Width ? a + 2 : a;
+            var above = row + 1 < EffectAtlas.Height ? EffectAtlas.Width * 2 : 0;
+            var atlas = Attacks.Atlas;
+            byte there1 = atlas[a], there2 = atlas[b], there3 = atlas[a + above], there4 = atlas[b + above], hot1 = atlas[a + 1], hot2 = atlas[b + 1], hot3 = atlas[a + above + 1], hot4 = atlas[b + above + 1];
+            if ((there1 | there2 | there3 | there4 | hot1 | hot2 | hot3 | hot4) == 0) return default; // most of a picture is empty
+            float right = x - column, up = y - row;
+            float share1 = (1 - right) * (1 - up), share2 = right * (1 - up), share3 = (1 - right) * up, share4 = right * up;
+            return (((share1 * there1) + (share2 * there2) + (share3 * there3) + (share4 * there4)) / 255, ((share1 * hot1) + (share2 * hot2) + (share3 * hot3) + (share4 * hot4)) / 255);
         }
 
         private static float[] Rgb(string tint)

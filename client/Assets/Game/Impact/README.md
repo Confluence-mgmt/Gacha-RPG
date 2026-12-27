@@ -18,6 +18,8 @@ plays whole fights with everything on, off, short and calm, and with taps in the
 | At most 3 flashes in a second | Everything asks `Fight.Flashes`, the words LAST BATTLE and Victory too. A basic hit flashes only if there was none, a skill or critical if there was at most one, so that a Break still can. Without light the rest stays. A cut-in counts too |
 | At most 2 of them over a large part of the glass | Counted as WCAG 2.3.1 does it: a flash is brighter and darker again, whatever the reason. So a panel or a band that comes and goes is one too, and so is the dark between two battles. Light over the field leaves room for a cut-in that comes. `ImpactTests.OneLimitForTheWholeScreen` measures how bright each place of the glass is, through whole fights with the overlay |
 | One budget for light and dark | Whoever changes a large place, brighter or darker, asks the same guard before it is drawn, with its place: the dark, the effects, large stars, light over the field, panels, figures and the white of a cut-in. The guard counts both edges in every place of the glass. Places with three flashes in a second stay below 97,000 square units together, three quarters of WCAG's share, whoever asks. Without room: the effect comes small, then not at all (the plain sparks stay); the dark waits; the cut-in gives up its white, then its colors, then its panel, then its figure, and what had no room comes later in the same cut-in if there is some. Its name comes always, and its length and place never change. `LightBudgetTests` |
+| The last gate | Under all that planning lies `Fight.Gate` (`BattleView`, `LightGate`, ruling R85): what really covers the glass goes through it, picture by picture, whoever made it. It remembers the last second of each place and holds back, or shows weaker, what would begin a fourth flash. An effect goes down to 70, 50, 35 and 20% and then away, a cut-in loses its white, its panel, its figure. Hits whose effect it refuses throw their plain sparks. The rules above it only serve the looks: they choose what gives way. `LightGateTests` with made-up light, `RealFights` with real ones |
+| Effects never blind | `LightLimits` has all the numbers (ruling R87), to be tuned by film. `config/impact.json` may ask for more, it does not get it. `LightLimitsTests` measures on the painted glass |
 | Cut-ins that follow each other too fast | The panel of the one before stays, without fading in between, and the next figure stands there at once in its own colors. Coming in pale each time would be two flashes a second by itself |
 | The dark behind an Arts | Asks the guard too. It comes together with the panel of the cut-in, or with a light over the field, for that is one change for the eye. Not any more when the way to the next battle has begun: that one is dark by itself. Otherwise it needs room for its coming and its going, and it stays dark until there is room to go. Half dark and then black is one change. `EffectsTests.OneGuardForAllLight` taps one Arts after the other for that, on four grounds |
 | Effects of the elements | `Effects/README.md`. Where a hit has one, it takes the place of the star, the sparks and the light on the floor, and its light over the field that of the white one |
@@ -29,6 +31,25 @@ plays whole fights with everything on, off, short and calm, and with taps in the
 | Seen ten times | Half as long from then on. `ImpactFeature.CutIns` has `Mode` (`Full`, `Short`, `Off`) and `HalfAfterTen` for the page with the settings, and is kept in `cut-ins.json` on the phone |
 | It cannot start, or fails later | What was made is taken back once, the field stands in its place again, and the fight goes on with the plain hits (`Beside`) |
 | Nobody looks | If the fight passes twice without a picture (tests, jumps), nothing begins and nothing waits |
+
+## How strong light may be
+
+What covers a place counts, whether it brings light or only hides. At most 35% outside of the core. The core is at most 12% of the field, may be nearly white
+for 0.1 s, then has at most 60%, never over a whole boss, and is back at 35% after 0.5 s. One hit has one core.
+
+Why `NoConfigCanBlind` measures the outline of the boss by lightness and color together (ruling R91): he is red on gray, and an even veil takes the step in
+lightness away long before it takes the step in color. Share of his outline that stands out behind an even white veil, without any effect:
+
+| Veil | 10 L* | 5 L* | 10 in CIE Lab, lightness and color |
+|---|---|---|---|
+| 10% | 87% | 100% | 96% |
+| 20% | 78% | 91% | 88% |
+| 35% | 37% | 85% | 88% |
+
+So 35% and "60% of the outline by 10 L*" cannot both hold. The test wants 60% in CIE Lab, and at least 45% by 5 L* for whoever sees no colors. The effects of the
+five elements keep the stricter ruler (10 L*).
+
+The gate and the limits know the colors of the look as numbers, `ImpactRows.LightOf`. `ImpactTests.TheLightOfEachColorIsThatOfTheLook` goes red when the look changes.
 
 ## Measured in the recording, and what we do
 
