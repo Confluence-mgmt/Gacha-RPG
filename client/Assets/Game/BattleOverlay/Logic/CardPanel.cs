@@ -117,7 +117,7 @@ namespace Game.BattleOverlay
             if (IsDead)
             {
                 _band.Picture = "band";
-                _band.Tint = "off";
+                _band.Tint = "shade"; // the band is painted white, and "off" on it is too bright for a word
                 _word.Say(_fallen);
                 _word.WordColor = "offText";
             }

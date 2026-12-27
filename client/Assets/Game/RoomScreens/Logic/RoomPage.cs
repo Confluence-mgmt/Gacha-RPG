@@ -116,11 +116,13 @@ namespace Game.RoomScreens
             }
             var you = number == room.You;
             var units = seat.Units.Take(Math.Max(1, seat.Brings)).ToArray();
+            var crossed = _session.IsHost && !you && (room.Stage == RoomStage.Lobby || room.Stage == RoomStage.Countdown);
             yield return Make.Part("Unit/" + number, units.Length > 0 ? "unit-card" : "icon-button", "top", x, 386, Wide, 339, e =>
             {
                 if (units.Length > 0) (e.Form, e.Art, e.Icon, e.Text) = ("team", Things.Figure(units[0].Unit), Things.ElementOf(Desk.Config, units[0].Unit), words.Text(TextIds.Level, ("level", units[0].Level)));
                 else (e.Icon, e.Text, e.Tint) = ("units", words.Text(TextIds.Chooses), "tab");
                 if (number == room.Host) (e.Flag, e.FlagTint) = (words.Text(TextIds.Host), "support");
+                if (crossed) e.HitNumbers = new float[] { x, 490, Wide, 235 }; // below the room of the cross
             });
             var sign = !seat.Here ? TextIds.Away : seat.Ready && room.Stage != RoomStage.Results ? TextIds.IsReady : null;
             if (sign != null)
@@ -138,11 +140,11 @@ namespace Game.RoomScreens
                 yield return Make.Part("More/" + number + "/" + i, "unit-card", "top", x + 22 + 112 * (at % 2), 959 + 106 * (at / 2), 100, 100, e =>
                     (e.Art, e.Icon) = (Things.Face(unit.Unit), Things.ElementOf(Desk.Config, unit.Unit)));
             }
-            if (_session.IsHost && !you && (room.Stage == RoomStage.Lobby || room.Stage == RoomStage.Countdown))
+            if (crossed)
                 yield return Make.Part("Remove/" + number, "icon-button", "top", x + Wide - 70, 392, 64, 64, e =>
                 {
                     (e.Form, e.Icon, e.Tint) = ("round", "close", "danger");
-                    // It ends where the glass does. Its corner of the card is his: a tap on the card itself does nothing, and this one asks first.
+                    // It ends where the glass does, and the card takes no tap here.
                     e.HitNumbers = new[] { x + Wide - 119, 362, 124, 124 };
                 });
         }

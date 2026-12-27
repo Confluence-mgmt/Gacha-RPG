@@ -131,8 +131,8 @@ namespace Game.RoomScreens.Tests
 
             // Another unit, without leaving the room.
             Tap("Units");
-            Assert.AreEqual("1", _menu.Part("Unit/0").Flag);
-            Tap("Unit/0"); // 101 goes, and what was second is first
+            Assert.AreEqual("1", _menu.Part("Pick/0").Flag);
+            Tap("Pick/0"); // 101 goes, and what was second is first
             Tap("Take");
             CollectionAssert.AreEqual(new long[] { 102, 104, 105 }, Room.Brought);
 
@@ -1015,7 +1015,7 @@ namespace Game.RoomScreens.Tests
             if (chosen)
             {
                 Tap("Units");
-                Tap("Unit/0");
+                Tap("Pick/0");
                 _rooms.LosesTeam = true;
                 Tap("Take");
             }

@@ -252,6 +252,7 @@ namespace Game.BattleOverlay.Tests
             Assert.IsTrue(card.IsDead && !card.IsLow && !card.IsReady);
             Assert.AreEqual((0, 0, 0, "Fallen"), (Rings(), SignCount(), card.Level, g["/Word/Text"].Text));
             Assert.IsFalse(g["/HealthBar/Lost"].On || g["/HealthBar/Fill"].On);
+            Assert.AreEqual(("band", "shade", "offText"), (g["/Word"].Picture, g["/Word"].Tint, g["/Word/Text"].WordColor), "PaintedTests: so it can be read");
             Assert.Greater(g.Dark, .5f);
             Assert.Greater(g.Y, 5);
         }
