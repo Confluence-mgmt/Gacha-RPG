@@ -119,10 +119,11 @@ public sealed class StoreClosingTests(PostgresFixture postgres)
         await ExecuteAsync(shop.Server.Database, "INSERT INTO purchase_closings SELECT store, sandbox, key, player_id, product, false, paid_at, 0, @now FROM purchase_payments", ("now", shop.Now.AddMinutes(-1).ToUniversalTime()));
 
         shop.Closings.Wake();
-        await Data.Waits.UntilAsync(() => Task.FromResult(Volatile.Read(ref asked) == (hangs ? 1 : 5)), "Apple, until it is enough");
+        await Data.Waits.UntilAsync(() => Task.FromResult(Volatile.Read(ref asked) >= (hangs ? 1 : 5)), "Apple, until it is enough");
         var proof = await buyer.PayAsync();
         await buyer.DeliverAsync(proof);
         await Data.Waits.UntilAsync(() => Task.FromResult(shop.Google.Calls.Contains($"close {shop.Google.Of(proof).Key.Key}")), "Google");
+        await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM purchase_closings WHERE store = 2") == 0, "the note that Google knows"); // else Google rings too
 
         Assert.DoesNotContain(shop.Log.Lines, IsAlarm);
         shop.Now += TimeSpan.FromHours(24);
@@ -146,17 +147,18 @@ public sealed class StoreClosingTests(PostgresFixture postgres)
         await using var shop = await PurchaseServer.OwnAsync(postgres);
         shop.Google.Before = (what, _) => what == "close" ? throw new HttpRequestException("503") : Task.CompletedTask;
         using var buyer = await shop.BuyerAsync();
-        for (var i = 0; i < 6; i++)
+        var proof = "";
+        for (var i = 0; i < 7; i++)
         {
-            await buyer.DeliverAsync(await buyer.PayAsync());
+            await buyer.DeliverAsync(proof = await buyer.PayAsync());
             await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM purchase_closings WHERE tries = 0") == 0, "each first try");
         }
         var tries = 0;
         shop.Google.Before = (what, _) => what != "close" ? Task.CompletedTask : Interlocked.Increment(ref tries) == 1 ? Task.CompletedTask : throw new HttpRequestException("400"); // only the first one asked is good
-        shop.Now += TimeSpan.FromHours(1);
-        await ExecuteAsync(shop.Server.Database, "UPDATE purchase_closings SET next_at = @at", ("at", shop.Now.AddMinutes(-1).ToUniversalTime()));
-        var proof = await buyer.PayAsync();
-        await buyer.DeliverAsync(proof);
+        // The last one is as new as if it had just been booked, and the others are due since longer. In one step, so that no look comes between.
+        await ExecuteAsync(shop.Server.Database, "UPDATE purchase_closings SET tries = CASE WHEN key = @key THEN 0 ELSE tries END, next_at = CASE WHEN key = @key THEN @now ELSE @before END",
+            ("key", shop.Google.Of(proof).Key.Key), ("now", shop.Now.ToUniversalTime()), ("before", shop.Now.AddMinutes(-1).ToUniversalTime()));
+        await shop.Closings.RunOnceAsync(default);
         await Data.Waits.UntilAsync(() => Task.FromResult(Volatile.Read(ref tries) >= 6), "one look");
         Assert.Contains($"close {shop.Google.Of(proof).Key.Key}", shop.Google.Calls);
     }
