@@ -52,7 +52,7 @@ namespace Game.ArenaScreens
             yield return Make.Part("Mine/Name", "name-plate", "top", 140, 1090, 590, 84, e => (e.Text, e.Role) = (words.Text(TextIds.Team), "title"));
             var team = Team().Select(id => Desk.Player.Unit(id)!).ToArray();
             foreach (var e in ArenaPlaces.Team(Desk, "Mine", team.Select(u => u.Unit).ToArray(), 1184, i => words.Text(Quests.TextIds.UnitLevel, ("level", team[i].Level)))) yield return e;
-            yield return Make.Part("Change", "second-button", "top", 746, 1072, 316, 108, e => (e.Icon, e.Text) = ("units", words.Text(TextIds.Change)));
+            yield return Make.Part("Change", "second-button", "top", 746, 1064, 316, 108, e => (e.Icon, e.Text) = ("units", words.Text(TextIds.Change)));
             yield return Make.Part("Auto", "tick-box", "over", 826, 1892, 132, 132, e => (e.Text, e.On) = (words.Text(TextIds.Auto), QuestPlaces.ChoiceOf(Desk).Auto));
         }
 

@@ -76,7 +76,7 @@ namespace Game.ArenaScreens.Tests
         public void Page()
         {
             _app.Go();
-            foreach (var (id, x, y, width) in new[] { ("League/Sign", 47f, 492f, 150f), ("League", 216, 492, 816), ("Progress", 216, 584, 816), ("Defense", 47, 786, 986), ("Row/0", 47, 1040, 986), ("Row/1", 47, 1244, 986) })
+            foreach (var (id, x, y, width) in new[] { ("League/Sign", 47f, 492f, 150f), ("League", 216, 492, 816), ("Progress", 216, 572, 816), ("Defense", 47, 786, 986), ("Row/0", 47, 1040, 986), ("Row/1", 47, 1244, 986) })
             {
                 var at = Menu.Place(id);
                 Assert.AreEqual(x, at.X, 1, id);
@@ -233,6 +233,51 @@ namespace Game.ArenaScreens.Tests
             Assert.AreEqual(1, Arena.Started.Count, "not with the old numbers");
             _app.Tap(MenuFrame.Main, 300);
             Assert.IsTrue(Menu.Has("Anywhere"));
+        }
+
+        /// <summary>
+        /// What tools/ui finds in the pictures of Unity, found here: words stay in their own box and on the one that they lie on, no two tap areas
+        /// share anything, and a list ends inside its board.
+        /// </summary>
+        [Test]
+        public void NothingLiesOnAnother()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                _app.Dispose();
+                _app = new ArenaApp(glass);
+                _app.Go();
+                Check(name + ", page");
+                var board = Menu.Pieces.First(p => p.Id == "Board").Box;
+                foreach (var p in Menu.Pieces.Where(p => p.Id.StartsWith("Row/", StringComparison.Ordinal))) Assert.LessOrEqual(p.Window!.Value.Bottom, board.Bottom, "the list on " + name);
+                _app.Tap("Row/1");
+                Check(name + ", teams");
+            }
+
+            void Check(string where)
+            {
+                var all = Menu.Pieces.ToArray();
+                foreach (var word in all.Where(p => p.Kind == PieceKind.Word && p.Text != ""))
+                {
+                    var high = Menu.Look.Role(word.Role).Size * 1.2f;
+                    Assert.IsTrue(Letters.Fit(word, Menu.Look), $"{word.Id} \"{word.Text}\" is wider than its place, {where}");
+                    // A bar keeps its words above it.
+                    foreach (var bar in all.Where(p => p.Counts == "box" && word.Id == p.Id + "/Name" && p.Box.Y >= word.Box.Bottom))
+                        Assert.LessOrEqual(word.Box.MiddleY + (high / 2), bar.Box.Y, $"{word.Id} \"{word.Text}\" hangs into its bar, {where}");
+                }
+                var hits = all.Where(p => p.Hit != null && p.Counts != "scrim").Select(p => (p.Id, Hit: Seen(p))).Where(p => p.Hit.Width > 0 && p.Hit.Height > 0).ToArray();
+                foreach (var (one, a) in hits)
+                    foreach (var (other, b) in hits.Where(o => string.CompareOrdinal(one, o.Id) < 0))
+                        Assert.IsTrue(a.Right <= b.X || b.Right <= a.X || a.Bottom <= b.Y || b.Bottom <= a.Y, $"{one} and {other} share a place to tap, {where}");
+            }
+
+            static Box Seen(Piece p)
+            {
+                var hit = p.Hit!.Value;
+                if (p.Window is not { } window) return hit;
+                float top = Math.Max(hit.Y, window.Y), end = Math.Min(hit.Bottom, window.Bottom);
+                return new Box(hit.X, top, hit.Width, Math.Max(0, end - top));
+            }
         }
 
         /// <summary>Every name of a unit stays on its card, in the letters that the card chose for it.</summary>

@@ -98,5 +98,6 @@ Read one only when `PROGRESS.md` says it is on, or when you need it.
 - `docs/RULINGS.md` small decisions, numbered. `docs/decisions/` one page for a choice that is hard to undo.
 - `docs/ROADMAP.md`, `docs/tickets/` the plan. `docs/MUST-HOLD.md` what can never break.
 - `docs/DESIGN_ADDON.md` screens, motion, characters, how to judge them. Its drawings: `docs/design-reference/`.
+- `docs/ART_NORTH_STAR.md` the one way every painted picture is made. No paid picture without it. Its reasons: `docs/ART_EVIDENCE.md`.
 - `docs/BORROWED.md` what came from elsewhere, and its licence. `docs/LESSONS.md` traps already paid for.
 - `scripts/check.sh` the one command that proves the work.
