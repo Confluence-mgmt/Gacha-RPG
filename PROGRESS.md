@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T12:12Z | T-117 approved
+Heartbeat: 2026-12-27T12:13Z | T-155: last repair
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,7 @@ Enough to pick each one up again after a crash.
 | (REFUSED 71aed1e, round 2, 05:25Z: scratchpad/T-029-review2.md; repair by R85, one last gate for light, since 05:28Z; then a7b65878f221bd8f3 looks only at the gate and point 2) T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | 16 recordings of the person are in /home/user/gs-reference/abilities (look only, never in the repo; the originals stay on the computer of the person in the folder "Gacha RPG Examples", their word of 06:22Z); a9561d5c033d4040c cuts and measures them. The computer is connected, all reminders were deleted for that: ask whether the connection may end, then set them again | orchestrator | - | - | - |
 | T-031: the first part, three showcases, is on main (PR 155). The rest (drawings, sheets, packed u01) is written anew after T-155 and T-158. Folders ../Gacha-RPG-T-030 and -T-031 stay while the motion agent reads them | orchestrator | - | - | - |
-| T-155 PR 158 repaired 3247b2a, green; round 2 by a5ffc6503a5736ea7 since 11:12Z; film 6 SENT 12:07Z; after the merge: /tmp/gacha-motion-worker/after-158.patch goes into T-157; a9561d5c033d4040c free, next T-157/T-158 | reviewer | a5ffc6503a5736ea7 | claude/T-155-motion-way | ../Gacha-RPG-motion |
+| T-155 PR 158: five old points closed, at 3247b2a one gap (a flood in one half passes) and two sentences; a9561d5c033d4040c repairs since 12:20Z, a5ffc6503a5736ea7 looks at those lines only, then merge | worker | a9561d5c033d4040c | claude/T-155-motion-way | ../Gacha-RPG-motion |
 | Standing rule since T-152 (merged): only ONE branch buys pictures at a time; a new money ruling names one sum only | orchestrator | - | - | - |
 | T-128 merged; small repair of the reviewers list (scratchpad/T-128-followups.md) since 11:22Z, then T-156 | worker | aeac7570eaa7da7f6 | claude/T-128-second | ../Gacha-RPG-T-128 |
 | T-139 story scenes that can be skipped, since 11:25Z | worker | a77a67e4e95a92609 | claude/T-139-story-scenes | ../Gacha-RPG-T-139 |
