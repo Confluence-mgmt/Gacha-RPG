@@ -292,6 +292,14 @@ MENDS = {
     "u08": dict(key="", screen="blue", also="", change="First, all five round seals carry the very same simple sign: three short upright straight strokes side by side, not touching, the middle one longer than the other two, in flat orange. No other letters or signs, nothing slanted, no zigzag. Second, the hands are real closed fists in black gloves without fingertips: bare fingers are seen, closed around the chain. Third, the feet are well drawn black boots with a sole, a heel, a buckle and toes that point to the left, in dark grey tones that show their form; the trousers end above them."),
 }
 
+# A repair the blind judge asked for in way A: the pose taken is picture 1, her still picture 2. One was sent, then the person refused
+# the movement and pose repairs stopped (trial.md).
+MEND_POSE = ("Picture 1 is a pose of a battle figure in true pixel art, a grid of 256 by 256 large flat squares. Picture 2 shows the same woman standing. Draw exactly picture 1 again: the same pose, face, hair, clothes, sword, colors, size and place, every square where it is. Only this is different: {change}. "
+             "The same square pixel grid, hard edges, no blur, a dark outline of one pixel. The flat magenta background stays. No line, light or slash.")
+MEND_POSES = {
+    "lift": (1, "the clay shell of the sword right above the gold guard. Now a torn, crumpled piece hangs out below the lower gold band. The shell ends there in one smooth straight edge, as broad as the band, close above the guard, with nothing torn, crumpled or hanging"),
+}
+
 # name, frames it is held, what is different from the still. {w} the weapon, {e} its far end.
 IDLE = [
     ("settle", 8, "she has breathed out and sinks into her stance. Both knees are clearly bent, so that hips, shoulders and head all sit a little lower, the shoulders are rounded, the chin is down. The two coat tails hang close to her legs and the curls hang straight down. {w} rests on her shoulder. She is as large as in picture 1, her head exactly as large."),
@@ -352,6 +360,8 @@ def main():
     for n, f in MENDS.items():
         first = f"art-src/units/{n}/still/battle/level-0-1/generated.png"
         write("still", f"{n}_mend", {**still("battle", MEND.format(**f), EDIT, "1:1", [first] + ([f"{UNIT}/still/key_{f['key']}/level-0-1/generated.png"] if f["key"] else [])), "unit": n})
+    for n, (t, change) in MEND_POSES.items():
+        write("still", f"pose_{n}", still(f"pose_{n}", MEND_POSE.format(change=change), EDIT, "1:1", [f"{UNIT}/poses/a-skill-{n}/level-0-{t}/generated.png", small]))
     for n, d in CLASSICS.items():
         write("key", f"key_{n}", still(f"key_{n}", ANIME.format(**d), "blackforestlabs/flux-3.1/text-to-image", "3:4"))
     d = DESIGNS[pick]

@@ -43,12 +43,13 @@ def weapons(pic, colors):
     return out
 
 
-def family(pic, rows=None):
+def family(pic, rows=None, marked=None):
     """Does a new still belong beside u01, the measure of every figure (art-src/style.md)? Rows, outline and number of colors. Face,
-    beauty and the size of the detail are for the eye. rows: what the unit has by its figure.json, without it the usual height counts."""
+    beauty and the size of the detail are for the eye. rows: what the unit has by its figure.json, without it the usual height counts.
+    marked: the height up to the crown marked there by eye, for heroes with a staff, a ring or a hat above the head."""
     low, high = PIXELS["height_range"]
     small, big = PIXELS["height_ends"]
-    tall, seen, said = Still(pic).height, pic[..., 3] > 0, []
+    tall, seen, said = marked or Still(pic).height, pic[..., 3] > 0, []
     if rows is not None:
         if abs(tall - rows) > PIXELS["height_off"]: said.append(f"the figure is {tall} px high, this unit has {rows} rows (figure.json). Never enlarge or shrink the pixels, draw it again")
     elif not small <= tall <= big: said.append(f"the figure is {tall} px high. A normal hero has 104, {low} to {high} is fine, {small} and {big} are the ends for small and for giant ones. Never enlarge or shrink the pixels, draw it again")

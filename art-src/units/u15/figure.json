@@ -5,6 +5,10 @@
     128,
     232
   ],
+  "crown": [
+    126,
+    128
+  ],
   "key_art": "art-src/units/u01/still/key_d/level-0-1/generated.png",
   "face": {
     "centre": [

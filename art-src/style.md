@@ -33,7 +33,7 @@ Model: Flux 3.1 text to image, 2K, 3:4, 0.06 dollars. A change to a finished pic
 
 | Measure | Value |
 |---|---|
-| Rows from the soles to the top of the hair, standing, weapon not counted | Ruling R77: normal hero **104**, big men (u10, u14) about 110, breaker u04 about 125, tank u07 about **146** with his shield as high as his shoulders or higher. The number of each unit is in `units/<unit>/figure.json`, and the reader checks it |
+| Rows from the soles to the top of the hair, standing, weapon not counted | Ruling R77: normal hero **104**, big men (u10, u14) about 110, breaker u04 about 125 (drawn: 136, with a mane that stands up), tank u07 about **146** with his shield as high as his shoulders or higher. The number of each unit is in `units/<unit>/figure.json`, and the reader checks it. Where a staff, ring or hat rises above the head, `crown` there marks the top of the hair in the still, by eye |
 | Pixel size | One for all. **A figure is never scaled to another height, it is drawn again** |
 | Canvas | 256 x 256, feet on 128,232. The tank has 320 x 320, feet on 160,296, in every pose. In `figure.json` as `frame` and `feet` |
 | Head | 38 of 104 rows: two and three quarter heads tall. A big body does not get a bigger head in step: the tank has 42 of 146, so he is three and a half heads tall and looks huge |
@@ -55,9 +55,27 @@ Model: Flux 3.1 text to image, 2K, 3:4, 0.06 dollars. A change to a finished pic
 
 Cost for u01: four tries, 0.31 dollars.
 
+**The other eight**, 2026-12-27: blocks by `u01/guide/heroes_guide.py`, words `FIGURE` in `make.py`, 11 pictures for 0.90 dollars. All eight had the right size at the first try. Three needed one small edit of the finished picture (`MENDS`). What was learned:
+
+- The model copies the blocks faithfully, also their faults: a crystal drawn floating stays floating, a round fist becomes a ball, a blade drawn as a beam becomes a beam. Draw the blocks as they shall be.
+- "Exactly the same picture again, only this is different" with the finished figure as picture 1 changes just that, for about 0.08 dollars.
+- Runes come out as real letters (some looked like old Germanic ones). Our seal has three upright strokes, the middle one longer, on every disc.
+- Black cloth is asked for as dark cool grey, the witch in middle violet grey with light violet edges: so both can be read on dark stone.
+- `units/line_up.py <out.png>` puts all ten side by side at two screen pixels each, on dark and on light ground.
+
 ## 3. Poses
 
 Every pose is an edit of the finished still, never of another pose. What was learned stands in `u01/trial.md`. The most important: say how the body bends and that "she is as large as in picture 1". Numbers such as "22 pixels lower" make the model shrink her.
+
+Fixed checks for every row of poses, taken over from the blind judge of the trial:
+
+1. The weapon is one and the same object in every pose: same length, same parts, nothing torn or added.
+2. Shoes keep their side: the foot seen from the side and the one seen from the front do not swap between two poses.
+3. Both hands can be read: which hand holds what, forearms not crossed in front of the head.
+4. Hair and cloth keep their length and swing against the movement, never by magic to the front.
+5. Between the weapon raised and the weapon on the ground there is one pose more, or a smear of the blade. Two poses alone look like a jump.
+
+These hold whatever way the movement is made. **The movement of the trial (few held poses) was refused by the person on 2026-12-27.** A new way is being worked out, so do not order poses by this section alone.
 
 ## 4. The first ten: who comes near
 
@@ -68,13 +86,13 @@ Looked at on 2026-12-27 by the agent that made them, for law 7. A web search for
 | u01 | `key_2b` | Himeko in Honkai Impact 3rd (search) | See `u01/brief.md` |
 | u02 | `key_u02` | Hooded mages with violet hair, Medea in the Fate series | Driftwood staff with a great water lantern, no dagger, face free. Keep the light blue white |
 | u03 | `key_u03` | Guts in Berserk for the huge dark sword; dark swordswomen of many games | A woman, red threads from her own arm into the blade, no cape, both arms her own |
-| u04 | `key_u04` | Lion warriors with a mane, Leomon in Digimon | A man's face with ears and tail, bronze, a maul. Give the tail the red of the hair |
-| u05 | `key_u05b` | Priestess in Goblin Slayer (search: long blond hair, white and blue robe) | Winged crystal in place of a ringed staff, braid, large mantle |
+| u04 | `key_u04` | Lion warriors with a mane, Leomon in Digimon | A man's face with ears and tail, bronze, a maul. Give the tail the red of the hair. In the battle still: Tail tuft red, the tail itself orange |
+| u05 | `key_u05b` | Priestess in Goblin Slayer (search: long blond hair, white and blue robe) | Winged crystal in place of a ringed staff, braid, large mantle. In the battle still: Crystal in a gold setting between the wings |
 | u07 | `key_b4b` | Braum in League of Legends, the wish of the person as a type | Long hair and full beard, earth and green, a rock wall as shield. Never bald, no moustache alone, no tattoos, no ice, no door, no ram |
-| u08 | `key_u08` | A lone spiral is the sign of a clan in Naruto | Straight runes of our own on the seals from the battle still on |
-| u10 | `key_u10` | Grimmjow in Bleach for hair and grin | Fur, scars, harpoon glaive. One blade only, the small hook at the other end goes |
+| u08 | `key_u08` | A lone spiral is the sign of a clan in Naruto | Straight runes of our own on the seals from the battle still on. In the battle still: Three upright strokes |
+| u10 | `key_u10` | Grimmjow in Bleach for hair and grin | Fur, scars, harpoon glaive. One blade only, the small hook at the other end goes. In the battle still: Done: a plain cap |
 | u14 | `key_u14` | Officers in white with long pale hair; time mages with a clock ring | A sundial without hands of a clock or numbers. The spear longer than he is |
-| u15 | `key_d` | Witches with hat and scythe are a common type | Lantern grown into the scythe, magenta fire. One hand must hold the scythe |
+| u15 | `key_d` | Witches with hat and scythe are a common type | Lantern grown into the scythe, magenta fire. One hand must hold the scythe. In the battle still: Done. The lantern hangs under the blade, no fire in the still |
 
 u01 and u03 both carry a broad great sword. They differ by the pale clay shell against the bare black blade, white against black, and must stay that far apart.
 

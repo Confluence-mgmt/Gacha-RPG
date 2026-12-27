@@ -9,7 +9,7 @@ from .settings import SETTINGS, InputError
 
 
 def figure_of(out):
-    """What figure.json says about the unit this picture belongs to (art-src/units/<unit>): rows, frame, feet. Empty without one."""
+    """What figure.json says about the unit this picture belongs to (art-src/units/<unit>): rows, frame, feet, crown. Empty without one."""
     for folder in out.resolve().parents:
         paper = folder / "figure.json"
         if not paper.is_file(): continue
@@ -18,6 +18,9 @@ def figure_of(out):
         if type(told.get("rows")) is not int or told["rows"] < 1: raise InputError(f"{paper}: rows must be a whole number, the height of the unit from head to foot")
         frames = SETTINGS["pixels"]["frames"]
         if "frame" in told and frames.get(str(told["frame"])) != told.get("feet"): raise InputError(f"{paper}: frame and feet must be one of {frames}")
+        crown, feet = told.get("crown"), told.setdefault("feet", [128, 232])
+        if crown is not None and not (isinstance(crown, list) and len(crown) == 2 and all(type(v) is int for v in crown) and 0 <= crown[0] < told.get("frame", 256) and 0 <= crown[1] < feet[1]):
+            raise InputError(f"{paper}: crown must be [x, y], the top of the hair in the still, above the feet")
         return told
     return {}
 

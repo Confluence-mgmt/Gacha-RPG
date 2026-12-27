@@ -34,6 +34,7 @@ A battle figure is 96 to 110 pixels high on 256 x 256, made of a few poses that 
 1. **The still**: `run.sh grid big.png --out .../still.png`. It finds the grid of the drawn "pixels", takes one color for each, takes off the flat background without a rim of its
    color, and stands the soles on the ground line (y 232, x 128). At most 48 colors. A picture without a clear grid is refused with the reason (exit 2): make it again, do not shrink it.
    A first still is also held against the family of `art-src/style.md`: its rows against `rows` in the `figure.json` of its unit folder (R77), else 96 to 110;
+   where a staff, a ring or a hat rises above the head, `crown` there marks the top of the hair, `[x, y]` in the still, by eye (then it is not measured: mark it anew after a new still);
    its canvas from `frame` and `feet` there (256 with 128,232, or 320 with 160,296 for the tank; a pose takes the canvas of its still);
    a dark outline on 68% of the rim (u01 has 74%), at least 24 colors.
    It says "look here" when the grid is weak, when a pose has other numbers of cells than the canvas (256), and when something near the color of the screen was cleared.

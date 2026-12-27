@@ -125,6 +125,19 @@ class Grid(unittest.TestCase):
             with self.assertRaisesRegex(InputError, "rows"): papers.figure_of(out)
             (unit / "figure.json").write_text('{"rows": 146, "frame": 320, "feet": [128, 232]}', encoding="utf-8")
             with self.assertRaisesRegex(InputError, "feet"): papers.figure_of(out)
+            for crown in ('[128]', '"high"', '[128, 232]', '[300, 100]'):
+                (unit / "figure.json").write_text('{"rows": 104, "frame": 256, "feet": [128, 232], "crown": %s}' % crown, encoding="utf-8")
+                with self.assertRaisesRegex(InputError, "crown"): papers.figure_of(out)
+
+    def test_a_staff_or_hat_above_the_head_is_not_counted_where_the_crown_is_marked(self):
+        still, _ = pixel.figure()
+        top = int(np.flatnonzero((still[..., 3] > 0).any(axis=1))[0])
+        rows = 232 - top
+        still[top - 60:232, 170:174] = (90, 70, 50, 255)  # A staff, much longer than the figure.
+        still[top - 60:top - 30, 150:200] = (90, 70, 50, 255)
+        self.assertTrue([n for n in family(still, rows) if "px high" in n])
+        self.assertFalse([n for n in family(still, rows, 232 - top) if "px high" in n])
+        self.assertTrue([n for n in family(still, rows, 232 - top + 5) if "px high" in n])
 
     def test_a_grid_that_drifts_is_followed(self):
         still, _ = pixel.figure()

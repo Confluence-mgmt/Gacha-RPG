@@ -1,9 +1,13 @@
 {
-  "rows": 125,
+  "rows": 136,
   "frame": 256,
   "feet": [
     128,
     232
+  ],
+  "crown": [
+    118,
+    96
   ],
   "key_art": "art-src/units/u01/still/key_u04/level-0-1/generated.png",
   "face": {

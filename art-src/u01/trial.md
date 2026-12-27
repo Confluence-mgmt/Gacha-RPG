@@ -157,7 +157,17 @@ The reader lost the green of her eyes, because it kept the 48 colors used most. 
 
 ## The trial of the poses, 2026-12-27
 
-**Way A wins, by the eye of the agent that made them.** The blind judge has not looked yet, so point 5 of the pass mark is open, and only the person decides.
+**Way A is the best of the three, by the eye of the agent that made them and by the blind judge. The person saw the moving films and refused the movement: "not horrible, but not good". So no way is taken.** No more poses are made or repaired. The stills stay, a new way for the movement is being worked out. The pass mark did not change.
+
+| Blind judge, of 10 | A (his Y) | B (his X) | C (his Z) |
+|---|---|---|---|
+| Same person | 8 | 3 | 8 |
+| Same sword | 8 | 2 | 2 |
+| Hands, eyes, feet | 6 | 3 | 6 |
+| Clean pixels | 8 | 3 | 5 |
+| Weight and wind-up | 7 | 6 | 6 |
+
+By point 5 (8 or more) A does not pass either: 6 for hands and feet, 7 for weight. No single known character was named. His words are in `review.md`.
 
 | | A: picture model | B: PixelLab | C: clip as guide |
 |---|---|---|---|
@@ -234,3 +244,21 @@ How sure: dollars of A and the pictures of C are what the answers said, the clip
 "Minutes of work" is left out: it was not clocked for each try. The second model (A2) got one try for each pose, not two: it cost 0.29, gave no clean grid and drew the sword short.
 
 **The tank (u07)** at 146 rows (R77): size guide of plain blocks by `guide/tank_guide.py`, one try, 0.096 dollars. The person: "Tank is perfect".
+
+**The other eight battle stills**, 2026-12-27, nano-banana-3/edit, dollars as the answers said. 0.90 together, of 3 allowed.
+
+| Unit | Try | Dollars | Taken? |
+|---|---|---|---|
+| u02 | 1 | 0.082 | **Yes** |
+| u03 | 1 | 0.087 | No: sword a square beam, face of a man |
+| u03 | 2 | 0.086 | **Yes** |
+| u04 | 1 | 0.094 | **Yes**, 136 rows with the mane, planned were about 125 |
+| u05 | 1 | 0.097 | No: crystal floats |
+| u05 | 2 | 0.075 | **Yes** |
+| u08 | 1 | 0.073 | No: letters on the seals, balls for hands, no shoes |
+| u08 | 2 | 0.082 | **Yes** |
+| u10 | 1 | 0.073 | **Yes** |
+| u14 | 1 | 0.075 | **Yes** |
+| u15 | 1 | 0.080 | **Yes** |
+
+**One repair of a pose** (`lift`, 0.082) was already sent when the person's word came. It is kept in `units/u01/still/pose_lift` and not used.
