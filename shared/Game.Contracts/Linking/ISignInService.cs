@@ -18,6 +18,8 @@ namespace Game.Contracts
         /// and the app goes on as a guest. To link the login to that guest needs a new number.
         /// No answer came: repeat the same request. If that ends with linking_number_over or linking_not_proven, begin again with the
         /// same device secret.
+        /// A repeat gets the first answer again. If another phone has signed this one out meanwhile, the session in it is over: the next call
+        /// ends with not_logged_in. Then do not call Login, which would make a new guest with this secret, but begin a new sign-in.
         /// </summary>
         UnaryResult<SignInReply> SignIn(SignInRequest request);
     }

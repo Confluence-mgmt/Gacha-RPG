@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
@@ -199,6 +200,11 @@ public sealed class LinkTokenTests(LinkServer world) : IClassFixture<LinkServer>
             Assert.All(ends.OfType<Exception>(), end => Assert.Equal(LinkingErrorCodes.NumberOver, Assert.IsType<RpcException>(end).Status.Detail));
         }
 
+        // Not used yet, but in the hands of another phone, with everything else right. It is not used up by that.
+        var stolen = await world.SignInRequestAsync(LoginProvider.Apple, subject);
+        await OverAsync(new() { RequestId = Guid.NewGuid(), DeviceSecret = TestServer.NewSecret(), Login = stolen.Login });
+        Assert.True((await world.SignInAsync(stolen)).Found);
+
         // Made for a new phone, a player, a provider or a call: good for nothing else.
         using var guest = await world.PlayerAsync();
         var (linked, owned) = await world.LinkedAsync(); // the first one has had more than MostPhones sign-ins by now
@@ -220,6 +226,22 @@ public sealed class LinkTokenTests(LinkServer world) : IClassFixture<LinkServer>
         await OverAsync(late);
 
         Task OverAsync(SignInRequest one) => LinkRefusal.IsAsync(LinkingErrorCodes.NumberOver, async () => await world.SignInAsync(one));
+    }
+
+    /// <summary>The same bytes in another call are another request, or a number for looking would be good for deleting (T-117, T-118).</summary>
+    [Fact]
+    public async Task ANumberIsForOneCall()
+    {
+        using var guest = await world.PlayerAsync();
+        var proofs = world.Server.Services.GetRequiredService<LoginProofs>();
+        var wire = new Wire().Create(MethodType.Unary, null);
+        var sent = new ArrayBufferWriter<byte>();
+        wire.Serialize(sent, new LinkRequest { RequestId = Guid.NewGuid(), Login = await guest.ProveAsync(LoginProvider.Apple, Subject) });
+        var request = wire.Deserialize<LinkRequest>(new(sent.WrittenMemory));
+        for (var i = 0; i < 2; i++) Assert.Equal(Subject, (await ProveAsync("One.Call")).Subject);
+        Assert.Equal(LinkingErrorCodes.NumberOver, (await Assert.ThrowsAsync<RefusedException>(() => ProveAsync("Another.Call"))).Message);
+
+        Task<ProvenLogin> ProveAsync(string call) => proofs.ProveAsync(request.Login, NumberFor.ThisPlayer(guest.Id), call, request, default);
     }
 
     [Fact]
@@ -320,7 +342,7 @@ public sealed class LinkTokenTests(LinkServer world) : IClassFixture<LinkServer>
     public async Task WhenTheProviderIsDownPlayingGoesOn()
     {
         await using var provider = await StandInProvider.StartAsync();
-        await using var server = await world.StartAsync([.. provider.Settings, ("Linking:KeysRetrySeconds", "1"), ("Linking:KeysTimeoutSeconds", "1")]);
+        await using var server = await world.StartAsync([.. provider.Settings, ("Linking:KeysRetrySeconds", "1")]);
         using var guest = await world.PlayerAsync(on: server);
         var number = await guest.Links.BeginProof(new() { RequestId = Guid.NewGuid(), Provider = LoginProvider.Google });
         var request = new LinkRequest { RequestId = Guid.NewGuid(), Login = new() { Provider = LoginProvider.Google, Number = number.Number, Token = provider.Token(LoginProvider.Google, "me", number) } };
@@ -330,7 +352,7 @@ public sealed class LinkTokenTests(LinkServer world) : IClassFixture<LinkServer>
         await guest.LogInAsync();
         await LinkRefusal.IsAsync(LinkingErrorCodes.ProviderAway, () => link);
         provider.Trouble = null;
-        await Task.Delay(TimeSpan.FromSeconds(1.1));
+        await Task.Delay(TimeSpan.FromSeconds(1.1)); // the pause. The answer has the full time limit, so a slow machine does not count as an outage
         using var back = await guest.LogInAsync();
         Assert.Contains((await back.Links.Link(request)).Providers, one => one is { Provider: LoginProvider.Google, IsLinked: true });
     }

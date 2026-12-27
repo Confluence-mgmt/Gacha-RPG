@@ -79,7 +79,7 @@ public sealed class LinkingService(
         var info = await ChangeAsync("Linking.SignOutOthers", request, async change =>
         {
             var phone = await LinkDesk.ThisPhoneAsync(change.Command, session, change.Cancel);
-            ended = await LinkDesk.SignOutAsync(change, phone, keep: 0);
+            ended = await desk.SignOutAsync(change, phone, keep: 0);
             return await desk.InfoAsync(change.Command, change.PlayerId, phone, change.Cancel);
         });
         live.End(PlayerId, ended);

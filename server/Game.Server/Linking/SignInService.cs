@@ -56,8 +56,7 @@ public sealed class SignInService(LoginProofs proofs, LinkTries tries, LinkDesk 
                     // Once more, now with the lock: it may have been unlinked since, and linked elsewhere.
                     if (await LinkDesk.OwnerAsync(change.Command, login, change.Cancel) != change.PlayerId) throw new NobodyException();
                     var (phone, isNew) = await LinkDesk.AddPhoneAsync(change, secretHash);
-                    await desk.JoinAgeAsync(change, request.PhoneSays);
-                    await desk.NeedSignInAsync(change);
+                    await desk.JoinAgeOfNewPhoneAsync(change, request.PhoneSays);
                     if (isNew)
                     {
                         ended = await desk.SignOutForgottenAsync(change, phone);

@@ -54,7 +54,8 @@ A provider that is switched off again stays linked where it was linked, and is s
 - An account without a link belongs to whoever has the phone. Nothing can be done about that but linking.
 - Whoever lost the login itself (an Apple account that was closed) and has only one link cannot take it away. That is a case for support.
 - **Signing out takes the secret, not only the session.** Else the app there would log in again by itself. Its next login makes a new guest. The app must notice that `PlayerId` is another one and say so (T-119).
-- `ThisPhoneAsync` asks inside each change whether the phone that calls still has its session. It had one when the call came, but may have been signed out while it waited for the lock. Any new call that changes a way in must ask it too.
+- **A fresh token does not prove that the owner was asked.** Whoever holds an open phone that is signed in at Apple or Google gets one with a tap or two. So `Confirm` stops only a thief who cannot open that window. The way back after such a theft is T-150: a login that was taken off opens its account for some days more (ruling R81).
+- `ThisPhoneAsync` asks inside each change whether the phone that calls still has its session. It had one when the call came, but may have been signed out while it waited for the lock. Any new call that changes a way in must ask it too. All changes of `PrivacyService` ask it: age, deletion and the rest.
 - The last way in: the phone that asks always stays. Behind it `last_way_in` in the database refuses a commit that takes the last link of an account without a login, unless the account is deleted in it.
 - No table may have a foreign key to `logins`: a deleted account loses its logins first, and other triggers wait for that. `link_news` is tidied by a trigger on `logins` instead.
 - More than `MostPhones` ways in: the one that logged in longest ago goes. Every new install leaves an old one behind.
@@ -65,7 +66,11 @@ A provider that is switched off again stays linked where it was linked, and is s
 
 ## Age
 
-`JoinAgeAsync` takes the strictest of the account, of what its devices remember of deleted accounts (`privacy_devices`) and of what the phone says, and saves it. Then `Feature.Linking` is asked: closed under 13 and without an answer. Signing in asks the same, but lets in an account that is about to be deleted, because only from inside can that be taken back. Taking a link away and signing out others is open to everybody.
+`JoinAgeAsync` takes the strictest of the account, of what its devices remember of deleted accounts (`privacy_devices`) and of what the phone says, and saves it. Never older. Then `Feature.Linking` is asked: closed under 13 and without an answer.
+
+**An existing link always opens its account** (ruling R81), also when that counts as a child's by now, or whoever finds an open phone answers the age question as a child and has locked the owner out. Also when it is about to be deleted: only from inside can that be taken back. `JoinAgeOfNewPhoneAsync` refuses a sign-in only when the new phone itself, by what it says or what is remembered for it, would turn the account into a child's. A phone that remembers no more than the account knows changes nothing.
+
+**A phone that is signed out keeps its band** in `privacy_devices`, as after a deletion, also when it goes because of `MostPhones`. Else its next guest could answer older. Taking a link away and signing out others is open to everybody.
 
 ## What is kept
 

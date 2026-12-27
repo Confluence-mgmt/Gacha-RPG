@@ -25,7 +25,32 @@ public static class PrivacyStore
         await save.ExecuteNonQueryAsync(change.Cancel);
     }
 
-    /// <summary>What an account that was deleted said on one of the devices of this player.</summary>
+    /// <summary>
+    /// The devices that lose their way into this account remember its band, or a new account on them would be the way to an older one.
+    /// Before their rows in "logins" go: those say which device it is. The answer that AgeState.Join would choose holds: whoever starts
+    /// again and loses that account too, without an answer, does not make the device forget.
+    /// </summary>
+    /// <param name="logins">Which rows of the player in "logins". Null: all.</param>
+    public static async Task KeepDeviceAgesAsync(Func<string, NpgsqlCommand> command, DateTimeOffset now, CancellationToken cancel, IReadOnlyCollection<long>? logins = null)
+    {
+        // Only a month, and the next one: the moment would lead from the next account on this device to this one, and a month that
+        // is too early would forget too early.
+        await using var keep = command(
+            $"""
+            INSERT INTO privacy_devices AS d (device, band, correction, kept_month)
+            SELECT {DeviceOfLogin}, p.band, p.correction, (date_trunc('month', @now AT TIME ZONE 'UTC') + interval '1 month')::date
+            FROM logins JOIN privacy_players p USING (player_id)
+            WHERE player_id = @me AND (@logins IS NULL OR logins.id = ANY(@logins)) AND (p.band < @oldest OR p.correction > 0)
+            ON CONFLICT (device) DO UPDATE SET band = excluded.band, correction = excluded.correction, kept_month = excluded.kept_month, is_new = true
+            WHERE (excluded.correction, -excluded.band) >= (d.correction, -d.band)
+            """);
+        keep.Parameters.AddWithValue("oldest", (short)AgeBand.Adult);
+        keep.Parameters.AddWithValue("now", now.ToUniversalTime());
+        keep.Parameters.AddWithValue("logins", NpgsqlDbType.Array | NpgsqlDbType.Bigint, (object?)logins?.ToArray() ?? DBNull.Value);
+        await keep.ExecuteNonQueryAsync(cancel);
+    }
+
+    /// <summary>What an account that is gone, or that signed the device out, said on one of the devices of this player.</summary>
     public static async Task<AgeState> DeviceAgeAsync(Change change)
     {
         await using var read = change.Command(

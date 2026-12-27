@@ -87,24 +87,33 @@ public sealed class LinkDesk(PrivacyRules rules, PlayersWho players, LoginProofs
         return ((long)(await add.ExecuteScalarAsync(change.Cancel))!, true);
     }
 
-    /// <summary>Takes the way in from the others. The rows for them in link_news go with them.</summary>
+    /// <summary>
+    /// Takes the way in from the others. The rows for them in link_news go with them. Each keeps the band that was known for it, as after
+    /// a deletion: else being signed out would be the way to an older one.
+    /// </summary>
     /// <param name="phone">Stays in any case.</param>
     /// <param name="keep">How many others may stay, those that logged in last.</param>
     /// <returns>The sessions that ended with it, for <see cref="LivePhones"/> after the commit.</returns>
-    public static async Task<IReadOnlyList<byte[]>> SignOutAsync(Change change, long phone, int keep)
+    public async Task<IReadOnlyList<byte[]>> SignOutAsync(Change change, long phone, int keep)
     {
-        await using var delete = change.Command(
-            """
-            DELETE FROM logins WHERE id IN (
-                SELECT id FROM logins WHERE player_id = @me AND id <> @phone ORDER BY session_expires_at DESC NULLS LAST, id DESC OFFSET @keep)
-            RETURNING session_hash
-            """);
-        delete.Parameters.AddWithValue("phone", phone);
-        delete.Parameters.AddWithValue("keep", keep);
-        var ended = new List<byte[]>();
-        await using var row = await delete.ExecuteReaderAsync(change.Cancel);
-        while (await row.ReadAsync(change.Cancel))
-            if (!row.IsDBNull(0)) ended.Add(row.GetFieldValue<byte[]>(0));
+        var (go, ended) = (new List<long>(), new List<byte[]>());
+        await using (var find = change.Command(
+            "SELECT id, session_hash FROM logins WHERE player_id = @me AND id <> @phone ORDER BY session_expires_at DESC NULLS LAST, id DESC OFFSET @keep"))
+        {
+            find.Parameters.AddWithValue("phone", phone);
+            find.Parameters.AddWithValue("keep", keep);
+            await using var row = await find.ExecuteReaderAsync(change.Cancel);
+            while (await row.ReadAsync(change.Cancel))
+            {
+                go.Add(row.GetInt64(0));
+                if (!row.IsDBNull(1)) ended.Add(row.GetFieldValue<byte[]>(1));
+            }
+        }
+        if (go.Count == 0) return ended;
+        await PrivacyStore.KeepDeviceAgesAsync(change.Command, clock.GetUtcNow(), change.Cancel, go);
+        await using var delete = change.Command("DELETE FROM logins WHERE player_id = @me AND id = ANY(@go)");
+        delete.Parameters.AddWithValue("go", go.ToArray());
+        await delete.ExecuteNonQueryAsync(change.Cancel);
         return ended;
     }
 
@@ -138,27 +147,31 @@ public sealed class LinkDesk(PrivacyRules rules, PlayersWho players, LoginProofs
     }
 
     /// <summary>
-    /// The stricter age of the account, of what its phones remember of accounts that are gone, and of what this phone says. It is saved.
-    /// Without an answer the account is a child's, and no phone changes that.
+    /// The stricter age of the account, of what its phones remember of accounts that they lost, and of what this phone says. It is saved.
+    /// Never older, also when support has put the band of such an account right.
     /// </summary>
-    public async Task JoinAgeAsync(Change change, PlayerAgeBand? phoneSays)
+    /// <returns>Whether it made the account younger.</returns>
+    public async Task<bool> JoinAgeAsync(Change change, PlayerAgeBand? phoneSays)
     {
         var said = phoneSays is not { } band ? (AgeBand?)null : Enum.IsDefined(band) ? (AgeBand)band : throw RefusedException.BadRequest();
         var mine = (await players.ReadAsync(change.Command, change.PlayerId, change.Cancel)).Age;
-        if (mine.Answer == null) return;
         var joined = mine.Join(await PrivacyStore.DeviceAgeAsync(change)).JoinPhone(said);
-        if (joined.Band < mine.Band) await PrivacyStore.SaveAsync(change, joined); // never older, whatever support did for another account
+        if (joined.Band >= mine.Band) return false;
+        await PrivacyStore.SaveAsync(change, joined);
+        return true;
     }
 
     /// <summary>
-    /// For signing in on a new phone. The same question as for linking, but an account that is about to be deleted opens: the way to take
-    /// that back is inside.
+    /// For signing in on a new phone. An existing link always opens its account (ruling R81): also when the account counts as a child's
+    /// by now, or whoever finds the phone could answer the age question and lock the owner out, and also when it is about to be deleted,
+    /// because the way to take that back is inside. Refused is only a phone that would itself make the account a child's.
     /// </summary>
-    public async Task NeedSignInAsync(Change change)
+    public async Task JoinAgeOfNewPhoneAsync(Change change, PlayerAgeBand? phoneSays)
     {
+        if (!await JoinAgeAsync(change, phoneSays)) return;
         var who = await players.ReadAsync(change.Command, change.PlayerId, change.Cancel);
-        var answer = rules.Access.Ask(Feature.Linking, who with { Deletion = DeletionState.None }, clock.GetUtcNow());
-        if (!answer.Allows(Feature.Linking)) throw PlayerAccess.Refusal(answer.Refused ?? AccessRefusal.Closed);
+        if (rules.Access.Ask(Feature.Linking, who with { Deletion = DeletionState.None }, clock.GetUtcNow()).Refused == AccessRefusal.Age)
+            throw PlayerAccess.Refusal(AccessRefusal.Age);
     }
 
     /// <param name="command">With @me. In a change, or in a transaction with one view.</param>

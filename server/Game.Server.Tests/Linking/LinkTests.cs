@@ -183,9 +183,11 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
 
         Assert.Equal(0L, await ScalarAsync<long>(rooms.Server.Database, "SELECT count(*) FROM link_news")); // its messages went with it
 
-        // The connection of the phone that asked stays, and so do those of others.
+        // Whoever asks may be in a room as well, and stays there while another phone is signed out.
+        using var third = await world.SignInAsync(Apple, subject, rooms.Server);
         var own = keeper.Open(phone.Id, Guid.NewGuid(), ownScreen, () => ownIsCut = true, SHA256.HashData(Base64Url.DecodeFromChars(phone.Account.Token)));
         await phone.SignOutOthersAsync();
+        await third.IsOutAsync();
         Assert.Null(own.ClosedFor);
         Assert.False(ownIsCut);
         keeper.Gone(own);
@@ -325,10 +327,15 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
         await ExecuteAsync(Server.Database, "INSERT INTO privacy_devices (device, band, correction, kept_month) VALUES (sha256('privacy-device'::bytea || @hash), 0, 0, '2027-01-01')", ("hash", SHA256.HashData(secret)));
         await RefusedAsync(async () => await world.SignInAsync(await world.SignInRequestAsync(Apple, subject, secret)));
 
-        // Younger since: no new link, but the old one can go, and the phone can lock out the others.
+        // Younger since: no new link, but the old one opens the account as before (ruling R81) and can go, and the phone can lock out the
+        // others. It opens it also for a phone that remembers the same: that brings nothing new.
         await adult.AnswerAgeAsync(thisYear - 8);
         Assert.Equal(PrivacyErrorCodes.NotForThisAccount, (await adult.LookAsync()).LinkRefused);
-        await RefusedAsync(() => SignInAsync(null));
+        await RefusedAsync(async () => await adult.LinkAsync(Google, LinkServer.NewSubject(), await adult.ProveAsync(Apple, subject)));
+        await SignInAsync(null);
+        await SignInAsync(PlayerAgeBand.Child);
+        await SignInAsync(PlayerAgeBand.Adult);
+        Assert.Equal((short)AgeBand.Child, await BandAsync(adult.Id));
         await adult.SignOutOthersAsync();
         Assert.False(Linked(await adult.UnlinkAsync(Apple, await adult.ProveAsync(Apple, subject)), Apple));
 
@@ -339,7 +346,121 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
             Assert.True((await world.SignInAsync(request)).Found);
         }
         static Task RefusedAsync(Func<Task> call) => Refusal.IsAsync(StatusCode.FailedPrecondition, PrivacyErrorCodes.NotForThisAccount, call);
-        Task<short> BandAsync(Guid player) => ScalarAsync<short>(Server.Database, "SELECT band FROM privacy_players WHERE player_id = @me", ("me", player));
+    }
+
+    /// <summary>Whoever finds an open phone answers the age as eight years old and signs the owner out (ruling R81).</summary>
+    [Fact]
+    public async Task AChildsAnswerDoesNotLockTheOwnerOut()
+    {
+        var (first, subject) = await world.LinkedAsync();
+        using var owners = first;
+        using var thief = await world.SignInAsync(Apple, subject);
+        await thief.AnswerAgeAsync(DateTime.UtcNow.Year - 8);
+        await thief.SignOutOthersAsync();
+        await owners.IsOutAsync();
+        // With the old secret, which remembers the child's band by now, and with a new one. The app may remember the band as well.
+        foreach (var secret in new[] { owners.Account.Secret, TestServer.NewSecret() })
+        {
+            var request = await world.SignInRequestAsync(Apple, subject, secret);
+            request.PhoneSays = PlayerAgeBand.Child;
+            Assert.Equal(owners.Id, (await world.SignInAsync(request)).Session!.PlayerId);
+        }
+        using var owner = await world.SignInAsync(Apple, subject);
+        await owner.SignOutOthersAsync();
+        await thief.IsOutAsync();
+        await owner.IsInAsync();
+    }
+
+    /// <summary>Being signed out is no way to an older band: by hand, and as the phone that was not used for longest.</summary>
+    [Fact]
+    public async Task ASignedOutPhoneKeepsItsBand()
+    {
+        await using var few = await world.StartAsync(("Linking:MostPhones", "2"));
+        foreach (var server in new[] { Server, few })
+        {
+            using var teen = await world.PlayerAsync(DateTime.UtcNow.Year - 14, server);
+            var subject = LinkServer.NewSubject();
+            await teen.LinkAsync(Apple, subject);
+            using var other = await world.SignInAsync(Apple, subject, server);
+            if (server == Server) await other.SignOutOthersAsync();
+            else (await world.SignInAsync(Apple, subject, server)).Dispose(); // the third of two
+            await teen.IsOutAsync();
+            using var next = await teen.LogInAsync();
+            Assert.NotEqual(teen.Id, next.Id);
+            await next.AnswerAgeAsync(1990);
+            Assert.Equal((short)AgeBand.YoungTeen, await ScalarAsync<short>(server.Database, "SELECT band FROM privacy_players WHERE player_id = @me", ("me", next.Id)));
+            // The phone that stays has lost nothing, so nothing is written about it.
+            Assert.Equal(1L, await ScalarAsync<long>(server.Database, "SELECT count(*) FROM privacy_devices WHERE device IN (SELECT sha256('privacy-device'::bytea || h) FROM unnest(@both) h)",
+                ("both", new[] { SHA256.HashData(teen.Account.Secret), SHA256.HashData(other.Account.Secret) })));
+        }
+    }
+
+    /// <summary>A device whose lost account support had made older does not make another account older.</summary>
+    [Fact]
+    public async Task ACorrectionOfAnotherAccountMakesNobodyOlder()
+    {
+        var (first, subject) = await world.LinkedAsync();
+        using var teen = first;
+        await teen.AnswerAgeAsync(DateTime.UtcNow.Year - 14);
+        var secret = TestServer.NewSecret();
+        foreach (var device in new[] { teen.Account.Secret, secret })
+            await ExecuteAsync(Server.Database, "INSERT INTO privacy_devices (device, band, correction, kept_month) VALUES (sha256('privacy-device'::bytea || @hash), 3, 2, '2027-01-01')", ("hash", SHA256.HashData(device)));
+        await teen.LinkAsync(Google, LinkServer.NewSubject(), await teen.ProveAsync(Apple, subject));
+        Assert.Equal((short)AgeBand.YoungTeen, await BandAsync(teen.Id));
+        Assert.True((await world.SignInAsync(await world.SignInRequestAsync(Apple, subject, secret))).Found);
+        Assert.Equal((short)AgeBand.YoungTeen, await BandAsync(teen.Id));
+    }
+
+    /// <summary>Calls of a lost phone that passed the look at the session, and then waited for the lock while the owner signed it out.</summary>
+    [Fact]
+    public async Task WhoWaitsWhileBeingSignedOutChangesNothing()
+    {
+        var (first, subject) = await world.LinkedAsync();
+        using var owner = first;
+        using var thief = await world.SignInAsync(Apple, subject);
+        var privacy = thief.Client.Service<IPrivacyService>();
+        var seen = await privacy.GetDeletionWarning(new() { Choice = DeletionChoice.Now });
+        var link = new LinkRequest { RequestId = Guid.NewGuid(), Login = await thief.ProveAsync(Google, LinkServer.NewSubject()), Confirm = await thief.ProveAsync(Apple, subject) };
+        await using var held = await HeldAsync(owner.Id);
+        Task<Exception?>[] calls =
+        [
+            Record.ExceptionAsync(() => thief.AnswerAgeAsync(DateTime.UtcNow.Year - 8)),
+            Record.ExceptionAsync(async () => await privacy.DeleteAccount(new() { RequestId = Guid.NewGuid(), Choice = DeletionChoice.Now, Seen = seen })),
+            Record.ExceptionAsync(async () => await thief.Links.Link(link)),
+            Record.ExceptionAsync(thief.SignOutOthersAsync),
+        ];
+        await held.UntilWaitingAsync(calls.Length);
+        await held.EndAsync("DELETE FROM logins WHERE player_id = @me AND session_hash <> @session", ("me", owner.Id), ("session", SHA256.HashData(Base64Url.DecodeFromChars(owner.Account.Token))));
+        Assert.All(await Task.WhenAll(calls), end => Assert.Equal(ErrorCodes.NotLoggedIn, Assert.IsType<RpcException>(end).Status.Detail));
+        await owner.IsInAsync();
+        Assert.Equal((short)AgeBand.Adult, await BandAsync(owner.Id));
+    }
+
+    /// <summary>The link goes while a sign-in with it waits for the lock.</summary>
+    [Fact]
+    public async Task AnUnlinkedLoginOpensNothingAnyMore()
+    {
+        var (first, subject) = await world.LinkedAsync();
+        using var owner = first;
+        var request = await world.SignInRequestAsync(Apple, subject);
+        await using var held = await HeldAsync(owner.Id);
+        var waits = world.SignInAsync(request);
+        await held.UntilWaitingAsync(1);
+        await held.EndAsync("DELETE FROM account_links WHERE player_id = @me", ("me", owner.Id));
+        Assert.False((await waits).Found);
+        Assert.Equal(1L, await PhonesAsync(owner.Id));
+    }
+
+    [Fact]
+    public async Task EachPhoneReadsItsOwnNews()
+    {
+        var (first, subject) = await world.LinkedAsync();
+        using var one = first;
+        using var two = await world.SignInAsync(Apple, subject);
+        using var three = await world.SignInAsync(Apple, subject);
+        Assert.Single((await two.LookAsync()).News);
+        Assert.Empty((await two.Links.SeeNews(new() { RequestId = Guid.NewGuid(), UpTo = long.MaxValue })).News);
+        Assert.Equal(2, (await one.LookAsync()).News.Length);
     }
 
     /// <summary>Everything that can happen, and then a look into every table, every answer and every line of the log.</summary>
@@ -347,16 +468,23 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
     public async Task KeepsOnlyTheNumber()
     {
         await using var server = await world.StartAsync();
-        var secrets = new List<string>();
+        // Every piece of a secret, so that one that is kept in part is found too: 12 letters of the text, 8 bytes of what it stands for.
+        var pieces = new HashSet<string>(StringComparer.Ordinal);
         var answers = new List<string>();
         var (apple, google) = (LinkServer.NewSubject(), LinkServer.NewSubject());
         using var phone = await world.PlayerAsync(on: server);
+        Cut(Base64Url.EncodeToString(phone.Account.Secret));
+        Cut(phone.Account.Token);
         await phone.LinkAsync(Apple, apple);
         var link = new LinkRequest { RequestId = Guid.NewGuid(), Login = Keep(await phone.ProveAsync(Google, google)), Confirm = Keep(await phone.ProveAsync(Apple, apple)) };
         Answer(await phone.Links.Link(link));
         var signIn = await world.SignInRequestAsync(Google, google, on: server);
         Keep(signIn.Login);
-        Answer(await world.SignInAsync(signIn, server));
+        Cut(Base64Url.EncodeToString(signIn.DeviceSecret));
+        var opened = await world.SignInAsync(signIn, server);
+        Cut(opened.Session!.SessionToken);
+        opened.Session.SessionToken = ""; // the one place where it belongs
+        Answer(opened);
         // Refused ones, for each reason.
         await Record.ExceptionAsync(async () => await phone.Links.Link(link));
         using var other = await world.PlayerAsync(on: server);
@@ -390,9 +518,10 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
 
         foreach (var (place, text) in places)
         {
-            foreach (var secret in secrets.Concat(["someone.private", "Some Private Name"]))
-                foreach (var form in new[] { secret, Hex(secret), Base64Url.EncodeToString(Encoding.UTF8.GetBytes(secret)) })
+            foreach (var known in new[] { "someone.private", "Some Private Name" })
+                foreach (var form in new[] { known, Hex(known), Base64Url.EncodeToString(Encoding.UTF8.GetBytes(known)) })
                     Assert.False(text.Contains(form, StringComparison.OrdinalIgnoreCase), $"{place} holds {form}");
+            Assert.Equal((place, null), (place, PieceIn(text)));
             foreach (var subject in new[] { apple, google })
                 Assert.Equal(place == "account_links", text.Contains(subject, StringComparison.Ordinal) || text.Contains(Hex(subject), StringComparison.OrdinalIgnoreCase));
         }
@@ -408,8 +537,22 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
 
         LoginProof Keep(LoginProof proof)
         {
-            secrets.AddRange([proof.Token, proof.Token.Split('.')[1], proof.Token.Split('.')[2], proof.Number]);
+            foreach (var part in (string[])[.. proof.Token.Split('.')[1..], proof.Number]) Cut(part);
             return proof;
+        }
+        void Cut(string secret)
+        {
+            for (var i = 0; i + 12 <= secret.Length; i++) pieces.Add(secret.Substring(i, 12));
+            foreach (var bytes in new[] { Encoding.UTF8.GetBytes(secret), Base64Url.DecodeFromChars(secret) })
+                for (var i = 0; i + 8 <= bytes.Length; i++) pieces.Add(Convert.ToHexStringLower(bytes, i, 8)); // as the database shows bytes
+        }
+        string? PieceIn(string text)
+        {
+            var find = pieces.GetAlternateLookup<ReadOnlySpan<char>>();
+            foreach (var length in new[] { 12, 16 })
+                for (var i = 0; i + length <= text.Length; i++)
+                    if (find.TryGetValue(text.AsSpan(i, length), out var piece)) return piece;
+            return null;
         }
         void Answer<T>(T answer) => answers.Add(JsonSerializer.Serialize(answer));
         static string Hex(string text) => Convert.ToHexStringLower(Encoding.UTF8.GetBytes(text));
@@ -521,6 +664,54 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
         async Task FailsAsync(string because, params (string, string)[] settings) =>
             Assert.Contains(because, (await Assert.ThrowsAsync<OptionsValidationException>(() => TestServer.StartAsync(database, settings))).Message);
     }
+
+    /// <summary>Holds the lock of a player, so that calls wait where a slow server would let them wait.</summary>
+    private async Task<Held> HeldAsync(Guid player)
+    {
+        var source = NpgsqlDataSource.Create(Server.Database);
+        var connection = await source.OpenConnectionAsync();
+        var held = new Held(source, connection, await connection.BeginTransactionAsync());
+        await held.RunAsync("SELECT FROM players WHERE id = @me FOR NO KEY UPDATE", ("me", player));
+        return held;
+    }
+
+    private sealed class Held(NpgsqlDataSource source, NpgsqlConnection connection, NpgsqlTransaction transaction) : IAsyncDisposable
+    {
+        public async Task RunAsync(string sql, params (string Name, object Value)[] values)
+        {
+            await using var run = new NpgsqlCommand(sql, connection, transaction);
+            foreach (var (name, value) in values) run.Parameters.AddWithValue(name, value);
+            await run.ExecuteNonQueryAsync();
+        }
+
+        /// <summary>Until that many stand behind this one.</summary>
+        public async Task UntilWaitingAsync(int count)
+        {
+            await using var look = source.CreateCommand("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'");
+            var end = DateTime.UtcNow.AddSeconds(60);
+            while ((long)(await look.ExecuteScalarAsync())! < count)
+            {
+                Assert.True(DateTime.UtcNow < end, "nobody waits for the lock");
+                await Task.Delay(20);
+            }
+        }
+
+        /// <summary>What another phone does meanwhile, and lets the others go on.</summary>
+        public async Task EndAsync(string sql, params (string Name, object Value)[] values)
+        {
+            await RunAsync(sql, values);
+            await transaction.CommitAsync();
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await transaction.DisposeAsync();
+            await connection.DisposeAsync();
+            await source.DisposeAsync();
+        }
+    }
+
+    private Task<short> BandAsync(Guid player) => ScalarAsync<short>(Server.Database, "SELECT band FROM privacy_players WHERE player_id = @me", ("me", player));
 
     private static bool Linked(LinksInfo info, LoginProvider provider) => info.Providers.Any(one => one.Provider == provider && one.IsLinked);
 
