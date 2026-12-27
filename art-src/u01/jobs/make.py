@@ -74,6 +74,36 @@ KEY = ("Painted character picture for a game, one adult woman, whole figure from
        "Main colors: {colors}. Firm dark outline, three clear steps of shading, light from above and slightly in front. Plain light grey background without a pattern. The whole weapon is inside the picture with space on every side. "
        "No glow, no fire, no sparks, no other person, no writing, no frame.")
 
+# Round two (2026-12-27): the same women as heroes to be wished for. Why: trial.md, "Round two".
+HERO = ("Key art of a collectible hero for a Japanese style fantasy role playing game, polished anime illustration: clean flowing line art, smooth luminous cel shading with soft painted gradients, clean saturated colors, crisp bright highlights in eyes, hair and metal. "
+        "One adult woman of {age}, clearly grown up, tall and athletic, seven and a half heads tall, whole figure from the hair to the shoes. {face} "
+        "{costume} {weapon} {pose} "
+        "The figure is turned to the left side of the picture, both hands visible. {main} is the one strong main color. {colors}. Accents of glowing fire orange. "
+        "Fine ornament is gathered around the face, the collar and the weapon, all other cloth is smooth, clean and calm in large shapes. "
+        "Strong warm key light from above and in front, deep cool shadows, a bright orange rim light along the back, a few drifting embers. Simple smooth background, pale warm grey fading to white. The whole weapon, all cloth and both feet are inside the picture with space around them. One person only, no writing, no frame.")
+HEROES = {
+    "1b": dict(age="28", face="A beautiful, warm and confident face with large expressive amber eyes, defined lashes, strong brows and a knowing half smile. Radiant brown skin. Glossy black hair cut in a sharp line at the jaw, blown back by the wind, one bright ember orange lock at the front that glows at its tip.",
+        costume="She is a master bell founder dressed like a champion: a fitted deep blue long coat, closed to the neck, with a high collar, gold trim and two long split coat tails that stream far out behind her in the wind; a white sash with a gold bell shaped clasp; slim dark trousers; tall blue boots with gold edges. Her whole left arm wears a magnificent scarlet gauntlet of quilted silk and layered gold plates, from a large rounded shoulder plate down to the fingers, the largest shape of her costume. Polished gold ear guards rest around her neck like a jewel.",
+        weapon="Her weapon is enormous and magnificent, the iron tongue of a giant sky bell, a two handed war maul as long as she is tall: a thick straight dark steel shaft with a massive smooth round golden bell clapper at its end, larger than her head, solid and heavy like a teardrop with a rounded end. Five broad steel rings sit in a row on the shaft below it, all five visible, and glow from red to white hot.",
+        pose="She stands in a wide powerful stance with one hip forward and her back slightly arched, the maul swung up behind her shoulders in a long diagonal across the picture, the scarlet gauntlet gripping the shaft near the glowing rings, the other hand gripping its lower end.",
+        main="Scarlet red", colors="Deep royal blue, bright gold and clean white support it"),
+    "2b": dict(age="27", face="A beautiful sharp face with large bright green eyes, long lashes, a light dust of freckles and an amused smile with one raised eyebrow. Glowing fair skin. Voluminous copper red curls to the chin, lit like flames at the tips.",
+        costume="She wears a splendid long coat of ivory white with a tall collar, gold embroidered edges and a flaming scarlet lining; its long tails stream out behind her in the wind and show the scarlet inside. Under it a tailored high necked jacket of thick scarlet and black cloth with gold clasps, a wide black belt, slim black trousers and tall black boots with gold tips, one ornate gold shoulder plate on the sword arm.",
+        weapon="Her weapon is a gigantic two handed greatsword as long as she is tall and as broad as her thigh, still half inside its casting mould: thick pale clay plates with glowing orange cracks cover the lower half of the blade next to the guard, and burst off in floating pieces toward the tip, where the bare blade shines mirror bright and white hot at its edge. Three golden bands hold the clay. The guard is gold.",
+        pose="She stands in a proud twisting stance, weight on the back leg, shoulders turned, one hand holds the long hilt low at her hip and the huge blade rises in a long diagonal behind her, the other open hand catches a floating piece of clay.",
+        main="Scarlet red", colors="Ivory white, bright gold and black support it"),
+    "4b": dict(age="28", face="A beautiful joyful face with high cheekbones, large bright golden eyes, long lashes and a daring grin. Radiant dark brown skin. Glossy black hair in an elegant short cut that sweeps back, small gold earrings.",
+        costume="She has the long legs, full height and mature figure of a grown stage acrobat. She wears a majestic violet hooded cape with a gold hem and a flame patterned orange lining, the hood lies back on her shoulders, the cape streams far behind her in the wind in two long points; under it a tailored high necked white jacket of thick cloth with gold buttons and long sleeves, a wide orange sash with a golden buckle, slim violet trousers with one broad golden stripe down the side and tall laced white boots with gold soles.",
+        weapon="Her weapon is a grand lamplighter's polearm as long as she is tall: a straight dark lacquered shaft with gold fittings, crowned by a great golden crescent hook that is firmly joined to an ornate lantern head larger than her own head, with five gold shutters standing open like petals around a blazing orange flame.",
+        pose="She stands balanced on the front foot in a sweeping stance like a dancer at the end of a turn, the polearm held in both hands in a long diagonal across the picture, the burning lantern high behind her.",
+        main="Royal violet", colors="Fire orange, bright gold and clean white support it"),
+    "5b": dict(age="30", face="A beautiful regal face with high cheekbones, full lips, large glowing amber eyes with heavy lids, long lashes and a proud calm look. Radiant deep brown skin. Long black locs with gold rings, tied high, swinging out behind her in the wind.",
+        costume="She is a temple dancer and warrior in full splendor: a tailored long sleeved jacket of thick crimson cloth that closes at the neck, with a layered gold collar and one golden shoulder plate; very wide flowing saffron silk trousers gathered at the ankle; a broad violet sash whose two long ends stream far out behind her like ribbons of flame; golden bracers and elegant pointed golden shoes with closed toes.",
+        weapon="Her weapon is a colossal round golden battle gong, a full disc as wide as from her shoulder to her feet, much larger than her body, held like a giant throwing shield by a grip at its center back. Its rim is a sharp polished blade with five deep notches, and rings of glowing fire run outward over its hammered face.",
+        pose="She stands in a strong wide dancer's stance, front knee bent, back leg long, the colossal gong held upright beside and behind her by one straight arm so that her whole body and face are free in front of it, the other hand stretched forward with open fingers.",
+        main="Saffron gold", colors="Crimson red, violet and white hot orange support it"),
+}
+
 REFINE = ("Picture 1 is the chosen design. Keep this woman exactly: face, hair, body, clothes, weapon and colors. The only change: {change} "
           "The whole figure and the whole weapon stay inside the picture. No glow, no writing.")
 
@@ -119,13 +149,16 @@ def still(name, prompt, model, shape, references=()):
 
 
 def main():
-    pick = int(sys.argv[1]) if len(sys.argv) > 1 else 1
-    if pick not in DESIGNS: sys.exit(f"a design is 1 to {len(DESIGNS)}")
+    which = sys.argv[1] if len(sys.argv) > 1 else "1"
+    if which not in [*map(str, DESIGNS), *HEROES]: sys.exit(f"a design is {', '.join([*map(str, DESIGNS), *HEROES])}")
+    pick = int(which.rstrip("b"))
     for n, d in DESIGNS.items():
         write("key", f"key_{n}", still(f"key_{n}", KEY.format(**d), "blackforestlabs/flux-3.1/text-to-image", "3:4"))
+    for n, d in HEROES.items():
+        write("key", f"key_{n}", still(f"key_{n}", HERO.format(**d), "blackforestlabs/flux-3.1/text-to-image", "3:4"))
     d = DESIGNS[pick]
-    if not d["weapon"]: sys.exit(f"the eight designs are written. Design {pick} has a weapon without a shaft: write its poses anew first (IDLE, SKILL, BATTLE)")
-    chosen = f"{UNIT}/still/key_{pick}/level-0-1/generated.png"
+    if not d["weapon"]: sys.exit(f"the designs are written. Design {pick} has a weapon without a shaft: write its poses anew first (IDLE, SKILL, BATTLE)")
+    chosen = f"{UNIT}/still/key_{which}/level-0-1/generated.png"
     write("still", "refined", still("refined", REFINE.format(change="WRITE HERE what the person asked for."), EDIT, "3:4", [chosen]))
     write("still", "battle", still("battle", BATTLE.format(**d), EDIT, "1:1", [f"{UNIT}/still/refined/level-0-1/generated.png"]))
     for action, poses in (("idle", IDLE), ("skill", SKILL)):
@@ -141,7 +174,7 @@ def main():
         write("c", f"clip_{action}", {"unit": "u01", "action": action, "trial": "c", "still": STILL, "motion": MOTION[action], "seconds": 3, "model": "alibaba/wan-3.0/image-to-video", "resolution": "720p"})
     (HERE / "holds.json").write_text(json.dumps({"about": "Frames each pose is held, 24 a second. The hit begins on frame 9 of skill (spec 15.6, add-on 9.2).",
         "idle": {p: h for p, h, _ in IDLE}, "skill": {p: h for p, h, _ in SKILL}, "hit": [p for p, _, _ in SKILL].index("hit") + 1}, indent=2) + "\n", encoding="utf-8")
-    print(f"written for design {pick}")
+    print(f"written for design {which}")
 
 
 if __name__ == "__main__": main()

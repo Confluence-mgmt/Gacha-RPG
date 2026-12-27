@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_2b",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "f0232d50779d194bde9ede0542a1f8c62aaeb238019190b0a24d0e3afdd6e504",
+    "bytes": 5207032
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "Key art of a collectible hero for a Japanese style fantasy role playing game, polished anime illustration: clean flowing line art, smooth luminous cel shading with soft painted gradients, clean saturated colors, crisp bright highlights in eyes, hair and metal. One adult woman of 27, clearly grown up, tall and athletic, seven and a half heads tall, whole figure from the hair to the shoes. A beautiful sharp face with large bright green eyes, long lashes, a light dust of freckles and an amused smile with one raised eyebrow. Glowing fair skin. Voluminous copper red curls to the chin, lit like flames at the tips. She wears a splendid long coat of ivory white with a tall collar, gold embroidered edges and a flaming scarlet lining; its long tails stream out behind her in the wind and show the scarlet inside. Under it a tailored high necked jacket of thick scarlet and black cloth with gold clasps, a wide black belt, slim black trousers and tall black boots with gold tips, one ornate gold shoulder plate on the sword arm. Her weapon is a gigantic two handed greatsword as long as she is tall and as broad as her thigh, still half inside its casting mould: thick pale clay plates with glowing orange cracks cover the lower half of the blade next to the guard, and burst off in floating pieces toward the tip, where the bare blade shines mirror bright and white hot at its edge. Three golden bands hold the clay. The guard is gold. She stands in a proud twisting stance, weight on the back leg, shoulders turned, one hand holds the long hilt low at her hip and the huge blade rises in a long diagonal behind her, the other open hand catches a floating piece of clay. The figure is turned to the left side of the picture, both hands visible. Scarlet red is the one strong main color. Ivory white, bright gold and black support it. Accents of glowing fire orange. Fine ornament is gathered around the face, the collar and the weapon, all other cloth is smooth, clean and calm in large shapes. Strong warm key light from above and in front, deep cool shadows, a bright orange rim light along the back, a few drifting embers. Simple smooth background, pale warm grey fading to white. The whole weapon, all cloth and both feet are inside the picture with space around them. One person only, no writing, no frame.",
+  "date": "2026-12-27T01:31:06Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "3:4"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b51f-711b-7ca1-af74-37a557af379a",
+  "reservation": "71ad55e9af6f4750879815914e012d0f",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

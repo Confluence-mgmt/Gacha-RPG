@@ -118,3 +118,20 @@ Seen by the agent that wrote the words. The person has not picked yet. Lengths a
 
 Hands and weapons hold together in all eight. All are dressed. None reminded us of a certain known character: one look, not the blind judge.
 For all: the weapons came out too short, the colors dull, the cloth dirty, the stance quiet. That comes from our own words ("worn", "used every day", "calm"). The look is that of a western comic, not of a bright collectible hero. The person should say if that is wanted.
+
+### Round two
+
+**2026-12-27, four designs again, as heroes: 1b, 2b, 4b, 5b.** Asked for by the orchestrator, before the person had picked. Reason: round one looked like a grounded western comic, not like somebody a player wishes for. It comes out of the row "Second round of designs" of the budget. **The pass mark did not change.**
+
+What changed in the words (`HEROES` and `HERO` in `jobs/make.py`): a polished anime look, clear strong colors with one main color, rim light and embers, gold trim, long cloth in the wind, large eyes, a weapon as long as she is tall, a stance with force. Out: "worn", "used every day", the plain work clothes. 4b is a grown woman of 28 in the words now. After 1b one word was changed for the others: "tailored, thick cloth" instead of "fitted", because it clung. Glow and embers are allowed in key art only, never in the battle still (R66).
+
+One request each, 4 x 0.06 = 0.24 dollars by the list price. **All together 0.72, left 19.28.** Still no bill to be read.
+
+| | Good | Weak |
+|---|---|---|
+| 1b | Weapon 0.99 of her height, one clear shape, the red arm, five hot rings, the best line in the stance | Six dark ribs around the five hot rings, to be drawn as five plain rings. Blue leads, not red. The head has a small nub at the end. Ear guards became earrings |
+| 2b | Strongest first look: coat, clay bursting off, face | The grip runs on as a second pole down to the ground: must go. **Red hair, fire and a great sword are near to Himeko in Honkai Impact 3rd** (search: tall, long red hair, great sword). If picked: other hair and a sword with a plainer, blunter mould |
+| 4b | Violet and orange, clear weapon, 0.98 long, cape | Her face is nearly that of 1b. A staff with a flame says mage, she fights with her body |
+| 5b | Best movement, best hair, weapon seen in no other game we know | Gong 0.40, wanted 0.70. Three strong colors compete. A disc is hard to turn in small pixels, and its poses must be written anew |
+
+Hands and faces are whole in all four, all are dressed adults. For the battle still the gold ornament has to become a few clear shapes.
