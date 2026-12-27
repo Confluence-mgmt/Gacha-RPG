@@ -5,14 +5,14 @@ from artjudge import parts, pictures
 from tests.drawn import face
 
 PLACES = {"eyes": {"left": {"box": [70, 170, 100, 60], "iris": [120, 200, 13, 13]}, "right": {"box": [230, 170, 100, 60], "iris": [280, 200, 13, 13]}},
-          "hand": {"left": [0, 300, 100, 100]}, "leg": {"right": [200, 100, 100, 300]}}
+          "hand": {"left": [0, 300, 100, 100]}, "leg": {"right": [200, 100, 100, 300]}, "arm": {"left": [[60, 100], [50, 200], [80, 280]]}}
 MEASURE = {"eyes": PLACES["eyes"], "hand": {"left": [300, 300, 100, 100]}}
 
 
 class Parts(unittest.TestCase):
     def test_parts_lie_beside_the_same_part_of_the_measure(self):
         made = parts.all_of(face(), PLACES, face(left=(200, 40, 40)), MEASURE)
-        self.assertEqual({"figure", "eyes_left", "eyes_right", "hand_left", "leg_right"}, set(made))
+        self.assertEqual({"figure", "eyes_left", "eyes_right", "hand_left", "leg_right", "arm_left"}, set(made))
         sheet = made["eyes_left"]
         self.assertEqual(2 * parts.SIDE + 3 * parts.GAP, sheet.shape[1])
         middle = 40 + int(30 * parts.SIDE / 100)
@@ -40,7 +40,7 @@ class Parts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             folder = pathlib.Path(folder)
             pictures.save(face(), folder / "new.png")
-            (folder / "boxes.json").write_text(json.dumps({k: v for k, v in PLACES.items() if k != "leg"}))
+            (folder / "boxes.json").write_text(json.dumps({k: v for k, v in PLACES.items() if k not in ("leg", "arm")}))
             ran = subprocess.run([sys.executable, "-m", "artjudge", "parts", str(folder / "new.png"), "--boxes", str(folder / "boxes.json"), "--out", str(folder / "out")],
                                  capture_output=True, text=True, cwd=pictures.HERE, env={**os.environ, "PYTHONPATH": str(pictures.HERE)})
             if pictures.path("showcase_arts_2").stat().st_size > 1000:

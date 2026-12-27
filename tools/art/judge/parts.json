@@ -10,7 +10,8 @@
  },
  "key_u03": {
   "eyes": {"left": {"box": [619, 558, 84, 63], "iris": [661, 589, 9, 8]}, "right": {"box": [710, 547, 84, 63], "iris": [752, 578, 9, 8]}},
-  "leg": {"left": [340, 1220, 520, 960]}
+  "leg": {"left": [340, 1220, 520, 960], "right": [930, 1250, 480, 930]},
+  "hand": {"right": [890, 1070, 190, 190]}
  },
  "key_8": {
   "eyes": {"left": {"box": [757, 399, 80, 60], "iris": [797, 429, 6, 9]}, "right": {"box": [837, 381, 80, 60], "iris": [877, 411, 6, 9]}},
@@ -35,15 +36,19 @@
  },
  "key_b2": {
   "eyes": {"left": {"box": [751, 262, 80, 60], "iris": [791, 292, 7, 9]}, "right": {"box": [833, 254, 80, 60], "iris": [873, 284, 7, 9]}},
-  "hand": {"right": [1225, 740, 270, 270]}
+  "hand": {"right": [1225, 740, 270, 270]},
+  "leg": {"left": [400, 1070, 480, 950]}
  },
  "key_a": {
   "eyes": {"left": {"box": [629, 566, 84, 63], "iris": [671, 597, 8, 8]}, "right": {"box": [722, 557, 84, 63], "iris": [764, 588, 8, 8]}},
-  "things": {"straps": {"name": "the two leather straps round one thigh", "side": "left"}, "shoulder": {"name": "the large layered shoulder plate", "side": "left"}}
+  "things": {"straps": {"name": "the two leather straps round one thigh", "side": "left"}, "shoulder": {"name": "the large layered shoulder plate", "side": "left"}},
+  "hand": {"right": [905, 1090, 190, 190]},
+  "leg": {"right": [930, 1280, 430, 900]}
  },
  "key_u02": {
   "eyes": {"left": {"box": [714, 544, 60, 45], "iris": [744, 566, 7, 11]}, "right": {"box": [770, 508, 60, 45], "iris": [800, 530, 7, 11]}},
-  "arm": {"left": [[675, 805], [628, 1032], [497, 1124]]}
+  "arm": {"left": [[675, 805], [628, 1032], [497, 1124]]},
+  "things": {"lantern": {"name": "the lantern", "side": "right"}}
  },
  "key_u04": {
   "eyes": {"left": {"box": [552, 601, 84, 63], "iris": [594, 632, 8, 9]}, "right": {"box": [642, 591, 84, 63], "iris": [684, 622, 8, 9]}}
@@ -53,22 +58,24 @@
  },
  "key_u08b": {
   "hand": {"right": [1230, 160, 250, 250]},
-  "things": {"ball": {"name": "the iron ball", "side": "left"}, "handle": {"name": "the metal handle in a raised hand", "side": "right"}}
+  "things": {"ball": {"name": "the iron ball", "side": "left"}, "handle": {"name": "the metal handle in a raised hand", "side": "right"}},
+  "eyes": {"left": {"box": [746, 385, 60, 45], "iris": [776, 407, 5, 5]}, "right": {"box": [804, 352, 60, 45], "iris": [834, 374, 5, 5]}}
  },
  "key_u08c": {
-  "hand": {"left": [190, 850, 260, 260]}
+  "hand": {"left": [190, 850, 260, 260], "right": [1230, 150, 250, 250]}
  },
  "key_b2_giant": {
-  "hand": {"right": [900, 1030, 310, 310]}
+  "hand": {"right": [900, 1030, 310, 310]},
+  "eyes": {"left": {"box": [718, 717, 44, 33], "iris": [740, 733, 4, 4]}, "right": {"box": [763, 699, 44, 33], "iris": [785, 715, 4, 4]}}
  },
  "key_5": {
-  "hand": {"left": [370, 1000, 260, 260]},
+  "hand": {"left": [370, 1000, 260, 260], "right": [980, 1020, 280, 280]},
   "things": {"sash": {"name": "the two hanging ends of the sash, against the middle of the belt", "side": "right"}, "gong": {"name": "the large round metal disc", "side": "left"}},
   "arm": {"right": [[1152, 538], [1247, 880], [1172, 1080]]}
  },
  "key_7": {
   "hand": {"left": [500, 860, 220, 220]},
-  "things": {"braid": {"name": "the braid", "side": "right"}, "weapon": {"name": "the two metal prongs", "side": "right"}}
+  "things": {"braid": {"name": "the braid", "side": "right"}, "weapon": {"name": "the two metal prongs", "side": "right"}, "bag": {"name": "the small brown bag at the hip", "side": "left"}}
  },
  "key_6": {
   "hand": {"right": [845, 925, 220, 220]},
@@ -98,6 +105,22 @@
   "things": {"shoulder_plate": {"name": "the shoulder plate", "side": "right"}, "weapon": {"name": "the hand that holds the weapon", "side": "right"}}
  },
  "key_u14": {
-  "arm": {"left": [[692, 672], [648, 902], [560, 1140]]}
+  "arm": {"left": [[692, 672], [648, 902], [560, 1140]]},
+  "eyes": {"left": {"box": [784, 430, 56, 42], "iris": [812, 451, 4, 4]}, "right": {"box": [837, 405, 56, 42], "iris": [865, 426, 4, 4]}},
+  "things": {"medal": {"name": "the medal with a blue stone on the chest, against the row of buttons", "side": "right"}, "spear": {"name": "the spear", "side": "left"}}
+ },
+ "key_u10": {
+  "eyes": {"left": {"box": [448, 935, 60, 45], "iris": [478, 957, 5, 5]}, "right": {"box": [533, 924, 60, 45], "iris": [563, 946, 5, 5]}},
+  "hand": {"left": [300, 1790, 400, 400]}
+ },
+ "key_u08": {
+  "eyes": {"left": {"box": [758, 393, 60, 45], "iris": [788, 415, 4, 4]}, "right": {"box": [817, 357, 60, 45], "iris": [847, 379, 4, 4]}},
+  "hand": {"left": [170, 870, 300, 300]}
+ },
+ "key_b3": {
+  "eyes": {"left": {"box": [708, 707, 44, 33], "iris": [730, 723, 4, 4]}, "right": {"box": [752, 690, 44, 33], "iris": [774, 706, 4, 4]}}
+ },
+ "key_b4b": {
+  "eyes": {"left": {"box": [1157, 350, 44, 33], "iris": [1179, 366, 4, 4]}, "right": {"box": [1200, 333, 44, 33], "iris": [1222, 349, 4, 4]}}
  }
 }

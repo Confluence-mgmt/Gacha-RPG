@@ -11,5 +11,7 @@
  },
  "brief": ["legs_cross", "at_you", "underside", "idle_open_hands"],
  "pass": {"planted": 30, "found": 28, "sound": 32, "alarms": 6, "refused": "all", "why": "docs/ART_EVIDENCE.md. Gaze is told apart. Even 30 of 30 only shows that more than 88 of 100 are found."},
+ "_measured": "The faces the limits of the gaze were taken from. None of them is asked about its eyes in exam 2.",
+ "measured": ["key_b", "key_u03", "key_8", "key_u04d", "key_5b", "key_3"],
  "used": ["showcase_super_8", "key_u15c", "key_4b", "key_u05b", "showcase_super_7", "showcase_arts_2", "showcase_super_9", "showcase_super_3", "key_1b", "showcase_true_3"]
 }

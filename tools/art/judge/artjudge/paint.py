@@ -186,8 +186,8 @@ def quad(pic, source, target, soft=2, blend=False, look=None):
     return laid(pic, target, sample(pic if look is None else look, (a * x + b * y + c) / under, (d * x + e * y + f) / under), spot, soft, blend)
 
 
-def ink(pic, line, wide=3, colour=(16, 12, 12), thin=False):
-    """Draws an ink line through the points, round like a drawn one. thin: it ends in points."""
+def ink(pic, line, wide=3, colour=(16, 12, 12), thin=False, soft=0):
+    """Draws an ink line through the points, round like a drawn one. thin: it ends in points. soft: its rim runs out over about so many pixels."""
     points = np.array([line[0], *line, line[-1]], float)
     path = []
     for a, b, c, d in zip(points, points[1:], points[2:], points[3:]):
@@ -196,12 +196,15 @@ def ink(pic, line, wide=3, colour=(16, 12, 12), thin=False):
     path = np.array([*path, points[-1]])
     left, top = np.floor(path.min(axis=0)).astype(int) - 4 - int(wide)
     right, bottom = np.ceil(path.max(axis=0)).astype(int) + 5 + int(wide)
+    left, top, right, bottom = left - 2 * soft, top - 2 * soft, right + 2 * soft, bottom + 2 * soft
     drawn = Image.new("L", ((right - left) * 8, (bottom - top) * 8))
     pen = ImageDraw.Draw(drawn)
     for i, (x, y) in enumerate(path):
         half = 4 * wide * (np.sin(np.pi * (i + 1) / (len(path) + 1)) ** .5 if thin else 1)
         px, py = (x - left + .5) * 8, (y - top + .5) * 8
         pen.ellipse((px - half, py - half, px + half, py + half), fill=255)
+    if soft:
+        drawn = drawn.filter(ImageFilter.GaussianBlur(4 * soft))
     much = np.asarray(drawn.resize((right - left, bottom - top), Image.Resampling.BOX), float)[..., None] / 255
     out = pic.copy()
     spot = (slice(top, bottom), slice(left, right))

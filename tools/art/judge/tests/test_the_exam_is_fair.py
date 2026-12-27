@@ -1,7 +1,7 @@
 """Line 4 of T-172: blind, shuffled, split by family; what questions were written with does not count; fixed rules decide."""
 import collections, copy, json, pathlib, tempfile, unittest
 from unittest import mock
-from artjudge import exam, pictures
+from artjudge import exam, parts, pictures
 from tests import drawn
 
 FAULTS, PLACES, RULES, WHAT = (pictures.read(n) for n in ("faults.json", "parts.json", "rules.json", "exam.json"))
@@ -25,12 +25,27 @@ class Fair(unittest.TestCase):
         sound = [(i["picture"], i["view"], i["where"]) for i in ITEMS if i["group"] == "sound"]
         self.assertEqual(len(sound), len(set(sound)))
         for f in FAULTS:       # every fault has its sound twin in the exam
-            self.assertIn((f["picture"], f["view"], f["where"] if f["view"] in ("hand", "leg") else None), sound)
+            self.assertIn((f["picture"], f["view"], f["where"] if f["view"] in ("hand", "leg", "arm") else None), sound)
 
     def test_the_exam_is_fair_to_pictures_used_for_the_questions(self):
         used = {FAMILY[n] for n in RULES["used"]}
         for i in ITEMS:
-            (self.assertIn if i["group"] == "apart" else self.assertNotIn)(FAMILY[i["picture"]], used, i)
+            if i["group"] != "apart":
+                self.assertNotIn(FAMILY[i["picture"]], used, i)
+            if i["view"] == "eyes":
+                self.assertNotIn(i["picture"], RULES["measured"], "the limit of the gaze was taken from this face")
+
+    def test_the_exam_is_fair_with_new_faults(self):
+        """What was planted or shown in an exam that was held does not come back as the same fault."""
+        for held in sorted((pictures.HERE / "exams").iterdir()):
+            old = {(f["picture"], f["kind"], f["where"]) for f in json.loads((held / "faults.json").read_text(encoding="utf-8"))}
+            again = {(f["picture"], f["kind"], f["where"]) for f in FAULTS} & old
+            self.assertEqual(set(), again)
+
+    def test_the_exam_is_fair_an_arm_has_two_observers(self):
+        for i in ITEMS:
+            if i["view"] == "arm":
+                self.assertEqual(2, sum(i["id"] in s["items"] for s in SHEETS))
 
     def test_the_exam_is_fair_to_families(self):
         for ours in (("key_b", "key_b4b"), ("key_u03", "key_a"), ("key_5", "key_5b"), ("key_u04d", "key_u04"), ("showcase_super_9", "key_2")):
@@ -74,8 +89,8 @@ class Fair(unittest.TestCase):
 
     def test_the_exam_is_fair_with_one_file_of_questions_and_one_of_rules(self):
         asked = exam.sections()
-        self.assertEqual({"everyone", "eyes", "hand", "leg", "figure"}, set(asked))
-        self.assertEqual({"gaze", "eye_colour", "fingers", "hand_size", "knee", "side", "forearm"}, set(RULES["body"]))
+        self.assertEqual({"everyone", "eyes", "hand", "leg", "arm", "figure"}, set(asked))
+        self.assertEqual({"gaze", "eye_colour", "fingers", "hand_size", "knee", "side", "arm"}, set(RULES["body"]))
         self.assertEqual((30, 28, 32, 6), tuple(RULES["pass"][k] for k in ("planted", "found", "sound", "alarms")))
 
 
@@ -96,12 +111,17 @@ def perfect(item, fault):
         return {**HAND, "fingers": 3} if f else HAND
     if item["view"] == "leg":
         return {**LEG, "knee_is": "guessed"} if f else LEG
+    if item["view"] == "arm":
+        joints = PLACES[item["picture"]]["arm"][item["where"]]
+        (left, top, _, _), more = parts.arm_frame(joints)
+        a, b, c = ([(x - left) * more, (y - top) * more] for x, y in joints)
+        if f:
+            c = [c[i] + .4 * (c[i] - b[i]) for i in (0, 1)]
+        return {"shoulder": a, "elbow": b, "wrist": c}
     out = copy.deepcopy(WHOLE)
     out["things"] = {k: t["side"] for k, t in PLACES.get(item["picture"], {}).get("things", {}).items()}
     if f.get("kind") == "hand_size" or item["picture"] in ("key_u04b", "key_u04c"):
         out.update(largest_hand=f.get("where", "left"), hand_to=[0, 340])
-    if f.get("kind") == "forearm":
-        out["arms"][f["where"]]["wrist"] = [0, 320]
     if f.get("kind") == "side":
         out["things"][f["where"]] = {"left": "right", "right": "left"}[out["things"][f["where"]]]
     return out
@@ -129,8 +149,9 @@ class Score(unittest.TestCase):
         self.assertEqual((4, 0, 0, False, False), tuple(out[k] for k in ("found", "alarms", "refused_found", "passed", "gaze_passed")))   # the script's four eyes
 
     def test_the_exam_is_fair_to_an_observer_who_suspects_all(self):
-        out = self.score(lambda sheet, fault: {**HAND, "fingers": 5} if sheet["view"] == "hand" else perfect(sheet, fault))
-        self.assertEqual((30, 9, False), (out["found"], out["alarms"], out["passed"]))
+        out = self.score(lambda sheet, fault: {"hand": {**HAND, "fingers": 5}, "leg": {**LEG, "knee_is": "guessed"}}.get(sheet["view"]) or perfect(sheet, fault))
+        parted = sum(i["group"] == "sound" and i["view"] in ("hand", "leg") for i in ITEMS)
+        self.assertEqual((30, parted, False), (out["found"], out["alarms"], out["passed"]))
 
     def test_the_exam_is_fair_only_the_right_reason_counts(self):
         def other_hand(sheet, fault):
@@ -154,20 +175,46 @@ class Score(unittest.TestCase):
             exam.reply("I cannot see it")
 
 
+class Held(unittest.TestCase):
+    def test_the_exam_is_fair_the_first_one_can_be_scored_again(self):
+        """27 December 2026: 24 of 30, 2 false alarms. Nothing changed later may make that better."""
+        out = exam.kept(pictures.HERE / "exams/1")
+        self.assertEqual((24, 30, 2, 32, 2, False, False), tuple(out[k] for k in ("found", "planted", "alarms", "sound", "refused_found", "passed", "gaze_passed")))
+        self.assertEqual({"gaze": [4, 6], "eye_colour": [4, 4], "finger": [7, 7], "hand_size": [4, 4], "knee": [2, 3], "side": [3, 3], "forearm": [0, 3]}, out["kinds"])
+
+    def test_the_exam_is_fair_an_exam_is_kept_whole(self):
+        note, replies = held(perfect)
+        with tempfile.TemporaryDirectory() as t:
+            exam.keep(pathlib.Path(t) / "9", {"seed": 3, **note}, replies)
+            self.assertEqual(30, exam.kept(pathlib.Path(t) / "9")["found"])
+
+
 class Rules(unittest.TestCase):
     def word(self, rule, *what):
-        return getattr(exam, rule)(*what, RULES["body"][rule])[0]
+        first = json.loads((pictures.HERE / "exams/1/rules.json").read_text(encoding="utf-8"))
+        return getattr(exam, rule)(*what, (first if rule == "forearm" else RULES)["body"][rule])[0]
 
     def test_the_exam_is_fair_rules_gaze(self):
-        self.assertEqual("fine", self.word("gaze", EYE, {**EYE, "iris_left": 130, "iris_right": 190}))        # 20 of 100
-        self.assertEqual("no", self.word("gaze", EYE, {**EYE, "iris_left": 110, "iris_right": 170}))          # 30
-        self.assertEqual("no", self.word("gaze", {**EYE, "looks": "left"}, {**EYE, "looks": "right"}))
+        self.assertEqual("fine", self.word("gaze", EYE, {**EYE, "iris_left": 140, "iris_right": 200}))        # 15 of 100
+        self.assertEqual("no", self.word("gaze", EYE, {**EYE, "iris_left": 134, "iris_right": 194}))          # 18
+        far = {"opening_left": 100, "opening_right": 220, "iris_left": 170, "iris_right": 218}                # 78, and a narrow eye
+        self.assertEqual("fine", self.word("gaze", far, EYE))
+        self.assertEqual("no", self.word("gaze", far, {**EYE, "iris_left": 130, "iris_right": 190}))
         self.assertEqual("unclear", self.word("gaze", EYE, {**EYE, "iris_left": None}))
 
     def test_the_exam_is_fair_rules_fingers(self):
         self.assertEqual("no", self.word("fingers", {"fingers": 5, "in_front": ["cloth"]}))
         self.assertEqual("no", self.word("fingers", {"fingers": 3, "in_front": []}))
         self.assertEqual("fine", self.word("fingers", {"fingers": 3, "in_front": ["cloth"]}))
+
+    def test_the_exam_is_fair_rules_arm(self):
+        joints, frame = [[0, 0], [0, 100], [0, 180]], ([0, 0, 0, 0], 2)
+        read = lambda wrist: {"shoulder": [0, 0], "elbow": [0, 200], "wrist": wrist}
+        rule = RULES["body"]["arm"]
+        self.assertEqual("fine", exam.arm([read([0, 360]), read([0, 400])], joints, frame, rule)[0])        # 1.00 and 1.11
+        self.assertEqual("no", exam.arm([read([0, 410]), read([0, 420])], joints, frame, rule)[0])          # 1.14 and 1.17
+        self.assertEqual("unclear", exam.arm([read([0, 360]), read([0, 440])], joints, frame, rule)[0])     # too far apart
+        self.assertEqual("unclear", exam.arm([read([0, 360]), read(None)], joints, frame, rule)[0])
 
     def test_the_exam_is_fair_rules_forearm(self):
         self.assertEqual("fine", self.word("forearm", WHOLE))
