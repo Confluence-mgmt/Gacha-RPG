@@ -74,6 +74,14 @@ namespace Game.BattleView.Tests
             var first = screen.It.Fight!.Figures[0];
             var holder = Frame().GetComponentsInChildren<Transform>().Single(t => t.name == first.Id);
             Assert.IsNull(holder.Find("Plain"));
+            Assert.AreEqual("Game/Figures", holder.GetComponentInChildren<SpriteRenderer>().sharedMaterial.shader.name, "its pixels stay equally large");
+            Assert.AreEqual(FieldLayout.ArtPixel, holder.localScale.x);
+            var eye = Frame().Camera;
+            foreach (var figure in Frame().GetComponentsInChildren<Transform>().Where(t => screen.It.Fight!.Figures.Any(f => f.Id == t.name)))
+            {
+                var y = figure.localPosition.y / eye.orthographicSize * eye.pixelHeight / 2;
+                Assert.AreEqual(Mathf.Round(y + (eye.pixelHeight / 2f)), y + (eye.pixelHeight / 2f), .01f, "feet stand on whole pixels of the glass");
+            }
             Assert.Greater(holder.localScale.x, 0, "the art looks to the left, as our party does");
             var enemy = screen.It.Fight.Figures.First(f => f.IsEnemy).Id;
             Assert.IsTrue(Frame().GetComponentsInChildren<Transform>(true).Where(t => t.name == enemy).All(t => t.Find("Plain") != null), "no art: a plain shape");
@@ -163,7 +171,12 @@ namespace Game.BattleView.Tests
         {
             public int Shots { get; private set; }
 
-            public IFigureLook? Make(Figure figure, Transform holder) => figure.Unit.Index == 0 ? this : null;
+            public IFigureLook? Make(Figure figure, Transform holder)
+            {
+                if (figure.Unit.Index != 0) return null;
+                new GameObject("Art").AddComponent<SpriteRenderer>().transform.SetParent(holder, false);
+                return this;
+            }
 
             public void Show(in FigureShot shot) => Shots++;
         }

@@ -48,7 +48,8 @@ much as well the hit has its plain sparks. Whoever makes a shape larger or brigh
 How bright all of it together may be is in `Impact/README.md`, "How strong light may be".
 
 **Whoever is hit stays in sight.** `ScreenshotTests.CrowdedFight`: one Arts after the other from everybody, for each element. A figure counts as gone when
-fewer than a third of its places look as they do without effects, as the eye counts light and dark (CIE L*). Never longer than .3 s.
+fewer than a third of its places look as they do without effects, as the eye counts light and dark (CIE L*). Never longer than .3 s. What gathers or leaves in the hand of
+somebody is small there and grows on its way (`EffectMoves`, Fire): while a hit holds the picture he would else be gone behind his own ball.
 
 **Real pictures later.** Paint the atlas anew with the same cells (`EffectAtlas.PlaceOf`), as a file or in `EffectAtlas.Paint`. Nothing else changes.
 Record of the stand-ins: `client/Assets/Art/Effects/asset.json`.
