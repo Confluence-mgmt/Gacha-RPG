@@ -70,7 +70,8 @@ namespace Game.Impact.Tests
         public string WhichBegan { get; private set; } = "";
 
         /// <summary>The largest area that a flash after the second one within one second had, of all that began since the start.</summary>
-        public (float Area, double At) LargestThrice(int ground = 0)
+        /// <param name="most">So many changes are one too many. Six are the end of the third flash, seven the begin of the fourth.</param>
+        public (float Area, double At) LargestThrice(int ground = 0, int most = 6)
         {
             var turns = _turns[ground];
             // A change is one of many when a large area gets brighter, or darker, within a twentieth of a second.
@@ -99,7 +100,7 @@ namespace Game.Impact.Tests
             return largest;
 
             // Three times brighter and darker again: the sixth change from the end is still within the second.
-            bool IsThrice(List<double> changes, double now) => changes.Count >= 6 && changes[changes.Count - 6] > now - 1;
+            bool IsThrice(List<double> changes, double now) => changes.Count >= most && changes[changes.Count - most] > now - 1;
         }
 
         /// <summary>How many times a word shone, and how many times the field did after a hit.</summary>
