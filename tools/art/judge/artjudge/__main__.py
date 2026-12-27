@@ -69,7 +69,10 @@ def do_score(args):
     if args.kept:
         result = exam.kept(args.kept)
     elif args.key and args.answers:
-        replies = {p.stem: exam.reply(p.read_text(encoding="utf-8")) for p in pathlib.Path(args.answers).iterdir() if p.is_file()}
+        for needed in (pathlib.Path(args.key), pathlib.Path(args.answers)):
+            if not needed.exists():
+                raise pictures.Wrong(f"there is no {needed}")
+        replies = {p.stem: exam.reply(p.read_text(encoding="utf-8"), p.stem) for p in pathlib.Path(args.answers).iterdir() if p.is_file()}
         note = json.loads(pathlib.Path(args.key).read_text(encoding="utf-8"))
         result = exam.score(note, replies, pictures.read("faults.json"), pictures.read("parts.json"), pictures.read("rules.json"))
         if args.keep:

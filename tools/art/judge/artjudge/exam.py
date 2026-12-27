@@ -1,5 +1,5 @@
 """The exam of the observers: which sheets, who sees which, what decides, and what came out."""
-import json, random, re, pathlib
+import json, math, random, re, pathlib
 from . import pictures, parts, plant, script
 
 MOST = 6        # sheets for one observer: somebody who looks at many looks at none
@@ -142,14 +142,19 @@ def small(note):
 
 def kept(folder):
     """An exam that was held, as it lies in exams/<n>: its own faults, rules, key and answers. Scored again without any picture."""
-    folder = pathlib.Path(folder)
+    places_of = [f for f in (pathlib.Path(folder), pictures.HERE / folder) if (f / "key.json").is_file()]
+    if not places_of:
+        raise pictures.Wrong(f"there is no kept exam {folder}, neither here nor in {pictures.HERE}")
+    folder = places_of[0]
     note, replies, faults, places, rules = (json.loads((folder / f"{n}.json").read_text(encoding="utf-8")) for n in ("key", "answers", "faults", "parts", "rules"))
     return score(note, replies, faults, places, rules)
 
 
 def keep(folder, note, replies):
     """Lays an exam that was held into the repo, with everything that decided it."""
-    folder = pathlib.Path(folder)
+    folder = pictures.HERE / folder
+    if folder.exists():
+        raise pictures.Wrong(f"{folder} is there already: an exam that was held is not written over")
     folder.mkdir(parents=True)
     for name in ("faults.json", "planted.json", "exam.json", "rules.json", "questions.md", "parts.json"):
         (folder / name).write_text((pictures.HERE / name).read_text(encoding="utf-8"), encoding="utf-8")
@@ -161,14 +166,34 @@ def keep(folder, note, replies):
 
 # ---- What decides. Each rule gives "no", "fine" or "unclear" (the observer could not see it), and where.
 
+# Only known words and finite numbers count. All else ("not seen", "", NaN, "Guessed") is as if nothing had been said, so it is "unclear".
+
+def number(x):
+    return x if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) else None
+
+
+def point(x):
+    return x if isinstance(x, list) and len(x) == 2 and all(number(v) is not None for v in x) else None
+
+
+def word(x, known):
+    return x if isinstance(x, str) and x in known else None
+
+
+def told(x):
+    """Free words, if they name anything."""
+    return x if isinstance(x, str) and x.strip(" .-").lower() not in ("", "none", "nothing", "null", "no", "n/a", "not seen", "unknown") else None
+
+
 def long(a, b):
-    return None if not a or not b else ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** .5
+    a, b = point(a), point(b)
+    return None if a is None or b is None else ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** .5
 
 
 def inside(eye):
     """Where the middle of the iris sits between the two ends of the open eye, 0 to 100."""
-    ends = [eye.get(k) for k in ("opening_left", "opening_right", "iris_left", "iris_right")]
-    if None in ends or ends[1] <= ends[0]:
+    ends = [number(eye.get(k)) for k in ("opening_left", "opening_right", "iris_left", "iris_right")]
+    if None in ends or ends[1] <= ends[0] or ends[3] <= ends[2]:
         return None
     return 100 * ((ends[2] + ends[3]) / 2 - ends[0]) / (ends[1] - ends[0])
 
@@ -191,30 +216,36 @@ def gaze(left, right, rule):
 
 
 def fingers(hand, rule):
-    seen, front = hand.get("fingers"), hand.get("in_front")
-    if seen is None:
+    seen, front = number(hand.get("fingers")), hand.get("in_front")
+    if seen is None or seen < 0 or seen != int(seen):
         return "unclear", "not counted"
-    if seen > rule["count"] or seen < rule["count"] and not front:
-        return "no", f"{seen} fingers, nothing in front" if seen < rule["count"] else f"{seen} fingers"
-    return "fine", f"{seen} fingers" + (f", in front: {', '.join(map(str, front))}" if front else "")
+    if seen > rule["count"]:
+        return "no", f"{seen} fingers"
+    if not isinstance(front, list) or None in map(told, front):
+        return "unclear", f"{seen} fingers, and what is in front was not told"
+    if seen < rule["count"]:
+        # What covers a finger is told in free words that no rule can check, so the person looks.
+        return ("unclear", f"{seen} fingers, in front: {', '.join(front)}") if front else ("no", f"{seen} fingers, nothing in front")
+    return "fine", f"{seen} fingers" + (f", in front: {', '.join(front)}" if front else "")
 
 
 def knee(leg, rule):
-    seen = leg.get("knee_is")
-    return ("unclear" if seen is None else "no" if seen == rule["no_if"] else "fine"), f"knee {seen}, by {leg.get('knee_by')}"
+    seen, by = word(leg.get("knee_is"), ("seen", "guessed")), leg.get("knee_by")
+    return ("no" if seen == rule["no_if"] else "unclear" if seen is None or told(by) is None else "fine"), f"knee {seen}, by {by}"
 
 
 def hand_size(whole, rule):
     face, hand = long(whole.get("hairline"), whole.get("chin")), long(whole.get("hand_from"), whole.get("hand_to"))
     if not face or not hand:
         return "unclear", "face or hand not measured"
-    return ("no" if hand / face > rule["no_over"] else "fine"), f"{hand / face:.2f} of the face, {whole.get('largest_hand')}"
+    which = word(whole.get("largest_hand"), ("left", "right"))
+    return ("no" if hand / face > rule["no_over"] else "fine" if which else "unclear"), f"{hand / face:.2f} of the face, {which}"
 
 
 def forearm(whole, rule):
     """The word of the worst arm, and which arm it is."""
     worst, said, bad = "unclear", [], []
-    tall = long([0, (whole.get("top") or [0, 0])[1]], [0, (whole.get("sole") or [0, 0])[1]])
+    tall = long([0, (point(whole.get("top")) or [0, 0])[1]], [0, (point(whole.get("sole")) or [0, 0])[1]])
     for side in ("left", "right"):
         arm = (whole.get("arms") or {}).get(side) or {}
         if arm.get("towards_you"):
@@ -225,7 +256,7 @@ def forearm(whole, rule):
             worst = "fine" if worst == "unclear" else worst
             no = lower / upper > rule["no_over"]
             said.append(f"{side} {lower / upper:.2f}")
-        if arm.get("hangs") and arm.get("wrist") and whole.get("crotch") and tall:
+        if arm.get("hangs") is True and point(arm.get("wrist")) and point(whole.get("crotch")) and tall:
             deep = (arm["wrist"][1] - whole["crotch"][1]) / tall
             no = no or deep > rule["hang"]
             said.append(f"{side} wrist {deep:.2f} under the crotch")
@@ -239,7 +270,7 @@ def arm(read, joints, frame, rule):
     """The whole arm, shoulder to elbow to wrist, against the arm of the mannequin the picture was painted over. The elbow, which is
     read worst, moves along the arm and so hardly changes the sum. frame: the box and how much it was enlarged."""
     want = long(joints[0], joints[1]) + long(joints[1], joints[2])
-    got = [(long(a.get("shoulder"), a.get("elbow")) or 0) + (long(a.get("elbow"), a.get("wrist")) or 0) if all(a.get(k) for k in ("shoulder", "elbow", "wrist"))
+    got = [(long(a.get("shoulder"), a.get("elbow")) or 0) + (long(a.get("elbow"), a.get("wrist")) or 0) if all(point(a.get(k)) for k in ("shoulder", "elbow", "wrist"))
            else None for a in read]
     if None in got:
         return "unclear", "a joint was not seen"
@@ -252,7 +283,8 @@ def arm(read, joints, frame, rule):
 
 
 def side(whole, things):
-    said = whole.get("things") or {}
+    said = whole.get("things")
+    said = {k: word(v, ("left", "right", "middle")) for k, v in said.items()} if isinstance(said, dict) else {}
     off = [f"{k} {said[k]} instead of {t['side']}" for k, t in things.items() if said.get(k) not in (None, t["side"])]
     gone = [k for k in things if said.get(k) is None]
     return ("no" if off else "unclear" if gone else "fine"), "; ".join(off) or (f"not seen: {', '.join(gone)}" if gone else "as on the card")
@@ -262,8 +294,9 @@ def judge(item, answers, hue, places, rules):
     """Every body rule that this kind of sheet can break: rule -> (word, reason). answers: where -> answer."""
     body = rules["body"]
     if item["view"] == "eyes":
+        hue = {"between": None, **(hue or {})}
         return {"gaze": gaze(answers["left"], answers["right"], body["gaze"]),
-                "eye_colour": (hue["verdict"], f"{hue['between'] or 0:.0f} degrees apart, seen as {answers['left'].get('colour')} and {answers['right'].get('colour')}")}
+                "eye_colour": (word(hue.get("verdict"), ("no", "look", "fine")) or "unclear", f"{hue['between'] or 0:.0f} degrees apart, seen as {answers['left'].get('colour')} and {answers['right'].get('colour')}")}
     if item["view"] == "arm":
         joints = places[item["picture"]]["arm"][item["where"]]
         return {"arm": arm(answers[item["where"]], joints, parts.arm_frame(joints), body["arm"])}
@@ -297,14 +330,25 @@ def right_reason(item, said, fault):
     return True
 
 
-def reply(text):
-    """The JSON object in what an observer wrote."""
+def reply(text, observer=None):
+    """The JSON object in what an observer wrote: file name -> answer. A path into the folder of another observer is refused, and so is a
+    name that comes twice. Two bare names that were swapped cannot be seen."""
+    def once(pairs):
+        names = [k for k, _ in pairs]
+        for k in names:
+            if names.count(k) > 1:
+                raise pictures.Wrong(f"{observer or 'the answer'} says {k} twice")
+        return dict(pairs)
     start, end = text.find("{"), text.rfind("}")
     try:
-        found = json.loads(text[start:end + 1])
+        found = json.loads(text[start:end + 1], object_pairs_hook=once)
     except json.JSONDecodeError as e:
         raise pictures.Wrong(f"no JSON object in the answer: {e}") from None
-    return {pathlib.PurePath(k).name: v for k, v in found.items()}
+    for k in found:
+        others = [p for p in pathlib.PurePath(k).parts[:-1] if re.fullmatch(r"observer-\d+", p) and p != observer]
+        if observer and others:
+            raise pictures.Wrong(f"the answer of {observer} is about a picture of {others[0]}: {k}")
+    return once([(pathlib.PurePath(k).name, v) for k, v in found.items()])
 
 
 def score(note, replies, faults, places, rules):
@@ -355,15 +399,16 @@ def summed(rows, limit):
     out["passed"] = (out["planted"] >= limit["planted"] and out["found"] >= limit["found"] and out["sound"] >= limit["sound"]
                      and out["alarms"] <= limit["alarms"] and out["refused_found"] == out["refused"] > 0)
     out["alarms_by_kind"] = {k: by_rule.get(r, 0) for k, r in rule_for.items()}
+    out["sound_by_kind"] = {k: sum(r in s["said"] for s in sound) for k, r in rule_for.items()}
     hit, of = kinds.get("gaze", [0, 0])
     out["gaze_passed"] = of > 0 and hit == of and not by_rule.get("gaze")
     return out
 
 
 def table(result):
-    lines = ["| Kind of fault | Found | Planted | False alarms of its rule |", "|---|---|---|---|"]
+    lines = ["| Kind of fault | Found | Planted | False alarms of its rule, of the sound ones it was asked about |", "|---|---|---|---|"]
     for kind, (hit, of) in result["kinds"].items():
-        lines.append(f"| {kind.replace('_', ' ')} | {hit} | {of} | {result['alarms_by_kind'][kind]} |")
+        lines.append(f"| {kind.replace('_', ' ')} | {hit} | {of} | {result['alarms_by_kind'][kind]} of {result['sound_by_kind'][kind]} |")
     lines.append(f"| **all** | **{result['found']}** | **{result['planted']}** | **{result['alarms']} of {result['sound']} sound pictures** |")
     lines += ["", f"Refused by the person, found for the right reason: {result['refused_found']} of {result['refused']}.",
               f"Exam {'passed' if result['passed'] else 'NOT passed'}. Gaze apart: {'passed' if result['gaze_passed'] else 'NOT passed'}."]

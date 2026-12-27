@@ -1,5 +1,5 @@
 """Line 4 of T-172: blind, shuffled, split by family; what questions were written with does not count; fixed rules decide."""
-import collections, copy, json, pathlib, tempfile, unittest
+import collections, copy, hashlib, json, os, pathlib, random, subprocess, sys, tempfile, unittest
 from unittest import mock
 from artjudge import exam, parts, pictures
 from tests import drawn
@@ -74,6 +74,42 @@ class Fair(unittest.TestCase):
     def test_the_exam_is_fair_shuffled_by_its_seed(self):
         self.assertEqual(exam.deal(SHEETS, FAMILY, 1), exam.deal(SHEETS, FAMILY, 1))
         self.assertNotEqual(exam.deal(SHEETS, FAMILY, 1), exam.deal(SHEETS, FAMILY, 2))
+
+    def test_the_exam_is_fair_every_shuffle_is_on(self):
+        """The sheets of each group, the order of the observers, and the order inside each hand: 4 + 1 + one for each hand."""
+        done = []
+
+        class Dice(random.Random):
+            def shuffle(self, x):
+                done.append(len(x))
+                super().shuffle(x)
+        with mock.patch.object(exam.random, "Random", Dice):
+            hands = exam.deal(SHEETS, FAMILY, 5)
+        by_view = [sum(s["view"] in v for s in SHEETS) for v in (("eyes",), ("hand", "leg"), ("arm",), ("figure",))]
+        self.assertEqual([*by_view, len(hands), *map(len, hands)], done)
+
+        many = collections.Counter((s["view"] in ("hand", "leg") or s["view"], FAMILY[s["picture"]]) for s in SHEETS)
+        size = lambda s: -many[s["view"] in ("hand", "leg") or s["view"], FAMILY[s["picture"]]]
+        order = {"eyes": 0, "hand": 1, "leg": 1, "arm": 2, "figure": 3}
+        seats, inside = 0, 0
+        for seed in range(20):
+            hands = exam.deal(SHEETS, FAMILY, seed)
+            kinds = [order[h[0]["view"]] for h in hands]
+            seats += kinds != sorted(kinds)
+            inside += any([size(s) for s in h] != sorted(map(size, h)) for h in hands)
+        self.assertEqual((20, 20), (seats, inside), "eyes first, or the largest family first, tells what a sheet is")
+
+    def test_the_exam_is_fair_the_rules_reach_the_script(self):
+        seen = []
+
+        def eyes(pic, left, right, card=None, limits=None):
+            seen.append(limits)
+            return {"left": 1, "right": 1, "between": 0, "verdict": "fine"}
+        with tempfile.TemporaryDirectory() as t, mock.patch("artjudge.script.eyes", eyes):
+            built(pathlib.Path(t) / "seen", pathlib.Path(t) / "key.json")
+        rule = RULES["body"]["eye_colour"]
+        self.assertEqual({"between_eyes": rule["no_over"], "card_look": rule["card_look"], "card_no": rule["card_no"], "look_under": rule["look_under"]}, seen[0])
+        self.assertEqual(sum(i["view"] == "eyes" for i in ITEMS), len(seen))
 
     def test_the_exam_is_fair_and_blind(self):
         with tempfile.TemporaryDirectory() as t:
@@ -187,6 +223,24 @@ class Score(unittest.TestCase):
         with self.assertRaises(pictures.Wrong):
             exam.reply("I cannot see it")
 
+    def test_the_exam_is_fair_answers_of_another_seat_are_refused(self):
+        one = '{"/x/observer-03/1.png": {"fingers": 4}}'
+        self.assertEqual({"1.png": {"fingers": 4}}, exam.reply(one, "observer-03"))
+        for text in (one, '{"observer-03/1.png": {}}'):
+            with self.assertRaisesRegex(pictures.Wrong, "observer-03"):
+                exam.reply(text, "observer-04")
+
+    def test_the_exam_is_fair_a_name_that_comes_twice_is_refused(self):
+        for text in ('{"1.png": {"fingers": 5}, "1.png": {"fingers": 4}}', '{"1.png": {"fingers": 5}, "/x/1.png": {"fingers": 4}}',
+                     '{"1.png": {"fingers": 5, "fingers": 4}}'):
+            with self.assertRaisesRegex(pictures.Wrong, "twice"):
+                exam.reply(text, "observer-01")
+
+
+def fingerprint(folder):
+    parts_of = [f"{f.name} {hashlib.sha256(f.read_bytes()).hexdigest()}" for f in sorted(pathlib.Path(folder).iterdir())]
+    return hashlib.sha256("\n".join(parts_of).encode()).hexdigest()
+
 
 class Held(unittest.TestCase):
     def test_the_exam_is_fair_the_first_one_can_be_scored_again(self):
@@ -203,6 +257,35 @@ class Held(unittest.TestCase):
         self.assertEqual(["g01", "g04", "g06", "g20", "g27"], [r["id"] for r in out["rows"] if r["group"] == "planted" and not r["found"]])
         self.assertEqual(["s08", "s09", "s10", "s24"], [r["id"] for r in out["rows"] if r["group"] == "sound" and r["no"]])
         self.assertNotIn("look_under", json.loads((pictures.HERE / "exams/2/rules.json").read_text(encoding="utf-8"))["body"]["eye_colour"])
+
+    def test_the_exam_is_fair_both_are_as_they_were_held(self):
+        """A fingerprint over every file. One answer that is changed later is noticed."""
+        self.assertEqual({"1": "ca68e20a04bbc4c3f23f93717903a4a09d3229fe9297f42960aaaf1713a07ffe", "2": "ed0355560ae9efc01daccc4e11e9f4ef2721ec2bb43dc27a1e8ca178c3c372ff"},
+                         {n: fingerprint(pictures.HERE / "exams" / n) for n in "12"})
+        with tempfile.TemporaryDirectory() as t:
+            for file in (pictures.HERE / "exams/2").iterdir():
+                (pathlib.Path(t) / file.name).write_bytes(file.read_bytes())
+            before, answers = fingerprint(t), pathlib.Path(t) / "answers.json"
+            answers.write_text(answers.read_text().replace('"knee_is":"guessed"', '"knee_is":"seen"', 1))
+            self.assertNotEqual(before, fingerprint(t))
+
+    def test_the_exam_is_fair_the_sound_sheets_of_each_kind_are_told(self):
+        asked = {n: exam.kept(pictures.HERE / "exams" / n)["sound_by_kind"] for n in "12"}
+        self.assertEqual({"gaze": 10, "eye_colour": 10, "finger": 9, "hand_size": 9, "knee": 4, "side": 9, "forearm": 9}, asked["1"])
+        self.assertEqual({"gaze": 10, "eye_colour": 10, "finger": 6, "hand_size": 6, "knee": 4, "side": 6, "forearm": 6}, asked["2"])
+
+    def test_the_exam_is_fair_kept_exams_open_from_any_folder(self):
+        def run(*what):
+            with tempfile.TemporaryDirectory() as t:
+                return subprocess.run([sys.executable, "-m", "artjudge", "score", *what], cwd=t, capture_output=True, text=True,
+                                      env={**os.environ, "PYTHONPATH": str(pictures.HERE)})
+        out = run("--kept", "exams/2")
+        self.assertEqual(0, out.returncode, out.stderr)
+        self.assertIn("**25** | **30**", out.stdout)
+        for what in (("--kept", "exams/99"), ("--key", "no.json", "--answers", "nowhere")):
+            out = run(*what)
+            self.assertEqual(2, out.returncode)
+            self.assertRegex(out.stderr, r"^judge: there is no .*\n$")
 
     def test_the_exam_is_fair_an_exam_is_kept_whole(self):
         note, replies = held(perfect)
@@ -227,7 +310,43 @@ class Rules(unittest.TestCase):
     def test_the_exam_is_fair_rules_fingers(self):
         self.assertEqual("no", self.word("fingers", {"fingers": 5, "in_front": ["cloth"]}))
         self.assertEqual("no", self.word("fingers", {"fingers": 3, "in_front": []}))
-        self.assertEqual("fine", self.word("fingers", {"fingers": 3, "in_front": ["cloth"]}))
+        # Was "fine". What covers a finger is free text that no rule can check, so the person looks.
+        self.assertEqual("unclear", self.word("fingers", {"fingers": 3, "in_front": ["cloth"]}))
+        self.assertEqual("fine", self.word("fingers", {"fingers": 4, "in_front": ["cloth"]}))
+
+    def test_the_exam_is_fair_rules_only_known_words_and_numbers_count(self):
+        """What an observer did not see, or wrote in words of their own, is never "fine"."""
+        odd = (None, "", " ", "none", "not seen", "4", float("nan"), float("inf"), True, [], {})
+        things = {"bell": {"name": "the bell", "side": "left"}}
+        point = (*odd, [None, None], [1], [1, 2, 3], [float("nan"), 3], ["1", "2"])
+        for bad in odd:
+            self.assertEqual("unclear", self.word("fingers", {**HAND, "fingers": bad}), bad)
+            self.assertEqual("unclear", self.word("knee", {**LEG, "knee_is": bad}), bad)
+            self.assertEqual("unclear", exam.side({"things": {"bell": bad}}, things)[0], bad)
+            self.assertEqual("unclear", self.word("hand_size", {**WHOLE, "largest_hand": bad}), bad)
+            for k in ("opening_left", "opening_right", "iris_left", "iris_right"):
+                self.assertEqual("unclear", self.word("gaze", EYE, {**EYE, k: bad}), (k, bad))
+        for bad in (-1, 3.5):
+            self.assertEqual("unclear", self.word("fingers", {**HAND, "fingers": bad}))
+        for bad in (None, "", "cloth", {}, ["none"], ["None."], [""], [None], ["nothing"], ["cloth", "null"]):
+            for seen in (3, 4):
+                self.assertEqual("unclear", self.word("fingers", {"fingers": seen, "in_front": bad}), (seen, bad))
+        for bad in ("Guessed", "Seen", "seen?", "guessed or seen"):
+            self.assertEqual("unclear", self.word("knee", {**LEG, "knee_is": bad}))
+        for bad in (None, "", "none"):
+            self.assertEqual("unclear", self.word("knee", {**LEG, "knee_by": bad}), "seen, but by nothing")
+        for bad in point:
+            for k in ("hairline", "chin", "hand_from", "hand_to"):
+                self.assertEqual("unclear", self.word("hand_size", {**WHOLE, k: bad}), (k, bad))
+            for k in ("shoulder", "elbow", "wrist"):
+                good = {"shoulder": [0, 0], "elbow": [0, 200], "wrist": [0, 360]}
+                self.assertEqual("unclear", exam.arm([good, {**good, k: bad}], [[0, 0], [0, 100], [0, 180]], ([0, 0, 0, 0], 2), RULES["body"]["arm"])[0], (k, bad))
+        for bad in (None, "", [], "left"):
+            self.assertEqual("unclear", exam.side({"things": bad}, things)[0])
+        for bad in ({}, None, {"verdict": "Fine"}, {"verdict": None}):
+            said = exam.judge({"view": "eyes", "picture": "x", "where": None}, {"left": EYE, "right": EYE}, bad, {}, RULES)
+            self.assertEqual("unclear", said["eye_colour"][0])
+        self.assertEqual("unclear", self.word("gaze", EYE, {**EYE, "iris_left": 230, "iris_right": 170}), "the ends of the iris changed places")
 
     def test_the_exam_is_fair_rules_arm(self):
         joints, frame = [[0, 0], [0, 100], [0, 180]], ([0, 0, 0, 0], 2)

@@ -24,20 +24,19 @@ No clear effect was found of the length of the words, the number of references o
 
 **The real test (T-172) was held twice and not passed.** 30 planted faults and 32 sound pictures each time, fresh judges, new faults for the second. Needed: 28 of 30, at most 6 false alarms, both refused pictures.
 
-| Found | Exam 1 | Exam 2 |
+| Found; false alarms of the sound ones asked | Exam 1 | Exam 2 |
 |---|---|---|
-| Gaze | 4 of 6 | 3 of 6 |
-| Hand size | 4 of 4 | 3 of 4 |
-| Forearm | 0 of 3 | 3 of 4 |
-| Knee | 2 of 3 | 3 of 3 |
-| Fingers | 7 of 7 | 6 of 6 |
-| Eye colour, by script | 4 of 4 | 4 of 4 |
-| Part on the other side | 3 of 3 | 3 of 3 |
-| **All** | **24 of 30** | **25 of 30** |
-| False alarms | 2 of 32 | 4 of 32 |
+| Gaze | 4 of 6; 1 of 10 | 3 of 6; 0 of 10 |
+| Hand size | 4 of 4; 0 of 9 | 3 of 4; 1 of 6 |
+| Forearm | 0 of 3; 1 of 9 | 3 of 4; 0 of 6 |
+| Knee | 2 of 3; 0 of 4 | 3 of 3; 0 of 4 |
+| Fingers | 7 of 7; 0 of 9 | 6 of 6; 0 of 6 |
+| Eye colour, by script | 4 of 4; 0 of 10 | 4 of 4; 3 of 10 |
+| Part on the other side | 3 of 3; 0 of 9 | 3 of 3; 0 of 6 |
+| **All** | **24 of 30**; 2 of 32 | **25 of 30**; 4 of 32 |
 | Pictures the person had refused | 2 of 2 | 2 of 2 |
 
-What follows: a "no" of the judges refuses, for every kind of fault, gaze included (1 false alarm in 64 sound pictures is cheap). A "fine" releases nothing. Only the person can say "fine" to gaze. Hand size and forearm are guarded by the numbers of the mannequin and the person. The rest is a useful sieve. **The numbers are small,** three to seven faults of a kind, and planted faults are not painted ones. There is no third exam. Each miss with its cause: `tools/art/judge/README.md`.
+What follows: a "no" of the judges refuses, for every kind of fault, gaze included (1 false alarm in 20 sound pairs of eyes). A "fine" releases nothing. Only the person can say "fine" to gaze. Hand size and forearm are guarded by the numbers of the mannequin and the person. Fingers and sides are a useful sieve. **Eye colour and knee prove less than they seem to:** in exam 2 three of the four colours lay in faces with tiny eyes where the script says "no" without a fault too, and all three knees had a visible hard step across the shin. What ends in "look" or "unclear" always goes to the person. **The numbers are small,** three to seven faults of a kind, and planted faults are not painted ones. There is no third exam. Each miss with its cause: `tools/art/judge/README.md`.
 
 ## Models at fal.ai
 

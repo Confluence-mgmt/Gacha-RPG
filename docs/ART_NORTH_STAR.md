@@ -13,7 +13,7 @@ For everyone who briefs, buys, judges or repairs a painted picture of a hero, en
 5. **Final.** The model paints the hero on a flat colour. Field, speed lines, loose sparks, aura and name come from our code.
 6. **Judging.** Fresh eyes say what they *see*, fixed rules decide. Nobody is asked "does it look right?". A "no" refuses the picture, a "fine" releases nothing.
 7. **One repair, one spot, once,** pasted into the untouched original. A wrong limb is never repaired.
-8. **The person** sees eyes, hands and forearms enlarged and is asked about them one by one. Only their yes brings it into the game.
+8. **The person** sees eyes, hands, forearms and knees enlarged and is asked about them one by one. Only their yes brings it into the game.
 
 **The limit for one picture** (one hero, one step, however often the words change): 2 ideas, 8 drafts, 4 finals, 1 repair, **1 dollar**. Then stop and ask.
 
@@ -112,6 +112,8 @@ A judge never knows prompt, model, price or history, and never briefed or bought
 | Size of hands, length of forearms | The numbers of the mannequin (step 3) and the person |
 | Fingers, eye colour, knee, part on the wrong side | The person, after the judges have sorted out |
 
+**What ends in "look" or "unclear" always goes to the person,** whatever the part.
+
 **1. Script.** Hue of the eyes, one against the other (over 15 degrees: no) and against the card (over 15: look, over 25: no) [start]. An iris under 12 pixels wide or high: always "look", the person decides [ours]. After a repair: anything changed outside the spot?
 
 **2. The observer** fills this in, in pixels where possible, without an opinion. The right column decides:
@@ -132,7 +134,7 @@ A judge never knows prompt, model, price or history, and never briefed or bought
 
 **5. The orchestrator** opens the picture and every enlarged part. Not the report.
 
-**6. The person.** Each eye, each hand and each forearm is shown enlarged, one after the other, and asked about by itself: "Do both eyes look at the same point?", "Is this hand right, in size and fingers?", "Is this forearm as long as it should be?". Never one question for all. Then the whole picture. Only the person can say "fine" to gaze. For beauty, and for whether the eyes live, they are the only judge.
+**6. The person.** Each eye, hand, forearm and knee is shown enlarged, one after the other, and asked about by itself: "Do both eyes look at the same point?", "Do both have the same colour, and the right one?", "Is this hand right, in size and fingers?", "Is this forearm as long as it should be?", "Is this knee there?" (each knee the picture shows), "Is this part on its side?" (each part the card puts on one side). What a judge or the script left at "look" or "unclear" is named and asked about too. Never one question for all. Then the whole picture. Only the person can say "fine" to gaze. For beauty, and for whether the eyes live, they are the only judge.
 
 **What a "no" means:** a limb, a joint, crossing legs, another face or body: thrown away. One hand, one eye or one ornament, all else sound: may be repaired once. Small things of line, hair or pattern are written down; two of them at face or hands count as a "no".
 
