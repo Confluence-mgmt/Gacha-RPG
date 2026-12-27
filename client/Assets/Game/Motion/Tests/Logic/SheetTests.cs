@@ -300,10 +300,11 @@ namespace Game.Motion.Tests
             var effects = (JArray)all["actions"]!["skill"]!["effects"]!;
             effects.Add(new JObject { ["at"] = 1.45, ["hit"] = 1, ["gives"] = true, ["what"] = "aura", ["from"] = "enemy", ["layer"] = "over", ["for"] = .4 });
             var sheets = MotionSheets.Read(all.ToString(), "u01");
-            foreach (var chance in new[] { 1_000_000, 0 })
+            // A burn that lands, one that is resisted, and one that landed with the first hit already.
+            foreach (var (chance, on) in new[] { (1_000_000, 1), (0, 1), (1_000_000, 0) })
             {
                 var burn = Scene.Ailment(StatusKind.Burn, EffectTarget.HitTarget, 60, chance);
-                var scene = new Scene(Scene.Make(u => Scene.With(Scene.OnlyTaps(u), ActionSlot.Skill, a => a with { Hits = a.Hits.Select((h, i) => h with { Effects = i == 1 ? new[] { burn } : Array.Empty<EffectConfig>() }).ToArray() })), sheets);
+                var scene = new Scene(Scene.Make(u => Scene.With(Scene.OnlyTaps(u), ActionSlot.Skill, a => a with { Hits = a.Hits.Select((h, i) => h with { Effects = i == on ? new[] { burn } : Array.Empty<EffectConfig>() }).ToArray() })), sheets);
                 scene.Perform(InputAction.Skill, MotionAction.Skill);
                 var line = scene.Now!.Sheet.Effects.Single(e => e.Gives);
                 var seen = false;
@@ -313,7 +314,7 @@ namespace Game.Motion.Tests
                         seen = true;
                         Assert.IsTrue(scene.Now.Struck(1, Scene.Enemy));
                     }
-                Assert.AreEqual(chance > 0, seen, $"a burn with a chance of {chance}");
+                Assert.AreEqual(chance > 0 && on == 1, seen, $"a burn with a chance of {chance} on hit {on}");
             }
         }
 
@@ -425,6 +426,19 @@ namespace Game.Motion.Tests
                 Assert.AreEqual(walksHome ? played.Tail : played.Length, last, .05, walksHome ? "he walks home, and the sheet lets him from there on" : "nothing came, so he plays it to its end");
             }
 
+            // Stunned in the tail: whoever cannot move pulls out no sword.
+            var stunned = new Scene(Scene.Make(Scene.FromAfar, Striking(62, Scene.Ailment(StatusKind.Faint, EffectTarget.HitTarget, 90))));
+            stunned.Perform(InputAction.Skill, MotionAction.Skill);
+            var skill = stunned.Now!.Sheet;
+            last = 0;
+            stunned.Until(() =>
+            {
+                last = Math.Max(last, stunned.Now?.Action == MotionAction.Skill ? stunned.Now.Seconds : 0);
+                return stunned.Fight.Figures[Scene.Hero].IsHelpless;
+            });
+            Assert.IsTrue(last > skill.Hits[1] && last < skill.Length - .2, $"in its tail, at {last}");
+            Assert.AreNotEqual(MotionAction.Skill, stunned.Now?.Action);
+
             // The next one comes while the tail runs.
             var scene = new Scene(Scene.Make(u => Scene.With(u, ActionSlot.Basic, a => a with { CooldownTicks = 17 })));
             scene.Until(() => scene.Now?.Action == MotionAction.Basic);
@@ -456,6 +470,17 @@ namespace Game.Motion.Tests
             scene.Perform(InputAction.Arts, MotionAction.Arts);
             scene.Until(() => scene.Unit.Health < scene.Unit.MaxHealth);
             Assert.AreEqual(MotionAction.Arts, scene.Now!.Action);
+
+            // Four quick ones are one flinch, and one much later is a new one.
+            scene = new Scene(Scene.Make(Scene.OnlyTaps, unit => Scene.With(Striking(10, null)(unit), ActionSlot.Basic, a => a with { DurationTicks = 60, Hits = new[] { 10, 11, 12, 13, 30 }.Select(t => a.Hits[0] with { AtTick = t }).ToArray() })));
+            var (begun, before) = (0, double.MaxValue);
+            for (var i = 0; i < 200; i++)
+            {
+                scene.Fight.Pass(Picture);
+                if (scene.Now != null && scene.Now.Ticks < before) begun++;
+                before = scene.Now?.Ticks ?? double.MaxValue;
+            }
+            Assert.AreEqual(2, begun);
         }
 
         /// <summary>The enemy falls with other blows still to come, and the next battle is far away.</summary>
@@ -483,7 +508,33 @@ namespace Game.Motion.Tests
             var line = scene.Now!.Sheet.Effects.First(e => e.Hit == 0);
             Assert.IsTrue(scene.Now.Struck(0, 2) && scene.Now.Struck(0, 3));
             Assert.IsFalse(scene.Now.Struck(0, 0) || scene.Now.Struck(1, 1) || scene.Now.Struck(0, 99) || scene.Now.Struck(-1, 1));
-            Assert.AreEqual(scene.Now.Target, scene.Now.TargetOf(line), "the one it was aimed at");
+            Assert.AreEqual(3, scene.Now.Target, "the nearest");
+            Assert.AreEqual(3, scene.Now.TargetOf(line), "the one it was aimed at");
+        }
+
+        /// <summary>The one it is aimed at falls, and the sim strikes the next one.</summary>
+        [Test]
+        public void TheTargetFalls()
+        {
+            var scene = new Scene(Scene.Make(Scene.OnlyTaps, unit => unit with { MaxHealth = 1 }, new[] { 2 }));
+            scene.Perform(InputAction.Arts, MotionAction.Arts);
+            Assert.AreEqual(2, scene.Now!.Target);
+            var sheet = scene.Now.Sheet;
+            scene.Until(() => scene.Fight.State.Tick > scene.Unit.Action.StartTick + 32);
+            Assert.AreEqual((1, 2), (scene.Now!.Target, scene.Now.TargetOf(sheet.Effects.First(e => e.Hit == 0))), "what the first hit did stays with him who fell");
+        }
+
+        /// <summary>He fell, and the player paid for a Continue.</summary>
+        [Test]
+        public void HeStandsUpAgain()
+        {
+            var scene = new Scene(Scene.Make(u => Scene.OnlyTaps(u) with { MaxHealth = 1 }, Striking(20, null, 1_000_000)));
+            scene.Until(() => scene.Fight.State.Outcome == BattleOutcome.Defeat);
+            scene.Pictures(120);
+            Assert.AreEqual(MotionAction.Ko, scene.Now!.Action);
+            scene.Tap(InputAction.Continue);
+            scene.Until(() => scene.Unit.Alive);
+            Assert.AreNotEqual(MotionAction.Ko, scene.Now?.Action);
         }
 
         /// <summary>A hit-stop holds one figure back, not the sheet.</summary>
@@ -606,6 +657,8 @@ namespace Game.Motion.Tests
             // .30 s of the sheet until its first hit, then .81 s.
             OneFault("from the start to hit 0 the sheet takes 0.3 s and the sim 0.167 s. It would run too fast: 1.8 times, and from 0.6 to 1.6 is allowed", "u01_skill", 5, 29);
             OneFault("from hit 0 to hit 1 the sheet takes 0.81 s and the sim 1.4 s. It would run too slow: 0.579 times", "u01_skill", 9, 51);
+            OneFault("too fast: 1.62 times", "u01_skill", 9, 24);
+            OneFault("too slow: 0.593 times", "u01_skill", 9, 50);
             OneFault("too fast: endless times", "u01_skill", 0, 24);
             foreach (var (first, second) in new[] { (15, 39), (6, 30), (9, 49), (9, 25) }) CollectionAssert.IsEmpty(Faults("u01_skill", first, second), $"{first} and {second} are within the limits");
             var other = MotionSheets.Read(With(Scene.Json, "actions.skill.for", "'u02_skill'"), "u01");

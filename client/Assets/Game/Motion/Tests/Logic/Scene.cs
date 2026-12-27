@@ -72,7 +72,7 @@ namespace Game.Motion.Tests
 
         /// <param name="hero">What is different about him.</param>
         /// <param name="enemy">What is different about each enemy.</param>
-        /// <param name="enemies">In each battle.</param>
+        /// <param name="enemies">So many in each battle. The last one stands nearest.</param>
         /// <param name="hasFriend">Then the fight goes on when he falls. The friend is number 1.</param>
         public static Fight Make(Func<UnitConfig, UnitConfig>? hero = null, Func<UnitConfig, UnitConfig>? enemy = null, int[]? enemies = null, Func<BattleConfig, BattleConfig>? rules = null, IFightSource? source = null, bool hasFriend = false)
         {
@@ -83,7 +83,7 @@ namespace Game.Motion.Tests
             var calm = one.Unit with { MaxHealth = 1_000_000_000_000, Passives = Array.Empty<EffectConfig>(), Actions = Array.Empty<ActionConfig>() };
             var waves = (enemies ?? new[] { 1 }).Select(count => new WaveSetup
             {
-                Enemies = Enumerable.Range(0, count).Select(i => one with { Unit = enemy == null ? calm : enemy(calm), StartY = one.StartY + (i * 200) }).ToArray(),
+                Enemies = Enumerable.Range(0, count).Select(i => one with { Unit = enemy == null ? calm : enemy(calm), StartX = one.StartX - (i * 300) }).ToArray(),
             }).ToArray();
             var party = new List<UnitSetup> { first with { Unit = hero == null ? free : hero(free), Auto = new AutoSetup { Modes = Enumerable.Repeat(AutoMode.Off, AutoState.Slots).ToArray() } } };
             if (hasFriend) party.Add(whole.Setup.Players[1] with { Unit = calm });
