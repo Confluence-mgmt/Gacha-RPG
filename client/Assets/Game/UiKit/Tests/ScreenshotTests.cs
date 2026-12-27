@@ -98,6 +98,28 @@ namespace Game.UiKit.Tests
             lab.End();
         }
 
+        /// <summary>The same quarter turn to the right in both UI systems, around the middle, built that way and altered to it.</summary>
+        [UnityTest]
+        public IEnumerator APictureTurnsTheSameWayInBothSystems()
+        {
+            var lab = new Lab(Glasses[0]);
+            yield return lab.Start();
+            foreach (var system in new[] { KitSystem.Menu, KitSystem.Battle })
+                foreach (var altered in new[] { false, true })
+                {
+                    var wheel = new Element { Id = "Wheel", Part = "art", Numbers = new float[] { 400, 900, 200, 100 }, Art = "knob", Turn = altered ? 0 : 90 };
+                    yield return lab.Open(new ScreenLayout("wheel", new[] { wheel }), system, Look.Plain);
+                    if (altered) lab.Screen.Change("Wheel", e => e.Turn = 90);
+                    yield return null;
+                    yield return null;
+                    var (corner, middle) = lab.TopLeft("Wheel", system);
+                    // Its upper left corner goes to the upper right: half as high as it is wide.
+                    Assert.AreEqual(50, corner.x - middle.x, 1, system + " " + altered);
+                    Assert.AreEqual(100, middle.y - corner.y, 1, system + " " + altered);
+                }
+            lab.End();
+        }
+
         /// <summary>What Unity draws first lies at the back. A list that came before the picture of the place could not be seen at all.</summary>
         [UnityTest]
         public IEnumerator AListLiesOverThePlace()
@@ -206,6 +228,21 @@ namespace Game.UiKit.Tests
             public string[] Children(KitSystem system) => system == KitSystem.Menu
                 ? _frame.Menu.Q("UiKit").Children().Select(c => c.name).ToArray()
                 : _frame.Safe.Find("UiKit").Cast<Transform>().Select(c => c.name).ToArray();
+
+            /// <summary>Where the upper left corner of a picture is seen, and its middle, in units with y down.</summary>
+            public (Vector2 Corner, Vector2 Middle) TopLeft(string id, KitSystem system)
+            {
+                if (system == KitSystem.Menu)
+                {
+                    var root = _frame.Menu.Q("UiKit");
+                    var drawn = root.Q(id).Q("Pieces").Q(id);
+                    return (root.WorldToLocal(drawn.LocalToWorld(Vector2.zero)), root.WorldToLocal(drawn.LocalToWorld(drawn.layout.size / 2)));
+                }
+                var all = _frame.Safe.Find("UiKit");
+                var rect = (RectTransform)all.Find(id).Find("Pieces").Find(id);
+                Vector2 At(Vector2 inside) => Vector2.Scale(all.InverseTransformPoint(rect.TransformPoint(inside)), new Vector2(1, -1));
+                return (At(new Vector2(rect.rect.xMin, rect.rect.yMax)), At(rect.rect.center));
+            }
 
             public IEnumerator Save(string name) => Captures.Save(_paper, name.StartsWith("parts-", StringComparison.Ordinal) ? name : "sample-" + name, /* "home" is the real one */ _glass.Name, "normal", "[]");
 

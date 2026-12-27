@@ -214,6 +214,9 @@ trimline(0);trimline(h-17,True)
 a=np.zeros((h,w,4),'u1');a[17:50,:,:3]=(6,2,16);a[17:50,:,3]=np.linspace(200,0,33)[:,None];o.alpha_composite(Image.fromarray(a));save('bar_bottom',o);SL['bar_bottom']=20
 # ---- pictures
 g=raw('home_heroes');W,H=g.size;save('place-banner',shade(g.crop((round(W*.30),round(H*.43),round(W*.73),round(H*.68))).convert('RGBA'),1.1).convert('RGB').resize((1040,round(1040*.25*H/(.43*W))),Image.LANCZOS));SL['place-banner']=0
+# the three ways to open a room: what stands on them lies at the left, so it is darker there
+for n,k,y in (('land','scene_join',10),('land2','scene_town',70),('land3','scene_exploring',46)):
+    a=np.asarray(raw(k).convert('RGB').crop((0,y,1440,y+324)).resize((1040,234),Image.LANCZOS)).astype('f4');x=np.linspace(0,1,1040)[None,:,None];a*=1-.62*np.clip(1-x/.62,0,1)**.8;save(n+'-banner',Image.fromarray(a.round().astype('u1')));SL[n+'-banner']=0
 g=raw('home_heroes');W,H=g.size;n=round(H*.058);t=g.crop((0,0,W,round(H*.05))).resize((W,round(H*.05)+n),Image.LANCZOS);u=Image.new('RGB',(W,H));u.paste(g,(0,n));u.paste(t,(0,0));g=shade(u.convert('RGBA'),.9);W,H=g.size;a=np.zeros((H,W,4),'u1');a[...,:3]=(14,5,34);a[...,3]=np.clip((np.linspace(0,1,H)[:,None]-.66)/.12,0,1)*150;g.alpha_composite(Image.fromarray(a));g=g.resize((1080,1924),Image.LANCZOS);save('place',g.convert('RGB'))
 def hero():
     FW,FH=1500,2420;o=Image.new('RGBA',(FW,FH));au=raw('aura_fire');a=np.asarray(au).astype('f4');m=a.max(-1);m=np.clip((m-26)/200,0,1);A2=np.dstack([np.clip(a/np.maximum(m[...,None],.25),0,255),m*255]).astype('u1');au=Image.fromarray(A2).resize((1500,2000),Image.LANCZOS)
