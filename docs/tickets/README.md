@@ -159,7 +159,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | in flight |
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
-| T-154 | The check guards itself | parallel | T-151 | in flight |
+| T-154 | The check guards itself | parallel | T-151 | merged |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | in flight |
 | T-156 | Abilities get the time they need | serial | T-128, T-155 | todo |
 | T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | todo |
@@ -171,3 +171,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-163 | The enemy takes part | parallel | T-159 | todo |
 | T-164 | A player has a name: server | serial | T-117 | todo |
 | T-165 | Choosing a name: screen | serial | T-164, T-136 | todo |
+| T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153 | todo |

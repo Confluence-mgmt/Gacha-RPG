@@ -26,4 +26,4 @@
 
 **Must-hold:** 2, 4, 6, 7
 
-**Notes:** Found on 27 December 2026 by the builder of T-136: the plate for the name in the upper bar has always been empty. Needed before the first real player. Text of a name is foreign input everywhere it is shown. Strict review (R11). The screen is T-165.
+**Notes:** Found on 27 December 2026 by the builder of T-136: the plate for the name in the upper bar has always been empty. Needed before the first real player. Text of a name is foreign input everywhere it is shown. Strict review (R11). The screen is T-165. From T-117: the card with both accounts shows the six-digit tag today; it gets the name too.

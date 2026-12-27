@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T09:35Z | Tickets T-164 and T-165: players choose a name
+Heartbeat: 2026-12-27T09:52Z | T-154 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,13 +26,13 @@ Enough to pick each one up again after a crash.
 | T-031: the first part, three showcases, is on main (PR 155). The rest (drawings, sheets, packed u01) is written anew after T-155 and T-158. Folders ../Gacha-RPG-T-030 and -T-031 stay while the motion agent reads them | orchestrator | - | - | - |
 | T-155 PR 158 ba55f82, review by adf91148e3456828f since 10:15Z; the motion agent a9561d5c033d4040c makes film 6 (at most 1 dollar) | reviewer | adf91148e3456828f | claude/T-155-motion-way | ../Gacha-RPG-motion |
 | T-152 PR 161 59b31bb, green; reviewed after PR 158 by the same; ledger 14.16 of 39 dollars | reviewer | adf91148e3456828f | claude/T-152-art-proof | ../Gacha-RPG-T-152 |
-| T-128 words for effects that the fight already knows; then T-156 (abilities get time, R92, after T-155), then T-129 to T-133, T-144, T-146, T-147 by the same builder | worker | aeac7570eaa7da7f6 since 08:50Z | claude/T-128-effect-words | ../Gacha-RPG-T-128 |
-| T-117 two accounts, one login (server), migration 0027; strict review follows. T-150 gets 0028 | worker | a556f870c7a4bf320 since 08:45Z | claude/T-117-account-choice | ../Gacha-RPG-T-117 |
+| T-128 effect words: PR 162 ffe55dc, green; strict review round 1 by a42540560cfcfbcbf since 10:55Z; builder aeac7570eaa7da7f6 (then T-156 or T-129) | reviewer | a42540560cfcfbcbf | claude/T-128-effect-words | ../Gacha-RPG-T-128 |
+| T-117 two accounts, one login: PR 159 2f89746, green; strict review round 1 by a762e3a98e00633c7 since 10:50Z; builder a556f870c7a4bf320 | reviewer | a762e3a98e00633c7 | claude/T-117-account-choice | ../Gacha-RPG-T-117 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | PR 163 the four faulty screens, 7a2bd9a, waits for a reviewer; ae3b3f273b87c19ae builds T-136, the portal, since 10:00Z (scratchpad/T-076-followups.md) | worker | ae3b3f273b87c19ae | claude/T-136-portal | ../Gacha-RPG-T-076 |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
-| T-082: raid page on main (548b69e). Raid fight raid fight merged (PR 149, 727d83c); Unity run on it is watched (look at room-host and TheFightOfTheServerAndTheWayBack); part 3, the arena, by a92274ed99fd9785a since 07:55Z on claude/T-082-arena; after the merge a Unity run must show TheFightOfTheServerAndTheWayBack and the picture room-host. Then part 3, the arena, by a92274ed99fd9785a. Open: a goodbye without a code can leave a lobby joined from another phone (server should say when a seat was taken) | reviewer | a1f56d52bd3acc4ad | claude/T-082-raid-fight | ../Gacha-RPG-T-082 |
-| T-154 the check guards itself: PR 160 487f114, green; review by a49aa2dd93fb0d7cf since 10:05Z, then merge | reviewer | a49aa2dd93fb0d7cf | claude/T-154-check-guard | ../Gacha-RPG-T-154 |
+| T-082 part 3, the arena: PR 157 1e8c1cd, green; strict review round 1 by a1f56d52bd3acc4ad since 10:45Z; then merge and T-082 merged. Builder a92274ed99fd9785a | reviewer | a1f56d52bd3acc4ad | claude/T-082-arena | ../Gacha-RPG-T-082 |
+| T-154 merged. Leftovers for a later ticket: assert `-fsSL` and a 408 case in the install test; guard `ran` in 30-sim.sh and the steps of rules and tools too; server-2 takes 10:47, move a folder to server-3 | orchestrator | - | - | - |
 | Unity run on the first-frame repair (PR 156 merged) is watched: the raid test must be green now, 12 known faults on 4 screens remain until claude/T-076-four-faults is in | orchestrator | - | - | - |
 
 ## Order into main
