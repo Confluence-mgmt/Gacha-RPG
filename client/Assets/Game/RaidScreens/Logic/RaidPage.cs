@@ -19,11 +19,12 @@ namespace Game.RaidScreens
         private static readonly Box First = new Box(47, 867, 986, 124);
 
         private readonly LongList _list = new LongList("Row", 1, First, 0, 134);
-        private readonly Dictionary<(WeeklyRaidRankingBy By, bool Last), WeeklyRaidRanking> _rankings = new Dictionary<(WeeklyRaidRankingBy, bool), WeeklyRaidRanking>();
+        private readonly WeekEnd _week = new WeekEnd();
+        private Dictionary<(WeeklyRaidRankingBy By, bool Last), WeeklyRaidRanking> _rankings = new Dictionary<(WeeklyRaidRankingBy, bool), WeeklyRaidRanking>();
         private WeeklyRaidInfo? _info;
         private WeeklyRaidRankingBy _by = WeeklyRaidRankingBy.Wins;
         private string _who = "top";
-        private long _next = long.MaxValue;
+        private bool _asks;
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
         public override string? TitleCount => _info is { FullWinsPerWeek: > 0 } info ? Desk.Words.Text(TextIds.FullWins, ("left", info.FullWinsLeft), ("most", info.FullWinsPerWeek)) : null;
@@ -33,10 +34,11 @@ namespace Game.RaidScreens
 
         public override async Task LoadAsync()
         {
-            _info = await Desk.Server.Service<IWeeklyRaidService>().GetWeeklyRaid();
-            _rankings.Clear(); // another week, or a fight since
-            var now = Desk.Now.ToUnixTimeMilliseconds();
-            _next = _info.EndsAtMs > now ? _info.EndsAtMs : long.MaxValue;
+            _asks = true;
+            try { _info = await Desk.Server.Service<IWeeklyRaidService>().GetWeeklyRaid(); }
+            finally { _asks = false; }
+            _rankings = new Dictionary<(WeeklyRaidRankingBy, bool), WeeklyRaidRanking>(); // another week, or a fight since
+            _week.Heard(_info, Desk.Now);
             Show();
             await RankAsync();
         }
@@ -44,11 +46,14 @@ namespace Game.RaidScreens
         /// <summary>What the tabs ask for now, if it is not here yet.</summary>
         private async Task RankAsync()
         {
+            var all = _rankings;
             for (var last = 0; last < (_who == "me" ? 2 : 1); last++)
             {
                 var key = (_by, last == 1);
-                if (_rankings.ContainsKey(key)) continue;
-                _rankings[key] = await Desk.Server.Service<IWeeklyRaidService>().GetWeeklyRaidRanking(new GetWeeklyRaidRankingRequest { By = key._by, LastWeek = key.Item2 });
+                if (all.ContainsKey(key)) continue;
+                var ranking = await Desk.Server.Service<IWeeklyRaidService>().GetWeeklyRaidRanking(new GetWeeklyRaidRankingRequest { By = key._by, LastWeek = key.Item2 });
+                if (all != _rankings) return; // it was asked before a new beginning, and that one asks for itself
+                all[key] = ranking;
                 Show();
             }
         }
@@ -156,9 +161,7 @@ namespace Game.RaidScreens
         public override void Tick(float milliseconds)
         {
             foreach (var e in _list.Walked(Pushed)) Change(e);
-            if (Desk.Now.ToUnixTimeMilliseconds() < _next) return;
-            _next = long.MaxValue; // the next boss is there. Once, whatever the answer is
-            Desk.Load(this);
+            if (_week.IsDue(Desk.Now)) Desk.Load(this);
         }
 
         public override void Tapped(string id)
@@ -166,7 +169,10 @@ namespace Game.RaidScreens
             if (id.StartsWith(By, StringComparison.Ordinal)) Turn(id == By + "wins" ? WeeklyRaidRankingBy.Wins : WeeklyRaidRankingBy.Damage, _who);
             else if (id.StartsWith(Who, StringComparison.Ordinal)) Turn(_by, id.Substring(Who.Length));
             else if (id == "Cores") Desk.Go(UnitPlaces.Evolve);
-            else if (_info == null) return;
+            else if (_info == null)
+            {
+                if (!_asks) Desk.Load(this); // it did not come the first time. When it does not come now either, the desk says so
+            }
             else if (id == "Rewards" && _info.Levels.Length > 0) Desk.Open(new RewardsPopUp(_info));
             else if (_info.Refused is { } why) RaidPlaces.Refuse(Desk, why);
             else if (id == "Start") Desk.Go(new LevelsPage(_info));

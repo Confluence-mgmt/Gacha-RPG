@@ -560,6 +560,77 @@ namespace Game.BattleOverlay.Tests
             Assert.Greater(parts["Row 1/Best"].Rect.X, parts["Row 1/Bar"].Rect.Right, "the mark of the best one stands at the right end of its row");
         }
 
+        /// <summary>A server that says the taps later than they were made. Two units of the four are the player's.</summary>
+        private sealed class Slow : IFightSource
+        {
+            private readonly List<BattleInput> _inputs = new List<BattleInput>();
+            private readonly List<BattleInput> _under = new List<BattleInput>();
+
+            public int Tick { get; private set; }
+            public IReadOnlyList<BattleInput> Inputs => _inputs;
+            public ulong? HashAfter(int tick) => null;
+            public void Begins(Fight fight) { }
+            public void Press(BattleInput input) => _under.Add(input);
+            public void Pass(float seconds) => Tick++;
+            public void Differs(int tick) => throw new InvalidOperationException("tick " + tick);
+
+            public void LetArrive()
+            {
+                foreach (var one in _under) _inputs.Add(new BattleInput(Tick + 1, one.PlayerSlot, one.UnitSlot, one.Action, one.TargetSlot));
+                _under.Clear();
+            }
+
+            public void Lose() => _under.Clear();
+        }
+
+        /// <summary>What was tapped stands there at once and does not fall back until it has come, however long that takes within reason. When it never comes, the button says how it is.</summary>
+        [Test]
+        public void AutoDoesNotFlickerOnTheWayToTheServer([Values(false, true)] bool isLost)
+        {
+            var plain = Fights.Start(1, s => Fights.WithoutAuto(s) with { Players = Fights.WithoutAuto(s).Players.Select((p, i) => p with { PlayerSlot = i / 2, UnitSlot = i % 2 }).ToArray() });
+            var server = new Slow();
+            var desk = new Desk(new Fight(plain.Rules, plain.Setup, plain.Seed, plain.Figures.Select(f => f.Id).ToArray(), new[] { 1 }, server), 0, 1);
+            void Watch(int pictures, bool isOn, string why)
+            {
+                for (var i = 0; i < pictures; i++)
+                {
+                    desk.Picture(1f / SimInfo.TicksPerSecond);
+                    Assert.AreEqual(isOn, desk.Overlay.IsAuto, why + ", picture " + i);
+                }
+            }
+
+            Watch(10, false, "at the start");
+            Tap(desk, "Auto");
+            Watch(60, true, "on its way");
+            if (isLost)
+            {
+                server.Lose();
+                desk.Rest(3);
+                Assert.IsFalse(desk.Overlay.IsAuto);
+                return;
+            }
+            server.LetArrive();
+            Watch(60, true, "it has come");
+            Assert.IsTrue(desk.Overlay.Mine.All(f => f.Unit.Auto[AutoSlot.Skill] == AutoMode.On));
+            Tap(desk, "Auto");
+            Watch(60, false, "off again");
+            server.LetArrive();
+            Watch(60, false, "for good");
+        }
+
+        /// <summary>Alone in a raid all four are his, and still the server runs it: no pause, no speed, no Continue.</summary>
+        [Test]
+        public void AloneInAFightOfTheServerIsNotSolo()
+        {
+            var plain = Fights.Start(1);
+            var desk = new Desk(new Fight(plain.Rules, plain.Setup, plain.Seed, plain.Figures.Select(f => f.Id).ToArray(), new[] { 1, 2 }, new Slow()));
+            desk.Rest(.2f);
+            Assert.AreEqual(4, desk.Overlay.Mine.Count);
+            Assert.IsFalse(desk.Overlay.Hands.IsSolo);
+            Assert.IsFalse(desk.Group("Speed").On);
+            Assert.AreEqual("Menu", new Pages(desk.Overlay, "x", 5).Paused(desk.Page("paused")).Elements.Single(e => e.Id == "Title").Text);
+        }
+
         [Test]
         public void AutoAndSpeed()
         {
