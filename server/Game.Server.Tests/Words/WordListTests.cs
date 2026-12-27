@@ -98,6 +98,10 @@ public sealed class WordListTests(PostgresFixture postgres)
             foreach (var (latin, other) in new[] { ('a', '\u0430'), ('e', '\u0435'), ('o', '\u043E'), ('i', '\u0456'), ('u', '\u03C5'), ('k', '\u03BA') })
                 if (word.Contains(latin) && Texts.Check(word.Replace(latin, other)).Refused != NameRefusal.SignNotAllowed) passed.Add(word + " with another " + latin);
         }
+        // A letter right before a number hides nothing, also one that the first digit can be read as.
+        foreach (var number in Lines("must-refuse.txt", ',')[language].Where(word => char.IsAsciiDigit(word[0])))
+            for (var letter = 'a'; letter <= 'z'; letter++)
+                passed.AddRange(new[] { $"{letter}{number}", $"{char.ToUpperInvariant(letter)}{number}" }.Where(text => Texts.Check(text).Refused != NameRefusal.BadWord || Names.Check(text).Refused != NameRefusal.BadWord));
         Assert.Empty(passed);
     }
 
@@ -173,6 +177,29 @@ public sealed class WordListTests(PostgresFixture postgres)
     [InlineData("As Seen On")]
     public void LeavesOrdinaryNames(string name) => Assert.Null(Names.Check(name).Refused);
 
+    /// <summary>What the last look at the lists found: French and Portuguese names that a word in two pieces, or half of an animal, had stopped.</summary>
+    [Theory]
+    [InlineData("Mer de Glace")]
+    [InlineData("Mer de Feu")]
+    [InlineData("Mer de la Nuit")]
+    [InlineData("Mer des Ombres")]
+    [InlineData("Mer des \u00C9toiles")]
+    [InlineData("La Mer de Sang")]
+    [InlineData("La Mer des Rois")]
+    [InlineData("Raton laveur")]
+    [InlineData("Ratons laveurs")]
+    [InlineData("Le Raton Laveur")]
+    [InlineData("Pica-pau")]
+    [InlineData("Pica Pau")]
+    [InlineData("Os Pica-paus")]
+    [InlineData("Sans retard")]
+    public void OrdinaryWordsPass(string text)
+    {
+        Assert.Null(Names.Check(text).Refused);
+        Assert.Null(Texts.Check(text).Refused);
+        Assert.Null(Texts.Check($"we, {text}, you").Refused);
+    }
+
     /// <summary>Whoever names a guild after a hero or a thing of the game is not told off.</summary>
     [Fact]
     public void LeavesTheNamesOfTheGame()
@@ -199,6 +226,7 @@ public sealed class WordListTests(PostgresFixture postgres)
     {
         foreach (var name in new[] { "Mississ1pp1 Kn1g", "Scunthorpe Dicks", "ssssssssssssssss", "s5s5s5s5s5s5s5s5", "v v v v v v v v" })
         {
+            // The costliest of these takes 2,687 steps now and took 3,148 while the lists were made. The rest is room for new words.
             Assert.InRange(Steps(Shipped.Names, name), 1, 5_000);
             var took = new double[501];
             for (var i = 0; i < took.Length; i++)
@@ -236,12 +264,16 @@ public sealed class WordListTests(PostgresFixture postgres)
     [InlineData("sS5")]
     [InlineData("pu")]
     [InlineData("Scunthorpe ")]
-    public void NoTextIsSlow(string unit)
+    // The worst one known: "!" lets the whole text be checked a second time with "1" for it, and a sharp s is two letters inside. 396,538 steps when
+    // it was found, so only these two have a higher limit, with room for new words.
+    [InlineData("!\u00DF", 500_000)]
+    [InlineData("\u00DF!", 500_000)]
+    public void NoTextIsSlow(string unit, long limit = 200_000)
     {
         string Text(int letters) => string.Concat(Enumerable.Repeat(unit, letters))[..letters];
         Assert.NotEqual(NameRefusal.SignNotAllowed, Texts.Check(Text(200)).Refused);
         var (half, all) = (Steps(Shipped.Texts, Text(100)), Steps(Shipped.Texts, Text(200)));
-        Assert.True(all < 200_000 && all < (5 * half) + 100, $"{half} steps for 100 letters, {all} for 200");
+        Assert.True(all < limit && all < (5 * half) + 100, $"{half} steps for 100 letters, {all} for 200");
     }
 
     [Fact]
