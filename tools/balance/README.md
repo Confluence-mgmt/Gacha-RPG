@@ -65,10 +65,10 @@ Players change it for each unit as before. 2026-12-27, with the longer abilities
 
     stage and setting of a new unit                                      wins  real time  lost in wave 1  in wave 2  in wave 3
     ------------------------------------------------------------------  -----  ---------  --------------  ---------  ---------
-    fire_giant_advanced, a: everything for the boss only                      0%          -            1000          0          0
-    fire_giant_advanced, b: skill On, the rest for the boss only           35.1%      141 s               0          0        649
-    fire_giant_advanced, c: skill and items On, Arts for the boss only     86.3%       98 s               0          0        137
-    fire_giant_advanced, d: everything On                                  76.1%       81 s               0          0        239
+    fire_giant_advanced, a: everything for the boss only                   0%          -            1000          0          0
+    fire_giant_advanced, b: skill On, the rest for the boss only        35.1%      141 s               0          0        649
+    fire_giant_advanced, c: skill and items On, Arts for the boss only  86.3%       98 s               0          0        137
+    fire_giant_advanced, d: everything On                               76.1%       81 s               0          0        239
 
 In a and b the items wait for the boss, and with them all the healing. After a change of the fight, look at this table again;
 `ANewUnitHasTheFirstSettingThatWins` holds the choice.
