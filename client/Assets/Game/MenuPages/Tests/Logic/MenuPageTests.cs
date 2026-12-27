@@ -303,6 +303,26 @@ namespace Game.MenuPages.Tests
             Assert.AreEqual("Get my data", menu.Part("Export").Text);
         }
 
+        /// <summary>T-101: he has gone on before the answer is there. The way back that this page takes then is not one of the next page.</summary>
+        [Test]
+        public void TheDeletionLeavesNoOtherPage([Values(false, true)] bool goes)
+        {
+            using var menu = Open(out var calls, out _, "PersonalData");
+            menu.Tap("Delete");
+            menu.Pass(1000);
+            menu.Tap("Wait");
+            menu.Pass(1000);
+            menu.Hold = true;
+            menu.Tap("Sure");
+            menu.Pass(100);
+            if (goes) Assert.IsTrue(menu.Desk.Go("Support"));
+            menu.Pass(1000);
+            menu.Hold = false;
+            menu.Pass(1500);
+            Assert.IsTrue(calls.Deletion.IsRunning);
+            Assert.AreEqual(goes ? "Support" : "Personal data", menu.Part("Title").Text);
+        }
+
         private static void DeletionLater()
         {
             using var menu = Open(out var calls, out _, "PersonalData", c => (c.CardDays, c.OpenPayments) = (12, 2));

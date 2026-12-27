@@ -16,7 +16,7 @@ namespace Game.RoomScreens
 
         private RoomSession? _session;
         private Func<RoomSession, Task<RoomAnswer?>>? _wanted;
-        private bool _here, _connects, _sends, _back;
+        private bool _connects, _sends, _back;
         private float _waits;
         private MessagePopUp? _offline;
 
@@ -25,7 +25,6 @@ namespace Game.RoomScreens
 
         public sealed override async Task LoadAsync()
         {
-            _here = true;
             await ConnectAsync();
             await LoadListsAsync();
         }
@@ -41,7 +40,7 @@ namespace Game.RoomScreens
             {
                 var session = new RoomSession(Desk.Server);
                 var back = await session.OpenAsync();
-                if (_here) (_session, _back) = (session, back);
+                if (Stands) (_session, _back) = (session, back);
                 else _ = session.LeaveAsync(false);
             }
             catch (Exception)
@@ -61,10 +60,10 @@ namespace Game.RoomScreens
             if (_session is { } session)
             {
                 session.Tick(milliseconds);
-                if (session.TakeFault() is { } fault) Desk.Trouble(fault);
+                if (session.TakeFault() is { } fault) RoomPlaces.Trouble(Desk, fault, Stands);
                 if (session.Room != null)
                 {
-                    if (Desk.Page != this) return; // he is on his way somewhere else, and Left ends it
+                    if (!Stands) return; // he is on his way somewhere else, and Left ends it
                     if (!Desk.Go(new RoomPage(session, _back))) return;
                     (_session, _wanted) = (null, null);
                     Forget();
@@ -92,13 +91,12 @@ namespace Game.RoomScreens
             _session = null;
             if (code == RoomsErrorCodes.NoRoom || code == RoomsErrorCodes.OtherPhone) return;
             _wanted = null;
-            RoomPlaces.Refuse(Desk, code, null);
+            RoomPlaces.Refuse(Desk, code, null, Stands);
             Show();
         }
 
         public override void Left()
         {
-            _here = false;
             // Whoever sat in the room before he came here keeps his seat: perhaps a fight of his is running there.
             if (_session is { } session) _ = session.LeaveAsync(!_back);
             (_session, _wanted) = (null, null);
@@ -116,7 +114,7 @@ namespace Game.RoomScreens
         /// <summary>One way into a room. It is sent now or as soon as there is a line. What the room says comes with a later Tick.</summary>
         protected void Enter(Func<RoomSession, Task<RoomAnswer?>> ask)
         {
-            if (Asks || Desk.Page != this) return;
+            if (Asks || !Stands) return;
             (_wanted, _waits) = (ask, 0);
             if (_session?.Line == RoomLine.Lost) _session.TryNow();
             Show();
@@ -131,7 +129,7 @@ namespace Game.RoomScreens
             catch (Exception e)
             {
                 if (_wanted == ask) _wanted = null;
-                Desk.Trouble(e);
+                RoomPlaces.Trouble(Desk, e, Stands);
             }
             finally { _sends = false; }
             // Null: the line broke. When it is back the session knows whether he sits there. If not, it is sent again.
@@ -139,7 +137,7 @@ namespace Game.RoomScreens
             if (answer?.Refused is { } no)
             {
                 _wanted = null;
-                RoomPlaces.Refuse(Desk, no, answer.Off);
+                RoomPlaces.Refuse(Desk, no, answer.Off, Stands);
             }
             Show();
         }

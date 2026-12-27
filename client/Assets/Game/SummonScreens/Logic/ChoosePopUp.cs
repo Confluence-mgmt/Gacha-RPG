@@ -69,6 +69,7 @@ namespace Game.SummonScreens
 
         public override void Tapped(string id)
         {
+            if (Desk.Busy) return; // the bell rings here
             if (id == "Close") Desk.Close(this);
             else if (id.StartsWith(Card, StringComparison.Ordinal))
             {

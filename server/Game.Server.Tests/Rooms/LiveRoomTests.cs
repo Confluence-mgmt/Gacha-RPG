@@ -20,7 +20,7 @@ public sealed class LiveRoomTests
     {
         _phone = new(Guid.NewGuid(), Guid.NewGuid(), _screen, () => _isCut = true, 20, 0);
         _room = new(RoomSamples.Spec, "ABCDEF", "raid", _phone.Player, _phone.Id, 0);
-        _live = new(_room, RoomKind.Code, 1_000, Stopwatch.GetTimestamp, NullLogger.Instance);
+        _live = new(_room, RoomKind.Code, 1_000, Stopwatch.GetTimestamp, NullLogger.Instance) { QuietAfterMs = 3_000 };
         _live.EnterFirst(_phone, 0);
         Assert.Null(_live.ChooseUnits(_phone, [100, 101, 102, 103], RoomChoice.None, 0));
         Assert.Null(_live.Do(_phone, 0, room => room.SetReady(_phone.Player, _phone.Id, true, room.Version, 0)));
@@ -61,6 +61,7 @@ public sealed class LiveRoomTests
     public void AutoTakesOverThreeSecondsAfterTheLastSign()
     {
         var fight = Begin(AutoMode.Off);
+        _phone.Heard(4_000);
         for (var now = 3_034L; now <= 6_000; now += 34) _live.Frame(now);
         _phone.Gone(4_000);
         _live.Lost(_phone, 6_000);
@@ -71,12 +72,121 @@ public sealed class LiveRoomTests
         Assert.NotEmpty(fight.Log);
     }
 
-    private RaidFight Begin(AutoMode mode = AutoMode.On)
+    /// <summary>We ended the connection. Its line was there for longer than its app: the seat counts from the one, auto from the other, also when the fight begins only then.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AutoCountsFromTheAppAndTheSeatFromTheLine(bool isBeforeTheFight)
     {
-        var start = Assert.IsType<RoomWork.Start>(_live.Frame(3_000));
+        _phone.Heard(1_000);
+        _phone.Gone(2_900, 1_000);
+        if (isBeforeTheFight) _live.Lost(_phone, 2_950);
+        var fight = Begin(AutoMode.Off);
+        if (!isBeforeTheFight) _live.Lost(_phone, 3_000);
+        Assert.Equal(2_900, _room.Seats[0].LostAt);
+        for (var now = 3_034L; now <= 3_950; now += 34) _live.Frame(now);
+        Assert.Empty(fight.Log);
+        for (var now = 3_970L; now <= 4_150; now += 34) _live.Frame(now);
+        Assert.NotEmpty(fight.Log);
+    }
+
+    /// <summary>Its connection is there and nothing comes over it. The next word is a tap, before the loop has come round again: it counts, and auto is off before it.</summary>
+    [Fact]
+    public void ATapAfterSilenceCountsAtOnce()
+    {
+        _phone.Heard(3_000);
+        var fight = Begin(AutoMode.Off);
+        var now = 3_034L;
+        for (; now < 6_000; now += 34) _live.Frame(now);
+        Assert.Empty(fight.Log);
+        Assert.True(IsHere());
+        for (; now < 6_100; now += 34) _live.Frame(now);
+        Assert.NotEmpty(fight.Log);
+        Assert.All(fight.Log, input => Assert.True(input.TryReadAuto(out _, out var mode) && mode == AutoMode.On));
+        Assert.False(IsHere());
+
+        var (taken, tick) = (fight.Log.Count, fight.Tick);
+        _phone.Heard(now);
+        Assert.Null(_live.Do(_phone, now, room => room.Offer(_phone.Player, _phone.Id, new(Guid.NewGuid(), tick, 0, InputAction.Skill))));
+        Assert.True(IsHere());
+        for (var i = 0; i < 3; i++) _live.Frame(now += 34);
+        var after = fight.Log.Skip(taken).ToArray();
+        Assert.Equal(taken + 1, after.Length); // each setting back, and the tap behind them
+        Assert.All(after[..^1], input => Assert.True(input.TryReadAuto(out _, out var mode) && mode == AutoMode.Off));
+        Assert.Equal(InputAction.Skill, after[^1].Action);
+
+        bool IsHere() => _screen.Told.OfType<RoomInfo>().Last().Seats[0].Here;
+    }
+
+    /// <summary>The server stood still for 5 seconds and heard nobody. That is no silence of the phones, and what was silent before is not forgotten.</summary>
+    [Fact]
+    public void APauseOfTheServerIsNoSilence()
+    {
+        _phone.Heard(3_000);
+        var fight = Begin(AutoMode.Off);
+        var now = 3_034L;
+        for (; now < 5_000; now += 34) _live.Frame(now);
+        for (now += 5_000; now < 10_980; now += 34) _live.Frame(now); // 2 seconds before the pause, and almost one after it
+        Assert.Empty(fight.Log);
+        for (; now < 11_200; now += 34) _live.Frame(now);
+        Assert.NotEmpty(fight.Log);
+    }
+
+    [Fact]
+    public void WhoComesOverANewLineAfterSilenceIsHere()
+    {
+        _phone.Heard(3_000);
+        var fight = Begin(AutoMode.Off);
+        var now = 3_034L;
+        for (; now < 8_000; now += 34) _live.Frame(now);
+        Assert.True(_room.Seats[0].IsQuiet);
+        var taken = fight.Log.Count;
+
+        var screen = new RoomScreen();
+        var next = new RoomPhone(_phone.Player, Guid.NewGuid(), screen, () => { }, 20, now);
+        Assert.Null(_live.Enter(next, now, null, () => true));
+        for (var i = 0; i < 3; i++) _live.Frame(now += 34);
+        Assert.True(screen.Told.OfType<RoomInfo>().Last().Seats[0].Here);
+        Assert.Equal(2 * taken, fight.Log.Count);
+    }
+
+    /// <summary>It was silent in one fight, came back for the next and was silent again. The first silence says nothing about the second.</summary>
+    [Fact]
+    public void SilenceInOneFightIsNotThatInTheNext()
+    {
+        _phone.Heard(3_000);
+        var end = Assert.IsType<RoomWork.End>(ToTheEnd(Begin()));
+        _live.Settled(end.Report.Fight, RoomOutcome.Won, 60_000);
+        _phone.Heard(60_100);
+        Assert.Null(_live.Do(_phone, 60_100, room => room.Again(_phone.Player, _phone.Id, 60_100)));
+        Assert.Null(_live.ChooseUnits(_phone, [100, 101, 102, 103], RoomChoice.None, 60_100));
+        Assert.Null(_live.Do(_phone, 60_100, room => room.SetReady(_phone.Player, _phone.Id, true, room.Version, 60_100)));
+        for (var now = 60_100L; now < 63_100; now += 34) _live.Frame(now);
+        var fight = Begin(AutoMode.Off, 63_200);
+        for (var now = 63_234L; now < 63_400; now += 34) _live.Frame(now);
+        Assert.NotEmpty(fight.Log);
+        Assert.True(_room.Seats[0].IsQuiet);
+    }
+
+    /// <summary>Silence belongs to one fight. The results show everybody who is connected.</summary>
+    [Fact]
+    public void AfterTheFightNobodyIsAwayWhoIsConnected()
+    {
+        _phone.Heard(3_000);
+        var fight = Begin();
+        var end = Assert.IsType<RoomWork.End>(ToTheEnd(fight));
+        Assert.True(_room.Seats[0].IsQuiet);
+        _live.Settled(end.Report.Fight, RoomOutcome.Won, 60_000);
+        Assert.False(_room.Seats[0].IsQuiet);
+        Assert.True(_screen.Told.OfType<RoomInfo>().Last().Seats[0].Here);
+    }
+
+    private RaidFight Begin(AutoMode mode = AutoMode.On, long at = 3_000)
+    {
+        var start = Assert.IsType<RoomWork.Start>(_live.Frame(at));
         var setup = RoomSamples.Setup(start.Order, mode, 900_000);
         var fight = new RaidFight(RoomSamples.Spec, RoomSamples.Rules, setup, 5);
-        Assert.True(_live.Begin(new(start.Order, "s_raid", "", new Beginning(RoomSamples.Rules, setup, 5), [], fight), 3_000));
+        Assert.True(_live.Begin(new(start.Order, "s_raid", "", new Beginning(RoomSamples.Rules, setup, 5), [], fight), at));
         return fight;
     }
 
