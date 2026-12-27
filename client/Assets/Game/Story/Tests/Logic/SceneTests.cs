@@ -502,7 +502,7 @@ namespace Game.Story.Tests
             var longest = string.Join(" ", Enumerable.Repeat("overwhelm", 11)) + " oak";
             Assert.AreEqual((12, 113), (longest.Split(' ').Length, longest.Length));
             Assert.IsFalse(Letters.Fit(With(longest), _menu.Look));
-            Assert.IsTrue(Letters.Fit(With("When this is over, you and I will talk."), _menu.Look));
+            Assert.IsTrue(Letters.Fit(With(string.Join(" ", Enumerable.Repeat("overwhelm", 8))), _menu.Look), "three lines have room");
         }
 
         /// <summary>The app does not bring a picture that the file names: the sign and the name stand there, and it is told once.</summary>
