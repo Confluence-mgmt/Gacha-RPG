@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T20:23Z | T-158 is on main
+Heartbeat: 2026-12-27T20:31Z | PR 178 is approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,7 +25,7 @@ Running: review of PR 170, merges of PR 177 (cure of the shaky arena test) and P
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-137 | PR 170: repaired at `3a560103`, review 2 (last) | claude/T-137-sharp-figures |
-| T-158 | on main; a PR for claude/T-158-paid | claude/T-158-packer |
+| T-158 | on main; PR 178 (the paid pictures) is approved at `130740d1`, merges after PR 172 | claude/T-158-paid |
 | T-157 | PR 172: approved, waits for its merge | claude/T-157-sheet-reader |
 | T-140 | PR 174: built at `306ed860`, fresh reader and review 1 | claude/T-140-names |
 | T-156 | finish, then PR | claude/T-156-ability-times |
