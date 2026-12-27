@@ -198,7 +198,7 @@ namespace Game.Story.Tests
             {
                 var name = scene.Stage + " " + scene.When;
                 Assert.IsTrue(stages.TryFindById(scene.Stage, out var stage) && stage.Story is { HardOf: null }, name + " is no Normal stage of the story");
-                Assert.That(scene.Lines.Count, Is.InRange(1, 10), name);
+                Assert.That(scene.Lines.Count, Is.InRange(6, 10), name); // rule 1 of part 7 of docs/CAMPAIGN.md
                 foreach (var who in new[] { scene.Left, scene.Right }.Where(w => w != null)) CollectionAssert.Contains(scene.Lines.Select(l => l.Who), who, name + ": who stands there says something");
                 foreach (var line in scene.Lines)
                 {
@@ -467,6 +467,7 @@ namespace Game.Story.Tests
                 _menu.Pass(50);
                 foreach (var id in new[] { MenuFrame.Main, "Look", "Story", "Next", MenuFrame.Back }) Assert.IsFalse(_menu.Tap(id), id + " after " + (ms + 50));
             }
+            Assert.IsTrue(_menu.Desk.PopUp is { HasClose: false } && !_menu.Has(MenuFrame.Close), "a breath has nothing to close");
             Assert.IsTrue(_menu.Desk.BackPressed(), "the back gesture is taken too");
             Assert.IsTrue(_menu.Desk.Page is PreparePage);
             _menu.Pass(350);
