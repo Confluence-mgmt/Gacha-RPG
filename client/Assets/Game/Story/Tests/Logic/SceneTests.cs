@@ -198,7 +198,7 @@ namespace Game.Story.Tests
             {
                 var name = scene.Stage + " " + scene.When;
                 Assert.IsTrue(stages.TryFindById(scene.Stage, out var stage) && stage.Story is { HardOf: null }, name + " is no Normal stage of the story");
-                Assert.That(scene.Lines.Count, Is.InRange(1, 10), name);
+                Assert.That(scene.Lines.Count, Is.InRange(6, 10), name); // rule 1 of part 7 of docs/CAMPAIGN.md
                 foreach (var who in new[] { scene.Left, scene.Right }.Where(w => w != null)) CollectionAssert.Contains(scene.Lines.Select(l => l.Who), who, name + ": who stands there says something");
                 foreach (var line in scene.Lines)
                 {

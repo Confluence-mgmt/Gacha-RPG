@@ -11,9 +11,9 @@ Stage name, then the line on the list of stages (from `docs/CAMPAIGN.md`, word f
 > *before the fight (a decision)*  
 > **Kaeda:** Karrow fell years ago. It should be cold by now.  
 > **Maren:** Infinity did this, the mages' machine. It should have stopped the war.  
-> **Maren:** Whoever won here is still here. He carries a piece of it.  
+> **Maren:** This is a Fragment now. Whoever won here is still here.  
 > **Kaeda:** Gorvane. I served under him.  
-> **Maren:** Take his piece and morning comes. I think.  
+> **Maren:** He holds a piece of Infinity. Without it, morning comes. I think.  
 > **Kaeda:** You think.  
 > **Maren:** I saw drawings, once. They were good drawings.  
 > **Kaeda:** And the portal?  

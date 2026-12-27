@@ -210,6 +210,34 @@ namespace Game.Strings.Tests
             }
         }
 
+        /// <summary>Every name that T-140 replaced: items, chapters, stages, enemies, events with their shops and coins, the places of each chapter, heroes, the game.</summary>
+        private const string OldNames =
+            "Clapper Spear|Mending Chime|Warding Bell|Market Bell|Tuning Fork|Ringing Steel|Bell Market|" +
+            "The Last Forge|The Drowned Choir|The Sleeping Root|" +
+            "Cold Ashes|Embers on the Road|The Slag Yard|Hounds at the Gate|A Broken Bellows|The Quiet Anvils|Smoke over the Mill|The Knight of Cinders|Under the Great Bell|The Bell Warden|" +
+            "Wet Stones|The Mist Ferry|Lanterns in the Reeds|A Song without Singers|The Sunken Market|Crabs on the Stair|The Long Low Tide|The Knight of the Deep|The Tide Cantor|" +
+            "Moss on the Milestones|The Spore Lights|A Wall of Thorns|The Hollow Orchard|Boulders that Breathe|The Green Stair|Where the Birds Stopped|The Knight of Briars|The Heartwood Door|The Root Regent|" +
+            "Bell Warden|Boulder Crab|Brine Crab|Cinder Moth|Dawn Hound|Drowned Knight|Dusk Hound|Ember Hound|Furnace Knight|Mist Moth|Moss Hound|Root Knight|Root Regent|Slag Crab|Spore Moth|Tide Cantor|Tide Hound|" +
+            "The Great Rope|The Choir Comes Ashore|The Choir Loft|Wet Hymn Sheet|Every Hammer at Once|The Nail Barrel|The Root Turns Over|The Acorn Cart|Restless Acorn|" +
+            "The Empty Ferry|The Lantern Boat|Reed Lantern|The Tinkers' Fair|The Button Tray|Brass Button|Kites over the Isles|The Kite Stall|Kite Ribbon|" +
+            "The Cold Road|The Outer Yards|The Anvil Hall|The Burnt Mill|Below the Bell|The Wet Shore|The Reed Lanes|The Drowned Streets|The Low Tide|The Nave|" +
+            "The Old Milestones|The Thorn Wall|The Breathing Hills|The Silent Wood|The Heartwood|" +
+            "Gacha RPG|Bram Aldergrave|Dorrin Ashe";
+
+        /// <summary>None of them comes back, not even inside another name or a sentence.</summary>
+        [Fact]
+        public void NoOldName()
+        {
+            var old = new Regex(@"\b(" + string.Join("|", OldNames.Split('|').Select(Regex.Escape)) + @")\b", RegexOptions.IgnoreCase);
+            Assert.All(new[] { "Worn Tuning Fork", "You are at the nail barrel." }, w => Assert.Matches(old, w));
+            Assert.DoesNotMatch(old, "The Flooded Nave"); // it kept its name
+            foreach (var (file, json) in Real("names").Concat(Real("text")))
+            {
+                using var words = JsonDocument.Parse(json);
+                Assert.All(words.RootElement.EnumerateObject(), p => Assert.False(old.IsMatch(p.Value.GetString()!), file + " " + p.Name + ": " + p.Value));
+            }
+        }
+
         /// <summary>The first ten are called as docs/tickets/first-ten.md calls them, and the names they had before stand nowhere.</summary>
         [Fact]
         public void TheTen()

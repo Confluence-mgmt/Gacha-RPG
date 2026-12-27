@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -448,6 +449,20 @@ namespace Game.Quests.Tests
             _menu.Pass(500);
             Assert.AreEqual(1, _menu.Desk.Player.Daily.Energy.Points);
             Assert.IsTrue(_menu.Desk.PopUp is EnergyPopUp);
+        }
+
+        /// <summary>The chapters that are not built yet have their sign already: one without a picture would be an empty button on the day they come.</summary>
+        [Test]
+        public void EverySignOfTheMapIsPainted()
+        {
+            var icons = (string[])typeof(MapPage).GetField("Icons", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+            CollectionAssert.AreEqual(new[] { "element_fire", "element_water", "element_earth", "element_light", "element_dark" }, icons, "the elements of the first five worlds, docs/CAMPAIGN.md");
+            foreach (var icon in icons)
+            {
+                var sign = Game.UiKit.Parts.Build(new Element { Id = "X", Part = "icon-button", Form = "round", Icon = icon, Text = "Chapter" }, new Box(0, 0, 190, 190), _menu.Look).Single(p => p.Id == "X/Icon").Picture;
+                foreach (var picture in new[] { sign, icon }) // open, and gray when closed
+                    Assert.IsTrue(File.Exists(Path.Combine(PaperMenu.Repo, "client/Assets/Art/UiKit/Resources/Looks/Plain/Pictures", picture + ".png")), picture);
+            }
         }
 
         [Test]
