@@ -17,7 +17,9 @@ player taps Go on. The way is that of replays in deterministic games and of the 
 | The file is cut in a block, changed, empty, of another fight, another player, another version of the app or another config | "This battle cannot go on", with Close and Give up. The server gives the energy back as always |
 | The file is whole, and the sim comes to another hash at any mark | the same words |
 | No file | the fight begins: its start was paid and the answer lost, or it was begun on another phone |
-| The phone has no room | the fight goes on and the writer tries again each second. What is on the disk stays whole, so a closed app goes on from there |
+| The phone has no room | the fight goes on and the writer tries again each second. A failed write is cut off at once, so what is on the disk stays whole and a closed app goes on from there |
+| The phone never had room for this fight, not even for its start | there is no file, so the fight begins anew |
+| The file cannot be read now: the disk hung while he left the fight and the old writer still has it, or the system refuses | "Not ready yet", with Close and Try again |
 | Nobody knows whether it was given up | the file stays |
 
 ## The file
@@ -47,4 +49,5 @@ the server knows (`Battles/README.md`) takes 120 to 160 ms on a fast machine and
 ## What it does not hold
 
 - Whoever deletes the file, or the app, begins the fight anew. So does whoever gives it up: the server gives the same seed again (`Battles/README.md`). A changed app can try at home anyway.
+- An old whole copy of the file is accepted: whoever copies it away and puts it back later goes on from that earlier moment. Nothing on the phone alone can tell.
 - `Continue` (spec 17.3): the file holds it, but nobody asks the server for it yet.

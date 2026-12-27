@@ -17,6 +17,7 @@ namespace Game.Resume
 
         private readonly object _gate = new object();
         private readonly Func<bool, Stream> _open;
+        private readonly Action _drop;
         private readonly Action<string> _report;
         private readonly Thread _thread;
         private BattleInput[] _taps = new BattleInput[64], _out = new BattleInput[64];
@@ -29,10 +30,11 @@ namespace Game.Resume
         private bool _hasNew, _wantsNow, _wantsSure, _ends, _failed;
 
         /// <param name="open">Opens the file, on the thread of this one. True: as a new one.</param>
+        /// <param name="drop">Takes the file away, on the same thread.</param>
         /// <param name="saved">What it holds already: it goes on behind that. Null: a new file.</param>
-        public TapWriter(Func<bool, Stream> open, FightName name, SavedFight? saved, ulong startHash, Action<string> report)
+        public TapWriter(Func<bool, Stream> open, Action drop, FightName name, SavedFight? saved, ulong startHash, Action<string> report)
         {
-            (_open, _report) = (open, report);
+            (_open, _drop, _report) = (open, drop, report);
             if (saved == null)
             {
                 _head = SavedFight.Begin(name, startHash, ref _sum);
@@ -52,6 +54,9 @@ namespace Game.Resume
 
         /// <summary>It cannot write now, and tries again and again.</summary>
         public bool Fails => Volatile.Read(ref _failed);
+
+        /// <summary>It has let go of the file. After Dispose this can take longer, when the disk hangs.</summary>
+        public bool IsDone => !_thread.IsAlive;
 
         /// <summary>The fight has played this tick with these taps. All in one step: the thread may take what is there at any moment, and a mark must not hold a tap that comes after it.</summary>
         /// <param name="now">Do not wait for the next mark.</param>
@@ -120,6 +125,22 @@ namespace Game.Resume
             }
         }
 
+        /// <summary>At once, not at the next try: the app can be closed before that, and a file with a half block at its end is refused. An empty one too, so that goes.</summary>
+        private void CutBack()
+        {
+            try
+            {
+                if (_length == 0)
+                {
+                    _drop();
+                    return;
+                }
+                using var file = _open(false);
+                file.SetLength(_length);
+            }
+            catch (Exception) { } // the next try does it
+        }
+
         /// <summary>Tries until it works. False: it did not, and the fight is over.</summary>
         private bool Put(int tick, ulong hash, int count, bool sure)
         {
@@ -137,7 +158,7 @@ namespace Game.Resume
                     if (_file == null)
                     {
                         _file = _open(_length == 0);
-                        // What a failed try has left behind goes, or the block after it could not be read.
+                        // CutBack may have failed too, and the block after a half one could not be read.
                         _file.SetLength(_length);
                         _file.Position = _length;
                     }
@@ -156,6 +177,7 @@ namespace Game.Resume
                     try { _file?.Dispose(); }
                     catch (Exception) { } // it is opened anew
                     _file = null;
+                    CutBack();
                     lock (_gate)
                     {
                         _failed = true;

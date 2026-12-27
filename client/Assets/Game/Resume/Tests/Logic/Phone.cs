@@ -98,6 +98,13 @@ namespace Game.Resume.Tests
             Order = null;
             if (!Menu.Has(MenuFrame.Main)) Battle();
             Tap(MenuFrame.Main);
+            return GoOnAsked();
+        }
+
+        /// <summary>The pop-up with Go on stands there already.</summary>
+        public bool GoOnAsked()
+        {
+            Order = null;
             Tap("GoOn");
             if (Order == null) return false;
             Scene();

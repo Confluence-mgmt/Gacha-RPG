@@ -36,12 +36,12 @@ namespace Game.Resume
             _ready = null;
             var name = new FightName(SignIn.Player, battle, _appVersion);
             var config = desk.Config;
-            var isKept = false;
+            bool isKept = false, isBusy = false;
             Ready? ready = null;
             if (order != null)
                 ready = await _aside(() =>
                 {
-                    isKept = _files.TryRead(name, out var saved);
+                    isKept = _files.TryRead(name, out var saved, out isBusy);
                     if (saved == null) return null;
                     try
                     {
@@ -56,6 +56,7 @@ namespace Game.Resume
                 });
             // Nothing here: it never began on this phone, as when the answer to its start was lost.
             if (order != null && !isKept) return (order, null);
+            if (isBusy) return (null, NotYet(desk));
             if (ready == null) return (null, Stuck(desk, battle));
             _ready = ready;
             return (new FightOrder(order!.Stage, order.Party, order.Seed, ready.Fight), null);
@@ -73,6 +74,10 @@ namespace Game.Resume
 
         /// <summary>For QuestFight.Over.</summary>
         public void Over(Guid token) => _files.Forget(SignIn.Player, token);
+
+        /// <summary>Nothing is wrong with the fight, so there is no word of giving it up. Try again asks the server anew: its time may be over meanwhile.</summary>
+        private static MessagePopUp NotYet(MenuDesk desk) => new MessagePopUp(desk.Words.Text(TextIds.BusyTitle), desk.Words.Text(TextIds.BusyBody),
+            desk.Words.Text(Menu.TextIds.Close), desk.Words.Text(TextIds.TryAgain), () => desk.Open(new OpenBattlePopUp()));
 
         private static MessagePopUp Stuck(MenuDesk desk, BattleInfo battle) => new MessagePopUp(
             desk.Words.Text(TextIds.Title), desk.Words.Text(battle.CostBack > 0 ? TextIds.BodyBack : TextIds.Body, ("stage", Stages.Name(desk, battle.Stage)), ("energy", battle.CostBack)),

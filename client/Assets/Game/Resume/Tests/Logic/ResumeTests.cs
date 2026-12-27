@@ -133,6 +133,7 @@ namespace Game.Resume.Tests
             }
             Assert.GreaterOrEqual(fight.State.Tick, last + 60);
             Assert.GreaterOrEqual(clock.ElapsedMilliseconds, FightRecorder.LongestHoldMs - 50);
+            Assert.Less(clock.ElapsedMilliseconds, 5000, "a player waits no longer for that");
             disk.LetGo();
             _phone.Recorder.Settle(5000);
             Assert.AreEqual(fight.Hash, OnTheDisk()!.Marks.Last().Hash);
@@ -165,6 +166,73 @@ namespace Game.Resume.Tests
             Assert.AreEqual(1, _phone.Reports.Count, "said once");
         }
 
+        /// <summary>The app can be closed while the disk is full, or the fight be left then: the half block of a failed write does not stay.</summary>
+        [Test]
+        public void WholeWhileTheDiskIsFull()
+        {
+            var disk = new Disk();
+            _phone.Files.OpenFile = disk.Open;
+            var name = new FightName(Guid.NewGuid(), Guid.NewGuid(), "1.0", "config", 1);
+            int whole = 0, reads = 0;
+            using (var writer = _phone.Files.Writer(name, null, 7))
+            {
+                Reach(writer, 1, 40);
+                writer.Settle(5000);
+                Assert.AreEqual(40, writer.Written);
+                disk.IsFull = true;
+                Reach(writer, 41, 60);
+                _phone.WaitUntil(() => writer.Fails, "the disk is full");
+                // Each try leaves a half block for a moment, and there are some more of them in this time.
+                for (; disk.Halves < 3; Thread.Sleep(5))
+                {
+                    reads++;
+                    if (OnTheDisk() is { } saved && saved.Marks.Last().Tick == 40) whole++;
+                }
+                Assert.Greater(whole, reads * 9 / 10, "of " + reads);
+                Assert.AreEqual(40, writer.Written);
+            }
+            Assert.IsTrue(disk.IsFull);
+            Assert.AreEqual(40, OnTheDisk()?.Marks.Last().Tick, "after Dispose");
+        }
+
+        /// <summary>Not even the start could be written. Then there is no file, for an empty one would be a damaged one, and the fight begins anew.</summary>
+        [Test]
+        public void FullFromTheStart()
+        {
+            var disk = new Disk { IsFull = true };
+            _phone.Files.OpenFile = disk.Open;
+            _phone.Begin(Phone.Long);
+            Play(30, new Thumbs(5));
+            _phone.WaitUntil(() => disk.Halves > 0, "the disk is full");
+            _phone.Recorder!.Dispose();
+            Assert.IsEmpty(_phone.Kept);
+            _phone.AnotherStart();
+            Assert.IsTrue(_phone.GoOn());
+            Assert.AreEqual(0, _phone.Fight!.State.Tick);
+        }
+
+        private static void Reach(TapWriter writer, int first, int last)
+        {
+            for (var tick = first; tick <= last; tick++) writer.Reached(tick, 7, new[] { new BattleInput(tick, 0, 0, InputAction.Skill) }, 1, false);
+        }
+
+        /// <summary>The scene ends while the fight is held: its clock is free again.</summary>
+        [Test]
+        public void NoHoldIsLeft()
+        {
+            var disk = new Disk();
+            _phone.Files.OpenFile = disk.Open;
+            _phone.Begin(Phone.Long);
+            var fight = _phone.Fight!;
+            fight.SkipMoment();
+            disk.Hold();
+            for (var i = 0; i < 200 && !fight.Clock.IsHeld; i++) fight.Pass(Phone.Tick);
+            Assert.AreEqual(Hold.Saving, fight.Clock.Holds);
+            disk.LetGo();
+            _phone.Recorder!.Dispose();
+            Assert.AreEqual((Hold)0, fight.Clock.Holds);
+        }
+
         /// <summary>The disk takes its part at any moment, also between a tap and its tick: no mark may hold a tap that comes after it.</summary>
         [Test]
         public void TheDiskComesAtAnyMoment()
@@ -180,7 +248,7 @@ namespace Game.Resume.Tests
                     writer.Reached(tick, 7, tap, 1, false);
                 }
             }
-            Assert.IsTrue(_phone.Files.TryRead(name, out var saved));
+            Assert.IsTrue(_phone.Files.TryRead(name, out var saved, out _));
             Assert.IsNotNull(saved);
             Assert.AreEqual(200_000, saved!.Taps.Count);
         }
@@ -248,7 +316,8 @@ namespace Game.Resume.Tests
                     void Stop()
                     {
                         recorder.Settle(5000);
-                        Assert.IsTrue(_phone.Files.TryRead(name, out var saved));
+                        // As the next start of the app does: this one still writes there.
+                        Assert.IsTrue(new SavedFights(_phone.Folder, _phone.Reports.Add).TryRead(name, out var saved, out _));
                         stops.Add((saved!, Sums(whole, tally), whole.Hash, whole.Inputs.Count));
                     }
                 }
@@ -579,6 +648,91 @@ namespace Game.Resume.Tests
             Assert.IsNull(_phone.Menu.Desk.PopUp);
         }
 
+        /// <summary>Another player signed in while it caught up: he does not get the fight of the first one.</summary>
+        [Test]
+        public void AnotherPlayerMeanwhile()
+        {
+            _phone.Begin(Phone.Long);
+            Play(30, new Thumbs(4));
+            _phone.Close();
+            var turn = new System.Threading.Tasks.TaskCompletionSource<bool>();
+            var goOn = QuestFight.GoOn!;
+            QuestFight.GoOn = async (desk, battle, order) =>
+            {
+                var answer = await goOn(desk, battle, order);
+                await turn.Task;
+                return answer;
+            };
+            Assert.IsFalse(_phone.GoOn(), "it catches up");
+            SignIn.Enter(Guid.NewGuid(), () => DateTimeOffset.UtcNow);
+            turn.SetResult(true);
+            Assert.IsNull(_phone.Order);
+            Assert.IsNull(QuestFight.Now);
+            Assert.IsNull(_phone.Menu.Desk.PopUp, "and he can tap again");
+        }
+
+        /// <summary>The fight that stands somewhere in the middle goes to one scene. Whoever starts the order once more begins at the start.</summary>
+        [Test]
+        public void ItGoesOnOnlyOnce()
+        {
+            _phone.Begin(Phone.Long);
+            Play(30, new Thumbs(4));
+            var (order, standing) = (_phone.Order!, _phone.Fight!);
+            var goesOn = new FightOrder(order.Stage, order.Party, order.Seed, standing);
+            Assert.AreSame(standing, goesOn.Start(PaperMenu.Config));
+            var second = goesOn.Start(PaperMenu.Config);
+            Assert.AreNotSame(standing, second);
+            Assert.AreEqual(0, second.State.Tick);
+        }
+
+        /// <summary>Somebody still holds the file, or cannot read it now: nothing is damaged, so he may try again and is not asked to give it up.</summary>
+        [Test]
+        public void HeldByAnother()
+        {
+            _phone.Begin(Phone.Long);
+            Play(60, new Thumbs(4));
+            _phone.Close();
+            using (new FileStream(_phone.TheFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) NotYet();
+            TryAgain(60);
+        }
+
+        /// <summary>The disk hangs while he leaves the fight, and the writer is still at it when he comes back. Two at one file would break it.</summary>
+        [Test]
+        public void TheOldWriterIsStillThere()
+        {
+            var disk = new Disk();
+            _phone.Files.OpenFile = disk.Open;
+            _phone.Begin(Phone.Long);
+            Play(60, new Thumbs(4));
+            _phone.Recorder!.Settle(5000);
+            var name = OnTheDisk()!.Name;
+            disk.Hold();
+            Play(10, new Thumbs(5));
+            var hash = _phone.Fight!.Hash;
+            _phone.Recorder.Dispose();
+            _phone.Menu.ComeBack();
+            NotYet();
+            disk.LetGo();
+            _phone.WaitUntil(() => !_phone.Files.IsHeld(name), "the rest");
+            TryAgain(70);
+            Assert.AreEqual(hash, _phone.Fight!.Hash);
+        }
+
+        private void NotYet()
+        {
+            Assert.IsFalse(_phone.GoOn());
+            Assert.AreEqual("Not ready yet", _phone.Menu.Part("Box").Text);
+            Assert.AreEqual("Try again", _phone.Menu.Part("Yes").Text);
+            Assert.IsNotNull(_phone.Quests.Battle);
+        }
+
+        private void TryAgain(int tick)
+        {
+            _phone.Tap("Yes");
+            Assert.IsTrue(_phone.GoOnAsked());
+            Assert.AreEqual(tick, _phone.Fight!.State.Tick);
+        }
+
         // 5
 
         /// <summary>
@@ -601,7 +755,7 @@ namespace Game.Resume.Tests
                 }
             var longest = PaperMenu.Config.Combat.Battle.TimeLimitMs / 1000 * SimInfo.TicksPerSecond;
             Assert.GreaterOrEqual(fight.State.Tick, longest);
-            Assert.IsTrue(_phone.Files.TryRead(name, out var saved));
+            Assert.IsTrue(_phone.Files.TryRead(name, out var saved, out _));
 
             var again = order.Start(PaperMenu.Config);
             int ticks = 0, pictures = 0;
