@@ -40,7 +40,10 @@ namespace Game.Net
         private string? _token;
         private Guid _player;
 
-        /// <summary>Another number after each SignOut: what was under way before it belongs to an account that is gone.</summary>
+        /// <summary>
+        /// Another number after each SignOut, and when a login brought another player: what was under way before it belongs to an account
+        /// that is gone. Its answer comes out as SignedOutCode, however good it was.
+        /// </summary>
         private int _round;
 
         /// <summary>
@@ -358,15 +361,17 @@ namespace Game.Net
                 {
                     var answer = await TryAsync(call, bytes, call == LoginCall ? null : token, stop);
                     if (kept != null) _waiting.Done(kept);
+                    // Begun under another account: nobody may take it for his own. Only who deleted the account hears that it is done, as long as nobody new is there.
+                    if (round != _round) return deletes && IsSignedOut ? answer : throw SignedOut();
                     // An answer to a question that went out after the deletion was given up: the account is still there.
-                    if (round == _round && (deletes || call != LoginCall && !_deletionTravels && open == _deletionOpen))
+                    if (deletes || call != LoginCall && !_deletionTravels && open == _deletionOpen)
                     {
                         // What is done is said once, and never as "nothing happened" before.
                         var done = deletes && MessagePackSerializer.Deserialize<DeletionInfo>(answer).IsDone;
                         if (!done) Deletion(0);
                     }
-                    if (round == _round && call == WaitingRequests.AgeCall && MessagePackSerializer.Deserialize<PrivacyInfo>(answer).Band is { } band) BandHeard?.Invoke(band);
-                    if (round == _round && (call == DeleteCall || call == KeepCall)) Heard(MessagePackSerializer.Deserialize<DeletionInfo>(answer));
+                    if (call == WaitingRequests.AgeCall && MessagePackSerializer.Deserialize<PrivacyInfo>(answer).Band is { } band) BandHeard?.Invoke(band);
+                    if (call == DeleteCall || call == KeepCall) Heard(MessagePackSerializer.Deserialize<DeletionInfo>(answer));
                     return answer;
                 }
                 catch (RpcException e) when (!stop.IsCancellationRequested)

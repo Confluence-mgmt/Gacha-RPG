@@ -66,6 +66,9 @@ namespace Game.BattleOverlay
         public const string BasisTargetHealth = "battle.basis.target_health";
         public const string BasisOwnHealth = "battle.basis.own_health";
 
+        /// <summary>Of strings/text/arena.en.json: how the place is called everywhere else too.</summary>
+        public const string Arena = "arena.title";
+
         /// <summary>With the name of a Game.Sim.StatusKind or StatKind behind it.</summary>
         public const string StateOf = "battle.state.";
         public const string StatOf = "battle.stat.";

@@ -39,6 +39,7 @@ namespace Game.Sim
                 case EffectKind.GaugePerSecond: modules.Gauge.AddGenerator(ctx, source, target, effect); break;
                 case EffectKind.Push: modules.Movement.Push(ctx, source, target, effect.Amount); break;
                 case EffectKind.BreakDamage: modules.Break.AddBreakDamage(ctx, source, target, effect.Amount); break;
+                case EffectKind.BreakBarCut: modules.Break.CutBar(ctx, source, target, effect.RateBp); break;
                 case EffectKind.Revive: target.ReviveHealth = Math.Max(1, ShareOf(target.MaxHealth, effect.RateBp)); break;
                 case EffectKind.SpendHealth: SpendHealth(ctx, source, target, effect); break;
                 case EffectKind.CooldownCut:

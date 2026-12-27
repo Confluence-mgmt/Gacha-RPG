@@ -17,6 +17,20 @@ namespace Game.UiKit.Tests
         [TestCase("Join a room", "title", 293.8f)]
         public void AsWideAsInUnity(string words, string role, float wide) => Assert.AreEqual(wide, Letters.Width(words, KitFiles.Plain().Role(role)), wide * .035f);
 
+        /// <summary>The cards of a team stand close beside each other. A long name gets smaller there, a very long one is only its first word, and all of them stay on their card.</summary>
+        [TestCase("Level 120", "Level 120", "number")]
+        [TestCase("Kaeda Voss", "Kaeda Voss", "number")]
+        [TestCase("Bram Aldergrave", "Bram Aldergrave", "small")]
+        [TestCase("Wilhelmina Wintermere", "Wilhelmina", "number")]
+        [TestCase("Maximiliana Wintermere", "Maximiliana", "number")]
+        public void ANameStaysOnItsCard(string name, string shown, string role)
+        {
+            var layout = new ScreenLayout("team", new[] { new Element { Id = "Card", Part = "unit-card", Numbers = new[] { 5f, 100, 257, 362 }, Form = "team", Text = name } });
+            var word = Composer.Pieces(layout, new Placing(KitFiles.Glasses[0].Glass, layout), KitFiles.Plain()).Single(p => p.Id == "Card/Band/Level");
+            Assert.AreEqual((shown, role), (word.Text, word.Role));
+            Assert.IsTrue(Letters.Fit(word, KitFiles.Plain()));
+        }
+
         /// <summary>
         /// The J of Grenze begins 3 units left of its place at the size of a title, and Unity measured it so in run 52081618219. Nothing cuts it
         /// off there, so the box that tools/ui holds a word against is as much wider as its first or last letter leans out, for every

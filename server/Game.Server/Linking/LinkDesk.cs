@@ -147,16 +147,23 @@ public sealed class LinkDesk(PrivacyRules rules, PlayersWho players, LoginProofs
     }
 
     /// <summary>
-    /// The stricter age of the account, of what its phones remember of accounts that they lost, and of what this phone says. It is saved.
+    /// The age of the account, and the stricter one of it, of what its phones remember of accounts that they lost, and of what this phone says.
     /// Never older, and nothing in an account that support has corrected.
     /// </summary>
+    /// <param name="command">With @me: this player.</param>
+    public async Task<(AgeState Now, AgeState Joined)> AgesAsync(Func<string, NpgsqlCommand> command, Guid player, PlayerAgeBand? phoneSays, CancellationToken cancel)
+    {
+        var said = phoneSays is not { } band ? (AgeBand?)null : Enum.IsDefined(band) ? (AgeBand)band : throw RefusedException.BadRequest();
+        var now = (await players.ReadAsync(command, player, cancel)).Age;
+        return (now, now.JoinPhone(await PrivacyStore.DeviceBandAsync(command, cancel)).JoinPhone(said));
+    }
+
+    /// <summary>The stricter age of <see cref="AgesAsync"/> is saved, if it is younger.</summary>
     /// <returns>Whether it made the account younger.</returns>
     public async Task<bool> JoinAgeAsync(Change change, PlayerAgeBand? phoneSays)
     {
-        var said = phoneSays is not { } band ? (AgeBand?)null : Enum.IsDefined(band) ? (AgeBand)band : throw RefusedException.BadRequest();
-        var mine = (await players.ReadAsync(change.Command, change.PlayerId, change.Cancel)).Age;
-        var joined = mine.JoinPhone(await PrivacyStore.DeviceBandAsync(change)).JoinPhone(said);
-        if (joined.Band >= mine.Band) return false;
+        var (now, joined) = await AgesAsync(change.Command, change.PlayerId, phoneSays, change.Cancel);
+        if (joined.Band >= now.Band) return false;
         await PrivacyStore.SaveAsync(change, joined);
         return true;
     }

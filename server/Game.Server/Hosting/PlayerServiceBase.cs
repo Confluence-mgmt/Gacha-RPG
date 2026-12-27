@@ -22,8 +22,22 @@ public abstract class PlayerServiceBase<TService>(ChangeHandler changes) : Servi
         where TRequest : IChangeRequest =>
         changes.RunAsync(PlayerId, call, request, async context =>
         {
-            var says = Context.AttributeLookup[typeof(SwitchAttribute)].OfType<SwitchAttribute>().SingleOrDefault();
-            await Context.ServiceProvider.GetRequiredService<ICallGate>().CheckAsync(new(call, says, request, Context.CallContext.ResponseTrailers), context);
+            await AskGateAsync(call, request, context);
             return await change(context);
         }, Cancel);
+
+    /// <summary>The same with the locks of two players. See <see cref="ChangeHandler.RunWithOtherAsync"/>.</summary>
+    protected Task<TAnswer> ChangeAsync<TRequest, TAnswer>(string call, TRequest request, Func<Change, Task<Guid?>> findOther, Func<Change, Change?, Task<TAnswer>> change)
+        where TRequest : IChangeRequest =>
+        changes.RunWithOtherAsync(PlayerId, call, request, findOther, async (mine, other) =>
+        {
+            await AskGateAsync(call, request, mine);
+            return await change(mine, other);
+        }, Cancel);
+
+    private Task AskGateAsync(string call, IChangeRequest request, Change context)
+    {
+        var says = Context.AttributeLookup[typeof(SwitchAttribute)].OfType<SwitchAttribute>().SingleOrDefault();
+        return Context.ServiceProvider.GetRequiredService<ICallGate>().CheckAsync(new(call, says, request, Context.CallContext.ResponseTrailers), context);
+    }
 }

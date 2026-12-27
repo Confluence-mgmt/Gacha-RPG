@@ -1,0 +1,6 @@
+{
+    "name": "Game.ArenaScreens",
+    "rootNamespace": "Game.ArenaScreens",
+    "references": ["Game.App", "Game.Menu", "Game.MenuPages", "Game.Net", "Game.Quests", "Game.HandOver", "Game.Resume", "Game.RoomScreens", "Game.Units", "Game.UiKit", "Game.Config", "Game.Contracts", "Game.Sim", "Game.Sim.FromConfig", "Game.BattleView", "Game.BattleOverlay", "Game.Comfort", "Game.Strings"],
+    "autoReferenced": true
+}

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Game.BattleView;
 using Game.Config;
+using Game.Effects;
 using Game.Sim;
 using NUnit.Framework;
 using ActionSlot = Game.Sim.ActionSlot;
@@ -108,6 +109,54 @@ namespace Game.Impact.Tests
             }
             CollectionAssert.AreEquivalent(Kinds, seen, "each kind was there");
             Assert.Greater(bigAttacks, 0, "the big attack of a boss counts as one of the strongest");
+        }
+
+        /// <summary>The last gate and the limits count with these. If a color of the look changes, its number in ImpactRows.LightOf changes with it.</summary>
+        [Test]
+        public void TheLightOfEachColorIsThatOfTheLook()
+        {
+            var table = new[] { "sign", "lost", "gold", "skill", "element_light", "element_earth", "element_water", "element_fire", "element_dark", "night" };
+            string Row(string tint, float light) => tint + " " + light.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            float Of(string tint)
+            {
+                var color = Desk.Look.Color(tint);
+                return (.2126f * ImpactRows.Linear(color.R)) + (.7152f * ImpactRows.Linear(color.G)) + (.0722f * ImpactRows.Linear(color.B));
+            }
+            var isRight = string.Join(", ", table.Select(t => Row(t, Of(t))));
+            TestContext.Out.WriteLine(isRight);
+            Assert.AreEqual(isRight, string.Join(", ", table.Select(t => Row(t, ImpactRows.LightOf(t)))));
+            // Any other one would count as night.
+            var asked = Enumerable.Range(0, 6).Select(i => ImpactRows.TintOf((Element)i)).ToArray();
+            Assert.IsEmpty(asked.Except(table));
+        }
+
+        /// <summary>On each glass, and also when the glass gets its size only after the hit, as in the pictures that Unity makes of it.</summary>
+        [Test]
+        public void AHitStandsOnItsTarget([Values(0, 1, 2)] int glass, [Values] bool isResized, [Values] bool isOnEnemy)
+        {
+            var fight = Fights.Start(1);
+            var layout = new Desk(fight, glass).Field;
+            var rules = fight.Rules.Movement;
+            var effects = Attacks.Of(fight);
+            var show = new ImpactShow(fight, Rules, Lengths, new SeenCutIns(null, _ => { }), effects: effects);
+            show.Fit(isResized ? new FieldLayout(2637, 1841, 0, rules.FieldWidthMilli, rules.FieldDepthMilli) : layout);
+            var target = fight.Figures.First(f => f.Unit.Present && f.IsEnemy == isOnEnemy);
+            var from = fight.Figures.First(f => f.Unit.Present && f.IsEnemy != isOnEnemy).Unit.Index;
+            show.Strike(StrikeKind.Arts, from, target.Unit.Index, Element.Fire);
+            effects.Hit(from, target.Unit.Index, ActionSlot.Arts, 0, true, true, false, fight.Clock.Time);
+            show.Fit(layout);
+            show.Draw(Stage.Picture);
+            var place = fight.Place(layout, target);
+            bool IsOn(float x, float y) => Math.Abs(x - place.X) < 2 && y < place.FeetY && y > place.HeadY;
+            Assert.IsTrue(show.Field.Any(p => p.Picture == ImpactPicture.Burst && p.Alpha > 0 && IsOn(p.X, p.Y)), "the star");
+            Assert.IsFalse(show.Field.Any(p => p.Picture == ImpactPicture.Burst && p.Alpha > 0 && !IsOn(p.X, p.Y)), "a star elsewhere");
+            Assert.IsTrue(show.Field.Any(p => p.Picture == ImpactPicture.Glow && p.Alpha > 0 && Math.Abs(p.X - place.X) < 2 && Math.Abs(p.Y - place.FeetY) < 2), "the light on the floor");
+            Assert.IsTrue(IsOn(show.FocusX, show.FocusY), "the camera looks at him");
+            var sparks = show.Field.Where(p => p.Picture == ImpactPicture.Spark && p.Alpha > 0).ToArray();
+            Assert.IsNotEmpty(sparks);
+            Assert.IsTrue(sparks.All(p => Math.Abs(p.X - place.X) < place.Width * 1.5f && p.Y < place.FeetY + place.Width && p.Y > place.HeadY - place.Width), "the sparks");
+            var sheet = effects.Over;
+            Assert.IsTrue(Enumerable.Range(0, sheet.Count).Any(i => sheet.Quads[i].Layer == EffectLayer.Impact && IsOn(sheet.Quads[i].X, sheet.Quads[i].Y)), "the effect of the element");
         }
 
         [Test]
@@ -443,28 +492,52 @@ namespace Game.Impact.Tests
                 }
         }
 
-        /// <summary>With the words of the overlay, at both speeds, with and without less light, on a dark and on a bright ground.</summary>
+        /// <summary>
+        /// Whole fights with the words of the overlay: each kind of cut-in, alone, twice as fast and together, with a finger that taps every Arts
+        /// and without one. Each fight is measured on all four grounds at once, so every seed counts on every ground. Twenty fights for each kind
+        /// of cut-in and finger: every third one alone, twice as fast or together, and all twenty in each of the three when the build machine is
+        /// given time (GAME_ALL_FIGHTS=1, six minutes).
+        /// </summary>
         [Test, Combinatorial]
-        public void OneLimitForTheWholeScreen([Values("alone", "alone at 2x", "together")] string how, [Values] bool isCalm, [Values] bool isBright)
+        public void OneLimitForTheWholeScreen([Values("alone", "alone at 2x", "together")] string how, [Values(CutInMode.Full, CutInMode.Short, CutInMode.Off)] CutInMode mode, [Values] bool isTapping)
+        {
+            var third = how == "alone" ? 0 : how == "together" ? 2 : 1; // so 15, with many short cut-ins one after the other, is alone, and the worst one, 11, together
+            var isAll = Environment.GetEnvironmentVariable("GAME_ALL_FIGHTS") == "1";
+            Assert.Greater(Measure(how, mode, isTapping, false, Enumerable.Range(1, 20).Where(seed => isAll || seed % 3 == third)), 0, "the words may still shine when there is room");
+        }
+
+        [Test, Combinatorial]
+        public void OneLimitWithLessLight([Values("alone", "alone at 2x", "together")] string how, [Values(CutInMode.Full, CutInMode.Short)] CutInMode mode) =>
+            Measure(how, mode, false, true, new[] { 1, 2, 3, 4, 15 });
+
+        /// <returns>How many words shone.</returns>
+        private static int Measure(string how, CutInMode mode, bool isTapping, bool isCalm, IEnumerable<int> seeds)
         {
             var isTogether = how == "together";
+            var grounds = new float?[] { null, .2f, .45f, .8f };
             var words = 0;
-            foreach (var seed in new ulong[] { 1, 2, 3, 4, 15 }) // 15: many short cut-ins, one after the other
+            var tooMuch = new List<string>();
+            foreach (var seed in seeds)
             {
-                var fight = Fights.Start(seed, isTogether ? Fights.OfTwoPlayers : seed >= 4 ? Fights.WithAWeakBoss : null, false);
+                var fight = Fights.Start((ulong)seed, isTogether ? Fights.OfTwoPlayers : seed >= 4 ? Fights.WithAWeakBoss : null, false);
                 if (how == "alone at 2x") fight.Clock.NextSpeed();
                 Assert.AreEqual(how == "alone at 2x" ? 2 : 1, fight.Clock.Speed);
-                var seen = new SeenCutIns(null, _ => { }) { Mode = seed == 3 || seed == 15 ? CutInMode.Short : CutInMode.Full };
-                var screen = new WholeScreen(fight, isCalm, isBright, seen);
-                for (var after = 0f; after < 6; after += fight.IsOver ? Stage.Picture : 0) screen.Next();
-                var (area, at) = screen.LargestThrice();
-                var what = $"seed {seed}, {screen.Show.Seen.Mode}: {screen.MostBegan} [{screen.WhichBegan}], {area / 1000:0}k at {at:0.00}, words {screen.WordsShone}, hits {screen.HitsShone}";
-                TestContext.Out.WriteLine(what);
-                Assert.LessOrEqual(screen.MostBegan, 3, "lights in one second, " + what);
-                Assert.Less(area, WholeScreen.LargeArea, "a large place flashed three times in one second, " + what);
+                var screen = new WholeScreen(fight, isCalm, grounds, new SeenCutIns(null, _ => { }) { Mode = mode });
+                var (mine, others) = (Attacks.Tapping(fight), Attacks.Tapping(fight, 1));
+                for (var after = 0f; after < 6; after += fight.IsOver ? Stage.Picture : 0)
+                {
+                    if (isTapping) mine();
+                    if (isTapping && isTogether) others();
+                    screen.Next();
+                }
                 words += screen.WordsShone;
+                var areas = grounds.Select((_, g) => screen.LargestThrice(g)).ToArray();
+                var what = $"seed {seed}: {screen.MostBegan} [{screen.WhichBegan}], {string.Join(" ", areas.Select(a => $"{a.Area / 1000:0}k at {a.At:0.00}"))}, words {screen.WordsShone}, hits {screen.HitsShone}";
+                TestContext.Out.WriteLine(what);
+                if (screen.MostBegan > 3 || areas.Any(a => a.Area >= WholeScreen.LargeArea)) tooMuch.Add(what);
             }
-            Assert.Greater(words, 0, "the words may still shine when there is room");
+            CollectionAssert.IsEmpty(tooMuch, "more than three lights, or a large place that flashed three times, in one second");
+            return words;
         }
 
         [Test]
@@ -578,8 +651,9 @@ namespace Game.Impact.Tests
             }
             float Edge(Stage stage) => stage.Show.Field.Where(p => p.Picture == ImpactPicture.Edge).Sum(p => p.Alpha);
             Assert.That(Most(StrikeKind.Arts, s => s.ScreenLight), Is.InRange(.3f, .5f));
-            Assert.That(Most(StrikeKind.Break, s => s.ScreenLight), Is.InRange(.4f, .6f));
-            Assert.That(Most(StrikeKind.Last, Edge), Is.InRange(.6f, .8f));
+            // The config asks for 55% and 80%. Since ruling R87 no light over the field is stronger than LightLimits says: the boss has to stay visible.
+            Assert.That(Most(StrikeKind.Break, s => s.ScreenLight), Is.InRange(.3f, LightLimits.OverTheField + .001f));
+            Assert.That(Most(StrikeKind.Last, Edge), Is.InRange(.3f, .8f));
             Assert.AreEqual(1, Most(StrikeKind.Arts, s => s.Count(ImpactPicture.Glow)), "light on the floor");
         }
 

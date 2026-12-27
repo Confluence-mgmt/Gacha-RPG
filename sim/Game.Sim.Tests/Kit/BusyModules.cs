@@ -121,6 +121,8 @@ namespace Game.Sim.Tests
                 target.Break.BrokenUntil = ctx.Tick + 60;
             }
 
+            public void CutBar(BattleContext ctx, UnitState source, UnitState target, long shareBp) { }
+
             public bool AllowsDamage(BattleContext ctx, UnitState target, DamageType? type) => true;
         }
 

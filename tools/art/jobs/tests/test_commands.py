@@ -56,7 +56,7 @@ class Commands(test_jobs.Case):
         self.assertIsNone(record.read(self.root / "art-src/units/u01/still/battle/asset.json")["review"])
         self.assertIn("requests without a bill yet: ", self.type("settle", "--pretend"))
         said = self.type("status", "--pretend")
-        for line in ("u01: ", "all: ", "trial: "): self.assertIn(line, said)
+        for line in ("u01: ", "all: ", "trial: ", "purse: "): self.assertIn(line, said)
         self.assertEqual(self.type("fingerprint", "Some Name").strip(), guard.fingerprint("Some Name"))
         # A request that hangs: stopped, fetched later, given up.
         self.type("review", self.root / "art-src/units/u01/still/battle/asset.json", "--verdict", "approved", "--by", "founder", "--why", "good")

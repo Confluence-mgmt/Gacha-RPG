@@ -191,5 +191,6 @@
   "battle.stat.HealingUp": "Healing up",
   "battle.stat.BreakDamageUp": "Break up",
   "battle.stat.GaugeGainUp": "Gauge gain up",
-  "battle.stat.MoveSpeedUp": "Faster"
+  "battle.stat.MoveSpeedUp": "Faster",
+  "battle.stat.BreakDamageTakenUp": "Takes more Break"
 }

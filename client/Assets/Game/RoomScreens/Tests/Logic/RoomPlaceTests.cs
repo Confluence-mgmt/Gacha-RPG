@@ -33,7 +33,6 @@ namespace Game.RoomScreens.Tests
             ("stickers", "Phrase/11", 256, 420, 1661, 1822, true),
         };
 
-        /// <summary>Holds the places and writes the pieces for the preview, on a tall phone, a small one and a tablet.</summary>
         /// <summary>The steps of the picture room-host (RoomSceneTests), which only Unity makes: he is the host, and nothing lies over the crosses.</summary>
         [Test]
         public void TheWayToThePictureOfTheHost()
@@ -58,6 +57,7 @@ namespace Game.RoomScreens.Tests
             Assert.IsNull(menu.Desk.PopUp);
         }
 
+        /// <summary>Holds the places and writes the pieces for the preview, on a tall phone, a small one and a tablet.</summary>
         [Test]
         public void Places()
         {

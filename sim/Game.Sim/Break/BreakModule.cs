@@ -71,7 +71,8 @@ namespace Game.Sim
         {
             BreakState state = target.Break;
             if (!target.Targetable || state.BarMax <= 0 || state.IsBroken) return;
-            long full = amount * (SimInfo.FullBp + source.Stats[StatKind.BreakDamageUp]) / SimInfo.FullBp;
+            long dealt = amount * (SimInfo.FullBp + source.Stats[StatKind.BreakDamageUp]) / SimInfo.FullBp;
+            long full = dealt * (SimInfo.FullBp + target.Stats[StatKind.BreakDamageTakenUp]) / SimInfo.FullBp;
             long taken = Math.Min(full, state.Bar);
             if (taken <= 0) return;
             state.Bar -= taken;
@@ -82,6 +83,17 @@ namespace Game.Sim
             state.IsBroken = true;
             state.BrokenUntil = Ticks.After(ctx.Tick, length);
             ctx.Emit(new BattleEvent(BattleEventType.Broken, source.Index, target.Index) { Amount = length });
+        }
+
+        public void CutBar(BattleContext ctx, UnitState source, UnitState target, long shareBp)
+        {
+            BreakState state = target.Break;
+            if (!target.Targetable || state.BarMax <= 0 || state.IsBroken || state.WasCut) return;
+            long taken = Math.Min(state.BarMax * shareBp / SimInfo.FullBp, state.Bar - 1);
+            if (taken <= 0) return;
+            state.WasCut = true;
+            state.Bar -= taken;
+            ctx.Emit(new BattleEvent(BattleEventType.BreakDamaged, source.Index, target.Index) { Amount = taken, Extra = state.Bar });
         }
 
         public bool AllowsDamage(BattleContext ctx, UnitState target, DamageType? type)

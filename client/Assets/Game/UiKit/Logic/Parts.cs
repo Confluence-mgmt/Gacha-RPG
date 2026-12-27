@@ -242,6 +242,9 @@ namespace Game.UiKit
             if (e.On || p.Walks) p.Icon("/Locked", e.On ? b.Part(b.Width - 46, b.Height - 46, 40, 40) : p.NoRoom, "lock", "sign", "mark");
         }
 
+        /// <summary>So many letters have room on a TeamCard, large and small.</summary>
+        private const int Large = 12, Small = 16;
+
         /// <summary>One of the four in the head of the team screens: the figure on its lit platform, level and luck.</summary>
         private static void TeamCard(Pen p)
         {
@@ -254,7 +257,9 @@ namespace Game.UiKit
             p.Picture("/Figure", new Box(b.MiddleX - wide / 2, b.Bottom - 112 - wide * 1.2f, wide, wide * 1.2f), e.Art ?? "fighter", "", "art");
             p.Badge("/Element", b.Part(14, 40, 56, 56), e.Icon ?? "fire", "mark");
             p.Picture("/Band", b.Part(10, b.Height - 106, b.Width - 20, 96), "band", "shade", "box");
-            p.Word("/Band/Level", b.Part(20, b.Height - 104, b.Width - 40, 46), e.Text, "number");
+            // A name can be longer than the card is wide: then it is smaller, and a very long one only its first word.
+            var text = e.Text is { Length: > Small } full && full.IndexOf(' ') is var first && first > 0 ? full.Substring(0, first) : e.Text;
+            p.Word("/Band/Level", b.Part(20, b.Height - 104, b.Width - 40, 46), text, text?.Length > Large ? "small" : "number");
             p.Word("/Band/Luck", b.Part(20, b.Height - 58, b.Width - 40, 44), e.Text2, "label");
         }
 
