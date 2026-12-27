@@ -8,6 +8,8 @@ using Game.Menu;
 using Game.Menu.Tests;
 using Game.Quests;
 using Game.Quests.Tests;
+using Game.UiKit;
+using Game.UiKit.Tests;
 using NUnit.Framework;
 using TextIds = Game.Story.TextIds;
 
@@ -20,6 +22,7 @@ namespace Game.Story.Tests
 
         private readonly List<string> _reports = new List<string>();
         private readonly List<FightOrder> _fights = new List<FightOrder>();
+        private readonly HashSet<string> _missing = new HashSet<string>();
         private string _folder = "";
         private Guid _who;
         private PaperMenu _menu = null!;
@@ -37,6 +40,7 @@ namespace Game.Story.Tests
             _folder = Path.Combine(Path.GetTempPath(), "story-" + Guid.NewGuid().ToString("N"));
             _who = Guid.NewGuid();
             _reports.Clear();
+            _missing.Clear();
             _fights.Clear();
             QuestFight.Open = order =>
             {
@@ -69,7 +73,7 @@ namespace Game.Story.Tests
         /// <summary>The app is started: what it knew is gone, what lies on the phone is there.</summary>
         private void NewApp(string? file = null, Func<Task<string>>? read = null)
         {
-            var scenes = new StageScenes(read ?? (() => Task.FromResult(file ?? Real)), new StoryMemory(_folder, () => _who, _reports.Add), e => _reports.Add(e.Message));
+            var scenes = new StageScenes(read ?? (() => Task.FromResult(file ?? Real)), new StoryMemory(_folder, () => _who, _reports.Add), id => !_missing.Contains(id), e => _reports.Add(e.Message));
             (QuestPlaces.Scenes, QuestPlaces.ReadAgain) = (scenes.Tick, scenes.ReadAgain);
         }
 
@@ -209,6 +213,14 @@ namespace Game.Story.Tests
                 foreach (var group in chapter.GroupBy(s => stages.FindById(s.Stage).Story!.Number is var n && n <= 3 ? "1-3" : n <= 7 ? "4-7" : "8-10"))
                     Assert.LessOrEqual(group.Count(), 2, "chapter " + chapter.Key + ", stages " + group.Key);
             }
+            // Each line and each name has room where it stands.
+            _menu.Start();
+            var popUp = new ScenePopUp(file, file.Scenes, new StoryMemory(_folder, () => _who, _reports.Add).Mine(), _ => true, () => { }, e => throw e);
+            Assert.IsTrue(_menu.Desk.Open(popUp));
+            for (_menu.Pass(900); _menu.Desk.PopUp == popUp; Tap("Anywhere"))
+                foreach (var word in _menu.Pieces.Where(p => p.Kind == PieceKind.Word && (p.Id == "Words" || p.Id.StartsWith("Name", StringComparison.Ordinal))))
+                    Assert.IsTrue(Letters.Fit(word, _menu.Look), word.Id + ": " + word.Text);
+
             // No line is written that nobody says.
             var written = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(PaperMenu.Repo, "strings/text/story.en.json"))).Properties().Select(p => p.Name).ToArray();
             CollectionAssert.AreEquivalent(texts, written.Where(w => w != TextIds.Skip && w != TextIds.SkipAll && !w.StartsWith(TextIds.Name, StringComparison.Ordinal)));
@@ -440,6 +452,151 @@ namespace Game.Story.Tests
             _menu.Desk.Close(box!);
             _menu.Pass(900);
             Assert.IsTrue(Speaks);
+        }
+
+        /// <summary>Who taps quickly taps once more than there are lines, and Battle lies under his finger. That tap does nothing, and the next one after a moment works at once.</summary>
+        [TestCase("Anywhere")]
+        [TestCase(Skip)]
+        public void OneTapTooManyDoesNothing(string end)
+        {
+            Prepare();
+            if (end != Skip) for (var i = 0; i < 7; i++) Tap("Anywhere");
+            Assert.IsTrue(_menu.Tap(end));
+            for (var ms = 0; ms < 550; ms += 50)
+            {
+                _menu.Pass(50);
+                foreach (var id in new[] { MenuFrame.Main, "Look", "Story", "Next", MenuFrame.Back }) Assert.IsFalse(_menu.Tap(id), id + " after " + (ms + 50));
+            }
+            Assert.IsTrue(_menu.Desk.BackPressed(), "the back gesture is taken too");
+            Assert.IsTrue(_menu.Desk.Page is PreparePage);
+            _menu.Pass(350);
+            Assert.IsEmpty(_calls.Started);
+            Assert.AreEqual(100, _menu.Player.Energy.Points);
+            Assert.IsTrue(_menu.Tap(MenuFrame.Main), "at the first tap");
+            _menu.Pass(900);
+            Assert.AreEqual(Stage, _fights.Single().Stage);
+        }
+
+        [Test]
+        public void HeHasSeenItWhoWasThereWhenItOpened()
+        {
+            Prepare();
+            var me = _who;
+            _who = Guid.NewGuid();
+            Tap(Skip);
+            Assert.IsTrue(Speaks, "the other one has not");
+            Tap(Skip);
+            _who = me;
+            NewApp();
+            _menu.ComeBack();
+            Assert.IsFalse(Speaks);
+        }
+
+        /// <summary>The box for the words holds three lines, so 113 letters are too many though they are only twelve words.</summary>
+        [Test]
+        public void ALineThatDoesNotFitIsFound()
+        {
+            Prepare();
+            var words = _menu.Pieces.Last(p => p.Id == "Words");
+            Piece With(string text) => new Piece(words.Id, words.Kind, words.Box) { Text = text, Role = words.Role, Lines = words.Lines };
+            var longest = string.Join(" ", Enumerable.Repeat("overwhelm", 11)) + " oak";
+            Assert.AreEqual((12, 113), (longest.Split(' ').Length, longest.Length));
+            Assert.IsFalse(Letters.Fit(With(longest), _menu.Look));
+            Assert.IsTrue(Letters.Fit(With("When this is over, you and I will talk."), _menu.Look));
+        }
+
+        /// <summary>The app does not bring a picture that the file names: the sign and the name stand there, and it is told once.</summary>
+        [Test]
+        public void APictureThatIsNotInTheAppIsNoEmptyPlace()
+        {
+            _missing.Add("story_u07");
+            Prepare();
+            Assert.IsTrue(_menu.Has("Left") && !_menu.Has("Right"));
+            Assert.AreEqual(("earth", "Dorrin Holt"), (_menu.Part("RightSign").Icon, _menu.Part("RightName").Text));
+            Tap("Anywhere");
+            Tap(Skip);
+            Tap("Story");
+            Assert.IsTrue(_menu.Has("RightSign"));
+            Tap(Skip);
+            StringAssert.Contains("story_u07", _reports.Single());
+        }
+
+        private static string Two => With(One(Stage, "before", 1), One(Stage, "after", 4));
+
+        [Test]
+        public void SkipAllAlsoSkipsWhatComesAfterAFight()
+        {
+            NewApp(Two);
+            Prepare();
+            Tap("All");
+            Tap(Skip);
+            Won(true);
+            _menu.Desk.Go("Home");
+            _menu.Pass(1500);
+            _menu.Desk.Refresh();
+            _menu.Desk.Go("Quests");
+            _menu.Pass(1500);
+            Assert.IsFalse(Speaks);
+
+            // It does not come later either, when he wants scenes again: that fight is long over.
+            _menu.Desk.Go(new PreparePage(Stage));
+            _menu.Pass(1500);
+            Tap("Story");
+            Tap("All");
+            Tap(Skip);
+            _menu.Desk.Back();
+            _menu.Pass(1500);
+            Assert.IsFalse(Speaks);
+            Assert.IsEmpty(_reports);
+        }
+
+        /// <summary>The one after the fight would tell how it ends.</summary>
+        [Test]
+        public void WhatComesAfterTheFightCannotBeReadBeforeIt()
+        {
+            NewApp(Two);
+            Prepare();
+            Tap(Skip);
+            Tap("Story");
+            Assert.AreEqual(First, _menu.Part("Words").Text);
+            Tap("Anywhere");
+            Assert.IsFalse(Speaks);
+            NewApp(With(One(Stage, "after", 4)));
+            _menu.ComeBack();
+            Assert.IsFalse(_menu.Has("Story"));
+        }
+
+        private string Written => Path.Combine(_folder, _who.ToString("N") + ".txt");
+
+        /// <summary>The app ended when the new file was written and the old one gone, and the new one had not its name yet.</summary>
+        [Test]
+        public void TheMemoryIsWholeAtEveryMoment()
+        {
+            Prepare();
+            Tap(Skip);
+            Assert.IsFalse(File.Exists(Written + ".new"));
+            File.Move(Written, Written + ".new");
+            NewApp();
+            _menu.ComeBack();
+            Assert.IsFalse(Speaks);
+            Assert.IsEmpty(_reports);
+        }
+
+        [Test]
+        public void AMemoryThatCannotBeReadOnlyBringsTheSceneOnceMore()
+        {
+            Prepare();
+            Tap(Skip);
+            using (new FileStream(Written, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                NewApp();
+                _menu.ComeBack();
+                Assert.IsTrue(Speaks);
+                StringAssert.Contains("cannot be read", _reports.Single());
+            }
+            Tap(Skip);
+            Tap(MenuFrame.Main);
+            Assert.AreEqual(Stage, _fights.Single().Stage);
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Game.Menu;
@@ -14,12 +15,15 @@ namespace Game.Story
     {
         private readonly Func<Task<string>> _read;
         private readonly StoryMemory _memory;
+        private readonly Func<string, bool> _hasPicture;
         private readonly Action<Exception> _report;
         private StoryFile? _file;
         private bool _asked, _quiet;
+        private readonly HashSet<string> _missing = new HashSet<string>(StringComparer.Ordinal);
 
         /// <param name="read">The text of config/story.json.</param>
-        public StageScenes(Func<Task<string>> read, StoryMemory memory, Action<Exception> report) => (_read, _memory, _report) = (read, memory, report);
+        /// <param name="hasPicture">Whether this app brings a picture of that name. One that it cannot draw would leave an unseen box over the page.</param>
+        public StageScenes(Func<Task<string>> read, StoryMemory memory, Func<string, bool> hasPicture, Action<Exception> report) => (_read, _memory, _hasPicture, _report) = (read, memory, hasPicture, report);
 
         /// <summary>With every picture of a page. stage: the one it can begin. Null: it is a list.</summary>
         public void Tick(MenuDesk desk, MenuPage page, string? stage)
@@ -28,15 +32,16 @@ namespace Game.Story
             if (_file == null || _quiet || desk.PopUp != null || desk.Busy || !desk.Player.Loaded || !desk.Stands(page)) return;
             try
             {
+                var mine = _memory.Mine();
                 foreach (var scene in _file.Scenes)
                 {
-                    if (scene.When == Scene.After ? !_memory.Waits(scene.Id) && scene.Stage != stage : scene.Stage != stage) continue;
-                    if (_memory.Seen(scene.Id) || !(IsWon(desk, scene.Stage) is { } won)) continue;
-                    if (scene.When == Scene.After && !won) _memory.SetWaits(scene.Id, true);
-                    else if (scene.When == Scene.After && _memory.SkipsAll) _memory.SetWaits(scene.Id, false);
-                    else if (scene.When == Scene.After ? _memory.Waits(scene.Id) : !won && !_memory.SkipsAll)
+                    if (scene.When == Scene.After ? !mine.Waits(scene.Id) && scene.Stage != stage : scene.Stage != stage) continue;
+                    if (mine.Seen(scene.Id) || !(IsWon(desk, scene.Stage) is { } won)) continue;
+                    if (scene.When == Scene.After && !won) mine.SetWaits(scene.Id, true);
+                    else if (scene.When == Scene.After && mine.SkipsAll) mine.SetWaits(scene.Id, false);
+                    else if (scene.When == Scene.After ? mine.Waits(scene.Id) : !won && !mine.SkipsAll)
                     {
-                        Open(desk, new[] { scene }, () => _memory.SetSeen(scene.Id));
+                        Open(desk, new[] { scene }, () => mine.SetSeen(scene.Id));
                         return;
                     }
                 }
@@ -59,7 +64,7 @@ namespace Game.Story
 
         private void Open(MenuDesk desk, Scene[] scenes, Action seen)
         {
-            var popUp = new ScenePopUp(_file!, scenes, _memory, seen, Quiet);
+            var popUp = new ScenePopUp(_file!, scenes, _memory.Mine(), HasPicture, seen, Quiet);
             try
             {
                 popUp.Try(desk);
@@ -70,6 +75,14 @@ namespace Game.Story
                 desk.Close(popUp); // or an empty box would lie over the page for ever
                 throw;
             }
+        }
+
+        /// <summary>A missing one is told once.</summary>
+        private bool HasPicture(string id)
+        {
+            if (_hasPicture(id)) return true;
+            if (_missing.Add(id)) _report(new InvalidOperationException("the story has no picture " + id));
+            return false;
         }
 
         private void Quiet(Exception e)

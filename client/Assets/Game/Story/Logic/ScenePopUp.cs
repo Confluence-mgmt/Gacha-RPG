@@ -21,17 +21,21 @@ namespace Game.Story
 
         private readonly StoryFile _file;
         private readonly (Scene Scene, Line Line)[] _lines;
-        private readonly StoryMemory _memory;
+        private readonly PlayerStory _mine;
+        private readonly HashSet<string> _pictures;
         private readonly Action _seen;
         private readonly Action<Exception> _failed;
         private int _at;
 
+        /// <param name="mine">Of the player who is here at the opening.</param>
+        /// <param name="hasPicture">Asked once for each picture.</param>
         /// <param name="seen">After the last line, and after Skip. Not when another scene of the app comes in the middle.</param>
         /// <param name="failed">A line could not be shown. It is closed then.</param>
-        public ScenePopUp(StoryFile file, IEnumerable<Scene> scenes, StoryMemory memory, Action seen, Action<Exception> failed)
+        public ScenePopUp(StoryFile file, IEnumerable<Scene> scenes, PlayerStory mine, Func<string, bool> hasPicture, Action seen, Action<Exception> failed)
         {
-            (_file, _memory, _seen, _failed) = (file, memory, seen, failed);
+            (_file, _mine, _seen, _failed) = (file, mine, seen, failed);
             _lines = scenes.SelectMany(s => s.Lines.Select(l => (s, l))).ToArray();
+            _pictures = new HashSet<string>(_lines.SelectMany(l => new[] { l.Scene.Left, l.Scene.Right }).Where(w => w != null).Distinct().Select(w => file.Who(w!).Picture?.Id).Where(p => p != null && hasPicture(p)).Select(p => p!), StringComparer.Ordinal);
         }
 
         /// <summary>Fails when one of its lines cannot be shown: better now than in the middle.</summary>
@@ -44,11 +48,13 @@ namespace Game.Story
 
         public override void Tapped(string id)
         {
-            if (id == Everything) _memory.SkipsAll = !_memory.SkipsAll;
+            if (id == Everything) _mine.SkipsAll = !_mine.SkipsAll;
             else if (id == Next && _at + 1 < _lines.Length) _at++;
             else if (id == Next || id == MenuFrame.Close)
             {
-                Desk.Close(this);
+                var desk = Desk;
+                desk.Close(this);
+                desk.Open(new BreathPopUp());
                 _seen();
                 return;
             }
@@ -75,7 +81,7 @@ namespace Game.Story
             yield return Make.Part("Sign", "element-badge", "bottom", 22, 1652, 120, 120, e => e.Icon = speaker.Element);
             yield return Make.Text("Words", "bottom", 76, 1822, 888, 240, words.Text(line.Text), "section", "left", true);
             yield return Make.Part("More", "art", "bottom", 978, 2030, 48, 56, e => (e.Art, e.Tint) = ("icon_next", "ready"));
-            yield return Make.Part(Everything, "tick-box", "top", 20, 160, 300, 172, e => (e.Text, e.On) = (words.Text(TextIds.SkipAll), _memory.SkipsAll));
+            yield return Make.Part(Everything, "tick-box", "top", 20, 160, 300, 172, e => (e.Text, e.On) = (words.Text(TextIds.SkipAll), _mine.SkipsAll));
             yield return Make.Part(MenuFrame.Close, "second-button", "top", 800, 160, 260, 124, e => e.Text = words.Text(TextIds.Skip));
         }
 
@@ -84,7 +90,7 @@ namespace Game.Story
         {
             if (who == null) yield break;
             var (speaker, speaks) = (_file.Who(who), line.Who == who);
-            if (speaker.Picture is { } p)
+            if (speaker.Picture is { } p && _pictures.Contains(p.Id))
                 yield return Make.Part(id, "art", "bottom", middle - p.Middle, Floor - p.Height, p.Width, p.Height, e => (e.Art, e.Tint) = (p.Id, speaks ? null : "off"));
             else
             {

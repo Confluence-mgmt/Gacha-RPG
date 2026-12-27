@@ -25,7 +25,7 @@ namespace Game.Story.Tests
                     {
                         var file = File.ReadAllText(Path.Combine(PaperMenu.Repo, "config/story.json"));
                         if (plain) file = file.Replace("\"picture\"", "\"none\"");
-                        var story = new StageScenes(() => Task.FromResult(file), new StoryMemory(Path.Combine(folder, name + plain), () => Guid.Empty, m => Assert.Fail(m)), e => throw e);
+                        var story = new StageScenes(() => Task.FromResult(file), new StoryMemory(Path.Combine(folder, name + plain), () => Guid.Empty, m => Assert.Fail(m)), _ => true, e => throw e);
                         (QuestPlaces.Scenes, QuestPlaces.ReadAgain) = (story.Tick, story.ReadAgain);
                         using var menu = new PaperMenu(glass, QuestPlaces.All().ToArray());
                         _ = new QuestCalls(menu.Player, PaperMenu.Config);
@@ -45,6 +45,8 @@ namespace Game.Story.Tests
                         }
                         var words = menu.Place("Box");
                         Assert.IsTrue(next.Y < words.Y && next.Bottom >= words.Bottom && next.X <= 0 && next.Right >= glass.Width, "a tap anywhere on " + name);
+                        var line = menu.Place("Words");
+                        Assert.IsTrue(line.X >= words.X + 28 && line.Right <= words.Right - 28 && line.Y >= words.Y + 28 && line.Bottom <= words.Bottom - 28, "the words stay in the box on " + name);
                         Assert.LessOrEqual(words.Bottom, glass.Height - glass.Below, name);
                         if (plain) continue;
                         foreach (var id in new[] { "Left", "Right" }) Assert.GreaterOrEqual(menu.Place(id).Height, 1300, id + " is large on " + name);

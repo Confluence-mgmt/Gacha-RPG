@@ -27,7 +27,8 @@ A new speaker is one more entry under `speakers`: his element, and his picture i
 
 - `before`: by itself on the page with Battle, once, as long as the stage was not won. Nothing is begun or paid there yet.
 - `after`: by itself on the list that OK on the result leads to, once, for who saw that stage unwon on this phone.
-- **Skip**, and the back gesture of the phone, end it at once. It counts as seen then. When the app closes in the middle it does not, and it comes again.
+- **Skip**, and the back gesture of the phone, end it at once. It counts as seen then, for the player who was there when it opened. For the next 0.6 s
+  the page is dark and takes no tap (`BreathPopUp`): a tap anywhere lies over Battle too, and a quick tapper taps once too often. When the app closes in the middle it does not, and it comes again.
 - **Skip all story**: the tick on every scene. No scene comes by itself any more. **To take it back**, open any scene with the book button and take the tick off there.
   It is not on the Options page yet.
 - **The book** on the page with Battle reads the scenes of that stage again, the one after the fight only when it was won. A stage without a scene has no book.
@@ -37,12 +38,18 @@ A new speaker is one more entry under `speakers`: his element, and his picture i
 
 The scene knows nothing of fights, energy or rewards, and asks the server nothing. The pages of the quests only call `QuestPlaces.Scenes` and `ReadAgain`; without
 this feature both are null and nothing is different. A file that is slow opens nothing meanwhile. One that is broken, or a line that cannot be shown, is reported once, and
-the story is quiet until the app starts again (`SceneTests.NeverInTheWay`). All lines of a scene are tried before it opens.
+the story is quiet until the app starts again (`SceneTests.NeverInTheWay`). All lines of a scene are tried before it opens. A picture that
+the app does not bring is told once, and the sign and the name stand there.
 
 What was seen lies in `story/[player].txt` on the phone: it belongs to the player, not to the phone, and goes with a deleted account (`AccountPlaces`). On a new phone the
 scenes of stages that are not won come once more.
+
+`config/story.json` counts into the version of the config like every file there: a new scene is a new version, for the app and the server.
 
 ## Pictures
 
 Both figures are cut out of our own key pictures in `art-src` (`Preview~/figures.py` says which and how). Kaeda smiles in hers, though the scene is a grave one: there is no other
 painted one of her yet. The ground is the gate of the menus.
+
+They are smaller than they are shown (1240 high, shown 1400 and 1560) and take about 11 MB of memory while they are loaded. `UiKit/Editor/LookPictures.cs` takes in every picture of
+a look uncompressed, and has no setting for a single one. When more figures come, that file is the place to compress them.
