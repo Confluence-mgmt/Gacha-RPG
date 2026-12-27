@@ -67,7 +67,7 @@ as in `Quests/README.md`, `RoomPlaceTests` holds the places on three kinds of gl
 | `Rooms-units`, `-invite`, `-remove`, `-fight`, `-line`, `-kicked` | none | - | ours |
 | `Rooms-result` | 256 to 259 of the tour | title, stage, drops, Again and OK | a sheet over the room, because the people stay together. Below stand those he met |
 
-Pictures from Unity after each merge: `room-open`, `room-join`, `room`, `room-stickers`, `room-result`, `room-kicked`.
+Pictures from Unity after each merge: `room-open`, `room-join`, `room`, `room-host`, `room-stickers`, `room-result`, `room-kicked`.
 
 ## What the server does not say yet
 
