@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T20:01Z | Store accounts: Android test first, company before the shops
+Heartbeat: 2026-12-27T20:02Z | T-158 is approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,12 +20,12 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: repair of PR 170, reviews of PR 171, 172 and 177 (cure of the shaky arena test), builders of T-140, T-156 and T-171 (the mannequin, branch `claude/T-171-mannequin`; it starts although six pull requests are open, because all pictures wait for it and it touches no file of theirs). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: repair of PR 170, merge of PR 171, reviews of PR 172 and 177 (cure of the shaky arena test), builders of T-140, T-156 and T-171 (the mannequin, branch `claude/T-171-mannequin`; it starts although six pull requests are open, because all pictures wait for it and it touches no file of theirs). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-137 | PR 170: refused at `a2d44391`, in repair, then review 2 | claude/T-137-sharp-figures |
-| T-158 | PR 171: review 2 (last); then a PR for claude/T-158-paid | claude/T-158-packer |
+| T-158 | PR 171: approved, merging; then a PR for claude/T-158-paid | claude/T-158-packer |
 | T-157 | PR 172: review 2 (last) | claude/T-157-sheet-reader |
 | T-140 | PR 174: finish, judge, review | claude/T-140-names |
 | T-156 | finish, then PR | claude/T-156-ability-times |

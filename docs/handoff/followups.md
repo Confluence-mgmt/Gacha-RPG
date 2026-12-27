@@ -55,3 +55,10 @@ Collected from reviews. Take them along when a ticket touches the place. Nothing
 - `Admin__Secret` is made with `openssl rand -base64 32` when the cloud server is set up (T-009); port 5900 is never open.
 - A second, serious expression for each hero costs a few cents.
 - The first PixelLab key was once pasted into the entry of fal.ai: the person was told to delete it there.
+
+## From the last review of PR 171 (T-158)
+
+- Into T-170, before the next stop or cut of money is written: `purse.py:21-28` passes over a newer ruling whose number or title is odd (`R-101`, or a title such as "Pictures only"). Refuse every table row whose first cell is not `R<number>`, add `buy, bought, purchase, pay, paid, pictures only` to the title words, with tests. Until then `tools/art/jobs/README.md:62` promises too much.
+- Into T-170: no code asks for the person's yes yet (R95, R97). The orchestrator does.
+- Missing tests, code right: `usd_trial` as text or NaN (`job.py:195`); `gives` with hits; `x1` counted from hero or weapon, and `behind` (`motion.py`); `motion.json` written last (`parts.py`); the size limit after writing.
+- `claude/T-158-paid` comes next: until it is in, the purse counts 14.60 instead of 15.66 dollars.
