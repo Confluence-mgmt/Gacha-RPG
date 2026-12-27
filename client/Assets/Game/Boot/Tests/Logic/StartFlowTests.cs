@@ -191,6 +191,7 @@ namespace Game.Boot.Tests
             Put("pulls/1.pull");
             Put("result/1.result");
             Put("taps/1.taps");
+            Put("arena-taps/1.taps");
             Put("export/my-data.json");
             Put("comfort.json");
             _server.Offline = true;
@@ -244,6 +245,7 @@ namespace Game.Boot.Tests
                 .SelectMany(f => File.ReadLines(f).Where(l => Regex.IsMatch(l, @"persistentDataPath|temporaryCachePath|\bPlayerPrefs\b")).Select(l => Path.GetFileName(f) + ": " + Regex.Match(l, "\"([^\"]+)\"").Groups[1].Value)).OrderBy(x => x, StringComparer.Ordinal).ToArray();
             Assert.AreEqual(new[]
             {
+                "ArenaScreensFeature.cs: arena-taps", // the account: the taps of an open fight of the Arena. It says so to AccountPlaces
                 "BootFeature.cs: ", // the folder itself, for the notes of the start and for what follows
                 "EditorOnlyWindow.cs: export", // the account: only in the editor. On a phone the folder comes from the native part: HandOverTests.NobodyElseReads. It says so to AccountPlaces
                 "GameComfort.cs: comfort.json", // the phone: sound and size of letters
@@ -261,6 +263,7 @@ namespace Game.Boot.Tests
             StringAssert.Contains("\"pulls\"", File.ReadAllText(Path.Combine(game, "SummonScreens/Logic/SummonPlaces.cs")));
             StringAssert.Contains("\"result\"", boot);
             StringAssert.Contains("AccountPlaces.All()", boot);
+            StringAssert.Contains("AccountPlaces.Add(\"ArenaScreens\", () => Folder)", File.ReadAllText(Path.Combine(game, "ArenaScreens/ArenaScreensFeature.cs")));
             StringAssert.Contains("AccountPlaces.Add(\"HandOver\", () => Folder)", File.ReadAllText(Path.Combine(game, "HandOver/HandOverFeature.cs")));
             StringAssert.Contains("AccountPlaces.Add(\"Resume\", () => Folder)", File.ReadAllText(Path.Combine(game, "Resume/ResumeFeature.cs")));
             StringAssert.Contains("AccountPlaces.Add(\"Story\", () => Folder)", File.ReadAllText(Path.Combine(game, "Story/StoryFeature.cs")));
@@ -1182,7 +1185,7 @@ namespace Game.Boot.Tests
         {
             SignIn.Leave();
             _connection = _server.Connect(new WaitingRequests(Path.Combine(_folder, "waiting"), version, () => _server.TimeMs + _phoneMs, _reported.Add), () => _server.TimeMs + _phoneMs);
-            var notes = new PhoneNotes(Path.Combine(_folder, "start"), problem => _notesReport(problem), Path.Combine(_folder, "pulls"), Path.Combine(_folder, "result"), Path.Combine(_folder, "taps"), Path.Combine(_folder, "export"));
+            var notes = new PhoneNotes(Path.Combine(_folder, "start"), problem => _notesReport(problem), Path.Combine(_folder, "pulls"), Path.Combine(_folder, "result"), Path.Combine(_folder, "taps"), Path.Combine(_folder, "arena-taps"), Path.Combine(_folder, "export"));
             var flow = _now = new StartFlow(new DeviceAccount(_store, Path.Combine(_folder, "account.txt"), _ => { }), _connection, _ => { }, notes, () => _server.TimeMs + _phoneMs);
             flow.Changed += () => _steps.Add(flow.Step);
             flow.TellSignIn(() => flow == _now);

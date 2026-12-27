@@ -1,0 +1,67 @@
+{
+ "ability": "Win",
+ "length": 1.8,
+ "body": [
+  {
+   "at": 0,
+   "pose": "idle"
+  },
+  {
+   "at": 0.22,
+   "pose": "lift",
+   "look": "plain"
+  },
+  {
+   "at": 0.32,
+   "pose": "win",
+   "look": "plain",
+   "punch": 0.6
+  }
+ ],
+ "giant": [
+  {
+   "at": 0,
+   "pose": "knee"
+  }
+ ],
+ "effects": [
+  {
+   "at": 0.34,
+   "what": "ring",
+   "x": 0.8,
+   "y": 0.3,
+   "w": 0.8,
+   "thick": 14,
+   "for": 0.35
+  },
+  {
+   "at": 0.42,
+   "what": "glint",
+   "x": 0.853,
+   "y": 0.475,
+   "w": 0.55,
+   "for": 0.3
+  },
+  {
+   "at": 0.34,
+   "what": "embers",
+   "x": 0.8,
+   "y": 0.1,
+   "n": 50,
+   "reach": 0.4,
+   "seed": 4,
+   "for": 1.2,
+   "up": 0.4
+  }
+ ],
+ "dark": [
+  {
+   "at": 0.3,
+   "much": 0.35,
+   "for": 1.4,
+   "in": 0.3,
+   "out": 0.3
+  }
+ ],
+ "rules": "see rules.json"
+}

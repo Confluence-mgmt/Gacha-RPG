@@ -82,6 +82,24 @@ public sealed class ChangeHandler(
     }
 
     /// <summary>
+    /// For the few things that are about two players. Both locks come in one statement, in the order of the ids, so two changes that cross
+    /// never wait for each other in a circle. The request and its answer belong to the player who asks.
+    /// </summary>
+    /// <param name="findOther">Runs before the locks, with @me: the player who asks. It may take locks that come before those of players. What
+    /// it finds can be another one by the time the locks are there, so ask again in the change. Null, or the same player: there is no other.</param>
+    /// <param name="change">Gets the change of the player who asks and that of the other one, both in the same transaction.</param>
+    public async Task<TAnswer> RunWithOtherAsync<TRequest, TAnswer>(
+        Guid playerId, string call, TRequest request, Func<Change, Task<Guid?>> findOther, Func<Change, Change?, Task<TAnswer>> change, CancellationToken cancel)
+        where TRequest : IChangeRequest
+    {
+        RefuseIdOfAJob(request.RequestId);
+        using var place = await places.ForChangeAsync(playerId, cancel);
+        return await RunCoreAsync(
+            playerId, async context => new(playerId, await findOther(context) is { } other && other != playerId ? other : null),
+            call, request.RequestId, Wire.ReceivedHash(request), change, cancel);
+    }
+
+    /// <summary>
     /// How a background job gives a player something: once for each job, day and player, however many servers run it and
     /// however often. The request id is worked out from those three, so whoever comes second gets the first answer.
     /// Whoever knows the three can work the id out too. That is no use: it says that it is one of a job, and nobody else may use it.
@@ -144,9 +162,14 @@ public sealed class ChangeHandler(
         if (requestId.Version == JobIdVersion) throw RefusedException.BadRequest();
     }
 
+    private Task<TAnswer> RunCoreAsync<TAnswer>(
+        Func<Change, Task<Guid>> findPlayer, string call, Guid requestId, byte[] content, Func<Change, Task<TAnswer>> change, CancellationToken cancel) =>
+        RunCoreAsync(Guid.Empty, async context => new(await findPlayer(context), null), call, requestId, content, (mine, _) => change(mine), cancel);
+
+    /// <param name="asks">What @me is while the players are looked for. Empty: that is still to be found out.</param>
     private async Task<TAnswer> RunCoreAsync<TAnswer>(
-        Func<Change, Task<Guid>> findPlayer, string call, Guid requestId, byte[] content,
-        Func<Change, Task<TAnswer>> change, CancellationToken cancel)
+        Guid asks, Func<Change, Task<Players>> findPlayers, string call, Guid requestId, byte[] content,
+        Func<Change, Change?, Task<TAnswer>> change, CancellationToken cancel)
     {
         var (most, begun) = (Most, clock.GetTimestamp());
         using var deadline = new CancellationTokenSource(most, clock);
@@ -155,7 +178,7 @@ public sealed class ChangeHandler(
         var abandoned = new StrongBox<bool>();
         try
         {
-            return await RunInTimeAsync(findPlayer, call, requestId, content, change, waiting.Token, deadline.Token, giveUp.Token, abandoned);
+            return await RunInTimeAsync(asks, findPlayers, call, requestId, content, change, waiting.Token, deadline.Token, giveUp.Token, abandoned);
         }
         catch (OperationCanceledException) when (deadline.IsCancellationRequested || clock.GetElapsedTime(begun) >= most)
         {
@@ -169,8 +192,8 @@ public sealed class ChangeHandler(
     /// <param name="giveUp">A little later: the code of the change did not stop at the deadline.</param>
     /// <param name="abandoned">True once we go on without that code. Then there is no commit any more.</param>
     private async Task<TAnswer> RunInTimeAsync<TAnswer>(
-        Func<Change, Task<Guid>> findPlayer, string call, Guid requestId, byte[] content,
-        Func<Change, Task<TAnswer>> change, CancellationToken cancel, CancellationToken deadline, CancellationToken giveUp, StrongBox<bool> abandoned)
+        Guid asks, Func<Change, Task<Players>> findPlayers, string call, Guid requestId, byte[] content,
+        Func<Change, Change?, Task<TAnswer>> change, CancellationToken cancel, CancellationToken deadline, CancellationToken giveUp, StrongBox<bool> abandoned)
     {
         if (requestId == Guid.Empty) throw RefusedException.BadRequest();
         var fingerprint = SHA256.HashData([.. Encoding.UTF8.GetBytes(call), 0, .. content]);
@@ -180,16 +203,24 @@ public sealed class ChangeHandler(
         var transaction = await connection.BeginWriteAsync(cancel);
         await using var leaveTransaction = new Unless(abandoned, transaction); // leaving without a commit undoes everything
 
-        var playerId = await findPlayer(new Change(Mine, connection, transaction, Guid.Empty, cancel));
+        var (playerId, otherId) = await findPlayers(new Change(Mine, connection, transaction, asks, cancel));
         // What the features get: a token that only the server ends, or a phone could undo the change after all.
         var context = new Change(Mine, connection, transaction, playerId, deadline);
+        var otherContext = otherId is { } other ? new Change(Mine, connection, transaction, other, deadline) : null;
 
         // All changes of one player happen one after the other. "No key" lets others point at this player meanwhile.
         // The time is read outside, so after the wait: Postgres works out a list of columns before it waits for the row.
         DateTimeOffset now, databaseNow;
         var asked = clock.GetTimestamp();
-        await using (var takeLock = context.Command("SELECT clock_timestamp() FROM (SELECT FROM players WHERE id = @me FOR NO KEY UPDATE) AS me"))
+        await using (var takeLock = context.Command(otherId is null
+            ? "SELECT clock_timestamp() FROM (SELECT FROM players WHERE id = @me FOR NO KEY UPDATE) AS me"
+            : """
+              SELECT clock_timestamp() FROM (
+                  SELECT count(*) AS held FROM (SELECT FROM players WHERE id IN (@me, @other) ORDER BY id FOR NO KEY UPDATE) AS one) AS two
+              WHERE held = 2
+              """))
         {
+            if (otherId is { } second) takeLock.Parameters.AddWithValue("other", second);
             if (await takeLock.ExecuteScalarAsync(cancel) is not DateTime read) throw RefusedException.NotLoggedIn();
             (now, databaseNow) = (clock.GetUtcNow(), read);
         }
@@ -211,8 +242,8 @@ public sealed class ChangeHandler(
         // From here on nobody can hang up on it. On a thread of its own, or code that never lets go of it would hold us too.
         var work = Task.Run(async () =>
         {
-            var done = await change(context);
-            await context.EndAsync();
+            var done = await change(context, otherContext);
+            await Task.WhenAll(context.EndAsync(), otherContext?.EndAsync() ?? Task.CompletedTask);
             return done;
         }, CancellationToken.None);
         TAnswer answer;
@@ -289,6 +320,9 @@ public sealed class ChangeHandler(
         if (!row.GetFieldValue<byte[]>(0).AsSpan().SequenceEqual(fingerprint)) throw RefusedException.RequestIdReused();
         return row.GetFieldValue<byte[]>(1);
     }
+
+    /// <param name="Asks">Whose request it is.</param>
+    private readonly record struct Players(Guid Asks, Guid? Other);
 
     private sealed class Key;
 

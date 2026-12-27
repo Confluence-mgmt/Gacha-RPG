@@ -1,3 +1,5 @@
+using Game.Sim.FromConfig;
+
 namespace Game.Config.Validator;
 
 /// <summary>arena.json.</summary>
@@ -24,6 +26,7 @@ internal sealed partial class LinkCheck
         if (rules.TeamSize > battle.UnitsPerParty) Bad("arena", "rules", $"teamSize {rules.TeamSize} is more than the {battle.UnitsPerParty} units of a battle");
         if (rules.FightMs < battle.TimeLimitMs + ArenaSpareMs) Bad("arena", "rules", $"fightMs {rules.FightMs}: a fight can last {battle.TimeLimitMs} and needs {ArenaSpareMs} more to load and to be sent");
         if (rules.LowestRating >= rules.StartRating) Bad("arena", "rules", $"startRating {rules.StartRating} is not above lowestRating {rules.LowestRating}");
+        if (tables.StageTable.TryFindById(ArenaSetup.StageId, out _)) Bad("stages", ArenaSetup.StageId, "is what a fight of the Arena is called, so no stage can have this id");
         if (rules.Power is { HpBp: 0, AtkBp: 0, DefBp: 0 }) Bad("arena", "rules", "power: no stat counts");
         if (config.Story is { } story && !story.Unlocks.Any(line => line.Feature == UnlockFeature.Arena && line.Rank != null)) Bad("arena", "rules", "no line of \"unlocks\" in stages.json says from which rank the arena is open");
 

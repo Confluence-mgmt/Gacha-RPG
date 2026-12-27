@@ -28,6 +28,7 @@ namespace Game.BattleOverlay
         private readonly Box[] _ringAt = new Box[3];
         private float _trail, _trailWaits, _shook = float.PositiveInfinity, _burnt = float.PositiveInfinity;
         private float _shown = -1;
+        private bool _flares;
 
         internal CardPanel(Sheet sheet, Element element, Box box, Figure figure, FightWords words)
         {
@@ -85,7 +86,8 @@ namespace Game.BattleOverlay
         /// <param name="hands">What the fingers have chosen so far. Null: nobody plays this card here.</param>
         /// <param name="burns">The seconds that count for a burning card.</param>
         /// <param name="now">On a real clock: what pulses does not stop with the fight.</param>
-        internal void Draw(float seconds, float burns, float now, Hands? hands, Gestures? gestures, int column, float tick, float calm)
+        /// <param name="guard">The one of the fight. When it says no, the card burns without its flare.</param>
+        internal void Draw(float seconds, float burns, float now, Hands? hands, Gestures? gestures, int column, float tick, float calm, FlashGuard guard)
         {
             var unit = _figure.Unit;
             var share = _figure.HealthShare;
@@ -138,7 +140,7 @@ namespace Game.BattleOverlay
                 _rings[i].Box = on && i == Level - 1 ? _ringAt[i].Grown((float)Math.Round(5 * Beat(now))) : _ringAt[i];
             }
 
-            Burn(unit, burns, calm);
+            Burn(unit, burns, calm, guard);
             _face.Tint = IsDead ? "off" : IsReady ? "" : "faded";
             var down = gestures != null && gestures.IsDown(new TouchPlace(PlaceKind.Card, column));
             _shook += seconds;
@@ -192,18 +194,20 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>The card burns while its Arts works and for some seconds after it, red, and violet at the higher levels.</summary>
-        private void Burn(UnitState unit, float seconds, float calm)
+        private void Burn(UnitState unit, float seconds, float calm, FlashGuard guard)
         {
             var slot = unit.Action.Slot;
             if (unit.Action.Phase == ActionPhase.Performing && slot >= ActionSlot.Arts && slot <= ActionSlot.SuperArts)
             {
+                // Once for each Arts. Less light than this is no flash, and a hit counts more than a card.
+                if (_burnt > 0) _flares = calm < 1 || guard.Ask(guard.PerSecond - 1);
                 _burnt = 0;
                 _burn.Tint = _flare.Tint = BurnTints[slot - ActionSlot.Arts];
             }
             else _burnt += seconds;
             _burn.On = _burnt < BurnSeconds && !IsDead;
             _burn.Alpha = calm * Math.Min(1, (BurnSeconds - _burnt) / BurnFades);
-            _flare.On = _burnt < FlareSeconds && !IsDead;
+            _flare.On = _flares && _burnt < FlareSeconds && !IsDead;
             _flare.Alpha = .75f * calm * (1 - Math.Min(1, _burnt / FlareSeconds));
         }
 

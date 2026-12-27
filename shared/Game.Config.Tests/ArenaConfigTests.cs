@@ -117,6 +117,22 @@ public class ArenaConfigTests
         Assert.InRange(seasons[^1], 20, 30);
     }
 
+    /// <summary>The app calls a fight of the Arena so, where every other one has the id of its stage.</summary>
+    [Fact]
+    public void NoStageIsCalledArena()
+    {
+        var problems = Check(Sample.Change(Sample.Shipped, "stages", r => r["stages"]!.Last!.AddAfterSelf(Named(r["stages"]!.Last!))));
+        Assert.Contains(problems, p => p.File == "stages" && p.Id == "arena" && p.Reason.Contains("no stage can have this id", StringComparison.Ordinal));
+        Assert.DoesNotContain(Check(Sample.Shipped), p => p.Id == "arena");
+
+        static JToken Named(JToken stage)
+        {
+            var copy = stage.DeepClone();
+            copy["id"] = "arena";
+            return copy;
+        }
+    }
+
     [Fact]
     public void AnOldVersionIsRead() => Assert.Null(ConfigLoader.Load(Sample.Shipped.With("arena", """{ "ranks": [] }""")).Arena);
 }

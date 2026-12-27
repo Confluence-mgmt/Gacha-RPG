@@ -20,6 +20,7 @@ sim cannot do is refused with a `ConfigToSimException`, never left out in silenc
 `WholeConfigTests` compares all rules with other numbers in every field, so two that change places show, and `TheSampleHasEveryKey` goes red
 for a key that the sample in `ConfigKit` lacks. An effect without `durationMs` lasts as long as its passive; on anything else a buff, barrier,
 cover or gauge per second needs one.
+`RaidSetup` and `ArenaSetup` make what is special about a raid of the week and a fight of the Arena: once, for the server and for the phone.
 
 ## Who owns what
 
