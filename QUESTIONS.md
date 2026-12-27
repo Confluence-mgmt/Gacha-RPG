@@ -32,6 +32,8 @@ Only money, legal agreements, public or irreversible steps, and taste.
 | 15 | A new EU proposal (November 2026) would forbid random pulls for money under 18 | Purchases stay from 16 for now; the lawyer decides for the EU before the shop opens (R46, R68) | One value in the config |
 | 16 | In refund disputes the stores ask how much a player has used | We send them nothing at launch: it is personal data, and a refund takes the crystals back anyway | One small ticket later |
 | 17 | You do not want bells, but the whole story was built around great bells that hold up the sky | Great portals take their place: they join the floating islands, heroes step through them, and one after the other they go dark. The rest of the story stays (ruling R74) | Say so. No story text is written yet, so changing it costs nothing |
+| 18 | "Make all these 1:1": in our fights an ability lasted half a second to a second and a half, with one hit | Now as long and with as many hits as in your recordings: Skill about 1.5 s, Arts about 2.7 s, Super Arts about 5 s, 1 to 12 hits. The strength stays the same (ruling R92) | The old lengths in the config |
+| 19 | What the Starter Pack holds besides crystals, and which heroes its ticket offers | 10 large experience items, 20 small upgrade stones, a choice of four heroes; Kaeda is not one of them, because the first limited banner features her | One file, until the shop opens |
 
 ## Stopped at a one-way door
 
