@@ -54,7 +54,7 @@ namespace Game.Motion
                 var speed = sim > 0 ? seconds / sim : double.PositiveInfinity;
                 if (speed <= Fastest + 1e-9 && speed >= Slowest - 1e-9) continue;
                 var from = i == 0 ? "the start" : $"hit {i - 1}";
-                return $"from {from} to hit {i} the sheet takes {Row.Say(seconds)} s and the sim {Row.Say(sim)} s. It would run {(speed > 1 ? "too fast" : "too slow")}: {Row.Say(speed)} times, and from {Row.Say(Slowest)} to {Row.Say(Fastest)} is allowed";
+                return $"from {from} to hit {i} the sheet takes {Row.Say(seconds)} s and the sim {Row.Say(sim)} s. It would run {(speed > 1 ? "too fast" : "too slow")}: {(double.IsInfinity(speed) ? "endless" : Row.Say(speed))} times, and from {Row.Say(Slowest)} to {Row.Say(Fastest)} is allowed";
             }
             return null;
 

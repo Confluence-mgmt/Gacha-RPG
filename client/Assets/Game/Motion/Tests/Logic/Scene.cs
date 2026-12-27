@@ -73,7 +73,8 @@ namespace Game.Motion.Tests
         /// <param name="hero">What is different about him.</param>
         /// <param name="enemy">What is different about each enemy.</param>
         /// <param name="enemies">In each battle.</param>
-        public static Fight Make(Func<UnitConfig, UnitConfig>? hero = null, Func<UnitConfig, UnitConfig>? enemy = null, int[]? enemies = null, Func<BattleConfig, BattleConfig>? rules = null, IFightSource? source = null)
+        /// <param name="hasFriend">Then the fight goes on when he falls. The friend is number 1.</param>
+        public static Fight Make(Func<UnitConfig, UnitConfig>? hero = null, Func<UnitConfig, UnitConfig>? enemy = null, int[]? enemies = null, Func<BattleConfig, BattleConfig>? rules = null, IFightSource? source = null, bool hasFriend = false)
         {
             var whole = FightOrder.Test(Config, 1).Start(Config);
             var first = whole.Setup.Players[0];
@@ -84,12 +85,14 @@ namespace Game.Motion.Tests
             {
                 Enemies = Enumerable.Range(0, count).Select(i => one with { Unit = enemy == null ? calm : enemy(calm), StartY = one.StartY + (i * 200) }).ToArray(),
             }).ToArray();
+            var party = new List<UnitSetup> { first with { Unit = hero == null ? free : hero(free), Auto = new AutoSetup { Modes = Enumerable.Repeat(AutoMode.Off, AutoState.Slots).ToArray() } } };
+            if (hasFriend) party.Add(whole.Setup.Players[1] with { Unit = calm });
             var setup = whole.Setup with
             {
-                Players = new[] { first with { Unit = hero == null ? free : hero(free), Auto = new AutoSetup { Modes = Enumerable.Repeat(AutoMode.Off, AutoState.Slots).ToArray() } } },
+                Players = party.ToArray(),
                 Waves = waves,
             };
-            var ids = new[] { "u01" }.Concat(waves.SelectMany(w => w.Enemies).Select(_ => "en_x")).ToArray();
+            var ids = party.Select((_, i) => i == 0 ? "u01" : "u_x").Concat(waves.SelectMany(w => w.Enemies).Select(_ => "en_x")).ToArray();
             var fight = new Fight(rules == null ? whole.Rules : rules(whole.Rules), setup, 1, ids, new[] { 1, 2 }, source);
             fight.SkipMoment();
             return fight;
@@ -97,6 +100,9 @@ namespace Game.Motion.Tests
 
         /// <summary>Without a basic attack nothing comes that nobody tapped.</summary>
         public static UnitConfig OnlyTaps(UnitConfig unit) => unit with { Actions = unit.Actions.Where(a => a.Slot != ActionSlot.Basic).ToArray() };
+
+        /// <summary>The same, and he strikes from afar: so he walks neither there nor home, and plays each sheet to its end.</summary>
+        public static UnitConfig FromAfar(UnitConfig unit) => OnlyTaps(unit) with { Movement = unit.Movement with { Style = MovementStyle.Ranged } };
 
         public static UnitConfig With(UnitConfig unit, ActionSlot slot, Func<ActionConfig, ActionConfig> change) => unit with { Actions = unit.Actions.Select(a => a.Slot == slot ? change(a) : a).ToArray() };
 

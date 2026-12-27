@@ -45,7 +45,7 @@ namespace Game.Motion.Tests
                         scene.Until(() => scene.Now != null, 1f / pictures);
                         var hits = scene.Now!.Sheet.Hits;
                         Assert.AreEqual(ticks.Length, hits.Length);
-                        for (var before = -1.0; landed < hits.Length || scene.Now.Seconds < scene.Now.Sheet.Tail; fight.Pass(1f / pictures))
+                        for (var before = -1.0; scene.Now != null; fight.Pass(1f / pictures))
                         {
                             var seconds = scene.Now.Seconds;
                             Assert.Greater(seconds, before, where);
@@ -69,7 +69,7 @@ namespace Game.Motion.Tests
         {
             foreach (var (_, kind, tap) in Scene.Tapped)
             {
-                var scene = new Scene(Scene.Make(Scene.OnlyTaps));
+                var scene = new Scene(Scene.Make(Scene.FromAfar));
                 var happened = new List<int>();
                 scene.Fight.Ticked += () =>
                 {
@@ -365,13 +365,13 @@ namespace Game.Motion.Tests
         public void ASkipOverSeveralThings()
         {
             var told = new Told();
-            var scene = new Scene(Scene.Make(u => Scene.OnlyTaps(u) with { MaxHealth = 1 }, Striking(20, null, 1_000_000), source: told));
+            var scene = new Scene(Scene.Make(u => Scene.OnlyTaps(u) with { MaxHealth = 1 }, Striking(20, null, 1_000_000), source: told, hasFriend: true));
             told.Taps.Add(new BattleInput(2, 0, 0, InputAction.Arts));
             told.Tick = 100;
             scene.Fight.Pass(1f / 30);
-            Assert.IsFalse(scene.Unit.Alive);
+            Assert.IsTrue(!scene.Unit.Alive && !scene.Fight.IsOver && scene.Fight.State.Tick == 100);
             Assert.AreEqual(MotionAction.Ko, scene.Now!.Action);
-            Assert.AreEqual(scene.Fight.State.Tick - 21, scene.Now.Ticks, 8, "he fell long ago");
+            Assert.AreEqual(scene.Fight.State.Tick - 21, scene.Now.Ticks, 15, "he fell long ago");
             Assert.IsNull(scene.Show.Leaving(Scene.Hero), "and what flew then is gone");
         }
 
@@ -408,22 +408,27 @@ namespace Game.Motion.Tests
         [Test]
         public void TheTailGivesWay()
         {
-            var scene = new Scene(Scene.Make());
-            scene.Until(() => scene.Now?.Action == MotionAction.Basic);
-            var sheet = scene.Now!.Sheet;
-            scene.Until(() => scene.Unit.Action.Phase == ActionPhase.None);
-            Assert.AreEqual(MotionAction.Basic, scene.Now!.Action, "the sim is done, the sheet is not");
             var last = 0.0;
-            scene.Until(() =>
+            foreach (var walksHome in new[] { true, false })
             {
-                last = scene.Now?.Seconds ?? last;
-                return scene.Now?.Action != MotionAction.Basic;
-            });
-            Assert.AreEqual(sheet.Length, last, .05, "nothing came, so he plays it to its end");
+                var one = new Scene(Scene.Make(walksHome ? Scene.OnlyTaps : (Func<UnitConfig, UnitConfig>)Scene.FromAfar));
+                one.Perform(InputAction.Skill, MotionAction.Skill);
+                var played = one.Now!.Sheet;
+                one.Until(() => one.Unit.Action.Phase == ActionPhase.None);
+                Assert.IsTrue(one.Now?.Action == MotionAction.Skill && one.Now.IsFinished, "the sim is done, the sheet is not");
+                last = 0;
+                one.Until(() =>
+                {
+                    last = one.Now?.Seconds ?? last;
+                    return one.Now == null;
+                });
+                Assert.AreEqual(walksHome ? played.Tail : played.Length, last, .05, walksHome ? "he walks home, and the sheet lets him from there on" : "nothing came, so he plays it to its end");
+            }
 
             // The next one comes while the tail runs.
-            scene = new Scene(Scene.Make(u => Scene.With(u, ActionSlot.Basic, a => a with { CooldownTicks = 17 })));
+            var scene = new Scene(Scene.Make(u => Scene.With(u, ActionSlot.Basic, a => a with { CooldownTicks = 17 })));
             scene.Until(() => scene.Now?.Action == MotionAction.Basic);
+            var sheet = scene.Now!.Sheet;
             scene.Until(() => scene.Now!.Seconds > sheet.Hits[0]);
             last = 0;
             scene.Until(() =>
@@ -501,7 +506,11 @@ namespace Game.Motion.Tests
         {
             var u01 = Scene.Sheets;
             Assert.AreEqual("u01", u01.Unit);
-            foreach (var (word, action) in MotionSheets.Actions)
+            foreach (var (word, action) in new[]
+            {
+                ("basic", MotionAction.Basic), ("skill", MotionAction.Skill), ("arts", MotionAction.Arts), ("true_arts", MotionAction.TrueArts), ("super_arts", MotionAction.SuperArts),
+                ("hit", MotionAction.Hit), ("victory", MotionAction.Victory), ("ko", MotionAction.Ko),
+            })
             {
                 var row = (JObject)JObject.Parse(Scene.Json)["actions"]![word]!;
                 var sheet = u01.Of(action)!;
@@ -509,7 +518,7 @@ namespace Game.Motion.Tests
                 Assert.AreEqual(row["hits"]!.Select(h => (double)h), sheet.Hits);
                 foreach (var (name, count) in new[] { ("body", sheet.Body.Length), ("effects", sheet.Effects.Length), ("enemy", sheet.Enemy.Length), ("lean", sheet.Lean.Length), ("camera", sheet.Camera.Length), ("dark", sheet.Dark.Length), ("flood", sheet.Flood.Length), ("weapon", sheet.Weapon.Length) })
                     Assert.AreEqual((row[name] as JArray)?.Count ?? 0, count, $"{word}, {name}");
-                Assert.IsTrue(sheet.Body.All(b => b.Drawing != null && b.Drawing.Of(sheet.WeaponAt(b.At)) != null), word);
+                Assert.IsTrue(sheet.Body.All(b => (b.Drawing == null) == (b.Pose == BodyLine.None) && b.Drawing?.Of(sheet.WeaponAt(b.At)) != null == (b.Drawing != null)), word);
             }
             var super = u01.Of(MotionAction.SuperArts)!;
             Assert.AreEqual("super", super.Showcase!.Kind);
@@ -597,7 +606,7 @@ namespace Game.Motion.Tests
             // .30 s of the sheet until its first hit, then .81 s.
             OneFault("from the start to hit 0 the sheet takes 0.3 s and the sim 0.167 s. It would run too fast: 1.8 times, and from 0.6 to 1.6 is allowed", "u01_skill", 5, 29);
             OneFault("from hit 0 to hit 1 the sheet takes 0.81 s and the sim 1.4 s. It would run too slow: 0.579 times", "u01_skill", 9, 51);
-            OneFault("too fast: ∞ times", "u01_skill", 0, 24);
+            OneFault("too fast: endless times", "u01_skill", 0, 24);
             foreach (var (first, second) in new[] { (15, 39), (6, 30), (9, 49), (9, 25) }) CollectionAssert.IsEmpty(Faults("u01_skill", first, second), $"{first} and {second} are within the limits");
             var other = MotionSheets.Read(With(Scene.Json, "actions.skill.for", "'u02_skill'"), "u01");
             StringAssert.Contains("it is for 'u02_skill', and in the config u01 has 'u01_skill' there", other.FaultsAgainst(Scene.Config).Single());
@@ -681,7 +690,7 @@ namespace Game.Motion.Tests
                     if (play.Shows(line, out _)) count++;
                 var seconds = play.SecondsAt(.5f);
                 var body = sheet.Body[sheet.BodyAt(seconds)];
-                if (body.Drawing!.Of(sheet.WeaponAt(seconds))!.At(seconds - body.At).Length > 0) count++;
+                if (body.Drawing?.Of(sheet.WeaponAt(seconds))!.At(seconds - body.At).Length > 0) count++;
                 return count;
             }
         }

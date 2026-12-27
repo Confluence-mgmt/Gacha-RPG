@@ -52,11 +52,12 @@ namespace Game.Motion
         /// <summary>For everything that is painted: 1, and when it leaves down to 0.</summary>
         public float Strength => !IsLeaving ? 1 : (float)Math.Max(0, 1 - (_burnt / BurnsOutTicks));
 
+        /// <summary>The action is over in the sim, and what is still played is the tail. Whoever fights at arm's length already walks home there.</summary>
+        public bool IsFinished { get; internal set; }
+
         internal SheetClock Clock => _clock!;
         internal int Serial { get; private set; }
 
-        /// <summary>The sim said that the action is over. The rest of the sheet is its tail.</summary>
-        internal bool IsFinished { get; set; }
         internal bool IsBurnt => _burnt >= BurnsOutTicks;
 
         /// <summary>
@@ -109,6 +110,7 @@ namespace Game.Motion
 
         /// <summary>How far it is in this tick, also when no picture was made since.</summary>
         internal double TicksIn(int tick) => Math.Max(Ticks, tick - _start);
+        internal double SecondsIn(int tick) => Clock.SecondsAt(TicksIn(tick));
 
         /// <param name="passed">Of the clock of the display, since the last picture.</param>
         internal void Follow(int tick, float blend, double passed)

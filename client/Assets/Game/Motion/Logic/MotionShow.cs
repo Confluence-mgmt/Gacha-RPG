@@ -110,6 +110,8 @@ namespace Game.Motion
                         break;
                 }
             }
+            // Asked in each tick: of a walk in ticks that nobody saw nothing is left in the next picture.
+            foreach (var seat in _seats) seat?.GiveWay(_fight, tick, tick);
         }
 
         /// <summary>Before each picture.</summary>
@@ -193,7 +195,7 @@ namespace Game.Motion
             public void Flinch(int tick)
             {
                 if (_clocks[(int)MotionAction.Hit] == null || !Unit.Alive || Unit.Action.Phase == ActionPhase.Performing) return;
-                if (Now != null && !(Now.Action == MotionAction.Hit ? Now.TicksIn(tick) >= Poses.Ticks(Pose.Hit) : Now.IsFinished && Now.Clock.SecondsAt(Now.TicksIn(tick)) >= Now.Sheet.Tail)) return;
+                if (Now != null && !(Now.Action == MotionAction.Hit ? Now.TicksIn(tick) >= Poses.Ticks(Pose.Hit) : Now.IsFinished && Now.SecondsIn(tick) >= Now.Sheet.Tail)) return;
                 Leave(tick, tick);
                 Begin(MotionAction.Hit, tick);
             }
@@ -208,7 +210,7 @@ namespace Game.Motion
                 }
                 Now?.Follow(tick, blend, passed);
                 if (Now != null && Unit.Action.Phase == ActionPhase.Performing && Unit.Action.Serial == Now.Serial && Unit.Action.Target >= 0) Now.AimAt(Unit.Action.Target);
-                if (Now != null && IsOver(fight, Now, tick)) Leave(tick, tick + blend);
+                GiveWay(fight, tick, tick + blend);
                 if (fight.State.Outcome == BattleOutcome.Victory && !_figure.IsEnemy && Unit.Alive && Unit.Present && (Now == null || (Now.Serial > 0 && Now.Seconds >= Now.Sheet.Tail)))
                 {
                     Leave(tick, tick + blend);
@@ -216,14 +218,20 @@ namespace Game.Motion
                 }
             }
 
-            /// <summary>Does something else count now?</summary>
+            /// <summary>To whatever counts now in place of its sheet.</summary>
+            public void GiveWay(Fight fight, int tick, double at)
+            {
+                if (Now != null && IsOver(fight, Now, tick)) Leave(tick, at);
+            }
+
             private bool IsOver(Fight fight, SheetPlay play, int tick)
             {
                 if (play.Action == MotionAction.Ko || play.Action == MotionAction.Victory) return false; // he stays like that
-                if (play.Seconds >= play.Sheet.Length) return true;
+                var seconds = play.SecondsIn(tick);
+                if (seconds >= play.Sheet.Length) return true;
                 if (play.Action == MotionAction.Hit) return _figure.Pose == Pose.Move || fight.State.Outcome != BattleOutcome.Running;
                 if (fight.State.Outcome != BattleOutcome.Running) return play.IsPending(tick); // these hits never come
-                return play.IsFinished && (_figure.IsHelpless || (_figure.Pose == Pose.Move && play.Seconds >= play.Sheet.Tail));
+                return play.IsFinished && (_figure.IsHelpless || (_figure.Pose == Pose.Move && seconds >= play.Sheet.Tail));
             }
         }
     }
