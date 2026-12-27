@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T11:22Z | First green Unity run with the painted look
+Heartbeat: 2026-12-27T11:24Z | T-139: lines outside allowed
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
