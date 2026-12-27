@@ -1,0 +1,11 @@
+{
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_u08",
+  "trial": "still",
+  "prompt": "Key art of a collectible hero for a Japanese style fantasy role playing game, polished anime illustration: clean flowing dark line art, sharp cel shading with a few soft painted gradients, clean saturated colors, crisp bright highlights in eyes, hair and metal, an anime face. A cunning young man who curses his enemies with fire, 27 years old, tall, lean and athletic with defined muscles, seven and a half heads tall, a handsome masculine anime face with a sharp jaw. Swept back jet black hair with burning orange tips and one loose strand, narrow crimson eyes, a sly crooked grin, small gold earrings, glowing ember tattoo lines on chest and neck. A long dark red coat with a high collar and gold edges, worn half open over his bare chest, one sleeve torn off, a black sash, black trousers with gold side seams, pointed boots, fingerless black gloves. A very long heavy black iron chain that whirls around his whole body in one great spiral; on it hang six burning iron seals, round plates each as large as a dinner plate with a simple raised spiral and red hot rims. A relaxed, dangerous stance leaning back with crossed legs like a dancer, one arm stretched out to the left with the end of the chain wound around the wrist and the palm open, the other hand holding the chain high behind his head. Dark red and black with orange embers. Fine gold ornament only around the collar, the belt and the weapon, all other cloth in large calm shapes. Trails of fire follow the seals, ash and embers drift around him. Strong warm key light from above and in front, deep cool shadows, a bright rim light along the back. Simple smooth background, pale warm grey fading to white. Seen slightly from below, turned to the left side of the picture. Exactly two arms and two hands with whole fingers, one weapon only. The whole figure from hair to boots and the whole weapon are inside the picture with free space around them. No writing, no frame, one person only.",
+  "references": [],
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "resolution": "2K",
+  "shape": "3:4"
+}

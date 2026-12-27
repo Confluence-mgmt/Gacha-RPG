@@ -146,25 +146,40 @@ def _own_colors(grid, key):
     lab = to_lab(grid)
     figure = np.linalg.norm(lab - to_lab(key), axis=2) > PIXELS["screen_far"]
     inner = cv2.erode(figure.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
-    found, counts = [], []
+    behind = cv2.dilate((~figure).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0  # At most two cells from the background.
+    found, counts, edge = [], [], []
     # First from inside, where nothing of the background is mixed in, then from the rim what the inside does not have.
     for part in (inner, figure & ~inner):
-        px, flat = lab[part], grid[part]
+        px, flat, rim = lab[part], grid[part], behind[part]
         while len(px):
             if found:
                 new = nearest(px, to_lab(np.float32(found)))[1] > PIXELS["same_color"] * (1 if part is inner else 2)
-                px, flat = px[new], flat[new]
+                px, flat, rim = px[new], flat[new], rim[new]
                 if not len(px): break
             some = px[:: max(1, len(px) // 600)]
             close = np.linalg.norm(px[None] - some[:, None], axis=2) < PIXELS["same_color"]
             mine = close[close.sum(axis=1).argmax()]
             if mine.sum() < (1 if part is inner else 3): break  # A rim color of its own shows more than once.
             color = np.median(flat[mine], axis=0)
-            if part is inner or not found or not _is_mix(color, key, np.float32(found)): found.append(color); counts.append(int(mine.sum()))
-            px, flat = px[~mine], flat[~mine]
+            found.append(color); counts.append(int(mine.sum())); edge.append(bool(rim[mine].all()))
+            px, flat, rim = px[~mine], flat[~mine], rim[~mine]
     if not found: raise InputError("there is no figure in this picture")
-    order = np.argsort(counts, kind="stable")[::-1][:PIXELS["colors"]]
-    return np.round(np.float32(found)[order])
+    # What lies only at the rim and is another color with some background in it is no color of hers. Asked at the end, when all are known.
+    own = [i for i, thin in enumerate(edge) if not thin]
+    own += [i for i, thin in enumerate(edge) if thin and (not own or not _is_mix(found[i], key, np.float32([found[j] for j in own])))]
+    found, counts = [found[i] for i in own], [counts[i] for i in own]
+    # Too many: again and again that color goes whose cells lose the least when they take the nearest color that stays (Ward's rule for
+    # joining groups, 1963). By use alone twelve cells of green eyes went before the tenth shade of a coat.
+    found, counts = np.float32(found), np.float64(counts)
+    far = np.linalg.norm(to_lab(found)[:, None] - to_lab(found)[None], axis=2)
+    np.fill_diagonal(far, np.inf)
+    while len(found) > PIXELS["colors"]:
+        near = far.argmin(axis=1)
+        gone = int((counts * far[np.arange(len(far)), near] ** 2).argmin())
+        counts[near[gone]] += counts[gone]
+        found, counts = np.delete(found, gone, 0), np.delete(counts, gone)
+        far = np.delete(np.delete(far, gone, 0), gone, 1)
+    return np.round(found[np.argsort(counts, kind="stable")[::-1]])
 
 
 def _is_mix(color, key, others):

@@ -171,18 +171,70 @@ WALL = ("Picture 1 shows a giant bearded warrior. Draw the same man again: exact
         "The ground is split open where the shield stands, with green light in the cracks and rocks flying up. "
         "He stands wide and heavy like a mountain. Exactly two arms and two hands. The picture is wider than picture 1; the whole man, the whole shield and the whole fist are inside it with free space around. Simple smooth background, pale warm grey fading to white. No blue, no ice, no tattoos, no horns, no writing.")
 
+BANDS = ("Picture 1 shows a giant warrior with a colossal shield. Draw exactly the same picture again with one small change on the shield: the two crossing gold bands and the round gold boss are gone. Instead two broad level gold bands with rivets run straight across the shield from its left iron frame to its right iron frame, one in the upper third and one in the lower third, both parallel. There is no band from top to bottom and nothing that looks like a cross. Between the bands is plain dark cracked rock, and the bright green cracks spread from its middle. "
+         "Everything else stays exactly as it is: the man, his face, beard, fur, fist, clothes, the pose, the iron frame with battlements, the moss, the split ground, the rocks, the light, the background and the drawing style. No writing.")
+
+# The first ten (rulings R69 to R71): who has no key art yet, in the manner of 2b.
+TEN = ("Key art of a collectible hero for a Japanese style fantasy role playing game, polished anime illustration: clean flowing dark line art, sharp cel shading with a few soft painted gradients, clean saturated colors, crisp bright highlights in eyes, hair and metal, an anime face. "
+       "{who} {looks} {costume} {weapon} {pose} "
+       "{colors} Fine gold ornament only around the collar, the belt and the weapon, all other cloth in large calm shapes. {aura} "
+       "Strong warm key light from above and in front, deep cool shadows, a bright rim light along the back. Simple smooth background, pale warm grey fading to white. "
+       "Seen slightly from below, turned to the left side of the picture. Exactly two arms and two hands with whole fingers, one weapon only. The whole figure from hair to boots and the whole weapon are inside the picture with free space around them. No writing, no frame, one person only.")
+FIRST_TEN = {
+    "u02": dict(who="A calm, mysterious young woman of the water, 25 years old, slender and tall, seven and a half heads tall.",
+        looks="Long wavy violet hair that floats as if under water, large calm silver blue eyes, a quiet knowing smile, a feminine elegant face.",
+        costume="A deep purple hooded cape with gold edges and a pale blue lining, the hood loosely up, the huge cape floating and spreading behind her in long waves like a sea animal; under it a closed high collared dress in dark indigo with gold clasps, a wide belt, a long skirt open at the side over dark leggings, tall boots.",
+        weapon="A tall staff, longer than she is, of dark twisted driftwood with gold rings; at its top hangs a huge lantern of gold and glass, larger than her head and shoulders together, in which a cold blue white light of water swirls like a small ocean.",
+        pose="She floats just above the ground, one knee bent, the staff upright in one hand, the other hand open and stretched out low to the left, and three streams of blue white light and water flow from it.",
+        colors="Deep purple and indigo with cold blue white light.", aura="Drops of water and small bubbles of light hang in the air. No fire, nothing orange."),
+    "u04": dict(who="A broad beast man who breaks walls, 30 years old, very muscular with enormous shoulders and arms and a lean waist, seven heads tall, a proud masculine anime face.",
+        looks="A wild rust red mane of hair to his shoulders with two pointed lion ears of the same color, clean shaven, sharp golden eyes, a fierce grin with one fang, dark stripes on his forearms, a lion tail with a dark tip.",
+        costume="Bronze armor: a heavy bronze collar plate and layered bronze shoulder plates with gold edges, broad bronze bracers, a rust red sleeveless coat with torn tails, a very broad belt, dark trousers, bronze plated boots.",
+        weapon="A colossal two handed maul, as long as he is tall: a thick black iron shaft and a gigantic square head of cracked dark stone in a bronze cage, wider than his chest, with glowing amber cracks.",
+        pose="He leaps into a mighty swing with his legs wide apart, the maul raised high over his shoulder in both hands, its head up behind him at the upper right, the body wound up like a spring.",
+        colors="Bronze and rust red with amber light of the earth.", aura="The ground below him is split open, slabs of rock and amber sparks fly up. No shield, no beard."),
+    "u08": dict(who="A cunning young man who curses his enemies with fire, 27 years old, tall, lean and athletic with defined muscles, seven and a half heads tall, a handsome masculine anime face with a sharp jaw.",
+        looks="Swept back jet black hair with burning orange tips and one loose strand, narrow crimson eyes, a sly crooked grin, small gold earrings, glowing ember tattoo lines on chest and neck.",
+        costume="A long dark red coat with a high collar and gold edges, worn half open over his bare chest, one sleeve torn off, a black sash, black trousers with gold side seams, pointed boots, fingerless black gloves.",
+        weapon="A very long heavy black iron chain that whirls around his whole body in one great spiral; on it hang six burning iron seals, round plates each as large as a dinner plate with a simple raised spiral and red hot rims.",
+        pose="A relaxed, dangerous stance leaning back with crossed legs like a dancer, one arm stretched out to the left with the end of the chain wound around the wrist and the palm open, the other hand holding the chain high behind his head.",
+        colors="Dark red and black with orange embers.", aura="Trails of fire follow the seals, ash and embers drift around him."),
+    "u10": dict(who="A dangerous hunter from the ice sea, 28 years old, wiry and strong with hard lean muscles, seven and a half heads tall, a masculine anime face.",
+        looks="Wild spiky teal hair, a long scar over one eye, pale ice blue eyes, a hungry predatory grin, stubble on the chin.",
+        costume="A torn dark sealskin coat with a thick white fur collar, open over a tight dark leather vest with crossed straps, one bare scarred arm with a steel bracer, a belt with gold buckle and carved bone hooks, dark trousers, heavy fur boots.",
+        weapon="A giant harpoon glaive, clearly longer than his body: a dark steel shaft with gold rings and an enormous curved blade of pale blue steel with three backward hooks, as long as his arm and as wide as his chest; a chain runs from the shaft end around his arm.",
+        pose="A deep crouch like a beast before the leap, one hand touching the ground, the glaive swept back behind him in the other hand, its blade up at the upper right, eyes fixed on the prey at the left.",
+        colors="Dark steel blue and teal with white fur.", aura="Splinters of ice and a spray of sea water burst up around his feet, with cold blue light."),
+    "u14": dict(who="A noble commander, 32 years old, very tall with broad shoulders, upright and athletic, eight heads tall, a handsome masculine anime face with a strong jaw.",
+        looks="Long straight silver blond hair that flows in the wind, calm golden eyes, a confident slight smile.",
+        costume="A long open officer's coat, white outside and night blue inside, with gold edges, a high collar and gold shoulder pieces, over a night blue uniform with gold clasps, a broad sash, white gloves, high dark boots.",
+        weapon="Behind his back turns a gigantic floating golden sundial ring, wider than his arm span, with twelve plain marks and one long shadow of light; in one hand he holds a pointer spear longer than his body, a slender golden shaft with a long blade shaped like the hand of a clock.",
+        pose="He stands proud with his legs apart, one arm raised high with an open hand to give the command, the spear lowered at his other side with its blade to the lower left, coat and hair streaming to the right.",
+        colors="White and night blue with gold and warm sun light.", aura="Rays of warm light and thin circles of gold dust turn slowly around him. No crown, no stars, no scepter, no wings."),
+}
+RED = ("Picture 1 shows a swordswoman with a burning great sword. Draw exactly the same picture again with one change: all fire is gone. No flames, no fire around the blade, at her feet or in the air, nothing burning, no orange. "
+       "The stone shell on the sword is gone too. The great sword is now one naked blade of very dark, almost black steel, a little wider than her chest and just as long as before, with a jagged thin edge that shines blood red. Thin smooth threads of dark red light rise from the clawed gauntlet on her sword arm and are drawn into the edge of the blade, as if the sword drinks from her. "
+       "The undersides of her hair glow dark crimson instead of orange and her eyes are crimson. A faint dark red mist lies low around her boots. Everything else stays exactly the same: her face, black hair, black coat with crimson lining, spiked shoulder plate, gauntlet, belts, boots, pose, the plain light background and the anime drawing style with crisp ink lines and hard cel shading. She has exactly two arms and holds one sword with both hands. No writing.")
+
+# Two more finishes of the same still for ruling R67: as coarse as the reference, and smooth without a grid.
+COARSE = ("Picture 1 is a small battle figure in pixel art. Picture 2 is the same figure in much larger square pixels, made by shrinking, so it is muddy. Redraw picture 2 clean, the way an experienced pixel artist draws a figure only 62 square pixels high by hand: "
+          "exactly the size, place, pose, proportions and pixel size of picture 2, a picture of 128 by 128 large flat squares, all of one size on one grid, hard edges, no blur, no half pixels, at most 24 colors, a dark outline, few clear shapes. "
+          "Face, green eyes, smile, red hair, white coat with gold edges, scarlet jacket, black trousers and the very broad sword in its cracked clay shell can still be told at this size; small ornament is left out. One flat pure blue background, no shadow, no glow, no writing.")
+SMOOTH = ("Picture 1 is a small battle figure in pixel art. Picture 2 is the key art of the same woman. Draw the battle figure of picture 1 as a smooth clean anime illustration without any pixels: exactly the same size, place in the picture, pose, large head, short body, broad sword and outline as in picture 1, "
+          "but with fine smooth dark ink lines, soft edges and crisp cel shading in the drawing style of picture 2. The same face, green eyes, daring smile and clothes. No square pixels, no steps at the edges. One flat pure blue background without ground, shadow or gradient, no glow, no fire, no loose pieces, no writing.")
+
 # How the battle still and the poses speak of a design of round two: only what differs from round one.
 IN_BATTLE = {
-    "2b": dict(weapon="the great sword, one broad straight blade of bright steel with a short black two handed grip, a gold guard and a small gold pommel; a cracked shell of pale clay with orange cracks and two gold bands sits on the lower half of the blade, the upper half is bare steel with a pointed tip",
+    "2b": dict(weapon="the great sword, one broad straight blade of bright steel with a short black two handed grip, a gold guard and a small gold pommel; a thick cracked shell of pale clay with orange cracks and two gold bands sits on the lower two thirds of the blade, the last third is bare steel with a pointed tip",
                end="the bare steel tip", never="two swords, a curved sword, a staff, a spear, a pole that goes on below the hands, or a sword with loose pieces around it", screen="blue",
                keep="Keep these marks: short to middle long curly copper red hair, green eyes, daring smile, ivory white long coat with gold edges and a standing collar, scarlet lining that shows in the two coat tails behind her, one dark and gold shoulder plate, scarlet jacket with gold clasps, black belt, black trousers, black boots with gold tips. "
-                    "The sword is 0.95 of her height from pommel to tip: the grip and pommel together are only as long as her head, the blade is as broad as her upper arm is long. Nothing floats in the air: no loose pieces of clay, no embers. The cracks are only drawn lines of flat orange. "),
+                    "The sword is colossal: as long as she is tall from pommel to tip and nearly as broad as her chest, the clay shell is clearly seen on both sides of her head; the grip and pommel together are only half as long as her head is high. Nothing floats in the air: no loose pieces of clay, no embers. The cracks are only drawn lines of flat orange. "),
 }
 
 REFINE = ("Picture 1 is the chosen design. Keep this woman exactly: face, hair, body, clothes, weapon and colors. The only change: {change} "
           "The whole figure and the whole weapon stay inside the picture. No glow, no writing.")
 
-BATTLE = ("Picture 1 shows a woman and her weapon. Picture 2 is a rough muddy sketch in the right size: the large head, the short body, the length of the weapon, the place in the picture and the size of the square pixels are right in it, its details are spoiled. Draw the same woman as a small battle figure in true pixel art: the same face, hair, clothes, weapon and colors as in picture 1, in exactly the size, proportions and place of picture 2, every pixel redrawn clean and sharp by hand. "
+BATTLE = ("Picture 1 shows a woman and her weapon. Picture 2 is the battle figure of this woman, nearly finished: size, proportions, place in the picture, pose, face, green eyes, size of the square pixels and the very broad sword are right and stay. Only the sword was pasted in roughly, and hand, guard and collar are untidy there. Draw the same woman as a small battle figure in true pixel art: the same face, hair, clothes, weapon and colors as in picture 1, in exactly the size, proportions and place of picture 2, every pixel redrawn clean and sharp by hand. "
           "She is about two and three quarter heads tall, so the head is large and hands and weapon are a little larger than life. Strict side view, she faces the left side of the picture. She stands with soft knees, feet a shoulder width apart, both soles flat on one ground line, the front foot to the left. "
           "She holds {weapon}. It rests on her shoulder, one hand on it in front of the chest, {end} up behind her at the upper right. {keep}"
           "The whole figure is only 104 square pixels high from the soles to the top of the hair: the picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams, ornament and buttons are left out or become a few clear shapes: at this size an eye is four pixels wide. "
@@ -235,6 +287,12 @@ def main():
     write("key", "key_b2_giant", still("key_b2_giant", GIANT, "blackforestlabs/flux-3.1/text-to-image", "3:4"))
     write("key", "key_b3", still("key_b3", GIANT_MACE, EDIT, "3:4", [f"{UNIT}/still/key_b2_giant/level-0-1/generated.png", f"{UNIT}/still/key_b2/level-0-1/generated.png"]))
     write("key", "key_b4", still("key_b4", WALL, EDIT, "1:1", [f"{UNIT}/still/key_b2_giant/level-0-1/generated.png"]))
+    write("key", "key_b4b", still("key_b4b", BANDS, EDIT, "1:1", [f"{UNIT}/still/key_b4/level-0-1/generated.png"]))
+    for n, d in FIRST_TEN.items(): write("key", f"key_{n}", still(f"key_{n}", TEN.format(**d), "blackforestlabs/flux-3.1/text-to-image", "3:4"))
+    write("key", "key_u03", still("key_u03", RED, EDIT, "3:4", [f"{UNIT}/still/key_a/level-0-1/generated.png"]))
+    small = f"{UNIT}/still/battle/level-0-4/generated.png"
+    write("still", "coarse", still("coarse", COARSE, EDIT, "1:1", [small, f"{UNIT}/still/coarse_guide/coarse_guide.png"]))
+    write("still", "smooth", still("smooth", SMOOTH, EDIT, "1:1", [small, f"{UNIT}/still/key_2b/level-0-1/generated.png"]))
     for n, d in CLASSICS.items():
         write("key", f"key_{n}", still(f"key_{n}", ANIME.format(**d), "blackforestlabs/flux-3.1/text-to-image", "3:4"))
     d = DESIGNS[pick]
@@ -242,7 +300,7 @@ def main():
     if not d["weapon"] or which in HEROES and which not in IN_BATTLE: sys.exit(f"the designs are written. Design {pick} has a weapon without a shaft: write its poses anew first (IDLE, SKILL, BATTLE)")
     chosen = f"{UNIT}/still/key_{which}/level-0-1/generated.png"
     write("still", "refined", still("refined", REFINE.format(change="WRITE HERE what the person asked for."), EDIT, "3:4", [chosen]))
-    write("still", "battle", still("battle", BATTLE.format(**d), EDIT, "1:1", [chosen, f"{UNIT}/still/battle_guide/battle_guide.png"]))  # The person approved 2b as it is, so not from "refined".
+    write("still", "battle", still("battle", BATTLE.format(**d), EDIT, "1:1", [chosen, f"{UNIT}/still/battle_guide_2/battle_guide_2.png"]))  # The person approved 2b as it is, so not from "refined".
     for action, poses in (("idle", IDLE), ("skill", SKILL)):
         for n, (pose, _, change) in enumerate(poses, 1):
             words = (change + NOT).replace("{w}", "{weapon}", 1).replace("{w}", "the weapon").replace("{e}", "{end}").replace("{n}", "{never}").format(**d)

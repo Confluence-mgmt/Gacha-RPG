@@ -31,23 +31,43 @@ count, parts, stats, _ = cv2.connectedComponentsWithStats(closed)
 part = a[top:chin + 4, left:right].copy()
 part[parts != 1 + int(stats[1:, cv2.CC_STAT_AREA].argmax()), 3] = 0
 head = Image.fromarray(part)
-# The sword is a layer of its own, so that it stays 0.95 of her height: all that lies near the line from pommel to tip.
+# The old sword goes out of the body, all but the hand. A new one, as long as she is high and nearly as broad as her chest, is drawn below.
 box = src.getbbox()
-pommel, tip = np.array([box[0], box[1] + 95.0]), np.array([box[2] if box[2] - box[0] < 178 else box[0] + 174.0, box[1]])
+pommel, tip = np.array([box[0], box[1] + 95.0]), np.array([box[0] + 174.0, box[1]])
 hand = pommel + .2 * (tip - pommel)
 way = (tip - pommel) / np.linalg.norm(tip - pommel)
 yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
-blade = a.copy()
-blade[np.abs((xx - pommel[0]) * way[1] - (yy - pommel[1]) * way[0]) > 17, 3] = 0
-blade[hair, 3] = 0
+band = np.abs((xx - pommel[0]) * way[1] - (yy - pommel[1]) * way[0]) < 22
+cloth = (rgb[..., 0] > 130) & (rgb[..., 1] < 70)
+a[band & ~skin & ~cloth & ((xx < 98) | (xx > 158)), 3] = 0
+src = Image.fromarray(a)
+
+
+def draw_sword(at):
+    """Drawn eight times as large with its hand at `at`, shrunk again: a picture of 256 x 256 with clear pixels."""
+    k, side = 8, np.array([-way[1], way[0]])
+    img = np.zeros((256 * k, 256 * k, 4), np.uint8)
+    def shape(points, color): cv2.fillPoly(img, [np.int32([(at + (u - 16) * way + v * side) * k for u, v in points])], (*color, 255))
+    steel, dark, clay, shade, gold, black, fire = (205, 214, 222), (140, 150, 165), (196, 172, 140), (150, 124, 98), (226, 170, 60), (40, 34, 34), (255, 120, 20)
+    shape([(24, -9), (90, -9), (104, 0), (90, 9), (24, 9)], steel)
+    shape([(24, 0), (104, 0), (90, 9), (24, 9)], dark)
+    shape([(24, -11), (40, -12), (76, -11), (70, -5), (78, -1), (71, 4), (75, 11), (50, 12), (24, 11)], clay)
+    shape([(24, 2), (74, 2), (71, 4), (75, 11), (50, 12), (24, 11)], shade)
+    for u, v in ((30, -6), (50, 4), (62, -7)): shape([(u, v), (u + 6, v + 3), (u + 12, v), (u + 12, v + 2), (u + 6, v + 5), (u, v + 2)], fire)
+    for u in (42, 62): shape([(u, -13), (u + 4, -13), (u + 4, 13), (u, 13)], gold)
+    shape([(5, -2), (21, -2), (21, 2), (5, 2)], black)
+    shape([(20, -13), (24, -13), (24, 13), (20, 13)], gold)
+    shape([(0, 0), (3, -4), (6, 0), (3, 4)], gold)
+    return Image.fromarray(img[k // 2::k, k // 2::k])
+
+
 body = (WHOLE - HEAD) / (soles - chin)
 up = HEAD / (chin - top)
 canvas = Image.new("RGB", (256, 256), BLUE)
-long = .95 * WHOLE / np.linalg.norm(tip - pommel)
-sword = Image.fromarray(blade).resize((round(src.width * long), round(src.height * long)), Image.BOX)
 small = src.resize((round(src.width * body), round(src.height * body)), Image.BOX)
 x, y = 128 - round(128 * body), 232 - round(soles * body)
-canvas.paste(sword, (round(x + hand[0] * (body - long)), round(y + hand[1] * (body - long))), sword)
+sword = draw_sword(np.array([x, y]) + hand * body)
+canvas.paste(sword, (0, 0), sword)
 canvas.paste(small, (x, y), small)
 big = head.resize((round(head.width * up), round(head.height * up)), Image.BOX)
 middle = x + (left + right) / 2 * body

@@ -1,0 +1,11 @@
+{
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_u10",
+  "trial": "still",
+  "prompt": "Key art of a collectible hero for a Japanese style fantasy role playing game, polished anime illustration: clean flowing dark line art, sharp cel shading with a few soft painted gradients, clean saturated colors, crisp bright highlights in eyes, hair and metal, an anime face. A dangerous hunter from the ice sea, 28 years old, wiry and strong with hard lean muscles, seven and a half heads tall, a masculine anime face. Wild spiky teal hair, a long scar over one eye, pale ice blue eyes, a hungry predatory grin, stubble on the chin. A torn dark sealskin coat with a thick white fur collar, open over a tight dark leather vest with crossed straps, one bare scarred arm with a steel bracer, a belt with gold buckle and carved bone hooks, dark trousers, heavy fur boots. A giant harpoon glaive, clearly longer than his body: a dark steel shaft with gold rings and an enormous curved blade of pale blue steel with three backward hooks, as long as his arm and as wide as his chest; a chain runs from the shaft end around his arm. A deep crouch like a beast before the leap, one hand touching the ground, the glaive swept back behind him in the other hand, its blade up at the upper right, eyes fixed on the prey at the left. Dark steel blue and teal with white fur. Fine gold ornament only around the collar, the belt and the weapon, all other cloth in large calm shapes. Splinters of ice and a spray of sea water burst up around his feet, with cold blue light. Strong warm key light from above and in front, deep cool shadows, a bright rim light along the back. Simple smooth background, pale warm grey fading to white. Seen slightly from below, turned to the left side of the picture. Exactly two arms and two hands with whole fingers, one weapon only. The whole figure from hair to boots and the whole weapon are inside the picture with free space around them. No writing, no frame, one person only.",
+  "references": [],
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "resolution": "2K",
+  "shape": "3:4"
+}

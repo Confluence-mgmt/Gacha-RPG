@@ -1,0 +1,11 @@
+{
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_u14",
+  "trial": "still",
+  "prompt": "Key art of a collectible hero for a Japanese style fantasy role playing game, polished anime illustration: clean flowing dark line art, sharp cel shading with a few soft painted gradients, clean saturated colors, crisp bright highlights in eyes, hair and metal, an anime face. A noble commander, 32 years old, very tall with broad shoulders, upright and athletic, eight heads tall, a handsome masculine anime face with a strong jaw. Long straight silver blond hair that flows in the wind, calm golden eyes, a confident slight smile. A long open officer's coat, white outside and night blue inside, with gold edges, a high collar and gold shoulder pieces, over a night blue uniform with gold clasps, a broad sash, white gloves, high dark boots. Behind his back turns a gigantic floating golden sundial ring, wider than his arm span, with twelve plain marks and one long shadow of light; in one hand he holds a pointer spear longer than his body, a slender golden shaft with a long blade shaped like the hand of a clock. He stands proud with his legs apart, one arm raised high with an open hand to give the command, the spear lowered at his other side with its blade to the lower left, coat and hair streaming to the right. White and night blue with gold and warm sun light. Fine gold ornament only around the collar, the belt and the weapon, all other cloth in large calm shapes. Rays of warm light and thin circles of gold dust turn slowly around him. No crown, no stars, no scepter, no wings. Strong warm key light from above and in front, deep cool shadows, a bright rim light along the back. Simple smooth background, pale warm grey fading to white. Seen slightly from below, turned to the left side of the picture. Exactly two arms and two hands with whole fingers, one weapon only. The whole figure from hair to boots and the whole weapon are inside the picture with free space around them. No writing, no frame, one person only.",
+  "references": [],
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "resolution": "2K",
+  "shape": "3:4"
+}

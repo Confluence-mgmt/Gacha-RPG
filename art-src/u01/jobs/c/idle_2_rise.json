@@ -5,7 +5,7 @@
   "pose": "rise",
   "trial": "c",
   "still": "art-src/units/u01/still/pixels/pixels.png",
-  "change": "she begins to breathe in. Chest and shoulders are 1 square pixel higher, the head has not moved yet. The great sword, one broad straight blade of bright steel with a short black two handed grip, a gold guard and a small gold pommel; a cracked shell of pale clay with orange cracks and two gold bands sits on the lower half of the blade, the upper half is bare steel with a pointed tip rests on her shoulder as before, the bare steel tip up behind her at the upper right. The weapon is one single piece and must not become two swords, a curved sword, a staff, a spear, a pole that goes on below the hands, or a sword with loose pieces around it. The fingers that hold it close around it. No line, light, arc or slash shows where it moved.",
+  "change": "she begins to breathe in. Chest and shoulders are 1 square pixel higher, the head has not moved yet. The great sword, one broad straight blade of bright steel with a short black two handed grip, a gold guard and a small gold pommel; a thick cracked shell of pale clay with orange cracks and two gold bands sits on the lower two thirds of the blade, the last third is bare steel with a pointed tip rests on her shoulder as before, the bare steel tip up behind her at the upper right. The weapon is one single piece and must not become two swords, a curved sword, a staff, a spear, a pole that goes on below the hands, or a sword with loose pieces around it. The fingers that hold it close around it. No line, light, arc or slash shows where it moved.",
   "model": "google/nano-banana-3/edit",
   "resolution": "2K",
   "guide": "art-src/units/u01/guide/idle_rise/idle_rise.png"

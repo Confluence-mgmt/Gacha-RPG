@@ -44,6 +44,20 @@ class Grid(unittest.TestCase):
         squeezed = cv2.resize(pixel.model(pixel.figure()[0], cell=10), (2560, 1900), interpolation=cv2.INTER_LINEAR)
         with self.assertRaisesRegex(InputError, "not square"): grid.read(squeezed)
 
+    def test_a_small_color_of_its_own_outlives_many_shades(self):
+        """Kaeda's green eyes, 9 cells, went grey: 48 shades of coat and hair were used more often. A mix with the screen must still go."""
+        key, eye, mix = np.float32([255, 0, 0]), np.float32([40, 150, 20]), np.float32([145, 10, 30])  # On blue, dark red mixes to violet.
+        shades = np.float32([(10 + 30 * (n % 4), 10 + 32 * (n // 4 % 4), 80 + 55 * (n // 16)) for n in range(64)])
+        cells = np.tile(key, (60, 60, 1))
+        cells[10:50, 10:50] = mix  # Two cells wide all round, so that its inner row counts as inside.
+        cells[12:48, 12:48] = shades[np.arange(36 * 36).reshape(36, 36) % 64]
+        cells[30:33, 30:33] = eye
+        found = grid._own_colors(cells, key)
+        off = lambda color: float(np.abs(found - color).max(axis=1).min())
+        self.assertEqual(len(found), 48)
+        self.assertLess(off(eye), 3)
+        self.assertGreater(off(mix), 30)
+
     def test_a_grid_that_drifts_is_followed(self):
         still, _ = pixel.figure()
         pose, _ = pixel.figure(arm=130, lean=-4)

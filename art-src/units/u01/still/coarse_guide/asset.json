@@ -1,0 +1,33 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "tool": {
+    "name": "own script"
+  },
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Our own pixel still (still/pixels) shrunk to 62 rows, 16 pixels to a cell. A guide for the coarse finish of ruling R67.",
+  "date": "2026-12-27T02:27:17Z",
+  "terms": {
+    "page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "read_on": "2026-12-27"
+  },
+  "references": [
+    {
+      "path": "art-src/units/u01/still/battle/level-0-4/generated.png",
+      "sha256": "003d58ba785eba2e62dc73f51e10e59029c4562888c645b53c474eab71f7517f"
+    }
+  ],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "coarse_guide.png",
+    "sha256": "c51edb8651638eb9180df4d4d21fa47b0a9dc1d598477aca6402aecafb3a566b",
+    "bytes": 25566
+  }
+}
