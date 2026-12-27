@@ -207,6 +207,8 @@ namespace Game.Config
         public int ExportEveryHours { get; init; }
         /// <summary>So long the age band of a deleted account holds for the same device.</summary>
         public int DeviceRemembersDays { get; init; }
+        /// <summary>So long a login that was taken off still opens its account. Ruling R81.</summary>
+        public int LinkWayBackDays { get; init; }
     }
 
     [MessagePackObject(true)]

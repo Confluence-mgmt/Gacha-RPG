@@ -10,6 +10,9 @@ Only money, legal agreements, public or irreversible steps, and taste.
 | 2 | Optional, one minute: on GitHub under Settings, Actions, General, "Approval for running fork pull request workflows": choose "Require approval for all external contributors" | The repo is public. Without it a stranger may be able to cut off a running Unity test. They cannot read anything | Do it together with number 1 |
 | 3 | Later, no hurry: may we use Unity's own package for purchases? It means accepting Unity's terms for it, and it sends data about each purchase to Unity, with no documented way to switch that off | The part of the app that opens the real store window (T-121) waits for it, nothing else | Yes, the newest version, named openly in the privacy text. Writing payment code ourselves would be the bigger risk. It can be replaced later |
 | 4 | Later, no hurry: open the Apple and Google developer accounts as a company or as a person? The name of the seller becomes public, and changing it later is hard | Real test purchases and real sign-ins need the accounts. Forms and tax papers take time | As a company, once the server side of purchases is built. I tell you when |
+| 5 | How does Kaeda's newest film feel (film 7), and is she big enough in the fight? | The other nine heroes are made after her pattern | Go on like this |
+| 6 | May about 3 dollars go into a new Super Arts picture for Kaeda, at most eight tries? | The first one is refused (R95). About 23 of the 39 dollars are left, the other nine heroes need 16 to 20 | Yes. The other nine are not painted before you have approved all three of hers |
+| 7 | The story of worlds 1 to 3 is written: `docs/handoff/story-lines.md`. Anything that sounds wrong? | You found the first version bad, so you should see this one | Read chapter 1, that is enough to judge |
 
 ## Decided while you were away
 

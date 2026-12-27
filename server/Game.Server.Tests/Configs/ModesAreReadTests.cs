@@ -119,15 +119,15 @@ public sealed class ModesAreReadTests
         var root = ConfigLoader.Parse(TestConfig.Shipped, "regions");
         root["privacy"] = JObject.Parse("""
             { "access": [{ "feature": "guild", "from": "adult" }, { "feature": "purchase", "from": "old_teen" }, { "feature": "linking", "from": "young_teen", "closed": "a test" }],
-              "countryCountsDays": 11, "raiseWaitDays": 12, "deletionWaitDays": 13, "paymentWaitDays": 14, "exportEveryHours": 15, "deviceRemembersDays": 16 }
+              "countryCountsDays": 11, "raiseWaitDays": 12, "deletionWaitDays": 13, "paymentWaitDays": 14, "exportEveryHours": 15, "deviceRemembersDays": 16, "linkWayBackDays": 17 }
             """);
         root["regions"] = JArray.Parse("""[{ "id": "de", "paidRandomItems": true }, { "id": "be", "paidRandomItems": false }]""");
         var config = ConfigLoader.Load(TestConfig.Shipped.With("regions", root.ToString()));
         var terms = PrivacyTerms.From(config, DailyRules.From(config));
         Assert.Equal([new(Feature.Guild, AgeBand.Adult), new(Feature.Purchase, AgeBand.OldTeen)], terms.Rows); // the closed one is not there
         Assert.Equal([new("be", false), new("de", true)], terms.Countries);
-        Assert.Equal((11.0, 12.0, 13.0, 14.0, 15.0, 16.0),
-            (terms.CountryCounts!.Value.TotalDays, terms.RaiseWait!.Value.TotalDays, terms.DeletionWait!.Value.TotalDays, terms.PaymentWait!.Value.TotalDays, terms.ExportEvery!.Value.TotalHours, terms.DeviceRemembers!.Value.TotalDays));
+        Assert.Equal((11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0),
+            (terms.CountryCounts!.Value.TotalDays, terms.RaiseWait!.Value.TotalDays, terms.DeletionWait!.Value.TotalDays, terms.PaymentWait!.Value.TotalDays, terms.ExportEvery!.Value.TotalHours, terms.DeviceRemembers!.Value.TotalDays, terms.LinkWayBack!.Value.TotalDays));
         // Friends ask the same table.
         Assert.False(FriendTerms.From(config).Access.Ask(Feature.Guild, new(new(AgeBand.OldTeen), RegionState.None, DeletionState.None), DateTimeOffset.UnixEpoch).OwnSideIsOpen);
         Assert.True(FriendTerms.From(config).Access.Ask(Feature.Guild, new(new(AgeBand.Adult), RegionState.None, DeletionState.None), DateTimeOffset.UnixEpoch).OwnSideIsOpen);

@@ -53,15 +53,9 @@ public sealed class SignInService(LoginProofs proofs, LinkTries tries, LinkDesk 
                 Call, request.RequestId, Wire.ReceivedHash(request),
                 async change =>
                 {
-                    // Once more, now with the lock: it may have been unlinked since, and linked elsewhere.
+                    // Once more, now with the lock: it may have run out since, and be linked elsewhere.
                     if (await LinkDesk.OwnerAsync(change.Command, login, change.Cancel) != change.PlayerId) throw new NobodyException();
-                    var (phone, isNew) = await LinkDesk.AddPhoneAsync(change, secretHash);
-                    await desk.JoinAgeOfNewPhoneAsync(change, request.PhoneSays);
-                    if (isNew)
-                    {
-                        ended = await desk.SignOutForgottenAsync(change, phone);
-                        await LinkDesk.TellOthersAsync(change, phone, LinkNewsKind.PhoneAdded, login.Provider);
-                    }
+                    ended = await desk.LetInAsync(change, login, secretHash, request.PhoneSays) ?? throw new NobodyException();
                     return await accounts.StartSession(change, secretHash, Secrets.Hash(token));
                 }, Cancel);
         }
@@ -74,6 +68,6 @@ public sealed class SignInService(LoginProofs proofs, LinkTries tries, LinkDesk 
         return new() { Found = true, Session = reply };
     }
 
-    /// <summary>The login is good and opens no account. It ends the transaction, which has written nothing.</summary>
+    /// <summary>The login is good and opens no account. It ends the transaction, and nothing of it stays.</summary>
     private sealed class NobodyException : Exception;
 }

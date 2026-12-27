@@ -141,9 +141,9 @@ namespace Game.SummonScreens
         /// <summary>Each portal that opens is heard once, and the ones after the first more softly.</summary>
         private void Hear(Sound sound)
         {
-            if (_reveal.Beat != Beat.Open || _heard == _reveal.Card) return;
+            if (_heard == _reveal.LastOpened) return;
             Opened?.Invoke(sound, _heard < 0 ? 1 : .55f);
-            _heard = _reveal.Card;
+            _heard = _reveal.LastOpened;
         }
 
         private void Move()

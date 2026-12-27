@@ -138,6 +138,7 @@ public sealed class PrivacyServer(PostgresFixture postgres) : IAsyncLifetime
         PaymentWait = TimeSpan.FromHours(53),
         ExportEvery = TimeSpan.FromHours(11),
         DeviceRemembers = TimeSpan.FromDays(47),
+        LinkWayBack = TimeSpan.FromDays(9),
         Calendar = new(17, DayOfWeek.Thursday),
     };
 
