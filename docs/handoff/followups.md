@@ -28,6 +28,7 @@ Collected from reviews. Take them along when a ticket touches the place. Nothing
 - A touch that the system takes away counts as a click in the UiKit. Double ids in the window that chooses a unit. The places of a quest are counted twice (T-085). Result pages after "Later" (T-078). `MenuDesk.Lost()`.
 - An arena fight that ran out is told twice when the page opens again. In the arena `AskToContinue` must say no. A pull's news are lost when the app closes before they were read. `LiveMatchTests.ItCanBeSwitchedOff` may be shaky.
 - Worlds 9, 23, 26, 27 and the enemy names like Pell Quickwick want a second look.
+- Arena (review of PR 175): `strings/text/arena.en.json` `arena.rewards.house` should say "For a win over a house team". Tests missing for `ArenaPage.cs:119` (`Below` removed or 1700) and `:106` (Season back at 652).
 
 ## Server and money
 

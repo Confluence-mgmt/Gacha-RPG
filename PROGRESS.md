@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T19:11Z | R95: how a showcase is built; the Super Arts picture of Kaeda is refused
+Heartbeat: 2026-12-27T19:15Z | PR 175 approved and on its way to main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,7 +25,7 @@ Running: review of PR 168, review of PR 175, review of PR 170, repair of the sha
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-167 | PR 168: finish review 1, then merge. First of all | claude/T-167-check-short |
-| (arena faults) | PR 175: short review, then merge | claude/arena-faults |
+| (arena faults) | PR 175: approved `eb14d7404a37a1cc35edb582210d67b6f7f1a2c2`, merging | claude/arena-faults |
 | T-137 | PR 170: review 1 | claude/T-137-sharp-figures |
 | T-158 | PR 171: review 2 (last); then a PR for claude/T-158-paid | claude/T-158-packer |
 | T-157 | PR 172: review 2 (last) | claude/T-157-sheet-reader |
