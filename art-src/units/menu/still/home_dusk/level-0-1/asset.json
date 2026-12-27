@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "menu",
+  "name": "home_dusk",
+  "trial": "menu",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "62b123124c3796bf0e6d520fc3b424bba81f48ab828827fbda092010497e9dee",
+    "bytes": 6394883
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "Painted for the menus of a Japanese style fantasy role playing game: polished anime background art, crisp confident brushwork, rich saturated color, strong light and deep shadow. A tall view for a phone. An old forge terrace on a floating island high above the clouds at golden dusk. In the lower third a wide round floor of dark stone slabs with inlaid golden rings, worn and glowing faintly in its joints, seen slightly from above, empty: a hero will stand there. Behind it, left and right, two gigantic cast bronze bells hang in massive black iron and stone arches, their rims lit orange by the low sun, chains and banners of dark red cloth. In the middle an open view: more floating islands with small towers and hanging bells, waterfalls falling into a sea of clouds, a burning orange horizon, violet and deep blue sky above with first stars. Rays of light come from behind through the arches, embers drift in the air. The sides are dark, the middle is bright. The top fifth is calm dark sky. No people, no letters, no writing, no logo, no frame, no border.",
+  "date": "2026-12-27T01:58:41Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "9:16"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b538-b125-7821-9083-776491057046",
+  "reservation": "6f6fea5adae14087b56a9f8e39b64068",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

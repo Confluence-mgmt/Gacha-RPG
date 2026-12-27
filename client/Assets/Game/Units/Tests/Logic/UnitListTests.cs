@@ -64,6 +64,7 @@ namespace Game.Units.Tests
             menu.Tap("Filter");
             menu.Pass(300);
             Assert.That(menu.Place("Card/0").Y, Is.GreaterThan(menu.Place("Search").Bottom), "the list makes room for the panel");
+            Assert.AreEqual("small", menu.Part("First/4").Role, "Awaken fits only in small letters");
             menu.Tap("Second/1");
             menu.Pass(300);
             CollectionAssert.AreEqual(new[] { "Lv 88", "Lv 90" }, Enumerable.Range(0, Shown(menu)).Select(i => menu.Part("Card/" + i).Text), "fire");

@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "menu",
+  "name": "field_b_ground",
+  "trial": "menu",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "9ca7f705fe15268212058ebe22948152f6c6a0c644aabf0c415614c43c0a02bc",
+    "bytes": 4661809
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "Background layer for a side view battle in a role playing game on a phone. Painted for the menus of a Japanese style fantasy role playing game: polished anime background art, crisp confident brushwork, rich saturated color, strong light and deep shadow. Only the floor of a battlefield, seen from the side and a little from above, wide and empty: large polished pale marble slabs with inlaid gold lines and big circles of deep blue enamel, soft reflections of the sky, crisp blue shadows of arches fall across it, the front edge darkens to deep blue. The floor fills the lower four fifths of the picture, its far edge is one straight horizontal line across the whole width, above it only one perfectly flat pure bright green (#00FF00). No people, no letters, no writing, no logo, no frame, no border.",
+  "date": "2026-12-27T02:16:25Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "5:4"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b548-ed34-70b0-af81-42143bd46b49",
+  "reservation": "ebc1384d7d0547c797ec19a3c758a2c3",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}
