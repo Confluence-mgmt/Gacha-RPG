@@ -77,7 +77,7 @@ namespace Game.ArenaScreens
         {
             var words = Desk.Words;
             var info = ArenaPlaces.Info;
-            yield return Make.Part("League/Sign", "art", "top", 47, 492, 150, 150, e => (e.Art, e.Tint) = ("icon_arena", "title"));
+            yield return Make.Part("League/Sign", "art", "top", 47, 492, 150, 150, e => e.Art = "icon_arena");
             yield return Make.Part("League", "name-plate", "top", 216, 492, 816, 84, e =>
             {
                 e.Role = "title";
@@ -169,7 +169,7 @@ namespace Game.ArenaScreens
                     e.Text = "";
                     if (info.Refused != null) e.Tint = "off"; // a tap says why
                 });
-                yield return Make.Part(Row + i + "/Sign", "art", "list", 66, y + 45, 100, 100, e => (e.Art, e.Tint) = (his.House != null ? "icon_home" : "icon_arena", his.House != null ? "faded" : "danger"));
+                yield return Make.Part(Row + i + "/Sign", "art", "list", 66, y + 45, 100, 100, e => e.Art = his.House != null ? "icon_home" : "icon_arena");
                 yield return Make.Text(Row + i + "/Name", "list", 180, y + 14, 330, 52, ArenaPlaces.NameOf(Desk, his), "section");
                 yield return Make.Text(Row + i + "/Power", "list", 180, y + 68, 330, 48, words.Text(TextIds.Power, ("power", Written.Number(his.Power))), "number");
                 var gives = his.TooWeak ? words.Text(TextIds.TooWeak) : words.Text(TextIds.WinGives, ("things", ArenaPlaces.Things(Desk, ArenaPlaces.WinOver(Desk, his, info.League))));
