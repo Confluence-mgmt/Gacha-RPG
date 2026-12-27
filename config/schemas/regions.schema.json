@@ -20,7 +20,7 @@
     "privacy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["access", "countryCountsDays", "raiseWaitDays", "deletionWaitDays", "paymentWaitDays", "exportEveryHours", "deviceRemembersDays"],
+      "required": ["access", "countryCountsDays", "raiseWaitDays", "deletionWaitDays", "paymentWaitDays", "exportEveryHours", "deviceRemembersDays", "linkWayBackDays"],
       "properties": {
         "access": {
           "type": "array",
@@ -41,7 +41,8 @@
         "deletionWaitDays": { "type": "integer", "minimum": 1, "maximum": 28 },
         "paymentWaitDays": { "type": "integer", "minimum": 0, "maximum": 28 },
         "exportEveryHours": { "type": "integer", "minimum": 1, "maximum": 8760 },
-        "deviceRemembersDays": { "type": "integer", "minimum": 1, "maximum": 3650 }
+        "deviceRemembersDays": { "type": "integer", "minimum": 1, "maximum": 3650 },
+        "linkWayBackDays": { "type": "integer", "minimum": 1, "maximum": 90 }
       }
     },
     "regions": {

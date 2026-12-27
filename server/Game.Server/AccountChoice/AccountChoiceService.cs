@@ -69,14 +69,8 @@ public sealed class AccountChoiceService(
 
             // From here on it is a sign-in on a new phone, as in SignInService. In the own account nothing changes.
             var age = await choices.AgeOfPhoneAsync(mine.Command, mine.PlayerId, request.PhoneSays, mine.Cancel);
-            var (added, isNew) = await LinkDesk.AddPhoneAsync(other, secretHash);
             ChoiceStore.NeedSaid(choice, await choices.NeedAgeAsync(other.Command, other.PlayerId, age, other.Cancel));
-            await desk.JoinAgeOfNewPhoneAsync(other, age);
-            if (isNew)
-            {
-                ended = await desk.SignOutForgottenAsync(other, added);
-                await LinkDesk.TellOthersAsync(other, added, LinkNewsKind.PhoneAdded, login.Provider);
-            }
+            ended = await desk.LetInAsync(other, login, secretHash, age) ?? throw new RefusedException(StatusCode.FailedPrecondition, AccountChoiceErrorCodes.Changed);
             return await accounts.StartSession(other, secretHash, Secrets.Hash(token));
         });
         live.End(reply.PlayerId, ended);
