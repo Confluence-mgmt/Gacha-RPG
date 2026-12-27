@@ -3,8 +3,8 @@ may miss. So every effect says from where it is meant (enemy, hero, weapon, fiel
 it leaves open is filled in here, by what the effect is, when it comes and where it stands. The packer refuses a sheet in which it is missing."""
 import json
 from pathlib import Path
-W,PIXEL,FEET=1080,2.48,(128,232)   # PIXEL: screen pixels for one pixel of the art, on a field 1080 wide
-HOME,BOSS,EDGE=.80,.335,.57        # the hero's place, the middle of the enemy, and where a hero stands who strikes him
+W,PIXEL,FEET=1080,2,(128,232)   # PIXEL: screen pixels for one pixel of the art, on a field 1080 wide (R75)
+HOME,BOSS,EDGE=.80,.335,.52        # the hero's place, the middle of the enemy, and where a hero stands who strikes him
 LEAD=.07                           # so long before the blow its cut may begin, and still belongs to it
 CHARGE=('gather','glint','aura','rays','comet')   # comes before a blow, whether it strikes or not
 def tips(unit):
