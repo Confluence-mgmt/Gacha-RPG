@@ -185,6 +185,52 @@ class Motion(unittest.TestCase):
             self.assertEqual(1, bad.returncode)
             self.assertIn('bad BROKEN: ', bad.stdout)
 
+    def test_size_of_the_film(self):
+        """R75: one pixel of the art is 2 x 2 pixels of the screen, at rest, in the first moment of a drawing, trembling, in the air and in every drawing."""
+        self.assertEqual(2, play.PIXEL)
+        rng, was = np.random.default_rng(3), play.RAW
+        spots = np.zeros((256, 256, 4), 'u1')
+        spots[128:232, 100:160] = np.dstack([rng.integers(20, 255, (104, 60, 3)), np.full((104, 60, 1), 255)])
+        play.RAW = {n: spots for n in was}
+        play._p.clear()
+        try:
+            for pose, more, t in (('idle', {}, 2), ('hit', {'x': .5137}, 0), ('hit', {'x': .5137}, .03), ('coil', {'look': 'tense'}, .2), ('leap', {'y': .2713}, .5), ('fall', {}, 1)):
+                with self.subTest(pose=pose, t=t), sheets({'x': {'length': 3, 'ability': 'Test', 'body': [{'at': 0, 'pose': pose, 'stiff': 1, **more}]}}):
+                    pic = play.Pic((1, .5 * play.W, .5 * play.H, 0, 0, 0))
+                    play.draw_body(pic, play.Score('x'), t, t, 0)
+                    rows, cols = [np.where((pic.f.max(-1) > .02).any(k))[0] for k in (1, 0)]
+                    body = pic.f[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1]
+                    self.assertEqual((0, 0), (body.shape[0] % 2, body.shape[1] % 2))
+                    for block in (body[::2, ::2], body[1::2, ::2], body[::2, 1::2]): self.assertLess(float(np.abs(block - body[1::2, 1::2]).max()), 1e-3)
+                    if t >= .5: self.assertEqual((208, 120), body.shape[:2], '104 rows are 208 pixels')
+        finally:
+            play.RAW = was
+            play._p.clear()
+
+    def test_a_super_showcase_shows_at_once_who_it_is(self):
+        """In the first tenth of a second the whole painting stands there under its red veil; only then the look runs along her."""
+        was = {n: play.SC[n] for n in play.SC}
+        y, x = np.mgrid[0:1500, 0:1500]
+        face = ((np.hypot(x - 800, y - 320) < 130) * 255).astype('u1')
+        play.SC.update(super_layer_back=np.dstack([np.zeros((1500, 1500, 3), 'u1'), np.full((1500, 1500), 255, 'u1')]), super_layer_figure=np.dstack([face] * 4), super_layer_hand=np.zeros((1500, 1500, 4), 'u1'))
+        try:
+            for a, there in ((.05, True), (.10, True), (.2, False), (.6, True)):
+                pic = play.Pic((1, .5 * play.W, .5 * play.H, 0, 0, 0))
+                play.show_super(pic, {'kind': 'super', 'name': 'x'}, a, a)
+                spot, beside = pic.f[180:260, 560:620].mean(), pic.f[180:260, 250:310].mean()   # where her face is, and beside it
+                with self.subTest(at=a): self.assertEqual(there, bool(spot > beside + .2), (spot, beside))
+        finally: play.SC.update(was)
+
+    def test_the_sheets_are_those_of_their_writer(self):
+        """score_u01.py writes exactly the sheets that lie here, so nobody mends one of them by hand."""
+        with tempfile.TemporaryDirectory() as folder:
+            for f in ('score_u01.py', 'links.py', 'weapon_u01.json'): (Path(folder) / f).write_bytes((HERE / f).read_bytes())
+            (Path(folder) / 'scores/u01').mkdir(parents=True)
+            subprocess.run([sys.executable, '-I', f'{folder}/score_u01.py'], check=True)
+            made = {p.name: p.read_text() for p in Path(folder, 'scores/u01').iterdir()}
+        self.assertEqual(8, len(made))
+        self.assertEqual(made, {p.name: p.read_text() for p in (HERE / 'scores/u01').iterdir()})
+
     def test_a_large_effect_is_never_white(self):
         """The effect pictures here are pure white; what arrives on the picture is a deep yellow, a thin one a pale yellow."""
         was = {n: play.FX[n] for n in ('burst', 'slash_a')}

@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "effects",
+  "name": "comet",
+  "trial": "motion",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "36f728c0b588667c1cb543734bc3c029d2355163fb85920158f650162d408e8d",
+    "bytes": 423614
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "One long horizontal streak of fire like a comet flying to the left on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: at the left a round blunt solid white hot head, behind it to the right a long tail of sharp horizontal flame blades, white, yellow, orange, dark red, that gets thinner to the right, thin parallel speed lines, sparks. It fills the whole width. No person, no weapon, no object, no ground line, no letters, no writing, no logo, no frame, no border, nothing else.",
+  "date": "2026-12-27T05:08:18Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "1K",
+    "shape": "16:9"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b5e6-4a10-7243-a6a0-c6b455dc3b9c",
+  "reservation": "eab0571a7dd64d8ba4172ec0fb1a47aa",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.03,
+    "state": "list_price",
+    "estimate_usd": 0.03,
+    "basis": "1 picture x 0.03 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

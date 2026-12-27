@@ -3,6 +3,7 @@ Pixel figures are only enlarged by whole pixels, never softened."""
 import sys,json,os,numpy as np,cv2
 from PIL import Image
 from scipy import ndimage as nd
+from links import FIRE as STOPS
 cv2.setNumThreads(1); M=os.path.join(os.environ.get('MOTION_HOME') or '/tmp/gacha-motion','')   # the pictures and everything made: README.md
 os.makedirs(M+'pic',exist_ok=True); C=json.load(open(sys.argv[1] if len(sys.argv)>1 else M+'sources.json'))
 def pre(im): a=np.asarray(im.convert('RGBA')).astype('f4')/255; a[...,:3]*=a[...,3:]; return a
@@ -43,7 +44,6 @@ def noise(h,w,seed,f=6):
     r=np.random.default_rng(seed); o=np.zeros((h,w),'f4'); a=1
     for k in range(4): o+=a*cv2.resize(r.random((f*2**k+1,f*2**k+1)).astype('f4'),(w,h),interpolation=cv2.INTER_CUBIC); a*=.55
     o=cv2.equalizeHist(((o-o.min())/(o.max()-o.min())*255).astype('u1')); return o.astype('f4')/255
-STOPS=[(0,(0,0,0)),(.10,(.16,0,.03)),(.33,(.86,.10,.03)),(.55,(1,.46,.06)),(.78,(1,.87,.22)),(.93,(1,1,.92)),(1,(1,1,1))]
 ramp=np.stack([np.interp(np.linspace(0,1,256),[s for s,_ in STOPS],[c[k] for _,c in STOPS]) for k in range(3)],-1).astype('f4')
 def load(n):
     a=np.asarray(Image.open(S+n+'/level-0-1/generated.png').convert('RGB')).astype('f4')/255; return a
