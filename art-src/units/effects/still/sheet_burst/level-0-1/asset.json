@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "effects",
+  "name": "sheet_burst",
+  "trial": "motion",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "e63b31c9f7e183728232bc16bab8cdc7a56d498753bea931a2a13e0444e53601",
+    "bytes": 1423798
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "An animation sheet of one fire explosion, 12 drawings in a regular grid, 4 columns and 3 rows on a perfectly black background, for a game effect, hand painted in crisp anime style with hard clean shapes: drawing 1 a small white star of light, 2 a white ball with sharp rays, 3 and 4 a huge jagged burst solid white in the middle with yellow and orange flame blades, 5 to 7 the largest burst with orange and red flame tongues, 8 to 10 the flames break into separate curling pieces with a dark hole in the middle, 11 and 12 only a few thin red wisps and sparks. Every drawing in the middle of its own cell, with empty black between the cells, no lines between them. No letters, no numbers, no frame.",
+  "date": "2026-12-27T05:08:03Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "1K",
+    "shape": "4:3"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b5e6-120c-7af3-96f8-c13b742f2d5a",
+  "reservation": "75679d36f5c34d4da654ae6e86217bce",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.03,
+    "state": "list_price",
+    "estimate_usd": 0.03,
+    "basis": "1 picture x 0.03 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

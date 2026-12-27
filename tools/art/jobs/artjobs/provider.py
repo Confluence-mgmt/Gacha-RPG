@@ -162,11 +162,18 @@ class _Asking:
                 if not e.passing or e.typed or n == MISSES: raise
                 time.sleep(min(30, 2 ** n))
 
+    def seed(self, answer):
+        """The seed an answer names, for ledger and record. Only few pages promise one, so its absence is said as well."""
+        seed = answer.get("seed")
+        if type(seed) is int: return {"seed": seed}
+        return {"seed": None, "seedNote": f"{self.seller} returned {'no seed' if seed is None else 'a seed that is not a whole number'}"}
+
     def download(self, url): return self._again(lambda: self.door.download(url))
 
 
 class Client(_Asking):
     """fal.ai."""
+    seller = "fal.ai"
 
     def upload(self, name, data, kind):
         def work():
@@ -238,6 +245,7 @@ class Client(_Asking):
 
 class LabClient(_Asking):
     """PixelLab. Pictures travel inside the request, there is no upload. It has no list of bills: each answer says what it took."""
+    seller = "PixelLab"
 
     def __init__(self, door, key):
         super().__init__(door, key)
