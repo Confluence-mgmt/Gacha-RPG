@@ -40,7 +40,7 @@ screen.Change("Quests", e => e.State = State.Loading);
   `[picture]-[tint]` for one color (`button-heal`, `card-element_fire`), and `[plate]-[icon]` for one sign (`button-arena`, `disc-map`, `tab-home`), which has the
   sign painted in, so the sign is not drawn again. `_down` and `_flat` come last. Each needs its line under `slice` in `look.json`, or it is not found. What a screen
   tints itself while it runs (`BattleOverlay`, effects) does not look for them, so the colors in `look.json` stay real colors: hits and cut-ins shine in them.
-- **Portraits** (`face`) are square, with the middle of the head at 53 of 100 from the top and the head 40 high. Every card covers its place with them, so no head is cut off.
+- **Portraits** (`face`) are square, with the middle of the head at 49 of 100 from the top and the head 34 high. Every card covers its place with them, so no head is cut off.
 - **On a phone**: a development build, Art Lab on Home, then Parts. A build for players has none of it (`ArtLab/`).
 - **New picture or part**: pictures are drawn by `node Preview~/preview.mjs pictures`, parts are built in `Logic/Parts.cs`. A new part
   needs a line in `gallery.json`, or `GalleryTests` goes red.
