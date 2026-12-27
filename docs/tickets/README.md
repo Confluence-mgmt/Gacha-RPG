@@ -148,7 +148,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-140 | The first three worlds get their names and lines | serial | T-139 | todo |
 | T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140 | todo |
 | T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140 | todo |
-| T-143 | The launch ends at Awakened | serial | none | todo |
+| T-143 | The launch ends at Awakened | serial | none | in flight |
 | T-144 | The banner of one hero | serial | T-133, T-136, T-143 | todo |
 | T-145 | Growth that lasts until the next step | serial | T-134, T-144 | todo |
 | T-146 | The power budget is a file and a check | serial | T-144 | todo |
