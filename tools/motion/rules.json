@@ -1,12 +1,26 @@
 {
  "white_share_most": 0.12,
  "white_seconds_most": 0.1,
+ "light_over_field_most": 0.35,
+ "veil_most": 0.35,
  "boss_covered_most": 0.3,
+ "outline_lab_step": 10,
+ "outline_lab_least": 0.6,
+ "outline_light_step": 5,
+ "outline_light_least": 0.45,
+ "hero_seen_least": 0.3,
  "hero_hidden_seconds_most": 0.3,
- "numbers_touch": false,
+ "words_that_touch_most": 0,
  "large_effect_lightest": "#faa82b",
  "thin_effect_lightest": "#ffed94",
- "how": "white: all three channels at least 204 of 255, share of the picture. covered: share of the boss where something in front is stronger than half. The showcase before the ability does not count for the boss. outline: of the places along the edge of the boss, the share where inside and outside, five pixels to each side, differ by 10 in CIE Lab, and by 5 in lightness alone (R91).",
- "outline_lab_least": 0.6,
- "outline_light_least": 0.45
+ "how": {
+  "white": "R87. Share of the picture in which all three channels are at least 204 of 255. Counts in the showcase too.",
+  "light": "R87. How far the picture has come from the plain field to white, by lightness, on average over the whole picture. An even white veil of 35% gives .35.",
+  "veil": "R87. How much of what is behind it a layer over the whole field takes away (flood, white).",
+  "covered": "R87. Share of the boss where something in front of him is stronger than half.",
+  "outline": "R91. Of the places along the edge of the boss, the share where inside and outside, five pixels to each side, differ by 10 in CIE Lab, and the share where they differ by 5 in lightness alone. A boss who is not there has no outline: 0.",
+  "hero": "The hero is seen when at least 30% of him is on the picture and not behind something. Counted: the longest time without him.",
+  "words": "Numbers and words that are visible to more than 30% and overlap.",
+  "showcase": "While the showcase runs only white counts: it lies over the field on purpose."
+ }
 }

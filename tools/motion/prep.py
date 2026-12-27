@@ -21,13 +21,19 @@ d=np.zeros((1800,1620,3),'f4'); g=C['field']; over(d,rs(pre(Image.open(g['far'])
 b=tight(green(C['enemy'])); np.save(M+'pic/giant.npy',sized(b,800/b.width))
 a=np.array(green(C['enemy_hurt'])); lab,k=nd.label(nd.binary_dilation(a[...,3]>30,iterations=3)); left=[(o[1].start+o[1].stop)/2<a.shape[1]*C.get('enemy_hurt_split',.527) for o in nd.find_objects(lab)]
 for n,side in (('hurt',True),('knee',False)): q=a.copy(); q[~np.isin(lab,[i for i,l in enumerate(left,1) if l==side])]=0; np.save(M+f'pic/giant_{n}.npy',sized(tight(Image.fromarray(q)),.62))
+# four more on one picture, in quarters: wind-up, strike, the first moment of a blow, sinking to the knee
+if 'enemy_fight' in C:
+    a=np.array(green(C['enemy_fight'])); H,W=a.shape[:2]; lab,k=nd.label(nd.binary_dilation(a[...,3]>30,iterations=3)); O=nd.find_objects(lab); size=nd.sum(a[...,3]>30,lab,range(1,k+1)); big=[j for j in range(k) if size[j]>.012*H*W]
+    far=lambda j,b: np.hypot(max(O[b][0].start-(O[j][0].start+O[j][0].stop)/2,0,(O[j][0].start+O[j][0].stop)/2-O[b][0].stop),max(O[b][1].start-(O[j][1].start+O[j][1].stop)/2,0,(O[j][1].start+O[j][1].stop)/2-O[b][1].stop))
+    for i,n in enumerate(('windup','punch','struck','sink')):
+        m=min(big,key=lambda j:abs((O[j][0].start+O[j][0].stop)/2-H*(.25+.5*(i//2)))+abs((O[j][1].start+O[j][1].stop)/2-W*(.25+.5*(i%2)))); keep=[j+1 for j in range(k) if j==m or (j not in big and size[j]>30 and min(big,key=lambda b:far(j,b))==m)]; q=a.copy(); q[~np.isin(lab,keep)]=0; np.save(M+f'pic/giant_{n}.npy',sized(tight(Image.fromarray(q)),.86))
 # drawings of the hero, 256 x 256 each: a file, or [pack folder, action, number of the picture]
 def drawing(v):
     if isinstance(v,str): return Image.open(v).convert('RGBA')
     A=json.load(open(v[0]+'/animation.json')); s=A['actions'][v[1]]['sprites'][v[2]]; r=s['rect']; im=Image.new('RGBA',(256,256)); im.paste(Image.open(v[0]+'/atlas_0.png').convert('RGBA').crop((r[0],r[1],r[0]+r[2],r[1]+r[3])),tuple(s['offset'])); return im
-poses={}
-for n,v in C['poses'].items(): z=round(1024*C.get('grow',{}).get(n,1)); poses[n]=pre(drawing(v).resize((z,z),0))
-np.savez_compressed(M+'pic/poses.npz',**poses)
+poses={n:np.array(drawing(v)) for n,v in C['poses'].items()}
+if 'weapon' in C: import states; poses=states.make(poses,C['weapon'])
+np.savez_compressed(M+'pic/poses.npz',**poses); print('drawings',len(poses))
 # showcases: layers of 1500 x 1500
 for n in ('arts_cut','true_layer_back','true_layer_fire','true_layer_figure','true_layer_blade','super_layer_back','super_layer_figure','super_layer_hand'):
     np.save(M+f'pic/{n}.npy',(cv2.resize(pre(Image.open(C['showcase'].replace('*',n))),(1500,1500),interpolation=cv2.INTER_AREA)*255+.5).astype('u1'))

@@ -4,14 +4,27 @@
 All places in shares of the field's width. x: 0 left, 1 right. y: height above the ground line. Times in seconds."""
 import sys,os,json,math,subprocess,numpy as np,cv2
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
+from pathlib import Path
 cv2.setNumThreads(1); M=os.path.join(os.environ.get('MOTION_HOME') or '/tmp/gacha-motion','')   # the pictures and everything made: README.md
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'; UNIT=os.environ.get('MOTION_UNIT','u01'); SCORES=os.environ.get('MOTION_SCORES') or HERE+'scores/'+UNIT; FONT=HERE+'../../client/Assets/Art/UiKit/Resources/Looks/Plain/'
 W,H,GY,FPS=1080,1200,965,60; HOME=.80; BOSS=.335
-P=M+'pic/'; plate=np.load(P+'plate.npy'); giant=np.load(P+'giant.npy'); poses=dict(np.load(P+'poses.npz')); stones=list(np.load(P+'stones.npz').values())
-CAP_BIG=np.float32([.98,.66,.17]); CAP_THIN=np.float32([1,.93,.58])   # the lightest an effect may be: large ones deep yellow, thin ones pale yellow
+P=M+'pic/'; plate=np.load(P+'plate.npy'); giant=np.load(P+'giant.npy'); RAW=dict(np.load(P+'poses.npz')); _p={}; stones=list(np.load(P+'stones.npz').values())
+RULES=json.loads(Path(HERE+'rules.json').read_text()); CAP_BIG,CAP_THIN=[np.float32([int(RULES[k][i:i+2],16)/255 for i in(1,3,5)]) for k in('large_effect_lightest','thin_effect_lightest')]   # the lightest an effect may be: large ones deep yellow, thin ones pale yellow
 FX={n:np.load(P+n+'.npy',mmap_mode='r') for n in ('slash_a','slash_b','burst','pillar','comet','crack','aura')}
 F1=FONT+'Grenze-800.ttf'
 F2=FONT+'BarlowSemiCondensed-700.ttf'
+def pose(n,state=0,T=0,sway=0,grow=1):
+    """one drawing, premultiplied, enlarged by whole pixels. state: 0 whole weapon, 1 breaking, 2 freed. sway: cloth and hair still go on by so many pixels of the art"""
+    k=f'{n}~{state}' if n.startswith('sm_') else n if not state else f'{n}~1{int(T*12)%2}' if state==1 else f'{n}~2{int(T*15)%3}'
+    if k not in RAW: k=n
+    q=(k,sway,grow)
+    if q not in _p:
+        if len(_p)>40: _p.pop(next(iter(_p)))
+        a=RAW[k]
+        if sway:   # what lies behind her body is drawn out or pushed together in whole pixels, most at its end
+            y,x=np.mgrid[:256,:256]; x0=134; hair=np.clip((y-128)/10,0,1)*np.clip((172-y)/12,0,1); coat=np.clip((y-186)/8,0,1)*np.clip((222-y)/8,0,1); m=np.round(sway*np.clip((x-x0)/22,0,1)*np.maximum(hair*.75,coat)).astype(int); a=a[y,np.clip(x-m,0,255)]
+        z=round(1024*grow); a=cv2.resize(a,(z,z),interpolation=cv2.INTER_NEAREST).astype('f4')/255; a[...,:3]*=a[...,3:]; _p[q]=a
+    return _p[q]
 def ease(t): t=min(max(t,0),1); return 1-(1-t)**3
 def smooth(t): t=min(max(t,0),1); return t*t*(3-2*t)
 def win(t,a,b,i=.06,o=.15): return smooth((t-a)/i)*(1-smooth((t-b)/o)) if a<=t<=b+o else 0
@@ -20,11 +33,11 @@ yy,xx=np.mgrid[0:H,0:W].astype('f4')
 def giant_parts(giant):
     _a=giant[...,3].astype('f4'); h,w=_a.shape; q=200/max(h,w); _h=cv2.GaussianBlur(cv2.copyMakeBorder(cv2.resize(_a,(round(w*q),round(h*q)),interpolation=cv2.INTER_AREA),25,25,25,25,cv2.BORDER_CONSTANT),(0,0),7)
     _w=np.clip(cv2.GaussianBlur(cv2.dilate(_a,np.ones((11,11))),(0,0),2.2)*1.15,0,1); return dict(im=giant,halo=np.dstack([_h*.10,_h*.01,_h*.02,_h]).astype('f4'),rim=np.dstack([_w,_w*.93,_w*.55,_w]).astype('f4'),s=1/q)
-G={'stand':giant_parts(giant),'hurt':giant_parts(np.load(P+'giant_hurt.npy')),'knee':giant_parts(np.load(P+'giant_knee.npy'))}
+G={'stand':giant_parts(giant),**{n:giant_parts(np.load(P+f'giant_{n}.npy')) for n in('hurt','knee','windup','punch','struck','sink')}}
 SC={n:np.load(P+f'{n}.npy') for n in ('arts_cut','true_layer_back','true_layer_fire','true_layer_figure','true_layer_blade','super_layer_back','super_layer_figure','super_layer_hand')}
 LEAD=dict(arts=1.55,true=1.0,super=1.38)
 class Pic:
-    def __init__(s,cam): s.f=np.zeros((H,W,3),'f4'); s.add=np.zeros((H,W,3),'f4'); s.lin=np.zeros((H,W,3),'f4'); s.z,s.cx,s.cy,s.dx,s.dy,s.r=cam; s.any=False; s.bm=None; s.cov=np.zeros((H,W),'f4')
+    def __init__(s,cam): s.f=np.zeros((H,W,3),'f4'); s.add=np.zeros((H,W,3),'f4'); s.lin=np.zeros((H,W,3),'f4'); s.z,s.cx,s.cy,s.dx,s.dy,s.r=cam; s.any=False; s.bm=s.hm=None; s.whole=1; s.veil=0; s.words=[]; s.cov=np.zeros((H,W),'f4')
     def at(s,x,y): c,k=math.cos(s.r),math.sin(s.r); u,v=(x-s.cx)*s.z,(y-s.cy)*s.z; return s.cx+c*u-k*v+s.dx,s.cy+k*u+c*v+s.dy
     def put(s,im,x,y,sx,sy=None,rot=0,ax=.5,ay=.5,alpha=1,tint=None,mix=0,screen=False,add=False,mul=1,own=False,fx=None,mask=False):
         """im premultiplied, its point (ax,ay) at the world place x,y, one im pixel = sx world units"""
@@ -44,7 +57,7 @@ class Pic:
         if tint is not None and mix>0: q[...,:3]=q[...,:3]*(1-mix)+q[...,3:]*tint*mix
         if fx:   # effect pictures: never white, and in front of the boss only as strong as allowed
             q[...,:3]=np.minimum(q[...,:3],q[...,3:]*fx['cap'])
-            if s.bm is not None and fx.get('thin',0): b=s.bm[y0:y1,x0:x1,None]; q[...,:3]=q[...,:3]*(1-b)+np.minimum(q[...,:3],q[...,3:]*np.float32([1,.50,.06]))*b; q=q*(1-fx['thin']*b)
+            if s.bm is not None and fx.get('thin',0): b=s.bm[y0:y1,x0:x1,None]; lum=q[...,1:2]/np.maximum(q[...,3:],.05); core=np.clip((lum-.42)*5,0,1)*np.clip((cv2.GaussianBlur(np.ascontiguousarray(q[...,3]),(0,0),fx.get('slim',12))-.74)*6,0,1)[...,None]; q=q*(1-b*(1-core)*min(1,fx['thin']+.22)-b*core*fx['thin']*.25)   # over him only the bright heart stays, in its own color: no brown veil
         if alpha<1: q=q*alpha
         if add: s.add[y0:y1,x0:x1]+=q[...,:3]; s.any=True; return
         if s.bm is not None and not own: c=s.cov[y0:y1,x0:x1]; c+=(1-c)*q[...,3]
@@ -72,9 +85,19 @@ def word(txt,size,top='#fff6c8',mid='#ffc43a',low='#ff6a12',edge='#3a0508',font=
     m,e,e2=[np.asarray(v).astype('f4')/255 for v in (m,e,e2)]; v=np.clip((np.arange(h)-p)/(h-2*p),0,1); g=np.stack([np.interp(v,[0,.45,.5,1],[col(top)[i],col(mid)[i],col(mid)[i]*.93,col(low)[i]]) for i in range(3)],-1).astype('f4')[:,None]
     a=np.zeros((h,w,4),'f4'); a[...,:3]=col(edge)*e[...,None]; a[...,3]=e; a[...,:3]=a[...,:3]*(1-e2[...,None])+np.float32([1,.93,.7])*e2[...,None]; a[...,:3]=a[...,:3]*(1-m[...,None])+g*m[...,None]; _t[k]=a; return a
 # ---- score
+EFFECTS='slash_a slash_b burst pillar cone crater towers comet crack aura gather glint ring embers rocks dust cut rays'.split()
+KNOWN=dict(layer=('back','floor','under','mid','over'),tone=('','storm','deep'),look=('','plain','tense','white','fire'))
+def refuse(d,name):   # a word that nobody reads would silently draw nothing
+    def ask(what,v,all_): 
+        if v not in all_: raise ValueError(f'{name}: {what} "{v}" is not known. Known: {" ".join(map(str,all_))}')
+    for e in d.get('effects',[]): ask('effect',e['what'],EFFECTS); ask('layer',e.get('layer','over'),KNOWN['layer']); ask('tone',e.get('tone',''),KNOWN['tone'])
+    for b in d['body']: ask('drawing',b['pose'],['idle','none']+sorted({k.split('~')[0] for k in RAW})); ask('look',b.get('look',''),KNOWN['look'])
+    for g in d.get('giant',[]): ask('enemy',g['pose'],list(G))
+    for w in d.get('weapon',[]): ask('state of the weapon',w['state'],(0,1,2))
+    if d.get('showcase'): ask('showcase',d['showcase']['kind'],list(LEAD))
 class Score:
     def __init__(s,name):
-        s.name=name; s.d=json.load(open(f'{SCORES}/{name}.json')); s.show=s.d.get('showcase'); s.lead=LEAD[s.show['kind']] if s.show else 0; s.len=s.d['length']+s.lead; s.hits=s.d.get('hits',[]); s.fr=s.d.get('freeze',[])
+        s.name=name; s.d=json.loads(Path(f'{SCORES}/{name}.json').read_text()); refuse(s.d,name); s.show=s.d.get('showcase'); s.lead=LEAD[s.show['kind']] if s.show else 0; s.len=s.d['length']+s.lead; s.hits=s.d.get('hits',[]); s.fr=s.d.get('freeze',[])
     def local(s,t):
         """freezes stop everything but the shake"""
         for f in s.fr:
@@ -91,15 +114,20 @@ def draw_body(pc,sc,t,T,under):
     if k['pose']=='none': return
     n=k['pose']
     if n=='idle': n='idle'+str([0,1,2,3][int(T*24)%24*4//24])
-    im=poses[n]; S=.62*k.get('size',1); look=k.get('look',''); X,Y=x*W,GY+18-y*W
+    if n=='run': n=('run','run_b')[int(k.get('step',0)+(t-k['at'])*15)%2]
+    st=0
+    for w in sc.d.get('weapon',[]):
+        if t>=w['at']: st=w['state']
+    rest=t-k['at']-k.get('go',0); sway=0 if rest<0 or k.get('stiff') or not(k.get('go') or k.get('flash')) else 5 if rest<.05 else 3 if rest<.10 else -2 if rest<.15 else 0
+    im=pose(n,st,T,sway,1.13 if n=='fall' else 1); S=.62*k.get('size',1); look=k.get('look',''); X,Y=x*W,GY+18-y*W
     if y<.6: 
         d=np.clip(1-np.hypot((xx-pc.at(X+k.get('shade_x',0)*W,GY+18)[0])/(105*pc.z*k.get('shade',1)),(yy-pc.at(X,GY+18)[1])/(24*pc.z)),0,1)*.6*(1-min(y/.6,1)); pc.f*=(1-d[...,None])
     age=t-k['at']; sq=1+.10*math.exp(-age*22)*k.get('punch',1); f=-1 if k.get('right') else 1; rot=math.radians(k.get('rot',0))
     if moving and look!='plain':
-        for j in range(5,0,-1): u=j/6; pc.put(im,(x+(x0-x)*u)*W,GY+18-(y+(y0-y)*u)*W,S*f,S,rot,.5,232/256,alpha=.5*(1-u),tint=np.float32([1,.42,.08]),mix=.85,add=True)
-    tint,mix=(np.float32([1,.74,.26]),.36) if look=='white' or age<.034 and k.get('flash') else (np.float32([1,.45,.1]),.35) if look=='fire' else (None,0)
+        for j in range(4,0,-1): u=j/5; pc.put(im,(x+(x0-x)*u)*W,GY+18-(y+(y0-y)*u)*W,S*f,S,rot,.5,232/256,alpha=.34*(1-u),tint=np.float32([1,.42,.08]),mix=.85,add=True)
+    tint,mix=(np.float32([1,.45,.1]),.30) if look=='fire' else (None,0)   # she keeps her own colors at every blow
     pc.put(im,X+(2.5*noise1(3,T) if look=='tense' else 0),Y,S*f/sq**.5,S*sq,rot,.5,232/256,tint=tint,mix=mix)
-    old=pc.bm; pc.put(im,X,Y,S*f/sq**.5,S*sq,rot,.5,232/256,mask=True); pc.hm=pc.bm; pc.bm=old
+    old=pc.bm; pc.put(im,X,Y,S*f/sq**.5,S*sq,rot,.5,232/256,mask=True); pc.hm=pc.bm if pc.bm is not old else None; pc.bm=old; pc.whole=float(im[...,3].sum())*(S*pc.z)**2*sq**.5
 def giant_state(sc,t,T):
     x=r=0; fl=0; sag=0
     for h in sc.hits:
@@ -112,18 +140,22 @@ def draw_giant(pc,sc,t,T,shade=0):
     x,r,fl=giant_state(sc,t,T); gp='stand'; ga=9
     for g in sc.d.get('giant',[]):
         if t>=g['at']: gp=g['pose']; ga=t-g['at']
-    br=math.sin(T*2.1)*.006+(.05*math.exp(-ga*16)); X=BOSS*W+x+(.035*W if gp=='hurt' else 0); s=.93; giant,HALO,RIM,hs=[G[gp][k] for k in('im','halo','rim','s')]
+    seq=sorted(sc.d.get('giant',[]),key=lambda g:g['at']); was=[g['pose'] for g in seq if g['at']<=t]; was=(was[-2] if len(was)>1 else 'stand')
+    if gp=='hurt' and was in('stand','windup','punch') and ga<.05: gp='struck'
+    if gp=='knee' and was!='knee' and ga<.10 and ga<t: gp='sink'
+    if gp=='stand' and was=='hurt' and ga<.07: gp='struck'
+    br=math.sin(T*2.1)*.006+(.03*math.exp(-ga*16)*(ga<t)); X=BOSS*W+x+(.035*W if gp=='hurt' else 0); s=.93; giant,HALO,RIM,hs=[G[gp][k] for k in('im','halo','rim','s')]
     d=np.clip(1-np.hypot((xx-pc.at(X,GY)[0])/(400*pc.z),(yy-pc.at(X,GY)[1])/(52*pc.z)),0,1)*.75; pc.f*=(1-d[...,None])
     w=0; m=max([win(t,g['at'],g['at']+g['for'],.05,.2)*g.get('much',1) for g in sc.d.get('giant_dark',[])] or [0])
     for g in sc.d.get('stagger',[]):
         k=smooth((t-g['at'])/.12)*(1-smooth((t-g['at']-g['for'])/.45)); r+=math.radians(g.get('rot',0))*k; X+=g.get('x',0)*W*k; br-=g.get('sink',0)*k
     if shade:   # he stands dark before the fire: the light near his edge is taken back
-        pc.put(HALO,X,GY+12,s*hs,s*hs,r,.5,.94,own=True,alpha=.62); return
-    if fl>.02: pc.put(RIM,X,GY+12,s*(1-br),s*(1+br),r,.5,.985,alpha=min(1,fl*1.3),fx=dict(cap=CAP_THIN))
-    pc.put(giant,X,GY+12,s*(1-br),s*(1+br),r,.5,.985,tint=np.float32([1,.42,.08]),mix=.42*fl,own=True)
+        pc.put(HALO,X,GY+12,s*hs*1.06,s*hs*1.04,r,.5,.94,own=True,alpha=.92); return
+    cold=max(fl,dk:=max([1-smooth((t-h['at']-(.30 if h.get('big') else .12))/.25) if t>=h['at'] else 0 for h in sc.hits if not h.get('on')] or [0])); pc.put(RIM*np.float32([.42,.72,1.12,1]),X,GY+12,s*(1-br),s*(1+br),r,.5,.985,alpha=.30+.65*cold)
+    pc.put(giant,X,GY+12,s*(1-br),s*(1+br),r,.5,.985,tint=np.float32([.05,.03,.10]),mix=.46*dk,own=True)
     pc.put(giant,X,GY+12,s*(1-br),s*(1+br),r,.5,.985,mask=True)
     for h in [h for h in sc.hits if not h.get('on')]:   # chips of stone fly from the place that was struck
-        rocks(pc,int(h['at']*100),(BOSS+.02)*W,GY-h.get('y',.30)*W,9 if h.get('big') else 4,h['at'],t,.75,38 if h.get('big') else 24)
+        rocks(pc,int(h['at']*100),(BOSS+.02)*W,GY-h.get('y',.42)*W,9 if h.get('big') else 4,h['at'],t,.75,38 if h.get('big') else 24)
 def embers(pc,seed,x,y,n,t0,t,life,sp,up=.25,spread=6.28,ang=0,c0='#ffe9a0',c1='#ff4a10',w=5,g=0,suck=False,wide=0):
     a=t-t0
     if a<0 or a>life*1.4: return
@@ -147,26 +179,65 @@ def streaks(pc,seed,T,y0,y1,c,a,n=26,left=True):
     for i in range(n):
         Y=r.uniform(y0,y1); L=r.uniform(.3,1.1)*W; v=r.uniform(3,7)*W; X=(r.random()*3*W+(-1 if left else 1)*v*T)%(3*W)-W; cv2.line(pc.lin,(int(X),int(Y)),(int(X+L),int(Y-L*.05)),tuple(float(q) for q in col(c)*a*r.uniform(.3,1)),int(r.uniform(2,9)),cv2.LINE_AA)
 DR={'slash_a':[0,1,2,3,4,5,6,7,8,9,10,11,12],'pillar':list(range(13)),'burst':list(range(13)),'slash_b':list(range(13))}
+_c={}
+def toned(name,i,tone):
+    """the same drawing in another light. storm: dark fire with a thin edge of white gold. deep: red with a golden heart"""
+    if not tone: return FX[name][i]
+    k=(name,i,tone)
+    if k not in _c:
+        if len(_c)>60: _c.pop(next(iter(_c)))
+        a=np.asarray(FX[name][i]); a=cv2.resize(a,(a.shape[1]//2,a.shape[0]//2),interpolation=cv2.INTER_AREA).astype('f4')/255; al=a[...,3]; L=(a[...,:3]@np.float32([.35,.45,.2]))/np.maximum(al,.05)
+        if tone=='storm':
+            L=np.clip(L*(1.0 if i>3 else .72+.09*i),0,1)*(.55+.45*np.clip(cv2.GaussianBlur(np.abs(L-cv2.GaussianBlur(L,(0,0),6)),(0,0),2)*6,0,1)) if i<4 else L; solid=np.clip((al-.42)*5,0,1); far=np.clip(cv2.GaussianBlur(solid,(0,0),3.2)*1.0,0,1); edge=np.clip(1-np.abs(far-.52)*4.2,0,1)*solid*(1 if i<5 else max(.15,1-(i-4)*.22)); st=[(0,'#0d0210'),(.35,'#26040f'),(.6,'#5c0a0c'),(.82,'#8f1a0a'),(.95,'#c22c0a'),(1,'#d8400c')]; c=np.stack([np.interp(L,[q for q,_ in st],[col(v)[j] for _,v in st]) for j in range(3)],-1); c=c*(1-edge[...,None])+np.float32([1,.86,.50])*edge[...,None]; al=np.clip(solid,0,1)
+        else: st=[(0,'#1c0206'),(.3,'#7a0a08'),(.55,'#c8240a'),(.78,'#f06a10'),(1,'#ffc040')]; c=np.stack([np.interp(L,[q for q,_ in st],[col(v)[j] for _,v in st]) for j in range(3)],-1)
+        _c[k]=(np.dstack([c*al[...,None],al]).clip(0,1)*255).astype('u1')
+    return _c[k]
+def cone_of(i,tone):
+    k=('cone',i,tone)
+    if k not in _c:   # the column laid down and spread: its foot is the point of the cone
+        a=np.asarray(toned('pillar',i,tone)); h,w=a.shape[:2]; X,Y=np.meshgrid(np.arange(720,dtype='f4'),np.arange(620,dtype='f4')); u=(720-X)/720; v=(Y-310)/np.maximum(26+284*u**.8,1); fade=np.clip((u-.02)/.08,0,1)[...,None]; _c[k]=cv2.remap(a,(.5+v*.42).astype('f4')*w,(.95-u*.93).astype('f4')*h,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT); _c[k]=(_c[k]*fade).astype('u1')
+    return _c[k]
+def towers():
+    if 'tw' not in _c:   # the eleven cities: dark towers, burning at the top
+        q=np.random.default_rng(11); im=Image.new('RGBA',(1500,560)); d=ImageDraw.Draw(im)
+        for i in range(11):
+            c=70+i*136; w=int(q.integers(30,46)); top=int((150,230,110,200,60,170,90,215,130,190,100)[i]); dark=(26,6,22,255); d.polygon([(c-w,560),(c-w+7,top),(c+w-7,top),(c+w,560)],fill=dark)
+            for j in range(3): d.rectangle((c-w+5+j*(w-8)//1.35,top-18,c-w+5+j*(w-8)//1.35+w//3,top),fill=dark)
+            d.line([(c+w-7,top),(c+w,560)],fill=(255,150,50,255),width=4); d.line([(c-w+5,top-18),(c+w-5,top-18)],fill=(255,190,90,255),width=3)
+            for j in range(7): y=top+30+j*52+int(q.integers(0,14)); x=c-w//2+int(q.integers(0,w)); d.rectangle((x-3,y,x+3,y+13),fill=(255,150,40,255))
+        a=np.asarray(im).astype('f4')/255; a[...,:3]*=a[...,3:]; _c['tw']=a
+    return _c['tw']
 def effect(pc,e,t,T):
     a=t-e['at']; n=e['what']
     if a<0: return
     x=e.get('x',BOSS)*W; y=GY-e.get('y',.30)*W; w=e.get('w',.6)*W; L=e.get('for',.45); q=a/L; rot=math.radians(e.get('rot',0))
     if n in ('slash_a','slash_b','burst','pillar'):
         if q>=1: return
-        S=FX[n]; i=min(int(q**.8*13)+(3 if n=='burst' else 1 if n=='pillar' else 0),12); 
-        if 'hot' in e and a<e['hot']: i=min(i,4 if n=='burst' else 2 if n=='pillar' else 1)
-        im=S[i]; g=.72+.28*ease(a/.07)+e.get('grow',.12)*q
+        S=FX[n]; i=min(int(q**.8*13)+(3 if n in('burst','pillar') else 0),12); 
+        if 'hot' in e and a<e['hot']: i=min(i,4 if n=='burst' else 3 if n=='pillar' else 1)
+        im=toned(n,i,e.get('tone')); g=.72+.28*ease(a/.07)+e.get('grow',.12)*q
         if n.startswith('slash') and a<.055:  # it is drawn along its way in three pictures
             h,ww=im.shape[:2]; v,u=np.mgrid[0:h,0:ww].astype('f4'); c=(.62*ww,.5*h) if n=='slash_a' else (.45*ww,.52*h); an=np.arctan2(v-c[1],u-c[0]) if n=='slash_a' else np.arctan2(v-c[1],u-c[0])
             if n=='slash_a': an=(-an)%(2*np.pi); k=np.clip((.5+(a+.017)/.055*5.6-an)*3,0,1)
             else: an=(an+3.0)%(2*np.pi); k=np.clip(((a+.017)/.055*6.0-an)*3,0,1)
             im=(np.asarray(im)*k[...,None]).astype('u1')
-        sx=w/im.shape[1]*g; pc.put(im,x,y,sx*(-1 if 'h' in e.get('flip','') else 1),sx*e.get('tall',1)*(-1 if 'v' in e.get('flip','') else 1),rot,.5,.955 if n=='pillar' else .5,mul=1.08,alpha=e.get('alpha',1),fx=dict(cap=CAP_THIN if n.startswith('slash') else CAP_BIG,thin=e.get('thin',.58 if n.startswith('slash') else .75)))
-        lum=(1-q)**2; pc.glow(x,y-(w*.4 if n=='pillar' else 0),w*.8,'#ff5a14',.38*lum); 
+        sx=w/im.shape[1]*g; pc.put(im,x,y,sx*(-1 if 'h' in e.get('flip','') else 1),sx*e.get('tall',1)*(-1 if 'v' in e.get('flip','') else 1),rot,.5,.955 if n=='pillar' else .5,mul=1.08,alpha=e.get('alpha',1),fx=dict(cap=CAP_THIN if n.startswith('slash') else CAP_BIG,thin=e.get('thin',.58 if n.startswith('slash') else .75),slim=e.get('slim',12)))
+        lum=(1-q)**2*(.35 if e.get('tone')=='storm' else 1); pc.glow(x,y-(w*.4 if n=='pillar' else 0),w*.8,'#ff5a14',.24*lum); 
+    elif n=='cone':   # forward: from her weapon through him and on
+        if q<1:
+            i=min(int(q**.9*9)+4,12); i=4 if a<e.get('hot',0) else i; im=cone_of(i,e.get('tone')); g=.55+.45*ease(a/.09); sx=w/im.shape[1]*g; pc.put(im,x,y,sx,sx*e.get('tall',1),rot,1.,.5,fx=dict(cap=CAP_BIG,thin=e.get('thin',.75)))
+    elif n=='crater':
+        if q<1:
+            f=ease(a/.08)*(1 if q<.7 else 1-(q-.7)/.3); X,Y=pc.at(x,GY+22); R=w*.5*pc.z*ease(a/.10); d=np.hypot(xx-X,(yy-Y)/.24)/max(R,1); k=(np.clip((1-d)*7,0,1)*.88*f)[...,None]; pc.f=pc.f*(1-k)+np.float32([.05,.01,.02])*k; rim=np.exp(-((d-1)/.05)**2)*f+np.exp(-((d-.62)/.10)**2)*.5*f; pc.add+=rim[...,None]*np.float32([1,.42,.07])*(.9 if q<.5 else .9*(1-q)*2)
+            for j in range(13): A=j/13*6.283+.2; bx,by=x+math.cos(A)*w*.5,GY+22+math.sin(A)*w*.12; pc.put(stones[j%len(stones)],bx,by-10*math.sin(min(a/.12,1)*3.14),(.36+.16*(j%3))*ease(a/.06)*(1 if q<.8 else (1-q)*5),rot=j*1.7,own=True)
+    elif n=='towers':
+        if q<1:
+            f=ease(a/.25)*(1 if q<.86 else 1-(q-.86)/.14); im=towers(); pc.put(im,x,GY-.315*W+(1-ease(a/.3))*150,w/1500,ax=.5,ay=1,alpha=f,own=True)
+            for j in range(11): X=x+(70+j*136-750)*w/1500; top=(150,230,110,200,60,170,90,215,130,190,100)[j]; Y=GY-.315*W-(560-top+18)*w/1500; k=(j*3+int(T*9))%4+3; pc.put(FX['pillar'][k],X,Y+6,.085*(1+.12*math.sin(T*7+j)),rot=0,ax=.5,ay=.94,alpha=f,fx=dict(cap=CAP_BIG),own=True)
     elif n=='comet':
         if q<1: x1,y1=e['x1']*W,GY-e['y1']*W; u=q**1.4; X,Y=x+(x1-x)*u,y+(y1-y)*u; an=math.atan2(y-y1,x-x1); im=FX['comet'][min(int(a*30)%3,2)]; pc.put(im,X,Y,w/im.shape[1],rot=an,ax=.05,ay=.5,mul=1.1,fx=dict(cap=CAP_THIN,thin=.3)); pc.glow(X,Y,w*.5,'#ffb040',.7)
     elif n=='crack':
-        if q<1: im=FX['crack'][0]; s=w/im.shape[1]*ease(a/.10); f=1 if q<.6 else 1-(q-.6)/.4; pc.put(im,x,GY+20,s,s*1.0,0,.5,.49,alpha=f*.9); pc.put(im,x,GY+20,s,s,0,.5,.49,alpha=f*(.5+.4*math.exp(-a*5)+.1*math.sin(T*19)),add=True)
+        if q<1: im=_c.setdefault('crack',np.dstack([(lambda c:np.dstack([c[...,0],np.minimum(c[...,1],c[...,0]*.72),np.minimum(c[...,2],c[...,0]*.3)]))(np.asarray(FX['crack'][0])[...,:3].astype('f4')),np.asarray(FX['crack'][0])[...,3]]).astype('u1')); s=w/im.shape[1]*ease(a/.10); f=1 if q<.6 else 1-(q-.6)/.4; pc.put(im,x,GY+20,s,s*1.0,0,.5,.49,alpha=f*.9); pc.put(im,x,GY+20,s,s,0,.5,.49,alpha=f*(.5+.4*math.exp(-a*5)+.1*math.sin(T*19)),add=True)
     elif n=='aura':
         if q<1: im=FX['aura'][int(T*15)%2]; f=win(a,0,L-.15,.12,.15); s=w/im.shape[1]; pc.put(im,x,GY+30,s*(1 if int(T*7.5)%2 else -1),s*(.9+.12*math.sin(T*24)),0,.5,.93,alpha=f,fx=dict(cap=CAP_THIN))
         if q<1: pc.glow(x,y,w*.8,'#ff7a1e',.45*win(a,0,L-.15,.12,.15))
@@ -184,28 +255,35 @@ def effect(pc,e,t,T):
     elif n=='dust':
         if q<1:
             r=np.random.default_rng(e.get('seed',1))
-            for i in range(16): A=(i%2)*math.pi+r.uniform(-.3,.3); d=w*.5*ease(q)*r.uniform(.3,1); pc.glow(x+math.cos(A)*d,GY+16-abs(math.sin(A))*d*.4,60*r.uniform(.5,1.3)*(1+q),'#b06a4a',.35*(1-q))
+            for i in range(16): A=(i%2)*math.pi+r.uniform(-.3,.3); d=w*.5*ease(q)*r.uniform(.3,1); pc.glow(x+math.cos(A)*d,GY+16-abs(math.sin(A))*d*.4,60*r.uniform(.5,1.3)*(1+q),'#8a5a3a',.16*(1-q))
     elif n=='cut':  # thin white line that stays: the blade was faster than the eye
         if q<1: f=1 if q<.75 else 1-(q-.75)/.25; l=w*ease(a/.05)*.5; c,s=math.cos(rot),math.sin(rot); [pc.line(x-c*l,y-s*l,x+c*l,y+s*l,cc,ww*f+1,aa*f) for cc,ww,aa in ((np.float32([1,.35,.05]),20,.45),(np.float32([1,.8,.4]),9,.8),(np.float32([1,1,1]),4,1))]
     elif n=='rays':
         if q<1:
             r=np.random.default_rng(4); X,Y=pc.at(x,y); f=win(a,0,L-.12,.04,.12)
             for i in range(30): A=r.random()*6.28; b=r.uniform(.006,.03); R=1600; p=np.int32([[X+math.cos(A)*w*.3,Y+math.sin(A)*w*.3],[X+math.cos(A-b)*R,Y+math.sin(A-b)*R],[X+math.cos(A+b)*R,Y+math.sin(A+b)*R]]); cv2.fillPoly(pc.add,[p],tuple(float(v) for v in col(e.get('color','#ffb040'))*f*r.uniform(.08,.3)),cv2.LINE_AA)
+def say(pc,im,size,x,y,s,alpha=1,ax=.5,**k):   # a word on the screen, and where it stands
+    pc.put(im,x,y,s,screen=True,alpha=alpha,ax=ax,**k); p=int(size*.2); w,h=(im.shape[1]-2*p)*s,(im.shape[0]-2*p)*s
+    if alpha>.3: pc.words.append((x-im.shape[1]*s*ax+p*s,y-h/2,x-im.shape[1]*s*ax+p*s+w,y+h/2))
+def touching(boxes): return sum(a[0]<b[2] and b[0]<a[2] and a[1]<b[3] and b[1]<a[3] for i,a in enumerate(boxes) for b in boxes[:i])
 def numbers(pc,sc,t):
     i=-1
     for h in sc.hits:
         for m,v in enumerate(h.get('numbers',[])):
             i+=1; a=t-h['at']-.03-.045*m
-            if a<0 or a>1.05: continue
+            if a<0 or a>h.get('life',1.25 if h.get('big') else .78)+.2: continue
             big=h.get('big',0) and m==0; r=np.random.default_rng(i*7+len(sc.name)); im=word(f'{v:,}',150 if big else 74,*(() if big else ('#ffffff','#fff0cf','#ffd9a0','#4a0a10')))
-            s=(1+(.45 if big else .45)*(1-ease(a/.11)))*(1 if a<.8 else 1); row=h.get('row',i%6); af=[q['at'] for q in sc.hits if q['at']>h['at'] and not q.get('big')]; f0=1 if len(af)<6 else 1-smooth((t-af[5]+.03)/.05); x=(.60,.88)[row%2]*W if not big else .72*W; y=GY-(.50+.088*(row//2)+(row%2)*.012)*W if not big else GY-h.get('ny',.82)*W; f=f0*(1 if a<.78 else 1-(a-.78)/.27); nb=[q['at'] for q in sc.hits if q.get('big') and q['at']>h['at']]; f*=1 if not nb or t<nb[0] else max(0,1-(t-nb[0]+.05)/.05)
+            life=h.get('life',1.25 if big else .78); s=(1+(.22 if big else .45)*(1-ease(a/.11)))*(1.12 if h.get('core') else 1); row=h.get('row',i%6); f=1 if a<life else max(0,1-(a-life)/.16)
+            if big: x,y=.70*W,GY-h.get('ny',.72)*W
+            else: x,y=((.60,.50),(.87,.57),(.63,.66),(.86,.73),(.88,.41),(.64,.80))[row%6]; x,y=x*W,GY-y*W-46*ease(a/.6)
+            nb=[q['at'] for q in sc.hits if q.get('big') and q['at']>h['at']]; f*=1 if not nb or t<nb[0] else max(0,1-(t-nb[0]+.05)/.05)
             if h.get('on'): x,y=h['x']*W,GY-h['ny']*W-70*a
-            pc.put(im,min(max(x,190),W-200),max(y,120),s,screen=True,alpha=f,tint=np.float32([1,1,1]),mix=.5 if a<.035 else 0)
-            if big and a<.8: im2=word('Critical',58,'#ffffff','#ffd0c0','#ff5a3a','#4a0410'); pc.put(im2,min(max(x,190),W-200)-60,max(y,120)-82,s,screen=True,alpha=f)
+            half=im.shape[1]*s/2; x=min(max(x,half-10),W-half+10); say(pc,im,150 if big else 74,x,max(y,210 if big else 90),s,alpha=f,tint=np.float32([1,1,1]),mix=.5 if a<.035 else 0)
+            if big and f>0: im2=word('Critical',92,'#ffffff','#ffd0c0','#ff5a3a','#4a0410'); say(pc,im2,92,x,max(y,210)-128*s,s,alpha=f)
     tot=sc.d.get('total')
     if tot and t>tot['at']:
         a=t-tot['at']; f=1-smooth((a-tot['for'])/.25); u=ease(a/.35); v=int(tot['sum']*u); s=1+.5*(1-ease(a/.14))
-        pc.put(word('Total',54,'#ffffff','#ffe2b0','#ffb060','#30060c'),W*.5,150,s,screen=True,alpha=f); pc.put(word(f'{v:,}',150),W*.5,250,s,screen=True,alpha=f)
+        say(pc,word('Total',54,'#ffffff','#ffe2b0','#ffb060','#30060c'),54,W*.5,250-100*s,s,alpha=f); say(pc,word(f'{v:,}',150),150,W*.5,250,s,alpha=f)
 # ---- cut-in
 rn=np.random.default_rng(2); _s=cv2.resize(rn.random((150,8)).astype('f4'),(2400,900),interpolation=cv2.INTER_CUBIC); _s2=cv2.resize(rn.random((420,14)).astype('f4'),(2400,900),interpolation=cv2.INTER_LINEAR); BAND=np.clip(_s*.6+_s2*.5,0,1)
 def fire_lines(T,speed,h,hot=1.):
@@ -227,11 +305,11 @@ def show_arts(pc,c,a,T):   # calm: a band over the fight. She slides in as three
     def fig(dx,**k): pc.put(im,px+dx,top,s,ax=.5,ay=.02,screen=True,**k)
     sp=1-ease((a-.13)/.20)
     if a>.13:
-        if sp>.02:
-            for dx,cc in ((-230,(1,.1,.05)),(0,(.1,.9,.25)),(230,(.2,.15,1))): fig((sp*900 if sp>.5 else 0)*.6+dx*sp*1.4,alpha=.5,tint=np.float32(cc),mix=.85)
-        if sp<.6: fig(0,alpha=1,tint=np.float32([1,.70,.28]),mix=max(0,1-(a-.20)/.22)*.8)
+        if sp>.02:   # she slides in from the side, her own colors drawn out behind her
+            for j in range(7,0,-1): fig(sp*620+(j*95)*sp**.6,alpha=.30*(1-j/8))
+        fig(sp*620,alpha=1 if sp<.6 else .75)
         r=ease((a-.33)/.13)*330 if a<.47 else 0
-        if r>0: k=np.clip((r-np.hypot(xx-W*.47,yy-mid-60))/14,0,1)[...,None]*.6; f[:]=f*(1-k)+np.float32([1,.80,.36])*k
+        if r>0: k=np.clip((r-np.hypot(xx-W*.47,yy-mid-60))/14,0,1)[...,None]*.16; f[:]=f*(1-k)+np.float32([1,.80,.36])*k
     below=np.clip((np.abs(d)-half)/1.5+.5,0,1)[...,None]*np.clip((yy-mid)/50,0,1)[...,None]; f[:]=f*(1-below)+keep*below
     ring_of_light(f,W*.47,mid+60,.22+(a-.47)/.15*.78 if a>.47 else 0)
     n=ease((a-.18)/.08)*(1-ease((a-1.30)/.09)); bar(f,mid+half+92,58,n)
@@ -250,8 +328,8 @@ def show_true(pc,c,a,T):   # a step up: the whole picture, torn in from the left
     f[:]=keep*(1-edge[...,None])+f*edge[...,None]; ring_of_light(f,W*.45,H*.45,(a-.16)/.26,.55)
     n=ease(a/.08)*(1-ease((a-.90)/.12)); bar(f,1062,60,n); s=1+1.0*(1-ease(a/.17)); pc.put(word(c['name'],100),W*.5,1062,s,screen=True,alpha=min(1,.4+a/.17*.6)*(1-smooth((a-.90)/.12)))
 def show_super(pc,c,a,T):  # the last form: a pane of one color, the look runs along her up to the face, jumps back, frame burns, bursts into light
-    if a>1.5: return
-    f=pc.f; o=smooth((a-1.30)/.20); al=ease(a/.05)*(1-smooth((a-1.40)/.10)); keep=f.copy(); N=('super_layer_back','super_layer_figure','super_layer_hand')
+    if a>=1.38: return   # it burns up and is gone at once: never the painting and the field through each other
+    f=pc.f; o=smooth((a-1.27)/.11); al=ease(a/.05); keep=f.copy(); N=('super_layer_back','super_layer_figure','super_layer_hand')
     if a<.43:
         u=smooth((a-.05)/.36); P=np.array([[.30,.62],[.36,.38],[.535,.215]]); v=u*2; k=int(min(v,1.999)); p=P[k]+(P[k+1]-P[k])*(v-k); z=2.35-.15*u; layers(pc,N,W*.5-(p[0]-.5)*1500*z,H*.46-(p[1]-.5)*1500*z,z,((0,0),)*3)
         L=f@np.float32([.3,.5,.2]); veil=(np.float32([.95,.13,.03])*(L*1.25+.10)[...,None]); k=.88*(1-.5*smooth((a-.22)/.2)); f[:]=f*(1-k)+veil*k
@@ -262,7 +340,7 @@ def show_super(pc,c,a,T):  # the last form: a pane of one color, the look runs a
     fr=np.exp(-np.minimum(xx,W-xx)/(26+22*BAND[np.clip((yy*.75).astype(int),0,899),int(T*2600)%2300][...]))*(1-o*.6); f+=fr[...,None]*np.float32([1,.52,.12])*(1.1+.25*math.sin(T*40))
     embers(pc,77,W*.5,H*1.0,60,T-a+.40,T,1.0,.1,up=.9,wide=1.1,w=6); g=pc.lin.copy(); pc.lin[:]=0; f+=g
     f[:]=np.minimum(f,1); f[:]=keep*(1-al)+f*al
-    if o>0: k=min(1,math.sin(o*math.pi)*1.25)*.8*(np.clip(1.25-np.hypot(xx-W*.5,yy-H*.45)/900,.35,1))[...,None]; f[:]=f*(1-k)+np.float32([1,.62,.17])*k
+    if o>0: k=min(1,o*1.3)*.86*(np.clip(1.25-np.hypot(xx-W*.5,yy-H*.45)/900,.35,1))[...,None]; f[:]=f*(1-k)+np.float32([1,.62,.17])*k
     n=ease((a-.16)/.08)*(1-o); bar(f,1068,66,n)
     if a>.23: pc.put(word(c['name'],108),W*.5,1068,(1+1.2*(1-ease((a-.23)/.16)))*(1+.4*o),screen=True,alpha=1-o)
 STAT={}
@@ -280,44 +358,51 @@ def frame(sc,t,T):
         a=t-h['at']
         if 0<=a<h['for']+.4: sh=max(sh,h['much']*(1 if a<h['for'] else math.exp(-(a-h['for'])*9)))
     st=math.floor(T*40)/40; pc=Pic((max(z,1),cx,cy,sh*W*noise1(1,st),sh*W*noise1(2,st)*1.1,sh*.12*noise1(5,st)))
-    z=pc.z; ox,oy=-270,-300; A=np.float32([[z*math.cos(pc.r),-z*math.sin(pc.r),0],[z*math.sin(pc.r),z*math.cos(pc.r),0]]); X,Y=pc.at(ox,oy); A[:,2]=(X,Y); pc.f=cv2.warpAffine(plate,A,(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+    z=pc.z; ox,oy=-270,-300; A=np.float32([[z*math.cos(pc.r),-z*math.sin(pc.r),0],[z*math.sin(pc.r),z*math.cos(pc.r),0]]); X,Y=pc.at(ox,oy); A[:,2]=(X,Y); pc.f=cv2.warpAffine(plate,A,(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); plain=cv2.resize(pc.f,(W//6,H//6),interpolation=cv2.INTER_AREA)
     for k in d.get('dark',[]):
         w=win(lt,k['at'],k['at']+k['for'],k.get('in',.08),k.get('out',.25))
         if w>0: c=col(k.get('color','#0a0208')); m=k.get('much',.8)*w; pc.f=pc.f*(1-m)+c*m*(.75+.35*(yy/H)[...,None])
     for k in d.get('flood',[]):
         w=win(lt,k['at'],k['at']+k['for'],.03,.18)
-        if w>0: pc.f=pc.f*(1-w)+(fire_lines(T,4200,900,.55)[np.clip((yy*.75).astype(int),0,899),xx.astype(int)]*col(k.get('color','#ff8a20'))*k.get('much',.8)+.02)*w
+        if w>0: m=k['much']*w; pc.veil=1-(1-pc.veil)*(1-m); pc.f=pc.f*(1-m)+fire_lines(T,4200,900,.55)[np.clip((yy*.75).astype(int),0,899),xx.astype(int)]*col(k.get('color','#ff8a20'))*m   # a veil: much 1 would hide everything behind it
     E=d.get('effects',[]); lay=lambda e:e.get('layer','over')
+    for e in E:
+        if lay(e)=='back': effect(pc,e,lt,T)
     for e in E:
         if lay(e)=='floor': effect(pc,e,lt,T)
     k,bx,by,*_=body(sc,lt); behind=k.get('behind',0)
     for e in E:
         if lay(e)=='under': effect(pc,e,lt,T)
     if behind: draw_body(pc,sc,lt,T,1)
-    if any(lay(e)=='under' and e['what'] in('burst','pillar') and 0<=lt-e['at']<e['for'] for e in E): draw_giant(pc,sc,lt,T,1)
+    if any(lay(e)=='under' and e['what'] in('burst','pillar','cone') and 0<=lt-e['at']<e['for'] for e in E): draw_giant(pc,sc,lt,T,1)
     draw_giant(pc,sc,lt,T)
     for e in E:
         if lay(e)=='mid': effect(pc,e,lt,T)
     for e in E:
         if lay(e)=='over': effect(pc,e,lt,T)
     if not behind: draw_body(pc,sc,lt,T,0)
-    if getattr(pc,'hm',None) is not None: k=1-.65*pc.hm[...,None]; pc.add*=k; pc.lin*=k
-    if pc.bm is not None: k=1-.72*pc.bm[...,None]; pc.add*=k; pc.lin*=k
+    if pc.hm is not None: k=1-.93*pc.hm[...,None]; pc.add*=k; pc.lin*=k
+    if pc.bm is not None: k=1-.90*pc.bm[...,None]; pc.add*=k; pc.lin*=k
     B=pc.bm if pc.bm is not None else np.zeros((H,W),'f4'); light=(pc.add+pc.lin).mean(-1); cov=1-(1-pc.cov)*(1-np.clip(light/.9,0,1)); STAT.update(mask=B,boss=float((cov>.5)[B>.5].mean()) if (B>.5).any() else 0.,cut=int(sc.show is not None and t0<sc.lead))
     f=np.minimum(pc.f+pc.add+pc.lin,np.maximum(pc.f,CAP_THIN))   # light may brighten, never whiten
     for w in d.get('white',[]):
         a=t-w['at']; q=w.get('much',1)*(1 if a<w['for'] else 1-(a-w['for'])/w.get('out',.2)) if a>=0 else 0
-        if q>0: f=f*(1-q)+col(w.get('color','#fffaf0'))*q
-    s=cv2.resize(np.clip(f-.72,0,1.2),(W//6,H//6),interpolation=cv2.INTER_AREA); s=cv2.GaussianBlur(s,(0,0),7)+.6*cv2.GaussianBlur(s,(0,0),2); b=cv2.resize(s,(W,H)); f+=b*np.float32([.62,.34,.14])*np.clip(1.25-f.max(-1,keepdims=True)*.6,.25,1); f=np.minimum(f,np.maximum(pc.f,CAP_THIN))
-    for h in sc.hits:   # the only white: a small core where the blow lands, a tenth of a second
-        a=lt-h['at']; big=h.get('big') or h.get('core')
-        if 0<=t-h['at']<.10:
-            X,Y=pc.at((h['x'] if h.get('on') else BOSS+.02)*W,GY-h.get('y',.30)*W); R=(.16 if big else .07)*W*(.6+.4*ease((t-h['at'])/.04)); k=np.clip((1-np.hypot(xx-X,yy-Y)/(R*(.42+(1.0 if big else 1.6)*np.abs(np.cos(2*np.arctan2(yy-Y,xx-X)+h['at']*9))**9)))*2.2,0,1)[...,None]*(1-smooth((t-h['at']-.05)/.05)); f=f*(1-k)+np.float32([1,.98,.88])*k
+        if q>0: f=f*(1-q)+col(w.get('color','#fffaf0'))*q; pc.veil=1-(1-pc.veil)*(1-q)
+    s=cv2.resize(np.clip(f-.72,0,1.2),(W//6,H//6),interpolation=cv2.INTER_AREA); s=cv2.GaussianBlur(s,(0,0),7)+.6*cv2.GaussianBlur(s,(0,0),2); b=cv2.resize(s,(W,H)); who=np.maximum(pc.bm if pc.bm is not None else 0,pc.hm if pc.hm is not None else 0); b=b*(1-.85*who[...,None] if np.ndim(who) else 1); f+=b*np.float32([.62,.34,.14])*np.clip(1.25-f.max(-1,keepdims=True)*.6,.25,1); f=np.minimum(f,np.maximum(pc.f,CAP_THIN))
+    for j,h in enumerate(sc.hits):   # the only white: a cut along the way of the weapon, a tenth of a second
+        big=h.get('big') or h.get('core'); a=t-h['at']
+        if 0<=a<.12 and not h.get('on'):
+            X,Y=pc.at((BOSS+h.get('cx',.03))*W,GY-h.get('y',.42)*W); A=math.radians(h.get('cut',(-24,38,-62,12,71,-40)[j%6])); u,v=(xx-X)*math.cos(A)+(yy-Y)*math.sin(A),-(xx-X)*math.sin(A)+(yy-Y)*math.cos(A); L=(.34 if big else .22)*W*(.45+.55*ease(a/.04)); v=v-(u/L)**2*L*.10; k=1-smooth((a-.05)/.07); th=(.020 if big else .011)*W*k*np.clip(1-(u/L)**2,0,1)
+            hot=np.clip((th-np.abs(v))/2,0,1)[...,None]*k; warm=np.clip((th*2.6+2-np.abs(v))/6,0,1)[...,None]*k*(np.abs(u)<L)[...,None]; f=f*(1-warm)+np.float32([1,.52,.10])*warm; f=f*(1-hot)+np.float32([1,.98,.88])*hot
+    now,was=[np.clip(cv2.resize(v,(W//6,H//6),interpolation=cv2.INTER_AREA),0,1)@np.float32([.2126,.7152,.0722]) for v in (f,plain)]; hm=pc.hm
+    if hm is not None and behind: hm=hm*(1-(pc.bm if pc.bm is not None else 0))*(1-pc.cov)
+    STAT.update(veil=float(pc.veil),light=float((np.maximum(now-was,0)/np.maximum(1-was,.02)).mean()),hero=min(1.,float(hm.sum())/max(pc.whole,1)) if hm is not None else 0.)
     pc.f=f
-    numbers(pc,sc,t)
+    numbers(pc,sc,t); STAT['touch']=touching(pc.words)
     if sc.show: showcase(pc,sc.show,t0,T)
-    q=win(t0,.05,sc.len-.35,.12,.2)*.95; pc.put(word(d['ability'],50,'#ffffff','#ffe2b0','#ffb060','#30060c'),40,H-46,1,screen=True,ax=0,alpha=q)
-    if d.get('name') and not sc.show: pc.put(word(d['name'],64),W-40,H-50,1,screen=True,ax=1,alpha=q)
+    q=win(t0,max(sc.lead,.05),sc.len-.35,.12,.2)*.95; say(pc,word(d['ability'],50,'#ffffff','#ffe2b0','#ffb060','#30060c'),50,40,H-46,1,ax=0,alpha=q)
+    if d.get('name') and not sc.show: say(pc,word(d['name'],64),64,W-40,H-50,1,ax=1,alpha=q)
+    if not STAT['cut']: STAT['touch']=touching(pc.words)
     o=(np.clip(pc.f,0,1)*255+.5).astype('u1'); STAT['white']=float((o.min(-1)>=204).mean()); return o
 if __name__=='__main__':
     if sys.argv[1]=='sheet':

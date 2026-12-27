@@ -1,6 +1,6 @@
 # How our heroes move
 
-From an approved still to a hero who does all his abilities, and from there into the app. Worked out on Kaeda (film 5, 27 December 2026).
+From an approved still to a hero who does all his abilities, and from there into the app. Worked out on Kaeda (films 5 and 6, 27 December 2026).
 The numbers we follow: `docs/ABILITIES.md`. The tools: `tools/motion/README.md`. What the person wants: rulings R86, R87, R88.
 
 ## The way for the next hero
@@ -10,11 +10,12 @@ About 1.75 to 2.25 dollars a hero, most of it the three showcases.
 **There first:** the approved still in true pixels (256 x 256, feet on row 232), the large picture it was read from (2048 x 2048), the approved key art, and the name of the one who leads him (last table of `docs/ABILITIES.md`).
 
 1. **Read the five abilities of the leader.** Note for each when a hold begins, how long it lasts and when the light comes. Keep these times. Every blow has the same order: a held wind-up (.15 to .5 s), one picture of smear (.03), the blow, a stop (.05 to .18), a held drawing after it (.3 to .8).
-2. **List the drawings.** Four for standing; weapon lifted, wound up, wound far back, in the swing, hit low, pressed low, swung through, back turned, pulled out; run (two legs); leap; curled in the air; fall; hurt; on the knee, lying, win. Leave out what he does not do. A mage has: staff up, at the hip, thrust forward, floating, instead of wound back, pressed and pulled out.
+2. **List the drawings.** Four for standing; weapon lifted, wound up, wound far back, in the swing, hit low, pressed low, swung through, back turned, pulled out; run (both legs, or he slides); leap; curled in the air; fall; hurt; on the knee, lying, win; **an end pose for each of the three finishes** (Kaeda: lunge, kneeling with the sword in the ground, standing free). Leave out what he does not do. A mage has: staff up, at the hip, thrust forward, floating, instead of wound back, pressed and pulled out.
 3. **Buy them** ("Buying" below). `drawings.py` writes the job, `tools/art/jobs` sends it and keeps the record.
 4. **Read them into pixels.** `split.py` cuts the sheet, then `tools/art/post/run.sh grid <picture> --still <still> --out <file>`. It must report cells of 8.0. Another number is another size: throw the drawing away.
 5. **Measure** with `lineup.py`: the hair as wide as in the still within 3 pixels, the feet on rows 231 to 235, at most 48 colors. Then look: the same face, hands, side of the light.
 6. **Lay the right weapon in** with `sword.py`: cut from one approved drawing, turned in whole pixels, laid over the one that was drawn too short. You give the points of guard and tip for each drawing. Free. In the lying and the kneeling drawing the weapon must touch the ground.
+   The same points give, also free, the weapon in **three states** (whole, breaking, freed) and the **smears** of a swing (`states.py`).
 7. **Showcases**: `art-src/u01/showcase/showcase.md` (comes with T-031). Three paintings, told apart by light and by the direction of the weapon, then cut into layers.
 8. **Effects.** Three drawings for each shape, .03 a drawing; what comes between them, the tearing and the cooling is code (`prep.py`). The fire set exists: slash, second slash, burst, column, comet, crack, swirl, stones.
 9. **Write the score sheets.** `score_u01.py` is the example. Look at each with `play.py sheet` at .07 s a picture.
@@ -45,24 +46,30 @@ One JSON file for an ability, `tools/motion/scores/<unit>/`. Seconds count from 
 
 | Field | Says |
 |---|---|
-| `length`, `ability`, `name`, `showcase {kind, name}` | `kind`: arts, true or super. A Skill and the plain attack have none (R88) |
+| `length`, `start`, `ability`, `name`, `showcase {kind, name}` | `start`: where the run to the enemy ends (0 if left out). `kind`: arts, true or super. A Skill and the plain attack have none (R88) |
+| `weapon` | `at, state`: 0 whole, 1 breaking, 2 freed |
 | `body` | `at, pose, x, y, go` (how long the move takes), `look` (plain, tense, white, fire), `flash`, `right`, `shade`. `none`: not to be seen |
-| `effects` | `at, what, x, y, w, for, rot, flip`, `layer` (floor, under, mid, over), `hot` (how long at full light), `alpha`, `thin`. `what`: slash_a, slash_b, burst, pillar, comet, crack, aura, gather, glint, ring, rays, embers, rocks, dust |
-| `hits` | `at, push, numbers, row, big, core, on` (`on`: the hero is the one who is struck) |
+| `effects` | `at, what, x, y, w, for, rot, flip`, `layer` (back, floor, under, mid, over), `tone` (storm, deep), `slim`, `hot` (how long at full light), `alpha`, `thin`. `what`: slash_a, slash_b, burst, pillar, comet, crack, aura, gather, glint, ring, rays, embers, rocks, dust, cone, crater, towers |
+| `hits` | `at, push, numbers, row, life, big, core, cut` (angle of the cut)`, on` (`on`: the hero is the one who is struck) |
 | `freeze`, `shake`, `camera`, `dark`, `flood` | the stop, the shake, the zoom, the dark behind the figures, a color behind them |
-| `giant`, `stagger`, `total` | which drawing the enemy shows, how far he leans, the sum at the end |
+| `giant`, `stagger`, `total` | which drawing the enemy shows (stand, windup, punch, hurt, knee; the ones between come by themselves), how far he leans, the sum at the end |
 
 ## Rules for every ability
 
-- **The limits of R87 and R91** stand in `tools/motion/rules.json`; `check.py` measures them on every second picture. Large effects are at the lightest a deep yellow, thin ones a pale yellow, white is only the small core of a blow.
-- **At a hit the enemy is a dark shape with a cool rim.** What burns right behind him is darker than the rest of the fire. Neither he nor the hero is tinted or half clear.
+- **The limits of R87 and R91** stand in `tools/motion/rules.json`; `check.py` measures all of them on every second picture: white, light over the field, a layer over the whole field, cover of the enemy, his outline by color and by lightness, how long the hero is gone, words that touch. The explanation of each number stands beside it. Large effects are at the lightest a deep yellow, thin ones a pale yellow, white is only the small core of a blow.
+- **At a hit the enemy is a dark shape with a cool rim.** What burns right behind him is darker than the rest of the fire. Of a cut that passes over him only its bright heart stays, in its own color, a little slimmer: a half clear veil turns brown on him. Neither he nor the hero is tinted or half clear.
 - **The three finishes of a hero never look alike**, each has a shape, a color and an end pose of its own. For Kaeda: Arts throws a cone of fire forward; True Arts leaves a crater with one upright column; Super Arts is a dark storm of fire with white gold edges and the eleven towers on the horizon. For every hero: Arts goes **forward**, True Arts goes **up or down in one place**, Super Arts changes **the whole field**.
 - **The weapon changes with the level** where the paintings show it: whole in the Arts, breaking in the True Arts, freed in the Super Arts.
 - **A cut follows the path of the weapon**, at the height of the enemy's chest, and is another one each time. No cross on the same spot.
 - **Whoever strikes, moves.** An enemy who hurts a hero winds up and strikes too, and the burst stands beside or behind the hero, so that the hurt drawing is seen.
 - The hero is never gone for more than .30 s. Numbers never touch each other or a word.
-- Nobody stops dead: coat, hair and tails arrive 2 to 4 pictures later (add-on 9.2).
-- No place of the field changes between light and dark more than three times in a second (`flash.py`). Film 5 still breaks this in the storm of the Super Arts.
+- Nobody stops dead: coat, hair and tails arrive 2 to 4 pictures later (add-on 9.2). By code: what lies behind the body is drawn out by 5 and 3 pixels, then pushed together by 2, most at its end, for .05 s each.
+- **A swing has two smears before the blow**, .03 s each: the blade bent, its tip behind, long strokes after it. The straight blade returns with the hit.
+- **A ring starts one picture after the hit.** Before it, the stop holds it as a thick disc in the middle of the picture.
+- **A showcase never fades into the field.** It burns up and is gone at once; both through each other is a muddle. No color shift either when a figure slides in: green and purple patches look like an error.
+- Small numbers live .2 to .5 s when many come, on six places around the enemy, and go when the great one comes.
+- **Judged by eye, not measured:** that the hurt drawing is seen, that the three finishes look different, that a cut follows the weapon.
+- No place of the field changes between light and dark more than three times in a second (`flash.py`). FLASHLINE
 
 ## Into the app
 
@@ -81,14 +88,14 @@ The sim gives each ability one hit and little time. The film, and the abilities 
 
 | Ability of u01 | Today: ends at tick, hit at | Measured middle, s | Film 5, s | **R92: ends at tick** | **Hits at tick (share in 1/10000)** |
 |---|---|---|---|---|---|
-| basic | 15 (.5 s), 5 | 1.6 | 1.75 | 15 | 7 (10000) |
-| skill | 25 (.8 s), 10 | 1.93 | 2.75 | 45 (1.5 s) | 9 (2090), 33 (7910) |
-| arts | 38 (1.3 s), 17 | 3.03 | 3.7 | 80 (2.7 s) | 31 (405), 35 (427), 39 (451), 43 (476), 46 (501), 49 (527), 65 (7213) |
-| true_arts | 45 (1.5 s), 22 | 4.87 | 3.85 | 80 (2.7 s) | 52 (7878), 59 (675), 62 (700), 65 (747) |
-| super_arts | 45 (1.5 s), 22 | 5.99 | 6.9 | 150 (5 s) | 17 (298), 87 (1092), 103 (272), 106 (285), 109 (300), 112 (315), 115 (331), 117 (348), 120 (366), 122 (385), 129 (6008) |
+| basic | 15 (.5 s), 5 | 1.55 | 1.75 | 15 | 7 (10000) |
+| skill | 25 (.8 s), 10 | 1.97 | 2.75 | 45 (1.5 s) | 9 (2090), 33 (7910) |
+| arts | 38 (1.3 s), 17 | 3.17 | 3.7 | 80 (2.7 s) | 31 (405), 35 (427), 39 (451), 43 (476), 46 (501), 49 (527), 65 (7213) |
+| true_arts | 45 (1.5 s), 22 | 4.62 | 3.85 | 80 (2.7 s) | 52 (7878), 59 (675), 62 (700), 65 (747) |
+| super_arts | 45 (1.5 s), 22 | 5.9 | 6.9 | 150 (5 s) | 17 (298), 87 (1092), 103 (272), 106 (285), 109 (300), 112 (315), 115 (331), 117 (348), 120 (366), 122 (385), 129 (6008) |
 
 - **The end in the sim is not the end of the picture.** The sim lets go about half a second after the last hit. The rest of the sheet (pulling the sword out, hopping back) is a tail that plays only while the unit does nothing else. That is how the film's 3.7 s become 2.7.
-- The way to the enemy is not in these times: in the sim a unit walks first and `ActionStarted` comes when it is in reach.
+- The way to the enemy is not in these times: in the sim a unit walks first and `ActionStarted` comes when it is in reach. So the ticks above count from `start` in the sheet: attack .52 s, skill .34 s, the others 0. **Cut where the run ends**: when the hero stands before the enemy and lifts the weapon back.
 - The sim can do this today without new code: `hits` is a list with shares, `durationTicks` has no upper limit in the schema. The shares add up to 10000.
 - **It changes the balance.** A unit is busy longer, a fall or a stun in the middle loses the hits that are still to come, criticals are rolled for each hit, and what counts by hit counts more often. So `tools/balance` runs again, before the kits are settled (T-134, T-146). The strength of an ability stays, and what a hit gives (gauge, break) does not grow with the number of hits.
 - If a number moves by a few ticks there, the sheet stretches with it. Nothing has to be drawn again.
@@ -100,7 +107,7 @@ The sim gives each ability one hit and little time. The film, and the abilities 
 ```json
 { "unit": "u01", "actions": { "arts": {
   "for": "u01_arts",
-  "length": 3.7, "tail": 2.67,
+  "length": 3.7, "start": 0, "tail": 2.67,
   "hits": [1.04, 1.17, 1.30, 1.42, 1.53, 1.63, 2.17],
   "showcase": { "kind": "arts", "layers": ["cut"] },
   "body":    [{ "at": 0.90, "pose": "wind_far", "way": 0, "up": 0, "go": 0.05, "look": "tense" },
@@ -113,9 +120,10 @@ The sim gives each ability one hit and little time. The film, and the abilities 
 
 | Field | Rule |
 |---|---|
-| `hits` | As many as in the config. The k-th one is the k-th hit of the sim. **No number, no push, no stop and no light of a hit comes from here**, only when that hit happens. A miss has none |
-| `hit` in a line | It waits for that hit and does not come without it. `at` then only says how far before or after |
-| Time between hits | The sheet is stretched so that each of its hits lies on the tick of the sim, evenly between two of them. A sheet that would run faster than 1.6 times or slower than .6 is refused by a test: then sheet and config do not belong together |
+| `start` | Second of the sheet at which the action of the sim begins. What lies before is the run to the enemy: the walk of the sim replaces it, the app never plays it |
+| `hits` | As many as in the config. The first in the list is hit 0, as in the sim; hit k of the sheet is hit k of the sim. **No number, no push, no stop and no light of a hit comes from here**, only when that hit happens. A miss has none |
+| `hit` in a line | The number of the hit, counted from 0 (`"hit": 6` is the seventh). It waits for that hit and does not come without it. `at` then only says how far before or after |
+| Time between hits | Counted from `start`. The sheet is stretched so that each of its hits lies on the tick of the sim, evenly between two of them. A sheet that would run faster than 1.6 times or slower than .6 is refused by a test: then sheet and config do not belong together |
 | `way` | 0: where the figure stands, 1: at the enemy's edge. Not a place on the screen, so it is right for every size of enemy, on every phone and in every row |
 | Places of effects | From the enemy, from the hero or from his weapon, in widths of the field |
 | `tail` | From here on anything else may begin |
