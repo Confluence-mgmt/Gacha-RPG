@@ -189,14 +189,22 @@ namespace Game.Units.Tests
                 Assert.AreEqual(2, menu.Player.Wallet["dupe_token"], "with the second way");
             }
 
-            // Ascend, on a server where that is open.
+            // Ascend, on a server where that is open. The list of the launch does not offer this unit, so it gets there while its page is open.
             using (var menu = Open("Units_evolve", 110, p =>
             {
-                p.Units.Add(FakePlayer.Unit(110, "u01", 3, 90));
+                p.Units.Add(FakePlayer.Unit(110, "u01", 2, 70));
                 (p.Wallet["giant_dark_fragment"], p.Wallet["raid_core"]) = (20, 5);
                 p.OpenAscension();
             }))
             {
+                (Unit(menu, 110).Tier, Unit(menu, 110).Level) = (3, 90);
+                // Twice: the first one still asks for the step that the page knew before.
+                for (var i = 0; i < 2; i++)
+                {
+                    menu.Desk.Load(menu.Desk.Page!);
+                    menu.Pass(300);
+                }
+
                 Assert.AreEqual("Ascend", menu.Part("Main").Text);
                 menu.Tap("Main");
                 menu.Pass(300);
@@ -468,12 +476,21 @@ namespace Game.Units.Tests
                 Assert.AreEqual((PaperMenu.Words.Name("arts"), PaperMenu.Words.Name("true_arts")), (menu.Part("Plate/1").Text, menu.Part("Plate/1/Then").Text));
                 Assert.AreEqual((PaperMenu.Words.Name("true_arts"), PaperMenu.Words.Name("super_arts")), (menu.Part("Plate/2").Text, menu.Part("Plate/2/Then").Text));
                 SaysNothingOf("ascend", menu);
+                (Unit(menu, 110).Tier, Unit(menu, 110).Level) = (3, 90);
+                menu.Desk.Load(menu.Desk.Page!);
+                menu.Pass(300);
+                Assert.AreEqual(("Highest rank", "Awakened"), (menu.Part("Main").Text, menu.Part("Plate/0").Text));
+                SaysNothingOf("ascend", menu);
+                // There is no further step, so it is not in the list of those that have one.
+                menu.Desk.Go("Units_evolve");
+                menu.Pass(1000);
+                Assert.IsFalse(menu.Ids.Any(i => i.StartsWith("Card/", StringComparison.Ordinal) && menu.Part(i).Text == "Lv 90"));
+                SaysNothingOf("ascend", menu);
             }
 
-            foreach (var place in new[] { "Units_evolve", "Units_break", "Units_enhance" })
+            foreach (var place in new[] { "Units_break", "Units_enhance" })
             {
                 using var menu = Open(place, 110, p => p.Units.Add(FakePlayer.Unit(110, "u01", 3, 90)));
-                if (place == "Units_evolve") Assert.AreEqual(("Highest rank", "Awakened"), (menu.Part("Main").Text, menu.Part("Plate/0").Text));
                 SaysNothingOf("ascend", menu);
             }
         }

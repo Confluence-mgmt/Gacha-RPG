@@ -27,8 +27,7 @@ public sealed partial class GrowthTests
         Assert.Equal((4, 120, 7), (hero.Unit.Tier, hero.LevelCap, hero.MaxBreaks));
         Assert.Null(hero.NextTier);
         Assert.Equal((short)4, await ScalarAsync<short>(server.Database, "SELECT tier FROM units WHERE id = @id", ("id", hero.Unit.Id)));
-        // The feature is open now, and the app hears of it.
-        await walker.OpenAsync();
+        // The feature has opened at level 90, and the app hears of it.
         Assert.True((await walker.LookAsync()).Unlocks.Single(row => row.What == Game.Contracts.Unlock.Ascension).Open);
         Assert.Contains("Super Arts", (await FightAsync(walker, hero.Unit.Id)).Name, StringComparison.Ordinal);
     }
@@ -40,12 +39,13 @@ public sealed partial class GrowthTests
         var database = await postgres.NewDatabaseAsync();
         TestPlayer player;
         GrowthInfo before;
+        long food;
         await using (var old = await ShippedAsync(database, TestConfig.WithAscension(TestConfig.Quiet)))
         {
             player = await old.NewPlayerAsync();
             using var there = new Walker(old, player);
             before = await AscendAsync(there);
-            await there.OpenAsync();
+            food = await GiveUnitAsync(there, 1);
         }
 
         await using var server = await ShippedAsync(database, TestConfig.Quiet);
@@ -57,14 +57,13 @@ public sealed partial class GrowthTests
         Assert.Equal((4, 120, 7, 5), (now.Unit.Tier, now.LevelCap, now.MaxBreaks, now.Unit.Breaks));
         Assert.Null(now.NextTier);
 
-        // Two breaks are left, although an awakened one ends at five: a duplicate is a break and no tokens.
-        var food = await GiveUnitAsync(walker, 1);
+        // Two breaks are left, although an awakened one ends at five: the copy that it has is a break and no tokens.
         var broken = new LimitBreakRequest { RequestId = Guid.NewGuid(), UnitId = id, With = BreakWith.Duplicate, Duplicates = [food], Stones = 1 };
         broken.Seen = (await growth.GetLimitBreakPreview(broken)).Seen;
         now = (await growth.LimitBreak(broken)).Now;
         Assert.Equal(7, now.Unit.Breaks);
 
-        // The hundred levels of XP that only battles give go on to 120.
+        // From 90 on only battles give levels, and they still do.
         await BoxSamples.ChangeAsync(server, player.Id, (box, change, request) => box.SaveAsync(change, request, "Test", id, new GrowthState(Server.Growth.UnitTier.Ascended, 119, 0, 7, now.Unit.Luck, None)));
         var win = await FightAsync(walker, id);
         Assert.Equal("Super Arts", win.Name);
@@ -93,6 +92,7 @@ public sealed partial class GrowthTests
         await walker.KeepAsync();
         var id = await GiveUnitAsync(walker, 1);
         await BoxSamples.ChangeAsync(walker.Server, walker.Id, (box, change, request) => box.SaveAsync(change, request, "Test", id, new GrowthState(Server.Growth.UnitTier.Awakened, 90, 0, 5, 1, None)));
+        Assert.Contains(Game.Contracts.Unlock.Ascension, (await walker.OpenAsync()).Opened);
         var growth = walker.Phone.Service<IGrowthService>();
         var now = await growth.GetGrowth(new() { UnitId = id });
         var needs = now.NextTier!.Ways.Single().Needs;

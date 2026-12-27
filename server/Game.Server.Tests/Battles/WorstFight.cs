@@ -37,7 +37,7 @@ internal static class WorstFight
               { "id": "w_arts", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 1500000, "breakValue": 2000, "durationTicks": 30, "area": { "type": "all" }, "hits": [{ "atTick": 10, "shareBp": 10000 }],
                 "effects": [{ "effect": "w_bleed", "chanceBp": 10000, "target": "hit" }], {{Art}} },
               { "id": "w_true", "kind": "true_arts", "element": "fire", "damageType": "physical", "powerBp": 3000000, "breakValue": 3000, "durationTicks": 30, "area": { "type": "all" }, "hits": [{ "atTick": 10, "shareBp": 10000 }], {{Art}} },
-              { "id": "w_super", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 3000000, "breakValue": 3000, "durationTicks": 30, "area": { "type": "all" }, "hits": [{ "atTick": 10, "shareBp": 10000 }], {{Art}} },
+              { "id": "w_super", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 11000000, "breakValue": 3000, "durationTicks": 30, "area": { "type": "all" }, "hits": [{ "atTick": 10, "shareBp": 10000 }], {{Art}} },
               { "id": "w_passive", "kind": "passive", "effects": [{ "effect": "w_gauge", "chanceBp": 10000, "target": "allies" }], {{Art}} },
               { "id": "w_strong", "kind": "passive", "effects": [{ "effect": "w_strong", "chanceBp": 10000, "target": "allies" }], {{Art}} },
               { "id": "w_sharp", "kind": "passive", "effects": [{ "effect": "w_sharp", "chanceBp": 10000, "target": "allies" }], {{Art}} },

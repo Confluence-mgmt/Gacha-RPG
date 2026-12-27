@@ -62,7 +62,7 @@ internal sealed partial class LinkCheck
         var pool = b.Pool.Where(id => Exists(kind, id)).ToList();
         var best = BestOf(b);
         // One that waits for the Ascended tier keeps its chances as long as it is closed.
-        var waits = b.Closed != null && best == Tier.Ascended && AscensionIsClosed;
+        var waits = b.Closed != null && best == Tier.Ascended && (config.Story == null || AscensionIsClosed);
         if (!waits && b.Featured != null && Exists(kind, b.Featured) && TierOf(kind, b.Featured) != best) Bad("banners", b.Id, $"features {b.Featured}, which is {TierOf(kind, b.Featured)} and not of the best tier, {best}");
         if (b.FeaturedShareBp == Whole && pool.Any(id => TierOf(kind, id) == best)) Bad("banners", b.Id, $"gives only the featured one of the tier {best}, so no other one of it may stand in the pool");
         foreach (var id in pool.Where(id => RateOf(b, kind, id) == 0)) Bad("banners", b.Id, $"{id} is in the pool, but its stars have no chance");

@@ -68,6 +68,7 @@ public class EconomyTests
         ("units", "\"tier\": \"awakened\"", "\"tier\": \"ascended\""),
         ("stages", ", \"closed\": \"the game starts without the Ascended tier, it comes with the first big update (ruling R79)\"", ""),
         ("stages", "\"ratesBp\": { \"ascended\": 0, \"star5\": 10000,", "\"ratesBp\": { \"ascended\": 10000, \"star5\": 0,"),
+        ("stages", "\"multiFloor\": \"star5\", \"redraws\"", "\"multiFloor\": \"ascended\", \"redraws\""),
         ("growth", ", \"unspendable\": \"only the step to Ascended costs it, and that is closed at the launch. T-145 gives it another use\"", ""),
     ];
 
