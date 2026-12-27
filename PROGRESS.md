@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T12:35Z | T-029 merged, T-167 starts
+Heartbeat: 2026-12-27T12:39Z | R92: effects land with the last hit; T-156 widened
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,7 @@ Enough to pick each one up again after a crash.
 | T-031: the first part, three showcases, is on main (PR 155). The rest (drawings, sheets, packed u01) is written anew after T-155 and T-158. Folders ../Gacha-RPG-T-030 and -T-031 stay while the motion agent reads them | orchestrator | - | - | - |
 | T-155 PR 158: five old points closed, at 3247b2a one gap (a flood in one half passes) and two sentences; a9561d5c033d4040c repairs since 12:20Z, a5ffc6503a5736ea7 looks at those lines only, then merge | worker | a9561d5c033d4040c | claude/T-155-motion-way | ../Gacha-RPG-motion |
 | Standing rule since T-152 (merged): only ONE branch buys pictures at a time; a new money ruling names one sum only | orchestrator | - | - | - |
-| T-128 merged; small repair of the reviewers list (scratchpad/T-128-followups.md) since 11:22Z, then T-156 | worker | aeac7570eaa7da7f6 | claude/T-128-second | ../Gacha-RPG-T-128 |
+| T-128 second part: PR 165 f146522 green, review by a762e3a98e00633c7 since 12:47Z, then merge; builder aeac7570eaa7da7f6 then T-156 (needs PR 158 too) | reviewer | a762e3a98e00633c7 | claude/T-128-second | ../Gacha-RPG-T-128 |
 | T-139 story scenes that can be skipped, since 11:25Z | worker | a77a67e4e95a92609 | claude/T-139-story-scenes | ../Gacha-RPG-T-139 |
 | T-103 the price list for real money, since 12:35Z; then T-105 | worker | a0b7584ba83e5237b | claude/T-103-price-list | ../Gacha-RPG-T-103 |
 | T-150 a way back after a link was taken off, migration 0028, since 12:25Z; then T-164 (0029); 0030 is T-148 | worker | a556f870c7a4bf320 | claude/T-150-way-back | ../Gacha-RPG-T-150 |
