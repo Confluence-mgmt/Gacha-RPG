@@ -37,8 +37,7 @@ Rooms and the Arena call `Fighters.Make` too, with their own `playerSlot`, and k
 ## From start to end
 
 - The app keeps the taps on the phone, and sends all of them at the end. After a restart `GetOpenBattle` gives the same seed, team
-  and config, so it can play the saved taps again and go on. **The app does not do that yet:** it keeps only the end of a fight, and "Go on"
-  begins the same fight anew. A ticket of its own will save the taps.
+  and config, so it can play the saved taps again and go on (`client/Assets/Game/Resume/README.md`).
 - The time to finish is the time limit of the battle (`combat.battle.timeLimitMs`) and ten minutes more. The server cannot see when
   an app was closed, so it counts from the start: whoever is away for ten minutes in the middle can still finish. Pausing longer
   than that costs the battle, not the energy.

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Linq;
 using Game.App;
+using Game.BattleView;
 using Game.Boot.Tests;
 using Game.Contracts;
 using Game.Menu;
