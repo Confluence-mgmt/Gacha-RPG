@@ -42,6 +42,8 @@ namespace Game.RoomScreens
         private Ear? _ear;
         private IRoomHub? _hub;
         private string _config = "";
+        private Guid _player;
+        private Task<RoomAnswer?>? _sit;
         private bool _tries, _ended, _faultTold;
         private Exception? _fault;
         private int _tried;
@@ -88,6 +90,7 @@ namespace Game.RoomScreens
         {
             var version = await _server.Service<IPlayerService>().GetConfigVersion();
             _config = version.ContentHash;
+            _player = (await _server.Service<IPlayerService>().GetState()).PlayerId;
             await Goodbye.BeforeAsync(_server); // else he would be led back into the room that he wanted to leave
             if (_ended) return false; // it would take the line from whoever came after this one
             try
@@ -119,34 +122,57 @@ namespace Game.RoomScreens
         public Task<RoomAnswer?> SayAsync(int phrase) => AskAsync(hub => hub.Say(new SayInRoomRequest { RequestId = Guid.NewGuid(), Phrase = phrase }));
         public Task<RoomAnswer?> AgainAsync() => AskAsync(hub => hub.PlayAgain(new RoomRequest { RequestId = Guid.NewGuid() }));
 
-        private async Task<RoomAnswer?> SitAsync(Func<IRoomHub, Task<RoomAnswer>> ask)
+        private Task<RoomAnswer?> SitAsync(Func<IRoomHub, Task<RoomAnswer>> ask)
+        {
+            var sit = SitDownAsync(ask);
+            if (!sit.IsCompleted || !sit.IsCompletedSuccessfully || sit.Result == null) _sit = sit; // not answered: perhaps he sits there all the same
+            return sit;
+        }
+
+        private async Task<RoomAnswer?> SitDownAsync(Func<IRoomHub, Task<RoomAnswer>> ask)
         {
             var hub = _hub;
             var answer = await AskAsync(ask);
-            if (answer != null && answer.Refused == null && hub == _hub) Sits = true;
+            if (answer != null && hub == _hub && !_ended) (Sits, _sit) = (answer.Refused == null, null);
             return answer;
         }
 
-        /// <summary>For good, on purpose. Without a line it is said as soon as there is one again (Goodbye).</summary>
+        /// <summary>
+        /// For good, on purpose. A line can be dead long before the phone knows it, so there is a Goodbye from the beginning: it says it
+        /// anew when this line does not answer. Also when a way into a room is not answered yet: perhaps he sits there already.
+        /// </summary>
         /// <param name="gives">False: only the line ends. The seat is held for a while.</param>
         public async Task LeaveAsync(bool gives = true)
         {
             var hub = _hub;
             if (_ended) return;
             _ended = true; // what the server still says is not for this room any more
-            var said = !gives || Line == RoomLine.Closed || !Sits;
+            if (gives && Line != RoomLine.Closed && (Sits || _sit != null)) await Goodbye.Say(_server, _player, _config, Room?.Code, SayAsync(hub));
+            else if (hub != null) await EndAsync(hub);
+        }
+
+        /// <summary>That he leaves, on the line that he has. False: nobody knows whether it arrived.</summary>
+        private async Task<bool> SayAsync(IRoomHub? hub)
+        {
             try
             {
-                if (!said && hub != null && Line == RoomLine.Open)
+                if (!Sits && _sit is { } sit)
                 {
-                    await hub.Leave(new RoomRequest { RequestId = Guid.NewGuid() });
-                    said = true;
+                    if (!(await sit is { } answer)) return false;
+                    if (answer.Refused != null) return true;
                 }
+                if (hub == null || Line != RoomLine.Open) return false;
+                return !NotNow(await hub.Leave(new RoomRequest { RequestId = Guid.NewGuid() }));
             }
-            catch (Exception e) when (IsLine(e)) { }
-            if (!said && Room != null) Goodbye.Say(_server, _config, Room.Code);
-            if (hub != null) await EndAsync(hub);
+            catch (Exception e) when (IsLine(e)) { return false; }
+            finally
+            {
+                if (hub != null) await EndAsync(hub);
+            }
         }
+
+        /// <summary>The server is in trouble, and did not even look at it.</summary>
+        internal static bool NotNow(RoomAnswer answer) => answer.Refused == ErrorCodes.TryAgain || answer.Refused == ErrorCodes.TooManyRequests;
 
         /// <summary>The app shows something else for a while. The seat is held, and the next Tick goes back to it.</summary>
         public void HangUp()
@@ -227,7 +253,7 @@ namespace Game.RoomScreens
                 var answer = await EnterAsync();
                 if (answer == null || _ended || answer.Refused == null) return;
                 if (Room == null && Line == RoomLine.Open) return; // he was in none yet, only connected
-                if (answer.Refused == ErrorCodes.TryAgain || answer.Refused == ErrorCodes.TooManyRequests) Broke();
+                if (NotNow(answer)) Broke();
                 else Close(answer.Refused);
             }
             catch (RpcException e)
@@ -265,7 +291,7 @@ namespace Game.RoomScreens
             try { answer = await hub.Join(Way("", null)); }
             catch (Exception) when (_ended || ear != _ear) { return null; }
             if (_ended || ear != _ear) return null;
-            Sits = answer.Refused == null;
+            (Sits, _sit) = (answer.Refused == null, null);
             if (Sits || Room == null && answer.Refused == RoomsErrorCodes.NoRoom || Room == null && answer.Refused == RoomsErrorCodes.Left) (Line, _tried) = (RoomLine.Open, 0);
             return answer;
         }
