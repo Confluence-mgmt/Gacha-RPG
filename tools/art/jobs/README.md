@@ -55,10 +55,11 @@ Every kind has an example in `examples/`. All results are recorded, held in the 
 output tokens, about 0.64 USD at 2K, and the answer itself says the true cost, which then counts (`reported`) until the bill. GPT Image names no limit and
 no cost: `tokens_most` in `models.json` is our own guess, and what it holds stays held until `run.sh settle`. **So make one picture first, read its
 bill (`settle`, or fal.ai's own page of usage), set `tokens_most` to what it shows with room to spare, and only then make more.**
-A request of these models that fails after its number keeps the whole amount held, because fal.ai may charge for it: about 31 such failures of Nano
-Banana at 2K fill the 20 USD of the trial although little was spent. Then: `run.sh settle` with a key in `FAL_BILLING_KEY` that may read bills. What was billed
+A request of these models that fails after its number keeps the whole amount held, because fal.ai may charge for it: about 60 such failures of Nano
+Banana at 2K fill the 39 USD of the purse although little was spent. Then: `run.sh settle` with a key in `FAL_BILLING_KEY` that may read bills. What was billed
 counts, and the rest is free again. When fal.ai lists no bill for a failed request it stays held: compare with the usage page of the account, and raise
-`usd_trial` only with a new ruling of the person, "Money for art", named in `usd_trial_ruling`. Without one every job is refused.
+`usd_trial` only with a new ruling of the person, "Money for art", named in `usd_trial_ruling`. Without one every job is refused, and also as soon as a
+newer ruling on money for art stands in `docs/RULINGS.md`, however it is titled, indented or set bold (a newer title that only sounds like money stops them too). The row says its sum once, in the words "39 dollars of credit"; other sums in it do not count.
 **PixelLab** shows example prices only. Three times the example is held, and its answer says what it took. On a subscription it counts in
 generations, not in dollars: then the held amount stays.
 
