@@ -1,0 +1,78 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "showcase_super_2",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "097bfcb7bf83c73d0c213365c6536a86bc05500faf614c00d77eb375f607d0c6",
+    "bytes": 6921669
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 shows the hero, a grown woman of 27. Paint the same woman in a new picture: the same face with large green eyes, freckles and strong brows, the same copper red curls to the shoulder, the same ivory white long coat with gold edges and scarlet lining, scarlet and black jacket closed up to the neck, wide belt, black trousers, black boots with gold tips and one black and gold shoulder plate. The same manner: polished anime illustration, clean flowing dark line art, sharp cel shading with a few soft painted gradients, clean saturated colors, crisp highlights in eyes, hair and metal. New are only pose, camera, light and place. Picture 2 is only a first sketch of the new picture. Keep its idea and its manner of drawing, but paint it anew, far stronger, with these differences: She is far larger: her body from the flaming hair to the knees fills the picture from top to bottom, her face is in the upper middle and more than twice as large as in the sketch, the reaching open hand at the lower left is as large as before and close to us, with golden cracks of light. The camera looks up at her from far below. She has no bird wings and no feathers. Her own long white coat has caught fire and has grown into two colossal wings: the ivory cloth with its gold embroidered edges spreads out from her shoulders and back, tears into long pointed burning strips, turns white hot, then gold, then scarlet flame and flying embers, and fills the whole width of the picture to both edges. One sees that wings and coat are the same cloth. Her hair is no longer hair but living fire that streams high up: deep red at the forehead, then orange, gold and white tips. The eyes blaze green with white light and draw two short trails of light. Golden glowing cracks run over one cheek, the neck and the hand. The black and gold shoulder plate and the edges of the jacket glow like metal in a forge. The sword in her raised right hand is enormous: a pillar of blinding white gold fire as broad as her body, rising steeply behind her head and out of the upper right corner; only guard and grip are metal. Her face is calm, proud and terrible, lips closed, looking down at us. The sky behind is a black mirror that shatters: a few huge sharp clean shards with thin edges of white gold light, tilted against each other, no blotches. Below, small and far, a ring of eleven slender burning towers of a night city lean in toward her. Stones float upward. She is the only light: white gold, gold and scarlet against black, deep violet and midnight blue. Face, hand, jacket, belt and trousers keep full color and clear dark lines, nothing is washed out. The lowest sixth of the picture is dark smoke. Correct hands with five fingers. One person only, one sword only, no writing, no letters, no frame.",
+  "date": "2026-12-27T06:39:32Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/key_2b/level-0-1/generated.png",
+      "sha256": "f0232d50779d194bde9ede0542a1f8c62aaeb238019190b0a24d0e3afdd6e504"
+    },
+    {
+      "path": "art-src/units/u01/still/showcase_super/level-0-1/generated.png",
+      "sha256": "783f08a5d0e6eed82066bd7ba86c9225fd7231a21361a5610660a70667dbb3b8"
+    }
+  ],
+  "request_id": "01a2b639-d8c9-7fb1-b2c9-c488772dd913",
+  "reservation": "6407395c5fa54d3a8376ea5741117343",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.105554733,
+    "state": "reported",
+    "estimate_usd": 0.6465,
+    "basis": "at most 2786 tokens text_in, 2240 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

@@ -21,4 +21,4 @@
 
 **Must-hold:** 3
 
-**From the repair of the first frame (PR 156):** a display that skips ticks in the middle of an Arts misses those hits, so the sum at its end is too small: read the hits of skipped ticks for the sum, without drawing them. After the glass changed, the boss panel begins anew (rules shown again, bar runs down from full, orbs flash): keep what it knew.
+**From the repair of the first frame (PR 156):** a display that skips ticks in the middle of an Arts misses those hits, so the sum at its end is too small: read the hits of skipped ticks for the sum, without drawing them. After the glass changed, the boss panel begins anew (rules shown again, bar runs down from full, orbs flash): keep what it knew. Tests that are missing (review of PR 156): no `Hits/` group is on that is not in `Shown` (Numbers.cs:189, 252); the glass changes under a resting finger (Overlay.cs:139, 198).

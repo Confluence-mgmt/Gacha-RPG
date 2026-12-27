@@ -12,7 +12,7 @@
 
 **Stays out of:** `sim/`, `strings/`, `config/units.json`
 
-**Blocked by:** T-134, T-140
+**Blocked by:** T-134, T-140, T-156
 
 **Done when:**
 1. Gorvane slams with his ram, Saint Maelis floats, heals herself and freezes, Harrec grows bark that takes 60% for 11 seconds → `StageTests.ThreeVictors`
