@@ -3,7 +3,7 @@
 A login at Apple or Google that opens an account, and the way back into it on a new phone. Spec 18.3, ruling R68, `docs/decisions/0116-linking.md`. Read "Getting a proven login" before you ask for a sign-in anywhere else.
 
 - `LoginProofs`: the one way to learn whose login somebody has. `TokenCheck`, `ProviderKeys` and `LinkNumbersJob` are its parts.
-- `LinkDesk`: links, phones and news of an account, all their SQL (`0025_links.sql`). `LinkingService` is for a player who is logged in, `SignInService` for a new phone.
+- `LinkDesk`: links, phones and news of an account, all their SQL (`0025_links.sql`, `0028_way_back.sql`). `LinkingService` is for a player who is logged in, `SignInService` for a new phone.
 - `LinkTries`: how many sign-ins somebody may send. `LivePhones`: ends live connections.
 
 ## The calls
@@ -13,7 +13,7 @@ A login at Apple or Google that opens an account, and the way back into it on a 
 | `ILinkingService.GetLinks` | yes | What is linked, the other phones, unread news, and why nothing new can be linked now |
 | `BeginProof` | yes | A one-time number for this player and this provider |
 | `Link` | yes | Links a login. The second one needs `Confirm`: a sign-in with the first |
-| `Unlink` | yes | Takes a link away. Needs `Confirm` too |
+| `Unlink` | yes | Takes a link away. Needs `Confirm` too. It is kept as a way back for some days, see below |
 | `SignOutOthers` | yes | All other phones lose their secret, session and live connection |
 | `SeeNews` | yes | The news were read on this phone |
 | `ISignInService.BeginSignIn` | no | A one-time number for a phone that has made a new device secret |
@@ -54,11 +54,29 @@ A provider that is switched off again stays linked where it was linked, and is s
 - An account without a link belongs to whoever has the phone. Nothing can be done about that but linking.
 - Whoever lost the login itself (an Apple account that was closed) and has only one link cannot take it away. That is a case for support.
 - **Signing out takes the secret, not only the session.** Else the app there would log in again by itself. Its next login makes a new guest. The app must notice that `PlayerId` is another one and say so (T-119).
-- **A fresh token does not prove that the owner was asked.** Whoever holds an open phone that is signed in at Apple or Google gets one with a tap or two. So `Confirm` stops only a thief who cannot open that window. The way back after such a theft is T-150: a login that was taken off opens its account for some days more (ruling R81).
+- **A fresh token does not prove that the owner was asked.** Whoever holds an open phone that is signed in at Apple or Google gets one with a tap or two. So `Confirm` stops only a thief who cannot open that window. The way back after such a theft is the next part.
 - `ThisPhoneAsync` asks inside each change whether the phone that calls still has its session. It had one when the call came, but may have been signed out while it waited for the lock. Any new call that changes a way in must ask it too. All changes of `PrivacyService` ask it: age, deletion and the rest.
 - The last way in: the phone that asks always stays. Behind it `last_way_in` in the database refuses a commit that takes the last link of an account without a login, unless the account is deleted in it.
 - No table may have a foreign key to `logins`: a deleted account loses its logins first, and other triggers wait for that. `link_news` is tidied by a trigger on `logins` instead.
 - More than `MostPhones` ways in: the one that logged in longest ago goes. Every new install leaves an old one behind.
+
+## The way back
+
+A login that was taken off opens its account for `linkWayBackDays` more (`config/regions.json`, 14, ruling R81). It stays the same row in `account_links`, with `kept_until`. So the primary key goes on deciding who has a login, and `OwnerAsync` and `Look` know it without a second place to ask. `LinksAsync` are the links only, `WaysInAsync` also what is kept.
+
+| What | Rule | Why |
+|---|---|---|
+| Signing in with a kept login, `GoOn`, or `Link` in the same account | It is linked again. Every login that was linked **after** it was taken off goes for good. All phones hear it, the new one too | Else a thief who takes the owner's login off and links their own is not gone when the owner is back. It is told by the order (`linked_no`, `off_no`), so no time of linking is kept |
+| `Link` in another account | `linking_login_taken` until the last moment, then it is free. Nobody has to tidy up first | Ruling R81 |
+| `Link` of a new login beside a kept one | Needs a proof of the kept one, or of a link | A thief links their login in an account without any and takes it off at once. Without this the owner would link a login in good faith, and the thief could come back and throw it out in silence. `WayBackEndsAtMs` in `GetLinks` tells the player why |
+| `Unlink`, confirmed by a login that was linked **earlier** | No way back: it goes at once, also when it was only kept | So the owner gets rid of a thief's login in one step, and never the other way round |
+| Age | As for every new phone: `LinkDesk.LetInAsync` is the one place for `SignIn` and `GoOn` | Ruling R81 |
+
+- **Can a login be locked away with it?** Only one that was proven in that account, so by somebody who could sign in with it. Whoever holds it is not locked out: it opens the account where it is kept. They can link it elsewhere after the days, or at once if an earlier login of that account takes it off. Being kept again needs a new proof each time.
+- Of two people who both can sign in with the same login the server cannot tell the owner. That is for support.
+- A kept login does not count as the last way in: it runs out.
+- Without `linkWayBackDays` (a config from before it) nothing can be taken off: `privacy_closed`.
+- `LinkNumbersJob` clears away what has run out. It opens nothing from the last moment on, by the clock of the database.
 
 ## Live connections
 
@@ -74,7 +92,7 @@ A provider that is switched off again stays linked where it was linked, and is s
 
 ## What is kept
 
-`account_links` has the player, the provider and the user number, and no more columns: no name, no email, no token, no time. The hash of a request stands in `requests` as for every call. The number of a user must never be in a log, an answer or a request id: `ProvenLogin` does not print it. The admin page shows how many ways in an account has, and nothing of this. If a page for support is ever needed, show the provider and not the number.
+`account_links` has the player, the provider and the user number, its place in the order of all links, and after it was taken off until when it is kept: no name, no email, no token, no time of linking. The hash of a request stands in `requests` as for every call. The number of a user must never be in a log, an answer or a request id: `ProvenLogin` does not print it. The admin page shows how many ways in an account has, and nothing of this. If a page for support is ever needed, show the provider and not the number.
 
 ## Getting a proven login, for T-117 and T-118
 
@@ -89,5 +107,5 @@ return await ChangeAsync("AccountChoice.Look", request, async change =>
 
 - The app gets the number from `BeginProof` or `BeginSignIn`. No second begin call is needed for a new feature.
 - **T-117:** `Link` answers `linking_login_taken`, after the login is proven and, if the account has a link already, after `Confirm` too. The number is used up by then, so the page with both accounts asks for a fresh sign-in, or T-117 keeps for some minutes in a table of its own that this player has proven it. "Go on with the other account" is `ISignInService.SignIn` with a new device secret: it changes nothing in either account but the new way in. Nothing may update `account_links`: `never_moves` refuses it.
-- **T-118:** ask for a proof with a login in `LinkDesk.LinksAsync` before "at once". For the code that Apple wants, add a key at the end of the request. When Apple says "consent revoked", find the account with `OwnerAsync` and delete the row in a change of that player. `TellOthersAsync(change, null, kind, provider)` tells all phones; new kinds of news get the next numbers in `LinkNewsKind`. The three tables go with the account already, the links too, so the login is free again.
+- **T-118:** ask for a proof with a login in `LinkDesk.LinksAsync` before "at once". For the code that Apple wants, add a key at the end of the request. When Apple says "consent revoked", find the account with `OwnerAsync` and delete the row in a change of that player, without a way back. `TellOthersAsync(change, null, kind, provider)` tells all phones; new kinds of news get the next numbers in `LinkNewsKind`. The three tables go with the account already, the links too, so the login is free again.
 - **T-119:** `GetLinks` at each start shows the news. Nothing is pushed: a phone that is not opened hears nothing.

@@ -8,12 +8,15 @@ using Npgsql;
 
 namespace Game.Server.Linking;
 
-/// <summary>What links and phones an account has, and every change of them. The SQL for 0025_links.sql, but for the numbers.</summary>
+/// <summary>What links and phones an account has, and every change of them. The SQL for 0025_links.sql and 0028_way_back.sql, but for the numbers.</summary>
 /// <remarks>All that take a <see cref="Change"/> run under the player's lock.</remarks>
 public sealed class LinkDesk(PrivacyRules rules, PlayersWho players, LoginProofs proofs, IOptions<LinkingSettings> settings, IOptions<ServerSettings> server, TimeProvider clock)
 {
     /// <summary>For each phone. Whoever has not looked for so long reads the newest.</summary>
     private const int MostNews = 20;
+
+    /// <summary>Of account_links: it is linked, or was taken off and is still kept. The clock of the database decides, for all servers alike.</summary>
+    private const string Opens = "(kept_until IS NULL OR kept_until > now())";
 
     /// <summary>
     /// The phone that asks, if its session still counts now. It did when the call came, but another phone may have signed it out while it
@@ -27,48 +30,130 @@ public sealed class LinkDesk(PrivacyRules rules, PlayersWho players, LoginProofs
         return await find.ExecuteScalarAsync(cancel) as long? ?? throw RefusedException.NotLoggedIn();
     }
 
-    /// <summary>Whose account a login opens. Null: nobody's.</summary>
+    /// <summary>Whose account a login opens, also when it was taken off and is still kept. Null: nobody's.</summary>
     public static async Task<Guid?> OwnerAsync(Func<string, NpgsqlCommand> command, ProvenLogin login, CancellationToken cancel)
     {
-        await using var find = command("SELECT player_id FROM account_links WHERE provider = @provider AND subject = @subject");
+        await using var find = command($"SELECT player_id FROM account_links WHERE provider = @provider AND subject = @subject AND {Opens}");
         Name(find, login);
         return await find.ExecuteScalarAsync(cancel) as Guid?;
     }
 
     /// <summary>The links of this account.</summary>
-    public static async Task<IReadOnlyList<ProvenLogin>> LinksAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
-    {
-        await using var read = command("SELECT provider, subject FROM account_links WHERE player_id = @me ORDER BY provider");
-        await using var row = await read.ExecuteReaderAsync(cancel);
-        var links = new List<ProvenLogin>();
-        while (await row.ReadAsync(cancel)) links.Add(new(row.GetString(0), row.GetString(1)));
-        return links;
-    }
+    public static Task<IReadOnlyList<ProvenLogin>> LinksAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel) => LoginsAsync(command, "kept_until IS NULL", cancel);
 
+    /// <summary>Every login that opens this account: the links, and what was taken off and is still kept.</summary>
+    public static Task<IReadOnlyList<ProvenLogin>> WaysInAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel) => LoginsAsync(command, Opens, cancel);
+
+    /// <summary>Links a login, or brings one of this account back that was taken off. The other phones hear of it.</summary>
+    /// <param name="phone">The one that asks.</param>
     /// <param name="confirm">Another login that was proven with the same call.</param>
-    /// <returns>False: it was linked already, and nothing changed.</returns>
-    public static async Task<bool> LinkAsync(Change change, ProvenLogin login, ProvenLogin? confirm)
+    public static async Task LinkAsync(Change change, long phone, ProvenLogin login, ProvenLogin? confirm)
     {
-        var links = await LinksAsync(change.Command, change.Cancel);
-        if (links.Contains(login)) return false;
-        // Before anything about the other account: whoever only holds the phone hears nothing more.
-        if (links.Count > 0 && (confirm == null || !links.Contains(confirm))) throw Refused(LinkingErrorCodes.NeedsConfirm);
-        if (links.Any(link => link.Provider == login.Provider)) throw Refused(LinkingErrorCodes.OtherLogin);
+        var ways = await WaysInAsync(change.Command, change.Cancel);
+        // It opens this account already, so nothing more has to be proven.
+        if (ways.Contains(login) && await ComeBackAsync(change, phone, login)) return;
+        // Before anything about the other account: whoever only holds the phone hears nothing more. One that is only kept counts too. Else
+        // the player links a login in good faith, and whoever comes back with the kept one takes it off again.
+        if (ways.Count > 0 && (confirm == null || !ways.Contains(confirm))) throw Refused(LinkingErrorCodes.NeedsConfirm);
+        if ((await LinksAsync(change.Command, change.Cancel)).Any(link => link.Provider == login.Provider)) throw Refused(LinkingErrorCodes.OtherLogin);
 
-        // The unique index decides between two accounts at one moment: the second one waits here for the commit of the first. Both hold
-        // only their own player's lock and one row here, so they cannot wait in a circle.
-        await using var link = change.Command("INSERT INTO account_links (player_id, provider, subject) VALUES (@me, @provider, @subject) ON CONFLICT (provider, subject) DO NOTHING");
-        Name(link, login);
-        return await link.ExecuteNonQueryAsync(change.Cancel) == 1 ? true : throw Refused(LinkingErrorCodes.LoginTaken);
+        // The primary key decides between two accounts at one moment: the second one waits here for the commit of the first. Both hold only
+        // their own player's lock and this one row, so they cannot wait in a circle. The row that has run out may be of any account.
+        await using (var free = change.Command("DELETE FROM account_links WHERE provider = @provider AND subject = @subject AND kept_until <= now()"))
+        {
+            Name(free, login);
+            await free.ExecuteNonQueryAsync(change.Cancel);
+        }
+        await using (var link = change.Command("INSERT INTO account_links (player_id, provider, subject) VALUES (@me, @provider, @subject) ON CONFLICT (provider, subject) DO NOTHING"))
+        {
+            Name(link, login);
+            if (await link.ExecuteNonQueryAsync(change.Cancel) == 0) throw Refused(LinkingErrorCodes.LoginTaken);
+        }
+        await TellOthersAsync(change, phone, LinkNewsKind.Linked, login.Provider);
     }
 
-    /// <summary>The phone that asks stays, so a way in is left. If ever none were left, the database refuses the commit (last_way_in).</summary>
-    public static async Task UnlinkAsync(Change change, string provider, ProvenLogin confirm)
+    /// <summary>
+    /// Takes the login of this provider off, and keeps it as a way back for some days (ruling R81). Only what came later than the login that
+    /// confirms goes for good, also when it was only kept: so the owner gets rid of what a thief has linked, and never the other way round.
+    /// The phone that asks stays, so a way in is left. If ever none were left, the database refuses the commit (last_way_in).
+    /// </summary>
+    public async Task UnlinkAsync(Change change, string provider, ProvenLogin confirm)
     {
+        var days = rules.Terms.LinkWayBack ?? throw Refused(PrivacyErrorCodes.Closed);
         if (!(await LinksAsync(change.Command, change.Cancel)).Contains(confirm)) throw Refused(LinkingErrorCodes.NeedsConfirm);
-        await using var unlink = change.Command("DELETE FROM account_links WHERE player_id = @me AND provider = @provider");
-        unlink.Parameters.AddWithValue("provider", provider);
-        if (await unlink.ExecuteNonQueryAsync(change.Cancel) == 0) throw Refused(LinkingErrorCodes.NotLinked);
+        await using (var end = change.Command(
+            """
+            DELETE FROM account_links WHERE player_id = @me AND provider = @goes
+                AND linked_no > (SELECT linked_no FROM account_links WHERE player_id = @me AND provider = @provider AND subject = @subject)
+            """))
+        {
+            Name(end, confirm);
+            end.Parameters.AddWithValue("goes", provider);
+            if (await end.ExecuteNonQueryAsync(change.Cancel) > 0) return;
+        }
+        await using var keep = change.Command(
+            "UPDATE account_links SET off_no = nextval('link_order'), kept_until = now() + @days WHERE player_id = @me AND provider = @provider AND kept_until IS NULL");
+        keep.Parameters.AddWithValue("provider", provider);
+        keep.Parameters.AddWithValue("days", days);
+        if (await keep.ExecuteNonQueryAsync(change.Cancel) == 0) throw Refused(LinkingErrorCodes.NotLinked);
+    }
+
+    /// <summary>What was kept and has run out. It opens nothing any more, so this is only tidying up.</summary>
+    internal static async Task<int> ForgetKeptAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel)
+    {
+        await using var forget = command(
+            "DELETE FROM account_links WHERE (provider, subject) IN (SELECT provider, subject FROM account_links WHERE kept_until <= now() ORDER BY kept_until LIMIT @most FOR UPDATE SKIP LOCKED)");
+        forget.Parameters.AddWithValue("most", most);
+        return await forget.ExecuteNonQueryAsync(cancel);
+    }
+
+    /// <summary>
+    /// A new phone comes in with a login that opens this account. All of it stands here, so that signing in and going on with another account
+    /// are the same: the phone, the age, a link that was taken off, and the news.
+    /// </summary>
+    /// <returns>The sessions that ended with it. Null: the login does not open this account any more, and the change must not be kept.</returns>
+    public async Task<IReadOnlyList<byte[]>?> LetInAsync(Change change, ProvenLogin login, byte[] secretHash, PlayerAgeBand? phoneSays)
+    {
+        var (phone, isNew) = await AddPhoneAsync(change, secretHash);
+        await JoinAgeOfNewPhoneAsync(change, phoneSays);
+        if (!await ComeBackAsync(change, phone, login)) return null;
+        if (!isNew) return [];
+        var ended = await SignOutForgottenAsync(change, phone);
+        await TellOthersAsync(change, phone, LinkNewsKind.PhoneAdded, login.Provider);
+        return ended;
+    }
+
+    /// <summary>
+    /// If the login was taken off, it is linked again, and every login that was linked after that goes for good. Whoever took it off linked them, and
+    /// two of one provider cannot be there. Changes nothing for one that is linked.
+    /// </summary>
+    /// <returns>False: it does not open this account.</returns>
+    private static async Task<bool> ComeBackAsync(Change change, long phone, ProvenLogin login)
+    {
+        long since;
+        await using (var find = change.Command($"SELECT off_no FROM account_links WHERE player_id = @me AND provider = @provider AND subject = @subject AND {Opens} FOR UPDATE"))
+        {
+            Name(find, login);
+            var off = await find.ExecuteScalarAsync(change.Cancel);
+            if (off is not long number) return off is DBNull;
+            since = number;
+        }
+        var gone = new List<string>();
+        await using (var undo = change.Command("DELETE FROM account_links WHERE player_id = @me AND linked_no > @since RETURNING provider, kept_until IS NULL"))
+        {
+            undo.Parameters.AddWithValue("since", since);
+            await using var row = await undo.ExecuteReaderAsync(change.Cancel);
+            while (await row.ReadAsync(change.Cancel))
+                if (row.GetBoolean(1)) gone.Add(row.GetString(0));
+        }
+        await using (var back = change.Command("UPDATE account_links SET off_no = NULL, kept_until = NULL WHERE player_id = @me AND provider = @provider AND subject = @subject"))
+        {
+            Name(back, login);
+            await back.ExecuteNonQueryAsync(change.Cancel);
+        }
+        foreach (var provider in gone) await TellOthersAsync(change, null, LinkNewsKind.Unlinked, provider);
+        await TellOthersAsync(change, phone, LinkNewsKind.Linked, login.Provider);
+        return true;
     }
 
     /// <summary>Gives this phone a way in of its own, if it has none.</summary>
@@ -185,11 +270,12 @@ public sealed class LinkDesk(PrivacyRules rules, PlayersWho players, LoginProofs
     public async Task<LinksInfo> InfoAsync(Func<string, NpgsqlCommand> command, Guid player, long phone, CancellationToken cancel)
     {
         var linked = (await LinksAsync(command, cancel)).Select(link => LoginMaker.ProviderOf(link.Provider)).ToHashSet();
+        var kept = await KeptAsync(command, cancel);
         var who = await players.ReadAsync(command, player, cancel);
         var answer = rules.Access.Ask(Feature.Linking, who, clock.GetUtcNow());
         return new()
         {
-            Providers = [.. LoginMaker.All.Select(maker => new LinkInfo { Provider = maker.Provider, IsLinked = linked.Contains(maker.Provider), IsOpen = proofs.IsOpen(maker.Provider) })
+            Providers = [.. LoginMaker.All.Select(maker => new LinkInfo { Provider = maker.Provider, IsLinked = linked.Contains(maker.Provider), IsOpen = proofs.IsOpen(maker.Provider), WayBackEndsAtMs = kept.TryGetValue(maker.Name, out var end) ? end : null })
                 .Where(one => one.IsLinked || one.IsOpen)],
             LinkRefused = answer.Allows(Feature.Linking) ? null : PlayerAccess.Refusal(answer.Refused ?? AccessRefusal.Closed).Message,
             OtherPhones = await OthersAsync(command, phone, cancel),
@@ -198,6 +284,25 @@ public sealed class LinkDesk(PrivacyRules rules, PlayersWho players, LoginProofs
     }
 
     internal static RefusedException Refused(string code) => new(StatusCode.FailedPrecondition, code);
+
+    private static async Task<IReadOnlyList<ProvenLogin>> LoginsAsync(Func<string, NpgsqlCommand> command, string which, CancellationToken cancel)
+    {
+        await using var read = command($"SELECT provider, subject FROM account_links WHERE player_id = @me AND {which} ORDER BY provider, linked_no");
+        await using var row = await read.ExecuteReaderAsync(cancel);
+        var logins = new List<ProvenLogin>();
+        while (await row.ReadAsync(cancel)) logins.Add(new(row.GetString(0), row.GetString(1)));
+        return logins;
+    }
+
+    /// <summary>For each provider, until when the last login that was taken off is kept.</summary>
+    private static async Task<IReadOnlyDictionary<string, long>> KeptAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    {
+        await using var read = command("SELECT provider, max(kept_until) FROM account_links WHERE player_id = @me AND kept_until > now() GROUP BY provider");
+        await using var row = await read.ExecuteReaderAsync(cancel);
+        var kept = new Dictionary<string, long>();
+        while (await row.ReadAsync(cancel)) kept.Add(row.GetString(0), At(row, 1));
+        return kept;
+    }
 
     private async Task<OtherPhone[]> OthersAsync(Func<string, NpgsqlCommand> command, long phone, CancellationToken cancel)
     {

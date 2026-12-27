@@ -235,13 +235,12 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
             Assert.Equal(1L, await PhonesAsync(one.Id));
         }
 
-        // A link can go, because this phone stays a way in. Then the account is a guest's again, and the login is free.
+        // A link can go, because this phone stays a way in. For some days it still opens the account (WayBackTests), and nobody else's.
         var (phoneOf, its) = await world.LinkedAsync();
         using var mine = phoneOf;
         Assert.False(Linked(await mine.UnlinkAsync(Apple, await mine.ProveAsync(Apple, its)), Apple));
         using var after = await mine.LogInAsync();
         Assert.Equal(mine.Id, after.Id);
-        Assert.False((await world.SignInAsync(await world.SignInRequestAsync(Apple, its))).Found);
         await after.LinkAsync(Apple, its);
 
         // Whatever a later call does wrong: the database does not let the last one go.
@@ -650,7 +649,7 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
         await ExecuteAsync(server.Database, "ALTER TABLE link_news_gone RENAME TO link_news");
         Answer(await phone.LookAsync());
 
-        Assert.Equal("player_id provider subject", await ScalarAsync<string>(server.Database,
+        Assert.Equal("player_id provider subject linked_no off_no kept_until", await ScalarAsync<string>(server.Database,
             "SELECT string_agg(column_name, ' ' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_name = 'account_links'"));
         await using var source = NpgsqlDataSource.Create(server.Database);
         var tables = new List<string>();

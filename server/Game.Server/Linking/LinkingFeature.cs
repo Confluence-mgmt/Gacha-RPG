@@ -28,9 +28,12 @@ internal sealed class LinkingFeature : IFeature
 
     private static PlayerTable[] Tables =>
     [
-        PlayerTable.Removed("account_links", "The logins at Apple or Google that open this account.", Player,
+        PlayerTable.Removed("account_links", "The logins at Apple or Google that open this account, also those that were taken off and still open it for some days.", Player,
             Show("provider", "Whose login it is."),
-            Hide("subject", "The number by which Apple or Google calls you. It is a part of the lock of your account.")),
+            Hide("subject", "The number by which Apple or Google calls you. It is a part of the lock of your account."),
+            Hide("linked_no", "Its place in the order of all logins, which only the server needs."),
+            Hide("off_no", "The same for when it was taken off."),
+            Show("kept_until", "It was taken off. Until then it still opens this account. Empty: it is linked.")),
         PlayerTable.Removed("link_numbers", "One-time numbers for a sign-in with Apple or Google. They are gone after some minutes.", Player,
             Hide("number_hash", "A check sum of the number. It is a part of the lock of your account."),
             Show("provider", "For whose login it is."),

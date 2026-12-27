@@ -20,7 +20,11 @@ namespace Game.Contracts
         /// <summary>Links a login to this account. Linking the same one again is no error.</summary>
         UnaryResult<LinksInfo> Link(LinkRequest request);
 
-        /// <summary>Takes a link away. It needs a new sign-in with any login that is linked, or a thief could do it.</summary>
+        /// <summary>
+        /// Takes a link away. It needs a new sign-in with any login that is linked, or a thief could do it. The login goes on opening this
+        /// account for some days (LinkInfo.WayBackEndsAtMs), and signing in with it links it again. No other account can have it meanwhile.
+        /// Confirmed with a login that was linked earlier, it goes at once and for good, also when it was only kept.
+        /// </summary>
         UnaryResult<LinksInfo> Unlink(UnlinkRequest request);
 
         /// <summary>
@@ -83,7 +87,7 @@ namespace Game.Contracts
         [Key(1)] public LoginProof Login { get; set; } = new LoginProof();
 
         /// <summary>
-        /// Needed when the account has a link already: a second sign-in, with a login that is linked. Else somebody with a stolen phone
+        /// Needed when the account has a link already, or one that was taken off and is still kept: a second sign-in, with one of those. Else somebody with a stolen phone
         /// could add a login of their own, and signing out the phone would not help any more.
         /// </summary>
         [Key(2)] public LoginProof? Confirm { get; set; }
@@ -146,6 +150,11 @@ namespace Game.Contracts
         /// New ones can be linked. False for one that is linked and was switched off since: it can only be shown.
         /// </summary>
         [Key(2)] public bool IsOpen { get; set; }
+
+        /// <summary>
+        /// A login of this provider was taken off and still opens this account until then. Show it: the player may not know it. Null: none.
+        /// </summary>
+        [Key(3)] public long? WayBackEndsAtMs { get; set; }
     }
 
     [MessagePackObject]
@@ -188,13 +197,13 @@ namespace Game.Contracts
         /// <summary>Apple or Google cannot be reached by our server. Repeat the same request a little later. Playing goes on.</summary>
         public const string ProviderAway = "linking_provider_away";
 
-        /// <summary>The login is good and belongs to another account. Nothing was changed, and nothing takes it away from there.</summary>
+        /// <summary>The login is good and belongs to another account, or was taken off there some days ago. Nothing was changed, and nothing takes it away from there.</summary>
         public const string LoginTaken = "linking_login_taken";
 
         /// <summary>This account already has another login of the same provider. Unlink that one first.</summary>
         public const string OtherLogin = "linking_other_login";
 
-        /// <summary>Confirm is missing, or its login is not linked to this account.</summary>
+        /// <summary>Confirm is missing, or its login does not belong to this account.</summary>
         public const string NeedsConfirm = "linking_needs_confirm";
 
         /// <summary>There is no such link.</summary>
