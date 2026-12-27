@@ -22,6 +22,7 @@ namespace Game.BattleView
         {
             Unit = unit;
             Id = id;
+            Body = Body.Of(id, IsGiant);
             (_x, _depth) = (_fromX, _fromDepth) = (unit.Movement.X, unit.Movement.Y);
             _homeRow = _depth;
         }
@@ -33,6 +34,9 @@ namespace Game.BattleView
         public string Id { get; }
         public bool IsEnemy => Unit.Side == Side.Enemies;
         public bool IsGiant => Unit.Config.IsBoss;
+
+        /// <summary>How many rows it has, and its picture.</summary>
+        public Body Body { get; }
 
         public Pose Pose { get; private set; }
 

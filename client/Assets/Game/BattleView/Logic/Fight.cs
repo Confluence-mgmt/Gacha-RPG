@@ -195,7 +195,7 @@ namespace Game.BattleView
         }
 
         public FigurePlace Place(FieldLayout layout, Figure figure) => layout.Place(
-            figure.XAt(Clock.Blend), figure.RowAt(Clock.Blend), figure.IsEnemy, figure.IsGiant, figure.Unit.Index);
+            figure.XAt(Clock.Blend), figure.RowAt(Clock.Blend), figure.IsEnemy, figure.Body, figure.Unit.Index);
 
         /// <summary>
         /// The time is the server's: nothing holds it, no way between two battles stops it, and a display that is behind hurries.

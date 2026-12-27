@@ -120,11 +120,11 @@ namespace Game.Impact.Tests
             var shape = PlainLooks.ShapeOf(figure);
             var motion = PlainLooks.MotionOf(figure.Pose, (float)Math.Max(0, late - figure.PoseSince), figure.IsHelpless);
             var tint = PlainLooks.Flashed(PlainLooks.Of(figure.Unit.Config.Element), motion.Flash);
-            var frame = (figure.IsGiant ? FieldLayout.BossFrame : FieldLayout.Frame) * place.Scale;
+            var frame = (figure.IsGiant ? FieldLayout.BossFrame : FieldLayout.Frame) * place.PlainScale;
             var way = place.Flipped ? 1 : -1;
             // It leans round its feet, which stand at 344 of 384.
             float lean = -motion.Lean * way, turn = lean * (float)Math.PI / 180, up = frame * ((344f / 384) - .5f);
-            float x = place.X + figure.AsideX + (way * motion.Forward * place.Scale) - ((float)Math.Sin(turn) * up), y = place.FeetY + figure.AsideY - (motion.Up * place.Scale) - ((float)Math.Cos(turn) * up);
+            float x = place.X + figure.AsideX + (way * motion.Forward * place.PlainScale) - ((float)Math.Sin(turn) * up), y = place.FeetY + figure.AsideY - (motion.Up * place.PlainScale) - ((float)Math.Cos(turn) * up);
             var (bytes, size) = Shapes[shape];
             Put(bytes, size, size, x, y, frame, frame, lean, place.Flipped, Linear(tint.R), Linear(tint.G), Linear(tint.B), figure.OpacityAt(late));
         }
