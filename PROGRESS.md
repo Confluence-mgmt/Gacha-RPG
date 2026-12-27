@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T07:19Z | Kaeda's showcases are sent
+Heartbeat: 2026-12-27T07:22Z | T-151 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,7 +25,7 @@ Enough to pick each one up again after a crash.
 | 16 recordings of the person are in /home/user/gs-reference/abilities (look only, never in the repo; the originals stay on the computer of the person in the folder "Gacha RPG Examples", their word of 06:22Z); a9561d5c033d4040c cuts and measures them. The computer is connected, all reminders were deleted for that: ask whether the connection may end, then set them again | orchestrator | - | - | - |
 | T-138 a summon is shown once, no news gets lost; since 05:58Z; probe of the reviewer in /tmp/gacha-T-101-reviewer/ZProbeT101.cs.txt | worker | a77a67e4e95a92609 | claude/T-138-summon-once | ../Gacha-RPG-T-138 |
 | Showcase paintings (R88): Kaeda's three by a9fd6ff25d2baacf5 after the third round of T-030, at most 5 dollars (R89), branch claude/T-031-showcase; then a blind judge orders them by strength, then the person; then the other nine. T-031 and T-034 are to be written anew with this and the score sheets | worker | a9fd6ff25d2baacf5 | claude/T-031-showcase | - |
-| T-151 (PR 152 a472638, built by the orchestrator): the check in six parts, because four took 11 to 14 of 15 minutes and PR 130 went over. Left: read the times of the parts, balance, review by a fresh agent, merge FIRST of all | orchestrator | - | claude/T-151-check-parts | ../Gacha-RPG-T-151 |
+| T-151 (PR 152 d5afbda, built by the orchestrator): the check in seven parts (app 12.5 to 6.7 minutes, server cut in three by measured times). A fresh reviewer reads it since 07:35Z, then merge FIRST of all | orchestrator | - | claude/T-151-check-parts | ../Gacha-RPG-T-151 |
 | T-143 PR 151: REFUSED at 2d0b712 (07:05Z) for two small things (copies of an old ascended hero, `closed` only for ascension) and five tests; aeac7570eaa7da7f6 repairs, then a762e3a98e00633c7 looks at the repairs; then merge, then T-128 by the same builder | reviewer | - | claude/T-143-launch-awakened | ../Gacha-RPG-T-143 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | T-076 (PR 148) repaired at 906886169774e8db, green; second look by a5ffc6503a5736ea7 since 06:52Z, then merge AFTER PR 150. Left over for T-136: contrast of RoomScreens/Logic/OpenPage.cs:39 (panel like the guild's), empty top of the Shop, old summon banners and world map | worker | ae3b3f273b87c19ae | - | - |

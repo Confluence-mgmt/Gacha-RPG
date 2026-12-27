@@ -1,4 +1,4 @@
-## T-151 The check runs in six parts
+## T-151 The check runs in more parts
 
 **User:** Changes reach the game faster
 
