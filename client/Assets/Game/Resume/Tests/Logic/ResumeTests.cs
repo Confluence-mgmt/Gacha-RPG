@@ -664,8 +664,10 @@ namespace Game.Resume.Tests
                 return answer;
             };
             Assert.IsFalse(_phone.GoOn(), "it catches up");
+            Assert.IsFalse(SignIn.IsIn, "nobody is, in these tests");
             SignIn.Enter(Guid.NewGuid(), () => DateTimeOffset.UtcNow);
-            turn.SetResult(true);
+            try { turn.SetResult(true); }
+            finally { SignIn.Leave(); } // the tests after this one ask it too
             Assert.IsNull(_phone.Order);
             Assert.IsNull(QuestFight.Now);
             Assert.IsNull(_phone.Menu.Desk.PopUp, "and he can tap again");
