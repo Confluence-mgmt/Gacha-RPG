@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T19:16Z | Research for the north star of all paid pictures; nothing is bought until it stands
+Heartbeat: 2026-12-27T19:27Z | PR 175 is on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,12 +20,11 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), but at most four agents until the u
 
 ## Agents at work
 
-Running: review of PR 168, review of PR 175, review of PR 170, repair of the shaky arena test. The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: review of PR 168, review of PR 170, PR 177 (cure of the shaky arena test), two research parts for the art north star. The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-167 | PR 168: finish review 1, then merge. First of all | claude/T-167-check-short |
-| (arena faults) | PR 175: approved `eb14d7404a37a1cc35edb582210d67b6f7f1a2c2`, merging | claude/arena-faults |
 | T-137 | PR 170: review 1 | claude/T-137-sharp-figures |
 | T-158 | PR 171: review 2 (last); then a PR for claude/T-158-paid | claude/T-158-packer |
 | T-157 | PR 172: review 2 (last) | claude/T-157-sheet-reader |
