@@ -148,14 +148,14 @@ public sealed class LinkDesk(PrivacyRules rules, PlayersWho players, LoginProofs
 
     /// <summary>
     /// The stricter age of the account, of what its phones remember of accounts that they lost, and of what this phone says. It is saved.
-    /// Never older, also when support has put the band of such an account right.
+    /// Never older, and nothing in an account that support has corrected.
     /// </summary>
     /// <returns>Whether it made the account younger.</returns>
     public async Task<bool> JoinAgeAsync(Change change, PlayerAgeBand? phoneSays)
     {
         var said = phoneSays is not { } band ? (AgeBand?)null : Enum.IsDefined(band) ? (AgeBand)band : throw RefusedException.BadRequest();
         var mine = (await players.ReadAsync(change.Command, change.PlayerId, change.Cancel)).Age;
-        var joined = mine.Join(await PrivacyStore.DeviceAgeAsync(change)).JoinPhone(said);
+        var joined = mine.JoinPhone(await PrivacyStore.DeviceBandAsync(change)).JoinPhone(said);
         if (joined.Band >= mine.Band) return false;
         await PrivacyStore.SaveAsync(change, joined);
         return true;

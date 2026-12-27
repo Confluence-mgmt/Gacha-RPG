@@ -411,6 +411,77 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
         Assert.Equal((short)AgeBand.YoungTeen, await BandAsync(teen.Id));
     }
 
+    /// <summary>A real correction, carried by a phone that was signed out of the corrected account into that of a child.</summary>
+    [Fact]
+    public async Task ACorrectionDoesNotTravelWithAPhone()
+    {
+        var (adult, adults) = await world.LinkedAsync();
+        using var corrected = adult;
+        await CorrectAsync(corrected.Id);
+        var (first, subject) = await world.LinkedAsync();
+        using var child = first;
+        await child.AnswerAgeAsync(DateTime.UtcNow.Year - 8);
+
+        using var carrier = await world.SignInAsync(Apple, adults);
+        await corrected.SignOutOthersAsync();
+        Assert.Equal(child.Id, (await world.SignInAsync(await world.SignInRequestAsync(Apple, subject, carrier.Account.Secret))).Session!.PlayerId);
+        Assert.Equal((short)AgeBand.Child, await BandAsync(child.Id));
+        await Refusal.IsAsync(StatusCode.FailedPrecondition, PrivacyErrorCodes.AnsweredBefore, () => child.AnswerAgeAsync(1990));
+        Assert.Equal((short)AgeBand.Child, await BandAsync(child.Id));
+    }
+
+    /// <summary>A phone that remembers a teenager goes through an older account, corrected or not, and is signed out there.</summary>
+    [Fact]
+    public async Task APhoneDoesNotForgetAYoungerAccount()
+    {
+        foreach (var isCorrected in new[] { true, false })
+        {
+            var (adult, adults) = await world.LinkedAsync();
+            using var older = adult;
+            if (isCorrected) await CorrectAsync(older.Id);
+            using var teen = await world.PlayerAsync(DateTime.UtcNow.Year - 14);
+            var subject = LinkServer.NewSubject();
+            await teen.LinkAsync(Apple, subject);
+            using (var second = await world.SignInAsync(Apple, subject)) await second.SignOutOthersAsync();
+
+            Assert.True((await world.SignInAsync(await world.SignInRequestAsync(Apple, adults, teen.Account.Secret))).Found);
+            Assert.Equal((short)(isCorrected ? AgeBand.Adult : AgeBand.YoungTeen), await BandAsync(older.Id)); // no phone undoes a correction
+            await older.SignOutOthersAsync();
+            using var next = await teen.LogInAsync();
+            Assert.NotEqual(older.Id, next.Id);
+            await next.AnswerAgeAsync(1990);
+            Assert.Equal((short)AgeBand.YoungTeen, await BandAsync(next.Id));
+        }
+    }
+
+    /// <summary>A thief answered as a child, the owner's phone was signed out and remembers that, and support puts it right.</summary>
+    [Fact]
+    public async Task ACorrectionHoldsInItsOwnAccount()
+    {
+        var (first, subject) = await world.LinkedAsync();
+        using var owners = first;
+        using var thief = await world.SignInAsync(Apple, subject);
+        await thief.AnswerAgeAsync(DateTime.UtcNow.Year - 8);
+        await thief.SignOutOthersAsync();
+        await CorrectAsync(owners.Id);
+
+        // The old phone, which remembers the child, and its app too.
+        var request = await world.SignInRequestAsync(Apple, subject, owners.Account.Secret);
+        request.PhoneSays = PlayerAgeBand.Child;
+        Assert.Equal(owners.Id, (await world.SignInAsync(request)).Session!.PlayerId);
+        using var owner = await owners.LogInAsync();
+        await owner.SignOutOthersAsync();
+        await thief.IsOutAsync();
+        await owner.AnswerAgeAsync(1990);
+        await owner.LinkAsync(Google, LinkServer.NewSubject(), await owner.ProveAsync(Apple, subject));
+        using var another = await world.SignInAsync(Apple, subject);
+        await another.SignOutOthersAsync();
+        Assert.True((await world.SignInAsync(await world.SignInRequestAsync(Apple, subject, owners.Account.Secret))).Found); // out and in again
+        Assert.Equal((short)AgeBand.Adult, await BandAsync(owners.Id));
+        await another.AnswerAgeAsync(DateTime.UtcNow.Year - 14); // the player can still become younger
+        Assert.Equal((short)AgeBand.YoungTeen, await BandAsync(owners.Id));
+    }
+
     /// <summary>Calls of a lost phone that passed the look at the session, and then waited for the lock while the owner signed it out.</summary>
     [Fact]
     public async Task WhoWaitsWhileBeingSignedOutChangesNothing()
@@ -709,6 +780,13 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
             await connection.DisposeAsync();
             await source.DisposeAsync();
         }
+    }
+
+    /// <summary>As support does it on the admin page.</summary>
+    private async Task CorrectAsync(Guid player)
+    {
+        var state = AgeBook.CorrectBySupport(new((AgeBand)await BandAsync(player)), AgeBand.Adult);
+        await ExecuteAsync(Server.Database, "UPDATE privacy_players SET band = @band, correction = @correction WHERE player_id = @me", ("me", player), ("band", (short)state.Band), ("correction", state.Correction));
     }
 
     private Task<short> BandAsync(Guid player) => ScalarAsync<short>(Server.Database, "SELECT band FROM privacy_players WHERE player_id = @me", ("me", player));
