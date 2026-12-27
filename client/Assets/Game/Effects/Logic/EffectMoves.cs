@@ -54,7 +54,9 @@ namespace Game.Effects
                 case EffectLayer.Travel:
                     {
                         // A ball of flames that drags its curls behind it.
-                        var (x, y, way) = OnTheWay(at, t * t * (1.6f - (.6f * t)), 46);
+                        var flown = t * t * (1.6f - (.6f * t));
+                        var (x, y, way) = OnTheWay(at, flown, 46);
+                        own *= .4f + (.6f * Math.Min(1, flown * 2)); // small in his hand, or he would be gone behind it
                         Glow(pen, x, y, own * 1.5f, .55f);
                         for (var i = 0; i < 5; i++)
                         {

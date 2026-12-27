@@ -289,15 +289,15 @@ Backdrops: **A** siege camp before the wall · **B** the broken gate and the str
 
 | Id | Was | Becomes | Place | What is special | The line |
 |---|---|---|---|---|---|
-| s1_1 | Cold Ashes | **The Siege Camp** | A | One wave: hound, shield, mage | The city fell long ago. It is still burning. |
-| s1_2 | Embers on the Road | **The Red Road** | A | Two waves of the same | Every tent is full. None of them sleep. |
-| s1_3 | The Slag Yard | **Under the Wall** | A | Crimson Knight at the end | Forty days this wall held. |
-| s1_4 | Hounds at the Gate | **The Broken Gate** | B | Crimson Knight at the end | Dorrin stood here. Dorrin stands here again. |
-| s1_5 | A Broken Bellows | **The Captain of the Breach** | B | Mid boss: Crimson Knight with the captain's crest | He held the breach all night. He holds it still. |
-| s1_6 | The Quiet Anvils | **Street of Ash** | B | Crimson Knight at the end | The people escaped. The army did not. |
-| s1_7 | Smoke over the Mill | **The Burning Market** | B | Crimson Knight at the end | They loot the same houses every night. |
-| s1_8 | The Knight of Cinders | **The Last Barricade** | C | Crimson Knight at the end | Here the Free Cities made their stand. |
-| s1_9 | Under the Great Bell | **The Citadel Stairs** | C | Crimson Knight at the end | He knows you are coming. He opened the doors. |
+| s1_1 | Cold Ashes | **The Siege Camp** | A | One wave: hound, shield, mage | Smoke over Karrow, years after the last house should have burned down. |
+| s1_2 | Embers on the Road | **The Red Road** | A | Two waves of the same | Keep off the paving. The war hounds hear boots on stone. |
+| s1_3 | The Slag Yard | **Under the Wall** | A | Crimson Knight at the end | Forty days of ladders lie at the foot of this wall. |
+| s1_4 | Hounds at the Gate | **The Broken Gate** | B | Crimson Knight at the end | Dorrin was sergeant of this gate, and he wants to go first. |
+| s1_5 | A Broken Bellows | **The Captain of the Breach** | B | Mid boss: Crimson Knight with the captain's crest | Gorvane promised him a house in the city if the breach held. |
+| s1_6 | The Quiet Anvils | **Street of Ash** | B | Crimson Knight at the end | Every door stands open, because the families had time to leave. |
+| s1_7 | Smoke over the Mill | **The Burning Market** | B | Crimson Knight at the end | "Two sacks each, and be back in line before the fire." |
+| s1_8 | The Knight of Cinders | **The Last Barricade** | C | Crimson Knight at the end | Carts, doors and a mill wheel, nailed together by the Free Cities. |
+| s1_9 | Under the Great Bell | **The Citadel Stairs** | C | Crimson Knight at the end | The guard on these stairs still salutes Kaeda before he draws. |
 | s1_10 | The Bell Warden | **Gorvane the Gatebreaker** | C | End boss | "I won this night. I will win it forever." |
 
 ### Chapter 2: The Drowned Crusade
@@ -306,16 +306,16 @@ Backdrops: **A** road on the sea floor between two walls of water · **B** wreck
 
 | Id | Was | Becomes | Place | What is special | The line |
 |---|---|---|---|---|---|
-| s2_1 | Wet Stones | **The Road Through the Sea** | A | Drowned Crusader at the end | She promised them the sea would open. It did. |
-| s2_2 | The Mist Ferry | **Walls of Water** | A | Drowned Crusader at the end | It opened long enough for all of them to walk in. |
-| s2_3 | Lanterns in the Reeds | **The Drowned Vanguard** | A | Drowned Crusader at the end | Ten thousand marched ahead. They still do. |
-| s2_4 | A Song without Singers | **Camp of the Faithful** | B | Drowned Crusader at the end | They pray for land. They stand on it. |
+| s2_1 | Wet Stones | **The Road Through the Sea** | A | Drowned Crusader at the end | Saint Maelis promised that the sea would open, and it did. |
+| s2_2 | The Mist Ferry | **Walls of Water** | A | Drowned Crusader at the end | Fish swim past at eye level and do not look in. |
+| s2_3 | Lanterns in the Reeds | **The Drowned Vanguard** | A | Drowned Crusader at the end | Ten thousand went ahead to look for the far shore, singing. |
+| s2_4 | A Song without Singers | **Camp of the Faithful** | B | Drowned Crusader at the end | Wet tents, cold kettles, and a list of who prays when. |
 | s2_5 | The Sunken Market | **The Anchor Knight** | B | Mid boss: Crusader with anchor and chain | He held the ropes when the water came. |
-| s2_6 | Crabs on the Stair | **Graveyard of Ships** | B | Drowned Crusader at the end | The Empire sent a fleet to stop her. |
-| s2_7 | The Long Low Tide | **The Tide Line** | B | Drowned Crusader at the end | Oriel remembers this place. She crawled out of it. |
-| s2_8 | The Knight of the Deep | **The Leaning Cathedral** | C | Drowned Crusader at the end | They took their church with them, stone by stone. |
-| s2_9 | The Flooded Nave | **The Flooded Nave** (stays) | C | Drowned Crusader at the end | Nobody here has noticed that they are dead. |
-| s2_10 | The Tide Cantor | **Saint Maelis** | C | End boss | "Do not tell them. They believe in me." |
+| s2_6 | Crabs on the Stair | **Graveyard of Ships** | B | Drowned Crusader at the end | Thirty warships of the Empire, sent to stop the crusade. |
+| s2_7 | The Long Low Tide | **The Tide Line** | B | Drowned Crusader at the end | Oriel crawled out of the sea here, without her shoes. |
+| s2_8 | The Knight of the Deep | **The Leaning Cathedral** | C | Drowned Crusader at the end | They dragged their church along, stone by stone, on wooden sleds. |
+| s2_9 | The Flooded Nave | **The Flooded Nave** (stays) | C | Drowned Crusader at the end | The hymn books are mush, and they turn the pages anyway. |
+| s2_10 | The Tide Cantor | **Saint Maelis** | C | End boss | "Do not tell them. Please." |
 
 ### Chapter 3: The Walking Wood
 
@@ -323,16 +323,16 @@ Backdrops: **A** battlefield overgrown by forest · **B** castle walls in the gr
 
 | Id | Was | Becomes | Place | What is special | The line |
 |---|---|---|---|---|---|
-| s3_1 | Moss on the Milestones | **The King's Road** | A | Briar Knight at the end | A king was murdered here. His murderer is still king. |
-| s3_2 | The Spore Lights | **The Witches' Clearing** | A | Briar Knight at the end | They told him: you will not fall until the forest comes. |
-| s3_3 | A Wall of Thorns | **The Thorn Line** | A | Briar Knight at the end | Three armies marched on him. The wood kept them. |
-| s3_4 | The Hollow Orchard | **The Hanging Wood** | B | Briar Knight at the end | The armor in the trees is not empty. |
-| s3_5 | Boulders that Breathe | **The Antler Knight** | B | Mid boss: Briar Knight with antlers | The king's best friend. He asked too many questions. |
-| s3_6 | The Green Stair | **The Eaten Wall** | B | Briar Knight at the end | The forest came. He opened the gate for it. |
-| s3_7 | Where the Birds Stopped | **The Red Court** | B | Briar Knight at the end | The leaves are red. It is not autumn. |
-| s3_8 | The Knight of Briars | **The Guard Without Blood** | C | Briar Knight at the end | They swore to guard him with their lives. They ran out. |
-| s3_9 | The Heartwood Door | **The Door of Roots** | C | Briar Knight at the end | Someone has been here before you. The cut is fresh. |
-| s3_10 | The Root Regent | **Harrec, the Rooted King** | C | End boss | "One of you was already here. He took half." |
+| s3_1 | Moss on the Milestones | **The King's Road** | A | Briar Knight at the end | Harrec murdered his king on this road and took the crown. |
+| s3_2 | The Spore Lights | **The Witches' Clearing** | A | Briar Knight at the end | Witches swore to Harrec: he would not fall until the forest came. |
+| s3_3 | A Wall of Thorns | **The Thorn Line** | A | Briar Knight at the end | Cut the thorns low. High ones grow back by evening. |
+| s3_4 | The Hollow Orchard | **The Hanging Wood** | B | Briar Knight at the end | The branches lift the armor a little higher every year. |
+| s3_5 | Boulders that Breathe | **The Antler Knight** | B | Mid boss: Briar Knight with antlers | The dead king's friend, who asked where Harrec was that night. |
+| s3_6 | The Green Stair | **The Eaten Wall** | B | Briar Knight at the end | When the trees came, Harrec went down and opened the gate. |
+| s3_7 | Where the Birds Stopped | **The Red Court** | B | Briar Knight at the end | "His Majesty is resting. Wipe the leaves off your boots." |
+| s3_8 | The Knight of Briars | **The Guard Without Blood** | C | Briar Knight at the end | Sap runs out of the armor when you cut it. |
+| s3_9 | The Heartwood Door | **The Door of Roots** | C | Briar Knight at the end | Somebody has cut a way through here, with a good blade. |
+| s3_10 | The Root Regent | **Harrec, the Rooted King** | C | End boss | "Another soldier came for my piece. He only took half." |
 
 **Hard** plays the same places an hour later: chapter 1 before a black dawn, chapter 2 with the walls of water falling, chapter 3 by night with glowing leaves. Same three pictures, other light.
 
@@ -390,7 +390,7 @@ Dorrin and Kaeda stood on two sides of the same gate. That is the first scene in
 > **Kaeda:** So do I.
 > **Dorrin:** You were on the other side of it.
 > **Kaeda:** I was the first one through.
-> **Dorrin:** Four hundred of mine stood here.
+> **Dorrin:** Four hundred of us stood here.
 > **Kaeda:** I know. I counted them.
 > **Dorrin:** When this is over, you and I will talk.
 > **Kaeda:** When this is over. Move.

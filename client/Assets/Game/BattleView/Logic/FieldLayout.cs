@@ -5,11 +5,12 @@ namespace Game.BattleView
     /// <summary>Where one figure is drawn. Canvas units, x from the left, y from the TOP of the screen.</summary>
     public readonly struct FigurePlace
     {
-        public FigurePlace(float x, float feetY, float scale, float height, float width, bool flipped, int order)
+        public FigurePlace(float x, float feetY, float scale, float plainScale, float height, float width, bool flipped, int order)
         {
             X = x;
             FeetY = feetY;
             Scale = scale;
+            PlainScale = plainScale;
             Height = height;
             Width = width;
             Flipped = flipped;
@@ -20,8 +21,11 @@ namespace Game.BattleView
         public float X { get; }
         public float FeetY { get; }
 
-        /// <summary>Canvas units for each pixel of the picture frame: 384 x 384, a boss 768 x 768.</summary>
+        /// <summary>Canvas units for each pixel of the art: the same for every figure in every row, <see cref="FieldLayout.ArtPixel"/>.</summary>
         public float Scale { get; }
+
+        /// <summary>The same for a stand-in, whose frame has 384 x 384 pixels, a boss 768 x 768.</summary>
+        public float PlainScale { get; }
 
         /// <summary>Of the figure, not of its frame.</summary>
         public float Height { get; }
@@ -41,17 +45,22 @@ namespace Game.BattleView
     /// </summary>
     public sealed class FieldLayout
     {
-        // Spec 15.6: the frames of the art, and where the feet are in them.
-        public const int Frame = 384, BossFrame = 768;
-        public const int FigureInFrame = 260, FeetFromTop = 344;
+        /// <summary>
+        /// Units of the canvas for one pixel of the art (rulings R66, R75). The canvas is 1080 wide, so there it is two pixels of the glass. Whoever
+        /// stands further back is not smaller: his place, the order and the shadow say it.
+        /// </summary>
+        public const float ArtPixel = 2;
+
+        // The frames of the stand-ins (PlainLooks), and where their feet are. Those of the art: Body.
+        public const int Frame = 384, BossFrame = 768, FeetFromTop = 344;
 
         // docs/REFERENCE_TOUR.md, "Before the fight": on a canvas 1871 high the field ends at 1085. Cards and items below it keep their
         // distance from the bottom, so a taller phone gives the field more. The boss strip lies over the foot of the field.
         public const float ControlsHeight = 1871 - 1085, BossStripHeight = 1085 - 960;
 
-        // Design add-on 6.2.
-        public const float BandHeight = 420, BackFigure = 180, FrontFigure = 220, GiantWidth = 540;
-        private const float UnderBand = BossStripHeight + 10, Side = 90, BodyWidth = 0.62f;
+        // Design add-on 6.2. The sizes of the figures there gave way to rulings R75 and R77.
+        public const float BandHeight = 480;
+        private const float HeadRoom = 160, UnderBand = BossStripHeight + 10, Side = 90, BodyWidth = 0.62f;
         private const int Orders = 1_000;
 
         private readonly float _fieldWidth, _fieldDepth;
@@ -66,7 +75,7 @@ namespace Game.BattleView
             _fieldWidth = Math.Max(1, fieldWidthMilli);
             _fieldDepth = Math.Max(1, fieldDepthMilli);
             // Not below what the band and a figure need, when a phone reports nonsense for a moment.
-            FieldHeight = Math.Max(BandHeight + UnderBand + FrontFigure, height - safeBottom - ControlsHeight);
+            FieldHeight = Math.Max(BandHeight + UnderBand + HeadRoom, height - safeBottom - ControlsHeight);
         }
 
         public float Width { get; }
@@ -83,22 +92,20 @@ namespace Game.BattleView
         public (float X, float Y) From(FieldLayout other, float x, float y) =>
             (Width - Side - ((other.Width - Side - x) / (other.Width - (2 * Side)) * (Width - (2 * Side))), y - other.BandTop + BandTop);
 
+        /// <summary>The nearest point where pixels of the glass begin: there feet stand, or their pixels would lie across those of the glass.</summary>
+        /// <param name="perUnit">Pixels of the glass for one unit of the canvas. 0: nobody knows yet.</param>
+        public static (float X, float Y) OnPixels(float x, float y, float perUnit) => perUnit > 0 ? (OnPixel(x, perUnit), OnPixel(y, perUnit)) : (x, y);
+
+        private static float OnPixel(float at, float perUnit) => (float)(Math.Floor((at * (double)perUnit) + .5) / perUnit);
+
         /// <param name="xMilli">As the sim counts, 1/1000 of a field unit, with what the blend between two ticks adds.</param>
         /// <param name="index">Of the unit: who is drawn first when two stand in one row.</param>
-        public FigurePlace Place(float xMilli, float depthMilli, bool isEnemy, bool isGiant, int index)
+        public FigurePlace Place(float xMilli, float depthMilli, bool isEnemy, in Body body, int index)
         {
             var row = Math.Min(1, Math.Max(0, depthMilli / _fieldDepth));
-            var height = BackFigure + ((FrontFigure - BackFigure) * row);
-            var scale = height / FigureInFrame;
-            var width = height * BodyWidth;
-            if (isGiant)
-            {
-                scale = GiantWidth / BossFrame * height / FrontFigure;
-                height = scale * FigureInFrame * BossFrame / Frame;
-                width = scale * BossFrame;
-            }
+            float height = body.Rows * ArtPixel, plain = body.PlainScale * ArtPixel;
             var x = Width - Side - (xMilli / _fieldWidth * (Width - (2 * Side)));
-            return new FigurePlace(x, BandTop + (row * BandHeight), scale, height, width, isEnemy, ((int)(row * Orders) * 10) + index);
+            return new FigurePlace(x, BandTop + (row * BandHeight), ArtPixel, plain, height, body.IsBoss ? plain * BossFrame : height * BodyWidth, isEnemy, ((int)(row * Orders) * 10) + index);
         }
     }
 }

@@ -618,7 +618,8 @@ printf 200 > ""$said""; cat unity.tar.xz");
                 {
                     "EffectsTests.OneGuardForAllLight", "ImpactTests.OneLimitForTheWholeScreen", "ImpactTests.OneLimitWithLessLight", "LightLimitsTests.TheBossStandsOutAtTheWorstMoment",
                     "ScreenshotTests.CrowdedFight", "ScreenshotTests.CrowdedFightOfAllElements", "ScreenshotTests.EachElementInGray",
-                }.Select(t => "Game.Impact.Tests." + t), left);
+                }.Select(t => "Game.Impact.Tests." + t).Concat(new[] { "SidesTests.TheHoundStaysBeforeTheHeroItBites", "SidesTests.NoHitChangesSides", "SidesTests.NobodyIsDrawnFasterThanHeWalks", "SidesTests.TheSimNeverHearsOfIt",
+                        "FieldTests.NobodyIsCutOff", "FieldTests.TwoTeamsFaceEachOther" }.Select(t => "Game.BattleView.Tests." + t)), left);
             foreach (var test in left)
             {
                 var type = typeof(UnityJobTests).Assembly.GetType(test[..test.LastIndexOf('.')]);

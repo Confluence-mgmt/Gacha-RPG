@@ -309,7 +309,7 @@ namespace Game.SummonScreens.Tests
             RevealPopUp.Opened = (sound, _) => heard.Add(sound);
             try
             {
-                var (menu, popUp) = Shown(Card(SummonTier.Star4), Card(SummonTier.Star5), Card(SummonTier.Ascended));
+                var (menu, popUp) = Shown(Card(SummonTier.Star4), Card(SummonTier.Star5), Card(SummonTier.Ascended), Card(SummonTier.Star3));
                 using var _1 = menu;
                 menu.Pull("Handle", RevealPopUp.DragWay + 20, letGo: true);
                 Until(menu, popUp, Beat.Run, 340);
@@ -319,6 +319,7 @@ namespace Game.SummonScreens.Tests
                 CollectionAssert.AreEqual(new[] { Sound.Portal, Sound.PortalShort }, heard);
                 menu.Tap("Close");
                 menu.Tap("Close");
+                Assert.AreEqual((Beat.All, SummonTier.Star3), (popUp.Now.Beat, popUp.Now.Cards[^1].Tier), "the last one comes without a portal");
                 Assert.AreEqual(3, heard.Count, "Skip stops at the Ascended one, and all others stay silent");
             }
             finally { RevealPopUp.Opened = null; }

@@ -32,7 +32,7 @@ namespace Game.Effects
         /// <summary>Which hit of the action brings it, from 0. Below 0: it comes by itself.</summary>
         public int Hit { get; }
 
-        /// <summary>Its place, seen from the feet, in pixels of the frame. The pictures look to the left.</summary>
+        /// <summary>Its place, seen from the feet, in pixels of the art (FigurePlace.Scale). The pictures look to the left.</summary>
         public float Right { get; }
         public float Up { get; }
     }
@@ -59,9 +59,11 @@ namespace Game.Effects
             {
                 var figure = fight.Figures[i];
                 var element = figure.Unit.Config.Element;
-                var name = art(figure.Id) != null ? figure.Id : "stand-in " + element;
-                var key = name + (figure.IsGiant ? " large" : "");
-                if (!known.TryGetValue(key, out var cues)) known.Add(key, cues = Read(art(figure.Id) ?? StandIn(name, standIn(element)), figure.IsGiant, say));
+                var own = art(figure.Id);
+                var name = own != null ? figure.Id : "stand-in " + element + " of " + figure.Body.Rows;
+                // Art counts in its own pixels already. The one list for the stand-ins is written for a frame of 384, and they are of many sizes.
+                var frame = own != null ? 0 : (figure.IsGiant ? FieldLayout.BossFrame : FieldLayout.Frame) * figure.Body.PlainScale;
+                if (!known.TryGetValue(name, out var cues)) known.Add(name, cues = Read(own ?? StandIn(name, standIn(element)), frame, say));
                 _cues[i] = cues;
             }
         }
@@ -71,14 +73,15 @@ namespace Game.Effects
         private static Figure? StandIn(string name, string? json) => json == null ? null : Figure.Read(name, null, _ => json);
 
         /// <summary>The cues of each pose, in the order of their time.</summary>
-        internal static EffectCue[][] Read(Figure? figure, bool isGiant, Action<string> say)
+        /// <param name="frame">How many pixels of the art its picture stands for. 0: as many as it has.</param>
+        internal static EffectCue[][] Read(Figure? figure, float frame, Action<string> say)
         {
             var cues = new EffectCue[All.Length][];
-            foreach (var pose in All) cues[(int)pose] = figure != null && figure.Has(Poses.Name(pose)) ? Read(figure, figure.Action(Poses.Name(pose)), isGiant, say) : None;
+            foreach (var pose in All) cues[(int)pose] = figure != null && figure.Has(Poses.Name(pose)) ? Read(figure, figure.Action(Poses.Name(pose)), frame, say) : None;
             return cues;
         }
 
-        private static EffectCue[] Read(Figure figure, FigureAction action, bool isGiant, Action<string> say)
+        private static EffectCue[] Read(Figure figure, FigureAction action, float frame, Action<string> say)
         {
             var ticks = (float)SimInfo.TicksPerSecond / action.Fps;
             var read = new List<EffectCue>();
@@ -95,7 +98,7 @@ namespace Game.Effects
                     if (id.ComesWithTheHit) hit = Math.Max(0, action.Hits.Count(h => h <= effect.Frame) - 1);
                     var from = hit < 0 ? 1 : hit < action.Hits.Count ? action.Hits[hit] : effect.Frame;
                     var next = action.Hits.FirstOrDefault(h => h > effect.Frame);
-                    var size = (float)(isGiant ? FieldLayout.BossFrame : FieldLayout.Frame) / part.Set.Width;
+                    var size = frame > 0 ? frame / part.Set.Width : 1;
                     read.Add(new EffectCue(id, Math.Max(0, effect.Frame - from) * ticks, ((next == 0 ? action.Frames : next) - effect.Frame) * ticks, hit,
                         (float)(part.Place.X + effect.Place.X) * size, (float)(part.Place.Y + effect.Place.Y) * size));
                 }

@@ -1,4 +1,4 @@
-# Gacha RPG
+# Fragments of Infinity
 
 A real-time 4-unit gacha RPG for iOS and Android. Unity client, one C# server, one shared combat library.
 

@@ -37,7 +37,7 @@ def pretend(part, command="", ends=PASSED, trx=LIST):
         # /bin/bash: "env bash" would find the pretend one.
         asked = f"""#!/bin/bash
 [ "$1 $3" != "python3 scripts/slowest.py" ] || exec {sys.executable} "${{@:2}}"
-printf '%s\n' "$@" END >> "{root}/asked"
+printf '%s\n' "$@" END > "{root}/asked.$$"; cat "{root}/asked.$$" >> "{root}/asked"  # in one piece: a step may call several at once
 for one in "$@"; do case $one in "trx;LogFileName="*) [ ! -s "{root}/list.trx" ] || cp "{root}/list.trx" "${{one#*=}}" ;; esac; done
 case "$* " in "{command or 'no such one'} "*) {ends} ;; *) {FINE} ;; esac
 """

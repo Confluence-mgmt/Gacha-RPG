@@ -64,6 +64,14 @@ namespace Game.BattleOverlay
             return Table.Name("enemy." + (level > 0 && figure.Skip(level + 2).All(char.IsDigit) ? figure.Substring(0, level) : figure));
         }
 
+        /// <summary>For the small plate over a head: Gorvane the Gatebreaker is Gorvane there. His strip above says all of it.</summary>
+        public string ShortNameOf(string figure)
+        {
+            var name = NameOf(figure);
+            var title = name.IndexOf(" the ", StringComparison.Ordinal);
+            return title < 0 ? name : name.Substring(0, title).TrimEnd(',');
+        }
+
         /// <summary>As large as the field. A boss of a story is a boss as small as its people.</summary>
         public bool IsGiant(string figure) => _config.Tables.EnemyTable.All.FirstOrDefault(e => e.Id == figure) is { } enemy && enemy.Kind >= Game.Config.EnemyKind.GiantBossAdvanced;
 
