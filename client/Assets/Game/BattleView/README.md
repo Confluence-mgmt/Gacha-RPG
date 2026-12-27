@@ -74,7 +74,7 @@ figure run `Tests/silhouettes.py`. The same limits hold for the eight figures in
 Set `BattleLooks.Art` in the Register method of a feature. `Make(figure, holder)` puts sprites under the holder and returns who shows them. Null: no
 art for this one, it stays a plain shape. The holder stands at the feet with the right size and side, if a sprite has 100 pixels per unit, its pivot
 at the feet (`figure.Body.FeetX`, `FeetY`, from the top left of its picture) and looks to the left. The sprites that are there when `Make` returns get the
-material of the figures; one that comes later takes `sharedMaterial` from them. `FigureShot.Pose` has the names of
+material of the figures; one that comes later takes `sharedMaterial` from them. A look that leaves its place (Motion) is an `IOwnShadow`: then the stage draws no shadow. `FigureShot.Pose` has the names of
 `animation.json` (`Poses.Name`), `Ticks` counts 30 a second since the pose began. A frame at 24 a second is `Ticks / 30 * 24`: then the picture
 of the hit falls on the tick of the hit.
 
