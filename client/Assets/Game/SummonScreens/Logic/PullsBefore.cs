@@ -38,7 +38,7 @@ namespace Game.SummonScreens
         {
             foreach (var kept in memory.Of(Player))
             {
-                if (desk.Page != page) return false;
+                if (!desk.Stands(page)) return false;
                 if (Hidden(desk)) return true;
                 var age = desk.Now - DateTimeOffset.FromUnixTimeMilliseconds(kept.AtMs);
                 if (age >= PullMemory.Longest)
@@ -54,7 +54,7 @@ namespace Game.SummonScreens
                     // A banner that is gone takes no new pull, and still knows the answers it gave.
                     if (!NeverHappened(e)) return false;
                 }
-                if (desk.Page != page) return false;
+                if (!desk.Stands(page)) return false;
                 if (Hidden(desk)) return true;
                 var rests = info != null && info.Counters.Pulls == kept.Request.SeenPulls;
                 var news = memory.LetRest(kept, rests);
@@ -73,7 +73,7 @@ namespace Game.SummonScreens
                     if (NeverHappened(e)) memory.Forget(kept.Request.RequestId);
                     continue;
                 }
-                if (desk.Page != page) return false;
+                if (!desk.Stands(page)) return false;
                 if (Hidden(desk) || !Open(desk, memory, kept, reply, info, null)) return true;
                 return memory.Of(Player).Count > 1;
             }
