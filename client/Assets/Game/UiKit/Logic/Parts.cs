@@ -76,6 +76,7 @@ namespace Game.UiKit
             var pen = new Pen(element, box, look);
             build(pen);
             pen.Finish();
+            if (element.Part == "art" && pen.Pieces.Count > 0) pen.Pieces[0].Turn = element.Turn;
             foreach (var p in pen.Pieces) p.Window = window;
             return pen.Pieces;
         }

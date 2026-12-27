@@ -104,6 +104,7 @@ namespace Game.UiKit
             }
             var graphic = node.Drawn[piece.Id];
             Lay(graphic.rectTransform, piece.Box, node.Box, .5f, .5f);
+            Turn(graphic.rectTransform, piece);
             if (!(graphic is Image image)) return; // a picture that covers its place only ever keeps it
             if (piece.Kind == PieceKind.Ring)
             {
@@ -169,6 +170,7 @@ namespace Game.UiKit
         {
             var rect = Rect(p.Id, parent);
             Lay(rect, p.Box, from, .5f, .5f);
+            Turn(rect, p);
             if (p.Cover)
             {
                 var raw = rect.gameObject.AddComponent<RawImage>();
@@ -247,6 +249,9 @@ namespace Game.UiKit
         }
 
         /// <summary>Puts a rectangle where the box is, inside a parent whose box is "from". The pivot is a share from the bottom left.</summary>
+        /// <summary>Unity's z turns the other way round.</summary>
+        private static void Turn(RectTransform rect, Piece p) => rect.localRotation = Quaternion.Euler(0, 0, -p.Turn);
+
         private static void Lay(RectTransform rect, Box box, Box from, float pivotX, float pivotY)
         {
             rect.anchorMin = rect.anchorMax = new Vector2(0, 1);
