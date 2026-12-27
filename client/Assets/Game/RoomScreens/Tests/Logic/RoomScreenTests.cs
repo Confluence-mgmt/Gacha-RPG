@@ -728,6 +728,23 @@ namespace Game.RoomScreens.Tests
             Assert.AreEqual(1, _rooms.Calls.Count(c => c == "Create"));
         }
 
+        /// <summary>A tap that comes when the door is not in front any more would open a room later, when he comes back to it.</summary>
+        [Test]
+        public void ADoorBehindAnotherPageTakesNoTap()
+        {
+            _menu.Desk.Go(RoomPlaces.Room, Giant);
+            Pass(900);
+            var door = _menu.Desk.Page!;
+            _menu.Desk.Go(RoomPlaces.Join);
+            Pass(900);
+            door.Tapped("Kind/code");
+            Tap("Back");
+            Assert.AreSame(door, _menu.Desk.Page);
+            Pass(1000);
+            Assert.IsNull(_rooms.Mine);
+            Assert.AreEqual(State.Normal, _menu.Part("Kind/code").State);
+        }
+
         /// <summary>Two rows in the same moment, or the same one twice.</summary>
         [Test]
         public void ASecondTapAtTheDoorIsNone()
