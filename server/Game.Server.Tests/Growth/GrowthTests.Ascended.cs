@@ -124,7 +124,13 @@ public sealed partial class GrowthTests
         Assert.Equal(BattleOutcome.Victory, battle.State.Outcome);
         await battles.FinishBattle(new()
         {
-            RequestId = Guid.NewGuid(), Token = info.Token, Taps = [], Won = true, Ticks = battle.State.Tick, EndHash = battle.StateHash(), AppVersion = "1.2.3-test",
+            RequestId = Guid.NewGuid(),
+            Token = info.Token,
+            Taps = [],
+            Won = true,
+            Ticks = battle.State.Tick,
+            EndHash = battle.StateHash(),
+            AppVersion = "1.2.3-test",
         });
         return setup.Players[0].Unit.ActionIn(ActionSlot.SuperArts) is not null;
     }
