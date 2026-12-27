@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_c",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "6011c98f938c50b09c2d0bc5f415e3cbbc2337d6b3436b52a37463842e6a5367",
+    "bytes": 5436952
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "Japanese anime character art for a fantasy hero collecting game, 2D hand drawn cel animation look: crisp thin dark ink lines that taper, flat colors with hard edged cel shading in two or three steps, sharp white highlights, no airbrush, no realistic skin, no 3D rendering. An anime face: large bright eyes with layered irises and white highlights, small simple nose, small mouth, sharp chin. A gentle young healer of light, a woman, 24 years old, clearly an adult, slim and tall with long legs, seven and a half heads tall. Very long flowing honey blond hair to the knees in soft waves and fine strands, a thin braid around the crown of the head, lifted by the wind. Large kind sky blue eyes, a quiet tender smile. A layered long robe of ivory cloth under a midnight blue mantle with a high collar, wide pointed sleeves, a narrow belt with a hanging prayer cord, a long split hem that shows dark blue under layers and laced boots; closed to the neck, thin gold lines at the edges only. A tall slender staff longer than her body: dark wood, crowned by an open golden ring in which one small silver bell floats free, with thin light rays standing off the ring like a half opened wing. She steps forward on the tips of her boots with a soft turn of the waist, the staff upright in her right hand, the left hand stretched out to the left with open palm, hair and robe swinging in one long curve. Dark elegant fantasy clothing, matte leather, dark steel and heavy cloth, practical boots, with few bright metal parts. Ivory and midnight blue with pale golden light. The body is turned to the left side of the picture. Whole figure from hair to boots with the whole weapon inside the picture, both hands visible. Thin circles of golden light and small feathers of light float around her open hand. Plain very light grey background. One person only, no writing, no frame.",
+  "date": "2026-12-27T01:41:34Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "3:4"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b529-0835-7572-ad14-bbdf73b0395d",
+  "reservation": "feddf63fed8b407ebeea5efcd9f64389",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

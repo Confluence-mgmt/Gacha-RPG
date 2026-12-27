@@ -138,7 +138,7 @@ def _blocks(img):
     """The size of a pixel in a small picture that was enlarged exactly, or 0 when it is no such picture."""
     for k in (4, 3, 2):
         if not img.shape[0] % k and not img.shape[1] % k and np.array_equal(img, img[::k, ::k].repeat(k, 0).repeat(k, 1)): return k
-    return 1 if max(img.shape[:2]) <= PIXELS["frame"] or len(np.unique(img.reshape(-1, 3), axis=0)) <= 256 else 0
+    return 1 if max(img.shape[:2]) <= max(map(int, PIXELS["frames"])) or len(np.unique(img.reshape(-1, 3), axis=0)) <= 256 else 0
 
 
 def _own_colors(grid, key):
@@ -146,25 +146,40 @@ def _own_colors(grid, key):
     lab = to_lab(grid)
     figure = np.linalg.norm(lab - to_lab(key), axis=2) > PIXELS["screen_far"]
     inner = cv2.erode(figure.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
-    found, counts = [], []
+    behind = cv2.dilate((~figure).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0  # At most two cells from the background.
+    found, counts, edge = [], [], []
     # First from inside, where nothing of the background is mixed in, then from the rim what the inside does not have.
     for part in (inner, figure & ~inner):
-        px, flat = lab[part], grid[part]
+        px, flat, rim = lab[part], grid[part], behind[part]
         while len(px):
             if found:
                 new = nearest(px, to_lab(np.float32(found)))[1] > PIXELS["same_color"] * (1 if part is inner else 2)
-                px, flat = px[new], flat[new]
+                px, flat, rim = px[new], flat[new], rim[new]
                 if not len(px): break
             some = px[:: max(1, len(px) // 600)]
             close = np.linalg.norm(px[None] - some[:, None], axis=2) < PIXELS["same_color"]
             mine = close[close.sum(axis=1).argmax()]
             if mine.sum() < (1 if part is inner else 3): break  # A rim color of its own shows more than once.
             color = np.median(flat[mine], axis=0)
-            if part is inner or not found or not _is_mix(color, key, np.float32(found)): found.append(color); counts.append(int(mine.sum()))
-            px, flat = px[~mine], flat[~mine]
+            found.append(color); counts.append(int(mine.sum())); edge.append(bool(rim[mine].all()))
+            px, flat, rim = px[~mine], flat[~mine], rim[~mine]
     if not found: raise InputError("there is no figure in this picture")
-    order = np.argsort(counts, kind="stable")[::-1][:PIXELS["colors"]]
-    return np.round(np.float32(found)[order])
+    # What lies only at the rim and is another color with some background in it is no color of hers. Asked at the end, when all are known.
+    own = [i for i, thin in enumerate(edge) if not thin]
+    own += [i for i, thin in enumerate(edge) if thin and (not own or not _is_mix(found[i], key, np.float32([found[j] for j in own])))]
+    found, counts = [found[i] for i in own], [counts[i] for i in own]
+    # Too many: again and again that color goes whose cells lose the least when they take the nearest color that stays (Ward's rule for
+    # joining groups, 1963). By use alone twelve cells of green eyes went before the tenth shade of a coat.
+    found, counts = np.float32(found), np.float64(counts)
+    far = np.linalg.norm(to_lab(found)[:, None] - to_lab(found)[None], axis=2)
+    np.fill_diagonal(far, np.inf)
+    while len(found) > PIXELS["colors"]:
+        near = far.argmin(axis=1)
+        gone = int((counts * far[np.arange(len(far)), near] ** 2).argmin())
+        counts[near[gone]] += counts[gone]
+        found, counts = np.delete(found, gone, 0), np.delete(counts, gone)
+        far = np.delete(np.delete(far, gone, 0), gone, 1)
+    return np.round(found[np.argsort(counts, kind="stable")[::-1]])
 
 
 def _is_mix(color, key, others):
@@ -174,10 +189,18 @@ def _is_mix(color, key, others):
     return bool((np.linalg.norm(key + share[:, None] * way - color, axis=1) < 16).any())
 
 
-def _pick(grid, key, palette):
+def _only_inside(still, palette):
+    """Which colors the still has hardly ever at its rim, such as those of the eyes."""
+    seen = still[..., 3] > 0
+    rim = seen & (cv2.erode(seen.astype(np.uint8), np.ones((3, 3), np.uint8)) == 0)
+    return np.array([mask_of(still, [c])[rim].sum() < .05 * mask_of(still, [c]).sum() for c in palette])
+
+
+def _pick(grid, key, palette, inside=None):
     """For each cell the number of its color, or -1 for background. A cell where figure and background are mixed is taken apart:
     it is the color that explains it best together with a share of background, and clear when that share is the larger half.
-    So no rim keeps a tint of the screen."""
+    So no rim keeps a tint of the screen. inside: which colors do not come at a rim. Eye green with some magenta is slate, and so is an
+    outline: beside the background such a color is no answer."""
     flat, own = grid.reshape(-1, 3), np.float32(palette)
     best, off = nearest(to_lab(flat), to_lab(own))
     behind = np.linalg.norm(to_lab(flat) - to_lab(key), axis=1)
@@ -187,6 +210,10 @@ def _pick(grid, key, palette):
         some, way = flat[torn], own - key
         share = np.clip(((some[:, None] - key) * way).sum(axis=2) / np.maximum((way * way).sum(axis=1), 1e-6), 0, 1)
         miss = np.linalg.norm(key + share[..., None] * way - some[:, None], axis=2) + 8 * (1 - share)  # All else equal, the whole color wins.
+        if inside is not None and not inside.all():
+            clear = cv2.copyMakeBorder((out < 0).reshape(grid.shape[:2]).astype(np.uint8), 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=1)
+            beside = cv2.dilate(clear, np.ones((3, 3), np.uint8))[1:-1, 1:-1].ravel()[torn] > 0
+            miss[np.ix_(beside, inside)] = np.inf
         k = miss.argmin(axis=1)
         out[torn] = np.where(share[np.arange(len(k)), k] >= .5, k, -1)
     return out.reshape(grid.shape[:2]), off.reshape(grid.shape[:2]), behind.reshape(grid.shape[:2])
@@ -227,9 +254,18 @@ def ground_of(picture, boots):
     return int(np.flatnonzero(wide >= min(8, wide.max()))[-1]) + 1
 
 
-def read(img, still=None, lift=0):
+def feet_of(size):
+    """The point on the ground of a canvas this large."""
+    if str(size) not in PIXELS["frames"]: raise InputError(f"a frame is {' or '.join(PIXELS['frames'])} pixels wide, not {size}")
+    return PIXELS["frames"][str(size)]
+
+
+def read(img, still=None, lift=0, size=None):
     """The figure of a large picture on the canvas. still: the finished pixel still, for a pose. lift: how many pixels the feet are
-    off the ground in this pose, for a leap."""
+    off the ground in this pose, for a leap. size: the canvas of a new still, 256 without it. A pose gets the canvas of its still."""
+    if still is not None: size = still.shape[0]
+    size = size or PIXELS["frame"]
+    pivot = feet_of(size)
     clear = img.shape[2] == 4 and (img[..., 3] < 128).any()
     if clear:  # Put on the color that is furthest from all it wears.
         worn = img[img[..., 3] >= 128][:, :3].astype(int)
@@ -237,7 +273,6 @@ def read(img, still=None, lift=0):
         back = max(FAR, key=lambda c: np.percentile(np.abs(worn - c).sum(axis=1), 1))
         img = np.where(img[..., 3:] >= 128, img[..., :3], np.uint8(back))
     img = np.ascontiguousarray(img[..., :3])
-    size, pivot = PIXELS["frame"], PIXELS["pivot"]
     small = _blocks(img) if max(img.shape[:2]) <= size * 2 else 0
     if small:  # Pixels already.
         img = img[::small, ::small]
@@ -247,7 +282,7 @@ def read(img, still=None, lift=0):
     palette = _own_colors(grid, key) if still is None else np.unique(still[still[..., 3] > 0][:, :3], axis=0).astype(np.float32)
     if np.linalg.norm(to_lab(palette) - to_lab(key), axis=1).min() < PIXELS["screen_far"] / 2:
         raise InputError("the figure wears a color that is too close to its background. Put it on another one: green, magenta or blue")
-    which, off, behind = _pick(grid, key, palette)
+    which, off, behind = _pick(grid, key, palette, None if still is None else _only_inside(still, palette))
     # Specks far from the figure are dust of the model. Larger loose parts stay and are reported.
     count, parts, stats, _ = cv2.connectedComponentsWithStats((which >= 0).astype(np.uint8), connectivity=8)
     if count < 2: raise InputError("there is no figure in this picture")
