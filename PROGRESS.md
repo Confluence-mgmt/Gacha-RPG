@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T08:12Z | Painted look approved, merges next
+Heartbeat: 2026-12-27T08:13Z | The answer to the look is written down
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,6 @@ Enough to pick each one up again after a crash.
 | T-031, first part: Kaeda's three showcases (R88), PR 155 8eafc7c; adf91148e3456828f reviews since 08:10Z, then merge. Person asked: yes for the other nine? Ideas for them are in art-src/u01/showcase/showcase.md. T-031 and T-034 are to be written anew with this, the score sheets and film 5 | reviewer | adf91148e3456828f | claude/T-031-showcase | ../Gacha-RPG-T-031 |
 | T-143 PR 151 repaired at c4d9e9f2881fc211, green; a762e3a98e00633c7 looks at the repairs since 08:15Z; then merge, then T-128 by aeac7570eaa7da7f6 | reviewer | - | claude/T-143-launch-awakened | ../Gacha-RPG-T-143 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
-| T-076 PR 148 9068861 APPROVED, merges right after PR 153; then a Unity run (watch: LFS without a login, cache, picture step "Join a room"), then T-136 with scratchpad/T-076-followups.md | worker | ae3b3f273b87c19ae | - | - |
 | T-076 PR 148 9068861 APPROVED, merges right after PR 153; then a Unity run (watch: LFS without a login, cache, picture step "Join a room"), then T-136 with scratchpad/T-076-followups.md | worker | - | claude/T-076-look | ../Gacha-RPG-T-076 |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
 | T-082: raid page on main (548b69e). Raid fight raid fight merged (PR 149, 727d83c); Unity run on it is watched (look at room-host and TheFightOfTheServerAndTheWayBack); part 3, the arena, by a92274ed99fd9785a since 07:55Z on claude/T-082-arena; after the merge a Unity run must show TheFightOfTheServerAndTheWayBack and the picture room-host. Then part 3, the arena, by a92274ed99fd9785a. Open: a goodbye without a code can leave a lobby joined from another phone (server should say when a seat was taken) | reviewer | a1f56d52bd3acc4ad | claude/T-082-raid-fight | ../Gacha-RPG-T-082 |
