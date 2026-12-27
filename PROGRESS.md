@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T23:18Z | T-170 begins; Unity is green
+Heartbeat: 2026-12-27T23:30Z | T-164: the attacker's second findings
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Running: two strict reviews of PR 176, builders of T-105 (repair), T-156 (drawin
 | T-171 | PR 180: the person keeps Arts and Super Arts, refuses True Arts; it becomes a knight with the sword pointing down, three variants for the person to choose from; review 1 refused `6ceb928d`: it still lets bad bodies pass (fingers in the hip, guard through the shoulder, draws another body than it checks); repair runs, then review 2. True Arts is knight 1, close cut, chosen by the person | claude/T-171-mannequin |
 | T-156 | PR 183: config, sim and balance done at `e50491d5`; a fresh builder cures the eight client tests on the same branch, no limit loosened; then review 1 | claude/T-156-ability-times |
 | T-105 | PR 179: refused by the attacker at `8c219b58` (a waiting payment falls out of the limit; `Finish` on money back; one broken store delays the other; five gaps in tests); repair runs, then two fresh reviews of the whole (strict). Decided: money that was taken is never refused by the own monthly limit, it is counted | claude/T-105-purchases |
-| T-164 | PR 176: repaired at `49a6a121` (A to H), the whole is reviewed again by an attacker and a second fresh reviewer (strict) | claude/T-164-player-names |
+| T-164 | PR 176: attacker refused `49a6a121`: look-alikes again ("Playerl23456", "supportteam"), a telephone number is a valid name, a reward is saved but not sent if names cannot be read; waits for the second reviewer, then one repair and the whole again (strict) | claude/T-164-player-names |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
