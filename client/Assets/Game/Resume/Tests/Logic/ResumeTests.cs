@@ -599,6 +599,18 @@ namespace Game.Resume.Tests
             CannotGoOn();
         }
 
+        /// <summary>A stage that only the server has: the same words, and giving it up ends it.</summary>
+        [Test]
+        public void AStageThatTheAppDoesNotKnow()
+        {
+            _phone.Begin(Phone.Long);
+            _phone.Close();
+            _phone.Quests.Battle!.Stage = "s9_9";
+            CannotGoOn();
+            _phone.Tap("Yes");
+            Assert.IsNull(_phone.Quests.Battle);
+        }
+
         /// <summary>The file is whole, and this app comes to another fight with it, as when the rules changed and nobody raised the version. Also with taps that nobody can tap.</summary>
         [Test]
         public void TheRulesChanged([Values(false, true)] bool oddTap)
