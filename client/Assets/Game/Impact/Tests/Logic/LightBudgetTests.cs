@@ -533,6 +533,23 @@ namespace Game.Impact.Tests
             Assert.AreEqual(0, screen.Effects.Under.Screens + screen.Effects.Over.Screens);
         }
 
+        /// <summary>The way to the next battle gets dark by itself. A dark of a hit that came now would only blink before it.</summary>
+        [Test]
+        public void NoDarkOfAHitOnTheWay()
+        {
+            var stage = Stage.Of(Fights.Start(1), new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
+            stage.Until(() => stage.Fight.Moment.Kind == MomentKind.Between);
+            var (before, pictures) = (stage.Show.Field[0].Alpha, 0);
+            while (stage.Fight.Moment.Kind == MomentKind.Between)
+            {
+                stage.Show.Strike(StrikeKind.Arts, 0, stage.Enemy.Unit.Index, Element.Fire);
+                stage.Next();
+                Assert.LessOrEqual(stage.Show.Field[0].Alpha, before, "picture " + pictures);
+                (before, pictures) = (stage.Show.Field[0].Alpha, pictures + 1);
+            }
+            Assert.Greater(pictures, 10);
+        }
+
         /// <summary>An eighth of a second after an Arts hit.</summary>
         private static (EffectShow Effects, FieldLayout Layout) Struck(Element element, bool isLit, bool hasScreen)
         {

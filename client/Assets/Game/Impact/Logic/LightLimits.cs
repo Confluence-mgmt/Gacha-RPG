@@ -40,9 +40,13 @@ namespace Game.Impact
     {
         private readonly float[] _strong = new float[LightGate.Places], _sorted = new float[LightGate.Places];
         private float _bright, _core, _rests;
+        private bool _isNew = true; // something came that may have a core of its own
 
         /// <summary>A sheet to paint on, as in the gate.</summary>
         public LightMap Map { get; } = new LightMap();
+
+        /// <summary>The middle of a large star may lie between the middles of the places. So whoever lays one says here how strong it is.</summary>
+        public float Middle { get; set; }
 
         /// <summary>The share of what lies over the whole field that may stay. 1: all of it.</summary>
         public float OverTheField() => Within(Look(), LightLimits.OverTheField);
@@ -77,21 +81,28 @@ namespace Game.Impact
             return Within(_sorted[Math.Min(all - 1, (int)(LightLimits.BossShows * all))], LightLimits.AroundTheCore);
         }
 
+        /// <summary>A new hit. One that burns on and on gets no second core.</summary>
+        public void Struck() => _isNew = true;
+
+        /// <summary>All that wants to be seen is on the map, before anything had to give way.</summary>
+        public void Wants() => _isNew |= Look() <= LightLimits.AroundTheCore;
+
         /// <summary>The picture is as it will be: how long the core is brighter than its glow, how long it is there, and how long there was none.</summary>
         public void Pass(float seconds)
         {
             if (!(seconds > 0)) seconds = 0;
             var most = Look();
             _bright = most >= LightLimits.CoreGlows ? _bright + seconds : _bright;
-            _core = most > LightLimits.AroundTheCore + .001f ? _core + seconds : _core;
-            _rests = most > LightLimits.AroundTheCore + .001f ? 0 : _rests + seconds;
-            if (_rests >= LightLimits.CoreRests) _bright = _core = 0;
+            var hasCore = most > LightLimits.AroundTheCore + .001f;
+            if (hasCore && _core == 0) _isNew = false;
+            (_core, _rests) = hasCore ? (_core + seconds, 0) : (_core, _rests + seconds);
+            if (_rests >= LightLimits.CoreRests && _isNew) _bright = _core = 0;
         }
 
         /// <summary>How strong each place is. Gold that is no light at all still hides all that is behind it, so that counts as light does.</summary>
         private float Look()
         {
-            var most = 0f;
+            var most = Middle;
             for (var i = 0; i < _strong.Length; i++)
             {
                 _strong[i] = Math.Max(Map.Adds[i], 1 - Map.Stays[i]);

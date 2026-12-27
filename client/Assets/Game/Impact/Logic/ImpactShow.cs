@@ -48,6 +48,7 @@ namespace Game.Impact
 
         // A star from this size on is asked for with its place. So much of its picture is light.
         private const int LargeStar = 260;
+        private const int StarWithAMiddle = 190; // on the glass, where such a star begins with about three quarters of its size
 
         // A panel or a figure that is late stays at least so long.
         private const float WorthMs = 250;
@@ -333,7 +334,10 @@ namespace Game.Impact
             _hits.Strike(kind, row, source, target, element, light.OnTarget && !has.OnTarget && (light.Everywhere || HasRoomForAStar(row, target)), light.Everywhere, !has.Sparks, !has.Floor, _time, _layout);
             // This light was asked for, so whatever is there may be bright again together with it.
             if (light.OnTarget || light.Everywhere)
+            {
                 for (var i = 0; i < _may.Length; i++) _may[i] = 1;
+                _strength.Struck();
+            }
             if (has.Sparks && target >= 0 && _without < _bare.Length) _bare[_without++] = (row, target, element);
             if (source >= 0 && !_fight.Figures[source].IsEnemy && IsArts(_fight.Figures[source].Unit.Action.Slot)) _struck[source] = true;
             if (light.Everywhere && kind != StrikeKind.Last) _shoneAt = _time;
@@ -591,6 +595,7 @@ namespace Game.Impact
                 if (may < 1) Weaken(sheet, may);
             }
             var map = _strength.Map;
+            _strength.Middle = 0;
             // Less than the share that is too much: light of many pieces lies over each other. So it may need another round.
             for (var i = 0; i < 6; i++)
             {
@@ -606,6 +611,10 @@ namespace Game.Impact
             {
                 map.Clear();
                 foreach (var sheet in Lights) Lay(map, sheet);
+                _strength.Middle = 0;
+                for (var k = HitShow.FirstTarget; k <= HitShow.LastTarget; k++)
+                    if (_field[k].Picture == ImpactPicture.Burst && _field[k].Width >= StarWithAMiddle) _strength.Middle = Math.Max(_strength.Middle, _field[k].Alpha);
+                if (i == 0) _strength.Wants();
                 var share = _strength.OnTheTargets();
                 for (var k = 0; k < _fight.Figures.Count && _layout != null; k++)
                 {

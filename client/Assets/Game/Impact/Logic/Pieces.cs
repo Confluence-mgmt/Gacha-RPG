@@ -71,21 +71,21 @@ namespace Game.Impact
         public static bool IsArts(ActionSlot slot) => slot == ActionSlot.Arts || slot == ActionSlot.TrueArts || slot == ActionSlot.SuperArts;
 
         /// <summary>How bright a color of the look is, linear, 0 to 1 (WCAG's relative luminance): for the last gate of light. ImpactTests compares it with the look.</summary>
-        internal static float LightOf(string tint) => tint switch
+        public static float LightOf(string tint) => tint switch
         {
-            "sign" => .88f,
-            "lost" => .84f,
-            "gold" => .58f,
-            "skill" => .43f,
-            "element_light" => .40f,
-            "element_earth" => .25f,
-            "element_water" => .20f,
-            "element_fire" => .19f,
-            "element_dark" => .15f,
+            "sign" => 1,
+            "lost" => .88f,
+            "gold" => .76f,
+            "skill" => .53f,
+            "element_light" => .44f,
+            "element_earth" => .30f,
+            "element_water" => .26f,
+            "element_fire" => .22f,
+            "element_dark" => .20f,
             _ => .01f, // night
         };
 
-        internal static float Linear(float value) => value <= .04045f ? value / 12.92f : (float)Math.Pow((value + .055f) / 1.055f, 2.4);
+        public static float Linear(float value) => value <= .04045f ? value / 12.92f : (float)Math.Pow((value + .055f) / 1.055f, 2.4);
 
         internal static float Part(float share) => share > 0 ? Math.Min(1, share) : 0;
         internal static float Mix(float from, float to, float share) => from + ((to - from) * share);

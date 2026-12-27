@@ -111,6 +111,25 @@ namespace Game.Impact.Tests
             Assert.Greater(bigAttacks, 0, "the big attack of a boss counts as one of the strongest");
         }
 
+        /// <summary>The last gate and the limits count with these. If a color of the look changes, its number in ImpactRows.LightOf changes with it.</summary>
+        [Test]
+        public void TheLightOfEachColorIsThatOfTheLook()
+        {
+            var table = new[] { "sign", "lost", "gold", "skill", "element_light", "element_earth", "element_water", "element_fire", "element_dark", "night" };
+            string Row(string tint, float light) => tint + " " + light.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            float Of(string tint)
+            {
+                var color = Desk.Look.Color(tint);
+                return (.2126f * ImpactRows.Linear(color.R)) + (.7152f * ImpactRows.Linear(color.G)) + (.0722f * ImpactRows.Linear(color.B));
+            }
+            var isRight = string.Join(", ", table.Select(t => Row(t, Of(t))));
+            TestContext.Out.WriteLine(isRight);
+            Assert.AreEqual(isRight, string.Join(", ", table.Select(t => Row(t, ImpactRows.LightOf(t)))));
+            // Any other one would count as night.
+            var asked = Enumerable.Range(0, 6).Select(i => ImpactRows.TintOf((Element)i)).ToArray();
+            Assert.IsEmpty(asked.Except(table));
+        }
+
         /// <summary>On each glass, and also when the glass gets its size only after the hit, as in the pictures that Unity makes of it.</summary>
         [Test]
         public void AHitStandsOnItsTarget([Values(0, 1, 2)] int glass, [Values] bool isResized, [Values] bool isOnEnemy)

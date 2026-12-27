@@ -116,16 +116,19 @@ namespace Game.Impact.Tests
         [TestCase(300)]
         [TestCase(480)]
         [TestCase(700)]
+        [TestCase(1000)]
         public void ACoreHasAnEnd(int size)
         {
             var fight = Attacks.AgainstTheBoss(2, setup => setup);
             var layout = new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli);
             var shipped = Fights.Config.Impact!;
-            var wild = shipped with { Strikes = shipped.Strikes with { Break = shipped.Strikes.Break with { ScreenBp = 0, EdgeBp = 0, FlashSize = size, FlashMs = 2000, ShakeSize = 0, FreezeMs = 0 } } };
+            var wild = shipped with { Strikes = shipped.Strikes with { Break = shipped.Strikes.Break with { ScreenBp = 0, EdgeBp = 0, FlashSize = size, FlashMs = 2000, SparksMin = 0, SparksMax = 0, ShakeSize = 0, FreezeMs = 0 } } };
             var show = new ImpactShow(fight, wild, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
             show.Fit(layout);
             Glass with = new Glass(fight, layout, Scale), without = new Glass(fight, layout, Scale);
             var boss = fight.Figures.First(f => f.IsGiant).Unit.Index;
+            for (var picture = 0; picture < 60; picture++) Next();
+            fight.Clock.Set(Hold.Saving, true); // the fight stands still, so this star is the only one
             for (var picture = 0; picture < 60; picture++) Next();
             show.Strike(StrikeKind.Break, 0, boss, Element.Light);
             var (above, first, glows, covered) = (0f, 0f, 0f, 0f);
@@ -158,7 +161,7 @@ namespace Game.Impact.Tests
             }
 
             // The star is white: how much of the way to white it is.
-            float CoverAt(int x, int y) => (with.Gray(x, y) - without.Gray(x, y)) / (.88f - without.Gray(x, y));
+            float CoverAt(int x, int y) => (with.Gray(x, y) - without.Gray(x, y)) / (ImpactRows.LightOf("sign") - without.Gray(x, y));
         }
 
         private static float WhiteOf(Glass glass) =>
