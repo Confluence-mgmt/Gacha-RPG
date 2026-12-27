@@ -1,6 +1,6 @@
 # How our heroes move
 
-From an approved still to a hero who does all his abilities, and from there into the app. Worked out on Kaeda (films 5 and 6, 27 December 2026).
+From an approved still to a hero who does all his abilities, and from there into the app. Worked out on Kaeda (films 5 to 7, 27 December 2026).
 The numbers we follow: `docs/ABILITIES.md`. The tools: `tools/motion/README.md`. What the person wants: rulings R86, R87, R88.
 
 ## The way for the next hero
@@ -32,7 +32,7 @@ Four drawings on one 2K picture cost .07 to .09, a single one .075 to .099. Ten 
 | Say for each quarter where the weapon points, where hips and feet are | "A dynamic pose" |
 | Tall drawings (leap, win with the weapon up) two on a picture | Four tall ones: cut off or small |
 | No light, no smear, no effects in the drawing | Light painted into the body cannot be moved or dimmed |
-| One single drawing (the fall) came 12% too small, the second try 30% too large. The first, enlarged without soft edges, for .1 s inside the comet | A third try. Another seller at .03 got the shell of the sword wrong |
+| One single drawing (the fall) came 12% too small, the second try 30% too large. The first one is taken as it is, for .1 s inside the comet: enlarged it would have other pixels than the rest (R75) | A third try. Another seller at .03 got the shell of the sword wrong |
 
 | For one hero | Pictures | Dollars |
 |---|---|---|
@@ -43,6 +43,7 @@ Four drawings on one 2K picture cost .07 to .09, a single one .075 to .099. Ten 
 ## The score sheet
 
 One JSON file for an ability, `tools/motion/scores/<unit>/`. Seconds count from the end of the showcase. x: 0 left, 1 right, y: height over the ground, both in widths of the field.
+**Film and app show the hero equally big:** one pixel of the art is 2 pixels of a screen 1080 wide (R75, `PIXEL` in `links.py`), so a hero of 104 rows is 208 high, a sixth of the width of the field. When a drawing is stretched for a moment, whole rows are doubled. Only the camera enlarges.
 
 | Field | Says |
 |---|---|
@@ -51,6 +52,7 @@ One JSON file for an ability, `tools/motion/scores/<unit>/`. Seconds count from 
 | `body` | `at, pose, x, y, go` (how long the move takes), `look` (plain, tense, white, fire), `flash`, `right`, `shade`. `none`: not to be seen |
 | `effects` | `at, what, x, y, w, for, rot, flip`, `layer` (back, floor, under, mid, over), `tone` (storm, deep), `slim`, `hot` (how long at full light), `alpha`, `thin`. `what`: slash_a, slash_b, burst, pillar, comet, crack, aura, gather, glint, ring, rays, embers, rocks, dust, cone, crater, towers |
 | `hits` | `at, push, numbers, row, life, big, core, cut` (angle of the cut)`, on` (`on`: the hero is the one who is struck) |
+| `from`, `hit` | On effects, camera, dark, flood and the drawings of the enemy: what the line hangs on, for the app. The film does not need them. `links.py` fills them in when the sheet leaves them open: look at what it chose, and say it yourself where it is wrong. A `glint` without a place sits on the tip of the weapon |
 | `freeze`, `shake`, `camera`, `dark`, `flood` | the stop, the shake, the zoom, the dark behind the figures, a color behind them |
 | `giant`, `stagger`, `total` | which drawing the enemy shows (stand, windup, punch, hurt, knee; the ones between come by themselves), how far he leans, the sum at the end |
 
@@ -68,6 +70,7 @@ One JSON file for an ability, `tools/motion/scores/<unit>/`. Seconds count from 
 - **A swing has two smears before the blow**, .03 s each: the blade bent, its tip behind, long strokes after it. The straight blade returns with the hit.
 - **A ring starts one picture after the hit.** Before it, the stop holds it as a thick disc in the middle of the picture.
 - **A showcase never fades into the field.** It burns up and is gone at once; both through each other is a muddle. No color shift either when a figure slides in: green and purple patches look like an error.
+- **Within the first tenth of a second everybody sees whose Super Arts it is:** the whole painting stands still under its red veil, then the look jumps close, runs along the weapon up to the face, and back to the whole. While it runs, the painting is drawn out along its way, or it flickers.
 - Small numbers live .2 to .5 s when many come, on six places around the enemy, and go when the great one comes.
 - **Judged by eye, not measured:** that the hurt drawing is seen, that the three finishes look different, that a cut follows the weapon.
 - No place of the field changes between light and dark more than three times in a second (`flash.py`). **Our film does not hold this.** Share of the field with more than three flashes in one second, film 6: skill 22%, arts 34%, true 49%, super 34%; when only changes twice as strong count: 5%, 15%, 23%, 27%. Moves of the camera count too. Nobody copies this rhythm into the app: there the last gate for light (R85) holds the limit, whatever a sheet asks for.
@@ -143,6 +146,17 @@ The actions are called as in `animation.json` and the config: `basic`, `skill`, 
 | `drawings` | The pictures of each drawing, `fps` when it moves by itself, `breaking` and `freed` with their own speed, `guard` and `tip` in pixels of the art from the soles |
 | `pixel` | So many screen pixels at 1080 wide is one pixel of the art |
 
+**The pictures.** With `--parts <home of tools/motion>` the packer also writes every picture these lines name, from the parts the film was played from. When one is missing or empty, or a group is larger than its budget, it writes nothing and says why.
+
+| File | Holds |
+|---|---|
+| `motion_drawings_*.png`, `motion_effects_*.png`, `motion_showcase_<kind>_<layer>.png` | Atlases of at most 2040, sides that divide by 12. The four large shapes are 504 on their longer side, a layer is 1500 |
+| `motion_parts.json` | Where each picture lies: `atlas`, `rect`, `offset` in its own `size`. A series is a list. `same_as`: a cone is the column laid down and spread, thrown stones and the edge of a crater are the stones. `by_code`: light and lines the app draws itself |
+| `tones` in it | `storm` and `deep` turn the lightness of a pixel (.35 red, .45 green, .2 blue) into a color, one table for the large shapes, one for the thin ones |
+| `enemy/motion_enemy_*.png`, `enemy/enemy_parts.json` | His seven drawings, as large as the film shows him, so 1 pixel is 1 pixel on a `field` 1080 wide. `soles`: at this share of their height he stands on the ground |
+
+**No packed effect is white:** the limit of R87 is already in the pictures, a large shape is at most a deep yellow, a thin one a pale yellow. How much of the field is lit is still for the app to hold.
+
 **One clock.** The sheet asks `fight.Clock.Time` and `PoseSince`, has no clock of its own, and so stands still in a pause and runs twice as fast at 2x. Light and showcase stay on a real clock, as in `Impact`. A cancelled action drops its sheet at once: what already flies burns out in .2 s.
 
 **Many at once.** The film shows one hero. In a fight four act together. Proposal: zoom, flood and the dark only for the player's own Arts and above, one at a time, the later one waits for nothing and simply has no camera; body, effects and enemy always. If the enemy is struck by two, the stronger drawing wins (knee, struck, stand).
@@ -151,7 +165,16 @@ The actions are called as in `animation.json` and the config: `basic`, `skill`, 
 
 ### Cost on the phone
 
-Four large shapes of an element are 13 pictures each. At 512 x 512 in ASTC 6x6 that is about 6 MB an element, 12 MB for hero and boss of different elements, out of the 200 MB for a battle. Reckoned, not measured. Three showcases in layers of 1500 x 1500 are 8 layers, about 8 MB, and are loaded only for heroes of the player.
+Counted from the files of the packer, in ASTC 6x6. The budget stands in `tools/art/post/settings.json` (`motion`), more is refused.
+
+| | Kaeda, MB | Budget, MB |
+|---|---|---|
+| Large effects of an element: four shapes of 13 pictures, comet, crack, swirl, stones, towers | 5.9 | 6.5 |
+| Drawings of the hero, with the three states of the weapon | .5 | 1.5 |
+| Drawings of the enemy | 1.7 | 2.5 |
+| Three showcases, 8 layers, loaded only for heroes of the player | 8.0 | 8.1 |
+
+So hero and boss of two elements are about 14 MB without showcases, out of the 200 MB for a battle. Not seen on a phone. True pixels may not bear ASTC: then the drawings of the hero are 9 times as large without it, 4.5 MB.
 
 ### The cut into tickets
 

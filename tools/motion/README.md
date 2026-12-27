@@ -18,7 +18,9 @@ tools/motion/run.sh --test                                  # one minute, with f
 |---|---|
 | `play.py`, `scores/`, `score_u01.py`, `sound.py`, `film.sh` | The player, the sheets, who writes them, sounds made by numbers, the film |
 | `check.py`, `flash.py`, `rules.json` | All limits of R87 and R91, each explained in `rules.json`; `check.py` ends with 1 when one is broken and says where |
-| `states.py` | The weapon whole, breaking and freed, and the smears of a swing. Called by `prep.py` |
+| `links.py`, `weapon_u01.json` | How large the hero is, where hero and enemy stand, and what each line of a sheet hangs on (enemy, hero, weapon, which hit). Shared with the packer |
+| `app/<unit>/motion.json` | The same sheets for the app, written by `tools/art/post/run.sh motion u01 --out tools/motion/app/u01`. After every change of a sheet: a test asks for it |
+| `states.py`, `towers.py` | The weapon whole, breaking and freed, and the smears of a swing, called by `prep.py`. The burning cities on the horizon |
 | `showcase.json` | The measured beats of the three showcases |
 | `drawings.py`, `drawings_u01.json` | The job for a sheet of drawings. Buys nothing |
 | `split.py`, `lineup.py`, `sword.py` | Sheet into drawings, drawings against the still, the right weapon into each |
@@ -38,7 +40,7 @@ tools/motion/run.sh --test                                  # one minute, with f
 
 - `middle`, `ground` and the enemies stand on flat green. `enemy_hurt` has two on one picture: struck at the left, on his knee at the right. `enemy_fight` has four: wind-up, strike, the first moment of a blow, sinking down.
 - `poses`: a picture of 256 x 256, or a place in a pack of `tools/art/post`. All 27 names stand in `tests/test_motion.py`.
-- `weapon`: the drawing with the best weapon, and guard and tip in every drawing that needs the three states. `smears`: a new drawing and by how many degrees the weapon came to this place.
+- `weapon`: `weapon_u01.json` holds these points for Kaeda. The drawing with the best weapon, and guard and tip in every drawing that needs the three states. `smears`: a new drawing and by how many degrees the weapon came to this place.
 - `showcase`: `*` becomes `arts_cut`, `true_layer_back` and so on. `effects`: a folder with `slash_a/level-0-1/generated.png`, `slash_a_2`, `slash_a_3` and the others.
 - Field, enemy and aura are on main (`git lfs pull --include "art-src/units/menu/still/**"`). Kaeda's new drawings, the effects and the showcases come with T-031.
 
