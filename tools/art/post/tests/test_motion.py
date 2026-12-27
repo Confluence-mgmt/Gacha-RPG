@@ -267,6 +267,9 @@ class Motion(unittest.TestCase):
             for c in json.loads(theirs.read_text(encoding="utf-8")):
                 with self.subTest("of the reader", **c), self.assertRaises(InputError): reader.check(changed(u01, c), "u01")
         self.assertGreater(len(table["broken"]), 60)
+        self.assertEqual((.07, .07), (links.LEAD, reader.LEAD))
+        self.assertEqual(set(reader.EFFECTS), {*parts.SERIES, *parts.STONES, parts.TOWERS, *parts.BY_CODE}, "every word has its picture")
+        self.assertLessEqual(set(reader.ENEMY), set(parts.ENEMY))
         for c in table["broken"] + table["gives_broken"]:
             with self.subTest(c):
                 with self.assertRaises(InputError) as e: reader.check(changed(self.doc, c), "u01")
