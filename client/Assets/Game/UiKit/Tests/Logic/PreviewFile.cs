@@ -12,6 +12,11 @@ namespace Game.UiKit.Tests
         /// <param name="build">client/Build</param>
         public static void Write(string build, string screen, string glassName, IReadOnlyList<Piece> pieces, Look look, Glass glass)
         {
+            // Every page of the game comes by here. A sign that nobody has painted would be an empty button in Unity.
+            var signs = Path.Combine(build, "../Assets/Art/UiKit/Resources/Looks", UiKit.Look.Plain, "Pictures");
+            var gone = pieces.Where(p => p.Kind == PieceKind.Picture && (p.Picture.StartsWith("icon_", StringComparison.Ordinal) || p.Picture.StartsWith("element_", StringComparison.Ordinal)))
+                .Where(p => !File.Exists(Path.Combine(signs, p.Picture + ".png"))).Select(p => p.Id + ": " + p.Picture).ToArray();
+            CollectionAssert.IsEmpty(gone, screen + " asks for a sign that is not there");
             var file = Path.Combine(build, "pieces", look.Name, screen, glassName + ".json");
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             File.WriteAllText(file, new JObject
