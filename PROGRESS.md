@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T15:02Z | T-140 grants
+Heartbeat: 2026-12-27T15:07Z | Paintings approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -31,7 +31,7 @@ Enough to pick each one up again after a crash.
 | T-105 the book of purchases (strict), since 14:55Z; T-139 is on main (PR 167) | worker | a0b7584ba83e5237b | claude/T-105-purchases | ../Gacha-RPG-T-105 |
 | T-150 way back: PR 166 e3aabac APPROVED, merging; then T-164 (a556f870c7a4bf320), T-118 (R94: never deleted at once with a login), T-168 (support ends a login) | orchestrator | - | claude/T-150-way-back | ../Gacha-RPG-T-150 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
-| T-136 five paintings: PR 173 8336226 green, 0.24 dollars; review by a42540560cfcfbcbf; SENT to the person | reviewer | a42540560cfcfbcbf | claude/T-136-paintings | ../Gacha-RPG-T-136b |
+| T-136 five paintings: PR 173 8336226 APPROVED, goes in after 166 | orchestrator | - | claude/T-136-paintings | ../Gacha-RPG-T-136b |
 | T-140 names and lines of the first three worlds, since 15:05Z | worker | a77a67e4e95a92609 | claude/T-140-names | ../Gacha-RPG-T-140 |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
 | T-137 sharp figures: PR 170 b59114b green, but the tank hides Kaeda: rows apart, then partyPlaces; after it 13 picture faults of the arena (claude/arena-faults); fight-1080 SENT to the person | worker | a92274ed99fd9785a | claude/T-137-sharp-figures | ../Gacha-RPG-T-137 |
