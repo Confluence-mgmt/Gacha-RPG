@@ -93,8 +93,8 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
         Assert.Equal(powers.Order(), powers);
         // The best team with everything: the last level, all breaks, all boosts, the best items.
         var growth = GrowthBook.Of(Shipped).Rules;
-        var last = Shipped.Growth!.Tiers.Single(line => line.Tier == Tier.Ascended);
-        var state = new GrowthState(Server.Growth.UnitTier.Ascended, last.LevelCap, 0, last.MaxBreaks, 1, new(0, 0, 0));
+        var last = Shipped.Growth!.Tiers.Single(line => line.Tier == Tier.Awakened);
+        var state = new GrowthState(Server.Growth.UnitTier.Awakened, last.LevelCap, 0, last.MaxBreaks, 1, new(0, 0, 0));
         var room = growth.BoostRoom(state);
         var boosts = Terms.Power.Of([new() { MaxHealth = room.Hp, Attack = room.Atk, Defense = room.Def }]) * Terms.Rules.TeamSize;
         var strongest = powers[^1] + boosts;

@@ -23,8 +23,8 @@ namespace Game.Sim.FromConfig
         public ItemPower?[] Worn { get; init; } = Array.Empty<ItemPower?>();
         public int PlayerSlot { get; init; }
         public int UnitSlot { get; init; }
-        /// <summary>How far this copy has grown: before it is awakened it has no true_arts and not all passives yet, before it is ascended
-        /// no super_arts, and the gauge is smaller. Null: as far as this unit can go.</summary>
+        /// <summary>How far this copy has grown: before it is awakened it has no true_arts, no super_arts and not all
+        /// passives yet, and the gauge is smaller. Null: as far as this unit can go.</summary>
         public C.Tier? Tier { get; init; }
         /// <summary>Where it stands at the start. Null: its place in combat.battle.partyPlaces.</summary>
         public int? StartX { get; init; }
@@ -156,7 +156,8 @@ namespace Game.Sim.FromConfig
             int index = ActionFromConfig.IndexOf(_config.Tables.UnitTable.All, unit.UnitId, one => one.Id);
             C.Unit row = _config.Tables.UnitTable.All[index];
             C.Tier tier = unit.Tier ?? row.Tier;
-            if (tier > row.Tier) throw new ConfigToSimException("unit " + row.Id, "it cannot grow that far");
+            // One that ascended while its unit still could keeps it, and fights on when the config ends at awakened.
+            if (tier > row.Tier && !(tier == C.Tier.Ascended && row.Tier == C.Tier.Awakened)) throw new ConfigToSimException("unit " + row.Id, "it cannot grow that far");
             var actions = new List<ActionConfig>();
             void Add(string? id, ActionSlot slot, ItemPower? power = null)
             {
@@ -167,7 +168,7 @@ namespace Game.Sim.FromConfig
             Add(row.Skill, ActionSlot.Skill);
             Add(row.Arts, ActionSlot.Arts);
             if (tier >= C.Tier.Awakened) Add(row.TrueArts, ActionSlot.TrueArts);
-            if (tier >= C.Tier.Ascended) Add(row.SuperArts, ActionSlot.SuperArts);
+            if (tier >= C.Tier.Awakened) Add(row.SuperArts, ActionSlot.SuperArts);
             if (unit.Equipment.Length > ActionSlot.Equip3 - ActionSlot.Equip1 + 1) throw new ConfigToSimException("unit " + row.Id, "it wears too many items");
             for (int i = 0; i < unit.Equipment.Length; i++)
             {

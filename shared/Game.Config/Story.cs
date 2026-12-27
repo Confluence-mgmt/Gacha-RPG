@@ -30,6 +30,8 @@ namespace Game.Config
         /// <summary>The player has this rank.</summary>
         public int? Rank { get; init; }
         public UnlockUnit? Unit { get; init; }
+        /// <summary>Why nobody can have it yet, whatever else the row says. Null: it opens as the row says. The validator allows it only for Ascension.</summary>
+        public string? Closed { get; init; }
     }
 
     [MessagePackObject(true)]

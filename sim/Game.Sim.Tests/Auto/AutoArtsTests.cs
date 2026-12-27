@@ -64,8 +64,9 @@ namespace Game.Sim.Tests
         [InlineData(UnitTier.Ascended, new[] { ActionSlot.Arts, ActionSlot.TrueArts }, AutoArts.SuperArts, ActionSlot.TrueArts)]
         [InlineData(UnitTier.Ascended, new[] { ActionSlot.Arts }, AutoArts.SuperArts, ActionSlot.Arts)]
         [InlineData(UnitTier.Ascended, new[] { ActionSlot.Arts }, AutoArts.TrueArts, ActionSlot.Arts)]
+        // An awakened one holds enough for all three (R79).
+        [InlineData(UnitTier.Awakened, new[] { ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts }, AutoArts.SuperArts, ActionSlot.SuperArts)]
         // It has them, but can never hold enough gauge.
-        [InlineData(UnitTier.Awakened, new[] { ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts }, AutoArts.SuperArts, ActionSlot.TrueArts)]
         [InlineData(UnitTier.Base, new[] { ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts }, AutoArts.SuperArts, ActionSlot.Arts)]
         public void AMissingChoiceTakesTheNextLower(UnitTier tier, ActionSlot[] has, AutoArts choice, ActionSlot expected)
         {

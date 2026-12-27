@@ -84,7 +84,7 @@ public sealed class ShopsOfConfig
     internal bool IsOpenWithoutEvents(string stage) => openStages.Contains(stage ?? "");
 
     /// <summary>A copy with so many breaks can take no more, so one more of the unit becomes tokens. Box/Placing.cs does the same.</summary>
-    internal bool IsFull(string unit, int breaks) => config.Tables.UnitTable.TryFindById(unit, out var row) && breaks >= LineOf(row).LastBreak;
+    internal bool IsFull(string unit, Grown best) => config.Tables.UnitTable.TryFindById(unit, out var row) && box.IsFull(LineOf(row), best);
 
     private DuplicateLine LineOf(Unit unit) => box.Duplicates.Single(line => line.Type == unit.Tier);
 

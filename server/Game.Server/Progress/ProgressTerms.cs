@@ -44,7 +44,7 @@ public sealed record ProgressTerms
         {
             Story = story.Length == 0 ? null : [.. story.Select(stage => PlaceOf(stage.Id, stage.Story!))],
             Unlocks = rules is null ? null : [.. rules.Unlocks.Select(row => new UnlockRow(
-                Enum.Parse<Feature>(row.Feature.ToString()), row.Stage, row.Chapter, row.Rank, row.Unit is { } unit ? Enum.Parse<UnitNeed>(unit.ToString()) : null))],
+                Enum.Parse<Feature>(row.Feature.ToString()), row.Stage, row.Chapter, row.Rank, row.Unit is { } unit ? Enum.Parse<UnitNeed>(unit.ToString()) : null, row.Closed))],
             Starters = config.Tables.UnitTable.All.Where(unit => unit.Starter).Select(unit => unit.Id).ToArray() is { Length: > 0 } starters ? starters : null,
             FirstStages = rules?.FirstSession.FirstStages,
             LaterStages = rules?.FirstSession.LaterStages,
