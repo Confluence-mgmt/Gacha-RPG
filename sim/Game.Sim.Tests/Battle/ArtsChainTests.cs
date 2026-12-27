@@ -218,7 +218,7 @@ namespace Game.Sim.Tests
             // The numbers were taken when an awakened unit held 200 of gauge. It holds 300 since T-143, and this is not about that.
             BattleConfig before = Kit.Config with { Gauge = Kit.Config.Gauge! with { MaxAwakenedMilli = 200_000 } };
             var wild = new StateHasher();
-            for (int number = 0; number < 60; number++) new WildBattle(number, 400).Play(battle => Add(ref wild, battle), before);
+            for (int number = 0; number < 60; number++) new WildBattle(number, 400, old: true).Play(battle => Add(ref wild, battle), before);
 
             BattleSetup setup = FightKit.Setup();
             Battle full = FightKit.Start(setup with { Players = setup.Players.Select((unit, i) => unit with { PlayerSlot = i, UnitSlot = 0 }).ToArray() }, config: before);

@@ -106,6 +106,79 @@ namespace Game.Sim.Tests
         }
 
         [Fact]
+        public void TargetTakesMore()
+        {
+            (BattleContext ctx, UnitState boss) = Start();
+            ctx.NextTick();
+            boss.Stats[StatKind.BreakDamageTakenUp] = 2_000;
+            Hit(ctx, 101);
+            Assert.Equal(1_000 - 121, boss.Break.Bar);
+            // Times the bonus of the attacker, rounded down after each: 101, 126, 151.
+            ctx.State.Units[0].Stats[StatKind.BreakDamageUp] = 2_500;
+            Hit(ctx, 101);
+            Assert.Equal(1_000 - 121 - 151, boss.Break.Bar);
+            // What the attacker himself takes more of does not count.
+            boss.Stats[StatKind.BreakDamageTakenUp] = 0;
+            ctx.State.Units[0].Stats[StatKind.BreakDamageTakenUp] = 9_000;
+            Hit(ctx, 100);
+            Assert.Equal(1_000 - 121 - 151 - 125, boss.Break.Bar);
+        }
+
+        private static UnitConfig Cutter(long shareBp) => Idle with
+        {
+            Passives = new[] { new EffectConfig { Id = 9, Kind = EffectKind.BreakBarCut, Target = EffectTarget.AllEnemies, RateBp = shareBp, DurationTicks = SimInfo.Forever } },
+        };
+
+        [Fact]
+        public void ShareAtArrival()
+        {
+            // Two bosses in two waves, two units that bring it, one of them more: the first in the team counts, once for each boss.
+            UnitConfig boss = Kit.Boss with { Break = new BreakSpec { BarMax = 1_001 } }, mob = Kit.Boss with { Break = new BreakSpec() };
+            BattleSetup setup = Kit.Setup(new[] { Cutter(2_000), Cutter(3_000), Breaker }, boss, mob) with { Waves = new[] { Kit.Wave(boss, mob), Kit.Wave(boss) } };
+            Battle battle = Battle.Create(Kit.Config, setup, 1, Kit.Fakes(breaks: new BreakModule()));
+            UnitState first = battle.State.Units[3], second = battle.State.Units[5];
+            Assert.Equal((801L, 1_001L), (first.Break.Bar, first.Break.BarMax));
+            Assert.Equal((0L, false), (battle.State.Units[4].Break.Bar, battle.State.Units[4].Break.IsBroken));
+            BattleEvent cut = Assert.Single(battle.Events.All(BattleEventType.BreakDamaged));
+            Assert.Equal((0, 3, 200L, 801L), (cut.Source, cut.Target, cut.Amount, cut.Extra));
+            Assert.Equal(1_001, second.Break.Bar);
+
+            // The blow of 1,000 breaks it now, and it comes back whole: that is not an arrival.
+            battle.Step();
+            Assert.True(first.Break.IsBroken);
+            while (first.Break.IsBroken) battle.Step();
+            Assert.Equal(1_001, first.Break.Bar);
+
+            // The next wave.
+            first.Health = battle.State.Units[4].Health = 0;
+            battle.Step();
+            Assert.Equal((1, 801L), (battle.State.Wave, second.Break.Bar));
+        }
+
+        [Theory]
+        [InlineData(9_999)]
+        [InlineData(10_000)]
+        [InlineData(50_000)]
+        public void ACutNeverEmptiesTheBar(long shareBp)
+        {
+            Battle battle = Battle.Create(Kit.Config, Kit.Setup(new[] { Cutter(shareBp) }, Kit.Boss), 1, Kit.Fakes(breaks: new BreakModule()));
+            Assert.Equal((1L, false), (battle.State.Units[1].Break.Bar, battle.State.Units[1].Break.IsBroken));
+        }
+
+        /// <summary>A boss that falls and stands up is the same boss.</summary>
+        [Fact]
+        public void ACutIsOnceInAFight()
+        {
+            (BattleContext ctx, UnitState boss) = Start();
+            ctx.Modules.Break.CutBar(ctx, ctx.State.Units[0], boss, 2_000);
+            Assert.Equal(800, boss.Break.Bar);
+            ctx.Modules.OnDeath(ctx, boss);
+            ctx.Modules.OnRevive(ctx, boss);
+            ctx.Modules.Break.CutBar(ctx, ctx.State.Units[0], boss, 2_000);
+            Assert.Equal(1_000, boss.Break.Bar);
+        }
+
+        [Fact]
         public void NothingWithoutABarOrWithoutHealth()
         {
             (BattleContext ctx, UnitState boss) = Start(new BreakSpec());

@@ -124,7 +124,8 @@
                     "self",
                     "ally",
                     "allies",
-                    "enemies"
+                    "enemies",
+                    "other_allies"
                   ]
                 }
               }

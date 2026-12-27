@@ -36,7 +36,8 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
   uses them, not the battle. A row with no damage or no break is always fine.
 - `combat.gauge.targetMilliPerSecond` is a goal for the balance bot, not a rule of the battle. It is what generators and
   passives give one unit in a second, without orbs and gifts (ruling R49). `difficulty.points.gauge` says which goal holds at which level.
-- `combat.actions.healBp` is the span of every `heal`, also for the validator only. An enemy may be at most as wide as the field.
+- `combat.actions.healBp` is the span of every `heal` that comes at once, also for the validator only. One with `durationMs` pays each second and may be
+  smaller, not larger. An enemy may be at most as wide as the field.
 - The validator also makes every unit, item, enemy, boss and stage once with the code of the battle (`SetupFromConfig.Refusals`). So a
   rule that stands there needs no second one in the validator.
 - `combat.difficulty`, `skills.healthShareBp`, `enemies.kind`, `enemies.level` and `stages.level` are for the balance tool only.
@@ -45,6 +46,13 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
   once, or lasts as long as its passive.
 - `effects.onlyElement`, `onlyRace`: only units of that element or race get it (ruling R33). `element` and `race` say what it is against
   or for which hits, these two say who has it.
+- **`effects` that need a certain place.** `taunt` needs `durationMs` like a buff, and like `cooldown_cut` it is for allies or `self`. `revive` is for allies.
+  `spend_health` is for `self`. `break_damage` is for `hit` or `enemies`. These, without `taunt`, cannot stand on a passive. `break_bar_cut` can stand
+  only there, for `enemies`. The loading refuses the rest, because it would do nothing and nobody would be told.
+- Target `other_allies`: all allies but the one who acts. `ally` of a `revive` is one who is down.
+- `break_bar_cut`: every enemy with a break bar arrives with a shorter one, **once in a fight for each boss**, whoever brings it: two units
+  with it do not add up, the first one in the team counts. Never the last point. When the bar comes back after Broken it is whole. `raidAmountBp` holds in place of `amountBp`
+  in a stage with a boss of the kind `weekly_raid`.
 - `skills.reachMilli`: how far the action reaches. Without it: `meleeReachMilli`, or `rangedHoldMaxMilli` for ranged and floating ones.
   Those keep `rangedHoldMinMilli` away, so a shorter reach is refused, also on an item, because anybody may wear it.
 - `enemies.halfWidthMilli`: half the width of the body. **Reach goes from edge to edge, but an area lies around the middle of its
@@ -75,15 +83,22 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 | `ignore_def` | The target's defense after buffs |
 | `damage_up`, `physical_damage_up`, `magic_damage_up`, `element_damage_up`, `arts_damage_up` | +1.0 in the "damage dealt" bucket, for hits of that kind |
 | `killer` | +1.0 in the bucket `damage.killerBucket`, against that `race`. Never against an element: the validator and the loading refuse it |
-| `damage_taken_up`, `resistance_down` | +1.0 in the "damage taken" bucket. With `element`: only for hits of it |
-| `mitigation`, `resistance_up` | -1.0 in the "damage taken" bucket. With `element`: only for hits of it |
+| `damage_taken_up`, `resistance_down` | +1.0 in the "damage taken" bucket. With `element`: only for hits of it. `resistance_down` may name `damageType` instead, never both |
+| `mitigation`, `resistance_up` | -1.0 in the "damage taken" bucket. With `element`: only for hits of it. `resistance_up` may name `damageType` instead, never both |
 | `critical_up` | 100 points of critical chance, added to the unit's own |
 | `critical_resistance_up` | 100 points taken from the attacker's critical chance |
 | `critical_damage_up` | +1.0 on the critical value, see `criticalDamageUpAdds` |
 | `status_resistance_up` | 100 points taken from the chance of that `status` to land |
+| `revive` | The most health of whoever stands up |
+| `spend_health` | The most health of the unit that pays. It always keeps 1 |
+| `break_damage_up` | +1.0 on all break damage that the unit does |
+| `break_damage_taken_up` | +1.0 on all break damage that the target takes, times the one above |
+| `break_bar_cut` | The whole break bar |
+| `healing_up` | +1.0 on every heal that the unit gives, not on those it gets |
 | `status` | Not read. Damage over time and the rest have their strength in `status.json` |
 | `gauge_per_second`, `gauge_gift` | Not read. They use `gaugeMilliPerSecond` and `gauge` |
-| `cleanse`, `cover`, `super_critical` | Not read. They have no strength |
+| `cooldown_cut`, `break_damage` | Not read. They use `cooldownMs` and `breakValue`. The first is for the skill, never for items |
+| `cleanse`, `cover`, `taunt`, `super_critical` | Not read. They have no strength |
 
 ## Numbers the spec's sections 6.1 to 6.9 do not give
 
@@ -91,6 +106,7 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
   T-019. How often the bot must win (70% on auto, 95% when it plays well), and may win ten levels lower
   (70%), is **ours**. `difficulty.points.gauge`: the words are from section 6.4, which level has which is **ours**.
 - `actions.healBp`: 5% to 50%, **ours**. Less nobody sees, and more makes a fight nobody can lose.
+- `actions.superArts.breakValue`: 2,000 to 6,000, **ours**. From the least of the step below to half as much again as its most.
 - `auto.newUnitSlots`: what a new unit does on auto, for each kind of slot (ruling R48, measured: `tools/balance/README.md`). It goes
   before `newUnitSetting`, which is the word of the spec for all slots and holds only in versions without this key.
 - `battle.partyPlaces`: ours. The two at the front stand 9 units from the first enemies.
