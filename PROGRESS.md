@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T03:30Z | T-029 in its second review
+Heartbeat: 2026-12-27T03:31Z | T-101 approved, T-138 planned
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,7 @@ Enough to pick each one up again after a crash.
 | Main red in Unity (run 52042476102, 893871a): PrepareTests.ALostStartAndAMovedClock(25) and AStageThatTheAppDoesNotKnow, from T-092; a1819a504d5745124 repairs on claude/T-092-unity since 03:10Z | worker | - | - | - |
 | Campaign for "Fragments of Infinity" (R78): the first story was refused; a fresh agent (started 03:30Z) plans 40 chapters around a war of three powers over endless magic, result in scratchpad/campaign/CAMPAIGN.md; show the person one page and the table of worlds, short and big | general-purpose | - | - | - |
 | T-082 raid page and the rest (rooms and PR 144 are on main): a92274ed99fd9785a builds: seven layout faults of the rooms (Unity run 52042476102), follow-ups of the review of 144 (7 s, four tests), RoomScreens to MenuPage.Stands once PR 145 is on main, then the raid with a view that shows a fight run by the server (steps fed by the server, joining in the middle, only own units, hash, end into the room); may change Fight.cs, FightOrder.cs, BattleScreen.cs, OverlayScreen.cs, Tally.cs and ImpactScreen.cs (one line each); fights without an outside source stay the same tick for tick; T-092 never saves a server fight | worker | a92274ed99fd9785a | claude/T-082-raid-page | ../Gacha-RPG-T-082 |
-| T-101 pages left by going forward (Auto equip) . BUILT: PR 145 c274b75 green; review by ae05aa31b17d6c40f runs since 03:00Z | reviewer | - | claude/T-101-forward-pages | ../Gacha-RPG-T-101 |
+| T-101 pages left by going forward (Auto equip) . BUILT: PR 145 c274b75 green; APPROVED at c274b75, merging since 03:36Z; then T-138 (builder a77a67e4e95a92609) | reviewer | - | claude/T-101-forward-pages | ../Gacha-RPG-T-101 |
 | T-102 (to add after the review: install-unity.sh downloads again when the transfer breaks off, run 52049587418 of c3260d6 died so before the licence; that run is not repeated, the next merge covers it) full test of the app: leftovers of T-099 (Unity run 52033097809 of 037f55b: ALL GREEN for the first time, 96 screens, 288 pictures in 857 s) . BUILT: PR 141 e5cd1b2 green; review by aa978304c3a2d7ef4 runs since 02:58Z (look at TuplesOfOtherKindsAreFoundBeforeTheMerge, changed) | reviewer | - | claude/T-102-check-leftovers | ../Gacha-RPG-T-102 |
 | T-116 link an account and get it back on a new phone: server (first of T-103 to T-127) BUILT: PR 143 faf0876 green; strict review: first fresh agent runs since 02:45Z, second with the next free place (they judge: FeatureTests list for SignInService, a secret stored in part goes unnoticed, trigger on logins) | worker | - | claude/T-116-linking | ../Gacha-RPG-T-116 |
 | T-088 raids hold on a bad line (PR 135): a8c9886 repaired, green, 0 broken connections in 299 min with 4 to 5% loss (13 before); second look by a67d0c0b7c3308067 (server, new: two signs of life) runs; bots APPROVED at a8c9886 (three small gaps of the judge for later: InHole ends at hole.To, compare the number of inputs, test with two slots off); server REFUSED only for two tests (race in ASteadyLineOfOneAndAHalfSecondsIsNeverCut, no test for IsQuiet) and a small seat time; abbd84627ed27c8bf repairs, a67d0c0b7c3308067 looks at the new lines only, then merge, then T-069 | reviewer | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
@@ -42,7 +42,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-138 |
+| Ticket | T-139 |
 | Ruling | R79 |
 | Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
 
