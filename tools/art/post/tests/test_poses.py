@@ -58,17 +58,51 @@ class Grid(unittest.TestCase):
         self.assertLess(off(eye), 3)
         self.assertGreater(off(mix), 30)
 
+    def test_the_rim_of_a_pose_gets_no_color_that_the_still_has_only_inside(self):
+        """The colors are those of u01: a slate rim on magenta is just what green eyes with some magenta would give, so a green line ran
+        along her sword."""
+        line, eye, slate = (49, 52, 58), (48, 102, 16), (92, 67, 67)
+
+        def plain(pic):  # Only outline and skin, or a cloth lies nearer to the slate than the outline does.
+            out, seen = pic.copy(), pic[..., 3] > 0
+            ink = (pic[..., :3] == pixel.INK).all(axis=2) & seen
+            out[seen, :3] = pixel.SKIN
+            out[ink, :3] = line
+            return out
+        still, pose = plain(pixel.figure()[0]), plain(pixel.figure(arm=130, lean=-4)[0])
+        for pic in still, pose: pic[150:153, 128:131, :3] = eye
+        seen = (pose[..., 3] > 0).astype(np.uint8)
+        rim = (seen > 0) & (cv2.erode(seen, np.ones((3, 3), np.uint8)) == 0)
+        pose[rim, :3] = slate
+        got = grid.read(pixel.model(pose, cell=8.0, noise=0, blur=0, screen=pixel.MAGENTA, start=(0, 0)), still).picture
+        green = (got[..., :3] == eye).all(axis=2) & (got[..., 3] > 0)
+        self.assertEqual(int(green.sum()), 9)  # The eyes stay, nothing is added.
+
     def test_a_still_that_leaves_the_family_is_said(self):
         still, _ = pixel.figure()
         shades = still.copy()  # The drawn figure has 11 colors. Each cell of the coat gets one of 30.
         for n, (y, x) in enumerate(np.argwhere((still[..., :3] == pixel.COAT).all(axis=2))): shades[y, x, 0] += n % 30
         self.assertEqual(family(shades), [])
         self.assertIn("Is the shading missing", " ".join(family(still)))
-        for tall, words in ((90, "are the ends"), (94, "small units only"), (118, "giant units only"), (130, "are the ends")):
+        for tall, words in ((90, "are the ends"), (94, "small units only"), (118, "giant units only"), (156, "are the ends")):
             self.assertTrue([n for n in family(pixel.figure(tall=tall)[0]) if words in n], (tall, family(pixel.figure(tall=tall)[0])))
+        # Ruling R77: a unit says in its own file how many rows it has, and is held against that alone.
+        self.assertEqual([n for n in family(pixel.figure(tall=146)[0], 146) if "high" in n], [])
+        self.assertIn("this unit has 146 rows", " ".join(family(still, 146)))
         pale = shades.copy()
         pale[(pale[..., :3] == pixel.INK).all(axis=2), :3] = (200, 200, 200)
         self.assertIn("of the outline is dark", " ".join(family(pale)))
+
+    def test_the_rows_of_a_unit_are_read_from_its_own_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            unit = Path(folder) / "u07"
+            out = unit / "still" / "pixels" / "pixels.png"
+            self.assertIsNone(papers.rows_of(out))
+            unit.mkdir()
+            (unit / "figure.json").write_text('{"rows": 146}', encoding="utf-8")
+            self.assertEqual(papers.rows_of(out), 146)
+            (unit / "figure.json").write_text('{"rows": "tall"}', encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "rows"): papers.rows_of(out)
 
     def test_a_grid_that_drifts_is_followed(self):
         still, _ = pixel.figure()

@@ -189,10 +189,18 @@ def _is_mix(color, key, others):
     return bool((np.linalg.norm(key + share[:, None] * way - color, axis=1) < 16).any())
 
 
-def _pick(grid, key, palette):
+def _only_inside(still, palette):
+    """Which colors the still has hardly ever at its rim, such as those of the eyes."""
+    seen = still[..., 3] > 0
+    rim = seen & (cv2.erode(seen.astype(np.uint8), np.ones((3, 3), np.uint8)) == 0)
+    return np.array([mask_of(still, [c])[rim].sum() < .05 * mask_of(still, [c]).sum() for c in palette])
+
+
+def _pick(grid, key, palette, inside=None):
     """For each cell the number of its color, or -1 for background. A cell where figure and background are mixed is taken apart:
     it is the color that explains it best together with a share of background, and clear when that share is the larger half.
-    So no rim keeps a tint of the screen."""
+    So no rim keeps a tint of the screen. inside: which colors do not come at a rim. Eye green with some magenta is slate, and so is an
+    outline: beside the background such a color is no answer."""
     flat, own = grid.reshape(-1, 3), np.float32(palette)
     best, off = nearest(to_lab(flat), to_lab(own))
     behind = np.linalg.norm(to_lab(flat) - to_lab(key), axis=1)
@@ -202,6 +210,10 @@ def _pick(grid, key, palette):
         some, way = flat[torn], own - key
         share = np.clip(((some[:, None] - key) * way).sum(axis=2) / np.maximum((way * way).sum(axis=1), 1e-6), 0, 1)
         miss = np.linalg.norm(key + share[..., None] * way - some[:, None], axis=2) + 8 * (1 - share)  # All else equal, the whole color wins.
+        if inside is not None and not inside.all():
+            clear = cv2.copyMakeBorder((out < 0).reshape(grid.shape[:2]).astype(np.uint8), 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=1)
+            beside = cv2.dilate(clear, np.ones((3, 3), np.uint8))[1:-1, 1:-1].ravel()[torn] > 0
+            miss[np.ix_(beside, inside)] = np.inf
         k = miss.argmin(axis=1)
         out[torn] = np.where(share[np.arange(len(k)), k] >= .5, k, -1)
     return out.reshape(grid.shape[:2]), off.reshape(grid.shape[:2]), behind.reshape(grid.shape[:2])
@@ -262,7 +274,7 @@ def read(img, still=None, lift=0):
     palette = _own_colors(grid, key) if still is None else np.unique(still[still[..., 3] > 0][:, :3], axis=0).astype(np.float32)
     if np.linalg.norm(to_lab(palette) - to_lab(key), axis=1).min() < PIXELS["screen_far"] / 2:
         raise InputError("the figure wears a color that is too close to its background. Put it on another one: green, magenta or blue")
-    which, off, behind = _pick(grid, key, palette)
+    which, off, behind = _pick(grid, key, palette, None if still is None else _only_inside(still, palette))
     # Specks far from the figure are dust of the model. Larger loose parts stay and are reported.
     count, parts, stats, _ = cv2.connectedComponentsWithStats((which >= 0).astype(np.uint8), connectivity=8)
     if count < 2: raise InputError("there is no figure in this picture")

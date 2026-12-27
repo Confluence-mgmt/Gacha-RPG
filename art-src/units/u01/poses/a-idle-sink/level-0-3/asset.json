@@ -1,0 +1,77 @@
+{
+  "schema": "asset.v1",
+  "kind": "pose",
+  "unit": "u01",
+  "action": "idle",
+  "pose": "sink",
+  "trial": "a",
+  "level": 0,
+  "try": 3,
+  "file": {
+    "name": "generated.png",
+    "sha256": "0acefbb7b8b7fad6bec9a719a1f36685317738cf06375c309ec34d57164e8f2e",
+    "bytes": 2615670
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "change": "she lets the breath go. The knees begin to bend, the shoulders drop. The coat tails swing back to the left, their tips curl forward, the curls fall forward beside her cheek. One hand holds the weapon, exactly as in picture 1. The other arm hangs straight down at her side with an open hand, exactly as in picture 1, far away from the weapon. The great sword, one broad straight blade of bright steel with a short black two handed grip, a gold guard and a small gold pommel; a thick cracked shell of pale clay with orange cracks and two gold bands sits on the lower two thirds of the blade, the last third is bare steel with a pointed tip rests on her shoulder. She is as large as in picture 1. The weapon is one single piece and must not become two swords, a curved sword, a staff, a spear, a pole that goes on below the hands, or a sword with loose pieces around it. The fingers that hold it close around it. No line, light, arc or slash shows where it moved.",
+  "prompt": "Picture 1 is the finished figure, true pixel art. The only change: she lets the breath go. The knees begin to bend, the shoulders drop. The coat tails swing back to the left, their tips curl forward, the curls fall forward beside her cheek. One hand holds the weapon, exactly as in picture 1. The other arm hangs straight down at her side with an open hand, exactly as in picture 1, far away from the weapon. The great sword, one broad straight blade of bright steel with a short black two handed grip, a gold guard and a small gold pommel; a thick cracked shell of pale clay with orange cracks and two gold bands sits on the lower two thirds of the blade, the last third is bare steel with a pointed tip rests on her shoulder. She is as large as in picture 1. The weapon is one single piece and must not become two swords, a curved sword, a staff, a spear, a pole that goes on below the hands, or a sword with loose pieces around it. The fingers that hold it close around it. No line, light, arc or slash shows where it moved.\nEverything else stays as in picture 1: the same face, hair, costume, weapon and colors, the same size of the figure, the same side it faces.\nThe weapon keeps its exact length and form. There is one weapon only, two arms and two legs.\nThe feet stay on the same ground line. The whole body and the weapon stay inside the picture.\nThe same square pixel grid as in picture 1: every pixel is one flat square of the same size, hard edges, no blur, no half pixels.\nThe flat plain background stays exactly as it is.\nNo light and no effects on or around the figure: no glow, no slash, no trail, no smear, no sparks, no shadow, no text.",
+  "date": "2026-12-27T03:08:33Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K"
+  },
+  "sent": [
+    {
+      "enlarged": 8,
+      "screen": "#ff00ff"
+    }
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/pixels/pixels.png",
+      "sha256": "636d76b46b14a3393266f8652e8bb4e7930888d6a33af278bc69208061955f5d"
+    }
+  ],
+  "request_id": "01a2b578-a942-72e1-8c4c-ebf8a9df5358",
+  "reservation": "e353049d979d4cc390a725a55e539eac",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.079506507,
+    "state": "reported",
+    "estimate_usd": 0.6425,
+    "basis": "at most 1654 tokens text_in, 1120 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

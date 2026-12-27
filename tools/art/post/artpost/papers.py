@@ -8,6 +8,18 @@ import cv2
 from .settings import InputError
 
 
+def rows_of(out):
+    """How many rows the unit has that this picture belongs to, from figure.json in its folder (art-src/units/<unit>). None without one."""
+    for folder in out.resolve().parents:
+        paper = folder / "figure.json"
+        if not paper.is_file(): continue
+        try: rows = json.loads(paper.read_text(encoding="utf-8")).get("rows")
+        except (ValueError, AttributeError): raise InputError(f"{paper} cannot be read") from None
+        if type(rows) is not int or rows < 1: raise InputError(f"{paper}: rows must be a whole number, the height of the unit from head to foot")
+        return rows
+    return None
+
+
 def save(picture, source, out, about):
     """Writes the picture, and beside it its asset.json when the source has one. Never over a picture that is there."""
     if out.suffix.lower() != ".png": raise InputError("--out must be a .png")
