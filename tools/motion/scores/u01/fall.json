@@ -40,7 +40,8 @@
    "w": 0.72,
    "hot": 0.03,
    "layer": "mid",
-   "for": 0.36
+   "for": 0.36,
+   "from": "hero"
   },
   {
    "at": 0.44,
@@ -50,7 +51,8 @@
    "w": 0.7,
    "thick": 16,
    "layer": "mid",
-   "for": 0.25
+   "for": 0.25,
+   "from": "hero"
   },
   {
    "at": 0.45,
@@ -60,7 +62,8 @@
    "n": 36,
    "reach": 0.45,
    "seed": 7,
-   "for": 0.6
+   "for": 0.6,
+   "from": "hero"
   },
   {
    "at": 0.81,
@@ -68,7 +71,8 @@
    "x": 0.712,
    "w": 0.18,
    "layer": "floor",
-   "for": 1.1
+   "for": 1.1,
+   "from": "hero"
   },
   {
    "at": 0.81,
@@ -76,21 +80,24 @@
    "x": 0.71,
    "n": 5,
    "reach": 0.3,
-   "size": 26
+   "size": 26,
+   "from": "hero"
   },
   {
    "at": 0.82,
    "what": "dust",
    "x": 0.72,
    "w": 0.25,
-   "for": 0.4
+   "for": 0.4,
+   "from": "hero"
   },
   {
    "at": 1.74,
    "what": "dust",
    "x": 0.74,
    "w": 0.5,
-   "for": 0.55
+   "for": 0.55,
+   "from": "hero"
   }
  ],
  "hits": [

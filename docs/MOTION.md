@@ -103,31 +103,45 @@ The sim gives each ability one hit and little time. The film, and the abilities 
 
 ### The data of an ability
 
-`client/Assets/Art/Units/<unit>/motion.json`, beside `animation.json`. The packer writes it out of the score sheets and refuses a sheet that names something unknown.
+`client/Assets/Art/Units/<unit>/motion.json`, beside `animation.json`. `tools/art/post/run.sh motion u01 --out <folder>` writes it out of the very sheets the film plays (`tools/motion/scores/u01`), and refuses a sheet that names something unknown. The present one of Kaeda: `tools/motion/app/u01/motion.json`; a test holds it against the sheets.
 
 ```json
-{ "unit": "u01", "actions": { "arts": {
-  "for": "u01_arts",
-  "length": 3.7, "start": 0, "tail": 2.67,
-  "hits": [1.04, 1.17, 1.30, 1.42, 1.53, 1.63, 2.17],
-  "showcase": { "kind": "arts", "layers": ["cut"] },
-  "body":    [{ "at": 0.90, "pose": "wind_far", "way": 0, "up": 0, "go": 0.05, "look": "tense" },
-              { "at": 1.01, "pose": "strike", "way": 1, "up": 0, "go": 0.03, "smear": true, "ghosts": 3 }],
-  "effects": [{ "at": 2.12, "hit": 6, "what": "slash_a", "from": "enemy", "x": 0.08, "y": 0.30, "w": 1.2, "rot": -20, "for": 0.4, "layer": "under" }],
-  "enemy":   [{ "hit": 6, "pose": "struck", "for": 0.5 }],
-  "camera":  [{ "at": 1.0, "zoom": 1.18, "for": 1.6 }], "dark": [], "flood": [], "weapon": "stone"
+{ "unit": "u01", "pixel": 2,
+  "drawings": { "leap": { "pictures": ["leap"], "breaking": ["leap~10", "leap~11"], "breaking_fps": 12, "guard": [-22, 130], "tip": [-6.4, 214.1] },
+                "run":  { "pictures": ["run", "run_b"], "fps": 15, "guard": [-0.5, 45.5], "tip": [79.1, 76.9] } },
+  "actions": { "arts": {
+    "for": "u01_arts", "length": 3.7, "start": 0, "tail": 2.67,
+    "hits": [1.04, 1.17, 1.30, 1.42, 1.53, 1.63, 2.17],
+    "showcase": { "kind": "arts", "layers": ["cut"] },
+    "body":    [{ "at": 1.02, "pose": "hit", "way": 1.15, "up": 0, "go": 0.03, "ghosts": 4 }],
+    "effects": [{ "at": 1.02, "hit": 0, "what": "slash_a", "from": "enemy", "x": 0.025, "y": 0.3, "layer": "mid", "w": 0.95, "rot": -10, "for": 0.3 }],
+    "enemy":   [{ "at": 1.03, "hit": 0, "pose": "struck", "for": 0.05 }],
+    "lean":    [{ "at": 2.19, "hit": 6, "rot": -5, "x": -0.03, "sink": 0.03, "for": 0.6 }],
+    "camera":  [{ "at": 1.76, "zoom": 1.1, "from": "enemy", "x": 0.115, "y": 0.28, "go": 0.25, "for": 0.38, "back": 0.1 }],
+    "dark":    [{ "at": 2.16, "hit": 6, "much": 0.72, "color": "#24060e", "in": 0.02, "for": 0.6, "out": 0.45 }],
+    "flood": [], "weapon": []
 } } }
 ```
 
+The actions are called as in `animation.json` and the config: `basic`, `skill`, `arts`, `true_arts`, `super_arts`, `hit` (the hero is struck), `victory`, `ko`. The last three have no `for`, no hits and no `enemy`. A field that is not needed is left out. All times are seconds of the sheet, all lengths widths of the field, `x` to the right, `y` and `up` upwards, `rot` in degrees.
+
 | Field | Rule |
 |---|---|
-| `start` | Second of the sheet at which the action of the sim begins. What lies before is the run to the enemy: the walk of the sim replaces it, the app never plays it |
-| `hits` | As many as in the config. The first in the list is hit 0, as in the sim; hit k of the sheet is hit k of the sim. **No number, no push, no stop and no light of a hit comes from here**, only when that hit happens. A miss has none |
-| `hit` in a line | The number of the hit, counted from 0 (`"hit": 6` is the seventh). It waits for that hit and does not come without it. `at` then only says how far before or after |
+| `start` | Second of the sheet at which the action of the sim begins. What lies before is the run to the enemy: the walk of the sim replaces it, and the packer leaves it out |
+| `hits` | As many as in the config, one after the other. The first in the list is hit 0, as in the sim; hit k of the sheet is hit k of the sim. **No number, no push, no stop, no shake comes from here**: the app does that when that hit happens. A miss has none |
+| `hit` in a line | The number of the hit, counted from 0 (`"hit": 6` is the seventh). The line waits for that hit and does not come without it. `at` then says how far before or after. When it lies before (a cut begins up to .07 s earlier), the line comes with the hit and is already that old |
+| Last hit | What an ability brings besides damage (a burn, a crack, a mark) lands with it (R92). An effect that shows it says `"gives": true` and hangs on the last hit, or the packer refuses. Kaeda's sheets show none yet |
 | Time between hits | Counted from `start`. The sheet is stretched so that each of its hits lies on the tick of the sim, evenly between two of them. A sheet that would run faster than 1.6 times or slower than .6 is refused by a test: then sheet and config do not belong together |
-| `way` | 0: where the figure stands, 1: at the enemy's edge. Not a place on the screen, so it is right for every size of enemy, on every phone and in every row |
-| Places of effects | From the enemy, from the hero or from his weapon, in widths of the field |
-| `tail` | From here on anything else may begin |
+| `tail` | Half a second after the last hit. From here on anything else may begin |
+| `body`: `way` | 0: where the figure stands. 1: at the enemy's edge, which is his middle and .68 of half his width. 2: as far behind his middle as 1 is before it. Below 1 it is a share of the way there, above 1 a share of the way through him. So it is right for every size of enemy, on every phone and in every row |
+| `body`: `go` | Seconds on the way from the last place to this one, fast first; with `"ease": "in"` slow first. 0: he is there at once |
+| `body`: the rest | `look` (`tense`: he trembles, `fire`: he glows), `ghosts` (so many pictures of him on the way), `smear`, `mirror`, `rot`, `punch` (how much the drawing is stretched when it comes, 1 is usual), `stiff` (coat and hair do not swing after), `shade` (width of the shadow), `behind` (he passes behind the enemy) |
+| `from` | What `x` and `y` are counted from: `enemy` (his middle, on the ground), `hero` (his soles where the body line at that moment leads him), `weapon` (its tip, out of `drawings`), `field` (the middle of the field, on the ground). `x1`, `y1`: where a comet flies to |
+| `enemy` | Which drawing of him stands from `at` for so long. Between two drawings there is always a short one: `struck` or `sink`. No line: he stands |
+| `lean` | He leans back by `rot`, gives way by `x` and sinks by `sink` (a share of his height) |
+| `weapon` | From here on whole, breaking or freed. No line: whole |
+| `drawings` | The pictures of each drawing, `fps` when it moves by itself, `breaking` and `freed` with their own speed, `guard` and `tip` in pixels of the art from the soles |
+| `pixel` | So many screen pixels at 1080 wide is one pixel of the art |
 
 **One clock.** The sheet asks `fight.Clock.Time` and `PoseSince`, has no clock of its own, and so stands still in a pause and runs twice as fast at 2x. Light and showcase stay on a real clock, as in `Impact`. A cancelled action drops its sheet at once: what already flies burns out in .2 s.
 

@@ -44,7 +44,8 @@
    "w": 0.62,
    "hot": 0.03,
    "layer": "mid",
-   "for": 0.34
+   "for": 0.34,
+   "from": "hero"
   },
   {
    "at": 0.54,
@@ -54,14 +55,16 @@
    "w": 0.6,
    "thick": 14,
    "layer": "mid",
-   "for": 0.25
+   "for": 0.25,
+   "from": "hero"
   },
   {
    "at": 0.58,
    "what": "dust",
    "x": 0.86,
    "w": 0.4,
-   "for": 0.4
+   "for": 0.4,
+   "from": "hero"
   },
   {
    "at": 0.55,
@@ -71,7 +74,8 @@
    "n": 30,
    "reach": 0.4,
    "seed": 7,
-   "for": 0.5
+   "for": 0.5,
+   "from": "hero"
   }
  ],
  "hits": [

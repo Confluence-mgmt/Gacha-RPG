@@ -1,11 +1,11 @@
 """Writes the eight score sheets of Kaeda into scores/u01: python3 -I tools/motion/score_u01.py
 Order, holds and light follow hero_16 of docs/ABILITIES.md; names, figure and effects are ours. Times count from the end of the
 showcase. The next hero: copy this file. What each field says: docs/MOTION.md."""
-import json,os; HERE=os.path.dirname(os.path.abspath(__file__))+'/'
+import json,os,sys; HERE=os.path.dirname(os.path.abspath(__file__))+'/'; sys.path.insert(0,HERE); import links; TIPS=links.tips('u01')
 def B(*r): return [dict(at=a,pose=p,**k) for a,p,k in r]
 def E(at,what,**k): return dict(at=at,what=what,**k)
 D=dict
-def save(n,**d): d['rules']='see rules.json'; json.dump(d,open(HERE+f'scores/u01/{n}.json','w'),indent=1)
+def save(n,**d): d['rules']='see rules.json'; links.link(d,TIPS); json.dump(d,open(HERE+f'scores/u01/{n}.json','w'),indent=1)
 def emb(at,x,y,n,reach,life=.6,seed=7,**k): return E(at,'embers',x=x,y=y,n=n,reach=reach,seed=seed,**{'for':life},**k)
 plain=D(look='plain')
 save('attack',ability='Attack',length=1.75,start=.52,
@@ -51,7 +51,7 @@ save('true',weapon=[D(at=.10,state=1),D(at=2.78,state=0)],ability='True Arts',sh
   E(1.58,'comet',x=.95,y=.72,x1=.40,y1=.12,w=1.35,**{'for':.14}),
   E(1.71,'crater',x=.40,w=1.02,layer='floor',**{'for':1.75}),E(1.71,'crack',x=.40,w=1.5,layer='floor',**{'for':1.7}),
   E(1.71,'pillar',x=.35,y=-.05,w=1.05,tall=1.5,tone='deep',layer='under',hot=.12,**{'for':1.35}),E(1.76,'pillar',x=.35,y=-.05,w=.62,tall=2.1,layer='under',thin=.8,**{'for':1.0}),
-  E(1.73,'ring',x=.40,y=.0,w=2.3,flat=.22,thick=40,**{'for':.5}),E(1.90,'ring',x=.40,y=.0,w=1.7,flat=.22,thick=22,**{'for':.5}),E(1.72,'rocks',x=.40,n=30,reach=1.2,size=110),emb(1.74,.37,.0,120,.10,1.5,41,up=1.0,wide=.6)],
+  E(1.73,'ring',x=.40,y=.0,w=2.3,flat=.22,thick=40,**{'for':.5}),E(1.90,'ring',hit=0,x=.40,y=.0,w=1.7,flat=.22,thick=22,**{'for':.5}),E(1.72,'rocks',x=.40,n=30,reach=1.2,size=110),emb(1.74,.37,.0,120,.10,1.5,41,up=1.0,wide=.6)],
  hits=[D(at=1.72,push=.10,big=1,numbers=[214900],ny=.72,cut=88),D(at=1.96,push=.03,numbers=[18420],row=1,life=.5,flash=0,cut=80,y=.5),D(at=2.06,push=-.03,numbers=[19105],row=4,life=.5,flash=0,cut=96,y=.36),D(at=2.17,push=.03,numbers=[20377],row=0,life=.5,flash=0,cut=74,y=.55)],
  freeze=[D(at=1.74,**{'for':.15})],dark=[D(at=-.2,much=.55,**{'for':.85,'in':.05,'out':.1}),D(at=.56,much=.90,color='#1c0208',**{'for':1.16,'in':.15,'out':.02}),D(at=1.71,much=.86,color='#170620',**{'for':1.15,'in':.02,'out':.6})],
  camera=[D(at=0,zoom=1.22,x=.76,y=.14,go=.35,back=.10,**{'for':.48}),D(at=1.10,zoom=1.06,x=.55,y=.50,go=.15,back=.06,**{'for':.46}),D(at=1.95,zoom=1.08,x=.48,y=.24,go=.4,back=.3,**{'for':.6})],
