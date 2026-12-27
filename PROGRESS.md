@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T01:46Z | R71: fighter, tank, healer and witch belong to the first ten
+Heartbeat: 2026-12-27T01:46Z | R71: weapons are oversized, the knight gets a colossal mace
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
