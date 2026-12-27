@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T10:20Z | Effects in last look; ticket T-167
+Heartbeat: 2026-12-27T10:30Z | PR 163 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Enough to pick each one up again after a crash.
 | T-128 effect words: PR 162 ffe55dc, green; strict review round 1 by a42540560cfcfbcbf since 10:55Z; builder aeac7570eaa7da7f6 (then T-156 or T-129) | reviewer | a42540560cfcfbcbf | claude/T-128-effect-words | ../Gacha-RPG-T-128 |
 | T-117 two accounts, one login: PR 159 2f89746, green; strict review round 1 by a762e3a98e00633c7 since 10:50Z; builder a556f870c7a4bf320 | reviewer | a762e3a98e00633c7 | claude/T-117-account-choice | ../Gacha-RPG-T-117 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
-| PR 163 the four faulty screens APPROVED 7a2bd9a, merging; ae3b3f273b87c19ae builds T-136, the portal, since 10:00Z (scratchpad/T-076-followups.md) | worker | ae3b3f273b87c19ae | claude/T-136-portal | ../Gacha-RPG-T-076 |
+| PR 163 the four faulty screens merged, its Unity run is watched; ae3b3f273b87c19ae builds T-136, the portal, since 10:00Z (scratchpad/T-076-followups.md) | worker | ae3b3f273b87c19ae | claude/T-136-portal | ../Gacha-RPG-T-076 |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
 | T-082 part 3, the arena: PR 157 REFUSED (round 1) at 1e8c1cd: an answer reaches the next player on the same phone, expired fight can stay untold, tests missing; a92274ed99fd9785a repairs since 11:20Z, round 2 by a1f56d52bd3acc4ad | worker | a92274ed99fd9785a | claude/T-082-arena | ../Gacha-RPG-T-082 |
 | T-154 merged. Leftovers for a later ticket: assert `-fsSL` and a 408 case in the install test; guard `ran` in 30-sim.sh and the steps of rules and tools too; server-2 takes 10:47, move a folder to server-3 | orchestrator | - | - | - |
