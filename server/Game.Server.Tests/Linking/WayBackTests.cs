@@ -3,6 +3,7 @@ using Game.Contracts;
 using Game.Server.Linking;
 using Game.Server.Privacy;
 using Game.Server.Tests.AccountChoice;
+using Game.Server.Tests.Privacy;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -318,6 +319,21 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
             "WITH gone AS (DELETE FROM logins WHERE player_id = @me) UPDATE account_links SET off_no = nextval('link_order'), kept_until = now() + interval '1 day' WHERE player_id = @me",
             ("me", other.Id)))).SqlState);
         await other.IsInAsync();
+    }
+
+    /// <summary>A config from before the value. Without a way back a thief could take the login off for good, so it stays on.</summary>
+    [Fact]
+    public async Task WithoutTheDaysNothingIsTakenOff()
+    {
+        await using var server = await world.StartAsync();
+        var (first, subject) = await world.LinkedAsync(on: server);
+        using var phone = first;
+        using var scope = server.Services.CreateScope();
+        server.Services.GetRequiredService<PrivacyKnobs>().Terms = scope.ServiceProvider.GetRequiredService<PrivacyTerms>() with { LinkWayBack = null };
+        await Refusal.IsAsync(StatusCode.FailedPrecondition, PrivacyErrorCodes.Closed, async () => await phone.UnlinkAsync(Apple, await phone.ProveAsync(Apple, subject)));
+        Assert.True(Of(await phone.LookAsync(), Apple).IsLinked);
+        using var there = await world.SignInAsync(Apple, subject, server);
+        Assert.Equal(phone.Id, there.Id);
     }
 
     private static async Task SeenAsync(params LinkPhone[] phones)
