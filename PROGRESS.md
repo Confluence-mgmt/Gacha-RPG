@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T07:02Z | T-030 is merged
+Heartbeat: 2026-12-27T07:08Z | T-151 owns two more files
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
