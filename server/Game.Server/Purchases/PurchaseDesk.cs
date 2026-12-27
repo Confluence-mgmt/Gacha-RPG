@@ -104,7 +104,10 @@ public sealed class PurchaseDesk(
         var isDouble = offer!.FirstDouble && !(await PurchaseRows.DoubledAsync(change.Command, change.Cancel)).Contains(offer.Id);
         return none with
         {
-            Step = PaymentStep.Given, Start = paid?.Id, CountId = paid?.Id ?? Guid.NewGuid(), Doubled = isDouble,
+            Step = PaymentStep.Given,
+            Start = paid?.Id,
+            CountId = paid?.Id ?? Guid.NewGuid(),
+            Doubled = isDouble,
             Crystals = GoodsOf(offer)!.CrystalsOf(offer, purchase.Pieces, isDouble),
         };
     }
