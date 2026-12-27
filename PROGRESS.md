@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T00:32Z | T-082 part 1: second round
+Heartbeat: 2026-12-27T00:42Z | T-099 merged; design and tickets for purchases and account links (R68)
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,9 +24,11 @@ Enough to pick each one up again after a crash.
 | T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits until the person has time to set up fal.ai: do not ask again, look for the key at check-ins | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
 | T-092 saved taps (PR 137): 74ba8d2 refused for one fault (on a full phone a half block stays in the file and the fight cannot go on), the rest held (240 closes of the app, same hash as the server); a1819a504d5745124 repairs, second look by a7762040220918752; joins main with T-090 in it and settles the three Boot files | worker | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
+| T-101 pages left by going forward (Auto equip) | worker | - | claude/T-101-forward-pages | ../Gacha-RPG-T-101 |
+| T-102 full test of the app: leftovers of T-099; after the merge of T-099 look at the Unity run: 23 Boot tests, 21 faults, time | worker | - | claude/T-102-check-leftovers | ../Gacha-RPG-T-102 |
+| T-116 link an account and get it back on a new phone: server (first of T-103 to T-127) | worker | - | claude/T-116-linking | ../Gacha-RPG-T-116 |
 | T-082 part 1 co-op rooms (PR 136): d7a47cd repaired and green, second look by a1f56d52bd3acc4ad runs. Then part 2 raid with a view that shows a fight run by the server (steps fed by the server, joining in the middle, only own units, hash, end into the room), part 3 arena, then strangers and changing the boss in a room | reviewer | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
 | T-088 raids hold on a bad line (PR 135): a9c1c72 refused twice, both small (server: no bug, one unsteady test and missing ones; bots: judge blames a right server); builder repairs all and adds: auto counts only requests and answers as a sign of life, the end of the connection every message. Second look: a67d0c0b7c3308067 (server), a228d8347f2687c34 (bots) | worker | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
-| T-099 the full test of the app is green (PR 139): 989bb60 approved, merging; after the merge look at the Unity run: 23 Boot tests, 21 faults, time. Leftovers in T-102, same builder a0b7584ba83e5237b | orchestrator | - | claude/T-099-green-pictures | ../Gacha-RPG-T-099 |
 
 ## Order into main
 
@@ -38,8 +40,9 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-103 |
-| Ruling | R68 |
+| Ticket | T-128 |
+| Ruling | R69 |
+| Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
 
 ## Waiting
 
