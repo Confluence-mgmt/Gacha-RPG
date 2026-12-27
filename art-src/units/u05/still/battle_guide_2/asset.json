@@ -1,0 +1,28 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u05",
+  "tool": {
+    "name": "own script, art-src/u01/guide/heroes_guide.py"
+  },
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Size guide for the second battle still of u05, blocks of color drawn by art-src/u01/guide/heroes_guide.py.",
+  "date": "2026-12-27T05:17:44Z",
+  "terms": {
+    "page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "read_on": "2026-12-27"
+  },
+  "references": [],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "battle_guide_2.png",
+    "sha256": "d4030bf264f5e45b549f598f8f04dcaa5a8f39916b4f426b5dddc600c2974d65",
+    "bytes": 77772
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "coarse",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "4365109e57ce63ccd4323e36a2fb99c84ac7dd0f65f65ba04a6e749aa5a9a597",
+    "bytes": 2533479
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 is a small battle figure in pixel art. Picture 2 is the same figure in much larger square pixels, made by shrinking, so it is muddy. Redraw picture 2 clean, the way an experienced pixel artist draws a figure only 62 square pixels high by hand: exactly the size, place, pose, proportions and pixel size of picture 2, a picture of 128 by 128 large flat squares, all of one size on one grid, hard edges, no blur, no half pixels, at most 24 colors, a dark outline, few clear shapes. Face, green eyes, smile, red hair, white coat with gold edges, scarlet jacket, black trousers and the very broad sword in its cracked clay shell can still be told at this size; small ornament is left out. One flat pure blue background, no shadow, no glow, no writing.",
+  "date": "2026-12-27T02:27:25Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/battle/level-0-4/generated.png",
+      "sha256": "003d58ba785eba2e62dc73f51e10e59029c4562888c645b53c474eab71f7517f"
+    },
+    {
+      "path": "art-src/units/u01/still/coarse_guide/coarse_guide.png",
+      "sha256": "c51edb8651638eb9180df4d4d21fa47b0a9dc1d598477aca6402aecafb3a566b"
+    }
+  ],
+  "request_id": "01a2b553-03e1-7fc0-99ce-6b803682b903",
+  "reservation": "4a7fe8bb82c646b3ad772b5c94d0751b",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.07532562,
+    "state": "reported",
+    "estimate_usd": 0.6429,
+    "basis": "at most 756 tokens text_in, 2240 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

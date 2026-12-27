@@ -1,0 +1,86 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u04",
+  "name": "battle_4",
+  "level": 0,
+  "file": {
+    "name": "pixels.png",
+    "sha256": "67f7b44092051dd4fde5794857161ad60bea4b32d2f09c0dbc92f1629d053d98",
+    "bytes": 21529
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 is a battle figure in true pixel art, a grid of 256 by 256 large flat squares, whose two arms are only planned in plain flat shapes. Finish it: draw both arms and both fists properly in the same pixel art as the rest of him. Head, face, mane, body, clothes, boots, tail, size and place stay exactly as they are, every square where it is. The planned shapes give place and size, keep to them: the fists do not grow. Picture 2 shows the same man as a painting: take the look of arms and gauntlets from it. Left arm: bronze shoulder plate, mighty tanned upper arm with a dark band, thick muscled forearm, a short stone cuff with two narrow bronze bands, then the fist punching to the left, fingers curled, thumb across them. Right arm: round muscled shoulder, thick upper arm with a dark band, bent elbow at the lower right, strong forearm going up, short cuff, closed fist beside his jaw with fingers and thumb. Each fist is a rounded closed hand in a glove of dark cracked stone with small bronze knuckles, not a box, only slightly wider than the forearm, with bright orange lava cracks on the fingers, on the back of the hand and on the cuff. Skin with light from above, shade below, muscles in three tones. The same square pixel grid, hard edges, no blur, a dark outline of one pixel. The flat blue background stays. No glow, no writing.",
+  "date": "2026-12-27T06:41:13Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u04/still/battle_4_guide/battle_4_guide.png",
+      "sha256": "c0035ef409db2e5c44f20539475f341fb962983bac36ce01e868d6838aa6b4df"
+    },
+    {
+      "path": "art-src/units/u01/still/key_u04c/level-0-1/generated.png",
+      "sha256": "95f09fc7d9eed386003a7fb791a751123a9c541a16076dd1ffb3be87bac214df"
+    }
+  ],
+  "cost": {
+    "usd": 0,
+    "state": "part of the large picture"
+  },
+  "review": null,
+  "changes": [
+    {
+      "what": "read back into its pixels by tools/art/post: {\"cell\": [8.0, 8.0], \"in_step\": 0.853, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0001, \"colors\": 48}",
+      "by": "agent",
+      "date": "2026-12-27T06:43:09Z",
+      "from_sha256": "432fb40d3d3cdc0be68932d1211078b301ca05c99fc8042374e596bb8cf1695c"
+    }
+  ],
+  "pretend": false,
+  "from": {
+    "reservation": "19775f6b13be47889ac2c8b3ad72fb62",
+    "request_id": "01a2b63b-6685-7522-a32b-1076af6e016a",
+    "ledger_status": "done",
+    "trial": "still",
+    "outcome": "done",
+    "try": 1,
+    "sha256": "432fb40d3d3cdc0be68932d1211078b301ca05c99fc8042374e596bb8cf1695c"
+  }
+}

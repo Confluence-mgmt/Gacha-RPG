@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_b",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "6a8c1c794ec4c2543ee7cc105738dcd896ace145141e6c795761b65aa7c68c01",
+    "bytes": 5645757
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "Japanese anime character art for a fantasy hero collecting game, 2D hand drawn cel animation look: crisp thin dark ink lines that taper, flat colors with hard edged cel shading in two or three steps, sharp white highlights, no airbrush, no realistic skin, no 3D rendering. An anime face: large bright eyes with layered irises and white highlights, small simple nose, small mouth, sharp chin. A proud young knight, a man who shields the others, 25 years old, clearly an adult, slim and tall with long legs, seven and a half heads tall. Short tousled dark brown hair with sharp uneven strands over the forehead, one strand between the eyes, a thin scar across the bridge of the nose. Steady deep green eyes and a calm, defiant look. Heavy angular armor of nearly black steel with bronze edges, worn over dark cloth: a high gorget, one very large layered shoulder guard on the shield arm and a small one on the other, narrow waist, long armored skirt plates, pointed greaves. A tattered moss green half cape hangs from the right shoulder and blows behind him. No helmet, the face is free. A gigantic tower shield almost as tall as he is, built like a castle gate: dark iron bound planks with thick studs, a barred window slit and a great ring in the middle, the lower edge cut into teeth that bite into the ground. In the other hand a short heavy flanged mace held low. A braced wide stance, body turned behind the shield, the shield planted at the left in front of him at an angle so that his face, chest and both legs can be seen, the mace drawn back at the right. Dark elegant fantasy clothing, matte leather, dark steel and heavy cloth, practical boots, with few bright metal parts. Black steel and bronze with moss green light. The body is turned to the left side of the picture. Whole figure from hair to boots with the whole weapon inside the picture, both hands visible. Broken slabs of stone hang in the air around the shield with a green glow in their cracks. Plain very light grey background. One person only, no writing, no frame.",
+  "date": "2026-12-27T01:40:56Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "3:4"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b528-7186-7fb2-867e-6e9797e02406",
+  "reservation": "83eb29fde8ef41b2b5c938b207d9ebd5",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

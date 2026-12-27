@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 
 from .clip import read_image
+from .grid import feet_of
 from .look import NOTHING, Still
 from .settings import SETTINGS, InputError, timing
 
@@ -56,9 +57,11 @@ class PoseUnit:
         self.folder, self.job = Path(folder), job
         self.timing = timing(job["kind"])
         self.anchors, self.first = job.get("anchors", {}), {}
+        self.size = len(read_image(self.file(job["master"])))  # The master says how large the canvas of this unit is.
+        feet = feet_of(self.size)
         self.still = self.picture(job["master"])
         self.look = Still(self.still, job.get("weapon"))
-        self.kind = {**PIXELS, "figure": self.look.height}
+        self.kind = {**PIXELS, "frame": self.size, "pivot": feet, "figure": self.look.height}
 
     def file(self, name):
         path = (self.folder / name).resolve()
@@ -67,7 +70,7 @@ class PoseUnit:
         return path
 
     def picture(self, name):
-        pic, size = read_image(self.file(name)), PIXELS["frame"]
+        pic, size = read_image(self.file(name)), self.size
         if pic.shape != (size, size, 4) or not (pic[..., 3] == 0).any() or ((pic[..., 3] > 0) & (pic[..., 3] < 255)).any():
             raise InputError(f"{name} must be {size} x {size} true pixels on a clear background, with hard edges. Make it so first: run.sh grid")
         if not pic[..., 3].any(): raise InputError(f"{name} is empty")
