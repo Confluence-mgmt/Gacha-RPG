@@ -109,6 +109,9 @@ namespace Game.RoomScreens.Tests
         /// <summary>What the way back gets for an answer, every time.</summary>
         public string? BackSays { get; set; }
 
+        /// <summary>What the next "Leave" gets for an answer. It does nothing.</summary>
+        public string? LeaveSays { get; set; }
+
         /// <summary>The next line: the server says this and hangs up at once.</summary>
         public string? HangsUpWith { get; set; }
 
@@ -235,6 +238,11 @@ namespace Game.RoomScreens.Tests
             {
                 Throws = null;
                 throw fault;
+            }
+            if (name == "Leave" && LeaveSays is { } later)
+            {
+                LeaveSays = null;
+                return new RoomAnswer { Refused = later };
             }
             if (name == "ChooseUnits" && LosesTeam)
             {
