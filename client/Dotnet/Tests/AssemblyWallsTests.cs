@@ -17,7 +17,8 @@ namespace Game.Client.Tests
     /// The walls between our assemblies. dotnet builds all plain C# as one, in Unity each .asmdef is one of its own: an internal of another
     /// one is hidden there, and so is every type of one that is not named under references. Unity's run on main was red for three uses of
     /// one internal method. So the compiler of C# goes through every .asmdef by itself here, and sees of the others what Unity would show it.
-    /// Plain C# (the Logic folders) has to compile. What needs Unity cannot without it: there only faults count that are surely ours.
+    /// Plain C# (the Logic folders) has to compile. What needs Unity cannot without it: there only faults count that are surely ours,
+    /// a name or a member of our own code that is not reached from there. A name that nobody has is Unity's, or a slip that only Unity finds.
     /// </summary>
     public sealed class AssemblyWallsTests
     {
@@ -38,6 +39,21 @@ namespace Game.Client.Tests
 
         private const string ToDo = ". What to do: ";
 
+        /// <summary>Names that a type of ours shares with one of Unity, and where that one stands: a file that uses it means Unity's, so nothing is missing.</summary>
+        private static readonly Dictionary<string, string> UnitysToo = new Dictionary<string, string>
+        {
+            ["Material"] = "UnityEngine",
+            ["Motion"] = "UnityEngine",
+            ["Pose"] = "UnityEngine",
+            ["Screen"] = "UnityEngine",
+            ["Touch"] = "UnityEngine",
+            ["Box"] = "UnityEngine.UIElements",
+            ["Column"] = "UnityEngine.UIElements",
+            ["Wrap"] = "UnityEngine.UIElements",
+            ["Pen"] = "UnityEngine.InputSystem",
+            ["Recorder"] = "UnityEngine.Profiling",
+        };
+
         /// <summary>Two assemblies, the second one uses the first.</summary>
         [TestCase("Logic/User.cs", Uses, "Game.One", "", "Two/Logic/User.cs(2): CS0122: 'Thing.Hidden'", "InternalsVisibleTo(\"Game.Two\")")]
         [TestCase("Logic/User.cs", Uses, "Game.One", "Game.Two", null, null)]
@@ -48,6 +64,20 @@ namespace Game.Client.Tests
         [TestCase("User.cs", "using UnityEngine;\nnamespace Game.Two { public sealed class User : MonoBehaviour { Screen _of; public int Is = Game.One.Thing.Open; } }", "Game.One", "", null, null)]
         [TestCase("User.cs", "using UnityEngine;\nnamespace Game.Two { public sealed class User : MonoBehaviour { public int Is = Game.One.Thing.Open; } }", "", "", "Two/User.cs(2): CS0234: ", "add \"Game.One\"")]
         [TestCase("User.cs", "namespace Game.Two { public sealed class User { public int Is = One.Thing.Open; } }", "", "", "Two/User.cs(1): CS0103: ", "add \"Game.One\"")]
+        // Named in the .asmdef, and the using is missing: RoomSceneTests.cs was red for that after its merge.
+        [TestCase("User.cs", "using UnityEngine;\nnamespace Game.Two { public sealed class User : MonoBehaviour { public object Is() => Thing.Open; } }", "Game.One", "", "Two/User.cs(2): CS0103: ", "add \"using Game.One;\"")]
+        [TestCase("User.cs", "using UnityEngine;\nnamespace Game.Two { public sealed class User : MonoBehaviour { Room _of; } }", "Game.One", "", "Two/User.cs(2): CS0246: ", "add \"using Game.One;\"")]
+        [TestCase("User.cs", "using UnityEngine;\nusing Game.One;\nnamespace Game.Two { public sealed class User : MonoBehaviour { /* Room */ public string Is = \"Room\" + Thing.Open; Room _of; } }", "Game.One", "", null, null)]
+        [TestCase("User.cs", "using UnityEngine;\nnamespace Game.Two { public sealed class User : MonoBehaviour { Pose _of; } }", "Game.One", "", null, null)]
+        [TestCase("User.cs", "namespace Game.Two { public sealed class User : Behaviour { Pose _of; } }", "Game.One", "", "Two/User.cs(1): CS0246: ", "add \"using Game.One;\"")]
+        [TestCase("User.cs", "using UnityEngine;\nnamespace Game.One.Deep { public sealed class User : MonoBehaviour { Room _of; } }", "Game.One", "", null, null)]
+        // A member that a type of ours does not have. What Unity gives to one of ours, nobody here can know.
+        [TestCase("User.cs", "using UnityEngine;\nusing Game.One;\nnamespace Game.Two { public sealed class User : MonoBehaviour { public int Is => Thing.Opn; } }", "Game.One", "", "Two/User.cs(3): CS0117: ", "Thing is ours, in Game.One, and has no such member")]
+        [TestCase("User.cs", "using UnityEngine;\nusing Game.One;\nnamespace Game.Two { public sealed class User : MonoBehaviour { public object Is(Room room) => room.Off; } }", "Game.One", "", "CS1061: ", "Room is ours")]
+        [TestCase("User.cs", "using UnityEngine;\nusing Game.One;\nnamespace Game.Two { public sealed class User : MonoBehaviour { public object Is(Room room) => room?.Off; } }", "Game.One", "", "CS1061: ", "Room is ours")]
+        [TestCase("User.cs", "using UnityEngine;\nusing Game.One;\nnamespace Game.Two { public sealed class User : MonoBehaviour { public object Is => new Room { Off = 1 }; } }", "Game.One", "", "CS0117: ", "Room is ours")]
+        [TestCase("User.cs", "using UnityEngine;\nnamespace Game.Two { public sealed class User : MonoBehaviour { public object Is => Game.One.Thng.Open; } }", "Game.One", "", "CS0234: ", "nothing of ours has that name")]
+        [TestCase("User.cs", "using UnityEngine;\nnamespace Game.Two { public sealed class User : MonoBehaviour { public object Is(User other) => other.name + Screen.width + User.Find(1); } }", "Game.One", "", null, null)]
         [TestCase("User.cs", "using UnityEditor;\nnamespace Game.Two { public sealed class User : One { Two _it; object Is => One.CreateEditor(); } }", "", "", null, null)]
         // Where the name alone does not say whose it is.
         [TestCase("Logic/User.cs", "namespace Game.Two { public sealed class User { public bool Is => new Game.One.Room(1).Of > 0; } }", "Game.One", "", "CS0122: 'Room.Room(int)'", "it is internal in Game.One")]
@@ -76,7 +106,7 @@ namespace Game.Client.Tests
                 string Definition(string name, string uses) => JsonSerializer.Serialize(new { name, references = uses == "" ? Array.Empty<string>() : new[] { uses }, overrideReferences = true, precompiledReferences = new[] { "nunit.framework.dll", "Newtonsoft.Json.dll" } });
                 Write("Assets/Game/One/Game.One.asmdef", Definition("Game.One", ""));
                 Write("Assets/Game/One/Logic/Thing.cs", (friend == "" ? "" : $"[assembly: System.Runtime.CompilerServices.InternalsVisibleTo(\"{friend}\")]\n")
-                    + "namespace Game.One { public static class Thing { public const int Open = 1; internal const int Hidden = 2; }\n"
+                    + "namespace Game.One { public static class Thing { public const int Open = 1; internal const int Hidden = 2; } public sealed class Pose { }\n"
                     + "public sealed class Room { public Room() { } internal Room(int of) { Of = of; } public int Of { get; internal set; } internal int Words => 1; private void Build() { } protected int Mine => 1; public int Kept { get; private set; } public int Handed { get; protected internal set; } } }\n");
                 Write("Assets/Game/Two/Game.Two.asmdef", Definition("Game.Two", references));
                 Write("Assets/Game/Two/" + file, code);
@@ -243,9 +273,42 @@ namespace Game.Client.Tests
                         var places = (node.FirstAncestorOrSelf<UsingDirectiveSyntax>() != null ? spaces.Where(s => asked.Any(p => p.StartsWith(s.Space + ".", StringComparison.Ordinal))).Select(s => s.Owner)
                                 : named.Where(t => asked.Any(p => p.StartsWith(t.Space + "." + t.Name + ".", StringComparison.Ordinal))).Select(t => t.Owner))
                             .Concat(types[name].Where(t => within.Concat(used).Contains(t.Space)).Select(t => t.Owner)).Distinct().Where(o => o != wall.Is.name && !wall.Is.references.Contains(o)).OrderBy(o => o.Length).ThenBy(o => o, StringComparer.Ordinal).ToArray();
-                        return places.Length == 0 ? null : Name(places[0]);
+                        if (places.Length > 0) return Name(places[0]);
+                        // It may be used here, and only the line at the top is missing. Nothing before the name: "Thing" and not "It.Thing".
+                        if (fault.Id == "CS0234") return whole.StartsWith("Game.", StringComparison.Ordinal) ? "nothing of ours has that name" : null;
+                        if (UnitysToo.TryGetValue(name, out var unitys) && used.Contains(unitys)) return null;
+                        var reached = types[name].Where(t => t.Owner == wall.Is.name || wall.Is.references.Contains(t.Owner)).Select(t => t.Space).Distinct().OrderBy(s => s.Length).ThenBy(s => s, StringComparer.Ordinal).ToArray();
+                        return reached.Length == 0 || reached.Any(s => s == "" || within.Concat(used).Contains(s)) ? null : $"add \"using {reached[0]};\". If it is Unity's {name}, tell UnitysToo in AssemblyWallsTests.cs";
+                    case "CS0117":
+                    case "CS1061":
+                        // A member of a type that is ours, and that takes over none from Unity.
+                        return Asked(wall.Built!.GetSemanticModel(fault.Location.SourceTree!), fault.Location.SourceTree!.GetRoot().FindNode(fault.Location.SourceSpan, getInnermostNodeForTie: true)) is INamedTypeSymbol whose
+                            && whose.ContainingAssembly is { } at && walls.ContainsKey(at.Name) && IsKnownWhole(whose) ? $"{whose.Name} is ours, in {at.Name}, and has no such member" : null;
                     default:
                         return null;
+                }
+
+                // The type before the dot, or the one that is just being made.
+                static ITypeSymbol? Asked(SemanticModel model, SyntaxNode name)
+                {
+                    if (name is MemberBindingExpressionSyntax binding) name = binding.Name; // of "one?.Name" the compiler shows the dot too
+                    var of = name.Parent switch
+                    {
+                        MemberAccessExpressionSyntax access => access.Expression,
+                        MemberBindingExpressionSyntax _ => name.Ancestors().OfType<ConditionalAccessExpressionSyntax>().First(c => c.WhenNotNull.Span.Contains(name.Span)).Expression,
+                        AssignmentExpressionSyntax { Parent: InitializerExpressionSyntax { Parent: BaseObjectCreationExpressionSyntax made } } => made,
+                        _ => null,
+                    };
+                    if (of == null) return null;
+                    var type = model.GetTypeInfo(of).Type ?? model.GetSymbolInfo(of).Symbol as ITypeSymbol;
+                    return type is INamedTypeSymbol { OriginalDefinition: { SpecialType: SpecialType.System_Nullable_T } } maybe && name.Parent is MemberBindingExpressionSyntax ? maybe.TypeArguments[0] : type;
+                }
+
+                static bool IsKnownWhole(INamedTypeSymbol type)
+                {
+                    for (INamedTypeSymbol? t = type; t != null; t = t.BaseType)
+                        if (t.TypeKind == TypeKind.Error) return false;
+                    return type.AllInterfaces.All(i => i.TypeKind != TypeKind.Error);
                 }
 
                 // Of a property that all may read only the set may be hidden.

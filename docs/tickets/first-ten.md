@@ -8,7 +8,7 @@ Our kits for launch (rulings R69 to R73). Each does what a proven kit of its arc
 | u02 Maren Sol, woman | Arts generator | Water, magic, Ascended | liked candidate: purple hooded cape, lantern staff |
 | u03 Veska Morrow, woman | Health spender | **Dark**, physical, Ascended | A: black hair, black and crimson coat, great sword |
 | u04 Bram Aldergrave, man | Breaker | Earth, physical, Ascended | new |
-| u05 Oriel Dawnmere, woman | Healer who cleanses | Light, magic, Ascended | C: gentle blonde, winged bell staff |
+| u05 Oriel Dawnmere, woman | Healer who cleanses | Light, magic, Ascended | C: gentle blonde, staff with a winged crystal of light |
 | u07 Dorrin Ashe, man | Tank | **Earth**, physical, 5★ | B: giant northern warrior in green armour, one massive shield, bare fist, no weapon |
 | u08 Pell Quickwick, man | Debuffer (resistance down) | Fire, magic, 5★ | new |
 | u10 Garrick Tolm, man | Wound stacker, critical | Water, physical, 5★ | new |
@@ -115,7 +115,7 @@ Starters: u07, u08, u10. The burning disc woman becomes u06, number eleven.
 
 **Config today:** smallest change of all. Skill 15% to 5%, Arts 20% to 30% with cleanse, True Arts 35% to 45% plus healing each second. Works without new code except passive 1.
 
-**Artist line:** Gentle protector. Soft upright pose, blonde hair, white and gold robe, staff taller than she is with a **winged bell** as large as her upper body, warm light falling from it.
+**Artist line:** Gentle protector. Soft upright pose, blonde hair, white and gold robe, staff taller than she is with a **winged crystal of light** as large as her upper body, warm light falling from it.
 
 ## u07 Dorrin Ashe: tank
 

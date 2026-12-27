@@ -158,6 +158,53 @@ namespace Game.Quests.Tests
             Assert.AreEqual("s2_4", _fights.Last().Stage);
         }
 
+        /// <summary>
+        /// T-101: he has gone on before the answer to Battle is there. No fight and no window opens over the next page. The fight that was paid is
+        /// there still: the next tap on Battle asks about it.
+        /// </summary>
+        [Test]
+        public void WhoHasGoneOnIsNotTakenIntoAFight([Values("starts", "open", "short")] string answer)
+        {
+            Tap("Stage/s2_4");
+            if (answer == "open") _calls.Battle = QuestCalls.Make(PaperMenu.Config, new StartBattleRequest { Stage = "s1_5", Units = new long[] { 102 } }, _menu.Player.Units, 6);
+            if (answer == "short") _menu.Player.Energy.Points = 0;
+            _menu.Hold = true;
+            Assert.IsTrue(_menu.Tap(MenuFrame.Main));
+            _menu.Pass(100);
+            Assert.IsTrue(_menu.Desk.Go(QuestPlaces.Columns));
+            _menu.Hold = false;
+            _menu.Pass(1500);
+            Assert.IsEmpty(_fights);
+            Assert.IsNotInstanceOf<OpenBattlePopUp>(_menu.Desk.PopUp);
+            Assert.IsNotInstanceOf<EnergyPopUp>(_menu.Desk.PopUp);
+            Assert.IsInstanceOf<Page>(_menu.Desk.Page);
+            if (answer != "starts") return;
+            Assert.IsNull(_menu.Desk.PopUp);
+            Assert.AreEqual(93, _menu.Desk.Player.Daily.Energy.Points, "it was paid");
+            _menu.Desk.Back();
+            _menu.Pass(900);
+            Tap(MenuFrame.Main);
+            Tap("GoOn");
+            Assert.AreEqual("s2_4", _fights.Single().Stage);
+        }
+
+        /// <summary>The same after he gave one up.</summary>
+        [Test]
+        public void WhoHasGoneOnReadsNothingAboutTheOldFight()
+        {
+            _calls.Battle = QuestCalls.Make(PaperMenu.Config, new StartBattleRequest { Stage = "s1_5", Units = new long[] { 102 } }, _menu.Player.Units, 6);
+            Tap("Stage/s2_4");
+            Tap(MenuFrame.Main);
+            _menu.Hold = true;
+            _menu.Tap("GiveUp");
+            _menu.Pass(100);
+            Assert.IsTrue(_menu.Desk.Go(QuestPlaces.Columns));
+            _menu.Hold = false;
+            _menu.Pass(1500);
+            Assert.IsNull(_menu.Desk.PopUp);
+            Assert.AreEqual(106, _menu.Desk.Player.Daily.Energy.Points);
+        }
+
         /// <summary>While the pop-up asks what is open, and when that is over by then, nobody is locked in.</summary>
         [Test]
         public void TheOpenOneIsOverMeanwhile()

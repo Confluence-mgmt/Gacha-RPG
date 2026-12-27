@@ -26,8 +26,8 @@ namespace Game.Equip
         private readonly Dictionary<(long Unit, int Slot), long> _is = new Dictionary<(long, int), long>();
         private readonly Dictionary<long, UnitSlotsLook> _worn = new Dictionary<long, UnitSlotsLook>();
         private readonly Dictionary<long, StatsInfo> _stats = new Dictionary<long, StatsInfo>();
-        private bool _works, _resets, _leaves;
-        private int _asked, _run;
+        private Work? _work;
+        private int _asked;
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
         public override MenuFoot Foot => MenuFoot.Dark;
@@ -104,11 +104,11 @@ namespace Game.Equip
                     yield return at;
                 }
             }
-            yield return Make.Part("Auto", "second-button", "bottom", 16, 1826, 300, 118, e => (e.Text, e.State) = (words.Text(TextIds.Auto), _works ? State.Loading : State.Normal));
-            yield return Make.Part("Finish", "main-button", "bottom", 349, 1812, 382, 132, e => (e.Text, e.State) = (words.Text(TextIds.Finish), _leaves ? State.Loading : State.Normal));
+            yield return Make.Part("Auto", "second-button", "bottom", 16, 1826, 300, 118, e => (e.Text, e.State) = (words.Text(TextIds.Auto), _work != null ? State.Loading : State.Normal));
+            yield return Make.Part("Finish", "main-button", "bottom", 349, 1812, 382, 132, e => (e.Text, e.State) = (words.Text(TextIds.Finish), _work?.Leaves == true ? State.Loading : State.Normal));
             yield return Make.Part("Reset", "main-button", "bottom", 764, 1826, 300, 118, e =>
             {
-                (e.Text, e.State) = (words.Text(TextIds.Reset), _resets ? State.Loading : State.Normal);
+                (e.Text, e.State) = (words.Text(TextIds.Reset), _work?.Resets == true ? State.Loading : State.Normal);
                 if (!Changed().Any()) e.Tint = "off";
             });
         }
@@ -121,7 +121,7 @@ namespace Game.Equip
                 Desk.Back();
                 return;
             }
-            if (_works) return;
+            if (_work != null) return;
             switch (step[0])
             {
                 case "Member":
@@ -131,7 +131,7 @@ namespace Game.Equip
                     if (Team[int.Parse(step[1])] is { } unit) Desk.Go(new WearPage(unit.Id, int.Parse(step[2]), Took));
                     break;
                 case "Auto":
-                    if (Desk.Player.Loaded && !Desk.Busy) _ = WorkAsync(AutoAsync);
+                    if (Desk.Player.Loaded && !Desk.Busy) _ = WorkAsync(new Work(false, false), AutoAsync);
                     break;
                 case "Reset":
                     if (!Changed().Any()) break;
@@ -146,18 +146,14 @@ namespace Game.Equip
         /// </summary>
         public override bool MayLeave()
         {
-            if (!_works || !_resets && !Desk.Busy) return true;
-            _leaves = true;
+            if (_work == null || !_work.Resets && !Desk.Busy) return true;
+            _work.Leaves = true;
             Show();
             return false;
         }
 
         /// <summary>What runs ends here, whatever it was about to ask. The same page may come back after another scene, and holds nobody then.</summary>
-        public override void Left()
-        {
-            _run++;
-            _works = _resets = _leaves = false;
-        }
+        public override void Left() => _work = null;
 
         private void Remember(long unit, int slot, long item)
         {
@@ -182,32 +178,33 @@ namespace Game.Equip
 
         private long Worn((long, int) at) => _is.TryGetValue(at, out var item) ? item : 0;
 
-        /// <summary>Several steps after each other, while the page stands there. What fails is told, and nothing is sent after it.</summary>
-        private async Task WorkAsync(Func<Func<bool>, Task> work)
+        /// <summary>Several steps after each other, as long as the page is shown. What fails is told, and nothing is sent after it.</summary>
+        private async Task WorkAsync(Work work, Func<Work, Task> steps)
         {
-            if (_works) return;
-            var run = ++_run;
-            _works = true;
+            if (_work != null) return;
+            _work = work;
             Show();
             Exception? fault = null;
-            try { await work(() => run == _run); }
+            try { await steps(work); }
             catch (Exception e) { fault = e; }
-            if (run != _run) return;
-            _works = _resets; // it waits for Retry
+            if (_work != work || work.Waits) return;
+            _work = null;
             Show();
-            if (_resets) return;
+            if (!Stands) return; // he has gone on, and it ends here
             // A question that got no answer or a refusal: the load below asks again, and says why if there is still none.
             if (fault != null && !(fault is RpcException)) Desk.Trouble(fault);
-            if (_leaves) Desk.Back();
+            if (work.Leaves) Desk.Back();
             else Desk.Load(this);
-            _leaves = false;
         }
+
+        /// <summary>Asked after each answer: nothing of it runs behind another page, and after another scene it is over.</summary>
+        private bool GoesOn(Work work) => _work == work && Stands;
 
         /// <summary>
         /// Each unit gets the best that is free and that the server lets it wear, from its first slot on. Nothing is taken from another unit, and what
         /// is worn stays when it is as good.
         /// </summary>
-        private async Task AutoAsync(Func<bool> still)
+        private async Task AutoAsync(Work work)
         {
             foreach (var unit in Team)
             {
@@ -216,16 +213,16 @@ namespace Game.Equip
                 {
                     // What is free, and what goes with what else is worn, is another thing after each step.
                     var now = await Desk.Server.Service<IEquipmentService>().GetUnitEquipment(new GetUnitEquipmentRequest { UnitId = unit.Id });
-                    if (!still()) return;
+                    if (!GoesOn(work)) return;
                     if (slot >= now.Unit.Slots.Length) break;
                     var best = now.Choices.Where(c => c.Slots[slot] == null).Select(c => c.Item).OrderByDescending(Worth).ThenBy(i => i.Item.Id).FirstOrDefault();
                     if (best == null || now.Unit.Slots[slot].Item is { } has && Worth(has).CompareTo(Worth(best)) >= 0) continue;
-                    if (await PutAsync(unit.Id, slot, best.Item.Id, false, still) is { } why)
+                    if (await PutAsync(unit.Id, slot, best.Item.Id, false, work) is { } why)
                     {
                         if (why != Stopped) Desk.Say(why);
                         return;
                     }
-                    if (_leaves) return;
+                    if (work.Leaves) return;
                 }
             }
         }
@@ -234,35 +231,33 @@ namespace Game.Equip
 
         private void Reset()
         {
-            _works = false; // it waited for Retry
-            _ = WorkAsync(ResetAsync);
+            var leaves = _work?.Leaves == true; // it waited for Retry
+            _work = null;
+            _ = WorkAsync(new Work(true, leaves), ResetAsync);
         }
 
         /// <summary>To its end: whoever wants to leave waits for it, and without the net it waits for Retry and then goes on.</summary>
-        private async Task ResetAsync(Func<bool> still)
+        private async Task ResetAsync(Work work)
         {
-            _resets = true;
-            Show();
-            try { await PutBackAsync(still); }
-            catch (RpcException e) when (still() && ServerFaults.Of(e) == ServerFault.NoAnswer)
+            try { await PutBackAsync(work); }
+            catch (RpcException e) when (GoesOn(work) && ServerFaults.Of(e) == ServerFault.NoAnswer)
             {
+                work.Waits = true;
                 var words = Desk.Words;
                 Desk.Open(new MessagePopUp(words.Text(Menu.TextIds.OfflineTitle), words.Text(Menu.TextIds.OfflineBody), null, words.Text(Menu.TextIds.Retry), Reset));
-                return;
             }
-            catch when (still())
+            catch when (GoesOn(work))
             {
-                _resets = _leaves = false; // whatever it was, it holds nobody. WorkAsync says why
+                work.Leaves = false; // whatever it was, he stays and reads it. WorkAsync says why
                 throw;
             }
-            if (still()) _resets = false;
         }
 
         /// <summary>
         /// The old item goes straight into its slot, and what was there comes off with it: so nobody ever stands there without anything, wherever
         /// it stops. Only a slot that was empty is emptied. One item that does not go is told at the end, the others come back.
         /// </summary>
-        private async Task PutBackAsync(Func<bool> still)
+        private async Task PutBackAsync(Work work)
         {
             string? why = null;
             foreach (var (at, item) in Changed().Select(c => (c.Key, c.Value)).OrderBy(c => c.Value == 0).ToArray())
@@ -272,26 +267,40 @@ namespace Game.Equip
                 // From one of these slots to another. Whoever else wears it by now keeps it.
                 var ours = item != 0 && _is.Any(i => i.Value == item && _before.ContainsKey(i.Key));
                 string? no;
-                try { no = await PutAsync(at.Unit, at.Slot, item, ours, still); }
-                catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.Refused)
+                try { no = await PutAsync(at.Unit, at.Slot, item, ours, work); }
+                catch (RpcException e) when (GoesOn(work) && ServerFaults.Of(e) == ServerFault.Refused)
                 {
                     no = ServerFaults.CodeOf(e); // it is not there any more
                 }
                 if (no == Stopped) return;
                 if (no != EquipmentErrorCodes.AlreadyThere && no != EquipmentErrorCodes.SlotEmpty) why ??= no; // done already: a step that was on its way when the scene ended may have come through
             }
-            if (why != null) Desk.Say(why);
+            if (why != null && GoesOn(work)) Desk.Say(why);
+        }
+
+        /// <summary>One tap on Auto equip or Reset, until its last step.</summary>
+        private sealed class Work
+        {
+            public Work(bool resets, bool leaves) => (Resets, Leaves) = (resets, leaves);
+
+            public bool Resets { get; }
+
+            /// <summary>The player wants to go, and it goes when this is through.</summary>
+            public bool Leaves { get; set; }
+
+            /// <summary>Without the net: its message stands there, and Retry goes on.</summary>
+            public bool Waits { get; set; }
         }
 
         /// <summary>It did not happen, and the player knows why already.</summary>
         private const string Stopped = "";
 
         /// <summary>One step. Null: it is done. Else why not, in a code that nobody told yet, or Stopped.</summary>
-        private async Task<string?> PutAsync(long unit, int slot, long item, bool take, Func<bool> still)
+        private async Task<string?> PutAsync(long unit, int slot, long item, bool take, Work work)
         {
             var request = Wearing.Request(unit, slot, item, take);
             var preview = await Desk.Server.Service<IEquipmentService>().GetEquipPreview(request);
-            if (!still()) return Stopped;
+            if (!GoesOn(work)) return Stopped;
             if (preview.Refused is { } code) return code;
             var done = await Wearing.SendAsync(Desk, request, preview.Seen, step =>
             {

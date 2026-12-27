@@ -159,6 +159,7 @@ namespace Game.MenuPages
         private void Ask(AskFriendRequest request, CodePopUp? popUp) => Do(request, (s, r) => s.Service<IFriendService>().AskFriend(r), reply =>
         {
             if (popUp != null) Desk.Close(popUp);
+            if (!Stands) return;
             var words = Desk.Words;
             var text = reply.Friend is { } friend ? words.Text(TextIds.FriendsNow, ("player", Said.Player(words, friend.Tag))) : words.Text(TextIds.AskSent);
             Desk.Open(new MessagePopUp(words.Text(TextIds.AskFriend), text, words.Text(Menu.TextIds.Close)));

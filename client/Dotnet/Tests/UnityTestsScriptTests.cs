@@ -262,6 +262,27 @@ namespace Game.Client.Tests
         }
 
         /// <summary>
+        /// Run 52031110486: Unity stood still before the first test, waited 7 minutes for its end, and the gallery and one more assembly were never drawn.
+        /// It is seen early, says where it stands and starts once more. Then all pictures are there, and nothing of ours was red.
+        /// </summary>
+        [TestCase(true)]
+        [TestCase(false)]
+        public void AUnityThatHangsBeforeAnyTestStartsOnceMore(bool pictures)
+        {
+            var one = "PlayMode Game.A.Tests" + (pictures ? " Pictures" : "");
+            var run = Run(one.Replace(' ', '-'), Good, 0, screen: pictures ? "" : null, early: 1);
+            Assert.AreEqual(0, run.Code, run.Text);
+            StringAssert.IsMatch(@"(?s)Game\.A\.Tests began no test within 2s\. Its stacks:.*of a living process.*\nunity: it hung by itself before any test, so it starts once more\n", run.Text);
+            Assert.AreEqual(2, run.Calls.Count(c => c == one));
+            CollectionAssert.Contains(run.Left.Keys, one.Replace(' ', '-').Replace("Game.A.Tests-Pictures", "Pictures-Game.A.Tests") + "-again1.xml");
+
+            var twice = Run(one.Replace(' ', '-'), Good, 0, screen: pictures ? "" : null, early: 2);
+            Assert.AreEqual(1, twice.Code, "only once: " + twice.Text);
+            Assert.AreEqual(2, twice.Calls.Count(c => c == one));
+            if (!pictures) Assert.AreEqual("PlayMode Game.B.Tests", twice.Calls.Last(), "and the next has its turn");
+        }
+
+        /// <summary>
         /// GitHub ends a step that takes too long, and the next one gives the licence back. A Unity that still runs would go on using it. Also one that
         /// does not listen, and one whose stacks are just being written.
         /// </summary>
@@ -320,6 +341,8 @@ namespace Game.Client.Tests
             Assert.GreaterOrEqual(screens, 60, "the test does not find them any more");
             var pictures = Start + Start * (Drawing().Length + moreAssemblies) + Screen * (screens + moreScreens) + Gallery;
             Assert.LessOrEqual(pictures, Number(Script, Latest));
+            // Today a Unity that hangs before its first test costs none of them: until it is seen, its stacks, until it is gone.
+            if (moreScreens == 0) Assert.LessOrEqual(pictures + Number(Script, @"SECONDS \+ \$\{UNITY_FIRST:-(\d+)\}") + 60 + 20, Number(Script, Latest));
             // The same run: 136 s before the tests, 1116 s for them, of which 345 s went to the tests that make pictures, 145 s after the pictures.
             Assert.LessOrEqual(136 + (1116 - 345) + pictures + 145, 55 * 60, "the whole job");
         }
@@ -391,7 +414,7 @@ namespace Game.Client.Tests
         /// mode: the call that the test is about, such as EditMode or PlayMode-Game.A.Tests. PlayMode means both assemblies. hangs: names of
         /// tests of Game.A, and the first of them that is not filtered out hangs. assets: with the assemblies of the real project.
         /// </summary>
-        private static (int Code, string Text, Dictionary<string, string> Left, string[] Calls, string[] Ways) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", string hangs = "", bool assets = false, string? screen = null, byte[]? picture = null, bool draws = true, string? signal = null, string how = "", int limit = 0, int latest = 1620)
+        private static (int Code, string Text, Dictionary<string, string> Left, string[] Calls, string[] Ways) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", string hangs = "", bool assets = false, string? screen = null, byte[]? picture = null, bool draws = true, string? signal = null, string how = "", int limit = 0, int latest = 1620, int early = 0)
         {
             var temp = Directory.CreateTempSubdirectory("client-unity-").FullName;
             try
@@ -416,13 +439,13 @@ namespace Game.Client.Tests
                 if (picture != null) File.WriteAllBytes(temp + "/client/Assets/a b.png", picture);
                 // The real gdb needs a real Unity. sudo, because the one of a GitHub machine takes a path of its own.
                 Directory.CreateDirectory(temp + "/bin");
-                File.WriteAllText(temp + "/bin/gdb", $"#!/usr/bin/env bash\nwhile [ \"$1\" != -p ]; do shift; done\nkill -0 $2 && echo '#0 Loop::Forever () of a living process, seen by {Mail}'\n{(how == "stacks" ? "sleep 60" : "")}\n");
+                File.WriteAllText(temp + "/bin/gdb", $"#!/usr/bin/env bash\nwhile [ $# -gt 0 ]; do [ \"$1\" != -p ] || break; shift; done\nkill -0 $2 && echo '#0 Loop::Forever () of a living process, seen by {Mail}'\n{(how == "stacks" ? "sleep 60" : "")}\n");
                 File.WriteAllText(temp + "/bin/sudo", "#!/usr/bin/env bash\nshift; exec \"$@\"\n");
                 // The screen, too: the real one needs what may not be on this machine. Each says "command not found" as long as it is not installed.
                 var missing = screen == "packages missing" || screen == "no packages";
                 File.WriteAllText(temp + "/bin/apt-get", $"#!/usr/bin/env bash\n[ '{screen}' = 'packages missing' ] || exit 100\n[ $1 != install ] || mv {temp}/later/* {temp}/bin/\n");
                 Directory.CreateDirectory(temp + "/later");
-                File.WriteAllText($"{temp}/{(missing ? "later" : "bin")}/Xvfb", $"#!/usr/bin/env bash\n[ '{screen}' != 'no server' ] || exit 1\ntrap 'echo the X server is gone > {temp}/gone; exit' TERM\necho 7 >&3\nwhile :; do sleep 0.1; done\n");
+                File.WriteAllText($"{temp}/{(missing ? "later" : "bin")}/Xvfb", $"#!/usr/bin/env bash\n[ '{screen}' != 'no server' ] || exit 1\ntrap 'echo the X server is gone > {temp}/gone; exit' TERM\necho 7 >&3\nfor _ in $(seq 1200); do sleep 0.1; done\n");
                 File.WriteAllText($"{temp}/{(missing ? "later" : "bin")}/glxinfo", $"#!/usr/bin/env bash\n[ '{screen}' != 'no OpenGL' ] || {{ echo Error: unable to open display; exit 255; }}\n[ $DISPLAY = :7 ] || exit 3\n" +
                     $"echo OpenGL renderer string: llvmpipe\necho 'OpenGL core profile version string: {(screen == "old OpenGL" ? "3.3" : "4.5")} (Core Profile) Mesa'\n");
                 if (filter == null) File.Copy(Path.Combine(ClientFolder.Path, "ci/redact.py"), temp + "/client/ci/redact.py");
@@ -441,6 +464,9 @@ while [ $# -gt 0 ]; do
 done
 echo ""$mode${{assembly:+ $assembly}}${{without:+ $without}}"" >> {temp}/calls
 [ ""$way"" = -nographics ] && echo ""$way, ${{DISPLAY:-no screen}}"" >> {temp}/ways || echo ""$way, $DISPLAY $LIBGL_ALWAYS_SOFTWARE $GALLIUM_DRIVER $GAME_PICTURES"" >> {temp}/ways
+echo ""$name"" >> {temp}/starts
+# It hangs before any test, the first times that this assembly starts.
+if [ $mode = PlayMode ] && [ $name = {mode} ] && [ $(grep -cxF ""$name"" {temp}/starts) -le {early} ]; then echo on the way > ""$log""; exec sleep 300; fi
 cat {temp}/log > ""$log""
 [ ""$way"" = -nographics ] || printf '%s\n' '    Renderer: pretend llvmpipe' 'pictures time: 1 s drawing' 'pictures time: 2 s drawing' >> ""$log""
 if [ $name != {mode} ] && [ $mode != {mode} ]; then [ $mode = settings ] || cat {temp}/good.xml > ""$xml""; exit 0; fi
@@ -460,12 +486,12 @@ exit {unity}
                         File.CreateSymbolicLink(temp + "/few/" + program, ClientFolder.Run("bash", "", null, "-c", "readlink -f $(command -v " + program + ")").Text.Trim());
                     path = temp + "/bin:" + temp + "/few";
                 }
-                var seconds = limit > 0 ? limit : hangs.Length > 0 && (signal == null || how == "stacks") ? 2 : 60;
+                var seconds = limit > 0 ? limit : (hangs.Length > 0 && early == 0) && (signal == null || how == "stacks") ? 2 : 60;
                 // As a step of GitHub does it: "exec", so that the script itself gets the signal. $$ is its number, also in here.
                 // GitHub gives it 10 s after the signal, this busy machine 30. What it prints goes to a file: a leftover would hold a pipe open, and
                 // whoever reads that would wait for the leftover.
                 var cut = signal == null ? "" : $"( for _ in $(seq 600); do [ -s {temp}/hangs ] && break; sleep 0.1; done; sleep {(how == "stacks" ? 4 : 1)}; kill -{signal} $$; for _ in $(seq 300); do kill -0 $$ || exit; sleep 0.1; done; kill -9 $$ ) > {temp}/cut 2>&1 & ";
-                var (code, text) = ClientFolder.Run("bash", "", new() { ["UNITY_PASSWORD"] = secret, ["UNITY_LIMIT"] = seconds.ToString(), ["UNITY_LATEST"] = latest.ToString(), ["PATH"] = path, ["DISPLAY"] = "" },
+                var (code, text) = ClientFolder.Run("bash", "", new() { ["UNITY_PASSWORD"] = secret, ["UNITY_LIMIT"] = seconds.ToString(), ["UNITY_LATEST"] = latest.ToString(), ["UNITY_FIRST"] = early > 0 ? "2" : "120", ["PATH"] = path, ["DISPLAY"] = "" },
                     "-c", $"{cut}exec bash {temp}/client/ci/unity-tests.sh{(screen == null ? "" : " pictures")}{(signal == null ? "" : $" > {temp}/shown 2>&1")}");
                 if (signal != null) text = File.ReadAllText(temp + "/shown") + ClientFolder.Run("bash", "", null, "-c", $"kill -0 $(cat {temp}/hangs) 2> /dev/null && {{ echo Unity lives on; kill -9 $(cat {temp}/hangs); }} || echo Unity is gone").Text;
                 string[] Told(string file) => File.Exists(temp + "/" + file) ? File.ReadAllLines(temp + "/" + file) : Array.Empty<string>();

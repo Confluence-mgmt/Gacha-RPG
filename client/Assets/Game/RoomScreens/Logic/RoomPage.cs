@@ -65,7 +65,7 @@ namespace Game.RoomScreens
             }
         }
 
-        public override bool MainReady => !_asks && (_session.Line != RoomLine.Open || _session.Room?.Stage != RoomStage.Lobby || HasUnits);
+        public override bool MainReady => !_asks && _rests <= 0 && Main == _means && (_session.Line != RoomLine.Open || _session.Room?.Stage != RoomStage.Lobby || HasUnits);
 
         /// <summary>As many as come along as the room is now. That changes when somebody goes.</summary>
         private bool HasUnits => _session.You is { } you && you.Units.Length > 0 && you.Units.Length >= you.Brings;
@@ -255,8 +255,9 @@ namespace Game.RoomScreens
                 _ended = result.Fight;
                 Desk.Open(new ResultPopUp(_session, result, Stage, _session.IsHost, Again));
             }
+            var rested = _rests > 0;
             _rests -= milliseconds;
-            Means();
+            fresh |= !Means() || rested && _rests <= 0; // it looks dull while it rests
             if (fresh) Show();
         }
 

@@ -74,6 +74,7 @@ namespace Game.Home
 
         public override void Tapped(string id)
         {
+            if (Desk.Busy) return; // what does not fit into the box is said here
             if (id == "Close") Desk.Close(this);
             else if (id == "Older") Turn(() => _pages.Add(_mail!.Mail[_mail.Mail.Length - 1].Id));
             else if (id == "Newer") Turn(() => _pages.RemoveAt(_pages.Count - 1));

@@ -174,6 +174,23 @@ namespace Game.Equip.Tests
             Assert.IsFalse(menu.Desk.Player.Items.Any(i => i.Id == 303));
         }
 
+        /// <summary>T-101: "Use what I have" asks the server several times. Who has gone on asks no more.</summary>
+        [Test]
+        public void WhoHasGoneOnAsksNoMore()
+        {
+            using var menu = Open(EquipPlaces.Enhance);
+            menu.Tap("Card/0");
+            menu.Pass(1000);
+            menu.Hold = true;
+            var before = menu.Server.Calls.Length;
+            Assert.IsTrue(menu.Tap("Fill"));
+            Assert.IsTrue(menu.Desk.Go(EquipPlaces.List));
+            menu.Hold = false;
+            menu.Pass(1000);
+            Assert.AreEqual(1, menu.Server.Calls.Skip(before).Count(c => c == "GetEnhancePreview"));
+            Assert.IsNull(menu.Desk.PopUp);
+        }
+
         /// <summary>"Use what I have" takes the copies that nobody ever grew, and none of the others.</summary>
         [Test]
         public void GrownCopiesAreNotTakenByItself()

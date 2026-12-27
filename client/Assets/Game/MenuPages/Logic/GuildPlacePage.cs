@@ -161,7 +161,7 @@ namespace Game.MenuPages
             foreach (var e in List.Walked(Pushed)) Change(e);
         }
 
-        public override void Left() => _search.End();
+        public override void Covered() => _search.End();
 
         private protected override void ListTapped(string id)
         {
@@ -271,7 +271,8 @@ namespace Game.MenuPages
 
         private void Entry(Guid entry, Func<Game.Net.GameConnection, GuildEntryRequest, MagicOnion.UnaryResult<GuildDoneReply>> call) => Do(new GuildEntryRequest { RequestId = Guid.NewGuid(), EntryId = entry }, call);
 
-        private void Tell(string title, string text) => Desk.Open(new MessagePopUp(Desk.Words.Text(title), Desk.Words.Text(text), Desk.Words.Text(Menu.TextIds.Close)));
+        /// <summary>What became of a step. Who has gone on meanwhile sees it in the lists.</summary>
+        private void Tell(string title, string text) => _ = Stands && Desk.Open(new MessagePopUp(Desk.Words.Text(title), Desk.Words.Text(text), Desk.Words.Text(Menu.TextIds.Close)));
     }
 
     /// <summary>Name and words of a guild, and whether anybody may come in: to found one and to change it. It stays open until the server has taken it.</summary>

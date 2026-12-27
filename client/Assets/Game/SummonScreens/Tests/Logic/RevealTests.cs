@@ -411,6 +411,43 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual("u06", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
         }
 
+        /// <summary>T-101: he has gone on before the answer to his pull is there. The bell waits for him at the tab, and rings when he is back.</summary>
+        [Test]
+        public void TheBellWaitsForWhoHasGoneOn([Values("forward", "home")] string way)
+        {
+            var (menu, summon) = SummonScreenTests.Open(_folder, null, new MenuPlace("Units", () => new Elsewhere()));
+            using var _1 = menu;
+            summon.Next.Enqueue(FakeSummon.One("u06", SummonTier.Ascended));
+            menu.Start();
+            SummonScreenTests.ToBanner(menu, "ba_lim");
+            var had = menu.Desk.Player.Crystals;
+            menu.Tap("Single");
+            menu.Pass(300);
+            menu.Hold = true;
+            menu.Tap("Yes");
+            menu.Pass(100);
+            Assert.IsTrue(menu.Desk.Go(way == "home" ? MenuFrame.Home : "Units"));
+            menu.Hold = false;
+            menu.Pass(1500);
+            Assert.IsNull(menu.Desk.PopUp);
+            Assert.Less(menu.Desk.Player.Crystals, had, "it is paid");
+            Assert.AreEqual("!", menu.Part("Tabs/Summon").Mark);
+            var units = menu.Player.Units.Count;
+            if (way == "home") menu.Tap("Tabs/Summon");
+            else menu.Desk.Back();
+            menu.Pass(1500);
+            Assert.AreEqual("u06", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
+            Assert.AreEqual(units, menu.Player.Units.Count, "the same one");
+            ToTheEnd(menu);
+            Assert.IsEmpty(Directory.GetFiles(_folder));
+        }
+
+        private sealed class Elsewhere : MenuPage
+        {
+            public override string? Title => "Elsewhere";
+            public override IEnumerable<Element> Parts() => Array.Empty<Element>();
+        }
+
         /// <summary>Two from before come one after the other, the oldest first.</summary>
         [Test]
         public void TwoFromBefore()

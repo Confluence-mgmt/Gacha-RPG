@@ -127,7 +127,7 @@ namespace Game.Units.Tests
         }
 
         [Test]
-        public void TheKeyboardGoesWithThePage()
+        public void TheKeyboardGoesWithThePage([Values("back", "forward", "tab", "scene")] string way)
         {
             var keys = new Keys();
             Typing.Start = _ => keys;
@@ -136,9 +136,13 @@ namespace Game.Units.Tests
             menu.Pass(300);
             menu.Tap("Search");
             menu.Pass(50);
-            menu.Tap("Back");
-            menu.Pass(1000);
-            Assert.IsFalse(keys.Open);
+            Assert.IsTrue(keys.Open);
+            if (way == "back") menu.Tap("Back");
+            else if (way == "forward") menu.Tap("Card/0");
+            else if (way == "tab") menu.Tap("Tabs/Home");
+            else menu.Desk.End();
+            Assert.IsFalse(keys.Open, "at once");
+            if (way != "scene") menu.Pass(1000);
         }
 
         [Test]
