@@ -31,3 +31,15 @@ One list for the one review before launch (spec, Phase 9). Whoever finds a quest
 | The random id of an account tells when it was made, and histories keep it after a deletion. Does that make them pseudonymous, so that they are still personal data? | They stay, see above. The id leads to no name, login or device | T-062 |
 | Words that support took away from a guild (name, text) stay with us as proof, also after the player who typed them deleted the account. We do not keep who typed them. For how long may we? | They stay | T-056 |
 | Apps made with Unity may send Unity some data about the phone by themselves. What must the privacy text say about it? | Reports to Unity we find are switched off where that is possible (T-008) | T-006 |
+
+
+## The first ten units (R69)
+
+| Question | What the game does until then |
+|---|---|
+| Ten launch units follow the function of one kit each of a known game, with our own names, texts, looks and numbers. Is the sum of them a problem, in the US, the EU and Japan? | Built that way, each with parts of its own |
+| Does it get worse together with screens in the same places as in that game? | Pictures, frames, words and colours are ours |
+| Are there patents on the mechanics we use (gauge, break, chains of Arts, raids), above all in Japan? | Not searched |
+| May tickets, notes and old commits in a public repo name the other game and its characters? | Names stay out of the product; the repo names the game in many places |
+| Our first tank is a huge northern strongman with one giant shield and bare fists, inspired by a character of another game. How far must he be from it? | Own face, hair, shield, colours, story; no picture of the other one used |
+| Would Apple see 4.1 in it, and can we ask before we hand it in? | Nobody asked yet |
