@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T00:02Z | T-090 second round, T-101 written
+Heartbeat: 2026-12-27T00:03Z | T-088: server review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,7 +25,7 @@ Enough to pick each one up again after a crash.
 | T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits until the person has time to set up fal.ai: do not ask again, look for the key at check-ins | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
 | T-092 a closed app goes on with the same fight (PR 137): 74ba8d2, green, strict review runs; has the repair of the unsteady arena test (fbf99a5) | reviewer | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
 | T-082 part 1 co-op rooms (PR 136): fb86efb refused (stuck at the door after the idle end, a tap without a line swallowed, double tap on Start stops it, eight small ones, tests); repair runs, second look by a1f56d52bd3acc4ad. Then part 2 raid with a view that shows a fight run by the server (steps fed by the server, joining in the middle, only own units, hash, end into the room), part 3 arena, then strangers and changing the boss in a room | worker | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
-| T-088 raids hold on a bad line (PR 135): a9c1c72, green; review of the bots refused (judge blames a right server: own tap in a hole, silence measured in bytes), numbers confirmed: 0 breaks in 316 min; builder repairs tools/roombots, also: auto counts only requests and answers as a sign of life, the end of the connection every message (a phone in the background made auto flap); pushes only after the server review (a67d0c0b7c3308067) | worker, reviewer | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
+| T-088 raids hold on a bad line (PR 135): a9c1c72 refused twice, both small (server: no bug, one unsteady test and missing ones; bots: judge blames a right server); builder repairs all and adds: auto counts only requests and answers as a sign of life, the end of the connection every message. Second look: a67d0c0b7c3308067 (server), a228d8347f2687c34 (bots) | worker | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
 | T-099 the full test of the app is green (PR 139): 989bb60, review by aa978304c3a2d7ef4 runs; after the merge look at the Unity run: 23 Boot tests, 21 faults, time | reviewer | - | claude/T-099-green-pictures | ../Gacha-RPG-T-099 |
 | T-096 word lists, the last gaps (PR 140): c5f9a04, green, review by aef885eba5cf1be24 runs. Later: the cause in NameFilter.HasBadWord (letter and digit that reads like it count as one run) | reviewer | - | claude/T-096-words | ../Gacha-RPG-T-096 |
 | T-090 the file with the own data reaches the player (PR 138): 908966c, green, second look by ae05aa31b17d6c40f runs; merges after T-092, then joins: keep `taps` and AccountPlaces.All(), only the "export" assertions go | reviewer | - | claude/T-090-hand-over | ../Gacha-RPG-T-090 |
