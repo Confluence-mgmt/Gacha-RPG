@@ -19,13 +19,20 @@ namespace Game.SummonScreens.Tests
     public sealed class RevealTests
     {
         private string _folder = "";
+        private (Action<Sound, float>? Opened, Func<bool>? Still, Func<bool>? Calm) _unity;
 
         [SetUp]
-        public void NewPhone() => _folder = Path.Combine(Path.GetTempPath(), "pulls-" + Guid.NewGuid().ToString("N"));
+        public void NewPhone()
+        {
+            _folder = Path.Combine(Path.GetTempPath(), "pulls-" + Guid.NewGuid().ToString("N"));
+            _unity = (RevealPopUp.Opened, RevealPopUp.Still, RevealPopUp.Calm);
+        }
 
+        /// <summary>In Unity SummonFeature says these three once for the whole app: as they were, not empty.</summary>
         [TearDown]
         public void ThrowAway()
         {
+            (RevealPopUp.Opened, RevealPopUp.Still, RevealPopUp.Calm) = _unity;
             if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
         }
 
@@ -168,6 +175,26 @@ namespace Game.SummonScreens.Tests
                 Assert.AreEqual((0f, 0f), (menu.Part("Portal").Turn, menu.Part("Portal/Light").Turn));
             }
             finally { (RevealPopUp.Opened, RevealPopUp.Still) = (null, null); }
+        }
+
+        /// <summary>
+        /// What Unity tells the portal once, at the start of the app, is still there after these tests: the scene tests come after them in the
+        /// same app, and without it their portal is silent (T-169).
+        /// </summary>
+        [Test]
+        public void WhatUnityToldThePortalStays()
+        {
+            Action<Sound, float> opened = (_, _2) => { };
+            Func<bool> still = () => false, calm = () => false;
+            (RevealPopUp.Opened, RevealPopUp.Still, RevealPopUp.Calm) = (opened, still, calm);
+            foreach (var test in new Action<RevealTests>[] { t => t.TheRingTurnsUnderTheFinger(), t => t.EachTierAtEachStep(true), t => t.TheBurstIsSmallAndShort(true), t => t.EachPortalIsHeard(false), t => t.ALongFrameSwallowsNoSound(450) })
+            {
+                var other = new RevealTests();
+                other.NewPhone();
+                try { test(other); }
+                finally { other.ThrowAway(); }
+                Assert.AreEqual((opened, still, calm), (RevealPopUp.Opened, RevealPopUp.Still, RevealPopUp.Calm));
+            }
         }
 
         /// <summary>Opens a reveal of these alone, on a list without anything else in front.</summary>
