@@ -110,7 +110,11 @@ namespace Game.Results.Tests
             OverlayScreen? overlay = null;
             yield return Until(() => (screen = One<BattleScreen>()) != null && (overlay = One<OverlayScreen>()) != null && screen!.Fight != null && overlay!.Overlay != null, "the fight");
             screen!.Fight!.SkipMoment();
-            for (var i = 0; i < 5000 && !screen.Fight.IsOver; i++) screen.Fight.Pass(.1f);
+            for (var i = 0; i < 5000 && !screen.Fight.IsOver; i++)
+            {
+                screen.Fight.Pass(.1f);
+                if ((screen.Fight.Clock.Holds & Hold.Saving) != 0) yield return null; // faster than anybody plays: the phone keeps the taps
+            }
             Assert.IsTrue(screen.Fight.IsOver);
             yield return Until(() =>
             {

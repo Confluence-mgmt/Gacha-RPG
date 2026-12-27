@@ -97,7 +97,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-089 | The first start, and the start after a deletion | serial | T-081 | merged |
 | T-090 | The file with my data really reaches me | serial | T-081, T-089 | merged |
 | T-091 | A real list of words for names | parallel | T-055 | merged |
-| T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | approved c69742197f38c6d32e5cb30996a542b3b458541f |
+| T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | merged |
 | T-093 | No file that every ticket has to change | serial | T-055, T-085, T-087, T-091 | merged |
 | T-094 | Art tools for key poses in pixels | parallel | T-036, T-037 | merged |
 | T-095 | Enough crystals for a free player, every month | parallel | T-049, T-085 | merged |
@@ -139,5 +139,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-131 | The burning state | serial | T-130 | todo |
 | T-132 | Faster items | serial | T-131 | todo |
 | T-133 | Strength that grows | serial | T-132 | todo |
-| T-134 | The kits of the first ten units | serial | T-128, T-129, T-130, T-131, T-132, T-133 | todo |
+| T-134 | The kits of the first ten units | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
+| T-136 | Heroes come through a portal, and no bells | serial | T-076 | todo |
+| T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | todo |
