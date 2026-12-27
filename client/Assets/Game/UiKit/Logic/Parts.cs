@@ -368,7 +368,7 @@ namespace Game.UiKit
         {
             var b = p.Box;
             p.Plate("card", p.E.Tint ?? "edge");
-            p.Picture("/Art", b.Grown(-10), p.E.Art ?? "place", "", "art", true);
+            p.Picture("/Art", b.Grown(-10), p.ForBanner(p.E.Art ?? "place"), "", "art", true);
             p.Picture("/Band", b.Part(10, b.Height - 74, b.Width - 20, 64), "band", "shade", "box");
             p.Word("/Title", b.Part(24, b.Height - 74, b.Width - 48, 64), p.E.Text, "button", "left");
             // What kind it is stands at the left, how long it stays at the right.
@@ -566,6 +566,9 @@ namespace Game.UiKit
             /// </summary>
             private (string Picture, string Tint) InColor(string picture, string tint) =>
                 tint != "" && _look.Has(picture + "-" + tint) ? (picture + "-" + tint, "") : (picture, tint);
+
+            /// <summary>A tall picture loses its best part on a wide card. A look may bring another cut of it, such as place-banner.</summary>
+            public string ForBanner(string picture) => _look.Has(picture + "-banner") ? picture + "-banner" : picture;
 
             public void Picture(string name, Box box, string picture, string tint, string counts, bool cover = false)
             {

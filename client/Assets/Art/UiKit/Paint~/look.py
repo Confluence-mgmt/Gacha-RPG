@@ -121,7 +121,7 @@ N1=dict(zip('house helmet swords chest bell book gift scroll bag'.split(),S1));N
 for n,s in dict(home='house',units='helmet',equip='swords',shop='chest',summon='portal',book='book',gift='gift',news='scroll',chest='chest',gold='coin',crystal='crystal',star='star',mission='board',lock='lock',tick='tick',energy='bolt',new='bang',blade='blade',staff='staff',bow='bow',shield='shield',potion='potion',lantern='lantern',horn='horn',ring_item='ring',boots='boots',heart='heart').items(): save('icon_'+n,fit(A[s],192,192,.98))
 for n,g in zip(EL,(G[0],G[1],G[2],G[3],G[4])): save('element_'+n,fit(g,192,192,.99))
 yy,xx=np.mgrid[0:512,0:512];q=np.hypot(xx-255.5,yy-255.5);k=np.clip((q-190)/60,0,1);v=np.interp(k,[0,.08,.12,.3,.6,.86,.9,1],[20,20,150,255,215,130,20,20]);al=np.clip(q-189,0,1)*np.clip(251-q,0,1);save('ring',Image.fromarray(np.dstack([v,v,v,al*255]).astype('u1')).resize((256,256),Image.LANCZOS))
-em=trim(key(raw('emblem_hero')));o=Image.new('RGBA',(464,440));e=fit(em,464,440,.97);shadow(o,e,0,0,9,.9,6);save('icon_arena-skill',o);SL['icon_arena-skill']=0;save('icon_arena',fit(A['swords'],192,192,.98))
+em=trim(key(raw('emblem_shard')));o=light(464,440,.5,.52,.36,.36,'#7A4CFF',.75);e=fit(em,464,440,.97);shadow(o,e,0,0,9,.9,6);save('icon_arena-skill',o);SL['icon_arena-skill']=0;save('icon_arena',fit(A['swords'],192,192,.98))
 def tile(n,k,round_=False):
     o=Image.new('RGBA',(144,144));w=144;q=(lambda i:[(72+(72-i)*math.cos(a*math.pi/30),72+(72-i)*math.sin(a*math.pi/30)) for a in range(60)]) if round_ else (lambda i:cutc(w,w,i,24-i*.6))
     for i,g in ((0,[(0,INK),(1,INK)]),(5,GOLD),(13,[(0,INK),(1,INK)])): lay(o,grad(w,w,g),mask(w,w,q(i)))
@@ -136,7 +136,7 @@ def scene(n,w,h,cx,cy,z,dark,up=1.5):
 def grad2(w,h): y=np.linspace(0,1,h)[:,None];a=np.zeros((h,w,4),'u1');a[...,:3]=(10,3,26);a[...,3]=(210*np.clip((y-.45)/.55,0,1)**1.3);return Image.fromarray(a)
 def big(name,sc,w,h,cx,cy,z,dark,up):
     m=5;b=scene(sc,(w-2*m)*2,(h-2*m)*2,cx,cy,z,dark,up);f=frame(w-2*m,h-2*m,2,18,b,38,1.25);o=Image.new('RGBA',(w*2,h*2));o.alpha_composite(f,(2*m,2*m));save(name,o);SL[name]=0
-big('button-arena','arena',353,160,.5,.0,1.12,.30,1.9);big('button-boots','exploring',360,160,.9,.12,1.25,.30,1.75);big('button-home','town',353,162,.5,.12,1.18,.30,1.9);big('button-friend','join',360,162,.5,.25,1.15,.40,1.25)
+big('button-check','missions',290,126,.5,.35,1.0,.10,1.55);big('button-arena','arena',353,160,.5,.0,1.12,.30,1.9);big('button-boots','exploring',360,160,.9,.12,1.25,.30,1.75);big('button-home','town',353,162,.5,.12,1.18,.30,1.9);big('button-friend','join',360,162,.5,.25,1.15,.40,1.25)
 sky=raw('home_heroes')
 RD=trim(key(raw('frame_a_round')))
 def disc(name,inside,size,inner,scale=1.0,halo=None,down=True):
@@ -179,17 +179,17 @@ for n,s,c in (('home','house','heal'),('units','helmet','physical'),('equip','sw
 tab('tab_on-target_all','house','chosen',True);tab('tab_on-home','house','chosen',True)
 for n,q in (('units','helmet'),('equip','swords'),('shop','chest'),('summon','portal'),('book','book')): tab('tab_on-'+n,q,'chosen',True)
 # ---- the bars
-def bartop():
+def bartop(name,E,lines):
     W,H=2160,730;o=enamel(W,H,'bar');t=cover(sky.crop((0,0,1536,620)),W,H).convert('RGBA');t=shade(t,1.5);t.putalpha(120);o.alpha_composite(t)
     o.alpha_composite(light(W,H,.5,.72,.32,.5,'#FF8A3A',.55));a=np.zeros((H,W,4),'u1');a[...,:3]=(10,4,30);a[...,3]=np.clip(1-np.linspace(0,1,H)[:,None]*2.4,0,1)*200;o.alpha_composite(Image.fromarray(a))
     out=Image.new('RGBA',(W,H))
-    low=lambda i:[(-9,-9),(W+9,-9),(W+9,690-i),(1400+i*.4,690-i),(1310+i*.2,730-i),(850-i*.2,730-i),(760-i*.4,690-i),(-9,690-i)]
+    low=lambda i:[(-9,-9),(W+9,-9),(W+9,E-i),(1400+i*.4,E-i),(1310+i*.2,730-i),(850-i*.2,730-i),(760-i*.4,E-i),(-9,E-i)]
     for i,g in ((0,[(0,INK),(1,INK)]),(4,[(0,'#FFE79A'),(.93,'#FFE79A'),(.955,'#D9942B'),(1,'#8E4F16')]),(12,IRON),(22,[(0,'#FFE79A'),(.95,'#8E4F16'),(1,'#FFD766')]),(28,[(0,INK),(1,INK)])): lay(out,grad(W,H,g),mask(W,H,low(i),2))
     lay(out,o,mask(W,H,low(31),2));d=ImageDraw.Draw(out)
-    for x0,x1 in ((0,850),(1300,W)):
+    for x0,x1 in ((0,850),(1300,W)) if lines else ():
         for y,c in ((484,INK),(486,'#8E4F16'),(488,'#FFD766'),(490,'#D9942B'),(492,INK)): d.line([(x0,y),(x1,y)],fill=c,width=2)
-    save('bar_top',out);SL['bar_top']=0
-bartop()
+    save(name,out);SL[name]=0
+bartop('bar_top',690,True);bartop('bar_top-panel',720,False) # the second one for the Shop, whose two lines of text lie lower
 w,h=1080,592;o=grad(w,h,[(0,'#2C1F6E'),(.35,'#1B1048'),(1,'#120930')]);o.alpha_composite(light(w,h,.5,0,.7,.55,'#6A4CE0',.7));o.alpha_composite(light(w,h,.5,1.05,.6,.35,'#7A3CC8',.45))
 t=shade(cover(sky.crop((0,0,1536,560)),w,h).convert('RGBA'),1.4);t.putalpha(70);o.alpha_composite(t)
 p=Image.new('RGBA',(w*2,h*2));d=ImageDraw.Draw(p)
@@ -202,6 +202,7 @@ def trimline(y0,up=False):
 trimline(0);trimline(h-17,True)
 a=np.zeros((h,w,4),'u1');a[17:50,:,:3]=(6,2,16);a[17:50,:,3]=np.linspace(200,0,33)[:,None];o.alpha_composite(Image.fromarray(a));save('bar_bottom',o);SL['bar_bottom']=20
 # ---- pictures
+g=raw('home_heroes');W,H=g.size;save('place-banner',shade(g.crop((round(W*.30),round(H*.43),round(W*.73),round(H*.68))).convert('RGBA'),1.1).convert('RGB').resize((1040,round(1040*.25*H/(.43*W))),Image.LANCZOS))
 g=raw('home_heroes');W,H=g.size;n=round(H*.058);t=g.crop((0,0,W,round(H*.05))).resize((W,round(H*.05)+n),Image.LANCZOS);u=Image.new('RGB',(W,H));u.paste(g,(0,n));u.paste(t,(0,0));g=shade(u.convert('RGBA'),.9);W,H=g.size;a=np.zeros((H,W,4),'u1');a[...,:3]=(14,5,34);a[...,3]=np.clip((np.linspace(0,1,H)[:,None]-.66)/.12,0,1)*150;g.alpha_composite(Image.fromarray(a));g=g.resize((1080,1924),Image.LANCZOS);save('place',g.convert('RGB'))
 def hero():
     FW,FH=1500,2420;o=Image.new('RGBA',(FW,FH));au=raw('aura_fire');a=np.asarray(au).astype('f4');m=a.max(-1);m=np.clip((m-26)/200,0,1);A2=np.dstack([np.clip(a/np.maximum(m[...,None],.25),0,255),m*255]).astype('u1');au=Image.fromarray(A2).resize((1500,2000),Image.LANCZOS)
@@ -215,12 +216,12 @@ hero()
 import json
 FACES=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/faces.json'))
 def face(n,u):
-    # the head of each hero stands at the same place and in the same size: 40 of 100 high, its middle at 53 of 100
-    f=FACES[u];x,y,z=f['x'],f['y'],f['size'];im=Image.open(T+'hero_%s.png'%u).convert('RGBA');W,H=im.size;S=640;k=S*.40/(z*H);c=im.resize((round(W*k),round(H*k)),Image.LANCZOS)
-    o=enamel(S,S,f['color']);yy,xx=np.mgrid[0:S,0:S];an=np.arctan2(yy-S*.53,xx-S/2);a=np.zeros((S,S,4),'u1');a[...,:3]=255;a[...,3]=(np.cos(an*18)>.2)*70;o.alpha_composite(Image.fromarray(a));o.alpha_composite(light(S,S,.5,.5,.4,.4,'#FFFFFF',.35))
-    t=Image.new('RGBA',(S,S));ox,oy=round(S/2-x*W*k),round(S*.53-y*H*k);t.paste(c,(ox,oy));assert oy+(y-z/2)*H*k>S*.3,u
+    # the head of each hero stands at the same place and in the same size: 34 of 100 high, its middle at 49 of 100
+    f=FACES[u];x,y,z=f['x'],f['y'],f['size'];im=Image.open(T+'hero_%s.png'%u).convert('RGBA');W,H=im.size;S=640;k=S*.34/(z*H);c=im.resize((round(W*k),round(H*k)),Image.LANCZOS)
+    o=enamel(S,S,f['color']);yy,xx=np.mgrid[0:S,0:S];an=np.arctan2(yy-S*.49,xx-S/2);a=np.zeros((S,S,4),'u1');a[...,:3]=255;a[...,3]=(np.cos(an*18)>.2)*70;o.alpha_composite(Image.fromarray(a));o.alpha_composite(light(S,S,.5,.5,.4,.4,'#FFFFFF',.35))
+    t=Image.new('RGBA',(S,S));ox,oy=round(S/2-x*W*k),round(S*.49-y*H*k);t.paste(c,(ox,oy));assert oy+(y-z/2)*H*k>S*.3,u
     gl,p=glow(t,'#FFFFFF',10,.55);o.alpha_composite(gl.crop((p,p,p+S,p+S)));o.alpha_composite(t);save(n,o)
-for n,u in dict(face='u05',face2='u01',face3='u15',face4='u07').items(): face(n,u)
+for n,u in dict(face='u01',face2='u02',face3='u07',face4='u05',face5='u15').items(): face(n,u)
 if len(sys.argv)>1:
     SV=save;ALL={}
     def save(n,i): ALL[n]=i
@@ -252,10 +253,10 @@ def sprite(n,k,flip=False):
     q=Image.fromarray(a);q=q.transpose(0) if flip else q
     if q.width>100: q=q.crop(((q.width-100)//2,0,(q.width-100)//2+100,112))
     o=Image.new('RGBA',(100,120));o.alpha_composite(q,((100-q.width)//2,118-q.height));o=o.resize((400,480),Image.NEAREST);g=Image.new('RGBA',(400,480));g.alpha_composite(light(400,480,.5,.955,.42,.05,'#0A0214',1.0));g.alpha_composite(o);save(n,g)
-sprite('fighter','u05');sprite('fighter2','2b');sprite('fighter3','d')
+sprite('fighter','2b');sprite('fighter2','u02');sprite('fighter4','u05');sprite('fighter5','d')
 def tank():
     im=Image.open(T+'t030/u07.png').convert('RGBA');x0,y0,x1,y1=im.getbbox();print('tank',im.getbbox());assert x1-x0<=180 and y1-y0<=156
-    o=Image.new('RGBA',(180,160));c=(x0+x1)//2;o.alpha_composite(im.crop((x0,y0,x1,y1)),(90-(x1-x0)//2,158-(y1-y0)));o=o.resize((720,640),Image.NEAREST);g=Image.new('RGBA',(720,640));g.alpha_composite(light(720,640,.5,.965,.46,.05,'#0A0214',1.0));g.alpha_composite(o);save('fighter4',g)
+    o=Image.new('RGBA',(180,160));c=(x0+x1)//2;o.alpha_composite(im.crop((x0,y0,x1,y1)),(90-(x1-x0)//2,158-(y1-y0)));o=o.resize((720,640),Image.NEAREST);g=Image.new('RGBA',(720,640));g.alpha_composite(light(720,640,.5,.965,.46,.05,'#0A0214',1.0));g.alpha_composite(o);save('fighter3',g)
 tank()
 def boss():
     b=trim(key(raw('boss_giant2')));b=fit(b,1080,1080,.92);o=Image.new('RGBA',(1200,1200));o.alpha_composite(light(1200,1200,.5,.94,.5,.06,'#0A0214',1));gl,p=glow(b,'#FF5A10',34,.6);put(o,gl,60-p,100-p);put(o,b,60,100);save('boss',o)

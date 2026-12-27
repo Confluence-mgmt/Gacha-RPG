@@ -45,6 +45,18 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(("button", "danger"), (Draw(With("button-heal"), "second-button", "arena", "danger")[0].Picture, "danger"), "another color");
         }
 
+        /// <summary>A tall picture loses its best part on a wide card, so a look may bring another cut of it. The ground itself stays as it is.</summary>
+        [Test]
+        public void ABannerTakesItsOwnCutOfAPicture()
+        {
+            string? Art(Look look, string? art) => Parts.Build(new Element { Id = "X", Part = "banner-card", Text = "Go", Art = art }, Place, look).Single(p => p.Id == "X/Art").Picture;
+            Assert.AreEqual("place", Art(With(), null));
+            Assert.AreEqual("place-banner", Art(With("place-banner"), null));
+            Assert.AreEqual("place-banner", Art(With("place-banner"), "place"));
+            Assert.AreEqual("face3", Art(With("place-banner"), "face3"), "another picture");
+            Assert.AreEqual("place", Draw(With("place-banner"), "art", null, null)[0].Picture, "not a banner");
+        }
+
         /// <summary>The sign is in the painting already, so it is not drawn twice, and the word takes the whole width.</summary>
         [Test]
         public void APlateForASignCarriesIt()

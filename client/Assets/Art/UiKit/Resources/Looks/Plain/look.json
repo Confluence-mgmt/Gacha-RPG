@@ -1165,6 +1165,12 @@
     "unit": "px"
    }
   },
+  "button-check": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
   "button-arena": {
    "$value": {
     "value": 0,
@@ -1334,6 +1340,12 @@
    }
   },
   "tab_on-book": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "bar_top-panel": {
    "$value": {
     "value": 0,
     "unit": "px"
