@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T14:27Z | T-150 and T-157 in review
+Heartbeat: 2026-12-27T14:31Z | T-137: EffectMoves granted
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
