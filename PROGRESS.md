@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T21:09Z | T-140: review 1 approved, gaps are being closed
+Heartbeat: 2026-12-27T21:24Z | The mannequin stands (PR 180)
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,6 +26,7 @@ Running: reviews of PR 170, 174 and 176 (two), builders of T-105, T-156, T-172 (
 |---|---|---|
 | T-137 | PR 170: repaired at `3a560103`, review 2 (last) | claude/T-137-sharp-figures |
 | T-140 | PR 174: texts written anew, `d58cb020`; review 1 approved `306ed860`; its gaps in tests are being closed, then review 2 reads the difference; the person reads chapter 1 | claude/T-140-names |
+| T-171 | PR 180: the mannequin works at `5c417edb`; Super and True Arts get more force, then review 1; the person looks at the poses | claude/T-171-mannequin |
 | T-156 | finish, then PR | claude/T-156-ability-times |
 | T-105 | last proofs, then PR, strict review | claude/T-105-purchases |
 | T-164 | PR 176: built at `0db3461c`, strict review 1 | claude/T-164-player-names |
