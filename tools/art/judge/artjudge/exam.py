@@ -87,8 +87,8 @@ def words(folder, names, places):
     return "\n\n".join(out) + "\n"
 
 
-def build(folder, key, seed):
-    """Writes the folders for the observers, and the key to another place."""
+def build(folder, key, seed, used=None):
+    """Writes the folders for the observers, and the key to another place. used: the exams that had these faults; looked up if not given."""
     folder, key = pathlib.Path(folder).resolve(), pathlib.Path(key).resolve()
     if folder in key.parents:
         raise pictures.Wrong("the key must not lie in the folder the observers see")
@@ -97,6 +97,10 @@ def build(folder, key, seed):
     if key.exists():
         raise pictures.Wrong(f"{key} is there already: an exam is not built over another one")
     faults, places, exam = pictures.read("faults.json"), pictures.read("parts.json"), pictures.read("exam.json")
+    if used is None:
+        used = [p.parent for p in (pictures.HERE / "exams").glob("*/faults.json") if json.loads(p.read_text(encoding="utf-8")) == faults]
+    if used:
+        raise pictures.Wrong(f"these faults were used up in {used[0].name}: plant new ones in faults.json before another exam")
     asked = items(faults, exam)
     hands = deal(sheets(asked, faults), pictures.families(), seed)
     by_id = {f["id"]: f for f in faults}
@@ -120,7 +124,8 @@ def build(folder, key, seed):
             if item["fault"]:
                 pic = plant.make(by_id[item["fault"]], pic)
             eyes = places[item["picture"]]["eyes"]
-            limits = {"between_eyes": rule["no_over"], "card_look": rule["card_look"], "card_no": rule["card_no"]}
+            limits = {"between_eyes": rule["no_over"], "card_look": rule["card_look"], "card_no": rule["card_no"],
+                      "look_under": rule["look_under"]}
             note["hue"][item["id"]] = script.eyes(pic, eyes["left"]["iris"], eyes["right"]["iris"], limits=limits)
     key.parent.mkdir(parents=True, exist_ok=True)
     key.write_text(small(note), encoding="utf-8")

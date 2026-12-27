@@ -26,6 +26,15 @@ class Hue(unittest.TestCase):
         out = script.eyes(face(left=(220, 20, 30), right=(220, 30, 20)), LEFT, RIGHT)
         self.assertEqual("fine", out["verdict"])
 
+    def test_script_checks_tiny_eyes_are_left_to_the_person(self):
+        """After exam 2: under 12 pixels neither "no" nor "fine", whatever the hue. One tiny eye is enough."""
+        two = face(right=(190, 160, 40))
+        for pic in (face(), two):
+            for left, right in (((*LEFT[:2], 5, 5), (*RIGHT[:2], 5, 5)), (LEFT, (*RIGHT[:2], 8, 5)), ((*LEFT[:2], 5, 9), RIGHT)):
+                for card in (None, 10, 120):
+                    self.assertEqual("look", script.eyes(pic, left, right, card)["verdict"])
+        self.assertEqual("no", script.eyes(two, (*LEFT[:2], 6, 6), (*RIGHT[:2], 6, 6), limits={"between_eyes": 15, "card_look": 15, "card_no": 25, "look_under": 12})["verdict"])
+
     def test_script_checks_grey_eyes_are_looked_at(self):
         self.assertEqual("look", script.eyes(face(left=(120, 120, 120)), LEFT, RIGHT)["verdict"])
 
@@ -50,7 +59,7 @@ class Outside(unittest.TestCase):
 
     def test_script_checks_limits_are_those_of_the_rules(self):
         rule = pictures.read("rules.json")["body"]["eye_colour"]
-        self.assertEqual((15, 15, 25), (rule["no_over"], rule["card_look"], rule["card_no"]))
+        self.assertEqual((15, 15, 25, 12), (rule["no_over"], rule["card_look"], rule["card_no"], rule["look_under"]))
 
 
 if __name__ == "__main__":

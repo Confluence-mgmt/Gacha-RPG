@@ -22,7 +22,22 @@ No clear effect was found of the length of the words, the number of references o
 - "Follow each limb, then say sound, repairable or refuse": it described the legs rightly and still called `_7`, `_8` and `_9` sound. Found: `_3`, and the two eye colours of `true_3`.
 - "Only observe and measure": told the four apart from `arts_2` by every line of the table in step 5. **The questions were chosen by somebody who knew the faults, on the same pictures.** So it shows that asking this way can work, not how often it does.
 
-**The real test (T-172) is still owed.** Pictures used to write questions or as examples never count in it; a picture and its descendants stay on one side; real and planted faults are scored apart. At least 30 planted faults with their sound twins. Passed with 28 of 30, every picture the person refused for the right reason, at most 6 false alarms in 32. Even 30 of 30 only shows that it finds more than 88 of 100. Gaze is told apart. Again after every change of model, words or cutting.
+**The real test (T-172) was held twice and not passed.** 30 planted faults and 32 sound pictures each time, fresh judges, new faults for the second. Needed: 28 of 30, at most 6 false alarms, both refused pictures.
+
+| Found | Exam 1 | Exam 2 |
+|---|---|---|
+| Gaze | 4 of 6 | 3 of 6 |
+| Hand size | 4 of 4 | 3 of 4 |
+| Forearm | 0 of 3 | 3 of 4 |
+| Knee | 2 of 3 | 3 of 3 |
+| Fingers | 7 of 7 | 6 of 6 |
+| Eye colour, by script | 4 of 4 | 4 of 4 |
+| Part on the other side | 3 of 3 | 3 of 3 |
+| **All** | **24 of 30** | **25 of 30** |
+| False alarms | 2 of 32 | 4 of 32 |
+| Pictures the person had refused | 2 of 2 | 2 of 2 |
+
+What follows: a "no" of the judges refuses, a "fine" releases nothing. Gaze is the person's alone. Hand size and forearm are guarded by the numbers of the mannequin and the person. The rest is a useful sieve. **The numbers are small,** three to seven faults of a kind, and planted faults are not painted ones. There is no third exam. Each miss with its cause: `tools/art/judge/README.md`.
 
 ## Models at fal.ai
 

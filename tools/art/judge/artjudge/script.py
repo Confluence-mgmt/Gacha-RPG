@@ -27,8 +27,9 @@ def apart(one, other):
 
 
 def eyes(pic, left, right, card=None, limits=None):
-    """"no", "look" or "fine", with the numbers. An eye without a colour that can be measured is "look": a person or observer decides."""
-    limits = limits or {"between_eyes": 15, "card_look": 15, "card_no": 25}
+    """"no", "look" or "fine", with the numbers. An eye without a colour that can be measured is "look", and so is
+    a tiny one, whatever its hue: a person decides."""
+    limits = limits or {"between_eyes": 15, "card_look": 15, "card_no": 25, "look_under": 12}
     a, b = hue(pic, left), hue(pic, right)
     out = {"left": a, "right": b, "between": apart(a, b)}
     verdict = "look" if out["between"] is None else "no" if out["between"] > limits["between_eyes"] else "fine"
@@ -39,6 +40,9 @@ def eyes(pic, left, right, card=None, limits=None):
             verdict = "no"
         elif far and max(far) > limits["card_look"] and verdict == "fine":
             verdict = "look"
+    out["across"] = 2 * min(*left[2:], *right[2:])
+    if out["across"] < limits.get("look_under", 0):
+        verdict = "look"
     return {**out, "verdict": verdict}
 
 

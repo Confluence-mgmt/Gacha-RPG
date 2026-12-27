@@ -4,42 +4,59 @@ Finds bad hands, eyes and limbs before a person sees the picture (`docs/ART_NORT
 
 ## Where it stands
 
-**Not passed. No word of a judge counts for hands, eyes or limbs yet: the person is the only judge of them.** Only the two script checks below stand on their own.
+**The exam is not passed. It was held twice, on 27 December 2026. There is no third one.**
 
-### Exam 1, 27 December 2026: NOT passed
+- **A "no" of the judges refuses a picture. A "fine" of theirs never releases one.** Only the person's yes does.
+- **Gaze:** the person is the only judge.
+- **Size of hands, length of forearms:** the measure is the numbers of the mannequin (T-171) and the person. In exam 2 the judges missed one of four in each, in exam 1 all three forearms.
+- **Fingers, eye colour, knee, part on the other side:** all found in both exams but one knee (`f22`). A useful sieve, still no release.
+- **These numbers are small:** three to seven faults of a kind in one exam. All found among so few says little about the next one.
 
-18 fresh judges, seed 914032. Everything is in `exams/1`; `run.sh score --kept exams/1` counts it again.
+| Kind of fault | Exam 1: found | False alarms | Exam 2: found | False alarms |
+|---|---|---|---|---|
+| Gaze (told apart, not passed) | 4 of 6 | 1 | 3 of 6 | 0 |
+| Colour of the eyes (by script) | 4 of 4 | 0 | 4 of 4 | 3 |
+| A finger more or less | 7 of 7 | 0 | 6 of 6 | 0 |
+| Hand too large | 4 of 4 | 0 | 3 of 4 | 1 |
+| Knee painted away | 2 of 3 | 0 | 3 of 3 | 0 |
+| Part on the other side | 3 of 3 | 0 | 3 of 3 | 0 |
+| Forearm too long | 0 of 3 | 1 | 3 of 4 | 0 |
+| **All** (needed: 28 of 30, at most 6 of 32) | **24 of 30** | **2 of 32** | **25 of 30** | **4 of 32** |
+| Refused by the person (`key_u04b`, `key_u04c`: hands too large, R86) | 2 of 2 | | 2 of 2 | |
+| Fresh judges, seed | 18, 914032 | | 30, 270926 | |
+| **Result** | **not passed** | | **not passed** | |
 
-| Kind of fault | Found | Planted | False alarms |
-|---|---|---|---|
-| Gaze (told apart: NOT passed) | 4 | 6 | 1 |
-| Colour of the eyes (by script) | 4 | 4 | 0 |
-| A finger more or less | 7 | 7 | 0 |
-| Hand too large | 4 | 4 | 0 |
-| Knee painted away | 2 | 3 | 0 |
-| Part on the other side | 3 | 3 | 0 |
-| Forearm too long | 0 | 3 | 1 |
-| **All** | **24** | **30** | **2 of 32** |
-| Refused by the person (`key_u04b`, `key_u04c`: hands too large, R86) | 2 | 2 | |
+Everything is in `exams/1` and `exams/2`: faults, questions, rules, key, answers. `run.sh score --kept exams/2` counts it again, by the rules of that exam.
 
-The four `showcase_super` and `showcase_true_3`, asked along and not counted, all got a "no" too.
+### Each miss and its cause
 
-Weak in exam 1, and it makes the result look better than it is: four hands and two forearms were enlarged after we had compared them with the rules. The limits for the rims of the faults were set after measuring them.
+| Fault | What happened |
+|---|---|
+| `f01` gaze | Moved too little, 11 to 16 of 100. Sound eyes read up to 11 |
+| `f02` gaze | Read 24 and 48 of 100. The limit was 25 then |
+| `f22` knee | Folds running into the greave were taken for a knee. A weak fault: a person would hardly see it. It counts as missed |
+| `f28` to `f30` forearm | The rule was wrong. It set forearm against upper arm and allowed up to 1.0; the longest of them read .93. A closer limit was no way out, because the elbow under cloth is guessed: two readings of one sound arm lay up to 23 of 100 apart |
+| `g01` gaze | Read 59 and 75 of 100. The sound twin reads 59 and 47, so the iris had moved by 28 and still came out just under the limit of 16 |
+| `g04` gaze | Read 60 and 82. The face counts as turned away, and there the limit is 35 |
+| `g06` gaze | Read 54 and 69, also a turned face. The sound twin reads 54 and 35 |
+| `g20` hand size | A fist round a handle. From wrist to furthest point it is short, so even enlarged 1.9 times it reads 1.04 of the face; the limit is 1.2. The measure does not fit fists |
+| `g27` forearm | Read 1.07 of the measure. The observers read the sound twin as .93, so the first 7 of 100 only made up for the difference between their reading and our marks |
 
-### What was changed after it, and what was not
+**Why gaze fails:** the rule compares where the iris sits in one eye and in the other. In sound faces seen from the side that is already up to 28 apart, so an iris that wanders the other way ends up looking normal. A narrower limit would refuse sound faces.
 
-- **Forearm.** Forearm against upper arm does not measure it: two observers of the same sound arm were 11 of 100 apart on average, 23 at most, because the elbow under cloth is guessed. The whole arm was 3 apart on average, 10 at most (nine arms). So now the whole arm is read, enlarged, by two observers, against the arm of the mannequin; over 12 of 100 is a no. A forearm must be more than a quarter too long to be found.
-- **Gaze.** `f01` was hardly moved: 11 to 16 of 100, and sound eyes read up to 11. `f02` and the false alarm came from the limits and from the word for where the eye looks; that word no longer decides. The new limit (16, or 35 for a face turned far away) comes from 16 sound faces of which none is asked about its eyes in exam 2. On the readings of exam 1 it would have found 5 of 6 without a false alarm. That is hindsight and proves nothing.
-- **The iris by script** was tried twice, by its shape and by its colour. Both were up to 14 of 100 off, observers repeat within about 2. So the observers still read it.
-- **Knee.** `f22` was a weak fault: folds run into the greave as if painted so, and a person would hardly see it. It still counts as missed. Question and rule stay, because a real knee under cloth is shown by nothing but folds.
+**The false alarms.** Exam 1: the gaze of `key_u02`, a turned face, and one forearm. Exam 2: the script called the tiny eyes of `key_b2_giant`, `key_b3` and `key_b4b` two-coloured, and the raised gloved hand of `key_u14` reads 1.20 of the face, a hair over the limit. `g17`, a found one, reads 1.21, as close.
 
-### Exam 2: not held yet
+### Weak points of the two exams
 
-30 new faults, 32 sound pictures. Questions, rules and limits were committed first (`cff7d244`), the arms were marked next, and only then the first fault was planted. Each was sized by looking at it, enlarged and at the size of the whole figure. None was compared with the rule for its size.
+- Exam 1: four hands and two forearms were enlarged after comparing them with the rules, so its result looks better than it is. The limits for the rims of the faults were set after measuring them.
+- Exam 2: the three alarms of the script were known before it was held. In those three faces the script says "no" with or without a fault, so `g08` to `g10` prove nothing.
+- Exam 2: the first judge for seat 10 refused to open the text file and saw no picture. A fresh one took the seat; its message had one more sentence: "You may open this text file; it names the pictures." No judge opened anything outside its folder (checked by script).
+- `showcase_true_3`, not counted, got a "no" in exam 1 and a "fine" in exam 2, where only its whole figure was asked and not its two-coloured eyes. The four `showcase_super` got a "no" both times.
 
-Known before it is held: the script finds three sound faces with two eye colours (`key_b2_giant`, `key_b3`, `key_b4b`). Their irises are eight pixels wide and really differ, one greener, one bluer. These are three false alarms of the six allowed. We left them in. For the same reason the three planted colours in these faces (`g08` to `g10`) prove nothing: the script says no with or without them.
+### What was changed
 
-Passed is: 28 of 30 found, both refused ones for the right reason, at most 6 false alarms in 32. Even 30 of 30 only shows that more than 88 of 100 are found. **If gaze or forearms fail again, we stop there: the person and the mannequin guard them, and this page says so.**
+- **After exam 1**, before any fault of exam 2 was planted (`cff7d244`): the whole arm, enlarged, by two observers, against the mannequin; new limits for the gaze, from sound faces exam 2 does not ask about. Measuring the iris by script was tried twice and was up to 14 of 100 off, observers repeat within about 2.
+- **After exam 2**, one thing: an iris **under 12 pixels** wide or high is now "look": the person decides, not "no" and not "fine". Of 21 marked faces whose eyes have one colour, four of the nine with irises up to 10 pixels got a false "no", none of the twelve from 12 pixels on. This releases nothing, but it finds less too: the four planted colours of exam 2 would also be "look" today. Exam 2 stays scored by the old rule. No other limit was touched.
 
 ## Commands
 
@@ -72,6 +89,8 @@ Left and right are always those of the picture.
 
 ## Holding an exam
 
+Only if judges, words or rules are ever made new. The 30 faults of `faults.json` are used up, so `exam` refuses until new ones are planted.
+
 1. `exam`, with the key in a place no observer is shown.
 2. A **fresh** `judge` for each folder `observer-..`: its message is `words.txt`, word for word, and nothing else. Two at a time at most.
 3. Each reply goes, as it came, into `<answers>/observer-01.txt` and so on. An observer that did not answer is asked again as a new one. An answer nobody likes is not.
@@ -79,7 +98,7 @@ Left and right are always those of the picture.
 
 **Fair, and checked by `test_the_exam_is_fair`:** questions (`questions.md`) and deciding rules (`rules.json`) are one file each and are not touched once the first observer has begun. The ten pictures the questions were written with, and all their relatives, never count; five of them are asked along, reported apart. So is the open hand of `key_u08`, which was painted with five fingers beside the thumb and is no planted fault. An arm goes to two observers. Nobody sees two pictures of one family, so never both twins, and no two eyes of one face. Names tell nothing. "Found" needs the right rule at the right part.
 
-**After a failed exam** questions may be improved, but then the 30 faults are used up: new ones are planted, and both results stay written here. Hold it again after every change of model, words or cutting.
+**After an exam** the 30 faults are used up. Other questions, rules, judges or cuttings need new faults and a new exam before their word counts for more than it does now, and every result stays written here.
 
 ## The planted faults
 
@@ -91,7 +110,7 @@ Left and right are always those of the picture.
 - **An arm in the exam has no mannequin.** Our own marks in the untouched picture stand in for it. A painted arm strays further from its mannequin than a planted one from its twin, so real false alarms may be more. We also knew how the observers of exam 1 had read some of these arms when we marked them.
 - Without a mannequin nothing here measures an arm.
 - Three or four of a kind say little about that kind alone.
-- The four eye colours are found by the script, not by an observer. The script needs the iris to be marked, and very dark, very pale or tiny eyes fool it: `key_b4`, pale eyes only ten pixels wide, comes out as a false "no".
+- The four eye colours are found by the script, not by an observer. The script needs the iris to be marked. Very dark or very pale eyes can fool it.
 - The sound pictures are sound by our eye. The person has not looked at each part.
 - A wrist bent too far is asked, but no rule reads it yet.
 - Crossing legs, a sole towards us, an idle open hand are asked and listed for each figure, but count for neither side: they are rules for showcase pictures, and the exam uses key art.

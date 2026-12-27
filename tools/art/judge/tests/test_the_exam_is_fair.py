@@ -14,7 +14,7 @@ def built(folder, key, seed=7):
     """The whole exam with one small drawn picture in place of all: this looks at folders, not at art."""
     with mock.patch.object(pictures, "load", lambda name: drawn.face()), mock.patch("artjudge.plant.make", lambda fault, pic: pic), \
             mock.patch("artjudge.parts.SIDE", 60):
-        return exam.build(folder, key, seed)
+        return exam.build(folder, key, seed, used=[])
 
 
 class Fair(unittest.TestCase):
@@ -38,9 +38,22 @@ class Fair(unittest.TestCase):
     def test_the_exam_is_fair_with_new_faults(self):
         """What was planted or shown in an exam that was held does not come back as the same fault."""
         for held in sorted((pictures.HERE / "exams").iterdir()):
-            old = {(f["picture"], f["kind"], f["where"]) for f in json.loads((held / "faults.json").read_text(encoding="utf-8"))}
+            theirs = json.loads((held / "faults.json").read_text(encoding="utf-8"))
+            if theirs == FAULTS:       # this very set was held; the test below sees that it is not held again
+                continue
+            old = {(f["picture"], f["kind"], f["where"]) for f in theirs}
             again = {(f["picture"], f["kind"], f["where"]) for f in FAULTS} & old
             self.assertEqual(set(), again)
+
+    def test_the_exam_is_fair_used_up_faults_are_not_asked_again(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = pathlib.Path(t)
+            with self.assertRaisesRegex(pictures.Wrong, "used up"):
+                exam.build(t / "seen", t / "key.json", 1, used=[pathlib.Path("exams/9")])
+            mine = json.loads((pictures.HERE / "exams/2/faults.json").read_text(encoding="utf-8"))
+            if mine == FAULTS:
+                with self.assertRaisesRegex(pictures.Wrong, "used up in 2"):
+                    exam.build(t / "seen", t / "key.json", 1)
 
     def test_the_exam_is_fair_an_arm_has_two_observers(self):
         for i in ITEMS:
@@ -181,6 +194,15 @@ class Held(unittest.TestCase):
         out = exam.kept(pictures.HERE / "exams/1")
         self.assertEqual((24, 30, 2, 32, 2, False, False), tuple(out[k] for k in ("found", "planted", "alarms", "sound", "refused_found", "passed", "gaze_passed")))
         self.assertEqual({"gaze": [4, 6], "eye_colour": [4, 4], "finger": [7, 7], "hand_size": [4, 4], "knee": [2, 3], "side": [3, 3], "forearm": [0, 3]}, out["kinds"])
+
+    def test_the_exam_is_fair_the_second_one_can_be_scored_again(self):
+        """27 December 2026: 25 of 30, 4 false alarms, by the rules it was held with."""
+        out = exam.kept(pictures.HERE / "exams/2")
+        self.assertEqual((25, 30, 4, 32, 2, False, False), tuple(out[k] for k in ("found", "planted", "alarms", "sound", "refused_found", "passed", "gaze_passed")))
+        self.assertEqual({"gaze": [3, 6], "eye_colour": [4, 4], "finger": [6, 6], "hand_size": [3, 4], "knee": [3, 3], "side": [3, 3], "forearm": [3, 4]}, out["kinds"])
+        self.assertEqual(["g01", "g04", "g06", "g20", "g27"], [r["id"] for r in out["rows"] if r["group"] == "planted" and not r["found"]])
+        self.assertEqual(["s08", "s09", "s10", "s24"], [r["id"] for r in out["rows"] if r["group"] == "sound" and r["no"]])
+        self.assertNotIn("look_under", json.loads((pictures.HERE / "exams/2/rules.json").read_text(encoding="utf-8"))["body"]["eye_colour"])
 
     def test_the_exam_is_fair_an_exam_is_kept_whole(self):
         note, replies = held(perfect)
