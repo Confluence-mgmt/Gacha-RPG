@@ -1,0 +1,13 @@
+{
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_b4",
+  "trial": "still",
+  "prompt": "Picture 1 shows a giant bearded warrior. Draw the same man again: exactly the same face, proud grin, long ash blond hair, beard with two braids and gold rings, black fur, black iron shoulder plate, harness, belt, bracers, torn moss green cloth, fur topped boots, enormous scarred muscles, green rim light, and the same anime drawing style with crisp dark lines and hard cel shading. Two things change. First, he has no weapon at all: the mace is gone, no shaft, no ball. His arm at the right side of the picture is drawn back and bent, the fist raised to the height of his shoulder, ready to punch: a huge clenched fist, larger than his face, in a heavy black iron gauntlet with gold edges. Cracks of bright green light run over the gauntlet and small rocks float around the fist. Second, the small shield is gone, and in its place stands one colossal shield, the largest thing in the picture: it reaches from the ground up to his chin, it is wider than his whole body and as thick as a fortress wall. It is planted in the ground at the left side of the picture beside and slightly in front of him, turned a little so that its broad front and its thick edge are seen; it covers his arm and leg on that side, but his face, his chest, his raised fist and his other leg stay free. His other hand lies firmly on its upper rim. The shield is a slab of living rock, rough dark grey stone, framed in thick black iron with heavy rivets; its upper edge has square battlements like a castle wall, two broad gold bands run across it, a round plain gold boss sits in the middle, and glowing bright green cracks spread from the boss over the stone. Moss grows in the corners. There is no door, no window, no face and no animal on it. The ground is split open where the shield stands, with green light in the cracks and rocks flying up. He stands wide and heavy like a mountain. Exactly two arms and two hands. The picture is wider than picture 1; the whole man, the whole shield and the whole fist are inside it with free space around. Simple smooth background, pale warm grey fading to white. No blue, no ice, no tattoos, no horns, no writing.",
+  "references": [
+    "art-src/units/u01/still/key_b2_giant/level-0-1/generated.png"
+  ],
+  "model": "google/nano-banana-3/edit",
+  "resolution": "2K",
+  "shape": "1:1"
+}

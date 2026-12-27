@@ -163,6 +163,14 @@ GIANT_MACE = ("Picture 1 shows a giant bearded warrior. Picture 2 shows another 
               "Everything else stays exactly as in picture 1: his face, braided beard, blond hair, scars, huge muscles, fur, shoulder plate, belt, green cloth, boots, the small gate shield under his other hand, the pose, the green light, the background and the anime drawing style with crisp dark lines and hard cel shading. "
               "He has exactly two arms and two hands, there is one mace and one shield. The whole mace with all spikes is inside the picture with free space around it. No writing.")
 
+# The person's decision: this man, no weapon, a fist and one massive shield. No door in it, nothing blue, no ram.
+WALL = ("Picture 1 shows a giant bearded warrior. Draw the same man again: exactly the same face, proud grin, long ash blond hair, beard with two braids and gold rings, black fur, black iron shoulder plate, harness, belt, bracers, torn moss green cloth, fur topped boots, enormous scarred muscles, green rim light, and the same anime drawing style with crisp dark lines and hard cel shading. Two things change. "
+        "First, he has no weapon at all: the mace is gone, no shaft, no ball. His arm at the right side of the picture is drawn back and bent, the fist raised to the height of his shoulder, ready to punch: a huge clenched fist, larger than his face, in a heavy black iron gauntlet with gold edges. Cracks of bright green light run over the gauntlet and small rocks float around the fist. "
+        "Second, the small shield is gone, and in its place stands one colossal shield, the largest thing in the picture: it reaches from the ground up to his chin, it is wider than his whole body and as thick as a fortress wall. It is planted in the ground at the left side of the picture beside and slightly in front of him, turned a little so that its broad front and its thick edge are seen; it covers his arm and leg on that side, but his face, his chest, his raised fist and his other leg stay free. His other hand lies firmly on its upper rim. "
+        "The shield is a slab of living rock, rough dark grey stone, framed in thick black iron with heavy rivets; its upper edge has square battlements like a castle wall, two broad gold bands run across it, a round plain gold boss sits in the middle, and glowing bright green cracks spread from the boss over the stone. Moss grows in the corners. There is no door, no window, no face and no animal on it. "
+        "The ground is split open where the shield stands, with green light in the cracks and rocks flying up. "
+        "He stands wide and heavy like a mountain. Exactly two arms and two hands. The picture is wider than picture 1; the whole man, the whole shield and the whole fist are inside it with free space around. Simple smooth background, pale warm grey fading to white. No blue, no ice, no tattoos, no horns, no writing.")
+
 # How the battle still and the poses speak of a design of round two: only what differs from round one.
 IN_BATTLE = {
     "2b": dict(weapon="the great sword, one broad straight blade of bright steel with a short black two handed grip, a gold guard and a small gold pommel; a cracked shell of pale clay with orange cracks and two gold bands sits on the lower half of the blade, the upper half is bare steel with a pointed tip",
@@ -174,10 +182,10 @@ IN_BATTLE = {
 REFINE = ("Picture 1 is the chosen design. Keep this woman exactly: face, hair, body, clothes, weapon and colors. The only change: {change} "
           "The whole figure and the whole weapon stay inside the picture. No glow, no writing.")
 
-BATTLE = ("Picture 1 shows a woman and her weapon. Draw the same woman as a small battle figure in true pixel art: the same face, hair, clothes, weapon and colors. "
+BATTLE = ("Picture 1 shows a woman and her weapon. Picture 2 is a rough muddy sketch in the right size: the large head, the short body, the length of the weapon, the place in the picture and the size of the square pixels are right in it, its details are spoiled. Draw the same woman as a small battle figure in true pixel art: the same face, hair, clothes, weapon and colors as in picture 1, in exactly the size, proportions and place of picture 2, every pixel redrawn clean and sharp by hand. "
           "She is about two and three quarter heads tall, so the head is large and hands and weapon are a little larger than life. Strict side view, she faces the left side of the picture. She stands with soft knees, feet a shoulder width apart, both soles flat on one ground line, the front foot to the left. "
           "She holds {weapon}. It rests on her shoulder, one hand on it in front of the chest, {end} up behind her at the upper right. {keep}"
-          "The whole figure is only 104 square pixels high from the soles to the top of the hair: the picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams and buttons become a few clear shapes. "
+          "The whole figure is only 104 square pixels high from the soles to the top of the hair: the picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams, ornament and buttons are left out or become a few clear shapes: at this size an eye is four pixels wide. "
           "Dark colored outline, three steps of shading, light from above and slightly in front. The figure stands in the lower middle and is small: she takes up only two fifths of the height of the picture, with much free space above and on both sides. "
           "One flat pure {screen} background without ground, shadow or gradient. No glow, no fire, no slash, no writing.")
 
@@ -226,6 +234,7 @@ def main():
     write("key", "key_b2", still("key_b2", MACE, EDIT, "1:1", [f"{UNIT}/still/key_b/level-0-1/generated.png"]))
     write("key", "key_b2_giant", still("key_b2_giant", GIANT, "blackforestlabs/flux-3.1/text-to-image", "3:4"))
     write("key", "key_b3", still("key_b3", GIANT_MACE, EDIT, "3:4", [f"{UNIT}/still/key_b2_giant/level-0-1/generated.png", f"{UNIT}/still/key_b2/level-0-1/generated.png"]))
+    write("key", "key_b4", still("key_b4", WALL, EDIT, "1:1", [f"{UNIT}/still/key_b2_giant/level-0-1/generated.png"]))
     for n, d in CLASSICS.items():
         write("key", f"key_{n}", still(f"key_{n}", ANIME.format(**d), "blackforestlabs/flux-3.1/text-to-image", "3:4"))
     d = DESIGNS[pick]
@@ -233,7 +242,7 @@ def main():
     if not d["weapon"] or which in HEROES and which not in IN_BATTLE: sys.exit(f"the designs are written. Design {pick} has a weapon without a shaft: write its poses anew first (IDLE, SKILL, BATTLE)")
     chosen = f"{UNIT}/still/key_{which}/level-0-1/generated.png"
     write("still", "refined", still("refined", REFINE.format(change="WRITE HERE what the person asked for."), EDIT, "3:4", [chosen]))
-    write("still", "battle", still("battle", BATTLE.format(**d), EDIT, "1:1", [chosen]))  # The person approved 2b as it is, so not from "refined".
+    write("still", "battle", still("battle", BATTLE.format(**d), EDIT, "1:1", [chosen, f"{UNIT}/still/battle_guide/battle_guide.png"]))  # The person approved 2b as it is, so not from "refined".
     for action, poses in (("idle", IDLE), ("skill", SKILL)):
         for n, (pose, _, change) in enumerate(poses, 1):
             words = (change + NOT).replace("{w}", "{weapon}", 1).replace("{w}", "the weapon").replace("{e}", "{end}").replace("{n}", "{never}").format(**d)
