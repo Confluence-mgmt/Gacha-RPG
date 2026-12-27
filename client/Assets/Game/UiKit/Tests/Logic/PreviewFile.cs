@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using NUnit.Framework;
 
 namespace Game.UiKit.Tests
 {
@@ -13,7 +14,7 @@ namespace Game.UiKit.Tests
         public static void Write(string build, string screen, string glassName, IReadOnlyList<Piece> pieces, Look look, Glass glass)
         {
             // Every page of the game comes by here. A sign that nobody has painted would be an empty button in Unity.
-            var signs = Path.Combine(build, "../Assets/Art/UiKit/Resources/Looks", UiKit.Look.Plain, "Pictures");
+            var signs = Path.Combine(KitFiles.LookFile(Look.Plain), "Pictures");
             var gone = pieces.Where(p => p.Kind == PieceKind.Picture && (p.Picture.StartsWith("icon_", System.StringComparison.Ordinal) || p.Picture.StartsWith("element_", System.StringComparison.Ordinal)))
                 .Where(p => !File.Exists(Path.Combine(signs, p.Picture + ".png"))).Select(p => p.Id + ": " + p.Picture).ToArray();
             CollectionAssert.IsEmpty(gone, screen + " asks for a sign that is not there");

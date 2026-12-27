@@ -587,6 +587,12 @@ namespace Game.UiKit
             public void Icon(string name, Box box, string icon, string tint, string counts = "box")
             {
                 if (State == State.Loading) Bone(name, box.Grown(-box.Width * .12f));
+                else if (icon.StartsWith("element_", StringComparison.Ordinal))
+                {
+                    // The badge of an element is a sign too, with a picture and colors of its own.
+                    (icon, tint) = InColor(icon, State == State.Disabled || Dull ? "faded" : icon);
+                    _pieces.Add(new Piece(E.Id + name, PieceKind.Picture, box) { Picture = icon, Tint = tint, Counts = counts });
+                }
                 else _pieces.Add(new Piece(E.Id + name, PieceKind.Picture, box) { Picture = "icon_" + icon, Tint = State == State.Disabled ? "faded" : tint, Counts = counts });
             }
 
