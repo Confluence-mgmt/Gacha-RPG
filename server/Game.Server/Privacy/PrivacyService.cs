@@ -1,7 +1,9 @@
 using System.Data;
 using Game.Contracts;
+using Game.Server.Accounts;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.Linking;
 using Game.Server.Wallet;
 using Grpc.Core;
 using MagicOnion;
@@ -32,7 +34,7 @@ public sealed class PrivacyService(
         var book = rules.Age ?? throw Refused(PrivacyErrorCodes.Closed);
         var now = clock.GetUtcNow();
         var mine = (await WhoAsync(change)).Age;
-        var known = mine.Join(await PrivacyStore.DeviceAgeAsync(change));
+        var known = mine.JoinPhone(await PrivacyStore.DeviceBandAsync(change));
         var answer = book.Answer(known, new(request.Year, request.Month), now);
         // Younger because of what this device remembers of an account that is gone: no word about it, as with the phone's own
         // band. A refusal would tell what to type, and the question would come back for ever.
@@ -160,10 +162,15 @@ public sealed class PrivacyService(
     /// <summary>A change that brings PrivacyRefused with a refusal of ours.</summary>
     /// <param name="deletion">Not null: with the warning for this choice.</param>
     private Task<TAnswer> StepAsync<TRequest, TAnswer>(string call, TRequest request, Func<Change, Task<TAnswer>> step, DeletionChoice? deletion = null)
-        where TRequest : IChangeRequest => ChangeAsync(call, request, async change =>
+        where TRequest : IChangeRequest
+    {
+        var session = SessionAuthentication.SessionHashOf(Context.CallContext.GetHttpContext());
+        return ChangeAsync(call, request, async change =>
         {
             // Deleted between the look at the session and the lock.
             if ((await WhoAsync(change)).Deletion.IsDone) throw RefusedException.NotLoggedIn();
+            // Or signed out by another phone: a lost one must not make the account a child's or delete it while it waits.
+            await LinkDesk.ThisPhoneAsync(change.Command, session, change.Cancel);
             try
             {
                 return await step(change);
@@ -179,6 +186,7 @@ public sealed class PrivacyService(
                 throw;
             }
         });
+    }
 
     /// <summary>What DeleteAccount would answer now comes from the same rule.</summary>
     private async Task<DeletionWarningInfo> WarningAsync(Func<string, NpgsqlCommand> command, DeletionWay way, CancellationToken cancel)

@@ -34,14 +34,17 @@ public sealed class AccountStore(NpgsqlDataSource database, ChangeHandler change
         return await find.ExecuteScalarAsync(cancel) as Guid?;
     }
 
+    /// <summary>First logins with one new secret take turns, or both would make a player. There is no row to lock yet. Comes before the player's lock.</summary>
+    internal static async Task TakeTurnAsync(Change context, byte[] secretHash)
+    {
+        await using var takeTurn = context.Command("SELECT pg_advisory_xact_lock(@key)");
+        takeTurn.Parameters.AddWithValue("key", BinaryPrimitives.ReadInt64BigEndian(secretHash));
+        await takeTurn.ExecuteNonQueryAsync(context.Cancel);
+    }
+
     private static async Task<Guid> FindOrMakePlayer(Change context, byte[] secretHash)
     {
-        // First logins with one new secret take turns, or both would make a player. There is no row to lock yet.
-        await using (var takeTurn = context.Command("SELECT pg_advisory_xact_lock(@key)"))
-        {
-            takeTurn.Parameters.AddWithValue("key", BinaryPrimitives.ReadInt64BigEndian(secretHash));
-            await takeTurn.ExecuteNonQueryAsync(context.Cancel);
-        }
+        await TakeTurnAsync(context, secretHash);
 
         await using (var find = context.Command("SELECT player_id FROM logins WHERE secret_hash = @secret"))
         {
@@ -61,7 +64,8 @@ public sealed class AccountStore(NpgsqlDataSource database, ChangeHandler change
         return playerId;
     }
 
-    private async Task<LoginReply> StartSession(Change context, byte[] secretHash, byte[] tokenHash)
+    /// <summary>Under the player's lock. Refused when this secret does not open this account any more.</summary>
+    internal async Task<LoginReply> StartSession(Change context, byte[] secretHash, byte[] tokenHash)
     {
         await using var start = context.Command(
             """

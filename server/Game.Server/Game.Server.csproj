@@ -9,6 +9,7 @@
   <ItemGroup>
     <PackageReference Include="LogicLooper" />
     <PackageReference Include="MagicOnion.Server" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
     <PackageReference Include="Npgsql" />
     <PackageReference Include="dbup-postgresql" />
     <ProjectReference Include="../../shared/Game.Contracts/Game.Contracts.csproj" />

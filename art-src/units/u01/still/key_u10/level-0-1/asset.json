@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_u10",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "a0b5be99f4846130adcfb542e6738ca6ef90b7305191b1ebd4ab174068728c88",
+    "bytes": 5383174
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "Key art of a collectible hero for a Japanese style fantasy role playing game, polished anime illustration: clean flowing dark line art, sharp cel shading with a few soft painted gradients, clean saturated colors, crisp bright highlights in eyes, hair and metal, an anime face. A dangerous hunter from the ice sea, 28 years old, wiry and strong with hard lean muscles, seven and a half heads tall, a masculine anime face. Wild spiky teal hair, a long scar over one eye, pale ice blue eyes, a hungry predatory grin, stubble on the chin. A torn dark sealskin coat with a thick white fur collar, open over a tight dark leather vest with crossed straps, one bare scarred arm with a steel bracer, a belt with gold buckle and carved bone hooks, dark trousers, heavy fur boots. A giant harpoon glaive, clearly longer than his body: a dark steel shaft with gold rings and an enormous curved blade of pale blue steel with three backward hooks, as long as his arm and as wide as his chest; a chain runs from the shaft end around his arm. A deep crouch like a beast before the leap, one hand touching the ground, the glaive swept back behind him in the other hand, its blade up at the upper right, eyes fixed on the prey at the left. Dark steel blue and teal with white fur. Fine gold ornament only around the collar, the belt and the weapon, all other cloth in large calm shapes. Splinters of ice and a spray of sea water burst up around his feet, with cold blue light. Strong warm key light from above and in front, deep cool shadows, a bright rim light along the back. Simple smooth background, pale warm grey fading to white. Seen slightly from below, turned to the left side of the picture. Exactly two arms and two hands with whole fingers, one weapon only. The whole figure from hair to boots and the whole weapon are inside the picture with free space around them. No writing, no frame, one person only.",
+  "date": "2026-12-27T02:31:42Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "3:4"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b556-ec26-76d3-a74a-485db7d26a37",
+  "reservation": "21faa9afa74c4e8794bc956298606aa3",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}
