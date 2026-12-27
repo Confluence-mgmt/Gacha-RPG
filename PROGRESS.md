@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T08:01Z | Kaeda has her drawings
+Heartbeat: 2026-12-27T08:10Z | T-102 follow-up approved; its three missing tests go to T-154
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -31,7 +31,7 @@ Enough to pick each one up again after a crash.
 | T-076 (PR 148) repaired at 906886169774e8db, green; second look by a5ffc6503a5736ea7 since 06:52Z, then merge AFTER PR 150. Left over for T-136: contrast of RoomScreens/Logic/OpenPage.cs:39 (panel like the guild's), empty top of the Shop, old summon banners and world map | worker | - | claude/T-076-look | ../Gacha-RPG-T-076 |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
 | T-082: raid page on main (548b69e). Raid fight raid fight merged (PR 149, 727d83c); Unity run on it is watched (look at room-host and TheFightOfTheServerAndTheWayBack); part 3, the arena, by a92274ed99fd9785a since 07:55Z on claude/T-082-arena; after the merge a Unity run must show TheFightOfTheServerAndTheWayBack and the picture room-host. Then part 3, the arena, by a92274ed99fd9785a. Open: a goodbye without a code can leave a lobby joined from another phone (server should say when a seat was taken) | reviewer | a1f56d52bd3acc4ad | claude/T-082-raid-fight | ../Gacha-RPG-T-082 |
-| T-102 follow-up, one small PR on a new branch claude/T-102-second: the six points in scratchpad/T-102-followups.md (tests for the second start and the log folder, one warning line, install-unity.sh downloads again when the transfer breaks) | worker | built by a0b7584ba83e5237b: PR 153 59503a4, green; fresh strict review since 07:45Z | claude/T-102-second | ../Gacha-RPG-T-102 |
+| T-102 follow-up, one small PR on a new branch claude/T-102-second: the six points in scratchpad/T-102-followups.md (tests for the second start and the log folder, one warning line, install-unity.sh downloads again when the transfer breaks) | worker | built by a0b7584ba83e5237b: PR 153 59503a4, green; APPROVED, merging since 08:15Z; then row back to merged, and a0b7584ba83e5237b builds T-154 with the three missing tests | claude/T-102-second | ../Gacha-RPG-T-102 |
 
 ## Order into main
 
