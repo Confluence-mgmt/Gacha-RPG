@@ -432,6 +432,43 @@ namespace Game.Client.Tests
         }
 
         /// <summary>
+        /// Run 52049587418 was red after 17 s: the server ended the transfer in the middle (curl 18), and curl begins nothing again that it has handed on
+        /// already. breaks: how many transfers break, how: with which number of curl. What the server refuses, or a wrong file, is not asked for again.
+        /// </summary>
+        [TestCase(1, 18, true, 0, 2)]
+        [TestCase(2, 56, true, 0, 3)]
+        [TestCase(9, 18, true, 1, 3)]
+        [TestCase(9, 22, true, 1, 1)]
+        [TestCase(0, 0, false, 1, 1)]
+        [TestCase(1, 18, false, 1, 2)]
+        public void ABrokenTransferIsBegunAgain(int breaks, int how, bool rightSum, int code, int transfers)
+        {
+            var temp = Directory.CreateTempSubdirectory("client-install-").FullName;
+            try
+            {
+                Directory.CreateDirectory(temp + "/pack/Editor");
+                Directory.CreateDirectory(temp + "/bin");
+                var unity = new byte[300000];
+                new Random(1).NextBytes(unity);
+                File.WriteAllBytes(temp + "/pack/Editor/Unity", unity);
+                Assert.AreEqual(0, ClientFolder.Run("tar", "", null, "-cJf", temp + "/unity.tar.xz", "-C", temp + "/pack", ".").Code);
+                File.Copy(Path.Combine(ClientFolder.Path, "ci/install-unity.sh"), temp + "/install-unity.sh");
+                var sum = Convert.ToBase64String(rightSum ? System.Security.Cryptography.MD5.HashData(File.ReadAllBytes(temp + "/unity.tar.xz")) : new byte[16]);
+                File.WriteAllText(temp + "/versions.sh", $"UNITY_BASE=file://{temp}\nUNITY_EDITOR_FILE=unity.tar.xz\nUNITY_EDITOR_MD5='{sum}'\nUNITY_ROOT={temp}/out\n");
+                File.WriteAllText(temp + "/bin/curl", $"#!/usr/bin/env bash\necho one >> {temp}/transfers\n"
+                    + $"if [ $(wc -l < {temp}/transfers) -le {breaks} ]; then [ {how} = 22 ] || head -c 150000 {temp}/unity.tar.xz; exit {how}; fi\ncat {temp}/unity.tar.xz\n");
+                File.WriteAllText(temp + "/bin/sleep", "#!/usr/bin/env bash\nexec /usr/bin/env -i /bin/sleep 0.1\n");
+                ClientFolder.Run("chmod", "", null, "+x", temp + "/bin/curl", temp + "/bin/sleep");
+                var run = ClientFolder.Run("bash", "", new() { ["PATH"] = temp + "/bin:" + Environment.GetEnvironmentVariable("PATH") }, temp + "/install-unity.sh");
+                Assert.AreEqual(code, run.Code, run.Text);
+                Assert.AreEqual(transfers, File.ReadAllLines(temp + "/transfers").Length, run.Text);
+                if (code == 0) CollectionAssert.AreEqual(unity, File.ReadAllBytes(temp + "/out/Editor/Unity"));
+                else StringAssert.Contains(rightSum ? $"install-unity: the transfer failed, curl ended with {how}" : "install-unity: wrong checksum", run.Text);
+            }
+            finally { Directory.Delete(temp, true); }
+        }
+
+        /// <summary>
         /// Somebody stops the run while it signs in. That ends only the shell of the step, and Unity goes on signing in behind it: it would take the
         /// licence after it was given back. deaf: it stands still, has the licence already and does not listen. refused: it ends
         /// without one. half: it ends with one and without its file.

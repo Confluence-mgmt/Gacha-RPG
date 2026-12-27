@@ -71,7 +71,7 @@ public sealed class StoryBalanceTests
             Assert.Equal(4, drawn.Count);
             foreach (var missing in drawn)
             {
-                var team = new Party(80, 90, [.. drawn.Where(id => id != missing).Prepend(starter).Select(id => new Member(id, [null, null, null]))]);
+                var team = new Party(80, [.. drawn.Where(id => id != missing).Prepend(starter).Select(id => new Member(id, [null, null, null]))]);
                 var report = new Bench(Kit.Config, team).Play(StageOf(stage), Style.NewUnits, 50);
                 Assert.True(report.WinBp >= 10_000 && report.Ticks / 30 < seconds, $"{stage}, {starter} and all but {missing}: {report.WinBp / 100}%, {report.Ticks / 30:0} s");
             }
@@ -98,7 +98,7 @@ public sealed class StoryBalanceTests
             var others = free.Where(id => id != starter).ToList();
             foreach (var (one, two) in others.SelectMany((one, i) => others.Skip(i + 1).Select(two => (one, two))))
             {
-                var bench = new Bench(Kit.Config, new Party(80, 90, [.. new[] { starter, one, two }.Select(id => new Member(id, [null, null, null]))]));
+                var bench = new Bench(Kit.Config, new Party(80, [.. new[] { starter, one, two }.Select(id => new Member(id, [null, null, null]))]));
                 foreach (var (stage, more, least) in new[] { ("s1_1", 0, 10_000), ("s1_2", 0, 10_000), ("s1_3", Level - 1, Kit.Config.Combat.Difficulty!.Limits.AutoWinBp) })
                 {
                     var wins = bench.Play(StageOf(stage), Style.NewUnits, 50, levelsLower: -more).WinBp;

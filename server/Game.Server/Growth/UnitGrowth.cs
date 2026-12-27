@@ -266,8 +266,8 @@ public sealed class UnitGrowth
 
     private bool BadCount(long materials) => materials < 1 || materials > rules.MostBreaksAtOnce;
 
-    /// <summary>In every tier that is still to come too.</summary>
-    private bool HasAllBreaks(OwnedUnit unit) => unit.State.Breaks >= LineOf(types[unit.Kind.Type].Last).MaxBreaks;
+    /// <summary>In every tier that is still to come too. One that went further, when its type still could, has the breaks of where it is.</summary>
+    private bool HasAllBreaks(OwnedUnit unit) => unit.State.Breaks >= LineOf((UnitTier)Math.Max((int)types[unit.Kind.Type].Last, (int)unit.State.Tier)).MaxBreaks;
 
     /// <summary>The reason of the first one that may not be used up. One that is named twice is refused too, or it would count twice.</summary>
     private static GrowthRefusal? Blocked(OwnedUnit unit, IReadOnlyList<OwnedUnit> duplicates)

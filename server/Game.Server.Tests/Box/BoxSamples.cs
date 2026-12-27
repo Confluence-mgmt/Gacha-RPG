@@ -94,7 +94,7 @@ internal static class BoxSamples
 
     private static string Unit(string id, int stars, string tier) => $$"""
         { "id": "{{id}}", "stars": {{stars}}, "tier": "{{tier}}", "element": "fire", "race": "beast", "damageType": "physical", "role": "attacker", "movement": "melee",
-          "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "s_1", "arts": "a_1", "passives": [], "unearnable": "test", {{(tier == "star4" ? "" : "\"trueArts\": \"t_1\",")}} {{(tier == "ascended" ? "\"superArts\": \"x_1\"," : "")}}
+          "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "s_1", "arts": "a_1", "passives": [], "unearnable": "test", {{(tier == "star4" ? "" : "\"trueArts\": \"t_1\",")}} {{(tier is "awakened" or "ascended" ? "\"superArts\": \"x_1\"," : "")}}
           "slots": [{ "type": "physical", "start": 5, "max": 5 }, { "type": "heal", "start": 3, "max": 5 }, { "type": "support", "start": 2, "max": 4 }] }
         """;
 }
