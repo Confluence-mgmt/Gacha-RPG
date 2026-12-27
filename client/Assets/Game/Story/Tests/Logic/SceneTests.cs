@@ -423,5 +423,23 @@ namespace Game.Story.Tests
             Assert.AreEqual(Stage, _fights.Single().Stage);
             Assert.IsFalse(Speaks);
         }
+
+        /// <summary>He reads something else when the file comes: the scene waits until that is closed.</summary>
+        [Test]
+        public void ALateFileWaitsForTheBoxInFront()
+        {
+            var late = new TaskCompletionSource<string>();
+            NewApp(null, () => late.Task);
+            Prepare();
+            Tap("Look");
+            var box = _menu.Desk.PopUp;
+            Assert.IsNotNull(box);
+            late.SetResult(Real);
+            _menu.Pass(900);
+            Assert.AreSame(box, _menu.Desk.PopUp);
+            _menu.Desk.Close(box!);
+            _menu.Pass(900);
+            Assert.IsTrue(Speaks);
+        }
     }
 }
