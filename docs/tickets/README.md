@@ -93,7 +93,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061, T-086 | merged |
 | T-086 | One database connection at a time | parallel | none | merged |
 | T-087 | Several breaks in one tap | parallel | T-055, T-086 | merged |
-| T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | in flight |
+| T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | approved 7fbcbf57d12079bf8d502ce1e12946d72f89d841 |
 | T-089 | The first start, and the start after a deletion | serial | T-081 | merged |
 | T-090 | The file with my data really reaches me | serial | T-081, T-089 | merged |
 | T-091 | A real list of words for names | parallel | T-055 | merged |
