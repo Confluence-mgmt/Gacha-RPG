@@ -52,11 +52,13 @@ namespace Game.Sim
         SealResist, CurseResist, BlindResist, DiseaseResist, BleedResist,
         // The rest
         StatusChanceUp, HealingUp, BreakDamageUp, GaugeGainUp, MoveSpeedUp,
+        // New ones only at the end: the numbers stand in recordings and in events
+        BreakDamageTakenUp,
     }
 
     public static class StatKinds
     {
-        public const int Count = (int)StatKind.MoveSpeedUp + 1;
+        public const int Count = (int)StatKind.BreakDamageTakenUp + 1;
 
         public static StatKind DamageUp(Element element) => StatKind.NeutralDamageUp + (int)element;
         public static StatKind DamageUp(DamageType type) => StatKind.PhysicalDamageUp + (int)type;

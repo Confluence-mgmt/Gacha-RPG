@@ -44,7 +44,16 @@
               "critical_resistance_up",
               "critical_damage_up",
               "super_critical",
-              "status_resistance_up"
+              "status_resistance_up",
+              "revive",
+              "spend_health",
+              "cooldown_cut",
+              "taunt",
+              "break_damage",
+              "break_damage_up",
+              "break_damage_taken_up",
+              "break_bar_cut",
+              "healing_up"
             ]
           },
           "stacks": { "type": "boolean" },
@@ -98,6 +107,14 @@
               "dark"
             ]
           },
+          "damageType": {
+            "type": "string",
+            "enum": ["physical", "magic"],
+            "description": "For resistance_up and resistance_down, in place of element"
+          },
+          "cooldownMs": { "type": "integer", "minimum": 100, "multipleOf": 100, "description": "For cooldown_cut: the skill is ready so much sooner" },
+          "breakValue": { "type": "integer", "minimum": 1, "description": "For break_damage" },
+          "raidAmountBp": { "type": "integer", "minimum": 1, "description": "For break_bar_cut: in place of amountBp when the fight has a boss of the Weekly Raid" },
           "race": {
             "type": "string",
             "enum": ["human", "beast", "god", "demon", "spirit"]

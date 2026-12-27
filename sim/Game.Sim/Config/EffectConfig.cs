@@ -32,6 +32,8 @@ namespace Game.Sim
         SpendHealth,
         /// <summary>Flow: Amount in ticks, off the skill's cooldown.</summary>
         CooldownCut,
+        /// <summary>Break: RateBp of the whole bar, off it. Once in a fight for each boss, whoever gives it, and it never breaks one.</summary>
+        BreakBarCut,
     }
 
     /// <summary>

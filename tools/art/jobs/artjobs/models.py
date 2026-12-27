@@ -60,6 +60,8 @@ def check(job, kind, prompt, pictures, loop=False):
     """What the model would refuse, we refuse first: a refused request can cost money and a try."""
     model = of(job["model"], kind)
     if not model: return  # Without a known price it goes no further anyway.
+    for what, dear in model.get("priced_at", {}).items():
+        if model["fixed"].get(what) != dear: raise Refused(f"models.json: the price of {job['model']} is for {what} {dear}, but {model['fixed'].get(what)} would be sent")
     longest = model.get("prompt_longest")
     if longest and len(prompt) > longest: raise Refused(f"the prompt has {len(prompt)} signs with the fixed lines, {job['model']} takes {longest}. Make it shorter")
     if "path" in model: return _check_lab(job, kind, model, pictures)
