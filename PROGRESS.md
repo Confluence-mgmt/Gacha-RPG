@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T06:03Z | Unity on main is green
+Heartbeat: 2026-12-27T06:11Z | R86: gauntlets for u04, a morning star for u08, sixteen recordings as the measure for motion
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,8 +22,8 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | (REFUSED 71aed1e, round 2, 05:25Z: scratchpad/T-029-review2.md; repair by R85, one last gate for light, since 05:28Z; then a7b65878f221bd8f3 looks only at the gate and point 2) T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
-| T-030: ten battle stills, second round done, PR 150 e71abd3 green, in review since 05:38Z; 8.71 of 20. The person chooses Kaeda A or B (picture sent 05:37Z); the tank stays as approved, the one with fingers is only a variant. Key art of u15 still has the open neckline: change it with the next round of key art. Poses move to a rewritten T-031 | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
-| Reference recordings (05:02Z): the person records themselves in the Pixel Art screen of the library (each ability plays alone), many heroes, also from a second account, and sends them here; look only, never in the repo. No tapping by us needed. The reminders were deleted for the connection: set new ones when it is over | orchestrator | - | - | - |
+| T-030 PR 150: third round since 06:20Z by R86 (u04 gauntlets, u08 morning star, key art of u04, u08, u15), at most 1.50 dollars; 8.71 of 20 so far. Then the paused review by adf91148e3456828f goes on | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
+| 16 recordings of the person are in /home/user/gs-reference/abilities (look only, never in the repo; the originals are on the computer of the person); a9561d5c033d4040c cuts and measures them. The computer is connected, all reminders were deleted for that: ask whether the connection may end, then set them again | orchestrator | - | - | - |
 | T-138 a summon is shown once, no news gets lost; since 05:58Z; probe of the reviewer in /tmp/gacha-T-101-reviewer/ZProbeT101.cs.txt | worker | a77a67e4e95a92609 | claude/T-138-summon-once | ../Gacha-RPG-T-138 |
 | T-143 the launch ends at Awakened (first of the long chain of the power plan) since 04:58Z | worker | aeac7570eaa7da7f6 | claude/T-143-launch-awakened | ../Gacha-RPG-T-143 |
 | Motion of abilities, method and one full proof film (scratchpad/motion): study of the two recordings, score sheet as data, Kaeda with all effects; at most 1.50 dollars | general | a9561d5c033d4040c, since 04:50Z | - | - |
@@ -45,7 +45,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-151 |
-| Ruling | R86 |
+| Ruling | R87 |
 | Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
 
 ## Waiting
