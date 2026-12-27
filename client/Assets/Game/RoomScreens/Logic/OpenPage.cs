@@ -35,8 +35,9 @@ namespace Game.RoomScreens
                 });
                 yield return Make.Text(id + "/About", "top", 81, y + 98, 700, 56, words.Text(about), "label");
             }
-            if (Stages.Row(Desk, Stage) is { } stage)
-                yield return Make.Text("About", "top", 81, 1346, 920, 130, words.Text(TextIds.OpenAbout, ("energy", Stages.Cost(Desk, stage))), "body", "center", true);
+            if (Stages.Row(Desk, Stage) is not { } stage) yield break;
+            yield return Make.Part("Ground", "panel", "top", 57, 1326, 971, 160); // the words below lie on it
+            yield return Make.Text("About", "top", 81, 1348, 920, 120, words.Text(TextIds.OpenAbout, ("energy", Stages.Cost(Desk, stage))), "body", "center", true);
         }
 
         public override void Tapped(string id)
