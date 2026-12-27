@@ -1,0 +1,93 @@
+using Game.Contracts;
+using static Game.Server.Tests.PostgresFixture;
+
+namespace Game.Server.Tests.Purchases;
+
+[Collection(ServerTests.Name)]
+public sealed class StoreClosingTests(PostgresFixture postgres)
+{
+    [Theory]
+    [InlineData(PurchaseStore.Apple)]
+    [InlineData(PurchaseStore.Google)]
+    public async Task TriesUntilItWorks(PurchaseStore name)
+    {
+        await using var shop = await PurchaseServer.OwnAsync(postgres);
+        var store = shop.Store(name);
+        var (down, tries, bookedFirst) = (true, 0, true);
+        store.Before = async (what, _) =>
+        {
+            if (what == "check") return;
+            // Another connection sees it only after the commit.
+            if (await shop.CountAsync("purchase_payments") != 1 || await shop.CountAsync("wallet_ledger") != 1) bookedFirst = false;
+            tries++;
+            if (down) throw new HttpRequestException("503");
+        };
+        using var buyer = await shop.BuyerAsync();
+        var proof = await buyer.PayAsync(store: name);
+        Assert.Equal(PurchaseOutcome.Given, (await buyer.DeliverAsync(proof)).Outcome); // the player does not wait for that
+        await Data.Waits.UntilAsync(() => Task.FromResult(tries == 1), "the first try");
+
+        var paid = shop.Now;
+        while (shop.Now < paid.AddHours(23))
+        {
+            var before = tries;
+            shop.Now += TimeSpan.FromMinutes(60); // never longer apart than that
+            Assert.Equal(0, await shop.Closings.RunOnceAsync(default));
+            await Data.Waits.UntilAsync(() => Task.FromResult(tries == before + 1), "the next try"); // the server's own look may have taken it a moment before
+            Assert.Equal(0, await shop.Closings.RunOnceAsync(default)); // and not all the time either
+            Assert.Equal(before + 1, tries);
+        }
+        Assert.Contains(shop.Log.Lines, line => line.StartsWith("Warning", StringComparison.Ordinal) && line.Contains("was not told", StringComparison.Ordinal));
+        Assert.DoesNotContain(shop.Log.Lines, line => line.StartsWith("Critical", StringComparison.Ordinal));
+        shop.Now = paid.AddHours(24); // two days before Google takes it back
+        await shop.Closings.RunOnceAsync(default);
+        Assert.Contains(shop.Log.Lines, line => line.StartsWith("Critical", StringComparison.Ordinal) && line.Contains("was not told", StringComparison.Ordinal));
+
+        down = false;
+        shop.Now += TimeSpan.FromMinutes(60);
+        Assert.Equal(1, await shop.Closings.RunOnceAsync(default));
+        Assert.Equal((0, true), (await shop.CountAsync("purchase_closings"), bookedFirst));
+        await buyer.DeliverAsync(proof); // brings no new note
+        Assert.Equal(1, store.Calls.Count(call => call == $"close {store.Of(proof).Key.Key}"));
+        Assert.Equal((26, 0), await buyer.CrystalsAsync());
+    }
+
+    /// <summary>The server died after it told the store and before it could note that: the store hears it twice, which does no harm.</summary>
+    [Fact]
+    public async Task TellsAgainAfterACrash()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(postgres);
+        await ExecuteAsync(shop.Server.Database,
+            """
+            CREATE FUNCTION crash() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_terminate_backend(pg_backend_pid()); PERFORM pg_sleep(1); RETURN NULL; END $$;
+            CREATE TRIGGER crash AFTER DELETE ON purchase_closings FOR EACH STATEMENT EXECUTE FUNCTION crash();
+            """);
+        using var buyer = await shop.BuyerAsync();
+        await buyer.DeliverAsync(await buyer.PayAsync());
+        await Data.Waits.UntilAsync(() => Task.FromResult(shop.Log.Lines.Any(line => line.Contains("not all told", StringComparison.Ordinal))), "the crash");
+        Assert.Equal(1, await shop.CountAsync("purchase_closings"));
+        await ExecuteAsync(shop.Server.Database, "DROP TRIGGER crash ON purchase_closings");
+        shop.Now += TimeSpan.FromHours(1);
+        Assert.Equal(1, await shop.Closings.RunOnceAsync(default));
+        Assert.Equal((0, 2), (await shop.CountAsync("purchase_closings"), shop.Google.Calls.Count(call => call.StartsWith("close", StringComparison.Ordinal))));
+    }
+
+    /// <summary>One that can never be told does not stand in the way of the others, and a store that is away is not asked for each of them.</summary>
+    [Fact]
+    public async Task OneBadOneStopsNobody()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(postgres);
+        shop.Google.Before = (what, _) => what == "close" ? throw new HttpRequestException("503") : Task.CompletedTask;
+        using var buyer = await shop.BuyerAsync();
+        for (var i = 0; i < 7; i++)
+        {
+            await buyer.DeliverAsync(await buyer.PayAsync());
+            await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM purchase_closings WHERE tries = 0") == 0, "each first try");
+        }
+        shop.Now += TimeSpan.FromHours(1);
+        await shop.Closings.RunOnceAsync(default);
+        Assert.Equal(5, await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM purchase_closings WHERE tries = 2"));
+        await buyer.DeliverAsync(await buyer.PayAsync(store: PurchaseStore.Apple));
+        await Data.Waits.UntilAsync(() => Task.FromResult(shop.Apple.Calls.Any(call => call.StartsWith("close", StringComparison.Ordinal))), "the other store");
+    }
+}

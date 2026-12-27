@@ -14,7 +14,7 @@ namespace Game.Server.Purchases;
 /// it works, and long before that somebody is called.
 /// </summary>
 [WritingJob("It only notes that a store was told, which can happen twice without harm. It gives nothing and cannot reach the wallet.")]
-internal sealed class ClosingJob(
+public sealed class ClosingJob(
     NpgsqlDataSource database, IServiceScopeFactory scopes, Stores stores, IOptions<PurchasesSettings> settings, TimeProvider clock, ILogger<ClosingJob> log) : BackgroundService
 {
     /// <summary>With a store that is away, one after the other would wait for nothing. The next look goes on with the rest.</summary>

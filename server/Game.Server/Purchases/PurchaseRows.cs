@@ -4,7 +4,7 @@ using Npgsql;
 namespace Game.Server.Purchases;
 
 /// <summary>Stored: never change a number.</summary>
-internal enum StartStep
+public enum StartStep
 {
     /// <summary>The window of the store may be open. It holds its part of the monthly limit.</summary>
     Open = 1,
@@ -39,7 +39,7 @@ internal enum WhyHeld
     NotAllowed = 6,
 }
 
-internal sealed record StartRow(Guid Id, Guid Player, string Offer, long Cents, StartStep Step, DateTimeOffset StartedAt, DateTimeOffset? WaitsSince)
+public sealed record StartRow(Guid Id, Guid Player, string Offer, long Cents, StartStep Step, DateTimeOffset StartedAt, DateTimeOffset? WaitsSince)
 {
     public bool IsHeld => Step is StartStep.Open or StartStep.Waits;
 }

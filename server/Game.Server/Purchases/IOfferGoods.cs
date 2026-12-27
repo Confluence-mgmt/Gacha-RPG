@@ -9,7 +9,7 @@ namespace Game.Server.Purchases;
 /// What one kind of offer gives. A kind without one cannot be started, and money that comes for it all the same is held. Registered with
 /// AddScoped&lt;IOfferGoods, ...&gt;. Everything here came through money, so its crystals are bought ones.
 /// </summary>
-internal interface IOfferGoods
+public interface IOfferGoods
 {
     OfferKind Kind { get; }
 

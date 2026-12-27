@@ -10,7 +10,7 @@ using Npgsql;
 namespace Game.Server.Purchases;
 
 /// <summary>What may be started, by one rule for the screen and for the step (R51), and how a start ends without money.</summary>
-internal sealed class PurchaseStarts(
+public sealed class PurchaseStarts(
     GameConfig config, IEnumerable<IOfferGoods> goods, Stores stores, PrivacyRules rules, PlayersWho players, ConnectionCountry country, PlayerSpending spending,
     IOptions<PurchasesSettings> settings, TimeProvider clock)
 {

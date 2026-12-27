@@ -11,7 +11,7 @@ using Npgsql;
 namespace Game.Server.Purchases;
 
 [AsksNobody("a look, and the end of a start", nameof(GetPurchases), nameof(CancelPurchase))]
-internal sealed class PurchasesService(
+public sealed class PurchasesService(
     NpgsqlDataSource database, ChangeHandler changes, Stores stores, PurchaseStarts starts, PurchaseDesk desk, PurchaseTries tries, ClosingJob closings, ILogger<PurchasesService> log)
     : PlayerServiceBase<IPurchasesService>(changes), IPurchasesService
 {

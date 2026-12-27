@@ -13,7 +13,7 @@ namespace Game.Server.Purchases;
 /// Books what a store has said about a purchase, all of it in one change: the payment, the start, the monthly count, the goods, and the
 /// note that the store has to be told. Whoever brings the same purchase later, from anywhere, finds the payment and gets the first answer.
 /// </summary>
-internal sealed class PurchaseDesk(
+public sealed class PurchaseDesk(
     GameConfig config, IEnumerable<IOfferGoods> goods, Stores stores, PurchaseStarts starts, PlayersWho players, PlayerAccess access, PlayerSpending spending,
     IOptions<PurchasesSettings> settings, TimeProvider clock, ILogger<PurchaseDesk> log)
 {
