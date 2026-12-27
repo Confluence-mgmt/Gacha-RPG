@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T07:51Z | Plan for the drawings of all ten
+Heartbeat: 2026-12-27T07:55Z | Kaeda's showcases in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,7 @@ Enough to pick each one up again after a crash.
 | (REFUSED 71aed1e, round 2, 05:25Z: scratchpad/T-029-review2.md; repair by R85, one last gate for light, since 05:28Z; then a7b65878f221bd8f3 looks only at the gate and point 2) T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | 16 recordings of the person are in /home/user/gs-reference/abilities (look only, never in the repo; the originals stay on the computer of the person in the folder "Gacha RPG Examples", their word of 06:22Z); a9561d5c033d4040c cuts and measures them. The computer is connected, all reminders were deleted for that: ask whether the connection may end, then set them again | orchestrator | - | - | - |
 | T-138 PR 154 a5ed354, green; strict review by a1f56d52bd3acc4ad since 07:55Z, then merge, then T-139 | worker | a77a67e4e95a92609 | claude/T-138-summon-once | ../Gacha-RPG-T-138 |
-| Showcase paintings (R88): Kaeda's three by a9fd6ff25d2baacf5 after the third round of T-030, at most 5 dollars (R89), branch claude/T-031-showcase; then a blind judge orders them by strength, then the person; then the other nine. T-031 and T-034 are to be written anew with this and the score sheets | worker | a9fd6ff25d2baacf5 | claude/T-031-showcase | - |
+| T-031, first part: Kaeda's three showcases (R88), PR 155 8eafc7c; adf91148e3456828f reviews since 08:10Z, then merge. Person asked: yes for the other nine? Ideas for them are in art-src/u01/showcase/showcase.md. T-031 and T-034 are to be written anew with this, the score sheets and film 5 | reviewer | adf91148e3456828f | claude/T-031-showcase | ../Gacha-RPG-T-031 |
 | T-151 (PR 152 d5afbda, built by the orchestrator): the check in seven parts (app 12.5 to 6.7 minutes, server cut in three by measured times). APPROVED d5afbda 07:50Z; merges after PR 149 | orchestrator | - | claude/T-151-check-parts | ../Gacha-RPG-T-151 |
 | T-143 PR 151: REFUSED at 2d0b712 (07:05Z) for two small things (copies of an old ascended hero, `closed` only for ascension) and five tests; aeac7570eaa7da7f6 repairs, then a762e3a98e00633c7 looks at the repairs; then merge, then T-128 by the same builder | reviewer | - | claude/T-143-launch-awakened | ../Gacha-RPG-T-143 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
@@ -53,7 +53,7 @@ Only the orchestrator hands these out.
 Collect here, best first, each with its path; one message, no questions that research can answer:
 - Rusk before and after (scratchpad/kaeda/rusk_before_after.png), Kaeda A: SENT 07:15Z
 - Kaeda film without blinding (scratchpad/motion/kaeda_proof4.mp4): SENT 07:15Z; ask how it feels; later with real movement
-- Kaeda's three showcases (scratchpad/kaeda/showcase_kaeda.png): SENT 07:30Z; blind judge: right order, 96% sure, 5.5 / 7.5 / 8. A mended Super Arts follows. ASK: yes for the other nine?
+- Kaeda's three showcases (scratchpad/kaeda/showcase_kaeda.png): SENT 07:30Z; blind judge: right order, 96% sure, 5.5 / 7.5 / 8. Mended Super Arts (showcase_kaeda_2.png, right) SENT 08:10Z. ASK: yes for the other nine?
 - cost of art so far, and what all ten will cost: at most 11.74 spent at 07:30Z; estimate for the other nine 12 dollars (four poses on one picture) to 27 (single drawings), plus the dearer showcase model; proof with Kaeda runs
 - what was merged
 
