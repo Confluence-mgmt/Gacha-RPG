@@ -114,6 +114,9 @@ namespace Game.SummonScreens
         /// <summary>Its number in Cards.</summary>
         public int Card => _steps[_at].Card;
 
+        /// <summary>The card whose portal opened last, also when a long frame ran past the opening. -1: none yet.</summary>
+        public int LastOpened { get; private set; } = -1;
+
         /// <summary>Milliseconds in this step.</summary>
         public float Since { get; private set; }
 
@@ -145,7 +148,7 @@ namespace Game.SummonScreens
             while (Since >= TimeOf(Beat))
             {
                 Since -= TimeOf(Beat);
-                _at++;
+                Enter(_at + 1);
                 if (Beat == Beat.All) Since = 0;
             }
         }
@@ -169,6 +172,16 @@ namespace Game.SummonScreens
             Go(to >= 0 ? to : _steps.Count - 1);
         }
 
-        private void Go(int step) => (_at, Since) = (step, 0);
+        private void Go(int step)
+        {
+            Enter(step);
+            Since = 0;
+        }
+
+        private void Enter(int step)
+        {
+            _at = step;
+            if (Beat == Beat.Open) LastOpened = Card;
+        }
     }
 }
