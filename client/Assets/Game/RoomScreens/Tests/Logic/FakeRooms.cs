@@ -297,6 +297,7 @@ namespace Game.RoomScreens.Tests
             Goodbye.Pause = _pause;
             Goodbye.Forget();
             (RoomPlaces.Copy, RoomPlaces.Paste, RoomPlaces.ShowFight) = (_copy, _paste, null);
+            RoomPlaces.Report = _ => { };
         }
 
         /// <summary>One connection of the phone.</summary>
@@ -354,7 +355,7 @@ namespace Game.RoomScreens.Tests
                 _all._under.Add(async () =>
                 {
                     try { later.SetResult(await Now(name, request, deed)); }
-                    catch (RpcException e) { later.SetException(e); }
+                    catch (Exception e) { later.SetException(e); }
                 });
                 return later.Task;
             }
