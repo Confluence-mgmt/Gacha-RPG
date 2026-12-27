@@ -114,6 +114,8 @@ internal sealed partial class LinkCheck
             if (row is { Stage: null, Chapter: null, Rank: null, Unit: null }) Bad("stages", "rules.unlocks", $"{row.Feature} needs nothing");
             if (row.Stage is { } stage && story.All(s => s.Id != stage)) Need("stages", "rules.unlocks", false, $"{row.Feature}: the stage of the story \"{stage}\"");
             if (row.Chapter is { } chapter && !story.Any(s => s.Story is { HardOf: null } place && place.Chapter == chapter)) Bad("stages", "rules.unlocks", $"{row.Feature} never opens: the story has no chapter {chapter}");
+            // The other features do not all ask Progress/, so a line that is shut there would leave them open.
+            if (row is { Closed: not null, Feature: not UnlockFeature.Ascension }) Bad("stages", "rules.unlocks", $"{row.Feature} may not be closed, only Ascension: not every feature asks for its line");
             // Social/ reads the stage and nothing else.
             if (row is { Feature: UnlockFeature.Friends } and not { Stage: { }, Chapter: null, Rank: null, Unit: null, Closed: null }) Bad("stages", "rules.unlocks", "Friends has to name a stage and nothing else, the friends of the server read only that");
             if (row is { Feature: UnlockFeature.Awakening, Unit: UnlockUnit.AwakenedUnit }) Bad("stages", "rules.unlocks", "Awakening never opens: it needs an awakened unit, and nobody can awaken one before it");

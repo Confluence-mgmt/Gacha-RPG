@@ -72,6 +72,25 @@ public class ConfigValidatorTests
         // Only a banner that waits may still speak of the tier.
         Named("banners", "ba_limited_01", "features u01, which is Star5 and not of the best tier, Ascended", "banners", r => ((JObject)r["banners"]![0]!).Remove("closed"));
 
+        // What only the closed step costs is of no use.
+        Named("growth", "raid_core", "nobody can use it", "growth", r => ((JObject)r["materials"]!.Single(row => (string?)row["id"] == "raid_core")).Remove("unspendable"));
+
+        // It waits for the tier and for nothing else: once that is open, the featured one has to be of it.
+        var other = Sample.Change(Sample.Ascension(Sample.Shipped), "units", r => (r["units"]![0]!["tier"], r["units"]!.Single(row => (string?)row["id"] == "u04")["tier"]) = ("awakened", "ascended"));
+        Assert.Contains(Check(other), p => p.Id == "ba_limited_01" && p.Reason.Contains("features u01, which is Star5 and not of the best tier, Ascended", StringComparison.Ordinal));
+
+        // The best tier of a limited banner of the launch is 5 stars, and there have to be others of it.
+        foreach (var (pool, isMissing) in new[] { ("""["u04"]""", false), ("[]", true) })
+        {
+            var open = Check(Sample.Change(Sample.Shipped, "banners", r =>
+            {
+                var banner = (JObject)r["banners"]![0]!;
+                banner.Remove("closed");
+                (banner["pool"], banner["ratesBp"]) = (JArray.Parse(pool), JObject.Parse("""{ "star5": 10000 }"""));
+            }));
+            Assert.Equal(isMissing, open.Any(p => p.Id == "ba_limited_01" && p.Reason.Contains("a limited banner needs other Star5 units in the pool", StringComparison.Ordinal)));
+        }
+
         // The day it opens: without that line, and with a unit that goes there, the config is valid.
         Assert.Empty(Check(Sample.Ascension(Sample.Shipped)));
 
@@ -386,6 +405,11 @@ public class ConfigValidatorTests
         ["arts cost above the gauge"] = () => Case("combat", "actions.arts.gaugeCost", "above gauge.max", r => r["rules"]!["actions"]!["arts"]!["gaugeCost"] = 101),
         ["trueArts cost above the gauge"] = () => Case("combat", "actions.trueArts.gaugeCost", "above gauge.maxAwakened", r => r["rules"]!["actions"]!["trueArts"]!["gaugeCost"] = 301),
         ["superArts cost above the gauge"] = () => Case("combat", "actions.superArts.gaugeCost", "above gauge.maxAwakened", r => r["rules"]!["actions"]!["superArts"]!["gaugeCost"] = 301),
+        ["superArts cost that only an ascended one could hold"] = () => Case("combat", "actions.superArts.gaugeCost", "above gauge.maxAwakened", r =>
+        {
+            r["rules"]!["gauge"]!["maxAscended"] = 400;
+            r["rules"]!["actions"]!["superArts"]!["gaugeCost"] = 400;
+        }),
         ["ascended with a smaller gauge"] = () => Case("combat", "gauge.maxAscended", "is below gauge.maxAwakened", r => r["rules"]!["gauge"]!["maxAscended"] = 299),
         ["gauge summary of another category"] = () => Row("units", "u_gen", "gauge says A, its effects say NoAilment", r => r["gauge"] = "a"),
         ["gauge summary missing"] = () => Row("units", "u_gen", "gauge says none, its effects say NoAilment", r => r.Remove("gauge")),

@@ -291,6 +291,7 @@ public class ProgressConfigTests
         ["a feature for a unit that nobody can have"] = ("growth", "rules.unlocks", "WeeklyRaid never opens: no unit of the config gets so far", r => r["rules"]!["types"]!.Single(line => (string?)line["type"] == "awakened")["last"] = "star5"),
         ["ascension open, and nobody can have it"] = Rule("rules.unlocks", "Ascension never opens: no unit of the config gets so far", r => ((JObject)Row(r, "ascension")).Remove("closed")),
         ["friends that are closed only on paper"] = Rule("rules.unlocks", "Friends has to name a stage and nothing else", r => Row(r, "friends")["closed"] = "why"),
+        ["another feature that is closed"] = Rule("rules.unlocks", "Arena may not be closed, only Ascension", r => Row(r, "arena")["closed"] = "why"),
         ["closed without a reason"] = Rule("rules.unlocks[10].closed", "", r => Row(r, "ascension")["closed"] = "") with { Item2 = "-" },
         ["a feature that waits for itself"] = Rule("rules.unlocks", "Awakening never opens: it needs an awakened unit, and nobody can awaken one before it", r => Row(r, "awakening").Replace(JObject.Parse("""{ "feature": "awakening", "unit": "awakened_unit" }"""))),
         ["friends without a stage"] = Rule("rules.unlocks", "Friends has to name a stage and nothing else", r => Row(r, "friends").Replace(JObject.Parse("""{ "feature": "friends", "chapter": 1 }"""))),

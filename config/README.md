@@ -177,10 +177,11 @@ Left out on purpose, because they only compare with another game: 1.3 for a Brok
   A farmed unit is no starter, in no banner and in no free summon. A unit that comes only from drops or shops must be `farmed`.
 - `stages.unitXp`: XP for each unit of the team for a win.
 - Times are UTC and written in one way: `2027-03-01T04:00:00Z`. The first is the first moment, the last the first moment after it.
-- `closed` at a line of `stages.rules.unlocks`: why nobody can have this feature yet, whatever else the line says. The server refuses it and does not
-  tell the app of it, and what a player had open before waits. Only `ascension` is closed: at the launch every hero ends at Awakened, level 90 and
+- `closed` at the line `ascension` of `stages.rules.unlocks`, and at no other: why nobody can have it yet, whatever else the line says. The server
+  refuses it and does not tell the app of it, and what a player had open before waits. The validator refuses `closed` at every other line, because
+  the Arena, guilds and friends read their own part of the line and would stay open. It is closed because at the launch every hero ends at Awakened, level 90 and
   5 breaks (R79). While it is closed the validator lets no unit, growth type or house team be Ascended, and what only that step costs needs an
-  `unspendable`. To open it, take the line out: the tier, its step and its price are all still there. The friends line cannot be closed.
+  `unspendable`. To open it, take the line out: the tier, its step and its price are all still there.
 - `closed` at a banner or event: why nobody can have it now. It may still lack what it needs, the log of the server says the reason, and it counts
   as no source. Its shop and stages are closed too, so it names neither a shop for every day nor the shop of another event. Its stages may
   have drops: nobody sees them.

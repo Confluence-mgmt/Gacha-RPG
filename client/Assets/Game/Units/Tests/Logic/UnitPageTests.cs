@@ -182,6 +182,17 @@ namespace Game.Units.Tests
             GrowScreenTests.SaysNothingOf("ascend", menu);
         }
 
+        /// <summary>The stars of awakening on a card: never more than there are places, also for one that ascended before the launch ended at Awakened.</summary>
+        [TestCase(2, 0, 1)]
+        [TestCase(3, 1, 1)]
+        [TestCase(4, 2, 2)]
+        public void StarsHavePlaces(int tier, int count, int places)
+        {
+            using var menu = new PaperMenu(UnitPlaces.All().ToArray());
+            var card = UnitCards.Small(menu.Desk, FakePlayer.Unit(110, "u01", tier, 60));
+            Assert.AreEqual((count, places), (card.Count, card.Max));
+        }
+
         /// <summary>Every text there is, and a sentence for every refusal of the server.</summary>
         [Test]
         public void EveryWordIsThere()

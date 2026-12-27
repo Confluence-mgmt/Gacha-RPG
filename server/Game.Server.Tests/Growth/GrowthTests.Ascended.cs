@@ -39,13 +39,11 @@ public sealed partial class GrowthTests
         var database = await postgres.NewDatabaseAsync();
         TestPlayer player;
         GrowthInfo before;
-        long food;
         await using (var old = await ShippedAsync(database, TestConfig.WithAscension(TestConfig.Quiet)))
         {
             player = await old.NewPlayerAsync();
             using var there = new Walker(old, player);
             before = await AscendAsync(there);
-            food = await GiveUnitAsync(there, 1);
             await there.Phone.GiveAsync(Gift.Goods("break_stone", 1));
         }
 
@@ -58,11 +56,14 @@ public sealed partial class GrowthTests
         Assert.Equal((4, 120, 7, 5), (now.Unit.Tier, now.LevelCap, now.MaxBreaks, now.Unit.Breaks));
         Assert.Null(now.NextTier);
 
-        // Two breaks are left, although an awakened one ends at five: the copy that it has is a break and no tokens.
+        // Two breaks are left, although an awakened one ends at five: a copy that comes now is a break and no tokens.
+        Assert.Equal(0, now.TokensForDuplicate);
+        var food = await GiveUnitAsync(walker, 1);
         var broken = new LimitBreakRequest { RequestId = Guid.NewGuid(), UnitId = id, With = BreakWith.Duplicate, Duplicates = [food], Stones = 1 };
         broken.Seen = (await growth.GetLimitBreakPreview(broken)).Seen;
         now = (await growth.LimitBreak(broken)).Now;
-        Assert.Equal(7, now.Unit.Breaks);
+        Assert.Equal((7, 10), (now.Unit.Breaks, now.TokensForDuplicate));
+        Assert.Equal(ReceivedAs.UnitAsTokens, (await walker.Phone.GiveAsync(Gift.Unit("u01", 1))).Lines.Single().As);
 
         // From 90 on only battles give levels, and they still do.
         await BoxSamples.ChangeAsync(server, player.Id, (box, change, request) => box.SaveAsync(change, request, "Test", id, new GrowthState(Server.Growth.UnitTier.Ascended, 119, 0, 7, now.Unit.Luck, None)));
