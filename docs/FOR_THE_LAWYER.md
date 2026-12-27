@@ -43,3 +43,4 @@ One list for the one review before launch (spec, Phase 9). Whoever finds a quest
 | May tickets, notes and old commits in a public repo name the other game and its characters? | Names stay out of the product; the repo names the game in many places |
 | Our first tank is a huge northern strongman with one giant shield and bare fists, inspired by a character of another game. How far must he be from it? | Own face, hair, shield, colours, story; no picture of the other one used |
 | Would Apple see 4.1 in it, and can we ask before we hand it in? | Nobody asked yet |
+| The game is to be called "Fragments of Infinity". The stores hold a card game "Shards of Infinity" and a mobile RPG "Chronicle of Infinity". Is our name free enough in the US, the EU, the UK and Japan, in the classes for games, and should we register it? | Used as the working name; a web search on 27 December 2026 found no game with exactly this name |
