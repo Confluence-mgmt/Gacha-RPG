@@ -238,26 +238,6 @@ def u15b():
     return p
 
 
-def u01b():
-    p = Plan("blue")
-    red, coat, clay, steel = (214, 62, 32), (240, 230, 212), (196, 168, 130), (206, 212, 228)
-    p.shape([(110, 176), (148, 176), (180, 222), (162, 226), (150, 212), (108, 212), (98, 222), (90, 214)], (160, 28, 36))
-    p.shape([(140, 176), (150, 174), (184, 222), (166, 226)], coat); p.shape([(108, 176), (116, 176), (108, 222), (90, 216)], coat)
-    p.body(129, 38, 20, (66, 58, 60), (52, 46, 50), coat, (176, 34, 40), wide=12, spread=14)
-    for x in (112, 140): p.shape([(x - 12, 226), (x + 1, 226), (x + 1, 232), (x - 15, 232)], GOLD)
-    p.shape([(140, 164), (156, 168), (156, 180), (142, 178)], GOLD)
-    p.head(129, 38, red); p.ball(146, 154, 8, 11, red)
-    # One great sword, upright in the front hand: pommel, grip, guard, clay shell, bare steel.
-    p.bar((96, 204), (89, 178), 5, BLACK); p.ball(97, 207, 5, 5, GOLD)
-    p.shape([(56, 88), (68, 72), (82, 84), (86, 110), (64, 114)], steel)
-    p.shape([(63, 108), (72, 116), (76, 106), (86, 104), (101, 168), (78, 174)], clay)
-    p.shape([(67, 124), (90, 118), (92, 125), (69, 131)], GOLD); p.shape([(74, 154), (97, 148), (99, 155), (76, 161)], GOLD)
-    p.shape([(68, 176), (106, 166), (108, 173), (70, 183)], GOLD)
-    p.arm((112, 174), (108, 194), (93, 191), 11, coat); p.arm((148, 176), (164, 188), (152, 200), 11, coat)
-    p.ball(93, 191, 6.5, 6.5, SKIN); p.ball(152, 200, 6, 6, SKIN)
-    return p
-
-
 def u08b():
     p = Plan("blue")
     red = (178, 36, 38)
@@ -343,4 +323,4 @@ def u08d():
 if __name__ == "__main__":
     out = Path(sys.argv[1])
     out.mkdir(parents=True)
-    for make in (u02, u03, u04, u05, u08, u10, u14, u15, u05b, u15b, u01b, u08b, u08c, u04b, u08d): cv2.imwrite(str(out / f"{make.__name__}.png"), make().picture())
+    for make in (u02, u03, u04, u05, u08, u10, u14, u15, u05b, u15b, u08b, u08c, u04b, u08d): cv2.imwrite(str(out / f"{make.__name__}.png"), make().picture())

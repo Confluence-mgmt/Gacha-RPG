@@ -35,7 +35,7 @@ What he found in Y (the poses are counted 1 to 12, idle first):
 |---|---|---|
 | u05 | Reads as a child of 10 to 12. Must clearly be a grown woman | Drawn anew: longer face, smaller eyes, neck, adult figure, staff in her closed fist |
 | u15 | Reads as a young teen, neckline cut out, bare thighs. Blade not joined to the pole, right hand unclear | Drawn anew: grown woman, high collar, skirt to the boots, dark leggings, iron socket, blade in more tones, hand on the hip |
-| u01 | Falls out of the set: too slim, thin legs, speck feet, finer detail. The sword does not read as one object and seems stuck to her head | A second version: strong legs, block boots, the whole sword in front of her. Taken in the third round |
+| u01 | Falls out of the set: too slim, thin legs, speck feet, finer detail. The sword does not read as one object and seems stuck to her head | A second version was drawn for this; the person prefers the first one, which stays (below) |
 | u08 | The chain hangs stiffly like a wire. Right arm too long | Drawn anew: heavy links that sag, wound round both fists, shorter arms, the same three strokes on each seal |
 | u03 | Sinks on dark ground | The edge just inside the outline one step lighter, by script, free |
 | u07 | Not seen who holds the shield | Tried and taken back: the person called the present one perfect |
@@ -47,12 +47,18 @@ What he found in Y (the poses are counted 1 to 12, idle first):
 | u04 | A brawler has no hammer, he uses his fists or gauntlets | Painting and figure anew: two giant fists of cracked stone and bronze, one forward, one beside the chin. Lion, armor and 136 rows stay |
 | u08 | No string of discs. A morning star, a heavy spiked ball on a chain | Painting and figure anew: handle in one fist, the chain through the other, one ball on the ground with three burning strokes |
 | u15 | (from the judge) painting and figure must match | Painting anew: grown woman, closed dress, dark leggings, socket on the scythe |
-| u01 | The orchestrator took version B | B is `units/u01/still/pixels`, the first one is kept in `pixels_a` |
 | u07 | | Stays as approved |
 
-The third round has been seen only by the agent that made it.
+**The person** on the third round: "every other character from this new view is fine", and two things, done in the fourth round:
+
+| Unit | Wish | What was done |
+|---|---|---|
+| u01 | "A way better than B, B looks way less feminine" | The first still stands again, unchanged. Version B is out |
+| u04 | The gloves are far too large, "his hands are bigger than his arms" | Fists 25 pixels instead of 38, full forearms and upper arms, cracks on the fingers too, the raised arm drawn rightly. Painting `key_u04d` the same |
+
+The fourth round has been seen only by the agent that made it.
 
 ## Still open
 
-- A blind look at the second and third round, also for likeness: u08 now has a kind of weapon that known characters carry.
+- A blind look at rounds two to four, also for likeness: u08 now has a kind of weapon that known characters carry.
 - Point 9.1 of the spec for u01 (one big idea, 70% calm), the effects and all movement: T-031.

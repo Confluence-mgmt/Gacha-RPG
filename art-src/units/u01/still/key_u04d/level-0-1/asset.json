@@ -1,0 +1,73 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_u04d",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "1c0ff8911d273571023eb7bae5cd6346ace709b777c71d58adf76c312de57266",
+    "bytes": 6668287
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 is a finished painting of a lion man who fights with his fists. Only his front gauntlet at the left was cut out, made smaller and set back by hand, and that place is still rough. Mend it: the front fist and its cuff keep exactly this smaller size and place, they do not grow. Draw the muscled forearm and elbow between the bronze band and the shoulder plate whole and clean, the band sits around the forearm, the outline of the skin is closed above and below. The flat grey patch around the fist becomes the same soft pale background as beside it. Everything else stays exactly the same, line for line: face, mane, ears, armor, the other arm, clothes, legs, tail, stones, light. The same clean anime line and cel shading. One person only, no writing.",
+  "date": "2026-12-27T06:42:09Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "3:4"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/key_u04d_guide/key_u04d_guide.png",
+      "sha256": "464573d0cd7944bea2a4f542a71cc1cc4481f2d95d517a74462c996402ad262d"
+    }
+  ],
+  "request_id": "01a2b63c-3cec-7151-9eb0-270ab6c4f120",
+  "reservation": "46b12a9b769c45eca1e8cd00fc0ffb0b",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.077352063,
+    "state": "reported",
+    "estimate_usd": 0.6409,
+    "basis": "at most 760 tokens text_in, 1120 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}
