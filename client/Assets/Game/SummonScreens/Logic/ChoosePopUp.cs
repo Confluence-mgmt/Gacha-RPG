@@ -69,7 +69,7 @@ namespace Game.SummonScreens
 
         public override void Tapped(string id)
         {
-            if (Desk.Busy) return; // the bell rings here
+            if (Desk.Busy) return; // the portal opens here
             if (id == "Close") Desk.Close(this);
             else if (id.StartsWith(Card, StringComparison.Ordinal))
             {
@@ -90,7 +90,7 @@ namespace Game.SummonScreens
             _ = Desk.ChangeAsync(new ChooseRequest { RequestId = Guid.NewGuid(), BannerId = _page.Info.Id, Id = chosen }, (s, r) => s.Service<ISummonService>().Choose(r), reply =>
             {
                 Desk.Close(this);
-                // The bell rings for this one too.
+                // The portal opens for this one too.
                 var cards = RevealCard.Of(new PullReply { Pulls = new[] { new PulledOne { Id = chosen, Tier = one.Tier, Featured = one.Item.Featured } }, Received = reply.Received }, Desk.Player);
                 Desk.Open(new RevealPopUp(cards, null, null, null));
                 Desk.Player.Take(reply.Received);

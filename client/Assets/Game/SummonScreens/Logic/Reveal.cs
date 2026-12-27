@@ -26,7 +26,7 @@ namespace Game.SummonScreens
         public bool IsNew { get; }
         public ReceivedAs As { get; }
 
-        /// <summary>It gets a strike of its own, also in a pull of ten.</summary>
+        /// <summary>The portal opens for it alone, also in a pull of ten.</summary>
         public bool IsBig => Tier >= SummonTier.Star5;
 
         /// <summary>Skip stops here all the same: a new unit of 5 stars, and every Ascended one.</summary>
@@ -55,11 +55,11 @@ namespace Game.SummonScreens
 
     public enum Beat
     {
-        /// <summary>The rope waits for the player, as long as it takes.</summary>
-        Rope,
+        /// <summary>The portal waits for the player, as long as it takes.</summary>
+        Wait,
 
-        /// <summary>The clapper hits, and nothing else happens.</summary>
-        Strike,
+        /// <summary>It bursts open, and nothing else happens.</summary>
+        Open,
 
         /// <summary>Rings of light, as many as the one that comes next has stars, in its color.</summary>
         Rings,
@@ -67,7 +67,7 @@ namespace Game.SummonScreens
         /// <summary>One of the many of a pull of ten, quickly.</summary>
         Run,
 
-        /// <summary>It lands on the island.</summary>
+        /// <summary>Somebody steps out of it and stands before the player.</summary>
         Arrive,
 
         /// <summary>The whole picture and the name. Only somebody new.</summary>
@@ -78,13 +78,13 @@ namespace Game.SummonScreens
     }
 
     /// <summary>
-    /// What the bell does and when (docs/DESIGN_ADDON.md, 8). No picture in it: a test plays ten thousand pulls. A strike always tells the
+    /// What the portal does and when (docs/DESIGN_ADDON.md, 8). No picture in it: a test plays ten thousand pulls. The light always tells the
     /// truth about the one that comes right after it, never about a later one.
     /// </summary>
     public sealed class Reveal
     {
         // Milliseconds, from the table of the add-on.
-        public const float StrikeTime = 400, RingsTime = 1200, ArriveTime = 1000, ArtTime = 1500, RunTime = 350;
+        public const float OpenTime = 400, RingsTime = 1200, ArriveTime = 1000, ArtTime = 1500, RunTime = 350;
 
         private readonly List<(Beat Beat, int Card)> _steps = new List<(Beat, int)>();
         private int _at;
@@ -93,13 +93,13 @@ namespace Game.SummonScreens
         public Reveal(IReadOnlyList<RevealCard> cards)
         {
             Cards = cards;
-            _steps.Add((Beat.Rope, 0));
+            _steps.Add((Beat.Wait, 0));
             for (var i = 0; i < cards.Count; i++)
             {
                 var alone = cards.Count == 1 || cards[i].IsBig;
                 if (alone || i == 0)
                 {
-                    _steps.Add((Beat.Strike, i));
+                    _steps.Add((Beat.Open, i));
                     _steps.Add((Beat.Rings, i));
                 }
                 _steps.Add((alone ? Beat.Arrive : Beat.Run, i));
@@ -114,10 +114,13 @@ namespace Game.SummonScreens
         /// <summary>Its number in Cards.</summary>
         public int Card => _steps[_at].Card;
 
+        /// <summary>The card whose portal opened last, also when a long frame ran past the opening. -1: none yet.</summary>
+        public int LastOpened { get; private set; } = -1;
+
         /// <summary>Milliseconds in this step.</summary>
         public float Since { get; private set; }
 
-        /// <summary>3, 4 or 5. An Ascended one has five too, and the sky cracks open.</summary>
+        /// <summary>3, 4 or 5. An Ascended one has five too, and the portal tears the air open.</summary>
         public static int RingsOf(SummonTier tier) => tier == SummonTier.Star3 ? 3 : tier == SummonTier.Star4 ? 4 : 5;
 
         /// <summary>A color of the look for each tier, for everything that tells it: rings, frames, signs.</summary>
@@ -131,7 +134,7 @@ namespace Game.SummonScreens
 
         public static float TimeOf(Beat beat) => beat switch
         {
-            Beat.Strike => StrikeTime,
+            Beat.Open => OpenTime,
             Beat.Rings => RingsTime,
             Beat.Run => RunTime,
             Beat.Arrive => ArriveTime,
@@ -145,30 +148,40 @@ namespace Game.SummonScreens
             while (Since >= TimeOf(Beat))
             {
                 Since -= TimeOf(Beat);
-                _at++;
+                Enter(_at + 1);
                 if (Beat == Beat.All) Since = 0;
             }
         }
 
-        /// <summary>The rope is down.</summary>
-        public void Ring()
+        /// <summary>The ring is turned all the way.</summary>
+        public void Open()
         {
-            if (Beat == Beat.Rope) Go(_at + 1);
+            if (Beat == Beat.Wait) Go(_at + 1);
         }
 
         /// <summary>A tap: on to the next step.</summary>
         public void Hurry()
         {
-            if (Beat != Beat.Rope && Beat != Beat.All) Go(_at + 1);
+            if (Beat != Beat.Wait && Beat != Beat.All) Go(_at + 1);
         }
 
         /// <summary>To the next one that nobody may miss, or to the end.</summary>
         public void Skip()
         {
-            var to = _steps.FindIndex(_at + 1 < _steps.Count ? _at + 1 : _at, s => s.Beat == Beat.Strike && Cards[s.Card].StopsSkip);
+            var to = _steps.FindIndex(_at + 1 < _steps.Count ? _at + 1 : _at, s => s.Beat == Beat.Open && Cards[s.Card].StopsSkip);
             Go(to >= 0 ? to : _steps.Count - 1);
         }
 
-        private void Go(int step) => (_at, Since) = (step, 0);
+        private void Go(int step)
+        {
+            Enter(step);
+            Since = 0;
+        }
+
+        private void Enter(int step)
+        {
+            _at = step;
+            if (Beat == Beat.Open) LastOpened = Card;
+        }
     }
 }

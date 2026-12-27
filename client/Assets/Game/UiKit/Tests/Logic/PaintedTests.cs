@@ -90,6 +90,8 @@ namespace Game.UiKit.Tests
             const float Brightest = 200 / 255f;
             var look = KitFiles.Plain();
             Assert.GreaterOrEqual((LightOf(look.Color("offText"), 1) + .05f) / (LightOf(look.Color("off"), Brightest) + .05f), 4.5f);
+            // The band is painted white, so it takes a dark color: that of a fallen unit's card (CardPanel).
+            Assert.GreaterOrEqual((LightOf(look.Color("offText"), 1) + .05f) / (LightOf(look.Color("shade"), 1) + .05f), 4.5f, "band");
             foreach (var name in new[] { "pill", "speech", "button_flat", "main_flat" })
             {
                 var file = System.IO.File.ReadAllBytes(System.IO.Path.Combine(KitFiles.LookFile(Look.Plain), "Pictures", name + ".png"));

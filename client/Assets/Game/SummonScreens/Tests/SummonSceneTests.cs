@@ -61,17 +61,18 @@ namespace Game.SummonScreens.Tests
         public IEnumerator PricePicture() => Captures.Of("summon-price", () => After("Multi", "Yes"));
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator BellPicture() => Captures.Of("bell", OpenBell);
+        public IEnumerator PortalPicture() => Captures.Of("portal", OpenPortal);
 
-        /// <summary>The bell rings by a real finger's tap, skips and shows what came, in the real scene.</summary>
+        /// <summary>The portal opens by a real finger's tap, skips and shows what came, in the real scene.</summary>
         [UnityTest]
         public IEnumerator FromTheTabToTheResult()
         {
             _summon.Next.Enqueue(FakeSummon.One("u02", SummonTier.Star4));
             yield return OpenBanner();
             yield return Go("Single", () => Finger.Part("Yes") != null);
-            yield return Go("Yes", () => Finger.Part("Ring") != null);
-            yield return Go("Ring", () => Finger.Part("Card/1") != null);
+            yield return Go("Yes", () => Finger.Part("Open") != null);
+            yield return Go("Open", () => GameObject.Find("Portal sound") != null);
+            yield return Until(() => Finger.Part("Card/1") != null, At("what came"));
             Assert.AreEqual(1, _summon.Done.Count);
             yield return Go("Close", () => Finger.Part("Card/1") == null && Finger.Part("Single") != null);
             yield return Until(() => Directory.GetFiles(_folder).Length == 0, At("the pull was seen"));
@@ -124,10 +125,10 @@ namespace Game.SummonScreens.Tests
             yield return Go(tap, () => Finger.Part(part) != null);
         }
 
-        private static IEnumerator OpenBell()
+        private static IEnumerator OpenPortal()
         {
             yield return After("Single", "Yes");
-            yield return Go("Yes", () => Finger.Part("Ring") != null);
+            yield return Go("Yes", () => Finger.Part("Open") != null);
         }
 
         /// <summary>

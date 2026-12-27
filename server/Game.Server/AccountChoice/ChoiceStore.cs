@@ -69,11 +69,11 @@ public sealed class ChoiceStore(LinkDesk desk, PlayersWho players, PrivacyRules 
         return await row.ReadAsync(cancel) ? new(id, row.GetGuid(0), row.GetFieldValue<byte[]>(1), row.GetFieldValue<DateTimeOffset>(2), row.IsDBNull(3) ? null : (AgeBand)row.GetInt16(3)) : throw Refused(AccountChoiceErrorCodes.Over);
     }
 
-    /// <summary>The login that was proven still opens the account that was shown. Else somebody has unlinked it, and maybe linked it elsewhere.</summary>
+    /// <summary>The login that was proven still opens the account that was shown. Else it was taken off for good or its days are over, and maybe it is linked elsewhere.</summary>
     /// <param name="command">With @me: the other account.</param>
     /// <returns>That login.</returns>
     public static async Task<ProvenLogin> NeedSameOwnerAsync(Func<string, NpgsqlCommand> command, StoredChoice choice, CancellationToken cancel) =>
-        (await LinkDesk.LinksAsync(command, cancel)).FirstOrDefault(link => HashOf(choice.Id, link).AsSpan().SequenceEqual(choice.LoginHash))
+        (await LinkDesk.WaysInAsync(command, cancel)).FirstOrDefault(link => HashOf(choice.Id, link).AsSpan().SequenceEqual(choice.LoginHash))
             ?? throw Refused(AccountChoiceErrorCodes.Changed);
 
     /// <summary>
