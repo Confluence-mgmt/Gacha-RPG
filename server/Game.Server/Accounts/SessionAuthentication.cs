@@ -20,6 +20,11 @@ internal sealed class SessionAuthentication(
     public static Guid? PlayerIdOrNull(ClaimsPrincipal user) =>
         Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
 
+    /// <summary>The hash of the token that this call came with, as logins has it. It has let the call in, but may have ended since.</summary>
+    internal static byte[]? SessionHashOf(HttpContext http) =>
+        http.Request.Headers.Authorization.ToString() is { } header && header.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)
+        && Secrets.FromText(header[Prefix.Length..]) is { } token ? Secrets.Hash(token) : null;
+
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         // A login needs no session, so an old token sent along must not cost a look in the database.
