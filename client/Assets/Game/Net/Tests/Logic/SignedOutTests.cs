@@ -110,6 +110,52 @@ namespace Game.Net.Tests
             await NothingIsSent(phone);
         }
 
+        /// <summary>
+        /// Asked for one account, answered when the phone has another one, or none: no page may show it, or book it on whoever is there now.
+        /// The answer was there all the same, so nothing goes out a second time.
+        /// </summary>
+        [Test]
+        public async Task AnAnswerOfAnotherAccountReachesNobody([Values(false, true)] bool change, [Values(false, true)] bool newGame, [Values(false, true)] bool deleted)
+        {
+            var phone = await LoggedIn();
+            var comes = new TaskCompletionSource<bool>();
+            _server.Slow = () => comes.Task;
+            var asked = Fault(async () =>
+            {
+                if (change) await phone.Service<IDailyService>().Open(new OpenDailyRequest { RequestId = Guid.NewGuid() });
+                else await phone.Service<IPlayerService>().GetState();
+            });
+            _server.Slow = null;
+            if (deleted) await Delete(phone);
+            else
+            {
+                _server.Erase(); // the session is over, and the next login makes another player
+                await Fault(async () => await phone.Service<IPlayerService>().GetState());
+            }
+            if (deleted && newGame) await phone.SignInAnewAsync(Secret);
+            Assert.AreEqual(deleted && !newGame, phone.IsSignedOut);
+            var calls = _server.Calls.Length;
+            comes.SetResult(true);
+            Assert.AreEqual(GameConnection.SignedOutCode, ServerFaults.CodeOf(await asked));
+            Assert.AreEqual(calls, _server.Calls.Length);
+            Assert.IsEmpty(Files());
+        }
+
+        /// <summary>A deletion that another call found out about first still says that it is done, as long as nobody new is there.</summary>
+        [Test]
+        public async Task ADeletionIsHeardByWhoeverAskedForIt([Values(false, true)] bool newGame)
+        {
+            var phone = await LoggedIn();
+            var deletion = HeldBack(phone, out var comes);
+            await Fault(async () => await phone.Service<IPlayerService>().GetState());
+            Assert.IsTrue(phone.IsSignedOut);
+            if (newGame) await phone.SignInAnewAsync(Secret);
+            comes.SetResult(true);
+            if (newGame) Assert.AreEqual(GameConnection.SignedOutCode, ServerFaults.CodeOf(await Fault(() => deletion)));
+            else Assert.IsTrue((await deletion).IsDone);
+            Assert.AreEqual(!newGame, phone.IsSignedOut);
+        }
+
         /// <summary>Retry on the start screen is a login. Before it, the connection asks whether the account is still there.</summary>
         [Test]
         public async Task ALoginAfterAnOpenDeletionAsksFirst([Values(false, true)] bool happened)

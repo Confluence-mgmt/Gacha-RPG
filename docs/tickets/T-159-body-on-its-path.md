@@ -22,4 +22,4 @@
 
 **Must-hold:** 1, 2
 
-**Notes:** The first moment at which Kaeda moves in the app: show it to the person.
+**Notes:** The first moment at which Kaeda moves in the app: show it to the person. From T-137: `UnitTextures.cs` packs unit pictures as ASTC 6x6, which smears single art pixels: look at it with the first real figure, and pack pixel art without loss if it shows.
