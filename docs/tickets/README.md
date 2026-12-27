@@ -107,7 +107,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-099 | The full test of the app is green | parallel | T-079, T-097 | merged |
 | T-100 | What the app keeps on the phone is private | serial | T-090, T-092 | todo |
 | T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | merged |
-| T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | approved 59503a4ee82a46485b7e8042c14145c97086a37e |
+| T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | merged |
 | T-103 | The price list for real money | parallel | none | todo |
 | T-104 | Crystals owed after a refund | serial | none | todo |
 | T-105 | The book of purchases | serial | T-103 | todo |
@@ -159,5 +159,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | todo |
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
-| T-154 | The check guards itself | parallel | T-151 | todo |
+| T-154 | The check guards itself | parallel | T-151 | in flight |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | in flight |
