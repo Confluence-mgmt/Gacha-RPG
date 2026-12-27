@@ -100,10 +100,20 @@ internal sealed class World : IAsyncDisposable
     {
         var database = server ?? await postgres.NewDatabaseAsync();
         var log = new LogCatcher();
-        var made = await TestServer.StartAsync(limits == "" ? database : $"{database};Command Timeout=0;Options='{limits}'", log, [HandClock.Setting, .. settings]);
+        var made = await TestServer.StartAsync(limits == "" ? database : $"{database};Command Timeout=0;Options='{limits}'", log, [HandClock.Setting, .. NoNight(), .. settings]);
         var player = await made.NewPlayerAsync();
         log.Lines.Clear(); // a server says a few things when it starts
         return new(made, log, player, postgres.Shared);
+    }
+
+    /// <summary>
+    /// The clock of the server is the real one, and a test may turn its timers on while it is nearly three at night. So the jobs of the night come
+    /// eleven to twelve hours from now, and write nothing into a log that a test wants to be empty.
+    /// </summary>
+    private static (string, string)[] NoNight()
+    {
+        var hour = $"{DateTime.UtcNow.AddHours(12).Hour}";
+        return [("Game:LedgerProofHourUtc", hour), ("Guilds:LeaderHourUtc", hour)];
     }
 
     /// <summary>Somebody else in the database who holds this until it is disposed.</summary>
