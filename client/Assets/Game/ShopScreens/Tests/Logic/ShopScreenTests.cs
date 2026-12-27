@@ -87,7 +87,7 @@ namespace Game.ShopScreens.Tests
             using var menu = Open(out _);
             menu.Tap(Pack);
             menu.Pass(300);
-            Assert.AreEqual("You pay Market Bell x40".Replace("Market Bell", Things.Name(PaperMenu.Words, "market_bell")), menu.Part("Price").Text);
+            Assert.AreEqual("You pay War Coin x40".Replace("War Coin", Things.Name(PaperMenu.Words, "market_bell")), menu.Part("Price").Text);
             Assert.AreEqual("Smith's Powder x50", menu.Part("Gives/4/Name").Text, "here all of it stands");
             CollectionAssert.DoesNotContain(menu.Server.Calls, "Buy");
             menu.Tap("Close");
@@ -257,7 +257,7 @@ namespace Game.ShopScreens.Tests
             StringAssert.DoesNotContain("Still missing", menu.Part("Notes").Text);
             menu.Tap("MorePieces");
             menu.Pass(50);
-            StringAssert.Contains("Still missing: Market Bell x30", menu.Part("Notes").Text);
+            StringAssert.Contains("Still missing: War Coin x30", menu.Part("Notes").Text);
             Assert.AreEqual("off", menu.Part("Buy").Tint);
             menu.Tap("Fewer");
             menu.Pass(50);
@@ -274,7 +274,7 @@ namespace Game.ShopScreens.Tests
             Assert.AreEqual(PaperMenu.Words.Text("refused.wallet_not_enough"), menu.Part("Box").Text2);
             menu.Tap("Close");
             menu.Pass(300);
-            StringAssert.Contains("Still missing: Market Bell x20", menu.Part("Notes").Text);
+            StringAssert.Contains("Still missing: War Coin x20", menu.Part("Notes").Text);
             Assert.AreEqual(5, shops.Line("market_pack").Left);
         }
 

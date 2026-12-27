@@ -90,4 +90,4 @@ takes about a minute, the giant hardens its crust: 60% less damage for 11 of eve
 ## What it does not know
 
 Two ideas of section 21 need an effect with a condition, and the sim has none: Kaeda gets stronger the longer the boss is Broken (she has a
-bonus that grows with each skill instead), and Bram's break value doubles at 4 orbs (he has the highest break value instead).
+bonus that grows with each skill instead), and Rusk's break value doubles at 4 orbs (he has the highest break value instead).
