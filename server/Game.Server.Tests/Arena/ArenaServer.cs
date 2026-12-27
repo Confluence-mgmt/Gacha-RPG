@@ -225,19 +225,24 @@ internal sealed class ArenaPhone(ArenaServer arena, TestServer server, TestPlaye
 
     public async Task<ArenaFightReply> FinishAsync(FinishArenaRequest request) => await Calls.FinishArena(request);
 
+    private static int _places;
+
+    /// <summary>The insert below still meets the rows that its own statement deletes, so never a place that is taken: the server's are 0, 1 and 2.</summary>
+    private static short NewPlace() => (short)(100 + Interlocked.Increment(ref _places) % 30000);
+
     /// <summary>As if the list had brought this player, who is taken as saved now.</summary>
     public Task<Guid> OfferAsync(ArenaPhone rival) => ScalarAsync<Guid>(arena.Database,
         """
         WITH gone AS (DELETE FROM arena_offers WHERE player_id = @me)
         INSERT INTO arena_offers (player_id, place, rival_id, copy, power, rating, too_weak, units)
-        SELECT @me, (random() * 30000)::smallint, player_id, defense_copy, power, rating, false, ARRAY['u_x'] FROM arena_players WHERE player_id = @rival RETURNING id
-        """, ("me", Id), ("rival", rival.Id));
+        SELECT @me, @place, player_id, defense_copy, power, rating, false, ARRAY['u_x'] FROM arena_players WHERE player_id = @rival RETURNING id
+        """, ("me", Id), ("place", NewPlace()), ("rival", rival.Id));
 
     public Task<Guid> OfferHouseAsync(string house, bool weak = false) => ScalarAsync<Guid>(arena.Database,
         """
         WITH gone AS (DELETE FROM arena_offers WHERE player_id = @me)
-        INSERT INTO arena_offers (player_id, place, house, power, too_weak, units) VALUES (@me, (random() * 30000)::smallint, @house, 5, @weak, ARRAY['u_x']) RETURNING id
-        """, ("me", Id), ("house", house), ("weak", weak));
+        INSERT INTO arena_offers (player_id, place, house, power, too_weak, units) VALUES (@me, @place, @house, 5, @weak, ARRAY['u_x']) RETURNING id
+        """, ("me", Id), ("place", NewPlace()), ("house", house), ("weak", weak));
 
     /// <summary>A whole fight, played honestly.</summary>
     public async Task<ArenaFightReply> FightAsync(Guid opponent, params string[] kinds) => await FinishAsync(ArenaPlay.ToTheEnd(await StartAsync(opponent, kinds)));

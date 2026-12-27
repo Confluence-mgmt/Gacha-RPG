@@ -124,6 +124,39 @@ namespace Game.MenuPages.Tests
             Assert.IsTrue(menu.Has("None"));
         }
 
+        /// <summary>T-101: he has gone on before the answer to his step is there. It counts, and no window comes over the next page.</summary>
+        [Test]
+        public void NoWindowOverTheNextPage([Values("Friends", "Guild")] string place, [Values(false, true)] bool goes)
+        {
+            using var menu = Open(place, out var social);
+            if (place == "Friends") Tap(menu, "Lists/met");
+            TapRow(menu, place == "Friends" ? "Player 333333" : "Night Lanterns");
+            if (place == "Guild") Tap(menu, "Report");
+            menu.Hold = true;
+            Assert.IsTrue(menu.Tap(place == "Friends" ? "Ask" : "Report/Name"));
+            menu.Pass(100);
+            Assert.IsNull(menu.Desk.PopUp);
+            if (goes) Assert.IsTrue(menu.Desk.Go("Support"));
+            menu.Hold = false;
+            menu.Pass(1000);
+            Assert.AreEqual(1, place == "Friends" ? social.Friends.Sent.Count(s => s.Tag == 333333) : social.Reports.Count);
+            Assert.AreEqual(!goes, menu.Desk.PopUp is MessagePopUp);
+        }
+
+        /// <summary>T-101: the keyboard of the search lay over the next page.</summary>
+        [Test]
+        public void TheKeyboardGoesWithThePage([Values("back", "forward", "scene")] string way)
+        {
+            using var keys = new PaperKeyboard();
+            using var menu = Open("Guild", out _);
+            Tap(menu, "Search");
+            Assert.IsTrue(keys.Open);
+            if (way == "back") menu.Desk.Back();
+            else if (way == "forward") menu.Desk.Go("Friends");
+            else menu.Desk.End();
+            Assert.IsFalse(keys.Open);
+        }
+
         /// <summary>A thousand friends are a few rows that walk.</summary>
         [Test]
         public void ManyFriends()

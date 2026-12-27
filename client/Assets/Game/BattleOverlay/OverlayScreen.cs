@@ -58,7 +58,7 @@ namespace Game.BattleOverlay
                     _art = KitArt.All.Rent(Look.Plain);
                     var words = new FightWords(texts, config);
                     var stage = words.NameOfStage(_order?.Stage ?? FightOrder.TestStage);
-                    var overlay = new Overlay(_screen.Fight!, words, Read("fight", words), _art.Look, (text, role) => _art.Width(text, _art.Look.Role(role)), stage);
+                    var overlay = new Overlay(_screen.Fight!, words, Read("fight", words), _art.Look, (text, role) => _art.Width(text, _art.Look.Role(role)), stage, 0, BattleOverlayFeature.TallyOf?.Invoke(_screen.Fight!));
                     (_paused, _offer, _results) = (Read("paused", words), Read("offer", words), Read("results", words));
                     overlay.Keep(new SavedSpeed(Path.Combine(Application.persistentDataPath, SpeedFile), text => Debug.LogWarning("BattleOverlay: " + text)));
                     var isTest = _order == null;
