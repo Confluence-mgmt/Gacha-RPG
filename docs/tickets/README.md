@@ -97,7 +97,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-089 | The first start, and the start after a deletion | serial | T-081 | merged |
 | T-090 | The file with my data really reaches me | serial | T-081, T-089 | merged |
 | T-091 | A real list of words for names | parallel | T-055 | merged |
-| T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | in flight |
+| T-092 | A closed app goes on with the same fight | parallel | T-078, T-023 | approved c69742197f38c6d32e5cb30996a542b3b458541f |
 | T-093 | No file that every ticket has to change | serial | T-055, T-085, T-087, T-091 | merged |
 | T-094 | Art tools for key poses in pixels | parallel | T-036, T-037 | merged |
 | T-095 | Enough crystals for a free player, every month | parallel | T-049, T-085 | merged |

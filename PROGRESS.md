@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T00:42Z | T-099 merged; design and tickets for purchases and account links (R68)
+Heartbeat: 2026-12-27T01:48Z | PR 142 approved, merging, then T-092
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,13 +22,14 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
-| T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits until the person has time to set up fal.ai: do not ask again, look for the key at check-ins | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
-| T-092 saved taps (PR 137): 74ba8d2 refused for one fault (on a full phone a half block stays in the file and the fight cannot go on), the rest held (240 closes of the app, same hash as the server); a1819a504d5745124 repairs, second look by a7762040220918752; joins main with T-090 in it and settles the three Boot files | worker | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
+| T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); fal.ai key is there since 27 December 01:15Z (25 USD, top-up off; the go: under 20 USD in all, report the cost). Eight designs made (0.48 USD by list price, 54f5195), shown to the person; they look like a western comic, so four heroic versions (1, 2, 4, 5) are made from the budgeted second round, round one refused by the person ("none fits": wants the anime look and archetypes of the reference game, R69), round two better; PICKED: 2b is the style of the game and the heroine of the trial (R70). Now: battle still, then three finishes in the real fight, then the person picks the finish | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
+| T-092 saved taps (PR 137): c697421 approved, merges right after PR 142. Later: firm test that the last blow is written at once. If T-029 merges after it: "Game.Effects" into Resume/Tests/Game.Resume.Tests.asmdef and the ImpactShow call in Tests/Logic/ResumeTests.cs | orchestrator | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
 | T-101 pages left by going forward (Auto equip) | worker | - | claude/T-101-forward-pages | ../Gacha-RPG-T-101 |
-| T-102 full test of the app: leftovers of T-099; after the merge of T-099 look at the Unity run: 23 Boot tests, 21 faults, time | worker | - | claude/T-102-check-leftovers | ../Gacha-RPG-T-102 |
+| T-102 full test of the app: leftovers of T-099 (Unity run 52033097809 of 037f55b: ALL GREEN for the first time, 96 screens, 288 pictures in 857 s) | worker | - | claude/T-102-check-leftovers | ../Gacha-RPG-T-102 |
+| PR 142 fafb0f2 (missing using, Unity compiles again) APPROVED and merging, then PR 137 (T-092) in the same command brzactf8p; after it: watch the Unity run, tell a92274ed99fd9785a that T-092 is on main, start T-100 | orchestrator | - | claude/fix-room-scene-using | ../Gacha-RPG-fix |
 | T-116 link an account and get it back on a new phone: server (first of T-103 to T-127) | worker | - | claude/T-116-linking | ../Gacha-RPG-T-116 |
-| T-082 part 1 co-op rooms (PR 136): d7a47cd repaired and green, second look by a1f56d52bd3acc4ad runs. Then part 2 raid with a view that shows a fight run by the server (steps fed by the server, joining in the middle, only own units, hash, end into the room), part 3 arena, then strangers and changing the boss in a room | reviewer | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
-| T-088 raids hold on a bad line (PR 135): a9c1c72 refused twice, both small (server: no bug, one unsteady test and missing ones; bots: judge blames a right server); builder repairs all and adds: auto counts only requests and answers as a sign of life, the end of the connection every message. Second look: a67d0c0b7c3308067 (server), a228d8347f2687c34 (bots) | worker | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
+| T-082 part 1 (co-op rooms) is on main. a92274ed99fd9785a builds part 2: first the two faults and six tests of the second review, then the raid with a view that shows a fight run by the server (steps fed by the server, joining in the middle, only own units, hash, end into the room); may change Fight.cs, FightOrder.cs, BattleScreen.cs, OverlayScreen.cs (Overlay.cs if needed) AFTER T-092 is on main: tell it then; first an own PR with points A to D (087b93c), reviewer a1f56d52bd3acc4ad; part 3 arena, then strangers and changing the boss in a room | worker | - | claude/T-082-raid-view | ../Gacha-RPG-T-082 |
+| T-088 raids hold on a bad line (PR 135): a8c9886 repaired, green, 0 broken connections in 299 min with 4 to 5% loss (13 before); second look by a67d0c0b7c3308067 (server, new: two signs of life) runs; bots APPROVED at a8c9886 (three small gaps of the judge for later: InHole ends at hole.To, compare the number of inputs, test with two slots off); then T-069 | reviewer | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
 
 ## Order into main
 
@@ -41,7 +42,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-128 |
-| Ruling | R69 |
+| Ruling | R72 |
 | Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
 
 ## Waiting
@@ -50,7 +51,7 @@ Only the orchestrator hands these out.
 |---|---|
 | T-008 | Apple Developer account and key |
 | T-009 | AWS account, budget approval |
-| T-030 | fal.ai key |
+| T-030 | the person picks one of three finishes (when they are made); later the PixelLab key for way B |
 
 ## Numbers
 
