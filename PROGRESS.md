@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T07:16Z | T-153: a word while the line is lost
+Heartbeat: 2026-12-27T07:39Z | T-151 approved, T-154 guards the check
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,14 +25,14 @@ Enough to pick each one up again after a crash.
 | 16 recordings of the person are in /home/user/gs-reference/abilities (look only, never in the repo; the originals stay on the computer of the person in the folder "Gacha RPG Examples", their word of 06:22Z); a9561d5c033d4040c cuts and measures them. The computer is connected, all reminders were deleted for that: ask whether the connection may end, then set them again | orchestrator | - | - | - |
 | T-138 a summon is shown once, no news gets lost; since 05:58Z; probe of the reviewer in /tmp/gacha-T-101-reviewer/ZProbeT101.cs.txt | worker | a77a67e4e95a92609 | claude/T-138-summon-once | ../Gacha-RPG-T-138 |
 | Showcase paintings (R88): Kaeda's three by a9fd6ff25d2baacf5 after the third round of T-030, at most 5 dollars (R89), branch claude/T-031-showcase; then a blind judge orders them by strength, then the person; then the other nine. T-031 and T-034 are to be written anew with this and the score sheets | worker | a9fd6ff25d2baacf5 | claude/T-031-showcase | - |
-| T-151 (PR 152 a472638, built by the orchestrator): the check in six parts, because four took 11 to 14 of 15 minutes and PR 130 went over. Left: read the times of the parts, balance, review by a fresh agent, merge FIRST of all | orchestrator | - | claude/T-151-check-parts | ../Gacha-RPG-T-151 |
+| T-151 (PR 152 d5afbda, built by the orchestrator): the check in seven parts (app 12.5 to 6.7 minutes, server cut in three by measured times). APPROVED d5afbda 07:50Z; merges after PR 149 | orchestrator | - | claude/T-151-check-parts | ../Gacha-RPG-T-151 |
 | T-143 PR 151: REFUSED at 2d0b712 (07:05Z) for two small things (copies of an old ascended hero, `closed` only for ascension) and five tests; aeac7570eaa7da7f6 repairs, then a762e3a98e00633c7 looks at the repairs; then merge, then T-128 by the same builder | reviewer | - | claude/T-143-launch-awakened | ../Gacha-RPG-T-143 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | T-076 (PR 148) repaired at 906886169774e8db, green; second look by a5ffc6503a5736ea7 since 06:52Z, then merge AFTER PR 150. Left over for T-136: contrast of RoomScreens/Logic/OpenPage.cs:39 (panel like the guild's), empty top of the Shop, old summon banners and world map | worker | ae3b3f273b87c19ae | - | - |
 | T-076 (PR 148) repaired at 906886169774e8db, green; second look by a5ffc6503a5736ea7 since 06:52Z, then merge AFTER PR 150. Left over for T-136: contrast of RoomScreens/Logic/OpenPage.cs:39 (panel like the guild's), empty top of the Shop, old summon banners and world map | worker | - | claude/T-076-look | ../Gacha-RPG-T-076 |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
-| T-082: raid page on main (548b69e). Raid fight PR 149 repaired at 7d8c6511892e4775, green; a1f56d52bd3acc4ad looks at the repairs since 07:20Z, then merge and Unity; after the merge a Unity run must show TheFightOfTheServerAndTheWayBack and the picture room-host. Then part 3, the arena, by a92274ed99fd9785a. Open: a goodbye without a code can leave a lobby joined from another phone (server should say when a seat was taken) | reviewer | a1f56d52bd3acc4ad | claude/T-082-raid-fight | ../Gacha-RPG-T-082 |
-| T-102 follow-up, one small PR on a new branch claude/T-102-second: the six points in scratchpad/T-102-followups.md (tests for the second start and the log folder, one warning line, install-unity.sh downloads again when the transfer breaks) | worker | a0b7584ba83e5237b, since 06:45Z | claude/T-102-second | ../Gacha-RPG-T-102 |
+| T-082: raid page on main (548b69e). Raid fight PR 149 APPROVED 7d8c651, merging since 07:40Z, then Unity (look at room-host and TheFightOfTheServerAndTheWayBack); after the merge a Unity run must show TheFightOfTheServerAndTheWayBack and the picture room-host. Then part 3, the arena, by a92274ed99fd9785a. Open: a goodbye without a code can leave a lobby joined from another phone (server should say when a seat was taken) | reviewer | a1f56d52bd3acc4ad | claude/T-082-raid-fight | ../Gacha-RPG-T-082 |
+| T-102 follow-up, one small PR on a new branch claude/T-102-second: the six points in scratchpad/T-102-followups.md (tests for the second start and the log folder, one warning line, install-unity.sh downloads again when the transfer breaks) | worker | built by a0b7584ba83e5237b: PR 153 59503a4, green; fresh strict review since 07:45Z | claude/T-102-second | ../Gacha-RPG-T-102 |
 
 ## Order into main
 
@@ -44,7 +44,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-154 |
+| Ticket | T-155 |
 | Ruling | R91 |
 | Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
 
@@ -53,7 +53,7 @@ Only the orchestrator hands these out.
 Collect here, best first, each with its path; one message, no questions that research can answer:
 - Rusk before and after (scratchpad/kaeda/rusk_before_after.png), Kaeda A: SENT 07:15Z
 - Kaeda film without blinding (scratchpad/motion/kaeda_proof4.mp4): SENT 07:15Z; ask how it feels; later with real movement
-- Kaeda's three showcases, with the word of the blind judge
+- Kaeda's three showcases (scratchpad/kaeda/showcase_kaeda.png): SENT 07:30Z; blind judge: right order, 96% sure, 5.5 / 7.5 / 8. A mended Super Arts follows. ASK: yes for the other nine?
 - cost of art so far, and what all ten will cost
 - what was merged
 
