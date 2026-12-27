@@ -8,8 +8,14 @@ namespace Game.Sim.FromConfig
     internal sealed class ActionFromConfig
     {
         private readonly C.GameConfig _config;
+        private readonly bool _isRaid;
 
-        public ActionFromConfig(C.GameConfig config) => _config = config;
+        /// <param name="isRaid">The fight has a boss of the Weekly Raid.</param>
+        public ActionFromConfig(C.GameConfig config, bool isRaid = false)
+        {
+            _config = config;
+            _isRaid = isRaid;
+        }
 
         /// <param name="item">Of a worn item. Null: as written.</param>
         public ActionConfig Make(string id, ActionSlot slot, ItemPower? item = null)
@@ -58,14 +64,14 @@ namespace Game.Sim.FromConfig
         private EffectConfig Effect(C.AppliedEffect applied, bool isPassive)
         {
             int index = IndexOf(_config.Tables.EffectTable.All, applied.Effect, row => row.Id);
-            return EffectFromConfig.Make(_config.Tables.EffectTable.All[index], index + 1, applied, isPassive);
+            return EffectFromConfig.Make(_config.Tables.EffectTable.All[index], index + 1, applied, isPassive, _isRaid);
         }
 
         /// <summary>
         /// With the strength of an item: heals, barriers, buffs and gauge have a size. How often and how long, an ailment and what
-        /// is only there or not have none.
+        /// is only there or not have none. What a unit pays is no strength: a weaker item is not cheaper.
         /// </summary>
-        private static EffectConfig Sized(EffectConfig effect, ItemPower? item) => item == null || effect.StatKind == StatKind.SuperCritical ? effect
+        private static EffectConfig Sized(EffectConfig effect, ItemPower? item) => item == null || effect.StatKind == StatKind.SuperCritical || effect.Kind == EffectKind.SpendHealth ? effect
             : effect with { RateBp = Of(effect.RateBp, item), Amount = Of(effect.Amount, item) };
 
         private static long Of(long written, ItemPower? item) => item == null ? written : written * item.StrengthBp / SimInfo.FullBp;

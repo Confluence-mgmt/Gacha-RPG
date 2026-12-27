@@ -219,6 +219,8 @@ internal sealed partial class LinkCheck
             if (a.Kind != b.Kind) Bad("equipment", item.Id, $"its effect {a.Id} is {a.Kind}, but {b.Id} is {b.Kind}");
             Share($"amountBp of {a.Id}", a.AmountBp ?? 0, b.AmountBp ?? 0);
             Share($"gauge of {a.Id}", a.Gauge ?? 0, b.Gauge ?? 0);
+            Share($"cooldownMs of {a.Id}", a.CooldownMs ?? 0, b.CooldownMs ?? 0);
+            Share($"breakValue of {a.Id}", a.BreakValue ?? 0, b.BreakValue ?? 0);
             // Fewer stars make it weaker, not something else.
             Same($"durationMs of {a.Id}", a.DurationMs ?? 0, b.DurationMs ?? 0);
             Same($"chanceBp of {a.Id}", mine.ChanceBp, its.ChanceBp);

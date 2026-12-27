@@ -19,6 +19,12 @@ namespace Game.Sim
         void AddBreakDamage(BattleContext ctx, UnitState source, UnitState target, long amount);
 
         /// <summary>
+        /// A boss arrives with a shorter bar: takes this share of the whole one, once in a fight for each boss, and leaves at least 1.
+        /// Bonuses to break damage do not count.
+        /// </summary>
+        void CutBar(BattleContext ctx, UnitState source, UnitState target, long shareBp);
+
+        /// <summary>
         /// False for a puzzle boss that does not take this damage now. A hit still does its break damage. Asked before every
         /// loss of health: by step 6 for hits, by the status module for damage over time.
         /// </summary>

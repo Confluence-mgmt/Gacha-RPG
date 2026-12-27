@@ -26,7 +26,7 @@ namespace Game.Sim.Tests
                 "skill": { "gaugeCost": 11, "powerBp": { "min": 101, "max": 102 }, "cooldownMs": { "min": 103, "max": 104 }, "breakValue": { "min": 105, "max": 106 } },
                 "arts": { "gaugeCost": 12, "powerBp": { "min": 107, "max": 108 }, "breakValue": { "min": 109, "max": 110 } },
                 "trueArts": { "gaugeCost": 13, "powerBp": { "min": 111, "max": 112 }, "breakValue": { "min": 113, "max": 114 } },
-                "superArts": { "gaugeCost": 14, "powerBp": { "min": 115, "max": 116 } },
+                "superArts": { "gaugeCost": 14, "powerBp": { "min": 115, "max": 116 }, "breakValue": { "min": 149, "max": 150 } },
                 "equipment": { "gaugeCost": 15, "cooldownMs": { "min": 117, "max": 118 }, "breakValue": { "min": 119, "max": 120 } } },
               "cutIn": { "artsMs": 900, "trueArtsMs": 1300, "superArtsMs": 2100, "pausesSolo": false, "pausesCoop": false, "coopOnlyCasterSeesFull": false },
               "gauge": { "max": 91, "maxAwakened": 171, "maxAscended": 311, "hp50ThresholdBp": 4008,

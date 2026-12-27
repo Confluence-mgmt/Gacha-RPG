@@ -19,7 +19,7 @@ namespace Game.Sim.Tests
                 "battle.wavesUsual", "battle.continueCostCrystals", "battle.continueCostStepCrystals", "cutIn", "auto.soloSpeeds", "auto.coopSpeeds",
                 // Spans and goals for whoever makes the content: the validator and the balance bot read them.
                 "actions.basicPowerBp", "actions.skill.powerBp", "actions.skill.cooldownMs", "actions.skill.breakValue", "actions.arts.powerBp", "actions.arts.breakValue",
-                "actions.trueArts.powerBp", "actions.trueArts.breakValue", "actions.superArts.powerBp", "actions.equipment.cooldownMs", "actions.equipment.breakValue",
+                "actions.trueArts.powerBp", "actions.trueArts.breakValue", "actions.superArts.powerBp", "actions.superArts.breakValue", "actions.equipment.cooldownMs", "actions.equipment.breakValue",
                 "gauge.targetMilliPerSecond", "difficulty", "actions.healBp",
             },
             ["bosses"] = Array.Empty<string>(),
@@ -28,7 +28,7 @@ namespace Game.Sim.Tests
             ["skills"] = new[] { "kind", "art", "healthShareBp" }, // decides which slot a row may stand in, and the validator watches that; the picture; for the balance tool
             ["equipment"] = new[] { "stars", "type", "stats", "smallerOf", "ownPower", "unearnable" }, // already in the numbers of PlayerUnit
             ["units"] = new[] { "stars", "damageType", "role", "stats90", "slots", "gauge", "starter", "farmed", "fragment", "unearnable" },
-            ["enemies"] = new[] { "kind", "level" }, // which targets it is measured with
+            ["enemies"] = new[] { "kind", "level" }, // which targets it is measured with. One kind counts, and has a test of its own: OtherShareInARaid
             ["stages"] = new[] { "energy", "drops", "level", "unitXp", "luckTable", "mainItem", "story", "daily" }, // what it costs and gives, and when it is open
         };
 
@@ -79,7 +79,8 @@ namespace Game.Sim.Tests
             GameConfig config = ConfigLoader.Load(files);
             return ConfigKit.Text(RulesFromConfig.Make(config))
                 + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.PartyWithRules)) + ConfigKit.Text(SetupFromConfig.Make(config, "s_hard", ConfigKit.Party))
-                + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.Copies));
+                + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.Copies))
+                + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.Words)) + ConfigKit.Text(SetupFromConfig.Make(config, "s_raid", ConfigKit.Words));
         }
 
         private static string Name(string path)
@@ -120,7 +121,7 @@ namespace Game.Sim.Tests
             if (value.Type == JTokenType.Null) return new JToken[] { 1_000 };
             // One word out of every enum there is.
             return new[] { "atk", "off", "super_arts", "dark", "water", "demon", "magic", "physical", "ranged", "self", "enemies", "curse", "skill", "freeze", "star4", "independent", "single", "passive", "cleanse", "healer", "support", "enemy_count",
-                "paralysis", "arts", "heal", "equipment", "ascended", "wave_number", "melee", "human", "ghost",
+                "paralysis", "arts", "heal", "equipment", "ascended", "wave_number", "melee", "human", "ghost", "allies",
             }
                 .Where(word => word != (string)value!).Select(word => (JToken)word);
         }
@@ -232,6 +233,108 @@ namespace Game.Sim.Tests
                 });
                 Assert.Contains("never against an element", Assert.Throws<ConfigToSimException>(() => All(files)).Message);
             }
+        }
+
+        /// <summary>T-128: the words that the fight knew before the config did, each in a real fight.</summary>
+        [Fact]
+        public void EveryKindArrives()
+        {
+            GameConfig config = ConfigLoader.Load(ConfigKit.Full);
+            Battle battle = Battle.Create(RulesFromConfig.Make(config), SetupFromConfig.Make(config, "s_hard", ConfigKit.Words), 3);
+            UnitState hero = battle.State.Units[0], friend = battle.State.Units[1], boss = battle.State.Units[2];
+            // From the first moment: the bar is 9,100 less 20.02%.
+            Assert.Equal((7_279L, 9_100L), (boss.Break.Bar, boss.Break.BarMax));
+            Assert.Equal((1_501L, 2_001L, 1_004L, 1_004L), (hero.Stats[StatKind.BreakDamageUp], hero.Stats[StatKind.HealingUp], hero.Stats[StatKind.MagicResistUp], friend.Stats[StatKind.MagicResistUp]));
+            Assert.Equal((0L, 0L), (friend.Stats[StatKind.BreakDamageUp], friend.Stats[StatKind.HealingUp]));
+
+            List<BattleEvent> events = battle.Play(9, new BattleInput(1, 0, 0, InputAction.Skill));
+            // 801, then 15.01% more from the one who does it, then 10.01% more for the one who takes it.
+            Assert.Equal((0, 2, 1_013L), events.Where(e => e.Type == BattleEventType.BreakDamaged).Select(e => (e.Source, e.Target, e.Amount)).Single());
+            Assert.Equal((1_002L, 1_001L), (boss.Stats[StatKind.PhysicalResistDown], boss.Stats[StatKind.BreakDamageTakenUp]));
+            Assert.Equal((0, 0, 2_250L), events.Where(e => e.Type == BattleEventType.HealthSpent).Select(e => (e.Source, e.Target, e.Amount)).Single());
+            Assert.Equal((0, 0, 150L), events.Where(e => e.Type == BattleEventType.TauntStarted).Select(e => (e.Source, e.Target, e.Amount)).Single());
+            Assert.True(hero.Status.IsTaunting);
+
+            // Two seconds sooner for the others, not for the one who does it.
+            int own = hero.Action.ReadyAt(ActionSlot.Skill);
+            friend.Action.SetReadyAt(ActionSlot.Skill, 500);
+            hero.Gauge.Milli = 100_000;
+            events = battle.Play(24, new BattleInput(15, 0, 0, InputAction.Arts));
+            Assert.Equal((own, 440), (hero.Action.ReadyAt(ActionSlot.Skill), friend.Action.ReadyAt(ActionSlot.Skill)));
+            Assert.DoesNotContain(events, e => e.Type == BattleEventType.UnitRevived);
+
+            friend.Health = 0;
+            battle.Step();
+            Assert.False(friend.Alive);
+            hero.Gauge.Milli = 100_000;
+            events = battle.Play(40, new BattleInput(30, 0, 0, InputAction.Arts));
+            Assert.Equal((1, 2_480L), events.Where(e => e.Type == BattleEventType.UnitRevived).Select(e => (e.Target, e.Amount)).Single());
+        }
+
+        /// <summary>A tick pays every second, also a share that would be too small at once, with the bonus of the healer.</summary>
+        [Fact]
+        public void HealEachSecond()
+        {
+            GameConfig config = ConfigLoader.Load(ConfigKit.Full);
+            BattleSetup setup = SetupFromConfig.Make(config, "s_hard", ConfigKit.Words);
+            EffectConfig heal = setup.Players[0].Unit.ActionIn(ActionSlot.Arts)!.Effects[2];
+            Assert.Equal((EffectKind.Heal, 200L, AmountBasis.TargetMaxHealth, 600, EffectTarget.AllAllies), (heal.Kind, heal.RateBp, heal.Basis, heal.DurationTicks, heal.Target));
+            // Nobody hits here.
+            setup = setup with { Waves = new[] { Kit.Wave(Kit.Unit) } };
+            Battle battle = Battle.Create(RulesFromConfig.Make(config), setup, 3);
+            battle.State.Units[0].Gauge.Milli = 100_000;
+            battle.State.Units[0].Health = 1_000;
+            battle.State.Units[1].Health = 1_000;
+            BattleEvent[] healed = battle.Play(700, new BattleInput(1, 0, 0, InputAction.Arts)).Where(e => e.Type == BattleEventType.Healed).ToArray();
+            // 20 seconds, 20 times 2% of 9,000 and of 8,000, with 20.01% more.
+            Assert.Equal(Enumerable.Repeat(216L, 20), healed.Where(e => e.Target == 0).Select(e => e.Amount));
+            Assert.Equal(Enumerable.Repeat(192L, 20), healed.Where(e => e.Target == 1).Select(e => e.Amount));
+        }
+
+        [Fact]
+        public void OtherShareInARaid()
+        {
+            GameConfig config = ConfigLoader.Load(ConfigKit.Full);
+            long Bar(GameConfig of, string stage) => Battle.Create(RulesFromConfig.Make(of), SetupFromConfig.Make(of, stage, ConfigKit.Words), 1).State.Units[^1].Break.Bar;
+            Assert.Equal((9_100 - 1_821L, 9_200 - 922L), (Bar(config, "s_hard"), Bar(config, "s_raid")));
+            GameConfig giant = ConfigLoader.Load(ConfigKit.Changed(ConfigKit.Full, "enemies", root => root["enemies"]!.Last!["kind"] = "giant_boss_pro"));
+            Assert.Equal(9_200 - 1_841, Bar(giant, "s_raid"));
+        }
+
+        /// <summary>What would do nothing, or help the wrong side, is refused and not left out in silence.</summary>
+        [Theory]
+        [InlineData("w_skill", 3, "hit", "with its own health")]
+        [InlineData("w_skill", 3, "allies", "with its own health")]
+        [InlineData("w_skill", 4, "enemies", "not for the enemies")]
+        [InlineData("w_skill", 4, "hit", "not for the enemies")]
+        [InlineData("w_skill", 2, "allies", "nobody else has a break bar")]
+        [InlineData("w_arts", 0, "self", "nobody calls himself back")]
+        [InlineData("w_arts", 0, "enemies", "nobody calls himself back")]
+        [InlineData("w_arts", 1, "enemies", "help an enemy")]
+        [InlineData("w_passive", 0, "allies", "only a passive")]
+        [InlineData("w_passive", 0, "w_revive", "start of the fight")]
+        [InlineData("w_passive", 0, "w_spend", "start of the fight")]
+        [InlineData("w_passive", 0, "w_cut", "start of the fight")]
+        [InlineData("w_passive", 0, "w_break", "start of the fight")]
+        [InlineData("w_skill", 3, "w_bar", "only a passive")]
+        public void AWordInTheWrongPlace(string skill, int place, string other, string reason)
+        {
+            ConfigFiles files = ConfigKit.Changed(ConfigKit.Full, "skills", root =>
+                root["skills"]!.Single(row => (string?)row["id"] == skill)["effects"]![place]![other.StartsWith("w_", StringComparison.Ordinal) ? "effect" : "target"] = other);
+            Assert.Contains(reason, Assert.Throws<ConfigToSimException>(() => SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", ConfigKit.Words)).Message);
+        }
+
+        /// <summary>A weak item is weaker, not cheaper.</summary>
+        [Fact]
+        public void AWeakItemCostsAsMuchHealth()
+        {
+            ConfigFiles files = ConfigKit.Changed(ConfigKit.Full, "skills", root =>
+            {
+                var effects = (JArray)root["skills"]!.Single(row => (string?)row["id"] == "q_potion")["effects"]!;
+                foreach (string id in new[] { "w_spend", "w_cut" }) effects.Add(new JObject { ["effect"] = id, ["chanceBp"] = 10_000, ["target"] = "self" });
+            });
+            UnitConfig hero = SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", new[] { ConfigKit.Party[0] with { Worn = new[] { null, new ItemPower(5_000, 0, 30_000) } } }).Players[0].Unit;
+            Assert.Equal(new[] { (EffectKind.SpendHealth, 2_501L, 0L), (EffectKind.CooldownCut, 0, 30) }, hero.ActionIn(ActionSlot.Equip2)!.Effects.TakeLast(2).Select(effect => (effect.Kind, effect.RateBp, effect.Amount)));
         }
 
         [Fact]
