@@ -151,7 +151,8 @@ public sealed class LinkTokenTests(LinkServer world) : IClassFixture<LinkServer>
         var number = await world.BeginAsync(LoginProvider.Apple, secret);
         var request = new SignInRequest
         {
-            RequestId = Guid.NewGuid(), DeviceSecret = secret,
+            RequestId = Guid.NewGuid(),
+            DeviceSecret = secret,
             Login = new() { Provider = LoginProvider.Apple, Number = number.Number, Token = world.Provider.Token(LoginProvider.Apple, StandInProvider.Says(LoginProvider.Apple, subject, number.Nonce), thief) },
         };
         await LinkRefusal.IsAsync(LinkingErrorCodes.NotProven, async () => await world.SignInAsync(request));

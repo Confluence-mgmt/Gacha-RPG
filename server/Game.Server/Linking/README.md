@@ -56,6 +56,7 @@ A provider that is switched off again stays linked where it was linked, and is s
 - **Signing out takes the secret, not only the session.** Else the app there would log in again by itself. Its next login makes a new guest. The app must notice that `PlayerId` is another one and say so (T-119).
 - `ThisPhoneAsync` asks inside each change whether the phone that calls still has its session. It had one when the call came, but may have been signed out while it waited for the lock. Any new call that changes a way in must ask it too.
 - The last way in: the phone that asks always stays. Behind it `last_way_in` in the database refuses a commit that takes the last link of an account without a login, unless the account is deleted in it.
+- No table may have a foreign key to `logins`: a deleted account loses its logins first, and other triggers wait for that. `link_news` is tidied by a trigger on `logins` instead.
 - More than `MostPhones` ways in: the one that logged in longest ago goes. Every new install leaves an old one behind.
 
 ## Live connections

@@ -107,8 +107,13 @@ internal sealed class StandInProvider : IAsyncDisposable
         {
             ["iss"] = provider == LoginProvider.Apple ? "https://appleid.apple.com" : "https://accounts.google.com",
             ["aud"] = provider == LoginProvider.Apple ? AppleClient : GoogleClient,
-            ["exp"] = at + 3600, ["iat"] = at, ["sub"] = subject, ["nonce"] = nonce,
-            ["email"] = "someone.private@example.com", ["email_verified"] = true, ["name"] = "Some Private Name",
+            ["exp"] = at + 3600,
+            ["iat"] = at,
+            ["sub"] = subject,
+            ["nonce"] = nonce,
+            ["email"] = "someone.private@example.com",
+            ["email_verified"] = true,
+            ["name"] = "Some Private Name",
         };
     }
 

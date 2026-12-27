@@ -46,10 +46,19 @@ CREATE INDEX link_numbers_player_id ON link_numbers (player_id);
 CREATE TABLE link_news (
     id        bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     player_id uuid NOT NULL REFERENCES players (id),
-    login_id  bigint NOT NULL REFERENCES logins (id) ON DELETE CASCADE,
+    login_id  bigint NOT NULL, -- of logins, and not a foreign key: see below
     kind      smallint NOT NULL CHECK (kind > 0),                   -- the number of LinkNewsKind in the contracts
     provider  text NOT NULL CHECK (provider IN ('', 'apple', 'google')),
     at        timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX link_news_login_id ON link_news (login_id, id);
 CREATE INDEX link_news_player_id ON link_news (player_id);
+-- When an account goes, its logins must go before everything else: that is the sign for other triggers that they may let their rows go
+-- (Privacy/README.md). A foreign key to logins would turn that order round.
+CREATE FUNCTION forget_link_news() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    DELETE FROM link_news WHERE login_id = OLD.id;
+    RETURN NULL;
+END
+$$;
+CREATE TRIGGER forget_link_news AFTER DELETE ON logins FOR EACH ROW EXECUTE FUNCTION forget_link_news();

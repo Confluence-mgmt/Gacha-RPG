@@ -181,6 +181,8 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
         Assert.NotEqual(phone.Id, stranger.Id);
         Assert.Equal(1L, await ScalarAsync<long>(rooms.Server.Database, "SELECT count(*) FROM logins WHERE player_id = @me", ("me", phone.Id)));
 
+        Assert.Equal(0L, await ScalarAsync<long>(rooms.Server.Database, "SELECT count(*) FROM link_news")); // its messages went with it
+
         // The connection of the phone that asked stays, and so do those of others.
         var own = keeper.Open(phone.Id, Guid.NewGuid(), ownScreen, () => ownIsCut = true, SHA256.HashData(Base64Url.DecodeFromChars(phone.Account.Token)));
         await phone.SignOutOthersAsync();

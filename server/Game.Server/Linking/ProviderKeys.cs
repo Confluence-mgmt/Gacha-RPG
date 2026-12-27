@@ -31,7 +31,8 @@ public sealed class ProviderKeys : IDisposable
         // No redirect: the keys come from the address that was written down and from nowhere else.
         http = new(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, PooledConnectionLifetime = TimeSpan.FromMinutes(15) })
         {
-            Timeout = TimeSpan.FromSeconds(settings.KeysTimeoutSeconds), MaxResponseContentBufferSize = MostBytes,
+            Timeout = TimeSpan.FromSeconds(settings.KeysTimeoutSeconds),
+            MaxResponseContentBufferSize = MostBytes,
         };
     }
 
