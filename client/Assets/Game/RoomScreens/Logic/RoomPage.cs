@@ -120,7 +120,7 @@ namespace Game.RoomScreens
             });
             var sign = !seat.Here ? TextIds.Away : seat.Ready && room.Stage != RoomStage.Results ? TextIds.IsReady : null;
             if (sign != null)
-                yield return Make.Part("Sign/" + number, "name-plate", "top", x, 566, Wide, 60, e => (e.Text, e.Role, e.Tint) = (words.Text(sign), "section", seat.Here ? "element_earth" : "off"));
+                yield return Make.Part("Sign/" + number, "name-plate", "top", x, 558, Wide, 60, e => (e.Text, e.Role, e.Tint) = (words.Text(sign), "section", seat.Here ? "element_earth" : "off"));
             yield return Make.Part("Player/" + number, "name-plate", "top", x, 729, Wide, 49, e =>
                 (e.Text, e.Role, e.Tint) = (you ? words.Text(TextIds.SeatYou, ("seat", number + 1)) : words.Text(TextIds.SeatOther, ("seat", number + 1), ("tag", RoomPlaces.Tag(seat.Tag))), "label", RoomPlaces.Colors[number % RoomPlaces.Colors.Length]));
             // What somebody says stands below his name: never over a figure.
@@ -138,15 +138,15 @@ namespace Game.RoomScreens
                 yield return Make.Part("Remove/" + number, "icon-button", "top", x + Wide - 70, 392, 64, 64, e =>
                 {
                     (e.Form, e.Icon, e.Tint) = ("round", "close", "danger");
-                    e.HitNumbers = new[] { x + Wide - 100, 372, 110, 110 };
+                    e.HitNumbers = new[] { x + Wide - 114, 362, 124, 124 };
                 });
         }
 
         private IEnumerable<Element> Below(RoomInfo room)
         {
             var words = Desk.Words;
-            foreach (var (id, x, icon, text) in new[] { ("Say/log", 14, "chat", TextIds.Log), ("Say/stickers", 134, "heart", TextIds.Stickers), ("Say/words", 254, "mail", TextIds.Words) })
-                yield return Make.Part(id, "icon-button", "bottom", x, 1506, 108, 108, e =>
+            foreach (var (id, x, icon, text) in new[] { ("Say/log", 14, "chat", TextIds.Log), ("Say/stickers", 170, "heart", TextIds.Stickers), ("Say/words", 326, "mail", TextIds.Words) })
+                yield return Make.Part(id, "icon-button", "bottom", x, 1484, 144, 144, e =>
                 {
                     (e.Form, e.Icon, e.Text) = ("round", icon, words.Text(text));
                     if (_drawer == id) e.State = State.Selected;
