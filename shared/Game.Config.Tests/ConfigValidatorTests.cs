@@ -619,6 +619,17 @@ public class ConfigValidatorTests
         Assert.Empty(Problems("dark", null));
         Assert.Empty(Problems(null, "magic"));
         Assert.Contains(Problems("dark", "magic"), p => p is { File: "effects", Id: "ef_barrier" } && p.Reason.Contains("only one of them can hold", StringComparison.Ordinal));
+        // Also one that no skill has, which no battle would ever stumble over.
+        Assert.Contains(Check(Sample.Changed("effects", r => ((JArray)r["effects"]!).Add(new JObject
+        {
+            ["id"] = "ef_unused",
+            ["kind"] = kind,
+            ["stacks"] = false,
+            ["amountBp"] = 1_000,
+            ["durationMs"] = 5_000,
+            ["element"] = "dark",
+            ["damageType"] = "magic",
+        }))), p => p is { File: "effects", Id: "ef_unused" } && p.Reason.Contains("only one of them can hold", StringComparison.Ordinal));
         kind = "damage_taken_up";
         Assert.Contains(Problems(null, "magic"), p => p is { File: "effects", Id: "ef_barrier" } && p.Reason.Contains("damageType is for a resistance only", StringComparison.Ordinal));
 
