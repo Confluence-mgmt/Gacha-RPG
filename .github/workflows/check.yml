@@ -1,4 +1,4 @@
-# Runs scripts/check.sh on every pushed branch, main included, in four parts side by side (T-072).
+# Runs scripts/check.sh on every pushed branch, main included, in seven parts side by side (T-072, T-151).
 # scripts/merge-pr.sh joins main into the branch first, so what is checked is what main becomes.
 # If the project needs tools that GitHub's machine does not have, write scripts/setup.sh. It is run when it exists.
 name: check
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false # so that one run shows everything that is red
       matrix:
-        part: [server-1, server-2, client, others]
+        part: [rules, tools, client-1, client-2, server-1, server-2, server-3]
     name: part ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 15

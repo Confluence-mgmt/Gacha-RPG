@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "menu",
+  "name": "boss_giant2",
+  "trial": "menu",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "10a2d77d61014fc7b90555239ba9b0e6d3aeacdcd2f46005bd439f818a26d4f0",
+    "bytes": 6391913
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "A giant monster for a side view battle in a Japanese style fantasy role playing game, polished anime painting with crisp dark contour lines and strong cel shading. A colossus eighteen metres high built from molten iron: its head is a cracked iron furnace helm with a tall crown of uneven broken spikes, white hot fire blazes out of its eye slits and its jaw; huge curved plates of black iron and torn bronze on its shoulders with flames between them; its body is dark cooled iron with rivers of white hot orange metal glowing in the cracks and dripping from the fists; broken chains hang from its arms. Very heavy, very broad, short thick legs, leaning forward, one huge fist raised to strike. The whole figure is turned to the right, seen from the side and a little from the front, head and both feet inside the picture. Orange light from inside, bright violet rim light from behind. The background and every opening are one perfectly flat pure bright green (#00FF00), without shadow, gradient or reflection.",
+  "date": "2026-12-27T02:19:23Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b54b-a4b2-7961-84d4-e26203ac9690",
+  "reservation": "fc1f4ec7c1aa4ba0990984646f0bc158",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

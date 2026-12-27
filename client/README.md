@@ -214,12 +214,13 @@ addresses, base64 (also twice, and of UTF-16), hex, over two lines, with colours
 - a value it was not told, without the look of a login: a word, or a random text of under 40 characters, like `kp4qr`. What follows
   "access token" it does hide, unless it is a plain word.
 
-**The app's own pictures come through Git LFS**, `lfs: true` at its checkout: without it they are 130 bytes of text each. One run fetches 1.4 MB
-(130 files, 26 December 2026). A free account has 10 GiB of traffic and 10 GiB of storage a month, and what GitHub's own machines
-fetch counts
-([GitHub](https://docs.github.com/en/billing/concepts/product-billing/git-lfs), looked up on that day): enough for about 7,000 runs, so
-there is no cache. When it is used up LFS stops for the rest of the month, and the job with it. So: add a cache of `.git/lfs` once
-`git lfs ls-files -s` says more than 50 MB, which is 200 runs a month. The check for every push fetches none.
+**The app's own pictures come through Git LFS**: a checkout alone holds 130 bytes of text for each. The job fetches those under `client/` and never those of
+`art-src`, which Unity does not read (137 MB on 27 December 2026). What it fetched it keeps in GitHub's cache, under a key made of the asked pictures, so a
+run fetches only what no run before has kept. Measured that day on fresh checkouts with the same commands: nothing kept 30.7 MB (191 pictures), the same
+pictures kept 0 bytes, the pictures of the old look kept 30.2 MB. `git lfs prune` throws away what the commit no longer needs, so the cache does not grow.
+A free account has 10 GiB of traffic and 10 GiB of storage a month, and what GitHub's own machines fetch counts
+([GitHub](https://docs.github.com/en/billing/concepts/product-billing/git-lfs), looked up on 26 December 2026): about 350 runs without any cache. When it is
+used up LFS stops for the rest of the month, and the job with it. The check for every push fetches none.
 
 The job uses actions from GitHub alone, each by its full commit. A newer one is a change like any other.
 

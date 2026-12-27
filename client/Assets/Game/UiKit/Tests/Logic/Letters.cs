@@ -6,17 +6,17 @@ using System.Linq;
 namespace Game.UiKit.Tests
 {
     /// <summary>
-    /// How wide words are in the font of the plain look, without Unity: the widths of the letters as they stand in the font file, without its
+    /// How wide words are in the fonts of the plain look, without Unity: the widths of the letters as they stand in the font file, without its
     /// pairs. LettersTests holds it against what Unity measured.
     /// https://learn.microsoft.com/en-us/typography/opentype/spec/otff
     /// </summary>
     public static class Letters
     {
-        private static readonly Dictionary<int, Func<char, float>> Fonts = new Dictionary<int, Func<char, float>>();
+        private static readonly Dictionary<string, Func<char, float>> Fonts = new Dictionary<string, Func<char, float>>();
 
         public static float Width(string words, Role role)
         {
-            if (!Fonts.TryGetValue(role.Weight, out var one)) Fonts[role.Weight] = one = Font($"BarlowSemiCondensed-{role.Weight}.ttf");
+            if (!Fonts.TryGetValue(role.FontFile, out var one)) Fonts[role.FontFile] = one = Font(role.FontFile + ".ttf");
             return words.Sum(one) * role.Size;
         }
 
