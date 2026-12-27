@@ -94,9 +94,9 @@ namespace Game.Motion
         }
 
         /// <summary>A hit that did something to somebody.</summary>
-        internal void Lands(int serial, int hit, int target)
+        internal void Lands(int hit, int target)
         {
-            if (serial != Serial || hit < 0 || hit >= Sheet.Hits.Length) return;
+            if (hit < 0 || hit >= Sheet.Hits.Length) return;
             if (_first[hit] < 0) _first[hit] = target;
             _struck[(hit * _figures) + target] = true;
         }

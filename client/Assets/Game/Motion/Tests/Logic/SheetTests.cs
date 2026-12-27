@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime;
 using Game.BattleView;
 using Game.Sim;
 using Newtonsoft.Json.Linq;
@@ -523,8 +524,9 @@ namespace Game.Motion.Tests
             public int[] Enemies = { 1 };
             public Action<Scene> Before = _ => { };
 
-            /// <summary>What must have happened in that tick, or the case would prove nothing.</summary>
+            /// <summary>What must have happened in that tick, or in another one, or the case would prove nothing.</summary>
             public Func<BattleEvent, bool>? Told;
+            public int ToldAt = 90;
 
             public Scene Scene()
             {
@@ -533,7 +535,8 @@ namespace Game.Motion.Tests
                     Effects = Own,
                     EffectsAtTick = 33,
                     Hits = a.Hits.Select((h, i) => h with { RateBp = i == 0 ? 1 : LastRateBp, BreakDamage = 0, Effects = i == 0 ? Array.Empty<EffectConfig>() : OnHit }).ToArray(),
-                }) with { Passives = Passives }, Enemy, Enemies, hasFriend: true);
+                }) with
+                { Passives = Passives }, Enemy, Enemies, hasFriend: true);
                 return new Scene(fight, WithGift);
             }
 
@@ -551,7 +554,7 @@ namespace Game.Motion.Tests
                 var (seen, told) = (false, Told == null);
                 scene.Fight.Ticked += () =>
                 {
-                    if (scene.Fight.State.Tick != 90) return;
+                    if (scene.Fight.State.Tick != ToldAt) return;
                     for (var i = 0; i < scene.Fight.Events.Count; i++) told |= Told != null && Told(scene.Fight.Events[i]);
                 };
                 for (var i = 0; i < 200; i++)
@@ -569,7 +572,7 @@ namespace Game.Motion.Tests
             }
         }
 
-        private static readonly MotionSheets WithGift = MotionSheets.Read(With(Scene.Json, "actions.skill.effects[0]", "{ 'at': 1.45, 'hit': 1, 'gives': true, 'what': 'aura', 'from': 'hero', 'layer': 'over', 'for': .4 }"), "u01");
+        private static readonly MotionSheets WithGift = MotionSheets.Read(With(Scene.Json, "actions.skill.effects[0]", "{ 'at': 1.4, 'hit': 1, 'gives': true, 'what': 'aura', 'from': 'hero', 'layer': 'over', 'for': .4 }"), "u01");
 
         private static EffectConfig Brings(EffectKind kind, EffectTarget target, long amount = 1000, int ticks = 0, int chanceBp = SimInfo.FullBp) =>
             new EffectConfig { Id = 960 + (int)kind, Kind = kind, Target = target, Amount = amount, RateBp = amount, DurationTicks = ticks, ChanceBp = chanceBp };
@@ -627,12 +630,13 @@ namespace Game.Motion.Tests
                 ("an older heal pays", new Gift { Own = new[] { never }, Passives = new[] { older }, Before = hurt, Told = e => e.Type == BattleEventType.Healed && e.Amount > 0 }),
                 ("he is whole, is struck, and an older heal pays", new Gift { Own = new[] { Brings(EffectKind.Heal, EffectTarget.Self) }, Passives = new[] { older }, Enemy = Striking(89, null), Told = e => e.Type == BattleEventType.Healed && e.Amount > 0 }),
                 ("the weakest is whole, and an older heal pays", new Gift { Own = new[] { Brings(EffectKind.Heal, EffectTarget.LowestHealthAlly) }, Passives = new[] { older with { Target = EffectTarget.OtherAllies }, older }, Enemy = Striking(89, null), Told = e => e.Type == BattleEventType.Healed && e.Amount > 0 }),
-                ("stunned before, and an older heal pays", new Gift { Own = new[] { Brings(EffectKind.Heal, EffectTarget.Self) }, Passives = new[] { older }, Before = hurt, Enemy = Striking(80, Scene.Ailment(StatusKind.Faint, EffectTarget.HitTarget, 90)), Told = e => e.Type == BattleEventType.Healed && e.Amount > 0 }),
+                ("stunned before, and an older heal pays", new Gift { Own = new[] { Brings(EffectKind.Heal, EffectTarget.Self) }, Passives = new[] { older }, Before = hurt, Enemy = Striking(87, Scene.Ailment(StatusKind.Faint, EffectTarget.HitTarget, 90)), Told = e => e.Type == BattleEventType.Healed && e.Amount > 0 }),
                 ("a full gauge", new Gift { Own = new[] { Brings(EffectKind.GaugeGift, EffectTarget.Self) }, Before = scene => scene.Unit.Gauge.Milli = scene.Unit.Gauge.MaxMilli }),
                 ("nothing to cleanse", new Gift { Own = new[] { Brings(EffectKind.Cleanse, EffectTarget.AllAllies) } }),
                 ("an ailment that is over by itself", new Gift { Own = new[] { Brings(EffectKind.Cleanse, EffectTarget.Self, chanceBp: 0) }, Passives = new[] { disease with { DurationTicks = 90 } }, Told = cleansed }),
                 ("he falls, and his ailment ends", new Gift { Own = new[] { Brings(EffectKind.Cleanse, EffectTarget.Self, chanceBp: 0) }, Passives = new[] { disease with { DurationTicks = 900 } }, Enemy = Striking(89, null, 1_000_000_000), Told = cleansed }),
                 ("the enemy cleanses himself", new Gift { Own = new[] { Brings(EffectKind.Cleanse, EffectTarget.Self) }, Enemy = u => Striking(89, Brings(EffectKind.Cleanse, EffectTarget.Self))(u) with { Passives = new[] { disease } }, Told = cleansed }),
+                ("somebody else cleanses him a little later", new Gift { Own = new[] { Brings(EffectKind.Cleanse, EffectTarget.Self, chanceBp: 0) }, Passives = new[] { disease }, Enemy = Striking(94, Brings(EffectKind.Cleanse, EffectTarget.HitTarget)), Told = cleansed, ToldAt = 95 }),
                 ("only for another element", new Gift { Own = new[] { Brings(EffectKind.Cleanse, EffectTarget.Self) with { OnlyElement = Element.Water } }, Passives = new[] { disease }, Enemy = Striking(89, Brings(EffectKind.Cleanse, EffectTarget.HitTarget)), Told = cleansed }),
                 ("only for another race", new Gift { Own = new[] { Brings(EffectKind.Cleanse, EffectTarget.Self) with { OnlyRace = Race.God } }, Passives = new[] { disease }, Enemy = Striking(89, Brings(EffectKind.Cleanse, EffectTarget.HitTarget)), Told = cleansed }),
                 ("the enemy strengthens himself", new Gift { Own = new[] { Brings(EffectKind.StatBuff, EffectTarget.AllEnemies, ticks: 60, chanceBp: 0) }, Enemy = Striking(89, Brings(EffectKind.StatBuff, EffectTarget.Self, ticks: 60)), Told = e => e.Type == BattleEventType.BuffStarted }),
@@ -677,7 +681,12 @@ namespace Game.Motion.Tests
         /// <summary>The sheet for it: an aura that shows the gift and begins .05 s before it, and dust that waits for nothing.</summary>
         private static string Giving(double at) => With(Scene.Json, "actions.arts", new JObject
         {
-            ["for"] = "u01_arts", ["length"] = 2, ["start"] = 0, ["tail"] = 1.2, ["hits"] = new JArray(), ["gives"] = at,
+            ["for"] = "u01_arts",
+            ["length"] = 2,
+            ["start"] = 0,
+            ["tail"] = 1.2,
+            ["hits"] = new JArray(),
+            ["gives"] = at,
             ["body"] = new JArray(new JObject { ["at"] = 0, ["pose"] = "idle" }),
             ["effects"] = new JArray(
                 new JObject { ["at"] = at - .05, ["gives"] = true, ["what"] = "aura", ["from"] = "hero", ["layer"] = "over", ["for"] = .5 },
@@ -866,6 +875,13 @@ namespace Game.Motion.Tests
             Assert.IsTrue(flinched && scene.Fight.State.Outcome == BattleOutcome.Victory);
             scene.Pictures(300);
             Assert.AreEqual((MotionAction.Victory, MotionAction.Ko, MotionAction.Ko), (scene.Now!.Action, scene.Show.Of(1)!.Action, scene.Show.Of(2)!.Action));
+
+            // Without a sheet for the fall there is none, and surely not that of the victory.
+            scene = new Scene(Scene.Make(Scene.OnlyTaps, unit => unit with { MaxHealth = 1 }), ofEnemies: MotionSheets.Read(With(Scene.Json, "actions.ko", null), "u01"));
+            scene.Tap(InputAction.Skill);
+            scene.Until(() => scene.Fight.IsOver);
+            scene.Pictures(60);
+            Assert.IsNull(scene.Show.Of(Scene.Enemy));
         }
 
         /// <summary>The enemy falls with other blows still to come, and the next battle is far away.</summary>
@@ -1056,6 +1072,22 @@ namespace Game.Motion.Tests
 
         [Test]
         public void NoGarbage()
+        {
+            // A collection in the background takes the rest of a thread's block of memory away, and the counter then calls that made: up to 8 KB of nothing,
+            // now and then. So none runs beside this. Unity's Mono has no such thing.
+            var isMono = Type.GetType("Mono.Runtime") != null;
+            if (isMono)
+            {
+                LookingAndFollowing();
+                return;
+            }
+            var mode = GCSettings.LatencyMode;
+            GCSettings.LatencyMode = GCLatencyMode.Batch;
+            try { LookingAndFollowing(); }
+            finally { GCSettings.LatencyMode = mode; }
+        }
+
+        private static void LookingAndFollowing()
         {
             var scene = new Scene(Scene.Make(null, Striking(40, null)));
             long made = 0, seen = 0, played = 0;

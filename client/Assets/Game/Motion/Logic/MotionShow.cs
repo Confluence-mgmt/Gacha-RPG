@@ -92,7 +92,7 @@ namespace Game.Motion
                         break;
                     case BattleEventType.Hit:
                         // As in Impact: light only where a blow did something.
-                        if (what.Target >= 0 && (what.Flags & (HitFlags.Missed | HitFlags.Immune)) == 0) source?.Now?.Lands(what.ActionSerial, what.HitIndex, what.Target);
+                        if (what.Target >= 0 && (what.Flags & (HitFlags.Missed | HitFlags.Immune)) == 0) source?.Now?.Lands(what.HitIndex, what.Target);
                         if (what.Amount > 0) target?.Flinch(tick);
                         break;
                     case BattleEventType.UnitDied:
