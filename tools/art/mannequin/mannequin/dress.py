@@ -295,7 +295,7 @@ class Dress:
             phase, turns = chance.uniform(0, 6.28), told.get("curls", 2.2) * chance.uniform(.8, 1.2)
             sway = unit(chance.normal(size=3))
             wild = told.get("wild", .25)
-            place = turn @ spot + move
+            place = turn @ (spot - out * .05) + move
             line = []
             for j in range(steps):
                 t = j / (steps - 1)
@@ -323,7 +323,7 @@ class Dress:
                 way = unit(line[min(j + 1, steps - 1)] - line[max(j - 1, 0)])
                 flat = unit(np.cross(way, line[j] - centre + 1e-6))
                 up = np.cross(flat, way)
-                size = thick * (.40 + .60 * np.sin(np.pi * min(1, t * 1.6 + .12))) * (1 - t ** 3) ** .8 + .004
+                size = thick * (.40 + .60 * np.sin(np.pi * min(1, t * 1.6 + .12))) * (1 - t ** 3) ** .8 * min(1, .08 + j * .5) + .004  # a root is a point, not a cut tube
                 for i in range(around):
                     a = 6.2832 * i / around
                     out_points.append(line[j] + flat * np.cos(a) * size + up * np.sin(a) * size * .42)
