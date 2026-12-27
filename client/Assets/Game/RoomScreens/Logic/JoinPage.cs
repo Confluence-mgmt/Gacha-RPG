@@ -139,11 +139,11 @@ namespace Game.RoomScreens
             Enter(session => session.JoinAsync(code));
         }
 
-        public override void Left()
+        /// <summary>The keyboard would stay over the room.</summary>
+        public override void Covered()
         {
             _typing?.Close();
             _typing = null;
-            base.Left();
         }
     }
 }
