@@ -15,7 +15,8 @@
  "key_8": {
   "eyes": {"left": {"box": [757, 399, 80, 60], "iris": [797, 429, 6, 9]}, "right": {"box": [837, 381, 80, 60], "iris": [877, 411, 6, 9]}},
   "hand": {"left": [310, 610, 290, 290]},
-  "things": {"patch": {"name": "the sewn patch on the trousers", "side": "right"}, "pouch": {"name": "the long pouch on the belt", "side": "right"}}
+  "things": {"patch": {"name": "the sewn patch on the trousers", "side": "right"}, "pouch": {"name": "the long pouch on the belt", "side": "right"}},
+  "arm": {"right": [[1197, 712], [1265, 1065], [1238, 1318]]}
  },
  "key_u04d": {
   "eyes": {"left": {"box": [542, 596, 84, 63], "iris": [584, 627, 8, 9]}, "right": {"box": [634, 583, 84, 63], "iris": [676, 614, 8, 9]}},
@@ -24,11 +25,13 @@
  "key_5b": {
   "eyes": {"left": {"box": [691, 331, 76, 57], "iris": [729, 359, 8, 7]}, "right": {"box": [767, 303, 76, 57], "iris": [805, 331, 8, 7]}},
   "hand": {"left": [110, 780, 300, 300]},
-  "things": {"gong": {"name": "the large round metal disc", "side": "right"}, "cheek": {"name": "the golden line on the cheek", "side": "right"}}
+  "things": {"gong": {"name": "the large round metal disc", "side": "right"}, "cheek": {"name": "the golden line on the cheek", "side": "right"}},
+  "arm": {"left": [[860, 655], [690, 985], [450, 990]]}
  },
  "key_3": {
   "eyes": {"left": {"box": [482, 471, 76, 57], "iris": [520, 499, 5, 6]}, "right": {"box": [558, 454, 76, 57], "iris": [596, 482, 5, 6]}},
-  "things": {"bell": {"name": "the bell", "side": "left"}, "bandage": {"name": "the bandage", "side": "right"}}
+  "things": {"bell": {"name": "the bell", "side": "left"}, "bandage": {"name": "the bandage", "side": "right"}},
+  "arm": {"right": [[1165, 712], [1420, 1010], [1338, 1245]]}
  },
  "key_b2": {
   "eyes": {"left": {"box": [751, 262, 80, 60], "iris": [791, 292, 7, 9]}, "right": {"box": [833, 254, 80, 60], "iris": [873, 284, 7, 9]}},
@@ -39,7 +42,8 @@
   "things": {"straps": {"name": "the two leather straps round one thigh", "side": "left"}, "shoulder": {"name": "the large layered shoulder plate", "side": "left"}}
  },
  "key_u02": {
-  "eyes": {"left": {"box": [714, 544, 60, 45], "iris": [744, 566, 7, 11]}, "right": {"box": [770, 508, 60, 45], "iris": [800, 530, 7, 11]}}
+  "eyes": {"left": {"box": [714, 544, 60, 45], "iris": [744, 566, 7, 11]}, "right": {"box": [770, 508, 60, 45], "iris": [800, 530, 7, 11]}},
+  "arm": {"left": [[675, 805], [628, 1032], [497, 1124]]}
  },
  "key_u04": {
   "eyes": {"left": {"box": [552, 601, 84, 63], "iris": [594, 632, 8, 9]}, "right": {"box": [642, 591, 84, 63], "iris": [684, 622, 8, 9]}}
@@ -59,7 +63,8 @@
  },
  "key_5": {
   "hand": {"left": [370, 1000, 260, 260]},
-  "things": {"sash": {"name": "the two hanging ends of the sash, against the middle of the belt", "side": "right"}, "gong": {"name": "the large round metal disc", "side": "left"}}
+  "things": {"sash": {"name": "the two hanging ends of the sash, against the middle of the belt", "side": "right"}, "gong": {"name": "the large round metal disc", "side": "left"}},
+  "arm": {"right": [[1152, 538], [1247, 880], [1172, 1080]]}
  },
  "key_7": {
   "hand": {"left": [500, 860, 220, 220]},
@@ -91,5 +96,8 @@
  },
  "showcase_super_7": {
   "things": {"shoulder_plate": {"name": "the shoulder plate", "side": "right"}, "weapon": {"name": "the hand that holds the weapon", "side": "right"}}
+ },
+ "key_u14": {
+  "arm": {"left": [[692, 672], [648, 902], [560, 1140]]}
  }
 }
