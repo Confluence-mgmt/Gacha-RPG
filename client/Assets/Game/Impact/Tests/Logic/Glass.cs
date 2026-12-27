@@ -36,6 +36,9 @@ namespace Game.Impact.Tests
             Who = new int[Width * Height];
         }
 
+        /// <summary>2: only every second pixel of every second row, for whoever looks at no other ones.</summary>
+        public int Every { get; set; } = 1;
+
         public int Width { get; }
         public int Height { get; }
 
@@ -139,8 +142,8 @@ namespace Game.Impact.Tests
         {
             float cos = (float)Math.Cos(turn * Math.PI / 180), sin = (float)Math.Sin(turn * Math.PI / 180);
             float acrossX = (Math.Abs(cos) * wide) + (Math.Abs(sin) * high), acrossY = (Math.Abs(sin) * wide) + (Math.Abs(cos) * high);
-            for (var row = Math.Max(0, (int)((y - (acrossY / 2)) * _scale)); row < Math.Min(Height, (y + (acrossY / 2)) * _scale); row++)
-                for (var column = Math.Max(0, (int)((x - (acrossX / 2)) * _scale)); column < Math.Min(Width, (x + (acrossX / 2)) * _scale); column++)
+            for (var row = From((y - (acrossY / 2)) * _scale); row < Math.Min(Height, (y + (acrossY / 2)) * _scale); row += Every)
+                for (var column = From((x - (acrossX / 2)) * _scale); column < Math.Min(Width, (x + (acrossX / 2)) * _scale); column += Every)
                 {
                     float right = ((column + .5f) / _scale) - x, up = y - ((row + .5f) / _scale);
                     float u = (((right * cos) + (up * sin)) / wide) + .5f, v = (((up * cos) - (right * sin)) / high) + .5f;
@@ -158,6 +161,8 @@ namespace Game.Impact.Tests
                 }
         }
 
+        private int From(float pixel) => (Math.Max(0, (int)pixel) + Every - 1) / Every * Every;
+
         /// <summary>From the very corners that the graphics card gets, with what the shader does.</summary>
         private void Put(EffectSheet sheet)
         {
@@ -170,8 +175,8 @@ namespace Game.Impact.Tests
                 if (Math.Abs(size) < 1e-3f) continue;
                 float left = ax + Math.Min(0, upX) + Math.Min(0, wayX), top = ay + Math.Min(0, upY) + Math.Min(0, wayY);
                 float right = ax + Math.Max(0, upX) + Math.Max(0, wayX), bottom = ay + Math.Max(0, upY) + Math.Max(0, wayY);
-                for (var row = Math.Max(0, (int)top); row < Math.Min(Height, bottom); row++)
-                    for (var column = Math.Max(0, (int)left); column < Math.Min(Width, right); column++)
+                for (var row = From(top); row < Math.Min(Height, bottom); row += Every)
+                    for (var column = From(left); column < Math.Min(Width, right); column += Every)
                     {
                         float x = column + .5f - ax, y = row + .5f - ay;
                         float along = ((x * upY) - (y * upX)) / size, up = ((wayX * y) - (wayY * x)) / size;

@@ -164,6 +164,32 @@ namespace Game.Impact.Tests
             float CoverAt(int x, int y) => (with.Gray(x, y) - without.Gray(x, y)) / (ImpactRows.LightOf("sign") - without.Gray(x, y));
         }
 
+        /// <summary>A core may be small enough for the field and still lie over a whole boss. After its moment a third of his box is free of it.</summary>
+        [Test]
+        public void ACoreNeverStaysOverAWholeBoss()
+        {
+            var strength = new LightStrength();
+            var boss = LightBox.Around(500, 700, 240, 320);
+            var core = LightBox.Around(500, 700, 300, 420);
+            Assert.Less(300 * 420, LightLimits.CoreShare * 1080 * 1085);
+            float Share()
+            {
+                strength.Map.Clear();
+                strength.Map.Lay(core, 1, LightLimits.CoreGlows - .02f);
+                return Math.Min(strength.OnTheTargets(), strength.OnABoss(boss));
+            }
+            for (var t = 0f; t < LightLimits.CoreSeconds - (2 * Stage.Picture); t += Stage.Picture)
+            {
+                Assert.AreEqual(1, Share(), "its moment");
+                strength.Pass(Stage.Picture);
+            }
+            for (var i = 0; i < 3; i++) strength.Pass(Stage.Picture);
+            Assert.LessOrEqual(Share() * (LightLimits.CoreGlows - .02f), LightLimits.AroundTheCore + .001f);
+            // Half of him is free: then it may stay.
+            core = LightBox.Around(620, 700, 240, 420);
+            Assert.AreEqual(1, Share());
+        }
+
         private static float WhiteOf(Glass glass) =>
             Enumerable.Range(0, glass.Width * glass.Height).Count(i => glass.Gray(i % glass.Width, i / glass.Width) >= LightLimits.NearlyWhite) / (float)(glass.Width * glass.Height);
 

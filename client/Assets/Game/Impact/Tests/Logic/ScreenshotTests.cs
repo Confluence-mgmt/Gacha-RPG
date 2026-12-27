@@ -37,7 +37,7 @@ namespace Game.Impact.Tests
             var (show, effects, layout) = Bring(fight, seen);
             var party = fight.Figures.Where(f => !f.IsEnemy).ToArray();
             var scale = Small / party.Max(f => fight.Place(layout, f).Height);
-            Glass with = new Glass(fight, layout, scale), without = new Glass(fight, layout, scale), black = new Glass(fight, layout, scale);
+            Glass with = new Glass(fight, layout, scale) { Every = Every }, without = new Glass(fight, layout, scale) { Every = Every }, black = new Glass(fight, layout, scale), whole = new Glass(fight, layout, scale);
             var tap = Attacks.Tapping(fight);
             var isTried = new bool[fight.Figures.Count];
             var hidden = new int[fight.Figures.Count];
@@ -54,8 +54,9 @@ namespace Game.Impact.Tests
                 if (picture > 60 && quads > most)
                 {
                     (most, at) = (quads, picture);
-                    with.Save(Attacks.Picture(name + ".ppm"), false);
-                    with.Save(Attacks.Picture(name + "-gray.ppm"), true);
+                    whole.Draw(show, effects);
+                    whole.Save(Attacks.Picture(name + ".ppm"), false);
+                    whole.Save(Attacks.Picture(name + "-gray.ppm"), true);
                 }
                 var still = Seen(with, without, fight.Figures.Count);
                 foreach (var figure in fight.Figures.Where(f => f.Unit.Present && f.Unit.Alive))
@@ -141,8 +142,8 @@ namespace Game.Impact.Tests
         private static float?[] Seen(Glass with, Glass without, int figures)
         {
             int[] all = new int[figures], same = new int[figures];
-            for (var y = 0; y < with.Height; y += 2)
-                for (var x = 0; x < with.Width; x += 2)
+            for (var y = 0; y < with.Height; y += Every)
+                for (var x = 0; x < with.Width; x += Every)
                 {
                     if (!(without.Who[(y * with.Width) + x] is var who && who >= 0)) continue;
                     var there = Look(without.Gray(x, y));
@@ -155,5 +156,6 @@ namespace Game.Impact.Tests
             float Look(float light) => light <= .008856f ? 903.3f * light : (116 * (float)Math.Pow(light, 1 / 3.0)) - 16;
         }
         private const float Limit = 12;
+        private const int Every = 2; // of the pixels: a figure has thousands
     }
 }

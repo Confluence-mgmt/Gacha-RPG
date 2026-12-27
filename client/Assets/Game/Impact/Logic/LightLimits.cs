@@ -36,7 +36,7 @@ namespace Game.Impact
     }
 
     /// <summary>Measures the light of a picture against <see cref="LightLimits"/> and says how much of it may stay.</summary>
-    internal sealed class LightStrength
+    public sealed class LightStrength
     {
         private readonly float[] _strong = new float[LightGate.Places], _sorted = new float[LightGate.Places];
         private float _bright, _core, _rests;
