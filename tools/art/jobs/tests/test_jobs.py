@@ -193,10 +193,11 @@ class Money(Case):
 
     def test_what_is_on_its_way_and_stills_count(self):
         studio = self.studio()
-        studio.ledger("u01").reserve({"jobDir": "clips/skill/level-0-1", "fingerprint": "0" * 64, "provider": "fal", "model": MODEL, "kind": "video", "route": "rest", "reservedUsd": 39.5})
-        self.assertEqual(studio.spent("u01"), 39.5)
-        studio.run(self.job())
-        self.refused("budget", studio.run, self.job())
+        studio.ledger("u01").reserve({"jobDir": "clips/skill/level-0-1", "fingerprint": "0" * 64, "provider": "fal", "model": MODEL, "kind": "video", "route": "rest", "reservedUsd": 19.5})
+        self.assertEqual(studio.spent("u01"), 19.5)
+        with mock.patch.dict("artjobs.job.LIMITS", {"usd_per_unit": 20}):  # Below the purse, so that it is the limit of the unit that stops.
+            studio.run(self.job())
+            self.refused("budget: u01", studio.run, self.job())
         self.still("u02", usd=1.5)
         self.assertEqual(Studio(self.root).spent("u02"), 1.5)
 
@@ -349,7 +350,7 @@ class Round1(Case):
         for one, two, words in ((key[:14] + "\n" + key[14:], bill, "FAL_KEY holds"), (key, bill[:12] + "\r\n" + bill[12:], "FAL_BILLING_KEY holds"), (key + "\n", bill + "\n", "broke off")):
             os.environ["FAL_KEY"], os.environ["FAL_BILLING_KEY"] = one, two
             said = io.StringIO()
-            with redirect_stderr(said), redirect_stdout(said), mock.patch.object(provider, "Transport", Quotes), \
+            with redirect_stderr(said), redirect_stdout(said), mock.patch.object(provider, "Transport", Quotes), mock.patch.object(cli, "PROJECT", self.root), \
                     mock.patch.object(cli, "Studio", lambda root, pretend: Studio(root, pretend=pretend, get=Paid.pages(self))):
                 self.assertNotEqual(cli.outermost(["--root", str(self.root), "run", str(path), "--send"]), 0)
                 cli.outermost(["--root", str(self.root), "settle"])
@@ -445,7 +446,7 @@ class Round1(Case):
             for usd in mine: self.assertTrue(any(abs(usd - n) < 1e-6 for n in asked), (model, usd))
 
     def test_a_broken_limit_is_a_no(self):
-        for name in ("usd_per_unit", "usd_total"):
+        for name in ("usd_per_unit", "usd_total", "usd_trial"):
             for value in (float("nan"), float("inf"), "40", None, -1, True):
                 with mock.patch.dict("artjobs.job.LIMITS", {name: value}): self.refused(f"{name} must be a number", self.studio().run, self.job())
         for value in (float("nan"), "3", 3.0):

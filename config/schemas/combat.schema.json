@@ -346,6 +346,12 @@
                       "minimum": 0
                     }
                   }
+                },
+                "breakValue": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["min", "max"],
+                  "properties": { "min": { "type": "integer", "minimum": 0 }, "max": { "type": "integer", "minimum": 0 } }
                 }
               }
             },

@@ -122,7 +122,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-114 | The shop for real money on screen | parallel | T-110, T-111, T-113 | todo |
 | T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | todo |
 | T-116 | Link an account and get it back on a new phone: server | serial | none | merged |
-| T-117 | Two accounts, one login: server | serial | T-116 | in flight |
+| T-117 | Two accounts, one login: server | serial | T-116 | approved 1971f70df7e3699649d3b89eb4caae35c0a672a7 |
 | T-118 | Deleting a linked account: server | parallel | T-116 | todo |
 | T-119 | "Move the account" and "I already have an account" | serial | T-098, T-100, T-116, T-117, T-118 | todo |
 | T-120 | Native sign-in with Apple and Google | parallel | T-116 | todo |
@@ -133,7 +133,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-125 | The web page for deleting an account | serial | T-009, T-118, T-124 | todo |
 | T-126 | Age signals of the stores | serial | T-109, T-122, T-123 | todo |
 | T-127 | Open the shop | serial | T-112, T-115, T-122, T-123, T-124, T-125, T-126 | todo |
-| T-128 | Words for effects that the fight already knows | serial | T-143 | in flight |
+| T-128 | Words for effects that the fight already knows | serial | T-143 | merged |
 | T-129 | Effects with a condition | serial | T-128, T-156 | todo |
 | T-130 | Things that happen by themselves | serial | T-129 | todo |
 | T-131 | The burning state | serial | T-130, T-156 | todo |
@@ -144,7 +144,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | in flight |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | todo |
 | T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | merged |
-| T-139 | Story scenes that can be skipped | parallel | T-138 | todo |
+| T-139 | Story scenes that can be skipped | parallel | T-138 | in flight |
 | T-140 | The first three worlds get their names and lines | serial | T-139 | todo |
 | T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140, T-156 | todo |
 | T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140 | todo |
@@ -157,7 +157,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147 | todo |
 | T-150 | A way back after a link was taken off | serial | T-116 | todo |
 | T-151 | The check runs in more parts | parallel | none | merged |
-| T-152 | Proof for the art tools that make the figures | parallel | T-030 | in flight |
+| T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
 | T-154 | The check guards itself | parallel | T-151 | merged |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | in flight |
@@ -166,9 +166,10 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-158 | The packer writes sheets, effects and enemy drawings | parallel | T-152, T-155 | todo |
 | T-159 | The body on its path | serial | T-137, T-157, T-158 | todo |
 | T-160 | Painted effects for abilities | serial | T-029, T-157, T-158 | todo |
-| T-161 | Camera, darkness and the dark enemy at a hit | serial | T-029, T-098, T-157 | todo |
+| T-161 | Camera, darkness and the dark enemy at a hit | serial | T-029, T-098, T-157, T-167 | todo |
 | T-162 | Three showcases, each a step above the last | serial | T-161 | todo |
 | T-163 | The enemy takes part | parallel | T-159 | todo |
 | T-164 | A player has a name: server | serial | T-117 | todo |
 | T-165 | Choosing a name: screen | serial | T-164, T-136 | todo |
 | T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153 | todo |
+| T-167 | The check is short again | serial | T-029 | todo |

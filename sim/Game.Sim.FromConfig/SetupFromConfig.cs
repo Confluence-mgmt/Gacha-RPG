@@ -39,19 +39,19 @@ namespace Game.Sim.FromConfig
         private readonly C.GameConfig _config;
         private readonly ActionFromConfig _actions;
 
-        private SetupFromConfig(C.GameConfig config)
+        private SetupFromConfig(C.GameConfig config, bool isRaid)
         {
             _config = config;
-            _actions = new ActionFromConfig(config);
+            _actions = new ActionFromConfig(config, isRaid);
         }
 
         public static BattleSetup Make(C.GameConfig config, string stageId, IReadOnlyList<PlayerUnit> party) =>
-            new SetupFromConfig(config).Setup(stageId, party);
+            new SetupFromConfig(config, IsRaid(config, stageId)).Setup(stageId, party);
 
         private BattleSetup Setup(string stageId, IReadOnlyList<PlayerUnit> party)
         {
             C.BattleRules rules = _config.Combat.Battle;
-            C.Stage stage = _config.Tables.StageTable.All[ActionFromConfig.IndexOf(_config.Tables.StageTable.All, stageId, row => row.Id)];
+            C.Stage stage = Row(_config, stageId);
             if (party.Count < 1 || party.Count > rules.UnitsPerParty) throw new ConfigToSimException("party", "combat.battle.unitsPerParty allows no party of this size");
             CheckParty(party);
             int content = stage.ContentBp ?? _config.Combat.Damage.ContentBp;
@@ -61,6 +61,19 @@ namespace Game.Sim.FromConfig
                 Waves = Waves(stage, content),
             };
         }
+
+        /// <summary>A unit has other numbers against a boss of the Weekly Raid, such as for a break bar that arrives shorter.</summary>
+        private static bool IsRaid(C.GameConfig config, string stageId)
+        {
+            foreach (C.Wave wave in Row(config, stageId).Waves)
+                foreach (C.Spawn spawn in wave.Enemies)
+                    if (spawn.Boss != null && config.Tables.BossTable.TryFindById(spawn.Boss, out C.Boss boss)
+                        && config.Tables.EnemyTable.TryFindById(boss.Enemy, out C.Enemy enemy) && enemy.Kind == C.EnemyKind.WeeklyRaid) return true;
+            return false;
+        }
+
+        private static C.Stage Row(C.GameConfig config, string stageId) =>
+            config.Tables.StageTable.All[ActionFromConfig.IndexOf(config.Tables.StageTable.All, stageId, row => row.Id)];
 
         /// <summary>It comes from outside the config. Each of these would start a battle that goes wrong later, or in silence.</summary>
         private void CheckParty(IReadOnlyList<PlayerUnit> party)
@@ -96,7 +109,7 @@ namespace Game.Sim.FromConfig
                 }
             }
 
-            var setup = new SetupFromConfig(config);
+            var setup = new SetupFromConfig(config, isRaid: false);
             Try("combat", () => RulesFromConfig.Make(config));
             // As far grown as it can be, so with all it has.
             foreach (C.Unit row in config.Tables.UnitTable.All)

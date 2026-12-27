@@ -139,16 +139,94 @@ class Grid(unittest.TestCase):
         self.assertFalse([n for n in family(still, rows, 232 - top) if "px high" in n])
         self.assertTrue([n for n in family(still, rows, 232 - top + 5) if "px high" in n])
 
+    def test_grid_command_uses_figure(self):
+        """As typed, for a giant with a staff: he fits only on his own frame, and only his own rows and the marked crown make his height right."""
+        big, _ = pixel.figure(tall=146)
+        big[26:232, 170:174] = big[26:60, 150:200] = (90, 70, 50, 255)  # 60 rows above his head.
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            cv2.imwrite(str(tmp / "big.png"), pixel.model(big, cell=8.0, start=(0, 0)))
+
+            def typed(name, **told):
+                (tmp / name).mkdir()
+                (tmp / name / "figure.json").write_text(json.dumps({"rows": 146, "frame": 320, "feet": [160, 296], "crown": [160, 150], **told}), encoding="utf-8")
+                out = tmp / name / "still/pixels/pixels.png"
+                done = subprocess.run([sys.executable, "-m", "artpost", "grid", str(tmp / "big.png"), "--out", str(out)], capture_output=True, text=True, cwd=Path(__file__).resolve().parent.parent)
+                self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+                return done.stdout, cv2.imread(str(out), cv2.IMREAD_UNCHANGED).shape
+            said, shape = typed("right")
+            self.assertEqual(shape, (320, 320, 4))
+            self.assertNotIn("px high", said)
+            self.assertIn("146 px high, this unit has 120 rows", typed("rows", rows=120)[0])
+            self.assertIn("136 px high, this unit has 146 rows", typed("crown", crown=[160, 160])[0])
+            self.assertIn("206 px high, this unit has 146 rows", typed("none", crown=None)[0])
+
     def test_the_first_ten_stills_have_their_papers(self):
         root = Path(__file__).resolve().parents[4]
         for unit in ("u01", "u02", "u03", "u04", "u05", "u07", "u08", "u10", "u14", "u15"):
             still = root / "art-src" / "units" / unit / "still" / "pixels" / "pixels.png"
-            told, data = papers.figure_of(still), still.read_bytes()
+            told = papers.figure_of(still)
             self.assertTrue({"rows", "frame", "feet", "key_art", "face"} <= set(told), unit)
             self.assertTrue((root / told["key_art"]).is_file(), unit)
-            # Without Git LFS the file is only a pointer, which names the same sum.
-            sum_ = data.split(b"sha256:")[1][:64].decode() if data.startswith(b"version https://git-lfs") else hashlib.sha256(data).hexdigest()
-            self.assertEqual(json.loads((still.parent / "asset.json").read_text(encoding="utf-8"))["file"]["sha256"], sum_, unit)
+            self.assertEqual(papers.faults(still), [], unit)
+
+    def test_the_check_of_the_papers_sees_each_fault(self):
+        """On a machine without Git LFS the ten above are pointers. So here every rule meets a picture that breaks it."""
+        good, _ = pixel.figure(tall=104)
+        shades = good.copy()
+        for n, (y, x) in enumerate(np.argwhere(good[..., 3] > 0)): shades[y, x, :3] = (n % 60, 0, 0)
+        with tempfile.TemporaryDirectory() as tmp:
+            unit = Path(tmp) / "u99"
+            still = unit / "still/pixels/pixels.png"
+            still.parent.mkdir(parents=True)
+            (unit / "figure.json").write_text('{"rows": 104, "frame": 256, "feet": [128, 232]}', encoding="utf-8")
+            whole = {"prompt": "a figure", "model": "m", "date": "2026-12-27T01:53:40Z", "terms": {"read_on": "2026-12-27", "sentence": "may be sold"}, "cost": {"usd": 0, "state": "part of the large picture"}}
+
+            def said(picture=good, pointer=False, **change):
+                data = cv2.imencode(".png", picture)[1].tobytes()
+                sum_ = hashlib.sha256(data).hexdigest()
+                still.write_bytes(f"version https://git-lfs.github.com/spec/v1\noid sha256:{sum_}\nsize {len(data)}\n".encode() if pointer else data)
+                (still.parent / "asset.json").write_text(json.dumps({"file": {"sha256": sum_}, **whole, **change}), encoding="utf-8")
+                return papers.faults(still)
+            self.assertEqual((said(), said(pointer=True)), ([], []))
+            for name, wrong in (("prompt", (None, "", " ")), ("model", (None, 3)), ("date", (None, "yesterday")), ("terms", (None, {}, {"read_on": "2026-12-27"}, {"sentence": "x"})), ("cost", (None, {}, {"usd": "0", "state": "x"}, {"usd": -1, "state": "x"}, {"usd": 0}))):
+                for value in wrong:
+                    for pointer in (True, False): self.assertEqual(said(pointer=pointer, **{name: value}), [f"the papers have no {name}"], value)
+            for pointer in (True, False): self.assertEqual(said(pointer=pointer, file={"sha256": "0" * 64}), ["the papers describe another picture"])
+            self.assertIn("the canvas is not 256 x 256", " ".join(said(good[:, 1:])))
+            self.assertIn("the canvas is not 256 x 256", " ".join(said(good[..., :3])))
+            self.assertEqual(said(shades), ["60 colors, 48 are the most"])
+            self.assertEqual(said(pixel.figure(tall=98)[0]), ["98 rows high, its figure.json says 104"])
+
+    def test_feet_are_always_checked(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "u07/still/pixels.png"
+            (Path(folder) / "u07").mkdir()
+
+            def told(**about):
+                (Path(folder) / "u07/figure.json").write_text(json.dumps({"rows": 104, **about}), encoding="utf-8")
+                return papers.figure_of(out)
+            for about, feet in (({}, [128, 232]), ({"feet": [128, 232]}, [128, 232]), ({"frame": 320}, [160, 296]), ({"frame": 320, "feet": [160, 296]}, [160, 296])): self.assertEqual(told(**about)["feet"], feet)
+            for wrong in ([160, 296], [128, 231], [128], [], "low", 232, None, {"x": 128}, [[128], 232]):  # Without a frame they are held against 256.
+                for more in ({}, {"crown": [128, 128]}, {"frame": 256}):
+                    with self.assertRaisesRegex(InputError, "feet must be"): told(feet=wrong, **more)
+            for wrong in ("256", 300, 256.0, None, True, [256], {}):
+                with self.assertRaisesRegex(InputError, "frame must be"): told(frame=wrong)
+
+    def test_grid_edges(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for rows in (0, -1, True, 104.0, None):
+                (Path(folder) / "figure.json").write_text(json.dumps({"rows": rows}), encoding="utf-8")
+                with self.assertRaisesRegex(InputError, "rows must be a whole number"): papers.figure_of(Path(folder) / "still/pixels.png")
+        # 49 colors, one too many. The two nearest become one and count together, so it is used more than the third.
+        others = [(10 + 40 * (n % 3), 10 + 60 * (n // 3 % 4), 20 + 75 * (n // 12)) for n in range(46)]
+        cells = np.tile(np.float32([255, 0, 0]), (90, 90, 1))
+        many = [color for color in others for _ in range(100)] + [(200, 200, 200)] * 50 + [(150, 240, 240)] * 40 + [(150, 240, 215)] * 30
+        cells[10:80, 10:80] = np.float32(many + [others[0]] * (4900 - len(many))).reshape(70, 70, 3)
+        found = [tuple(c) for c in grid._own_colors(cells, np.float32([255, 0, 0])).astype(int).tolist()]
+        self.assertEqual(len(found), 48)
+        self.assertNotIn((150, 240, 215), found)
+        self.assertLess(found.index((150, 240, 240)), found.index((200, 200, 200)))  # 70 cells against 50.
 
     def test_a_grid_that_drifts_is_followed(self):
         still, _ = pixel.figure()

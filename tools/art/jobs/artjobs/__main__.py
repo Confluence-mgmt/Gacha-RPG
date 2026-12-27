@@ -83,6 +83,7 @@ def main(words):
     sub.add_parser("fingerprint").add_argument("name")
     a = p.parse_args(words)
     root = a.root.resolve()
+    if a.what == "run" and not a.pretend and root != PROJECT: raise Refused("a paid run counts on only the ledger of the project. Another folder would know nothing of what was spent")
     studio = Studio(root, pretend=getattr(a, "pretend", False))
     if a.what == "check": print(json.dumps(studio.plan(load(a.job)), indent=2, ensure_ascii=False))
     elif a.what == "run": show(*studio.run(load(a.job)))
@@ -103,7 +104,8 @@ def main(words):
             designs = studio.records(unit, "still").values()
             print(f"{unit}: {studio.spent(unit):.2f} of {SETTINGS['limits']['usd_per_unit']:.2f} USD, {len(clips)} clips sent, {sum(map(record.approved, clips))} approved, {len(designs)} stills, {sum(map(record.approved, designs))} approved, {len(studio.records(unit, 'poses'))} poses")
         print(f"all: {sum(map(studio.spent, studio.units())):.2f} of {SETTINGS['limits']['usd_total']:.2f} USD")
-        print(f"trial: {sum(studio.spent(u, trial=True) for u in studio.units()):.2f} of {SETTINGS['limits']['usd_trial']:.2f} USD")
+        print(f"trial: {sum(studio.spent(u, trial=True) for u in studio.units()):.2f} USD")
+        print(f"purse: {sum(map(studio.spent, studio.units())):.2f} of {SETTINGS['limits']['usd_trial']:.2f} USD ({SETTINGS['limits']['usd_trial_ruling']})")
     elif a.what == "demo" and a.poses:
         about = poses(a.folder.resolve())
         print(f"{sum(len(p) for way in about['ways'].values() for p in way.values())} poses in {len(about['ways'])} ways, pretend. The pretend ledger counts {about['pretend_usd']:.2f} USD")

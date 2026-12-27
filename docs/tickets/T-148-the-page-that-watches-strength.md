@@ -8,7 +8,7 @@
 
 **Borrows:** `daily_numbers` with `By`, `NumbersJob`, the page Numbers, the replay of the fights that the server checks anyway
 
-**Owns:** `server/Game.Server/Admin/Pages/Power.cshtml`, `server/Game.Server/Admin/Pages/Power.cshtml.cs`, `server/Game.Server/Admin/NumbersJob.cs`, `server/Game.Server/Admin/Pages/_Layout.cshtml`, `server/Game.Server/Power/`, `server/Game.Server/Battles/`, `server/Game.Server/Migrations/0027_power.sql`, `server/Game.Server/Privacy/TablesBefore.cs` and the tests of these
+**Owns:** `server/Game.Server/Admin/Pages/Power.cshtml`, `server/Game.Server/Admin/Pages/Power.cshtml.cs`, `server/Game.Server/Admin/NumbersJob.cs`, `server/Game.Server/Admin/Pages/_Layout.cshtml`, `server/Game.Server/Power/`, `server/Game.Server/Battles/`, `server/Game.Server/Migrations/0030_power.sql`, `server/Game.Server/Privacy/TablesBefore.cs` and the tests of these
 
 **Stays out of:** `client/`, `config/`, all other features of the server
 
