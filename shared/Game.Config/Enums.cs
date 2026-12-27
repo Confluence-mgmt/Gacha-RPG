@@ -16,7 +16,7 @@ namespace Game.Config
     public enum GaugeCategory { A, B, Skill, Hp50, NoAilment, Fire, Water, Earth, Light, Dark, Human, Beast, God, Independent }
     public enum ActionKind { Basic, Skill, Arts, TrueArts, SuperArts, Equipment, Passive, Enemy }
     public enum AreaType { Single, Line, Box, All }
-    public enum EffectTarget { Hit, Self, Ally, Allies, Enemies }
+    public enum EffectTarget { Hit, Self, Ally, Allies, Enemies, OtherAllies }
     public enum StatusKind { Poison, Burn, Paralysis, Freeze, Faint, Seal, Curse, Blind, Disease, Bleed }
     public enum Blocked { Act, Skill, Equipment }
     public enum CastCanceller { Broken, Paralysis, Freeze, Faint }
@@ -52,5 +52,6 @@ namespace Game.Config
         DamageUp, PhysicalDamageUp, MagicDamageUp, ElementDamageUp, ArtsDamageUp, Killer,
         DamageTakenUp, ResistanceDown, ResistanceUp, Mitigation,
         CriticalUp, CriticalResistanceUp, CriticalDamageUp, SuperCritical, StatusResistanceUp,
+        Revive, SpendHealth, CooldownCut, Taunt, BreakDamage, BreakDamageUp, BreakDamageTakenUp, BreakBarCut, HealingUp,
     }
 }

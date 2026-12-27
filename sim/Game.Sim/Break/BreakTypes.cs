@@ -59,6 +59,9 @@ namespace Game.Sim
         /// <summary>Something held the gauge at 0 at the end of the last tick. It starts anew when that is over.</summary>
         public bool GaugeStopped;
 
+        /// <summary>It came with a shorter bar already. Nothing takes this back, so it is once in a fight.</summary>
+        public bool WasCut;
+
         public void AddTo(ref StateHasher hash)
         {
             hash.Add(Bar);
@@ -68,6 +71,8 @@ namespace Game.Sim
             hash.Add(Orbs);
             hash.Add(NextOrbTick);
             hash.Add(GaugeStopped);
+            // Only where it says something, so that every fight from before it was there keeps its hash.
+            if (WasCut) hash.Add(WasCut);
         }
     }
 }

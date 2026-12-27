@@ -12,7 +12,7 @@
 
 **Stays out of:** `sim/`, `config/`
 
-**Blocked by:** T-029, T-098, T-157
+**Blocked by:** T-029, T-098, T-157, T-167
 
 **Done when:**
 1. At a hit the enemy is a dark shape with a cool rim, what burns behind him is darker → `RimTests.StandsOut`

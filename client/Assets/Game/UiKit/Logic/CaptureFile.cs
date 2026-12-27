@@ -23,7 +23,7 @@ namespace Game.UiKit
 
         private static JObject Describe(Piece p, Look look, Func<Piece, IReadOnlyList<Box>> ink)
         {
-            var o = new JObject { ["id"] = p.Id, ["kind"] = p.Counts, ["rect"] = Numbers(p.Box) };
+            var o = new JObject { ["id"] = p.Id, ["kind"] = p.Counts, ["rect"] = Numbers(p.Kind == PieceKind.Word ? Room(p, look) : p.Box) };
             if (p.Hit != null) o["hit"] = Numbers(p.Hit.Value);
             if (p.Window != null)
             {
@@ -45,6 +45,19 @@ namespace Game.UiKit
             o["lines"] = new JArray(ink(p).Select(Numbers));
             o["tokens"] = new JObject { ["color"] = "color." + color, ["size"] = role.SizeName, ["font"] = "font." + (role.Family == look.Font("text") ? "text" : "heading") };
             return o;
+        }
+
+        /// <summary>
+        /// Where the letters of a word may be: its box, and a little more beside a letter that reaches out of its own place. Nothing cuts it off there.
+        /// Shares of the size, read from the font files: LettersTests holds them against those.
+        /// </summary>
+        private static Box Room(Piece p, Look look)
+        {
+            if (p.Text == "") return p.Box;
+            var size = look.Role(p.Role).Size;
+            var left = "Jj".IndexOf(p.Text[0]) >= 0 ? .065f * size : 0;
+            var right = p.Text[p.Text.Length - 1] == 'f' ? .06f * size : 0;
+            return new Box(p.Box.X - left, p.Box.Y, p.Box.Width + left + right, p.Box.Height);
         }
 
         private static JArray Numbers(Box b) => new JArray(Short(b.X), Short(b.Y), Short(b.Width), Short(b.Height));
