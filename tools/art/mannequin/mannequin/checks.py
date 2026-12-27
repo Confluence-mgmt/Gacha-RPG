@@ -6,6 +6,7 @@ import numpy as np
 
 from .turns import between, unit
 
+GUARD = 1.42  # half the length of the bar between grip and blade, see dress.weapon
 # name: (lowest, highest, what the number is)
 LIMITS = {
     "forearm to upper arm": (.72, .84, "elbow to wrist against top of the shoulder to elbow"),
@@ -29,10 +30,11 @@ LIMITS = {
     "eye turned": (0, 32, "degrees out of the middle; more, and the iris is hidden (ours)"),
     "knee missing": (0, 25, "degrees a thigh in the picture points at the lens and hides its knee (ours: 90 is straight at us)"),
     "thighs apart": (.80, 99, "smallest distance of the two thigh lines in the picture, in thigh widths: 1 they touch, 0 they cross (ours)"),
-    "cut": (.15, .85, "where the edge of the picture cuts each thigh: 0 the hip, 1 the knee (ours)"),
+    "cut": (.30, .70, "where the edge of the picture cuts each thigh: 0 the hip, .5 its middle, 1 the knee (ours)"),
     "toward the lens": (.8, 1.15, "size of a hand or knee through its distance, against the face (ours)"),
     "blade toward the lens": (-90, 20, "degrees the point of the weapon comes out of the picture (ours)"),
-    "blade in the body": (.0, 99, "tenths of a metre between the blade and the body (ours)"),
+    "blade in the body": (.0, 99, "tenths of a metre between the blade or its guard and the body (ours)"),
+    "weapon in the picture": (0, 1, "distance of tip and pommel from the nearest edge, in picture widths; below 0 they are cut off (ours)"),
     "camera height": (-15, 15, "degrees"),
     "camera tilt": (-15, 15, "degrees"),
     "face in the picture": (.02, .60, "height of the eyes, from the top (ours, R95: in the upper half)"),
@@ -116,6 +118,8 @@ def measure(pose, camera):
         looks = told["weapon"].get("size")
         if looks:
             say("blade in the body", "", blade_gap(pose, looks))
+            ends = camera.seen([pose.shaft["middle"] + way * looks["to"], pose.shaft["middle"] - way * (looks["from"] + .1)])[:, :2]
+            say("weapon in the picture", "", np.minimum(ends, 1 - ends).min())
             start, end = (pose.shaft["middle"] + way * looks[k] for k in ("from", "to"))
             say("face hidden", "blade", _covers(camera, face_middle, face, [(start, end, looks["wide"] / 2)]))
     return out
@@ -150,7 +154,7 @@ def _around(pose, s, way, spot):
 
 
 def _legs(pose, camera):
-    """Both thigh lines, followed row by row from the hips to the edge of the picture or to the knee."""
+    """Both thigh lines, followed row by row from the hips to the knee, also below the edge of the picture: a wider cut must not show a crossing."""
     lines, cuts = {}, {}
     thick = pose.bones.facts["thick"]["thigh"]
     for s in "LR":
@@ -166,7 +170,7 @@ def _legs(pose, camera):
     order = np.argsort(two[:, 1])
     gaps = []
     for (x, y, _), w in zip(one, wide):
-        if y <= 1 and two[:, 1].min() <= y <= two[:, 1].max():
+        if two[:, 1].min() <= y <= two[:, 1].max():
             gaps.append(side * (x - np.interp(y, two[order, 1], two[order, 0])) / w)
     return (min(gaps) if gaps else 0), cuts
 
@@ -199,11 +203,12 @@ def balls(pose):
 
 
 def blade_gap(pose, size):
-    """Smallest distance between the blade, a flat box, and the body."""
+    """Smallest distance between the blade or its guard, two flat boxes, and the body."""
     turn, middle = pose.shaft["turn"], pose.shaft["middle"]
-    low, high = np.array([size["from"], -size["thick"] / 2, -size["wide"] / 2]), np.array([size["to"], size["thick"] / 2, size["wide"] / 2])
+    boxes = [([size["from"], -size["thick"] / 2, -size["wide"] / 2], [size["to"], size["thick"] / 2, size["wide"] / 2]),
+             ([size["from"] - .3, -.2, -GUARD], [size["from"] + .2, .2, GUARD])]
     out = []
     for centre, radius in balls(pose):
         inside = turn.T @ (centre - middle)
-        out.append(np.linalg.norm(inside - np.clip(inside, low, high)) - radius)
+        out += [np.linalg.norm(inside - np.clip(inside, low, high)) - radius for low, high in boxes]
     return min(out)

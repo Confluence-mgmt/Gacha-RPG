@@ -21,6 +21,10 @@ class Skeleton:
         self.tail = {n: np.array(b["tail"]) for n, b in facts["bones"].items()}
         self.parent = {n: b["parent"] for n, b in facts["bones"].items()}
         self.names = list(self.head)
+        for s in "LR":  # half way along a limb it only turns about its own line, so that joint has to lie on the line
+            for a, middle, b in (("upperarm01", "upperarm02", "lowerarm01"), ("lowerarm01", "lowerarm02", "wrist"), ("upperleg01", "upperleg02", "lowerleg01")):
+                start, way = self.head[f"{a}.{s}"], unit(self.head[f"{b}.{s}"] - self.head[f"{a}.{s}"])
+                self.head[f"{middle}.{s}"] = start + way * ((self.head[f"{middle}.{s}"] - start) @ way)
         self.hand = {s: self._hand(s) for s in "LR"}
 
     def _hand(self, s):

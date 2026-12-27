@@ -4,7 +4,7 @@ We pose the body, so hands, knees and eyes are right before a model paints over 
 
 ![Kaeda: Arts, True Arts, Super Arts](pictures/kaeda.png)
 
-Arts: she rests the sword, calm. True Arts: the wind-up, everything streams one way. Super Arts: the sword burns upright, coat and hair fly up.
+Arts: she rests the sword, sure of herself. True Arts: she leans into a rising cut, weight on the front leg. Super Arts: the burning blade drawn back over her head, shoulders against hips, hair and coat follow its line.
 
 ```bash
 tools/art/mannequin/run.sh check tools/art/mannequin/poses/u01_*.json    # the numbers, a second, no Blender
@@ -31,7 +31,7 @@ One unit is ten centimetres. x goes to her left (right in the picture), y up, z 
 | `legs` | `front`, `out`, `turn`, `knee`. A knee below 0 would bend forward and is refused |
 | `coat`, `hair` | Wind at the root and at the end, `length`, folds, `tongues` |
 
-The checks and their limits: `LIMITS` in `mannequin/checks.py`. Those marked "ours" are not in the north star but set here.
+The checks and their limits: `LIMITS` in `mannequin/checks.py`. Those marked "ours" are not in the north star but set here. The sword must lie wholly in the picture, and the edge cuts near the middle of the thigh.
 
 ## Another hero
 

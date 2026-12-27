@@ -1,36 +1,36 @@
 {
  "hero": "u01",
  "step": "True Arts",
- "action": "tears the great sword up through the picture",
- "feeling": "wild joy",
+ "action": "leans into a rising cut with her whole weight",
+ "feeling": "fierce",
  "gaze": [
   -30,
-  3,
-  22
+  5,
+  26
  ],
  "camera": {
   "look": [
-   -1.15,
-   4.25,
+   -3.76,
+   5.96,
    0
   ],
-  "wide": 12.6,
+  "wide": 14.25,
   "lens": 85,
-  "below": 6,
-  "roll": 11
+  "below": 5,
+  "roll": -3
  },
  "hips": {
-  "turn": 24,
-  "lean": -6,
-  "side": 9
+  "turn": 14,
+  "lean": 2,
+  "side": -8
  },
  "chest": {
-  "turn": -60,
-  "lean": 12,
-  "side": 9
+  "turn": -50,
+  "lean": 15,
+  "side": -12
  },
  "head": {
-  "turn": -40,
+  "turn": -34,
   "lean": 8,
   "side": -6
  },
@@ -40,23 +40,23 @@
    "front": 18
   },
   "R": {
-   "up": 2,
-   "front": 5
+   "up": 0,
+   "front": 6
   }
  },
  "weapon": {
   "at": [
-   -1.91,
-   -2.03,
-   2.88
+   -2.15,
+   -1.2,
+   2.35
   ],
   "points": [
-   -0.803,
-   0.592,
-   0.042
+   -0.614,
+   0.597,
+   -0.497
   ],
   "flat": [
-   0.1,
+   0.2,
    0,
    1
   ]
@@ -65,58 +65,58 @@
   "R": {
    "job": "shaft",
    "along": 0.5,
-   "elbow": 28
+   "elbow": 25
   },
   "L": {
    "job": "shaft",
    "along": -0.5,
-   "elbow": 30
+   "elbow": 35
   }
  },
  "legs": {
   "R": {
-   "front": 8,
-   "out": 22,
-   "turn": 25,
-   "knee": 45
+   "front": 26,
+   "out": 34,
+   "turn": 35,
+   "knee": 55
   },
   "L": {
-   "front": -10,
-   "out": 26,
-   "turn": 20,
+   "front": -12,
+   "out": 30,
+   "turn": 15,
    "knee": 6
   }
  },
  "cut": "thigh",
  "face": {
-  "mouth-open": 0.3,
-  "mouth-corner-puller": 1.0,
-  "eye-left-slit": 0.3,
-  "eye-right-slit": 0.3,
-  "eyebrows-left-down": 0.6,
-  "eyebrows-right-down": 0.6
+  "eyebrows-left-down": 1.0,
+  "eyebrows-right-down": 1.0,
+  "eye-left-slit": 0.35,
+  "eye-right-slit": 0.35,
+  "mouth-compression": 0.0,
+  "mouth-depression": 0.6
  },
  "brows": {
   "L": [
-   -0.06,
-   0.07
+   -0.12,
+   0.06
   ],
   "R": [
-   -0.06,
-   0.07
+   -0.12,
+   0.06
   ]
  },
  "hair": {
   "wind": [
    [
-    0.6,
-    0.25,
-    -0.2
+    0.8,
+    0.15,
+    -0.3
    ],
    [
     1,
-    0.25,
-    -0.15
+    0.6,
+    -0.2
    ]
   ],
   "length": 4.6,
@@ -134,47 +134,47 @@
  "coat": {
   "right": [
    [
-    -0.1,
-    -0.8,
-    -0.9
+    0.3,
+    -0.7,
+    -0.8
    ],
    [
-    0.9,
-    -0.6,
+    0.8,
+    0.2,
     -0.5
    ]
   ],
   "back": [
    [
-    0.6,
-    -0.7,
+    0.7,
+    -0.4,
     -0.6
    ],
    [
     1,
-    0.15,
+    0.6,
     -0.3
    ]
   ],
   "left": [
    [
     1,
-    -0.1,
+    0.1,
     -0.1
    ],
    [
-    0.7,
-    1.1,
+    0.9,
+    0.9,
     -0.1
    ]
   ],
   "length": 9.5,
-  "folds": 0.45,
+  "folds": 0.4,
   "waves": 5,
   "tail": 0,
   "tongues": [
-   3,
-   0.2
+   4,
+   0.3
   ]
  }
 }

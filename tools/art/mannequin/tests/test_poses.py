@@ -98,6 +98,14 @@ class WrongBodies(unittest.TestCase):
     def test_wrong_bodies_a_blade_through_the_body(self):
         self.assertIn("blade in the body", wrong(changed(SOUND, weapon={"at": [-3, -1, .9]})))
 
+    def test_wrong_bodies_the_guard_through_the_head(self):
+        """Seen in a picture: the blade passed behind her, one arm of the guard went through the hair into the brow."""
+        told = changed(POSES["u01_super"], weapon={"at": [-1.98, 2.0, 1.5]})
+        self.assertIn("blade in the body", wrong(told))
+
+    def test_wrong_bodies_a_weapon_cut_off(self):
+        self.assertIn("weapon in the picture", wrong(changed(SOUND, camera={"wide": 9})))
+
     def test_wrong_bodies_something_comes_at_the_lens(self):
         self.assertIn("blade toward the lens", wrong(changed(SOUND, weapon={"points": [.3, .2, .9]})))
         self.assertIn("toward the lens", wrong(changed(SOUND, camera={"wide": 12.5, "lens": 14}, weapon={"at": [-1.6, -.4, 3.6]})))
@@ -180,7 +188,7 @@ class Turns(unittest.TestCase):
             for s in "LR":
                 for a, b in (("upperarm01", "lowerarm01"), ("lowerarm01", "wrist"), ("upperleg01", "lowerleg01"), ("finger2-1", "finger2-2")):
                     rest = np.linalg.norm(BONES.head[f"{a}.{s}"] - BONES.head[f"{b}.{s}"])
-                    self.assertAlmostEqual(rest, np.linalg.norm(pose.at(f"{a}.{s}") - pose.at(f"{b}.{s}")), places=3)
+                    self.assertAlmostEqual(rest, np.linalg.norm(pose.at(f"{a}.{s}") - pose.at(f"{b}.{s}")), places=6)
 
     def test_both_eyes_meet_in_one_point(self):
         pose, camera = stand(SOUND)

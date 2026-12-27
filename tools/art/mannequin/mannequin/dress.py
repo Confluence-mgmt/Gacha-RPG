@@ -40,8 +40,13 @@ class Dress:
             "suit": cloth,
             "belt": np.where((arms < .1) & ~self.bare, .34 - np.abs(y - waist), -1),
             "coat": self._coat(x, y, z, arms),
-            "scalp": self._scalp(x, y, z),
         }
+        for name, inside in self.inside.items():  # hands, face and sleeves meet the cloth in steps of the mesh: even them out
+            inside = np.clip(inside, -.5, .5)
+            for _ in range(5):
+                inside = inside + .5 * (_mean(inside[:, None], self.near)[:, 0] - inside)
+            self.inside[name] = inside
+        self.inside["scalp"] = self._scalp(x, y, z)
 
     def _along(self, s):
         """How far along her forearm every point lies: 0 the elbow, 1 the wrist."""
@@ -52,7 +57,7 @@ class Dress:
         top = self.mesh.bones["neck01"]["head"][1]
         opening = np.interp(y, [self.waist, top], [.95, .40])
         torso = np.where(self.normal[:, 2] > -.1, np.abs(x) - opening, 1)
-        torso = np.minimum(torso, np.minimum(y - self.waist + .2, top + .15 - y))
+        torso = np.minimum(torso, np.minimum(y - self.waist + .1, top + .15 - y))
         sleeve = np.where(x > 0, .86 - self._along("L"), .86 - self._along("R")) * 2
         hand = self.bare & (np.abs(x) > 2)
         return np.where(hand, -.3, np.where(arms > .5, np.minimum(sleeve, 1), np.where(self.bare, -.3, torso)))
@@ -62,6 +67,23 @@ class Dress:
         line = np.interp(z - eye[2], [-1.6, -1.05, -.55, -.1], [-.75, -.55, .30, .62])
         head = self.share["head"] + sum(v for k, v in self.share.items() if k.startswith(("temporalis", "oculi")))
         return np.where(head > .4, y - eye[1] - line, -1)
+
+    def _hairline(self, step=.045):
+        """Points along the line where the hair begins on brow and temples, evenly spaced, and the way out of the skin there."""
+        inside, points = self.inside["scalp"], self.mesh.points[:BODY_END]
+        eye = self.mesh.bones["eye.L"]["head"]
+        found = []
+        for a, b in {(min(p), max(p)) for f in self.mesh.faces for p in zip(f, f[1:] + f[:1]) if (inside[p[0]] > 0) != (inside[p[1]] > 0)}:
+            t = inside[a] / (inside[a] - inside[b])
+            spot = points[a] * (1 - t) + points[b] * t
+            if spot[2] > eye[2] - 1.0 and spot[1] > eye[1] - .2:
+                found.append((*spot, *(self.normal[a] * (1 - t) + self.normal[b] * t)))
+        found = np.array(sorted(found))  # from her right temple over the brow to her left one
+        order = found[np.argsort(np.arctan2(found[:, 0], found[:, 1] - eye[1] + .6))]
+        way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(order[:, :3], axis=0), axis=1))])
+        even = np.arange(0, way[-1], step)
+        out = np.stack([np.interp(even, way, order[:, k]) for k in range(6)], 1)
+        return out[:, :3], out[:, 3:]
 
     def shell(self, name, away, posed, grey, flare=None, **more):
         """A piece of cloth that lies on the body and follows it."""
@@ -101,13 +123,13 @@ class Dress:
         everything = posed(mesh.points, mesh.weights)
         out = [{"name": "skin", "points": everything[:BODY_END], "faces": skin, "grey": .58, "finer": 2, "shine": .2},
                self.shell("suit", np.array(.03), posed, .34),
-               self.shell("belt", np.array(.10), posed, .12, thick=.06)]
+               self.shell("belt", np.array(.14), posed, .12, thick=.06)]
         out += self._face(pose, everything)
         if looks.get("coat"):
             out += self._long_coat(pose, posed, told.get("coat", {}))
         if looks.get("plate"):
             out += self._plate(pose, looks["plate"])
-        out += self._hair(pose, {**looks["hair"], **told.get("hair", {})})
+        out += self._hair(pose, posed, {**looks["hair"], **told.get("hair", {})})
         if pose.shaft:
             out += weapon(pose, {**looks["weapon"], **told["weapon"].get("looks", {})})
         return out
@@ -260,12 +282,13 @@ class Dress:
 
     # hair
 
-    def _hair(self, pose, told):
+    def _hair(self, pose, posed, told):
         """Locks that grow from the head and follow the wind of the pose. Always the same for the same numbers."""
         mesh = self.mesh
         turn, move = pose.turn["head"], pose.move["head"]
         roots = np.flatnonzero(self.inside["scalp"] > 0)
         spots, outs = mesh.points[roots], self.normal[roots]
+        edge, edge_out = self._hairline()
         chance = np.random.default_rng(told.get("seed", 7))
         eye = mesh.bones["eye.L"]["head"]
         middle = np.array([0, eye[1] + .22, spots[:, 2].mean()])
@@ -282,20 +305,23 @@ class Dress:
         parting = told.get("parting", .28)
         out_points, out_faces, count = [], [], 0
         steps, around = 18, 6
-        lines = []
-        for k in taken:
-            spot, out = spots[k], outs[k]
+        lines, skull, away = [], spots @ turn.T + move, outs @ turn.T
+        thin = told.get("edge", .42)  # fine strands cover the line where the hair begins
+        for spot, out, share in [(spots[k], outs[k], 1) for k in taken] + [(p, n, thin) for p, n in zip(edge, edge_out)]:
             fore = np.clip((spot[2] - (eye[2] - .75)) / .7, 0, 1)
             side = np.sign(spot[0] - parting) or 1
             # combed: from the parting to the sides and back
             comb = turn @ unit(np.array([side * (.9 + .3 * fore), .35 * fore + .1, -.55 - .2 * fore]))
+            if share < 1:  # straight back over the head, only leaning to its side of the parting
+                comb = turn @ unit(np.array([np.clip((spot[0] - parting) * 1.1, -.9, .9), .45, -.75]))
             lift = turn @ out
             long = told["length"] * chance.uniform(.72, 1.12) * (1 - .22 * fore)
-            thick = told["lock"] * chance.uniform(.7, 1.25)
+            thick = told["lock"] * chance.uniform(.7, 1.25) * share
+            long *= 1 if share == 1 else chance.uniform(.35, .75)
             phase, turns = chance.uniform(0, 6.28), told.get("curls", 2.2) * chance.uniform(.8, 1.2)
             sway = unit(chance.normal(size=3))
             wild = told.get("wild", .25)
-            place = turn @ (spot - out * .05) + move
+            place = turn @ (spot - out * (.05 if share == 1 else 0)) + move
             line = []
             for j in range(steps):
                 t = j / (steps - 1)
@@ -309,6 +335,9 @@ class Dress:
                 line.append(place + (across * np.cos(a) + other * np.sin(a) * .6) * told.get("wave", .13) * min(1, t * 2.5))
                 place = _outside(place + unit(way) * long / (steps - 1), head, .04)
                 place = _outside(place, neck, .03)
+                if share < 1:  # these lie on the skull itself
+                    near = np.argmin(((skull - place) ** 2).sum(1))
+                    place = place + away[near] * max(0, .07 - (place - skull[near]) @ away[near])
             lines.append((np.array(line), thick))
         # Hair falls in tongues: the ends of neighbouring locks run together. The first locks taken lie farthest apart and lead.
         lead = [line for line, _ in lines[:told.get("tongues", 24)]]
@@ -332,10 +361,7 @@ class Dress:
                     p, q = count + j * around, count + (j + 1) * around
                     out_faces.append([p + i, p + (i + 1) % around, q + (i + 1) % around, q + i])
             count += steps * around
-        cap = {"name": "cap", "points": (mesh.points[roots] + outs * .05) @ turn.T + move, "grey": .17, "shine": .5, "rough": .45}
-        place = np.full(BODY_END, -1)
-        place[roots] = np.arange(len(roots))
-        cap["faces"] = [place[f] for f in mesh.faces if (self.inside["scalp"][f] > 0).all()]
+        cap = self.shell("scalp", np.array(.03), posed, .17, shine=.5, rough=.45)
         return [cap, {"name": "hair", "points": np.array(out_points), "faces": out_faces, "grey": .17, "finer": 1, "shine": .5, "rough": .45}]
 
 
@@ -414,7 +440,7 @@ def _neighbours(faces, count):
 
 def _mean(points, near):
     a, b, many = near
-    return np.stack([np.bincount(a, points[b, k], len(points)) for k in range(3)], 1) / many[:, None]
+    return np.stack([np.bincount(a, points[b, k], len(points)) for k in range(points.shape[1])], 1) / many[:, None]
 
 
 def _normals(points, faces):

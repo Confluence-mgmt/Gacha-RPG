@@ -1,59 +1,59 @@
 {
  "hero": "u01",
  "step": "Super Arts",
- "action": "raises the burning blade like a tower for the last blow",
- "feeling": "calm, merciless",
+ "action": "draws the burning blade back over her head for the last blow",
+ "feeling": "merciless",
  "gaze": "us",
  "camera": {
   "look": [
-   -0.2,
-   4.65,
+   2.78,
+   6.59,
    0
   ],
-  "wide": 13.4,
+  "wide": 15.0,
   "lens": 85,
-  "below": 11,
-  "roll": 5
+  "below": 13,
+  "roll": 9
  },
  "hips": {
-  "turn": 24,
+  "turn": 36,
   "lean": -8,
-  "side": -10
+  "side": -16
  },
  "chest": {
-  "turn": -46,
-  "lean": -6,
-  "side": 14
+  "turn": -60,
+  "lean": -8,
+  "side": 20
  },
  "head": {
   "turn": -4,
-  "lean": 14,
+  "lean": 18,
   "side": -10
  },
  "shoulders": {
   "L": {
-   "up": 6,
+   "up": 15,
    "front": 20
   },
   "R": {
-   "up": 14,
-   "front": -4
+   "up": 16,
+   "front": -2
   }
  },
  "weapon": {
   "at": [
-   -2.25,
-   1.2,
-   1.8
+   -1.99,
+   3.6,
+   1.86
   ],
   "points": [
-   -0.2,
-   0.97,
-   -0.12
+   0.78,
+   0.599,
+   -0.293
   ],
   "flat": [
-   0.2,
    0,
+   0.3,
    1
   ],
   "looks": {
@@ -71,60 +71,61 @@
   "R": {
    "job": "shaft",
    "along": 0.5,
-   "elbow": 60
+   "elbow": 74
   },
   "L": {
    "job": "shaft",
    "along": -0.5,
-   "elbow": 45
+   "elbow": 48
   }
  },
  "legs": {
   "R": {
-   "front": 4,
-   "out": 22,
+   "front": -4,
+   "out": 30,
    "turn": 20,
-   "knee": 8
+   "knee": 6
   },
   "L": {
-   "front": 16,
-   "out": 26,
-   "turn": 25,
-   "knee": 26
+   "front": 24,
+   "out": 30,
+   "turn": 34,
+   "knee": 50
   }
  },
  "cut": "thigh",
  "face": {
-  "eye-left-slit": 0.45,
-  "eye-right-slit": 0.45,
-  "eyebrows-left-down": 0.8,
-  "eyebrows-right-down": 0.8,
-  "mouth-corner-puller": 0.1
+  "eyebrows-left-down": 1.0,
+  "eyebrows-right-down": 1.0,
+  "eye-left-slit": 0.35,
+  "eye-right-slit": 0.35,
+  "mouth-compression": 0.0,
+  "mouth-depression": 0.4
  },
  "brows": {
   "L": [
-   -0.08,
-   0.07
+   -0.12,
+   0.06
   ],
   "R": [
-   -0.08,
-   0.07
+   -0.12,
+   0.06
   ]
  },
  "hair": {
   "wind": [
    [
-    0.45,
-    0.45,
+    0.9,
+    -0.1,
     -0.4
    ],
    [
     1,
-    1.0,
-    -0.1
+    0.62,
+    -0.2
    ]
   ],
-  "length": 8,
+  "length": 7,
   "lift": 0.45,
   "wild": 0.45,
   "spread": 0.0,
@@ -139,46 +140,46 @@
  "coat": {
   "right": [
    [
+    -0.4,
     -1,
-    -0.2,
-    -0.3
+    -0.6
    ],
    [
-    -0.1,
-    1,
-    -0.1
+    0.2,
+    -0.6,
+    -0.5
    ]
   ],
   "back": [
    [
-    0,
-    -1,
+    0.7,
+    -0.5,
     -0.6
    ],
    [
-    0,
-    -0.8,
-    -0.6
+    1,
+    0.4,
+    -0.3
    ]
   ],
   "left": [
    [
     1,
-    -0.2,
-    -0.3
+    0.0,
+    -0.2
    ],
    [
-    0.1,
-    1,
+    0.9,
+    0.8,
     -0.1
    ]
   ],
-  "length": 8.2,
+  "length": 10,
   "folds": 0.4,
   "tongues": [
-   7,
-   0.42
+   5,
+   0.4
   ],
-  "tail": 1.35
+  "tail": 0.4
  }
 }
