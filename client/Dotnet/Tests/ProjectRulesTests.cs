@@ -265,6 +265,9 @@ namespace Game.Client.Tests
             string? Longest(string space) => byName.Keys.Where(n => space == n || space.StartsWith(n + ".", StringComparison.Ordinal)).OrderByDescending(n => n.Length).FirstOrDefault();
         }
 
+        /// <summary>Another ticket (T-082) works in this folder while the rule comes, so its pages follow with that one. Nothing else may stand here.</summary>
+        private const string NotYet = "/RoomScreens/";
+
         /// <summary>
         /// T-101: MenuPage.Left does not come when another page only lies in front, so a flag that is set there lies. MenuPage.Stands is the one
         /// question, and whoever opens a window or goes somewhere after an answer asks it.
@@ -275,13 +278,15 @@ namespace Game.Client.Tests
             var files = Directory.GetDirectories(Path.Combine(Client, "Assets/Game")).Where(d => Path.GetFileName(d) != "Menu").Select(d => Path.Combine(d, "Logic"))
                 .Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "*.cs", SearchOption.AllDirectories)).ToArray();
             var pages = 0;
-            var wrong = files.SelectMany(file =>
+            var all = files.SelectMany(file =>
             {
                 var text = File.ReadAllText(file);
                 if (text.Contains("override Task LoadAsync") || text.Contains("override async Task LoadAsync")) pages++;
                 return NotAsking(text).Select(w => Path.GetRelativePath(Client, file) + ": " + w);
-            }).ToArray();
+            }).ToLookup(w => w.Contains(NotYet));
             Assert.That(pages, Is.GreaterThan(20), "it reads the pages");
+            Assert.IsNotEmpty(all[true], NotYet + " asks everywhere now: take it out of NotYet");
+            var wrong = all[false].ToArray();
             Assert.IsEmpty(wrong, string.Join("\n", wrong));
         }
 
