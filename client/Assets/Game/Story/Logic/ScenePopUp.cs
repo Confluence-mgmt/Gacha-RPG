@@ -1,0 +1,100 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Menu;
+using Game.Strings;
+using Game.UiKit;
+using GameConfig = Game.Config.GameConfig;
+
+namespace Game.Story
+{
+    /// <summary>
+    /// Two large figures, one name, one line. A tap anywhere is the next line, Skip and the back gesture of the phone end it. It lies over a page of the menus and knows
+    /// nothing of fights, energy or rewards.
+    /// </summary>
+    public sealed class ScenePopUp : MenuPopUp
+    {
+        private const string Next = "Next", Everything = "All", OnTheLeft = "Left", OnTheRight = "Right";
+
+        /// <summary>Where the figures end, behind the box, and where the bodies stand from the left.</summary>
+        private const float Floor = 2110, LeftMiddle = 262, RightMiddle = 760;
+
+        private readonly StoryFile _file;
+        private readonly (Scene Scene, Line Line)[] _lines;
+        private readonly StoryMemory _memory;
+        private readonly Action _seen;
+        private readonly Action<Exception> _failed;
+        private int _at;
+
+        /// <param name="seen">After the last line, and after Skip. Not when another scene of the app comes in the middle.</param>
+        /// <param name="failed">A line could not be shown. It is closed then.</param>
+        public ScenePopUp(StoryFile file, IEnumerable<Scene> scenes, StoryMemory memory, Action seen, Action<Exception> failed)
+        {
+            (_file, _memory, _seen, _failed) = (file, memory, seen, failed);
+            _lines = scenes.SelectMany(s => s.Lines.Select(l => (s, l))).ToArray();
+        }
+
+        /// <summary>Fails when one of its lines cannot be shown: better now than in the middle.</summary>
+        public void Try(MenuDesk desk)
+        {
+            foreach (var (scene, line) in _lines) _ = PartsOf(desk.Words, desk.Config, scene, line).Count();
+        }
+
+        public override IEnumerable<Element> Parts() => PartsOf(Desk.Words, Desk.Config, _lines[_at].Scene, _lines[_at].Line);
+
+        public override void Tapped(string id)
+        {
+            if (id == Everything) _memory.SkipsAll = !_memory.SkipsAll;
+            else if (id == Next && _at + 1 < _lines.Length) _at++;
+            else if (id == Next || id == MenuFrame.Close)
+            {
+                Desk.Close(this);
+                _seen();
+                return;
+            }
+            try { Show(); }
+            catch (Exception e)
+            {
+                Desk.Close(this);
+                _failed(e);
+            }
+        }
+
+        private IEnumerable<Element> PartsOf(StringTable words, GameConfig config, Scene scene, Line line)
+        {
+            // Everything under the row at the top takes the tap. Nothing else that can be touched lies there.
+            yield return Make.Part(Next, "art", "fill", 0, 0, 1080, 2340, e =>
+            {
+                (e.Art, e.Form) = ("place", "cover");
+                e.HitNumbers = new[] { 0f, 350, 1080, 1990 };
+            });
+            foreach (var part in Figure(words, config, OnTheRight, scene.Right, RightMiddle, line).Concat(Figure(words, config, OnTheLeft, scene.Left, LeftMiddle, line))) yield return part;
+            var speaker = _file.Who(line.Who);
+            yield return Make.Part("Box", "panel", "bottom", 20, 1776, 1040, 344);
+            yield return Make.Part("Name", "title-plate", "bottom", 104, 1722, 640, 92, e => e.Text = NameOf(words, config, speaker));
+            yield return Make.Part("Sign", "element-badge", "bottom", 22, 1708, 120, 120, e => e.Icon = speaker.Element);
+            yield return Make.Text("Words", "bottom", 76, 1846, 888, 220, words.Text(line.Text), "section", "left", true);
+            yield return Make.Part("More", "art", "bottom", 978, 2030, 48, 56, e => (e.Art, e.Tint) = ("icon_next", "ready"));
+            yield return Make.Part(Everything, "tick-box", "top", 20, 160, 300, 172, e => (e.Text, e.On) = (words.Text(TextIds.SkipAll), _memory.SkipsAll));
+            yield return Make.Part(MenuFrame.Close, "second-button", "top", 800, 160, 260, 124, e => e.Text = words.Text(TextIds.Skip));
+        }
+
+        /// <summary>Who does not speak stands there darker. Nobody without a picture leaves an empty place.</summary>
+        private IEnumerable<Element> Figure(StringTable words, GameConfig config, string id, string? who, float middle, Line line)
+        {
+            if (who == null) yield break;
+            var (speaker, speaks) = (_file.Who(who), line.Who == who);
+            if (speaker.Picture is { } p)
+                yield return Make.Part(id, "art", "bottom", middle - p.Middle, Floor - p.Height, p.Width, p.Height, e => (e.Art, e.Tint) = (p.Id, speaks ? null : "off"));
+            else
+            {
+                yield return Make.Part(id + "Sign", "element-badge", "bottom", middle - 180, 1000, 360, 360, e => e.Icon = speaker.Element);
+                yield return Make.Part(id + "Name", "name-plate", "bottom", middle - 235, 1390, 470, 84, e => e.Text = NameOf(words, config, speaker));
+            }
+        }
+
+        /// <summary>A unit has the name that all screens call it. Who is none yet has one in the words of the story.</summary>
+        private static string NameOf(StringTable words, GameConfig config, Speaker speaker) =>
+            config.Tables.UnitTable.TryFindById(speaker.Id, out _) ? words.Name("unit." + speaker.Id) : words.Text(TextIds.Name + speaker.Id);
+    }
+}

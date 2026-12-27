@@ -1,0 +1,48 @@
+# Story: two heroes, a few short lines, and always a way on
+
+What a scene may say: `docs/CAMPAIGN.md`, part 7. Its limits are a test (`SceneTests.ShortEnough`).
+
+| Tall | Small | Tablet |
+|---|---|---|
+| ![tall](Preview~/scene-tall.jpg) | ![small](Preview~/scene-small.jpg) | ![tablet](Preview~/scene-tablet.jpg) |
+
+Our own preview without Unity (`ScreenshotTests.Places`, then `UiKit/Preview~/preview.mjs shots`; it looks for pictures only in the folder of the look, so copy
+those of this feature there in a copy of the project). The same from Unity comes after each merge as `story-scene`.
+
+## A new scene
+
+No code. One more entry under `scenes` in `config/story.json`, and its words in `strings/text/story.en.json`:
+
+- `stage`, and `when`: `before` or `after` the fight.
+- `left` and `right`: who stands there, one or two of `speakers`.
+- `lines`: who says it, and the id of the words.
+
+A new speaker is one more entry under `speakers`: his element, and his picture if there is one. The picture lies in `Resources/Looks/Plain/Pictures`; `width` and
+`height` are its size on a screen 1080 wide, `middle` says how far from its left edge the body stands. Without a picture the sign of the element and the name stand there.
+
+**Names.** A unit of `config/units.json` has the name that every screen calls it. For anybody else `story.name.[id]` is a stopgap. When he becomes a unit,
+`SceneTests.NobodyHasTwoNames` is red until that line is gone. Dorrin (`u07`) is such a case today.
+
+## When it comes
+
+- `before`: by itself on the page with Battle, once, as long as the stage was not won. Nothing is begun or paid there yet.
+- `after`: by itself on the list that OK on the result leads to, once, for who saw that stage unwon on this phone.
+- **Skip**, and the back gesture of the phone, end it at once. It counts as seen then. When the app closes in the middle it does not, and it comes again.
+- **Skip all story**: the tick on every scene. No scene comes by itself any more. **To take it back**, open any scene with the book button and take the tick off there.
+  It is not on the Options page yet.
+- **The book** on the page with Battle reads the scenes of that stage again, the one after the fight only when it was won. A stage without a scene has no book.
+- A fight that begins without that page never meets a scene: Again on the result, and later auto-advance.
+
+## It is never in the way
+
+The scene knows nothing of fights, energy or rewards, and asks the server nothing. The pages of the quests only call `QuestPlaces.Scenes` and `ReadAgain`; without
+this feature both are null and nothing is different. A file that is slow opens nothing meanwhile. One that is broken, or a line that cannot be shown, is reported once, and
+the story is quiet until the app starts again (`SceneTests.NeverInTheWay`). All lines of a scene are tried before it opens.
+
+What was seen lies in `story/[player].txt` on the phone: it belongs to the player, not to the phone, and goes with a deleted account (`AccountPlaces`). On a new phone the
+scenes of stages that are not won come once more.
+
+## Pictures
+
+Both figures are cut out of our own key pictures in `art-src` (`Preview~/figures.py` says which and how). Kaeda smiles in hers, though the scene is a grave one: there is no other
+painted one of her yet. The ground is the gate of the menus.

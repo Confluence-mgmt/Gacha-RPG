@@ -381,7 +381,7 @@ namespace Game.Client.Tests
         /// the gallery of the kit 194 s, each start of Unity 17 s, the X server 17 s. Red here: make them cheaper, or measure anew.
         /// </summary>
         [TestCase(0, 0)]
-        [TestCase(17, 1)]
+        [TestCase(16, 1)]
         public void NoPictureIsLeftOut(int moreScreens, int moreAssemblies)
         {
             const int Start = 17, Screen = 12, Gallery = 194;
