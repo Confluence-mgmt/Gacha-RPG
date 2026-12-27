@@ -147,9 +147,9 @@ namespace Game.Equip
                 var done = await Wearing.SendAsync(Desk, request, preview.Seen, step =>
                 {
                     if (unit != 0) _took(unit, slot, request.ItemId);
-                    if (Desk.Page == this) Desk.Back();
+                    if (Stands) Desk.Back();
                 });
-                if (done || Desk.Page != this) return;
+                if (done) return;
                 (_now, _preview) = (null, null); // how it is now
                 Show();
                 Desk.Load(this);

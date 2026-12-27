@@ -106,7 +106,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-098 | First start: what the last review left over | parallel | T-089, T-029 | todo |
 | T-099 | The full test of the app is green | parallel | T-079, T-097 | merged |
 | T-100 | What the app keeps on the phone is private | serial | T-090, T-092 | todo |
-| T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | in flight |
+| T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | merged |
 | T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | in flight |
 | T-103 | The price list for real money | parallel | none | todo |
 | T-104 | Crystals owed after a refund | serial | none | todo |
@@ -139,7 +139,12 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-131 | The burning state | serial | T-130 | todo |
 | T-132 | Faster items | serial | T-131 | todo |
 | T-133 | Strength that grows | serial | T-132 | todo |
-| T-134 | The kits of the first ten units | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136 | todo |
+| T-134 | The kits of the first ten units | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
-| T-136 | Heroes come through a portal, and no bells | serial | T-076 | todo |
+| T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | todo |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | todo |
+| T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | todo |
+| T-139 | Story scenes that can be skipped | parallel | T-138 | todo |
+| T-140 | The first three worlds get their names and lines | serial | T-139 | todo |
+| T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140 | todo |
+| T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140 | todo |

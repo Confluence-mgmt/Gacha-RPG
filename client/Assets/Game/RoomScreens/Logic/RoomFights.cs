@@ -22,9 +22,6 @@ namespace Game.RoomScreens
         /// <summary>Leaves the Battle scene. RoomScreensFeature sets it, a test its own.</summary>
         public static Action Leave { get; set; } = () => { };
 
-        /// <summary>A fault of ours that the player does not hear of.</summary>
-        public static Action<Exception> Report { get; set; } = _ => { };
-
         /// <summary>This app cannot show it: it came to something else twice. The room says how it goes.</summary>
         public static bool IsBroken(Guid fight) => _broken == fight;
 
@@ -33,7 +30,7 @@ namespace Game.RoomScreens
         {
             if (!(session.Fight is { } fight) || IsBroken(fight.Info.Fight)) return false;
             _config = desk.Config;
-            if (Order(session, desk.Config) is { } order) return Open(order);
+            if (Order(session, desk.Config, RoomPlaces.Report) is { } order) return Open(order);
             _broken = fight.Info.Fight;
             desk.Open(new MessagePopUp(desk.Words.Text(TextIds.OtherView), desk.Words.Text(TextIds.OtherViewAbout), desk.Words.Text(Menu.TextIds.Close)));
             return false;
@@ -53,18 +50,18 @@ namespace Game.RoomScreens
         public static Tally? TallyOf(Fight fight) => (fight.Source as ServerFight)?.Tally;
 
         /// <summary>The same fight as the server's, or null: this app would play another one.</summary>
-        private static (FightOrder Order, ServerFight Source)? Order(RoomSession session, GameConfig config)
+        public static (FightOrder Order, ServerFight Source)? Order(RoomSession session, GameConfig config, Action<Exception> report)
         {
             var info = session.Fight!.Info;
-            var source = new ServerFight(session, e => Report(e));
+            var source = new ServerFight(session, report);
             var order = new FightOrder(info.Stage, info.Units.Select(QuestFight.ToSim).ToArray(), info.Seed,
                 new Together(source, session.Room?.You ?? 0, (info.ArtsChain.Ticks, info.ArtsChain.StepBp, info.ArtsChain.MostBp), info.Rules));
             try
             {
                 if (order.Fingerprint(config) == info.StartHash) return (order, source);
-                Report(new InvalidOperationException("The fight of a room on " + info.Stage + " begins in another way on this phone than at the server."));
+                report(new InvalidOperationException("The fight of a room on " + info.Stage + " begins in another way on this phone than at the server."));
             }
-            catch (ConfigToSimException e) { Report(e); } // the server knows a stage, a unit or a rule that this app does not
+            catch (ConfigToSimException e) { report(e); } // the server knows a stage, a unit or a rule that this app does not
             return null;
         }
 
@@ -85,7 +82,7 @@ namespace Game.RoomScreens
         {
             var isSecond = _tried == wrong.Id;
             _tried = wrong.Id;
-            if (!isSecond && _config != null && Order(wrong.Session, _config) is { } next && Open(next)) return;
+            if (!isSecond && _config != null && Order(wrong.Session, _config, RoomPlaces.Report) is { } next && Open(next)) return;
             _broken = wrong.Id;
             Leave();
         }

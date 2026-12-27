@@ -6,6 +6,8 @@
         "Game.Config",
         "Game.BattleView",
         "Game.BattleOverlay",
+        "Game.Resume",
+        "Game.Results",
         "Game.App",
         "Game.Boot.Tests",
         "Game.HandOver",

@@ -21,7 +21,7 @@ namespace Game.RaidScreens
         public static void Refuse(MenuDesk desk, string code)
         {
             if (code == ProgressErrorCodes.FeatureLocked && desk.WhyNot(Play) is { } why) desk.Open(new MessagePopUp(why.Title, why.Text, desk.Words.Text(Menu.TextIds.Close)));
-            else RoomPlaces.Refuse(desk, code, null);
+            else RoomPlaces.Refuse(desk, code, null, true);
         }
 
         /// <summary>A row that is on its way.</summary>

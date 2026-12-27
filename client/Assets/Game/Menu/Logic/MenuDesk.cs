@@ -106,6 +106,12 @@ namespace Game.Menu
         /// <summary>The page that stands there, or is about to come.</summary>
         public MenuPage? Page => Way.Now;
 
+        /// <summary>
+        /// The one question whether a page is still shown: it stands there or is about to come, or this pop-up is still open. False after the end
+        /// of the menus too. Whoever works on after an answer asks it (MenuPage.Stands): by then the player may be somewhere else.
+        /// </summary>
+        public bool Stands(MenuPage page) => !_over && (page is MenuPopUp ? _popUps.Any(p => p.PopUp == page) : page == Way.Now);
+
         /// <summary>The pop-up in front, or null.</summary>
         public MenuPopUp? PopUp => _popUps.Count > 0 ? _popUps[_popUps.Count - 1].PopUp : null;
 
@@ -136,6 +142,7 @@ namespace Game.Menu
             if (_over) return;
             _over = true;
             Player.Changed -= PlayerChanged;
+            if (!_page.Leaving) _shown?.Covered();
             _shown?.Left();
             foreach (var (popUp, layer) in _popUps)
             {
@@ -440,8 +447,11 @@ namespace Game.Menu
         /// <summary>Tells the player what a code of the server means, when it came in an answer and not as a refusal.</summary>
         public void Say(string code) => _ = !Server.IsSignedOut && Open(new MessagePopUp(Words.Text(TextIds.RefusedTitle), Words.Text(Words.HasText(TextIds.Refused + code) ? TextIds.Refused + code : TextIds.TroubleBody), Words.Text(TextIds.Close)));
 
-        /// <summary>Calls LoadAsync of a page or pop-up once more, such as for the next part of a long list.</summary>
-        public void Load(MenuPage page) => _ = LoadAsync(page);
+        /// <summary>
+        /// Calls LoadAsync of a page or pop-up once more, such as for the next part of a long list. One that is not shown asks nothing: it does
+        /// when it comes up again.
+        /// </summary>
+        public void Load(MenuPage page) => _ = Stands(page) ? LoadAsync(page) : Task.CompletedTask;
 
         /// <summary>The list of this page begins at its top again, because it is another one now.</summary>
         public void ToTop(MenuPage page)
@@ -495,6 +505,7 @@ namespace Game.Menu
             }
             _shown!.ListAt = _page.ListAt;
             _page.Leave();
+            _shown.Covered();
         }
 
         private void Enter()
@@ -533,7 +544,7 @@ namespace Game.Menu
 
         private Task LoadPlayerAsync() => AskAsync(Player.LoadAsync, () => !_over);
 
-        private Task LoadAsync(MenuPage page) => AskAsync(page.LoadAsync, () => page is MenuPopUp ? _popUps.Any(p => p.PopUp == page) : page == Way.Now);
+        private Task LoadAsync(MenuPage page) => AskAsync(page.LoadAsync, () => Stands(page));
 
         /// <summary>still: whoever asked is still there. Otherwise nobody wants to hear about it.</summary>
         private async Task AskAsync(Func<Task> ask, Func<bool> still)

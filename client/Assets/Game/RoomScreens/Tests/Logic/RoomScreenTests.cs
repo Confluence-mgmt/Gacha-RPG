@@ -253,6 +253,42 @@ namespace Game.RoomScreens.Tests
             Assert.AreSame(room, Room);
         }
 
+        /// <summary>He began to type and then tapped a friend: the keyboard does not stay over the room.</summary>
+        [Test]
+        public void TheKeyboardGoesWhenHeGoesOn()
+        {
+            using var keys = new CodeKeyboard();
+            _rooms.Friend(222_222, hosts: _rooms.Open(Giant, RoomKind.Friends, 222_222));
+            _menu.Desk.Go(RoomPlaces.Join);
+            Pass(900);
+            Tap("Typed");
+            Assert.IsTrue(keys.Open);
+            Tap("Row/0");
+            Assert.IsInstanceOf<RoomPage>(_menu.Desk.Page);
+            Assert.IsFalse(keys.Open);
+        }
+
+        /// <summary>He is at home when the answer comes. A no does not matter to him any more, and a fault of ours is reported without a window.</summary>
+        [Test]
+        public void AnAnswerForSomebodyWhoHasGoneOpensNoWindow([Values("no", "fault", "bad_request")] string what)
+        {
+            var faults = new List<Exception>();
+            RoomPlaces.Report = faults.Add;
+            _rooms.Friend(222_222, hosts: _rooms.Open(Giant, RoomKind.Friends, 222_222));
+            _menu.Desk.Go(RoomPlaces.Join);
+            Pass(900);
+            _rooms.HoldRequests = true;
+            Tap("Row/0", 100);
+            _menu.Desk.Go(MenuFrame.Home);
+            Pass(300);
+            if (what == "fault") _rooms.Throws = new ArgumentException("ours");
+            else _rooms.No = new RoomAnswer { Refused = what == "no" ? RoomsErrorCodes.Full : ErrorCodes.BadRequest };
+            _rooms.LetArrive();
+            Pass(500);
+            Assert.IsNull(_menu.Desk.PopUp);
+            Assert.AreEqual(what == "fault" ? 1 : 0, faults.Count);
+        }
+
         /// <summary>Each says what happened, and what leads on works.</summary>
         [Test]
         public void WhatWentWrong([Values("line", "line for long", "host gone", "host gone, he pays now", "kicked", "closed", "other phone", "update", "broken")] string what)

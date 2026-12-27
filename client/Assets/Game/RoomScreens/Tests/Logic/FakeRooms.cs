@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Game.Contracts;
+using Game.Menu;
 using Game.Net;
 using Game.Net.Tests;
 using Grpc.Core;
@@ -20,6 +21,8 @@ namespace Game.RoomScreens.Tests
         private readonly Func<GameConnection, IRoomHubReceiver, Task<IRoomHub>> _before = RoomSession.Connect;
         private readonly Action<string> _copy = RoomPlaces.Copy;
         private readonly Func<string> _paste = RoomPlaces.Paste;
+        private readonly Action<Exception> _report = RoomPlaces.Report;
+        private readonly Func<MenuDesk, RoomSession, bool>? _show = RoomPlaces.ShowFight;
         private readonly Func<float, Task> _pause = Goodbye.Pause;
         private Line? _line;
 
@@ -43,6 +46,7 @@ namespace Game.RoomScreens.Tests
                 _pauses.Add((_time + milliseconds, pause));
                 return pause.Task;
             };
+            RoomPlaces.ShowFight = null; // the room itself says how the fight goes, until a test shows it
             RoomPlaces.Copy = text => Clipboard = text;
             RoomPlaces.Paste = () => Clipboard;
             player.Server
@@ -297,7 +301,8 @@ namespace Game.RoomScreens.Tests
             Goodbye.Pause = _pause;
             Goodbye.Forget();
             RoomFights.Forget();
-            (RoomPlaces.Copy, RoomPlaces.Paste, RoomPlaces.ShowFight) = (_copy, _paste, null);
+            (RoomPlaces.Copy, RoomPlaces.Paste, RoomPlaces.ShowFight) = (_copy, _paste, _show);
+            RoomPlaces.Report = _report;
         }
 
         /// <summary>One connection of the phone.</summary>
@@ -355,7 +360,7 @@ namespace Game.RoomScreens.Tests
                 _all._under.Add(async () =>
                 {
                     try { later.SetResult(await Now(name, request, deed)); }
-                    catch (RpcException e) { later.SetException(e); }
+                    catch (Exception e) { later.SetException(e); }
                 });
                 return later.Task;
             }

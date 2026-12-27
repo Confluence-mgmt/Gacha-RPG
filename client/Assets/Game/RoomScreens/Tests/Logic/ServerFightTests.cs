@@ -28,6 +28,7 @@ namespace Game.RoomScreens.Tests
         private Func<FightOrder, bool> _open = null!;
         private readonly List<FightOrder> _opened = new List<FightOrder>();
         private readonly List<Exception> _reports = new List<Exception>();
+        private Action _leave = null!;
         private Fight? _fight;
         private int _left;
 
@@ -44,7 +45,7 @@ namespace Game.RoomScreens.Tests
             _ = new QuestCalls(_menu.Player, PaperMenu.Config);
             _menu.Player.Energy.Points = 100;
             _rooms = new FakeRooms(_menu.Player, PaperMenu.Config);
-            _open = QuestFight.Open;
+            (_open, _leave) = (QuestFight.Open, RoomFights.Leave);
             _opened.Clear();
             _reports.Clear();
             (_fight, _left) = (null, 0);
@@ -54,7 +55,7 @@ namespace Game.RoomScreens.Tests
                 return true;
             };
             RoomPlaces.ShowFight = RoomFights.Show;
-            RoomFights.Report = _reports.Add;
+            RoomPlaces.Report = _reports.Add;
             RoomFights.Leave = () => _left++;
             _menu.Start();
         }
@@ -63,7 +64,7 @@ namespace Game.RoomScreens.Tests
         public void Close()
         {
             QuestFight.Open = _open;
-            (RoomFights.Report, RoomFights.Leave) = (_ => { }, () => { });
+            RoomFights.Leave = _leave;
             _menu.Dispose();
             _rooms.Dispose();
         }

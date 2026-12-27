@@ -126,7 +126,7 @@ namespace Game.Units
             Anew();
         }
 
-        public override void Left() => StopTyping();
+        public override void Covered() => StopTyping();
 
         /// <summary>Another list now: it begins at its top.</summary>
         protected void Anew()

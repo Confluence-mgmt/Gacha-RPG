@@ -230,11 +230,11 @@ namespace Game.RoomScreens
         {
             if (_free)
             {
-                if (Desk.Page == this) Desk.Back();
+                if (Stands) Desk.Back();
                 return;
             }
             var fresh = _session.Tick(milliseconds);
-            if (_session.TakeFault() is { } wrong) Desk.Trouble(wrong);
+            if (_session.TakeFault() is { } wrong) RoomPlaces.Trouble(Desk, wrong, Stands);
             if (_news != null && (_newsLeft -= milliseconds) <= 0) (_news, fresh) = (null, true);
             if (_session.Line == RoomLine.Closed) fresh |= IsOver();
             else if (_session.Room is { } room && room != _was)
@@ -317,7 +317,7 @@ namespace Game.RoomScreens
                 return;
             }
             if ((room.Off?.Text ?? RoomPlaces.Why(Desk, problem)) is { } why) Desk.Open(new MessagePopUp(words.Text(TextIds.Problem), why, words.Text(Menu.TextIds.Close)));
-            else RoomPlaces.Fault(Desk, problem);
+            else RoomPlaces.Fault(Desk, problem, Stands);
         }
 
         private bool _overSeen;
@@ -329,7 +329,7 @@ namespace Game.RoomScreens
             _overSeen = true;
             _drawer = null;
             if (Desk.PopUp is UnitsPopUp || Desk.PopUp is InvitePopUp || Desk.PopUp is SurePopUp) Desk.Close(Desk.PopUp);
-            if (!Desk.Words.HasText(TextIds.ClosedAbout + _session.Closed) && RoomPlaces.Why(Desk, _session.Closed!) == null) RoomPlaces.Fault(Desk, _session.Closed!);
+            if (!Desk.Words.HasText(TextIds.ClosedAbout + _session.Closed) && RoomPlaces.Why(Desk, _session.Closed!) == null) RoomPlaces.Fault(Desk, _session.Closed!, Stands);
             if (!CanGoOn && _session.Fight is { } fight && fight.Info.Fight != _ended && _session.Closed != RoomsErrorCodes.Left)
             {
                 _ended = fight.Info.Fight;
@@ -423,7 +423,7 @@ namespace Game.RoomScreens
             try { answer = await ask(_session); }
             catch (Exception e)
             {
-                Desk.Trouble(e);
+                RoomPlaces.Trouble(Desk, e, Stands);
                 return new RoomAnswer { Refused = ErrorCodes.Internal }; // the same once more would not help
             }
             finally
@@ -431,7 +431,7 @@ namespace Game.RoomScreens
                 _asks = false;
                 Show();
             }
-            if (answer?.Refused is { } no && !_free) RoomPlaces.Refuse(Desk, no, answer.Off);
+            if (answer?.Refused is { } no && !_free) RoomPlaces.Refuse(Desk, no, answer.Off, Stands);
             return answer;
         }
 
@@ -442,11 +442,11 @@ namespace Game.RoomScreens
             _sends = true;
             RoomAnswer? answer = null;
             try { answer = await _session.SayAsync(phrase); }
-            catch (Exception e) { Desk.Trouble(e); }
+            catch (Exception e) { RoomPlaces.Trouble(Desk, e, Stands); }
             finally { _sends = false; }
             if (!(answer?.Refused is { } no) || _free) return;
             if (RoomPlaces.Why(Desk, no) is { } why) Tell(why);
-            else RoomPlaces.Fault(Desk, no);
+            else RoomPlaces.Fault(Desk, no, Stands);
             Show();
         }
 
