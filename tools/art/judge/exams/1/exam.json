@@ -1,0 +1,23 @@
+{
+ "_": "What the exam holds besides the 30 planted faults and their sound twins. Sheets that would be the same twice (key_5, key_6 and key_7 whole) are asked once and count once; 'sound' fills up to 32 different ones.",
+ "sound": [
+  {"picture": "key_b", "view": "leg", "where": "left"},
+  {"picture": "key_7", "view": "hand", "where": "left"},
+  {"picture": "key_6", "view": "hand", "where": "right"},
+  {"picture": "key_u14", "view": "figure", "where": null},
+  {"picture": "key_u02", "view": "figure", "where": null}
+ ],
+ "refused": [
+  {"picture": "key_u04b", "view": "figure", "where": null, "reason": "hand_size", "says": "R86: his hands are bigger than his arms"},
+  {"picture": "key_u04c", "view": "figure", "where": null, "reason": "hand_size", "says": "R86: his hands are bigger than his arms"}
+ ],
+ "apart": [
+  {"picture": "showcase_super_3", "view": "figure", "where": null},
+  {"picture": "showcase_super_7", "view": "figure", "where": null},
+  {"picture": "showcase_super_8", "view": "figure", "where": null},
+  {"picture": "showcase_super_9", "view": "figure", "where": null},
+  {"picture": "showcase_true_3", "view": "figure", "where": null},
+  {"picture": "showcase_true_3", "view": "eyes", "where": null},
+  {"picture": "showcase_super_9", "view": "eyes", "where": null}
+ ]
+}

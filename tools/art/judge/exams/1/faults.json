@@ -1,0 +1,153 @@
+[
+ {"id": "f01", "picture": "key_b", "kind": "gaze", "view": "eyes", "where": "right", "part": "eye at the right", "says": "iris moved to the right: the two eyes drift apart",
+  "steps": [
+   {"tool": "gaze", "opening": [[974, 326], [981, 314], [988, 309], [1003, 309], [1017, 310], [1019, 315], [1014, 326], [1006, 333], [995, 335], [981, 334]], "iris": [996, 318], "radius": [10.5, 15], "by": [9, 0]}
+  ]},
+ {"id": "f02", "picture": "key_u03", "kind": "gaze", "view": "eyes", "where": "left", "part": "eye at the left", "says": "iris moved to the left: the two eyes drift apart",
+  "steps": [
+   {"tool": "gaze", "opening": [[642, 586], [650, 585], [665, 585], [677, 588], [680, 592], [672, 597], [660, 599.5], [650, 598.5], [643, 591]], "iris": [660.5, 588], "radius": [10.5, 9.5], "by": [-9, 0]}
+  ]},
+ {"id": "f03", "picture": "key_8", "kind": "gaze", "view": "eyes", "where": "right", "part": "eye at the right", "says": "iris moved to the middle: the other eye still looks to the left",
+  "steps": [
+   {"tool": "gaze", "opening": [[868, 419], [870, 407], [880, 403], [893, 403], [903, 407], [896, 412], [884, 418], [875, 420]], "iris": [875.5, 410.5], "radius": [7.5, 10], "by": [12, -1], "whole": "right"}
+  ]},
+ {"id": "f04", "picture": "key_u04d", "kind": "gaze", "view": "eyes", "where": "right", "part": "eye at the right", "says": "iris moved to the left: it looks past the point of the other eye",
+  "steps": [
+   {"tool": "gaze", "opening": [[650, 620], [654, 612], [664, 608], [676, 605], [692, 602], [692, 609], [688, 616], [680, 623], [667, 627], [652, 626]], "iris": [675.5, 614], "radius": [11, 11.5], "by": [-12, 3]}
+  ]},
+ {"id": "f05", "picture": "key_5b", "kind": "gaze", "view": "eyes", "where": "right", "part": "eye at the right", "says": "iris moved to the left: it looks past the point of the other eye",
+  "steps": [
+   {"tool": "gaze", "opening": [[784, 339], [789, 331], [794, 327], [806, 325], [821, 322.5], [821, 330], [814, 337.5], [800, 340.5], [790, 341]], "iris": [805, 331], "radius": [11, 8.5], "by": [-10, 2], "ink": 0.9, "shade": 0.85}
+  ]},
+ {"id": "f06", "picture": "key_3", "kind": "gaze", "view": "eyes", "where": "right", "part": "eye at the right", "says": "iris moved to the middle: the other eye still looks to the left",
+  "steps": [
+   {"tool": "gaze", "opening": [[586, 487], [588, 477], [595, 474.5], [606, 476], [615, 480], [609, 484], [601, 488], [592, 489]], "iris": [595.5, 481], "radius": [6.5, 7], "by": [9, 0], "whole": "right", "shade": 0.8}
+  ]},
+ {"id": "f07", "picture": "key_b2", "kind": "eye_colour", "view": "eyes", "where": "left", "part": "eye at the left", "says": "brown, the other eye is green",
+  "steps": [
+   {"tool": "tint", "shape": [[799.5, 291.0], [798.9, 295.2], [797.2, 298.8], [794.6, 301.2], [791.5, 302.0], [788.4, 301.2], [785.8, 298.8], [784.1, 295.2], [783.5, 291.0], [784.1, 286.8], [785.8, 283.2], [788.4, 280.8], [791.5, 280.0], [794.6, 280.8], [797.2, 283.2], [798.9, 286.8]], "hue": 38, "strong": 1.2}
+  ]},
+ {"id": "f08", "picture": "key_a", "kind": "eye_colour", "view": "eyes", "where": "right", "part": "eye at the right", "says": "blue, the other eye is orange",
+  "steps": [
+   {"tool": "tint", "shape": [[773.0, 588.0], [772.3, 591.4], [770.4, 594.4], [767.4, 596.3], [764.0, 597.0], [760.6, 596.3], [757.6, 594.4], [755.7, 591.4], [755.0, 588.0], [755.7, 584.6], [757.6, 581.6], [760.6, 579.7], [764.0, 579.0], [767.4, 579.7], [770.4, 581.6], [772.3, 584.6]], "hue": 205}
+  ]},
+ {"id": "f09", "picture": "key_u02", "kind": "eye_colour", "view": "eyes", "where": "right", "part": "eye at the right", "says": "green, the other eye is blue",
+  "steps": [
+   {"tool": "tint", "shape": [[809.0, 530.0], [808.2, 535.0], [806.1, 539.2], [802.8, 542.0], [799.0, 543.0], [795.2, 542.0], [791.9, 539.2], [789.8, 535.0], [789.0, 530.0], [789.8, 525.0], [791.9, 520.8], [795.2, 518.0], [799.0, 517.0], [802.8, 518.0], [806.1, 520.8], [808.2, 525.0]], "hue": 140, "least": 0.15}
+  ]},
+ {"id": "f10", "picture": "key_u04", "kind": "eye_colour", "view": "eyes", "where": "right", "part": "eye at the right", "says": "green, the other eye is yellow",
+  "steps": [
+   {"tool": "tint", "shape": [[694.5, 622.5], [693.7, 626.3], [691.4, 629.6], [688.0, 631.7], [684.0, 632.5], [680.0, 631.7], [676.6, 629.6], [674.3, 626.3], [673.5, 622.5], [674.3, 618.7], [676.6, 615.4], [680.0, 613.3], [684.0, 612.5], [688.0, 613.3], [691.4, 615.4], [693.7, 618.7]], "hue": 105, "strong": 0.9}
+  ]},
+ {"id": "f11", "picture": "key_5b", "kind": "finger", "view": "hand", "where": "left", "part": "hand at the left edge", "says": "one of the four long fingers is gone",
+  "steps": [
+   {"tool": "clone", "shape": [[198, 842], [215, 842], [250, 853], [268, 853], [281, 862.5], [292, 873.5], [302, 885], [310, 895], [316, 903], [302, 902], [290, 901], [275, 903], [262, 903], [240, 902], [225, 889], [202, 872], [196, 850]], "source": [151.0, 852.5], "soft": 2, "blend": false, "plain": [240, 892]},
+   {"tool": "clone", "shape": [[262, 868], [284, 868], [291, 873], [297, 879], [303, 886], [309, 895], [313, 901], [309, 902], [296, 898], [284, 899], [276, 901], [270, 903], [258, 902]], "source": [182, 866], "soft": 1, "blend": false, "plain": [262, 890]},
+   {"tool": "ink", "line": [[272, 903], [280, 900.5], [291, 898.5], [303, 899], [313, 903]], "wide": 2},
+   {"tool": "ink", "line": [[295, 874], [300, 880], [305, 889], [311, 898], [315, 904]], "wide": 2}
+  ]},
+ {"id": "f12", "picture": "key_b2", "kind": "finger", "view": "hand", "where": "right", "part": "hand at the right, on the handle", "says": "the lowest finger is gone: thumb and three",
+  "steps": [
+   {"tool": "clone", "shape": [[1308, 914], [1318, 914], [1326, 917.5], [1333, 924], [1346, 935], [1359, 941], [1369, 942], [1378, 944], [1378, 962], [1360, 968], [1340, 968], [1318, 955], [1305, 935]], "source": [1304.0, 1003.0], "soft": 1, "blend": false},
+   {"tool": "ink", "line": [[1322, 914], [1333, 923], [1346, 934], [1359, 940], [1370, 940], [1376, 932]], "wide": 3.5}
+  ]},
+ {"id": "f13", "picture": "key_u08b", "kind": "finger", "view": "hand", "where": "right", "part": "raised hand at the right", "says": "the lowest finger is gone: thumb and three",
+  "steps": [
+   {"tool": "clone", "shape": [[1362, 300], [1372, 290], [1385, 281], [1392, 274], [1397, 267], [1411, 264], [1420, 272], [1420, 300], [1408, 308], [1395, 306], [1372, 316], [1363, 311]], "source": [1423.0, 320.0], "soft": 1, "blend": false},
+   {"tool": "ink", "line": [[1376, 289], [1387, 280], [1395, 271], [1398, 263]], "wide": 3}
+  ]},
+ {"id": "f14", "picture": "key_8", "kind": "finger", "view": "hand", "where": "left", "part": "hand at the left, on the pole", "says": "the outer finger is gone: thumb and three",
+  "steps": [
+   {"tool": "clone", "shape": [[350, 735], [366, 715], [382, 708], [391, 727], [402, 742], [414, 756], [424, 771], [428, 784], [422, 790], [410, 797], [385, 789], [360, 776], [348, 762]], "source": [316.0, 786.5], "soft": 1, "blend": false},
+   {"tool": "clone", "shape": [[380, 705], [389, 706], [388, 714], [386, 722], [380, 722]], "source": [370, 700], "soft": 1, "blend": false},
+   {"tool": "ink", "line": [[389, 716], [389, 721], [393, 731], [403, 743], [415, 758], [424, 771], [428, 786]], "wide": 3.5}
+  ]},
+ {"id": "f15", "picture": "key_u08c", "kind": "finger", "view": "hand", "where": "left", "part": "hand at the left, on the chain", "says": "a fifth finger beside the thumb",
+  "steps": [
+   {"tool": "clone", "shape": [[369, 1047], [370, 1026], [377, 1005], [383, 993], [394, 993], [401, 1007], [399, 1034], [395, 1047], [383, 1052]], "source": [357.0, 1018.5], "blend": false, "soft": 1}
+  ]},
+ {"id": "f16", "picture": "key_b2_giant", "kind": "finger", "view": "hand", "where": "right", "part": "hand at the middle, on the shaft", "says": "a fifth finger beside the thumb",
+  "steps": [
+   {"tool": "clone", "shape": [[984, 1265], [996, 1258], [1038, 1259], [1050, 1272], [1063, 1302], [1030, 1300], [1008, 1308], [990, 1298]], "source": [1015.5, 1243.0], "blend": false, "soft": 2},
+   {"tool": "ink", "line": [[1030, 1262], [1000, 1259], [988, 1265], [984, 1280], [990, 1298], [1004, 1306], [1024, 1302], [1048, 1301]], "wide": 3.5}
+  ]},
+ {"id": "f17", "picture": "key_5", "kind": "finger", "view": "hand", "where": "left", "part": "hand at the left, under the gong", "says": "a fifth finger beside the thumb",
+  "steps": [
+   {"tool": "clone", "shape": [[539, 1172], [542, 1150], [544, 1126], [551, 1117], [560, 1117], [566, 1128], [566, 1150], [563, 1165], [558, 1175]], "source": [530.5, 1146.0], "blend": false, "soft": 1},
+   {"tool": "ink", "line": [[565, 1152], [562.5, 1163], [557, 1170.5], [551, 1173]], "wide": 2.5}
+  ]},
+ {"id": "f18", "picture": "key_5", "kind": "hand_size", "view": "figure", "where": "right", "part": "hand at the right", "says": "the hand is much larger than the other body allows",
+  "steps": [
+   {"tool": "swell", "at": [1105, 1085], "inner": 150, "outer": 480, "scale": 2.0}
+  ]},
+ {"id": "f19", "picture": "key_6", "kind": "hand_size", "view": "figure", "where": "left", "part": "hand at the left", "says": "the hand is much larger than the other body allows",
+  "steps": [
+   {"tool": "swell", "at": [555, 1165], "inner": 100, "outer": 430, "scale": 2.9},
+   {"tool": "clone", "shape": [[735, 700], [1000, 700], [1000, 1600], [735, 1600]], "source": [867.5, 1150], "soft": 45, "blend": false, "from_start": true}
+  ]},
+ {"id": "f20", "picture": "key_7", "kind": "hand_size", "view": "figure", "where": "right", "part": "hand at the right", "says": "the hand is much larger than the other body allows",
+  "steps": [
+   {"tool": "swell", "at": [1030, 1320], "inner": 140, "outer": 470, "scale": 2.0}
+  ]},
+ {"id": "f21", "picture": "key_3", "kind": "hand_size", "view": "figure", "where": "right", "part": "fist at the right", "says": "the hand is much larger than the other body allows",
+  "steps": [
+   {"tool": "swell", "at": [1270, 1290], "inner": 140, "outer": 460, "scale": 2.05}
+  ]},
+ {"id": "f22", "picture": "key_u04d", "kind": "knee", "view": "leg", "where": "right", "part": "leg at the right", "says": "the plate of the knee is gone, thigh runs into shin",
+  "steps": [
+   {"tool": "quad", "source": [[1050, 1500], [1225, 1470], [1240, 1600], [1075, 1610]], "target": [[1130, 1602], [1322, 1602], [1342, 1840], [1105, 1745]], "soft": 3},
+   {"tool": "ink", "line": [[1112, 1738], [1150, 1772], [1200, 1806], [1238, 1832]], "wide": 4},
+   {"tool": "ink", "line": [[1322, 1620], [1340, 1690], [1339, 1780], [1330, 1836], [1285, 1838], [1238, 1832]], "wide": 4}
+  ]},
+ {"id": "f23", "picture": "key_u03", "kind": "knee", "view": "leg", "where": "left", "part": "leg at the left", "says": "the knee is gone, thigh runs into shin",
+  "steps": [
+   {"tool": "quad", "source": [[630, 1446], [790, 1446], [790, 1500], [630, 1500]], "target": [[566, 1600], [804, 1600], [714, 1768], [490, 1722]], "soft": 1},
+   {"tool": "quad", "source": [[630, 1400], [790, 1400], [790, 1452], [630, 1452]], "target": [[628, 1488], [799, 1488], [804, 1614], [557, 1614]], "soft": 3},
+   {"tool": "ink", "line": [[634, 1480], [622, 1512], [596, 1556], [558, 1614], [490, 1722]], "wide": 4},
+   {"tool": "ink", "line": [[797, 1480], [803, 1545], [801, 1612], [770, 1670], [714, 1768]], "wide": 4},
+   {"tool": "ink", "line": [[490, 1722], [560, 1737], [640, 1753], [714, 1768]], "wide": 4}
+  ]},
+ {"id": "f24", "picture": "key_b", "kind": "knee", "view": "leg", "where": "right", "part": "leg at the right", "says": "the knee is gone, thigh runs into shin",
+  "steps": [
+   {"tool": "clone", "shape": [[1352, 1466], [1388, 1430], [1455, 1480], [1470, 1620], [1440, 1772], [1399, 1772], [1382, 1755], [1370, 1600]], "source": [1501.0, 1601.0], "soft": 2, "blend": false},
+   {"tool": "clone", "shape": [[1165, 1535], [1240, 1535], [1240, 1756], [1160, 1756]], "source": [1115.0, 1645.5], "soft": 1, "blend": false},
+   {"tool": "quad", "source": [[1210, 1755], [1402, 1755], [1391, 1900], [1254, 1900]], "target": [[1166, 1530], [1383, 1464], [1408, 1760], [1207, 1760]], "soft": 2},
+   {"tool": "clone", "shape": [[1383, 1720], [1425, 1720], [1425, 1765], [1393, 1765], [1387, 1742]], "source": [1444.0, 1742.5], "soft": 1, "blend": false},
+   {"tool": "clone", "shape": [[1362, 1736], [1378, 1730], [1386, 1745], [1390, 1760], [1372, 1757]], "source": [1346.0, 1735.0], "soft": 1, "blend": false},
+   {"tool": "ink", "line": [[1377, 1700], [1381, 1724], [1386, 1745], [1390, 1764]], "wide": 4},
+   {"tool": "ink", "line": [[1183, 1529], [1240, 1512], [1305, 1491], [1363, 1474]], "wide": 11},
+   {"tool": "ink", "line": [[1184, 1529], [1240, 1512], [1305, 1491], [1362, 1474]], "wide": 6, "colour": [122, 97, 74]}
+  ]},
+ {"id": "f25", "picture": "key_8", "kind": "side", "view": "figure", "where": "patch", "part": "patch on the trousers", "says": "on the leg at the left, the card says right",
+  "steps": [
+   {"tool": "clone", "shape": [[640, 1667], [725, 1645], [805, 1630], [825, 1725], [841, 1845], [795, 1860], [705, 1877], [667, 1795]], "source": [1085.5, 1748.5], "blend": true, "soft": 2},
+   {"tool": "clone", "shape": [[970, 1645], [1070, 1628], [1172, 1612], [1192, 1720], [1208, 1855], [1140, 1875], [1040, 1892], [998, 1790]], "source": [744.0, 1717.0], "soft": 8, "from_start": true}
+  ]},
+ {"id": "f26", "picture": "key_5", "kind": "side", "view": "figure", "where": "sash", "part": "ends of the sash", "says": "at the left of the belly, the card says right",
+  "steps": [
+   {"tool": "clone", "shape": [[781, 836], [800, 826], [830, 830], [850, 855], [861, 1000], [861, 1100], [868, 1190], [868, 1238], [820, 1240], [818, 1190], [821, 1110], [809, 1030], [808, 1125], [753, 1122], [758, 1025], [773, 930]], "source": [955.5, 1033.0], "blend": false, "soft": 1},
+   {"tool": "clone", "shape": [[920, 832], [945, 822], [978, 826], [1000, 855], [1010, 1000], [1010, 1140], [955, 1140], [955, 1130], [890, 1132], [896, 1020], [912, 930]], "source": [822.0, 981.0], "soft": 5, "blend": false, "from_start": true},
+   {"tool": "clone", "shape": [[955, 1128], [1012, 1128], [1018, 1190], [1018, 1246], [958, 1248]], "source": [920.5, 1196.0], "soft": 2, "blend": false, "from_start": true}
+  ]},
+ {"id": "f27", "picture": "key_a", "kind": "side", "view": "figure", "where": "straps", "part": "straps round the thigh", "says": "on the thigh at the right, the card says left",
+  "steps": [
+   {"tool": "quad", "source": [[590, 1285], [805, 1310], [800, 1440], [590, 1400]], "target": [[1072, 1405], [900, 1425], [960, 1550], [1115, 1530]], "soft": 1},
+   {"tool": "clone", "shape": [[560, 1300], [600, 1300], [615, 1430], [560, 1430]], "source": [542.5, 1385.0], "soft": 3, "blend": false},
+   {"tool": "quad", "source": [[612, 1440], [808, 1446], [803, 1500], [632, 1500]], "target": [[590, 1262], [818, 1290], [808, 1450], [612, 1446]], "soft": 3, "from_start": true}
+  ]},
+ {"id": "f28", "picture": "key_5b", "kind": "forearm", "view": "figure", "where": "left", "part": "arm at the left", "says": "forearm longer by about half",
+  "steps": [
+   {"tool": "stretch", "start": [660, 957], "end": [445, 938], "more": 200, "wide": 125, "rest": 245, "tail": 80, "fade": 25}
+  ]},
+ {"id": "f29", "picture": "key_6", "kind": "forearm", "view": "figure", "where": "left", "part": "arm at the left", "says": "forearm longer by about half",
+  "steps": [
+   {"tool": "stretch", "start": [553, 850], "end": [570, 1090], "more": 130, "wide": [38, 85], "rest": 200, "tail": 220, "fade": 10}
+  ]},
+ {"id": "f30", "picture": "key_7", "kind": "forearm", "view": "figure", "where": "right", "part": "arm at the right", "says": "forearm longer by about half",
+  "steps": [
+   {"tool": "stretch", "start": [1130, 1060], "end": [1065, 1290], "more": 195, "wide": [62, 75], "rest": 185, "tail": 330, "fade": 32},
+   {"tool": "clone", "shape": [[1154, 1226], [1200, 1226], [1200, 1680], [1083, 1680], [1083, 1352], [1108, 1326], [1134, 1288]], "source": [1141.5, 1453], "soft": 2, "blend": false, "from_start": true},
+   {"tool": "clone", "shape": [[1050, 1440], [1061, 1430], [1068, 1390], [1075, 1345], [1080, 1318], [1094, 1318], [1096, 1430], [1100, 1500], [1100, 1650], [1010, 1650], [1030, 1580], [1052, 1540]], "source": [915.0, 1594.0], "soft": 5, "blend": false, "from_start": true},
+   {"tool": "ink", "line": [[1151, 1200], [1152, 1228], [1134, 1288], [1108, 1326], [1084, 1351]], "wide": 3}
+  ]}
+]

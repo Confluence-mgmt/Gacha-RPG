@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T22:32Z | T-171: three knights are with the person
+Heartbeat: 2026-12-27T23:36Z | T-105: repaired, two fresh strict reviews
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the order of work, the reasons and everything the old chat knew.
-- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 104 of 174 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
+- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 105 of 174 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
 - R65: more than five pull requests are open, so nothing new starts. First finish and merge, in the order of the handoff, part 3.
 - The shaky arena test is cured (PR 177). Unity on main: the run of `6528a0f1` has two red tests left and no picture fault (99 of 99). One is cured by T-167, which that run did not have yet; the other is T-169, and there the app itself works. T-169 is being built (branch `claude/T-169-portal-sound`).
 - Pictures: 15.66 of 39 dollars spent, all of it on main. Only one branch buys at a time. The other nine heroes wait for the person's yes.
@@ -20,16 +20,16 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: strict review of PR 179, review of PR 180, builders of T-156 (drawing), T-159, T-164 (repair) and T-172 (records exam 2). The Unity run after T-169 has to turn green. The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: last strict review of PR 176, two strict reviews of PR 179, builders of T-156 (drawing), T-159, T-170 and T-171 (repair). Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-159 | Kaeda moves in the real app; the first big thing to show | claude/T-159-body-on-its-path |
-| T-171 | PR 180: the person keeps Arts and Super Arts, refuses True Arts; it becomes a knight with the sword pointing down, three variants for the person to choose from; review 1 refused `6ceb928d`: it still lets bad bodies pass (fingers in the hip, guard through the shoulder, draws another body than it checks); repair runs, then review 2. The person has the sheet with three knights (close, and whole sword) and picks a number | claude/T-171-mannequin |
-| T-172 | PR 181: exam 1 24 of 30, exam 2 (new faults, 30 fresh judges) 25 of 30, both NOT passed (28 needed); gaze only 3 of 6. No third exam: a "no" of the judges refuses, a "fine" releases nothing, the person is the only judge of gaze. Recorded in README and north star at `99f76a57`, review 1 runs | claude/T-172-judges-exam |
+| T-170 | The buying tool refuses whatever skipped a step (strict); in work | claude/T-170-the-tool-refuses |
+| T-171 | PR 180: the person keeps Arts and Super Arts, refuses True Arts; it becomes a knight with the sword pointing down, three variants for the person to choose from; review 1 refused `6ceb928d`: it still lets bad bodies pass (fingers in the hip, guard through the shoulder, draws another body than it checks); repair runs, then review 2. True Arts is knight 1, close cut, chosen by the person | claude/T-171-mannequin |
 | T-156 | PR 183: config, sim and balance done at `e50491d5`; a fresh builder cures the eight client tests on the same branch, no limit loosened; then review 1 | claude/T-156-ability-times |
-| T-105 | PR 179: refused by the attacker at `8c219b58` (a waiting payment falls out of the limit; `Finish` on money back; one broken store delays the other; five gaps in tests); repair runs, then two fresh reviews of the whole (strict). Decided: money that was taken is never refused by the own monthly limit, it is counted | claude/T-105-purchases |
-| T-164 | PR 176: refused by both reviewers at `0db3461c`, repair A to H runs; then the whole change is reviewed again (strict) | claude/T-164-player-names |
+| T-105 | PR 179: repaired at `66ea2465`, two fresh strict reviews of the whole run (attacker, completeness) | claude/T-105-purchases |
+| T-164 | PR 176: attacker refused `49a6a121`: look-alikes again ("Playerl23456", "supportteam"), a telephone number is a valid name, a reward is saved but not sent if names cannot be read; waits for the second reviewer, then one repair and the whole again (strict) | claude/T-164-player-names |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
@@ -58,4 +58,4 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 104 | Three red things in Unity (handoff, part 4) |
+| 105 | Three red things in Unity (handoff, part 4) |

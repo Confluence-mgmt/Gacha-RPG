@@ -175,8 +175,8 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-167 | The check is short again | serial | T-029 | merged |
 | T-168 | Support ends a login on the admin page | parallel | T-150 | todo |
 | T-169 | The summon runs from the tab to the result in Unity | serial | T-167 | merged |
-| T-170 | The picture tool refuses what the north star forbids | serial | T-158 | todo |
+| T-170 | The picture tool refuses what the north star forbids | serial | T-158 | in flight |
 | T-171 | The mannequin: we pose the body before a model paints | parallel | none | review |
-| T-172 | The judges of pictures pass an exam | parallel | none | in flight |
+| T-172 | The judges of pictures pass an exam | parallel | none | merged |
 | T-173 | The first Android build | serial | T-159 | todo |
 | T-174 | A bad name can be reported | serial | T-164 | todo |
