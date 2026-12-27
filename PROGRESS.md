@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T22:32Z | T-171: three knights are with the person
+Heartbeat: 2026-12-27T22:43Z | T-164: repaired, two fresh strict reviews
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Running: strict review of PR 179, review of PR 180, builders of T-156 (drawing),
 | T-172 | PR 181: exam 1 24 of 30, exam 2 (new faults, 30 fresh judges) 25 of 30, both NOT passed (28 needed); gaze only 3 of 6. No third exam: a "no" of the judges refuses, a "fine" releases nothing, the person is the only judge of gaze. Recorded in README and north star at `99f76a57`, review 1 runs | claude/T-172-judges-exam |
 | T-156 | PR 183: config, sim and balance done at `e50491d5`; a fresh builder cures the eight client tests on the same branch, no limit loosened; then review 1 | claude/T-156-ability-times |
 | T-105 | PR 179: refused by the attacker at `8c219b58` (a waiting payment falls out of the limit; `Finish` on money back; one broken store delays the other; five gaps in tests); repair runs, then two fresh reviews of the whole (strict). Decided: money that was taken is never refused by the own monthly limit, it is counted | claude/T-105-purchases |
-| T-164 | PR 176: refused by both reviewers at `0db3461c`, repair A to H runs; then the whole change is reviewed again (strict) | claude/T-164-player-names |
+| T-164 | PR 176: repaired at `49a6a121` (A to H), the whole is reviewed again by an attacker and a second fresh reviewer (strict) | claude/T-164-player-names |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
