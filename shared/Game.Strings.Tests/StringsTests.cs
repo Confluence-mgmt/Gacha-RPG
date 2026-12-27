@@ -181,7 +181,7 @@ namespace Game.Strings.Tests
                 Assert.Equal(stage.Groups[3].Value.Trim(), table.Text("quests.about." + stage.Groups[1].Value));
             }
 
-            var enemies = Regex.Matches(part, @"^\| `(en_\w+)`(?:, `(en_\w+)`)? \| [^|]* \| ([^|]+) \|", RegexOptions.Multiline);
+            var enemies = Regex.Matches(part, @"^\| `(en_\w+)`(?:, `(en_\w+)`)? \|[^|]*\| ([^|]+) \|", RegexOptions.Multiline);
             Assert.Equal(16, enemies.Count);
             foreach (Match enemy in enemies)
             {

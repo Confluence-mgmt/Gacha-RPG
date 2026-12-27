@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Game.App;
 using Game.BattleView;
 using Game.Sim;
 using Game.UiKit;
@@ -106,7 +107,16 @@ namespace Game.BattleOverlay.Tests
                 if (Desk.Width(full, "small") <= 222) Assert.AreEqual(full, name);
             }
             foreach (var enemy in Fights.Config.Tables.EnemyTable.All) Assert.LessOrEqual(Desk.Width(words.NameOf(enemy.Id), "label"), 355, enemy.Id); // up to its signs, which begin at 497
-            foreach (var enemy in Fights.Config.Tables.EnemyTable.All) Assert.LessOrEqual(Desk.Width(words.NameOf(enemy.Id), "small"), 220, enemy.Id);
+            // Over a head and in the strip: every enemy that has a name, also one that no fight has yet.
+            var enemies = WordFiles.In(Fights.InRepo("")).SelectMany(file => JObject.Parse(File.ReadAllText(Fights.InRepo(file))).Properties()).Select(p => p.Name).Where(id => id.StartsWith("enemy.", StringComparison.Ordinal)).Select(id => id.Substring(6)).ToArray();
+            CollectionAssert.IsSubsetOf(new[] { "en_bell_warden", "en_ember_hound", "en_tide_cantor" }, enemies);
+            foreach (var enemy in enemies)
+            {
+                Assert.LessOrEqual(Desk.Width(words.NameOf(enemy), "label"), 355, enemy);
+                Assert.LessOrEqual(Desk.Width(words.ShortNameOf(enemy), "small"), 232, enemy); // as wide as its place in EnemyTag
+                StringAssert.StartsWith(words.ShortNameOf(enemy), words.NameOf(enemy));
+            }
+            Assert.AreEqual(("Gorvane", "Harrec", "Saint Maelis", "War Hound"), (words.ShortNameOf("en_bell_warden_l15"), words.ShortNameOf("en_root_regent_l60"), words.ShortNameOf("en_tide_cantor_l35"), words.ShortNameOf("en_ember_hound")));
             foreach (var stage in Fights.Config.Tables.StageTable.All) Assert.LessOrEqual(Desk.Width(words.NameOfStage(stage.Id), "label"), 903, stage.Id);
             foreach (var stage in Fights.Config.Tables.StageTable.All) Assert.LessOrEqual(Desk.Width(words.NameOfStage(stage.Id), "title"), 920, stage.Id);
         }

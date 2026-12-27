@@ -467,6 +467,7 @@ namespace Game.Story.Tests
                 _menu.Pass(50);
                 foreach (var id in new[] { MenuFrame.Main, "Look", "Story", "Next", MenuFrame.Back }) Assert.IsFalse(_menu.Tap(id), id + " after " + (ms + 50));
             }
+            Assert.IsTrue(_menu.Desk.PopUp is { HasClose: false } && !_menu.Has(MenuFrame.Close), "a breath has nothing to close");
             Assert.IsTrue(_menu.Desk.BackPressed(), "the back gesture is taken too");
             Assert.IsTrue(_menu.Desk.Page is PreparePage);
             _menu.Pass(350);
