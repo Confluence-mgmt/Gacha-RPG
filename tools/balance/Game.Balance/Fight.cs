@@ -59,9 +59,11 @@ public static class Fight
         {
             careful?.Look(state, inputs);
             var payments = GaugeSources.PaymentsAfter(state);
+            // Before the step too: whoever falls in it has lost his protection after it.
+            var weakened = state.Units.Select(IsWeakened).ToArray();
             battle.Step(inputs.ToArray());
             log.WaveTicks[state.Wave]++;
-            Read(config, battle, payments, log, uses);
+            Read(config, battle, payments, weakened, log, uses);
         }
 
         log.Won = state.Outcome == BattleOutcome.Victory;
@@ -71,7 +73,10 @@ public static class Fight
         return log;
     }
 
-    private static void Read(GameConfig config, Battle battle, List<GaugeSources.Payment> payments, FightLog log, UseCounter uses)
+    /// <summary>What makes its blows weaker, and what makes blows on it weaker.</summary>
+    private static (bool Attack, bool Protected) IsWeakened(UnitState unit) => (unit.Stats[StatKind.AttackDown] > 0, unit.Stats[StatKind.DamageTakenDown] > 0);
+
+    private static void Read(GameConfig config, Battle battle, List<GaugeSources.Payment> payments, (bool Attack, bool Protected)[] before, FightLog log, UseCounter uses)
     {
         var state = battle.State;
         var events = Enumerable.Range(0, battle.Events.Count).Select(i => battle.Events[i]).ToList();
@@ -85,7 +90,7 @@ public static class Fight
             {
                 case BattleEventType.Hit when e.Target < state.PlayerCount && (e.Flags & (HitFlags.Missed | HitFlags.Immune)) == 0:
                     UnitState source = state.Units[e.Source], target = state.Units[e.Target];
-                    if (source.Stats[StatKind.AttackDown] > 0 || target.Stats[StatKind.DamageTakenDown] > 0) break;
+                    if (before[e.Source].Attack || before[e.Target].Protected || IsWeakened(source).Attack || IsWeakened(target).Protected) break;
                     var skill = config.Tables.SkillTable.All[e.ActionId - 1].Id;
                     if (!log.Taken.TryGetValue((skill, e.Target), out var taken)) log.Taken[(skill, e.Target)] = taken = new();
                     taken.ShareBp += e.Extra * 10_000 / target.MaxHealth;
