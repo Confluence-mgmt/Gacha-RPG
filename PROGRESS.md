@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T06:40Z | T-116 is approved
+Heartbeat: 2026-12-27T06:41Z | T-102 follow-up started
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -32,7 +32,7 @@ Enough to pick each one up again after a crash.
 | (Home and Battle APPROVED by the person apart from the tank: portrait cut off, body too small, R77; 1.59 of 4 dollars; then tests, contrast, judge, PR) T-076 painted look of the menus (R72): ae3b3f273b87c19ae builds, at most 4 dollars; PICKED: direction A (R74); no proposal B, no bells, Summon is a portal. New Home, then Battle, then a fresh judge, then the PR. After it T-136 (portal, no bells). T-128 (words for the ten kits, first-ten.md) starts with the next free place. | worker | - | claude/T-076-look | ../Gacha-RPG-T-076 |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
 | T-082: raid page on main (548b69e). Raid fight PR 149 d4c5c79 REFUSED (06:35Z, three small findings, scratchpad/T-082-fight-review.md); a92274ed99fd9785a repairs, then a1f56d52bd3acc4ad looks again; after the merge a Unity run must show TheFightOfTheServerAndTheWayBack and the picture room-host. Then part 3, the arena, by a92274ed99fd9785a. Open: a goodbye without a code can leave a lobby joined from another phone (server should say when a seat was taken) | reviewer | a1f56d52bd3acc4ad | claude/T-082-raid-fight | ../Gacha-RPG-T-082 |
-| T-102 follow-up, one small PR on a new branch claude/T-102-second: the six points in scratchpad/T-102-followups.md (tests for the second start and the log folder, one warning line, install-unity.sh downloads again when the transfer breaks) | worker | a0b7584ba83e5237b, with the next free place | - | - |
+| T-102 follow-up, one small PR on a new branch claude/T-102-second: the six points in scratchpad/T-102-followups.md (tests for the second start and the log folder, one warning line, install-unity.sh downloads again when the transfer breaks) | worker | a0b7584ba83e5237b, since 06:45Z | claude/T-102-second | ../Gacha-RPG-T-102 |
 | T-116 (APPROVED a98e9a2, 06:58Z, merging); left: afaf56325992e7d07 reads only the new lines, then merge) link an account and get it back on a new phone: server (first of T-103 to T-127) BUILT: PR 143 faf0876 green; strict review: first fresh agent runs since 02:45Z, second with the next free place (they judge: FeatureTests list for SignInService, a secret stored in part goes unnoticed, trigger on logins) | worker | - | claude/T-116-linking | ../Gacha-RPG-T-116 |
 
 ## Order into main
