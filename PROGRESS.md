@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T08:46Z | T-155: the way of motion; film 5 is with the person
+Heartbeat: 2026-12-27T08:46Z | Blind judge of film 5
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -56,7 +56,7 @@ Collect here, best first, each with its path; one message, no questions that res
 - Kaeda film without blinding (scratchpad/motion/kaeda_proof4.mp4): SENT 07:15Z; ask how it feels; later with real movement
 - Kaeda's three showcases (scratchpad/kaeda/showcase_kaeda.png): SENT 07:30Z; blind judge: right order, 96% sure, 5.5 / 7.5 / 8. Mended Super Arts (showcase_kaeda_2.png, right) SENT 08:10Z. ASK: yes for the other nine?
 - cost: about 13.50 of 39 spent at 08:20Z; the other nine 16 to 20 dollars in all (drawings, three showcases each with the better model): fits, about 6 left for giants and effects
-- Kaeda has 22 drawings of her own now (scratchpad/motion/body_sheet_kaeda.png), film 5 with all her attacks (kaeda_proof5_small.mp4, keys5.png) SENT 09:05Z; blind judge asked; weak points in the report: few in-betweens, coat and hair still in a hold, run is one drawing, flicker in the storm of the Super Arts
+- Kaeda has 22 drawings of her own now (scratchpad/motion/body_sheet_kaeda.png), film 5 with all her attacks (kaeda_proof5_small.mp4, keys5.png) SENT 09:05Z; blind judge: Super Arts 9 for impact, True Arts 8, Attack and Hurt 4 (giant hurts without moving, finishes look alike, orange on orange) -> film 6; weak points in the report: few in-betweens, coat and hair still in a hold, run is one drawing, flicker in the storm of the Super Arts
 - what was merged
 
 While away: check-ins run as a background timer of 50 minutes, because reminders are refused as long as the computer is attached. Kaeda is the pattern: the other nine are bought only after the person has seen hers. Everything that costs nothing goes on.
