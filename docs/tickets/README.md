@@ -110,7 +110,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | merged |
 | T-103 | The price list for real money | parallel | none | merged |
 | T-104 | Crystals owed after a refund | serial | none | todo |
-| T-105 | The book of purchases | serial | T-103 | todo |
+| T-105 | The book of purchases | serial | T-103 | in flight |
 | T-106 | Purchases of Apple are checked | parallel | T-105 | todo |
 | T-107 | Purchases of Google are checked | parallel | T-105 | todo |
 | T-108 | A refund takes back what it gave | serial | T-104, T-105 | todo |
@@ -144,7 +144,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | merged |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | in flight |
 | T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | merged |
-| T-139 | Story scenes that can be skipped | parallel | T-138 | approved c6f4f45e9fdde2643712bc945c16207bd6800d64 |
+| T-139 | Story scenes that can be skipped | parallel | T-138 | merged |
 | T-140 | The first three worlds get their names and lines | serial | T-139 | todo |
 | T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140, T-156 | todo |
 | T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140 | todo |
