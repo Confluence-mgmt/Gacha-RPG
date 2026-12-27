@@ -187,14 +187,13 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
         using var fourth = await third.AgainAsync();
         await IsAsync(fourth, 2010, PlayerAgeBand.Child);
 
-        // What support has put right holds on this device too.
+        // What support has put right holds in that account, whatever this device remembers, and goes with it. Else a corrected account
+        // would be the way to make a phone forget a child: sign in there, delete it or be signed out.
         await ExecuteAsync(_privacy.Server.Database, "UPDATE privacy_players SET band = 3, correction = 1 WHERE player_id = @me", ("me", fourth.Id));
+        await IsAsync(fourth, 2001, PlayerAgeBand.Adult);
         await fourth.DeleteAsync(DeletionChoice.Now);
         using var fifth = await fourth.AgainAsync();
-        await IsAsync(fifth, 2001, PlayerAgeBand.Adult);
-        await fifth.DeleteAsync(DeletionChoice.Now);
-        using var sixth = await fifth.AgainAsync();
-        await IsAsync(sixth, 2020, PlayerAgeBand.Child); // and younger is possible after that as well
+        await IsAsync(fifth, 2001, PlayerAgeBand.Child);
 
         // An older band that came into the table past the calls does not replace what the device remembers.
         using var strange = await _privacy.PlayerAsync(AgeBand.Child);

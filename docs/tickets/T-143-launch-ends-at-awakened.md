@@ -8,7 +8,7 @@
 
 **Borrows:** `closed` with a reason, as banners and events have it; "Awakened is grown, not pulled" in the validator and in the summon
 
-**Owns:** `config/units.json`, `config/growth.json`, `config/stages.json`, `config/arena.json`, `config/combat.json`, `config/banners.json`, `config/schemas/stages.schema.json`, `config/README.md`, `shared/Game.Config/Content.cs`, `shared/Game.Config/Enums.cs`, `shared/Game.Config/CombatRules.cs`, `shared/Game.Config/Economy.cs`, `shared/Game.Config/Goods.cs`, `shared/Game.Config/Story.cs`, `sim/Game.Sim.FromConfig/`, `tools/validator/`, `server/Game.Server/Progress/`, `tools/balance/party.json`, `client/Assets/Game/Units/Logic/`, `client/Assets/Game/Menu/Logic/` and the tests of these
+**Owns:** `server/Game.Server/Growth/`, `shared/Game.Contracts/Progress/IProgressService.cs`, `tools/economy/`, `tools/balance/Game.Balance/Party.cs`, `config/units.json`, `config/growth.json`, `config/stages.json`, `config/arena.json`, `config/combat.json`, `config/banners.json`, `config/schemas/stages.schema.json`, `config/README.md`, `shared/Game.Config/Content.cs`, `shared/Game.Config/Enums.cs`, `shared/Game.Config/CombatRules.cs`, `shared/Game.Config/Economy.cs`, `shared/Game.Config/Goods.cs`, `shared/Game.Config/Story.cs`, `sim/Game.Sim.FromConfig/`, `tools/validator/`, `server/Game.Server/Progress/`, `tools/balance/party.json`, `client/Assets/Game/Units/Logic/`, `client/Assets/Game/Menu/Logic/` and the tests of these
 
 **Stays out of:** `sim/Game.Sim/`, kits and names of heroes, chances and prices of banners (T-144), what growing costs (T-145)
 

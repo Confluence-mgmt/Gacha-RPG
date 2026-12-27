@@ -40,7 +40,7 @@ Whoever hangs up ends the wait in steps 1 to 3. After that nothing outside ends 
 
 Always take locks in this order, so that two transactions never wait for each other:
 
-1. The advisory lock on a login secret (only Login; later also linking an account).
+1. The advisory lock on a login secret (Login, and signing in on a new phone: `Linking/`).
 2. Rows of `players`. The handler takes the caller's. A call that changes two players needs both locks taken by the handler in one statement, `WHERE id = ANY(...) ORDER BY id FOR NO KEY UPDATE`. The first ticket that needs it adds that to the handler. Never lock a second player inside a change.
 3. Everything else that belongs to the player. The player's lock already covers it, no more locks needed.
 4. Rows shared by many players (a guild, a raid), last, sorted by table name and then by id.
@@ -54,6 +54,7 @@ there one row is of several players: the one in `drop_fights`, for which the oth
 | A battle begins | `battles` (an old one ends, with `energy_payments` and `energy`), `progress...`, `energy`, `energy_payments`, `event_fights`, `battles` |
 | A battle or a room is won | `battles`, `drop_fights`, `drop_clears` and `drop_counters`, `units`, `event_fights`, `missions`, `progress...`, then all gifts at once: `wallet`, `units`, `equipment`, `mail`, and last the rank: `rank_xp`, with a new rank also `players`, `energy`, `progress_features` |
 | A room starts | The player is the host. `logins` of the guests `FOR KEY SHARE`, `energy`, `energy_payments`, `event_fights`, `room_fights`, `room_fighters`, `guild_wins`. This is the one place that holds rows of others: a guest's account cannot be deleted before the start is through (`AccountEraser` takes the logins first). It waits for no lock on a row of `players`, so nobody waits in a circle. A login of a guest waits for the commit |
+| Linking, signing in on a new phone, signing out | `logins`, `privacy_players`, `account_links`, `link_news`. All of the own player, but one: the unique index of `account_links` lets two accounts that link one login wait for each other. Each such change writes one row there, so nobody waits in a circle |
 | A room ends | Nobody's change, for everybody in it: `logins` `FOR KEY SHARE`, `room_fights`, `room_fighters`, `weekly_raid_weeks` in the order of the players. No row of `players`, as at the start |
 
 A lock is waited for 5 seconds at most, a statement runs 10 at most. Then the app gets `try_again`.
@@ -216,7 +217,8 @@ The server checks the config with the same code as `scripts/check.sh`, before it
 - We store SHA-256 of the secret and of the session token. Both are 256 random bits, so slow password hashing adds nothing.
 - The token is worked out from the secret and the request id. So a repeated login returns its first token, although we never stored it.
 - A session lasts 24 hours. A new login of the same device ends the one before. On `not_logged_in` the app logs in again with a new request id, then repeats its call with the old one.
-- Every call needs a session unless it says `[AllowAnonymous]`. Only `Login` does.
+- Every call needs a session unless it says `[AllowAnonymous]`. Only `Login` does, and `BeginSignIn` and `SignIn` of `Linking/`: the way back into an account with a login at Apple or Google.
+- An account can have several ways in, one row in `logins` for each phone.
 
 ## Limits
 

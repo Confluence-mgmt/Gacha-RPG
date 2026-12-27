@@ -25,15 +25,42 @@ public static class PrivacyStore
         await save.ExecuteNonQueryAsync(change.Cancel);
     }
 
-    /// <summary>What an account that was deleted said on one of the devices of this player.</summary>
-    public static async Task<AgeState> DeviceAgeAsync(Change change)
+    /// <summary>
+    /// The devices that lose their way into this account remember its band, or a new account on them would be the way to an older one.
+    /// Before their rows in "logins" go: those say which device it is. An older band never takes the place of a younger one, for a deleted
+    /// account as for one that signs the device out: either would make a phone forget a child. A correction by support is not kept: it
+    /// belongs to the account that support looked at.
+    /// </summary>
+    /// <param name="logins">Which rows of the player in "logins". Null: all.</param>
+    public static async Task KeepDeviceAgesAsync(Func<string, NpgsqlCommand> command, DateTimeOffset now, CancellationToken cancel, IReadOnlyCollection<long>? logins = null)
+    {
+        // Only a month, and the next one: the moment would lead from the next account on this device to this one, and a month that
+        // is too early would forget too early.
+        await using var keep = command(
+            $"""
+            INSERT INTO privacy_devices AS d (device, band, correction, kept_month)
+            SELECT {DeviceOfLogin}, p.band, 0, (date_trunc('month', @now AT TIME ZONE 'UTC') + interval '1 month')::date
+            FROM logins JOIN privacy_players p USING (player_id)
+            WHERE player_id = @me AND (@logins IS NULL OR logins.id = ANY(@logins)) AND p.band < @oldest
+            ON CONFLICT (device) DO UPDATE SET band = excluded.band, correction = 0, kept_month = excluded.kept_month, is_new = true
+            WHERE excluded.band <= d.band
+            """);
+        keep.Parameters.AddWithValue("oldest", (short)AgeBand.Adult);
+        keep.Parameters.AddWithValue("now", now.ToUniversalTime());
+        keep.Parameters.AddWithValue("logins", NpgsqlDbType.Array | NpgsqlDbType.Bigint, (object?)logins?.ToArray() ?? DBNull.Value);
+        await keep.ExecuteNonQueryAsync(cancel);
+    }
+
+    /// <summary>
+    /// The youngest band that accounts which are gone, or signed the device out, left on the devices of this player. For
+    /// <see cref="AgeState.JoinPhone"/>: it only makes younger, and does nothing in an account that support has corrected.
+    /// </summary>
+    /// <returns>Null: nothing is remembered.</returns>
+    public static async Task<AgeBand?> DeviceBandAsync(Change change)
     {
         await using var read = change.Command(
-            $"SELECT band, correction FROM privacy_devices WHERE device IN (SELECT {DeviceOfLogin} FROM logins WHERE player_id = @me)");
-        var age = AgeState.None;
-        await using var row = await read.ExecuteReaderAsync(change.Cancel);
-        while (await row.ReadAsync(change.Cancel)) age = age.Join(new((AgeBand)row.GetInt16(0), row.GetInt32(1)));
-        return age;
+            $"SELECT min(band) FROM privacy_devices WHERE device IN (SELECT {DeviceOfLogin} FROM logins WHERE player_id = @me)");
+        return await read.ExecuteScalarAsync(change.Cancel) is short band ? (AgeBand)band : null;
     }
 
     public static async Task SaveAsync(Change change, RegionState region)

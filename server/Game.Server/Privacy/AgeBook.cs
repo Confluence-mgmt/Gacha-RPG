@@ -51,7 +51,7 @@ public sealed record AgeState(AgeBand? Answer, int Correction = 0)
 
     /// <summary>
     /// When two accounts come together: the one that support corrected more often wins, else the youngest answer. Both must come
-    /// from our own database, never from a phone.
+    /// from our own database, never from a phone. Not for what a device remembers: a correction does not travel with it.
     /// </summary>
     public AgeState Join(AgeState other) =>
         Answer == null ? other
@@ -60,8 +60,9 @@ public sealed record AgeState(AgeBand? Answer, int Correction = 0)
         : this;
 
     /// <summary>
-    /// What comes from outside: the band a phone remembers after the app was installed again, or one from Apple or Google. It
-    /// only makes younger, and does nothing after a correction by support, or a mistyped answer would come back for ever.
+    /// What comes from outside, and what privacy_devices remembers: the band from before the app was installed again or the account
+    /// was lost, or one from Apple or Google. It only makes younger, and does nothing after a correction by support, or a mistyped
+    /// answer would come back for ever.
     /// </summary>
     /// <param name="said">Null: nothing.</param>
     public AgeState JoinPhone(AgeBand? said) => Join(new(said));

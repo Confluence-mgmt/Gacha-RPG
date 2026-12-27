@@ -45,6 +45,7 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
         await filler.FillAsync(anna, "anna", bert);
         await filler.FillAsync(bert, "bert", anna);
         await ExecuteAsync(database, "ALTER TABLE privacy_deletions DISABLE TRIGGER gone_stays; UPDATE privacy_deletions SET ends_at = '2026-12-20Z', latest_at = '2026-12-21Z', is_final = false, gone_at = NULL, gone_in = NULL WHERE player_id = @me; ALTER TABLE privacy_deletions ENABLE ALWAYS TRIGGER gone_stays", ("me", anna));
+        await ExecuteAsync(database, "UPDATE privacy_players SET band = 1 WHERE player_id = @me", ("me", anna)); // younger than an adult, so the device remembers it
         var before = await filler.RowsAsync();
         Assert.All(tables.Where(table => table.NoPlayersBecause == null && table.Where == null), table =>
             Assert.Contains(before, row => row.StartsWith(table.Name + ":", StringComparison.Ordinal) && row.Contains(anna.ToString(), StringComparison.Ordinal)));
