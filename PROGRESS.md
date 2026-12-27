@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T06:43Z | R90: the looks are final, now build
+Heartbeat: 2026-12-27T06:53Z | T-151: the check in six parts
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -44,7 +44,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-151 |
+| Ticket | T-152 |
 | Ruling | R91 |
 | Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
 
