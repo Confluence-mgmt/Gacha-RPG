@@ -41,7 +41,7 @@ Whoever hangs up ends the wait in steps 1 to 3. After that nothing outside ends 
 Always take locks in this order, so that two transactions never wait for each other:
 
 1. The advisory lock on a login secret (Login, and signing in on a new phone: `Linking/`).
-2. Rows of `players`. The handler takes the caller's. A call that changes two players needs both locks taken by the handler in one statement, `WHERE id = ANY(...) ORDER BY id FOR NO KEY UPDATE`. The first ticket that needs it adds that to the handler. Never lock a second player inside a change.
+2. Rows of `players`. The handler takes the caller's. A call that changes two players takes both in one statement, in the order of their ids: `ChangeAsync(call, request, findOther, change)`, see `Game.Server/AccountChoice/README.md`. Never lock a second player inside a change.
 3. Everything else that belongs to the player. The player's lock already covers it, no more locks needed.
 4. Rows shared by many players (a guild, a raid), last, sorted by table name and then by id.
 5. The advisory locks 63 of the admin page (one gift, or the list of gifts), after the player's lock and never before it.
@@ -55,6 +55,7 @@ there one row is of several players: the one in `drop_fights`, for which the oth
 | A battle or a room is won | `battles`, `drop_fights`, `drop_clears` and `drop_counters`, `units`, `event_fights`, `missions`, `progress...`, then all gifts at once: `wallet`, `units`, `equipment`, `mail`, and last the rank: `rank_xp`, with a new rank also `players`, `energy`, `progress_features` |
 | A room starts | The player is the host. `logins` of the guests `FOR KEY SHARE`, `energy`, `energy_payments`, `event_fights`, `room_fights`, `room_fighters`, `guild_wins`. This is the one place that holds rows of others: a guest's account cannot be deleted before the start is through (`AccountEraser` takes the logins first). It waits for no lock on a row of `players`, so nobody waits in a circle. A login of a guest waits for the commit |
 | Linking, signing in on a new phone, signing out | `logins`, `privacy_players`, `account_links`, `link_news`. All of the own player, but one: the unique index of `account_links` lets two accounts that link one login wait for each other. Each such change writes one row there, so nobody waits in a circle |
+| Going on with another account | The own account and the other one, both locked. `account_choices` of the own one, then the other one's as when signing in. `ChoicesJob` skips rows that are held |
 | A room ends | Nobody's change, for everybody in it: `logins` `FOR KEY SHARE`, `room_fights`, `room_fighters`, `weekly_raid_weeks` in the order of the players. No row of `players`, as at the start |
 
 A lock is waited for 5 seconds at most, a statement runs 10 at most. Then the app gets `try_again`.

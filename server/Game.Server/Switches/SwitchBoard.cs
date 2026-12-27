@@ -27,6 +27,7 @@ internal sealed class SwitchBoard(ShopsOfConfig shops, SummonBook banners)
     /// <summary>The first word of the name of a call or the Feature of its [Switch], and what the founder calls it. WeeklyRaid has no such call, the rooms ask for it (RoomSwitch). Privacy and logins are not here: nothing closes them.</summary>
     public static IReadOnlyDictionary<string, string> Features { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["AccountChoice"] = "Two accounts for one login at Apple or Google: seeing both and changing to the other one",
         ["Arena"] = "The Arena: new fights, teams and opponents",
         ["Battles"] = "New battles",
         ["Box"] = "Mailbox, locks and teams",
