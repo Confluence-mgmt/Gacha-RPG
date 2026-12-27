@@ -144,7 +144,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | in flight |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | in flight |
 | T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | merged |
-| T-139 | Story scenes that can be skipped | parallel | T-138 | in flight |
+| T-139 | Story scenes that can be skipped | parallel | T-138 | review |
 | T-140 | The first three worlds get their names and lines | serial | T-139 | todo |
 | T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140, T-156 | todo |
 | T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140 | todo |
@@ -155,7 +155,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | todo |
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146 | todo |
 | T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147 | todo |
-| T-150 | A way back after a link was taken off | serial | T-116 | in flight |
+| T-150 | A way back after a link was taken off | serial | T-116 | review |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
