@@ -120,8 +120,83 @@ public sealed class DeedsTests
         Assert.Equal((1, 0), (good.WhileSilent, good.TakenOver));
 
         Assert.Equal(2, Play(played, _ => { }, Off).Wrong.Count(why => why.Contains("the player was there", StringComparison.Ordinal)));
-        foreach (var from in new[] { 0, 20, 143, 190, 300 }) // another time, or not long enough
+        foreach (var from in new[] { 0, 20, 118, 190, 300 }) // another time, or not long enough
             Assert.Equal(2, Play(played, phone => phone.Holes.Enqueue(new(from, from + 120, 4_000)), Off).Wrong.Count);
+    }
+
+    /// <summary>The server may be 0.2 seconds ahead of the clock of the line, and no more.</summary>
+    [Fact]
+    public void AutoInAHoleWaitsThreeSeconds()
+    {
+        foreach (var (from, wrong) in new[] { (117, 0), (118, 2) })
+            Assert.Equal(wrong, Play([Auto(201, AutoSlot.Skill), Auto(231, AutoSlot.Skill, AutoMode.Off)], phone => phone.Holes.Enqueue(new(from, 225, 4_000)), Off).Wrong.Count);
+    }
+
+    /// <summary>In the hole the player taps just what auto does there, or what it gives back, and both arrive when it is over.</summary>
+    [Fact]
+    public void ATapInAHoleIsNotTheTakeover()
+    {
+        foreach (var (seen, mode) in new[] { (197, AutoMode.On), (220, AutoMode.On), (220, AutoMode.Off), (220, AutoMode.BossOnly) })
+        {
+            var good = Play([Auto(201, AutoSlot.Skill), Auto(228, AutoSlot.Skill, AutoMode.Off), Auto(228, AutoSlot.Skill, mode)], phone => InHole(phone, new(105, 225, 4_000), (seen, mode)), Off);
+            Assert.Empty(good.Wrong);
+            Assert.Equal(1, good.WhileSilent);
+        }
+        // The tap is swallowed, or one comes that nobody tapped.
+        BattleInput[] played = [Auto(201, AutoSlot.Skill), Auto(228, AutoSlot.Skill, AutoMode.Off)];
+        Assert.Single(Play(played, phone => InHole(phone, new(105, 225, 4_000), (197, AutoMode.On)), Off).Wrong);
+        Assert.Single(Play([.. played, Auto(228, AutoSlot.Skill)], phone => phone.Holes.Enqueue(new(105, 225, 4_000)), Off).Wrong);
+        // The hole was over before auto did anything, and the player switches on and off.
+        var none = Play(played, phone => InHole(phone, new(105, 190, 2_900), (197, AutoMode.On), (226, AutoMode.Off)), Off);
+        Assert.Empty(none.Wrong);
+        Assert.Equal(0, none.WhileSilent);
+    }
+
+    /// <summary>One hole explains one takeover, of everything at once, and nothing goes back before the server has heard the phone again.</summary>
+    [Fact]
+    public void AHoleExplainsOneTakeover()
+    {
+        static void Hole(PhoneFacts phone) => phone.Holes.Enqueue(new(105, 225, 4_000));
+        BattleInput[] once = [Auto(201, AutoSlot.Skill), Auto(231, AutoSlot.Skill, AutoMode.Off)];
+        Assert.Equal(2, Play([.. once, Auto(240, AutoSlot.Skill), Auto(250, AutoSlot.Skill, AutoMode.Off)], Hole, Off).Wrong.Count);
+        Assert.Equal(2, Play([Auto(201, AutoSlot.Skill), Auto(225, AutoSlot.Skill, AutoMode.Off)], Hole, Off).Wrong.Count);
+        Assert.NotEmpty(Play(once, Hole, Off, Auto(6, AutoSlot.Arts, AutoMode.Off)).Wrong); // the other slot stays off
+        Assert.Empty(Play([Auto(201, AutoSlot.Skill), Auto(201, AutoSlot.Arts), Auto(231, AutoSlot.Skill, AutoMode.Off), Auto(231, AutoSlot.Arts, AutoMode.Off)], Hole, Off, Auto(6, AutoSlot.Arts, AutoMode.Off)).Wrong);
+    }
+
+    /// <summary>Auto took over in the hole, the phone hung up before it was over, and came back: all has to be as it was before the hole.</summary>
+    [Fact]
+    public void WhoComesBackAfterAHoleFindsAutoAsItWas()
+    {
+        static void Both(PhoneFacts phone)
+        {
+            phone.Holes.Enqueue(new(105, null, 4_000));
+            phone.Absences.Add(new(220, Gone.HangsUp) { Back = 300 });
+        }
+        Assert.Empty(Play([Auto(201, AutoSlot.Skill), Auto(301, AutoSlot.Skill, AutoMode.Off)], Both, Off).Wrong);
+        Assert.Contains("not as it was", Assert.Single(Play([Auto(201, AutoSlot.Skill)], Both, Off).Wrong));
+    }
+
+    /// <summary>It is lost in tick 100, and its last message got through in 95. A server that waits for 2 seconds would come in 155.</summary>
+    [Fact]
+    public void AutoWaitsThreeSecondsAfterTheLastMessage()
+    {
+        foreach (var how in Enum.GetValues<Gone>())
+            foreach (var (tick, wrong) in new[] { (155, 1), (178, 1), (179, 0), (200, 0) })
+                Assert.Equal(wrong, Play([Auto(tick, AutoSlot.Skill)], phone => phone.Absences.Add(new(100, how) { Heard = 95 }), Off).Wrong.Count);
+    }
+
+    /// <summary>60 fights of a third of a minute are 20 minutes, so 2, and 5 more for bad luck.</summary>
+    [Fact]
+    public void TheHolesOfALongRunAreCountedByTheMinute()
+    {
+        foreach (var (count, isGood) in new[] { (7, true), (8, false) })
+        {
+            RoomFacts[] rooms = [.. Enumerable.Range(0, 60).Select(i => i >= count ? Room([], _ => { })
+                : Room([Auto(201, AutoSlot.Skill), Auto(231, AutoSlot.Skill, AutoMode.Off)], phone => phone.Holes.Enqueue(new(105, 225, 4_000)), Off))];
+            foreach (var room in rooms) room.Saved = new(default, "won", Length, 0);
+            Assert.Equal(isGood, Judge.Of(rooms, new(), []).Deeds.IsGood);
+        }
     }
 
     [Fact]
@@ -182,6 +257,17 @@ public sealed class DeedsTests
         phone.Played = new(Length, true, [.. first, .. played], [(0, 0, [AutoMode.On, AutoMode.On, AutoMode.On])]);
         what(phone);
         return room;
+    }
+
+    private static void InHole(PhoneFacts phone, Hole hole, params (int Seen, AutoMode Mode)[] taps)
+    {
+        phone.Holes.Enqueue(hole);
+        foreach (var (seen, mode) in taps)
+        {
+            var tap = new TapFact(seen, 0, InputAction.SetAuto, Auto(0, AutoSlot.Skill, mode).TargetSlot);
+            tap.Answer(null);
+            phone.Taps.Enqueue(tap);
+        }
     }
 
     private static BattleInput Skill(int tick) => new(tick, 0, 0, InputAction.Skill, BattleInput.AnyTarget);

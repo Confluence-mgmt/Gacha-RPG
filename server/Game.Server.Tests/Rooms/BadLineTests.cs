@@ -57,6 +57,44 @@ public sealed class BadLineTests(PostgresFixture postgres)
         Assert.Equal(ann.Battle!.StateHash(), bob.Battle!.StateHash());
     }
 
+    /// <summary>
+    /// The app is in the background and its main thread stands still, but MagicOnion's client goes on sending its own beat. The line is alive, so the connection stays. The app is not, so auto plays:
+    /// it takes over once and does not go off and on with each beat.
+    /// </summary>
+    [Fact]
+    public async Task AnAppThatStandsStillIsNotThereAlthoughItsLineIs()
+    {
+        await using var server = await RoomServer.StartAsync(postgres, AsShipped);
+        var app = new AppThread();
+        var ann = await (await server.PlayerAsync(connected: false)).ConnectAsync(app: app);
+        var bob = await server.PlayerAsync();
+        await PlayAsync(server, ann, bob);
+        var phone = PhoneOf(server, ann)!;
+        await BeatAsync(server, ann, bob);
+        app.Freeze();
+        server.Phones.TryRemove(ann, out _);
+        var (from, last) = (server.Room(bob)!.Fight!.Tick, phone.HeardAt);
+        for (var i = 1; i <= 25; i++)
+        {
+            await BeatAsync(server, bob);
+            await server.UntilAsync(() => phone.LineAt == server.Knobs.Now || phone.IsGone, what: "the own beat of the phone");
+            Assert.False(phone.IsGone, $"cut after {i} seconds");
+        }
+        await server.PassAsync(100);
+        var mine = bob.Inputs.Where(input => input.PlayerSlot == ann.Room!.You && input.Tick > from).ToArray();
+        Assert.InRange(Assert.Single(mine.Select(input => input.Tick).Distinct()) - from, 85, 97); // once, whatever was off
+        Assert.Equal((AutoMode.On, false, last), (ModeOf(bob, ann, AutoSlot.Skill), bob.Room!.Seats[0].Here, phone.HeardAt));
+
+        // The app goes on, and its answers with it.
+        app.Thaw();
+        await server.UntilAsync(() => phone.HeardAt == server.Knobs.Now, what: "the answers");
+        server.Phones[ann] = 0;
+        await server.PassAsync(100);
+        Assert.Equal((AutoMode.Off, true), (ModeOf(bob, ann, AutoSlot.Skill), bob.Room.Seats[0].Here));
+        Assert.Equal(2 * mine.Length, bob.Inputs.Count(input => input.PlayerSlot == ann.Room!.You && input.Tick > from));
+        Assert.Equal((null, null, false), (ann.Wrong, ann.Closed, phone.IsGone));
+    }
+
     /// <summary>Slower than the server asks, so the answer to its newest question is never there. That is no reason to end anything, for ever.</summary>
     [Fact]
     public async Task ASteadyLineOfOneAndAHalfSecondsIsNeverCut()
@@ -143,6 +181,12 @@ public sealed class BadLineTests(PostgresFixture postgres)
     {
         var (ann, tunnel) = await InTunnelAsync(server);
         var bob = await server.PlayerAsync();
+        await PlayAsync(server, ann, bob);
+        return (ann, bob, tunnel);
+    }
+
+    private static async Task PlayAsync(RoomServer server, RoomPlayer ann, RoomPlayer bob)
+    {
         await server.RoomAsync("r_tough", ann, bob);
         await server.ReadyAsync(ann, bob);
         for (var i = 0; i < 3; i++) await BeatAsync(server, ann, bob);
@@ -150,7 +194,6 @@ public sealed class BadLineTests(PostgresFixture postgres)
         await server.UntilAsync(() => ann.Fight is not null && bob.Fight is not null, what: "the fight");
         await ann.DoAsync(hub => hub.Tap(AutoTap(ann, AutoSlot.Skill, AutoMode.Off)));
         await server.PassAsync(200);
-        return (ann, bob, tunnel);
     }
 
     private static async Task<(RoomPlayer Player, Tunnel Tunnel)> InTunnelAsync(RoomServer server)

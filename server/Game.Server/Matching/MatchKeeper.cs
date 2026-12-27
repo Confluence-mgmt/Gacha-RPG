@@ -53,6 +53,11 @@ public sealed class MatchKeeper(
         get { lock (_gate) return _queue.Waiting.Count; }
     }
 
+    internal IReadOnlyList<MatchPhone> Phones
+    {
+        get { lock (_gate) return [.. _open.Values]; }
+    }
+
     public long Now => clock.Now();
 
     /// <summary>What is remembered of a player who left or was lost. Null: nothing.</summary>

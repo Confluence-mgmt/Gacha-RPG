@@ -36,7 +36,7 @@ players stand in an ordinary lobby and see why.
 - **Never two connections to the database at once.** Whoever holds one and waits for a second can bring the whole server to a stop when many do it together, as after every restart. `JoinsAtOnce`
   joins ask at the same time, the others wait their turn.
 - A phone that is not the newest of its player stays only while it waits. `_open` has every connection, and `MostPhones`, the idle cut and the stop go over that.
-- A phone of which nothing was heard for 3 seconds is put into no group, and keeps its place: it may be in a tunnel, and the others would wait for it. After 10 seconds its connection ends, and with it its place (`Rooms/README.md`).
+- A phone whose app said nothing for 3 seconds is put into no group, and keeps its place: it may be in a tunnel, and the others would wait for it. After 10 seconds its connection ends, and with it its place (`Rooms/README.md`).
 - Leaving counts, in the line and in the room before the first fight, and so does not coming. Too often costs a pause. In the line a lost connection is free.
 - Everything is in memory. A server that stops says `matching_server_stops`, and the next one starts with an empty line. With a second server each has a line of its own: then a region needs one server for it.
 - Every number of balance is in `MatchTerms`; `MatchSettings` says only what the server can bear. How long a round takes with many: `MatchSpeedTests`.

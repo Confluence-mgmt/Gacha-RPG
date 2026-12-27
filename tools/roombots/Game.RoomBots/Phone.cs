@@ -139,7 +139,7 @@ public sealed class Phone : IRoomHubReceiver, IAsyncDisposable
         lock (_gate)
         {
             (_taps, _waiting) = (null, null);
-            _facts.Absences.Add(new(Tick, how));
+            _facts.Absences.Add(new(Tick, how) { Heard = _line?.HeardAt });
         }
         if (how == Gone.FallsSilent) _line?.FallSilent();
         else _line?.HangUp();

@@ -80,7 +80,7 @@ public sealed partial class RoomKeeper(
     public void Gone(RoomPhone phone, bool wasSilent = false)
     {
         // When we have ended it, only what it said itself is a sign of life. Else a silent phone would get more time whenever a newer one comes.
-        phone.Gone(wasSilent || phone.ClosedFor is not null ? phone.HeardAt : clock.Now()); // first, so that a room it is just entering sees it
+        phone.Gone(wasSilent ? phone.LineAt : phone.ClosedFor is not null ? phone.HeardAt : clock.Now()); // first, so that a room it is just entering sees it
         _phones.TryRemove(new(phone.Player, phone));
         if (phone.Room is not { } room) return;
         room.Lost(phone, clock.Now());

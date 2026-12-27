@@ -70,6 +70,31 @@ public sealed class LiveMatchTests(PostgresFixture postgres)
         Assert.Equal(0, server.Line().WaitingCount);
     }
 
+    /// <summary>Waiting is silence of the player, not of the phone: whoever only answers the server keeps the place and gets a group. Whoever is in a tunnel for 10 seconds has lost both, line and place.</summary>
+    [Fact]
+    public async Task WhoOnlyAnswersKeepsThePlaceAndATunnelLosesIt()
+    {
+        await using var server = await MatchServer.StartAsync(postgres, (RoomKnobs.HandBeats, "yes"), ("Rooms:HeartbeatMs", "1000"), ("Rooms:PhoneSilentMs", "10000"));
+        var tunnel = new Tunnel(() => server.Knobs.Now);
+        var lost = await new Seeking(server, await server.PlayerAsync(connected: false)).ConnectAsync(through: tunnel);
+        var all = await server.SeekersAsync(4);
+        await lost.JoinAsync();
+        await MatchServer.JoinAsync(all);
+        tunnel.IsDark = true;
+        var ids = all.Select(one => one.Id).ToHashSet();
+        for (var i = 1; i <= 12; i++)
+        {
+            if (i != 11) Assert.Equal(i <= 10 ? 5 : 4, server.Line().WaitingCount);
+            server.Knobs.Move(1_000);
+            server.Knobs.Beats.Advance(TimeSpan.FromSeconds(1));
+            await server.UntilAsync(() => server.Line().Phones.Where(phone => ids.Contains(phone.Player)).All(phone => phone.Line.HeardAt == server.Knobs.Now), what: "the answers");
+            if (i == 11) await server.UntilAsync(() => server.Line().WaitingCount == 4, what: "the one in the tunnel is out");
+        }
+        await server.LookAsync();
+        await server.UntilAsync(() => all.All(one => one.Found is not null), what: "the group");
+        Assert.Null(lost.Found);
+    }
+
     /// <summary>Whoever hangs up is out of the line at once, and whoever comes on another phone is there once.</summary>
     [Fact]
     public async Task NoGhosts()

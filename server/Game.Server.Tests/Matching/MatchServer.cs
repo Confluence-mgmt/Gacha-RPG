@@ -120,9 +120,11 @@ internal sealed class Seeking(RoomServer server, RoomPlayer player) : IMatchHubR
 
     public Seeking OtherPhone() => new(server, player);
 
-    public async Task<Seeking> ConnectAsync(IMagicOnionSerializerProvider? serializer = null)
+    public async Task<Seeking> ConnectAsync(IMagicOnionSerializerProvider? serializer = null, Tunnel? through = null)
     {
-        _channel = GrpcChannel.ForAddress(server.Address, new() { HttpHandler = new SocketsHttpHandler { UseProxy = false }, DisposeHttpClient = true });
+        var network = new SocketsHttpHandler { UseProxy = false };
+        if (through is not null) network.ConnectCallback = through.ConnectAsync;
+        _channel = GrpcChannel.ForAddress(server.Address, new() { HttpHandler = network, DisposeHttpClient = true });
         _hub = await StreamingHubClient.ConnectAsync<IMatchHub, IMatchHubReceiver>(_channel, this, StreamingHubClientOptions.CreateWithDefault(callOptions: new(new() { { "authorization", "Bearer " + player.Account.Token } }), serializerProvider: serializer));
         return this;
     }

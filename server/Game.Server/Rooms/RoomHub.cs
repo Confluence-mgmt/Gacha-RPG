@@ -70,7 +70,7 @@ public sealed class RoomHub(RoomKeeper keeper) : StreamingHubBase<IRoomHub, IRoo
         var player = SessionAuthentication.PlayerIdOrNull(http.User) ?? throw RefusedException.NotLoggedIn();
         var phone = _phone = keeper.Open(player, ConnectionId, Client, http.Abort, SessionOf(http));
         _line = PhoneLine.Of(http);
-        _line.Watch(() => phone.Heard(keeper.Now));
+        _line.Watch(isApp => phone.Heard(keeper.Now, isApp));
         return default;
     }
 

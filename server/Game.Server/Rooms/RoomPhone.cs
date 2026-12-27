@@ -19,6 +19,7 @@ public sealed class RoomPhone(Guid player, Guid id, IRoomHubReceiver screen, Act
     private int _refused;
     private string? _closedFor;
     private long _heardAt = now;
+    private long _lineAt = now;
     private long _goneAt;
     private volatile bool _isGone;
     private volatile LiveRoom? _room;
@@ -43,8 +44,11 @@ public sealed class RoomPhone(Guid player, Guid id, IRoomHubReceiver screen, Act
     /// <summary>When it was there for the last time. Means something once it is gone.</summary>
     public long GoneAt => Volatile.Read(ref _goneAt);
 
-    /// <summary>When the last word came from it, also one that only its app says by itself.</summary>
+    /// <summary>When its app said something for the last time: a request, or the answer to our question. For auto (13.4) only this counts.</summary>
     public long HeardAt => Volatile.Read(ref _heardAt);
+
+    /// <summary>When anything at all came over its line. That keeps the connection, and with it the seat.</summary>
+    public long LineAt => Volatile.Read(ref _lineAt);
 
     /// <summary>The fight in which auto plays for it, because it says nothing although its connection is there. Changed with the gate of its room held.</summary>
     public Guid? QuietIn { get; set; }
@@ -55,7 +59,11 @@ public sealed class RoomPhone(Guid player, Guid id, IRoomHubReceiver screen, Act
     /// <summary>Since when it has been in no room, as the last look found it. Only for that look.</summary>
     public long? IdleSince { get; set; }
 
-    public void Heard(long at) => Volatile.Write(ref _heardAt, at);
+    public void Heard(long at, bool isApp = true)
+    {
+        Volatile.Write(ref _lineAt, at);
+        if (isApp) Volatile.Write(ref _heardAt, at);
+    }
 
     /// <summary>May this phone ask for one thing more now? Whoever goes on and on is cut off.</summary>
     /// <param name="weight">How many ordinary messages it is worth.</param>

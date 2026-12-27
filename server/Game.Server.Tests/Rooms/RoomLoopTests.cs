@@ -149,11 +149,11 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
         await server.UntilAsync(() => bob.Inputs.Any(input => input.PlayerSlot == 0), 33, "auto plays for her");
     }
 
-    /// <summary>A phone that says nothing any more, without hanging up: real time, but only as long as the server needs to be sure.</summary>
+    /// <summary>A phone that says nothing any more, without hanging up, and does not even answer.</summary>
     [Fact]
     public async Task ASilentPhoneIsGoneSinceItsLastSign()
     {
-        await using var server = await RoomServer.StartAsync(postgres, ("Rooms:HeartbeatMs", "200"), ("Rooms:PhoneSilentMs", "600"));
+        await using var server = await RoomServer.StartAsync(postgres, (RoomKnobs.HandBeats, "yes"), ("Rooms:HeartbeatMs", "200"), ("Rooms:PhoneSilentMs", "600"));
         var all = server.Server.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<MagicOnion.Server.MagicOnionOptions>>().Value;
         Assert.Equal((200.0, null), (all.StreamingHubHeartbeatInterval!.Value.TotalMilliseconds, all.StreamingHubHeartbeatTimeout)); // MagicOnion only asks: BadLineTests
 
@@ -166,7 +166,14 @@ public sealed class RoomLoopTests(PostgresFixture postgres)
         var phone = server.Keeper.Phones.Single();
         Assert.Equal(server.Knobs.Now, phone.HeardAt);
         server.Knobs.Move(2_000);
-        await server.UntilAsync(() => server.Keeper.PhoneCount == 0, what: "it is given up");
+        server.Knobs.Beats.Advance(TimeSpan.FromMilliseconds(599));
+        await Task.Delay(50);
+        Assert.False(phone.IsGone);
+        await server.UntilAsync(() =>
+        {
+            server.Knobs.Beats.Advance(TimeSpan.FromMilliseconds(1)); // again and again: the server may have begun to listen only after the first step
+            return server.Keeper.PhoneCount == 0;
+        }, what: "it is given up");
         Assert.Equal((true, server.Knobs.Now - 2_000), (phone.IsGone, phone.GoneAt));
     }
 

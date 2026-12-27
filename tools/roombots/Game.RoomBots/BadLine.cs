@@ -29,37 +29,15 @@ public sealed record LinePlan(int DelayMs, int JitterMs, int LossBp, ulong Seed)
 }
 
 /// <summary>
-/// Nothing from this phone reached the server for so long that auto may take over, and packets were really lost in that time. What the line itself saw, not what its plan makes likely.
-/// </summary>
-/// <param name="From">The tick on the screen when the last bytes reached the server. -1: before the fight.</param>
-/// <param name="To">When the next ones did. Null: the player hung up, fell silent or was through before that.</param>
-public sealed record Hole(int From, int? To, int Ms);
-
-/// <summary>
 /// A TCP connection as a phone on the way has it: everything comes late, in order, and what was lost comes much later. What is
 /// behind it waits too, because this is TCP. It can also fall silent: nobody hears anything, and nobody is told.
 /// </summary>
 public sealed class BadLine : Stream
 {
-    /// <summary>
-    /// The 3 seconds of 13.4, less one: this line sees bytes, and only a message is a sign of life for the server. What HTTP/2 says by itself can be the last that came through, and the last answer of the phone, which is
-    /// asked every second, is up to a second older.
-    /// </summary>
-    private const int LeastHoleMs = 2_000;
-
-    /// <summary>
-    /// A loss that explains 3 seconds without an answer. The server asks every second, so an answer comes at the most a second after the one before it, and what is more is held up on the way there or back: 2 seconds
-    /// for both, so in one of them a second, without what jitter and timers take. One loss alone never costs so much, it takes two in a row at least.
-    /// </summary>
-    private const int LeastHeldMs = 800;
-
     private readonly Socket _socket;
     private readonly Func<int> _screen;
-    private readonly Action<Hole> _found;
-    private readonly Lock _holes = new();
-    private readonly List<(long Sent, long Due)> _held = [];
-    private (long Ms, int Tick) _reached;
-    private bool _isTold;
+    private readonly LifeSigns _signs;
+    private readonly Frames _frames = new();
     private readonly NetworkStream _inner;
     private readonly LinePlan _plan;
     private readonly long _began = Stopwatch.GetTimestamp();
@@ -75,8 +53,8 @@ public sealed class BadLine : Stream
     /// <param name="found">Hears of each <see cref="Hole"/> when it is over.</param>
     public BadLine(Socket socket, LinePlan plan, Func<int>? screen = null, Action<Hole>? found = null)
     {
-        (_socket, _plan, _screen, _found) = (socket, plan, screen ?? (() => -1), found ?? (_ => { }));
-        _reached = (0, _screen());
+        (_socket, _plan, _screen) = (socket, plan, screen ?? (() => -1));
+        _signs = new(found ?? (_ => { }), _screen());
         socket.NoDelay = true;
         _inner = new(socket, ownsSocket: true);
         _ = SendAsync();
@@ -93,10 +71,13 @@ public sealed class BadLine : Stream
 
     public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
 
+    /// <summary>The tick on the screen when the last message of this phone reached the server.</summary>
+    public int HeardAt => _signs.LastTick;
+
     /// <summary>From now on nothing goes through, and the connection is still there.</summary>
     public void FallSilent()
     {
-        LookForHole(isOver: false);
+        _signs.End(Now);
         _isSilent = true;
     }
 
@@ -144,7 +125,7 @@ public sealed class BadLine : Stream
     {
         if (disposing && Interlocked.Exchange(ref _isDisposed, 1) == 0)
         {
-            LookForHole(isOver: false);
+            _signs.End(Now);
             _closed.Cancel();
             _up.Writer.TryComplete();
             _inner.Dispose();
@@ -159,22 +140,8 @@ public sealed class BadLine : Stream
     {
         var now = Now;
         var delay = _plan.DelayAt(now / LinePlan.SlotMs, up);
-        if (delay - _plan.DelayMs - _plan.JitterMs >= LeastHeldMs)
-            lock (_holes) _held.Add((now, now + delay));
+        if (delay - _plan.DelayMs - _plan.JitterMs >= LifeSigns.LeastHeldMs) _signs.Held(now, now + delay);
         return last = Math.Max(last, now + delay);
-    }
-
-    /// <summary>Before something reaches the server, or when nothing will any more.</summary>
-    private void LookForHole(bool isOver)
-    {
-        lock (_holes)
-        {
-            if (_isSilent || _isTold) return; // from here on it is the plan, which says so itself
-            var (from, now) = (_reached, (Ms: Now, Tick: _screen()));
-            if (now.Ms - from.Ms >= LeastHoleMs && _held.Exists(loss => loss.Due > from.Ms && loss.Sent < now.Ms)) _found(new(from.Tick, isOver ? now.Tick : null, (int)(now.Ms - from.Ms)));
-            _held.RemoveAll(loss => loss.Due <= now.Ms);
-            (_reached, _isTold) = (now, !isOver);
-        }
     }
 
     private async ValueTask WaitAsync(long due, CancellationToken cancel)
@@ -190,7 +157,7 @@ public sealed class BadLine : Stream
             {
                 await WaitAsync(piece.Due, _closed.Token);
                 if (_isSilent) continue;
-                LookForHole(isOver: true);
+                if (_frames.Read(piece.Bytes.Span)) _signs.Heard(Now, _screen());
                 await _inner.WriteAsync(piece.Bytes, _closed.Token);
             }
         }

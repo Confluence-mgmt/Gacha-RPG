@@ -23,6 +23,9 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
 
     private const int MostTicksAtOnce = 5;
 
+    /// <summary>A round that comes so much later than the one before: the server stood still, and heard nobody.</summary>
+    private const long PauseMs = MostTicksBehind * 1_000L / SimInfo.TicksPerSecond;
+
     private readonly Dictionary<Guid, RoomPhone> _phones = [];
     private readonly Dictionary<Guid, RoomChoice> _choices = [];
     private int _shown = -1; // the Version that the phones have
@@ -30,6 +33,8 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
     private Guid _asked; // the fight whose start is under way
     private Playing? _playing;
     private bool _isBroken;
+    private long? _roundAt;
+    private (long From, long To) _pause;
     private SwitchedOff? _off; // belongs to the Problem of the room
 
     public RaidRoom Room { get; } = room;
@@ -48,6 +53,8 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         lock (Room.Gate)
         {
             if (_isBroken) return BreakUp();
+            if (_roundAt is { } before && now - before > PauseMs) _pause = (before, now);
+            _roundAt = now;
             RoomWork? work = null;
             try
             {
@@ -209,12 +216,13 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         if (_playing is { } playing) phone.Show(screen => screen.OnFight(playing.Paid.ToInfo(Room.SeatOf(phone.Player)!.Number)));
     }
 
-    /// <summary>13.4 counts from the last sign of life. When the next one comes over the same connection, the player has the units back.</summary>
+    /// <summary>13.4 counts from the last sign of life. When the next one comes over the same connection, the player has the units back. A pause of the server is no silence of a phone.</summary>
     private void Listen(RoomPhone phone, long now)
     {
         if (_playing is not { IsOver: false } playing) return;
         var fight = playing.Paid.Order.FightId;
-        var silentMs = now - phone.HeardAt;
+        var heardAt = phone.HeardAt;
+        var silentMs = now - heardAt - Math.Max(0, _pause.To - Math.Max(heardAt, _pause.From));
         var isQuiet = silentMs >= QuietAfterMs;
         if (isQuiet == (phone.QuietIn == fight)) return;
         phone.QuietIn = isQuiet ? fight : null;

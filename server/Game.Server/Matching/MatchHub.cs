@@ -49,7 +49,7 @@ public sealed class MatchHub(MatchKeeper keeper) : StreamingHubBase<IMatchHub, I
         var http = Context.CallContext.GetHttpContext();
         var player = SessionAuthentication.PlayerIdOrNull(http.User) ?? throw RefusedException.NotLoggedIn();
         var phone = _phone = keeper.Open(player, ConnectionId, Client, http.Abort, RoomHub.SessionOf(http));
-        PhoneLine.Of(http).Watch(() => phone.Line.Heard(keeper.Now));
+        PhoneLine.Of(http).Watch(isApp => phone.Line.Heard(keeper.Now, isApp));
         return default;
     }
 

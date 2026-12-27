@@ -475,13 +475,26 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
     public RoomPlayer OtherPhone(RoomServer? on = null) => new(on ?? server, account, units);
 
     /// <param name="through">The line of this phone. Null: a good one.</param>
-    public async Task<RoomPlayer> ConnectAsync(Tunnel? through = null)
+    /// <param name="app">Its main thread, and then MagicOnion's client also sends beats of its own, often. Null: none, as in most tests.</param>
+    public async Task<RoomPlayer> ConnectAsync(Tunnel? through = null, AppThread? app = null)
     {
         var network = new SocketsHttpHandler { UseProxy = false };
         if (through is not null) network.ConnectCallback = through.ConnectAsync;
         _channel = GrpcChannel.ForAddress(server.Address, new() { HttpHandler = network, DisposeHttpClient = true });
-        _hub = await StreamingHubClient.ConnectAsync<IRoomHub, IRoomHubReceiver>(_channel, this,
-            StreamingHubClientOptions.CreateWithDefault(callOptions: new(new() { { "authorization", "Bearer " + account.Token } })).WithServerHeartbeatReceived(_ => Interlocked.Increment(ref _beats)));
+        var options = StreamingHubClientOptions.CreateWithDefault(callOptions: new(new() { { "authorization", "Bearer " + account.Token } })).WithServerHeartbeatReceived(_ => Interlocked.Increment(ref _beats));
+        if (app is not null) options = options.WithClientHeartbeatInterval(TimeSpan.FromMilliseconds(20));
+        var before = SynchronizationContext.Current;
+        if (app is not null) SynchronizationContext.SetSynchronizationContext(app); // MagicOnion takes the one that is there
+        Task<IRoomHub> connecting;
+        try
+        {
+            connecting = StreamingHubClient.ConnectAsync<IRoomHub, IRoomHubReceiver>(_channel, this, options);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(before);
+        }
+        _hub = await connecting;
         server.Phones[this] = 0;
         return this;
     }
