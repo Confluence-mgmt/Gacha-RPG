@@ -1,5 +1,5 @@
-using System.Text.Json;
 using Game.Contracts;
+using Game.Server.Box;
 using Game.Server.Privacy;
 using Game.Server.Tests.Box;
 using Game.Server.Tests.Linking;
@@ -34,12 +34,7 @@ internal static class ChoicePhones
     public static async Task HasAsync(this LinkPhone phone, long paid, long free, params string[] units)
     {
         await phone.Client.Service<ITestWalletService>().Trade(new() { RequestId = Guid.NewGuid(), Buy = paid, Give = [new() { Item = "crystals", Count = free }] });
-        if (units.Length == 0) return;
-        await phone.Client.Service<ITestBoxService>().Run(new()
-        {
-            RequestId = Guid.NewGuid(),
-            Give = JsonSerializer.Serialize(units.Select(unit => new { kind = "unit", id = unit, count = 1, luck = 0, level = 0, breaks = 0 })),
-        });
+        if (units.Length > 0) await BoxSamples.ChangeAsync(phone.Server, phone.Id, (box, change, request) => box.GiveAsync(change, request, "Test.Give", [.. units.Select(unit => Gift.Unit(unit, 0))]));
     }
 
     /// <summary>As support does it on the admin page.</summary>

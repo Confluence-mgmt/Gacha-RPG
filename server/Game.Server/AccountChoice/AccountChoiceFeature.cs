@@ -24,7 +24,6 @@ internal sealed class AccountChoiceFeature : IFeature
         services.AddPlayerTables(PlayerTable.Removed("account_choices", "That a phone of yours was shown another account for a login at Apple or Google. It is gone after some minutes.", ["player_id"],
             Show("login_id", "The number of the phone, as in the list of your devices."),
             Hide("id", "It is a part of the lock of the other account."),
-            Hide("other_id", "Another account."),
             Hide("login_hash", "A check sum of the login. It is a part of the lock of the other account."),
             Show("ends_at", "Until when it could be chosen.")) with
         { AlsoRemovedBy = ["other_id"] });

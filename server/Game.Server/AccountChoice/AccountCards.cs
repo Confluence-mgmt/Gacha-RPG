@@ -17,9 +17,6 @@ namespace Game.Server.AccountChoice;
 /// <summary>What a player needs to recognise an account. It only reads.</summary>
 public sealed class AccountCards(GameConfig config, Fighters fighters, PlayersWho players, IEnumerable<ILeavingAccount> features, IOptions<ServerSettings> server)
 {
-    /// <summary>As many as fit beside each other on a phone. Not a number of the game.</summary>
-    public const int MostUnits = 5;
-
     /// <param name="command">With @me: the account of the card. In a transaction with one view.</param>
     public async Task<AccountCard> ReadAsync(Func<string, NpgsqlCommand> command, Guid player, CancellationToken cancel)
     {
@@ -62,7 +59,7 @@ public sealed class AccountCards(GameConfig config, Fighters fighters, PlayersWh
         return await row.ReadAsync(cancel) ? (row.GetInt32(0), row.IsDBNull(1) ? null : row.GetFieldValue<DateTimeOffset>(1)) : throw RefusedException.NotFound();
     }
 
-    /// <summary>By the power that the Arena counts with, as they are now, with what they wear. Each kind once.</summary>
+    /// <summary>By the power that the Arena counts with, as they are now, with what they wear. Each kind once, and as many as go into one battle.</summary>
     private async Task<AccountUnit[]> StrongestAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
     {
         var (units, items) = (new List<BoxUnit>(), new List<OwnedItem>());
@@ -77,7 +74,7 @@ public sealed class AccountCards(GameConfig config, Fighters fighters, PlayersWh
         return [.. units
             .Select(unit => (Unit: unit, Power: power == null ? 0 : power.Of([fighters.Make(config, unit, items, null, 0, 0)])))
             .OrderByDescending(one => one.Power).ThenByDescending(one => one.Unit.State.Tier).ThenByDescending(one => one.Unit.State.Level).ThenBy(one => one.Unit.Id)
-            .DistinctBy(one => one.Unit.Unit, StringComparer.Ordinal).Take(MostUnits)
+            .DistinctBy(one => one.Unit.Unit, StringComparer.Ordinal).Take(config.Combat.Battle.UnitsPerParty)
             .Select(one => new AccountUnit { Unit = one.Unit.Unit, Tier = (int)one.Unit.State.Tier, Level = one.Unit.State.Level, Breaks = one.Unit.State.Breaks })];
     }
 }

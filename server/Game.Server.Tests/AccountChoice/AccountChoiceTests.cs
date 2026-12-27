@@ -10,6 +10,7 @@ using Game.Server.Growth;
 using Game.Server.Privacy;
 using Game.Server.Tests.Linking;
 using Game.Server.Tests.Privacy;
+using Game.Server.Tests.Wiring;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -31,10 +32,11 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
         var (theirs, subject) = await world.LinkedAsync();
         using var other = theirs;
         using var mine = await world.PlayerAsync();
-        await other.HasAsync(300, 40, "u01", "u02", "u03", "u04", "u05", "u06", "u06");
+        await other.HasAsync(300, 40, "u01", "u02", "u04", "u05", "u06", "u06");
         await mine.HasAsync(0, 7, "u02");
+        var foreign = await other.ProveAsync(Apple, subject);
         await ExecuteAsync(Database, "UPDATE players SET rank = 17 WHERE id = @me", ("me", other.Id));
-        await ExecuteAsync(Database, "UPDATE units SET level = CASE unit WHEN 'u06' THEN 60 WHEN 'u03' THEN 50 WHEN 'u01' THEN 1 ELSE 30 END WHERE player_id = @me", ("me", other.Id));
+        await ExecuteAsync(Database, "UPDATE units SET level = CASE unit WHEN 'u06' THEN 60 WHEN 'u04' THEN 50 WHEN 'u01' THEN 1 ELSE 30 END WHERE player_id = @me", ("me", other.Id));
         await ExecuteAsync(Database, "UPDATE logins SET session_expires_at = '2026-01-03 00:00Z' WHERE player_id = @me", ("me", other.Id));
         await ExecuteAsync(Database, "DELETE FROM friend_books WHERE player_id = @me", ("me", other.Id));
 
@@ -42,7 +44,7 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
         var forged = await mine.LookRequestAsync(LinkServer.NewSubject());
         forged.Login.Token = world.Provider.Token(Apple, subject, new() { Number = "x", Nonce = "y" });
         await LinkRefusal.IsAsync(LinkingErrorCodes.NotProven, async () => await mine.Choices().Look(forged));
-        await LinkRefusal.IsAsync(LinkingErrorCodes.NumberOver, async () => await mine.Choices().Look(new() { RequestId = Guid.NewGuid(), Login = await other.ProveAsync(Apple, subject) }));
+        await LinkRefusal.IsAsync(LinkingErrorCodes.NumberOver, async () => await mine.Choices().Look(new() { RequestId = Guid.NewGuid(), Login = foreign }));
 
         var request = await mine.LookRequestAsync(subject);
         var both = await mine.Choices().Look(request);
@@ -50,8 +52,8 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
         Assert.InRange(both.EndsAtMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), 1, 600_000);
         var (left, right) = (both.Mine!, both.Other!);
         Assert.Equal((17, 300L, 40L, 0L, true), (right.Rank, right.CrystalsPaid, right.CrystalsFree, right.CrystalsOwed, right.HasBought));
-        Assert.Equal(AccountCards.MostUnits, right.Units.Length); // one kind once, and the weakest is left out
-        Assert.Equal([("u06", 60), ("u03", 50)], right.Units.Take(2).Select(unit => (unit.Unit, unit.Level)));
+        Assert.Equal(4, right.Units.Length); // one kind once, and the weakest is left out
+        Assert.Equal([("u06", 60), ("u04", 50)], right.Units.Take(2).Select(unit => (unit.Unit, unit.Level)));
         Assert.DoesNotContain(right.Units, unit => unit.Unit == "u01");
         Assert.Equal(new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds(), right.LastPlayedMs);
         Assert.Equal([Apple], right.Linked);
@@ -78,27 +80,28 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
     public async Task StrongestWithWhatTheyWear()
     {
         const string Spear = "eq_clapper_spear";
-        var (theirs, subject) = await world.LinkedAsync();
+        await using var server = await world.StartAsync(RealSeamsFeature.Setting); // the numbers of /config, not those of the doubles
+        var (theirs, subject) = await world.LinkedAsync(on: server);
         using var other = theirs;
-        using var mine = await world.PlayerAsync();
+        using var mine = await world.PlayerAsync(on: server);
         long worth;
         (string Unit, int Level, long Power) first, second;
-        await using (var scope = Server.Services.CreateAsyncScope())
+        await using (var scope = server.Services.CreateAsyncScope())
         {
             var (config, fighters) = (scope.ServiceProvider.GetRequiredService<GameConfig>(), scope.ServiceProvider.GetRequiredService<Fighters>());
             var power = ArenaTerms.From(config).Terms!.Power;
             long Of(string unit, int level, params OwnedItem[] worn) =>
                 power.Of([fighters.Make(config, new(1, unit, new(UnitTier.Star5, level, 0, 0, 0, new(0, 0, 0))), worn, null, 0, 0)]);
             worth = Of("u01", 40, new OwnedItem(1, Spear, new(10, 0), Worn: new(1, 0))) - Of("u01", 40);
-            var all = Enumerable.Range(30, 30).SelectMany(level => new[] { "u01", "u02", "u03" }.Select(unit => (Unit: unit, Level: level, Power: Of(unit, level)))).ToArray();
+            var all = Enumerable.Range(30, 30).SelectMany(level => new[] { "u01", "u02", "u04" }.Select(unit => (Unit: unit, Level: level, Power: Of(unit, level)))).ToArray();
             (first, second) = all.SelectMany(a => all.Select(b => (a, b))).First(pair => pair.a.Unit != pair.b.Unit && pair.a.Power > pair.b.Power && pair.a.Power - pair.b.Power < worth);
         }
         await other.HasAsync(0, 0, first.Unit, second.Unit);
         foreach (var one in new[] { first, second })
-            await ExecuteAsync(Database, "UPDATE units SET level = @level, tier = 2 WHERE player_id = @me AND unit = @unit", ("me", other.Id), ("unit", one.Unit), ("level", one.Level));
+            await ExecuteAsync(server.Database, "UPDATE units SET level = @level, tier = 2 WHERE player_id = @me AND unit = @unit", ("me", other.Id), ("unit", one.Unit), ("level", one.Level));
         Assert.Equal([first.Unit, second.Unit], (await mine.LookAtBothAsync(subject)).Other!.Units.Select(unit => unit.Unit));
 
-        await ExecuteAsync(Database, "INSERT INTO equipment (player_id, id, item, level, breaks, worn_by, worn_slot) SELECT @me, 900000001, @item, 10, 0, id, 0 FROM units WHERE player_id = @me AND unit = @unit",
+        await ExecuteAsync(server.Database, "INSERT INTO equipment (player_id, id, item, level, breaks, worn_by, worn_slot) SELECT @me, 900000001, @item, 10, 0, id, 0 FROM units WHERE player_id = @me AND unit = @unit",
             ("me", other.Id), ("item", Spear), ("unit", second.Unit));
         Assert.Equal([second.Unit, first.Unit], (await mine.LookAtBothAsync(subject)).Other!.Units.Select(unit => unit.Unit));
     }
@@ -122,7 +125,7 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
         using var other = theirs;
         using var mine = await world.PlayerAsync();
         await other.HasAsync(300, 40, "u01", "u02");
-        await mine.HasAsync(120, 7, "u02", "u03");
+        await mine.HasAsync(120, 7, "u02", "u04");
         await mine.LinkAsync(Google, LinkServer.NewSubject());
         var before = await RowsAboutAsync(Database, mine.Id, other.Id);
 

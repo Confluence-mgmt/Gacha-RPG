@@ -1,7 +1,10 @@
+using System.Buffers;
 using Game.Contracts;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Tests.Linking;
+using Grpc.Core;
+using MessagePack;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using static Game.Server.Tests.AccountChoice.ChoicePhones;
@@ -46,7 +49,7 @@ public sealed class TwoPlayersTests(LinkServer world) : IClassFixture<LinkServer
         foreach (var (asks, other) in new[] { (low, high), (high, low) })
         {
             await using var held = await HoldAsync(world.Server.Database, low.Id);
-            var change = changes.RunWithOtherAsync(asks.Id, "Test.Two", new Request(Guid.NewGuid()), _ => Task.FromResult<Guid?>(other.Id),
+            var change = changes.RunWithOtherAsync(asks.Id, "Test.Two", Sent(), _ => Task.FromResult<Guid?>(other.Id),
                 (mine, theirs) => Task.FromResult(((string[])[mine.PlayerId.ToString(), theirs!.PlayerId.ToString()])), default);
             await held.UntilWaitingAsync(1);
             await using (var free = await HoldAsync(world.Server.Database))
@@ -63,8 +66,8 @@ public sealed class TwoPlayersTests(LinkServer world) : IClassFixture<LinkServer
         using var asks = await world.PlayerAsync();
         using var other = await world.PlayerAsync();
         var changes = world.Server.Services.GetRequiredService<ChangeHandler>();
-        var (request, runs) = (new Request(Guid.NewGuid()), 0);
-        async Task<string> RunAsync(Guid? with, Request what) => await changes.RunWithOtherAsync(asks.Id, "Test.Two", what, _ => Task.FromResult(with), async (mine, theirs) =>
+        var (request, runs) = (Sent(), 0);
+        async Task<string> RunAsync(Guid? with, BeginProofRequest what) => await changes.RunWithOtherAsync(asks.Id, "Test.Two", what, _ => Task.FromResult(with), async (mine, theirs) =>
         {
             runs++;
             await using var look = await HoldAsync(world.Server.Database);
@@ -81,8 +84,8 @@ public sealed class TwoPlayersTests(LinkServer world) : IClassFixture<LinkServer
         // A repeat gets the first answer, also when the other one cannot be found any more.
         Assert.Equal("two", await RunAsync(null, request));
         Assert.Equal(1, runs);
-        Assert.Equal("alone", await RunAsync(null, new(Guid.NewGuid())));
-        Assert.Equal("alone", await RunAsync(asks.Id, new(Guid.NewGuid())));
+        Assert.Equal("alone", await RunAsync(null, Sent()));
+        Assert.Equal("alone", await RunAsync(asks.Id, Sent()));
         Assert.Equal(0L, await ScalarAsync<long>(world.Server.Database, "SELECT count(*) FROM requests WHERE player_id = @me AND call = 'Test.Two'", ("me", other.Id)));
     }
 
@@ -93,7 +96,7 @@ public sealed class TwoPlayersTests(LinkServer world) : IClassFixture<LinkServer
         using var asks = await world.PlayerAsync();
         using var other = await world.PlayerAsync();
         var changes = world.Server.Services.GetRequiredService<ChangeHandler>();
-        await Assert.ThrowsAsync<RefusedException>(() => changes.RunWithOtherAsync(asks.Id, "Test.Two", new Request(Guid.NewGuid()), _ => Task.FromResult<Guid?>(other.Id), async (mine, theirs) =>
+        await Assert.ThrowsAsync<RefusedException>(() => changes.RunWithOtherAsync(asks.Id, "Test.Two", Sent(), _ => Task.FromResult<Guid?>(other.Id), async (mine, theirs) =>
         {
             await using (var write = mine.Command("UPDATE players SET rank = 99 WHERE id = @me")) await write.ExecuteNonQueryAsync();
             await Record.ExceptionAsync(() => theirs!.MustSucceedAsync<int>(() => throw RefusedException.NotFound())); // caught, and still not forgiven
@@ -102,5 +105,7 @@ public sealed class TwoPlayersTests(LinkServer world) : IClassFixture<LinkServer
         Assert.Equal(1, await ScalarAsync<int>(world.Server.Database, "SELECT rank FROM players WHERE id = @me", ("me", asks.Id)));
     }
 
-    private sealed record Request(Guid RequestId) : IChangeRequest;
+    /// <summary>As it comes in: the handler wants the bytes too.</summary>
+    private static BeginProofRequest Sent() => new Wire().Create(MethodType.Unary, null).Deserialize<BeginProofRequest>(
+        new ReadOnlySequence<byte>(MessagePackSerializer.Serialize(new BeginProofRequest { RequestId = Guid.NewGuid() })))!;
 }
