@@ -59,8 +59,7 @@ class Purse(test_poses.Case):
         """The file as it is, not as a test has patched it. Whoever raises usd_trial alone sees this red, and no job runs."""
         limits = json.loads((JOBS / "settings.json").read_text(encoding="utf-8"))["limits"]
         purse.check(limits)
-        given = limits["usd_trial"]
-        for change, words in (({"usd_trial": given + 1}, "gives 39 USD"), ({"usd_trial": 1000}, "gives 39 USD"), ({"usd_trial_ruling": None}, "names no ruling"), ({"usd_trial_ruling": "because I say so"}, "names no ruling"),
+        for change, words in (({"usd_trial": 100000}, "More money needs a new ruling"), ({"usd_trial_ruling": None}, "names no ruling"), ({"usd_trial_ruling": "because I say so"}, "names no ruling"),
                               ({"usd_trial_ruling": "R9999"}, "is not in docs/RULINGS.md"), ({"usd_trial_ruling": "R66"}, "is not about money for art")):
             with self.subTest(change):
                 self.refused(words, purse.check, {**limits, **change})
@@ -70,7 +69,10 @@ class Purse(test_poses.Case):
         rows = self.root / "RULINGS.md"
         self.refused("cannot be read", purse.check, limits, rows)
         rows.write_text("| R89 | Money for art | All of it may be spent |\n")
-        self.refused("names no sum", purse.check, limits, rows)
+        self.refused("names no sum", purse.check, {**limits, "usd_trial_ruling": "R89"}, rows)
+        rows.write_text("| R89 | Money for art | There are 39 dollars, at most 2 dollars per hero |\n")
+        purse.check({"usd_trial": 39, "usd_trial_ruling": "R89"}, rows)
+        self.refused("R89 gives 39 USD", purse.check, {"usd_trial": 39.01, "usd_trial_ruling": "R89"}, rows)
 
     def test_no_other_folder_is_a_second_purse(self):
         """Another --root has a ledger of its own, which knows nothing of what was spent here."""
