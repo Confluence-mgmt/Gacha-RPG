@@ -135,3 +135,22 @@ One request each, 4 x 0.06 = 0.24 dollars by the list price. **All together 0.72
 | 5b | Best movement, best hair, weapon seen in no other game we know | Gong 0.40, wanted 0.70. Three strong colors compete. A disc is hard to turn in small pixels, and its poses must be written anew |
 
 Hands and faces are whole in all four, all are dressed adults. For the battle still the gold ornament has to become a few clear shapes.
+
+### The pick, the first ten and the battle still
+
+**2026-12-27. The person picked 2b** ("exactly the look we are going for. She has aura"); 5b and 4b are liked too, 1b is possible. No refining: she is approved as she is. The pass mark did not change.
+
+**Classic heroes a to d** (fighter, tank, healer, witch; 4 x 0.06): accepted as candidates for other units. The tank was then made anew three more ways (slim knight with a huge mace, giant with a spiked ball, giant with that mace) until the person asked for a giant with one massive shield and a fist: `key_b4`, with level bands `key_b4b`. Six more key pictures for the first ten, one try each, and the healer repaired (she had three hands) and given a crystal in place of the bell (R74). Who comes near whom: `../style.md`.
+
+**Battle still, 4 tries of 4** (0.31 dollars, as the answers said):
+
+| Try | How | Rows with the sword | Verdict |
+|---|---|---|---|
+| 1 | Key art and words | 209 | Drawing right, pixels twice too fine |
+| 2 | The same, "two fifths of the picture" | 157 | Still too many, head too small |
+| 3 | Key art and our size guide | 104 | Size and face right, sword too thin |
+| 4 | The same, broad sword painted into the guide by script | 104 | **Taken** |
+
+The reader lost the green of her eyes, because it kept the 48 colors used most. Repaired in `tools/art/post`, with a test.
+
+**The three finishes** (coarse 62 rows 0.08, smooth 0.07 dollars) in the real fight picture of the app: `finishes/`, made by `finishes/fight.py`, because the Unity editor is not on this machine. **The person picked B**, 104 rows: "perfect, the source of truth for our entire app" (R75).

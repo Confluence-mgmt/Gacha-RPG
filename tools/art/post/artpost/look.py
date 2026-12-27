@@ -43,6 +43,22 @@ def weapons(pic, colors):
     return out
 
 
+def family(pic):
+    """Does a new still belong beside u01, the measure of every figure (art-src/style.md)? Rows, outline and number of colors. Face,
+    beauty and the size of the detail are for the eye."""
+    low, high = PIXELS["height_range"]
+    small, big = PIXELS["height_ends"]
+    tall, seen, said = Still(pic).height, pic[..., 3] > 0, []
+    if not small <= tall <= big: said.append(f"the figure is {tall} px high. A normal hero has 104, {low} to {high} is fine, {small} and {big} are the ends for small and for giant ones. Never enlarge or shrink the pixels, draw it again")
+    elif not low <= tall <= high: said.append(f"the figure is {tall} px high. That is for {'small' if tall < low else 'giant'} units only (ruling R66: {low} to {high})")
+    rim = seen & (cv2.erode(np.pad(seen, 1).astype(np.uint8), np.ones((3, 3), np.uint8))[1:-1, 1:-1] == 0)
+    dark = float((to_lab(pic[rim][:, :3])[:, 0] < PIXELS["outline_dark"]).mean())
+    if dark < PIXELS["outline_share"]: said.append(f"only {dark:.0%} of the outline is dark, u01 has 74%. Is the outline missing, light, or broken?")
+    colors = len(np.unique(pic[seen][:, :3], axis=0))
+    if colors < PIXELS["colors_least"]: said.append(f"the figure has only {colors} colors, u01 has 48. Is the shading missing?")
+    return said
+
+
 class Still:
     """What every pose is held against. weapon: the two ends of the weapon in the still, the grip and the tip."""
 

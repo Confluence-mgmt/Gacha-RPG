@@ -15,7 +15,7 @@ from PIL import Image
 from artpost import grid, papers
 from artpost.compare import BACKS, FIGURE, compare, read_pack
 from artpost.holds import lengths
-from artpost.look import NOTHING, Still
+from artpost.look import NOTHING, Still, family
 from artpost.run import run
 from artpost.settings import InputError, timing
 from tests import pixel
@@ -57,6 +57,18 @@ class Grid(unittest.TestCase):
         self.assertEqual(len(found), 48)
         self.assertLess(off(eye), 3)
         self.assertGreater(off(mix), 30)
+
+    def test_a_still_that_leaves_the_family_is_said(self):
+        still, _ = pixel.figure()
+        shades = still.copy()  # The drawn figure has 11 colors. Each cell of the coat gets one of 30.
+        for n, (y, x) in enumerate(np.argwhere((still[..., :3] == pixel.COAT).all(axis=2))): shades[y, x, 0] += n % 30
+        self.assertEqual(family(shades), [])
+        self.assertIn("Is the shading missing", " ".join(family(still)))
+        for tall, words in ((90, "are the ends"), (94, "small units only"), (118, "giant units only"), (130, "are the ends")):
+            self.assertTrue([n for n in family(pixel.figure(tall=tall)[0]) if words in n], (tall, family(pixel.figure(tall=tall)[0])))
+        pale = shades.copy()
+        pale[(pale[..., :3] == pixel.INK).all(axis=2), :3] = (200, 200, 200)
+        self.assertIn("of the outline is dark", " ".join(family(pale)))
 
     def test_a_grid_that_drifts_is_followed(self):
         still, _ = pixel.figure()

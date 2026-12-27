@@ -6,7 +6,7 @@ from pathlib import Path
 from . import grid, papers
 from .clip import read_image
 from .compare import compare
-from .look import NOTHING, Still
+from .look import NOTHING, Still, family
 from .run import run
 from .settings import InputError
 
@@ -59,17 +59,11 @@ def do_grid():
     known = papers.save(figure.picture, a.picture, a.out, {**figure.about, **({"part": a.part} if a.part else {})})
     found = figure.about
     print(f"{a.out}: cells of {found['cell'][0]} x {found['cell'][1]} px, {found['colors']} colors" + ("" if known else ". No asset.json beside the source, so none was written"))
-    said = Still(still, a.weapon).notes(figure.picture, limbs=2, leap=a.lift > 0) if still is not None else first(figure.picture)
+    said = Still(still, a.weapon).notes(figure.picture, limbs=2, leap=a.lift > 0) if still is not None else family(figure.picture)
     said += look
     if found.get("moved_down"): said.append(f"the feet were {abs(found['moved_down'])} px {'above' if found['moved_down'] > 0 else 'below'} the ground line and were moved onto it. For a leap: --lift")
     if found["foreign"] > grid.PIXELS["color_far_share"]: said.append(f"{found['foreign']:.0%} of the figure had colors that the still does not have. They became the nearest of its own")
     for n in said or [NOTHING]: print(f"look here: {n}")
-
-
-def first(picture):
-    low, high = grid.PIXELS["height_range"]
-    tall = Still(picture).height
-    return [] if low <= tall <= high else [f"the figure is {tall} px high. R66 wants {low} to {high}"]
 
 
 def do_run():

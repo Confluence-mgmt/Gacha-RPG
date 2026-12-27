@@ -1,0 +1,77 @@
+# The look of our figures
+
+The person picked it on 2026-12-27 (rulings R70, R71): **key art `key_2b` of u01 for the look, and finish B, 104 pixels high, for every figure in the game** ("the source of truth for our entire app"). This page says how both were made, so that the next figure comes out the same.
+
+The measure: `units/u01/still/key_2b/level-0-1/generated.png` and `units/u01/still/pixels/pixels.png`. Lay every new unit beside them before it is shown.
+
+## 1. Key art
+
+| Part | How it is |
+|---|---|
+| Line | Clean, dark, flowing, thin inside and a little thicker outside |
+| Shading | Cel shading with sharp edges, a few soft gradients on hair, metal and large cloth |
+| Face | Anime: large bright eyes with highlights, small nose, sharp chin, a clear feeling (daring, proud, sly, gentle) |
+| Body | Seven to eight heads tall, an adult. Men look masculine, women feminine. **The body tells the role at first sight**: the tank is huge, the witch slender, the hunter wiry |
+| Weapon | **Oversized.** At least as long as the body, or its head or blade wider than the chest. Nothing small in one hand. The tank has a shield as high as his chin and a fist |
+| Clothes | One strong main color and one second color. Large calm shapes, long cloth that streams. Gold and fine ornament only at the face, collar, belt and weapon |
+| Light | Warm from above and in front, deep cool shadow, a bright rim light in the color of the element, a few sparks |
+| Pose | In motion or full of force, seen slightly from below, whole body and weapon in the picture |
+| Background | Plain pale grey, no place |
+| Among the ten | As black shapes no two may look alike |
+
+**The words that did it** stand in `u01/jobs/make.py`: `HERO` (2b), `TEN` (the later ones). What mattered:
+
+- "polished anime illustration", "sharp cel shading", "one strong main color", "rim light". Words such as "worn", "scratched", "used every day" gave a grounded western comic, and the person refused all eight.
+- Say what every hand does and "exactly two arms and two hands". One picture came with three hands.
+- "tailored, thick cloth", not "fitted", which clings.
+- No game, artist or character is ever named, and no picture of others is sent (law 7, R28).
+- No bells (R74) and no signs of a story yet.
+
+Model: Flux 3.1 text to image, 2K, 3:4, 0.06 dollars. A change to a finished picture: Nano Banana edit, 2K, about 0.08. "Draw exactly the same picture again with one change" keeps everything else.
+
+## 2. The battle figure (finish B)
+
+| Measure | Value |
+|---|---|
+| Rows from the soles to the top of the hair | **104** for a normal hero (96 to 110). Small ones down to 92, tank and breaker up to 124 |
+| Pixel size | One for all. **A figure is never scaled to another height, it is drawn again** |
+| Canvas | 256 x 256, feet on row 232, middle of the feet at 128 |
+| Head | 38 of 104 rows: two and three quarter heads tall |
+| Colors | At most 48, chosen by our reader from the picture |
+| Outline | Dark, one pixel, in a dark tone of the part it surrounds. About three quarters of it are darker than L 45 |
+| Shading | Three steps for a material, light from above and slightly in front. Folds and ornament become a few clear shapes. An eye is about four pixels wide |
+| Direction | Faces left, seen a little from the front, weapon on the shoulder or ready |
+| Never in it | Glow, fire, slashes, loose pieces, a shadow on the ground. The app adds them |
+| On the screen | Only whole pixels: 2 screen pixels for each at 1080 wide |
+
+**How it is made**
+
+1. First try: key art as the only reference, words of `BATTLE` in `make.py`. The model draws a good figure, but too tall and with too many rows (u01: 209, then 157). Words alone do not set the size.
+2. **A size guide of our own** (`u01/guide/`): that first try, shrunk by script to 104 rows with a head of 38, or a later try with its weapon painted larger. On the canvas of 256 x 256, enlarged exactly eight times, on one flat color that the figure does not wear.
+3. Next try: key art as picture 1, guide as picture 2, "in exactly the size, proportions and place of picture 2, every pixel redrawn clean". That gave exactly 104 rows.
+4. `tools/art/post/run.sh grid <picture> --out .../still/pixels/pixels.png`. It reads the grid, picks the colors and warns when the figure leaves the family: rows, dark outline, number of colors. It cannot see beauty: look at 100% and 400%, and as a black shape.
+
+Cost for u01: four tries, 0.31 dollars.
+
+## 3. Poses
+
+Every pose is an edit of the finished still, never of another pose. What was learned stands in `u01/trial.md`. The most important: say how the body bends and that "she is as large as in picture 1". Numbers such as "22 pixels lower" make the model shrink her.
+
+## 4. The first ten: who comes near
+
+Looked at on 2026-12-27 by the agent that made them, for law 7. A web search for each found no character with the same marks, and that proves nothing for sure. The names below come from memory, unless "search" is written. The blind judge still has to look at each.
+
+| Unit | Picture | Nearest known | What sets ours apart, and what to watch |
+|---|---|---|---|
+| u01 | `key_2b` | Himeko in Honkai Impact 3rd (search) | See `u01/brief.md` |
+| u02 | `key_u02` | Hooded mages with violet hair, Medea in the Fate series | Driftwood staff with a great water lantern, no dagger, face free. Keep the light blue white |
+| u03 | `key_u03` | Guts in Berserk for the huge dark sword; dark swordswomen of many games | A woman, red threads from her own arm into the blade, no cape, both arms her own |
+| u04 | `key_u04` | Lion warriors with a mane, Leomon in Digimon | A man's face with ears and tail, bronze, a maul. Give the tail the red of the hair |
+| u05 | `key_u05b` | Priestess in Goblin Slayer (search: long blond hair, white and blue robe) | Winged crystal in place of a ringed staff, braid, large mantle |
+| u07 | `key_b4b` | Braum in League of Legends, the wish of the person as a type | Long hair and full beard, earth and green, a rock wall as shield. Never bald, no moustache alone, no tattoos, no ice, no door, no ram |
+| u08 | `key_u08` | A lone spiral is the sign of a clan in Naruto | Straight runes of our own on the seals from the battle still on |
+| u10 | `key_u10` | Grimmjow in Bleach for hair and grin | Fur, scars, harpoon glaive. One blade only, the small hook at the other end goes |
+| u14 | `key_u14` | Officers in white with long pale hair; time mages with a clock ring | A sundial without hands of a clock or numbers. The spear longer than he is |
+| u15 | `key_d` | Witches with hat and scythe are a common type | Lantern grown into the scythe, magenta fire. One hand must hold the scythe |
+
+u01 and u03 both carry a broad great sword. They differ by the pale clay shell against the bare black blade, white against black, and must stay that far apart.

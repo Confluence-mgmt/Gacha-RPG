@@ -1,0 +1,13 @@
+{
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_u05",
+  "trial": "still",
+  "prompt": "Picture 1 shows a gentle healer with a staff. Draw exactly the same picture again with two changes. First, the picture has a mistake: she has three hands, and two come out of the same sleeve at the left. The open hand with the palm up at the left is gone, its wrist and fingers are gone, and the wide sleeve closes there in a clean fold. The other hand of that arm holds the staff as before. Her second arm, at the right side of the picture, is bent, and that hand is held open in front of her at the height of her waist with the palm up; the golden ring of light and the small light feathers float above that palm. So she has exactly two arms and two hands. Second, the small ring with the tiny bell at the top of the staff is gone. In its place hangs one great golden bell, as large as her upper body, from a curved golden crook, with two broad folded wings of gold on its shoulders; warm light falls from its mouth. Everything else stays exactly the same: her face, blue eyes, smile, very long blond hair with the braid, blue mantle, ivory dress, belt, boots, the walking pose, the plain light background and the anime drawing style with crisp ink lines and hard cel shading. The whole staff and bell are inside the picture. No writing.",
+  "references": [
+    "art-src/units/u01/still/key_c/level-0-1/generated.png"
+  ],
+  "model": "google/nano-banana-3/edit",
+  "resolution": "2K",
+  "shape": "3:4"
+}

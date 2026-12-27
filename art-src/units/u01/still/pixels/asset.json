@@ -64,7 +64,13 @@
     "usd": 0,
     "state": "part of the large picture"
   },
-  "review": null,
+  "review": {
+    "verdict": "approved",
+    "by": "founder",
+    "why": "Picked on 2026-12-27 among three finishes in the fight: B is perfect, the source of truth for the entire app.",
+    "date": "2026-12-27T02:34:25Z",
+    "sha256": "636d76b46b14a3393266f8652e8bb4e7930888d6a33af278bc69208061955f5d"
+  },
   "changes": [
     {
       "what": "read back into its pixels by tools/art/post: {\"cell\": [8.0, 8.0], \"in_step\": 0.853, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0092, \"colors\": 48}",
