@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T09:33Z | Reviews of T-155 and T-152
+Heartbeat: 2026-12-27T09:35Z | Tickets T-164 and T-165: players choose a name
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress

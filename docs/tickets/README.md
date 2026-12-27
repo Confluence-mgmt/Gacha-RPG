@@ -139,7 +139,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-131 | The burning state | serial | T-130, T-156 | todo |
 | T-132 | Faster items | serial | T-131, T-098, T-156 | todo |
 | T-133 | Strength that grows | serial | T-132, T-156 | todo |
-| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156 | todo |
+| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | in flight |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | todo |
@@ -169,3 +169,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-161 | Camera, darkness and the dark enemy at a hit | serial | T-029, T-098, T-157 | todo |
 | T-162 | Three showcases, each a step above the last | serial | T-161 | todo |
 | T-163 | The enemy takes part | parallel | T-159 | todo |
+| T-164 | A player has a name: server | serial | T-117 | todo |
+| T-165 | Choosing a name: screen | serial | T-164, T-136 | todo |
