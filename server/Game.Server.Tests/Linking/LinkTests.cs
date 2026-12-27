@@ -434,18 +434,18 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
     [Fact]
     public async Task APhoneDoesNotForgetAYoungerAccount()
     {
-        foreach (var isCorrected in new[] { true, false })
+        foreach (var corrected in new AgeBand?[] { null, AgeBand.OldTeen, AgeBand.Adult })
         {
             var (adult, adults) = await world.LinkedAsync();
             using var older = adult;
-            if (isCorrected) await CorrectAsync(older.Id);
+            if (corrected is { } to) await CorrectAsync(older.Id, to);
             using var teen = await world.PlayerAsync(DateTime.UtcNow.Year - 14);
             var subject = LinkServer.NewSubject();
             await teen.LinkAsync(Apple, subject);
             using (var second = await world.SignInAsync(Apple, subject)) await second.SignOutOthersAsync();
 
             Assert.True((await world.SignInAsync(await world.SignInRequestAsync(Apple, adults, teen.Account.Secret))).Found);
-            Assert.Equal((short)(isCorrected ? AgeBand.Adult : AgeBand.YoungTeen), await BandAsync(older.Id)); // no phone undoes a correction
+            Assert.Equal((short)(corrected ?? AgeBand.YoungTeen), await BandAsync(older.Id)); // no phone undoes a correction
             await older.SignOutOthersAsync();
             using var next = await teen.LogInAsync();
             Assert.NotEqual(older.Id, next.Id);
@@ -507,6 +507,37 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
         Assert.Equal((short)AgeBand.Adult, await BandAsync(owner.Id));
     }
 
+    /// <summary>The same when nobody signed it out, but its session ran out while it waited.</summary>
+    [Fact]
+    public async Task ASessionThatRanOutChangesNothing()
+    {
+        var (first, subject) = await world.LinkedAsync();
+        using var one = first;
+        using var two = await world.SignInAsync(Apple, subject);
+        await using var held = await HeldAsync(one.Id);
+        var waits = Record.ExceptionAsync(one.SignOutOthersAsync);
+        await held.UntilWaitingAsync(1);
+        await held.EndAsync("UPDATE logins SET session_expires_at = now() - interval '1 second' WHERE player_id = @me AND session_hash = @session",
+            ("me", one.Id), ("session", SHA256.HashData(Base64Url.DecodeFromChars(one.Account.Token))));
+        Assert.Equal(ErrorCodes.NotLoggedIn, Assert.IsType<RpcException>(await waits).Status.Detail);
+        await two.IsInAsync();
+    }
+
+    /// <summary>A number is asked for while the account goes: nothing is written for an account that is gone (0015_privacy.sql).</summary>
+    [Fact]
+    public async Task NoNumberForAnAccountThatIsGone()
+    {
+        using var player = await world.PlayerAsync();
+        await using var held = await HeldAsync(player.Id);
+        await using (var scope = Server.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<AccountEraser>().EraseAsync(held.Command(player.Id), DateTimeOffset.UtcNow, default);
+        var waits = Record.ExceptionAsync(async () => await player.Links.BeginProof(new() { RequestId = Guid.NewGuid(), Provider = Apple }));
+        await Task.WhenAny(waits, held.UntilWaitingAsync(1));
+        await held.EndAsync("SELECT 1");
+        Assert.Equal(ErrorCodes.NotLoggedIn, Assert.IsType<RpcException>(await waits).Status.Detail);
+        Assert.Equal(0L, await ScalarAsync<long>(Server.Database, "SELECT count(*) FROM link_numbers WHERE player_id = @me", ("me", player.Id)));
+    }
+
     /// <summary>The link goes while a sign-in with it waits for the lock.</summary>
     [Fact]
     public async Task AnUnlinkedLoginOpensNothingAnyMore()
@@ -532,6 +563,49 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
         Assert.Single((await two.LookAsync()).News);
         Assert.Empty((await two.Links.SeeNews(new() { RequestId = Guid.NewGuid(), UpTo = long.MaxValue })).News);
         Assert.Equal(2, (await one.LookAsync()).News.Length);
+    }
+
+    /// <summary>So the owner learns that somebody took the login off.</summary>
+    [Fact]
+    public async Task UnlinkingIsNews()
+    {
+        var (first, subject) = await world.LinkedAsync();
+        using var owner = first;
+        using var thief = await world.SignInAsync(Apple, subject);
+        await owner.Links.SeeNews(new() { RequestId = Guid.NewGuid(), UpTo = long.MaxValue });
+        Assert.Empty((await thief.UnlinkAsync(Apple, await thief.ProveAsync(Apple, subject))).News);
+        var news = Assert.Single((await owner.LookAsync()).News);
+        Assert.Equal((LinkNewsKind.Unlinked, Apple), (news.Kind, news.Provider));
+        Assert.InRange(news.AtMs, DateTimeOffset.UtcNow.AddMinutes(-5).ToUnixTimeMilliseconds(), DateTimeOffset.UtcNow.AddMinutes(5).ToUnixTimeMilliseconds());
+    }
+
+    [Fact]
+    public async Task APhoneKeepsTheNewestNews()
+    {
+        var (first, subject) = await world.LinkedAsync();
+        using var one = first;
+        using var two = await world.SignInAsync(Apple, subject);
+        await ExecuteAsync(Server.Database, "INSERT INTO link_news (player_id, login_id, kind, provider) SELECT player_id, id, 1, 'google' FROM logins, generate_series(1, 30) WHERE player_id = @me", ("me", one.Id));
+        await two.LinkAsync(Google, LinkServer.NewSubject(), await two.ProveAsync(Apple, subject));
+        var news = (await one.LookAsync()).News;
+        Assert.Equal((20, LinkNewsKind.Linked), (news.Length, news[^1].Kind));
+        Assert.Equal(20, (await two.LookAsync()).News.Length);
+    }
+
+    /// <summary>One phone too many signs in, and the one that goes sits in a live room.</summary>
+    [Fact]
+    public async Task AForgottenPhoneLeavesItsRoom()
+    {
+        await using var rooms = await RoomServer.StartAsync(world.Postgres, [.. world.Provider.Settings, ("Linking:MostPhones", "2")]);
+        var (first, subject) = await world.LinkedAsync(on: rooms.Server);
+        using var forgotten = first;
+        using var second = await world.SignInAsync(Apple, subject, rooms.Server);
+        var screen = new RoomScreen();
+        var hub = rooms.Keeper.Open(forgotten.Id, Guid.NewGuid(), screen, () => { }, SHA256.HashData(Base64Url.DecodeFromChars(forgotten.Account.Token)));
+        using var third = await world.SignInAsync(Apple, subject, rooms.Server);
+        await forgotten.IsOutAsync();
+        Assert.Equal((ErrorCodes.NotLoggedIn, ErrorCodes.NotLoggedIn), (hub.ClosedFor, screen.Closed));
+        rooms.Keeper.Gone(hub);
     }
 
     /// <summary>Everything that can happen, and then a look into every table, every answer and every line of the log.</summary>
@@ -748,6 +822,9 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
 
     private sealed class Held(NpgsqlDataSource source, NpgsqlConnection connection, NpgsqlTransaction transaction) : IAsyncDisposable
     {
+        /// <summary>For code that wants a transaction of this player.</summary>
+        public Func<string, NpgsqlCommand> Command(Guid player) => sql => new(sql, connection, transaction) { Parameters = { new("me", player) } };
+
         public async Task RunAsync(string sql, params (string Name, object Value)[] values)
         {
             await using var run = new NpgsqlCommand(sql, connection, transaction);
@@ -783,9 +860,9 @@ public sealed class LinkTests(LinkServer world) : IClassFixture<LinkServer>
     }
 
     /// <summary>As support does it on the admin page.</summary>
-    private async Task CorrectAsync(Guid player)
+    private async Task CorrectAsync(Guid player, AgeBand to = AgeBand.Adult)
     {
-        var state = AgeBook.CorrectBySupport(new((AgeBand)await BandAsync(player)), AgeBand.Adult);
+        var state = AgeBook.CorrectBySupport(new((AgeBand)await BandAsync(player)), to);
         await ExecuteAsync(Server.Database, "UPDATE privacy_players SET band = @band, correction = @correction WHERE player_id = @me", ("me", player), ("band", (short)state.Band), ("correction", state.Correction));
     }
 

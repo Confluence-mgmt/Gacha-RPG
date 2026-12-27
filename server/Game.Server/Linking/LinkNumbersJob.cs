@@ -42,6 +42,7 @@ public sealed class LinkNumbersJob(NpgsqlDataSource database, IOptions<LinkingSe
         var number = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(NumberBytes));
         return (number, await WriteAsync(async command =>
         {
+            if (who.Player is { } player) await NeedAccountAsync(command, player, cancel);
             await using var make = command(
                 """
                 INSERT INTO link_numbers (number_hash, provider, player_id, device, ends_at)
@@ -107,6 +108,22 @@ public sealed class LinkNumbersJob(NpgsqlDataSource database, IOptions<LinkingSe
         {
             // The server is stopping.
         }
+    }
+
+    /// <summary>
+    /// Nothing is written for an account that is gone (0015_privacy.sql). A deletion holds the player's lock, so wait for it, and only then
+    /// look: a trigger alone would not see one that is not committed yet. Two statements, because one sees only what was there when it began.
+    /// </summary>
+    private static async Task NeedAccountAsync(Func<string, NpgsqlCommand> command, Guid player, CancellationToken cancel)
+    {
+        await using (var wait = command("SELECT FROM players WHERE id = @player FOR SHARE"))
+        {
+            wait.Parameters.AddWithValue("player", player);
+            await wait.ExecuteNonQueryAsync(cancel);
+        }
+        await using var look = command("SELECT EXISTS (SELECT FROM logins WHERE player_id = @player)");
+        look.Parameters.AddWithValue("player", player);
+        if (!(bool)(await look.ExecuteScalarAsync(cancel))!) throw RefusedException.NotLoggedIn();
     }
 
     private static void Name(NpgsqlCommand command, LoginMaker maker, string number, NumberFor who)
