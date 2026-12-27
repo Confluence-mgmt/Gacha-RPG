@@ -82,20 +82,22 @@ namespace Game.SummonScreens.Tests
             Assert.Greater(lag, 5, "each call was late once");
         }
 
-        /// <summary>He goes on while the page looks back, at each of its calls. The bell does not ring over the next page, and rings when he is back.</summary>
+        /// <summary>He goes on while the page looks back, at each of its calls. The bell does not ring over the next page, and rings when he is back. Nothing is
+        /// asked for it meanwhile either.</summary>
         [Test]
-        public void TheLookBackEndsWithThePage()
+        public void TheLookBackEndsWithThePage([Values] bool list)
         {
             for (var calls = 0; calls < 8; calls++)
             {
                 var (menu, summon) = SummonScreenTests.Open(Path.Combine(_folder, calls.ToString()), null, new MenuPlace("Units", () => new Elsewhere()));
                 using var _1 = menu;
                 Ring(menu, summon);
-                Assert.IsTrue(menu.Desk.Go("Units"));
+                Assert.IsTrue(menu.Desk.Go(list ? MenuFrame.Home : "Units"));
                 menu.Hold = false;
                 menu.Pass(1500);
                 menu.Hold = true;
-                menu.Desk.Back();
+                if (list) menu.Tap("Tabs/Summon");
+                else menu.Desk.Back();
                 menu.Pass(700);
                 try
                 {
@@ -104,9 +106,11 @@ namespace Game.SummonScreens.Tests
                 catch (InvalidOperationException) { } // all of them are there already
                 if (menu.Desk.PopUp != null) return;
                 Assert.IsTrue(menu.Desk.Go("Units"));
+                var asked = Asked(menu);
                 menu.Hold = false;
                 menu.Pass(1500);
                 Assert.IsNull(menu.Desk.PopUp, "after " + calls + " answers");
+                Assert.AreEqual(asked, Asked(menu), "after " + calls + " answers");
                 menu.Desk.Back();
                 menu.Pass(1500);
                 Assert.AreEqual(1, Close(menu), "after " + calls + " answers");
@@ -147,6 +151,8 @@ namespace Game.SummonScreens.Tests
             }
             Assert.Fail("the bell never rang");
         }
+
+        private static int Asked(PaperMenu menu) => menu.Server.Calls.Count(c => c.StartsWith("ISummonService/", StringComparison.Ordinal));
 
         /// <summary>Until the answer to one pull is under way.</summary>
         private static void Ring(PaperMenu menu, FakeSummon summon)
