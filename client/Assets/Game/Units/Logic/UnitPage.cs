@@ -19,7 +19,7 @@ namespace Game.Units
         /// <summary>A kind of Arts, the name of it, and the tier that opens it.</summary>
         private static readonly (string Name, Func<Unit, string?> Of, Tier Needs)[] Kinds =
         {
-            ("arts", u => u.Arts, Tier.Star3), ("true_arts", u => u.TrueArts, Tier.Awakened), ("super_arts", u => u.SuperArts, Tier.Ascended),
+            ("arts", u => u.Arts, Tier.Star3), ("true_arts", u => u.TrueArts, Tier.Awakened), ("super_arts", u => u.SuperArts, Tier.Awakened),
         };
 
         private readonly long[] _all;

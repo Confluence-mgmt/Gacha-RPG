@@ -75,7 +75,7 @@ namespace Game.Contracts
         /// <summary>Then the daily stages change.</summary>
         [Key(4)] public long DailyEndsAtMs { get; set; }
 
-        /// <summary>Everything that opens later, in the order of the screen.</summary>
+        /// <summary>Everything that opens later, in the order of the screen. What the game does not have yet is not in it.</summary>
         [Key(5)] public UnlockInfo[] Unlocks { get; set; } = Array.Empty<UnlockInfo>();
 
         /// <summary>For the one button on Home. There is always one.</summary>

@@ -23,7 +23,8 @@ internal static class ProgressReplies
             Stages = [.. content.Stages!.Look(state.Story).Where(line => book.CanEnter(state, line.Stage.Id, now)).Select(Stage)],
             Daily = [.. today.Open.Where(stage => book.CanEnter(state, stage.Id, now)).Select(stage => new DailyStageInfo { Id = stage.Id, Element = stage.Element })],
             DailyEndsAtMs = today.Until.ToUnixTimeMilliseconds(),
-            Unlocks = [.. content.Unlocks!.Rows.Select(row => new UnlockInfo
+            // What is closed is not in the game yet, so the app does not hear of it.
+            Unlocks = [.. content.Unlocks!.Rows.Where(row => row.Closed == null).Select(row => new UnlockInfo
             {
                 What = Same<Unlock>(row.Feature),
                 Open = content.Unlocks.Check(state, facts, row.Feature) is null,

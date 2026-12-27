@@ -23,7 +23,8 @@
               "stage": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
               "chapter": { "type": "integer", "minimum": 1, "maximum": 999 },
               "rank": { "type": "integer", "minimum": 1, "maximum": 999 },
-              "unit": { "type": "string", "enum": ["awakened_unit", "ascended_unit_at_cap"] }
+              "unit": { "type": "string", "enum": ["awakened_unit", "ascended_unit_at_cap"] },
+              "closed": { "type": "string", "minLength": 1, "description": "Why nobody can have it yet" }
             }
           } },
         "firstSession": {
