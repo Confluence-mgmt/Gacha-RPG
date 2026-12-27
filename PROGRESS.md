@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T21:49Z | T-137 is approved
+Heartbeat: 2026-12-27T21:49Z | T-164 is in repair after two reviews
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,7 +20,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: last review of PR 170, reviews of PR 176, 179 (strict) and 182, builders of T-156, T-171 (PR 180) and T-172 (PR 181). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: merge of PR 170, reviews of PR 179 (strict) and 182, builders of T-156, T-164 (repair), T-171 (PR 180) and T-172 (PR 181). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
@@ -30,7 +30,7 @@ Running: last review of PR 170, reviews of PR 176, 179 (strict) and 182, builder
 | T-169 | PR 182: cause found, built at `2ff6bf68`, short review | claude/T-169-portal-sound |
 | T-156 | finish, then PR | claude/T-156-ability-times |
 | T-105 | PR 179: built at `8c219b58`, two strict reviews (attacker first) | claude/T-105-purchases |
-| T-164 | PR 176: `0db3461c` refused by the first of two reviewers (small points), the attacker still reads; then one repair for both | claude/T-164-player-names |
+| T-164 | PR 176: refused by both reviewers at `0db3461c`, repair A to H runs; then the whole change is reviewed again (strict) | claude/T-164-player-names |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
