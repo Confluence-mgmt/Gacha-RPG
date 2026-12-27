@@ -49,7 +49,7 @@ public sealed class LinkingService(
             var phone = await LinkDesk.ThisPhoneAsync(change.Command, session, change.Cancel);
             await desk.JoinAgeAsync(change, request.PhoneSays);
             await access.NeedAsync(change, Feature.Linking);
-            if (await LinkDesk.LinkAsync(change, login, confirm)) await LinkDesk.TellOthersAsync(change, phone, LinkNewsKind.Linked, login.Provider);
+            await desk.LinkAsync(change, phone, login, confirm);
             return await desk.InfoAsync(change.Command, change.PlayerId, phone, change.Cancel);
         });
     }
@@ -65,7 +65,7 @@ public sealed class LinkingService(
         return await ChangeAsync(Call, request, async change =>
         {
             var phone = await LinkDesk.ThisPhoneAsync(change.Command, session, change.Cancel);
-            await LinkDesk.UnlinkAsync(change, goes.Name, confirm);
+            await desk.UnlinkAsync(change, goes.Name, request.LoginId, confirm);
             await LinkDesk.TellOthersAsync(change, phone, LinkNewsKind.Unlinked, goes.Name);
             return await desk.InfoAsync(change.Command, change.PlayerId, phone, change.Cancel);
         });
