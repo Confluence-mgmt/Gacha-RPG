@@ -78,6 +78,9 @@ namespace Game.BattleOverlay
         /// <summary>Letter by letter takes longer than all at once.</summary>
         private static float Leaves(WordWay way) => way == WordWay.Spin ? 0.65f : 0.35f;
 
+        /// <summary>What lies over the whole width of the field.</summary>
+        internal Group[] Covering => new[] { _band, _light };
+
         public bool IsOn => _letters.Length > 0 && Array.Exists(_letters, l => l.On);
 
         /// <param name="since">Seconds since it began. Before 0 and after its length nothing is there.</param>
