@@ -12,7 +12,7 @@ namespace Game.SummonScreens
             {
                 Feature = "Summon",
                 Missions = new[] { "summoned" },
-                // Something was pulled and not seen yet: it waits at the bell.
+                // Something was pulled and not seen yet: it waits at the portal.
                 Mark = _ => memory.Any(PullsBefore.Player) ? "!" : null,
             },
         };

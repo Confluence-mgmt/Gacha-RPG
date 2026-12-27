@@ -2,17 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Game.Contracts;
 using Game.Menu;
 using Game.Menu.Tests;
 using Game.Net.Tests;
 using Game.UiKit;
+using Game.UiKit.Tests;
 using MessagePack;
 using NUnit.Framework;
 
 namespace Game.SummonScreens.Tests
 {
-    /// <summary>The bell (docs/DESIGN_ADDON.md, 8): its order and its times, and that no pull is ever lost or doubled.</summary>
+    /// <summary>The portal (docs/DESIGN_ADDON.md, 8): its order and its times, and that no pull is ever lost or doubled.</summary>
     public sealed class RevealTests
     {
         private string _folder = "";
@@ -28,42 +30,42 @@ namespace Game.SummonScreens.Tests
 
         private static RevealCard Card(SummonTier tier, bool isNew = false, bool featured = false) => new RevealCard("u01", tier, featured, isNew, ReceivedAs.Unit);
 
-        /// <summary>One new unit: rope, strike, rings, landing, the whole picture, all. In the seconds of the add-on.</summary>
+        /// <summary>One new unit: wait, open, rings, landing, the whole picture, all. In the seconds of the add-on.</summary>
         [Test]
         public void Order()
         {
             var one = new Reveal(new[] { Card(SummonTier.Star4, isNew: true) });
             one.Advance(60_000);
-            Assert.AreEqual(Beat.Rope, one.Beat, "the player rings, nobody else");
+            Assert.AreEqual(Beat.Wait, one.Beat, "the player opens it, nobody else");
             one.Hurry();
-            Assert.AreEqual(Beat.Rope, one.Beat);
-            one.Ring();
+            Assert.AreEqual(Beat.Wait, one.Beat);
+            one.Open();
             var seen = new List<(Beat, int)>();
             for (var t = 0; t < 4200; t += 100)
             {
                 if (seen.Count == 0 || seen[^1].Item1 != one.Beat) seen.Add((one.Beat, t));
                 one.Advance(100);
             }
-            CollectionAssert.AreEqual(new[] { (Beat.Strike, 0), (Beat.Rings, 400), (Beat.Arrive, 1600), (Beat.Art, 2600), (Beat.All, 4100) }, seen);
+            CollectionAssert.AreEqual(new[] { (Beat.Open, 0), (Beat.Rings, 400), (Beat.Arrive, 1600), (Beat.Art, 2600), (Beat.All, 4100) }, seen);
 
             // Known: straight on.
             var known = new Reveal(new[] { Card(SummonTier.Ascended) });
-            CollectionAssert.AreEqual(new[] { Beat.Rope, Beat.Strike, Beat.Rings, Beat.Arrive, Beat.All }, Beats(known).Select(b => b.Beat));
+            CollectionAssert.AreEqual(new[] { Beat.Wait, Beat.Open, Beat.Rings, Beat.Arrive, Beat.All }, Beats(known).Select(b => b.Beat));
 
-            // Eleven: the many run by in 0.35 s each, a large one stops the run and gets a strike of its own, the best comes last.
+            // Eleven: the many run by in 0.35 s each, a large one stops the run and gets an opening of its own, the best comes last.
             var cards = RevealCard.Of(Reply(SummonTier.Star5, SummonTier.Star3, SummonTier.Ascended, SummonTier.Star4, SummonTier.Star3), new PlayerStore(null!));
             CollectionAssert.AreEqual(new[] { SummonTier.Star3, SummonTier.Star3, SummonTier.Star4, SummonTier.Star5, SummonTier.Ascended }, cards.Select(c => c.Tier));
             var many = Beats(new Reveal(cards));
             CollectionAssert.AreEqual(new[]
             {
-                (Beat.Rope, 0), (Beat.Strike, 0), (Beat.Rings, 0), (Beat.Run, 0), (Beat.Run, 1), (Beat.Run, 2),
-                (Beat.Strike, 3), (Beat.Rings, 3), (Beat.Arrive, 3), (Beat.Art, 3), (Beat.Strike, 4), (Beat.Rings, 4), (Beat.Arrive, 4), (Beat.Art, 4), (Beat.All, 4),
+                (Beat.Wait, 0), (Beat.Open, 0), (Beat.Rings, 0), (Beat.Run, 0), (Beat.Run, 1), (Beat.Run, 2),
+                (Beat.Open, 3), (Beat.Rings, 3), (Beat.Arrive, 3), (Beat.Art, 3), (Beat.Open, 4), (Beat.Rings, 4), (Beat.Arrive, 4), (Beat.Art, 4), (Beat.All, 4),
             }, many);
             Assert.AreEqual(350, Reveal.TimeOf(Beat.Run));
 
             // One picture that took two seconds loses nothing: every step has had its turn.
             var slow = new Reveal(cards);
-            slow.Ring();
+            slow.Open();
             slow.Advance(1650);
             Assert.AreEqual((Beat.Run, 0, 50f), (slow.Beat, slow.Card, slow.Since));
         }
@@ -74,11 +76,11 @@ namespace Game.SummonScreens.Tests
         {
             var cards = new[] { Card(SummonTier.Star4, isNew: true), Card(SummonTier.Star5), Card(SummonTier.Star5, isNew: true), Card(SummonTier.Ascended) };
             var reveal = new Reveal(cards);
-            reveal.Skip(); // before the rope too
-            Assert.AreEqual((Beat.Strike, 2), (reveal.Beat, reveal.Card));
+            reveal.Skip(); // before it is open too
+            Assert.AreEqual((Beat.Open, 2), (reveal.Beat, reveal.Card));
             reveal.Advance(100);
             reveal.Skip();
-            Assert.AreEqual((Beat.Strike, 3, 0f), (reveal.Beat, reveal.Card, reveal.Since));
+            Assert.AreEqual((Beat.Open, 3, 0f), (reveal.Beat, reveal.Card, reveal.Since));
             reveal.Skip();
             Assert.AreEqual(Beat.All, reveal.Beat);
             reveal.Skip();
@@ -87,7 +89,7 @@ namespace Game.SummonScreens.Tests
 
         /// <summary>Ten thousand pulls: rings and color always say what comes right after them, and the best is last.</summary>
         [Test]
-        public void TheBellNeverLies()
+        public void TheLightTellsTheTruth()
         {
             var dice = new Random(20261226);
             var tiers = new[] { SummonTier.Star3, SummonTier.Star4, SummonTier.Star5, SummonTier.Ascended };
@@ -110,7 +112,61 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual(4, tiers.Select(Reveal.TintOf).Distinct().Count());
         }
 
-        /// <summary>The same on the glass: what stands there while the bell rings.</summary>
+        /// <summary>No word, no picture and no sound of these pages is one of a bell. What items and stages are called is another ticket's (T-140).</summary>
+        [Test]
+        public void NoBells()
+        {
+            var bell = new Regex(@"\b(bells?|ropes?|clappers?)\b", RegexOptions.IgnoreCase);
+            var folder = Path.Combine(KitFiles.Assets, "Game/SummonScreens");
+            foreach (var line in File.ReadAllLines(Path.Combine(KitFiles.Repo, "strings/text/summon.en.json"))) Assert.IsFalse(bell.IsMatch(line), line);
+            foreach (var path in Directory.GetFiles(folder + "/Resources", "*", SearchOption.AllDirectories)) Assert.IsFalse(bell.IsMatch(Path.GetFileNameWithoutExtension(path)), path);
+            foreach (var path in Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories).Where(p => !p.Replace('\\', '/').Contains("/Tests/")))
+                foreach (var line in File.ReadAllLines(path)) Assert.IsFalse(bell.IsMatch(line), path + ": " + line);
+        }
+
+        /// <summary>Under the finger the ring turns and its eight jewels light up one by one. Let go, and it turns back. Who wants less movement sees no turning.</summary>
+        [Test]
+        public void TheRingTurnsUnderTheFinger()
+        {
+            var (menu, _) = SummonScreenTests.Open(_folder);
+            using var _1 = menu;
+            var opened = 0;
+            RevealPopUp.Opened = () => opened++;
+            try
+            {
+                menu.Start();
+                SummonScreenTests.ToBanner(menu, "ba_lim");
+                menu.Tap("Single");
+                menu.Pass(300);
+                menu.Tap("Yes");
+                menu.Pass(500);
+                int Lit() => Enumerable.Range(1, 8).Count(i => menu.Place("Rune/" + i).X < 1080);
+                Assert.AreEqual((0f, 0), (menu.Part("Portal").Turn, Lit()));
+                var light = menu.Part("Portal/Light").Turn;
+                menu.Pull("Handle", 200);
+                Assert.AreEqual(60, menu.Part("Portal").Turn, .1);
+                Assert.AreEqual(4, Lit());
+                menu.Pull("Handle", 200, letGo: true);
+                menu.Pass(60);
+                Assert.That(menu.Part("Portal").Turn, Is.InRange(1, 59), "it turns back and does not jump");
+                menu.Pass(1000);
+                Assert.AreEqual((0f, 0), (menu.Part("Portal").Turn, Lit()));
+                Assert.Greater(menu.Part("Portal/Light").Turn, light, "the light in it turns, slowly");
+                Assert.AreEqual(0, opened);
+
+                RevealPopUp.Still = () => true;
+                menu.Pull("Handle", 200);
+                Assert.AreEqual((0f, 0f, 4), (menu.Part("Portal").Turn, menu.Part("Portal/Light").Turn, Lit()), "the jewels still tell how far it is");
+                menu.Pull("Handle", RevealPopUp.DragWay + 20, letGo: true);
+                Assert.AreEqual((1, 8), (opened, Lit()));
+                menu.Pass(1000);
+                Assert.AreEqual(1, opened, "once");
+                Assert.AreEqual((0f, 0f), (menu.Part("Portal").Turn, menu.Part("Portal/Light").Turn));
+            }
+            finally { (RevealPopUp.Opened, RevealPopUp.Still) = (null, null); }
+        }
+
+        /// <summary>The same on the glass: what stands there while the portal is open.</summary>
         [Test]
         public void OnTheGlass()
         {
@@ -127,9 +183,9 @@ namespace Game.SummonScreens.Tests
             menu.Pass(300);
             var built = menu.Opened.Count;
             bool There(string part) => menu.Place(part).X < 1080;
-            var bell = (RevealPopUp)menu.Desk.PopUp!;
+            var portal = (RevealPopUp)menu.Desk.PopUp!;
             Assert.IsTrue(menu.Tap("Close"), "Skip is there from the first moment");
-            Assert.AreEqual((Beat.Strike, 3), (bell.Now.Beat, bell.Now.Card), "a new Ascended one is not skipped");
+            Assert.AreEqual((Beat.Open, 3), (portal.Now.Beat, portal.Now.Card), "a new Ascended one is not skipped");
             Assert.AreEqual(built, menu.Opened.Count);
 
             menu.Tap("Close");
@@ -156,59 +212,59 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual(2, summon.Done.Count);
             Assert.AreEqual(35, summon.Done[1].SeenPulls);
 
-            // Let go too early: the rope goes up again. All the way down: it rings.
-            bell = (RevealPopUp)menu.Desk.PopUp!;
-            var handle = menu.Place("Rope").Y;
-            menu.Pull("Rope", 200);
-            Assert.AreEqual(handle + 200, menu.Place("Rope").Y, 1, "it follows the finger");
-            menu.Pull("Rope", 200, letGo: true);
+            // Let go too early: the ring turns back. All the way down: it opens.
+            portal = (RevealPopUp)menu.Desk.PopUp!;
+            var handle = menu.Place("Handle").Y;
+            menu.Pull("Handle", 200);
+            Assert.AreEqual(handle + 200, menu.Place("Handle").Y, 1, "it follows the finger");
+            menu.Pull("Handle", 200, letGo: true);
             menu.Pass(1000);
-            Assert.AreEqual(Beat.Rope, bell.Now.Beat);
-            Assert.AreEqual(handle, menu.Place("Rope").Y, 1);
-            menu.Pull("Rope", RevealPopUp.RopeWay + 20, letGo: true);
-            Assert.AreEqual(Beat.Strike, bell.Now.Beat);
+            Assert.AreEqual(Beat.Wait, portal.Now.Beat);
+            Assert.AreEqual(handle, menu.Place("Handle").Y, 1);
+            menu.Pull("Handle", RevealPopUp.DragWay + 20, letGo: true);
+            Assert.AreEqual(Beat.Open, portal.Now.Beat);
             built = menu.Opened.Count;
             menu.Pass(1590); // the end of the rings
-            Assert.AreEqual(Beat.Rings, bell.Now.Beat);
-            CollectionAssert.AreEqual(new[] { true, true, true, false, false }, Enumerable.Range(1, 5).Select(i => There("Ring/" + i)), "three rings for 3 stars");
-            Assert.AreEqual(Reveal.TintOf(SummonTier.Star3), menu.Part("Ring/1").Tint);
-            Assert.IsFalse(There("Crack"));
+            Assert.AreEqual(Beat.Rings, portal.Now.Beat);
+            CollectionAssert.AreEqual(new[] { true, true, true, false, false }, Enumerable.Range(1, 5).Select(i => There("Light/" + i)), "three rings for 3 stars");
+            Assert.AreEqual(Reveal.TintOf(SummonTier.Star3), menu.Part("Light/1").Tint);
+            Assert.IsFalse(There("Tear"));
             Assert.IsFalse(There("Figure"), "nobody is to be seen before");
             menu.Pass(300);
             Assert.IsTrue(There("Figure"));
             Assert.AreEqual("1/4", menu.Part("Count").Text);
             menu.Pass(800 + 1490);
-            Assert.AreEqual((Beat.Rings, 3), (bell.Now.Beat, bell.Now.Card));
-            Assert.AreEqual(5, Enumerable.Range(1, 5).Count(i => There("Ring/" + i)));
-            Assert.IsTrue(There("Crack"), "the sky opens for an Ascended one");
+            Assert.AreEqual((Beat.Rings, 3), (portal.Now.Beat, portal.Now.Card));
+            Assert.AreEqual(5, Enumerable.Range(1, 5).Count(i => There("Light/" + i)));
+            Assert.IsTrue(There("Tear"), "the air tears for an Ascended one");
             menu.Pass(3000);
-            Assert.AreEqual(Beat.All, bell.Now.Beat, "u05 is known: no whole picture");
+            Assert.AreEqual(Beat.All, portal.Now.Beat, "u05 is known: no whole picture");
             Assert.AreEqual(built + 1, menu.Opened.Count, "one screen for all that moves, and one for the end");
             Assert.IsFalse(menu.Has("Close") && menu.Desk.PopUp == null);
         }
 
         /// <summary>A tap is enough for a hand that cannot pull, and it goes down by itself.</summary>
         [Test]
-        public void ATapRingsToo()
+        public void ATapOpensItToo()
         {
             var (menu, summon) = SummonScreenTests.Open(_folder);
             using var _1 = menu;
             menu.Start();
-            foreach (var part in new[] { "Ring", "Rope" })
+            foreach (var part in new[] { "Open", "Handle" })
             {
                 SummonScreenTests.ToBanner(menu, "ba_lim");
                 menu.Tap("Single");
                 menu.Pass(300);
                 menu.Tap("Yes");
                 menu.Pass(5000);
-                var bell = (RevealPopUp)menu.Desk.PopUp!;
-                Assert.AreEqual(Beat.Rope, bell.Now.Beat, "it waits as long as the player likes");
+                var portal = (RevealPopUp)menu.Desk.PopUp!;
+                Assert.AreEqual(Beat.Wait, portal.Now.Beat, "it waits as long as the player likes");
                 menu.Built();
                 menu.Pass(2000);
                 Assert.AreEqual(0, menu.Built());
                 Assert.IsTrue(menu.Tap(part), part);
-                menu.Pass(RevealPopUp.RopeTime + 20);
-                Assert.AreEqual(Beat.Strike, bell.Now.Beat, part);
+                menu.Pass(RevealPopUp.DragTime + 20);
+                Assert.AreEqual(Beat.Open, portal.Now.Beat, part);
                 menu.Desk.BackPressed(); // the back gesture skips, and then closes
                 menu.Desk.BackPressed();
                 menu.Pass(300);
@@ -244,7 +300,7 @@ namespace Game.SummonScreens.Tests
             }
             Assert.AreEqual(1, Directory.GetFiles(_folder).Length);
 
-            // Another day at the same phone. The player is told at the tab, and at the bell the same one lands.
+            // Another day at the same phone. The player is told at the tab, and at the portal the same one comes.
             var (again, two) = SummonScreenTests.Open(_folder);
             using (again)
             {
@@ -255,9 +311,9 @@ namespace Game.SummonScreens.Tests
                 var crystals = again.Player.Wallet["crystals"];
                 again.Tap("Tabs/Summon");
                 again.Pass(700);
-                var bell = (RevealPopUp)again.Desk.PopUp!;
-                Assert.AreEqual("u06", bell.Now.Cards.Single().Id);
-                Assert.IsTrue(bell.Now.Cards.Single().IsNew, "it lies in the box already, and is new all the same");
+                var portal = (RevealPopUp)again.Desk.PopUp!;
+                Assert.AreEqual("u06", portal.Now.Cards.Single().Id);
+                Assert.IsTrue(portal.Now.Cards.Single().IsNew, "it lies in the box already, and is new all the same");
                 Assert.AreEqual(crystals, again.Player.Wallet["crystals"], "nothing is paid a second time");
                 Assert.AreEqual(1, two.Done.Count);
                 Assert.AreEqual(1, Directory.GetFiles(_folder).Length, "not seen to the end yet");
@@ -352,11 +408,11 @@ namespace Game.SummonScreens.Tests
         }
 
         /// <summary>
-        /// The look back for an old pull is slow, and the player rings again meanwhile. What he sees is the new one, and the old one comes
+        /// The look back for an old pull is slow, and the player pulls again meanwhile. What he sees is the new one, and the old one comes
         /// when that is closed.
         /// </summary>
         [Test]
-        public void AnOldBellNeverHidesTheNewOne()
+        public void AnOldOneNeverHidesTheNewOne()
         {
             var (menu, summon) = SummonScreenTests.Open(_folder);
             using var _1 = menu;
@@ -387,9 +443,9 @@ namespace Game.SummonScreens.Tests
             Assert.IsEmpty(Directory.GetFiles(_folder));
         }
 
-        /// <summary>The look back is on its way while the player goes Home. There no bell opens by itself, and the tab has the sign.</summary>
+        /// <summary>The look back is on its way while the player goes Home. There no portal opens by itself, and the tab has the sign.</summary>
         [Test]
-        public void NoBellOnAnotherPage()
+        public void NothingOpensOnAnotherPage()
         {
             var (menu, summon) = SummonScreenTests.Open(_folder);
             using var _1 = menu;
@@ -411,9 +467,9 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual("u06", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id);
         }
 
-        /// <summary>T-101: he has gone on before the answer to his pull is there. The bell waits for him at the tab, and rings when he is back.</summary>
+        /// <summary>T-101: he has gone on before the answer to his pull is there. The portal waits for him at the tab, and opens when he is back.</summary>
         [Test]
-        public void TheBellWaitsForWhoHasGoneOn([Values("forward", "home")] string way)
+        public void ThePortalWaitsForWhoHasGoneOn([Values("forward", "home")] string way)
         {
             var (menu, summon) = SummonScreenTests.Open(_folder, null, new MenuPlace("Units", () => new Elsewhere()));
             using var _1 = menu;
@@ -540,8 +596,8 @@ namespace Game.SummonScreens.Tests
 
         private static void ToTheEnd(PaperMenu menu)
         {
-            var bell = (RevealPopUp)menu.Desk.PopUp!;
-            for (var i = 0; i < 4 && menu.Desk.PopUp == bell; i++) menu.Tap("Close");
+            var portal = (RevealPopUp)menu.Desk.PopUp!;
+            for (var i = 0; i < 4 && menu.Desk.PopUp == portal; i++) menu.Tap("Close");
             menu.Pass(300);
         }
 
@@ -574,7 +630,7 @@ namespace Game.SummonScreens.Tests
                 Assert.IsEmpty(Directory.GetFiles(_folder));
             }
 
-            // Without a line, while the bell is switched off, or when the server broke: it is kept for the next time.
+            // Without a line, while the portal is switched off, or when the server broke: it is kept for the next time.
             var moved = new PullRequest { RequestId = Guid.NewGuid(), BannerId = "ba_lim", Version = "ba_lim-v3", SeenPulls = 20 };
             var off = FakeServer.Refused("switched_off", SwitchedOff.Trailer, new SwitchedOff { Kind = SwitchKinds.Feature, Name = "Summon" });
             foreach (var refuses in new[] { null, off, FakeServer.Refused(ErrorCodes.Internal) })
@@ -626,7 +682,7 @@ namespace Game.SummonScreens.Tests
         private static List<(Beat Beat, int Card)> Beats(Reveal reveal)
         {
             var beats = new List<(Beat, int)> { (reveal.Beat, reveal.Card) };
-            reveal.Ring();
+            reveal.Open();
             for (; reveal.Beat != Beat.All; reveal.Hurry()) beats.Add((reveal.Beat, reveal.Card));
             beats.Add((reveal.Beat, reveal.Card));
             return beats;

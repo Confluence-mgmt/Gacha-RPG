@@ -307,7 +307,7 @@ namespace Game.SummonScreens
 
             yield return Make.Part(slot + "Ground", "art", "tall", aside - (Wide - 1080) / 2, Top, Wide, Bottom - Top, e =>
             {
-                e.Art = moves == null ? "stage_poster" : "stage_floor";
+                e.Art = moves != null ? "stage_floor" : values != null ? "stage_gate" : "stage_poster"; // beside the values the portal stands at the right, behind the figure
                 if (slot == New) (e.Swipe, e.HitNumbers) = (Swipe, new[] { 130f, Top, 820, Bottom - Top });
             });
 

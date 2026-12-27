@@ -9,6 +9,8 @@ namespace Game.Impact
         /// <summary>The one note that begins a cut-in.</summary>
         Bell,
         Rush, Tear,
+        /// <summary>The portal of the summon opens. No bell in it: a deep rush, then a clear high note.</summary>
+        Portal,
     }
 
     /// <summary>One sound to be played now.</summary>
@@ -35,7 +37,7 @@ namespace Game.Impact
     {
         public const int Rate = 24_000;
 
-        private const float Peak = 0.5f, Fade = 0.012f, Swell = 0.0015f;
+        private const float Peak = 0.5f, Fade = 0.012f, Swell = 0.0015f, HighNote = .42f;
 
         public static float[] Make(Sound sound)
         {
@@ -83,6 +85,15 @@ namespace Game.Impact
                     Rope(wave, .02f, ref dice);
                     Noise(wave, 0, .14f, .8f, .7f, ref dice);
                     break;
+                case Sound.Portal:
+                    Noise(wave, 0, .5f, 1.8f, .02f, ref dice);
+                    Rise(wave, 90, 300, .5f, .6f);
+                    Rise(wave, 60, 200, .5f, .5f);
+                    // Whole multiples, so it is glass or air and not metal. It begins with the rings of light.
+                    Partial(wave, HighNote, 1320, .5f, 3.2f);
+                    Partial(wave, HighNote, 2640, .16f, 4.5f);
+                    Partial(wave, HighNote, 3960, .05f, 7);
+                    break;
             }
             return Quiet(wave);
         }
@@ -98,6 +109,7 @@ namespace Game.Impact
             Sound.Bell => .8f,
             Sound.Rush => .28f,
             Sound.Tear => .2f,
+            Sound.Portal => 1.8f,
             _ => 0,
         };
 
@@ -147,6 +159,19 @@ namespace Game.Impact
                 low += bright * (dice.Between(-1, 1) - low);
                 var swell = (float)Math.Sin(Math.PI * Math.Sqrt(i / (float)count));
                 wave[first + i] += loud * low * swell;
+            }
+        }
+
+        /// <summary>One tone that climbs and swells, and is gone at the end.</summary>
+        private static void Rise(float[] wave, float from, float to, float seconds, float loud)
+        {
+            var count = (int)(seconds * Rate);
+            double turn = 0;
+            for (var i = 0; i < count && i < wave.Length; i++)
+            {
+                var share = i / (float)count;
+                turn += 2 * Math.PI * (from + (to - from) * share * share) / Rate;
+                wave[i] += loud * (float)(Math.Sin(turn) * Math.Sin(Math.PI * share));
             }
         }
 

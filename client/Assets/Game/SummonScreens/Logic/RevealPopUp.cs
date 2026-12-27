@@ -8,25 +8,39 @@ using Game.UiKit;
 namespace Game.SummonScreens
 {
     /// <summary>
-    /// The player rings the bell and sees what came (docs/DESIGN_ADDON.md, 8). It lies over everything, wherever the player is. The part
-    /// called Close is Skip while the bell rings and OK at the end, so the back gesture of the phone does the same.
+    /// The player opens the portal and sees who comes (docs/DESIGN_ADDON.md, 8). It lies over everything, wherever the player is. The part
+    /// called Close is Skip while it runs and OK at the end, so the back gesture of the phone does the same.
     /// </summary>
     public sealed class RevealPopUp : MenuPopUp
     {
-        /// <summary>So far a finger pulls the rope until the bell rings, and so long it takes by itself after a tap.</summary>
-        public const float RopeWay = 400, RopeTime = 350;
+        /// <summary>So far a finger pulls until the portal opens, and so long it takes by itself after a tap.</summary>
+        public const float DragWay = 400, DragTime = 350;
 
-        /// <summary>To the side of every glass, for what is not there now: nothing is built anew while the bell rings.</summary>
+        /// <summary>To the side of every glass, for what is not there now: nothing is built anew while the portal is open.</summary>
         private const float Away = 3000;
 
-        private const float BellY = 500, FootY = 1560;
+        /// <summary>All of the portal hangs around the middle of the glass, so that whoever steps out of it has the same way on each.</summary>
+        private const float Middle = 730, FootY = 1560, RingSize = 760, LightSize = 528;
+
+        /// <summary>The ring makes a third of a turn under the finger, and then goes on slowly: degrees, and degrees in a second.</summary>
+        private const float DragTurn = 120, RingTurns = 9, LightTurns = 14;
+
+        /// <summary>The eight jewels of the painted ring, seen from its middle in shares of its size.</summary>
+        private static readonly (float X, float Y)[] Jewels = { (0, -.413f), (.319f, -.263f), (.413f, 0), (.319f, .263f), (0, .413f), (-.344f, .244f), (-.419f, 0), (-.319f, -.263f) };
+
+        /// <summary>Unity says it: this player wants less movement, so nothing turns.</summary>
+        public static Func<bool>? Still { get; set; }
+
+        /// <summary>Unity makes the sound of the moment it opens.</summary>
+        public static Action? Opened { get; set; }
 
         private readonly RevealCard[] _cards;
         private readonly Reveal _reveal;
         private readonly (long Now, long SureAt)? _guarantee;
         private readonly Action? _seen, _again;
-        private float _pulled, _most, _was;
+        private float _pulled, _most, _was, _sinceOpen, _here;
         private float? _falls;
+        private bool _back;
         private bool _all;
 
         /// <param name="guarantee">How many pulls the player has made since the last best one, and by which the next is sure. Null: there is none.</param>
@@ -44,13 +58,15 @@ namespace Game.SummonScreens
 
         public override void Slid(string id, float value)
         {
-            if (id != "Rope") return;
+            if (id != "Handle") return;
             // Letting go comes as 0, and right after it comes the tap.
             if (value <= 0) (_was, _most) = (_most, 0);
             _most = Math.Max(_most, value);
-            if (_reveal.Beat != Beat.Rope || _falls != null) return;
-            _pulled = Math.Min(RopeWay, value);
-            if (_pulled >= RopeWay) Ring();
+            if (_reveal.Beat != Beat.Wait || _falls != null) return;
+            _back = value <= 0; // the ring turns back, it does not jump
+            if (_back) return;
+            _pulled = Math.Min(DragWay, value);
+            if (_pulled >= DragWay) Open();
             else Move();
         }
 
@@ -69,14 +85,14 @@ namespace Game.SummonScreens
                     Desk.Close(this);
                     _again?.Invoke();
                     break;
-                // The end of a pull is no tap: too short, and the rope goes up again; long enough, and it rang already.
-                case "Rope" when _was > Hand.Slip:
+                // The end of a pull is no tap: too short, and the ring turns back; long enough, and it is open already.
+                case "Handle" when _was > Hand.Slip:
                     _was = 0;
                     break;
-                case "Rope":
-                case "Ring":
+                case "Handle":
+                case "Open":
                 case "Night":
-                    if (_reveal.Beat != Beat.Rope) _reveal.Hurry();
+                    if (_reveal.Beat != Beat.Wait) _reveal.Hurry();
                     else if (id != "Night") _falls ??= 0;
                     Move();
                     break;
@@ -86,22 +102,34 @@ namespace Game.SummonScreens
         public override void Tick(float milliseconds)
         {
             if (_all) return;
-            if (_reveal.Beat == Beat.Rope)
+            _here += milliseconds;
+            if (_reveal.Beat != Beat.Wait)
             {
-                if (_falls == null) return; // it waits, and nothing moves
-                _falls += milliseconds;
-                _pulled = RopeWay * Math.Min(1, _falls.Value / RopeTime);
-                if (_falls >= RopeTime) Ring();
-                else Move();
-                return;
+                _sinceOpen += milliseconds;
+                _reveal.Advance(milliseconds);
             }
-            _reveal.Advance(milliseconds);
+            else if (_falls != null)
+            {
+                _falls += milliseconds;
+                _pulled = DragWay * Math.Min(1, _falls.Value / DragTime);
+                if (_falls >= DragTime)
+                {
+                    Open();
+                    return;
+                }
+            }
+            else if (_back) _pulled = Math.Max(0, _pulled - milliseconds * DragWay / DragTime);
+            else if (IsStill) return; // it waits, and nothing moves
             Move();
         }
 
-        private void Ring()
+        private static bool IsStill => Still?.Invoke() == true;
+
+        private void Open()
         {
-            _reveal.Ring();
+            _pulled = DragWay;
+            _reveal.Open();
+            Opened?.Invoke();
             Move();
         }
 
@@ -130,50 +158,69 @@ namespace Game.SummonScreens
             var rings = beat == Beat.Rings;
             var lands = beat == Beat.Run || beat == Beat.Arrive;
             var stands = lands || beat == Beat.Art;
+            var waits = beat == Beat.Wait;
 
             yield return Make.Part("Ground", "art", "fill", 0, 0, 1080, 2340, e => (e.Art, e.Form) = ("place", "cover"));
             yield return Make.Part("Night", "scrim", "fill", 0, 0, 1080, 2340);
 
-            // The sky opens only for an Ascended one, from the middle to both sides.
+            // The portal tears the air open to both sides, only for an Ascended one: seen without its color too.
             var open = rings && card.Tier >= SummonTier.Ascended ? To(300, 400) : stands && card.Tier >= SummonTier.Ascended ? 1 : 0;
-            yield return Picture("Crack", "crack", "top", 540, BellY - 60, 1300 * open, 620 * (.4f + .6f * open), tint);
+            yield return Picture("Tear", "tear", "middle", 540, Middle, 1300 * open, 620 * (.4f + .6f * open), tint);
+
+            // The light in it, and over that its own shine in the color of the one who comes, from the middle outwards.
+            var spin = IsStill ? 0 : _here / 1000 * LightTurns;
+            yield return Picture("Portal/Light", "portal_light", "middle", 540, Middle, LightSize, LightSize, "", e => e.Turn = spin);
+            var shine = rings ? LightSize * To(0, 250) : stands ? LightSize : 0;
+            yield return Picture("Portal/Shine", "portal_shine", "middle", 540, Middle, shine, shine, tint, e => e.Turn = spin);
+
+            var turn = IsStill ? 0 : DragTurn * _pulled / DragWay + _sinceOpen / 1000 * RingTurns;
+            yield return Picture("Portal", "portal_ring", "middle", 540, Middle, RingSize, RingSize, "", e => e.Turn = turn);
+            // One jewel after the other lights up under the finger. All eight: it opens.
+            var lit = waits ? (int)(_pulled / DragWay * Jewels.Length + .01f) : Jewels.Length;
+            for (var i = 0; i < Jewels.Length; i++)
+            {
+                var (sin, cos) = ((float)Math.Sin(turn * Math.PI / 180), (float)Math.Cos(turn * Math.PI / 180));
+                var (x, y) = (Jewels[i].X * RingSize, Jewels[i].Y * RingSize);
+                var glow = i < lit ? 170 : 0;
+                yield return Picture("Rune/" + (i + 1), "rune", "middle", 540 + x * cos - y * sin, Middle + x * sin + y * cos, glow, glow, "crystal");
+            }
 
             var count = Reveal.RingsOf(card.Tier);
             for (var i = 0; i < 5; i++)
             {
-                var size = rings && i < count ? (500 + 185 * i) * To(150 * i, 420) : 0; // one outside of the other, so that they can be counted
-                yield return Picture("Ring/" + (i + 1), "tap_ring", "top", 540, BellY + 240, size, size, tint);
+                var size = rings && i < count ? (700 + 120 * i) * To(150 * i, 420) : 0; // one outside of the other, so that they can be counted
+                yield return Picture("Light/" + (i + 1), "light_ring", "middle", 540, Middle, size, size, tint);
             }
 
-            // Hit from the left it swings, less and less. While somebody lands it is up and out of the way.
-            var struck = beat == Beat.Strike ? t : rings ? Reveal.StrikeTime + t : -1;
-            var rope = beat == Beat.Rope ? _pulled : struck < 0 ? 0 : RopeWay * Math.Max(0, 1 - struck / 200);
-            var swing = struck < 0 ? -rope * .05f : struck < 80 ? -20 + 90 * struck / 80 : 70 * (float)(Math.Cos((struck - 80) / 150) * Math.Exp(-(struck - 80) / 500));
-            var up = stands ? 1700 : 0;
-            yield return Make.Part("Rope/Line", "art", "top", 535 + swing * .4f, 700 - up, 10, 560 + rope, e => (e.Art, e.Tint) = ("line", "support"));
-            yield return Picture("Bell", "bell", "top", 540 + swing, BellY + 230 - up, 414, 460);
-            yield return Picture("Rope", "knob", "top", 540 + swing * .3f, 1290 + rope - up, 130, 130, "support", e =>
+            // One burst out of the middle as it opens, small and short (ruling R87).
+            var burst = beat == Beat.Open && t < 160 ? 1 - t / 320 : 0;
+            yield return Picture("Burst", "burst", "middle", 540, Middle, 640 * burst, 640 * burst, "lost");
+
+            // What the finger pulls. It goes back up as soon as the portal is open.
+            var hang = waits ? _pulled : beat == Beat.Open ? DragWay * Math.Max(0, 1 - t / 200) : 0;
+            var held = waits || beat == Beat.Open && t < 200;
+            yield return Make.Part("Handle/Way", "art", "middle", held ? 535 : Away, Middle + RingSize / 2 - 8, 10, 74 + hang, e => (e.Art, e.Tint) = ("line", "gold"));
+            yield return Picture("Handle/Glow", "rune", "middle", 540, 1290 + hang, held ? 340 : 0, held ? 340 : 0, "crystal");
+            yield return Picture("Handle", "portal_key", "middle", held ? 540 : Away, 1290 + hang, 68, 254, "", e =>
             {
                 e.Pull = true;
-                e.HitNumbers = new float[] { e.Numbers[0] - 235, 900, 600, 800 };
+                e.HitNumbers = new float[] { 240, 1130, 600, 620 };
             });
-            // The clapper: one bright star where it hits, for a moment.
-            var hit = beat == Beat.Strike && t < 160 ? 1 - t / 320 : 0;
-            yield return Picture("Hit", "burst", "top", 700, BellY + 400, 420 * hit, 420 * hit, "lost");
 
-            // It falls from the sky, is pressed together for a moment, and jumps for joy.
+            // He steps out of the light, small at first, down to the stone before it, is pressed together for a moment, and jumps for joy.
             var fall = beat == Beat.Run ? 130 : 330;
-            var down = stands ? beat == Beat.Art ? 1 : Desk.Look.Ease("leave").At(Math.Min(1, t / fall)) : 0;
+            var down = stands ? beat == Beat.Art ? 1 : ease.At(Math.Min(1, t / fall)) : 0;
             var after = beat == Beat.Art ? 0 : t - fall;
             var press = lands && after >= 0 && after < 140 ? .22f * (float)Math.Sin(after / 140 * Math.PI) : 0;
             var jump = beat == Beat.Arrive && after > 200 && after < 620 ? 90 * (float)Math.Abs(Math.Sin((after - 200) / 210 * Math.PI)) : 0;
-            var isle = lands && _reveal.Card == 0 ? To(0, 250) : stands ? 1 : 0;
-            yield return Picture("Island", "island", "bottom", 540, FootY + 120 + 900 * (1 - isle), stands ? 860 : 0, stands ? 475 : 0);
-            float wide = 380 * (1 + press), high = 456 * (1 - press);
-            var foot = FootY + 10 - 1700 * (1 - down) - jump;
+            var floor = lands && _reveal.Card == 0 ? To(0, 250) : stands ? 1 : 0;
+            yield return Picture("Floor", "portal_floor", "middle", 540, FootY + 23, 860 * floor, 296 * floor);
+            var near = .3f + .7f * down;
+            float wide = 380 * (1 + press) * near, high = 456 * (1 - press) * near;
+            var foot = FootY + 10 - (FootY - Middle - 70) * (1 - down) - jump;
             var unit = Things.IsUnit(card.Id);
-            yield return Picture("Light", "tap_ring", "bottom", 540, FootY, lands && after > 0 ? 700 * To(fall, 300) : 0, lands && after > 0 ? 150 * To(fall, 300) : 0, tint);
-            yield return Picture("Figure", unit ? Things.Figure(card.Id) : "icon_" + Things.Icon(card.Id), "bottom", 540, foot - high / 2, lands ? wide : 0, lands ? high : 0);
+            yield return Picture("Ground/Light", "light_ring", "middle", 540, FootY, lands && after > 0 ? 700 * To(fall, 300) : 0, lands && after > 0 ? 150 * To(fall, 300) : 0, tint);
+            yield return Picture("Figure", unit ? Things.Figure(card.Id) : "icon_" + Things.Icon(card.Id), "middle", 540, foot - high / 2, lands ? wide : 0, lands ? high : 0);
 
             // All of it from the right, and the name writes itself.
             var art = beat == Beat.Art ? To(0, 300) : 0;
@@ -189,7 +236,7 @@ namespace Game.SummonScreens
             yield return Make.Text("New/Word", "bottom", 440, 1625, 200, 64, stands && card.IsNew ? words.Text(TextIds.New) : null, "label", "center");
 
             yield return Make.Text("Count", "top", 40, 200, 300, 70, _cards.Length > 1 && stands ? words.Text(TextIds.CountOf, ("count", _reveal.Card + 1), ("all", _cards.Length)) : null, "section");
-            yield return Make.Part("Ring", "main-button", "bottom", beat == Beat.Rope ? 300 : Away, 1890, 480, 132, e => e.Text = words.Text(TextIds.Rope));
+            yield return Make.Part("Open", "main-button", "bottom", waits ? 300 : Away, 1890, 480, 132, e => e.Text = words.Text(TextIds.Open));
             yield return Make.Part("Close", "second-button", "top", 820, 175, 230, 124, e => (e.Text, e.Icon) = (words.Text(TextIds.Skip), "speed"));
         }
 

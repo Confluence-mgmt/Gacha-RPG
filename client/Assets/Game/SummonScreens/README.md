@@ -1,4 +1,4 @@
-# Summon: banners, chances, price, the bell
+# Summon: banners, chances, price, the portal
 
 How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFERENCE_TOUR.md`, "Summon". The reveal: `docs/DESIGN_ADDON.md`, 8.
 
@@ -10,26 +10,34 @@ How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFER
   came. `PullsBefore` looks into it whenever the list or a banner opens. It sends the very same request again only when the count of the
   server says that something was pulled since. So the player sees the same pull, or, if it never happened, nothing. It never begins one.
   After six days it is forgotten, one day before the server forgets its answer. Only a no of the server about this very pull removes the
-  file before (`PullsBefore.Final`). A clock that moved, a switch or a broken server prove nothing. A bell from before opens only when
-  nothing is in front, and only on the page that asked. A page may look twice at the same time, as after the way back: right before the bell
+  file before (`PullsBefore.Final`). A clock that moved, a switch or a broken server prove nothing. A portal from before opens only when
+  nothing is in front, and only on the page that asked. A page may look twice at the same time, as after the way back: right before it
   opens `PullsBefore` asks the memory whether the player has seen that one meanwhile (`BannerViewTests.ShownOnce`).
 - **What the box says is what is bought**: price, version and count go from the question to the server as the player saw them, even when
   the page learns of others meanwhile. The server refuses if they are no longer right.
 - **Bought crystals**: `GetPrivacy` says whether they may buy a pull. If not, a pull that needs them is dull and says why. Free crystals
   always work. The server asks the same once more (`NeedPullAsync`).
 
-## The bell
+## The portal
 
-`Reveal` is the whole order without a picture: rope, strike 0.4 s, rings and color 1.2 s, landing 1 s, whole picture of a new one 1.5 s.
-Of many, each runs by in 0.35 s, one of 5 stars or more stops the run and gets a strike of its own, the best comes last. A tap goes on,
-Skip stops only at a new 5-star and at every Ascended. `RevealPopUp` moves the same parts all the time, so nothing is built while it rings.
+`Reveal` is the whole order without a picture: it waits, opens 0.4 s, rings and color 1.2 s, landing 1 s, whole picture of a new one 1.5 s.
+Of many, each runs by in 0.35 s, one of 5 stars or more stops the run and the portal opens for it alone, the best comes last. A tap goes on,
+Skip stops only at a new 5-star and at every Ascended. `RevealPopUp` moves the same parts all the time, so nothing is built while it is open.
 A sentence for a unit: `summon.line.[unit]` in `strings/text/summon.en.json`; without one there is none.
+
+- **Under the finger**: the crystal is pulled down 400 units, the ring makes a third of a turn, its eight jewels light up one by one. Let go
+  before, and it turns back. A tap, or the button, does the same by itself in 0.35 s.
+- **Told without color**: three, four or five rings of light. An Ascended one has five, and the portal tears the air open to both sides.
+- **Eyes**: one burst of 0.16 s in the middle of the ring, the rings are thin lines, and the shine leaves the dark arms of the light dark
+  (rulings R85, R87). With "Less shaking" (`RevealPopUp.Still`) nothing turns.
+- **Sound**: `Sounds.Make(Sound.Portal)`, a deep rush, then a clear high note as the rings begin. `PortalSound` plays it, as loud as effects are set.
 
 ## A unit on the stage
 
 As soon as a unit has art, `FigureOnStage` plays its own actions `skill`, `arts`, `true_arts`, `super_arts`. Until then a plain figure
-makes a stand-in move in the measured time. Nothing has to be switched. Pictures of this folder: `Preview~/pictures.mjs`, drawn by us; a
-better one with the same name in `Resources/Looks/Plain/Pictures` takes its place.
+makes a stand-in move in the measured time. Nothing has to be switched. Pictures of this folder: the arrows are drawn by `Preview~/pictures.mjs`,
+all others are put together by `Preview~/portal.py` from our own painted sheets (ring and light from `signs_4`, crystal from `emblem_shard`, sky from
+`field_a_far2`, field from the look). A better one with the same name in `Resources/Looks/Plain/Pictures` takes its place.
 
 ## Beside the recording
 
@@ -46,10 +54,10 @@ run the tests (`--filter FullyQualifiedName~SummonScreens`), copy the pictures o
 | `Banner-values` | 434 | element and stars on top, name under them, values left, figure right | what the moves do is not there: no such texts yet |
 | `Chances`, `Pulls` | not opened there | - | specification, 9.4 |
 | `Ask`, `Choice` | not opened there | - | specification, 9.3 and 9.4 |
-| `Bell...` | not shown there | - | add-on 8 |
+| `Portal`, `-pulled`, `-opens`, `-3-rings`, `-runs`, `-Ascended`, `-steps-out`, `-lands`, `-art`, `-all` | not shown there | - | add-on 8: ours alone |
 
 Measured there: the poster turns after 4.4 s, the arrows change every 0.6 s, Skill 2.7 s, then the three others 2.0, 2.3 and 4.9 s.
-No sound yet: the project has none.
+The portal has the only sound of these pages (above); there is no music yet.
 
 `ScreenshotTests.Places` holds the places on three kinds of glass without Unity. The pictures `summon`, `banner`, `chances`,
-`summon-price` and `bell` come from Unity after each merge.
+`summon-price` and `portal` come from Unity after each merge.

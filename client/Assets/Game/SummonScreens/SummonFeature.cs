@@ -1,3 +1,4 @@
+using Game.Comfort;
 using Game.Menu;
 using UnityEngine;
 
@@ -11,6 +12,8 @@ namespace Game.SummonScreens
         {
             var memory = new PullMemory(SummonPlaces.Folder(Application.persistentDataPath), Debug.LogWarning);
             foreach (var place in SummonPlaces.All(memory)) MenuPlaces.Add(place);
+            RevealPopUp.Still = () => GameComfort.Settings.ReducedShake;
+            RevealPopUp.Opened = PortalSound.Play;
             StageFigures.Of = FigureOnStage.Of;
             StageFigures.Free = Game.FramePlayer.UnitLibrary.Clear;
         }

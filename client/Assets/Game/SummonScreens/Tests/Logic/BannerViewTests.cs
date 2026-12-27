@@ -32,7 +32,7 @@ namespace Game.SummonScreens.Tests
         }
 
         /// <summary>
-        /// One answer after the way back comes late, each in its turn: after the bell has rung and was closed. "early": he is back before the
+        /// One answer after the way back comes late, each in its turn: after the portal was opened and closed. "early": he is back before the
         /// answer to the pull itself. "front": the app was away and comes to the front, so all is asked twice. "scene": another scene lay between.
         /// </summary>
         [Test]
@@ -82,7 +82,7 @@ namespace Game.SummonScreens.Tests
             Assert.Greater(lag, 5, "each call was late once");
         }
 
-        /// <summary>He goes on while the page looks back, at each of its calls. The bell does not ring over the next page, and rings when he is back. Nothing is
+        /// <summary>He goes on while the page looks back, at each of its calls. The portal does not open over the next page, and opens when he is back. Nothing is
         /// asked for it meanwhile either.</summary>
         [Test]
         public void TheLookBackEndsWithThePage([Values] bool list)
@@ -115,10 +115,10 @@ namespace Game.SummonScreens.Tests
                 menu.Pass(1500);
                 Assert.AreEqual(1, Close(menu), "after " + calls + " answers");
             }
-            Assert.Fail("the bell never rang");
+            Assert.Fail("the portal never opened");
         }
 
-        /// <summary>He taps a pull while the page looks back, after each of its calls. The bell does not lie over the question, and rings when that is closed.</summary>
+        /// <summary>He taps a pull while the page looks back, after each of its calls. The portal does not lie over the question, and opens when that is closed.</summary>
         [Test]
         public void NothingLiesOverAQuestion()
         {
@@ -149,7 +149,7 @@ namespace Game.SummonScreens.Tests
                 menu.Pass(1500);
                 Assert.AreEqual(1, Close(menu), "after " + calls + " answers");
             }
-            Assert.Fail("the bell never rang");
+            Assert.Fail("the portal never opened");
         }
 
         private static int Asked(PaperMenu menu) => menu.Server.Calls.Count(c => c == "GetBanner" || c == "Pull");
@@ -167,15 +167,15 @@ namespace Game.SummonScreens.Tests
             menu.Pass(100);
         }
 
-        /// <summary>Closes every bell that is there, and says how many there were.</summary>
+        /// <summary>Closes every portal that is there, and says how many there were.</summary>
         private static int Close(PaperMenu menu)
         {
             var seen = 0;
-            while (menu.Desk.PopUp is RevealPopUp bell)
+            while (menu.Desk.PopUp is RevealPopUp portal)
             {
-                Assert.AreEqual("u06", bell.Now.Cards.Single().Id);
-                Assert.Less(++seen, 5, "it rings for ever");
-                for (var i = 0; i < 6 && menu.Desk.PopUp == bell; i++) menu.Tap("Close");
+                Assert.AreEqual("u06", portal.Now.Cards.Single().Id);
+                Assert.Less(++seen, 5, "it opens for ever");
+                for (var i = 0; i < 6 && menu.Desk.PopUp == portal; i++) menu.Tap("Close");
                 menu.Pass(1000);
             }
             Assert.IsNull(menu.Desk.PopUp);

@@ -55,7 +55,7 @@ Left as T-021 has them: win letters, burning cards, words at a Break. The record
 
 All are **stand-ins**, made by `Sounds.cs` when a fight starts: struck metal, wood, rope. No file, record in `client/Assets/Art/Placeholder/asset.json`. Each is
 played up to 8% higher or lower. A bell is hum, prime, minor third, fifth and nominal at 0.5, 1, 1.2, 1.5 and 2 of its note
-([strike tone](https://en.wikipedia.org/wiki/Strike_tone)). At a Break everything drops out for 120 ms, then the deep bell alone. Hits in that time make no sound, a cut-in that begins then rings after it. There is no music yet, so at a victory
+([strike tone](https://en.wikipedia.org/wiki/Strike_tone)). At a Break everything drops out for 120 ms, then the deep bell alone. Hits in that time make no sound, a cut-in that begins then rings after it. `Sound.Portal` is no bell and belongs to the summon pages. There is no music yet, so at a victory
 only the notes come; whoever brings music stops it when `ImpactShow.Struck` says `Last`.
 
 ## For others
