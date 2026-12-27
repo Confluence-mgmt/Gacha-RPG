@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T08:29Z | The painted look is merged
+Heartbeat: 2026-12-27T08:30Z | T-117 started
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,6 +26,7 @@ Enough to pick each one up again after a crash.
 | T-138 PR 154 a5ed354, green; strict review by a1f56d52bd3acc4ad since 07:55Z, then merge, then T-139 | worker | a77a67e4e95a92609 | claude/T-138-summon-once | ../Gacha-RPG-T-138 |
 | T-031, first part: Kaeda's three showcases (R88), PR 155 8eafc7c; APPROVED, merges after PR 151 and 153. Person asked: yes for the other nine? Ideas for them are in art-src/u01/showcase/showcase.md. T-031 and T-034 are to be written anew with this, the score sheets and film 5 | reviewer | adf91148e3456828f | claude/T-031-showcase | ../Gacha-RPG-T-031 |
 | T-143 PR 151 c4d9e9f APPROVED, merges after PR 148; then T-128 by aeac7570eaa7da7f6; PR 153 merges after it | reviewer | - | claude/T-143-launch-awakened | ../Gacha-RPG-T-143 |
+| T-117 two accounts, one login (server), migration 0027; strict review follows. T-150 gets 0028 | worker | a556f870c7a4bf320 since 08:45Z | claude/T-117-account-choice | ../Gacha-RPG-T-117 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | Unity run on f766bbe (painted look merged, PR 148): expected red with one known test (raid, first frame); watch LFS without a login, the cache, picture step "Join a room". Left over for T-136: scratchpad/T-076-followups.md | orchestrator | - | - | - |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
