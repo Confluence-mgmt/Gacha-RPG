@@ -40,6 +40,7 @@ Collected from reviews. Take them along when a ticket touches the place. Nothing
 
 ## Tools and builds
 
+- Review of PR 168 (all small, one PR): `UnityJobTests.WhatUnityLeavesOutRunsHere` does not see a test behind an `#if` nobody sets (parse once more with the `#` lines blanked). `ImpactShow.cs:732`: no test when `Keep` runs for `Element` only. `LightGate.cs`, `Shows`: no test when `isAlone &= !isOther` is gone. `test_check_parts.py`: also require that each `tools/**/tests` folder is run.
 - T-102: a test with a pretend Unity that hangs; mode 700 of `~/.unity-sign-in`; one `::warning::` line for a second start; `ActualValueDelegate<int>` in the README; `install-unity.sh` loads again when the transfer breaks (curl 18).
 - T-154: `-fsSL` and a 408 case in the install test; the guard `ran` in `30-sim.sh` and in the steps of rules and tools.
 - T-093: `[Check]` found by reflection in every file; `conflicts.sh` goes on after a branch it cannot try, `--prune`, `core.quotePath=false`. The first Android build must open a fight once because of `config/files.txt`.

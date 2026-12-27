@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T19:33Z | R96: showcase_arts_2 is the measure for every painted hero
+Heartbeat: 2026-12-27T19:34Z | PR 168 approved and on its way to main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,11 +20,11 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), but at most four agents until the u
 
 ## Agents at work
 
-Running: review of PR 168, review of PR 170, PR 177 (cure of the shaky arena test), two research parts for the art north star. The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: reviews of PR 170, 171, 172, PR 177 (cure of the shaky arena test), research for the art north star. The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-167 | PR 168: finish review 1, then merge. First of all | claude/T-167-check-short |
+| T-167 | PR 168: approved, merging. Its change to `ImpactSceneTests.cs` outside the ticket is allowed | claude/T-167-check-short |
 | T-137 | PR 170: review 1 | claude/T-137-sharp-figures |
 | T-158 | PR 171: review 2 (last); then a PR for claude/T-158-paid | claude/T-158-packer |
 | T-157 | PR 172: review 2 (last) | claude/T-157-sheet-reader |
