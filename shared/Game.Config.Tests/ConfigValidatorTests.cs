@@ -168,12 +168,14 @@ public class ConfigValidatorTests
         Assert.Equal(3, unit.Passives.Count);
         Assert.Equal(3, unit.Slots.Count);
         // Ruling R92 in place of the frames of add-on 9.2 and spec 15.6: seconds, and the last hit half a second before the end, so the hero is free
-        // again when the picture has shown it. An attack is shorter than that as a whole.
+        // again when the picture has shown it. An attack is shorter than that as a whole. No blow without a wind-up: never before tick 5, as an attack before.
         foreach (var (action, seconds, rest) in new[] { (unit.Basic, 0.5m, 6), (unit.Skill, 1.5m, 12), (unit.Arts, 80 / 30m, 15), (unit.TrueArts, 80 / 30m, 15), (unit.SuperArts, 5m, 15) })
         {
             var skill = tables.SkillTable.FindById(action!);
             Assert.Equal(seconds * 30, skill.DurationTicks);
-            if (skill.Hits.Count > 0) Assert.InRange(skill.Hits[^1].AtTick, 1, skill.DurationTicks - rest);
+            if (skill.Hits.Count == 0) continue;
+            Assert.InRange(skill.Hits[0].AtTick, 5, skill.DurationTicks - rest);
+            Assert.InRange(skill.Hits[^1].AtTick, skill.Hits[0].AtTick, skill.DurationTicks - rest);
         }
     }
 
