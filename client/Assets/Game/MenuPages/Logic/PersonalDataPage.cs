@@ -19,7 +19,6 @@ namespace Game.MenuPages
         private PrivacyInfo? _privacy;
         private WindowSays? _end;
         private int? _loading;
-        private bool _here;
         private long _asked;
 
         public override string? Title => Desk.Words.Text(TextIds.PersonalData);
@@ -70,7 +69,6 @@ namespace Game.MenuPages
 
         public override async Task LoadAsync()
         {
-            _here = true;
             _privacy = await Desk.Server.Service<IPrivacyService>().GetPrivacy();
             Show();
         }
@@ -82,14 +80,6 @@ namespace Game.MenuPages
             _asked = export.NextAtMs;
             Desk.Load(this);
         }
-
-        public override void Left() => _here = false;
-
-        /// <summary>
-        /// The window must not come up over a fight or another page: the file is not loaded to its end then, and lies nowhere. Left comes
-        /// only when the page is gone for good or the scene ends, not when another page lies before it.
-        /// </summary>
-        private bool Stands => _here && Desk.Page == this;
 
         public override void Tapped(string id)
         {
@@ -121,7 +111,10 @@ namespace Game.MenuPages
             return false;
         }
 
-        /// <summary>The parts are only in memory until all are there. Then the phone asks where to put the file, and nothing stays in the app.</summary>
+        /// <summary>
+        /// The parts are only in memory until all are there. Then the phone asks where to put the file, and nothing stays in the app. Its window
+        /// must not come up over a fight or another page: the file is not loaded to its end then, and lies nowhere.
+        /// </summary>
         private async void Fetch(ExportInfo export, FileHandOver files)
         {
             var whose = files.Player;
@@ -151,7 +144,7 @@ namespace Game.MenuPages
                 var no = e is Grpc.Core.RpcException fault ? ServerFaults.Of(fault) : ServerFault.Refused;
                 Trouble(no == ServerFault.NoAnswer ? Menu.TextIds.OfflineBody
                     : e is Grpc.Core.RpcException gone && ServerFaults.CodeOf(gone) == ErrorCodes.NotFound ? TextIds.ExportGone : Menu.TextIds.TroubleBody);
-                if (no != ServerFault.NoAnswer && Stands) Desk.Load(this);
+                if (no != ServerFault.NoAnswer) Desk.Load(this);
             }
             Show();
         }

@@ -117,6 +117,7 @@ namespace Game.SummonScreens
             if (pages.Count != _pages.Count) (_at, _walks, _stands) = (0, null, 0);
             _pages = pages;
             Show();
+            if (!Stands) return; // what is open now came out of another one
             // What was opened out of this page says the same as the page.
             if (Desk.PopUp is DetailsPopUp details) details.Renew(_page);
             if (Desk.PopUp is ChoosePopUp choose) choose.Renew(_page);
@@ -153,7 +154,7 @@ namespace Game.SummonScreens
 
         public override void Tick(float milliseconds)
         {
-            if (_later && Desk.PopUp == null && !Desk.Busy && Desk.Page == this)
+            if (_later && Desk.PopUp == null && !Desk.Busy && Stands)
             {
                 _later = false;
                 Desk.Load(this);
@@ -257,7 +258,7 @@ namespace Game.SummonScreens
             _memory.Keep(kept);
             _ = Desk.ChangeAsync(kept.Request, (s, r) => s.Service<ISummonService>().Pull(r), reply =>
             {
-                if (!PullsBefore.Open(Desk, _memory, kept, reply, info, () => Ask(multi))) _later = true;
+                if (!Stands || !PullsBefore.Open(Desk, _memory, kept, reply, info, () => Ask(multi))) _later = true;
                 Desk.Player.Take(reply.Received);
                 Desk.Load(this); // the counts are others now
             }, refused =>

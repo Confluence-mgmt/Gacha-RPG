@@ -42,6 +42,10 @@ public sealed class ShopPage : MenuPage
 - **`Foot => MenuFoot.Dark`**: the tabs stay but are dull and do not answer, as while a team is equipped.
 - **Ways**: `Desk.Go("Units", with)` to a place, `Desk.Go(page)` to a page of your own, `Desk.Open(popUp)`, `Desk.Close(popUp)`,
   `Desk.Back()`. A second tap does nothing by itself. Something runs that must not end half done: `MayLeave` says false, and the page calls `Desk.Back()` when it is through.
+- **After an answer** the player may be somewhere else: `Stands` (elsewhere `Desk.Stands(page)`) says whether this page is the one shown, or
+  this pop-up is open. Ask it before a window, a way or the next step. `Show` and `Desk.Load` do so by themselves. Keep no flag of your own:
+  `Left` comes only when the page is gone for good or another scene comes, `Covered` each time the player goes on, for the keyboard.
+  A pop-up that pays or takes something and tells what came of it takes no tap while `Desk.Busy`. `ProjectRulesTests` looks for all of it.
 - **Pop-ups**: call the button that closes yours `Close`, the gesture of the phone taps it too. While your `Parts` has none, as before the
   answer is there, the frame puts one at the foot, so nobody is locked in.
 - **When something fails** you do nothing: a question that failed is one message with Retry, a change without an answer has only Retry, a

@@ -140,7 +140,7 @@ namespace Game.Units
                 team[place] = unit;
                 Send(number, team, () =>
                 {
-                    if (Desk.Page == list) Desk.Back(); // else he went somewhere else meanwhile
+                    if (Desk.Stands(list)) Desk.Back(); // else he went somewhere else meanwhile
                 });
             });
             Desk.Go(list);

@@ -12,7 +12,7 @@
 
 **Stays out of:** the rules of linking
 
-**Blocked by:** T-118, T-119, T-120, T-008, T-009, the founder's Apple and Google accounts
+**Blocked by:** T-118, T-119, T-120, T-008, T-009, the founder's Apple and Google accounts, T-150
 
 **Done when:**
 1. On real phones: link, lose the phone, sign in on a new one, two accounts, sign out the lost phone; recorded with pictures → `RealSignInTests.TokensOfBothPass`

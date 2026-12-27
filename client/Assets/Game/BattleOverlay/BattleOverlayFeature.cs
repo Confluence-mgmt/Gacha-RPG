@@ -22,6 +22,9 @@ namespace Game.BattleOverlay
         /// </summary>
         public static Func<FightOrder, Overlay, EndPhase, bool>? Ended { get; set; }
 
+        /// <summary>What was counted in a fight before it came to this scene, because it goes on in the middle. Resume sets it.</summary>
+        public static Func<Fight, Tally?>? TallyOf { get; set; }
+
         public string Id => "BattleOverlay";
 
         /// <summary>After the Battle scene itself.</summary>
@@ -37,6 +40,7 @@ namespace Game.BattleOverlay
         {
             AskToContinue = null;
             Ended = null;
+            TallyOf = null;
             Features.Add(new BattleOverlayFeature());
         }
     }

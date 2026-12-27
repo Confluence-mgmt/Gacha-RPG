@@ -79,7 +79,7 @@ namespace Game.MenuPages
         private void Delete(DeletionWarningInfo seen) =>
             _ = Desk.ChangeAsync(new DeleteAccountRequest { RequestId = Guid.NewGuid(), Choice = seen.Choice, Seen = seen }, (s, r) => s.Service<IPrivacyService>().DeleteAccount(r), deletion =>
             {
-                if (!deletion.IsDone) Desk.Back(); // the page before says how long there is still a way back. Done: the start screen comes in front of everything (StartFlow)
+                if (!deletion.IsDone && Stands) Desk.Back(); // the page before says how long there is still a way back. Done: the start screen comes in front of everything (StartFlow)
             }, Refused);
 
         /// <summary>
