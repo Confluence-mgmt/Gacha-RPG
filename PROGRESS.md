@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T13:24Z | T-158 starts
+Heartbeat: 2026-12-27T13:28Z | T-157 starts
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,6 +25,7 @@ Enough to pick each one up again after a crash.
 | 16 recordings of the person are in /home/user/gs-reference/abilities (look only, never in the repo; the originals stay on the computer of the person in the folder "Gacha RPG Examples", their word of 06:22Z); a9561d5c033d4040c cuts and measures them. The computer is connected, all reminders were deleted for that: ask whether the connection may end, then set them again | orchestrator | - | - | - |
 | T-031: the first part, three showcases, is on main (PR 155). The rest (drawings, sheets, packed u01) is written anew after T-155 and T-158. Folders ../Gacha-RPG-T-030 and -T-031 stay while the motion agent reads them | orchestrator | - | - | - |
 | T-158 the packer: film and app out of one sheet, film to size 2, showcase of the Super; since 13:25Z. T-157 (reader in the app) starts as soon as its first real motion.json stands | worker | a9561d5c033d4040c | claude/T-158-packer | ../Gacha-RPG-T-158 |
+| T-157 the score sheet of an ability in the app: reader and clock, since 13:30Z; example from T-158 commit 91ff86c | worker | T-157 worker | claude/T-157-sheet-reader | ../Gacha-RPG-T-157 |
 | Standing rule since T-152 (merged): only ONE branch buys pictures at a time; a new money ruling names one sum only | orchestrator | - | - | - |
 | T-128 second part: PR 165 f146522 APPROVED, merging; then T-156 by aeac7570eaa7da7f6 | orchestrator | - | claude/T-128-second | ../Gacha-RPG-T-128 |
 | T-139 story scenes: PR 167 545d535 green, review by a42540560cfcfbcbf since 13:16Z; then T-140; builder a77a67e4e95a92609 free | reviewer | a42540560cfcfbcbf | claude/T-139-story-scenes | ../Gacha-RPG-T-139 |
