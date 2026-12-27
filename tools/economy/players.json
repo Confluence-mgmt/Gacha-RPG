@@ -99,7 +99,7 @@
         "seasonPlace": "As above.",
         "guildWinsOfOthers": "As above.",
         "redrawsForAllUnits": "As above.",
-        "buys": "Spec 11.4. /config has no prices or packs yet, so the crystals stand here. The choice ticket and the materials of the Starter Pack are left out: nothing says yet what they are."
+        "buys": "As in config/money.json, a test holds the two together. The choice ticket and the materials of the Starter Pack are left out: one unit and 10,000 XP change little in 90 days."
       }
     },
     {

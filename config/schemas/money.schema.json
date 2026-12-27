@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "money.json",
+  "description": "What costs real money. The founder changes prices here and nowhere else; the same price then has to be set at both stores. Whether anybody can buy stands in regions.json. A price may change. To give something else, write why in 'closed' at the old offer and add a new one with new ids, and a line in MoneyConfigTests.EverOnMain: a purchase can arrive late. From spec 11.4: prices, crystals, days, first one double. Ours, start values: the three times in rules (Apple gives a parent 24 hours, Google takes up to 48 for cash and refunds after 72 what was not acknowledged), the materials of the starter pack, and the units of its ticket: all 5-star ones that no limited banner features.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rules", "offers"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["startOpenMinutes", "waitingOpenHours", "closingAlarmHours"],
+      "properties": {
+        "startOpenMinutes": { "type": "integer", "minimum": 5, "maximum": 1440, "description": "A start that never became a payment holds its part of the monthly limit so long. Money that comes later is booked all the same" },
+        "waitingOpenHours": { "type": "integer", "minimum": 24, "maximum": 168, "description": "The same for one that waits for a parent or for cash. Never below 24: so long has a parent at Apple" },
+        "closingAlarmHours": { "type": "integer", "minimum": 1, "maximum": 48, "description": "So long after the payment the alarm rings when the store was not told yet. Google gives the money back after 72 hours, so a full day is always left" }
+      }
+    },
+    "offers": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "apple", "google", "usCents", "random"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "Purchases are kept under it. Never use it again for something else" },
+          "kind": { "type": "string", "enum": ["crystal_pack", "direct_pull", "monthly_card", "starter_pack"] },
+          "apple": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 100, "description": "The product id there. Neither store lets anybody change it or use it again" },
+          "google": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 100 },
+          "usCents": { "type": "integer", "minimum": 99, "maximum": 9999, "description": "Before tax. Counts for the monthly limit. What the player sees comes from the store, in his money" },
+          "random": { "type": "boolean", "description": "True: closed where paid random items are closed, by age and by country" },
+          "gives": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "id", "count"],
+              "properties": {
+                "kind": { "type": "string", "enum": ["material", "currency"] },
+                "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+                "count": { "type": "integer", "minimum": 1, "maximum": 1000000 }
+              }
+            }
+          },
+          "firstDouble": { "type": "boolean", "description": "The first one that a player buys gives twice as much" },
+          "pull": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["count", "worthCrystals"],
+            "properties": {
+              "count": { "type": "integer", "minimum": 1, "maximum": 100 },
+              "worthCrystals": { "type": "integer", "minimum": 1, "maximum": 1000000, "description": "What the same pull costs in crystals on every banner. A player gets them when the banner is over, and owes them after a refund" }
+            }
+          },
+          "daily": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["crystals", "days"],
+            "properties": {
+              "crystals": { "type": "integer", "minimum": 1, "maximum": 1000 },
+              "days": { "type": "integer", "minimum": 1, "maximum": 365 }
+            }
+          },
+          "choiceOf": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }, "description": "The player takes one of these units" },
+          "closed": { "type": "string", "minLength": 3, "description": "Why nobody can buy it any more. One that was bought before and arrives late still gives what stands here" }
+        }
+      }
+    }
+  }
+}
