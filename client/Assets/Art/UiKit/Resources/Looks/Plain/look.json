@@ -1351,6 +1351,12 @@
     "unit": "px"
    }
   },
+  "place-banner": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
   "element_fire-element_fire": {
    "$value": {
     "value": 0,

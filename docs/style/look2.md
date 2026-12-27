@@ -26,7 +26,8 @@ heroes set the tone. Headings in Grenze, everything small in Barlow Semi Condens
 
 - Contrast (`tools/ui`): both samples and the real Home pass on all three glasses. In the real fight one damage number is reported (2.85 to 1). It is half faded out at that moment.
 - Flashes: the first version broke the limit for large flashes, because its element colors were white and the light of every hit uses them. Now they are real colors, and the limit holds.
-- Seen by eye on the tall phone, in the preview and not in Unity: 23 other screens.
+- Seen by eye on the tall phone, in the preview and not in Unity: 23 other screens. After the last changes only Shop, Missions, Guild, Quests, the paused fight and the team page again.
+- `tools/ui` still reports one fault on the paused fight: it sees something there that no list of texts names. A damage number stays half visible behind the panel, that is probably it. Not proven.
 
 ## Portraits
 

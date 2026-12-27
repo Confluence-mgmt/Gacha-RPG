@@ -136,7 +136,7 @@ def scene(n,w,h,cx,cy,z,dark,up=1.5):
 def grad2(w,h): y=np.linspace(0,1,h)[:,None];a=np.zeros((h,w,4),'u1');a[...,:3]=(10,3,26);a[...,3]=(210*np.clip((y-.45)/.55,0,1)**1.3);return Image.fromarray(a)
 def big(name,sc,w,h,cx,cy,z,dark,up):
     m=5;b=scene(sc,(w-2*m)*2,(h-2*m)*2,cx,cy,z,dark,up);f=frame(w-2*m,h-2*m,2,18,b,38,1.25);o=Image.new('RGBA',(w*2,h*2));o.alpha_composite(f,(2*m,2*m));save(name,o);SL[name]=0
-big('button-check','missions',290,126,.5,.35,1.0,.10,1.55);big('button-arena','arena',353,160,.5,.0,1.12,.30,1.9);big('button-boots','exploring',360,160,.9,.12,1.25,.30,1.75);big('button-home','town',353,162,.5,.12,1.18,.30,1.9);big('button-friend','join',360,162,.5,.25,1.15,.40,1.25)
+big('button-check','missions',290,126,.5,.35,1.0,.05,2.2);big('button-arena','arena',353,160,.5,.0,1.12,.30,1.9);big('button-boots','exploring',360,160,.9,.12,1.25,.30,1.75);big('button-home','town',353,162,.5,.12,1.18,.30,1.9);big('button-friend','join',360,162,.5,.25,1.15,.40,1.25)
 sky=raw('home_heroes')
 RD=trim(key(raw('frame_a_round')))
 def disc(name,inside,size,inner,scale=1.0,halo=None,down=True):
@@ -202,7 +202,7 @@ def trimline(y0,up=False):
 trimline(0);trimline(h-17,True)
 a=np.zeros((h,w,4),'u1');a[17:50,:,:3]=(6,2,16);a[17:50,:,3]=np.linspace(200,0,33)[:,None];o.alpha_composite(Image.fromarray(a));save('bar_bottom',o);SL['bar_bottom']=20
 # ---- pictures
-g=raw('home_heroes');W,H=g.size;save('place-banner',shade(g.crop((round(W*.30),round(H*.43),round(W*.73),round(H*.68))).convert('RGBA'),1.1).convert('RGB').resize((1040,round(1040*.25*H/(.43*W))),Image.LANCZOS))
+g=raw('home_heroes');W,H=g.size;save('place-banner',shade(g.crop((round(W*.30),round(H*.43),round(W*.73),round(H*.68))).convert('RGBA'),1.1).convert('RGB').resize((1040,round(1040*.25*H/(.43*W))),Image.LANCZOS));SL['place-banner']=0
 g=raw('home_heroes');W,H=g.size;n=round(H*.058);t=g.crop((0,0,W,round(H*.05))).resize((W,round(H*.05)+n),Image.LANCZOS);u=Image.new('RGB',(W,H));u.paste(g,(0,n));u.paste(t,(0,0));g=shade(u.convert('RGBA'),.9);W,H=g.size;a=np.zeros((H,W,4),'u1');a[...,:3]=(14,5,34);a[...,3]=np.clip((np.linspace(0,1,H)[:,None]-.66)/.12,0,1)*150;g.alpha_composite(Image.fromarray(a));g=g.resize((1080,1924),Image.LANCZOS);save('place',g.convert('RGB'))
 def hero():
     FW,FH=1500,2420;o=Image.new('RGBA',(FW,FH));au=raw('aura_fire');a=np.asarray(au).astype('f4');m=a.max(-1);m=np.clip((m-26)/200,0,1);A2=np.dstack([np.clip(a/np.maximum(m[...,None],.25),0,255),m*255]).astype('u1');au=Image.fromarray(A2).resize((1500,2000),Image.LANCZOS)

@@ -54,6 +54,7 @@ namespace Game.UiKit.Tests
             Assert.AreEqual("place-banner", Art(With("place-banner"), null));
             Assert.AreEqual("place-banner", Art(With("place-banner"), "place"));
             Assert.AreEqual("face3", Art(With("place-banner"), "face3"), "another picture");
+            Assert.AreEqual("place-banner", Art(Look.Parse(Look.Plain, System.IO.File.ReadAllText(System.IO.Path.Combine(KitFiles.LookFile(Look.Plain), "look.json"))), "place"), "ours brings one");
             Assert.AreEqual("place", Draw(With("place-banner"), "art", null, null)[0].Picture, "not a banner");
         }
 
