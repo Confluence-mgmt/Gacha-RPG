@@ -43,6 +43,9 @@ show.Stop();                                                 // when the screen 
   earlier hits did: their lines stay away.
 - **Cut off** (stunned, fallen, another action, the end of the fight): the body goes at once, what had begun burns out, nothing new comes.
 - **The tail gives way** to a new action, a stun or a fall at once, to walking, to being struck and to the victory from `tail` on. `ko` and `victory` stay in their last drawing.
+- **Whoever fights at arm's length walks home as soon as the sim is done** (`play.IsFinished`), and that is before `tail`: the feet already move while the sheet still
+  shows the held blow. Whoever draws the body keeps its place until `tail` and then lets it catch up.
+- **On the way to the next battle** a sheet with blows still to come stands for up to three seconds, because the sim strikes the next enemy with them.
 - **A miss** and a hit on somebody immune have no lines, as in `Impact`. The body swings all the same.
 - **`gives`** shows only when the unit brought something about in the tick of its last hit. A burn that was resisted is not seen.
 
@@ -50,7 +53,7 @@ show.Stop();                                                 // when the screen 
 
 `sheets.FaultsAgainst(config)` compares the hits of each ability with `config/skills.json`: another number of them, or a sheet that would run faster than 1.6 or slower than .6 times. Empty: all
 of it fits. In a fight the same is asked again, `say` hears it, and only that action has no sheet.
-**Until T-156 is merged the shipped config has one hit for each ability**, so arts, true arts, super arts and skill of u01 have no sheet in a real fight yet. The tests here bring a config of their own.
+**Until T-156 is merged the shipped config has one hit for each ability**, so `skill`, `arts`, `true_arts` and `super_arts` of u01 have no sheet in a real fight yet. The tests here bring a config of their own.
 
 ## Tests
 

@@ -109,8 +109,8 @@ namespace Game.Motion.Tests
         {
             AHoldHoldsIt();
             AMissHasNoLines();
-            ACancelDropsIt(true);
-            ACancelDropsIt(false);
+            Assert.Greater(new[] { 20, 26, 32, 40, 46, 52 }.Sum(tick => ACancelDropsIt(tick)), 0, "some lines would have begun while the rest burns out");
+            ACancelDropsIt(null);
             ADeathInTheMiddle();
             TheEndOfTheFightInTheMiddle();
             NothingAheadOfAServer();
@@ -166,10 +166,11 @@ namespace Game.Motion.Tests
 
         private static StatusRules Missing(StatusRules rules) => rules with { Effects = rules.Effects.Select(s => s.Kind == StatusKind.Blind ? s with { MissBp = 5000 } : s).ToArray() };
 
-        /// <summary>Stunned in the middle, or the basic attack gives way to a Skill.</summary>
-        private static void ACancelDropsIt(bool isStun)
+        /// <summary>Stunned in this tick in the middle, or the basic attack gives way to a Skill. Says how many lines this kept away.</summary>
+        private static int ACancelDropsIt(int? stunAt)
         {
-            var scene = isStun ? new Scene(Scene.Make(Scene.OnlyTaps, Striking(40, Scene.Ailment(StatusKind.Faint, EffectTarget.HitTarget, 90)))) : new Scene(Scene.Make());
+            var isStun = stunAt != null;
+            var scene = isStun ? new Scene(Scene.Make(Scene.OnlyTaps, Striking(stunAt!.Value, Scene.Ailment(StatusKind.Faint, EffectTarget.HitTarget, 90)))) : new Scene(Scene.Make());
             var fight = scene.Fight;
             var cancelled = false;
             fight.Ticked += () =>
@@ -185,9 +186,10 @@ namespace Game.Motion.Tests
             }
             var play = scene.Now!;
             SheetLine[] seen;
+            double cut;
             do
             {
-                seen = Scene.Seen(play);
+                (seen, cut) = (Scene.Seen(play), play.Seconds + (1.6 / 30)); // at most one tick more until it is cut off
                 Assert.IsTrue(!play.IsLeaving && play.Strength == 1);
                 fight.Pass(Picture);
             }
@@ -197,15 +199,18 @@ namespace Game.Motion.Tests
             Assert.AreSame(play, scene.Show.Leaving(Scene.Hero));
             if (isStun) Assert.IsNotEmpty(seen, "something flies");
             var pictures = 0;
+            var kept = new HashSet<SheetLine>();
             for (var strength = 1f; scene.Show.Leaving(Scene.Hero) == play && play.IsLeaving; pictures++)
             {
                 Assert.LessOrEqual(play.Strength, strength);
                 strength = play.Strength;
-                CollectionAssert.IsSubsetOf(Scene.Seen(play), seen.Concat(Scene.LinesOf(play.Sheet).Where(l => l.At <= play.Seconds && l.Hit < 0)), "nothing new comes");
+                CollectionAssert.IsSubsetOf(Scene.Seen(play), seen.Concat(Scene.LinesOf(play.Sheet).Where(l => l.At <= cut && l.Hit < 0)), "nothing new comes");
+                kept.UnionWith(Scene.LinesOf(play.Sheet).Where(l => l.At > cut && l.At <= play.Seconds && l.Hit < 0));
                 fight.Pass(Picture);
             }
             Assert.That(pictures, Is.InRange(11, 13), "it burns out in .2 s, at 60 pictures a second");
             if (isStun) Assert.AreNotEqual(MotionAction.Arts, scene.Now?.Action);
+            return kept.Count;
         }
 
         /// <summary>He strikes so many ticks after he began, once.</summary>
@@ -426,8 +431,8 @@ namespace Game.Motion.Tests
                 Assert.AreEqual(walksHome ? played.Tail : played.Length, last, .05, walksHome ? "he walks home, and the sheet lets him from there on" : "nothing came, so he plays it to its end");
             }
 
-            // Stunned in the tail: whoever cannot move pulls out no sword.
-            var stunned = new Scene(Scene.Make(Scene.FromAfar, Striking(62, Scene.Ailment(StatusKind.Faint, EffectTarget.HitTarget, 90))));
+            // Stunned in the tail, without a blow that he would flinch at: whoever cannot move pulls out no sword.
+            var stunned = new Scene(Scene.Make(Scene.FromAfar, Striking(62, Scene.Ailment(StatusKind.Faint, EffectTarget.HitTarget, 90), 0)));
             stunned.Perform(InputAction.Skill, MotionAction.Skill);
             var skill = stunned.Now!.Sheet;
             last = 0;
