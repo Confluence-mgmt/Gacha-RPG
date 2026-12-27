@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T04:56Z | T-030: ten battle stills done
+Heartbeat: 2026-12-27T04:57Z | The person sends the reference recordings
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,7 +23,7 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | (second round by a7b65878f221bd8f3 runs since 03:32Z on 71aed1e, green) T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | T-030: ten battle stills done, 6779771 green, 8.30 of 20 in the ledger, picture sent to the person 05:00Z; now tidying the branch and opening the PR; poses move to a rewritten T-031 | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
-| Recording abilities of the reference on the computer of the person (their wish, 04:57Z): connected; waits for the ADB switch in the settings of BlueStacks. The reminders were deleted for the connection: set new ones when it is over | orchestrator | - | - | - |
+| Reference recordings (05:02Z): the person records themselves in the Pixel Art screen of the library (each ability plays alone), many heroes, also from a second account, and sends them here; look only, never in the repo. No tapping by us needed. The reminders were deleted for the connection: set new ones when it is over | orchestrator | - | - | - |
 | T-143 the launch ends at Awakened (first of the long chain of the power plan) since 04:58Z | worker | aeac7570eaa7da7f6 | claude/T-143-launch-awakened | ../Gacha-RPG-T-143 |
 | Motion of abilities, method and one full proof film (scratchpad/motion): study of the two recordings, score sheet as data, Kaeda with all effects; at most 1.50 dollars | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | T-076 strict review of 810a2b6 (green) since 04:48Z; after it BORROWED.md: Grenze OFL-1.1, rembg and isnet-anime (licence to check) | reviewer | a5ffc6503a5736ea7 | - | - |
