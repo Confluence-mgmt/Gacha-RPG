@@ -63,6 +63,12 @@ namespace Game.BattleView
         /// <summary>Whoever wants to let something shine asks here first.</summary>
         public FlashGuard Flashes { get; } = new FlashGuard();
 
+        /// <summary>And here he asks last, with what he is about to show.</summary>
+        public LightGate Gate { get; } = new LightGate();
+
+        /// <summary>How dark the way to the next battle makes the field, 0 to 1, as the last gate lets it.</summary>
+        public float WayDark { get; private set; }
+
         /// <summary>To read. Nobody outside the sim changes it.</summary>
         public BattleState State => _battle.State;
 
@@ -109,10 +115,12 @@ namespace Game.BattleView
         public void Pass(float seconds)
         {
             Flashes.Pass(seconds);
+            Gate.Pass(seconds);
             Clock.Add(seconds, SimInfo.TicksPerSecond);
             if (Moment.Kind != MomentKind.None && Clock.Time - Moment.Since >= Moment.Ticks) SkipMoment();
             while (GoesOn && Clock.TakeTick()) Step();
             if (!GoesOn) Clock.StayAtTheLastTick();
+            Darken();
             Passed?.Invoke();
         }
 
@@ -128,6 +136,15 @@ namespace Game.BattleView
             figure.XAt(Clock.Blend), figure.RowAt(Clock.Blend), figure.IsEnemy, figure.IsGiant, figure.Unit.Index);
 
         private bool GoesOn => !IsOver || (State.Outcome == BattleOutcome.Defeat && _pressed.Exists(i => i.Action == InputAction.Continue));
+
+        /// <summary>First of all in each picture: the next enemies come while it is dark.</summary>
+        private void Darken()
+        {
+            var dark = Moment.DarkAtTime(Clock.Time);
+            if (dark == WayDark) return;
+            Gate.Paint(LightSheet.Way).Lay(LightBox.Everywhere, 0, dark);
+            if (Gate.Shows()) WayDark = dark;
+        }
 
         private void Step()
         {

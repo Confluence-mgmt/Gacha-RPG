@@ -69,6 +69,9 @@ namespace Game.Impact
         private readonly Called[] _waiting = new Called[MostWaiting];
         private readonly (SoundAsk Ask, double At)[] _sounds = new (SoundAsk, double)[MostSounds];
         private readonly Piece[] _field = new Piece[HitShow.Pieces], _over = new Piece[CutInShow.Pieces];
+        private readonly Piece[] _fieldBefore = new Piece[HitShow.Pieces], _overBefore = new Piece[CutInShow.Pieces]; // as the glass has them
+        private readonly (StrikeRules Row, int Target, Element Element)[] _bare = new (StrikeRules, int, Element)[MostSounds]; // hits of this picture without plain sparks
+        private int _without;
         private Dice _dice = new Dice(0x6C8E9CF5);
         private FieldLayout? _layout;
         private WordPlace _name, _levelWord;
@@ -144,7 +147,15 @@ namespace Game.Impact
         public void Fit(FieldLayout layout)
         {
             if (_layout != null) _hits.Move(_layout, layout);
+            if (_layout != null) Move(_fieldBefore, _layout, layout);
+            if (_layout != null) Move(_overBefore, _layout, layout);
             _layout = layout;
+            _fight.Gate.Fit(layout);
+        }
+
+        private static void Move(Piece[] pieces, FieldLayout from, FieldLayout to)
+        {
+            for (var i = 0; i < pieces.Length; i++) (pieces[i].X, pieces[i].Y) = to.From(from, pieces[i].X, pieces[i].Y);
         }
 
         /// <summary>One hit. Fights do it by themselves; this is for looking at one.</summary>
@@ -193,6 +204,7 @@ namespace Game.Impact
             if (_isOn) CutInShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _now.Tint, _hasPanel ? _panel : null, _hasFigure, _hasBand, _isFollowed, _isLit, _isStill, _now.IsWhole, _layout);
             else CutInShow.Clear(_over, ref _name, ref _levelWord);
             Darken(seconds);
+            GoThroughTheGate();
             CountCutIn();
         }
 
@@ -216,6 +228,11 @@ namespace Game.Impact
             _fight.Ticked -= Read;
             _fight.Passed -= Pass;
             Clear();
+            // Nobody draws any more, so nothing can stay.
+            for (var i = 0; i < _field.Length; i++) _field[i].Alpha = _fieldBefore[i].Alpha = 0;
+            for (var i = 0; i < _over.Length; i++) _over[i].Alpha = _overBefore[i].Alpha = 0;
+            _effects?.Clear();
+            foreach (var sheet in Ours) _fight.Gate.Drop(sheet);
         }
 
         private void Pass()
@@ -311,6 +328,7 @@ namespace Game.Impact
             Struck?.Invoke(kind, source, target);
             if (_layout == null) return;
             _hits.Strike(kind, row, source, target, element, light.OnTarget && !has.OnTarget && (light.Everywhere || HasRoomForAStar(row, target)), light.Everywhere, !has.Sparks, !has.Floor, _time, _layout);
+            if (has.Sparks && target >= 0 && _without < _bare.Length) _bare[_without++] = (row, target, element);
             if (source >= 0 && !_fight.Figures[source].IsEnemy && IsArts(_fight.Figures[source].Unit.Action.Slot)) _struck[source] = true;
             if (light.Everywhere && kind != StrikeKind.Last) _shoneAt = _time;
             if (row.DarkMs > 0) _blackUntil = _fight.Clock.Time + (row.DarkMs / Ms * SimInfo.TicksPerSecond);
@@ -555,6 +573,92 @@ namespace Game.Impact
             _level = _now.Level;
         }
 
+        // ---- The last gate (ruling R85)
+
+        private static readonly LightSheet[] Ours = { LightSheet.CutIn, LightSheet.Dark, LightSheet.Element, LightSheet.Flash, LightSheet.Target };
+
+        /// <summary>For how many pictures each of them was held back or came with less, by LightSheet.</summary>
+        public int[] HeldBack { get; } = new int[Enum.GetValues(typeof(LightSheet)).Length];
+
+        /// <summary>And of these, for how many it did not change at all.</summary>
+        public int[] Kept { get; } = new int[Enum.GetValues(typeof(LightSheet)).Length];
+
+        /// <summary>
+        /// Whatever was planned above, and by whom: only what the gate lets through is shown. Nearly always all of it. If not, one after the other,
+        /// what counts most first, and what has no place stays as it was in the picture before.
+        /// </summary>
+        private void GoThroughTheGate()
+        {
+            var isLate = false;
+            foreach (var sheet in Ours) Paint(sheet);
+            if (!_fight.Gate.Shows())
+                foreach (var sheet in Ours)
+                {
+                    Paint(sheet);
+                    if (_fight.Gate.Shows()) continue;
+                    HeldBack[(int)sheet]++;
+                    isLate |= sheet == LightSheet.Target;
+                    if (ComesWithLess(sheet)) continue;
+                    Kept[(int)sheet]++;
+                    Keep(sheet);
+                }
+            // An effect that may not come yet: its hits have their plain sparks, from the next picture on.
+            for (var i = 0; i < _without && isLate && _layout != null; i++) _hits.Throw(_bare[i].Row, _bare[i].Target, _bare[i].Element, _layout);
+            _without = 0;
+            Array.Copy(_field, _fieldBefore, _field.Length);
+            Array.Copy(_over, _overBefore, _over.Length);
+        }
+
+        // Each a share of the one before: 70%, 50%, 35%, 20% and nothing at all. An effect that stood still would look broken.
+        private static readonly float[] Weaker = { .7f, .71f, .7f, .57f, 0 };
+
+        /// <summary>A cut-in without what covers the most, an effect with as much light as there is room for. A dark and a flash wait.</summary>
+        private bool ComesWithLess(LightSheet sheet)
+        {
+            if (sheet == LightSheet.Dark || sheet == LightSheet.Flash) return false;
+            for (var i = 0; i < (sheet == LightSheet.CutIn ? 2 : Weaker.Length); i++)
+            {
+                if (sheet == LightSheet.CutIn) CutInShow.Bare(_over, i == 1);
+                else Dim(sheet, Weaker[i]);
+                Paint(sheet);
+                if (_fight.Gate.Shows()) return true;
+            }
+            return false;
+        }
+
+        private void Dim(LightSheet sheet, float share)
+        {
+            var (pieces, from, to) = Of(sheet);
+            for (var i = from; i <= to; i++) pieces[i].Alpha *= share;
+            _effects?.Dim(sheet == LightSheet.Element, share);
+        }
+
+        private void Paint(LightSheet sheet)
+        {
+            var map = _fight.Gate.Paint(sheet);
+            var (pieces, from, to) = Of(sheet);
+            for (var i = from; i <= to; i++) LightPainter.Lay(map, pieces[i]);
+            if (_effects == null || (sheet != LightSheet.Element && sheet != LightSheet.Target)) return;
+            LightPainter.Lay(map, _effects.Under, sheet == LightSheet.Element);
+            LightPainter.Lay(map, _effects.Over, sheet == LightSheet.Element);
+        }
+
+        private void Keep(LightSheet sheet)
+        {
+            var (pieces, from, to) = Of(sheet);
+            Array.Copy(pieces == _over ? _overBefore : _fieldBefore, from, pieces, from, to - from + 1);
+            if (sheet == LightSheet.Element || sheet == LightSheet.Target) _effects?.Keep(sheet == LightSheet.Element, sheet == LightSheet.Target);
+        }
+
+        private (Piece[] Pieces, int From, int To) Of(LightSheet sheet) => sheet switch
+        {
+            LightSheet.CutIn => (_over, 0, CutInShow.FirstShard - 1),
+            LightSheet.Dark => (_field, 0, 0),
+            LightSheet.Flash => (_field, HitShow.FirstFlash, HitShow.LastFlash),
+            LightSheet.Target => (_field, HitShow.FirstTarget, HitShow.LastTarget),
+            _ => (_field, 0, -1),
+        };
+
         private bool IsOnTheWay => _fight.Moment.DarkAtTime(_fight.Clock.Time) > 0;
 
         private void Clear()
@@ -566,6 +670,7 @@ namespace Game.Impact
             _blackUntil = _shoneAt = _deeperAt = _panelAt = double.NegativeInfinity;
             for (var i = 0; i < _field.Length; i++) _field[i].Alpha = 0;
             for (var i = 0; i < _over.Length; i++) _over[i].Alpha = 0;
+            GoThroughTheGate();
             CountCutIn();
             _name.Alpha = _levelWord.Alpha = 0;
         }

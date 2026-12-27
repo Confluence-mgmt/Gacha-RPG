@@ -38,9 +38,42 @@ namespace Game.Effects
             return (x / (float)Width, y / (float)Height, (x + size) / (float)Width, (y + size) / (float)Height);
         }
 
+        /// <summary>So many parts of a shape, across and down, for <see cref="CoarseOf"/>.</summary>
+        public const int Fine = 16, CoarseMean = Fine * Fine * 2;
+
+        /// <summary>
+        /// The same shape in a few parts, for whoever asks how much light it brings and not how it looks: how much is there and how hot, the lowest row
+        /// first. The last two numbers are those of the whole shape.
+        /// </summary>
+        public static float[] CoarseOf(EffectCell cell) => Coarse.All[(int)cell];
+
+        private static class Coarse
+        {
+            public static readonly float[][] All = Array.ConvertAll((EffectCell[])Enum.GetValues(typeof(EffectCell)), Make);
+
+            private static float[] Make(EffectCell cell)
+            {
+                const int looks = 4;
+                var parts = new float[CoarseMean + 2];
+                var shape = EffectShapes.Of(cell);
+                for (var i = 0; i < Fine * Fine * looks * looks; i++)
+                {
+                    int column = i % (Fine * looks), row = i / (Fine * looks);
+                    float x = ((column + .5f) / (Fine * looks) * 2) - 1, y = ((row + .5f) / (Fine * looks) * 2) - 1;
+                    var (there, hot) = shape(x, y);
+                    var at = ((row / looks * Fine) + (column / looks)) * 2;
+                    parts[at] += Math.Min(1, Math.Max(0, there)) / looks / looks;
+                    parts[at + 1] += Math.Min(1, Math.Max(0, hot)) / looks / looks;
+                }
+                for (var i = 0; i < CoarseMean; i++) parts[CoarseMean + (i % 2)] += parts[i] / Fine / Fine;
+                return parts;
+            }
+        }
+
         /// <summary>The lowest row first, as Unity wants it. Takes a moment, so not on the main thread.</summary>
         public static byte[] Paint()
         {
+            CoarseOf(EffectCell.Shine); // these too, and not when the first effect burns
             var bytes = new byte[Bytes];
             foreach (EffectCell cell in Enum.GetValues(typeof(EffectCell)))
             {

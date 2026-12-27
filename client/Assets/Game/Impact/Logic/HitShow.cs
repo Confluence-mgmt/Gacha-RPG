@@ -76,15 +76,24 @@ namespace Game.Impact
             if (row.PushSize > 0) (_push[target], _pushedAt[target]) = (figure.IsEnemy ? -row.PushSize : row.PushSize, time + (row.FreezeMs / TickMs));
             if (flashes && row.FlashSize > 0) Next(_bursts, ref _nextBurst) = new Lit { X = place.X, Y = middle, Size = row.FlashSize, At = now, Lasts = row.FlashMs / 1000f, Turn = _dice.Between(0, 40), Tint = Light };
             if (floor && row.FloorMs > 0) Next(_floors, ref _nextFloor) = new Lit { X = place.X, Y = place.FeetY, Size = place.Width * 2.2f, At = time, Lasts = row.FloorMs / TickMs, Tint = TintOf(element) };
-            var count = sparks ? row.SparksMin + (int)(_dice.Next() * (row.SparksMax - row.SparksMin + 1)) : 0;
+            if (sparks) Throw(row, target, element, layout);
+
+            float Left(double since) => row.ShakeMs == 0 ? 0 : 1 - Part((float)(time - since) * TickMs / Math.Max(1, _shake.ShakeMs));
+        }
+
+        /// <summary>The plain sparks of a hit.</summary>
+        public void Throw(StrikeRules row, int target, Element element, FieldLayout layout)
+        {
+            var place = _fight.Place(layout, _fight.Figures[target]);
+            var count = row.SparksMin + (int)(_dice.Next() * (row.SparksMax - row.SparksMin + 1));
             for (var i = 0; i < count; i++)
             {
                 var way = _dice.Between(0, 2 * (float)Math.PI);
                 Next(_sparks, ref _nextSpark) = new Spark
                 {
                     X = place.X,
-                    Y = middle,
-                    At = time,
+                    Y = place.FeetY - (place.Height / 2),
+                    At = _fight.Clock.Time,
                     Way = way,
                     Tint = i % 3 == 0 ? Light : TintOf(element),
                     Far = place.Width * _dice.Between(.5f, 1.3f),
@@ -92,8 +101,6 @@ namespace Game.Impact
                     Lasts = _rules.SparksStayMs / TickMs * _dice.Between(.75f, 1),
                 };
             }
-
-            float Left(double since) => row.ShakeMs == 0 ? 0 : 1 - Part((float)(time - since) * TickMs / Math.Max(1, _shake.ShakeMs));
         }
 
         /// <summary>The time of the clock has passed: who lags, catches up. Before the figures are drawn.</summary>
@@ -173,6 +180,8 @@ namespace Game.Impact
             for (var i = 0; i < Shards; i++) (_shards[i].X, _shards[i].Y) = to.From(from, _shards[i].X, _shards[i].Y);
             (FocusX, FocusY) = to.From(from, FocusX, FocusY);
         }
+
+        internal const int FirstTarget = FirstFloor, LastTarget = FirstSpark - 1, FirstFlash = ScreenAt, LastFlash = EdgeAt;
 
         /// <summary>What covers the whole field. It gives way when there would be too much of it.</summary>
         public static bool HasLight(Piece[] field) => field[ScreenAt].Alpha > 0 || field[EdgeAt].Alpha > 0;

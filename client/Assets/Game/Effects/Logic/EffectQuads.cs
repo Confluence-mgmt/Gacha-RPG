@@ -41,35 +41,69 @@ namespace Game.Effects
         public const int Floats = 11;
     }
 
-    /// <summary>A sheet of quads that is filled anew for each picture. It never grows: what finds no place is not drawn.</summary>
+    /// <summary>
+    /// A sheet of quads that is filled anew for each picture. It never grows: what finds no place is not drawn. It remembers the picture before, for
+    /// when the last gate of light says that nothing may change.
+    /// </summary>
     public sealed class EffectSheet
     {
         public const float UnitsForOne = 100;
 
-        private readonly EffectQuad[] _quads;
+        private EffectQuad[] _quads, _before, _spare;
+        private int _countBefore, _screensBefore;
 
-        public EffectSheet(int most) => _quads = new EffectQuad[most];
+        public EffectSheet(int most) => (_quads, _before, _spare) = (new EffectQuad[most], new EffectQuad[most], new EffectQuad[most]);
 
         public int Most => _quads.Length;
         public int Count { get; private set; }
 
+        /// <summary>How many of them lie over the whole field. They come first.</summary>
+        public int Screens { get; private set; }
+
         /// <summary>Read only up to Count.</summary>
         public EffectQuad[] Quads => _quads;
 
-        internal void Clear() => Count = 0;
+        /// <summary>A new picture.</summary>
+        internal void Clear()
+        {
+            (_quads, _before) = (_before, _quads);
+            (_countBefore, _screensBefore, Count, Screens) = (Count, Screens, 0, 0);
+        }
 
         internal void Add(in EffectQuad quad)
         {
-            if (Count < _quads.Length) _quads[Count++] = quad;
+            if (Count == _quads.Length) return;
+            if (quad.Layer == EffectLayer.Screen && Screens == Count) Screens++;
+            _quads[Count++] = quad;
+        }
+
+        /// <summary>The same with less light, for all over the whole field or for all the rest.</summary>
+        internal void Dim(bool screens, float share)
+        {
+            for (var i = screens ? 0 : Screens; i < (screens ? Screens : Count); i++)
+            {
+                _quads[i].Cover *= share;
+                _quads[i].Light *= share;
+                _quads[i].Core *= share;
+            }
+        }
+
+        /// <summary>What lay over the whole field in the picture before stays instead of what is there now, or all the rest does, or both.</summary>
+        internal void Keep(bool screens, bool rest)
+        {
+            var (first, firstCount) = screens ? (_before, _screensBefore) : (_quads, Screens);
+            var (second, from, secondCount) = rest ? (_before, _screensBefore, _countBefore - _screensBefore) : (_quads, Screens, Count - Screens);
+            secondCount = Math.Min(secondCount, _spare.Length - firstCount);
+            Array.Copy(first, 0, _spare, 0, firstCount);
+            Array.Copy(second, from, _spare, firstCount, secondCount);
+            (_quads, _spare, Count, Screens) = (_spare, _quads, firstCount + secondCount, firstCount);
         }
 
         /// <summary>Takes away what lies over the whole field. It was drawn first.</summary>
         internal void DropScreen()
         {
-            var from = 0;
-            while (from < Count && _quads[from].Layer == EffectLayer.Screen) from++;
-            Array.Copy(_quads, from, _quads, 0, Count - from);
-            Count -= from;
+            Array.Copy(_quads, Screens, _quads, 0, Count - Screens);
+            (Count, Screens) = (Count - Screens, 0);
         }
 
         /// <summary>Four corners for each quad: lower left, upper left, upper right, lower right.</summary>

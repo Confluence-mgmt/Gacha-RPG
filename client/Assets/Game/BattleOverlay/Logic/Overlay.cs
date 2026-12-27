@@ -131,6 +131,7 @@ namespace Game.BattleOverlay
         {
             Gestures.CancelAll();
             _field = field;
+            Fight.Gate.Fit(field);
             var placing = new Placing(glass, _layout);
             _places = _layout.Elements.ToDictionary(e => e.Id, e => (e, placing.Rect(e)));
             var sheet = Sheet = new Sheet(Look, glass);
@@ -180,6 +181,9 @@ namespace Game.BattleOverlay
             _victory = new BigWord(sheet, "Victory", Words[TextIds.Victory], place, middle, WordWay.Spin, "title", _width);
             _defeat = new BigWord(sheet, "Defeat", Words[TextIds.Defeat], place, middle, WordWay.Sink, "shade", _width);
 
+            _wayCovers = new Covers(Fight.Gate, LightSheet.WayBand, Look, _wayCovers, _way);
+            _wordsCover = new Covers(Fight.Gate, LightSheet.Words, Look, _wordsCover, new[] { _endDark }.Concat(_last.Covering).Concat(_victory.Covering).Concat(_defeat.Covering).ToArray());
+
             _hand = sheet.Add("Hand", new Box(-55, -55, 110, 110));
             _handIcon = _hand.Picture("", _hand.Box, "icon_blade", "sign");
             for (var i = 0; i < Rings; i++)
@@ -206,7 +210,7 @@ namespace Game.BattleOverlay
             SendAuto();
             var time = Fight.Clock.Time;
             var tick = Fight.State.Tick + (Fight.Clock.IsHeld || Fight.Moment.Kind != MomentKind.None ? 0 : Fight.Clock.Blend);
-            var dark = Fight.Moment.DarkAtTime(time);
+            var dark = Fight.WayDark;
 
             // Down once and up once, over the whole field.
             if (dark > 0 != _dark.On || (dark < 1 && _wasBlack)) Fight.Flashes.Change();
@@ -224,6 +228,8 @@ namespace Game.BattleOverlay
             for (var i = 0; i < _items.Length; i++) _items[i]?.Draw(seconds, Hands, Gestures, new TouchPlace(PlaceKind.Item, i % _mine.Length, i / _mine.Length), tick);
             Buttons();
             DrawEnd();
+            _wayCovers!.GoThroughTheGate();
+            _wordsCover!.GoThroughTheGate();
             DrawPlates(seconds);
             DrawFingers(seconds);
             Reading();
@@ -439,6 +445,7 @@ namespace Game.BattleOverlay
             _saidWave = -1;
         }
 
+        private Covers? _wayCovers, _wordsCover;
         private int _saidWave;
         private bool _wasBlack, _glowAsks;
         private float _glowShines = 1;

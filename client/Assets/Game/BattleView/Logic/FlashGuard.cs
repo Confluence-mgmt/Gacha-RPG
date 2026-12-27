@@ -186,6 +186,8 @@ namespace Game.BattleView
         public float Right { get; }
         public float Bottom { get; }
 
+        public static LightBox Everywhere => new LightBox(-1e6f, -1e6f, 1e6f, 1e6f);
+
         public static LightBox Around(float x, float y, float width, float height) => new LightBox(x - (width / 2), y - (height / 2), x + (width / 2), y + (height / 2));
     }
 }

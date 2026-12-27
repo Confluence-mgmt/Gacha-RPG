@@ -158,6 +158,21 @@ namespace Game.Effects
             Over.DropScreen();
         }
 
+        /// <summary>The last gate lets it come with less light.</summary>
+        public void Dim(bool screens, float share)
+        {
+            Under.Dim(screens, share);
+            Over.Dim(screens, share);
+        }
+
+        /// <summary>The last gate held something back: it stays as it was in the picture before.</summary>
+        public void Keep(bool screens, bool rest)
+        {
+            Under.Keep(screens, rest);
+            Over.Keep(screens, rest);
+            HasScreen = Under.Screens + Over.Screens > 0;
+        }
+
         /// <summary>Once for each picture.</summary>
         /// <param name="now">On a real clock, in seconds.</param>
         /// <param name="isCalm">The player wants no flashes: nothing white, and all of it fainter.</param>

@@ -1,0 +1,283 @@
+using System;
+
+namespace Game.BattleView
+{
+    /// <summary>What can cover a large part of the field, each a sheet of its own, from the back to the front as they are drawn.</summary>
+    public enum LightSheet
+    {
+        /// <summary>The dark behind an Arts.</summary>
+        Dark,
+        /// <summary>The light of an element over the whole field.</summary>
+        Element,
+        /// <summary>All that burns on the ones who are hit.</summary>
+        Target,
+        /// <summary>White over the field, or round its edge.</summary>
+        Flash,
+        /// <summary>The dark on the way to the next battle.</summary>
+        Way,
+        /// <summary>The band with the line of the battles.</summary>
+        WayBand,
+        /// <summary>A panel, a figure and the band of a name.</summary>
+        CutIn,
+        /// <summary>The big words, and the dark at the end.</summary>
+        Words,
+    }
+
+    /// <summary>
+    /// The last gate of all light and dark (ruling R85). Whoever wants to cover the field paints his sheet here before he shows it, and shows it
+    /// only when the gate says yes. If it says no, what he showed in the last picture stays. The gate knows for each place of the field how bright
+    /// it really was in the last second, on several grounds. So it does not matter who wants what, why, how fast the fight runs or how long a picture
+    /// took: the end of a third flash (WCAG 2.3.1: a tenth brighter and darker again, or the other way round) never comes to more than
+    /// <see cref="FlashGuard.Area"/> of the glass within one second.
+    /// <para>
+    /// Why that is so whatever comes: a picture that changes nothing makes no flash, and it is always there to fall back on.
+    /// </para>
+    /// </summary>
+    public sealed class LightGate
+    {
+        /// <summary>The field in so many places.</summary>
+        public const int Columns = 18, Rows = 18, Places = Columns * Rows;
+
+        /// <summary>
+        /// Three flashes are six changes. The sixth is held back already: WCAG allows it and forbids only the one after it, so what this coarse
+        /// picture of the field does not see has room for one more.
+        /// </summary>
+        private const int TooMany = 6;
+
+        // A little more than a second: the time of a picture is only known afterwards, and it can come to the glass one or two later.
+        private const double Second = 1.05;
+
+        // WCAG counts from a tenth on. A little less, for what the places and grounds here do not see. What was far more than a tenth has been counted.
+        private const float Step = .07f, Counted = .12f;
+
+        // Above .8 WCAG counts nothing any more.
+        private const float Brightest = .9f;
+
+        private static readonly float[] Grounds = { 0, .125f, .25f, .375f, .5f, .625f, .75f, .875f, 1 };
+        private static readonly int Sheets = Enum.GetValues(typeof(LightSheet)).Length;
+
+        private readonly LightMap[] _shown = new LightMap[Sheets], _wanted = new LightMap[Sheets];
+        private readonly bool[] _isWanted = new bool[Sheets];
+        private readonly float[] _black = new float[Places], _part = new float[Places]; // of the picture that the eyes saw last
+        private readonly float[] _nextBlack = new float[Places], _nextPart = new float[Places];
+        private readonly Eye[] _eyes = new Eye[Places * Grounds.Length];
+        private readonly double[] _changes = new double[Places * Grounds.Length * TooMany]; // a ring for each eye
+        private readonly double[] _fullUntil = new double[Places];
+        private double _now;
+
+        public LightGate()
+        {
+            for (var i = 0; i < Sheets; i++) (_shown[i], _wanted[i]) = (new LightMap(), new LightMap());
+            for (var i = 0; i < Places; i++) (_part[i], _fullUntil[i]) = (1, double.NegativeInfinity);
+            for (var i = 0; i < _changes.Length; i++) _changes[i] = double.NegativeInfinity;
+            for (var i = 0; i < _eyes.Length; i++) _eyes[i].Far = _eyes[i].From = Grounds[i % Grounds.Length];
+        }
+
+        /// <summary>How often somebody was held back since the beginning.</summary>
+        public int Held { get; private set; }
+
+        /// <summary>The field has another size. What happened in a place stays with it.</summary>
+        public void Fit(FieldLayout layout)
+        {
+            foreach (var map in _shown) map.Fit(layout.Width, layout.FieldHeight);
+            foreach (var map in _wanted) map.Fit(layout.Width, layout.FieldHeight);
+        }
+
+        /// <summary>An empty sheet to paint on. It counts when somebody asks <see cref="Shows"/>.</summary>
+        public LightMap Paint(LightSheet sheet)
+        {
+            _isWanted[(int)sheet] = true;
+            _wanted[(int)sheet].Clear();
+            return _wanted[(int)sheet];
+        }
+
+        /// <summary>
+        /// Everything that was painted since the last question, all of it or nothing. Yes: it must be in this picture. No: what is on the glass
+        /// has to stay there as it is, each piece of these sheets.
+        /// </summary>
+        public bool Shows()
+        {
+            var isAny = false;
+            for (var i = 0; i < Sheets; i++) isAny |= _isWanted[i] && !(_wanted[i].IsEmpty && _shown[i].IsEmpty);
+            var fits = !isAny || Fits();
+            for (var i = 0; i < Sheets; i++)
+            {
+                if (!_isWanted[i]) continue;
+                _isWanted[i] = false;
+                if (fits) (_shown[i], _wanted[i]) = (_wanted[i], _shown[i]);
+            }
+            if (!fits) Held++;
+            return fits;
+        }
+
+        /// <summary>It is gone from the glass, and nobody could ask: whoever drew it has failed or was taken away.</summary>
+        public void Drop(LightSheet sheet) => _shown[(int)sheet].Clear();
+
+        /// <summary>The next picture. What is on the glass now has been seen, and it was seen when it came.</summary>
+        public void Pass(float seconds)
+        {
+            See();
+            if (seconds > 0) _now += seconds; // also for a time that is no number
+        }
+
+        /// <summary>Each place in the light that it would have. A sheet takes a part of what is behind it away and adds its own.</summary>
+        private void LayTogether()
+        {
+            Array.Clear(_nextBlack, 0, Places);
+            for (var i = 0; i < Places; i++) _nextPart[i] = 1;
+            for (var s = 0; s < Sheets; s++)
+            {
+                var map = _isWanted[s] ? _wanted[s] : _shown[s];
+                if (map.IsEmpty) continue;
+                float[] adds = map.Adds, stays = map.Stays;
+                for (var i = 0; i < Places; i++)
+                {
+                    _nextBlack[i] = (_nextBlack[i] * stays[i]) + adds[i];
+                    _nextPart[i] *= stays[i];
+                }
+            }
+        }
+
+        /// <summary>
+        /// Whether the places with too many changes stay small together. What only gets less there may use the last change: what comes and could not
+        /// go again would stand there until there is room.
+        /// </summary>
+        private bool Fits()
+        {
+            LayTogether();
+            var left = (int)(FlashGuard.Area / _shown[0].PlaceArea);
+            for (var i = 0; i < Places; i++)
+            {
+                var isFull = _fullUntil[i] > _now;
+                var isLess = IsLess(i);
+                if (!isFull && (_nextBlack[i] != _black[i] || _nextPart[i] != _part[i]))
+                    for (var g = 0; g < Grounds.Length && !isFull; g++)
+                    {
+                        var at = (i * Grounds.Length) + g;
+                        ref var eye = ref _eyes[at];
+                        var light = Light(_nextBlack[i], _nextPart[i], g);
+                        if (TurnOf(eye, light) == 0) continue;
+                        // The one so many changes ago. With this one there are too many when it is still within the second.
+                        isFull = _changes[(at * TooMany) + ((eye.Next + (isLess ? 1 : 2)) % TooMany)] > _now - Second;
+                    }
+                if (isFull && --left < 0) return false;
+            }
+            return true;
+        }
+
+        /// <summary>None of the sheets that ask takes more away in this place than it did, or adds more.</summary>
+        private bool IsLess(int place)
+        {
+            for (var s = 0; s < Sheets; s++)
+                if (_isWanted[s] && (_wanted[s].Stays[place] < _shown[s].Stays[place] || _wanted[s].Adds[place] > _shown[s].Adds[place])) return false;
+            return true;
+        }
+
+        private void See()
+        {
+            LayTogether();
+            for (var i = 0; i < Places; i++)
+            {
+                if (_nextBlack[i] == _black[i] && _nextPart[i] == _part[i]) continue;
+                (_black[i], _part[i]) = (_nextBlack[i], _nextPart[i]);
+                for (var g = 0; g < Grounds.Length; g++)
+                {
+                    var at = (i * Grounds.Length) + g;
+                    ref var eye = ref _eyes[at];
+                    var light = Light(_black[i], _part[i], g);
+                    var turn = TurnOf(eye, light);
+                    if (turn != 0)
+                    {
+                        (eye.From, eye.Far, eye.Way) = (eye.Far, light, (sbyte)turn);
+                        _changes[(at * TooMany) + eye.Next] = _now;
+                        eye.Next = (byte)((eye.Next + 1) % TooMany);
+                        _fullUntil[i] = Math.Max(_fullUntil[i], _changes[(at * TooMany) + eye.Next] + Second);
+                    }
+                    else if ((light - eye.Far) * eye.Way > 0)
+                    {
+                        // The same change goes on. It is as late as the moment in which it was large enough for everybody to see.
+                        if (Math.Abs(eye.Far - eye.From) < Counted) _changes[(at * TooMany) + ((eye.Next + TooMany - 1) % TooMany)] = _now;
+                        eye.Far = light;
+                    }
+                }
+            }
+        }
+
+        private static float Light(float black, float part, int ground) => Math.Min(Brightest, black + (part * Grounds[ground]));
+
+        /// <returns>1: brighter than where it turned last, -1: darker, 0: neither.</returns>
+        private static int TurnOf(in Eye eye, float light) => eye.Way >= 0 && light < eye.Far - Step ? -1 : eye.Way <= 0 && light > eye.Far + Step ? 1 : 0;
+
+        private struct Eye
+        {
+            /// <summary>How far it came in the way it goes, and where it turned to go there.</summary>
+            public float Far, From;
+
+            /// <summary>1: it got brighter, -1: darker, 0: nothing happened yet.</summary>
+            public sbyte Way;
+
+            /// <summary>Where its next change is written, over the oldest.</summary>
+            public byte Next;
+        }
+    }
+
+    /// <summary>One sheet for <see cref="LightGate"/>: for each place how much of what is behind it stays, and what light it adds. Light is linear, 0 to 1.</summary>
+    public sealed class LightMap
+    {
+        private float _wide, _high;
+
+        internal LightMap()
+        {
+            Clear();
+            Fit(1080, 1085);
+        }
+
+        internal float[] Adds { get; } = new float[LightGate.Places];
+        internal float[] Stays { get; } = new float[LightGate.Places];
+        internal bool IsEmpty { get; private set; }
+
+        /// <summary>How large a place is, in units of the canvas.</summary>
+        public float Wide => _wide;
+        public float High => _high;
+        public float PlaceArea => _wide * _high;
+
+        /// <summary>The first and the last place, across, whose middle is between the two. The last one may be before the first.</summary>
+        public (int First, int Last) Across(float left, float right) => Within(left / _wide, right / _wide, LightGate.Columns);
+
+        /// <summary>The same from the top down.</summary>
+        public (int First, int Last) Down(float top, float bottom) => Within(top / _high, bottom / _high, LightGate.Rows);
+
+        /// <summary>The middle of a place.</summary>
+        public (float X, float Y) MiddleOf(int column, int row) => ((column + .5f) * _wide, (row + .5f) * _high);
+
+        /// <summary>This much of what is there goes, and this light comes.</summary>
+        public void Lay(int column, int row, float goes, float light)
+        {
+            var i = (row * LightGate.Columns) + column;
+            Adds[i] = (Adds[i] * (1 - goes)) + light;
+            Stays[i] *= 1 - goes;
+            IsEmpty = false;
+        }
+
+        /// <summary>A plain box in one color.</summary>
+        public void Lay(in LightBox box, float light, float alpha)
+        {
+            if (!(alpha > 0)) return;
+            var ((left, right), (top, bottom)) = (Across(box.Left, box.Right), Down(box.Top, box.Bottom));
+            for (var row = top; row <= bottom; row++)
+                for (var column = left; column <= right; column++) Lay(column, row, alpha, light * alpha);
+        }
+
+        internal void Fit(float width, float height) => (_wide, _high) = (width / LightGate.Columns, height / LightGate.Rows);
+
+        internal void Clear()
+        {
+            if (IsEmpty) return;
+            IsEmpty = true;
+            Array.Clear(Adds, 0, LightGate.Places);
+            for (var i = 0; i < LightGate.Places; i++) Stays[i] = 1;
+        }
+
+        private static (int, int) Within(float from, float to, int most) => (Math.Max(0, (int)Math.Ceiling(Math.Max(-1, from) - .5f)), Math.Min(most, (int)Math.Ceiling(Math.Min(most + 1, to) - .5f)) - 1);
+    }
+}

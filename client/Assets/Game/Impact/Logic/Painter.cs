@@ -40,7 +40,7 @@ namespace Game.Impact
             _ => (384, 384),
         };
 
-        private static (float Gray, float Alpha) At(ImpactPicture picture, float x, float y)
+        internal static (float Gray, float Alpha) At(ImpactPicture picture, float x, float y)
         {
             var far = (float)Math.Sqrt((x * x) + (y * y));
             switch (picture)

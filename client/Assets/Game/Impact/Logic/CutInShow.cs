@@ -80,6 +80,15 @@ namespace Game.Impact
             }
         }
 
+        /// <summary>The same cut-in with less that covers the field: without its panel and its light, or without its figure and its band too.</summary>
+        public static void Bare(Piece[] over, bool isWithoutFigure)
+        {
+            over[PanelAt].Alpha = over[BorderAt].Alpha = over[BorderAt + 1].Alpha = over[WhiteAt].Alpha = 0;
+            if (!isWithoutFigure) return;
+            for (var i = FirstGhost; i < FirstLayer + Layers; i++) over[i].Alpha = 0;
+            over[BandAt].Alpha = 0;
+        }
+
         public static void Clear(Piece[] over, ref WordPlace name, ref WordPlace levelWord)
         {
             for (var i = 0; i < FirstShard; i++) over[i].Alpha = 0;

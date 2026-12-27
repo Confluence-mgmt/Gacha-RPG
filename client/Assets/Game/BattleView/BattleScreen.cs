@@ -186,6 +186,7 @@ namespace Game.BattleView
             var rules = Fight?.Rules.Movement;
             Layout = new FieldLayout(all.width, all.height, _size.Bottom, rules?.FieldWidthMilli ?? 1, rules?.FieldDepthMilli ?? 1);
             _stage?.Fit(Layout);
+            Fight?.Gate.Fit(Layout);
             _controls?.Fit(Layout.FieldHeight - _size.Top);
         }
 
