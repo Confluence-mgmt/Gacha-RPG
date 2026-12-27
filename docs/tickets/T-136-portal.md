@@ -8,7 +8,7 @@
 
 **Borrows:** The steps, times and tests of the reveal of T-080, and the portal and frames that T-076 paints
 
-**Owns:** `client/Assets/Game/SummonScreens/` `client/Assets/Game/UiKit/Resources/UiKit/` `strings/text/summon.en.json`, and for `Turn` (a picture that turns): `client/Assets/Game/UiKit/` `client/Assets/Game/Menu/Tests/Logic/PaperMenu.cs`. Handed over from T-076, T-138 and the review of PR 163, a few lines each: `client/Assets/Game/Impact/Logic/Sounds.cs` `client/Assets/Game/RoomScreens/` `client/Assets/Game/ShopScreens/Logic/ShopPage.cs` `client/Assets/Game/Quests/Logic/QuestFight.cs` `client/Assets/Game/MenuPages/Logic/GuildPlacePage.cs` `client/Assets/Game/BattleOverlay/Logic/CardPanel.cs` `client/Assets/Art/UiKit/`
+**Owns:** `client/Assets/Game/SummonScreens/` `client/Assets/Game/UiKit/Resources/UiKit/` `strings/text/summon.en.json`, and for `Turn` (a picture that turns): `client/Assets/Game/UiKit/` `client/Assets/Game/Menu/Tests/Logic/PaperMenu.cs`
 
 **Stays out of:** `sim/`, `server/`, ids in `config/` (an id may keep its old word, the player never sees it)
 
@@ -24,4 +24,4 @@
 
 **Must-hold:** 2, 3
 
-**Notes:** Names of items, stages and events are replaced by T-140. The sounds live in `client/Assets/Game/Impact/Logic/Sounds.cs`: a new one is added there, the others stay.
+**Notes:** Names of items, stages and events are replaced by T-140. The sounds live in `client/Assets/Game/Impact/Logic/Sounds.cs`: a new one is added there, the others stay. Small lines outside, handed over from T-076, T-138 and the review of PR 163: `client/Assets/Game/Impact/Logic/Sounds.cs` (the new sound), `client/Assets/Game/RoomScreens/Logic/RoomPage.cs`, `UnitsPopUp.cs`, `InvitePopUp.cs`, `ResultPopUp.cs` (tap area under the cross, names that were double), `client/Assets/Game/ShopScreens/Logic/ShopPage.cs` (sign and name at the top), `client/Assets/Game/Quests/Logic/QuestFight.cs` (two old fights), `client/Assets/Game/MenuPages/Logic/GuildPlacePage.cs` (3 units), `client/Assets/Game/BattleOverlay/Logic/CardPanel.cs` (color of one band), `client/Assets/Art/UiKit/` (three pictures).
