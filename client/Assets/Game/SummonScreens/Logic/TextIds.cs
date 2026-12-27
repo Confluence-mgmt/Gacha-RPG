@@ -6,7 +6,7 @@ namespace Game.SummonScreens
         public const string Title = "summon.title";
         public const string NoneTitle = "summon.none_title";
         public const string None = "summon.none";
-        public const string Bell = "summon.bell";
+        public const string Portal = "summon.portal";
         public const string KindLimited = "summon.kind.limited";
         public const string KindStandard = "summon.kind.standard";
         public const string KindEquipment = "summon.kind.equipment";
@@ -71,7 +71,7 @@ namespace Game.SummonScreens
         public const string ClosedLeaves = "summon.closed_leaves";
         public const string ChooseTitle = "summon.choose_title";
         public const string ChooseAsk = "summon.choose_ask";
-        public const string Rope = "summon.rope";
+        public const string Open = "summon.open";
         public const string Skip = "summon.skip";
         public const string New = "summon.new";
         public const string CountOf = "summon.count_of";

@@ -151,6 +151,10 @@ namespace Game.RoomScreens.Tests
         private static void Apart(PaperMenu menu, string where)
         {
             var layout = menu.Opened.Last();
+            // Only the window for choosing units may call a card as the page behind it calls a seat (the arena uses that window too): one here and one there.
+            bool IsPair(IGrouping<string, Piece> same) => menu.Desk.PopUp is UnitsPopUp && same.Count() == 2 && same.Key.StartsWith("Unit/", StringComparison.Ordinal)
+                && layout.Elements.Count(e => e.Id == string.Join("/", same.Key.Split('/').Take(2))) == 1;
+            CollectionAssert.IsEmpty(menu.Pieces.GroupBy(p => p.Id).Where(p => p.Count() > 1 && !IsPair(p)).Select(p => p.Key), "each part has a name of its own in " + where);
             var tap = menu.Look.Size(Parts.Tap);
             var buttons = layout.Elements.Where(e => e.Part.EndsWith("-button", StringComparison.Ordinal) || e.Part == "sticker" && e.Id.StartsWith("Phrase/", StringComparison.Ordinal)).Where(e => menu.Has(e.Id) && !e.Id.StartsWith("Remove/", StringComparison.Ordinal)).ToArray();
             for (var i = 0; i < buttons.Length; i++)
@@ -159,10 +163,11 @@ namespace Game.RoomScreens.Tests
                     var (a, b) = (menu.Place(buttons[i].Id).AtLeast(tap, tap), menu.Place(buttons[j].Id).AtLeast(tap, tap));
                     Assert.IsFalse(a.X < b.Right - 1 && b.X < a.Right - 1 && a.Y < b.Bottom - 1 && b.Y < a.Bottom - 1, buttons[i].Id + " and " + buttons[j].Id + " in " + where);
                 }
-            // The cross lies on the card of his seat on purpose: that one takes no tap. It lies on nothing else, and its room ends on the glass.
+            // The cross lies on the card of his seat, which takes a tap only below it. It lies on nothing else, and its room ends on the glass.
             foreach (var e in layout.Elements.Where(e => e.Id.StartsWith("Remove/", StringComparison.Ordinal)))
             {
                 var at = e.HitNumbers!;
+                Assert.GreaterOrEqual(layout.Elements.Single(o => o.Id == "Unit/" + e.Id.Substring(7)).HitNumbers![1], at[1] + at[3], e.Id + " and its card in " + where);
                 Assert.IsTrue(at[2] >= tap && at[3] >= tap && at[0] >= 0 && at[0] + at[2] <= 1080, e.Id + " in " + where);
                 foreach (var other in layout.Elements.Where(o => (o.Part.EndsWith("-button", StringComparison.Ordinal) || o.Part == "unit-card") && o.Id != "Unit/" + e.Id.Substring(7) && o.Id != e.Id && menu.Has(o.Id)))
                 {
