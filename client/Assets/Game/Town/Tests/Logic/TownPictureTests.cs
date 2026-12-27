@@ -3,6 +3,7 @@ using Game.Menu;
 using Game.Menu.Tests;
 using Game.ShopScreens.Tests;
 using Game.UiKit;
+using Game.UiKit.Tests;
 using NUnit.Framework;
 
 namespace Game.Town.Tests
@@ -44,6 +45,47 @@ namespace Game.Town.Tests
                     menu.Pass(1000);
                 }
             }
+        }
+
+        [Test]
+        public void NamesStandBesideTheirHouses()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = Open(glass);
+                foreach (var part in new[] { 0, 1 })
+                {
+                    foreach (var row in Table.Where(r => r.Part == part))
+                        Assert.GreaterOrEqual(menu.Place("Name/" + row.Place).Y, menu.Place("House/" + row.Place).Bottom, name + " " + row.Place);
+                    menu.Tap("After");
+                    menu.Pass(1000);
+                }
+            }
+        }
+
+        [Test]
+        public void TheWordsFit()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = Open(glass);
+                foreach (var place in new[] { "Town", TownPlaces.Shrine, TownPlaces.Alchemist, TownPlaces.Forge })
+                {
+                    menu.Desk.Go(place);
+                    menu.Pass(1000);
+                    CollectionAssert.IsEmpty(menu.Pieces.Where(p => p.Kind == PieceKind.Word && !Letters.Fit(p, menu.Look)).Select(p => $"{p.Id} \"{p.Text}\""), name + " " + place);
+                }
+            }
+        }
+
+        [Test]
+        public void TheArrowsAreAPair()
+        {
+            using var menu = Open(PaperMenu.Glasses[0].Glass);
+            Assert.AreEqual("icon_next", menu.Part("After").Art);
+            menu.Tap("After");
+            menu.Pass(1000);
+            Assert.AreEqual("icon_before", menu.Part("Before").Art);
         }
 
         [Test]

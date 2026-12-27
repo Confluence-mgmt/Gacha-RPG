@@ -28,11 +28,11 @@ namespace Game.Town
         /// <summary>Places as in the reference, measured from the top of its picture: the house, then the middle of its name.</summary>
         private static readonly House[] Houses =
         {
-            new House(TownPlaces.Forge, TextIds.Forge, "blade", "physical", 0, 353, 617, 276, 276, 491, 918),
-            new House(TownPlaces.Alchemist, TextIds.Alchemist, "potion", "support", 0, 77, 840, 191, 361, 174, 1222),
-            new House("Arena", TextIds.Arena, "arena", "", 0, 768, 650, 265, 130, 897, 793),
-            new House("Guild", TextIds.GuildHouse, "guild", "heal", 0, 502, 1084, 319, 298, 674, 1401),
-            new House(TownPlaces.Shrine, TextIds.Shrine, "lantern", "", 1, 815, 306, 200, 342, 915, 670),
+            new House(TownPlaces.Forge, TextIds.Forge, "blade", "physical", 0, 353, 617, 276, 276, 491, 928),
+            new House(TownPlaces.Alchemist, TextIds.Alchemist, "potion", "support", 0, 77, 840, 191, 361, 174, 1236),
+            new House("Arena", TextIds.Arena, "arena", "", 0, 768, 650, 265, 130, 897, 817),
+            new House("Guild", TextIds.GuildHouse, "guild", "heal", 0, 502, 1084, 319, 298, 674, 1417),
+            new House(TownPlaces.Shrine, TextIds.Shrine, "lantern", "", 1, 815, 306, 200, 342, 915, 684),
         };
 
         /// <summary>The picture of the reference ends where its tabs begin. Ours is higher, and the houses keep their share of it.</summary>
@@ -55,7 +55,7 @@ namespace Game.Town
             var open = Open;
             if (open.Length < 2) yield break;
             // An arrow only where something is: the parts have two ends.
-            if (_part > open[0]) yield return Arrow(Before, 130, "icon_back");
+            if (_part > open[0]) yield return Arrow(Before, 130, "icon_before");
             if (_part < open[open.Length - 1]) yield return Arrow(After, 953, "icon_next");
         }
 

@@ -36,6 +36,7 @@ namespace Game.Town
             var e = new Element
             {
                 Part = "list-row",
+                Form = "words",
                 Icon = Things.Icon(recipe.Makes),
                 Text = Things.Name(words, recipe.Makes),
                 Text2 = words.Text(TextIds.Stars, ("stars", recipe.Stars)),
