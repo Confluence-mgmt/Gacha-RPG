@@ -39,7 +39,7 @@ public sealed record BoxRules
     /// Whether one more of the unit becomes tokens. A copy that went further, when its type still could, has the breaks of where it is,
     /// as in Growth/ (UnitGrowth.HasAllBreaks).
     /// </summary>
-    internal bool IsFull(DuplicateLine line, Grown best) => best.Breaks >= Math.Max(line.LastBreak, LastBreaks.GetValueOrDefault(best.Tier));
+    public bool IsFull(DuplicateLine line, Grown best) => best.Breaks >= Math.Max(line.LastBreak, LastBreaks.GetValueOrDefault(best.Tier));
 
     /// <summary>Places, mail and teams: "box" in growth.json. Tokens and breaks: its rules of growing. The places of a team: a party in combat.json.</summary>
     /// <exception cref="InvalidOperationException">The config is from before these numbers.</exception>
