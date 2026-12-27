@@ -61,7 +61,8 @@ the binomial numbers). All its other limits are at least 13 standard deviations 
 ## What a new unit does on auto (ruling R48)
 
 The first of the four that wins at least 70% of 1,000 fights at the level of the stage is the one in `combat.auto.newUnitSlots`: **c**.
-Players change it for each unit as before. 2026-12-25, `--settings`:
+Players change it for each unit as before. The table is **old**: 2026-12-25, before abilities got longer (R92). Since then c wins
+86.3% and d 76.1% (27 December); a and b were not played again. `--settings`:
 
     stage and setting of a new unit                                      wins  real time  lost in wave 1  in wave 2  in wave 3
     ------------------------------------------------------------------  -----  ---------  --------------  ---------  ---------

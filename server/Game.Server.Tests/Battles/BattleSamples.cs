@@ -28,7 +28,7 @@ internal static class BattleSamples
 
     /// <summary>
     /// A new unit does nothing by itself here. With the settings of the game its skill is "on" and always faster than a tap: the sim
-    /// refuses nearly all taps then, and a changed list of taps comes to the very same battle.
+    /// refuses nearly all taps then, and a changed list of taps comes to the very same battle. And without the spans of R92.
     /// </summary>
     public static string Combat => CombatWithoutAuto();
 
@@ -38,6 +38,12 @@ internal static class BattleSamples
         var auto = combat["rules"]!["auto"]!.AsObject();
         Assert.True(auto.ContainsKey("newUnitSlots"));
         auto["newUnitSlots"] = new System.Text.Json.Nodes.JsonObject { ["skill"] = "boss_only", ["arts"] = "boss_only", ["equipment"] = "boss_only" };
+        // The abilities below are made up: short, with one hit each, and the fights of these tests are counted on that. So the spans of ruling R92,
+        // which are for the heroes of the game, do not stand here. ConfigValidatorTests.TimesOfAbilities holds them.
+        var actions = combat["rules"]!["actions"]!.AsObject();
+        Assert.True(actions.Remove("basic"));
+        foreach (var kind in new[] { "skill", "arts", "trueArts", "superArts" })
+            foreach (var span in new[] { "durationTicks", "hits" }) Assert.True(actions[kind]!.AsObject().Remove(span));
         return combat.ToJsonString(new() { WriteIndented = true });
     }
 
