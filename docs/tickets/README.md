@@ -104,6 +104,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-096 | Word lists: what the last review left over | parallel | T-091, T-093 | merged |
 | T-097 | The Unity licence always comes back | parallel | T-073 | merged |
 | T-098 | First start: what the last review left over | parallel | T-089, T-029 | todo |
-| T-099 | The full test of the app is green | parallel | T-079, T-097 | in flight |
+| T-099 | The full test of the app is green | parallel | T-079, T-097 | approved 989bb60c7ef2c4388d84d8705a9b251d82fcc971 |
 | T-100 | What the app keeps on the phone is private | serial | T-090, T-092 | todo |
 | T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | todo |
+| T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | todo |
