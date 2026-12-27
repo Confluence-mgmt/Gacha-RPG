@@ -34,6 +34,7 @@ internal sealed class SwitchBoard(ShopsOfConfig shops, SummonBook banners)
         ["Equipment"] = "Changing and crafting equipment",
         ["Growth"] = "Making units stronger",
         ["Guilds"] = "Guilds",
+        ["Linking"] = "Linking an account to Apple or Google. Signing in on a new phone and locking out a lost one stay open",
         ["Matching"] = "Raids with strangers: the line for them",
         ["Progress"] = "The first session and what it gives",
         ["Rooms"] = "Raid rooms: new rooms and new fights",
