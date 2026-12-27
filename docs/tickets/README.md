@@ -142,7 +142,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | merged |
-| T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | approved 3a560103db06cb8a66a01715e0324a4a1c9f72d2 |
+| T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | merged |
 | T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | merged |
 | T-139 | Story scenes that can be skipped | parallel | T-138 | merged |
 | T-140 | The first three worlds get their names and lines | serial | T-139 | merged |
@@ -164,7 +164,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-156 | Abilities get the time they need | serial | T-128, T-155 | in flight |
 | T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | merged |
 | T-158 | The packer writes sheets, effects and enemy drawings | parallel | T-152, T-155 | merged |
-| T-159 | The body on its path | serial | T-137, T-157, T-158 | todo |
+| T-159 | The body on its path | serial | T-137, T-157, T-158 | in flight |
 | T-160 | Painted effects for abilities | serial | T-029, T-157, T-158 | todo |
 | T-161 | Camera, darkness and the dark enemy at a hit | serial | T-029, T-098, T-157, T-167 | todo |
 | T-162 | Three showcases, each a step above the last | serial | T-161 | todo |
