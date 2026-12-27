@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Net;
+using Game.Sim;
 using Grpc.Core;
 using RoomHubOf = System.Func<Game.Net.GameConnection, Game.Contracts.IRoomHubReceiver, System.Threading.Tasks.Task<Game.Contracts.IRoomHub>>;
 
@@ -121,6 +122,14 @@ namespace Game.RoomScreens
         public Task<RoomAnswer?> RemoveAsync(int seat) => AskAsync(hub => hub.Remove(new RemoveFromRoomRequest { RequestId = Guid.NewGuid(), Seat = seat }));
         public Task<RoomAnswer?> SayAsync(int phrase) => AskAsync(hub => hub.Say(new SayInRoomRequest { RequestId = Guid.NewGuid(), Phrase = phrase }));
         public Task<RoomAnswer?> AgainAsync() => AskAsync(hub => hub.PlayAgain(new RoomRequest { RequestId = Guid.NewGuid() }));
+
+        /// <summary>One tap in the fight, with the tick that is on the screen. The same id when it is sent again: it counts once. Null: the line broke, and nobody knows.</summary>
+        public Task<RoomAnswer?> TapAsync(Guid id, BattleInput tap, int seen)
+        {
+            var unit = Array.FindIndex(Fight?.Info.Units ?? Array.Empty<BattleUnit>(), u => u.PlayerSlot == tap.PlayerSlot && u.UnitSlot == tap.UnitSlot);
+            if (unit < 0) throw new ArgumentException("nobody of this fight", nameof(tap));
+            return AskAsync(hub => hub.Tap(new RoomTapRequest { RequestId = id, SeenTick = seen, Unit = unit, Action = (int)tap.Action, Target = tap.TargetSlot }));
+        }
 
         private Task<RoomAnswer?> SitAsync(Func<IRoomHub, Task<RoomAnswer>> ask)
         {

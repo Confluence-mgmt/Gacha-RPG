@@ -5,6 +5,7 @@
         "Game.Sim",
         "Game.Config",
         "Game.BattleView",
+        "Game.BattleOverlay",
         "Game.App",
         "Game.Boot.Tests",
         "Game.HandOver",

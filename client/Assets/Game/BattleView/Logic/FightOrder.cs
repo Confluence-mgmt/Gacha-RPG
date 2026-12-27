@@ -4,9 +4,25 @@ using System.Linq;
 using System.Threading;
 using Game.Config;
 using Game.Sim.FromConfig;
+using BattleConfig = Game.Sim.BattleConfig;
+using BattleSetup = Game.Sim.BattleSetup;
 
 namespace Game.BattleView
 {
+    /// <summary>What a fight has besides when several play it and the server runs it.</summary>
+    public sealed class Together
+    {
+        /// <param name="player">Whose phone this is, by PlayerUnit.PlayerSlot.</param>
+        /// <param name="rules">The ids of the rules of this raid. None: a plain one.</param>
+        public Together(IFightSource source, int player, (int Ticks, int StepBp, int MostBp) artsChain, IReadOnlyList<string> rules) =>
+            (Source, Player, ArtsChain, Rules) = (source, player, artsChain, rules);
+
+        public IFightSource Source { get; }
+        public int Player { get; }
+        public (int Ticks, int StepBp, int MostBp) ArtsChain { get; }
+        public IReadOnlyList<string> Rules { get; }
+    }
+
     /// <summary>Which fight to show: what the server says at the start of a battle.</summary>
     public sealed class FightOrder
     {
@@ -24,13 +40,44 @@ namespace Game.BattleView
             Seed = seed;
         }
 
+        /// <summary>One that the server runs. It begins where it is by now.</summary>
+        public FightOrder(string stage, IReadOnlyList<PlayerUnit> party, ulong seed, Together together) : this(stage, party, seed) => Together = together;
+
+        /// <summary>Null: this phone runs the fight, for one player.</summary>
+        public Together? Together { get; }
+
+        /// <summary>Whose cards stand below the field.</summary>
+        public int Player => Together?.Player ?? 0;
+
         public string Stage { get; }
         public IReadOnlyList<PlayerUnit> Party { get; }
         public ulong Seed { get; }
 
         /// <summary>Set up the same way as on the server (Game.Server/Battles/Replay.Begin), so it is the same fight.</summary>
-        public Fight Start(GameConfig config) => Interlocked.Exchange(ref _standing, null) ?? new Fight(
-            RulesFromConfig.Make(config), SetupFromConfig.Make(config, Stage, Party), Seed, Ids(config).ToArray(), config.Combat.Auto.SoloSpeeds);
+        public Fight Start(GameConfig config)
+        {
+            if (Interlocked.Exchange(ref _standing, null) is { } standing) return standing;
+            var (rules, setup) = Make(config);
+            var fight = new Fight(rules, setup, Seed, Ids(config).ToArray(), Together == null ? config.Combat.Auto.SoloSpeeds : config.Combat.Auto.CoopSpeeds, Together?.Source);
+            fight.SkipAll();
+            return fight;
+        }
+
+        /// <summary>What the server looks at with BattleFingerprint.</summary>
+        /// <exception cref="ConfigToSimException">The server knows something that this app does not.</exception>
+        public ulong Fingerprint(GameConfig config)
+        {
+            var (rules, setup) = Make(config);
+            return BattleFingerprint.Of(rules, setup, Seed);
+        }
+
+        private (BattleConfig Rules, BattleSetup Setup) Make(GameConfig config)
+        {
+            var (rules, setup) = (RulesFromConfig.Make(config), SetupFromConfig.Make(config, Stage, Party));
+            if (Together is not { } all) return (rules, setup);
+            rules = rules with { Flow = rules.Flow with { ArtsChainTicks = all.ArtsChain.Ticks, ArtsChainStepBp = all.ArtsChain.StepBp, ArtsChainMaxBp = all.ArtsChain.MostBp } };
+            return (rules, all.Rules.Count == 0 ? setup : RaidSetup.With(setup, all.Rules.Select(id => RaidSetup.RuleOf(config, id)).ToArray()));
+        }
 
         /// <summary>
         /// A fight to look at, before anybody can pick a stage: the first units of the config as far grown as they can be, each with

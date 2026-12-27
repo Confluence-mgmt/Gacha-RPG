@@ -288,6 +288,7 @@ namespace Game.RoomScreens.Tests
             RoomSession.Connect = _before;
             Goodbye.Pause = _pause;
             Goodbye.Forget();
+            RoomFights.Forget();
             (RoomPlaces.Copy, RoomPlaces.Paste, RoomPlaces.ShowFight) = (_copy, _paste, null);
         }
 
@@ -317,7 +318,7 @@ namespace Game.RoomScreens.Tests
                 return _all.In(room => room.Ready(x.Ready, x.Seen));
             });
             public Task<RoomAnswer> Remove(RemoveFromRoomRequest r) => Do("Remove", r, x => _all.In(room => room.Remove(x.Seat)));
-            public Task<RoomAnswer> Tap(RoomTapRequest r) => throw new NotSupportedException();
+            public Task<RoomAnswer> Tap(RoomTapRequest r) => Do("Tap", r, x => _all.In(room => room.Running is { } fight ? fight.Tap(x, room.You!.Number) : RoomsErrorCodes.NoFight));
             public Task<RoomAnswer> Say(SayInRoomRequest r) => Do("Say", r, x => _all.In(room => room.SayMine(x.Phrase)));
             public Task<RoomAnswer> PlayAgain(RoomRequest r) => Do("PlayAgain", r, _ => _all.In(room => room.Again()));
 
@@ -570,11 +571,23 @@ namespace Game.RoomScreens.Tests
                 return;
             }
             (Stage, Fight) = (RoomStage.Fighting, Guid.NewGuid());
+            Running = Runs?.Invoke(Fight);
             Changed(false);
             TellFight();
         }
 
-        private void TellFight() => _all.Tell(r => r.OnFight(new RoomFightInfo { Fight = Fight, Stage = _all.StageOf(Raid), Seed = 7, ConfigHash = new string('a', 64) }));
+        /// <summary>When a fight begins, a real one runs: the units by their seats, the player's too. Null: only its name, as most tests need.</summary>
+        public Func<Guid, FakeFight>? Runs { get; set; }
+        public FakeFight? Running { get; private set; }
+
+        /// <summary>The fight goes on for so many ticks, and all hear it.</summary>
+        public void Play(int ticks)
+        {
+            for (var i = 0; i < ticks && Running is { IsOver: false } fight; i++)
+                if (fight.Step() is { } steps) _all.Tell(r => r.OnSteps(steps));
+        }
+
+        private void TellFight() => _all.Tell(r => r.OnFight(Running?.Info() ?? new RoomFightInfo { Fight = Fight, Stage = _all.StageOf(Raid), Seed = 7, ConfigHash = new string('a', 64) }));
 
         private FakeSeat Take(int tag)
         {
