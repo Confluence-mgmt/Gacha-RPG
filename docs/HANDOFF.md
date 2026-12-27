@@ -37,10 +37,10 @@ R65 holds: finish and merge before anything new starts. Seven are open, so nothi
 | 4 | PR 171, T-158: the packer | `cd655deb0a5d2c3af77e2685892c3a9588c271cf` | green | Second and last review. Was nearly through: every break but one was noticed |
 | 5 | Branch `claude/T-158-paid`: 24 paid pictures with their records | `130740d1278e49354dbf3b8429db8aac2167e169` | no PR, never checked | Open a PR right after step 4. **Nobody buys pictures before this is on main**, or the purse counts wrong |
 | 6 | PR 172, T-157: reader and clock for the sheets | `9fa938cefa8fa9796973719d257b7809b74db55b` | green | Second and last review, against the list in `reviews.md` |
-| 7 | PR 174, T-140: names and lines of three worlds | `8a120510ad7c91960306868fe2f162bcb73cfecb` | red, unfinished | Finish it. Cause of the red check is known (open-work) |
+| 7 | PR 174, T-140: names and lines of three worlds | `15542c56b4cd282bb8ad56fa3854e98d98526369` | red, unfinished | Finish it. Cause of the red check is known (open-work) |
 | 8 | T-156: abilities get their real length and blows | branch `claude/T-156-ability-times`, `1ef09911f40841c81bbbf710913fcaf8abfba931` | no PR, unfinished | Six tests and four balance findings open |
 | 9 | T-105: the book of purchases (strict) | branch `claude/T-105-purchases`, `a1d63b465b5c867516d3e0790e5887d0a47c2cfd` | no PR, close to done | Last proofs, then PR and review |
-| 10 | PR 176, T-164: a player has a name, server | `469eda61b947e96780f405f920305da21d39ff42` | red, just begun | Tests, then the admin page |
+| 10 | PR 176, T-164: a player has a name, server | `469eda61b947e96780f405f920305da21d39ff42` | red, half done | Tests, then the admin page |
 
 Then: T-159 and T-160 (Kaeda moves in the real app, **the first thing to show the person**), T-161, T-162. Beside them, one per free place: T-118, T-168, T-120, T-104, T-100, T-098, T-069. In a row, later: T-129 to T-133, T-144, T-146, T-147, T-134, T-145, T-149, T-148, T-165, T-166. T-031 to T-034 are written anew once T-158 is on main.
 

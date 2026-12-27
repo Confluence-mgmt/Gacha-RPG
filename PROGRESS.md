@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T18:07Z | T-169: the red summon test in Unity; handoff finished
+Heartbeat: 2026-12-27T18:08Z | Handoff: why PR 174 and 176 are red
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
