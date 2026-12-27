@@ -44,7 +44,7 @@ namespace Game.SummonScreens.Tests
                 Assert.Less(lag, 40, "it asks for ever");
                 var (menu, summon) = SummonScreenTests.Open(Path.Combine(_folder, lag.ToString()), null, new MenuPlace("Units", () => new Elsewhere()));
                 using var _1 = menu;
-                Ring(menu, summon);
+                Pull(menu, summon);
                 Assert.IsTrue(menu.Desk.Go(way == "home" ? MenuFrame.Home : "Units"));
                 menu.Pass(700);
                 if (way != "early") menu.Hold = false;
@@ -91,7 +91,7 @@ namespace Game.SummonScreens.Tests
             {
                 var (menu, summon) = SummonScreenTests.Open(Path.Combine(_folder, calls.ToString()), null, new MenuPlace("Units", () => new Elsewhere()));
                 using var _1 = menu;
-                Ring(menu, summon);
+                Pull(menu, summon);
                 Assert.IsTrue(menu.Desk.Go(list ? MenuFrame.Home : "Units"));
                 menu.Hold = false;
                 menu.Pass(1500);
@@ -126,7 +126,7 @@ namespace Game.SummonScreens.Tests
             {
                 var (menu, summon) = SummonScreenTests.Open(Path.Combine(_folder, calls.ToString()), null, new MenuPlace("Units", () => new Elsewhere()));
                 using var _1 = menu;
-                Ring(menu, summon);
+                Pull(menu, summon);
                 Assert.IsTrue(menu.Desk.Go("Units"));
                 menu.Hold = false;
                 menu.Pass(1500);
@@ -152,10 +152,28 @@ namespace Game.SummonScreens.Tests
             Assert.Fail("the portal never opened");
         }
 
+        /// <summary>Another reveal still lies over the banner when the answer to his pull comes. As soon as it is closed the portal opens, without anybody loading the page anew.</summary>
+        [Test]
+        public void WhatLiesOverItWhenTheAnswerComes()
+        {
+            var (menu, summon) = SummonScreenTests.Open(_folder);
+            using var _1 = menu;
+            Pull(menu, summon);
+            var over = new RevealPopUp(new[] { new RevealCard("u05", SummonTier.Star4, false, false, ReceivedAs.Unit) }, null, null, null);
+            Assert.IsTrue(menu.Desk.Open(over));
+            menu.Hold = false;
+            menu.Pass(1500);
+            Assert.AreSame(over, menu.Desk.PopUp, "it stays in front");
+            menu.Desk.Close(over);
+            menu.Pass(1500);
+            Assert.AreEqual(1, Close(menu));
+            Assert.AreEqual(1, summon.Done.Count);
+        }
+
         private static int Asked(PaperMenu menu) => menu.Server.Calls.Count(c => c == "GetBanner" || c == "Pull");
 
         /// <summary>Until the answer to one pull is under way.</summary>
-        private static void Ring(PaperMenu menu, FakeSummon summon)
+        private static void Pull(PaperMenu menu, FakeSummon summon)
         {
             summon.Next.Enqueue(FakeSummon.One("u06", SummonTier.Ascended));
             menu.Start();

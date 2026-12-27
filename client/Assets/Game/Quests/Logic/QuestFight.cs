@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
@@ -52,23 +53,24 @@ namespace Game.Quests
         /// <summary>Until then the server takes the end of Now, by his clock.</summary>
         public static long UntilMs { get; private set; }
 
-        /// <summary>An older fight was closed, and the player has not read it yet. As long as the app runs. Another player has another way.</summary>
+        /// <summary>Older fights were closed, and the player has not read of them yet, the first one first. As long as the app runs. Another player has another way.</summary>
         private static readonly ConditionalWeakTable<MenuWay, Unread> News = new ConditionalWeakTable<MenuWay, Unread>();
 
         private sealed class Unread
         {
-            public ClosedBattle? Closed { get; set; }
+            public List<ClosedBattle> Closed { get; } = new List<ClosedBattle>();
         }
 
         /// <summary>
         /// Says it to who was somewhere else when the answer came. The page with Battle and every list of stages call it with each picture; it waits until
-        /// nothing is in front. The new fight does not begin with it: the next tap on Battle asks about that one.
+        /// nothing is in front and no answer is on its way. The new fight does not begin with it: the next tap on Battle asks about that one.
         /// </summary>
         internal static void TellOfTheOld(MenuDesk desk, MenuPage page)
         {
-            if (!News.TryGetValue(desk.Way, out var news) || news.Closed == null || desk.PopUp != null || !desk.Stands(page)) return;
-            var (title, text) = AboutTheOld(desk, news.Closed);
-            desk.Open(new MessagePopUp(title, text, desk.Words.Text(TextIds.Ok), back: () => news.Closed = null));
+            if (!News.TryGetValue(desk.Way, out var news) || news.Closed.Count == 0 || desk.PopUp != null || desk.Busy || !desk.Stands(page)) return;
+            var old = news.Closed[0];
+            var (title, text) = AboutTheOld(desk, old);
+            desk.Open(new MessagePopUp(title, text, desk.Words.Text(TextIds.Ok), back: () => news.Closed.Remove(old)));
         }
 
         private static (string Title, string Text) AboutTheOld(MenuDesk desk, ClosedBattle old) => (desk.Words.Text(TextIds.ClosedTitle),
@@ -91,7 +93,7 @@ namespace Game.Quests
             async UnaryResult<BattleInfo> Call(GameConnection server, StartBattleRequest r)
             {
                 var battle = await server.Service<IBattleService>().StartBattle(r);
-                if (battle.Closed != null) news.Closed = battle.Closed;
+                if (battle.Closed != null) news.Closed.Add(battle.Closed);
                 return battle;
             }
             _ = desk.ChangeAsync(request, Call, battle =>
@@ -105,7 +107,7 @@ namespace Game.Quests
                     var (title, text) = AboutTheOld(desk, battle.Closed);
                     desk.Open(new MessagePopUp(title, text, null, desk.Words.Text(TextIds.Ok), () =>
                     {
-                        news.Closed = null;
+                        news.Closed.Remove(battle.Closed);
                         Enter(desk, battle, until);
                     }));
                 }

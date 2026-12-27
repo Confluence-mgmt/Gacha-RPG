@@ -348,6 +348,37 @@ namespace Game.Quests.Tests
             Assert.IsNull(_menu.Desk.PopUp);
         }
 
+        /// <summary>Two were closed before he read of the first: he reads of both, in their order, and of none while an answer is still on its way.</summary>
+        [Test]
+        public void TwoOldOnesAreBothTold()
+        {
+            _calls.Old = new ClosedBattle { Stage = "s1_5", CostBack = 6 };
+            Tap("Stage/s2_4");
+            _menu.Hold = true;
+            Assert.IsTrue(_menu.Tap(MenuFrame.Main));
+            _menu.Pass(100);
+            Assert.IsTrue(_menu.Desk.Go(QuestPlaces.Columns));
+            _menu.Hold = false;
+            _menu.Pass(1500);
+
+            var first = _calls.Started.Single();
+            _calls.Battle = null;
+            _calls.Old = new ClosedBattle { Stage = "s1_4" };
+            _menu.Hold = true;
+            QuestFight.Start(_menu.Desk, first.Stage, first.Units, false, first.ConfigHash, () => { });
+            _menu.Desk.Back();
+            _menu.Pass(900);
+            Assert.IsTrue(_menu.Desk.Busy);
+            Assert.IsNull(_menu.Desk.PopUp, "not over an answer that is on its way");
+            _menu.Hold = false;
+            _menu.Pass(1500);
+            Says("An old battle has ended", "The time for A Broken Bellows was over. 6 energy came back.");
+            Tap("Close");
+            Says("An old battle has ended", "The time for " + Stages.Name(_menu.Desk, "s1_4") + " was over. No energy came back.");
+            Tap("Close");
+            Assert.IsNull(_menu.Desk.PopUp);
+        }
+
         /// <summary>The time of the open one ends while the player thinks about it.</summary>
         [Test]
         public void TheTimeRunsOutMeanwhile()
