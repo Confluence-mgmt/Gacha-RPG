@@ -1,0 +1,33 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "tool": {
+    "name": "own script, art-src/u01/showcase/layers.py"
+  },
+  "model": "openai/gpt-image-2.6/sunburst/edit",
+  "prompt": "showcase_super_9 taken apart into layers by art-src/u01/showcase/layers.py; this is the layer \"hand\". No model was asked.",
+  "date": "2026-12-27T07:39:00Z",
+  "terms": {
+    "page": "https://fal.ai/models/openai/gpt-image-2.6/sunburst/edit",
+    "read_on": "2026-12-27"
+  },
+  "references": [
+    {
+      "path": "art-src/units/u01/still/showcase_super_9/level-0-1/generated.png",
+      "sha256": "4977145725bbc33af10488e405018a8d7543cef981d55e3be7ebf4cbec46aea9"
+    }
+  ],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "showcase_super_layer_hand.png",
+    "sha256": "c1ac5ee4f74130306672f5bd8d76bcbb8c3b535360f3680f3d6671293b81a56e",
+    "bytes": 460070
+  }
+}
