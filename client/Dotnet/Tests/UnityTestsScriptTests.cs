@@ -307,6 +307,17 @@ namespace Game.Client.Tests
             StringAssert.Contains("it broke", run.Text);
         }
 
+        /// <summary>The other way round: what heals is only the hang.</summary>
+        [Test]
+        public void ARedOneStaysRedWhenALaterOneHeals()
+        {
+            var run = Run("PlayMode-Game.B.Tests", Good, 0, early: 1, first: 1, red: "PlayMode-Game.A.Tests");
+            Assert.AreEqual(1, run.Code, run.Text);
+            Assert.AreEqual(1, run.Calls.Count(c => c == "PlayMode Game.A.Tests"));
+            Assert.AreEqual(2, run.Calls.Count(c => c == "PlayMode Game.B.Tests"));
+            StringAssert.Contains("unity: RED", run.Text);
+        }
+
         /// <summary>After the last moment for a new call nothing starts once more either: the licence has to go back.</summary>
         [Test]
         public void ItDoesNotStartOnceMoreWhenItIsLate()
