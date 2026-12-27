@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T12:30Z | T-103 starts
+Heartbeat: 2026-12-27T12:35Z | T-029 merged, T-167 starts
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
