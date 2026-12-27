@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Game.Config;
 using Game.Sim.FromConfig;
 
@@ -12,8 +13,12 @@ namespace Game.BattleView
         /// <summary>The Fire Giant: three waves, all kinds of enemies, and a boss as large as they get.</summary>
         public const string TestStage = "fire_giant_advanced";
 
-        public FightOrder(string stage, IReadOnlyList<PlayerUnit> party, ulong seed)
+        private Fight? _standing;
+
+        /// <param name="standing">This very fight, in the middle: it goes on there, once. Null: it begins.</param>
+        public FightOrder(string stage, IReadOnlyList<PlayerUnit> party, ulong seed, Fight? standing = null)
         {
+            _standing = standing;
             Stage = stage;
             Party = party;
             Seed = seed;
@@ -24,7 +29,7 @@ namespace Game.BattleView
         public ulong Seed { get; }
 
         /// <summary>Set up the same way as on the server (Game.Server/Battles/Replay.Begin), so it is the same fight.</summary>
-        public Fight Start(GameConfig config) => new Fight(
+        public Fight Start(GameConfig config) => Interlocked.Exchange(ref _standing, null) ?? new Fight(
             RulesFromConfig.Make(config), SetupFromConfig.Make(config, Stage, Party), Seed, Ids(config).ToArray(), config.Combat.Auto.SoloSpeeds);
 
         /// <summary>
