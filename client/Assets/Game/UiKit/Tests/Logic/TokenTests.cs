@@ -20,7 +20,7 @@ namespace Game.UiKit.Tests
             var look = KitFiles.Plain();
             Assert.AreEqual("#1A0D3A", look.Color("night").Hex);
             Assert.AreEqual("#FFC24A", look.Color("main").Hex);
-            Assert.AreEqual("#FFD24A", look.Color("chosen").Hex);
+            Assert.AreEqual("#FFEBA8", look.Color("chosen").Hex);
             Assert.AreEqual("#FFFFFF", look.Color("text").Hex);
             Assert.AreEqual(124f, look.Size("tap"));
             CollectionAssert.AreEqual(new[] { 8f, 16f, 24f, 40f, 64f }, new[] { "8", "16", "24", "40", "64" }.Select(look.Space));

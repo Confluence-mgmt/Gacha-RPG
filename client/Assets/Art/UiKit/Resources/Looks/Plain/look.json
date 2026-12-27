@@ -84,11 +84,11 @@
    "$value": {
     "colorSpace": "srgb",
     "components": [
-     0.1647,
-     0.1098,
-     0.3608
+     1.0,
+     1.0,
+     1.0
     ],
-    "hex": "#2A1C5C"
+    "hex": "#FFFFFF"
    }
   },
   "tab": {
@@ -217,10 +217,10 @@
     "colorSpace": "srgb",
     "components": [
      1.0,
-     0.8235,
-     0.2902
+     0.9216,
+     0.6588
     ],
-    "hex": "#FFD24A"
+    "hex": "#FFEBA8"
    }
   },
   "onChosen": {
@@ -1309,6 +1309,36 @@
     "unit": "px"
    }
   },
+  "tab_on-units": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "tab_on-equip": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "tab_on-shop": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "tab_on-summon": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "tab_on-book": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
   "element_fire-element_fire": {
    "$value": {
     "value": 0,
@@ -1819,7 +1849,8 @@
    },
    "$extensions": {
     "game.uikit": {
-     "color": "onMain"
+     "color": "text",
+     "outline": "outline"
     }
    }
   },

@@ -64,6 +64,7 @@ def ready():
     b=Image.new('RGBA',(w,h));lay(b,enamel(w,h,'waiting'),mask(w,h,cutc(w,h,20,26)))
     # CardPanel lays this same picture over the face as the flare: open where the face is, solid below it
     n=np.asarray(b).copy();yy=np.arange(h)[:,None];n[...,3]=(n[...,3]*np.clip((yy-296)/24,0,1)).astype('u1');b=Image.fromarray(n);b.alpha_composite(o)
+    n=np.asarray(b).copy();hole=np.asarray(mask(w,h,cutc(w,h,22,26)))/255.*np.clip((320-yy)/24,0,1);n[...,3]=(n[...,3]*(1-hole)).astype('u1');b=Image.fromarray(n)
     f=np.asarray(raw('aura_fire').resize((900,1200),Image.LANCZOS)).astype('f4').max(-1)
     strip=lambda x,y,ww,hh:f[y:y+hh,x:x+ww]
     g=np.zeros((h,w),'f4');a=np.linspace(0,1,70)
@@ -176,6 +177,7 @@ def tab(name,sign,col,on=False,z=.88):
     save(name,o);SL[name]=0
 for n,s,c in (('home','house','heal'),('units','helmet','physical'),('equip','swords','defense'),('shop','chest','support'),('summon','portal','magic'),('book','book','heal')): tab('tab-'+n,s,c)
 tab('tab_on-target_all','house','chosen',True);tab('tab_on-home','house','chosen',True)
+for n,q in (('units','helmet'),('equip','swords'),('shop','chest'),('summon','portal'),('book','book')): tab('tab_on-'+n,q,'chosen',True)
 # ---- the bars
 def bartop():
     W,H=2160,730;o=enamel(W,H,'bar');t=cover(sky.crop((0,0,1536,620)),W,H).convert('RGBA');t=shade(t,1.5);t.putalpha(120);o.alpha_composite(t)
@@ -268,7 +270,7 @@ for n in ('sign','buttonIcon','sign_up','sign_down','sign_burn','sign_guard','si
 # The colors that the light of the hits, the cut-ins and other pages use too are real ones. A picture that is painted in its own colors
 # stands beside the plain one under the name of the color it is drawn in, or it is divided by that color where a screen tints it itself.
 ELEMENT=dict(fire='#E8452F',water='#3C8CE8',earth='#3FA85A',light='#E0A83A',dark='#9A5CE0')
-REAL=dict(panel='#3A2A78',raised='#4A3894',title='#5A3AA8',button='#3E55C8',bar='#2A1C5C',tab='#43328A',edge='#D8CEF6',chosen='#FFD24A',new='#FFE27A',gold='#FFE08A',star='#FFE08A',energy='#FFE08A',crystal='#BFEFFF',**{'element_'+k:v for k,v in ELEMENT.items()})
+REAL=dict(panel='#3A2A78',raised='#4A3894',title='#5A3AA8',button='#3E55C8',bar='#FFFFFF',tab='#43328A',edge='#D8CEF6',chosen='#FFEBA8',new='#FFE27A',gold='#FFE08A',star='#FFE08A',energy='#FFE08A',crystal='#BFEFFF',**{'element_'+k:v for k,v in ELEMENT.items()})
 for n,h in REAL.items(): col(n,h)
 OUTP=OUT+'/Pictures/'
 def twin(p,t):
@@ -295,5 +297,5 @@ for r in ('title','section','mainBig','main','button','tab','tabOn','ready','bat
 for r in ('title','section','battle','ready'): L['role'][r]['$extensions']['game.uikit']['width']='word'
 L['role']['mainSmall']['$extensions']['game.uikit'].update(color='text',outline='outline');L['role']['full']['$extensions']['game.uikit']['color']='skillText'
 Z=L['size'];Z['button']['$value']['value']=44;Z['play']['$value']['value']=90;Z['ready']={'$value':{'value':52,'unit':'px'}};L['role']['ready']['$value']['fontSize']='{size.ready}';Z['section']['$value']['value']=54;Z['title']['$value']['value']=64;Z['tab']={'$value':{'value':42,'unit':'px'}};L['role']['tab']['$value']['fontSize']=L['role']['tabOn']['$value']['fontSize']='{size.tab}'
-L['outline']['text']['$value']['value']=4;L['outline']['word']['$value']['value']=7;L['outline']['shadow']['$value']['value']=4
+L['role']['onStar']['$extensions']['game.uikit'].update(color='text',outline='outline');L['outline']['text']['$value']['value']=4;L['outline']['word']['$value']['value']=7;L['outline']['shadow']['$value']['value']=4
 json.dump(L,open(OUT+'/look.json','w'),indent=1)
