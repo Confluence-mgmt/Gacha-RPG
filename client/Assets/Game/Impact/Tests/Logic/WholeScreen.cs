@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using Game.BattleView;
@@ -21,8 +22,8 @@ namespace Game.Impact.Tests
         private const float Cell = 60;
         private const double Together = .05;
 
-        private static readonly Dictionary<ImpactPicture, byte[]> Pictures = new Dictionary<ImpactPicture, byte[]>();
-        private static readonly Dictionary<string, float> Tints = new Dictionary<string, float>();
+        private static readonly ConcurrentDictionary<ImpactPicture, byte[]> Pictures = new ConcurrentDictionary<ImpactPicture, byte[]>();
+        private static readonly ConcurrentDictionary<string, float> Tints = new ConcurrentDictionary<string, float>();
         private static readonly float[] Gray = Enumerable.Range(0, 256).Select(v => Linear(v / 255f)).ToArray();
 
         private readonly float?[] _grounds;
@@ -218,19 +219,21 @@ namespace Game.Impact.Tests
         /// <summary>The columns and rows of places that something of this size can reach.</summary>
         private (int Left, int Right, int Top, int Bottom) Reach(float x, float y, float width, float height)
         {
-            var far = (float)Math.Sqrt((width * width) + (height * height)) / 2;
-            return (Math.Max(0, (int)((x - far) / Cell) - 1), Math.Min((_places.Count / _rows) - 1, (int)((x + far) / Cell) + 1),
-                Math.Max(0, (int)((y - far) / Cell) - 1), Math.Min(_rows - 1, (int)((y + far) / Cell) + 1));
+            // The middle of a place is half a cell away from its edge. A little more, for what floats round off.
+            var far = ((float)Math.Sqrt((width * width) + (height * height)) / 2) + .01f;
+            return (Math.Max(0, (int)Math.Ceiling(((x - far) / Cell) - .5f)), Math.Min((_places.Count / _rows) - 1, (int)Math.Floor(((x + far) / Cell) - .5f)),
+                Math.Max(0, (int)Math.Ceiling(((y - far) / Cell) - .5f)), Math.Min(_rows - 1, (int)Math.Floor(((y + far) / Cell) - .5f)));
         }
 
         private void Lay(in Piece piece)
         {
-            if (!Pictures.TryGetValue(piece.Picture, out var picture)) Pictures.Add(piece.Picture, picture = Painter.Paint(piece.Picture));
+            var (left, right, top, bottom) = Reach(piece.X, piece.Y, piece.Width, piece.Height);
+            if (left > right || top > bottom) return; // a spark between the places
+            var picture = Pictures.GetOrAdd(piece.Picture, one => Painter.Paint(one));
             var (width, height) = Painter.SizeOf(piece.Picture);
             var tint = Of(piece.Tint);
             var turn = -piece.Turn * Math.PI / 180;
             double cos = Math.Cos(turn), sin = Math.Sin(turn);
-            var (left, right, top, bottom) = Reach(piece.X, piece.Y, piece.Width, piece.Height);
             for (var c = left; c <= right; c++)
                 for (var r = top; r <= bottom; r++)
                 {
@@ -249,8 +252,9 @@ namespace Game.Impact.Tests
             for (var q = 0; q < sheet.Count; q++)
             {
                 ref var quad = ref sheet.Quads[q];
-                var tint = Of(ImpactRows.TintOf(quad.Element));
                 var (left, right, top, bottom) = Reach(quad.X, quad.Y, quad.Width, quad.Height);
+                if (left > right || top > bottom) continue;
+                var tint = Of(ImpactRows.TintOf(quad.Element));
                 var angle = -quad.Turn * (float)Math.PI / 180;
                 float cos = (float)Math.Cos(angle), sin = (float)Math.Sin(angle);
                 for (var c = left; c <= right; c++)
