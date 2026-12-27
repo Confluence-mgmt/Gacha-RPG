@@ -188,8 +188,9 @@ namespace Game.BattleView.Tests
         }
 
         /// <summary>
-        /// Eight figures in the Arena. Four tanks beside four others do not fit on a phone 1080 wide without hiding more than a third, so here the limit
-        /// is what the best places come to, tried out for the distance of the columns and for the rows: .553, and a twentieth of a face.
+        /// Eight figures in the Arena. Four tanks beside four others do not fit on a phone 1080 wide without hiding more than a third. Of some
+        /// 5,000 ways to stand this hides the least of a body: .522. There the tip of one weapon covers a corner of the face behind it, .078.
+        /// Every way that keeps the faces freer hides somebody else altogether.
         /// </summary>
         [Test]
         public void TwoTeamsFaceEachOther()
@@ -198,7 +199,7 @@ namespace Game.BattleView.Tests
             {
                 var layout = Layout(glass.Width, glass.Height, glass.Below);
                 var fight = Party(FightOrder.TestStage, true);
-                TestContext.Out.WriteLine($"{glass}: at most {Check(Team(fight, layout, 0, 8).ToList(), layout, .56f, .06f, "arena on " + glass):0.00} of one is hidden");
+                TestContext.Out.WriteLine($"{glass}: at most {Check(Team(fight, layout, 0, 8).ToList(), layout, .53f, .08f, "arena on " + glass):0.00} of one is hidden");
             }
         }
 
@@ -220,7 +221,7 @@ namespace Game.BattleView.Tests
                     float real = figure.XAt(1), drawn = figure.ColumnAt(1), walked = Math.Abs(real - figure.XAt(0));
                     Assert.LessOrEqual(Math.Abs(drawn - before[k]), (walked * 1.7f) + 1, "{0}, tick {1}", figure.Id, i);
                     before[k] = drawn;
-                    if (Math.Abs(real - Shipped.Value.Combat.Battle.PartyPlaces![k].XMilli) < 6_000) continue;
+                    if (Math.Abs(real - Shipped.Value.Combat.Battle.PartyPlaces![k].XMilli) < 4_500) continue;
                     Assert.AreEqual(real, drawn, 1);
                     seen++;
                 }
@@ -334,19 +335,25 @@ namespace Game.BattleView.Tests
 
         private static (float All, float Face) Hidden(in FigurePlace behind, Shape shape, in FigurePlace before, Shape front)
         {
+            // Feet stand on whole pixels of the glass, as BattleStage draws them.
+            var (feet, feetBefore) = (FieldLayout.OnPixels(behind.X, behind.FeetY, 1), FieldLayout.OnPixels(before.X, before.FeetY, 1));
             int all = 0, hidden = 0, face = 0, hiddenFace = 0;
             for (var row = 0; row < shape.Solid.Length; row++)
                 for (var column = 0; column < shape.Solid[row].Length; column++)
                 {
                     if (!shape.Solid[row][column]) continue;
-                    float x = shape.Left + ((column + .5f) * shape.Cell), y = shape.Top + ((row + .5f) * shape.Cell);
-                    float overX = behind.X + ((behind.Flipped ? -x : x) * behind.Scale) - before.X, overY = behind.FeetY + (y * behind.Scale) - before.FeetY;
-                    var isHidden = front.At((before.Flipped ? -overX : overX) / before.Scale, overY / before.Scale);
-                    var isFace = shape.IsFace(x, y);
-                    all++;
-                    if (isFace) face++;
-                    if (isHidden) hidden++;
-                    if (isHidden && isFace) hiddenFace++;
+                    // Four points of each cell: with one the smallest step would hide or show a whole row of cells.
+                    for (var point = 0; point < 4; point++)
+                    {
+                        float x = shape.Left + ((column + .25f + (.5f * (point % 2))) * shape.Cell), y = shape.Top + ((row + .25f + (.5f * (point / 2))) * shape.Cell);
+                        float overX = feet.X + ((behind.Flipped ? -x : x) * behind.Scale) - feetBefore.X, overY = feet.Y + (y * behind.Scale) - feetBefore.Y;
+                        var isHidden = front.At((before.Flipped ? -overX : overX) / before.Scale, overY / before.Scale);
+                        var isFace = shape.IsFace(x, y);
+                        all++;
+                        if (isFace) face++;
+                        if (isHidden) hidden++;
+                        if (isHidden && isFace) hiddenFace++;
+                    }
                 }
             return (hidden / (float)all, hiddenFace / (float)Math.Max(1, face));
         }

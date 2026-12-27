@@ -308,10 +308,15 @@ namespace Game.Impact.Tests
             Assert.Less(way.Max(), 1.2f);
         }
 
+        /// <summary>Nobody walks, on neither side.</summary>
         private static BattleSetup FromAfar(BattleSetup setup) => setup with
         {
-            Players = setup.Players.Select(p => p with { Unit = p.Unit with { Movement = p.Unit.Movement with { Style = MovementStyle.Ranged }, Actions = p.Unit.Actions.Select(a => a with { ReachMilli = 0 }).ToArray() } }).ToArray(),
+            Players = setup.Players.Select(p => p with { Unit = Stays(p.Unit) }).ToArray(),
+            Waves = setup.Waves.Select(w => w with { Enemies = w.Enemies.Select(e => e with { Unit = Stays(e.Unit) }).ToArray() }).ToArray(),
         };
+
+        private static UnitConfig Stays(UnitConfig unit) =>
+            unit with { Movement = unit.Movement with { Style = MovementStyle.Ranged }, Actions = unit.Actions.Select(a => a with { ReachMilli = 0 }).ToArray() };
 
         /// <summary>Time went by and nobody drew, as when the game was away: whatever burned then is not there any more.</summary>
         [Test]
