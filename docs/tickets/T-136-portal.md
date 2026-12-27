@@ -18,7 +18,7 @@
 1. The player opens the portal with a drag of his own: the ring turns, runes light up, light bursts out. Same steps and times as the bell had → `RevealTests.Order`
 2. Rings of light still tell the truth: three, four, five, and for Ascended the portal tears open, told apart without color too → `RevealTests.TheLightTellsTheTruth`
 3. A lost answer shows the same pull again; Skip stops for a new five-star, as today → `RevealTests.LostAnswer`
-4. No word, name, picture or sound a player meets says bell, except a hero's own weapon → `StringsTests.NoBells`
+4. No word, name, picture or sound a player meets says bell → `StringsTests.NoBells`
 5. The sound of the moment is no bell stroke: a deep rush, then a clear high note, made by our own code → `ImpactTests.PortalSound`
 6. Captures beside the seconds of the recording, outside the repo; nothing of theirs → `client/Assets/Game/SummonScreens/README.md`
 

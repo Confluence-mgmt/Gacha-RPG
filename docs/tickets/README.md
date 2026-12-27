@@ -142,3 +142,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-134 | The kits of the first ten units | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
 | T-136 | Heroes come through a portal, and no bells | serial | T-076 | todo |
+| T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | todo |
