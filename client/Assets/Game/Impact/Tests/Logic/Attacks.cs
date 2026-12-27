@@ -32,7 +32,12 @@ namespace Game.Impact.Tests
         public static (float There, float Hot) At(in EffectQuad quad, float right, float up)
         {
             var turn = -quad.Turn * (float)Math.PI / 180;
-            float cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn);
+            return At(quad, right, up, (float)Math.Cos(turn), (float)Math.Sin(turn));
+        }
+
+        /// <summary>The same for many places of one quad: with its turn, backwards.</summary>
+        public static (float There, float Hot) At(in EffectQuad quad, float right, float up, float cos, float sin)
+        {
             float u = (((right * cos) - (up * sin)) / quad.Width) + .5f, v = (((right * sin) + (up * cos)) / quad.Height) + .5f;
             if (!(u >= 0) || u >= 1 || !(v >= 0) || v >= 1) return default;
             if (quad.IsMirrored) u = 1 - u;

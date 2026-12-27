@@ -27,7 +27,7 @@ namespace Game.BattleView
     /// The last gate of all light and dark (ruling R85). Whoever wants to cover the field paints his sheet here before he shows it, and shows it
     /// only when the gate says yes. If it says no, what he showed in the last picture stays. The gate knows for each place of the field how bright
     /// it really was in the last second, on several grounds. So it does not matter who wants what, why, how fast the fight runs or how long a picture
-    /// took: the end of a third flash (WCAG 2.3.1: a tenth brighter and darker again, or the other way round) never comes to more than
+    /// took: the begin of a fourth flash (WCAG 2.3.1: a tenth brighter and darker again, or the other way round) never comes to more than
     /// <see cref="FlashGuard.Area"/> of the glass within one second.
     /// <para>
     /// Why that is so whatever comes: a picture that changes nothing makes no flash, and it is always there to fall back on.
@@ -39,10 +39,14 @@ namespace Game.BattleView
         public const int Columns = 18, Rows = 18, Places = Columns * Rows;
 
         /// <summary>
-        /// Three flashes are six changes. The sixth is held back already: WCAG allows it and forbids only the one after it, so what this coarse
-        /// picture of the field does not see has room for one more.
+        /// Three flashes are six changes, and the seventh begins a fourth one: it never comes. Only a cut-in that leaves may use the sixth: for all
+        /// others that is too many already, so what this coarse picture of the field does not see has room for one more.
         /// </summary>
-        private const int TooMany = 6;
+        private const int TooMany = 7;
+
+        // Changes that must be free for what comes: its own, its way back, and one that nobody planned. Then one more for what it comes on top of,
+        // for that has to go again too. What only gets less needs the first two, and what leaves for good just its own.
+        private const int Leaves = 1, GetsLess = 2, Comes = 3, ComesOnTop = 4;
 
         // A little more than a second: the time of a picture is only known afterwards, and it can come to the glass one or two later.
         private const double Second = 1.05;
@@ -62,13 +66,13 @@ namespace Game.BattleView
         private readonly float[] _nextBlack = new float[Places], _nextPart = new float[Places];
         private readonly Eye[] _eyes = new Eye[Places * Grounds.Length];
         private readonly double[] _changes = new double[Places * Grounds.Length * TooMany]; // a ring for each eye
-        private readonly double[] _fullUntil = new double[Places];
+        private readonly double[] _usedUntil = new double[Places], _fullUntil = new double[Places]; // six changes within a second, and seven
         private double _now;
 
         public LightGate()
         {
             for (var i = 0; i < Sheets; i++) (_shown[i], _wanted[i]) = (new LightMap(), new LightMap());
-            for (var i = 0; i < Places; i++) (_part[i], _fullUntil[i]) = (1, double.NegativeInfinity);
+            for (var i = 0; i < Places; i++) (_part[i], _usedUntil[i], _fullUntil[i]) = (1, double.NegativeInfinity, double.NegativeInfinity);
             for (var i = 0; i < _changes.Length; i++) _changes[i] = double.NegativeInfinity;
             for (var i = 0; i < _eyes.Length; i++) _eyes[i].Far = _eyes[i].From = Grounds[i % Grounds.Length];
         }
@@ -95,11 +99,12 @@ namespace Game.BattleView
         /// Everything that was painted since the last question, all of it or nothing. Yes: it must be in this picture. No: what is on the glass
         /// has to stay there as it is, each piece of these sheets.
         /// </summary>
-        public bool Shows()
+        /// <param name="isLeaving">Whoever asks is on his way out, also where a piece of it moves over a new place. He needs only this one change.</param>
+        public bool Shows(bool isLeaving = false)
         {
             var isAny = false;
             for (var i = 0; i < Sheets; i++) isAny |= _isWanted[i] && !(_wanted[i].IsEmpty && _shown[i].IsEmpty);
-            var fits = !isAny || Fits();
+            var fits = !isAny || Fits(isLeaving);
             for (var i = 0; i < Sheets; i++)
             {
                 if (!_isWanted[i]) continue;
@@ -142,14 +147,14 @@ namespace Game.BattleView
         /// Whether the places with too many changes stay small together. What only gets less there may use the last change: what comes and could not
         /// go again would stand there until there is room.
         /// </summary>
-        private bool Fits()
+        private bool Fits(bool isLeaving)
         {
             LayTogether();
             var left = (int)(FlashGuard.Area / _shown[0].PlaceArea);
             for (var i = 0; i < Places; i++)
             {
-                var isFull = _fullUntil[i] > _now;
-                var isLess = IsLess(i);
+                var isFull = (isLeaving ? _fullUntil[i] : _usedUntil[i]) > _now;
+                var changes = isLeaving ? Leaves : IsLess(i) ? GetsLess : IsBare(i) ? Comes : ComesOnTop;
                 if (!isFull && (_nextBlack[i] != _black[i] || _nextPart[i] != _part[i]))
                     for (var g = 0; g < Grounds.Length && !isFull; g++)
                     {
@@ -158,7 +163,7 @@ namespace Game.BattleView
                         var light = Light(_nextBlack[i], _nextPart[i], g);
                         if (TurnOf(eye, light) == 0) continue;
                         // The one so many changes ago. With this one there are too many when it is still within the second.
-                        isFull = _changes[(at * TooMany) + ((eye.Next + (isLess ? 1 : 2)) % TooMany)] > _now - Second;
+                        isFull = _changes[(at * TooMany) + ((eye.Next + changes) % TooMany)] > _now - Second;
                     }
                 if (isFull && --left < 0) return false;
             }
@@ -172,6 +177,9 @@ namespace Game.BattleView
                 if (_isWanted[s] && (_wanted[s].Stays[place] < _shown[s].Stays[place] || _wanted[s].Adds[place] > _shown[s].Adds[place])) return false;
             return true;
         }
+
+        /// <summary>Nothing worth a change lies over this place now.</summary>
+        private bool IsBare(int place) => _part[place] > 1 - Step && _black[place] < Step;
 
         private void See()
         {
@@ -191,6 +199,7 @@ namespace Game.BattleView
                         (eye.From, eye.Far, eye.Way) = (eye.Far, light, (sbyte)turn);
                         _changes[(at * TooMany) + eye.Next] = _now;
                         eye.Next = (byte)((eye.Next + 1) % TooMany);
+                        _usedUntil[i] = Math.Max(_usedUntil[i], _changes[(at * TooMany) + ((eye.Next + 1) % TooMany)] + Second);
                         _fullUntil[i] = Math.Max(_fullUntil[i], _changes[(at * TooMany) + eye.Next] + Second);
                     }
                     else if ((light - eye.Far) * eye.Way > 0)
@@ -226,14 +235,16 @@ namespace Game.BattleView
     {
         private float _wide, _high;
 
-        internal LightMap()
+        /// <summary>For whoever wants to know how strong something is before it comes. The gate has its own.</summary>
+        public LightMap()
         {
             Clear();
             Fit(1080, 1085);
         }
 
-        internal float[] Adds { get; } = new float[LightGate.Places];
-        internal float[] Stays { get; } = new float[LightGate.Places];
+        /// <summary>For each place, row after row from the top: the light that comes, and how much of what is behind it stays.</summary>
+        public float[] Adds { get; } = new float[LightGate.Places];
+        public float[] Stays { get; } = new float[LightGate.Places];
         internal bool IsEmpty { get; private set; }
 
         /// <summary>How large a place is, in units of the canvas.</summary>
@@ -268,9 +279,9 @@ namespace Game.BattleView
                 for (var column = left; column <= right; column++) Lay(column, row, alpha, light * alpha);
         }
 
-        internal void Fit(float width, float height) => (_wide, _high) = (width / LightGate.Columns, height / LightGate.Rows);
+        public void Fit(float width, float height) => (_wide, _high) = (width / LightGate.Columns, height / LightGate.Rows);
 
-        internal void Clear()
+        public void Clear()
         {
             if (IsEmpty) return;
             IsEmpty = true;

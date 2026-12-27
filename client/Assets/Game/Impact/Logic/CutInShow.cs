@@ -80,13 +80,22 @@ namespace Game.Impact
             }
         }
 
-        /// <summary>The same cut-in with less that covers the field: without its panel and its light, or without its figure and its band too.</summary>
-        public static void Bare(Piece[] over, bool isWithoutFigure)
+        /// <summary>The same cut-in with less that covers the field: first without its light, then without its panel too, and then without its figure and its band.</summary>
+        public static void Bare(Piece[] over, int step)
         {
-            over[PanelAt].Alpha = over[BorderAt].Alpha = over[BorderAt + 1].Alpha = over[WhiteAt].Alpha = 0;
-            if (!isWithoutFigure) return;
+            over[WhiteAt].Alpha = 0;
+            if (step == 0) return;
+            over[PanelAt].Alpha = over[BorderAt].Alpha = over[BorderAt + 1].Alpha = 0;
+            if (step == 1) return;
             for (var i = FirstGhost; i < FirstLayer + Layers; i++) over[i].Alpha = 0;
             over[BandAt].Alpha = 0;
+        }
+
+        /// <summary>No white over the whole field here either (see LightLimits).</summary>
+        public static void StayWeak(Piece[] over, FieldLayout layout)
+        {
+            ref var white = ref over[WhiteAt];
+            if (white.Width * white.Height > LightLimits.CoreShare * layout.Width * layout.FieldHeight) white.Alpha = Math.Min(white.Alpha, LightLimits.OverTheField);
         }
 
         public static void Clear(Piece[] over, ref WordPlace name, ref WordPlace levelWord)

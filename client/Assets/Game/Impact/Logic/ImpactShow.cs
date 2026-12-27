@@ -72,6 +72,7 @@ namespace Game.Impact
         private readonly Piece[] _fieldBefore = new Piece[HitShow.Pieces], _overBefore = new Piece[CutInShow.Pieces]; // as the glass has them
         private readonly (StrikeRules Row, int Target, Element Element)[] _bare = new (StrikeRules, int, Element)[MostSounds]; // hits of this picture without plain sparks
         private int _without;
+        private readonly LightStrength _strength = new LightStrength();
         private Dice _dice = new Dice(0x6C8E9CF5);
         private FieldLayout? _layout;
         private WordPlace _name, _levelWord;
@@ -151,6 +152,7 @@ namespace Game.Impact
             if (_layout != null) Move(_overBefore, _layout, layout);
             _layout = layout;
             _fight.Gate.Fit(layout);
+            _strength.Map.Fit(layout.Width, layout.FieldHeight);
         }
 
         private static void Move(Piece[] pieces, FieldLayout from, FieldLayout to)
@@ -204,6 +206,7 @@ namespace Game.Impact
             if (_isOn) CutInShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _now.Tint, _hasPanel ? _panel : null, _hasFigure, _hasBand, _isFollowed, _isLit, _isStill, _now.IsWhole, _layout);
             else CutInShow.Clear(_over, ref _name, ref _levelWord);
             Darken(seconds);
+            StayWeak(seconds);
             GoThroughTheGate();
             CountCutIn();
         }
@@ -328,6 +331,9 @@ namespace Game.Impact
             Struck?.Invoke(kind, source, target);
             if (_layout == null) return;
             _hits.Strike(kind, row, source, target, element, light.OnTarget && !has.OnTarget && (light.Everywhere || HasRoomForAStar(row, target)), light.Everywhere, !has.Sparks, !has.Floor, _time, _layout);
+            // This light was asked for, so whatever is there may be bright again together with it.
+            if (light.OnTarget || light.Everywhere)
+                for (var i = 0; i < _may.Length; i++) _may[i] = 1;
             if (has.Sparks && target >= 0 && _without < _bare.Length) _bare[_without++] = (row, target, element);
             if (source >= 0 && !_fight.Figures[source].IsEnemy && IsArts(_fight.Figures[source].Unit.Action.Slot)) _struck[source] = true;
             if (light.Everywhere && kind != StrikeKind.Last) _shoneAt = _time;
@@ -573,6 +579,51 @@ namespace Game.Impact
             _level = _now.Level;
         }
 
+        // ---- How strong it may be (ruling R87, the numbers are in LightLimits)
+
+        private void StayWeak(float seconds)
+        {
+            foreach (var sheet in Lights)
+            {
+                // Back to all of its light only bit by bit: at once would be one more flash.
+                ref var may = ref _may[(int)sheet];
+                may = Math.Min(1, may + (seconds / RecoversIn));
+                if (may < 1) Weaken(sheet, may);
+            }
+            var map = _strength.Map;
+            // Less than the share that is too much: light of many pieces lies over each other. So it may need another round.
+            for (var i = 0; i < 4; i++)
+            {
+                map.Clear();
+                Lay(map, LightSheet.Element);
+                Lay(map, LightSheet.Flash);
+                var share = _strength.OverTheField();
+                if (share == 1) break;
+                Dim(LightSheet.Element, share * .98f);
+                Dim(LightSheet.Flash, share * .98f);
+            }
+            for (var i = 0; i < 4; i++)
+            {
+                map.Clear();
+                foreach (var sheet in Lights) Lay(map, sheet);
+                var share = _strength.OnTheTargets();
+                if (share == 1) break;
+                foreach (var sheet in Lights) Dim(sheet, share * .98f);
+            }
+            _strength.Pass(seconds);
+            if (_layout != null) CutInShow.StayWeak(_over, _layout);
+        }
+
+        private const float RecoversIn = .5f;
+
+        // The share of its light that each of them has, by LightSheet. What had to come with less stays so until a new light comes.
+        private readonly float[] _may = { 1, 1, 1, 1, 1, 1, 1, 1 };
+
+        // How much the cut-in that is there went without: CutInShow.Bare. -1: nothing.
+        private int _stripped = -1;
+
+        private static readonly LightSheet[] Lights = { LightSheet.Element, LightSheet.Target, LightSheet.Flash };
+
         // ---- The last gate (ruling R85)
 
         private static readonly LightSheet[] Ours = { LightSheet.CutIn, LightSheet.Dark, LightSheet.Element, LightSheet.Flash, LightSheet.Target };
@@ -590,12 +641,14 @@ namespace Game.Impact
         private void GoThroughTheGate()
         {
             var isLate = false;
+            if (!_isOn) _stripped = -1;
+            for (var i = 0; i <= _stripped; i++) CutInShow.Bare(_over, i);
             foreach (var sheet in Ours) Paint(sheet);
             if (!_fight.Gate.Shows())
                 foreach (var sheet in Ours)
                 {
                     Paint(sheet);
-                    if (_fight.Gate.Shows()) continue;
+                    if (_fight.Gate.Shows(sheet == LightSheet.CutIn && IsLeaving)) continue;
                     HeldBack[(int)sheet]++;
                     isLate |= sheet == LightSheet.Target;
                     if (ComesWithLess(sheet)) continue;
@@ -609,6 +662,9 @@ namespace Game.Impact
             Array.Copy(_over, _overBefore, _over.Length);
         }
 
+        /// <summary>The cut-in fades, or is over.</summary>
+        private bool IsLeaving => !_isOn || (_ms >= _length - _rules.CutIns.Of(_now.Level).ExitMs && !_isFollowed);
+
         // Each a share of the one before: 70%, 50%, 35%, 20% and nothing at all. An effect that stood still would look broken.
         private static readonly float[] Weaker = { .7f, .71f, .7f, .57f, 0 };
 
@@ -616,26 +672,36 @@ namespace Game.Impact
         private bool ComesWithLess(LightSheet sheet)
         {
             if (sheet == LightSheet.Dark || sheet == LightSheet.Flash) return false;
-            for (var i = 0; i < (sheet == LightSheet.CutIn ? 2 : Weaker.Length); i++)
+            for (var i = sheet == LightSheet.CutIn ? _stripped + 1 : 0; i < (sheet == LightSheet.CutIn ? 3 : Weaker.Length); i++)
             {
-                if (sheet == LightSheet.CutIn) CutInShow.Bare(_over, i == 1);
+                if (sheet == LightSheet.CutIn) CutInShow.Bare(_over, _stripped = i);
                 else Dim(sheet, Weaker[i]);
                 Paint(sheet);
-                if (_fight.Gate.Shows()) return true;
+                if (_fight.Gate.Shows(sheet == LightSheet.CutIn && IsLeaving)) return true;
             }
             return false;
         }
 
         private void Dim(LightSheet sheet, float share)
         {
+            _may[(int)sheet] *= share;
+            Weaken(sheet, share);
+        }
+
+        private void Weaken(LightSheet sheet, float share)
+        {
             var (pieces, from, to) = Of(sheet);
             for (var i = from; i <= to; i++) pieces[i].Alpha *= share;
-            _effects?.Dim(sheet == LightSheet.Element, share);
+            if (sheet == LightSheet.Element || sheet == LightSheet.Target) _effects?.Dim(sheet == LightSheet.Element, share);
         }
 
         private void Paint(LightSheet sheet)
         {
-            var map = _fight.Gate.Paint(sheet);
+            Lay(_fight.Gate.Paint(sheet), sheet);
+        }
+
+        private void Lay(LightMap map, LightSheet sheet)
+        {
             var (pieces, from, to) = Of(sheet);
             for (var i = from; i <= to; i++) LightPainter.Lay(map, pieces[i]);
             if (_effects == null || (sheet != LightSheet.Element && sheet != LightSheet.Target)) return;

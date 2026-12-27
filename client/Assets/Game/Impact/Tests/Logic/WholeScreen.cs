@@ -32,7 +32,7 @@ namespace Game.Impact.Tests
         private readonly List<Piece> _over = new List<Piece>();
         private readonly List<(Piece Mark, float Alpha, bool IsOver)> _laid = new List<(Piece, float, bool)>();
         private readonly List<(int Place, int Way, double At)>[] _turns; // on every ground
-        private readonly float[] _black, _part;
+        private readonly float[] _black, _part, _blackBefore, _partBefore;
         private readonly int _rows;
         private float _wasHit, _wasWord;
         private bool _shone;
@@ -57,6 +57,7 @@ namespace Game.Impact.Tests
                 for (var y = Cell / 2; y < _layout.FieldHeight; y += Cell) _places.Add(grounds.Select(_ => new Place(x, y)).ToArray());
             _rows = _places.Count(p => p[0].X == _places[0][0].X);
             (_black, _part) = (new float[_places.Count], new float[_places.Count]);
+            (_blackBefore, _partBefore) = (Enumerable.Repeat(-1f, _places.Count).ToArray(), new float[_places.Count]);
         }
 
         public Fight Fight { get; }
@@ -131,8 +132,13 @@ namespace Game.Impact.Tests
             // Everything that lies over the ground takes a part of it away and adds something, so one look is enough for all grounds.
             Look();
             for (var i = 0; i < _places.Count; i++)
+            {
+                // The same light as in the picture before cannot turn.
+                if (_black[i] == _blackBefore[i] && _part[i] == _partBefore[i]) continue;
+                (_blackBefore[i], _partBefore[i]) = (_black[i], _part[i]);
                 for (var g = 0; g < _grounds.Length; g++)
                     if (_places[i][g].Turn(_black[i] + (_part[i] * (_grounds[g] ?? Placeholder(_places[i][g].Y)))) is var way && way != 0) _turns[g].Add((i, way, Now));
+            }
 
             var hit = Show.Field.Concat(Show.Over).Where(p => p.Alpha > 0 && p.Tint != "night" && !p.IsGhost && (p.Picture is ImpactPicture.Burst or ImpactPicture.Edge or ImpactPicture.Disc
                 || (p.Width * p.Height > _layout.Width * _layout.FieldHeight / 2 && p.Picture is ImpactPicture.Square or ImpactPicture.Panel))).Select(p => p.Alpha).DefaultIfEmpty(0).Max();
@@ -169,7 +175,7 @@ namespace Game.Impact.Tests
                 }
                 if (Show.Field[i].Alpha > 0) Lay(Show.Field[i]);
             }
-            var stays = 1 - Fight.Moment.DarkAtTime(Fight.Clock.Time);
+            var stays = 1 - Fight.WayDark; // as BattleStage draws it
             for (var i = 0; i < _places.Count; i++) (_black[i], _part[i]) = (_black[i] * stays, _part[i] * stays);
             foreach (var (mark, alpha, isOver) in _laid) if (!isOver) LayMark(mark, alpha);
             foreach (var piece in _over) Lay(piece);
@@ -228,11 +234,14 @@ namespace Game.Impact.Tests
                 ref var quad = ref sheet.Quads[q];
                 var tint = Of(ImpactRows.TintOf(quad.Element));
                 var (left, right, top, bottom) = Reach(quad.X, quad.Y, quad.Width, quad.Height);
+                var angle = -quad.Turn * (float)Math.PI / 180;
+                float cos = (float)Math.Cos(angle), sin = (float)Math.Sin(angle);
                 for (var c = left; c <= right; c++)
                     for (var r = top; r <= bottom; r++)
                     {
                         var i = (c * _rows) + r;
-                        var (there, hot) = Attacks.At(quad, _places[i][0].X - quad.X, (quad.Y - _places[i][0].Y) / quad.Flat);
+                        var (there, hot) = Attacks.At(quad, _places[i][0].X - quad.X, (quad.Y - _places[i][0].Y) / quad.Flat, cos, sin);
+                        if (there <= 0 && hot <= 0) continue;
                         var stays = 1 - Math.Min(1, there * quad.Cover);
                         _black[i] = (_black[i] * stays) + (tint * quad.Light * there) + ((tint + ((1 - tint) * .65f)) * quad.Core * hot);
                         _part[i] *= stays;
