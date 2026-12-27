@@ -1,0 +1,83 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u05",
+  "name": "battle",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "490ace4bd609576f9db2da5878d335f7c0645e114e418b60ce92b6c40443693c",
+    "bytes": 2837717
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 shows a gentle healer with a winged crystal staff. Picture 2 is a rough plan of blocks for the battle figure of this person: it only says how tall and broad the figure is, how large head and hands are, the stance, and where the weapon is. Picture 3 is a finished battle figure of the same game: it shows the finish, the size of the square pixels, the dark outline, the three steps of shading and how a face is drawn. Take nothing else from picture 3. Draw the person of picture 1 as such a battle figure in true pixel art, with the same face, hair, clothes, weapon and colors as in picture 1: long blond hair with a braided crown, one thick strand falling behind her, blue eyes, soft smile, deep blue mantle with gold edges, long white dress, gold belt, brown boots. The figure stands exactly in the size, proportions and place of picture 2: 104 square pixels from the soles to the top of the hair, the head alone 38 of them, so it is a chunky figure with a big head, not a slim one. Side view turned a little to us: face, eyes and body look to the left side of the picture. Her rear hand at the right holds the staff upright; it is much longer than she is tall, its foot stands on the ground. On its top sits one large pale yellow crystal, held in a gold socket, with two gold wings spread to both sides, together as wide as her shoulders. The front hand is stretched open to the left, palm up, as if she gives something. There is no bell anywhere. Exactly two arms and two hands, each hand clearly seen, closed fingers around what it holds. Both soles flat on one ground line, the front foot at the left. The picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams and ornament become a few clear shapes: an eye is four pixels wide, with a bright color. A dark outline of one pixel runs around the whole figure. Light from above and slightly in front. One flat pure green background as in picture 2, without ground, shadow or gradient. Nothing floats in the air: no water, no sparks, no flames, no smoke, no rays, no glow, no writing.",
+  "date": "2026-12-27T04:27:58Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {},
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/key_u05b/level-0-1/generated.png",
+      "sha256": "2601094498ffdd707a113e573f0222306e64b794393a6938a52b5948cdc13a30"
+    },
+    {
+      "path": "art-src/units/u05/still/battle_guide/battle_guide.png",
+      "sha256": "b590d230ce8c88935d245920c1bfe11385334fa14c4a0ea23d1200d5b978de1a"
+    },
+    {
+      "path": "art-src/units/u01/still/battle/level-0-4/generated.png",
+      "sha256": "003d58ba785eba2e62dc73f51e10e59029c4562888c645b53c474eab71f7517f"
+    }
+  ],
+  "request_id": "01a2b5c1-679d-7671-9e1b-ba120e251453",
+  "reservation": "c04e91dad44e443aae8dd2f1f48adee7",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.097470486,
+    "state": "reported",
+    "estimate_usd": 0.6473,
+    "basis": "at most 2134 tokens text_in, 3360 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

@@ -29,6 +29,9 @@ namespace Game.Impact.Tests
             Players = setup.Players.Select((p, i) => i < 3 ? p : p with { PlayerSlot = 1, UnitSlot = 0 }).ToArray(),
         };
 
+        /// <summary>One unit each.</summary>
+        public static BattleSetup OfFourPlayers(BattleSetup setup) => setup with { Players = setup.Players.Select((p, i) => p with { PlayerSlot = i, UnitSlot = 0 }).ToArray() };
+
         /// <summary>One whose Break bar is empty soon.</summary>
         public static BattleSetup WithAWeakBoss(BattleSetup setup) => setup with
         {
@@ -80,15 +83,15 @@ namespace Game.Impact.Tests
 
         private double _now;
 
-        private Stage(Fight fight, SeenCutIns? seen, ImpactRules? rules = null)
+        private Stage(Fight fight, SeenCutIns? seen, ImpactRules? rules = null, int player = 0)
         {
             Fight = fight;
             Layout = new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli);
-            Show = new ImpactShow(fight, rules ?? Fights.Config.Impact!, Fights.Config.Combat.CutIn, seen ?? new SeenCutIns(null, _ => { }));
+            Show = new ImpactShow(fight, rules ?? Fights.Config.Impact!, Fights.Config.Combat.CutIn, seen ?? new SeenCutIns(null, _ => { }), player);
             Show.Fit(Layout);
         }
 
-        public static Stage Of(Fight fight, SeenCutIns? seen = null) => new Stage(fight, seen);
+        public static Stage Of(Fight fight, SeenCutIns? seen = null, int player = 0) => new Stage(fight, seen, null, player);
 
         /// <summary>The party still comes in: time passes, and nobody hits anybody.</summary>
         /// <param name="rules">Null: the shipped ones.</param>

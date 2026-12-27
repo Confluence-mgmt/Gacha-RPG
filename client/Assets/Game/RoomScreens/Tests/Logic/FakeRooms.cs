@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Game.Contracts;
+using Game.Menu;
 using Game.Net;
 using Game.Net.Tests;
 using Grpc.Core;
@@ -20,6 +21,8 @@ namespace Game.RoomScreens.Tests
         private readonly Func<GameConnection, IRoomHubReceiver, Task<IRoomHub>> _before = RoomSession.Connect;
         private readonly Action<string> _copy = RoomPlaces.Copy;
         private readonly Func<string> _paste = RoomPlaces.Paste;
+        private readonly Action<Exception> _report = RoomPlaces.Report;
+        private readonly Func<MenuDesk, RoomSession, bool>? _show = RoomPlaces.ShowFight;
         private readonly Func<float, Task> _pause = Goodbye.Pause;
         private Line? _line;
 
@@ -43,6 +46,7 @@ namespace Game.RoomScreens.Tests
                 _pauses.Add((_time + milliseconds, pause));
                 return pause.Task;
             };
+            RoomPlaces.ShowFight = null; // the room itself says how the fight goes, until a test shows it
             RoomPlaces.Copy = text => Clipboard = text;
             RoomPlaces.Paste = () => Clipboard;
             player.Server
@@ -296,8 +300,9 @@ namespace Game.RoomScreens.Tests
             RoomSession.Connect = _before;
             Goodbye.Pause = _pause;
             Goodbye.Forget();
-            (RoomPlaces.Copy, RoomPlaces.Paste, RoomPlaces.ShowFight) = (_copy, _paste, null);
-            RoomPlaces.Report = _ => { };
+            RoomFights.Forget();
+            (RoomPlaces.Copy, RoomPlaces.Paste, RoomPlaces.ShowFight) = (_copy, _paste, _show);
+            RoomPlaces.Report = _report;
         }
 
         /// <summary>One connection of the phone.</summary>
@@ -326,7 +331,7 @@ namespace Game.RoomScreens.Tests
                 return _all.In(room => room.Ready(x.Ready, x.Seen));
             });
             public Task<RoomAnswer> Remove(RemoveFromRoomRequest r) => Do("Remove", r, x => _all.In(room => room.Remove(x.Seat)));
-            public Task<RoomAnswer> Tap(RoomTapRequest r) => throw new NotSupportedException();
+            public Task<RoomAnswer> Tap(RoomTapRequest r) => Do("Tap", r, x => _all.In(room => room.Running is { } fight ? fight.Tap(x, room.You!.Number) : RoomsErrorCodes.NoFight));
             public Task<RoomAnswer> Say(SayInRoomRequest r) => Do("Say", r, x => _all.In(room => room.SayMine(x.Phrase)));
             public Task<RoomAnswer> PlayAgain(RoomRequest r) => Do("PlayAgain", r, _ => _all.In(room => room.Again()));
 
@@ -579,11 +584,23 @@ namespace Game.RoomScreens.Tests
                 return;
             }
             (Stage, Fight) = (RoomStage.Fighting, Guid.NewGuid());
+            Running = Runs?.Invoke(Fight);
             Changed(false);
             TellFight();
         }
 
-        private void TellFight() => _all.Tell(r => r.OnFight(new RoomFightInfo { Fight = Fight, Stage = _all.StageOf(Raid), Seed = 7, ConfigHash = new string('a', 64) }));
+        /// <summary>When a fight begins, a real one runs: the units by their seats, the player's too. Null: only its name, as most tests need.</summary>
+        public Func<Guid, FakeFight>? Runs { get; set; }
+        public FakeFight? Running { get; private set; }
+
+        /// <summary>The fight goes on for so many ticks, and all hear it.</summary>
+        public void Play(int ticks)
+        {
+            for (var i = 0; i < ticks && Running is { IsOver: false } fight; i++)
+                if (fight.Step() is { } steps) _all.Tell(r => r.OnSteps(steps));
+        }
+
+        private void TellFight() => _all.Tell(r => r.OnFight(Running?.Info() ?? new RoomFightInfo { Fight = Fight, Stage = _all.StageOf(Raid), Seed = 7, ConfigHash = new string('a', 64) }));
 
         private FakeSeat Take(int tag)
         {

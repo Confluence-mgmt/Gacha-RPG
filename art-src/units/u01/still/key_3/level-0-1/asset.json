@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_3",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "d8913a44b36d79f6103cebf9280af0d308d5a67ed96b2a720796d684b6f9099f",
+    "bytes": 3683908
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "Painted character picture for a game, one adult woman, whole figure from the top of the hair to the soles, natural proportions of an adult, seven and a half heads tall. A woman of 41, short and very stocky, thick neck, wide back, round face with a broken nose and a wide grin, olive skin. Dark brown hair rolled up in a knotted linen headscarf with two short ends. Wide work trousers with a high bib, a thick knitted jumper of rust red with long sleeves, short boots with iron toes. Her weapon is half of a broken bell worn on her right arm like a giant fist: a heavy bronze shell from the elbow past the hand, as wide as her chest and half as long as she is tall, open side toward the arm, a leather harness over the shoulder that carries its weight. The jagged broken edge of the bell faces forward. Her other hand is a bare fist wrapped in linen. She stands low and square, leans forward, and is about to laugh. She stands on the ground, turned to the left side of the picture, face in three quarter view, both hands visible, and every strap and belt is fastened to something. About seven tenths of the figure are large calm areas of plain cloth. Fine detail only at the face, at the weapon and at the harness buckles. Worn cloth and scratched metal, used every day. Main colors: rust red #A8482C, coal grey #35353D, raw linen #E4D3AE, bronze #B98A3E, olive skin #C08F63. Firm dark outline, three clear steps of shading, light from above and slightly in front. Plain light grey background without a pattern. The whole weapon is inside the picture with space on every side. No glow, no fire, no sparks, no other person, no writing, no frame.",
+  "date": "2026-12-27T01:15:07Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "3:4"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b510-d0c7-79b2-ba83-5f6aff4d8367",
+  "reservation": "46a511424f0748bb8cdef7168d5b871c",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

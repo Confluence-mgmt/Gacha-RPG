@@ -55,7 +55,7 @@ def read_job(path):
     _look(job, KNOWN_POSES if pixels else KNOWN, ("unit", "kind", "master", "actions"), "unit.json")
     table, size = timing(job["kind"]), SETTINGS["pixels" if pixels else "kinds"]
     if pixels and job["kind"] == "boss": raise InputError("a boss in pixels is not planned yet: R66 speaks of figures of 96 to 110 pixels")
-    size = size["frame"] if pixels else size[job["kind"]]["frame"]
+    size = max(map(int, size["frames"])) if pixels else size[job["kind"]]["frame"]
     for k, p in job.get("anchors", {}).items():
         if not all(0 <= v < size for v in p): raise InputError(f"unit.json: anchor '{k}' lies outside the canvas of {size}")
     for action, a in job["actions"].items():

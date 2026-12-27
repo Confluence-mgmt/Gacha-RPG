@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T05:16Z | R85: one last gate for light
+Heartbeat: 2026-12-27T07:51Z | Plan for the drawings of all ten
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,16 +22,17 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | (REFUSED 71aed1e, round 2, 05:25Z: scratchpad/T-029-review2.md; repair by R85, one last gate for light, since 05:28Z; then a7b65878f221bd8f3 looks only at the gate and point 2) T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
-| T-030: ten battle stills, PR 150 (draft, f18b38b green). Blind judge 05:20Z: redraw u05 and u15 (look too young), u08 (chain), u01 as a variant for the person to choose; at most 1.20 dollars; pictures of art-src out of the checkouts on GitHub. Then a strict review. Poses move to a rewritten T-031 | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
-| Reference recordings (05:02Z): the person records themselves in the Pixel Art screen of the library (each ability plays alone), many heroes, also from a second account, and sends them here; look only, never in the repo. No tapping by us needed. The reminders were deleted for the connection: set new ones when it is over | orchestrator | - | - | - |
-| T-143 the launch ends at Awakened (first of the long chain of the power plan) since 04:58Z | worker | aeac7570eaa7da7f6 | claude/T-143-launch-awakened | ../Gacha-RPG-T-143 |
-| Motion of abilities, method and one full proof film (scratchpad/motion): study of the two recordings, score sheet as data, Kaeda with all effects; at most 1.50 dollars | general | a9561d5c033d4040c, since 04:50Z | - | - |
-| T-076 strict review of 810a2b6 (green) since 04:48Z; after it BORROWED.md: Grenze OFL-1.1, rembg and isnet-anime (licence to check) | reviewer | a5ffc6503a5736ea7 | - | - |
-| (Home and Battle APPROVED by the person apart from the tank: portrait cut off, body too small, R77; 1.59 of 4 dollars; then tests, contrast, judge, PR) T-076 painted look of the menus (R72): ae3b3f273b87c19ae builds, at most 4 dollars; PICKED: direction A (R74); no proposal B, no bells, Summon is a portal. New Home, then Battle, then a fresh judge, then the PR. After it T-136 (portal, no bells). T-128 (words for the ten kits, first-ten.md) starts with the next free place. | worker | - | claude/T-076-look | ../Gacha-RPG-T-076 |
-| Unity on main: both repairs merged (PR 146 548b69e, PR 147 0105ffa); the run of 0105ffa is watched since 05:15Z and should be free of PrepareTests and the 42 room faults. May follow: ResumeTests.cs:604 also without a file on the phone, stage s9_9 and StartHash++ | orchestrator | - | - | - |
-| T-082 raid page: PR 146 on main (548b69e); five small points and missing tests go into the fight branch. The rest (PR 149, claude/T-082-raid-fight): a92274ed99fd9785a builds: seven layout faults of the rooms (Unity run 52042476102), follow-ups of the review of 144 (7 s, four tests), RoomScreens to MenuPage.Stands once PR 145 is on main, then the raid with a view that shows a fight run by the server (steps fed by the server, joining in the middle, only own units, hash, end into the room); may change Fight.cs, FightOrder.cs, BattleScreen.cs, OverlayScreen.cs, Tally.cs and ImpactScreen.cs (one line each); fights without an outside source stay the same tick for tick; T-092 never saves a server fight | worker | a92274ed99fd9785a | claude/T-082-raid-page | ../Gacha-RPG-T-082 |
-| T-102 follow-up, one small PR on a new branch claude/T-102-second: the six points in scratchpad/T-102-followups.md (tests for the second start and the log folder, one warning line, install-unity.sh downloads again when the transfer breaks) | worker | a0b7584ba83e5237b, with the next free place | - | - |
-| T-116 (REFUSED faf0876, round 1, by afaf56325992e7d07 04:05Z; repaired at ca21440, green; since 04:57Z afaf56325992e7d07 reads the repairs and a5d404cbf673b891e, fresh, the whole) link an account and get it back on a new phone: server (first of T-103 to T-127) BUILT: PR 143 faf0876 green; strict review: first fresh agent runs since 02:45Z, second with the next free place (they judge: FeatureTests list for SignInService, a secret stored in part goes unnoticed, trigger on logins) | worker | - | claude/T-116-linking | ../Gacha-RPG-T-116 |
+| 16 recordings of the person are in /home/user/gs-reference/abilities (look only, never in the repo; the originals stay on the computer of the person in the folder "Gacha RPG Examples", their word of 06:22Z); a9561d5c033d4040c cuts and measures them. The computer is connected, all reminders were deleted for that: ask whether the connection may end, then set them again | orchestrator | - | - | - |
+| T-138 PR 154 a5ed354, green; strict review by a1f56d52bd3acc4ad since 07:55Z, then merge, then T-139 | worker | a77a67e4e95a92609 | claude/T-138-summon-once | ../Gacha-RPG-T-138 |
+| Showcase paintings (R88): Kaeda's three by a9fd6ff25d2baacf5 after the third round of T-030, at most 5 dollars (R89), branch claude/T-031-showcase; then a blind judge orders them by strength, then the person; then the other nine. T-031 and T-034 are to be written anew with this and the score sheets | worker | a9fd6ff25d2baacf5 | claude/T-031-showcase | - |
+| T-151 (PR 152 d5afbda, built by the orchestrator): the check in seven parts (app 12.5 to 6.7 minutes, server cut in three by measured times). APPROVED d5afbda 07:50Z; merges after PR 149 | orchestrator | - | claude/T-151-check-parts | ../Gacha-RPG-T-151 |
+| T-143 PR 151: REFUSED at 2d0b712 (07:05Z) for two small things (copies of an old ascended hero, `closed` only for ascension) and five tests; aeac7570eaa7da7f6 repairs, then a762e3a98e00633c7 looks at the repairs; then merge, then T-128 by the same builder | reviewer | - | claude/T-143-launch-awakened | ../Gacha-RPG-T-143 |
+| Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
+| T-076 (PR 148) repaired at 906886169774e8db, green; second look by a5ffc6503a5736ea7 since 06:52Z, then merge AFTER PR 150. Left over for T-136: contrast of RoomScreens/Logic/OpenPage.cs:39 (panel like the guild's), empty top of the Shop, old summon banners and world map | worker | ae3b3f273b87c19ae | - | - |
+| T-076 (PR 148) repaired at 906886169774e8db, green; second look by a5ffc6503a5736ea7 since 06:52Z, then merge AFTER PR 150. Left over for T-136: contrast of RoomScreens/Logic/OpenPage.cs:39 (panel like the guild's), empty top of the Shop, old summon banners and world map | worker | - | claude/T-076-look | ../Gacha-RPG-T-076 |
+| Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
+| T-082: raid page on main (548b69e). Raid fight raid fight merged (PR 149, 727d83c); Unity run on it is watched (look at room-host and TheFightOfTheServerAndTheWayBack); part 3, the arena, by a92274ed99fd9785a since 07:55Z on claude/T-082-arena; after the merge a Unity run must show TheFightOfTheServerAndTheWayBack and the picture room-host. Then part 3, the arena, by a92274ed99fd9785a. Open: a goodbye without a code can leave a lobby joined from another phone (server should say when a seat was taken) | reviewer | a1f56d52bd3acc4ad | claude/T-082-raid-fight | ../Gacha-RPG-T-082 |
+| T-102 follow-up, one small PR on a new branch claude/T-102-second: the six points in scratchpad/T-102-followups.md (tests for the second start and the log folder, one warning line, install-unity.sh downloads again when the transfer breaks) | worker | built by a0b7584ba83e5237b: PR 153 59503a4, green; fresh strict review since 07:45Z | claude/T-102-second | ../Gacha-RPG-T-102 |
 
 ## Order into main
 
@@ -43,9 +44,20 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-151 |
-| Ruling | R86 |
+| Ticket | T-155 |
+| Ruling | R91 |
 | Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
+
+## To show when the person is back (away since 07:00Z, 27 December, about 10 hours)
+
+Collect here, best first, each with its path; one message, no questions that research can answer:
+- Rusk before and after (scratchpad/kaeda/rusk_before_after.png), Kaeda A: SENT 07:15Z
+- Kaeda film without blinding (scratchpad/motion/kaeda_proof4.mp4): SENT 07:15Z; ask how it feels; later with real movement
+- Kaeda's three showcases (scratchpad/kaeda/showcase_kaeda.png): SENT 07:30Z; blind judge: right order, 96% sure, 5.5 / 7.5 / 8. A mended Super Arts follows. ASK: yes for the other nine?
+- cost of art so far, and what all ten will cost: at most 11.74 spent at 07:30Z; estimate for the other nine 12 dollars (four poses on one picture) to 27 (single drawings), plus the dearer showcase model; proof with Kaeda runs
+- what was merged
+
+While away: check-ins run as a background timer of 50 minutes, because reminders are refused as long as the computer is attached. Kaeda is the pattern: the other nine are bought only after the person has seen hers. Everything that costs nothing goes on.
 
 ## Waiting
 
@@ -53,7 +65,6 @@ Only the orchestrator hands these out.
 |---|---|
 | T-008 | Apple Developer account and key |
 | T-009 | AWS account, budget approval |
-| T-030 | way of the motion: the person REFUSED the bare poses (04:41Z), wants abilities rebuilt after hand-picked ones of the reference, from recordings; waits for the recordings of the person |
 
 ## Numbers
 

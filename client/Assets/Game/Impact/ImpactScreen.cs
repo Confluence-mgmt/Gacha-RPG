@@ -74,7 +74,7 @@ namespace Game.Impact
                     _pictures = new ImpactPictures(made.Pictures);
                     var fight = _screen.Fight!;
                     var effects = new EffectShow(fight, new EffectBook(fight, id => BattleLooks.Art == null ? null : UnitLibrary.Load(id)?.Figure, EffectPainter.StandIn, text => Debug.LogWarning("Effects: " + text, this)));
-                    Show = new ImpactShow(fight, rules, config.Combat.CutIn, ImpactFeature.CutIns, effects: effects);
+                    Show = new ImpactShow(fight, rules, config.Combat.CutIn, ImpactFeature.CutIns, _screen.Order?.Player ?? 0, effects);
                     _colors = ImpactRows.Tints.ToDictionary(tint => tint, _art.Color);
                     _field = new FieldPainter(_screen.Field!, _pictures, _colors, Show.Field);
                     _effects = new EffectPainter(_screen.Field!, made.Atlas, element => _art.Color(ImpactRows.TintOf(element)), effects);

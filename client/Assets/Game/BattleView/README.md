@@ -13,6 +13,11 @@ A second call while one is loading is ignored and returns false. Without a call 
 `BattleScreen.OpenTest()` takes `FightOrder.Test`: the stage `FightOrder.TestStage` and the first units of the config. The button `test-fight` on Home does
 that. A development build has it on the start screen as well, because the test fight needs no server.
 
+**A fight that somebody else runs**, as the server does with a raid: give the order a `Together` with an `IFightSource`, the player's slot and the rules of the room. Then only the ticks that the source knows are played,
+with the taps that the source says. `fight.Press` hands a tap to the source. No pause, no text, no cut-in and no way between two battles holds it. A display that is behind hurries
+(1.25 and 2 times), and from 27 ticks on it skips: at most 120 ticks in one picture, without `Ticked`, strikes or sounds. Whoever adds something up listens to `fight.Skipped` too. When the state is not the one that the source knows,
+`Differs` is called once and nothing goes on. Without a source nothing of this happens. `RoomScreens/ServerFight.cs` is the one there is.
+
 ## For the controls and the overlay (T-021)
 
 Register a feature with an `Order` above 0. Then `BattleScreen` is on the scene frame already:
@@ -35,7 +40,7 @@ screen.WhenReady(() => Build(screen));   // at once, or when the fight is loaded
 | A tap | `fight.Press(new BattleInput(...))`. It counts in the next tick. Never change `State` |
 | The taps for the server | `fight.Inputs`. A Continue is not in there: it costs crystals, so the server writes it itself and refuses a list with one. Press it (`InputAction.Continue`) only when the server has said yes. It counts after a defeat and nowhere else |
 | Speed | `fight.Clock.NextSpeed()`, `Speed`. The steps come from the config |
-| Pause | `screen.Pause()`, `screen.GoOn()`. The phone pauses by itself in a call, also while the fight loads |
+| Pause | `screen.Pause()`, `screen.GoOn()`. Not with a source. The phone pauses by itself in a call, also while the fight loads |
 | Stop for a cut-in or for something to read | `fight.Clock.Set(Hold.CutIn, true)`, `Hold.Reading`. Holds add up: it goes on when nobody holds. What a slow picture had left over is dropped |
 | Time for own animations | `fight.Clock.Time`, in ticks. It stands still in a pause and runs twice as fast at 2x |
 | Leave, again | `screen.Leave()`, `screen.Again()` |
