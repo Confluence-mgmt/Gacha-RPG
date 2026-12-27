@@ -1,0 +1,40 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "tool": {
+    "name": "own script, art-src/u01/showcase/cut.py"
+  },
+  "model": "openai/gpt-image-2.6/sunburst/edit",
+  "prompt": "showcase_arts_2 cut off its flat blue background by art-src/u01/showcase/cut.py. No model was asked.",
+  "date": "2026-12-27T07:05:31Z",
+  "terms": {
+    "page": "https://fal.ai/models/openai/gpt-image-2.6/sunburst/edit",
+    "read_on": "2026-12-27"
+  },
+  "references": [
+    {
+      "path": "art-src/units/u01/still/showcase_arts_2/level-0-1/generated.png",
+      "sha256": "e5e7d4de1f602ea1ef98059b68fcad06ddeb462a5be1c0ebfba0e3da5b81f306"
+    }
+  ],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [
+    {
+      "what": "A small grey patch between the golden edges under the belt darkened to the color of the trousers, by art-src/u01/showcase/cut.py.",
+      "by": "agent",
+      "date": "2026-12-27T07:38:44Z",
+      "from_sha256": "226ee71373ae957ab36723a65912abcbe41a158b28b5c6d2b20ca8fda9cb1bd2"
+    }
+  ],
+  "pretend": false,
+  "file": {
+    "name": "showcase_arts_cut.png",
+    "sha256": "c8796e517ee06650bca5bf7f69870f5e8866b791418d2e83d531058e1924d644",
+    "bytes": 4488267
+  }
+}

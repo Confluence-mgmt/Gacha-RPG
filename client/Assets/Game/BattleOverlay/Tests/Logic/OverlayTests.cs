@@ -619,6 +619,107 @@ namespace Game.BattleOverlay.Tests
             Watch(60, false, "for good");
         }
 
+        /// <summary>
+        /// Run 52077061389: a fight of the server waits for no opening, so its first tick was played before the overlay had seen the glass, and
+        /// that was a fault in every picture. Whatever happened until then is there with the first picture.
+        /// </summary>
+        [Test]
+        public void TheFightGoesOnBeforeTheGlassIsThere()
+        {
+            var server = new Slow();
+            var desk = Unfitted(server, Fights.WithoutAuto);
+            desk.Fight.Pass(Tick);
+            Assert.AreEqual(1, desk.Fight.State.Tick, "one tick before the first picture");
+            desk.Fit();
+            Assert.IsFalse(desk.Overlay.IsAuto);
+            Assert.IsFalse(desk.Group("Auto")["/On"].On);
+
+            // Auto comes on, and an item and a hit are seen, all before the glass.
+            server = new Slow();
+            desk = Unfitted(server, Fights.WithoutAuto);
+            var early = desk.Overlay;
+            foreach (var figure in early.Mine)
+                for (var slot = AutoSlot.Skill; slot <= AutoSlot.Equip3; slot++) desk.Fight.Press(BattleInput.SetAuto(0, 0, figure.Unit.Setup.UnitSlot, slot, AutoMode.On));
+            server.LetArrive();
+            var used = new List<(int Unit, int Row)>();
+            var events = desk.Fight;
+            events.Ticked += () =>
+            {
+                for (var i = 0; i < events.Events.Count; i++)
+                    if (events.Events[i] is { Type: BattleEventType.ActionStarted } e && e.Source < 4 && e.Kind >= (int)ActionSlot.Equip1 && e.Kind <= (int)ActionSlot.Equip3) used.Add((e.Source, e.Kind - (int)ActionSlot.Equip1));
+            };
+            for (var i = 0; i < 3000 && (used.Count == 0 || desk.Fight.Strikes.Count == 0 || desk.Fight.Clock.Time - desk.Fight.Strikes[^1].Since > 1); i++) desk.Fight.Pass(Tick);
+            Assert.IsNotEmpty(used);
+            desk.Fit();
+            Assert.IsTrue(desk.Overlay.IsAuto);
+            Assert.IsTrue(desk.Group("Auto")["/On"].On);
+            var numbers = desk.Overlay.Numbers.Shown.ToArray();
+            Assert.IsNotEmpty(numbers);
+            Assert.IsTrue(numbers.All(n => n.Group.On && desk.Overlay.Sheet.Groups.Contains(n.Group)));
+            Assert.IsTrue(used.Any(u => desk.Group($"Used {u.Unit + 1}.{u.Row + 1}").On), "the name of the item");
+            desk.Rest(1);
+        }
+
+        [Test]
+        public void TheLastBattleBeginsBeforeTheGlassIsThere()
+        {
+            var desk = Unfitted(new Slow(), Fights.WithALastingBoss);
+            for (var i = 0; i < 20000 && desk.Fight.State.Wave < desk.Fight.State.WaveCount - 1; i++) desk.Fight.Pass(Tick);
+            Assert.AreEqual(desk.Fight.State.WaveCount - 1, desk.Fight.State.Wave);
+            desk.Fit();
+            var seen = 0f;
+            for (var i = 0; i < 6 * SimInfo.TicksPerSecond; i++)
+            {
+                desk.Picture(Tick);
+                if (desk.Group("Last/1").On) seen += Tick;
+            }
+            Assert.AreEqual(1.55f, seen, .1f);
+        }
+
+        /// <summary>The glass is made anew when somebody turns a tablet. The fight does not begin anew: an Arts that runs still says what it did in all.</summary>
+        [Test]
+        public void ATurnedGlassForgetsNoNumbers()
+        {
+            var (still, turned) = (new Desk(Fights.Start(1)), new Desk(Fights.Start(1)));
+            (NumberKind, int, long, HitFlags)[] Shown(Desk desk) => desk.Overlay.Numbers.Shown.Select(n => (n.Kind, n.Target, n.Sum, n.Flags)).ToArray();
+            var runs = new HashSet<int>();
+            bool begins = false, ends = false, isTurned = false;
+            turned.Fight.Ticked += () =>
+            {
+                for (var i = 0; i < turned.Fight.Events.Count; i++)
+                {
+                    var e = turned.Fight.Events[i];
+                    if (e.Type == BattleEventType.ActionStarted && e.Source < 4 && e.Kind >= (int)ActionSlot.Arts && e.Kind <= (int)ActionSlot.SuperArts) runs.Add(e.ActionSerial);
+                    if (e.Type == BattleEventType.Hit && runs.Contains(e.ActionSerial)) begins = true;
+                    if (e.Type == BattleEventType.ActionFinished && runs.Contains(e.ActionSerial) && isTurned) ends = true;
+                }
+            };
+            for (var i = 0; i < 1200 * 60 && !ends; i++)
+            {
+                still.Picture();
+                turned.Picture();
+                if (begins && !isTurned)
+                {
+                    isTurned = true;
+                    turned.Fit();
+                    Assert.IsTrue(turned.Overlay.Numbers.Shown.All(n => n.Group.On && turned.Overlay.Sheet.Groups.Contains(n.Group)));
+                }
+                CollectionAssert.AreEqual(Shown(still), Shown(turned), "picture " + i);
+                foreach (var plate in still.Overlay.Sheet.Groups.Where(g => g.Id.StartsWith("Used ", StringComparison.Ordinal))) Assert.AreEqual(plate.On, turned.Group(plate.Id).On, plate.Id);
+            }
+            Assert.IsTrue(ends);
+            Assert.IsTrue(turned.Overlay.Numbers.Shown.Any(n => n.Kind == NumberKind.Total && n.Sum > 0));
+        }
+
+        private const float Tick = 1f / SimInfo.TicksPerSecond;
+
+        /// <summary>As the scene has it in its first picture: the overlay is made, and no glass is known yet.</summary>
+        private static Desk Unfitted(IFightSource server, Func<BattleSetup, BattleSetup>? change = null)
+        {
+            var plain = Fights.Start(1, change);
+            return new Desk(new Fight(plain.Rules, plain.Setup, plain.Seed, plain.Figures.Select(f => f.Id).ToArray(), new[] { 1 }, server), isFitted: false);
+        }
+
         /// <summary>Alone in a raid all four are his, and still the server runs it: no pause, no speed, no Continue.</summary>
         [Test]
         public void AloneInAFightOfTheServerIsNotSolo()

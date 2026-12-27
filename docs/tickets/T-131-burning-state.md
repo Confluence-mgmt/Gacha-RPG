@@ -12,7 +12,7 @@
 
 **Stays out of:** the picture of the state (T-029, T-031), the kits
 
-**Blocked by:** T-130
+**Blocked by:** T-130, T-156
 
 **Done when:**
 1. An action can start a state with a time, and lift it to stage 2 without a new clock → `StanceTests.TwoStages`

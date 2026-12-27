@@ -1,0 +1,78 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "showcase_super_7",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "bc6dc62e9e1f9bf05f9b447686f7c83b34a67fa12e427999abba5370144e7513",
+    "bytes": 6380820
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "openai/gpt-image-2.6/sunburst/edit",
+  "prompt": "Make a square picture. Picture 1 is a finished painting. Paint it again with the same composition, pose, camera, flames, light, colors and manner. Picture 2 shows who the woman is. Only these faults are mended: 1. The large open hand toward us at the lower left has exactly five slender fingers: a thumb at its right side and four long fingers, graceful and natural, with the same golden cracks. 2. Her head is bowed a little toward us, so that we see her whole face from the front and not her chin from below: the fine beautiful face of picture 2 with freckles and strong brows, blazing green eyes, a calm merciless hint of a smile, slightly larger than now. 3. The black and gold shoulder plate sits on the other shoulder, on the raised sword arm at the right; the shoulder of the reaching arm has only the ivory coat with gold edges. 4. Her legs are both clearly visible, long and slender, one stretched, one bent. 5. Exactly eleven slender black burning towers stand in the ring below. She is tall, slim and feminine. Everything else stays. One person only, one sword only, no writing, no frame.",
+  "date": "2026-12-27T07:03:09Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/openai/gpt-image-2.6/sunburst/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=openai/gpt-image-2.6/sunburst/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-3c294ec68e09.json",
+        "sha256": "3c294ec68e09817f639abd60e82f717f1c487a123e1fd813c53f8d6a2826bac9"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "auto"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/showcase_super_3/level-0-1/generated.png",
+      "sha256": "238f03e2e2e0fcbb2be26c79f6ec2734a02e30bcc51d4eb9eb8991ed0b6aeab9"
+    },
+    {
+      "path": "art-src/units/u01/still/key_2b_square/key_2b_square.png",
+      "sha256": "55562bc95a259c63c5dfc1199df537991b514fbbe6c3a5ddd2edf19820b74369"
+    }
+  ],
+  "request_id": "01a2b64f-7854-7bc2-a981-6e6cd3fa2bdc",
+  "reservation": "8dcf1da223a14f6d8065e7225fd5136b",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.3446,
+    "state": "list_price",
+    "estimate_usd": 0.3446,
+    "basis": "at most 1099 tokens text_in, 14000 tokens image_in, 12000 tokens text_out, 3568 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

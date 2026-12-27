@@ -47,7 +47,7 @@ Every kind has an example in `examples/`. All results are recorded, held in the 
 1. The still must be in true pixels, 256 x 256: a large still goes through `../post/run.sh grid` first, which keeps its papers. Then it is
    reviewed. For a big model it is enlarged by a whole number and laid on a flat color it does not wear (`sent` in the record).
 2. `trial`: what the job is for, such as `"a"`. As long as `trial_open` in `settings.json` is true, **every job needs it, stills and clips too**, and all of
-   them together may cost `usd_trial` (20 USD), with 4 tries each.
+   them together may cost `usd_trial` (39 USD since R89), with 4 tries each.
 3. A frame of a clip as a guide: `run.sh frame <clip's asset.json> --number 40 --name strike`.
 4. Then `../post/run.sh grid`, and on as in `../post/README.md`.
 
@@ -74,7 +74,7 @@ generations, not in dollars: then the held amount stays.
 | names a thing of the game we learn from | Law 7. The names are in `gs_names.json` as fingerprints. New one: `run.sh fingerprint "<name>"` |
 | makes every picture look alike, the name of an artist | Design add-on 9.1. The lists are in `sameness_words.json`. Only for words we send, not for records of old pictures |
 | has no asset.json, not in art-src, not the file its record describes | Law 7. No script can recognise a copied drawing, so only pictures with papers are let in |
-| budget | `settings.json`: 40 USD a unit, 120 for all, 20 for the trial of the ways. Files on their way and stills count. A lost ledger frees nothing |
+| budget | `settings.json`: 40 USD a unit, 120 for all, 39 for the trial of the ways. Files on their way and stills count. A lost ledger frees nothing |
 | simplify the action | Three tries are used. Write a simpler `motion` and set `"level": 1`. After three more: the fallbacks in 15.7 |
 | the ledger ... cannot be read | A line in the middle is damaged. It may hide spent money, so nothing goes on. Mend it from the git history |
 | the price ... | On every paid run the price page is read again and compared with the text in `settings.json` |
