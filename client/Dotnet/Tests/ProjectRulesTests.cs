@@ -265,9 +265,6 @@ namespace Game.Client.Tests
             string? Longest(string space) => byName.Keys.Where(n => space == n || space.StartsWith(n + ".", StringComparison.Ordinal)).OrderByDescending(n => n.Length).FirstOrDefault();
         }
 
-        /// <summary>Another ticket (T-082) works in this folder while the rule comes, so its pages follow with that one. Nothing else may stand here.</summary>
-        private const string NotYet = "/RoomScreens/";
-
         /// <summary>
         /// T-101: MenuPage.Left does not come when another page only lies in front, so a flag that is set there lies. MenuPage.Stands is the one
         /// question, and whoever opens a window or goes somewhere after an answer asks it.
@@ -283,11 +280,9 @@ namespace Game.Client.Tests
                 var text = File.ReadAllText(file);
                 if (text.Contains("override Task LoadAsync") || text.Contains("override async Task LoadAsync")) pages++;
                 return NotAsking(text).Select(w => Path.GetRelativePath(Client, file) + ": " + w);
-            }).ToLookup(w => w.Contains(NotYet));
+            }).ToArray();
             Assert.That(pages, Is.GreaterThan(20), "it reads the pages");
-            Assert.IsNotEmpty(all[true], NotYet + " asks everywhere now: take it out of NotYet");
-            var wrong = all[false].ToArray();
-            Assert.IsEmpty(wrong, string.Join("\n", wrong));
+            Assert.IsEmpty(all, string.Join("\n", all));
         }
 
         [TestCase("private bool _here; public override Task LoadAsync() { _here = true; return Ask(); } public override void Left() => _here = false;", "_here")]

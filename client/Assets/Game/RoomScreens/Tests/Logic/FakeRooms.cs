@@ -109,6 +109,9 @@ namespace Game.RoomScreens.Tests
         /// <summary>What the way back gets for an answer, every time.</summary>
         public string? BackSays { get; set; }
 
+        /// <summary>What the next "Leave" gets for an answer. It does nothing.</summary>
+        public string? LeaveSays { get; set; }
+
         /// <summary>The next line: the server says this and hangs up at once.</summary>
         public string? HangsUpWith { get; set; }
 
@@ -236,6 +239,11 @@ namespace Game.RoomScreens.Tests
                 Throws = null;
                 throw fault;
             }
+            if (name == "Leave" && LeaveSays is { } later)
+            {
+                LeaveSays = null;
+                return new RoomAnswer { Refused = later };
+            }
             if (name == "ChooseUnits" && LosesTeam)
             {
                 LosesTeam = false;
@@ -289,6 +297,7 @@ namespace Game.RoomScreens.Tests
             Goodbye.Pause = _pause;
             Goodbye.Forget();
             (RoomPlaces.Copy, RoomPlaces.Paste, RoomPlaces.ShowFight) = (_copy, _paste, null);
+            RoomPlaces.Report = _ => { };
         }
 
         /// <summary>One connection of the phone.</summary>
@@ -346,7 +355,7 @@ namespace Game.RoomScreens.Tests
                 _all._under.Add(async () =>
                 {
                     try { later.SetResult(await Now(name, request, deed)); }
-                    catch (RpcException e) { later.SetException(e); }
+                    catch (Exception e) { later.SetException(e); }
                 });
                 return later.Task;
             }
