@@ -65,7 +65,7 @@ namespace Game.RoomScreens
             }
         }
 
-        public override bool MainReady => !_asks && (_session.Line != RoomLine.Open || _session.Room?.Stage != RoomStage.Lobby || HasUnits);
+        public override bool MainReady => !_asks && _rests <= 0 && Main == _means && (_session.Line != RoomLine.Open || _session.Room?.Stage != RoomStage.Lobby || HasUnits);
 
         /// <summary>As many as come along as the room is now. That changes when somebody goes.</summary>
         private bool HasUnits => _session.You is { } you && you.Units.Length > 0 && you.Units.Length >= you.Brings;
@@ -120,7 +120,7 @@ namespace Game.RoomScreens
             });
             var sign = !seat.Here ? TextIds.Away : seat.Ready && room.Stage != RoomStage.Results ? TextIds.IsReady : null;
             if (sign != null)
-                yield return Make.Part("Sign/" + number, "name-plate", "top", x, 566, Wide, 60, e => (e.Text, e.Role, e.Tint) = (words.Text(sign), "section", seat.Here ? "element_earth" : "off"));
+                yield return Make.Part("Sign/" + number, "name-plate", "top", x, 558, Wide, 60, e => (e.Text, e.Role, e.Tint) = (words.Text(sign), "section", seat.Here ? "element_earth" : "off"));
             yield return Make.Part("Player/" + number, "name-plate", "top", x, 729, Wide, 49, e =>
                 (e.Text, e.Role, e.Tint) = (you ? words.Text(TextIds.SeatYou, ("seat", number + 1)) : words.Text(TextIds.SeatOther, ("seat", number + 1), ("tag", RoomPlaces.Tag(seat.Tag))), "label", RoomPlaces.Colors[number % RoomPlaces.Colors.Length]));
             // What somebody says stands below his name: never over a figure.
@@ -138,15 +138,15 @@ namespace Game.RoomScreens
                 yield return Make.Part("Remove/" + number, "icon-button", "top", x + Wide - 70, 392, 64, 64, e =>
                 {
                     (e.Form, e.Icon, e.Tint) = ("round", "close", "danger");
-                    e.HitNumbers = new[] { x + Wide - 100, 372, 110, 110 };
+                    e.HitNumbers = new[] { x + Wide - 114, 362, 124, 124 };
                 });
         }
 
         private IEnumerable<Element> Below(RoomInfo room)
         {
             var words = Desk.Words;
-            foreach (var (id, x, icon, text) in new[] { ("Say/log", 14, "chat", TextIds.Log), ("Say/stickers", 134, "heart", TextIds.Stickers), ("Say/words", 254, "mail", TextIds.Words) })
-                yield return Make.Part(id, "icon-button", "bottom", x, 1506, 108, 108, e =>
+            foreach (var (id, x, icon, text) in new[] { ("Say/log", 14, "chat", TextIds.Log), ("Say/stickers", 170, "heart", TextIds.Stickers), ("Say/words", 326, "mail", TextIds.Words) })
+                yield return Make.Part(id, "icon-button", "bottom", x, 1484, 144, 144, e =>
                 {
                     (e.Form, e.Icon, e.Text) = ("round", icon, words.Text(text));
                     if (_drawer == id) e.State = State.Selected;
@@ -226,11 +226,11 @@ namespace Game.RoomScreens
         {
             if (_free)
             {
-                if (Desk.Page == this) Desk.Back();
+                if (Stands) Desk.Back();
                 return;
             }
             var fresh = _session.Tick(milliseconds);
-            if (_session.TakeFault() is { } wrong) Desk.Trouble(wrong);
+            if (_session.TakeFault() is { } wrong) RoomPlaces.Trouble(Desk, wrong, Stands);
             if (_news != null && (_newsLeft -= milliseconds) <= 0) (_news, fresh) = (null, true);
             if (_session.Line == RoomLine.Closed) fresh |= IsOver();
             else if (_session.Room is { } room && room != _was)
@@ -255,8 +255,9 @@ namespace Game.RoomScreens
                 _ended = result.Fight;
                 Desk.Open(new ResultPopUp(_session, result, Stage, _session.IsHost, Again));
             }
+            var rested = _rests > 0;
             _rests -= milliseconds;
-            Means();
+            fresh |= !Means() || rested && _rests <= 0; // it looks dull while it rests
             if (fresh) Show();
         }
 
@@ -306,7 +307,7 @@ namespace Game.RoomScreens
                 return;
             }
             if ((room.Off?.Text ?? RoomPlaces.Why(Desk, problem)) is { } why) Desk.Open(new MessagePopUp(words.Text(TextIds.Problem), why, words.Text(Menu.TextIds.Close)));
-            else RoomPlaces.Fault(Desk, problem);
+            else RoomPlaces.Fault(Desk, problem, Stands);
         }
 
         private bool _overSeen;
@@ -318,7 +319,7 @@ namespace Game.RoomScreens
             _overSeen = true;
             _drawer = null;
             if (Desk.PopUp is UnitsPopUp || Desk.PopUp is InvitePopUp || Desk.PopUp is SurePopUp) Desk.Close(Desk.PopUp);
-            if (!Desk.Words.HasText(TextIds.ClosedAbout + _session.Closed) && RoomPlaces.Why(Desk, _session.Closed!) == null) RoomPlaces.Fault(Desk, _session.Closed!);
+            if (!Desk.Words.HasText(TextIds.ClosedAbout + _session.Closed) && RoomPlaces.Why(Desk, _session.Closed!) == null) RoomPlaces.Fault(Desk, _session.Closed!, Stands);
             if (!CanGoOn && _session.Fight is { } fight && fight.Info.Fight != _ended && _session.Closed != RoomsErrorCodes.Left)
             {
                 _ended = fight.Info.Fight;
@@ -411,7 +412,7 @@ namespace Game.RoomScreens
             try { answer = await ask(_session); }
             catch (Exception e)
             {
-                Desk.Trouble(e);
+                RoomPlaces.Trouble(Desk, e, Stands);
                 return new RoomAnswer { Refused = ErrorCodes.Internal }; // the same once more would not help
             }
             finally
@@ -419,7 +420,7 @@ namespace Game.RoomScreens
                 _asks = false;
                 Show();
             }
-            if (answer?.Refused is { } no && !_free) RoomPlaces.Refuse(Desk, no, answer.Off);
+            if (answer?.Refused is { } no && !_free) RoomPlaces.Refuse(Desk, no, answer.Off, Stands);
             return answer;
         }
 
@@ -430,11 +431,11 @@ namespace Game.RoomScreens
             _sends = true;
             RoomAnswer? answer = null;
             try { answer = await _session.SayAsync(phrase); }
-            catch (Exception e) { Desk.Trouble(e); }
+            catch (Exception e) { RoomPlaces.Trouble(Desk, e, Stands); }
             finally { _sends = false; }
             if (!(answer?.Refused is { } no) || _free) return;
             if (RoomPlaces.Why(Desk, no) is { } why) Tell(why);
-            else RoomPlaces.Fault(Desk, no);
+            else RoomPlaces.Fault(Desk, no, Stands);
             Show();
         }
 

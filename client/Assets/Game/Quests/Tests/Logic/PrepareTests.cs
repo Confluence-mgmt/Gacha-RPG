@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Game.App;
 using Game.BattleView;
 using Game.Config;
@@ -24,6 +25,8 @@ namespace Game.Quests.Tests
         private readonly List<FightOrder> _fights = new List<FightOrder>();
 
         private Func<FightOrder, bool> _before = null!;
+        private Func<MenuDesk, BattleInfo, FightOrder?, Task<(FightOrder? Order, MenuPopUp? Instead)>>? _goOn;
+        private Action<Guid>? _over;
 
         [SetUp]
         public void Open()
@@ -33,7 +36,9 @@ namespace Game.Quests.Tests
             _menu.Player.Energy.Points = 100;
             _menu.Player.Teams.Add(new TeamInfo { Number = 3, Units = new long[] { 105, 0, 0, 0 } });
             _fights.Clear();
-            _before = QuestFight.Open;
+            // In Unity, Resume has set its own: it reads the disk on another thread, so no fight is there right after the tap. Its tests are in Resume.
+            (_before, _goOn, _over) = (QuestFight.Open, QuestFight.GoOn, QuestFight.Over);
+            (QuestFight.GoOn, QuestFight.Over) = (null, null);
             QuestFight.Open = order =>
             {
                 _fights.Add(order);
@@ -48,7 +53,7 @@ namespace Game.Quests.Tests
         public void Close()
         {
             _menu.Dispose();
-            QuestFight.Open = _before; // in Unity the scene tests come after these and need the real one
+            (QuestFight.Open, QuestFight.GoOn, QuestFight.Over) = (_before, _goOn, _over); // in Unity the scene tests come after these and need the real one
         }
 
         private void Tap(string id)
@@ -156,6 +161,53 @@ namespace Game.Quests.Tests
             Tap("Close");
             Tap(MenuFrame.Main);
             Assert.AreEqual("s2_4", _fights.Last().Stage);
+        }
+
+        /// <summary>
+        /// T-101: he has gone on before the answer to Battle is there. No fight and no window opens over the next page. The fight that was paid is
+        /// there still: the next tap on Battle asks about it.
+        /// </summary>
+        [Test]
+        public void WhoHasGoneOnIsNotTakenIntoAFight([Values("starts", "open", "short")] string answer)
+        {
+            Tap("Stage/s2_4");
+            if (answer == "open") _calls.Battle = QuestCalls.Make(PaperMenu.Config, new StartBattleRequest { Stage = "s1_5", Units = new long[] { 102 } }, _menu.Player.Units, 6);
+            if (answer == "short") _menu.Player.Energy.Points = 0;
+            _menu.Hold = true;
+            Assert.IsTrue(_menu.Tap(MenuFrame.Main));
+            _menu.Pass(100);
+            Assert.IsTrue(_menu.Desk.Go(QuestPlaces.Columns));
+            _menu.Hold = false;
+            _menu.Pass(1500);
+            Assert.IsEmpty(_fights);
+            Assert.IsNotInstanceOf<OpenBattlePopUp>(_menu.Desk.PopUp);
+            Assert.IsNotInstanceOf<EnergyPopUp>(_menu.Desk.PopUp);
+            Assert.IsInstanceOf<Page>(_menu.Desk.Page);
+            if (answer != "starts") return;
+            Assert.IsNull(_menu.Desk.PopUp);
+            Assert.AreEqual(93, _menu.Desk.Player.Daily.Energy.Points, "it was paid");
+            _menu.Desk.Back();
+            _menu.Pass(900);
+            Tap(MenuFrame.Main);
+            Tap("GoOn");
+            Assert.AreEqual("s2_4", _fights.Single().Stage);
+        }
+
+        /// <summary>The same after he gave one up.</summary>
+        [Test]
+        public void WhoHasGoneOnReadsNothingAboutTheOldFight()
+        {
+            _calls.Battle = QuestCalls.Make(PaperMenu.Config, new StartBattleRequest { Stage = "s1_5", Units = new long[] { 102 } }, _menu.Player.Units, 6);
+            Tap("Stage/s2_4");
+            Tap(MenuFrame.Main);
+            _menu.Hold = true;
+            _menu.Tap("GiveUp");
+            _menu.Pass(100);
+            Assert.IsTrue(_menu.Desk.Go(QuestPlaces.Columns));
+            _menu.Hold = false;
+            _menu.Pass(1500);
+            Assert.IsNull(_menu.Desk.PopUp);
+            Assert.AreEqual(106, _menu.Desk.Player.Daily.Energy.Points);
         }
 
         /// <summary>While the pop-up asks what is open, and when that is over by then, nobody is locked in.</summary>

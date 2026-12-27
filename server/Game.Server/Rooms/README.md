@@ -13,6 +13,7 @@ for which fight, how it ended, and who still gets something for it.
 | **Around them** | |
 | `RoomHub` | The connection. Says who asks, nothing else |
 | `RoomPhone` | One connection: its queue, its flood limit, how it is ended |
+| `PhoneLine` | What is heard of a connection, for the hubs of rooms and of the line of `Matching/`: the time limit for silence |
 | `RoomKeeper` | All live rooms and phones, the door, and the work for the database beside the loop |
 | `LiveRoom` | One room with its phones: plays the ticks, tells everybody. Holds only its own gate, waits for nothing |
 | `RoomDoor` | Who may be together: age, blocks, friends, guild. Which raids are open, and for whom |
@@ -49,8 +50,20 @@ The first group is pure rules: no network, no database, no clock. A request give
 | Countdown | It goes on. Pulling the plug must not be a way to spoil it |
 | Starting, fighting | The seat waits to the end. Auto takes over `AutoAfterMs` after the loss, coming back brings the old settings back |
 
-A phone that hangs up is lost at that moment. One that falls silent is given up after two `HeartbeatMs` and counts as lost since its last sign of life: any request,
-or its app's answer to the heartbeat. So auto comes three seconds after the last sign (13.4) in both cases. The session is looked at every `JobSeconds`: a
+A phone that hangs up is lost at that moment. **One that falls silent** has two limits (T-088), and they ask two different questions:
+
+- **Does the app still run?** For auto, and for the groups of `Matching/`. Only what the app itself says counts (`RoomPhone.HeardAt`): a request, or its answer to whichever question of the server, however late. In Unity the
+  answer waits for the main thread, on which the app has connected.
+- **Is the line alive?** For the connection. Every message counts (`RoomPhone.LineAt`), also the beat that MagicOnion's client sends by itself from another thread. It goes on when the app stands still in the background,
+  so if it counted for auto, auto would go off with each beat and on again 3 seconds later. An app that asks with a time limit of its own (`WithClientHeartbeatTimeout`) ends the connection itself when it stands still for longer than that.
+
+| Nothing for | What happens |
+|---|---|
+| 3 s from the app (`AutoAfterMs`, but never less than two `HeartbeatMs`) | In a fight auto takes over (13.4), and all see that (`RoomSeat.Here`). The connection and the seat stay. In the line of `Matching/` it is put into no group and keeps its place |
+| Heard again | It gets all that it has missed over the same connection, and its units back before its next tap counts |
+| 10 s, not even from the line (`PhoneSilentMs`) | The connection is ended, as it also is when the player comes with another phone. Then auto counts from the app and the seat from the line, so it is lost since the last message: free 60 s after it in the lobby (`HoldSeatMs`), in the results 60 s after the end of the fight. `RoomPhone` goes at once. What is left of the network connection is Kestrel's, which asks after 30 s and closes it 20 s later (`ConnectionLimits`) |
+
+The session is looked at every `JobSeconds`: a
 new login or its 24 hours end a live connection too, with `not_logged_in`, and the fight goes on as after a hang-up.
 
 | On purpose | What happens |
@@ -80,7 +93,8 @@ the clock: phones get inputs, not states, and compare the hash. Each tap has an 
 
 One `LogicLooperPool`, half of the cores, 30 rounds a second. Each room is one action on one of its threads.
 
-- A round plays the ticks that are due by the clock, five at most. After a pause of the server a fight goes on where it was: nobody could tap in a race.
+- A round plays the ticks that are due by the clock, five at most. After a pause of the server a fight goes on where it was: nobody could tap in a race. Nor does a pause of more than a second count as silence of the phones, for auto: the server did not listen. (The 10 seconds of the
+  connection do run on: a server that stands still for longer than that can still lose phones.)
 - No database and no waiting in it. `Frame` returns what there is to do (`RoomWork`), and `RoomKeeper` does it on another thread and tells the room.
 - What `Frame` has found to do is never lost, also when a phone cannot be told: that phone is cut off, comes back and gets everything.
 - A room that throws cancels its fight, closes, and is said once in the log. One whose ticks take longer than `MostTickMs` on average is cancelled too. A
@@ -167,13 +181,40 @@ One server has one config from start to end. If that changes one day, `RoomTerms
 |---|---|---|
 | State outside the connection | A hub method only finds the room and calls it ("Hub-Context pattern"). The room lives on when the phone is gone | MagicOnion 7.12.0, `docs/docs/best-practices/hub-context-pattern.md` |
 | A slow phone holds up nobody | Sending only puts into a queue. Past 1,024 messages or 16 MB MagicOnion ends that connection | `MagicOnionOptions.cs`, `ServiceContext.Streaming.cs` |
-| A dead phone is noticed | `[Heartbeat]`, `HeartbeatMs`. `IMagicOnionHeartbeatFeature` says when an answer came, and whether the time ran out | `docs/docs/streaminghub/heartbeat.md`, `Features/IMagicOnionHeartbeatFeature.cs` |
+| A dead phone is noticed | `[Heartbeat]` only asks, every `HeartbeatMs`. MagicOnion could also give up, but it takes only the answer to the newest question: a line with a steady 1.5 s would be cut for ever. So its limit is off, and `PhoneLine` listens before it | `Hubs/Internal/StreamingHubHeartbeatManager.cs`, "Ack" |
+| Whose word it is | The first two bytes: an array of 4 with 0x7e is the client's own beat, with 0x7f its answer. `PhoneLine` finds them by the name "Memory" in a type that MagicOnion keeps to itself: a new version can change that, then `BadLineTests` is red | `StreamingHubMessageWriter.cs`, `StreamingHubServerMessageReader.cs`, `StreamingHubClientHeartbeatManager.cs`, 7.12.0 |
+| Listening before MagicOnion | A gRPC interceptor wraps the stream of messages, and each read has its time limit | learn.microsoft.com/aspnet/core/grpc/interceptors, `CancellationTokenSource.CancelAfter` |
+| How long a phone may be silent | See below | |
 | Messages for a method that is not there | They are answered before any filter and with no place to hook in, so `RoomPhone` cannot count them. Each was one line in the log: `MagicOnion` is on `Warning` in `appsettings.json`, keep it there | `src/MagicOnion.Server/Hubs/StreamingHub.cs` |
 | Requests of one phone | One after the other, from a queue of 10. An exception is logged as an error, a `ReturnStatusException` is not | `src/MagicOnion.Server/Hubs/StreamingHub.cs` |
 | Disconnect | `OnDisconnected` runs after a crash of the app too | `docs/docs/streaminghub/server-events.md` |
 | No multicast groups | Every phone gets its own `RoomInfo` and `RoomFightInfo`, and somebody has to know who is there anyway | `docs/docs/streaminghub/group-application-managed.md` |
 | The loop | `LogicLooperPool`, `ShutdownAsync` when the server stops; tests use `ManualLogicLooperPool`. One looper is one thread | LogicLooper 1.7.0, `README.md`, `LogicLooper.cs` |
 | 30 ticks a second | Never one tick for each round: a looper waits whole milliseconds and runs a little too fast. The clock says what is due | `LogicLooper.cs`: `_targetFrameTimeMilliseconds` is an `int` |
+
+**Ten seconds** is what others take, or less than they do. All ask much more often than they give up:
+
+| Who | Asks every | Gives up after | Source |
+|---|---|---|---|
+| Mirror (kcp2k) | 1 s | 10 s | `PING_INTERVAL`, `DEFAULT_TIMEOUT` in github.com/MirrorNetworking/Mirror, `Assets/Mirror/Transports/KCP/kcp2k/highlevel/KcpPeer.cs` |
+| Unity Transport | 0.5 s | 30 s | `HeartbeatTimeoutMS`, `DisconnectTimeoutMS` in docs.unity3d.com/Packages/com.unity.transport@2.0/api/Unity.Networking.Transport.NetworkParameterConstants.html |
+| SignalR | 15 s | 30 s | `KeepAliveInterval`, `ClientTimeoutInterval` in learn.microsoft.com/aspnet/core/signalr/configuration |
+
+Longer would cost the others little, since auto plays after 3 s anyway. But a phone that comes back over a new network (from Wi-Fi to mobile) needs a new connection in any case, and TCP waits longer and longer before it tries again: after
+a hole of 10 s the next try can be 6 s and more away (RFC 6298, 5.5), so a new connection is quicker by then.
+
+**What it brought.** The bots of T-051 on 26 and 27 December 2026, seed 51, every line with 4 to 5% loss (their plan has 0 to 5%, changed in a copy): 60 rooms at once with 192 phones, four to six minutes, on 4 cores that
+others used 1.4 to 3.7 of.
+
+| | Broken connections | In minutes of all phones | Auto because of a hole, connection kept |
+|---|---|---|---|
+| Before (2 s from the first question without an answer) | **13** | 296 | - |
+| Now | **0** | 299 | 9 |
+
+Before is one run. Now is the last of four whole ones, and the only one with the server and the judge as they are. The three before it, with older states of this change, had 0 in 301, 309 and 313 minutes. The first of them was red for
+the judge: it called 16 switches of auto faults that were none, and `tools/roombots/README.md` says what a hole is since then. One more run was stopped before its end and says nothing.
+
+All rooms finished in each whole run, with one truth in all. A connection that ends after 10 seconds came in neither run, so what that costs is not measured here.
 
 `FaultFilter` and the limit of calls per second of `Hosting/` see only the connecting, not each message of a hub. `RoomFaultFilter` and `RoomPhone.MayAsk` do that here.
 
@@ -203,6 +244,8 @@ So `RoomsPerLoop` is 150: with nothing but the worst fight, all in their dearest
 door. What sending costs is not in it; T-051 measures the whole.
 
 ## Tests
+
+`BadLineTests` turns two clocks, that of the rooms and that of the questions (`RoomKnobs.Beats`), and has a tunnel between phone and server.
 
 `RoomServer` has its own clock and loop: nothing in a room moves until a test says `PassAsync`, which then waits until every phone has shown it. So the speed of
 the machine never decides what a phone sees. Real time is only how long a test waits for the network or the database before it gives up. Two exceptions:

@@ -99,6 +99,18 @@ namespace Game.Client.Tests
             Assert.AreEqual(calls, run.Arguments.Split('\n').Count(l => l != ""));
         }
 
+        /// <summary>The sign-in itself was red. Whether it took a licence all the same, its log says, and only when it surely did not nobody signs in again.</summary>
+        [TestCase(198, "no such word", 1)]
+        [TestCase(198, "[Licensing::Module] Successfully activated the entitlement license", 2)]
+        [TestCase(0, "please enter the 6 digit code", 1)]
+        [TestCase(137, "no such word", 2)]
+        public void ARedSignInIsGivenBackInDoubt(int unity, string says, int calls)
+        {
+            var run = Run("take return", Licence, "", unity: unity, taken: "failure", licenceIsThere: false, says: says);
+            Assert.AreEqual(calls, run.Arguments.Split('\n').Count(l => l != ""), run.Shown);
+            Assert.IsEmpty(run.Left);
+        }
+
         /// <summary>An order ends with its line, so the second line would be public.</summary>
         [Test]
         public void EveryLineOfAValueIsMasked()
@@ -202,10 +214,10 @@ exit {unity}
                     ["TAKEN"] = taken,
                     ["HOME"] = temp + "/home",
                     ["TMPDIR"] = temp + "/tmp",
-                }, temp + "/ci/licence.sh", what);
+                }, "-c", $"code=0; for step in {what}; do bash {temp}/ci/licence.sh $step || code=$?; done; exit $code");
                 var lines = run.Text.Split('\n');
                 var arguments = File.Exists(temp + "/arguments") ? File.ReadAllText(temp + "/arguments") : "";
-                return (run.Code, string.Join("\n", lines.Where(l => !l.StartsWith(Mask, StringComparison.Ordinal))), lines, arguments, Directory.GetFileSystemEntries(temp + "/tmp"));
+                return (run.Code, string.Join("\n", lines.Where(l => !l.StartsWith(Mask, StringComparison.Ordinal))), lines, arguments, Directory.GetFileSystemEntries(temp + "/tmp").Concat(what == "take" ? Array.Empty<string>() : Directory.GetFileSystemEntries(temp + "/home", ".unity-*")).Concat(Directory.GetFiles(temp + "/home", "log", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0 })).ToArray());
             }
             finally { Directory.Delete(temp, true); }
         }

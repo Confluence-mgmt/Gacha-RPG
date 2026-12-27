@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Menu;
 using Game.Menu.Tests;
@@ -185,7 +186,12 @@ namespace Game.SummonScreens.Tests
             menu.Tap("Choose");
             menu.Pass(300);
             Assert.AreEqual(4, menu.Player.Units.Count, "it asks first");
+            menu.Hold = true;
             menu.Tap("Yes");
+            menu.Pass(400);
+            Assert.IsTrue(menu.Tap("Close"));
+            Assert.IsInstanceOf<ChoosePopUp>(menu.Desk.PopUp, "it stays until the bell rings");
+            menu.Hold = false;
             menu.Pass(400);
             Assert.AreEqual(5, menu.Player.Units.Count);
             Assert.AreEqual("u04", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id, "the bell rings for it too");
@@ -250,6 +256,26 @@ namespace Game.SummonScreens.Tests
             menu.Desk.Load(menu.Desk.Page!);
             menu.Pass(300);
             Assert.AreEqual("Your next summon is Ascended for sure", menu.Part("Stage/Line/0").Text);
+        }
+
+        /// <summary>Of three pages the middle one has both.</summary>
+        [Test]
+        public void TheArrowsAreAPair()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            summon.Pulled(120);
+            menu.Start();
+            ToBanner(menu, "ba_lim");
+            menu.Tap("Details");
+            menu.Tap("Pulls");
+            menu.Pass(300);
+            menu.Tap("Older");
+            menu.Pass(300);
+            Assert.AreEqual(("before", "next"), (menu.Part("Newer").Icon, menu.Part("Older").Icon));
+            var (newer, older) = (menu.Place("Newer"), menu.Place("Older"));
+            Assert.AreEqual((newer.Y, newer.Width, newer.Height), (older.Y, older.Width, older.Height));
+            Assert.Less(newer.X, older.X);
         }
 
         [Test]
@@ -488,6 +514,38 @@ namespace Game.SummonScreens.Tests
             menu.Pass(100);
             Assert.AreEqual("1 h ago", menu.Part("Number/0").Text);
             menu.Hold = false;
+        }
+
+        /// <summary>T-101: a table of chances says what its own banner has, also when an answer about the one before comes late.</summary>
+        [Test]
+        public void TheDetailsAreOfTheirOwnBanner()
+        {
+            var (menu, summon) = Open(_folder);
+            using var _1 = menu;
+            menu.Start();
+            ToBanner(menu, "ba_lim");
+            var other = summon.Banners.First(b => b.Info.Id != "ba_lim").Info.Id;
+            var before = menu.Server.Slow;
+            var late = new List<TaskCompletionSource<bool>>();
+            menu.Server.Slow = () =>
+            {
+                late.Add(new TaskCompletionSource<bool>());
+                return late[^1].Task;
+            };
+            menu.Desk.Load(menu.Desk.Page!);
+            menu.Server.Slow = before;
+            menu.Tap("Back");
+            menu.Pass(700);
+            menu.Tap("Banner/" + other);
+            menu.Pass(700);
+            menu.Tap("Details");
+            menu.Pass(300);
+            string All() => string.Join("|", menu.Ids.Select(i => menu.Part(i).Text));
+            var said = All();
+            Assert.IsNotEmpty(late);
+            foreach (var answer in late) answer.SetResult(true);
+            menu.Pass(300);
+            Assert.AreEqual(said, All());
         }
 
         /// <summary>Nobody sees the stage under a pop-up, so it stands still there.</summary>

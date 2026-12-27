@@ -1,28 +1,29 @@
-## T-134 The kits of the first ten units
+## T-134 The kits of the first ten heroes
 
-**User:** Ten units, each with a job one feels in the first fight
+**User:** Ten heroes, each with a job one feels in the first fight, and none that makes another one useless
 
 **Lane:** serial
 
-**Read:** This file, `docs/tickets/first-ten.md`, `tools/balance/README.md`, `config/README.md`, spec 6.10, 7.4, 21, rulings R33, R38, R48, R49, R54, R60, R63, R64, R69
+**Read:** This file, `docs/tickets/first-ten.md`, `docs/POWER_PLAN.md` parts 2 to 4, `tools/balance/README.md`, `config/README.md`, spec 6.10, 7.4, rulings R33, R38, R48, R49, R54, R60, R63, R64, R69, R79, R82
 
 **Borrows:** The function of ten kits of the reference game. Never its names, its texts or its wording
 
-**Owns:** `config/units.json`, `config/skills.json`, `config/effects.json`, `config/banners.json`, `config/enemies.json`, `config/arena.json`, `config/words/`, `strings/`, `tools/balance/party.json`, `tools/balance/README.md`
+**Owns:** `config/units.json`, `config/skills.json`, `config/effects.json`, `config/power.json`, `config/banners.json`, `config/stages.json`, `config/enemies.json`, `config/arena.json`, `config/words/`, `strings/`, `tools/balance/party.json`, `tools/balance/README.md`
 
 **Stays out of:** `sim/`, `server/`, `client/`
 
-**Blocked by:** T-128, T-129, T-130, T-131, T-132, T-133
+**Blocked by:** T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147
 
 **Done when:**
-1. u01 to u05, u07, u08, u10, u14, u15 are complete, u06 is unchanged; u07, u08, u10 are the starters → `ConfigValidatorTests.ShippedConfigIsValid`
-2. All limits of the balance tool hold again, the health of enemies untouched by hand → `scripts/check.sh`
-3. Every one of the ten, put in the reference party in place of the unit with the nearest role, wins at least 70% on auto; none makes the fight shorter than 60% of the target → `BalanceTests.EachOfTheTen`
-4. The three best generators together stay at 8 gauge a second or less, a new team of three starters reaches 1 → `BalanceTests.GaugeGoals`
-5. Every starter with any three of the free draw wins 1-1 to 1-3 → `StoryBalanceTests`
-6. The median of an arena fight lies in 40 to 90 s again (R63) → `ArenaCheck`
-7. Each True Arts text fits in two lines, and no ability name or sentence equals one of the reference game: checked by a person or reviewer against a list outside the repo → note in the report
+1. u01 to u05, u07, u08, u10, u14, u15 are complete, all awakened, all with Super Arts; u06 is unchanged but awakened; u07, u08, u10 are the starters → `ConfigValidatorTests.ShippedConfigIsValid`
+2. Each of the ten has its line in `power.json`, 90 to 105 points, at most 14 effects, one best and one poor kind of fight → `ConfigValidatorTests.PowerFile`
+3. In place of the reference hero of its role each one: usual boss 75 to 105% of the pace, one kind of fight or team in which it is the best of its role, one with at most 90% → `HeroTests.TheFirstTen`
+4. All limits of the balance tool hold again, the health of enemies untouched by hand → `scripts/check.sh`
+5. The three best generators together stay at 8 gauge a second or less, also after three minutes; a new team of three starters reaches 1 → `BalanceTests.GaugeGoals`
+6. Every starter with any three of the free draw wins 1-1 to 1-3 → `StoryBalanceTests`
+7. The house teams of the arena are made of the ten, level 90 and 5 breaks at most; the median of a fight lies in 40 to 90 s again (R63) → `ArenaCheck`
+8. Each True Arts and Super Arts text fits in two lines, and no ability name or sentence equals one of the reference game: checked by a reviewer against a list outside the repo → note in the report
 
-**Must-hold:** 1, 2, 5
+**Must-hold:** 1, 2, 4, 5, 6
 
-**Notes:** Two parts if it grows: first the five in config today, then the five new ones.
+**Notes:** Rewritten for R79. The table "Clearly best, clearly weak" in `first-ten.md` comes from a trial in a copy, where the effects of T-129 to T-133 were stood in for by the test program: expect it to move by some points. Two parts if it grows: first the five in config today, then the five new ones.

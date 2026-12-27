@@ -17,7 +17,10 @@ How a screen is made and tested: `Menu/README.md`. The rules of a room, and what
   went into a room for five minutes, nobody is told, and the next tap connects again. Not before: two phones of one player would take the line from each other for ever.
 - The main button takes no tap for 0.6 seconds after it began to mean something else, whoever did that: Start and Stop, Ready and Start stand in the same place.
 - With "ready" goes the version of the room that the player sees, never another one: so nobody pays as the new host without knowing it.
-- Who leaves without a line has left: `Goodbye` says it when the line is back, only for that room, and before any door connects.
+- Who leaves without a line has left: `Goodbye` says it when the line is back, only for that room and that player, one try at a time, and before any door connects.
+  A line can be dead for about 7 s before the phone notices (NetTimes: a question after 3 s, 4 s for its answer), so every leave is registered before it is sent. A door waits 1.5 s for the old line, then says it on a new one.
+- Who leaves a door while "open" or "join" is on its way is taken out again, so no seat stays behind.
+- "No connection" closes by itself when the door leads into the room. A door that is not in front takes no tap, also not from an old Retry.
 - A fault of ours, such as `bad_request`, is reported and never told as a plain no.
 - Nobody leaves by accident: with others there, in the countdown and in a fight it asks, and says what it costs.
 - An older result asks the server for the balances. Only one that comes at this moment brings its own.

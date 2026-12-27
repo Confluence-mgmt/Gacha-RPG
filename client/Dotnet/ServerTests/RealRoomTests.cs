@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
 using Game.Contracts;
 using Game.Net;
 using Game.RoomScreens;
@@ -150,6 +152,79 @@ public sealed class RealRoomTests(PostgresFixture postgres)
         });
     }
 
+    /// <summary>
+    /// Not a word comes any more, and nobody hangs up: a tunnel. The phone has to find it out by itself. With the times of the app that is its
+    /// connection, after about 7 seconds (NetTimes), sooner than the server gives the seat's line up. Without them it is the room's own
+    /// question (Hubs.Patience). In real time.
+    /// </summary>
+    [Theory]
+    [InlineData(true, 3, 9.5)]
+    [InlineData(false, 9, 30)]
+    public async Task ASilentLineIsFoundOut(bool asTheApp, double from, double to)
+    {
+        await using var server = await RoomServer.StartAsync(postgres);
+        var ann = await server.PlayerAsync(connected: false);
+        using var tunnel = new Tunnel(new Uri(server.Address));
+        await OneThread.RunAsync(async () =>
+        {
+            await using var one = await App.StartAsync(server, ann, tunnel.Address, asTheApp);
+            await one.Session.OpenAsync();
+            await one.DoAsync(s => s.CreateAsync("r_rats", RoomKind.Code));
+            await one.UntilAsync(() => one.Session.Room != null, "the room");
+            tunnel.IsShut = true;
+            var began = Stopwatch.GetTimestamp();
+            await one.UntilAsync(() => one.Session.Line == RoomLine.Lost, "the phone finds out");
+            var took = Stopwatch.GetElapsedTime(began);
+            Assert.InRange(took.TotalSeconds, from, to);
+        });
+    }
+
+    /// <summary>Everything between phone and server goes through here, until it is shut. Both keep their connection.</summary>
+    private sealed class Tunnel : IDisposable
+    {
+        private readonly TcpListener _in = new(IPAddress.Loopback, 0);
+        private readonly CancellationTokenSource _stop = new();
+
+        public Tunnel(Uri to)
+        {
+            _in.Start();
+            Address = $"http://127.0.0.1:{((IPEndPoint)_in.LocalEndpoint).Port}";
+            _ = TakeAsync(to);
+        }
+
+        public string Address { get; }
+        public volatile bool IsShut;
+
+        private async Task TakeAsync(Uri to)
+        {
+            while (!_stop.IsCancellationRequested)
+            {
+                var phone = await _in.AcceptTcpClientAsync(_stop.Token);
+                var server = new TcpClient();
+                await server.ConnectAsync(to.Host, to.Port, _stop.Token);
+                _ = PumpAsync(phone, server);
+                _ = PumpAsync(server, phone);
+            }
+        }
+
+        private async Task PumpAsync(TcpClient from, TcpClient to)
+        {
+            using (from)
+            {
+                var bytes = new byte[16_384];
+                while (await from.GetStream().ReadAsync(bytes, _stop.Token) is > 0 and var count)
+                    if (!IsShut) await to.GetStream().WriteAsync(bytes.AsMemory(0, count), _stop.Token);
+            }
+        }
+
+        public void Dispose()
+        {
+            _stop.Cancel();
+            _in.Stop();
+            _stop.Dispose();
+        }
+    }
+
     private static async Task ReadyAsync(App app, App other)
     {
         // Who has not seen the newest room is asked again, as a player would be.
@@ -180,10 +255,12 @@ public sealed class RealRoomTests(PostgresFixture postgres)
         private readonly string _folder = Path.Combine(Path.GetTempPath(), "game-rooms-" + Guid.NewGuid().ToString("N"));
         private long _ticked = Stopwatch.GetTimestamp();
 
-        private App(RoomServer server)
+        private App(RoomServer server, string address, bool pings)
         {
             _server = server;
-            _channel = GrpcChannel.ForAddress(server.Address, new() { HttpHandler = new SocketsHttpHandler { UseProxy = false }, DisposeHttpClient = true });
+            var handler = new SocketsHttpHandler { UseProxy = false };
+            if (pings) (handler.KeepAlivePingDelay, handler.KeepAlivePingTimeout) = (NetTimes.Ping, NetTimes.PingAnswer); // as GameNet does it
+            _channel = GrpcChannel.ForAddress(address, new() { HttpHandler = handler, DisposeHttpClient = true });
             static long NowMs() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             _connection = new(_channel.CreateCallInvoker(), new(Path.Combine(_folder, "waiting"), "1.0", NowMs, _ => { }), NowMs);
             Session = new(_connection);
@@ -191,9 +268,9 @@ public sealed class RealRoomTests(PostgresFixture postgres)
 
         public RoomSession Session { get; private set; }
 
-        public static async Task<App> StartAsync(RoomServer server, RoomPlayer player)
+        public static async Task<App> StartAsync(RoomServer server, RoomPlayer player, string? address = null, bool pings = false)
         {
-            var app = new App(server);
+            var app = new App(server, address ?? server.Address, pings);
             await app._connection.LoginAsync(player.Account.Secret);
             return app;
         }
