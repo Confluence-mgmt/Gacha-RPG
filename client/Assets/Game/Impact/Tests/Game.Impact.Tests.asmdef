@@ -10,6 +10,8 @@
         "Game.Comfort",
         "Game.Config",
         "Game.Contracts",
+        "Game.Effects",
+        "Game.FramePlayer",
         "Game.Impact",
         "Game.Net",
         "Game.Sim",

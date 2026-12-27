@@ -5,6 +5,8 @@
         "Game.Resume",
         "Game.Results.Tests",
         "Game.Impact",
+        "Game.Effects",
+        "Game.FramePlayer",
         "Game.Results",
         "Game.Quests.Tests",
         "Game.BattleOverlay",

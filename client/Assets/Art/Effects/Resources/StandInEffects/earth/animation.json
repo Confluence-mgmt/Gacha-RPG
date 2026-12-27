@@ -1,0 +1,54 @@
+{
+ "unit": "stand_in_earth",
+ "fps": 24,
+ "pivot": [192, 344],
+ "frame_size": [384, 384],
+ "atlases": [{ "file": "none.png", "size": [1, 1] }],
+ "anchors": { "weapon": [96, 138] },
+ "actions": {
+  "skill": {
+   "frames": 20, "loop": false, "hits": [9],
+   "effects": [
+    { "frame": 6, "id": "fx_earth_slash_s", "at": "pivot" },
+    { "frame": 9, "id": "fx_earth_impact_s", "at": "pivot" }
+   ],
+   "sprites": [{"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}]
+  },
+  "arts": {
+   "frames": 30, "loop": false, "hits": [14],
+   "effects": [
+    { "frame": 2, "id": "fx_earth_charge_m", "at": "pivot" },
+    { "frame": 9, "id": "fx_earth_travel_m", "at": "weapon" },
+    { "frame": 14, "id": "fx_earth_impact_m", "at": "pivot" },
+    { "frame": 14, "id": "fx_earth_floor_m", "at": "pivot" },
+    { "frame": 14, "id": "fx_earth_screen_m", "at": "pivot" },
+    { "frame": 18, "id": "fx_earth_glow_m", "at": "pivot" }
+   ],
+   "sprites": [{"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}]
+  },
+  "true_arts": {
+   "frames": 36, "loop": false, "hits": [18],
+   "effects": [
+    { "frame": 2, "id": "fx_earth_charge_l", "at": "pivot" },
+    { "frame": 12, "id": "fx_earth_travel_l", "at": "weapon" },
+    { "frame": 18, "id": "fx_earth_impact_l", "at": "pivot" },
+    { "frame": 18, "id": "fx_earth_floor_l", "at": "pivot" },
+    { "frame": 18, "id": "fx_earth_screen_l", "at": "pivot" },
+    { "frame": 22, "id": "fx_earth_glow_l", "at": "pivot" }
+   ],
+   "sprites": [{"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}]
+  },
+  "super_arts": {
+   "frames": 36, "loop": false, "hits": [18],
+   "effects": [
+    { "frame": 2, "id": "fx_earth_charge_xl", "at": "pivot" },
+    { "frame": 12, "id": "fx_earth_travel_xl", "at": "weapon" },
+    { "frame": 18, "id": "fx_earth_impact_xl", "at": "pivot" },
+    { "frame": 18, "id": "fx_earth_floor_xl", "at": "pivot" },
+    { "frame": 18, "id": "fx_earth_screen_xl", "at": "pivot" },
+    { "frame": 22, "id": "fx_earth_glow_xl", "at": "pivot" }
+   ],
+   "sprites": [{"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}, {"atlas":0,"rect":[0,0,1,1],"offset":[192,344]}]
+  }
+ }
+}
