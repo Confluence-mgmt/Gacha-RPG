@@ -36,8 +36,9 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
   uses them, not the battle. A row with no damage or no break is always fine.
 - `combat.gauge.targetMilliPerSecond` is a goal for the balance bot, not a rule of the battle. It is what generators and
   passives give one unit in a second, without orbs and gifts (ruling R49). `difficulty.points.gauge` says which goal holds at which level.
-- `combat.actions.healBp` is the span of every `heal` that comes at once, also for the validator only. One with `durationMs` pays each second and may be
-  smaller, not larger. An enemy may be at most as wide as the field.
+- `combat.actions.healBp` is the span of every `heal` that comes at once, also for the validator only. One with `durationMs`
+  pays each second, and on a passive also one without: that goes on for the whole fight. For both `combat.actions.healPerSecondBp` holds, and what one with
+  `durationMs` pays in all may not be more than the most of `healBp`. An enemy may be at most as wide as the field.
 - The validator also makes every unit, item, enemy, boss and stage once with the code of the battle (`SetupFromConfig.Refusals`). So a
   rule that stands there needs no second one in the validator.
 - `combat.difficulty`, `skills.healthShareBp`, `enemies.kind`, `enemies.level` and `stages.level` are for the balance tool only.
@@ -48,7 +49,11 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
   or for which hits, these two say who has it.
 - **`effects` that need a certain place.** `taunt` needs `durationMs` like a buff, and like `cooldown_cut` it is for allies or `self`. `revive` is for allies.
   `spend_health` is for `self`. `break_damage` is for `hit` or `enemies`. These, without `taunt`, cannot stand on a passive. `break_bar_cut` can stand
-  only there, for `enemies`. The loading refuses the rest, because it would do nothing and nobody would be told.
+  only there, for `enemies`. `break_damage_taken_up` is for `hit` or `enemies`, `break_damage_up` and `healing_up` for the own side. Enemies have none
+  of the three for break: units have no bar. The loading refuses the rest, because it would do nothing and nobody would be told.
+- `cooldown_cut` is for a skill, Arts or an item, not for a basic attack and not for enemies. **All that the worst team can cut together is at most half of
+  the cooldown** of each skill (`tools/validator/CooldownCheck.cs`): four units, each with its skill, one kind of Arts and three items, each once. So no
+  skill comes more than twice as often as written.
 - Target `other_allies`: all allies but the one who acts. `ally` of a `revive` is one who is down.
 - `break_bar_cut`: every enemy with a break bar arrives with a shorter one, **once in a fight for each boss**, whoever brings it: two units
   with it do not add up, the first one in the team counts. Never the last point. When the bar comes back after Broken it is whole. `raidAmountBp` holds in place of `amountBp`
@@ -106,6 +111,8 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
   T-019. How often the bot must win (70% on auto, 95% when it plays well), and may win ten levels lower
   (70%), is **ours**. `difficulty.points.gauge`: the words are from section 6.4, which level has which is **ours**.
 - `actions.healBp`: 5% to 50%, **ours**. Less nobody sees, and more makes a fight nobody can lose.
+- `actions.healPerSecondBp`: 0.1% to 2%, **ours**. The most is what the healer of `docs/tickets/first-ten.md` gives.
+- The most of `effects.amountBp` and of `breakValue`, 100,000, is **ours**: far above all we need, and a thousand of them can still be multiplied.
 - `actions.superArts.breakValue`: 2,000 to 6,000, **ours**. From the least of the step below to half as much again as its most.
 - `auto.newUnitSlots`: what a new unit does on auto, for each kind of slot (ruling R48, measured: `tools/balance/README.md`). It goes
   before `newUnitSetting`, which is the word of the spec for all slots and holds only in versions without this key.

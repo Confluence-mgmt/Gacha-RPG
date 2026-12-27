@@ -25,7 +25,7 @@ namespace Game.Sim.FromConfig
             HitConfig[] hits = Hits(row, duration / 2, item);
             var others = new List<EffectConfig>();
             foreach (C.AppliedEffect applied in row.Effects)
-                if (applied.Target != C.EffectTarget.Hit) others.Add(Sized(Effect(applied, false), item));
+                if (applied.Target != C.EffectTarget.Hit) others.Add(Sized(Effect(applied, row), item));
             return new ActionConfig
             {
                 Id = number,
@@ -47,7 +47,28 @@ namespace Game.Sim.FromConfig
                 Effects = others.ToArray(),
                 // With the first hit, or without hits halfway through.
                 EffectsAtTick = hits.Length > 0 ? hits[0].AtTick : duration / 2,
+                OnlyRevives = OnlyRevives(hits, others),
             };
+        }
+
+        /// <summary>What it costs is no reason to use it. Anything else that it does is one.</summary>
+        private static bool OnlyRevives(HitConfig[] hits, List<EffectConfig> others)
+        {
+            var effects = new List<EffectConfig>(others);
+            foreach (HitConfig hit in hits)
+            {
+                if (hit.RateBp > 0 || hit.BreakDamage > 0) return false;
+                effects.AddRange(hit.Effects);
+            }
+
+            bool revives = false;
+            foreach (EffectConfig effect in effects)
+            {
+                if (effect.Kind != EffectKind.Revive && effect.Kind != EffectKind.SpendHealth) return false;
+                revives |= effect.Kind == EffectKind.Revive;
+            }
+
+            return revives;
         }
 
         public C.Skill Row(string id, out int number)
@@ -58,13 +79,14 @@ namespace Game.Sim.FromConfig
 
         public void AddPassives(string id, List<EffectConfig> to)
         {
-            foreach (C.AppliedEffect applied in Row(id, out _).Effects) to.Add(Effect(applied, true));
+            C.Skill row = Row(id, out _);
+            foreach (C.AppliedEffect applied in row.Effects) to.Add(Effect(applied, row, isPassive: true));
         }
 
-        private EffectConfig Effect(C.AppliedEffect applied, bool isPassive)
+        private EffectConfig Effect(C.AppliedEffect applied, C.Skill of, bool isPassive = false)
         {
             int index = IndexOf(_config.Tables.EffectTable.All, applied.Effect, row => row.Id);
-            return EffectFromConfig.Make(_config.Tables.EffectTable.All[index], index + 1, applied, isPassive, _isRaid);
+            return EffectFromConfig.Make(_config.Tables.EffectTable.All[index], index + 1, applied, isPassive, _isRaid, of.Kind == C.ActionKind.Enemy);
         }
 
         /// <summary>
@@ -85,7 +107,7 @@ namespace Game.Sim.FromConfig
             long wholePower = item?.PowerBp ?? row.PowerBp ?? 0, wholeBreak = Of(row.BreakValue, item);
             var effects = new List<EffectConfig>();
             foreach (C.AppliedEffect applied in row.Effects)
-                if (applied.Target == C.EffectTarget.Hit) effects.Add(Sized(Effect(applied, false), item));
+                if (applied.Target == C.EffectTarget.Hit) effects.Add(Sized(Effect(applied, row), item));
 
             // No hits, but something for whoever is hit: one hit without power, which does no damage.
             if (row.Hits.Count == 0)
