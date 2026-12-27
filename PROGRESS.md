@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T14:38Z | T-103 merged; next T-156, then T-105 when at most five PRs are open
+Heartbeat: 2026-12-27T14:38Z | T-156 starts
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,7 @@ Enough to pick each one up again after a crash.
 | T-158 packer: PR 171 bb3a652 green, strict review round 1 by a5ffc6503a5736ea7; film 7 SENT; a9561d5c033d4040c brings the 24 paid pictures in on claude/T-158-paid (PR after 171) | reviewer | a5ffc6503a5736ea7 | claude/T-158-packer | ../Gacha-RPG-T-158 |
 | T-157 reader and clock: PR 172 33f5a43 green, strict review round 1 by a7b65878f221bd8f3; after it the builder a1c603e76a5f1dbe0 adds `gives` for abilities without hits (wording from a9561d5c033d4040c) | reviewer | a7b65878f221bd8f3 | claude/T-157-sheet-reader | ../Gacha-RPG-T-157 |
 | Standing rule since T-152 (merged): only ONE branch buys pictures at a time; a new money ruling names one sum only | orchestrator | - | - | - |
-| T-156 abilities get their time and blows: FIRST for the next free place, by aeac7570eaa7da7f6 (PR 165 merged) | orchestrator | - | claude/T-156-ability-times | ../Gacha-RPG-T-156 |
+| T-156 abilities get the time and the blows of the recordings (R92), since 14:40Z | worker | aeac7570eaa7da7f6 | claude/T-156-lengths | ../Gacha-RPG-T-156 |
 | T-139 story scenes: PR 167 c6f4f45 APPROVED, goes in after 164 and 169; then T-140 | orchestrator | - | claude/T-139-story-scenes | ../Gacha-RPG-T-139 |
 | T-150 way back: PR 166 e3aabac green, built by R93 without exception; round 2 (last) by a49aa2dd93fb0d7cf; then T-164 by a556f870c7a4bf320 | reviewer | a49aa2dd93fb0d7cf | claude/T-150-way-back | ../Gacha-RPG-T-150 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
