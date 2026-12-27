@@ -146,6 +146,7 @@
             "basicPowerBp": { "type": "integer", "minimum": 1 },
             "skillCancelsBasic": { "type": "boolean" },
             "healBp": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } },
+            "healPerSecondBp": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } },
             "skill": {
               "type": "object",
               "additionalProperties": false,

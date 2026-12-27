@@ -81,6 +81,8 @@ namespace Game.Config
         public bool SkillCancelsBasic { get; init; }
         /// <summary>The span of a heal, as a share of the target's health. For the validator. Null in versions from before the key.</summary>
         public IntRange? HealBp { get; init; }
+        /// <summary>The same for a heal that comes each second: one with durationMs, or on a passive.</summary>
+        public IntRange? HealPerSecondBp { get; init; }
         public ActionRules Skill { get; init; } = new ActionRules();
         public ActionRules Arts { get; init; } = new ActionRules();
         public ActionRules TrueArts { get; init; } = new ActionRules();

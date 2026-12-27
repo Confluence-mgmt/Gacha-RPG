@@ -97,6 +97,8 @@ namespace Game.Sim.FromConfig
             }
             Add(ref hash, action.Effects);
             hash.Add(action.EffectsAtTick);
+            // Only where it says something, so that every fight from before it was there keeps its number.
+            if (action.OnlyRevives) hash.Add(action.OnlyRevives);
         }
 
         private static void Add(ref StateHasher hash, EffectConfig[] effects)

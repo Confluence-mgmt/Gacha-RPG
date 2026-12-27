@@ -7,7 +7,8 @@ namespace Game.Sim.FromConfig
     {
         /// <param name="id">The number of the row. Two rows on one unit differ in it, also when they do the same.</param>
         /// <param name="isRaid">The fight has a boss of the Weekly Raid.</param>
-        public static EffectConfig Make(C.Effect row, int id, C.AppliedEffect applied, bool isPassive, bool isRaid = false)
+        /// <param name="isEnemy">An enemy does it, so whoever it hits has no break bar.</param>
+        public static EffectConfig Make(C.Effect row, int id, C.AppliedEffect applied, bool isPassive, bool isRaid = false, bool isEnemy = false)
         {
             EffectConfig effect = Kind(row, isRaid) with
             {
@@ -32,7 +33,7 @@ namespace Game.Sim.FromConfig
                 StackGroup = row.Stacks ? id : 0,
             };
             if (isPassive && effect.Target == EffectTarget.HitTarget) throw new ConfigToSimException("effect " + row.Id, "a passive hits nobody");
-            if (WhyNot(effect, isPassive) is { } reason) throw new ConfigToSimException("effect " + row.Id, reason);
+            if (WhyNot(effect, isPassive, isEnemy) is { } reason) throw new ConfigToSimException("effect " + row.Id, reason);
             // With 0 ticks it would end in the tick it came. And a row without an end belongs to a passive: on both, one would replace the other.
             if (row.DurationMs == null && !isPassive && NeedsTime(effect.Kind))
                 throw new ConfigToSimException("effect " + row.Id, "it needs \"durationMs\" on everything but a passive");
@@ -40,7 +41,7 @@ namespace Game.Sim.FromConfig
         }
 
         /// <summary>These would do nothing, or the opposite of what was meant, and nobody would be told.</summary>
-        private static string? WhyNot(EffectConfig effect, bool isPassive)
+        private static string? WhyNot(EffectConfig effect, bool isPassive, bool isEnemy)
         {
             bool forOthers = effect.Target == EffectTarget.HitTarget || effect.Target == EffectTarget.AllEnemies;
             switch (effect.Kind)
@@ -53,6 +54,19 @@ namespace Game.Sim.FromConfig
                     break;
                 case EffectKind.BreakBarCut:
                     return isPassive && effect.Target == EffectTarget.AllEnemies ? null : "only a passive can have it, for \"enemies\"";
+            }
+
+            bool onBar = effect.Kind == EffectKind.BreakDamage || effect.StatKind == StatKind.BreakDamageUp || effect.StatKind == StatKind.BreakDamageTakenUp;
+            if (isEnemy && onBar) return "an enemy fights units, and they have no break bar";
+            if (effect.Kind == EffectKind.StatBuff)
+            {
+                return effect.StatKind switch
+                {
+                    StatKind.BreakDamageTakenUp when !forOthers => "it is for \"hit\" or \"enemies\", nobody else has a break bar",
+                    StatKind.BreakDamageUp when forOthers => "it would help an enemy",
+                    StatKind.HealingUp when forOthers => "it would help an enemy",
+                    _ => null,
+                };
             }
 
             return effect.Kind switch
