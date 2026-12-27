@@ -1,0 +1,93 @@
+namespace Game.Config.Validator;
+
+/// <summary>money.json. A mistake here costs a player real money, so also a closed offer is held to it: what was bought may still arrive.</summary>
+internal sealed partial class LinkCheck
+{
+    [Check]
+    private void Money()
+    {
+        var offers = tables.MoneyOfferTable.All;
+        var open = offers.Where(o => o.Closed == null).ToList();
+        foreach (var (store, product) in new (string, Func<MoneyOffer, string>)[] { ("apple", o => o.Apple), ("google", o => o.Google) })
+            foreach (var same in offers.GroupBy(product, StringComparer.Ordinal))
+                foreach (var twice in same.Skip(1)) Bad("money", twice.Id, $"{store}: \"{same.Key}\" is also the product of {same.First().Id}");
+        foreach (var offer in offers) CheckOffer(offer);
+        foreach (var kind in new[] { OfferKind.MonthlyCard, OfferKind.StarterPack })
+            foreach (var second in open.Where(o => o.Kind == kind).Skip(1)) Bad("money", second.Id, $"is the second {Words(kind)} for sale, each player gets one");
+        Packs([.. open.Where(IsPack).OrderBy(o => o.Gives[0].Count).ThenBy(o => o.Id, StringComparer.Ordinal)]);
+        DirectPulls([.. open.Where(o => o is { Kind: OfferKind.DirectPull, Pull: not null })]);
+    }
+
+    private void CheckOffer(MoneyOffer o)
+    {
+        // Both stores have such a price for every dollar. Any other one is a slip of the finger.
+        if (o.UsCents % 100 != 99) Bad("money", o.Id, $"usCents: {o.UsCents} does not end in 99 cents");
+        void Only(string key, bool there, OfferKind kind) { if (there != (o.Kind == kind)) Bad("money", o.Id, $"{key}: is only and always at a {Words(kind)}"); }
+        Only("pull", o.Pull != null, OfferKind.DirectPull);
+        Only("daily", o.Daily != null, OfferKind.MonthlyCard);
+        Only("choiceOf", o.ChoiceOf.Count > 0, OfferKind.StarterPack);
+        if (o.FirstDouble && o.Kind != OfferKind.CrystalPack) Bad("money", o.Id, "firstDouble: is only for crystal packs");
+        // The key that closes it for children and in some countries.
+        if (o.Kind == OfferKind.DirectPull && !o.Random) Bad("money", o.Id, "random: it is a pull, so its content is random");
+        if (o.Kind != OfferKind.DirectPull && o.Random) Bad("money", o.Id, "random: nothing in it is random");
+
+        if (o.Kind == OfferKind.DirectPull && o.Gives.Count > 0) Bad("money", o.Id, "gives: a direct pull gives its pull and nothing else");
+        if (o.Kind is OfferKind.CrystalPack or OfferKind.MonthlyCard && !(o.Gives.Count == 1 && AreCrystals(o.Gives[0]))) Bad("money", o.Id, $"a {Words(o.Kind)} gives crystals and nothing else");
+        if (o.Kind == OfferKind.StarterPack && o.Gives.Count == 0) Bad("money", o.Id, "gives: is missing");
+        Once("money", o.Id, o.Gives.Select(gain => gain.Id ?? ""));
+        foreach (var gain in o.Gives)
+        {
+            CheckReward("money", o.Id, gain);
+            var useless = gain.Kind == RewardKind.Material ? tables.MaterialTable.TryFindById(gain.Id ?? "", out var material) && material.Unspendable != null
+                : tables.CurrencyTable.TryFindById(gain.Id ?? "", out var currency) && currency.Unspendable != null;
+            if (useless && o.Closed == null) Bad("money", o.Id, $"sells {gain.Id}, which nobody can use");
+            if (gain.Kind == RewardKind.Currency && tables.CurrencyTable.TryFindById(gain.Id ?? "", out var its) && its.Kind == CurrencyKind.Event) Bad("money", o.Id, $"{gain.Id} is the currency of an event, which ends");
+        }
+        foreach (var id in o.ChoiceOf)
+        {
+            Need("money", o.Id, Exists(RewardKind.Unit, id), $"unit \"{id}\"");
+            if (!Exists(RewardKind.Unit, id)) continue;
+            if (TierOf(RewardKind.Unit, id) is not Tier.Star5 and var tier) Bad("money", o.Id, $"{id} is {tier}, the ticket is for 5-star units");
+            if (o.Closed == null && tables.BannerTable.All.FirstOrDefault(b => b.Kind == BannerKind.Limited && b.Featured == id) is { } banner) Bad("money", o.Id, $"{id} is the featured unit of {banner.Id}, which is won only there");
+        }
+    }
+
+    /// <summary>From the smallest to the biggest: each costs more and is no worse for each crystal.</summary>
+    private void Packs(IReadOnlyList<MoneyOffer> packs)
+    {
+        foreach (var (small, big) in packs.Zip(packs.Skip(1)))
+        {
+            if (big.UsCents <= small.UsCents) Bad("money", big.Id, $"costs no more than {small.Id}, which gives no more crystals");
+            else if ((long)big.UsCents * small.Gives[0].Count > (long)small.UsCents * big.Gives[0].Count) Bad("money", big.Id, $"is worse for each crystal than {small.Id}");
+        }
+    }
+
+    /// <summary>Spec 11.4 and 18.4: a pull can be bought directly on every banner, and it is the same pull as the one for crystals.</summary>
+    private void DirectPulls(IReadOnlyList<MoneyOffer> pulls)
+    {
+        foreach (var banner in tables.BannerTable.All)
+        {
+            var sizes = new Dictionary<int, int> { [1] = banner.CrystalsSingle, [banner.MultiCount] = banner.CrystalsMulti };
+            foreach (var offer in pulls)
+            {
+                if (!sizes.TryGetValue(offer.Pull!.Count, out var crystals)) Bad("money", offer.Id, $"{banner.Id} has no {offer.Pull.Count} pulls at once");
+                else if (crystals != offer.Pull.WorthCrystals) Bad("money", offer.Id, $"pull.worthCrystals: is {offer.Pull.WorthCrystals}, {banner.Id} wants {crystals}");
+            }
+            foreach (var count in sizes.Keys)
+                if (pulls.Count(o => o.Pull!.Count == count) is not 1 and var found)
+                    Bad("money", "offers", found == 0 ? $"nobody can buy {count} pulls directly on {banner.Id}" : $"{found} offers sell {count} pulls directly");
+        }
+    }
+
+    private bool IsPack(MoneyOffer o) => o.Kind == OfferKind.CrystalPack && o.Gives.Count == 1 && AreCrystals(o.Gives[0]);
+
+    private bool AreCrystals(Reward gain) => gain.Kind == RewardKind.Currency && tables.CurrencyTable.TryFindById(gain.Id ?? "", out var its) && its.Kind == CurrencyKind.Crystals;
+
+    private static string Words(OfferKind kind) => kind switch
+    {
+        OfferKind.CrystalPack => "crystal pack",
+        OfferKind.DirectPull => "direct pull",
+        OfferKind.MonthlyCard => "monthly card",
+        _ => "starter pack",
+    };
+}

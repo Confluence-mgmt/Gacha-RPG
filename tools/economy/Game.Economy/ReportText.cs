@@ -105,7 +105,7 @@ public static class ReportText
         Line("- What a stage drops, what a unit costs, when something opens: all of that is asked of the server's own rules.");
         Line($"- Most fights are not played but rolled. A player only enters a stage when his team is as strong as the stage asks for, and then wins as often as `tools/balance` promises: {outcome.Rules.Config.Combat.Difficulty!.Limits.CarefulWinBp / 100}% by hand, {outcome.Rules.Config.Combat.Difficulty.Limits.AutoWinBp / 100}% on auto. At the first visit to a boss the real fights above can be won less often than that, so the first days there may be a little too kind.");
         Line("- The others in a room, in the Arena and in the guild are only assumed. In the Arena everybody meets somebody as strong as himself.");
-        Line("- Mails, gifts of friends and crafting are left out. The packs for money stand in `players.json`, because the config has none yet.");
+        Line("- Mails, gifts of friends and crafting are left out. What players buy with money stands in `players.json`, with the crystals of `config/money.json`.");
         return text.ToString();
 
         void Line(string line = "") => text.Append(line).Append('\n');
