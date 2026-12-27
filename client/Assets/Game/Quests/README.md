@@ -14,6 +14,8 @@ How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFER
 - The config has stages and chapters, no places. `Stages.cs` deals the Normal stages of a chapter to five places in their order, each with its Hard ones. The names stand in `strings/text/quests.en.json`.
 - `QuestFight` builds the fight from the answer and compares the fingerprint. Another one: it gives the fight back at once, with the energy.
 - Before the energy sheet offers anything it asks for an open fight: giving that one up brings its energy back. It closes by itself when there is enough.
+- An answer to Battle that finds the player on another page opens nothing there. Its fight stays open. When it says that an older one was closed, the page with Battle
+  and the lists tell him as soon as he is back (`QuestFight.TellOfTheOld`). It is kept as long as the app runs, not on the phone.
 - While the Battle scene loads `LeavingPopUp` takes every tap.
 - `QuestFight.Now` is the open fight of this player. `Results/` sends its end with the `Token`. A fight that was left stays open, and the next Battle asks: go on or give up.
 - Auto ticked: no settings go along, and each unit fights as a new one does (the server keeps none of the player yet). Not ticked: all modes are Off for this fight.

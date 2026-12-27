@@ -274,12 +274,50 @@ namespace Game.Client.Tests
             Assert.AreEqual(0, run.Code, run.Text);
             StringAssert.IsMatch(@"(?s)Game\.A\.Tests began no test within 2s\. Its stacks:.*of a living process.*\nunity: it hung by itself before any test, so it starts once more\n", run.Text);
             Assert.AreEqual(2, run.Calls.Count(c => c == one));
+            // Seen on the page of the green run too: who only looks for red would never know how often it happens.
+            Assert.AreEqual(1, run.Text.Split('\n').Count(l => l.StartsWith("::warning::", StringComparison.Ordinal)), run.Text);
+            StringAssert.IsMatch(@"\n::warning::Unity hung before any test of PlayMode-(Pictures-)?Game\.A\.Tests and was started once more\n", run.Text);
             CollectionAssert.Contains(run.Left.Keys, one.Replace(' ', '-').Replace("Game.A.Tests-Pictures", "Pictures-Game.A.Tests") + "-again1.xml");
 
             var twice = Run(one.Replace(' ', '-'), Good, 0, screen: pictures ? "" : null, early: 2);
             Assert.AreEqual(1, twice.Code, "only once: " + twice.Text);
             Assert.AreEqual(2, twice.Calls.Count(c => c == one));
             if (!pictures) Assert.AreEqual("PlayMode Game.B.Tests", twice.Calls.Last(), "and the next has its turn");
+        }
+
+        /// <summary>Two minutes are the limit until the first test begins, not for the tests.</summary>
+        [Test]
+        public void AUnityThatHasBegunATestMayTakeLonger()
+        {
+            var run = Run("PlayMode-Game.A.Tests", Good, 0, slow: 5);
+            Assert.AreEqual(0, run.Code, run.Text);
+            Assert.AreEqual(1, run.Calls.Count(c => c == "PlayMode Game.A.Tests"));
+            StringAssert.DoesNotContain("began no test", run.Text);
+            StringAssert.DoesNotContain("::warning::", run.Text);
+        }
+
+        /// <summary>The second start is for the one that hung: it neither heals nor repeats the red tests of the next assembly.</summary>
+        [Test]
+        public void ARedAssemblyAfterAHangStaysRed()
+        {
+            var run = Run("PlayMode-Game.A.Tests", Good, 0, early: 1, red: "PlayMode-Game.B.Tests");
+            Assert.AreEqual(1, run.Code, run.Text);
+            Assert.AreEqual(2, run.Calls.Count(c => c == "PlayMode Game.A.Tests"));
+            Assert.AreEqual(1, run.Calls.Count(c => c == "PlayMode Game.B.Tests"));
+            StringAssert.Contains("it broke", run.Text);
+        }
+
+        /// <summary>After the last moment for a new call nothing starts once more either: the licence has to go back.</summary>
+        [Test]
+        public void ItDoesNotStartOnceMoreWhenItIsLate()
+        {
+            const string One = "PlayMode Game.A.Tests Pictures";
+            var run = Run(One.Replace(' ', '-'), Good, 0, screen: "", early: 1, first: 12, latest: 10);
+            Assert.AreEqual(1, run.Code, run.Text);
+            StringAssert.Contains("began no test within 12s", run.Text);
+            Assert.AreEqual(1, run.Calls.Count(c => c == One));
+            StringAssert.DoesNotContain("it starts once more", run.Text);
+            StringAssert.DoesNotContain("::warning::", run.Text);
         }
 
         /// <summary>
@@ -414,7 +452,7 @@ namespace Game.Client.Tests
         /// mode: the call that the test is about, such as EditMode or PlayMode-Game.A.Tests. PlayMode means both assemblies. hangs: names of
         /// tests of Game.A, and the first of them that is not filtered out hangs. assets: with the assemblies of the real project.
         /// </summary>
-        private static (int Code, string Text, Dictionary<string, string> Left, string[] Calls, string[] Ways) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", string hangs = "", bool assets = false, string? screen = null, byte[]? picture = null, bool draws = true, string? signal = null, string how = "", int limit = 0, int latest = 1620, int early = 0)
+        private static (int Code, string Text, Dictionary<string, string> Left, string[] Calls, string[] Ways) Run(string mode, string? report, int unity, string? filter = null, string secret = "", string log = "", string hangs = "", bool assets = false, string? screen = null, byte[]? picture = null, bool draws = true, string? signal = null, string how = "", int limit = 0, int latest = 1620, int early = 0, int first = 2, int slow = 0, string red = "")
         {
             var temp = Directory.CreateTempSubdirectory("client-unity-").FullName;
             try
@@ -452,6 +490,7 @@ namespace Game.Client.Tests
                 else File.WriteAllText(temp + "/client/ci/redact.py", filter);
                 File.WriteAllText(temp + "/client/ci/versions.sh", $"UNITY_ROOT={temp}/unity\n");
                 File.WriteAllText(temp + "/good.xml", Good);
+                File.WriteAllText(temp + "/bad.xml", Bad);
                 if (report != null) File.WriteAllText(temp + "/report.xml", report);
                 File.WriteAllText(temp + "/log", "pretend log, no error\n" + log + "\n");
                 // Everything is well, except in the one run that the test is about.
@@ -469,7 +508,9 @@ echo ""$name"" >> {temp}/starts
 if [ $mode = PlayMode ] && [ $name = {mode} ] && [ $(grep -cxF ""$name"" {temp}/starts) -le {early} ]; then echo on the way > ""$log""; exec sleep 300; fi
 cat {temp}/log > ""$log""
 [ ""$way"" = -nographics ] || printf '%s\n' '    Renderer: pretend llvmpipe' 'pictures time: 1 s drawing' 'pictures time: 2 s drawing' >> ""$log""
+if [ ""$name"" = ""{red}"" ]; then cat {temp}/bad.xml > ""$xml""; exit 2; fi
 if [ $name != {mode} ] && [ $mode != {mode} ]; then [ $mode = settings ] || cat {temp}/good.xml > ""$xml""; exit 0; fi
+[ {slow} = 0 ] || [ $mode = settings ] || {{ echo ""test begins: Game.A.Slow"" >> ""$log""; sleep {slow}; }}
 for test in {hangs}; do
   case ""$without"" in *""$test(""*) ;; *) echo ""test begins: Game.A.$test"" > ""$log""; cat {temp}/log >> ""$log""; {(how == "deaf" ? "trap '' TERM;" : "")} echo $$ > {temp}/hangs; exec sleep 300;; esac
 done
@@ -491,7 +532,7 @@ exit {unity}
                 // GitHub gives it 10 s after the signal, this busy machine 30. What it prints goes to a file: a leftover would hold a pipe open, and
                 // whoever reads that would wait for the leftover.
                 var cut = signal == null ? "" : $"( for _ in $(seq 600); do [ -s {temp}/hangs ] && break; sleep 0.1; done; sleep {(how == "stacks" ? 4 : 1)}; kill -{signal} $$; for _ in $(seq 300); do kill -0 $$ || exit; sleep 0.1; done; kill -9 $$ ) > {temp}/cut 2>&1 & ";
-                var (code, text) = ClientFolder.Run("bash", "", new() { ["UNITY_PASSWORD"] = secret, ["UNITY_LIMIT"] = seconds.ToString(), ["UNITY_LATEST"] = latest.ToString(), ["UNITY_FIRST"] = early > 0 ? "2" : "120", ["PATH"] = path, ["DISPLAY"] = "" },
+                var (code, text) = ClientFolder.Run("bash", "", new() { ["UNITY_PASSWORD"] = secret, ["UNITY_LIMIT"] = seconds.ToString(), ["UNITY_LATEST"] = latest.ToString(), ["UNITY_FIRST"] = early > 0 || slow > 0 ? first.ToString() : "120", ["PATH"] = path, ["DISPLAY"] = "" },
                     "-c", $"{cut}exec bash {temp}/client/ci/unity-tests.sh{(screen == null ? "" : " pictures")}{(signal == null ? "" : $" > {temp}/shown 2>&1")}");
                 if (signal != null) text = File.ReadAllText(temp + "/shown") + ClientFolder.Run("bash", "", null, "-c", $"kill -0 $(cat {temp}/hangs) 2> /dev/null && {{ echo Unity lives on; kill -9 $(cat {temp}/hangs); }} || echo Unity is gone").Text;
                 string[] Told(string file) => File.Exists(temp + "/" + file) ? File.ReadAllLines(temp + "/" + file) : Array.Empty<string>();
