@@ -413,7 +413,10 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         var now = await player.Phone.MyNameAsync();
         Assert.Equal((NameBook.None, null, Hateful), (now.Name, now.Refused, (await twin.Phone.MyNameAsync()).Name));
         Assert.DoesNotContain("Take the name away", (await browser.FindAsync(player.Id.ToString())).Text);
+        var clock = server.Services.GetRequiredService<DailyKnobs>();
+        clock.Now = null; // a notice has the time of the database, and the job goes by days
         await server.Job().TellAsync(default);
+        clock.Now = PrivacySamples.Now;
         Assert.Equal(player.Id, await ScalarAsync<Guid>(database, "SELECT string_agg(player_id::text, ',')::uuid FROM mail WHERE reason = 'Admin.NameReset'"));
         // Gone from the table, and from the log of the page. The first answer to the own request keeps it for some days, for the player alone.
         await twin.Phone.NameAsync("Bertram");
