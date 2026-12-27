@@ -30,7 +30,7 @@ screen.WhenReady(() => Build(screen));   // at once, or when the fight is loaded
 
 | Question | Answer |
 |---|---|
-| Where does a unit stand on the screen? | `fight.Place(screen.Layout, fight.Figures[i])`: feet, head, width, height, in units of the canvas from its top left. `i` is the place in `BattleState.Units`, so `Figures[event.Target]` was hit. `figure.OpacityAt(fight.Clock.Time)` is 0 when it is not there. The party keeps almost to the rows of the start, so two of them are always 52 pixels apart in depth, in every fight: only in the picture, `State` has the real place |
+| Where does a unit stand on the screen? | `fight.Place(screen.Layout, fight.Figures[i])`: feet, head, width, height, in units of the canvas from its top left. `i` is the place in `BattleState.Units`, so `Figures[event.Target]` was hit. `figure.OpacityAt(fight.Clock.Time)` is 0 when it is not there. A team waits further apart than in the sim (`Logic/Stands.cs`) and keeps almost to its rows, so in depth two of them are always at least 48 pixels apart, in every fight (56 where no team stands on the other side). That is only in the picture, `State` has the real place. Whoever has walked 4.5 units, or has an enemy within 2.5, is drawn there: from 9 units on he goes there step by step, no faster than he walks (in the Arena up to 1.5 times), so the picture never swaps the sides of two who fight (`SidesTests`) |
 | Where may I put things? | `screen.Layout`: the field ends at `FieldHeight`, everything below is free. Ask in each picture, a tablet can be turned into a window of another size. `frame.Menu` begins at the top of the safe area, the canvas at the top of the screen |
 | What happened? | `fight.Ticked`: after each tick, with `fight.Events` and `fight.State` of just this tick. At 2x there are two in one picture, so do not look in Update |
 | Which hits are shown now? | `fight.Strikes`, with the time since when |
@@ -53,11 +53,28 @@ A tap during a moment is kept and counts in the first tick after it.
 
 Layers: `frame.Background` and `frame.Menu` lie over the figures. The sorting orders of the sprites are the constants at the top of `BattleStage.cs`.
 
+## How large figures are (rulings R66, R75, R77)
+
+One pixel of the art is `FieldLayout.ArtPixel` = 2 units of the canvas, for every hero, enemy and boss in every row: two pixels of the glass at 1080 wide,
+1.33 at 720 and 2.39 at 1290. So a figure has the same share of the screen on every phone. Nobody is smaller because he stands further back: his place, the
+order and the shadow say that. Large bodies have more rows. `Logic/Body.cs` has the numbers of `art-src/units/<unit>/figure.json`; **a new `figure.json` that is not
+104 rows on 256 x 256 needs a line there**, and `FieldTests.FrameOfR66` says so. `BattleStage` puts the feet on whole pixels of the glass, also while somebody walks.
+
+The material of the art is `Shaders/Resources/Figures.shader`: enlarged by the next whole number, then brought to size with an edge of less than one pixel.
+Whatever filter a texture has, it reads only the middles of its pixels. The same steps stand in `Logic/PixelFilter.cs`, where dotnet tests them: change both.
+
+**Nobody hides another.** `Logic/Stands.cs` has the places of a team before it goes to fight, only for the picture. `FieldTests.NobodyIsCutOff` puts every finished
+hero in every place of every kind of wave: wholly on the glass, at most a third of him hidden, never the face. It reads `Tests/Logic/silhouettes.json`; after a new
+figure run `Tests/silhouettes.py`. The same limits hold for the eight figures in the Arena: `FieldTests.TwoTeamsFaceEachOther`.
+
+`FigurePlace.Scale` is for pixels of the art, `PlainScale` for those of a stand-in's frame of 384 (a boss 768).
+
 ## For the art (T-034)
 
 Set `BattleLooks.Art` in the Register method of a feature. `Make(figure, holder)` puts sprites under the holder and returns who shows them. Null: no
 art for this one, it stays a plain shape. The holder stands at the feet with the right size and side, if a sprite has 100 pixels per unit, its pivot
-at the feet (192, 344 from the top of 384 x 384, twice that for a boss) and looks to the left. `FigureShot.Pose` has the names of
+at the feet (`figure.Body.FeetX`, `FeetY`, from the top left of its picture) and looks to the left. The sprites that are there when `Make` returns get the
+material of the figures; one that comes later takes `sharedMaterial` from them. `FigureShot.Pose` has the names of
 `animation.json` (`Poses.Name`), `Ticks` counts 30 a second since the pose began. A frame at 24 a second is `Ticks / 30 * 24`: then the picture
 of the hit falls on the tick of the hit.
 

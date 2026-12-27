@@ -21,7 +21,8 @@ A new speaker is one more entry under `speakers`: his element, and his picture i
 `height` are its size on a screen 1080 wide, `middle` says how far from its left edge the body stands. Without a picture the sign of the element and the name stand there.
 
 **Names.** A unit of `config/units.json` has the name that every screen calls it. For anybody else `story.name.[id]` is a stopgap. When he becomes a unit,
-`SceneTests.NobodyHasTwoNames` is red until that line is gone. Dorrin (`u07`) is such a case today.
+`SceneTests.NobodyHasTwoNames` is red until that line is gone. Dorrin (`u07`) is such a case today. A boss points at his
+name as an enemy, `{name:enemy.…}`, so it also stands in one place.
 
 ## When it comes
 

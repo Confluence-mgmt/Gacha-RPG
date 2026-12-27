@@ -160,7 +160,7 @@ namespace Game.Equip.Tests
             Assert.AreEqual("3", menu.Part("Line/0/Then").Text);
             menu.Tap("Main");
             menu.Pass(300);
-            StringAssert.Contains("2 x Clapper Spear", Says(menu));
+            StringAssert.Contains("2 x Breach Spear", Says(menu));
             StringAssert.Contains("level 4", Says(menu));
             StringAssert.Contains("2 breaks", Says(menu));
             Assert.AreEqual(0, Count(menu, "LimitBreakItem"));
@@ -240,7 +240,7 @@ namespace Game.Equip.Tests
 
             menu.Tap("Card/0");
             menu.Pass(1000);
-            Assert.AreEqual("Warding Bell", menu.Part("Title").Text);
+            Assert.AreEqual("Warding Seal", menu.Part("Title").Text);
             Assert.AreEqual("1/10", menu.Part("Level").Text);
             Assert.AreEqual("41", menu.Part("Value/1").Text);
             Assert.IsNotEmpty(menu.Part("Skill/Words").Text!);

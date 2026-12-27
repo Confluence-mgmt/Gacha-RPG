@@ -1,0 +1,55 @@
+using System;
+using System.Collections.Generic;
+
+namespace Game.BattleView
+{
+    /// <summary>
+    /// How large one body is drawn, in pixels of its art (rulings R66, R77). Large ones have more rows, never larger pixels. The numbers are
+    /// those of art-src/units/{unit}/figure.json, and FieldTests.FrameOfR66 says when a unit is missing here or differs.
+    /// </summary>
+    public readonly struct Body : IEquatable<Body>
+    {
+        // A stand-in is 260 pixels high in its frame of 384, a boss 520 in 768: PlainLooks.
+        private const float PlainRows = 260, PlainBossRows = 520;
+
+        /// <summary>A usual hero, and whoever has no picture yet.</summary>
+        public static readonly Body Normal = new Body(104, 256, 128, 232, false);
+
+        /// <summary>A boss without a picture. How bosses are made is decided in T-033; until then half the field wide, as design add-on 6.2 says.</summary>
+        private static readonly Body Boss = new Body(182, 320, 160, 296, true);
+
+        private static readonly Body Big = new Body(110, 256, 128, 232, false);
+
+        private static readonly Dictionary<string, Body> Others = new Dictionary<string, Body>
+        {
+            ["u04"] = new Body(136, 256, 128, 232, false), // the breaker
+            ["u07"] = new Body(146, 320, 160, 296, false), // the tank
+            ["u10"] = Big,
+            ["u14"] = Big,
+        };
+
+        private Body(int rows, int frame, int feetX, int feetY, bool isBoss) => (Rows, Frame, FeetX, FeetY, IsBoss) = (rows, frame, feetX, feetY, isBoss);
+
+        /// <summary>From head to foot, without the weapon.</summary>
+        public int Rows { get; }
+
+        /// <summary>How wide and high the picture is.</summary>
+        public int Frame { get; }
+
+        /// <summary>The ground between the feet, from the top left of the picture.</summary>
+        public int FeetX { get; }
+        public int FeetY { get; }
+
+        public bool IsBoss { get; }
+
+        /// <summary>Pixels of the art for each pixel of a stand-in's frame, so that a stand-in is as high as the figure that comes.</summary>
+        public float PlainScale => Rows / (IsBoss ? PlainBossRows : PlainRows);
+
+        /// <param name="id">The row in the config.</param>
+        public static Body Of(string id, bool isBoss) => Others.TryGetValue(id, out var body) ? body : isBoss ? Boss : Normal;
+
+        public bool Equals(Body other) => (Rows, Frame, FeetX, FeetY, IsBoss) == (other.Rows, other.Frame, other.FeetX, other.FeetY, other.IsBoss);
+        public override bool Equals(object? obj) => obj is Body other && Equals(other);
+        public override int GetHashCode() => HashCode.Combine(Rows, Frame, FeetX, FeetY, IsBoss);
+    }
+}

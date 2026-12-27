@@ -22,6 +22,7 @@ namespace Game.BattleView
         private static readonly Color BarBack = new Color(0.05f, 0.06f, 0.09f), Ours = new Color(0.45f, 0.86f, 0.46f), Theirs = new Color(0.93f, 0.36f, 0.32f);
 
         private readonly PlainPictures _pictures;
+        private readonly Material _pixels;
         private readonly Camera _camera;
         private readonly Transform _root;
         private readonly SpriteRenderer _far, _ground, _below, _dark, _line, _start, _last, _mark;
@@ -49,8 +50,10 @@ namespace Game.BattleView
             _far.color = Far;
             _ground.color = Ground;
             _below.color = Below;
+            // Lies in Resources, so every build has it.
+            _pixels = new Material(Resources.Load<Shader>("Figures"));
             _shown = new Shown[fight.Figures.Count];
-            for (var i = 0; i < _shown.Length; i++) _shown[i] = new Shown(fight.Figures[i], pictures, _root);
+            for (var i = 0; i < _shown.Length; i++) _shown[i] = new Shown(fight.Figures[i], pictures, _pixels, _root);
             for (var i = 0; i < _hits.Length; i++) _hits[i] = (pictures.Put("Hit", _root, pictures.Dot, Hits), pictures.Put("Line", _root, pictures.Bar, Hits));
         }
 
@@ -89,7 +92,11 @@ namespace Game.BattleView
             DrawWay(time);
         }
 
-        public void Dispose() => _pictures.Dispose();
+        public void Dispose()
+        {
+            _pictures.Dispose();
+            UnityEngine.Object.Destroy(_pixels);
+        }
 
         private void Draw(Shown one, double time)
         {
@@ -108,7 +115,8 @@ namespace Game.BattleView
 
             // The party walks in from its own side. Only here: whoever asks Fight.Place gets where it really stands.
             var place = _fight.Place(_layout, figure);
-            var feet = At(place.X + figure.AsideX + (withLight ? WalkIn * (1 - arrival) * (1 - arrival) : 0), place.FeetY + figure.AsideY);
+            var (feetX, feetY) = FieldLayout.OnPixels(place.X + figure.AsideX + (withLight ? WalkIn * (1 - arrival) * (1 - arrival) : 0), place.FeetY + figure.AsideY, _camera.pixelHeight / _layout.Height);
+            var feet = At(feetX, feetY);
             one.Holder.localPosition = feet;
             one.Holder.localScale = new Vector3(place.Flipped ? -place.Scale : place.Scale, place.Scale, 1);
             one.Look.Show(new FigureShot(withLight ? Pose.Move : figure.Pose, (float)Math.Max(0, late - figure.PoseSince), figure.IsHelpless, opacity, Figures + place.Order));
@@ -200,12 +208,15 @@ namespace Game.BattleView
 
         private sealed class Shown
         {
-            public Shown(Figure figure, PlainPictures pictures, Transform root)
+            public Shown(Figure figure, PlainPictures pictures, Material pixels, Transform root)
             {
                 Figure = figure;
                 Holder = new GameObject(figure.Id).transform;
                 Holder.SetParent(root, false);
-                Look = BattleLooks.Art?.Make(figure, Holder) ?? new PlainFigure(pictures, figure, Holder);
+                var art = BattleLooks.Art?.Make(figure, Holder);
+                if (art != null)
+                    foreach (var part in Holder.GetComponentsInChildren<SpriteRenderer>(true)) part.sharedMaterial = pixels;
+                Look = art ?? new PlainFigure(pictures, figure, Holder);
                 Shadow = pictures.Put("Shadow", root, pictures.Dot, Shadows);
                 Light = pictures.Put("Light", root, pictures.Dot, Shadows + 1);
                 BarBack = pictures.Put("Bar", root, pictures.Bar, Bars);
