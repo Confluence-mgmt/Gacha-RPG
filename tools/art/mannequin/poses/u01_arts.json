@@ -1,0 +1,86 @@
+{
+ "hero": "u01",
+ "step": "Arts",
+ "action": "rests the great sword on her shoulder",
+ "feeling": "cool, sure of herself",
+ "gaze": "us",
+ "camera": {
+  "look": [
+   0.4,
+   2.9,
+   0
+  ],
+  "wide": 13.5,
+  "lens": 85,
+  "below": 3,
+  "roll": 0
+ },
+ "hips": {
+  "turn": -14,
+  "lean": 0,
+  "side": -7
+ },
+ "chest": {
+  "turn": -8,
+  "lean": -3,
+  "side": 13
+ },
+ "head": {
+  "turn": -8,
+  "lean": -5,
+  "side": -13
+ },
+ "shoulders": {
+  "L": {
+   "up": 3,
+   "front": 4
+  },
+  "R": {
+   "up": -2,
+   "front": 4
+  }
+ },
+ "weapon": {
+  "at": [
+   -2.9,
+   -0.6,
+   1.7
+  ],
+  "points": [
+   0.86,
+   0.45,
+   -0.42
+  ],
+  "flat": [
+   -0.3,
+   0.3,
+   1
+  ]
+ },
+ "hands": {
+  "R": {
+   "job": "shaft",
+   "along": 0.1,
+   "elbow": 15
+  },
+  "L": {
+   "job": "hip",
+   "elbow": 80
+  }
+ },
+ "legs": {
+  "R": {
+   "front": 6,
+   "out": 6,
+   "turn": 10,
+   "knee": 8
+  },
+  "L": {
+   "front": 0,
+   "out": 10,
+   "turn": 10,
+   "knee": 2
+  }
+ },
+ "cut": "thigh"
+}

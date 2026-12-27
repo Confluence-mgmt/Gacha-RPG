@@ -1,0 +1,87 @@
+{
+ "hero": "u01",
+ "step": "Super Arts",
+ "action": "lifts the burning blade over everything for the last blow",
+ "feeling": "calm, merciless",
+ "gaze": "us",
+ "camera": {
+  "look": [
+   0,
+   4.4,
+   0
+  ],
+  "wide": 17,
+  "lens": 85,
+  "below": 12,
+  "roll": -5
+ },
+ "hips": {
+  "turn": -16,
+  "lean": -6,
+  "side": -4
+ },
+ "chest": {
+  "turn": 30,
+  "lean": -12,
+  "side": 4
+ },
+ "head": {
+  "turn": 0,
+  "lean": 14,
+  "side": -6
+ },
+ "shoulders": {
+  "L": {
+   "up": 22,
+   "front": 4
+  },
+  "R": {
+   "up": 24,
+   "front": 4
+  }
+ },
+ "weapon": {
+  "at": [
+   0.7,
+   3.6,
+   0.9
+  ],
+  "points": [
+   -0.72,
+   0.69,
+   -0.12
+  ],
+  "flat": [
+   0,
+   0.2,
+   1
+  ]
+ },
+ "hands": {
+  "R": {
+   "job": "shaft",
+   "along": 0.5,
+   "elbow": 120
+  },
+  "L": {
+   "job": "shaft",
+   "along": -0.5,
+   "elbow": 120
+  }
+ },
+ "legs": {
+  "R": {
+   "front": 14,
+   "out": 20,
+   "turn": 20,
+   "knee": 18
+  },
+  "L": {
+   "front": 0,
+   "out": 18,
+   "turn": 18,
+   "knee": 4
+  }
+ },
+ "cut": "thigh"
+}

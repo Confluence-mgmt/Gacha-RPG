@@ -1,0 +1,91 @@
+{
+ "hero": "u01",
+ "step": "True Arts",
+ "action": "tears the great sword up through the picture",
+ "feeling": "wild joy",
+ "gaze": [
+  -30,
+  3,
+  22
+ ],
+ "camera": {
+  "look": [
+   -1.6,
+   2.6,
+   0
+  ],
+  "wide": 14.5,
+  "lens": 85,
+  "below": 6,
+  "roll": -8
+ },
+ "hips": {
+  "turn": 30,
+  "lean": -4,
+  "side": 10
+ },
+ "chest": {
+  "turn": -62,
+  "lean": 12,
+  "side": -2
+ },
+ "head": {
+  "turn": -36,
+  "lean": 6,
+  "side": 8
+ },
+ "shoulders": {
+  "L": {
+   "up": 4,
+   "front": 18
+  },
+  "R": {
+   "up": 6,
+   "front": 4
+  }
+ },
+ "weapon": {
+  "at": [
+   -1.5,
+   -2.7,
+   2.9
+  ],
+  "points": [
+   -0.72,
+   0.69,
+   0.05
+  ],
+  "flat": [
+   0.1,
+   0,
+   1
+  ]
+ },
+ "hands": {
+  "R": {
+   "job": "shaft",
+   "along": 0.5,
+   "elbow": 40
+  },
+  "L": {
+   "job": "shaft",
+   "along": -0.5,
+   "elbow": 30
+  }
+ },
+ "legs": {
+  "R": {
+   "front": 24,
+   "out": 26,
+   "turn": 20,
+   "knee": 35
+  },
+  "L": {
+   "front": -8,
+   "out": 16,
+   "turn": 15,
+   "knee": 6
+  }
+ },
+ "cut": "thigh"
+}

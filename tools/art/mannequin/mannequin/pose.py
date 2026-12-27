@@ -1,0 +1,342 @@
+"""From the few numbers of a pose file to every bone. No mesh and no Blender is needed here.
+
+Left and right are hers. x to her left (the right of the picture when she faces us), y up, z towards us.
+"""
+import numpy as np
+
+from .turns import about, between, body_turn, frame, part, swing, turned_about, unit, vector
+
+SPINE = {"spine05": .10, "spine04": .20, "spine03": .25, "spine02": .25, "spine01": .20}
+NECK = {"neck01": .3, "neck02": .25, "neck03": .25, "head": .2}
+PALM = .15    # half the thickness of a palm
+FINGER = .085  # half the thickness of a finger
+SLANT = 20     # degrees a shaft lies slanted in the hand
+CURL = (92, 105, 70)  # as far as the three joints of a finger close
+
+
+class Skeleton:
+    def __init__(self, facts):
+        self.facts = facts
+        self.head = {n: np.array(b["head"]) for n, b in facts["bones"].items()}
+        self.tail = {n: np.array(b["tail"]) for n, b in facts["bones"].items()}
+        self.parent = {n: b["parent"] for n, b in facts["bones"].items()}
+        self.names = list(self.head)
+        self.hand = {s: self._hand(s) for s in "LR"}
+
+    def _hand(self, s):
+        wrist = self.head[f"wrist.{s}"]
+        roots = [self.head[f"finger{i}-1.{s}"] for i in range(2, 6)]
+        reach = unit(np.mean(roots, 0) - wrist)
+        across = unit(roots[0] - roots[3])  # from the little finger to the index
+        palm = unit(np.cross(reach, across))
+        if palm @ (np.array(self.facts["tips"][f"1.{s}"]) - wrist) < 0:
+            palm = -palm
+        across = unit(across - palm * (across @ palm))
+        # A shaft lies a little diagonally in a hand, from the root of the index to the heel of the palm.
+        lies = unit(across * np.cos(np.radians(SLANT)) + reach * np.sin(np.radians(SLANT)))
+        return {"wrist": wrist, "roots": roots, "reach": reach, "palm": palm, "across": across, "lies": lies}
+
+
+class Pose:
+    """turn[bone] and move[bone] carry a point of the body at rest to its place: turn @ point + move."""
+
+    def __init__(self, skeleton, told, weapon=None):
+        self.bones, self.told, self.weapon = skeleton, told, weapon
+        self.turn, self.move, self.own = {}, {}, {}
+        self.notes = {}
+        hips = body_turn(**told.get("hips", {}))
+        self.own["root"] = hips
+        chest = body_turn(**told.get("chest", {}))
+        for name, share in SPINE.items():
+            self.own[name] = part(chest, share)
+        self._spread()
+        want = body_turn(**told.get("head", {}))
+        rest = self.turn["spine01"].T @ want
+        for name, share in NECK.items():
+            self.own[name] = part(rest, share)
+        self._spread()
+        self.shaft = self._shaft()
+        for s in "LR":
+            self._arm(s, told["hands"][s])
+            self._leg(s, told.get("legs", {}).get(s, {}))
+        self._spread()
+        self._eyes()
+
+    def _spread(self):
+        """Parents first: each bone turns about its own joint, carried along by its parent."""
+        for name in self.bones.names:
+            p = self.bones.parent[name]
+            turn, move = (self.turn[p], self.move[p]) if p else (np.eye(3), np.zeros(3))
+            own, joint = self.own.get(name, np.eye(3)), self.bones.head[name]
+            self.turn[name] = turn @ own
+            self.move[name] = turn @ (joint - own @ joint) + move
+
+    def at(self, name, point=None):
+        """Where a joint, or a point carried by that bone, has gone."""
+        return self.turn[name] @ (self.bones.head[name] if point is None else np.asarray(point, float)) + self.move[name]
+
+    def end(self, name):
+        return self.at(name, self.bones.tail[name])
+
+    def _set(self, name, turn):
+        """Gives the bone this turn in the world."""
+        self.own[name] = self.turn[self.bones.parent[name]].T @ turn
+        self._spread()
+
+    def _shaft(self):
+        told = self.told.get("weapon")
+        if not told:
+            return None
+        chest = self.at("spine01")
+        way = unit(told["points"])
+        flat = np.asarray(told.get("flat", [0, 0, 1]), float)
+        turn = frame(way, flat)  # columns: to the tip, out of the flat side, along the guard
+        return {"middle": chest + np.asarray(told["at"], float), "way": way, "turn": turn,
+                "radius": told.get("radius", .17)}
+
+    # arms
+
+    def _arm(self, s, job):
+        hand, sign = self.bones.hand[s], 1 if s == "L" else -1
+        shoulder = self.told.get("shoulders", {}).get(s, {})
+        up, front = shoulder.get("up", 0), shoulder.get("front", 0)
+        self._set(f"clavicle.{s}", self.turn["spine01"] @ about([0, 0, 1], sign * up) @ about([0, 1, 0], -sign * front))
+        target = self._hand_target(s, job)
+        joint = self.at(f"upperarm01.{s}")
+        rest = {n: self.bones.head[f"{n}.{s}"] for n in ("upperarm01", "lowerarm01", "wrist")}
+        long = np.linalg.norm(rest["lowerarm01"] - rest["upperarm01"]), np.linalg.norm(rest["wrist"] - rest["lowerarm01"])
+        best = None
+        want = job.get("elbow", 20)
+        for roll, place, turn in target:
+            for elbow in (range(int(want) - 20, int(want) + 21, 10) if len(target) > 1 else [want]):
+                found = self._reach(s, joint, place, elbow, long)
+                bend, twist = self._wrist(s, found, turn)
+                cost = bend ** 2 + max(0, abs(twist) - 55) ** 2 * 4 + (elbow - want) ** 2 * .3 + 1e5 * found["short"] ** 2
+                cost += job.get("near", .5) * ((roll - job.get("roll", roll) + 180) % 360 - 180) ** 2
+                if best is None or cost < best[0]:
+                    best = cost, found, turn, bend, twist, roll, elbow
+        _, found, turn, bend, twist, roll, elbow = best
+        self.notes[s] = {"wrist": bend, "forearm_twist": twist, "elbow": found["angle"], "short": found["short"],
+                         "roll": roll, "swivel": elbow}
+        upper, fore, hinge = found["upper"], found["fore"], found["hinge"]
+        rest_upper, rest_fore = rest["lowerarm01"] - rest["upperarm01"], rest["wrist"] - rest["lowerarm01"]
+        rest_hinge = np.cross(rest_upper, rest_fore)
+        whole = frame(upper, hinge) @ frame(rest_upper, rest_hinge).T
+        carried = self.turn[f"shoulder01.{s}"]
+        only_swing = swing(carried @ rest_upper, upper) @ carried
+        self._set(f"upperarm01.{s}", part(whole @ only_swing.T, .5) @ only_swing)
+        self._set(f"upperarm02.{s}", whole)
+        lower = frame(fore, hinge) @ frame(rest_fore, rest_hinge).T
+        # the turn of the hand about the forearm is spread along the forearm, as the two bones of a forearm do it
+        over = turned_about(fore, lower @ hand["palm"], turn @ hand["palm"])
+        self._set(f"lowerarm01.{s}", about(fore, over * .3) @ lower)
+        self._set(f"lowerarm02.{s}", about(fore, over * .75) @ lower)
+        self._set(f"wrist.{s}", turn)
+        self._fingers(s, job)
+
+    def _reach(self, s, joint, place, elbow, long):
+        """Two bones to one point. The elbow hangs down at 0 and goes outward to 90."""
+        way = place - joint
+        far = np.linalg.norm(way)
+        a, b = long
+        reach = np.clip(far, abs(a - b) * 1.05 + .3, (a + b) * .998)
+        way = way / far
+        down = np.array([0, -1.0, 0]) if abs(way[1]) < .97 else -self.turn["spine01"][:, 2]
+        down = unit(down - way * (down @ way))
+        out = np.cross(way, down)
+        if out @ (self.turn["spine01"] @ [1 if s == "L" else -1, 0, 0]) < 0:
+            out = -out
+        side = np.cos(np.radians(elbow)) * down + np.sin(np.radians(elbow)) * out
+        along = (a * a - b * b + reach * reach) / (2 * reach)
+        knee = joint + way * along + side * np.sqrt(max(a * a - along * along, 0))
+        hand = joint + way * reach
+        upper, fore = unit(knee - joint), unit(hand - knee)
+        return {"upper": upper, "fore": fore, "hinge": unit(np.cross(upper, fore) + 1e-9),
+                "angle": between(upper, fore), "short": abs(far - reach)}
+
+    def _wrist(self, s, found, turn):
+        """How far the hand bends from the forearm, and how far the forearm turns from 'thumb up'."""
+        hand = self.bones.hand[s]
+        inward = found["hinge"] * (1 if s == "L" else -1)
+        return between(found["fore"], turn @ hand["reach"]), turned_about(found["fore"], inward, turn @ hand["palm"])
+
+    def _grip_centre(self, s, radius, job="shaft"):
+        """Where the middle of a shaft lies in the hand at rest."""
+        hand = self.bones.hand[s]
+        middle = np.mean(hand["roots"], 0)
+        if job == "string":
+            return middle + hand["reach"] * .33 + hand["palm"] * .22
+        return middle - hand["reach"] * .10 + hand["palm"] * (radius + PALM)
+
+    def _hand_target(self, s, job):
+        """All ways this hand may lie: (roll, place of the wrist, turn of the hand)."""
+        hand, kind = self.bones.hand[s], job["job"]
+        if kind in ("shaft", "string", "handle"):
+            way, spot, radius = self.held(s, job)
+            thumb = 1 if job.get("thumb", "tip") == "tip" else -1
+            rest = frame(hand["lies"], hand["palm"])
+            centre = self._grip_centre(s, radius, kind) - hand["wrist"]
+            start = unit(np.cross(way, [0, 1, 0] if abs(way[1]) < .9 else [1, 0, 0]))
+            ways = []
+            for roll in range(0, 360, 5):
+                turn = frame(way * thumb, about(way, roll) @ start) @ rest.T
+                ways.append((roll, spot - turn @ centre, turn))
+            return ways
+        if kind == "hip":
+            body = self.turn["root"]
+            sign = 1 if s == "L" else -1
+            place = self.at("root", self._hip_spot(s) + np.array(job.get("shift", [0, 0, 0])) * [sign, 1, 1])
+            fingers = body @ unit(np.array(job.get("fingers", [-.45, -.45, .75])) * [sign, 1, 1])
+            palm = body @ unit(np.array(job.get("palm", [-1, .1, -.35])) * [sign, 1, 1])
+            turn = frame(fingers, palm) @ frame(hand["reach"], hand["palm"]).T
+            return [(0, place, turn)]
+        if kind == "fist":
+            chest = self.turn["spine01"]
+            place = self.at("spine01") + np.array(job["at"], float)
+            sign = 1 if s == "L" else -1
+            fingers = unit(np.array(job["fingers"], float))
+            palm = unit(np.array(job["palm"], float))
+            return [(0, place, frame(fingers, palm) @ frame(hand["reach"], hand["palm"]).T)]
+        raise ValueError(f"a hand without a job: {kind}")
+
+    def held(self, s, job):
+        """The line, the point and the thickness this hand closes around."""
+        if job["job"] == "shaft":
+            shaft = self.shaft
+            return shaft["way"], shaft["middle"] + shaft["way"] * job.get("along", 0), shaft["radius"]
+        chest = self.at("spine01")
+        return unit(job["way"]), chest + np.array(job["at"], float), job.get("radius", .05 if job["job"] == "string" else .16)
+
+    def _hip_spot(self, s):
+        """The wrist of a hand on the hip: outside the crest of the hip bone, a little behind the middle."""
+        hip = self.bones.head[f"upperleg01.{s}"]
+        sign = 1 if s == "L" else -1
+        return np.array([sign * (abs(hip[0]) + .95), hip[1] + 1.25, hip[2] - .15])
+
+    # fingers
+
+    def _fingers(self, s, job):
+        hand, kind = self.bones.hand[s], job["job"]
+        closed = kind in ("shaft", "string", "handle")
+        if closed:
+            radius = self.held(s, job)[2]
+            centre, axis = self._grip_centre(s, radius, kind), hand["lies"]
+        for finger in range(2, 6):
+            names = [f"finger{finger}-{j}.{s}" for j in (1, 2, 3)]
+            points = [self.bones.head[n] for n in names] + [np.array(self.bones.facts["tips"][f"{finger}.{s}"])]
+            turn = np.eye(3)
+            spot = points[0]
+            for j, name in enumerate(names):
+                way = points[j + 1] - points[j]
+                hinge = np.cross(turn @ way, hand["palm"] if j == 0 else turn @ hand["palm"])
+                hinge = unit(hinge)
+                if closed and not (kind == "string" and finger == 5):
+                    angle = self._close(spot, turn @ way, hinge, centre, axis, radius + FINGER, CURL[j])
+                elif kind == "fist":
+                    angle = (78, 98, 62)[j]
+                else:
+                    angle = job.get("curl", [8, 14, 10])[j] + {2: -6, 3: 0, 4: 3, 5: 2}[finger]
+                turn = about(hinge, angle) @ turn
+                self.own[name] = None  # set below, as a turn relative to the joint before
+                self.notes.setdefault("fingers", {})[f"{finger}-{j + 1}.{s}"] = turn
+                spot = spot + turn @ way
+            before = np.eye(3)
+            for j, name in enumerate(names):
+                now = self.notes["fingers"][f"{finger}-{j + 1}.{s}"]
+                self.own[name] = before.T @ now
+                before = now
+        self._thumb(s, job, closed)
+        self._spread()
+
+    @staticmethod
+    def _close(spot, way, hinge, centre, axis, gap, limit):
+        """Closes one joint until its bone touches the shaft."""
+        for angle in range(-10, limit + 1, 2):
+            now = about(hinge, angle) @ way
+            steps = spot + np.linspace(.35, 1, 6)[:, None] * now - centre
+            away = np.linalg.norm(steps - np.outer(steps @ axis, axis), axis=1)
+            if away.min() < gap:
+                return angle
+        return limit
+
+    def _thumb(self, s, job, closed):
+        """The thumb lies across the closed fingers. Four angles, found by small steps towards the wanted place."""
+        hand, kind = self.bones.hand[s], job["job"]
+        names = [f"finger1-{j}.{s}" for j in (1, 2, 3)]
+        points = [self.bones.head[n] for n in names] + [np.array(self.bones.facts["tips"][f"1.{s}"])]
+        ways = [points[j + 1] - points[j] for j in range(3)]
+        if kind == "hip":
+            goal = points[0] + unit(-hand["reach"] * .15 + hand["across"] * .8 + hand["palm"] * .75) * 1.05
+        elif closed and kind != "string":
+            radius = self.held(s, job)[2]
+            goal = self._grip_centre(s, radius) + hand["across"] * .36 + hand["palm"] * (radius + .14) - hand["reach"] * .05
+        else:
+            goal = np.mean(hand["roots"][:2], 0) + hand["palm"] * .42 + hand["reach"] * .18
+        bend = unit(np.cross(ways[1], goal - points[1]))
+
+        def chain(a):
+            first = about(hand["across"], a[0]) @ about(hand["reach"], a[1])
+            second = first @ about(bend, a[2])
+            third = second @ about(bend, a[3])
+            end = points[0]
+            path = []
+            for turn, way in zip((first, second, third), ways):
+                end = end + turn @ way
+                path.append(end)
+            return (first, second, third), path
+
+        def miss(a):
+            path = chain(a)[1]
+            soft = np.array(a) * [.004, .004, .003, .003]
+            over = [max(0, -20 - a[2]) * .02, max(0, a[2] - 60) * .02, max(0, -15 - a[3]) * .02, max(0, a[3] - 70) * .02]
+            return np.concatenate([path[2] - goal, soft, over])
+
+        a = np.array([0., 0., 5., 10.])
+        for _ in range(60):
+            now = miss(a)
+            slope = np.stack([(miss(a + step) - now) / .5 for step in np.eye(4) * .5], 1)
+            a = a - np.clip(np.linalg.solve(slope.T @ slope + np.eye(4) * 1e-5, slope.T @ now), -8, 8)
+        turns = chain(a)[0]
+        self.own[names[0]] = turns[0]
+        self.own[names[1]] = turns[0].T @ turns[1]
+        self.own[names[2]] = turns[1].T @ turns[2]
+        self.notes[s]["thumb_misses"] = float(np.linalg.norm(chain(a)[1][2] - goal))
+
+    # legs and eyes
+
+    def _leg(self, s, told):
+        """front: the thigh goes forward. out: to the side. turn: the knee looks outward. knee: how far it is bent."""
+        sign = 1 if s == "L" else -1
+        rest_hip, rest_knee, rest_ankle = (self.bones.head[f"{n}.{s}"] for n in ("upperleg01", "lowerleg01", "foot"))
+        down = swing(rest_knee - rest_hip, [0, -1, 0])
+        thigh = about([0, 0, 1], sign * told.get("out", 4)) @ about([1, 0, 0], -told.get("front", 0)) \
+            @ about([0, 1, 0], sign * told.get("turn", 5)) @ down
+        # the shin at rest already leans a little; a straight leg is a straight line
+        straight = swing(rest_ankle - rest_knee, rest_knee - rest_hip)
+        hinge = down.T @ np.array([1, 0, 0])
+        shin = about(hinge, told.get("knee", 3)) @ straight
+        self.own[f"upperleg01.{s}"] = part(thigh, .85)
+        self._spread()
+        self._set(f"upperleg02.{s}", self.turn["root"] @ thigh)
+        self.own[f"lowerleg01.{s}"] = shin
+        self.own[f"foot.{s}"] = about([1, 0, 0], told.get("foot", 0))
+        self.notes["knee." + s] = float(told.get("knee", 3))
+        self._spread()
+
+    def _eyes(self):
+        gaze = self.told["gaze"]
+        self.gaze = np.asarray(gaze, float) if not isinstance(gaze, str) else None
+        self.look = {}
+        for s in "LR":
+            centre = np.array(self.bones.facts["eyes"][s]["centre"])
+            self.look[s] = self.at("head", centre)
+
+    def aim(self, camera_place):
+        """Both eyes at the one point: 'us' is the camera itself."""
+        goal = self.gaze if self.gaze is not None else np.asarray(camera_place)
+        self.goal = goal
+        for s in "LR":
+            eye = f"eye.{s}"
+            ahead = self.turn["head"] @ np.array([0, 0, 1.0])
+            self._set(eye, swing(ahead, goal - self.look[s]) @ self.turn["head"])
+        return self
