@@ -24,7 +24,8 @@ namespace Game.BattleView.Tests
 
             public Other(Battle battle) => _battle = battle;
 
-            public int Tick => _battle.State.Tick;
+            public int Tick => _battle.State.Tick + Beyond;
+            public int Beyond { get; set; }
             public bool IsOver => _battle.State.Outcome != BattleOutcome.Running;
             public IReadOnlyList<BattleInput> Inputs => _inputs;
             public List<BattleInput> Pressed { get; } = new List<BattleInput>();
@@ -94,6 +95,20 @@ namespace Game.BattleView.Tests
             Assert.LessOrEqual(most, Fight.FasterFrom, "the ways between the battles do not hold it");
             Assert.AreEqual(1, fight.Inputs.Count);
             CollectionAssert.IsEmpty(other.Wrong);
+        }
+
+        /// <summary>Over there it goes on, so the phone went another way, whatever the hash said.</summary>
+        [Test]
+        public void AnEndThatIsNoneOverThereIsSaid()
+        {
+            var (fight, other) = Start();
+            other.Play(40_000);
+            var end = other.Tick;
+            other.Beyond = 3;
+            for (var i = 0; i < 40_000 && !fight.IsOver; i++) fight.Pass(OneTick);
+            fight.Pass(OneTick);
+            fight.Pass(OneTick);
+            CollectionAssert.AreEqual(new[] { end }, other.Wrong);
         }
 
         [Test]

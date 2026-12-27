@@ -41,7 +41,7 @@ namespace Game.RoomScreens.Tests
 
         /// <summary>The player is the host: a cross on each of the others.</summary>
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator HostPicture() => Captures.Of("room-host", () => Open(room => room.Go(room.Seats[0]), "Join", "Row/0", "Sign/2", "Remove/3"), exceptions: TheCross);
+        public IEnumerator HostPicture() => Captures.Of("room-host", () => Open(_ => Samples.Guests(_rooms!.Mine!), Samples.HostWay), exceptions: TheCross);
 
         private const string TheCross = "[{\"check\": \"tap\", \"id\": \"Unit/*\", \"with\": \"Remove/*\", \"reason\": \"the card takes no tap, and the cross asks first\"}]";
 
@@ -111,7 +111,11 @@ namespace Game.RoomScreens.Tests
                 Goes();
                 return screen.Fight.State.Tick > tick + 30;
             }, "it goes on");
-            Assert.LessOrEqual(room.Running!.Tick - screen.Fight.State.Tick, Fight.SkipsFrom);
+            yield return Until(() =>
+            {
+                Goes();
+                return room.Running!.Tick - screen.Fight.State.Tick <= Fight.SkipsFrom;
+            }, "it is beside the server");
 
             screen.Leave();
             yield return Until(() =>

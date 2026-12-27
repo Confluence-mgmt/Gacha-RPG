@@ -107,6 +107,7 @@ namespace Game.RoomScreens
         public const string LostGameAbout = "rooms.lost_game_about";
         public const string CancelledAbout = "rooms.cancelled_about";
         public const string Counting = "rooms.counting";
+        public const string FightOver = "rooms.fight_over";
         public const string EnergyBack = "rooms.energy_back";
         public const string Rank = "rooms.rank";
         public const string RankUp = "rooms.rank_up";

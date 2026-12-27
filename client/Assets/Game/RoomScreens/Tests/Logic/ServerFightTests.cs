@@ -166,6 +166,91 @@ namespace Game.RoomScreens.Tests
             Assert.AreNotEqual(AutoMode.Off, _fight.Figures.Single(f => !f.IsEnemy && f.Unit.Setup.PlayerSlot == 2 && f.Unit.Setup.UnitSlot == 1).Unit.Auto[AutoSlot.Skill]);
         }
 
+        private static BattleInput Skill(int unit) => new BattleInput(0, 2, unit, InputAction.Skill, BattleInput.AnyTarget);
+
+        /// <summary>The menus still go while the scene loads, and with them the line. What others tap meanwhile is part of the fight.</summary>
+        [Test]
+        public void ATapWhileTheSceneLoadsCounts()
+        {
+            Begin();
+            for (var i = 0; i < 40; i++)
+            {
+                if (i == 10) Assert.IsNull(Real.Tap(new RoomTapRequest { RequestId = Guid.NewGuid(), SeenTick = Real.Tick, Unit = 0, Action = (int)InputAction.SetAuto, Target = On(0).TargetSlot }, 0));
+                Room.Play(1);
+                Pass(1000f / SimInfo.TicksPerSecond);
+            }
+            Scene(0);
+            Assert.GreaterOrEqual(_fight!.State.Tick, 37);
+            Assert.AreEqual(Real.Log.Single().Tick, _fight.Inputs.Single().Tick);
+            Watch(120);
+            CollectionAssert.IsEmpty(_reports);
+            Assert.AreEqual(1, _opened.Count);
+        }
+
+        /// <summary>The fight starts on another thread, while the menus may still hear the server: what is told changes only with a picture.</summary>
+        [Test]
+        public void WhatIsToldStandsStillBetweenTwoPictures()
+        {
+            Begin();
+            var source = _opened.Single().Together!.Source;
+            var fight = _opened.Single().Start(PaperMenu.Config);
+            Assert.IsNull(Real.Tap(new RoomTapRequest { RequestId = Guid.NewGuid(), SeenTick = Real.Tick, Unit = 0, Action = (int)InputAction.SetAuto, Target = On(0).TargetSlot }, 0));
+            Room.Play(60);
+            Pass(100);
+            Assert.AreEqual((0, 0, (ulong?)null), (source.Tick, source.Inputs.Count, source.HashAfter(30)));
+            fight.Pass(OneTick);
+            Assert.AreEqual((60, 1), (source.Tick, source.Inputs.Count));
+        }
+
+        /// <summary>One thread hears the server, another one starts the fight: a tick without its taps would be another fight.</summary>
+        [Test]
+        public void ATickComesWithItsTaps()
+        {
+            Begin();
+            _menu.Desk.End();
+            _rooms.Cut();
+            var session = new RoomSession(_menu.Desk.Server);
+            Assert.IsTrue(session.OpenAsync().Result);
+            session.Tick(1);
+            var told = session.Fight!;
+            const int last = 20_000;
+            var hears = new Thread(() =>
+            {
+                for (var tick = 1; tick <= last; tick++)
+                {
+                    _rooms.Phone.OnSteps(new RoomSteps { Tick = tick, Inputs = new[] { new RoomInput { Tick = tick } }, Hash = (ulong)tick });
+                    session.Tick(1);
+                }
+            });
+            hears.Start();
+            var inputs = new List<RoomInput>();
+            var wrong = 0;
+            while (inputs.Count < last && (hears.IsAlive || wrong == 0))
+            {
+                var (tick, hash) = told.Read(inputs.Count, inputs.Add);
+                if (tick != inputs.Count || tick > 0 && (hash?.Tick != tick || hash?.Hash != (ulong)tick)) wrong++;
+            }
+            hears.Join();
+            Assert.AreEqual((0, last), (wrong, inputs.Count));
+        }
+
+        /// <summary>Seven seconds in the dark, then the line is new. Nobody wants that Skill any more. What he set is not a matter of the moment.</summary>
+        [Test]
+        public void ATapGrowsOldOnItsWayToo()
+        {
+            Begin();
+            Scene();
+            Watch(30);
+            _rooms.HoldRequests = true;
+            _fight!.Press(Skill(0));
+            _fight.Press(On(1));
+            Watch(7 * SimInfo.TicksPerSecond);
+            _rooms.Cut();
+            _rooms.LetArrive();
+            Watch(60);
+            Assert.AreEqual((int)InputAction.SetAuto, Real.Log.Single().Action);
+        }
+
         /// <summary>Whoever stood still in the background is more than a second behind. The tap did nothing, and is offered again with the newer tick.</summary>
         [Test]
         public void ALateTapIsOfferedAgain()
@@ -197,6 +282,7 @@ namespace Game.RoomScreens.Tests
             Watch(150);
             CollectionAssert.Contains(Real.Answers, ErrorCodes.TooManyRequests);
             Assert.AreEqual(16, Real.Log.Count);
+            Assert.LessOrEqual(Real.Answers.Count(a => a == ErrorCodes.TooManyRequests), 8, "it does not ask with every picture");
             Assert.LessOrEqual(Real.Log.ToList().FindIndex(i => i.Action != (int)InputAction.SetAuto), 0, "the tap goes first");
         }
 
@@ -281,6 +367,43 @@ namespace Game.RoomScreens.Tests
             Assert.IsFalse(_menu.Has(MenuFrame.Main));
         }
 
+        /// <summary>The phone went wrong, and the server does not answer: he does not look at a picture that stands still.</summary>
+        [Test]
+        public void TheTruthIsNotWaitedForWithoutEnd()
+        {
+            Begin();
+            Scene();
+            Watch(30);
+            Real.Lies = true;
+            for (var i = 0; i < 60 && _reports.Count == 0; i++) Watch(1);
+            _rooms.Offline = true;
+            _rooms.Cut();
+            Watch((int)(ServerFight.TruthMs / 1000 * SimInfo.TicksPerSecond) - 30);
+            Assert.AreEqual(0, _left);
+            Watch(60);
+            Assert.AreEqual((1, 1), (_left, _opened.Count));
+            Assert.LessOrEqual(ServerFight.TruthMs, 10_000, "nobody waits longer than that");
+        }
+
+        /// <summary>The view is gone. An answer that comes now, or a picture too many, tells the server nothing.</summary>
+        [Test]
+        public void AfterTheViewNothingGoesOut()
+        {
+            Begin();
+            Scene();
+            Watch(30);
+            _rooms.HoldRequests = true;
+            _fight!.Press(On(0));
+            Watch(SimInfo.TicksPerSecond + 6);
+            _fight.Press(On(1));
+            RoomFights.Now!.Stop();
+            _rooms.LetArrive();
+            _fight.Press(On(1, AutoSlot.Arts));
+            Watch(30);
+            CollectionAssert.AreEqual(new[] { RoomsErrorCodes.InputLate }, Real.Answers);
+            CollectionAssert.IsEmpty(_reports);
+        }
+
         /// <summary>He leaves the view, not the room: his seat is his, and the way back into the fight stands there.</summary>
         [Test]
         public void HeCanLookAtTheRoomAndGoBack()
@@ -295,8 +418,13 @@ namespace Game.RoomScreens.Tests
             Assert.AreEqual(PaperMenu.Words.Text("rooms.to_the_fight"), _menu.Part(MenuFrame.Main).Text);
             Tap(MenuFrame.Main, 200);
             Assert.AreEqual(2, _opened.Count);
+            Assert.IsTrue(_menu.Has("Word"), "it loads, and nothing takes a tap");
+            Assert.IsNull(_menu.Desk.Page!.Main);
+            var before = _fight!;
             Scene();
-            Watch(30);
+            before.Press(On(0));
+            Watch(30, () => before.Pass(OneTick));
+            CollectionAssert.IsEmpty(Real.Log, "the view of before tells nothing any more");
             Assert.LessOrEqual(Real.Tick - _fight!.State.Tick, Fight.FasterFrom);
             Assert.IsNotNull(Room.You);
         }
@@ -330,6 +458,63 @@ namespace Game.RoomScreens.Tests
             else Room.End(how == "won" ? RoomOutcome.Won : RoomOutcome.Cancelled);
             for (var i = 0; i < 90; i++) _fight!.Pass(OneTick);
             Assert.AreEqual(1, _left);
+        }
+
+        /// <summary>The fight ended while the line was cut. The server does not tell the end twice, only how the room is by now: he comes back to it and hears how it went.</summary>
+        [Test]
+        public void AnEndThatNobodyHeardLeadsBack([Values("results", "lobby", "next")] string room)
+        {
+            Begin();
+            Scene();
+            Watch(30);
+            var fight = Room.Fight;
+            _rooms.Offline = true;
+            _rooms.Cut();
+            Watch(60);
+            Room.End(RoomOutcome.Lost);
+            if (room != "results") Room.Again();
+            if (room == "next")
+            {
+                foreach (var seat in Room.Seats.ToArray()) Room.Ready(seat, true);
+                Room.Pass(FakeRoom.CountdownMs);
+                Assert.AreNotEqual(fight, Room.Fight);
+            }
+            _rooms.Offline = false;
+            Watch(300);
+            Assert.AreEqual(1, _left);
+            _rooms.Last = new LastRoomFight { Fight = fight, Raid = Giant, Outcome = RoomOutcome.Lost, Reward = new RoomReward { Fight = fight, Outcome = RoomOutcome.Lost } };
+            _menu.ComeBack();
+            Pass(300);
+            if (room == "next") Assert.AreEqual(2, _opened.Count, "he is in the new one");
+            else Assert.AreEqual("Defeat", _menu.Part("Box").Text);
+            CollectionAssert.IsEmpty(_reports);
+        }
+
+        /// <summary>The same, when he looked at the room meanwhile. Until the server has said it, the window says no more than that the fight is over.</summary>
+        [Test]
+        public void TheRoomSaysAnEndThatNobodyHeard()
+        {
+            Begin();
+            Scene();
+            Watch(30);
+            _menu.ComeBack();
+            Pass(300);
+            var fight = Room.Fight;
+            _rooms.Offline = true;
+            _rooms.Cut();
+            Pass(300);
+            Room.End(RoomOutcome.Won);
+            _rooms.Last = new LastRoomFight { Fight = fight, Raid = Giant, Outcome = RoomOutcome.Running, RewardComes = true };
+            _rooms.Offline = false;
+            Pass(3000);
+            Assert.AreEqual("The fight is over", _menu.Part("Box").Text);
+            Assert.IsTrue(_menu.Has("Again"));
+            _rooms.Last = new LastRoomFight { Fight = fight, Raid = Giant, Outcome = RoomOutcome.Lost };
+            Pass(ResultPopUp.AsksAfterMs + 300);
+            Assert.AreEqual("Defeat", _menu.Part("Box").Text);
+            Tap("Close");
+            Pass(3000);
+            Assert.IsFalse(_menu.Has("Box"), "once");
         }
 
         /// <summary>The numbers of this app are others. Nothing opens, the player reads why, and the room goes on.</summary>

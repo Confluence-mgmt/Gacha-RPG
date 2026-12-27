@@ -418,6 +418,7 @@ namespace Game.RoomScreens
     /// </summary>
     public sealed class RoomFight
     {
+        private readonly object _gate = new object();
         private readonly List<RoomInput> _inputs;
 
         public RoomFight(RoomFightInfo info)
@@ -429,16 +430,31 @@ namespace Game.RoomScreens
 
         public RoomFightInfo Info { get; }
         public int Tick { get; private set; }
+
+        /// <summary>All so far, by their ticks. For the thread that calls RoomSession.Tick.</summary>
         public IReadOnlyList<RoomInput> Inputs => _inputs;
+
+        /// <summary>The newest tick with its hash, if that is known, and each input from the given place on. From any thread: a tick never comes without its inputs.</summary>
+        public (int Tick, (int Tick, ulong Hash)? Hash) Read(int from, Action<RoomInput> each)
+        {
+            lock (_gate)
+            {
+                for (var i = from; i < _inputs.Count; i++) each(_inputs[i]);
+                return (Tick, Hash);
+            }
+        }
 
         /// <summary>The newest one that came: StateHash after that tick.</summary>
         public (int Tick, ulong Hash)? Hash { get; private set; }
 
         internal void Go(RoomSteps steps)
         {
-            Tick = steps.Tick;
-            _inputs.AddRange(steps.Inputs);
-            if (steps.Hash is { } hash) Hash = (steps.Tick, hash);
+            lock (_gate)
+            {
+                Tick = steps.Tick;
+                _inputs.AddRange(steps.Inputs);
+                if (steps.Hash is { } hash) Hash = (steps.Tick, hash);
+            }
         }
     }
 }

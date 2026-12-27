@@ -618,6 +618,19 @@ namespace Game.BattleOverlay.Tests
             Watch(60, false, "for good");
         }
 
+        /// <summary>Alone in a raid all four are his, and still the server runs it: no pause, no speed, no Continue.</summary>
+        [Test]
+        public void AloneInAFightOfTheServerIsNotSolo()
+        {
+            var plain = Fights.Start(1);
+            var desk = new Desk(new Fight(plain.Rules, plain.Setup, plain.Seed, plain.Figures.Select(f => f.Id).ToArray(), new[] { 1, 2 }, new Slow()));
+            desk.Rest(.2f);
+            Assert.AreEqual(4, desk.Overlay.Mine.Count);
+            Assert.IsFalse(desk.Overlay.Hands.IsSolo);
+            Assert.IsFalse(desk.Group("Speed").On);
+            Assert.AreEqual("Menu", new Pages(desk.Overlay, "x", 5).Paused(desk.Page("paused")).Elements.Single(e => e.Id == "Title").Text);
+        }
+
         [Test]
         public void AutoAndSpeed()
         {

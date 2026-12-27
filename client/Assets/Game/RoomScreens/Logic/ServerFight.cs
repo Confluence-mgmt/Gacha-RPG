@@ -28,11 +28,11 @@ namespace Game.RoomScreens
         private readonly RoomSession _session;
         private readonly Action<Exception> _report;
         private readonly List<BattleInput> _inputs = new List<BattleInput>();
-        private readonly List<Waiting> _taps = new List<Waiting>();
+        private readonly List<Waiting> _taps = new List<Waiting>(), _under = new List<Waiting>();
         private RoomFight _fight;
         private Fight? _shown;
         private float _breath, _since;
-        private int _under;
+        private (int Tick, ulong Hash)? _hash;
         private bool _left;
 
         private sealed class Waiting
@@ -53,7 +53,10 @@ namespace Game.RoomScreens
 
         internal RoomSession Session => _session;
         public Guid Id => _fight.Info.Fight;
-        public int Tick => _fight.Tick;
+
+        /// <summary>What was told up to the last picture, and Inputs with it. The fight starts on another thread, while the menus still hear the server.</summary>
+        public int Tick { get; private set; }
+
         public IReadOnlyList<BattleInput> Inputs => _inputs;
 
         /// <summary>What was dealt so far, also in the ticks that nobody saw. For the menu of the fight.</summary>
@@ -68,9 +71,13 @@ namespace Game.RoomScreens
         /// <summary>There is nothing to show any more. The room says why.</summary>
         public event Action? Over;
 
-        public ulong? HashAfter(int tick) => _fight.Hash is { } known && known.Tick == tick ? known.Hash : (ulong?)null;
+        public ulong? HashAfter(int tick) => _hash is { } known && known.Tick == tick ? known.Hash : (ulong?)null;
 
-        public void Begins(Fight fight) => (_shown, Tally) = (fight, new Tally(fight));
+        public void Begins(Fight fight)
+        {
+            (_shown, Tally) = (fight, new Tally(fight));
+            Take(); // the scene took a while to load
+        }
 
         public void Press(BattleInput input)
         {
@@ -91,16 +98,10 @@ namespace Game.RoomScreens
             var ms = seconds > 0 ? seconds * 1000 : 0;
             _session.Tick(ms);
             if (_session.TakeFault() is { } fault) _report(fault);
-            if (_session.Fight is { } now && now.Info.Fight == Id)
+            if (Take() && WrongSince != null)
             {
-                var isNew = now != _fight;
-                _fight = now;
-                if (isNew && WrongSince != null)
-                {
-                    Leave(TruthCame);
-                    return;
-                }
-                Take();
+                Leave(TruthCame);
+                return;
             }
             if (IsOver(ms)) Leave(Over);
             else if (WrongSince == null) Send(ms);
@@ -120,34 +121,34 @@ namespace Game.RoomScreens
             why?.Invoke();
         }
 
-        /// <summary>What the server has told since the last time. After the line broke all of it comes anew, and the beginning is the same.</summary>
-        private void Take()
+        /// <summary>What the server has told since the last time. True: after the line broke all of it came anew. The beginning is the same then.</summary>
+        private bool Take()
         {
-            for (var i = _inputs.Count; i < _fight.Inputs.Count; i++)
-            {
-                var one = _fight.Inputs[i];
-                _inputs.Add(new BattleInput(one.Tick, one.PlayerSlot, one.UnitSlot, (InputAction)one.Action, one.Target));
-            }
+            var isNew = _session.Fight is { } now && now != _fight && now.Info.Fight == Id;
+            if (isNew) _fight = _session.Fight!;
+            (Tick, _hash) = _fight.Read(_inputs.Count, one => _inputs.Add(new BattleInput(one.Tick, one.PlayerSlot, one.UnitSlot, (InputAction)one.Action, one.Target)));
+            return isNew;
         }
 
         private bool IsOver(float ms)
         {
             if (WrongSince == null && _shown?.IsOver == true) return false; // the last blow is seen, and the view ends by itself
             if (_session.Line == RoomLine.Closed || _session.Result is { Outcome: RoomOutcome.Cancelled } result && result.Fight == Id) return true;
-            _since += ms;
-            if (WrongSince != null) return _since >= TruthMs;
-            // The server says that it is over, and the phone has nothing left to play: the page of the room knows more.
-            if (_session.Result?.Fight != Id && !(_session.Fight == null && _session.Room is { Stage: RoomStage.Lobby })) _since = 0;
-            return _since >= EndMs;
+            // The server says that it is over, and the phone has nothing left to play: the page of the room knows more. An end that came while
+            // the line was cut is not told again, but the room is not in this fight any more.
+            var isOver = _session.Result?.Fight == Id || _session.Room?.Stage != RoomStage.Fighting || _session.Fight?.Info.Fight != Id;
+            _since = isOver || WrongSince != null ? _since + ms : 0;
+            return _since >= (isOver ? EndMs : TruthMs);
         }
 
         private void Send(float ms)
         {
             _breath -= ms;
             foreach (var tap in _taps) tap.AgeMs += ms;
+            foreach (var tap in _under) tap.AgeMs += ms; // the way counts too
             _taps.RemoveAll(t => !t.IsAuto && t.AgeMs >= TapsWaitMs);
             if (_session.Line != RoomLine.Open || _shown == null) return;
-            for (var once = _taps.Count; once > 0 && _breath <= 0 && _under < AtOnce; once--) // whoever is told "later" waits for the next picture
+            for (var once = _taps.Count; once > 0 && _breath <= 0 && _under.Count < AtOnce; once--) // whoever is told "later" waits for the next picture
             {
                 var next = _taps.FindIndex(t => !t.IsAuto); // an Arts does not wait behind twenty switches of the auto rules
                 var tap = _taps[Math.Max(0, next)];
@@ -158,7 +159,7 @@ namespace Game.RoomScreens
 
         private async void SendAsync(Waiting tap)
         {
-            _under++;
+            _under.Add(tap);
             RoomAnswer? answer = null;
             try { answer = await _session.TapAsync(tap.Id, tap.Input, _shown!.State.Tick); }
             catch (Exception e)
@@ -166,8 +167,8 @@ namespace Game.RoomScreens
                 _report(e);
                 return;
             }
-            finally { _under--; }
-            if (_left || answer != null && answer.Refused == null) return;
+            finally { _under.Remove(tap); }
+            if (answer != null && answer.Refused == null) return;
             switch (answer?.Refused)
             {
                 case null: // the line broke. The same id: if it did arrive, it counts once

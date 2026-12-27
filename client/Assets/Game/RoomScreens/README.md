@@ -40,10 +40,12 @@ How a screen is made and tested: `Menu/README.md`. The rules of a room, and what
 The server runs the fight (`RaidFight`), and the phone only shows it. `RoomPage` calls `RoomPlaces.ShowFight` when a fight begins, `RoomFights` opens the Battle scene, and `ServerFight` is the
 `IFightSource` between them (BattleView/README.md). While that scene stands it keeps the line alive, the room does not.
 
-- **A tap** goes to the server with the tick on the screen, and counts when it comes back with the ticks. Refused as late, it is offered again with a newer tick, for 1.5 s at most. The switches of Auto wait until they arrive,
+- **A tap** goes to the server with the tick on the screen, and counts when it comes back with the ticks. Refused as late, it is offered again with a newer tick, until 1.5 s after the tap, the way to the server included. The switches of Auto wait until they arrive,
   a few at a time, because the server takes five in a second; an Arts goes before them.
 - **Another state** than the server's (its fingerprint once a second and at the end): reported, the line is made anew, and a new view begins with all that the server says. A second time, or without an answer
   for 10 s, he is back in the room, which says how the fight goes. The start is compared too: with other numbers in the app nothing opens, and a window says why.
+- **The scene loads on another thread** while the menus still hear the server. `ServerFight` takes a tick with all its inputs in one piece (`RoomFight.Read`): when the fight begins, and then once for each picture.
+- **An end while the line was cut** is not told twice. The view is over when the room is not in this fight any more, and the room asks for the result (`GetLastRoomFight`).
 - **The end, the damage and the reward** come from the server alone. The view ends with the last blow and leads back to the room, where the result opens. `BattleOverlayFeature.Ended` is asked here
   first for a fight of a room and by whoever was there before (Results) for every other one. So a raid never gets the results of a quest.
 - **Nothing is kept on the phone**: Resume does not know this fight. After a restart the doors ask the server, and he is back in the room and in the fight.

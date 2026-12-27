@@ -34,6 +34,30 @@ namespace Game.RoomScreens.Tests
         };
 
         /// <summary>Holds the places and writes the pieces for the preview, on a tall phone, a small one and a tablet.</summary>
+        /// <summary>The steps of the picture room-host (RoomSceneTests), which only Unity makes: he is the host, and nothing lies over the crosses.</summary>
+        [Test]
+        public void TheWayToThePictureOfTheHost()
+        {
+            using var menu = new PaperMenu(RoomPlaces.All().Concat(Quests.Tests.ScreenshotTests.Everything().Where(p => p.Id != RoomPlaces.Room && p.Id != RoomPlaces.Join)).ToArray());
+            _ = new QuestCalls(menu.Player, PaperMenu.Config);
+            menu.Player.Energy.Points = 100;
+            using var rooms = new FakeRooms(menu.Player, PaperMenu.Config);
+            menu.Start();
+            Assert.IsTrue(menu.Desk.Go(Samples.HostWay[0]), "this home has other buttons");
+            menu.Pass(1200);
+            foreach (var step in Samples.HostWay.Skip(1).Take(Samples.HostWay.Length - 3))
+            {
+                Assert.IsTrue(menu.Tap(step), step + ": " + string.Join(", ", menu.Ids));
+                menu.Pass(1200);
+            }
+            Assert.IsTrue(menu.Has(Samples.HostWay[Samples.HostWay.Length - 2]));
+            Samples.Guests(rooms.Mine!);
+            menu.Pass(500);
+            Assert.AreEqual(rooms.Mine!.You!.Number, rooms.Mine.Host);
+            for (var seat = 1; seat < 4; seat++) Assert.IsTrue(menu.Has("Remove/" + seat));
+            Assert.IsNull(menu.Desk.PopUp);
+        }
+
         [Test]
         public void Places()
         {

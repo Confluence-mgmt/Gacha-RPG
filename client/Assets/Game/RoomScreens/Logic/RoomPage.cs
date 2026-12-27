@@ -260,6 +260,11 @@ namespace Game.RoomScreens
                 _ended = result.Fight;
                 Desk.Open(new ResultPopUp(_session, result, Stage, _session.IsHost, Again));
             }
+            else if (_session.Room is { Stage: RoomStage.Results } or { Stage: RoomStage.Lobby } && _seen != _ended && _session.Result?.Fight != _seen && !(Desk.PopUp is ResultPopUp))
+            {
+                _ended = _seen; // it ended while the line was cut, and that is not told twice
+                Desk.Open(new ResultPopUp(_session, new RoomResult { Fight = _ended, Outcome = RoomOutcome.Running }, Stage, _session.IsHost, Again));
+            }
             var rested = _rests > 0;
             _rests -= milliseconds;
             fresh |= !Means() || rested && _rests <= 0; // it looks dull while it rests
