@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T21:38Z | T-169: cause found, in review
+Heartbeat: 2026-12-27T21:40Z | T-140 is approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,7 +25,7 @@ Running: reviews of PR 170, 174 and 176 (two), builders of T-105, T-156, T-172 (
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-137 | PR 170: repaired at `3a560103`, review 2 (last) | claude/T-137-sharp-figures |
-| T-140 | PR 174: texts written anew, `d58cb020`; review 1 approved `306ed860`; its gaps in tests are closed at `ab86c19c`, review 2 (last) runs; the person reads chapter 1 | claude/T-140-names |
+| T-140 | PR 174: texts written anew, `d58cb020`; review 1 approved `306ed860`; approved at `ab86c19c`, merging. After it, one small PR: line 7 of scene 3-1 says "at the market", it was the street (1-6); a test that ties each scene to its stage, time and speakers; the length of stage lines; the person reads chapter 1 | claude/T-140-names |
 | T-171 | PR 180: the mannequin works at `5c417edb`; Super and True Arts get more force, then review 1; the person looks at the poses | claude/T-171-mannequin |
 | T-172 | PR 181: exam 1 held with 18 fresh judges, NOT passed: 24 of 30, 2 false alarms in 32 (forearm 0 of 3, gaze 4 of 6, knee 2 of 3, all else found). Better questions and a second exam with new faults are being built | claude/T-172-judges-exam |
 | T-169 | PR 182: cause found, built at `2ff6bf68`, short review | claude/T-169-portal-sound |
