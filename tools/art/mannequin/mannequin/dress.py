@@ -155,7 +155,7 @@ class Dress:
                 near = np.argsort((flat[:, 0] - x) ** 2 + (flat[:, 1] - y - dy) ** 2 + 0 * flat[:, 2])[:6]
                 away = 1 / (((flat[near, :2] - [x, y + dy]) ** 2).sum(1) + 1e-4)
                 z = (flat[near, 2] * away).sum() / away.sum()
-                row.append([x, y + dy, z + .035])
+                row.append([x, y + dy, z + .055])
         points = np.array(top + bottom)
         points = points @ pose.turn["head"].T + pose.move["head"]
         return {"name": "brow", "points": points, "faces": [[i, i + 1, i + 10, i + 9] for i in range(8)], "grey": .05,
@@ -291,7 +291,7 @@ class Dress:
             comb = turn @ unit(np.array([side * (.9 + .3 * fore), .35 * fore + .1, -.55 - .2 * fore]))
             lift = turn @ out
             long = told["length"] * chance.uniform(.72, 1.12) * (1 - .22 * fore)
-            thick = told.get("lock", .30) * chance.uniform(.7, 1.25)
+            thick = told["lock"] * chance.uniform(.7, 1.25)
             phase, turns = chance.uniform(0, 6.28), told.get("curls", 2.2) * chance.uniform(.8, 1.2)
             sway = unit(chance.normal(size=3))
             wild = told.get("wild", .25)

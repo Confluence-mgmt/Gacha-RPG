@@ -6,11 +6,11 @@
  "gaze": "us",
  "camera": {
   "look": [
-   0.7,
-   3.3,
+   1.0,
+   3.6,
    0
   ],
-  "wide": 12.5,
+  "wide": 13,
   "lens": 85,
   "below": 3,
   "roll": 0
@@ -84,7 +84,7 @@
  },
  "cut": "thigh",
  "face": {
-  "mouth-corner-puller": 0.7,
+  "mouth-corner-puller": 0.5,
   "eye-left-slit": 0.35,
   "eye-right-slit": 0.35,
   "eyebrows-left-extern-up": 0.5
