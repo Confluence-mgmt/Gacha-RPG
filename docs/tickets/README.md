@@ -155,7 +155,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | todo |
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146 | todo |
 | T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147 | todo |
-| T-150 | A way back after a link was taken off | serial | T-116 | approved e3aabac80a313fe42d5eacf682653559af32ad66 |
+| T-150 | A way back after a link was taken off | serial | T-116 | merged |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
@@ -169,8 +169,8 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-161 | Camera, darkness and the dark enemy at a hit | serial | T-029, T-098, T-157, T-167 | todo |
 | T-162 | Three showcases, each a step above the last | serial | T-161 | todo |
 | T-163 | The enemy takes part | parallel | T-159 | todo |
-| T-164 | A player has a name: server | serial | T-117 | todo |
+| T-164 | A player has a name: server | serial | T-117 | in flight |
 | T-165 | Choosing a name: screen | serial | T-164, T-136 | todo |
 | T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153 | todo |
-| T-167 | The check is short again | serial | T-029 | in flight |
+| T-167 | The check is short again | serial | T-029 | review |
 | T-168 | Support ends a login on the admin page | parallel | T-150 | todo |
