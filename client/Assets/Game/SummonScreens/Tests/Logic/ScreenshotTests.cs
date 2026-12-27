@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Game.Contracts;
@@ -74,13 +75,19 @@ namespace Game.SummonScreens.Tests
             }
         }
 
+        private sealed class Elsewhere : MenuPage
+        {
+            public override string? Title => "Elsewhere";
+            public override IEnumerable<Element> Parts() => Array.Empty<Element>();
+        }
+
         /// <summary>For our own eyes, on a machine without Unity (README.md): client/Build is not in the repo.</summary>
         [Test]
         public void PiecesForThePreview()
         {
             foreach (var (name, glass) in PaperMenu.Glasses)
             {
-                var (menu, summon) = SummonScreenTests.Open(Path.Combine(_folder, name), glass);
+                var (menu, summon) = SummonScreenTests.Open(Path.Combine(_folder, name), glass, new[] { "Units", "Equip", "Shop", "Menu" }.Select(tab => new MenuPlace(tab, () => new Elsewhere())).ToArray()); // all six tabs, as in the game
                 using var _1 = menu;
                 summon.Pulled(70);
                 menu.Start();
@@ -122,27 +129,27 @@ namespace Game.SummonScreens.Tests
                 menu.WritePieces("Ask", name);
                 menu.Tap("Yes");
                 menu.Pass(500);
-                menu.WritePieces("Bell", name);
-                menu.Pull("Rope", 250);
-                menu.WritePieces("Bell-pulled", name);
-                menu.Pull("Rope", 420, letGo: true);
+                menu.WritePieces("Portal", name);
+                menu.Pull("Handle", 250);
+                menu.WritePieces("Portal-pulled", name);
+                menu.Pull("Handle", 420, letGo: true);
                 menu.Pass(100);
-                menu.WritePieces("Bell-strikes", name);
+                menu.WritePieces("Portal-opens", name);
                 menu.Pass(1300);
-                menu.WritePieces("Bell-3-rings", name);
+                menu.WritePieces("Portal-3-rings", name);
                 menu.Pass(450);
-                menu.WritePieces("Bell-runs", name);
-                var bell = (RevealPopUp)menu.Desk.PopUp!;
-                while (bell.Now.Card < 10 || bell.Now.Beat != Beat.Rings || bell.Now.Since < 1000) menu.Pass(20);
-                menu.WritePieces("Bell-Ascended", name);
-                while (bell.Now.Beat != Beat.Arrive || bell.Now.Since < 200) menu.Pass(20);
-                menu.WritePieces("Bell-falls", name);
+                menu.WritePieces("Portal-runs", name);
+                var portal = (RevealPopUp)menu.Desk.PopUp!;
+                while (portal.Now.Card < 10 || portal.Now.Beat != Beat.Rings || portal.Now.Since < 1000) menu.Pass(20);
+                menu.WritePieces("Portal-Ascended", name);
+                while (portal.Now.Beat != Beat.Arrive || portal.Now.Since < 200) menu.Pass(20);
+                menu.WritePieces("Portal-steps-out", name);
                 menu.Pass(500);
-                menu.WritePieces("Bell-lands", name);
-                while (bell.Now.Beat != Beat.Art || bell.Now.Since < 1000) menu.Pass(20);
-                menu.WritePieces("Bell-art", name);
+                menu.WritePieces("Portal-lands", name);
+                while (portal.Now.Beat != Beat.Art || portal.Now.Since < 1000) menu.Pass(20);
+                menu.WritePieces("Portal-art", name);
                 menu.Pass(1500);
-                menu.WritePieces("Bell-all", name);
+                menu.WritePieces("Portal-all", name);
                 menu.Tap("Close");
                 menu.Pass(500);
                 menu.Tap("Back");

@@ -11,7 +11,7 @@ using Grpc.Core;
 namespace Game.SummonScreens
 {
     /// <summary>
-    /// A pull whose answer never came, or whose reveal the app did not live to show, is shown when the player is at the bell again:
+    /// A pull whose answer never came, or whose reveal the app did not live to show, is shown when the player is at the portal again:
     /// the same one, for the same crystals. Nothing here can begin a new pull. A quiet matter: whatever goes wrong, it is tried
     /// again the next time.
     /// </summary>
@@ -81,7 +81,7 @@ namespace Game.SummonScreens
             return false;
         }
 
-        /// <summary>A bell would lie over what the player does now, or look like the answer to a pull that is on its way.</summary>
+        /// <summary>A portal would lie over what the player does now, or look like the answer to a pull that is on its way.</summary>
         private static bool Hidden(MenuDesk desk) => desk.PopUp != null || desk.Busy;
 
         /// <summary>From here on the player sees it. It is forgotten when all of it was seen. False: something is in front.</summary>

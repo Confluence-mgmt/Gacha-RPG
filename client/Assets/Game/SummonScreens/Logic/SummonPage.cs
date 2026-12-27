@@ -51,7 +51,7 @@ namespace Game.SummonScreens
                         (e.Text, e.State) = ("", State.Loading);
                         return;
                     }
-                    (e.Text, e.Tag, e.Art) = (Say.Banner(Desk, info), Say.Kind(Desk, info.Kind), "stage_poster");
+                    (e.Text, e.Tag, e.Art) = (Say.Banner(Desk, info), Say.Kind(Desk, info.Kind), "stage_gate");
                     if (Say.IsOver(Desk, info)) e.State = State.Disabled;
                     if (info.Choice.Ready) e.Flag = words.Text(TextIds.Choose);
                 });
@@ -59,8 +59,9 @@ namespace Game.SummonScreens
                 yield return Make.Text("Ends/" + (info?.Id ?? "Coming " + i), "list", 440, first ? y - 46 : y - 26, first ? 588 : 608, 44, info == null ? null : Say.Ends(Desk, info), "label", "right");
                 if (info?.Featured is { } id && Things.IsUnit(id))
                 {
-                    var high = first ? 400f : 216f;
-                    yield return Make.Part("Figure/" + info.Id, "art", "list", x + (first ? 600 : 690), y + 12, high * 200 / 240, high - 60, e => e.Art = Things.Face(id));
+                    // He stands before the portal that is painted at the right of the card: a large one whole, a small one as a face.
+                    var (wide, high) = first ? (270f, 405f) : (180f, 180f);
+                    yield return Make.Part("Figure/" + info.Id, "art", "list", x + (first ? 760 : 795) - wide / 2, y + 12, wide, high, e => e.Art = first ? Things.Figure(id) : Things.Face(id));
                 }
             }
         }
