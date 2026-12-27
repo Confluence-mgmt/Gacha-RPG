@@ -36,7 +36,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | merged |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | merged |
 | T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | merged |
-| T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | in flight |
+| T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | todo |
 | T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
 | T-033 | Fire Giant Boss art | parallel | T-031, T-041 | todo |
 | T-034 | Art gate: real art in the real fight | serial | T-024, T-029, T-032, T-033, T-076 | todo |
@@ -142,7 +142,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | merged |
-| T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | in flight |
+| T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | review |
 | T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | merged |
 | T-139 | Story scenes that can be skipped | parallel | T-138 | merged |
 | T-140 | The first three worlds get their names and lines | serial | T-139 | in flight |
@@ -162,7 +162,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-154 | The check guards itself | parallel | T-151 | merged |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | merged |
 | T-156 | Abilities get the time they need | serial | T-128, T-155 | in flight |
-| T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | in flight |
+| T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | review |
 | T-158 | The packer writes sheets, effects and enemy drawings | parallel | T-152, T-155 | review |
 | T-159 | The body on its path | serial | T-137, T-157, T-158 | todo |
 | T-160 | Painted effects for abilities | serial | T-029, T-157, T-158 | todo |
