@@ -62,3 +62,9 @@ Collected from reviews. Take them along when a ticket touches the place. Nothing
 - Into T-170: no code asks for the person's yes yet (R95, R97). The orchestrator does.
 - Missing tests, code right: `usd_trial` as text or NaN (`job.py:195`); `gives` with hits; `x1` counted from hero or weapon, and `behind` (`motion.py`); `motion.json` written last (`parts.py`); the size limit after writing.
 - `claude/T-158-paid` comes next: until it is in, the purse counts 14.60 instead of 15.66 dollars.
+
+## From the last review of PR 172 (T-157)
+
+- `MotionShow.cs`, `Seat.Flinch`: a blow that stuns the hero during his own ability never shows `hurt`. No enemy stuns today. Into T-159 or T-163, before one does.
+- Missing tests, code right: `Gifts.cs` (`Remember()` after each tick, source or end of a heal each second, size and length of a buff, `OtherAllies`, `AllEnemies`); `MotionShow.cs` (a blow around `tail`, while he acts without a sheet, `hurt` giving way to walking); `MotionSheet.Opens` upwards.
+- The cure for the garbage count is harmless, but the fault could not be made again, so its effect is not proved.

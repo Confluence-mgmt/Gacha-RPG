@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T20:04Z | Film 7 is the measure for movement (R98)
+Heartbeat: 2026-12-27T20:06Z | Android first (R99, T-173); T-157 is approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the order of work, the reasons and everything the old chat knew.
-- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 99 of 172 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
+- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 99 of 173 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
 - R65: more than five pull requests are open, so nothing new starts. First finish and merge, in the order of the handoff, part 3.
 - Main is red since 18:31Z on 27 December: `ArenaStormTests.FightsCrosswise` fails now and then ("Won" never came). Only notes had changed, so the test or the arena is shaky. Repair: `claude/arena-storm-shaky`. Unity on main is red for three known reasons (handoff, part 4). PR 168 and PR 175 cure two and are on main; the next run must show it. T-169 is the third.
 - Pictures: about 15.66 of 39 dollars spent once `claude/T-158-paid` is on main. Nobody buys before that. Only one branch buys at a time. The other nine heroes wait for the person's yes.
@@ -20,13 +20,13 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: repair of PR 170, merge of PR 171, reviews of PR 172 and 177 (cure of the shaky arena test), builders of T-140, T-156 and T-171 (the mannequin, branch `claude/T-171-mannequin`; it starts although six pull requests are open, because all pictures wait for it and it touches no file of theirs). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: repair of PR 170, merge of PR 171, review of PR 177 (cure of the shaky arena test), builders of T-140, T-156 and T-171 (the mannequin, branch `claude/T-171-mannequin`; it starts although six pull requests are open, because all pictures wait for it and it touches no file of theirs). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-137 | PR 170: refused at `a2d44391`, in repair, then review 2 | claude/T-137-sharp-figures |
 | T-158 | PR 171: approved, merging; then a PR for claude/T-158-paid | claude/T-158-packer |
-| T-157 | PR 172: review 2 (last) | claude/T-157-sheet-reader |
+| T-157 | PR 172: approved, waits for its merge | claude/T-157-sheet-reader |
 | T-140 | PR 174: finish, judge, review | claude/T-140-names |
 | T-156 | finish, then PR | claude/T-156-ability-times |
 | T-105 | last proofs, then PR, strict review | claude/T-105-purchases |
@@ -44,8 +44,8 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-173 |
-| Ruling | R99 |
+| Ticket | T-174 |
+| Ruling | R100 |
 | Migration | 0031 (0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting

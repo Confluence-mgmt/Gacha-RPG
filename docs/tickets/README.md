@@ -13,7 +13,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-005 | Strings: names and text | parallel | none | merged |
 | T-006 | Unity project and four scenes | serial | T-003, T-004, T-064 | merged |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | merged |
-| T-008 | Phone builds: TestFlight and Android | serial | T-007 | todo |
+| T-008 | Phone builds: TestFlight and Android | serial | T-007, T-173 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
 | T-010 | Agent test A: build info panel | parallel | T-007 | merged |
 | T-011 | Agent test B: comfort settings | parallel | T-007 | merged |
@@ -29,7 +29,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | merged |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
 | T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | merged |
-| T-024 | Playtest build | serial | T-008, T-022, T-023 | todo |
+| T-024 | Playtest build | serial | T-173, T-022, T-023 | todo |
 | T-025 | Style guide with three directions | parallel | none | parked |
 | T-026 | Art tools: clips from approved stills | parallel | none | merged |
 | T-027 | Art tools: cut out, check, pack | parallel | none | merged |
@@ -128,7 +128,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-120 | Native sign-in with Apple and Google | parallel | T-116 | todo |
 | T-121 | Unity's purchasing package behind our interface | serial | T-113 | todo |
 | T-122 | Apple's sandbox: a real purchase and a real refund | serial | T-008, T-009, T-109, T-114, T-121 | todo |
-| T-123 | Google's test purchases: a real purchase and a real refund | serial | T-008, T-009, T-109, T-114, T-121 | todo |
+| T-123 | Google's test purchases: a real purchase and a real refund | serial | T-173, T-009, T-109, T-114, T-121 | todo |
 | T-124 | Real sign-in on both platforms | serial | T-008, T-009, T-118, T-119, T-120, T-150, T-168 | todo |
 | T-125 | The web page for deleting an account | serial | T-009, T-118, T-124 | todo |
 | T-126 | Age signals of the stores | serial | T-109, T-122, T-123 | todo |
@@ -162,7 +162,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-154 | The check guards itself | parallel | T-151 | merged |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | merged |
 | T-156 | Abilities get the time they need | serial | T-128, T-155 | in flight |
-| T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | review |
+| T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | approved 9fa938cefa8fa9796973719d257b7809b74db55b |
 | T-158 | The packer writes sheets, effects and enemy drawings | parallel | T-152, T-155 | approved cd655deb0a5d2c3af77e2685892c3a9588c271cf |
 | T-159 | The body on its path | serial | T-137, T-157, T-158 | todo |
 | T-160 | Painted effects for abilities | serial | T-029, T-157, T-158 | todo |
@@ -178,3 +178,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-170 | The picture tool refuses what the north star forbids | serial | T-158 | todo |
 | T-171 | The mannequin: we pose the body before a model paints | parallel | none | in flight |
 | T-172 | The judges of pictures pass an exam | parallel | none | todo |
+| T-173 | The first Android build | serial | T-159 | todo |
