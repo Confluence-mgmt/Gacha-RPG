@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T22:29Z | T-172 is in review
+Heartbeat: 2026-12-27T22:31Z | T-171: refused by review 1, repair
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,7 +25,7 @@ Running: strict review of PR 179, review of PR 180, builders of T-156 (drawing),
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-159 | Kaeda moves in the real app; the first big thing to show | claude/T-159-body-on-its-path |
-| T-171 | PR 180: the person keeps Arts and Super Arts, refuses True Arts; it becomes a knight with the sword pointing down, three variants for the person to choose from; review 1 of the tool runs on `6ceb928d` | claude/T-171-mannequin |
+| T-171 | PR 180: the person keeps Arts and Super Arts, refuses True Arts; it becomes a knight with the sword pointing down, three variants for the person to choose from; review 1 refused `6ceb928d`: it still lets bad bodies pass (fingers in the hip, guard through the shoulder, draws another body than it checks); repair after the variants, then review 2 | claude/T-171-mannequin |
 | T-172 | PR 181: exam 1 24 of 30, exam 2 (new faults, 30 fresh judges) 25 of 30, both NOT passed (28 needed); gaze only 3 of 6. No third exam: a "no" of the judges refuses, a "fine" releases nothing, the person is the only judge of gaze. Recorded in README and north star at `99f76a57`, review 1 runs | claude/T-172-judges-exam |
 | T-156 | PR 183: config, sim and balance done at `e50491d5`; a fresh builder cures the eight client tests on the same branch, no limit loosened; then review 1 | claude/T-156-ability-times |
 | T-105 | PR 179: refused by the attacker at `8c219b58` (a waiting payment falls out of the limit; `Finish` on money back; one broken store delays the other; five gaps in tests); repair runs, then two fresh reviews of the whole (strict). Decided: money that was taken is never refused by the own monthly limit, it is counted | claude/T-105-purchases |
