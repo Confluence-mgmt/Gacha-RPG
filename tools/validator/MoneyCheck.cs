@@ -15,7 +15,8 @@ internal sealed partial class LinkCheck
         foreach (var kind in new[] { OfferKind.MonthlyCard, OfferKind.StarterPack })
             foreach (var second in open.Where(o => o.Kind == kind).Skip(1)) Bad("money", second.Id, $"is the second {Words(kind)} for sale, each player gets one");
         Packs([.. open.Where(IsPack).OrderBy(o => o.Gives[0].Count).ThenBy(o => o.Id, StringComparer.Ordinal)]);
-        DirectPulls([.. open.Where(o => o is { Kind: OfferKind.DirectPull, Pull: not null })]);
+        // Where nothing at all is sold for money, a pull is not either.
+        if (offers.Count > 0) DirectPulls([.. open.Where(o => o is { Kind: OfferKind.DirectPull, Pull: not null })]);
     }
 
     private void CheckOffer(MoneyOffer o)
