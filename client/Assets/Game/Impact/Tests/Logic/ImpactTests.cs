@@ -14,6 +14,7 @@ using Element = Game.Sim.Element;
 namespace Game.Impact.Tests
 {
     /// <summary>Spec 14.4 and 15.5, design add-on 7.2 and 7.3. The fights are real ones on the shipped config.</summary>
+    [Parallelizable(Fights.AtOnce)]
     public sealed class ImpactTests
     {
         private static ImpactRules Rules => Fights.Config.Impact!;
@@ -492,6 +493,7 @@ namespace Game.Impact.Tests
                 }
         }
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>
         /// Whole fights with the words of the overlay: each kind of cut-in, alone, twice as fast and together, with a finger that taps every Arts
         /// and without one. Each fight is measured on all four grounds at once, so every seed counts on every ground. Twenty fights for each kind
@@ -539,6 +541,7 @@ namespace Game.Impact.Tests
             CollectionAssert.IsEmpty(tooMuch, "more than three lights, or a large place that flashed three times, in one second");
             return words;
         }
+#endif
 
         [Test]
         public void ComfortSettings()

@@ -17,7 +17,8 @@
     "deletionWaitDays": 14,
     "paymentWaitDays": 3,
     "exportEveryHours": 24,
-    "deviceRemembersDays": 365
+    "deviceRemembersDays": 365,
+    "linkWayBackDays": 14
   },
   "regions": []
 }

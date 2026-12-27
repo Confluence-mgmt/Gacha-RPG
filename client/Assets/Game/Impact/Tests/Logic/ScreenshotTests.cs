@@ -1,3 +1,4 @@
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
 using System;
 using System.IO;
 using System.Linq;
@@ -14,6 +15,7 @@ namespace Game.Impact.Tests
     /// Pictures of the effects, made without Unity by <see cref="Glass"/>, in client/Build/effects (not in git). A figure is 120 pixels high in
     /// them, as on a small phone.
     /// </summary>
+    [Parallelizable(Fights.AtOnce)]
     public sealed class ScreenshotTests
     {
         private const float Small = 120;
@@ -41,7 +43,7 @@ namespace Game.Impact.Tests
             var tap = Attacks.Tapping(fight);
             var isTried = new bool[fight.Figures.Count];
             var hidden = new int[fight.Figures.Count];
-            var longest = 0;
+            var (longest, who) = (0, "");
             var (most, at, looked, unseen) = (0, 0, 0, 0);
             for (var picture = 0; picture < 60 * seconds; picture++)
             {
@@ -72,17 +74,16 @@ namespace Game.Impact.Tests
                     if (!isTried[i]) Assert.Less(Seen(black, without, fight.Figures.Count)[i], StillThere, "somebody painted black counts as gone: " + figure.Id);
                     isTried[i] = true;
                     hidden[i] = share < StillThere ? hidden[i] + 1 : 0;
-                    if (hidden[i] > longest) (longest, _who) = (hidden[i], $"{figure.Id} at {picture / 60f:0.0}");
+                    if (hidden[i] > longest) (longest, who) = (hidden[i], $"{figure.Id} at {picture / 60f:0.0}");
                 }
             }
-            TestContext.Out.WriteLine($"{name}: most quads {most} at {at / 60f:0.00} s, longest out of sight {longest / 10f:0.0} s, {_who}, looked {looked}, nothing to see {unseen}");
+            TestContext.Out.WriteLine($"{name}: most quads {most} at {at / 60f:0.00} s, longest out of sight {longest / 10f:0.0} s, {who}, looked {looked}, nothing to see {unseen}");
             Assert.IsTrue(fight.Figures.Any(f => f.IsGiant && f.Unit.Present), "a boss is there");
             Assert.Greater(most, 40, "it is crowded");
             Assert.LessOrEqual(longest, 3, "tenths of a second that somebody is out of sight");
         }
 
         private const float StillThere = .35f;
-        private static string _who = "";
 
         /// <summary>One row of gray moments of an Arts for each element, for a judge who does not know which is which.</summary>
         [Test]
@@ -159,3 +160,4 @@ namespace Game.Impact.Tests
         private const int Every = 2; // of the pixels: a figure has thousands
     }
 }
+#endif

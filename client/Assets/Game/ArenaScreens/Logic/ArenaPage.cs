@@ -103,7 +103,7 @@ namespace Game.ArenaScreens
             if (info != null)
             {
                 foreach (var e in Progress(info)) yield return e;
-                yield return Make.Text("Season", "top", 47, 652, 986, 52, Season(info), "label", "center");
+                yield return Make.Text("Season", "top", 47, 656, 986, 52, Season(info), "label", "center");
                 yield return Make.Text("Tries/Word", "top", 60, 712, 170, 60, words.Text(TextIds.Tries), "section");
                 yield return Make.Part("Tries", "star-row", "top", 240, 710, 64 * Math.Max(1, info.TriesCap), 64, e => (e.Form, e.Count, e.Max) = ("orbs", info.Tries, info.TriesCap));
                 if (info.NextTryAtMs > 0) yield return Make.Text("Tries/Next", "top", 600, 712, 432, 60, words.Text(TextIds.NextTry, ("time", Desk.Left(info.NextTryAtMs))), "label", "right");
@@ -115,7 +115,8 @@ namespace Game.ArenaScreens
                 else if (info.Defense.Length == 0) (e.Text, e.Text2, e.Tint) = (words.Text(TextIds.DefenseNone), words.Text(TextIds.DefenseNoneAbout), "title");
                 else (e.Text, e.Text2) = (words.Text(TextIds.Defense), words.Text(TextIds.DefenseAbout, ("power", Written.Number(info.DefensePower))));
             });
-            yield return Make.Part("Board", "panel", "tall", 25, 926, 1030, 954);
+            yield return Make.Part("Board", "panel", "tall", 25, 926, 1030, 972);
+            yield return Make.Room("Below", "bottom", 1896); // the list ends inside the board
             foreach (var e in info == null ? Coming() : info.FightEndsAtMs is { } ends ? OpenFight(ends) : info.SeasonTurns ? Nothing(words.Text(TextIds.SeasonOver), words.Text(Menu.TextIds.Refused + ArenaErrorCodes.SeasonTurns)) : Opponents(info)) yield return e;
             yield return Make.Part("Rewards", "icon-button", "bottom", 270, 1908, 134, 124, e => (e.Icon, e.Text) = ("chest", words.Text(TextIds.Rewards)));
             if (MenuPlaces.Find(QuestPlaces.Shop) is { } shop)
@@ -134,7 +135,7 @@ namespace Game.ArenaScreens
             {
                 var isFighter = info.League == ArenaLeague.Fighter;
                 var (count, most) = isFighter ? (info.Badges, info.BadgesNeeded) : (info.Wins, info.WinsNeeded);
-                yield return Make.Part("Progress", "progress-bar", "top", 216, 584, 816, 60, e => (e.Text, e.Value) = (words.Text(isFighter ? TextIds.Badges : TextIds.Wins, ("count", count), ("most", most)), most > 0 ? Math.Min(1, (float)count / most) : 0));
+                yield return Make.Part("Progress", "progress-bar", "top", 216, 572, 816, 84, e => (e.Text, e.Value) = (words.Text(isFighter ? TextIds.Badges : TextIds.Wins, ("count", count), ("most", most)), most > 0 ? Math.Min(1, (float)count / most) : 0));
             }
         }
 

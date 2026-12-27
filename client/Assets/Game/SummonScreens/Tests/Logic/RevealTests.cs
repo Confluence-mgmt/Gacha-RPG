@@ -195,7 +195,14 @@ namespace Game.SummonScreens.Tests
         /// the portal and, for an Ascended one alone, the tear, and both stay when he has stepped out. The name comes with him.
         /// </summary>
         [Test]
-        public void EachTierAtEachStep()
+        public void EachTierAtEachStep([Values] bool calm)
+        {
+            RevealPopUp.Calm = () => calm;
+            try { TiersAtSteps(); }
+            finally { RevealPopUp.Calm = null; }
+        }
+
+        private void TiersAtSteps()
         {
             var before = new Dictionary<Beat, string>();
             foreach (var tier in new[] { SummonTier.Star3, SummonTier.Star4, SummonTier.Star5, SummonTier.Ascended })
@@ -290,6 +297,29 @@ namespace Game.SummonScreens.Tests
                 while (popUp.Now.Beat != Beat.All) menu.Pass(10);
                 Assert.AreEqual(skips ? 2 : 3, heard.Count);
                 foreach (var (sound, loud) in heard.Skip(1)) Assert.IsTrue(sound == Sound.PortalShort && loud > .3f && loud < .8f);
+            }
+            finally { RevealPopUp.Opened = null; }
+        }
+
+        /// <summary>The phone stands still for a moment while a later portal opens: its sound comes with the next picture. One that was skipped stays silent.</summary>
+        [Test]
+        public void ALongFrameSwallowsNoSound([Values(450, 900, 1700)] int frame)
+        {
+            var heard = new List<Sound>();
+            RevealPopUp.Opened = (sound, _) => heard.Add(sound);
+            try
+            {
+                var (menu, popUp) = Shown(Card(SummonTier.Star4), Card(SummonTier.Star5), Card(SummonTier.Ascended));
+                using var _1 = menu;
+                menu.Pull("Handle", RevealPopUp.DragWay + 20, letGo: true);
+                Until(menu, popUp, Beat.Run, 340);
+                Assert.AreEqual(1, heard.Count);
+                popUp.Tick(frame);
+                Assert.AreEqual((1, true), (popUp.Now.Card, popUp.Now.Beat != Beat.Open), "one frame, and it is past the opening");
+                CollectionAssert.AreEqual(new[] { Sound.Portal, Sound.PortalShort }, heard);
+                menu.Tap("Close");
+                menu.Tap("Close");
+                Assert.AreEqual(3, heard.Count, "Skip stops at the Ascended one, and all others stay silent");
             }
             finally { RevealPopUp.Opened = null; }
         }

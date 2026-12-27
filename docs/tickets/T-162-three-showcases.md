@@ -22,4 +22,4 @@
 
 **Must-hold:** 2, 3
 
-**Notes:** A hero without paintings keeps the cut-in of today.
+**Notes:** A hero without paintings keeps the cut-in of today. `showcase_super_9` and its layers are refused (R95) and must not be used; build with the first two and leave the place of the third empty until the person has approved a new one.

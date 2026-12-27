@@ -1,0 +1,19 @@
+{
+  "$schema": "schemas/story.schema.json",
+  "speakers": [
+    { "id": "u01", "element": "fire", "picture": { "id": "story_u01", "width": 1031, "height": 1400, "middle": 498 } },
+    { "id": "u07", "element": "earth", "picture": { "id": "story_u07", "width": 1585, "height": 1560, "middle": 1147 } }
+  ],
+  "scenes": [
+    { "stage": "s1_4", "when": "before", "left": "u01", "right": "u07", "lines": [
+      { "who": "u07", "text": "story.s1_4.before.1" },
+      { "who": "u01", "text": "story.s1_4.before.2" },
+      { "who": "u07", "text": "story.s1_4.before.3" },
+      { "who": "u01", "text": "story.s1_4.before.4" },
+      { "who": "u07", "text": "story.s1_4.before.5" },
+      { "who": "u01", "text": "story.s1_4.before.6" },
+      { "who": "u07", "text": "story.s1_4.before.7" },
+      { "who": "u01", "text": "story.s1_4.before.8" }
+    ] }
+  ]
+}
