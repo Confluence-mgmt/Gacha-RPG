@@ -89,8 +89,20 @@ namespace Game.Menu
         /// </summary>
         public virtual bool MayLeave() => true;
 
-        /// <summary>It goes away, for another page or another scene.</summary>
+        /// <summary>
+        /// It is gone for good, or another scene comes. Not when another page only lies in front of it: that is Covered. Whether it is shown is
+        /// no matter for a flag of its own, ask Stands.
+        /// </summary>
         public virtual void Left() { }
+
+        /// <summary>The player goes from here, forward, back or to another scene. For what must not stay over the next page, such as the keyboard. A pop-up has only Left.</summary>
+        public virtual void Covered() { }
+
+        /// <summary>
+        /// This page is the one shown, or this pop-up is open. Ask it after every answer, before a window opens, a way is gone or the next step is
+        /// sent: the player may have gone on meanwhile. Show and Desk.Load ask it by themselves.
+        /// </summary>
+        protected bool Stands => On?.Stands(this) == true;
 
         /// <summary>How far a finger has pushed the list up now.</summary>
         protected float Pushed => On?.Pushed(this) ?? 0;

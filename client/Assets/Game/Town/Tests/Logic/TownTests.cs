@@ -214,6 +214,23 @@ namespace Game.Town.Tests
             Assert.AreEqual(5, menu.Player.Wallet["enhance_small"]);
         }
 
+        /// <summary>T-101: the box is closed before the answer with the other price comes. There is nothing left to warn of.</summary>
+        [Test]
+        public void AnotherPriceForAClosedBoxIsNotSaid()
+        {
+            using var menu = Open(out var forge, out _);
+            Tap(menu, "House/Forge", "Recipe/0");
+            forge.Changed();
+            forge.Recipes[0].Price[0].Count = 20;
+            menu.Hold = true;
+            menu.Desk.Refresh();
+            menu.Pass(100);
+            Assert.IsTrue(menu.Tap("Close"));
+            menu.Hold = false;
+            menu.Pass(500);
+            Assert.IsNull(menu.Desk.PopUp);
+        }
+
         /// <summary>Two questions are on their way, and the answer to the first one comes last.</summary>
         [Test]
         public void AnOlderAnswerDoesNotWin()
