@@ -1,0 +1,63 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Contracts;
+using Game.Menu;
+using Game.Quests;
+using Game.RoomScreens;
+using Game.UiKit;
+
+namespace Game.RaidScreens
+{
+    /// <summary>Which of the five levels, the hardest at the top, and above them what is different about the fight this week.</summary>
+    public sealed class LevelsPage : MenuPage
+    {
+        private const string Level = "Level/";
+        private readonly WeeklyRaidInfo _info;
+
+        public LevelsPage(WeeklyRaidInfo info) => _info = info;
+
+        public override string? Title => Desk.Words.Text(TextIds.Levels);
+        public override string? TitleCount => Desk.Words.Text(TextIds.FullWins, ("left", _info.FullWinsLeft), ("most", _info.FullWinsPerWeek));
+
+        public override IEnumerable<Element> Parts()
+        {
+            var words = Desk.Words;
+            var y = 500f;
+            yield return Make.Part("Boss", "name-plate", "list", 140, y, 800, 84, e => (e.Text, e.Role) = (words.Name("raid." + _info.Boss), "title"));
+            y += 100;
+            yield return Make.Part("Rules", "panel", "list", 20, y, 1040, 104 + 62 * _info.Rules.Length, e => e.Text = words.Text(TextIds.Rules));
+            y += 92;
+            foreach (var rule in _info.Rules)
+            {
+                // One that this app has no words for is still a rule: then its name stands there.
+                yield return Make.Text("Rule/" + rule, "list", 56, y, 968, 56, words.HasText(TextIds.Rule + rule) ? words.Text(TextIds.Rule + rule) : rule, "label");
+                y += 62;
+            }
+            y += 34;
+            for (var i = _info.Levels.Length - 1; i >= 0; i--, y += 276)
+            {
+                var (level, number) = (_info.Levels[i], i + 1);
+                yield return Make.Part(Level + i, "stage-row", "list", 20, y, 1040, 246, e =>
+                {
+                    var stage = Stages.Row(Desk, RoomPlaces.StageOf(Desk, level.Raid));
+                    (e.Form, e.Text, e.Tag, e.Max) = ("no-goals", words.Text(TextIds.Level, ("level", number)), words.Text(TextIds.Title), number);
+                    e.Text2 = string.Join(", ", level.Always.Concat(level.Full).Select(g => Stages.Thing(Desk, g.Item, g.Count)));
+                    e.Text3 = stage == null ? "" : words.Text(TextIds.Energy, ("energy", Stages.Cost(Desk, stage)));
+                    if (number == _info.Levels.Length) e.Tint = "danger";
+                    if (stage == null) e.Tint = "off";
+                });
+            }
+            yield return Make.Room("End", "list", y, 180); // the last one clears Back
+        }
+
+        public override void Tapped(string id)
+        {
+            if (!id.StartsWith(Level, StringComparison.Ordinal)) return;
+            var stage = RoomPlaces.StageOf(Desk, _info.Levels[int.Parse(id.Substring(Level.Length))].Raid);
+            // A level that this app does not know: the server has a newer game.
+            if (Stages.Row(Desk, stage) == null) RaidPlaces.Refuse(Desk, RoomsErrorCodes.WrongVersion);
+            else Desk.Go(RoomPlaces.Room, stage);
+        }
+    }
+}

@@ -38,6 +38,9 @@ namespace Game.RoomScreens
         public static Action<string> Copy { get; set; } = _ => { };
         public static Func<string> Paste { get; set; } = () => "";
 
+        /// <summary>A fault of ours that the player does not hear of. RoomScreensFeature sets it.</summary>
+        public static Action<Exception> Report { get; set; } = _ => { };
+
         public static IEnumerable<MenuPlace> All()
         {
             yield return new MenuPlace(Room, () => new OpenPage()) { Feature = "Rooms", Needs = Contracts.Unlock.Coop };
@@ -57,11 +60,16 @@ namespace Game.RoomScreens
         public static string StageOf(MenuDesk desk, string raid) => desk.Config.Tables.RaidTable.TryFindById(raid, out var row) ? row.Stage : raid;
 
         /// <summary>Why the server said no: with its own words when something is switched off.</summary>
-        public static void Refuse(MenuDesk desk, string code, SwitchedOff? off)
+        /// <param name="stands">MenuPage.Stands. False: the player is somewhere else by now, and only a fault of ours is still reported.</param>
+        public static void Refuse(MenuDesk desk, string code, SwitchedOff? off, bool stands)
         {
-            if (off != null) desk.Open(new MessagePopUp(desk.Words.Text(Menu.TextIds.OffTitle), off.Text, desk.Words.Text(Menu.TextIds.Close)));
+            if (!stands)
+            {
+                if (off == null && Why(desk, code) == null) Fault(desk, code, false);
+            }
+            else if (off != null) desk.Open(new MessagePopUp(desk.Words.Text(Menu.TextIds.OffTitle), off.Text, desk.Words.Text(Menu.TextIds.Close)));
             else if (Why(desk, code) is { } why) desk.Open(new MessagePopUp(desk.Words.Text(Menu.TextIds.RefusedTitle), why, desk.Words.Text(Menu.TextIds.Close)));
-            else Fault(desk, code);
+            else Fault(desk, code, true);
         }
 
         /// <summary>What a code means, in words. Null: there are none, so it is a fault of ours, such as bad_request.</summary>
@@ -71,7 +79,13 @@ namespace Game.RoomScreens
             : null;
 
         /// <summary>It is reported, and the player reads that something went wrong.</summary>
-        public static void Fault(MenuDesk desk, string code) => desk.Trouble(new InvalidOperationException("The room said " + code));
+        public static void Fault(MenuDesk desk, string code, bool stands) => Trouble(desk, new InvalidOperationException("The room said " + code), stands);
+
+        public static void Trouble(MenuDesk desk, Exception e, bool stands)
+        {
+            if (stands) desk.Trouble(e);
+            else Report(e);
+        }
 
         /// <summary>
         /// Six letters and numbers out of what was typed or copied, also out of the middle of a sentence. Null: there is no code. Which

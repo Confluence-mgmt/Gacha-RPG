@@ -134,7 +134,7 @@ public sealed partial class RoomKeeper
         if (_stops) return (null, RoomsErrorCodes.ServerStops);
         var (room, refused) = rooms.Create(group, clock.Now());
         if (room is null) return (null, refused);
-        var live = new LiveRoom(room, RoomKind.Public, _settings.MostTickMs, clock.Stamp, log);
+        var live = NewLive(room, RoomKind.Public);
         live.Expect(group.Members);
         _live[room] = live;
         _ = loops.RegisterActionAsync((in LogicLooperActionContext _) => Frame(live));
