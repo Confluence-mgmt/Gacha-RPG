@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T13:22Z | T-139 in review
+Heartbeat: 2026-12-27T13:23Z | PR 165 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,7 @@ Enough to pick each one up again after a crash.
 | T-031: the first part, three showcases, is on main (PR 155). The rest (drawings, sheets, packed u01) is written anew after T-155 and T-158. Folders ../Gacha-RPG-T-030 and -T-031 stay while the motion agent reads them | orchestrator | - | - | - |
 | T-155 merged (PR 158). Next as soon as five or fewer PRs are open: T-158 by a9561d5c033d4040c (first one real motion.json of u01, film to size 2, after-158.patch), then T-157 beside it, T-156 after PR 165 | orchestrator | - | - | ../Gacha-RPG-motion |
 | Standing rule since T-152 (merged): only ONE branch buys pictures at a time; a new money ruling names one sum only | orchestrator | - | - | - |
-| T-128 second part: PR 165 f146522 green, review by a762e3a98e00633c7 since 12:47Z, then merge; builder aeac7570eaa7da7f6 then T-156 (needs PR 158 too) | reviewer | a762e3a98e00633c7 | claude/T-128-second | ../Gacha-RPG-T-128 |
+| T-128 second part: PR 165 f146522 APPROVED, merging; then T-156 by aeac7570eaa7da7f6 | orchestrator | - | claude/T-128-second | ../Gacha-RPG-T-128 |
 | T-139 story scenes: PR 167 545d535 green, review by a42540560cfcfbcbf since 13:16Z; then T-140; builder a77a67e4e95a92609 free | reviewer | a42540560cfcfbcbf | claude/T-139-story-scenes | ../Gacha-RPG-T-139 |
 | T-103 the price list for real money, since 12:35Z; then T-105 | worker | a0b7584ba83e5237b | claude/T-103-price-list | ../Gacha-RPG-T-103 |
 | T-150 a way back: PR 166 c13c3f7 green, strict review by a49aa2dd93fb0d7cf since 13:12Z; then T-164 (0029) by a556f870c7a4bf320 | reviewer | a49aa2dd93fb0d7cf | claude/T-150-way-back | ../Gacha-RPG-T-150 |

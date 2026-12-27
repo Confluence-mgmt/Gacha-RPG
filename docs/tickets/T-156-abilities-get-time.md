@@ -23,6 +23,7 @@
 6. A fight against a usual boss is won in the same span of time as before, within a tenth; if not, the length gives way first and the strength last → `BalanceTests.PaceStays`
 7. What an ability brings besides damage lands with its LAST hit, so that no ability strengthens its own later hits; an ability without hits (heal, shield, revive) brings it at the same tick as before the change, whatever its new length → `SkillTimeTests.EffectsWithTheLastHit`
 8. A hero who falls or is stunned before the last hit brings no effect, and that is told in the report with a number: how often it happens in the fights of the balance tool → `SkillTimeTests.CutOffBringsNothing`
+9. Left over from the review of PR 165: a fallen unit counts as served while somebody's revive for it is on its way, so two healers never waste one (`sim/Game.Sim/` only there); a fixed fingerprint in a test notices when `OnlyRevives` or another word is always put in; the fallen of the other side never set off a revive; `break_damage_up` on enemies from a skill is refused; the sentence about "twice as often" in `config/README.md` says "on average" → `SkillTimeTests.LeftFrom165`
 
 **Must-hold:** 3, 4, 5, 7
 
