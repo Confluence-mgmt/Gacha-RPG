@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T01:30Z | T-030: eight designs shown, second round
+Heartbeat: 2026-12-27T01:39Z | R69: the first ten units; Unity all green for the first time
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -22,10 +22,10 @@ Enough to pick each one up again after a crash.
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
 | T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
-| T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); fal.ai key is there since 27 December 01:15Z (25 USD, top-up off; the go: under 20 USD in all, report the cost). Eight designs made (0.48 USD by list price, 54f5195), shown to the person; they look like a western comic, so four heroic versions (1, 2, 4, 5) are made from the budgeted second round, then the person picks | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
+| T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); fal.ai key is there since 27 December 01:15Z (25 USD, top-up off; the go: under 20 USD in all, report the cost). Eight designs made (0.48 USD by list price, 54f5195), shown to the person; they look like a western comic, so four heroic versions (1, 2, 4, 5) are made from the budgeted second round, round one refused by the person ("none fits": wants the anime look and archetypes of the reference game, R69), round two better; round three: four anime heroes A to D (fighter, tank, healer, witch), then the person picks one for the trial | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
 | T-092 saved taps (PR 137): c697421 repaired, green, T-090 joined; second look by a7762040220918752 runs. If T-029 merges after it: "Game.Effects" into Resume/Tests/Game.Resume.Tests.asmdef and the ImpactShow call in Tests/Logic/ResumeTests.cs | reviewer | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
 | T-101 pages left by going forward (Auto equip) | worker | - | claude/T-101-forward-pages | ../Gacha-RPG-T-101 |
-| T-102 full test of the app: leftovers of T-099; after the merge of T-099 look at the Unity run: 23 Boot tests, 21 faults, time | worker | - | claude/T-102-check-leftovers | ../Gacha-RPG-T-102 |
+| T-102 full test of the app: leftovers of T-099 (Unity run 52033097809 of 037f55b: ALL GREEN for the first time, 96 screens, 288 pictures in 857 s) | worker | - | claude/T-102-check-leftovers | ../Gacha-RPG-T-102 |
 | T-116 link an account and get it back on a new phone: server (first of T-103 to T-127) | worker | - | claude/T-116-linking | ../Gacha-RPG-T-116 |
 | T-082 part 1 (co-op rooms) is on main. a92274ed99fd9785a builds part 2: first the two faults and six tests of the second review, then the raid with a view that shows a fight run by the server (steps fed by the server, joining in the middle, only own units, hash, end into the room); part 3 arena, then strangers and changing the boss in a room | worker | - | claude/T-082-raid-view | ../Gacha-RPG-T-082 |
 | T-088 raids hold on a bad line (PR 135): a8c9886 repaired, green, 0 broken connections in 299 min with 4 to 5% loss (13 before); second look by a67d0c0b7c3308067 (server, new: two signs of life) and a228d8347f2687c34 (bots) runs; then T-069 | reviewer | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
@@ -41,7 +41,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-128 |
-| Ruling | R69 |
+| Ruling | R70 |
 | Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
 
 ## Waiting
