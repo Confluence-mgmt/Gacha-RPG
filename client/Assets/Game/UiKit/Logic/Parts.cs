@@ -111,7 +111,7 @@ namespace Game.UiKit
                 left += size + 12;
             }
             var two = e.Text2 != null;
-            p.Word("/Label", b.Part(left, (two ? 12 : 8) + sink, b.Width - left - right, two ? b.Height * .52f - 10 : b.Height - 16), e.Text, e.Role ?? role);
+            p.Word("/Label", b.Part(left, (two ? 12 : 8) + sink, b.Width - left - right, two ? b.Height * .52f - 10 : b.Height - 16), e.Text, e.Role ?? (painted ? "title" : role));
             if (two) p.Word("/Line", b.Part(left, b.Height * .54f + sink, b.Width - left - right, b.Height * .46f - 14), e.Text2, role + "Small");
         }
 
