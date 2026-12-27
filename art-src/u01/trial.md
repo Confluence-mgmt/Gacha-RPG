@@ -173,6 +173,8 @@ The reader lost the green of her eyes, because it kept the 48 colors used most. 
 
 How sure: dollars of A and the pictures of C are what the answers said, the clips are list price, nothing is billed yet. The time for looking and wording was not clocked for each try. It comes on top of the waiting and is not known.
 
+**Length of the sword in A, points 3 and 4 of the pass mark:** read off the enlarged pictures by eye, pommel to tip: 105 pixels in the still, 99 to 112 in the attack poses, so within 7%. The bare tip, which the script finds, is 26 to 31 against 28. **The script knows only that tip as the weapon and cannot check the whole length**, because clay and gold are also colors of the coat. Height: 102 in the still by the script, 100 to 102 in idle; `rest` by eye, because the sword over the head fools the script (it says 117).
+
 **Why A should get cheaper:** 11 of the 23 tries failed, most of them while the words were being found: no numbers of rows, "she is as large as in picture 1", the weapon told as the hand of a clock, and in idle poses clearly bent knees and moving cloth, or nothing changes. If the next hero needs one and a half tries a pose, he costs about 6.50. That is an assumption until he is made.
 
 **B again?** The trial gives no more than one picture more. The edit model takes 9 generations for one picture of 256 x 256. Its terms (2026-10-30) allow commercial use and make no difference for free generations. Its skeleton model was not tried.
