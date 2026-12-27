@@ -638,6 +638,21 @@ namespace Game.Resume.Tests
             Assert.IsNotNull(_phone.Recorder);
         }
 
+        /// <summary>
+        /// The same with a fight that this app would play in another way, or cannot play at all: nothing on this phone is no reason to begin it. (AnotherVersion and
+        /// AStageThatTheAppDoesNotKnow have a file here.)
+        /// </summary>
+        [Test]
+        public void ItNeverBeganHereAndIsAnother([Values("stage", "numbers")] string what)
+        {
+            var battle = Game.Quests.Tests.QuestCalls.Make(PaperMenu.Config, new StartBattleRequest { Stage = "s1_5", Units = new long[] { 102 } }, _phone.Menu.Player.Units, 6);
+            if (what == "stage") battle.Stage = "s9_9";
+            else battle.StartHash++;
+            _phone.Quests.Battle = battle;
+            CannotGoOn();
+            Assert.IsNull(_phone.Order);
+        }
+
         /// <summary>The menus went while it caught up: no fight comes over what the player does now.</summary>
         [Test]
         public void NobodyWaitsAnyMore()

@@ -258,7 +258,8 @@ namespace Game.SummonScreens
             _memory.Keep(kept);
             _ = Desk.ChangeAsync(kept.Request, (s, r) => s.Service<ISummonService>().Pull(r), reply =>
             {
-                if (!Stands || !PullsBefore.Open(Desk, _memory, kept, reply, info, () => Ask(multi))) _later = true;
+                // Else it stays in the memory, and the page looks there each time it loads.
+                if (Stands) PullsBefore.Open(Desk, _memory, kept, reply, info, () => Ask(multi));
                 Desk.Player.Take(reply.Received);
                 Desk.Load(this); // the counts are others now
             }, refused =>
@@ -266,7 +267,7 @@ namespace Game.SummonScreens
                 if (PullsBefore.NeverHappened(refused)) _memory.Forget(kept.Request.RequestId);
                 Desk.Load(this);
                 return false;
-            }, () => _later = true); // nobody knows yet what became of it: the page finds out when the message of the frame is closed
+            }); // when nobody knows what became of it the frame says so and loads the page again, which looks back then
         }
 
         private void Turn(int way)
