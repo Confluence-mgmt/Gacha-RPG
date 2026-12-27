@@ -65,6 +65,7 @@ namespace Game.BattleView.Tests
                 Assert.AreEqual(size, widths.Average(), .03f);
                 Assert.Less(SoftEdge(size), 1, "{0}: the soft edge is thinner than one pixel of the glass", width);
                 Assert.LessOrEqual(Mixed(size), widths.Count, "only edges are mixed");
+                Assert.AreEqual(Math.Abs(Off(size)) > .001f, Mixed(size) > 0, "{0}: soft where the number is not whole, so that a wider pixel does not show", width);
             }
         }
 
