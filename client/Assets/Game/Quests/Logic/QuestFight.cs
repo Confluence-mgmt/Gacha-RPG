@@ -122,7 +122,7 @@ namespace Game.Quests
         {
             var player = SignIn.Player;
             var (order, instead) = await asked;
-            if (leaving.IsGone || player != SignIn.Player) desk.Close(leaving);
+            if (!desk.Stands(leaving) || player != SignIn.Player) desk.Close(leaving);
             else if (order != null) Begin(desk, battle, untilMs, order, leaving);
             else
             {
