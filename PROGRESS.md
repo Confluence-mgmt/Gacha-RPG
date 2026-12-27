@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T08:30Z | T-117 started
+Heartbeat: 2026-12-27T08:30Z | R91: how it is measured that the boss stands out
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
