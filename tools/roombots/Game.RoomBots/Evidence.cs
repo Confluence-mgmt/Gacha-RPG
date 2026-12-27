@@ -35,6 +35,7 @@ public static class Evidence
                     phone.Wrong,
                     phone.Dropped,
                     phone.Absences,
+                    phone.Holes,
                     phone.Leaves,
                     Taps = phone.Taps.Select(tap => $"{tap.Seen}: {tap.What.Action} of {tap.What.Unit} at {tap.What.Target}, {(tap.IsAccepted ? "counts" : tap.IsRefused ? "refused" : "no answer")}"),
                     To = phone.Played?.Tick,

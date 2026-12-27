@@ -8,7 +8,7 @@
 
 **Borrows:** T-089
 
-**Owns:** `client/Assets/Game/Boot/` `client/Assets/Game/Impact/Logic/` `client/Assets/Game/Results/Logic/`
+**Owns:** `client/Assets/Game/Boot/` `client/Assets/Game/Impact/Logic/` `client/Assets/Game/Results/Logic/` `client/Assets/Game/BattleOverlay/Logic/CardPanel.cs` `client/Assets/Game/BattleOverlay/Logic/Numbers.cs`
 
 **Stays out of:** the server
 
@@ -24,3 +24,5 @@
 **Must-hold:** 4
 
 **Notes:** Found in the last review of T-089 (PR 122). Before the first real player.
+
+**From T-076 (27 December):** The words True Arts and Super Arts on a ready card are plain white; the reference has an emblem that blazes, and the blind judge called this our weakest place in the fight. `BattleOverlay/Logic/CardPanel.cs:119` and `:126` set picture and color themselves, so the look cannot do it alone. A damage number that fades loses its dark rim (`BattleOverlay/Logic/Numbers.cs:121`): keep it readable, then let it go quickly. The five signs still cover the collar on a card (`CardPanel.cs:54`).
