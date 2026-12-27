@@ -122,7 +122,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-114 | The shop for real money on screen | parallel | T-110, T-111, T-113 | todo |
 | T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | todo |
 | T-116 | Link an account and get it back on a new phone: server | serial | none | merged |
-| T-117 | Two accounts, one login: server | serial | T-116 | approved 1971f70df7e3699649d3b89eb4caae35c0a672a7 |
+| T-117 | Two accounts, one login: server | serial | T-116 | merged |
 | T-118 | Deleting a linked account: server | parallel | T-116 | todo |
 | T-119 | "Move the account" and "I already have an account" | serial | T-098, T-100, T-116, T-117, T-118 | todo |
 | T-120 | Native sign-in with Apple and Google | parallel | T-116 | todo |
@@ -155,7 +155,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | todo |
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146 | todo |
 | T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147 | todo |
-| T-150 | A way back after a link was taken off | serial | T-116 | todo |
+| T-150 | A way back after a link was taken off | serial | T-116 | in flight |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
