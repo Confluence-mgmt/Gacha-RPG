@@ -4,10 +4,13 @@ The film draws on a field of its own, with the hero and the enemy at fixed place
 turned into a distance from the hero, the enemy or the weapon. What the hits themselves do (number, push, stop, shake) is not written: the app
 does that when the sim says that a hit happened."""
 import json
+import re
 import sys
 from pathlib import Path
 
-from .settings import InputError
+from . import reader, score
+from .score import STATES
+from .settings import SETTINGS, InputError
 
 PROJECT = Path(__file__).resolve().parents[4]
 TOOLS = PROJECT / "tools" / "motion"
@@ -17,12 +20,11 @@ import links  # noqa: E402  the same constants as the player of the film
 NAMES = dict(attack="basic", skill="skill", arts="arts", true="true_arts", super="super_arts", hurt="hit", win="victory", fall="ko")
 IDS = dict(attack="basic", skill="skill", arts="arts", true="true", super="super")  # as in config/skills.json
 LAYERS = dict(arts=["cut"], true=["back", "fire", "figure", "blade"], super=["back", "figure", "hand"])
-STATES = {0: "whole", 1: "breaking", 2: "freed"}
 SERIES = {"idle": (["idle0", "idle1", "idle2", "idle3"], 4), "run": (["run", "run_b"], 15)}  # drawings and how many a second
 FLOOR = ("crack", "crater", "rocks", "towers", "aura", "dust")  # drawn on the ground, whatever height a sheet says
 TAIL = .5  # so long after the last hit anything else may begin (R92)
 BLOW = {"hurt": ("struck", .05), "knee": ("sink", .10), "stand": ("struck", .07)}  # the enemy never changes without a drawing between
-OUTSIDE = {"rules", "ability", "name", "length", "start", "body", "effects", "hits", "giant", "camera", "dark", "flood", "weapon", "stagger", "showcase", "freeze", "shake", "total", "gives"}
+MOST_HITS = 12  # of one ability (R92)
 PICTURE = 1 / 24  # a hero who is struck may stand still for so long before he flinches
 
 
@@ -42,7 +44,8 @@ def place(sheet, frm, at, x, y, points):
         _, hx, hy = links.spot(sheet, at)
         return n(x - hx), n(y - hy)
     if frm == "weapon":
-        tx, ty = links.tip(sheet, at, points)
+        try: tx, ty = links.tip(sheet, at, points)
+        except ValueError as e: raise InputError(f"what comes from the weapon at {at}: {e}") from None
         return n(x - tx), n(y - ty)
     raise InputError(f'an effect comes from "{frm}". Known: enemy, hero, weapon, field')
 
@@ -54,7 +57,6 @@ def moment(say, is_ability, s, start, hits):
         if gives is not None: raise InputError(f"{say}: only an ability without hits says when it gives. The others give with their last hit (R92)")
         return None
     if gives is None: raise InputError(f'{say}: it has no hits, so the sheet must say when it gives: "gives", a second of the sheet')
-    if type(gives) not in (int, float): raise InputError(f"{say}: it gives at {gives!r}, that is not a second of the sheet")
     if not start <= gives <= s["length"]: raise InputError(f"{say}: it gives at {gives}, and that is not between its start and its end")
     return gives
 
@@ -62,15 +64,15 @@ def moment(say, is_ability, s, start, hits):
 def sheet_of(name, s, unit, points):
     """One sheet of the film as one action of the app."""
     say = f"{unit} {name}"
-    unknown = set(s) - OUTSIDE
-    if unknown: raise InputError(f"{say}: nobody writes {', '.join(sorted(unknown))} for the app")
     start, hits = s.get("start", 0), [h for h in s.get("hits", []) if not h.get("on")]
     out = {}
     if name in IDS: out["for"] = f"{unit}_{IDS[name]}"
     gives = moment(say, name in IDS, s, start, hits)
     last = hits[-1]["at"] if hits else gives
     out |= {"length": n(s["length"]), "start": n(start), "tail": n(s["length"] if last is None else last + TAIL), "hits": [n(h["at"]) for h in hits]}
-    if any(b <= a for a, b in zip(out["hits"], out["hits"][1:])) or (hits and hits[0]["at"] < start): raise InputError(f"{say}: the hits do not follow one another")
+    if hits and name not in IDS: raise InputError(f"{say}: only an ability strikes")
+    if len(hits) > MOST_HITS: raise InputError(f"{say}: it strikes {len(hits)} times, {MOST_HITS} are the most (R92)")
+    if hits and hits[0]["at"] < start: raise InputError(f"{say}: the first hit lies before its start")
     if out["tail"] > out["length"]: raise InputError(f"{say}: it ends sooner than .5 s after its last moment, and so long it stays (R92)")
     if gives is not None: out["gives"] = n(gives)
 
@@ -90,43 +92,54 @@ def sheet_of(name, s, unit, points):
         if b.get("look") in ("tense", "fire"): line["look"] = b["look"]
         if b["pose"].startswith("sm_"): line["smear"] = True
         if b.get("go") and b.get("look") != "plain": line["ghosts"] = 4
-        if b.get("right"): line["mirror"] = True
-        out["body"].append(line | {k: b[k] for k in ("ease", "rot", "punch", "stiff", "shade", "behind") if k in b})
+        for ours, theirs in (("right", "mirror"), ("stiff", "stiff"), ("behind", "behind")):
+            if b.get(ours): line[theirs] = True
+        out["body"].append(line | {k: b[k] for k in ("ease", "rot", "punch", "shade") if k in b})
     out["effects"] = []
     for e in s.get("effects", []):
-        if e["at"] < start: continue  # it belongs to the run, which the walk of the sim replaces
+        if e["at"] < start:  # it belongs to the run, which the walk of the sim replaces
+            if e.get("gives") or e.get("hit") is not None: raise InputError(f"{say}: the {e['what']} at {e['at']} belongs to a hit, but begins before the start, so nobody would see it")
+            continue
         if "from" not in e: raise InputError(f"{say}: the {e['what']} at {e['at']} does not say from where it comes")
         gx, gy = place(s, e["from"], e["at"], e.get("x", links.BOSS), 0 if e["what"] in FLOOR else e.get("y", .30), points)
         if e["what"] in FLOOR: gy = 0.0
         line = tied({"at": n(e["at"])}, e) | {"what": e["what"], "from": e["from"], "x": gx, "y": gy}
+        if ("x1" in e) != ("y1" in e) or (e["what"] == "comet" and "x1" not in e): raise InputError(f"{say}: the {e['what']} at {e['at']} does not say where it flies to: x1 and y1")
         if "x1" in e: line["x1"], line["y1"] = place(s, e["from"], e["at"], e["x1"], e["y1"], points)
         if e.get("gives") and name not in IDS: raise InputError(f"{say}: only an ability gives something")
         if e.get("gives") and not hits:
             if e["at"] < gives - links.LEAD - 1e-6: raise InputError(f"{say}: the {e['what']} at {e['at']} shows what comes at {gives}, more than {links.LEAD} s before it gives")
         elif e.get("gives") and e.get("hit") != len(hits) - 1: raise InputError(f"{say}: what an ability brings besides damage lands with its last hit (R92), not with {e.get('hit')}")
-        out["effects"].append(line | {"layer": e.get("layer", "over")} | {k: v for k, v in e.items() if k not in line and k != "layer"})
+        given = {"gives": True} if e.get("gives") else {}
+        out["effects"].append(line | {"layer": e.get("layer", "over")} | {k: v for k, v in e.items() if k not in line and k not in ("layer", "gives")} | given)
     for i, h in enumerate(hits):  # the short bright cut along the way of the weapon
         big = bool(h.get("big") or h.get("core"))
         out["effects"].append({"at": n(h["at"]), "hit": i, "what": "cut", "from": "enemy", "x": n(h.get("cx", .03)), "y": n(h.get("y", .42)), "layer": "over", "w": .68 if big else .44, "rot": h["cut"], "for": .12})
     out["enemy"] = []
     was, tail = "stand", s["length"]
     for g, nxt in zip(s.get("giant", []), s.get("giant", [])[1:] + [{"at": tail}]) if hits else ():
+        if g["pose"] not in BLOW: raise InputError(f"{say}: the enemy shows \"{g['pose']}\" at {g['at']}. While he is struck he knows {', '.join(BLOW)}")
         first, long = BLOW[g["pose"]]
         end = nxt["at"]
         if g["pose"] == "stand" and was != "hurt": first = None
         if g["pose"] != "stand" and "hit" not in g: raise InputError(f"{say}: the enemy changes at {g['at']} without a hit")
-        hit = {"hit": g["hit"]} if "hit" in g else {"hit": out["enemy"][-1]["hit"]}
+        if first and (end <= g["at"] + long if g["pose"] != "stand" else nxt["at"] < min(g["at"] + long, tail)): raise InputError(f"{say}: the enemy changes at {g['at']} and again at {end}, sooner than the drawing between them is gone ({long} s)")
+        hit = {"hit": g["hit"]} if "hit" in g else {"hit": out["enemy"][-1]["hit"]} if out["enemy"] else {}
         if first: out["enemy"].append({"at": n(g["at"])} | hit | {"pose": first, "for": long})
         if g["pose"] != "stand": out["enemy"].append({"at": n(g["at"] + long)} | hit | {"pose": g["pose"], "for": n(end - g["at"] - long)})
         was = g["pose"]
+    if name in IDS and not hits and any(g["pose"] in ("hurt", "knee") for g in s.get("giant", [])): raise InputError(f"{say}: the enemy is struck, but there is no hit")
     for g in s.get("stagger", []) if hits else ():
-        hit = max(i for i, h in enumerate(hits) if h["at"] <= g["at"] + links.LEAD)
+        hit = max((i for i, h in enumerate(hits) if h["at"] <= g["at"] + links.LEAD), default=None)
+        if hit is None: raise InputError(f"{say}: the enemy leans at {g['at']}, before the first hit")
         out.setdefault("lean", []).append({"at": n(g["at"]), "hit": hit} | {k: g[k] for k in ("rot", "x", "sink", "for") if k in g})
     out["camera"] = []
     for c in s.get("camera", []):
         a = max(c["at"], start)
+        if c["at"] + c["for"] <= a and c["at"] < start: continue  # it belongs to the run
+        if "from" not in c: raise InputError(f"{say}: the camera at {c['at']} does not say from where it counts")
         cx, cy = place(s, c["from"], a, c.get("x", .5), c.get("y", .3), points)
-        out["camera"].append({"at": n(a), "zoom": c["zoom"], "from": c["from"], "x": cx, "y": cy, "go": c.get("go", .2), "for": n(c["at"] + c["for"] - a), "back": c.get("back", .3)})
+        out["camera"].append(tied({"at": n(a)}, c) | {"zoom": c["zoom"], "from": c["from"], "x": cx, "y": cy, "go": c.get("go", .2), "for": n(c["at"] + c["for"] - a), "back": c.get("back", .3)})
     for kind, much, come, leave, color in (("dark", .8, .08, .25, "#0a0208"), ("flood", 1, .03, .18, "#ff8a20")):
         out[kind] = []
         for k in s.get(kind, []):
@@ -161,17 +174,28 @@ def drawings(sheets, points):
     return out
 
 
-def read(unit, scores=None):
+def read(unit, scores=None, points=None):
+    """The sheets of a unit, each one checked, and where its weapon is in every drawing."""
+    if not re.fullmatch(r"[a-z][a-z0-9_]*", unit): raise InputError(f'"{unit}" is no unit. A unit is called like u01')
     folder = scores or TOOLS / "scores" / unit
-    sheets = {n: json.loads((folder / f"{n}.json").read_text(encoding="utf-8")) for n in NAMES if (folder / f"{n}.json").is_file()}
+    if not folder.is_dir(): raise InputError(f"no score sheet lies in {folder}")
+    strange = sorted(p.name for p in folder.glob("*.json") if p.stem not in NAMES)
+    if strange: raise InputError(f"{folder}: nobody plays {', '.join(strange)}. Known: {', '.join(NAMES)}")
+    sheets = {n: score.read(folder / f"{n}.json") for n in NAMES if (folder / f"{n}.json").is_file()}
     if not sheets: raise InputError(f"no score sheet lies in {folder}")
-    return sheets
+    lines = score.read(TOOLS / f"weapon_{unit}.json")
+    try:
+        points = points or links.tips(unit)
+        poses = {p for p in points if not re.fullmatch(r"idle\d", p)} | {"run", "none"} | {s for d in lines["drawings"].values() for s in d.get("smears", {})}
+    except (KeyError, TypeError, IndexError, AttributeError) as e: raise InputError(f"weapon_{unit}.json does not say guard and tip of every drawing, idle0 too: {type(e).__name__} {e}") from None
+    for name, s in sheets.items(): score.check(f"{unit} {name}", s, poses)
+    return sheets, points
 
 
 def warnings(unit, scores=None):
     """What is written all the same, but is hardly meant. A hero who is struck or falls must not stand still first: the sim says it at the blow."""
     out = []
-    for name, s in read(unit, scores).items():
+    for name, s in read(unit, scores)[0].items():
         start = s.get("start", 0)
         moves = next((b["at"] for b in s["body"] if b["pose"] != "idle"), None)
         if name not in ("hurt", "fall") or moves is None or moves - start <= PICTURE: continue
@@ -182,10 +206,12 @@ def warnings(unit, scores=None):
 
 def write(unit, scores=None, points=None):
     """The whole motion.json as text: the same sheets give the same letters."""
-    sheets = read(unit, scores)
-    points = points or links.tips(unit)
+    sheets, points = read(unit, scores, points)
     doc = {"unit": unit, "pixel": links.PIXEL, "drawings": drawings(sheets, points), "actions": {NAMES[k]: sheet_of(k, s, unit, points) for k, s in sheets.items()}}
-    return text(doc)
+    out = text(doc)
+    reader.check(json.loads(out), unit)
+    if len(out) > SETTINGS["motion"]["most_kb"] * 1024: raise InputError(f"motion.json of {unit} has {len(out) // 1024} KB, {SETTINGS['motion']['most_kb']} are the most")
+    return out
 
 
 def text(doc):

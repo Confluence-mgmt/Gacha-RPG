@@ -90,8 +90,7 @@ def do_motion():
         print(f"{a.out}: " + ", ".join(f"{n} {v} MB" for n, v in mb.items()) + " on the phone")
         return
     text = motion.write(a.unit)
-    a.out.mkdir(parents=True, exist_ok=True)
-    (a.out / "motion.json").write_text(text, encoding="utf-8")
+    parts.put(a.out, {}, {"motion.json": text})
     print(f"{a.out / 'motion.json'}: {len(text) // 1024} KB")
 
 

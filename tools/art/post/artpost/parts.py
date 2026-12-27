@@ -4,6 +4,8 @@ Writes motion_*.png and motion_parts.json, which says where each picture lies; t
 import json
 import os
 import tempfile
+import zipfile
+import zlib
 from pathlib import Path
 
 import cv2
@@ -15,6 +17,8 @@ from .pack import pack_frames
 from .settings import SETTINGS, InputError
 
 BUDGET = SETTINGS["motion"]
+FIGURE = (256, 256, 4)  # a drawing of the hero in true pixels (R75)
+DAMAGED = (ValueError, TypeError, KeyError, EOFError, zipfile.BadZipFile, zlib.error, NotImplementedError)
 SERIES = {"slash_a": ("slash_a", 13), "slash_b": ("slash_b", 13), "burst": ("burst", 13), "pillar": ("pillar", 13), "cone": ("pillar", 13), "comet": ("comet", 3), "crack": ("crack", 1), "aura": ("aura", 2)}
 STONES = ("rocks", "crater")  # they throw or lay the same stones
 TOWERS = "towers"
@@ -70,12 +74,33 @@ class Parts:
 
     def archive(self, name):
         try:
-            with np.load(self.pic / f"{name}.npz") as z: return {k: z[k] for k in z.files}
-        except OSError: raise InputError(f"the pack has no {name}: {self.pic / name}.npz is missing") from None
+            z = np.load(self.pic / f"{name}.npz")
+            if not isinstance(z, np.lib.npyio.NpzFile): raise ValueError
+            with z: found = {k: z[k] for k in z.files}
+        except FileNotFoundError: raise InputError(f"the pack has no {name}: {self.pic / name}.npz is missing") from None
+        except (OSError, *DAMAGED): raise InputError(f"{self.pic / name}.npz is damaged and cannot be read") from None
+        for k, p in found.items(): self.colored(f"{k} in {name}.npz", p, 3)
+        return found
 
-    def picture(self, name):
-        try: return np.load(self.pic / f"{name}.npy", mmap_mode="r")
-        except OSError: raise InputError(f"the sheets name {name}, but {self.pic / name}.npy is missing") from None
+    def picture(self, name, dimensions=3):
+        try:
+            found = np.load(self.pic / f"{name}.npy", mmap_mode="r")
+            if not isinstance(found, np.ndarray): raise ValueError
+        except FileNotFoundError: raise InputError(f"the sheets name {name}, but {self.pic / name}.npy is missing") from None
+        except (OSError, *DAMAGED): raise InputError(f"{self.pic / name}.npy is damaged and cannot be read") from None
+        return self.colored(f"{name}.npy", found, dimensions)
+
+    def colored(self, name, p, dimensions):
+        """Pictures with red, green, blue and alpha, 8 bits or shares of 1."""
+        if p.ndim != dimensions or p.shape[-1] != 4 or not p.size or p.dtype not in (np.uint8, np.float16, np.float32, np.float64) or not np.isfinite(p).all():
+            raise InputError(f"{name} in {self.pic} holds no pictures in color and alpha: {p.shape}, {p.dtype}")
+        return p
+
+
+def at_least(name, p, px):
+    """A picture is made smaller for the phone, never larger: that would be mud."""
+    if max(p.shape[:2]) < px: raise InputError(f"{name} is {p.shape[1]} x {p.shape[0]}, and its longer side needs {px}")
+    return smaller(p, px / max(p.shape[:2]))
 
 
 def collect(doc, home):
@@ -84,6 +109,8 @@ def collect(doc, home):
     need = [n for d in doc["drawings"].values() for k in ("pictures", "breaking", "freed") for n in d.get(k, [])]
     lost = sorted(set(need) - set(parts.poses))
     if lost: raise InputError(f"the sheets name drawings of the hero that are not there: {', '.join(lost)}")
+    for n in sorted(set(need)):
+        if parts.poses[n].shape != FIGURE or parts.poses[n].dtype != np.uint8: raise InputError(f"the drawing {n} is {parts.poses[n].shape[1]} x {parts.poses[n].shape[0]}. A hero is drawn on 256 x 256 true pixels, 8 bits (R75)")
     hero = {n: [parts.poses[n][..., [2, 1, 0, 3]]] for n in sorted(set(need))}
 
     names = {e["what"] for a in doc["actions"].values() for e in a["effects"]}
@@ -93,10 +120,12 @@ def collect(doc, home):
     rules = json.loads((motion.TOOLS / "rules.json").read_text(encoding="utf-8"))
     most = lambda name: rules["large_effect_lightest" if name in LARGE else "thin_effect_lightest"]
     for name, many in sorted({SERIES[n] for n in names & set(SERIES)}):
-        a = parts.picture(name)
+        a = parts.picture(name, 4)
         if len(a) < many: raise InputError(f"the effect {name} has {len(a)} pictures, not {many}")
-        effects[name] = [straight(capped(smaller(f, BUDGET["effect_px"] / max(f.shape[:2])), most(name))) for f in a[:many]]
-    if names & set(STONES): effects["stones"] = [straight(smaller(s, BUDGET["stone_px"] / max(s.shape[:2]))) for s in parts.archive("stones").values()]
+        effects[name] = [straight(capped(at_least(name, f, BUDGET["effect_px"]), most(name))) for f in a[:many]]
+    if names & set(STONES):
+        effects["stones"] = [straight(at_least(f"the stone {k}", s, BUDGET["stone_px"])) for k, s in parts.archive("stones").items()]
+        if not effects["stones"]: raise InputError(f"the sheets throw stones ({', '.join(sorted(names & set(STONES)))}), but there is none in {parts.pic / 'stones.npz'}")
     if TOWERS in names:
         from towers import towers_drawing
         effects[TOWERS] = [straight(smaller(towers_drawing(), BUDGET["towers_px"] / 1500))]
@@ -112,8 +141,8 @@ def collect(doc, home):
         kind = a.get("showcase", {}).get("kind")
         for l in a.get("showcase", {}).get("layers", []):
             f = parts.picture(f"{kind}_{l}" if kind == "arts" else f"{kind}_layer_{l}")
-            layers[f"{kind}_{l}"] = straight(smaller(f, BUDGET["layer_px"] / max(f.shape[:2])))
-    for name, group in (("effects", effects), ("enemy", enemy)):
+            layers[f"{kind}_{l}"] = straight(at_least(f"the layer {l} of the showcase {kind}", f, BUDGET["layer_px"]))
+    for name, group in (("drawings", hero), ("effects", effects), ("enemy", enemy), ("showcase", {n: [p] for n, p in layers.items()})):
         for n, frames in group.items():
             if any(not f[..., 3].any() for f in frames): raise InputError(f"a picture of {n} ({name}) is empty")
     return hero, effects, enemy, layers
@@ -134,6 +163,8 @@ def fits(name, pictures):
 
 def write(unit, out, home, scores=None, points=None):
     """motion.json last, so that an app which finds it finds everything it names."""
+    out = Path(out)
+    for folder in (out, out / "enemy"): own(folder)
     text = motion.write(unit, scores, points)
     hero, effects, enemy, layers = collect(json.loads(text), home)
     files, places = {}, {}
@@ -150,19 +181,32 @@ def write(unit, out, home, scores=None, points=None):
            "same_as": {n: SERIES[n][0] for n in SERIES if SERIES[n][0] != n} | {n: "stones" for n in STONES}, "by_code": list(BY_CODE), **places}
     him = {"atlases": {n: [p.shape[1], p.shape[0]] for n, p in foe.items()}, "mb": fits("enemy", foe.values()), "soles": links.ENEMY_SOLES, "field": links.W, "drawings": where}
     line = lambda d: "{\n" + ",\n".join(f" {json.dumps(k)}: " + ("{\n" + ",\n".join(f"  {json.dumps(n)}: {json.dumps(v)}" for n, v in x.items()) + "\n }" if k in ("drawings", "effects") else json.dumps(x)) for k, x in d.items()) + "\n}\n"
-    out = Path(out)
     save(out / "enemy", foe, {"enemy_parts.json": line(him)})
     save(out, files, {"motion_parts.json": line(doc), "motion.json": text})
     return doc["mb"] | {"enemy": him["mb"]}
 
 
+def own(folder):
+    """What lies behind a link is not ours to write or to delete."""
+    if folder.is_symlink(): raise InputError(f"{folder} is a link. The pack is written only into a folder of its own")
+    if folder.exists() and not folder.is_dir(): raise InputError(f"{folder} is a file, not a folder")
+
+
 def save(out, pictures, texts):
-    """Made beside its place and moved in one step each. Pictures of an older pack that nobody names any more go."""
-    out.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=out.parent, prefix=out.name + "-new-") as new:
-        for n, p in pictures.items():
-            if not cv2.imwrite(f"{new}/{n}", p, [cv2.IMWRITE_PNG_COMPRESSION, 6]): raise RuntimeError(f"could not write {n}")
-        for n, t in texts.items(): Path(new, n).write_text(t, encoding="utf-8")
-        for n in [*pictures, *texts]: os.replace(f"{new}/{n}", out / n)
+    """Pictures of an older pack that nobody names any more go."""
+    put(out, pictures, texts)
     for old in out.glob("motion_*.png"):
         if old.name not in pictures: old.unlink()
+
+
+def put(out, pictures, texts):
+    """Each file made beside its place and moved in one step."""
+    own(out)
+    try:
+        out.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=out.parent, prefix=out.name + "-new-") as new:
+            for n, p in pictures.items():
+                if not cv2.imwrite(f"{new}/{n}", p, [cv2.IMWRITE_PNG_COMPRESSION, 6]): raise OSError(f"no {n}")
+            for n, t in texts.items(): Path(new, n).write_text(t, encoding="utf-8")
+            for n in [*pictures, *texts]: os.replace(f"{new}/{n}", out / n)
+    except OSError as e: raise InputError(f"{out} cannot be written: {e}") from None
