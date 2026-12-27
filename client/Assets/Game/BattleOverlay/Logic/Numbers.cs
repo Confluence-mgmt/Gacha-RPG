@@ -41,13 +41,25 @@ namespace Game.BattleOverlay
         private readonly Func<string, string, float> _width;
         private FieldLayout? _layout;
         private int _born;
+        private bool _isFitted;
 
-        internal Numbers(Sheet sheet, Fight fight, FightWords words, Func<string, string, float> width)
+        internal Numbers(Fight fight, FightWords words, Func<string, string, float> width)
         {
             _fight = fight;
             _width = width;
             (_miss, _weak, _resisted, _noEffect) = (words[TextIds.Miss], words[TextIds.Weak], words[TextIds.Resisted], words[TextIds.NoEffect]);
-            for (var i = 0; i < Most; i++) _all[i] = new Number(sheet.Add("Hits/" + (i + 1), new Box(0, 0, Wide, High)));
+            for (var i = 0; i < Most; i++) _all[i] = new Number();
+        }
+
+        /// <summary>Puts them on this sheet, also those that stand there already. Until the first one they are only counted.</summary>
+        internal void Fit(Sheet sheet)
+        {
+            for (var i = 0; i < Most; i++)
+            {
+                _all[i].Fit(sheet.Add("Hits/" + (i + 1), new Box(0, 0, Wide, High)));
+                if (_all[i].IsOn) Paint(_all[i]);
+            }
+            _isFitted = true;
         }
 
         /// <summary>For tests: what stands there now, from the oldest on.</summary>
@@ -154,7 +166,7 @@ namespace Game.BattleOverlay
             n.Sum += amount;
             n.Flags |= flags;
             n.Last = now;
-            Paint(n);
+            if (_isFitted) Paint(n);
         }
 
         /// <summary>
@@ -173,7 +185,8 @@ namespace Game.BattleOverlay
                 if (oldest == null || there.Order < oldest.Order) oldest = there;
             }
             if (withNeighbors) return -1;
-            oldest!.IsOn = oldest.Group.On = false;
+            oldest!.IsOn = false;
+            if (_isFitted) oldest.Group.On = false;
             return oldest.Aside;
         }
 
@@ -233,7 +246,7 @@ namespace Game.BattleOverlay
 
         private sealed class Number
         {
-            public Number(Group group)
+            public void Fit(Group group)
             {
                 Group = group;
                 group.On = false;
@@ -245,12 +258,12 @@ namespace Game.BattleOverlay
                 Green = group.Word("/Healed", at, "healed");
             }
 
-            public Group Group { get; }
+            public Group Group { get; private set; } = null!;
             public Mark[] Signs { get; } = new Mark[3];
-            public Mark Word { get; }
-            public Mark Big { get; }
-            public Mark Small { get; }
-            public Mark Green { get; }
+            public Mark Word { get; private set; } = null!;
+            public Mark Big { get; private set; } = null!;
+            public Mark Small { get; private set; } = null!;
+            public Mark Green { get; private set; } = null!;
             public bool IsOn;
             public NumberKind Kind;
             public int Target, Order, Aside;
