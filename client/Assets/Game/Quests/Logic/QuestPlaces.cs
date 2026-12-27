@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Game.Menu;
@@ -11,6 +12,12 @@ namespace Game.Quests
 
         /// <summary>Of others. No button as long as nobody brings them. Room gets the id of the stage, Units and Columns the number of the team, Shop the id of the shop.</summary>
         public const string Room = "Room", Units = "Units", Columns = "Columns", Shop = "Shop";
+
+        /// <summary>Told with every picture of the page with Battle, with its stage, and of every list, with null: a scene may open there. Story sets both. Null: there are none.</summary>
+        public static Action<MenuDesk, MenuPage, string?>? Scenes { get; set; }
+
+        /// <summary>Opens the scenes of a stage again. It answers null when that stage has none.</summary>
+        public static Func<MenuDesk, string, Action?>? ReadAgain { get; set; }
 
         private static readonly ConditionalWeakTable<MenuWay, Choice> Choices = new ConditionalWeakTable<MenuWay, Choice>();
 

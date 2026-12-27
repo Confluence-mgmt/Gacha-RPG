@@ -1369,6 +1369,24 @@
     "unit": "px"
    }
   },
+  "land-banner": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "land2-banner": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "land3-banner": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
   "bar_bottom-bar": {
    "$value": {
     "value": 20,

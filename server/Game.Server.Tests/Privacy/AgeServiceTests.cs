@@ -383,7 +383,8 @@ public sealed class AgeServiceTests : IClassFixture<PrivacyServer>
     {
         var log = new LogCatcher();
         await using var server = await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), log, PrivacyKnobsFeature.FromBefore);
-        Assert.Equal(10, log.Lines.Count(line => line.StartsWith("Error The config does not have ", StringComparison.Ordinal) || line.StartsWith("Error Privacy:CountryHeader", StringComparison.Ordinal)));
+        // The ten from before, and how long a login that was taken off is kept: without it none can be taken off (WayBackTests.WithoutTheDaysNothingIsTakenOff).
+        Assert.Equal(11, log.Lines.Count(line => line.StartsWith("Error The config does not have ", StringComparison.Ordinal) || line.StartsWith("Error Privacy:CountryHeader", StringComparison.Ordinal)));
         using var player = new PrivacyPlayer(server, await server.NewPlayerAsync());
         await RefusedAsync(PrivacyErrorCodes.Closed, () => player.AnswerAsync(1980, 6));
         await player.LandAsync("DE", "DE");

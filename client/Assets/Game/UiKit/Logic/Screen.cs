@@ -91,6 +91,12 @@ namespace Game.UiKit
         /// </summary>
         [JsonProperty("pull")] public bool Pull;
 
+        /// <summary>
+        /// A picture (art) turns by so many degrees around its middle, clockwise. 0: as it is painted. Only what is seen turns: its place, what
+        /// a finger can press and what tools/ui reads stay. Whoever lets something turn keeps it still for a player who wants less movement.
+        /// </summary>
+        [JsonProperty("turn")] public float Turn;
+
         public Box Rect => new Box(Numbers[0], Numbers[1], Numbers[2], Numbers[3]);
 
         public Element Copy() => (Element)MemberwiseClone();

@@ -29,4 +29,4 @@
 
 **Must-hold:** 1, 2, 4, 5
 
-**Notes:** The stores stand behind one interface with one stand-in in the test project. `regions.json` stays closed; tests open it in a config of their own. The decision page is for the key of a purchase and the order of steps, which are hard to change later. Strict review (R11), attack tests only against 127.0.0.1.
+**Notes:** The stores stand behind one interface with one stand-in in the test project. `regions.json` stays closed; tests open it in a config of their own. The decision page is for the key of a purchase and the order of steps, which are hard to change later. Strict review (R11), attack tests only against 127.0.0.1. From the review of T-103, small checks in `tools/validator/MoneyCheck.cs` with a test each: `firstDouble` is the same on all open packs; ten and one no dearer than eleven singles; a price stands in a sane relation to its crystals; `waitingOpenHours` never longer than `paymentWaitDays` of `config/regions.json`, and not below 48; the pull price of a banner compared, not a fixed 50 (`MoneyCheck.cs:71`).

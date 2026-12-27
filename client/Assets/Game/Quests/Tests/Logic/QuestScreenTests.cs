@@ -456,6 +456,7 @@ namespace Game.Quests.Tests
             _menu.Start();
             Go("World");
             var small = _menu.Place("Chapter/2").X;
+            Assert.AreEqual("Sea", _menu.Pieces.Single(p => p.Picture == "sea").Id, "one sky, and it stands still: one that moves along ends at the edges of a tablet");
             Assert.IsFalse(_menu.Tap("Smaller"));
             Tap("Larger");
             var large = _menu.Place("Chapter/2").X;

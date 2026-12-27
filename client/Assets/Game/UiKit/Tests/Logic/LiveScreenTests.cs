@@ -212,6 +212,34 @@ namespace Game.UiKit.Tests
             CollectionAssert.AreEqual(new[] { "Rope 100", "Rope 0" }, heard.Skip(5));
         }
 
+        /// <summary>A picture can turn around its middle. Its place, what a finger can press and what tools/ui reads stay as they are, and it is only altered.</summary>
+        [Test]
+        public void APictureTurnsAndNothingElseMoves()
+        {
+            var paper = new Paper();
+            Element Wheel(float turn) => E("Wheel", "art", "top", e => (e.Art, e.Turn, e.HitNumbers) = ("knob", turn, new float[] { 0, 0, 200, 200 }));
+            var live = Open(new ScreenLayout("wheel", new[] { Wheel(0) }), paper);
+            var before = paper.Now["Wheel"];
+            string Told() => CaptureFile.Write(live.Pieces, KitFiles.Plain(), KitFiles.Glasses[0].Glass, _ => Array.Empty<Box>(), null, null);
+            var (told, built) = (Told(), paper.Order.Count);
+            live.Change("Wheel", e => e.Turn = 30);
+            Assert.AreEqual((30f, before.Box, before.Hit), (paper.Now["Wheel"].Turn, paper.Now["Wheel"].Box, paper.Now["Wheel"].Hit));
+            Assert.AreEqual((1, built), (paper.Altered, paper.Order.Count), "altered once and not built anew");
+            Assert.AreEqual(told, Told());
+            live.Change("Wheel", e => e.Turn = 30);
+            Assert.AreEqual(1, paper.Altered, "nothing changed");
+        }
+
+        /// <summary>No page that was there before turns anything: 0 is what a part has that says nothing.</summary>
+        [Test]
+        public void NothingTurnsUnlessItSaysSo()
+        {
+            Assert.AreEqual(0, new Element().Turn);
+            foreach (var layout in KitFiles.Screens.Select(KitFiles.Layout).Concat(KitFiles.GalleryPages()))
+                foreach (var (_, glass) in KitFiles.Glasses)
+                    Assert.IsTrue(Composer.Pieces(layout, new Placing(glass, layout), KitFiles.Plain()).All(p => p.Turn == 0), layout.Name);
+        }
+
         /// <summary>Teams, groups of the shop, pages of a banner: over parts that take taps themselves.</summary>
         [Test]
         public void AStripOfPagesTurnsAndItsCardsStillTakeATap()

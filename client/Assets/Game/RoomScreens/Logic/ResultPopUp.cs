@@ -56,7 +56,7 @@ namespace Game.RoomScreens
             var words = Desk.Words;
             var title = _outcome switch { RoomOutcome.Won => TextIds.Won, RoomOutcome.Lost => TextIds.LostGame, RoomOutcome.Cancelled => TextIds.Cancelled, _ => _again == null ? TextIds.Over : TextIds.FightOver };
             yield return Make.Part("Box", "pop-up", "middle", 40, 440, 1000, 1460, e => e.Text = words.Text(title));
-            yield return Make.Text("Stage", "middle", 90, 576, 900, 60, Quests.Stages.Name(Desk, _stage), "section", "center");
+            yield return Make.Text("Fought", "middle", 90, 576, 900, 60, Quests.Stages.Name(Desk, _stage), "section", "center");
             var y = 650f;
             if (_reward is { } reward && _outcome == RoomOutcome.Won)
             {

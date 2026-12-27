@@ -25,6 +25,7 @@ namespace Game.UiKit.Tests
                     ["tint"] = p.Tint == "" ? "" : look.Color(p.Tint).Hex,
                     ["alpha"] = p.Tint == "" ? 1 : look.Color(p.Tint).A,
                     ["share"] = p.Share,
+                    ["turn"] = p.Turn,
                     ["cover"] = p.Cover,
                     ["align"] = p.Align,
                     ["text"] = p.Text,

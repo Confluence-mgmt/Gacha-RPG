@@ -2,11 +2,13 @@
 import io
 import json
 import re
+import subprocess
 from contextlib import redirect_stderr
 from unittest import mock
 
-from artjobs import JOBS, SETTINGS, __main__ as cli, models, purse
+from artjobs import JOBS, PROJECT, SETTINGS, __main__ as cli, models, purse
 from artjobs.job import LIMITS, Studio
+from artjobs.ledger import Ledger
 from artjobs.pretend import PretendFal, PretendLab
 
 from . import test_poses
@@ -84,6 +86,17 @@ class Purse(test_poses.Case):
                 with self.subTest(text):
                     rows.write_text(text)
                     self.refused(f"{newer[2:6].strip()} stands too", purse.check, {"usd_trial": 1, "usd_trial_ruling": "R89"}, rows)
+        # Written another way it is still a word on money: refused, never passed over.
+        for newer in ("  | R101 | Money for art | stopped |", "| **R101** | Money for art | stopped |", "| R101 | **Money for art** | stopped |", "| `R101` | Art budget | stopped |", "|R 101| No more dollars for pictures | stopped |",
+                      "| R101 | The purse is shut | stopped |", "| R101 | Pictures | From today 5 dollars of credit |", "| R101 | Pictures | At fal.ai no more than $5 |", "R101 | Money for art | stopped", "- R101: money for art is stopped",
+                      "## R101 Money for art", "\t|\u00a0R101 | Money\u00a0for art | stopped |", "| <b>R101</b> | Spending | stopped |", "| r101 | Credit | stopped |", "| [R101](x.md) | Money for art | stopped |"):
+            with self.subTest(newer):
+                rows.write_text(old + newer + "\n")
+                self.refused("R101 stands too", purse.check, {"usd_trial": 1, "usd_trial_ruling": "R89"}, rows)
+        rows.write_text(old + "| **R89** | Money for art | There are 5 dollars of credit |\n")
+        self.refused("stands there 2 times", purse.check, {"usd_trial": 1, "usd_trial_ruling": "R89"}, rows)
+        rows.write_text("  | **R89** | **Money for art** | There are 39 dollars of credit |\n| R101 | Artists of the shop | R89 stays |\n")
+        purse.check({"usd_trial": 39, "usd_trial_ruling": "R89"}, rows)
         rows.write_text(old + "| R101 | Money for art | There are 5 dollars of credit |\n| R102 | Colors | money for art is no title here |\n")
         purse.check({"usd_trial": 5, "usd_trial_ruling": "R101"}, rows)
 
@@ -93,6 +106,35 @@ class Purse(test_poses.Case):
         path.write_text(json.dumps(self.job()))
         with redirect_stderr(said), mock.patch.object(Studio, "run", side_effect=AssertionError("it ran")): self.assertEqual(cli.outermost(["--root", str(self.root), "run", str(path), "--send"]), 1)
         self.assertIn("only the ledger of the project", said.getvalue())
+
+
+class Joined(test_poses.Case):
+    def test_two_branches_that_both_paid(self):
+        """Joined by git itself with the .gitattributes of the project: no clash, no line lost, each one counted once."""
+        there = self.root / "art-src/units/u09/ledger.jsonl"
+        def git(*a): return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *a], cwd=self.root, check=True, capture_output=True, text=True).stdout
+        def save(): git("add", ".gitattributes", str(there)); git("commit", "-qm", "x")
+        ledger = Ledger(there.parent)
+        def pay(name, usd):
+            key = ledger.reserve({"jobDir": f"still/{name}/level-0-1", "provider": "fal", "model": TEXT, "kind": "still", "reservedUsd": usd})
+            ledger.commit(key, "done")
+            return key
+        git("init", "-q", "-b", "main")
+        (self.root / ".gitattributes").write_bytes((PROJECT / ".gitattributes").read_bytes())
+        both = [pay("before", 1)]
+        save()
+        git("checkout", "-qb", "ours"); both.append(pay("ours", 2)); save()
+        git("checkout", "-q", "main"); both.append(pay("theirs", 4)); save()
+        git("checkout", "-qb", "third", "main"); both.append(pay("third", 8)); save()
+        git("checkout", "-q", "ours"); git("merge", "-q", "main", "-m", "x"); both.append(pay("later", 16)); save()
+        git("checkout", "-q", "third"); git("merge", "-q", "ours", "-m", "x")
+        # Main took the same lines on another way, such as a squash: they come a second time.
+        git("checkout", "-q", "main"); there.write_text(there.read_text() + "".join(l + "\n" for l in git("show", "ours:art-src/units/u09/ledger.jsonl").splitlines() if l not in there.read_text())); save()
+        git("checkout", "-q", "third"); git("merge", "-q", "main", "-m", "x")
+        self.assertNotIn("<<<<", there.read_text())
+        found = ledger.entries()
+        self.assertEqual((set(both), {"done"}), (set(found), {e["status"] for e in found.values()}))
+        self.assertEqual(31, Studio(self.root).spent("u09"))
 
 
 class PaidIsSent(test_poses.Case):
