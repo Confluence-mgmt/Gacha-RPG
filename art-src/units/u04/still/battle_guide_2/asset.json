@@ -1,0 +1,28 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u04",
+  "tool": {
+    "name": "own script, art-src/u01/guide/heroes_guide.py"
+  },
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Size guide for the third battle still of u04, blocks of color drawn by art-src/u01/guide/heroes_guide.py.",
+  "date": "2026-12-27T06:15:21Z",
+  "terms": {
+    "page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "read_on": "2026-12-27"
+  },
+  "references": [],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "battle_guide_2.png",
+    "sha256": "138dfe2b9ad5b49f04b27f66c29811521db7757c359dc1c3b43b5750db403f02",
+    "bytes": 102935
+  }
+}

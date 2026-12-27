@@ -63,7 +63,7 @@ def read_pack(folder):
 
 def _scale(doc, frame):
     """Pixels are doubled exactly. A figure made the old way is brought to the same height."""
-    if doc["frame_size"][0] <= 256: return 2.0
+    if doc["frame_size"][0] <= 320: return 2.0
     rows = np.flatnonzero((frame[..., 3] > 127).any(axis=1))
     return FIGURE / max(1, rows[-1] - rows[0] + 1)
 

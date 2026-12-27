@@ -1,0 +1,33 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "tool": {
+    "name": "own script, art-src/u01/guide/smaller_fist_painting.py"
+  },
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Size guide for key_u04d: the front gauntlet of key_u04c made smaller by art-src/u01/guide/smaller_fist_painting.py.",
+  "date": "2026-12-27T06:43:03Z",
+  "terms": {
+    "page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "read_on": "2026-12-27"
+  },
+  "references": [
+    {
+      "path": "art-src/units/u01/still/key_u04c/level-0-1/generated.png",
+      "sha256": "95f09fc7d9eed386003a7fb791a751123a9c541a16076dd1ffb3be87bac214df"
+    }
+  ],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "key_u04d_guide.png",
+    "sha256": "464573d0cd7944bea2a4f542a71cc1cc4481f2d95d517a74462c996402ad262d",
+    "bytes": 6019616
+  }
+}

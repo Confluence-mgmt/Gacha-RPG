@@ -1,0 +1,33 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "tool": {
+    "name": "own script, art-src/u01/guide/broad_sword.py"
+  },
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Our own third try of the battle still (still/battle, level-0-3) with a broader sword painted in by art-src/u01/guide/broad_sword.py. A guide for the last try.",
+  "date": "2026-12-27T01:53:36Z",
+  "terms": {
+    "page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "read_on": "2026-12-27"
+  },
+  "references": [
+    {
+      "path": "art-src/units/u01/still/battle/level-0-3/generated.png",
+      "sha256": "ff24b7a3cdf652bb87102311b0d9121cff20e5c902f1769caf2f79e4c98784b0"
+    }
+  ],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "battle_guide_2.png",
+    "sha256": "8fd81c1858eeb83fdfcfbe993106491d2ddc4ef67308b9c400ae5e67d4b72c7b",
+    "bytes": 36221
+  }
+}
