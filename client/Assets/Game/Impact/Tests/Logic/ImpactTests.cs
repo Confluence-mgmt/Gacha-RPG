@@ -14,6 +14,7 @@ using Element = Game.Sim.Element;
 namespace Game.Impact.Tests
 {
     /// <summary>Spec 14.4 and 15.5, design add-on 7.2 and 7.3. The fights are real ones on the shipped config.</summary>
+    [Parallelizable(Fights.AtOnce)]
     public sealed class ImpactTests
     {
         private static ImpactRules Rules => Fights.Config.Impact!;

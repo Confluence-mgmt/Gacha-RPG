@@ -12,6 +12,7 @@ using Element = Game.Sim.Element;
 namespace Game.Impact.Tests
 {
     /// <summary>Spec 15.5: the effects of the five elements, and the one guard for everything that is bright or dark.</summary>
+    [Parallelizable(Fights.AtOnce)]
     public sealed class EffectsTests
     {
         /// <summary>

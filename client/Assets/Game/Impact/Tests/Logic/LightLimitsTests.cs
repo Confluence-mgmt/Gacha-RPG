@@ -4,11 +4,14 @@ using System.Linq;
 using Game.BattleView;
 using Game.Effects;
 using NUnit.Framework;
+using ActionSlot = Game.Sim.ActionSlot;
+using Desk = Game.BattleOverlay.Tests.Desk;
 using Element = Game.Sim.Element;
 
 namespace Game.Impact.Tests
 {
     /// <summary>Effects never blind (ruling R87): whoever plays can make out the boss behind them at every moment.</summary>
+    [Parallelizable(Fights.AtOnce)]
     public sealed class LightLimitsTests
     {
         private const float Scale = .16f;
@@ -151,7 +154,7 @@ namespace Game.Impact.Tests
             Assert.Greater(first, LightLimits.CoreGlows, "a moment is allowed: " + what);
             Assert.Less(glows, LightLimits.CoreGlows + .05f, what);
             Assert.Less(covered, .85f, what);
-            Assert.LessOrEqual(above, LightLimits.CoreEnds + Stage.Picture, what);
+            Assert.LessOrEqual(above, .5f + Stage.Picture, "ruling R91: " + what);
 
             void Next()
             {
@@ -200,6 +203,182 @@ namespace Game.Impact.Tests
             // Half of him is free: then it may stay.
             core = LightBox.Around(620, 700, 240, 420);
             Assert.AreEqual(1, Share());
+        }
+
+        /// <summary>
+        /// What the review of T-029 could break without a red test. Each with the glass as somebody has it who plays, and with the numbers of the
+        /// rulings (R87, R91), not with the constants, so that a changed constant is seen too.
+        /// </summary>
+        [TestCase("the white of a cut-in")]
+        [TestCase("the dark on the way")]
+        [TestCase("the band on the way")]
+        [TestCase("the dark behind an Arts")]
+        [TestCase("the light on a target")]
+        [TestCase("a show that stops")]
+        [TestCase("a cut-in that leaves alone")]
+        public void TheGapsOfT029(string gap)
+        {
+            switch (gap)
+            {
+                case "the white of a cut-in": TheWhiteOfACutInIsWeak(); break;
+                case "the dark on the way": TheWayWaitsForTheGate(false); break;
+                case "the band on the way": TheWayWaitsForTheGate(true); break;
+                case "the dark behind an Arts": WhatIsRefusedStaysAsItWas(LightSheet.Dark); break;
+                case "the light on a target": WhatIsRefusedStaysAsItWas(LightSheet.Target); break;
+                case "a show that stops": AShowThatStopsLeavesNothing(); break;
+                default: OnlyALoneCutInMayLeaveLate(); break;
+            }
+        }
+
+        /// <summary>Over more than an eighth of the field no white hides more than 35% (R87), whichever cut-in brings it.</summary>
+        private static void TheWhiteOfACutInIsWeak()
+        {
+            foreach (var level in new[] { ActionSlot.Arts, ActionSlot.SuperArts })
+            {
+                var stage = Stage.Quiet();
+                var white = 0f;
+                stage.Show.Call(0, level);
+                for (var picture = 0; picture < 90; picture++)
+                {
+                    stage.Next();
+                    foreach (var piece in stage.Show.Over.Where(p => p.Tint == "sign" && p.Picture is ImpactPicture.Square or ImpactPicture.Disc && p.Width * p.Height > .12f * stage.Layout.Width * stage.Layout.FieldHeight))
+                        white = Math.Max(white, piece.Alpha);
+                }
+                Assert.That(white, Is.InRange(.3f, .35f), level + ": it comes, and it is weak");
+            }
+        }
+
+        /// <summary>The gate says no: the dark on the way to the next battle, and the band of its line, stay as they are until there is room.</summary>
+        private static void TheWayWaitsForTheGate(bool isBand)
+        {
+            var desk = new Desk(Fights.Start(1));
+            var fight = desk.Fight;
+            var way = desk.Group("Way");
+            (bool, float) Now() => isBand ? (way.On, way.Alpha) : (true, fight.WayDark);
+            desk.Until(() => fight.Moment.Kind == MomentKind.Between);
+            Assert.AreEqual(0, fight.WayDark);
+            Fill(fight, () => desk.Picture());
+            var (waits, largest) = (0, 0f);
+            for (var picture = 0; picture < 180 && fight.Moment.Kind == MomentKind.Between; picture++)
+            {
+                var (before, held) = (Now(), fight.Gate.Held);
+                fight.Pass(Stage.Picture);
+                var isRefused = fight.Gate.Held > held;
+                held = fight.Gate.Held;
+                desk.Overlay.Draw(Stage.Picture);
+                if (isBand) isRefused = fight.Gate.Held > held;
+                if (!isBand) largest = Math.Max(largest, fight.WayDark);
+                else if (way.On) largest = Math.Max(largest, way.Alpha);
+                if (!isRefused) continue;
+                waits++;
+                Assert.AreEqual(before, Now(), "refused in picture " + picture);
+            }
+            Assert.Greater(waits, 3, "the gate was full");
+            Assert.Greater(largest, .9f, "and it comes when there is room");
+        }
+
+        /// <summary>What the gate refuses is on the glass as in the picture before: a dark does not come, and a light that may not go yet stays.</summary>
+        private static void WhatIsRefusedStaysAsItWas(LightSheet sheet)
+        {
+            var stage = sheet == LightSheet.Dark ? Stage.Quiet() : WithAStar();
+            if (sheet == LightSheet.Dark)
+            {
+                Fill(stage.Fight, stage.Next);
+                Assert.AreEqual(0, stage.Dark, "it is still to come");
+                stage.Show.Strike(StrikeKind.Arts, 0, stage.Enemy.Unit.Index, Element.Fire);
+            }
+            else FillBehind(stage);
+            var kept = 0;
+            for (var picture = 0; picture < 60; picture++)
+            {
+                var before = Shown();
+                var was = stage.Show.Kept[(int)sheet];
+                stage.Next();
+                if (stage.Show.Kept[(int)sheet] == was) continue;
+                kept++;
+                CollectionAssert.AreEqual(before, Shown(), "picture " + picture);
+            }
+            Assert.Greater(kept, 3, "the gate was full");
+
+            float[] Shown() => stage.Show.Field.Where((p, i) => sheet == LightSheet.Dark ? i == 0 : p.Picture == ImpactPicture.Burst).Select(p => p.Alpha).ToArray();
+        }
+
+        /// <summary>The scene goes while the gate is full. Its light is gone from the glass, so the gate may not count it as there any more.</summary>
+        private static void AShowThatStopsLeavesNothing()
+        {
+            var stage = WithAStar();
+            FillBehind(stage);
+            stage.Fight.Gate.Paint(LightSheet.Target);
+            Assert.IsFalse(stage.Fight.Gate.Shows(), "the light may not go yet");
+            stage.Show.Stop();
+            stage.Fight.Gate.Paint(LightSheet.Target);
+            Assert.IsTrue(stage.Fight.Gate.Shows(), "it is gone already");
+        }
+
+        /// <summary>The sixth change within a second is only for a cut-in that leaves for good and beside which nothing else shone.</summary>
+        private static void OnlyALoneCutInMayLeaveLate()
+        {
+            foreach (var isAlone in new[] { true, false })
+                foreach (var isLeaving in new[] { true, false })
+                {
+                    var gate = new LightGate();
+                    if (!isAlone) Ask(LightSheet.Words, LightBox.Around(100, 100, 120, 120), 1, 1, false);
+                    // White, nothing, white, and then twice less of it: five changes, and each may still come.
+                    foreach (var (light, alpha) in new[] { (1, 1), (1, 0), (1, 1), (.3f, 1), (.6f, .5f) }) Assert.IsTrue(Ask(LightSheet.CutIn, LightBox.Everywhere, light, alpha, false));
+                    Assert.AreEqual(isAlone && isLeaving, Ask(LightSheet.CutIn, LightBox.Everywhere, 0, 0, isLeaving), $"alone {isAlone}, leaving {isLeaving}");
+
+                    bool Ask(LightSheet sheet, LightBox box, float light, float alpha, bool leaves)
+                    {
+                        gate.Paint(sheet).Lay(box, light, alpha);
+                        var shows = gate.Shows(leaves);
+                        gate.Pass(Stage.Picture);
+                        return shows;
+                    }
+                }
+        }
+
+        /// <summary>A large star on the boss that burns for a while, and nothing else.</summary>
+        private static Stage WithAStar()
+        {
+            var shipped = Fights.Config.Impact!;
+            var stage = Stage.Quiet(shipped with { Strikes = shipped.Strikes with { Break = shipped.Strikes.Break with { ScreenBp = 0, EdgeBp = 0, FlashSize = 1000, FlashMs = 250, SparksMin = 0, SparksMax = 0, ShakeSize = 0, FreezeMs = 0 } } });
+            stage.Rest(.2f);
+            stage.Show.Strike(StrikeKind.Break, 0, stage.Enemy.Unit.Index, Element.Light);
+            stage.Next();
+            Assert.Greater(stage.Show.Field.Where(p => p.Picture == ImpactPicture.Burst).Max(p => p.Alpha), .1f);
+            return stage;
+        }
+
+        /// <summary>Somebody whom the guard does not know makes the whole field black and light again until the gate lets nothing dark come any more. It is light then.</summary>
+        private static void Fill(Fight fight, Action next)
+        {
+            for (var i = 0; i < 12; i++)
+            {
+                fight.Gate.Paint(LightSheet.Words).Lay(LightBox.Everywhere, 0, i % 2 == 0 ? 1 : 0);
+                if (!fight.Gate.Shows()) return;
+                next();
+            }
+            Assert.Fail("the gate is never full");
+        }
+
+        /// <summary>
+        /// The same until nothing may even go any more. Two walls stand one before the other, and each that is taken away is one more change: after the
+        /// last one the show can be seen, and there it has to stay.
+        /// </summary>
+        private static void FillBehind(Stage stage)
+        {
+            var gate = stage.Fight.Gate;
+            void Wall(LightSheet sheet, float light, float alpha) => gate.Paint(sheet).Lay(LightBox.Everywhere, light, alpha);
+            Wall(LightSheet.WayBand, 0, 1);
+            Wall(LightSheet.Words, 1, 1);
+            Assert.IsTrue(gate.Shows());
+            stage.Next();
+            foreach (var (sheet, alpha) in new[] { (LightSheet.Words, 0), (LightSheet.Words, 1), (LightSheet.Words, 0), (LightSheet.WayBand, 0) })
+            {
+                Wall(sheet, 1, alpha);
+                Assert.IsTrue(gate.Shows(), $"{sheet} {alpha}");
+                stage.Next();
+            }
         }
 
         private static float WhiteOf(Glass glass) =>
