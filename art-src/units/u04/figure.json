@@ -6,15 +6,15 @@
     232
   ],
   "crown": [
-    118,
+    120,
     96
   ],
-  "key_art": "art-src/units/u01/still/key_u04/level-0-1/generated.png",
+  "key_art": "art-src/units/u01/still/key_u04b/level-0-1/generated.png",
   "face": {
     "centre": [
-      666,
-      543
+      680,
+      538
     ],
-    "height": 414
+    "height": 415
   }
 }

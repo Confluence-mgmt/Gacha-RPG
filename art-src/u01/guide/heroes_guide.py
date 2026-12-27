@@ -2,7 +2,7 @@
 
 They say only how tall and broad each hero is, how large the head is, and where hands and weapon are: 256 x 256, soles on row 232,
 rows by figure.json (ruling R77), all facing left. Rough on purpose. The plans with a b are the
-second round, after the blind judge.
+second round, after the blind judge, c, d and u04b came later.
 
 python3 art-src/u01/guide/heroes_guide.py <new folder>      writes u02.png, u03.png and so on, 2048 x 2048
 """
@@ -293,7 +293,54 @@ def u08c():
     return p
 
 
+def gauntlet(p, x, y, w, h):
+    """A huge fist to the left: stone block with bronze bands, four fingers, lava cracks."""
+    stone, bronze, lava = (92, 82, 82), (184, 130, 62), (244, 120, 40)
+    p.shape([(x - w / 2, y - h / 2 + 3), (x - w / 2 + 5, y - h / 2), (x + w / 2, y - h / 2 + 2), (x + w / 2, y + h / 2 - 2), (x - w / 2 + 5, y + h / 2), (x - w / 2, y + h / 2 - 3)], stone)
+    for i in range(1, 4): p.bar((x - w / 2, y - h / 2 + i * h / 4), (x - w / 2 + w * .28, y - h / 2 + i * h / 4), 1, LINE)
+    for f in (.08, .36): p.shape([(x + w * f, y - h / 2 - 2), (x + w * f + 5, y - h / 2 - 2), (x + w * f + 5, y + h / 2 + 2), (x + w * f, y + h / 2 + 2)], bronze)
+    for one, two in (((-.18, -.3), (-.05, 0)), ((-.05, 0), (-.16, .3)), ((.24, -.25), (.3, .2))): p.bar((x + w * one[0], y + h * one[1]), (x + w * two[0], y + h * two[1]), 1, lava)
+
+
+def u04b():
+    p = Plan("blue")
+    tan, red, orange, bronze = (214, 146, 96), (188, 52, 36), (206, 76, 36), (184, 130, 62)
+    p.bar((150, 200), (186, 210), 5, orange); p.bar((186, 210), (206, 190), 5, orange); p.ball(207, 186, 6, 8, red)
+    p.shape([(100, 186), (158, 186), (180, 214), (154, 206), (138, 218), (118, 206), (88, 212)], red)
+    p.body(107, 42, 30, (70, 64, 66), bronze, tan, red, wide=14, spread=27)
+    p.shape([(100, 186), (156, 186), (156, 194), (100, 194)], GOLD)
+    p.arm((154, 164), (188, 172), (186, 152), 15, tan, tan)
+    p.ball(154, 160, 13, 11, bronze); p.ball(128, 131, 28, 24, red)
+    p.head(107, 42, red, tan, 122)
+    p.shape([(108, 114), (110, 106), (119, 109)], orange); p.shape([(136, 109), (146, 106), (147, 115)], orange)
+    gauntlet(p, 186, 139, 46, 42)
+    p.arm((104, 168), (90, 172), (80, 172), 15, tan, tan); p.ball(102, 163, 13, 11, bronze)
+    gauntlet(p, 54, 172, 50, 42)
+    return p
+
+
+def u08d():
+    """The morning star: handle in the rear fist, chain through the front fist, the ball on the ground at the left."""
+    p = Plan("blue")
+    red = (178, 36, 38)
+    p.shape([(112, 192), (146, 192), (176, 220), (158, 218), (142, 226), (124, 214), (102, 222)], red)
+    p.body(136, 36, 21, BLACK, (44, 42, 48), red, SKIN, wide=11, spread=14)
+    p.shape([(114, 196), (143, 196), (143, 202), (114, 202)], BLACK)
+    p.head(136, 36, BLACK)
+    x, y, r = 48, 210, 17
+    for a in range(0, 360, 45):
+        t = np.radians(a + 22); p.shape([(x + np.cos(t - .22) * r, y + np.sin(t - .22) * r), (x + np.cos(t) * (r + 8), min(232, y + np.sin(t) * (r + 8))), (x + np.cos(t + .22) * r, y + np.sin(t + .22) * r)], STEEL)
+    p.ball(x, y, r, r, (66, 62, 74))
+    for dx, h in ((-7, 4), (0, 8), (7, 4)): p.bar((x + dx, y - h), (x + dx, y + h), 2, (255, 140, 40))
+    sag(p, (86, 182), (54, 190), 5, 6)
+    sag(p, (86, 184), (178, 172), 32, 6)
+    p.bar((178, 170), (172, 138), 5, BLACK); p.ball(171, 135, 4, 4, GOLD); p.ball(178, 171, 4, 4, GOLD)
+    p.arm((110, 178), (100, 193), (86, 183), 12, red, BLACK); p.arm((148, 178), (168, 184), (175, 158), 12, red, BLACK)
+    for hx, hy in ((86, 183), (175, 156)): p.ball(hx, hy, 7, 7, SKIN)
+    return p
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1])
     out.mkdir(parents=True)
-    for make in (u02, u03, u04, u05, u08, u10, u14, u15, u05b, u15b, u01b, u08b, u08c): cv2.imwrite(str(out / f"{make.__name__}.png"), make().picture())
+    for make in (u02, u03, u04, u05, u08, u10, u14, u15, u05b, u15b, u01b, u08b, u08c, u04b, u08d): cv2.imwrite(str(out / f"{make.__name__}.png"), make().picture())

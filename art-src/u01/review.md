@@ -35,16 +35,24 @@ What he found in Y (the poses are counted 1 to 12, idle first):
 |---|---|---|
 | u05 | Reads as a child of 10 to 12. Must clearly be a grown woman | Drawn anew: longer face, smaller eyes, neck, adult figure, staff in her closed fist |
 | u15 | Reads as a young teen, neckline cut out, bare thighs. Blade not joined to the pole, right hand unclear | Drawn anew: grown woman, high collar, skirt to the boots, dark leggings, iron socket, blade in more tones, hand on the hip |
-| u01 | Falls out of the set: too slim, thin legs, speck feet, finer detail. The sword does not read as one object and seems stuck to her head | A variant beside her, `units/u01/still/pixels_b`: strong legs, block boots, the whole sword in front of her. **The person approved the present one, so it stays until they choose** |
+| u01 | Falls out of the set: too slim, thin legs, speck feet, finer detail. The sword does not read as one object and seems stuck to her head | A second version: strong legs, block boots, the whole sword in front of her. Taken in the third round |
 | u08 | The chain hangs stiffly like a wire. Right arm too long | Drawn anew: heavy links that sag, wound round both fists, shorter arms, the same three strokes on each seal |
 | u03 | Sinks on dark ground | The edge just inside the outline one step lighter, by script, free |
-| u07 | Not seen who holds the shield | Four fingers over its rim, by script, free, as a variant in `units/u07/still/pixels_b`, because the person called the present one perfect |
+| u07 | Not seen who holds the shield | Tried and taken back: the person called the present one perfect |
 
-The second round has been seen only by the agent that made it.
+**The person** on the second round: "they all look good", with two changes, and the third round made them (R86):
+
+| Unit | Wish | What was done |
+|---|---|---|
+| u04 | A brawler has no hammer, he uses his fists or gauntlets | Painting and figure anew: two giant fists of cracked stone and bronze, one forward, one beside the chin. Lion, armor and 136 rows stay |
+| u08 | No string of discs. A morning star, a heavy spiked ball on a chain | Painting and figure anew: handle in one fist, the chain through the other, one ball on the ground with three burning strokes |
+| u15 | (from the judge) painting and figure must match | Painting anew: grown woman, closed dress, dark leggings, socket on the scythe |
+| u01 | The orchestrator took version B | B is `units/u01/still/pixels`, the first one is kept in `pixels_a` |
+| u07 | | Stays as approved |
+
+The third round has been seen only by the agent that made it.
 
 ## Still open
 
-- The person chooses between the two of u01 and between the two of u07.
-- A blind look at the second round.
-- The key art of u15 still shows the open neckline and a bare leg, and no longer fits her battle still.
+- A blind look at the second and third round, also for likeness: u08 now has a kind of weapon that known characters carry.
 - Point 9.1 of the spec for u01 (one big idea, 70% calm), the effects and all movement: T-031.

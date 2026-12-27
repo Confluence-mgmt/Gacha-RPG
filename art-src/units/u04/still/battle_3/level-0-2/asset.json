@@ -1,0 +1,78 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u04",
+  "name": "battle_3",
+  "trial": "still",
+  "level": 0,
+  "try": 2,
+  "file": {
+    "name": "generated.png",
+    "sha256": "651dd7ecabe8e1253a51767ba2d4a0faf4c6f8c0b520a6cead0d0d0a5eee618c",
+    "bytes": 3277245
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 is a finished battle figure in true pixel art, a grid of 256 by 256 large flat squares. Picture 2 shows the same man as a painting. Draw exactly the same picture again: the same face, body, clothes, colors, size, place and pose, every square where it is. Only this is different: the two gauntlets. Now they look like square drums. Make them real giant clenched fists as in picture 2: a rounded mighty hand of dark cracked stone seen from its side, four thick curled fingers one below the other with knuckles of bronze studs at the front, a big thumb laid across them, a back of the hand that swells and then narrows toward the wrist, and behind it a broad cuff with two bronze bands that follows the round forearm. Bright orange lava cracks branch over fingers, back of the hand and cuff, clearly more of them than now. No straight box edges. Both fists keep their place and are as large as now, as large as his head. The bent arm at the right is one clear arm: shoulder, tanned upper arm with dark bands, elbow, then the cuff of the raised gauntlet. The odd piece of rock below that elbow is gone The same square pixel grid, hard edges, no blur, a dark outline of one pixel. The flat blue background stays. No glow, no writing.",
+  "date": "2026-12-27T06:16:38Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u04/still/battle_3/level-0-1/generated.png",
+      "sha256": "5f9f553b4b7775c18f42eb3441582a70adf9a8e0f054d744425b98343c873869"
+    },
+    {
+      "path": "art-src/units/u01/still/key_u04b/level-0-1/generated.png",
+      "sha256": "9c3c04e7265cecad34c52b732ee66ecb6d15a5dcff4df7ee3e39420d14a8b73e"
+    }
+  ],
+  "request_id": "01a2b624-e24d-7070-a408-8347147227b1",
+  "reservation": "0b73ec392356403191bdcc0e9386557b",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.069726486,
+    "state": "reported",
+    "estimate_usd": 0.6438,
+    "basis": "at most 1238 tokens text_in, 2240 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

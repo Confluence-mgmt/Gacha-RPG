@@ -1,7 +1,6 @@
-"""Two small changes by hand to finished stills, asked for after the blind judge (u01/review.md). Only colors the still has already.
+"""A small change by script to a finished still, asked for after the blind judge (u01/review.md). Only colors the still has already.
 
 u03  the pixels just inside the outline of her dark parts one or two steps lighter, so that she does not sink on dark stone
-u07  four fingers over the inner rim of the shield, so that one sees who holds it
 
 python3 art-src/units/touch_up.py u03 <still.png> <out.png>
 """
@@ -10,9 +9,6 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
-
-OUTLINE = (24, 20, 26)
-
 
 def light(c): return np.asarray(c, float)[..., :3] @ (.299, .587, .114)
 
@@ -37,23 +33,7 @@ def u03(pic):
     return out
 
 
-def u07(pic):
-    out = pic.copy()
-    colors = np.unique(pic[pic[..., 3] > 0][:, :3], axis=0)
-    pick = lambda want: colors[np.abs(colors.astype(int) - want).sum(axis=1).argmin()]
-    line, skin, shade, shine = pick(OUTLINE), pick((226, 160, 118)), pick((184, 108, 78)), pick((244, 186, 142))
-    x0, y0 = 127, 208
-    for f in range(4):
-        y, x = y0 + f * 5, x0 + (1 if f in (0, 3) else 0)
-        out[y - 1:y + 5, x - 1:x0 + 12, :3] = line
-        out[y:y + 4, x:x0 + 12, :3] = skin
-        out[y, x + 1:x0 + 11, :3] = shine
-        out[y + 3, x:x0 + 12, :3] = shade
-        out[[y, y + 3], x, :3] = line
-    return out
-
-
 if __name__ == "__main__":
-    unit, source, target = sys.argv[1:4]
+    _, source, target = sys.argv[1:4]
     if Path(target).exists(): sys.exit(f"{target} is there already")
-    Image.fromarray({"u03": u03, "u07": u07}[unit](np.asarray(Image.open(source).convert("RGBA")))).save(target)
+    Image.fromarray(u03(np.asarray(Image.open(source).convert("RGBA")))).save(target)

@@ -18,7 +18,7 @@ The person picked **design 2 in the version `key_2b`** on 2026-12-27 and finish 
 ## The weapon
 
 - One broad straight blade of bright steel, gold guard, short black grip for two hands, small gold pommel. A cracked shell of pale clay with two gold bands.
-- **As long as she is tall** (about 105 pixels from pommel to tip), nearly as broad as her chest (about 24 pixels). In a pose 10% more or less is allowed.
+- **As long as she is tall** (105 to 140 pixels from pommel to tip), nearly as broad as her chest (about 24 pixels). In a pose 10% more or less is allowed.
 - The key art has a mistake: its grip runs on as a second pole to the ground. It is gone in the battle still and must not come back.
 
 ## Three things nobody else has
@@ -27,7 +27,7 @@ The person picked **design 2 in the version `key_2b`** on 2026-12-27 and finish 
 2. The long ivory white coat with gold edges and scarlet lining, open like two wings behind her.
 3. Copper red curls to the shoulder with green eyes.
 
-**As a black shape at 104 pixels:** a broad blade slanting up behind a big round head of curls, two coat tails that end in points, thin legs. One dark and gold shoulder plate on the side away from the enemy.
+**As a black shape at 104 pixels:** a broad blade standing upright in front of her with a wide guard, a big round head of curls, an open coat, strong legs in block boots. One dark and gold shoulder plate on the side away from the enemy.
 
 ## Calm and busy
 
@@ -39,8 +39,8 @@ Measured in the finished still (`still/pixels`), 48 in all. The leading ones: co
 
 ## How she moves
 
-- **Battle:** faces left, 2.75 heads tall, 104 pixels, weapon on the shoulder, one hand free.
-- **Idle:** one breath; two fingers tap on the grip.
+- **Battle:** faces left, 2.75 heads tall, 104 pixels, the sword upright in the front hand, leaning a little toward the enemy, the other fist on her hip. This is version B (R86). The first one, slimmer and with the sword on her shoulder, is in `still/pixels_a`.
+- **Idle:** one breath; two fingers tap on her hip.
 - **Attack:** heavy, few poses: far back, over the top, one long lunge, then she stands like a statue.
 - **Dash:** low, the blade trails behind.
 

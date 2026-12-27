@@ -68,6 +68,8 @@ Cost for u01: four tries, 0.31 dollars.
 - **A grown woman reads as one** with a head of 33 rows instead of 38, a neck that is seen, a waist, narrow eyes three pixels high, and "a woman of thirty four, never a girl". With 38 rows and large round eyes she looked like a child. No woman of ours shows bare thighs or an open neckline in the battle still.
 - The third reference carries the build: with the sturdy mage or the hunter in place of the first Kaeda, legs, boots and hands became as strong as theirs.
 - A plan is not always met: Pell came out 8 rows too tall and was right with a plan 8 rows lower.
+- **A weapon the person refuses:** first the painting is edited ("the same person, only this is different"), then the figure is drawn from the new painting, with the old figure as the third picture so that he stays the same man. Third round: 7 pictures, 0.63 dollars.
+- Blocks stay blocks: gauntlets planned as boxes came out as drums. One edit with the painting beside it made real fists of them.
 - Dark figures get a lighter pixel just inside the outline (`units/touch_up.py`, u03).
 
 
@@ -94,13 +96,13 @@ Looked at on 2026-12-27 by the agent that made them, for law 7. A web search for
 | u01 | `key_2b` | A tall heroine with long red hair, fire and a great sword | See `u01/brief.md` |
 | u02 | `key_u02` | Hooded mages with violet hair | Driftwood staff with a great water lantern, no dagger, face free. Keep the light blue white |
 | u03 | `key_u03` | A dark swordsman with a huge black slab of a sword; dark swordswomen of many games | A woman, red threads from her own arm into the blade, no cape, both arms her own |
-| u04 | `key_u04` | Lion warriors with a mane | A man's face with ears and tail, bronze, a maul. Give the tail the red of the hair. In the battle still: Tail tuft red, the tail itself orange |
+| u04 | `key_u04b` | Lion warriors with a mane | A man's face with ears and tail, bronze, no weapon: two giant fists of cracked stone and bronze with lava cracks (R86) |
 | u05 | `key_u05b` | A blond priestess in white and blue with a ringed staff | Winged crystal in place of a ringed staff, braid, large mantle. In the battle still: Crystal in a gold setting between the wings |
 | u07 | `key_b4b` | A strong shield man with a moustache, the wish of the person as a type | Long hair and full beard, earth and green, a rock wall as shield. Never bald, no moustache alone, no tattoos, no ice, no door, no ram |
-| u08 | `key_u08` | A lone spiral is the sign of a clan in a known series | Straight runes of our own on the seals from the battle still on. In the battle still: Three upright strokes |
+| u08 | `key_u08c` | Fighters with a ball and chain in known series, mostly young women in servant's dress; a lone spiral is the sign of a clan | A sly dark haired man in a red coat, handle and chain run through both hands, three burning strokes on the ball, tattoos in the same color, no spiral (R86) |
 | u10 | `key_u10` | A wild fighter with teal hair and a wide grin | Fur, scars, harpoon glaive. One blade only, the small hook at the other end goes. In the battle still: Done: a plain cap |
 | u14 | `key_u14` | Officers in white with long pale hair; time mages with a clock ring | A sundial without hands of a clock or numbers. The spear longer than he is |
-| u15 | `key_d` | Witches with hat and scythe are a common type | Lantern grown into the scythe, magenta fire. One hand must hold the scythe. In the battle still: Done. The lantern hangs under the blade, no fire in the still |
+| u15 | `key_u15c` | Witches with hat and scythe are a common type | Lantern grown into the scythe, magenta fire. A grown woman in a closed dress, a socket joins blade and pole |
 
 u01 and u03 both carry a broad great sword. They differ by the pale clay shell against the bare black blade, white against black, and must stay that far apart.
 

@@ -2,12 +2,12 @@
   "schema": "asset.v1",
   "kind": "still",
   "unit": "u04",
-  "name": "battle",
+  "name": "battle_3",
   "level": 0,
   "file": {
     "name": "pixels.png",
-    "sha256": "335fcf93030a622fcdff064792101ca48efd7eb57d0aeef820c4a418bba0fd19",
-    "bytes": 22996
+    "sha256": "319071a596e20c96ff95d676f088aa87e0890d9e24f810e56aa92bd7989e2115",
+    "bytes": 24875
   },
   "tool": {
     "name": "tools/art/jobs, our own",
@@ -15,8 +15,8 @@
   },
   "provider": "fal.ai",
   "model": "google/nano-banana-3/edit",
-  "prompt": "Picture 1 shows a mighty lion man with a giant hammer. Picture 2 is a rough plan of blocks for the battle figure of this person: it only says how tall and broad the figure is, how large head and hands are, the stance, and where the weapon is. Picture 3 is a finished battle figure of the same game: it shows the finish, the size of the square pixels, the dark outline, the three steps of shading and how a face is drawn. Take nothing else from picture 3. Draw the person of picture 1 as such a battle figure in true pixel art, with the same face, hair, clothes, weapon and colors as in picture 1: a wild red mane, two lion ears, a man's face with amber eyes and a wide fighting grin with fangs, tanned bare arms with thick muscles, bronze breast and shoulder plate, red sleeveless tunic, wide gold belt, dark trousers, bronze boots, a lion tail with a red tuft. The figure stands exactly in the size, proportions and place of picture 2: 125 square pixels from the soles to the top of the hair, the head alone 42 of them, so it is a chunky figure with a big head, not a slim one. Side view turned a little to us: face, eyes and body look to the left side of the picture. He is broad and heavy, much larger than other heroes. He stands wide. Both hands hold the long black shaft over his shoulder: the front hand low at the left, the other hand high beside his head at the right. The hammer head is behind him at the upper right, a block of dark stone with bronze bands and orange cracks, larger than his own head. The cracks are only drawn lines of flat orange. Exactly two arms and two hands, each hand clearly seen, closed fingers around what it holds. Both soles flat on one ground line, the front foot at the left. The picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams and ornament become a few clear shapes: an eye is four pixels wide, with a bright color. A dark outline of one pixel runs around the whole figure. Light from above and slightly in front. One flat pure blue background as in picture 2, without ground, shadow or gradient. Nothing floats in the air: no water, no sparks, no flames, no smoke, no rays, no glow, no writing.",
-  "date": "2026-12-27T04:27:19Z",
+  "prompt": "Picture 1 is a finished battle figure in true pixel art, a grid of 256 by 256 large flat squares. Picture 2 shows the same man as a painting. Draw exactly the same picture again: the same face, body, clothes, colors, size, place and pose, every square where it is. Only this is different: the two gauntlets. Now they look like square drums. Make them real giant clenched fists as in picture 2: a rounded mighty hand of dark cracked stone seen from its side, four thick curled fingers one below the other with knuckles of bronze studs at the front, a big thumb laid across them, a back of the hand that swells and then narrows toward the wrist, and behind it a broad cuff with two bronze bands that follows the round forearm. Bright orange lava cracks branch over fingers, back of the hand and cuff, clearly more of them than now. No straight box edges. Both fists keep their place and are as large as now, as large as his head. The bent arm at the right is one clear arm: shoulder, tanned upper arm with dark bands, elbow, then the cuff of the raised gauntlet. The odd piece of rock below that elbow is gone The same square pixel grid, hard edges, no blur, a dark outline of one pixel. The flat blue background stays. No glow, no writing.",
+  "date": "2026-12-27T06:16:38Z",
   "terms": {
     "read_on": "2026-12-27",
     "model_licence": "commercial",
@@ -48,21 +48,16 @@
   },
   "sent": [
     {},
-    {},
     {}
   ],
   "references": [
     {
-      "path": "art-src/units/u01/still/key_u04/level-0-1/generated.png",
-      "sha256": "16bf0022b72bc3d0e6a0aa87937f5ec391daf6b56dbc806f73f91d62dea7366f"
+      "path": "art-src/units/u04/still/battle_3/level-0-1/generated.png",
+      "sha256": "5f9f553b4b7775c18f42eb3441582a70adf9a8e0f054d744425b98343c873869"
     },
     {
-      "path": "art-src/units/u04/still/battle_guide/battle_guide.png",
-      "sha256": "e66b981428b4de19cb48666cdae795810094878480fffd151151280865b14e36"
-    },
-    {
-      "path": "art-src/units/u01/still/battle/level-0-4/generated.png",
-      "sha256": "003d58ba785eba2e62dc73f51e10e59029c4562888c645b53c474eab71f7517f"
+      "path": "art-src/units/u01/still/key_u04b/level-0-1/generated.png",
+      "sha256": "9c3c04e7265cecad34c52b732ee66ecb6d15a5dcff4df7ee3e39420d14a8b73e"
     }
   ],
   "cost": {
@@ -72,20 +67,20 @@
   "review": null,
   "changes": [
     {
-      "what": "read back into its pixels by tools/art/post: {\"cell\": [8.0, 8.0], \"in_step\": 0.848, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0, \"colors\": 48}",
+      "what": "read back into its pixels by tools/art/post: {\"cell\": [8.0, 8.0], \"in_step\": 0.802, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0005, \"colors\": 48}",
       "by": "agent",
-      "date": "2026-12-27T04:33:46Z",
-      "from_sha256": "def9e311d123356875ba24aa9e3cf51ab5603dcbc02101bd0f40a1cceac6a1b7"
+      "date": "2026-12-27T06:17:43Z",
+      "from_sha256": "651dd7ecabe8e1253a51767ba2d4a0faf4c6f8c0b520a6cead0d0d0a5eee618c"
     }
   ],
   "pretend": false,
   "from": {
-    "reservation": "e02b72ecee754a3dbb8664f91c28fd5d",
-    "request_id": "01a2b5c0-d10d-72b3-a408-5d25b998d75f",
+    "reservation": "0b73ec392356403191bdcc0e9386557b",
+    "request_id": "01a2b624-e24d-7070-a408-8347147227b1",
     "ledger_status": "done",
     "trial": "still",
     "outcome": "done",
-    "try": 1,
-    "sha256": "def9e311d123356875ba24aa9e3cf51ab5603dcbc02101bd0f40a1cceac6a1b7"
+    "try": 2,
+    "sha256": "651dd7ecabe8e1253a51767ba2d4a0faf4c6f8c0b520a6cead0d0d0a5eee618c"
   }
 }

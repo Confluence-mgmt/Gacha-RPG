@@ -9,12 +9,12 @@
     126,
     128
   ],
-  "key_art": "art-src/units/u01/still/key_d/level-0-1/generated.png",
+  "key_art": "art-src/units/u01/still/key_u15c/level-0-1/generated.png",
   "face": {
     "centre": [
-      850,
-      463
+      855,
+      445
     ],
-    "height": 220
+    "height": 215
   }
 }

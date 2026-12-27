@@ -266,3 +266,5 @@ How sure: dollars of A and the pictures of C are what the answers said, the clip
 **One repair of a pose** (`lift`, 0.082) was already sent when the person's word came. It is not used and not in the project.
 
 **Second round of four stills**, after the blind judge, 0.42 of 1.20 dollars allowed: u05 0.084, u15 0.101, u01 as a variant 0.074, u08 0.075 (too tall, not taken) and 0.082. All taken but that one. Why: `review.md`.
+
+**Third round**, the person's two wishes and the painting of u15, 0.63 of 1.50 dollars allowed: paintings u04 0.078, u08 0.093 (a loose piece of chain) and 0.070, u15 0.068 (still a slit and sheer cloth) and 0.083; figures u04 0.081 (fists like drums) and 0.070, u08 0.085. Taken: the last of each.

@@ -2,12 +2,12 @@
   "schema": "asset.v1",
   "kind": "still",
   "unit": "u01",
-  "name": "battle",
+  "name": "battle_b",
   "level": 0,
   "file": {
     "name": "pixels.png",
-    "sha256": "636d76b46b14a3393266f8652e8bb4e7930888d6a33af278bc69208061955f5d",
-    "bytes": 12555
+    "sha256": "b4b78cf2606bb59fc37940434fe2c4a204b09e63bb9f85e6f88ef13c73df5b59",
+    "bytes": 17364
   },
   "tool": {
     "name": "tools/art/jobs, our own",
@@ -15,8 +15,8 @@
   },
   "provider": "fal.ai",
   "model": "google/nano-banana-3/edit",
-  "prompt": "Picture 1 shows a woman and her weapon. Picture 2 is the battle figure of this woman, nearly finished: size, proportions, place in the picture, pose, face, green eyes, size of the square pixels and the very broad sword are right and stay. Only the sword was pasted in roughly, and hand, guard and collar are untidy there. Draw the same woman as a small battle figure in true pixel art: the same face, hair, clothes, weapon and colors as in picture 1, in exactly the size, proportions and place of picture 2, every pixel redrawn clean and sharp by hand. She is about two and three quarter heads tall, so the head is large and hands and weapon are a little larger than life. Strict side view, she faces the left side of the picture. She stands with soft knees, feet a shoulder width apart, both soles flat on one ground line, the front foot to the left. She holds the great sword, one broad straight blade of bright steel with a short black two handed grip, a gold guard and a small gold pommel; a thick cracked shell of pale clay with orange cracks and two gold bands sits on the lower two thirds of the blade, the last third is bare steel with a pointed tip. It rests on her shoulder, one hand on it in front of the chest, the bare steel tip up behind her at the upper right. Keep these marks: short to middle long curly copper red hair, green eyes, daring smile, ivory white long coat with gold edges and a standing collar, scarlet lining that shows in the two coat tails behind her, one dark and gold shoulder plate, scarlet jacket with gold clasps, black belt, black trousers, black boots with gold tips. The sword is colossal: as long as she is tall from pommel to tip and nearly as broad as her chest, the clay shell is clearly seen on both sides of her head; the grip and pommel together are only half as long as her head is high. Nothing floats in the air: no loose pieces of clay, no embers. The cracks are only drawn lines of flat orange. The whole figure is only 104 square pixels high from the soles to the top of the hair: the picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams, ornament and buttons are left out or become a few clear shapes: at this size an eye is four pixels wide. Dark colored outline, three steps of shading, light from above and slightly in front. The figure stands in the lower middle and is small: she takes up only two fifths of the height of the picture, with much free space above and on both sides. One flat pure blue background without ground, shadow or gradient. No glow, no fire, no slash, no writing.",
-  "date": "2026-12-27T01:53:40Z",
+  "prompt": "Picture 1 shows a daring swordswoman of twenty seven with a gigantic great sword. Picture 2 is a rough plan of blocks for the battle figure of this person: it only says how tall and broad the figure is, how large head and hands are, the stance, and where the weapon is. Picture 3 is a finished battle figure of the same game: it shows the finish, the size of the square pixels, the dark outline, the three steps of shading and how a face is drawn. Take nothing else from picture 3. Draw the person of picture 1 as such a battle figure in true pixel art, with the same face, hair, clothes, weapon and colors as in picture 1: shoulder long curly copper red hair, green eyes, daring smile, long ivory white coat with gold edges and scarlet lining, red jacket with gold clasps, black belt with gold buckle, one dark and gold shoulder plate at the right, black trousers. She is a grown athletic woman and built as strongly as the woman in picture 3: sturdy legs, big closed hands, broad black block boots with gold toe caps. Large calm shapes, no fine speckles. The figure stands exactly in the size, proportions and place of picture 2: 103 square pixels from the soles to the top of the hair, the head alone 38 of them, so it is a chunky figure with a big head, not a slim one. Build and finish are those of picture 3. Side view turned a little to us: face, eyes and body look to the left side of the picture. She stands wide and proud. Her front hand at the left closes around the long black grip of the great sword and holds it upright in front of her, leaning a little to the left, free of her head: there is background between hair and blade. It is one single huge sword as long as she is tall and as broad as her chest, read from bottom to top: gold pommel, black grip, wide gold cross guard, then the broad straight blade. The blade is still stuck in a shell of pale clay with a few thin orange cracks and two gold bands around it; at its upper third the shell is broken off in a jagged edge and the same blade comes out as bright steel with a sharp point. The other hand rests as a fist on her hip. Exactly two arms and two hands, each hand clearly seen, closed fingers around what it holds. Both soles flat on one ground line, the front foot at the left. The picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams and ornament become a few clear shapes: an eye is four pixels wide, with a bright color. A dark outline of one pixel runs around the whole figure. Light from above and slightly in front. One flat pure blue background as in picture 2, without ground, shadow or gradient. Nothing floats in the air: no water, no sparks, no flames, no smoke, no rays, no glow, no writing.",
+  "date": "2026-12-27T05:18:57Z",
   "terms": {
     "read_on": "2026-12-27",
     "model_licence": "commercial",
@@ -48,6 +48,7 @@
   },
   "sent": [
     {},
+    {},
     {}
   ],
   "references": [
@@ -56,37 +57,35 @@
       "sha256": "f0232d50779d194bde9ede0542a1f8c62aaeb238019190b0a24d0e3afdd6e504"
     },
     {
-      "path": "art-src/units/u01/still/battle_guide_2/battle_guide_2.png",
-      "sha256": "8fd81c1858eeb83fdfcfbe993106491d2ddc4ef67308b9c400ae5e67d4b72c7b"
+      "path": "art-src/units/u01/still/battle_b_guide/battle_b_guide.png",
+      "sha256": "fc75e60ecdfa53c57e4972fb42fe379316ff3e3f540ad563ece48f9f4bf66fef"
+    },
+    {
+      "path": "art-src/units/u02/still/battle/level-0-1/generated.png",
+      "sha256": "ee8eb5a9221448cb444b4d7590725235c132b8d8fdc9ca10c2c3c44f7b48768f"
     }
   ],
   "cost": {
     "usd": 0,
     "state": "part of the large picture"
   },
-  "review": {
-    "verdict": "approved",
-    "by": "founder",
-    "why": "Picked on 2026-12-27 among three finishes in the fight: B is perfect, the source of truth for the entire app.",
-    "date": "2026-12-27T02:34:25Z",
-    "sha256": "636d76b46b14a3393266f8652e8bb4e7930888d6a33af278bc69208061955f5d"
-  },
+  "review": null,
   "changes": [
     {
-      "what": "read back into its pixels by tools/art/post: {\"cell\": [8.0, 8.0], \"in_step\": 0.853, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0092, \"colors\": 48}",
+      "what": "read back into its pixels by tools/art/post: {\"cell\": [8.0, 8.0], \"in_step\": 0.845, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0009, \"colors\": 48}",
       "by": "agent",
-      "date": "2026-12-27T02:27:15Z",
-      "from_sha256": "003d58ba785eba2e62dc73f51e10e59029c4562888c645b53c474eab71f7517f"
+      "date": "2026-12-27T05:22:10Z",
+      "from_sha256": "40102b2fa4d6e43a2457a54dbf11289c34c9f08991a08f1addc220071e23c889"
     }
   ],
   "pretend": false,
   "from": {
-    "reservation": "f13e5a457d96452188f02c2877669534",
-    "request_id": "01a2b534-1d60-72a2-9083-d4ffb4fa50bd",
+    "reservation": "935cb98e365045b6a8be7e5996ee5fec",
+    "request_id": "01a2b5f0-1240-7860-b487-637e97ac2663",
     "ledger_status": "done",
     "trial": "still",
     "outcome": "done",
-    "try": 4,
-    "sha256": "003d58ba785eba2e62dc73f51e10e59029c4562888c645b53c474eab71f7517f"
+    "try": 1,
+    "sha256": "40102b2fa4d6e43a2457a54dbf11289c34c9f08991a08f1addc220071e23c889"
   }
 }
