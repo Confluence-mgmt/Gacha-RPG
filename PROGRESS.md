@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T20:14Z | T-140 is in review
+Heartbeat: 2026-12-27T20:20Z | PR 170 is in its last review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,7 @@ Running: repair of PR 170, merge of PR 171, merges of PR 177 (cure of the shaky 
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-137 | PR 170: refused at `a2d44391`, in repair, then review 2 | claude/T-137-sharp-figures |
+| T-137 | PR 170: repaired at `3a560103`, review 2 (last) | claude/T-137-sharp-figures |
 | T-158 | PR 171: approved, merging; then a PR for claude/T-158-paid | claude/T-158-packer |
 | T-157 | PR 172: approved, waits for its merge | claude/T-157-sheet-reader |
 | T-140 | PR 174: built at `306ed860`, fresh reader and review 1 | claude/T-140-names |
