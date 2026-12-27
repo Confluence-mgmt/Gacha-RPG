@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T14:22Z | T-139 approved
+Heartbeat: 2026-12-27T14:23Z | T-158 in review, film 7 sent
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,7 @@ Enough to pick each one up again after a crash.
 | (REFUSED 71aed1e, round 2, 05:25Z: scratchpad/T-029-review2.md; repair by R85, one last gate for light, since 05:28Z; then a7b65878f221bd8f3 looks only at the gate and point 2) T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | 16 recordings of the person are in /home/user/gs-reference/abilities (look only, never in the repo; the originals stay on the computer of the person in the folder "Gacha RPG Examples", their word of 06:22Z); a9561d5c033d4040c cuts and measures them. The computer is connected, all reminders were deleted for that: ask whether the connection may end, then set them again | orchestrator | - | - | - |
 | T-031: the first part, three showcases, is on main (PR 155). The rest (drawings, sheets, packed u01) is written anew after T-155 and T-158. Folders ../Gacha-RPG-T-030 and -T-031 stay while the motion agent reads them | orchestrator | - | - | - |
-| T-158 the packer: film and app out of one sheet, film to size 2, showcase of the Super; since 13:25Z. T-157 (reader in the app) starts as soon as its first real motion.json stands | worker | a9561d5c033d4040c | claude/T-158-packer | ../Gacha-RPG-T-158 |
+| T-158 packer: PR 171 bb3a652 green, strict review round 1 by a5ffc6503a5736ea7; film 7 SENT; a9561d5c033d4040c brings the 24 paid pictures in on claude/T-158-paid (PR after 171) | reviewer | a5ffc6503a5736ea7 | claude/T-158-packer | ../Gacha-RPG-T-158 |
 | T-157 the score sheet of an ability in the app: reader and clock, since 13:30Z; example from T-158 commit 91ff86c | worker | T-157 worker | claude/T-157-sheet-reader | ../Gacha-RPG-T-157 |
 | Standing rule since T-152 (merged): only ONE branch buys pictures at a time; a new money ruling names one sum only | orchestrator | - | - | - |
 | T-156 abilities get their time and blows: FIRST for the next free place, by aeac7570eaa7da7f6 (PR 165 merged) | orchestrator | - | claude/T-156-ability-times | ../Gacha-RPG-T-156 |
