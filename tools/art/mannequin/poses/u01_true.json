@@ -10,29 +10,29 @@
  ],
  "camera": {
   "look": [
-   -1.9,
-   3.0,
+   -2.0,
+   3.2,
    0
   ],
-  "wide": 13,
+  "wide": 14,
   "lens": 85,
   "below": 6,
-  "roll": -10
+  "roll": 10
  },
  "hips": {
-  "turn": 34,
-  "lean": -8,
-  "side": 12
+  "turn": 24,
+  "lean": -6,
+  "side": 6
  },
  "chest": {
-  "turn": -70,
-  "lean": 10,
-  "side": 4
+  "turn": -60,
+  "lean": 12,
+  "side": 6
  },
  "head": {
-  "turn": -36,
-  "lean": 8,
-  "side": 2
+  "turn": -40,
+  "lean": 10,
+  "side": -4
  },
  "shoulders": {
   "L": {
@@ -46,14 +46,14 @@
  },
  "weapon": {
   "at": [
-   -1.86,
-   -2.05,
-   2.9
+   -1.91,
+   -2.03,
+   2.88
   ],
   "points": [
-   -0.802,
-   0.594,
-   0.029
+   -0.803,
+   0.592,
+   0.042
   ],
   "flat": [
    0.1,
@@ -65,7 +65,7 @@
   "R": {
    "job": "shaft",
    "along": 0.5,
-   "elbow": 30
+   "elbow": 28
   },
   "L": {
    "job": "shaft",
@@ -75,17 +75,98 @@
  },
  "legs": {
   "R": {
-   "front": 24,
-   "out": 26,
-   "turn": 20,
-   "knee": 35
+   "front": 26,
+   "out": 30,
+   "turn": 25,
+   "knee": 45
   },
   "L": {
-   "front": -8,
-   "out": 16,
-   "turn": 15,
+   "front": -10,
+   "out": 24,
+   "turn": 20,
    "knee": 6
   }
  },
- "cut": "thigh"
+ "cut": "thigh",
+ "face": {
+  "mouth-open": 0.3,
+  "mouth-corner-puller": 1.0,
+  "eye-left-slit": 0.3,
+  "eye-right-slit": 0.3,
+  "eyebrows-left-down": 0.6,
+  "eyebrows-right-down": 0.6
+ },
+ "brows": {
+  "L": [
+   -0.09,
+   0.08
+  ],
+  "R": [
+   -0.09,
+   0.08
+  ]
+ },
+ "hair": {
+  "wind": [
+   [
+    0.6,
+    0.1,
+    -0.2
+   ],
+   [
+    1,
+    0.0,
+    -0.15
+   ]
+  ],
+  "length": 4.6,
+  "lift": 0.6,
+  "wild": 0.45,
+  "spread": 0.25,
+  "locks": 170,
+  "lock": 0.3,
+  "wave": 0.28,
+  "curls": 1.8
+ },
+ "coat": {
+  "right": [
+   [
+    -0.9,
+    -0.7,
+    -0.2
+   ],
+   [
+    -1,
+    0.25,
+    -0.3
+   ]
+  ],
+  "back": [
+   [
+    0.3,
+    -1,
+    -0.4
+   ],
+   [
+    0.6,
+    -0.3,
+    -0.4
+   ]
+  ],
+  "left": [
+   [
+    0.9,
+    -0.55,
+    -0.1
+   ],
+   [
+    1,
+    0.45,
+    -0.1
+   ]
+  ],
+  "length": 7.5,
+  "folds": 0.4,
+  "waves": 6.5
+ }
 }

@@ -17,7 +17,7 @@ SEGMENTS = {  # part: bones whose skin gives its thickness
 
 
 class Mesh:
-    def __init__(self, folder, shape):
+    def __init__(self, folder, shape, look=None):
         points, faces, groups, group = [], [], {}, None
         for line in (folder / DATA / "3dobjs/base.obj").read_text().splitlines():
             if line.startswith("v "):
@@ -30,12 +30,16 @@ class Mesh:
                 groups.setdefault(group, set()).update(face)
         self.points = np.array(points)
         self.base = self.points.copy()
-        for name, amount in shape["targets"].items():
+        for name, amount in {**shape["targets"], **{"expression/units/caucasian/" + k: v for k, v in (look or {}).items()}}.items():
             with gzip.open(folder / DATA / "targets" / f"{name}.target.gz", "rt") as lines:
                 for line in lines:
                     if line.strip() and not line.startswith("#"):
                         index, *move = line.split()
                         self.points[int(index)] += amount * np.array([float(n) for n in move])
+        for lo, hi in EYES.values():  # larger eyes than a real face has, lids and all
+            centre = self.points[lo:hi].mean(0)
+            away = np.linalg.norm(self.points - centre, axis=1)
+            self.points += (self.points - centre) * (shape.get("larger_eyes", 0) * np.exp(-(away / .42) ** 4))[:, None]
         self.faces = [f for f in faces if max(f) < BODY_END]
         self.all_faces = faces
         rig = json.loads((folder / DATA / "rigs/standard/rig.default.json").read_text())
@@ -100,7 +104,12 @@ class Mesh:
         for finger in range(1, 6):
             for side in "LR":
                 tips[f"{finger}.{side}"] = self.bones[f"finger{finger}-3.{side}"]["tail"].round(4).tolist()
+        shoulders = {}
+        for side in "LR":  # the point a tape is held to: the bone on top of the shoulder, above the joint
+            joint = self.bones["upperarm01." + side]["head"]
+            near = body[(np.abs(body[:, 0] - joint[0]) < .15) & (np.abs(body[:, 2] - joint[2]) < .5) & (body[:, 1] > joint[1])]
+            shoulders[side] = [round(float(joint[0]), 4), round(float(near[:, 1].max()) - .05, 4), round(float(joint[2]), 4)]
         top, bottom = float(body[:, 1].max()), float(body[:, 1].min())
-        return {"bones": keep, "thick": thick, "eyes": eyes, "tips": tips,
+        return {"bones": keep, "thick": thick, "eyes": eyes, "tips": tips, "shoulder_top": shoulders,
                 "chin": round(float(chin), 4), "top": round(top, 4), "sole": round(bottom, 4),
                 "hairline": round(float(chin + .80 * (top - chin)), 4), "crotch": round(float(crotch), 4)}

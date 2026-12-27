@@ -19,9 +19,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 class Studio:
     """The body of one hero, dressed, ready to be posed."""
 
-    def __init__(self, hero, assets):
+    def __init__(self, hero, assets, face=None):
         self.hero = hero
-        self.mesh = Mesh(assets, hero)
+        self.mesh = Mesh(assets, hero, face)
         self.skeleton = Skeleton(self.mesh.skeleton())
         self.dress = Dress(self.mesh, hero)
 

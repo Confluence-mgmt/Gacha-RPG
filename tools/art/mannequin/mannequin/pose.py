@@ -9,7 +9,7 @@ from .turns import about, between, body_turn, cross, frame, part, swing, turned_
 SPINE = {"spine05": .10, "spine04": .20, "spine03": .25, "spine02": .25, "spine01": .20}
 NECK = {"neck01": .3, "neck02": .25, "neck03": .25, "head": .2}
 PALM = .15    # half the thickness of a palm
-FINGER = .085  # half the thickness of a finger
+FINGER = .065  # half the thickness of a finger
 SLANT = 14     # degrees a shaft lies slanted in the hand
 CURL = (92, 105, 70)  # as far as the three joints of a finger close
 

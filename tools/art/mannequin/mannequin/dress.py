@@ -49,7 +49,7 @@ class Dress:
         top = self.mesh.bones["neck01"]["head"][1]
         opening = np.interp(y, [self.waist, top], [.95, .40])
         torso = np.where(self.normal[:, 2] > -.1, np.abs(x) - opening, 1)
-        torso = np.minimum(torso, np.minimum(y - self.waist + .5, top + .15 - y))
+        torso = np.minimum(torso, np.minimum(y - self.waist + .2, top + .15 - y))
         sleeve = np.where(x > 0, .86 - self._along("L"), .86 - self._along("R")) * 2
         hand = self.bare & (np.abs(x) > 2)
         return np.where(hand, -.3, np.where(arms > .5, np.minimum(sleeve, 1), np.where(self.bare, -.3, torso)))
@@ -189,23 +189,26 @@ class Dress:
 
     def _skirt(self, pose, told):
         """From the waist, open in front. The wind of the pose is told for three places: her right edge, the back, her left edge."""
-        columns, rows, length = 61, 26, told.get("length", 8.5)
+        columns, rows, length = 121, 30, told.get("length", 8.5)
         winds = {k: [np.array(v, float) for v in told.get(k, d)] for k, d in {
             "right": [[-.25, -1, .1], [-.12, -1, .05]], "back": [[0, -1, -.3], [0, -1, -.15]], "left": [[.25, -1, .1], [.12, -1, .05]]}.items()}
         fold, tail = told.get("folds", .22), told.get("tail", .0)
         turn, move = pose.turn["spine05"], pose.move["spine05"]
-        ring = np.array([0, self.waist - .38, .12])
+        ring = np.array([0, self.waist - .15, .08])
         balls = self._round(pose)
         grid = np.zeros((rows, columns, 3))
         for i in range(columns):
             u = i / (columns - 1)
             a = np.radians(-48 - 264 * u)
-            spot = turn @ (ring + np.array([np.sin(a) * 1.22, 0, np.cos(a) * 1.02])) + move
+            spot = turn @ (ring + np.array([np.sin(a) * 1.10, 0, np.cos(a) * .92])) + move
             outward = turn @ np.array([np.sin(a), 0, np.cos(a)])
             aside = turn @ np.array([np.cos(a), 0, -np.sin(a)])
             w = np.array([np.clip(1 - 2 * u, 0, 1), 1 - abs(2 * u - 1), np.clip(2 * u - 1, 0, 1)])
             first, last = (sum(w[k] * winds[n][e] for k, n in enumerate(("right", "back", "left"))) for e in (0, 1))
             long = length * (1 + tail * (abs(2 * u - 1) ** 2 - .4) + .05 * np.sin(u * 19))
+            if told.get("tongues"):  # the hem of the final form ends in flames
+                many, deep = told["tongues"]
+                long *= 1 - deep * (.5 - .5 * np.cos(2 * np.pi * many * u)) ** .7 * (.75 + .25 * np.sin(u * 23))
             for j in range(rows):
                 t = j / (rows - 1)
                 wave = np.sin(u * 2 * np.pi * told.get("waves", 5.5) + 1.3 * np.sin(t * 3 + u * 5) + t * told.get("twist", 1.0))
@@ -273,6 +276,7 @@ class Dress:
         parting = told.get("parting", .28)
         out_points, out_faces, count = [], [], 0
         steps, around = 18, 6
+        lines = []
         for k in taken:
             spot, out = spots[k], outs[k]
             fore = np.clip((spot[2] - (eye[2] - .75)) / .7, 0, 1)
@@ -299,14 +303,21 @@ class Dress:
                 line.append(place + (across * np.cos(a) + other * np.sin(a) * .6) * told.get("wave", .13) * min(1, t * 2.5))
                 place = _outside(place + unit(way) * long / (steps - 1), head, .04)
                 place = _outside(place, neck, .03)
-            line = np.array(line)
-            centre = head[0][0]
+            lines.append((np.array(line), thick))
+        # Hair falls in tongues: the ends of neighbouring locks run together. The first locks taken lie farthest apart and lead.
+        lead = [line for line, _ in lines[:told.get("tongues", 24)]]
+        run = told.get("together", .8) * np.linspace(0, 1, steps)[:, None] ** 1.6
+        centre = head[0][0]
+        for k, (line, thick) in enumerate(lines):
+            if k >= len(lead):
+                nearest = min(lead, key=lambda other: np.linalg.norm(other[0] - line[0]) + .35 * np.linalg.norm(other[-1] - line[-1]))
+                line = line + (nearest - line) * run
             for j in range(steps):
                 t = j / (steps - 1)
                 way = unit(line[min(j + 1, steps - 1)] - line[max(j - 1, 0)])
                 flat = unit(np.cross(way, line[j] - centre + 1e-6))
                 up = np.cross(flat, way)
-                size = thick * (.55 + .45 * np.sin(np.pi * min(1, t * 1.6 + .12))) * (1 - t ** 3) ** .8 + .004
+                size = thick * (.40 + .60 * np.sin(np.pi * min(1, t * 1.6 + .12))) * (1 - t ** 3) ** .8 + .004
                 for i in range(around):
                     a = 6.2832 * i / around
                     out_points.append(line[j] + flat * np.cos(a) * size + up * np.sin(a) * size * .42)
