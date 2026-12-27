@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T13:40Z | T-139 refused once
+Heartbeat: 2026-12-27T13:48Z | Portal repaired
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -32,7 +32,7 @@ Enough to pick each one up again after a crash.
 | T-103 the price list for real money, since 12:35Z; then T-105 | worker | a0b7584ba83e5237b | claude/T-103-price-list | ../Gacha-RPG-T-103 |
 | T-150 a way back: PR 166 c13c3f7 green, strict review by a49aa2dd93fb0d7cf since 13:12Z; then T-164 (0029) by a556f870c7a4bf320 | reviewer | a49aa2dd93fb0d7cf | claude/T-150-way-back | ../Gacha-RPG-T-150 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
-| T-136 the portal: PR 164 approved in substance at befb9e1; ae3b3f273b87c19ae joins main and settles 7 small points since 13:02Z, a42540560cfcfbcbf looks at the difference, then merge; then five paintings (under 1 dollar) | worker | ae3b3f273b87c19ae | claude/T-136-portal | ../Gacha-RPG-T-136 |
+| T-136 the portal: PR 164 repaired dcc20ff, green; a42540560cfcfbcbf looks at the difference since 13:52Z, then merge; then five paintings by ae3b3f273b87c19ae (under 1 dollar) | reviewer | a42540560cfcfbcbf | claude/T-136-portal | ../Gacha-RPG-T-136 |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
 | T-137 every figure sharp and one scale, since 13:00Z (T-082 merged, all three parts) | worker | a92274ed99fd9785a | claude/T-137-sharp-figures | ../Gacha-RPG-T-137 |
 | T-154 merged. Leftovers for a later ticket: assert `-fsSL` and a 408 case in the install test; guard `ran` in 30-sim.sh and the steps of rules and tools too; server-2 takes 10:47, move a folder to server-3 | orchestrator | - | - | - |
