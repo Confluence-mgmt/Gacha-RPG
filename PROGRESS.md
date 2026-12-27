@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T18:05Z | Handoff to a new session: HANDOFF.md, open work, reviews, follow-ups
+Heartbeat: 2026-12-27T18:07Z | T-169: the red summon test in Unity; handoff finished
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,9 +10,9 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), but at most four agents until the u
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the order of work, the reasons and everything the old chat knew.
-- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 98 of 168 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
+- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 98 of 169 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
 - R65: more than five pull requests are open, so nothing new starts. First finish and merge, in the order of the handoff, part 3.
-- Main is green on GitHub. Unity on main is red for three known reasons (handoff, part 4). PR 168 and PR 175 cure two, T-169 is the third and has to be written.
+- Main is green on GitHub. Unity on main is red for three known reasons (handoff, part 4). PR 168 and PR 175 cure two, T-169 is the third.
 - Pictures: about 15.66 of 39 dollars spent once `claude/T-158-paid` is on main. Nobody buys before that. Only one branch buys at a time. The other nine heroes wait for the person's yes.
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why: the usage limit of the week, since 27 December 15:38Z. It ends on 1 January 2027, 02:00 UTC. The person moves the work to a new session.
@@ -45,7 +45,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-169 (meant for the red summon test in Unity) |
+| Ticket | T-170 |
 | Ruling | R95 |
 | Migration | 0031 (0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 

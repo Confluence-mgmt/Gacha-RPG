@@ -149,7 +149,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140, T-156 | todo |
 | T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140 | todo |
 | T-143 | The launch ends at Awakened | serial | none | merged |
-| T-144 | The banner of one hero | serial | T-133, T-136, T-143 | todo |
+| T-144 | The banner of one hero | serial | T-133, T-136, T-143, T-169 | todo |
 | T-145 | Growth that lasts until the next step | serial | T-134, T-144 | todo |
 | T-146 | The power budget is a file and a check | serial | T-144 | todo |
 | T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | todo |
@@ -174,3 +174,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153 | todo |
 | T-167 | The check is short again | serial | T-029 | review |
 | T-168 | Support ends a login on the admin page | parallel | T-150 | todo |
+| T-169 | The summon runs from the tab to the result in Unity | serial | T-167 | todo |

@@ -9,7 +9,7 @@ Belongs to it: `docs/handoff/open-work.md` (each unfinished branch in detail), `
 ## 1. Where we are, in one minute
 
 - **The game:** Fragments of Infinity (FOI), a mobile gacha RPG. Side view fights with a big boss, raids for up to four, painted menus, pixel figures. The feel of the fight follows one reference game function by function; look, names, story and texts are our own.
-- **Done:** 98 of 168 tickets are on main: the whole fight simulation, server with accounts, wallet, summons, growth, equipment, quests, raids, rooms, arena, guilds, friends, missions, mail, support page, privacy, linked logins with a way back, the painted look, all menu screens, light effects for five elements, story scenes. Each was reviewed by an agent that did not write it.
+- **Done:** 98 of 169 tickets are on main: the whole fight simulation, server with accounts, wallet, summons, growth, equipment, quests, raids, rooms, arena, guilds, friends, missions, mail, support page, privacy, linked logins with a way back, the painted look, all menu screens, light effects for five elements, story scenes. Each was reviewed by an agent that did not write it.
 - **Not done:** the ten heroes as real moving figures in the app (only Kaeda's drawings and sheets exist), their final kits, paying with real money, cloud server, builds for phones, real players.
 - **Main is healthy** (GitHub's check is green), but **the Unity run on main is red** for three known reasons, all with a repair waiting or a cause written down (part 4).
 - **Seven pull requests are open, five of them green.** None is approved. Three more branches have work without a pull request.
@@ -54,7 +54,7 @@ Newest finished runs: 52125275841 (`c4049995`) and 52129455632 (`18654589`) [see
 |---|---|---|
 | `Game.Impact.Tests` ran over its 240 seconds, or `WhenItCannotStartTheFightGoesOn` failed | Seven heavy tests inside Unity, and a race in the test | PR 168 |
 | 13 picture faults, all on `arena` and `arena-teams` | Words larger than their box, tap areas over each other | PR 175 |
-| `SummonSceneTests.FromTheTabToTheResult`: "20 seconds: after Open", at `SummonSceneTests.cs:156` | **Not known, and no pull request cures it.** In both runs, so it is real. It came with T-136 (the portal) or T-139 [think]. `AUnitWithArtPlaysItsOwnMoves` passes, so the reveal itself plays | A small ticket, T-169. Look first at what the test waits for after "Open" |
+| `SummonSceneTests.FromTheTabToTheResult`: "20 seconds: after Open", at `SummonSceneTests.cs:156` | **Not known, and no pull request cures it.** In both runs, so it is real. The test waits for an object called "Portal sound" that came with T-136, the portal; it never sees it. `AUnitWithArtPlaysItsOwnMoves` passes, so the reveal itself plays | Ticket T-169, after PR 168 |
 
 Unity runs only on main, when files of the client change, one run at a time, 30 to 65 minutes. Look with `scripts/unity-state.sh <merge commit>`; the pictures are the artifact `pictures`. Never "Re-run", cancel or delete a run (R32, R53): the licence would stay out. If Unity asks for a code or refuses the login, stop everything with Unity and tell the person.
 

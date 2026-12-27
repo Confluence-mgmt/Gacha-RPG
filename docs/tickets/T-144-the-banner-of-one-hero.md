@@ -12,7 +12,7 @@
 
 **Stays out of:** real money, prices in crystals, `sim/`
 
-**Blocked by:** T-133, T-136, T-143
+**Blocked by:** T-133, T-136, T-143, T-169
 
 **Done when:**
 1. The best line of a limited banner is "the hero of this banner": 1.0%, from summon 80 on 6 points more each, sure at 90. Other 5-star heroes 6.0%, 4-star 93% → `BannerRulesTests.TheHeroOfTheBanner`
