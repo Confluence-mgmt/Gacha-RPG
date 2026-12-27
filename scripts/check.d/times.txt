@@ -1,0 +1,13 @@
+# How long each part of the check took on GitHub, in seconds, in the last three runs that somebody has measured: the whole job, with its set-up.
+# scripts/tests/test_check_parts.py wants 9 minutes at most. When a part grew, measure again, and move a folder to another part if it has to be.
+# For one run: gh api "repos/{owner}/{repo}/actions/runs/<run>/jobs" --jq '.jobs[] | [.name, (.completed_at|fromdate) - (.started_at|fromdate)] | @tsv'
+# 27 December 2026: run 52112695917, attempts 2 and 3, and run 52116487803. In attempt 1 of the first one "rules" took 595 s: its machine
+# needed two to three times as long for the same steps. So a single slow run says little, three do.
+rules 424 415 407
+tools 297 341 300
+client-1 414 412 395
+client-2 274 337 448
+server-1 409 398 365
+server-2 374 335 314
+server-3 475 452 351
+server-4 439 443 382

@@ -129,6 +129,18 @@ class CheckParts(unittest.TestCase):
         self.assertGreater(len(have), 5)
         self.assertEqual(set(), have - run, "nobody runs these")
 
+    def test_each_part_has_room(self):
+        """The times of the last three runs that somebody has written down: scripts/check.d/times.txt says how."""
+        limit = 60 * int(re.search(r"\n    timeout-minutes: (\d+)", (ROOT / ".github/workflows/check.yml").read_text()).group(1))
+        rows = [line.split() for line in (ROOT / "scripts/check.d/times.txt").read_text().splitlines() if line and line[0] != "#"]
+        self.assertEqual(sorted(self.parts), sorted(row[0] for row in rows))
+        for part, *times in rows:
+            self.assertEqual(3, len(times), part)
+            slowest = max(map(int, times))
+            self.assertGreater(min(map(int, times)), 30, part)
+            self.assertLessEqual(slowest, 9 * 60, f"{part} takes too long: move something to another part, see the list of its slowest classes")
+            self.assertLessEqual(slowest * 1.5, limit, f"{part}: a slow machine would be cut off")
+
     folders = {"server-1": ["server/Game.Server.Tests"], "server-2": ["server/Game.Server.Tests"], "server-3": ["server/Game.Server.Tests"],
                "server-4": ["server/Game.Server.Tests"], "client-1": ["client/Dotnet/ServerTests", "client/Dotnet/Tests"], "client-2": ["client/Dotnet/Tests"]}
 
