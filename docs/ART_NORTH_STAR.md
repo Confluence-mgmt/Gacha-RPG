@@ -104,13 +104,13 @@ Say what is wanted, briefly; no list of what must not be. No artist, no other ga
 
 A judge never knows prompt, model, price or history, and never briefed or bought the picture. The first "no" ends it.
 
-**The judges did not pass their exam** (T-172, held twice, numbers in `docs/ART_EVIDENCE.md`). So their "no" refuses a picture, but **their "fine" never releases one**:
+**The judges did not pass their exam** (T-172, held twice, numbers in `docs/ART_EVIDENCE.md`). So their "no" refuses a picture, for every kind of fault, gaze included, but **their "fine" never releases one**:
 
-| Part | Who decides |
+| Part | Who can say "fine" |
 |---|---|
-| Gaze | The person alone |
+| Gaze | Only the person |
 | Size of hands, length of forearms | The numbers of the mannequin (step 3) and the person |
-| Fingers, eye colour, knee, part on the wrong side | The judges sort out, the person releases |
+| Fingers, eye colour, knee, part on the wrong side | The person, after the judges have sorted out |
 
 **1. Script.** Hue of the eyes, one against the other (over 15 degrees: no) and against the card (over 15: look, over 25: no) [start]. An iris under 12 pixels wide or high: always "look", the person decides [ours]. After a repair: anything changed outside the spot?
 
@@ -132,7 +132,7 @@ A judge never knows prompt, model, price or history, and never briefed or bought
 
 **5. The orchestrator** opens the picture and every enlarged part. Not the report.
 
-**6. The person.** Each eye, each hand and each forearm is shown enlarged, one after the other, and asked about by itself: "Do both eyes look at the same point?", "Is this hand right, in size and fingers?", "Is this forearm as long as it should be?". Never one question for all. Then the whole picture. For gaze, for beauty, and for whether the eyes live, they are the only judge.
+**6. The person.** Each eye, each hand and each forearm is shown enlarged, one after the other, and asked about by itself: "Do both eyes look at the same point?", "Is this hand right, in size and fingers?", "Is this forearm as long as it should be?". Never one question for all. Then the whole picture. Only the person can say "fine" to gaze. For beauty, and for whether the eyes live, they are the only judge.
 
 **What a "no" means:** a limb, a joint, crossing legs, another face or body: thrown away. One hand, one eye or one ornament, all else sound: may be repaired once. Small things of line, hair or pattern are written down; two of them at face or hands count as a "no".
 

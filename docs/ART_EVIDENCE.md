@@ -37,7 +37,7 @@ No clear effect was found of the length of the words, the number of references o
 | False alarms | 2 of 32 | 4 of 32 |
 | Pictures the person had refused | 2 of 2 | 2 of 2 |
 
-What follows: a "no" of the judges refuses, a "fine" releases nothing. Gaze is the person's alone. Hand size and forearm are guarded by the numbers of the mannequin and the person. The rest is a useful sieve. **The numbers are small,** three to seven faults of a kind, and planted faults are not painted ones. There is no third exam. Each miss with its cause: `tools/art/judge/README.md`.
+What follows: a "no" of the judges refuses, for every kind of fault, gaze included (1 false alarm in 64 sound pictures is cheap). A "fine" releases nothing. Only the person can say "fine" to gaze. Hand size and forearm are guarded by the numbers of the mannequin and the person. The rest is a useful sieve. **The numbers are small,** three to seven faults of a kind, and planted faults are not painted ones. There is no third exam. Each miss with its cause: `tools/art/judge/README.md`.
 
 ## Models at fal.ai
 

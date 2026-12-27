@@ -6,8 +6,8 @@ Finds bad hands, eyes and limbs before a person sees the picture (`docs/ART_NORT
 
 **The exam is not passed. It was held twice, on 27 December 2026. There is no third one.**
 
-- **A "no" of the judges refuses a picture. A "fine" of theirs never releases one.** Only the person's yes does.
-- **Gaze:** the person is the only judge.
+- **A "no" of the judges refuses a picture, for every kind of fault. A "fine" of theirs never releases one.** Only the person's yes does.
+- **Gaze:** a "no" of the judges refuses here too (1 false alarm in 64 sound pictures is cheap). Only the person can say "fine" to gaze.
 - **Size of hands, length of forearms:** the measure is the numbers of the mannequin (T-171) and the person. In exam 2 the judges missed one of four in each, in exam 1 all three forearms.
 - **Fingers, eye colour, knee, part on the other side:** all found in both exams but one knee (`f22`). A useful sieve, still no release.
 - **These numbers are small:** three to seven faults of a kind in one exam. All found among so few says little about the next one.
