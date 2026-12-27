@@ -11,7 +11,8 @@ How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFER
   server says that something was pulled since. So the player sees the same pull, or, if it never happened, nothing. It never begins one.
   After six days it is forgotten, one day before the server forgets its answer. Only a no of the server about this very pull removes the
   file before (`PullsBefore.Final`). A clock that moved, a switch or a broken server prove nothing. A bell from before opens only when
-  nothing is in front, and only on the page that asked.
+  nothing is in front, and only on the page that asked. A page may look twice at the same time, as after the way back: right before the bell
+  opens `PullsBefore` asks the memory whether the player has seen that one meanwhile (`BannerViewTests.ShownOnce`).
 - **What the box says is what is bought**: price, version and count go from the question to the server as the player saw them, even when
   the page learns of others meanwhile. The server refuses if they are no longer right.
 - **Bought crystals**: `GetPrivacy` says whether they may buy a pull. If not, a pull that needs them is dull and says why. Free crystals
