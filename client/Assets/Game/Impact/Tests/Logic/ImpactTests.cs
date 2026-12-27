@@ -132,6 +132,10 @@ namespace Game.Impact.Tests
             Assert.IsTrue(show.Field.Any(p => p.Picture == ImpactPicture.Burst && p.Alpha > 0 && IsOn(p.X, p.Y)), "the star");
             Assert.IsFalse(show.Field.Any(p => p.Picture == ImpactPicture.Burst && p.Alpha > 0 && !IsOn(p.X, p.Y)), "a star elsewhere");
             Assert.IsTrue(show.Field.Any(p => p.Picture == ImpactPicture.Glow && p.Alpha > 0 && Math.Abs(p.X - place.X) < 2 && Math.Abs(p.Y - place.FeetY) < 2), "the light on the floor");
+            Assert.IsTrue(IsOn(show.FocusX, show.FocusY), "the camera looks at him");
+            var sparks = show.Field.Where(p => p.Picture == ImpactPicture.Spark && p.Alpha > 0).ToArray();
+            Assert.IsNotEmpty(sparks);
+            Assert.IsTrue(sparks.All(p => Math.Abs(p.X - place.X) < place.Width * 1.5f && p.Y < place.FeetY + place.Width && p.Y > place.HeadY - place.Width), "the sparks");
             var sheet = effects.Over;
             Assert.IsTrue(Enumerable.Range(0, sheet.Count).Any(i => sheet.Quads[i].Layer == EffectLayer.Impact && IsOn(sheet.Quads[i].X, sheet.Quads[i].Y)), "the effect of the element");
         }

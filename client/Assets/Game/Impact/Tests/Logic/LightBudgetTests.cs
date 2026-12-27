@@ -349,6 +349,203 @@ namespace Game.Impact.Tests
             Assert.LessOrEqual(Brightest(4), 1.01f * Brightest(1));
         }
 
+        // ---- What had no room
+
+        /// <summary>The panel found no room when it was due. As soon as there is some it comes, in the same cut-in.</summary>
+        [Test]
+        public void APanelWithoutRoomComesLate()
+        {
+            var stage = Calm();
+            for (var i = 0; i < 3; i++) stage.Fight.Flashes.Change();
+            Wait(stage.Fight, .8f);
+            stage.Next();
+            stage.Show.Call(0, ActionSlot.TrueArts);
+            stage.Rest(.13f);
+            Assert.AreEqual(0, stage.Count(ImpactPicture.Panel), "there was no room yet");
+            stage.Rest(.25f);
+            Assert.AreEqual(1, stage.Count(ImpactPicture.Panel));
+            Assert.IsTrue(stage.Show.CutIn.IsOn);
+        }
+
+        /// <summary>And without room it does not come late either, nor does the band of its name.</summary>
+        [Test]
+        public void WithoutRoomNothingOfItComes()
+        {
+            var stage = Calm();
+            stage.Show.Call(0, ActionSlot.TrueArts);
+            for (var i = 0; i < 40; i++)
+            {
+                // Full again and again, for whoever asks.
+                if (i % 10 == 0) for (var k = 0; k < 4; k++) stage.Fight.Flashes.Change();
+                stage.Next();
+                Assert.IsTrue(stage.Show.CutIn.IsOn);
+                Assert.AreEqual(0, stage.Count(ImpactPicture.Panel), "the panel at " + i);
+                Assert.IsFalse(HasBand(stage), "the band at " + i);
+            }
+
+            stage = Calm();
+            stage.Show.Call(0, ActionSlot.TrueArts);
+            stage.Rest(.3f);
+            Assert.IsTrue(HasBand(stage), "with room it is there");
+
+            // Dark, from one side to the other, and no higher than two lines. The borders of the panel are bright.
+            static bool HasBand(Stage stage) => stage.Show.Over.Any(p => p.Alpha > 0 && p.Tint == "night" && p.Width >= stage.Layout.Width && p.Height < 300);
+        }
+
+        /// <summary>One cut-in follows the other: if the first one faded before that, the field would blink between the two.</summary>
+        [Test]
+        public void ACutInThatIsFollowedStays()
+        {
+            var stage = Stage.Of(Fights.Start(1, null, false), new SeenCutIns(null, _ => { }) { Mode = CutInMode.Short });
+            stage.Rest(1.2f);
+            stage.Show.Call(0, ActionSlot.Arts);
+            stage.Show.Call(1, ActionSlot.Arts);
+            stage.Until(() => stage.Count(ImpactPicture.Panel) == 1);
+            Assert.AreEqual(0, stage.Show.CutIn.Unit);
+            var pictures = 0;
+            stage.Until(() => stage.Show.CutIn.Unit == 1, () =>
+            {
+                pictures++;
+                Assert.Greater(stage.Show.Over.Where(p => p.Picture == ImpactPicture.Panel).Max(p => p.Alpha), .85f, "picture " + pictures);
+            });
+            Assert.Greater(pictures, 5);
+        }
+
+        /// <summary>The star of a strong hit covers as much as an effect. Without room for it the hit has its sparks alone.</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ALargeStarAsksForItsPlace(bool isFull)
+        {
+            var stage = Calm();
+            var place = stage.Fight.Place(stage.Layout, stage.Enemy);
+            for (var i = 0; i < 6 && isFull; i++) stage.Fight.Flashes.Change(LightBox.Around(place.X, place.FeetY - (place.Height / 2), 420, 420));
+            stage.Show.Strike(StrikeKind.Critical, 0, stage.Enemy.Unit.Index, Element.Fire);
+            stage.Next();
+            Assert.AreEqual(isFull ? 0 : 1, stage.Count(ImpactPicture.Burst));
+            Assert.Greater(stage.Count(ImpactPicture.Spark), 0);
+        }
+
+        /// <summary>In a real fight: where the effect of an Arts finds no room, nothing of it is there, and the hit has what a plain one has: pieces of its element.</summary>
+        [Test]
+        public void ARefusedHitLooksLikeAPlainOne()
+        {
+            var fight = Attacks.AgainstTheBoss(2, setup => Attacks.OnlyOneArts(Attacks.Endless(Attacks.All(setup, Element.Fire))));
+            var screen = new WholeScreen(fight, false, (float?)null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
+            var source = fight.Figures[0].Unit;
+            var (hits, before) = (0, 0);
+            int Pieces() => new[] { screen.Effects.Under, screen.Effects.Over }.SelectMany(s => s.Quads.Take(s.Count)).Count(q => q.Layer == EffectLayer.Spray) + screen.Show.Field.Count(p => p.Picture == ImpactPicture.Spark && p.Alpha > 0);
+            fight.Ticked += () =>
+            {
+                for (var i = 0; i < fight.Events.Count; i++)
+                    if (fight.Events[i].Type == BattleEventType.Hit && fight.Events[i].Source == 0 && source.Action.Slot == ActionSlot.Arts) hits++;
+            };
+            for (var i = 0; i < 1200 && hits == 0; i++)
+            {
+                before = Pieces();
+                if (screen.Now > 1.5) fight.Press(new BattleInput(0, 0, source.Setup.UnitSlot, InputAction.Arts));
+                if (i % 20 == 0) for (var k = 0; k < 6; k++) fight.Flashes.Change();
+                screen.Next();
+            }
+            Assert.Greater(hits, 0);
+            Assert.IsFalse(new[] { screen.Effects.Under, screen.Effects.Over }.SelectMany(s => s.Quads.Take(s.Count)).Any(q => q.Layer == EffectLayer.Impact));
+            Assert.Greater(Pieces(), before);
+        }
+
+        /// <summary>The last gate can refuse what the guard allowed. Then the hits of that picture get their plain sparks too, one picture later.</summary>
+        [Test]
+        public void WhatTheGateRefusesHasItsPlainSparksToo()
+        {
+            int Sparks(bool isFull)
+            {
+                var fight = Attacks.AgainstTheBoss(2, setup => Attacks.OnlyOneArts(Attacks.Endless(Attacks.All(setup, Element.Fire))));
+                var screen = new WholeScreen(fight, false, (float?)null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
+                var source = fight.Figures[0].Unit;
+                var hits = 0;
+                fight.Ticked += () =>
+                {
+                    for (var i = 0; i < fight.Events.Count; i++)
+                        if (fight.Events[i].Type == BattleEventType.Hit && fight.Events[i].Source == 0 && source.Action.Slot == ActionSlot.Arts) hits++;
+                };
+                for (var i = 0; i < 1200 && hits == 0; i++)
+                {
+                    if (screen.Now > 1.5) fight.Press(new BattleInput(0, 0, source.Setup.UnitSlot, InputAction.Arts));
+                    // Somebody else, whom the guard does not know, blinks before the whole field as often as the gate lets him.
+                    fight.Gate.Paint(LightSheet.Words).Lay(LightBox.Everywhere, 1, isFull && i % 2 == 0 ? .5f : 0);
+                    fight.Gate.Shows(true);
+                    screen.Next();
+                }
+                screen.Next();
+                return screen.Show.Field.Count(p => p.Picture == ImpactPicture.Spark && p.Alpha > 0);
+            }
+            Assert.AreEqual(0, Sparks(false), "the effect takes their place");
+            Assert.Greater(Sparks(true), 0);
+        }
+
+        // ---- What the shapes do
+
+        /// <summary>Stone is no light: it stands before what is behind it.</summary>
+        [Test]
+        public void TheStonesOfTheEarthHide()
+        {
+            var (effects, _) = Struck(Element.Earth, true, false);
+            Assert.Greater(effects.Over.Quads.Take(effects.Over.Count).Count(q => q.Layer == EffectLayer.Impact && q.Cell >= EffectCell.Rock1 && q.Cell <= EffectCell.Rock4 && q.Cover > .8f), 3);
+        }
+
+        /// <summary>A hit that got no light from the guard comes with less than half of it.</summary>
+        [TestCaseSource(typeof(Attacks), nameof(Attacks.Elements))]
+        public void WithoutLightAnEffectIsFaint(Element element)
+        {
+            float Light(bool isLit) => Struck(element, isLit, false).Effects is var effects ? effects.Over.Quads.Take(effects.Over.Count).Where(q => q.Layer == EffectLayer.Impact).Sum(q => q.Light * q.Width * q.Height) : 0;
+            var lit = Light(true);
+            Assert.Greater(lit, 0);
+            Assert.Less(Light(false), .5f * lit);
+        }
+
+        /// <summary>Light over the field that had to give way is over, also when there is room again in the next picture.</summary>
+        [Test]
+        public void LightThatGaveWayDoesNotComeBack()
+        {
+            var (effects, layout) = Struck(Element.Fire, true, true);
+            Assert.IsTrue(effects.HasScreen);
+            effects.NoScreen();
+            Assert.IsFalse(effects.HasScreen);
+            effects.Draw(.18f, false, layout);
+            Assert.IsFalse(effects.HasScreen);
+            Assert.AreEqual(0, effects.Under.Screens + effects.Over.Screens);
+        }
+
+        /// <summary>A panel and the white of a cut-in are two layers over the field, so there is no third one.</summary>
+        [Test]
+        public void TheLightOfAnElementGivesWayToACutIn()
+        {
+            var fight = Fights.Start(1, setup => Attacks.All(setup, Element.Light), false);
+            var screen = new WholeScreen(fight, false, (float?)null);
+            var target = fight.Figures.First(f => f.IsEnemy && f.Unit.Present).Unit.Index;
+            for (var i = 0; i < 72; i++) screen.Next();
+            screen.Show.Call(0, ActionSlot.Arts);
+            int Covering() => screen.Show.Over.Count(p => p.Alpha > 0 && p.Picture is ImpactPicture.Panel or ImpactPicture.Disc);
+            for (var i = 0; i < 40 && Covering() < 2; i++) screen.Next();
+            Assert.AreEqual(2, Covering(), "there are two");
+            screen.Effects.Hit(0, target, ActionSlot.Arts, 0, true, true, true, screen.Now);
+            screen.Next();
+            Assert.AreEqual(2, Covering());
+            Assert.IsFalse(screen.Effects.HasScreen);
+            Assert.AreEqual(0, screen.Effects.Under.Screens + screen.Effects.Over.Screens);
+        }
+
+        /// <summary>An eighth of a second after an Arts hit.</summary>
+        private static (EffectShow Effects, FieldLayout Layout) Struck(Element element, bool isLit, bool hasScreen)
+        {
+            var fight = Fights.Start(2, setup => Attacks.All(setup, element));
+            var layout = new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli);
+            var effects = Attacks.Of(fight);
+            effects.Draw(0, false, layout);
+            Assert.IsTrue(effects.Hit(0, fight.Figures.First(f => f.IsEnemy && f.Unit.Present).Unit.Index, ActionSlot.Arts, 0, isLit, true, hasScreen, 0));
+            Wait(fight, .15f);
+            effects.Draw(.15f, false, layout);
+            return (effects, layout);
+        }
+
         // ---- Tools
 
         private static Stage Calm()

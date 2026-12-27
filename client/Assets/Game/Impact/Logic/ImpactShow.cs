@@ -276,7 +276,7 @@ namespace Game.Impact
                 var isAll = kind == StrikeKind.Last;
                 var brings = Brings(what);
                 var isRefused = false;
-                // Where too much changed already, there is no effect, and the hit has the plain sparks.
+                // Where too much changed already, there is no effect, and the hit has what a plain one has.
                 if ((brings.OnTarget || brings.Floor || brings.Screen) && !_effects!.Hit(what.Source, what.Target, SlotOf(what).Slot, what.HitIndex, light.OnTarget, isLarge, isWhole && brings.Screen, _time)) isRefused = true;
                 // A plain hit has a few pieces of its element in place of the plain sparks.
                 var flies = (brings.OnTarget && !isRefused) || (_effects != null && what.Type == BattleEventType.Hit && _effects.Spray(what.Source, what.Target, (Element)what.Kind, light.OnTarget));
