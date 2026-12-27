@@ -40,17 +40,26 @@ trap ending EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 # Seconds. A normal call takes less than one minute. What hangs says where it stands and is ended, so that the licence goes back.
+# Unity itself can hang on its way to the first test, which comes after about 15 s (run 52031110486: its main thread opens the empty scene of the
+# test runner and never comes back). That is seen after two minutes and not only at the limit. Then $early is yes.
+early=
 run() {
   local name=$1 limit=${UNITY_LIMIT:-$2} code=0 hung= pid; shift 2
   "$UNITY_ROOT/Editor/Unity" -batchmode "${draw[@]}" -projectPath "$PWD" -logFile "$log/$name" "$@" > "$log/$name.out" 2>&1 & pid=$!
   running=$pid
-  local end=$((SECONDS + limit))
+  local end=$((SECONDS + limit)) first=
+  early=
+  [[ " $* " != *" -runTests "* ]] || first=$((SECONDS + ${UNITY_FIRST:-120}))
   while kill -0 "$pid" 2> /dev/null; do
     if [ "$SECONDS" -ge "$end" ]; then hung=yes; break; fi
+    if [ "$first" ] && [ "$SECONDS" -ge "$first" ]; then
+      first=
+      grep -q '^test begins: ' "$log/$name" 2> /dev/null || { hung=yes early=yes; break; }
+    fi
     sleep 0.2
   done
   if [ "$hung" ]; then
-    echo "unity: $name did not end within ${limit}s. Its stacks:"
+    if [ "$early" ]; then echo "unity: $name began no test within ${UNITY_FIRST:-120}s. Its stacks:"; else echo "unity: $name did not end within ${limit}s. Its stacks:"; fi
     # Behind, and waited for: only so a signal is heard at once and not after minutes. -m: a group of its own, to end it whole.
     set -m
     { bash ci/stacks.sh "$pid" "$log/$name.out" 2>&1 | python3 -I ci/redact.py; } & stacks=$!
@@ -83,13 +92,19 @@ stop() {
   for left in Assets/InitTestScene*.unity Assets/InitTestScene*.unity.meta Temp; do [ ! -e "$left" ] || mv "$left" "$log/left.$1/"; done
 }
 # tests <name> <what Unity is told...>. One test that hangs must not hide the others: they run again without it, $most times at most.
+# A Unity that hangs before any test says nothing about them: it starts once more, and only a second time is red.
 red=0
 late() { [ "$latest" ] && [ "$SECONDS" -ge "$latest" ]; }
 tests() {
-  local name=$1 again=0 without= code last; shift
+  local name=$1 again=0 without= code last anew= number=0; shift
   while :; do
     code=0 last=
     run "$name" "$longest" -runTests -testResults "$log/$name.xml" "$@" ${without:+-testFilter "$without"} || code=$?
+    if [ "$early" ] && [ -z "$anew" ] && ! late; then
+      anew=yes number=$((number + 1)); name="${name%-again*}-again$number"
+      echo "unity: it hung by itself before any test, so it starts once more"
+      continue
+    fi
     [ "$code" = 0 ] || red=1
     [ ! -f "$log/$name.xml" ] || cp "$log/$name.xml" "Build/tests/$name.xml"
     [ "$code" = 124 ] || read_report "$log/$name.xml" || red=1
@@ -98,7 +113,7 @@ tests() {
     if [ "$again" = "$most" ]; then echo "unity: $name: too many hang. What comes after $last did not run"; return 0; fi
     # Regular expressions, and ! means without: the test framework's reference-command-line.md.
     without="${without:+$without;}!^${last//./\\.}(\\(|\$)"
-    again=$((again + 1)); name="${name%-again*}-again$again"
+    again=$((again + 1)) number=$((number + 1)); name="${name%-again*}-again$number"
     echo "unity: once more without $last"
   done
 }
