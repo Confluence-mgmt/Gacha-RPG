@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "menu",
+  "name": "sign_guild",
+  "trial": "menu",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "3b2edb2dd00302f4cee821db3e165ac9ddd9f3702f74f1aba67a560d6669a239",
+    "bytes": 1279439
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "3f58971d061eb5b5b2c70ddacbb733a2b0179b68d807f40c3f6bdad758815bea"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "One painted sign for the menu of a fantasy role playing game: one plump clear object seen slightly from above, polished anime game art: thick dark contour line around it, rich saturated color, glossy highlights, strong light from above left, deep violet shadows. It reads at the size of a thumbnail. The sign of a guild: a big proud banner of crimson red cloth with a thick golden hem and golden tassels, hanging from a short golden crossbar on a dark iron pole with a golden spear tip, on the cloth one large golden emblem of two clasped armored hands below a small golden star, the cloth moves a little in the wind, its lower edge ends in two points. Compact, almost as wide as it is high. No letters, no numbers, no text, no box around it. The background and every opening are one perfectly flat pure bright green (#00FF00), without shadow, gradient or reflection.",
+  "date": "2026-12-27T14:35:54Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "1K",
+    "shape": "1:1"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b7ed-f3bc-7372-acd9-7ab227bb7ada",
+  "reservation": "e8443cc76bce4376a6ba301e3a39a5d0",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.03,
+    "state": "list_price",
+    "estimate_usd": 0.03,
+    "basis": "1 picture x 0.03 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

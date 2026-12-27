@@ -5,13 +5,30 @@ using System.Linq;
 using Game.BattleView;
 using Game.Config;
 using Game.Sim;
+using NUnit.Framework;
 using ActionSlot = Game.Sim.ActionSlot;
+using Desk = Game.BattleOverlay.Tests.Desk;
 
 namespace Game.Impact.Tests
 {
     internal static class Fights
     {
-        private static readonly Lazy<GameConfig> Shipped = new Lazy<GameConfig>(() => ConfigLoader.Load(ConfigFiles.FromFolder(Config_())));
+        /// <summary>
+        /// All tests of a class side by side, on as many processors as there are: they look at pictures for minutes, and none changes what another one
+        /// sees (T-167). What they keep for each other can be asked by many at once. Not in Unity, whose tests belong to its main thread.
+        /// </summary>
+#if UNITY_5_3_OR_NEWER
+        public const ParallelScope AtOnce = ParallelScope.None;
+#else
+        public const ParallelScope AtOnce = ParallelScope.Self | ParallelScope.Children;
+#endif
+
+        private static readonly Lazy<GameConfig> Shipped = new Lazy<GameConfig>(() =>
+        {
+            // The desk of the overlay learns each kind of letters when it is asked for it first, and may not be asked by two at once then.
+            foreach (var role in Desk.Look.Roles) Desk.Width(" ", role);
+            return ConfigLoader.Load(ConfigFiles.FromFolder(Config_()));
+        });
 
         public static GameConfig Config => Shipped.Value;
 

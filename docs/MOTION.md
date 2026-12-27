@@ -1,6 +1,6 @@
 # How our heroes move
 
-From an approved still to a hero who does all his abilities, and from there into the app. Worked out on Kaeda (films 5 and 6, 27 December 2026).
+From an approved still to a hero who does all his abilities, and from there into the app. Worked out on Kaeda (films 5 to 7, 27 December 2026).
 The numbers we follow: `docs/ABILITIES.md`. The tools: `tools/motion/README.md`. What the person wants: rulings R86, R87, R88.
 
 ## The way for the next hero
@@ -32,7 +32,7 @@ Four drawings on one 2K picture cost .07 to .09, a single one .075 to .099. Ten 
 | Say for each quarter where the weapon points, where hips and feet are | "A dynamic pose" |
 | Tall drawings (leap, win with the weapon up) two on a picture | Four tall ones: cut off or small |
 | No light, no smear, no effects in the drawing | Light painted into the body cannot be moved or dimmed |
-| One single drawing (the fall) came 12% too small, the second try 30% too large. The first, enlarged without soft edges, for .1 s inside the comet | A third try. Another seller at .03 got the shell of the sword wrong |
+| One single drawing (the fall) came 12% too small, the second try 30% too large. The first one is taken as it is, for .1 s inside the comet: enlarged it would have other pixels than the rest (R75) | A third try. Another seller at .03 got the shell of the sword wrong |
 
 | For one hero | Pictures | Dollars |
 |---|---|---|
@@ -43,14 +43,17 @@ Four drawings on one 2K picture cost .07 to .09, a single one .075 to .099. Ten 
 ## The score sheet
 
 One JSON file for an ability, `tools/motion/scores/<unit>/`. Seconds count from the end of the showcase. x: 0 left, 1 right, y: height over the ground, both in widths of the field.
+**Film and app show the hero equally big:** one pixel of the art is 2 pixels of a screen 1080 wide (R75, `PIXEL` in `links.py`), so a hero of 104 rows is 208 high, a sixth of the width of the field. When a drawing is stretched for a moment, whole rows are doubled. Only the camera enlarges.
 
 | Field | Says |
 |---|---|
-| `length`, `start`, `ability`, `name`, `showcase {kind, name}` | `start`: where the run to the enemy ends (0 if left out). `kind`: arts, true or super. A Skill and the plain attack have none (R88) |
+| `length`, `start`, `ability`, `name`, `showcase {kind, name}` | `start`: where the run to the enemy ends (0 if left out). When the hero is struck or falls: where he flinches, for the wind-up of the enemy before it belongs to the film alone; the packer warns when he stands still first. `kind`: arts, true or super. A Skill and the plain attack have none (R88) |
 | `weapon` | `at, state`: 0 whole, 1 breaking, 2 freed |
 | `body` | `at, pose, x, y, go` (how long the move takes), `look` (plain, tense, white, fire), `flash`, `right`, `shade`. `none`: not to be seen |
 | `effects` | `at, what, x, y, w, for, rot, flip`, `layer` (back, floor, under, mid, over), `tone` (storm, deep), `slim`, `hot` (how long at full light), `alpha`, `thin`. `what`: slash_a, slash_b, burst, pillar, comet, crack, aura, gather, glint, ring, rays, embers, rocks, dust, cone, crater, towers |
 | `hits` | `at, push, numbers, row, life, big, core, cut` (angle of the cut)`, on` (`on`: the hero is the one who is struck) |
+| `from`, `hit` | On effects, camera, dark, flood and the drawings of the enemy: what the line hangs on, for the app. The film does not need them. `links.py` fills them in when the sheet leaves them open: look at what it chose, and say it yourself where it is wrong. A `glint` without a place sits on the tip of the weapon |
+| `gives` | Only for an ability without hits, and there needed: the second at which its heal or shield comes. An effect that shows it says `"gives": true` |
 | `freeze`, `shake`, `camera`, `dark`, `flood` | the stop, the shake, the zoom, the dark behind the figures, a color behind them |
 | `giant`, `stagger`, `total` | which drawing the enemy shows (stand, windup, punch, hurt, knee; the ones between come by themselves), how far he leans, the sum at the end |
 
@@ -68,6 +71,7 @@ One JSON file for an ability, `tools/motion/scores/<unit>/`. Seconds count from 
 - **A swing has two smears before the blow**, .03 s each: the blade bent, its tip behind, long strokes after it. The straight blade returns with the hit.
 - **A ring starts one picture after the hit.** Before it, the stop holds it as a thick disc in the middle of the picture.
 - **A showcase never fades into the field.** It burns up and is gone at once; both through each other is a muddle. No color shift either when a figure slides in: green and purple patches look like an error.
+- **Within the first tenth of a second everybody sees whose Super Arts it is:** the whole painting stands still under its red veil, then the look jumps close, runs along the weapon up to the face, and back to the whole. While it runs, the painting is drawn out along its way, or it flickers.
 - Small numbers live .2 to .5 s when many come, on six places around the enemy, and go when the great one comes.
 - **Judged by eye, not measured:** that the hurt drawing is seen, that the three finishes look different, that a cut follows the weapon.
 - No place of the field changes between light and dark more than three times in a second (`flash.py`). **Our film does not hold this.** Share of the field with more than three flashes in one second, film 6: skill 22%, arts 34%, true 49%, super 34%; when only changes twice as strong count: 5%, 15%, 23%, 27%. Moves of the camera count too. Nobody copies this rhythm into the app: there the last gate for light (R85) holds the limit, whatever a sheet asks for.
@@ -96,38 +100,65 @@ The sim gives each ability one hit and little time. The film, and the abilities 
 | super_arts | 45 (1.5 s), 22 | 5.9 | 6.9 | 150 (5 s) | 17 (298), 87 (1092), 103 (272), 106 (285), 109 (300), 112 (315), 115 (331), 117 (348), 120 (366), 122 (385), 129 (6008) |
 
 - **The end in the sim is not the end of the picture.** The sim lets go about half a second after the last hit. The rest of the sheet (pulling the sword out, hopping back) is a tail that plays only while the unit does nothing else. That is how the film's 3.7 s become 2.7.
-- The way to the enemy is not in these times: in the sim a unit walks first and `ActionStarted` comes when it is in reach. So the ticks above count from `start` in the sheet: attack .52 s, skill .34 s, the others 0. **Cut where the run ends**: when the hero stands before the enemy and lifts the weapon back.
+- The way to the enemy is not in these times: in the sim a unit walks first and `ActionStarted` comes when it is in reach. So the ticks above count from `start` in the sheet: attack .52 s, skill .34 s, the other abilities 0; struck .54 s, beaten .44 s. **Cut where the run ends**: when the hero stands before the enemy and lifts the weapon back.
 - The sim can do this today without new code: `hits` is a list with shares, `durationTicks` has no upper limit in the schema. The shares add up to 10000.
 - **It changes the balance.** A unit is busy longer, a fall or a stun in the middle loses the hits that are still to come, criticals are rolled for each hit, and what counts by hit counts more often. So `tools/balance` runs again, before the kits are settled (T-134, T-146). The strength of an ability stays, and what a hit gives (gauge, break) does not grow with the number of hits.
 - If a number moves by a few ticks there, the sheet stretches with it. Nothing has to be drawn again.
 
 ### The data of an ability
 
-`client/Assets/Art/Units/<unit>/motion.json`, beside `animation.json`. The packer writes it out of the score sheets and refuses a sheet that names something unknown.
+`client/Assets/Art/Units/<unit>/motion.json`, beside `animation.json`. `tools/art/post/run.sh motion u01 --out <folder>` writes it out of the very sheets the film plays (`tools/motion/scores/u01`), and refuses, in words and before it writes anything, a sheet with an unknown field, word or drawing (`score.py`) and every file the reader of the app would refuse (`reader.py`: the same rules a second time, so whoever changes one changes both). At most 12 hits (R92), 150 lines of a kind and 256 KB. The present one of Kaeda: `tools/motion/app/u01/motion.json`; a test holds it against the sheets.
 
 ```json
-{ "unit": "u01", "actions": { "arts": {
-  "for": "u01_arts",
-  "length": 3.7, "start": 0, "tail": 2.67,
-  "hits": [1.04, 1.17, 1.30, 1.42, 1.53, 1.63, 2.17],
-  "showcase": { "kind": "arts", "layers": ["cut"] },
-  "body":    [{ "at": 0.90, "pose": "wind_far", "way": 0, "up": 0, "go": 0.05, "look": "tense" },
-              { "at": 1.01, "pose": "strike", "way": 1, "up": 0, "go": 0.03, "smear": true, "ghosts": 3 }],
-  "effects": [{ "at": 2.12, "hit": 6, "what": "slash_a", "from": "enemy", "x": 0.08, "y": 0.30, "w": 1.2, "rot": -20, "for": 0.4, "layer": "under" }],
-  "enemy":   [{ "hit": 6, "pose": "struck", "for": 0.5 }],
-  "camera":  [{ "at": 1.0, "zoom": 1.18, "for": 1.6 }], "dark": [], "flood": [], "weapon": "stone"
+{ "unit": "u01", "pixel": 2,
+  "drawings": { "leap": { "pictures": ["leap"], "breaking": ["leap~10", "leap~11"], "breaking_fps": 12, "guard": [-22, 130], "tip": [-6.4, 214.1] },
+                "run":  { "pictures": ["run", "run_b"], "fps": 15, "guard": [-0.5, 45.5], "tip": [79.1, 76.9] } },
+  "actions": { "arts": {
+    "for": "u01_arts", "length": 3.7, "start": 0, "tail": 2.67,
+    "hits": [1.04, 1.17, 1.30, 1.42, 1.53, 1.63, 2.17],
+    "showcase": { "kind": "arts", "layers": ["cut"] },
+    "body":    [{ "at": 1.02, "pose": "hit", "way": 1.15, "up": 0, "go": 0.03, "ghosts": 4 }],
+    "effects": [{ "at": 1.02, "hit": 0, "what": "slash_a", "from": "enemy", "x": 0.025, "y": 0.3, "layer": "mid", "w": 0.95, "rot": -10, "for": 0.3 }],
+    "enemy":   [{ "at": 1.03, "hit": 0, "pose": "struck", "for": 0.05 }],
+    "lean":    [{ "at": 2.19, "hit": 6, "rot": -5, "x": -0.03, "sink": 0.03, "for": 0.6 }],
+    "camera":  [{ "at": 1.76, "zoom": 1.1, "from": "enemy", "x": 0.115, "y": 0.28, "go": 0.25, "for": 0.38, "back": 0.1 }],
+    "dark":    [{ "at": 2.16, "hit": 6, "much": 0.72, "color": "#24060e", "in": 0.02, "for": 0.6, "out": 0.45 }],
+    "flood": [], "weapon": []
 } } }
 ```
 
+The actions are called as in `animation.json` and the config: `basic`, `skill`, `arts`, `true_arts`, `super_arts`, `hit` (the hero is struck), `victory`, `ko`. The last three have no `for`, no hits and no `enemy`. A field that is not needed is left out. All times are seconds of the sheet, all lengths widths of the field, `x` to the right, `y` and `up` upwards, `rot` in degrees.
+
 | Field | Rule |
 |---|---|
-| `start` | Second of the sheet at which the action of the sim begins. What lies before is the run to the enemy: the walk of the sim replaces it, the app never plays it |
-| `hits` | As many as in the config. The first in the list is hit 0, as in the sim; hit k of the sheet is hit k of the sim. **No number, no push, no stop and no light of a hit comes from here**, only when that hit happens. A miss has none |
-| `hit` in a line | The number of the hit, counted from 0 (`"hit": 6` is the seventh). It waits for that hit and does not come without it. `at` then only says how far before or after |
+| `start` | Second of the sheet at which the action of the sim begins. What lies before is the run to the enemy: the walk of the sim replaces it, and the packer leaves it out |
+| `hits` | As many as in the config, one after the other. The first in the list is hit 0, as in the sim; hit k of the sheet is hit k of the sim. **No number, no push, no stop, no shake comes from here**: the app does that when that hit happens. A miss has none |
+| `hit` in a line | The number of the hit, counted from 0 (`"hit": 6` is the seventh). The line waits for that hit and does not come without it. `at` then says how far before or after. When it lies before (a cut begins up to .07 s earlier), the line comes with the hit and is already that old |
+| Last hit | What an ability brings besides damage (a burn, a crack, a mark) lands with it (R92). An effect that shows it says `"gives": true` and hangs on the last hit, or the packer refuses. Kaeda's sheets show none yet |
+| `gives` of the action | A second of the sheet, `"gives": 1.27` beside `"hits": []`. Needed when an ability has no hits in the config (a pure heal or shield), refused with hits and for `hit`, `victory`, `ko`. It lies from `start` to `length` and is the moment at which the sim brings the effects (`EffectsAtTick`: today half of `durationTicks`, rounded down; R92: as early as before). For the clock it counts like a single hit: the sheet is stretched from `start` to it, with the same limits of .6 and 1.6, and `tail` lies half a second after it |
+| `"gives": true` in an effect, without hits | The line has no `hit` and waits for that moment instead. It does not come when the action was cut off before, or when nothing was brought about. `at` lies at most .07 s before it; then the line comes with the moment and is already that old. All other lines run by their `at` alone |
 | Time between hits | Counted from `start`. The sheet is stretched so that each of its hits lies on the tick of the sim, evenly between two of them. A sheet that would run faster than 1.6 times or slower than .6 is refused by a test: then sheet and config do not belong together |
-| `way` | 0: where the figure stands, 1: at the enemy's edge. Not a place on the screen, so it is right for every size of enemy, on every phone and in every row |
-| Places of effects | From the enemy, from the hero or from his weapon, in widths of the field |
-| `tail` | From here on anything else may begin |
+| `tail` | Half a second after the last hit. From here on anything else may begin |
+| `body`: `way` | 0: where the figure stands. 1: at the enemy's edge, which is his middle and .68 of half his width. 2: as far behind his middle as 1 is before it. Below 1 it is a share of the way there, above 1 a share of the way through him. So it is right for every size of enemy, on every phone and in every row |
+| `body`: `go` | Seconds on the way from the last place to this one, fast first; with `"ease": "in"` slow first. 0: he is there at once |
+| `body`: the rest | `look` (`tense`: he trembles, `fire`: he glows), `ghosts` (so many pictures of him on the way), `smear`, `mirror`, `rot`, `punch` (how much the drawing is stretched when it comes, 1 is usual), `stiff` (coat and hair do not swing after), `shade` (width of the shadow), `behind` (he passes behind the enemy) |
+| `from` | What `x` and `y` are counted from: `enemy` (his middle, on the ground), `hero` (his soles where the body line at that moment leads him), `weapon` (its tip, out of `drawings`), `field` (the middle of the field, on the ground). `x1`, `y1`: where a comet flies to |
+| `enemy` | Which drawing of him stands from `at` for so long. Between two drawings there is always a short one: `struck` or `sink`. No line: he stands |
+| `lean` | He leans back by `rot`, gives way by `x` and sinks by `sink` (a share of his height) |
+| `weapon` | From here on whole, breaking or freed. No line: whole |
+| `drawings` | The pictures of each drawing, `fps` when it moves by itself, `breaking` and `freed` with their own speed, `guard` and `tip` in pixels of the art from the soles |
+| `pixel` | So many screen pixels at 1080 wide is one pixel of the art |
+
+**The pictures.** With `--parts <home of tools/motion>` the packer also writes every picture these lines name, from the parts the film was played from. When one is missing, damaged, empty or too small, a drawing of the hero is not 256 x 256 (R75), a group is larger than its budget, or the folder is a link, it writes nothing and says why.
+
+| File | Holds |
+|---|---|
+| `motion_drawings_*.png`, `motion_effects_*.png`, `motion_showcase_<kind>_<layer>.png` | Atlases of at most 2040, sides that divide by 12. The four large shapes are 504 on their longer side, a layer is 1500 |
+| `motion_parts.json` | Where each picture lies: `atlas`, `rect`, `offset` in its own `size`. A series is a list. `same_as`: a cone is the column laid down and spread, thrown stones and the edge of a crater are the stones. `by_code`: light and lines the app draws itself |
+| `tones` in it | `storm` and `deep` turn the lightness of a pixel (.35 red, .45 green, .2 blue) into a color, one table for the large shapes, one for the thin ones |
+| `enemy/motion_enemy_*.png`, `enemy/enemy_parts.json` | His seven drawings, as large as the film shows him, so 1 pixel is 1 pixel on a `field` 1080 wide. `soles`: at this share of their height he stands on the ground |
+
+**No packed effect is white:** the limit of R87 is already in the pictures, a large shape is at most a deep yellow, a thin one a pale yellow. How much of the field is lit is still for the app to hold.
 
 **One clock.** The sheet asks `fight.Clock.Time` and `PoseSince`, has no clock of its own, and so stands still in a pause and runs twice as fast at 2x. Light and showcase stay on a real clock, as in `Impact`. A cancelled action drops its sheet at once: what already flies burns out in .2 s.
 
@@ -137,7 +168,16 @@ The sim gives each ability one hit and little time. The film, and the abilities 
 
 ### Cost on the phone
 
-Four large shapes of an element are 13 pictures each. At 512 x 512 in ASTC 6x6 that is about 6 MB an element, 12 MB for hero and boss of different elements, out of the 200 MB for a battle. Reckoned, not measured. Three showcases in layers of 1500 x 1500 are 8 layers, about 8 MB, and are loaded only for heroes of the player.
+Counted from the files of the packer, in ASTC 6x6. The budget stands in `tools/art/post/settings.json` (`motion`), more is refused.
+
+| | Kaeda, MB | Budget, MB |
+|---|---|---|
+| Large effects of an element: four shapes of 13 pictures, comet, crack, swirl, stones, towers | 5.9 | 6.5 |
+| Drawings of the hero, with the three states of the weapon | .5 | 1.5 |
+| Drawings of the enemy | 1.7 | 2.5 |
+| Three showcases, 8 layers, loaded only for heroes of the player | 8.0 | 8.1 |
+
+So hero and boss of two elements are about 14 MB without showcases, out of the 200 MB for a battle. Not seen on a phone. True pixels may not bear ASTC: then the drawings of the hero are 9 times as large without it, 4.5 MB.
 
 ### The cut into tickets
 

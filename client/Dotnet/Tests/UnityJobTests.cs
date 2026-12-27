@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
@@ -472,6 +473,22 @@ printf 200 > ""$said""; cat unity.tar.xz");
             }
         }
 
+        /// <summary>
+        /// -f: a page that says "not found" is no Unity, and its number is the only thing that says so. -L: Unity's server sends it to another one. -sS: no
+        /// bar in the log, but what went wrong. And 408, "you took too long to ask", passes by: https://www.rfc-editor.org/rfc/rfc9110#section-15.5.9
+        /// </summary>
+        [Test]
+        public void AsksWithTheRightSigns()
+        {
+            var run = Install(@"said=$(sed -n 's/.*%output{\([^}]*\)}%{http_code}.*/\1/p' <<< ""$*"")
+if [ $(wc -l < transfers) = 1 ]; then printf 408 > ""$said""; exit 22; fi
+printf 200 > ""$said""; cat unity.tar.xz");
+            Assert.AreEqual(0, run.Code, run.Text);
+            Assert.IsTrue(run.IsWhole);
+            Assert.AreEqual(2, run.Transfers.Length, run.Text);
+            foreach (var call in run.Transfers) StringAssert.StartsWith("-fsSL ", call);
+        }
+
         /// <summary>It reads all, and the disk is full: the checksum is right, and there is no Unity.</summary>
         [Test]
         public void AFullDiskIsNoInstall()
@@ -529,7 +546,7 @@ printf 200 > ""$said""; cat unity.tar.xz");
         [TestCase("deaf")]
         public void ACancelledSignInIsGivenBack(string how)
         {
-            var run = Cancelled[how].Value;
+            var run = Cancelled[how].Result;
             StringAssert.Contains("licence: return ok\n", run.Shown);
             Assert.AreEqual(how == "deaf" ? "sign-in began, return began, return ended" : "sign-in began, sign-in ended, return began, return ended", run.Order, run.Shown);
             Assert.IsFalse(run.Taken, run.Shown);
@@ -542,7 +559,7 @@ printf 200 > ""$said""; cat unity.tar.xz");
         [Test]
         public void NothingTakenNothingReturned()
         {
-            var run = Cancelled["refused"].Value;
+            var run = Cancelled["refused"].Result;
             Assert.AreEqual("sign-in began, sign-in ended", run.Order, run.Shown);
             StringAssert.Contains("licence: the sign-in ended by itself and took nothing, so there is nothing to give back\n", run.Shown);
         }
@@ -553,7 +570,7 @@ printf 200 > ""$said""; cat unity.tar.xz");
         [Test]
         public void HalfTakenIsGivenBack()
         {
-            var run = Cancelled["half"].Value;
+            var run = Cancelled["half"].Result;
             Assert.AreEqual("sign-in began, sign-in ended, return began, return ended", run.Order, run.Shown);
             Assert.IsFalse(run.Taken, run.Shown);
         }
@@ -562,7 +579,7 @@ printf 200 > ""$said""; cat unity.tar.xz");
         [Test]
         public void ADeafSignInWithoutAFileIsGivenBack()
         {
-            var run = Cancelled["deaf, no file"].Value;
+            var run = Cancelled["deaf, no file"].Result;
             StringAssert.Contains("licence: a Unity still runs and is ended\n", run.Shown);
             Assert.AreEqual("sign-in began, return began, return ended", run.Order, run.Shown);
             Assert.IsFalse(run.Taken, run.Shown);
@@ -581,6 +598,35 @@ printf 200 > ""$said""; cat unity.tar.xz");
             {
                 var loops = Regex.Matches(File.ReadAllText(file), @"(?:\b|\\n)until +[\[!:$({]|(?:\b|\\n)while +(?:[:!{$]|true\b|\[|sleep\b)(?! +\$# -gt 0 \]).*").Select(m => m.Value);
                 CollectionAssert.IsEmpty(loops, Path.GetFileName(file));
+            }
+        }
+
+        /// <summary>
+        /// Unity needs minutes for what looks at whole fights picture by picture, and there it proves nothing more: such a test stands between
+        /// "#if !UNITY_5_3_OR_NEWER" and "#endif". Here each of them has to run, and whoever takes one more away from Unity writes it down.
+        /// </summary>
+        [Test]
+        public void WhatUnityLeavesOutRunsHere()
+        {
+            string[] TestsIn(string file, params string[] symbols) => CSharpSyntaxTree.ParseText(File.ReadAllText(file), new CSharpParseOptions(preprocessorSymbols: symbols)).GetRoot()
+                .DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.AttributeLists.SelectMany(l => l.Attributes).Any(a => Regex.IsMatch(a.Name.ToString(), "^(Test|TestCase|TestCaseSource|Theory|UnityTest)$")))
+                .Select(m => m.Ancestors().OfType<NamespaceDeclarationSyntax>().Single().Name + "." + m.Ancestors().OfType<TypeDeclarationSyntax>().First().Identifier.Text + "." + m.Identifier.Text).ToArray();
+            var left = Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*.cs", SearchOption.AllDirectories).Where(f => File.ReadAllText(f).Contains("#if"))
+                .SelectMany(f => TestsIn(f).Except(TestsIn(f, "UNITY_5_3_OR_NEWER", "UNITY_6000_3_OR_NEWER", "UNITY_INCLUDE_TESTS", "UNITY_EDITOR"))).ToArray();
+            CollectionAssert.AreEquivalent(
+                new[]
+                {
+                    "EffectsTests.OneGuardForAllLight", "ImpactTests.OneLimitForTheWholeScreen", "ImpactTests.OneLimitWithLessLight", "LightLimitsTests.TheBossStandsOutAtTheWorstMoment",
+                    "ScreenshotTests.CrowdedFight", "ScreenshotTests.CrowdedFightOfAllElements", "ScreenshotTests.EachElementInGray",
+                }.Select(t => "Game.Impact.Tests." + t), left);
+            foreach (var test in left)
+            {
+                var type = typeof(UnityJobTests).Assembly.GetType(test[..test.LastIndexOf('.')]);
+                var method = type?.GetMethod(test[(test.LastIndexOf('.') + 1)..]);
+                Assert.IsNotNull(method, test + " runs nowhere");
+                var said = type!.GetCustomAttributes(true).Concat(method!.GetCustomAttributes(true)).ToArray();
+                Assert.IsTrue(said.Any(a => a is NUnit.Framework.Interfaces.ITestBuilder or NUnit.Framework.Interfaces.ISimpleTestBuilder), test);
+                Assert.IsFalse(said.Any(a => a is IgnoreAttribute or ExplicitAttribute), test + " is skipped here too");
             }
         }
 
@@ -615,7 +661,7 @@ printf 200 > ""$said""; cat unity.tar.xz");
         [TestCase("deaf, no file")]
         public void TheSerialIsNeverPrinted(string how)
         {
-            var shown = Cancelled[how].Value.Shown;
+            var shown = Cancelled[how].Result.Shown;
             StringAssert.Contains("the sign-in still runs", shown);
             foreach (var hidden in new[] { Serial, Serial.Replace("-", ""), Serial[..12], "somebody@example.com", "word-of-nobody" }) StringAssert.DoesNotContain(hidden, shown);
         }
@@ -623,8 +669,11 @@ printf 200 > ""$said""; cat unity.tar.xz");
         /// <summary>Put together here, so that no text in the repo looks like a serial (R34).</summary>
         private static readonly string Serial = "F4-" + string.Join("-", "AB12", "CD34", "EF56", "GH78", "JK90");
 
-        private static readonly Dictionary<string, Lazy<(string Shown, string Order, bool Taken)>> Cancelled =
-            new[] { "", "deaf", "refused", "half", "deaf, no file" }.ToDictionary(how => how, how => new Lazy<(string Shown, string Order, bool Taken)>(() => Cancel(how)));
+        /// <summary>All five begin with the first one that is asked for: each waits for 20 s and does hardly anything.</summary>
+        private static Dictionary<string, Task<(string Shown, string Order, bool Taken)>> Cancelled => AllAtOnce.Value;
+
+        private static readonly Lazy<Dictionary<string, Task<(string Shown, string Order, bool Taken)>>> AllAtOnce = new(() =>
+            new[] { "", "deaf", "refused", "half", "deaf, no file" }.ToDictionary(how => how, how => Task.Factory.StartNew(() => Cancel(how), TaskCreationOptions.LongRunning)));
 
         /// <summary>
         /// The two steps of the job as GitHub runs them, with a pretend Unity that needs 16 s to sign in and 2 s to give back. Stopped after a second:

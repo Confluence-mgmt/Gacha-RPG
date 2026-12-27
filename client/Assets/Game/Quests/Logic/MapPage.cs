@@ -8,7 +8,7 @@ namespace Game.Quests
 {
     /// <summary>
     /// The world: an emblem with its number and place for each chapter of the config, the newest furthest up, clouds over what is not
-    /// open. A finger moves it up and down; when it is large, a swipe moves it aside. The land is a stand-in until T-076 paints one.
+    /// open. A finger moves it up and down; when it is large, a swipe moves it aside. Each chapter has the island of its story (docs/CAMPAIGN.md); from the fourth on they come again until theirs are painted.
     /// </summary>
     public sealed class MapPage : MenuPage
     {
@@ -35,8 +35,8 @@ namespace Game.Quests
             var height = Math.Max(2340, Top + Step * chapters.Length) * scale;
             yield return Make.Part("Sea", "art", "fill", 0, 0, 1080, 2340, e => (e.Art, e.Form) = ("sea", "cover"));
             yield return Make.Room("Head", "top", 0);
-            // Something for the finger everywhere, also where there is only water.
-            yield return Make.Part("Water", "art", "list", 0, 0, 1080, height, e => (e.Art, e.Form, e.HitNumbers, e.Swipe) = ("sea", "cover", new[] { 0f, 0, 1080, height }, Moved));
+            // Something for the finger everywhere, also where there is no island. The clouds below stand still: a picture that moves along would end at the edges of a tablet.
+            yield return Make.Part("Water", "art", "list", 0, 0, 1080, height, e => (e.Art, e.HitNumbers, e.Swipe) = ("clear", new[] { 0f, 0, 1080, height }, Moved));
             Box At(int i, float x, float y, float width, float high)
             {
                 var middle = (Across[i % Across.Length] + x) * scale - (scale - 1) * 540 + (_large ? -270 * _aside : 0);
@@ -46,7 +46,7 @@ namespace Game.Quests
             Element Picture(string id, string art, Box box) => Make.Part(id, "art", "list", box.X, box.Y, box.Width, box.Height, e => e.Art = art);
             for (var i = chapters.Length - 1; i >= 0; i--)
             {
-                yield return Picture("Land/" + chapters[i], Lands[i % Lands.Length], At(i, 0, 30, 760, 546));
+                yield return Picture("Land/" + chapters[i], Lands[i % Lands.Length], At(i, 0, -33, 760, 546));
             }
             for (var i = chapters.Length - 1; i >= 0; i--)
             {
@@ -58,7 +58,7 @@ namespace Game.Quests
                     var cloud = "Cloud/" + chapter + "/";
                     yield return Picture(cloud + "1", "cloud", At(i, -170, 60, 480, 260));
                     yield return Picture(cloud + "2", "cloud", At(i, 190, 90, 520, 282));
-                    yield return Picture(cloud + "3", "cloud", At(i, 30, -80, 560, 303));
+                    yield return Picture(cloud + "3", "cloud", At(i, 10, -150, 640, 347));
                     yield return Picture(cloud + "4", "cloud", At(i, 40, 190, 440, 238));
                 }
                 yield return Make.Part(Emblem + chapter, "icon-button", "list", middle.X - 95, middle.Y - 95, 190, 190, e =>
