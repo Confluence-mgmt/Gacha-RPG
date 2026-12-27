@@ -26,4 +26,4 @@
 
 **Must-hold:** 1, 2, 3, 7
 
-**Notes:** Before this, the best class was "Ascended", half of it another hero; 60 summons on average and 140 at worst. The banner stays `closed` until there are 4-star heroes: 93% of the summons need somebody to give.
+**Notes:** Before this, the best class was "Ascended", half of it another hero; 60 summons on average and 140 at worst. The banner stays `closed` until there are 4-star heroes: 93% of the summons need somebody to give. From the review of T-143: `tools/validator/GoodsCheck.cs:74` (tier comparison) has no test that notices it; add a pool with only 4-star heroes.

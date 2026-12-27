@@ -1,0 +1,37 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "menu",
+  "tool": {
+    "name": "tools/art/jobs, paid and recorded by T-030 as u01/battle/level-0-4"
+  },
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 shows a woman and her weapon. Picture 2 is the battle figure of this woman, nearly finished: size, proportions, place in the picture, pose, face, green eyes, size of the square pixels and the very broad sword are right and stay. Only the sword was pasted in roughly, and hand, guard and collar are untidy there. Draw the same woman as a small battle figure in true pixel art: the same face, hair, clothes, weapon and colors as in picture 1, in exactly the size, proportions and place of picture 2, every pixel redrawn clean and sharp by hand. She is about two and three quarter heads tall, so the head is large and hands and weapon are a little larger than life. Strict side view, she faces the left side of the picture. She stands with soft knees, feet a shoulder width apart, both soles flat on one ground line, the front foot to the left. She holds the great sword, one broad straight blade of bright steel with a short black two handed grip, a gold guard and a small gold pommel; a thick cracked shell of pale clay with orange cracks and two gold bands sits on the lower two thirds of the blade, the last third is bare steel with a pointed tip. It rests on her shoulder, one hand on it in front of the chest, the bare steel tip up behind her at the upper right. Keep these marks: short to middle long curly copper red hair, green eyes, daring smile, ivory white long coat with gold edges and a standing collar, scarlet lining that shows in the two coat tails behind her, one dark and gold shoulder plate, scarlet jacket with gold clasps, black belt, black trousers, black boots with gold tips. The sword is colossal: as long as she is tall from pommel to tip and nearly as broad as her chest, the clay shell is clearly seen on both sides of her head; the grip and pommel together are only half as long as her head is high. Nothing floats in the air: no loose pieces of clay, no embers. The cracks are only drawn lines of flat orange. The whole figure is only 104 square pixels high from the soles to the top of the hair: the picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams, ornament and buttons are left out or become a few clear shapes: at this size an eye is four pixels wide. Dark colored outline, three steps of shading, light from above and slightly in front. The figure stands in the lower middle and is small: she takes up only two fifths of the height of the picture, with much free space above and on both sides. One flat pure blue background without ground, shadow or gradient. No glow, no fire, no slash, no writing.",
+  "date": "2026-12-27T03:07:54Z",
+  "terms": {
+    "page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "read_on": "2026-12-27"
+  },
+  "references": [
+    {
+      "path": "art-src/units/u01/still/key_2b/level-0-1/generated.png",
+      "sha256": "f0232d50779d194bde9ede0542a1f8c62aaeb238019190b0a24d0e3afdd6e504"
+    },
+    {
+      "path": "art-src/units/u01/still/battle_guide_2/battle_guide_2.png",
+      "sha256": "8fd81c1858eeb83fdfcfbe993106491d2ddc4ef67308b9c400ae5e67d4b72c7b"
+    }
+  ],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "pixel_guide.png",
+    "sha256": "003d58ba785eba2e62dc73f51e10e59029c4562888c645b53c474eab71f7517f",
+    "bytes": 2534596
+  }
+}

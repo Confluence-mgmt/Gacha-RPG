@@ -1,0 +1,78 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "menu",
+  "name": "tank_battle",
+  "trial": "menu",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "82aa8093d878971897ca572cd9eeb4a5ace1fb4867220bd9e85bebf526bf3c33",
+    "bytes": 3236224
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 shows a giant warrior and his shield. Picture 2 is the finished battle figure of another hero from the same game: it shows only the style, the size of the square pixels, the outline and the way of shading; nothing of her person, clothes or weapon is used. Draw the warrior of picture 1 as a battle figure in true pixel art in the style of picture 2, every pixel clean and sharp by hand, the squares exactly as large as in picture 2. He is a giant beside her: he stands 146 square pixels high from the soles to the top of his hair, she is only 104. He is about three and a half heads tall, enormously broad, with a chest like a barrel, huge bare arms and heavy legs. Side view, he faces the left side of the picture, the body turned a little to us so that face, bare chest and fist are seen. He stands with soft knees, feet wide apart, both soles flat on one ground line. His one massive slab shield of grey stone stands upright on the ground in front of him at the left, almost as high as he is and broader than his chest, with battlements on top, iron rim, two gold bands, a little moss and a few flat bright green cracks. The shield covers only his front arm and a little of his side, his whole head and most of his chest stay free. The other hand is a bare fist raised beside his chest, ready to punch. He has no weapon. Keep these marks: long swept back pale blond hair, blond beard with two braids and gold rings, scar, thick dark fur collar, dark shoulder plate, leather strap across the bare chest, broad belt, moss green torn cloth skirt, dark trousers, fur cuffs on heavy dark boots, dark gauntlets with thin green lines. The picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 44 colors. Small folds and ornament are left out or become a few clear shapes: an eye is four pixels wide. Dark colored outline, three steps of shading, light from above and slightly in front. The whole figure with the shield stands in the lower middle of the picture and is wholly inside it, with free space on all sides: he takes up a little less than three fifths of its height. One flat pure blue background without ground, stones, shadow or gradient. Nothing floats in the air. No glow, no slash, no writing.",
+  "date": "2026-12-27T03:07:59Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/menu/still/tank_key/tank_key.png",
+      "sha256": "b8660080d3070aa3781947c1434e8207290c445d6abf179aec379d087853b8af"
+    },
+    {
+      "path": "art-src/units/menu/still/pixel_guide/pixel_guide.png",
+      "sha256": "003d58ba785eba2e62dc73f51e10e59029c4562888c645b53c474eab71f7517f"
+    }
+  ],
+  "request_id": "01a2b578-2c51-7662-95fc-b0f450bc55ef",
+  "reservation": "da0e6424ce2e40af9e37a286a4a827bc",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.077940552,
+    "state": "reported",
+    "estimate_usd": 0.6456,
+    "basis": "at most 2272 tokens text_in, 2240 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

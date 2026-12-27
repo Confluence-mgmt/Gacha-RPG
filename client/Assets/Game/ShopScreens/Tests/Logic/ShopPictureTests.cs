@@ -36,6 +36,7 @@ namespace Game.ShopScreens.Tests
                 var out_ = menu.Pieces.Where(p => p.Counts != "art" && p.Counts != "scrim" && p.Window == null && (p.Box.Y < glass.Above || p.Box.Bottom > glass.Height - glass.Below || p.Box.X < 0 || p.Box.Right > glass.Width));
                 CollectionAssert.IsEmpty(out_.Select(p => p.Id), name);
                 Assert.AreEqual(0, menu.Pieces.First(p => p.Id == "Head").Box.Y, name + ": its ground still reaches the edge");
+                Assert.AreEqual("bar_top-panel", menu.Pieces.First(p => p.Id == "Head").Picture, name + ": its own bar, the gold lines of Home would run through its words");
             }
         }
 
