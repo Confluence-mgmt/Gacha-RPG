@@ -189,6 +189,7 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
         // The login changes hands. Nobody gets into either account, and a new look shows the new one.
         await other.LinkAsync(Google, LinkServer.NewSubject(), await other.ProveAsync(Apple, subject));
         await other.UnlinkAsync(Apple, await other.ProveAsync(Apple, subject));
+        await ExecuteAsync(Database, "UPDATE account_links SET kept_until = now() WHERE provider = 'apple' AND subject = @subject", ("subject", subject)); // its days are over
         await IsChangedAsync(mine, shown.ChoiceId);
         using var next = await world.PlayerAsync();
         await ExecuteAsync(Database, "UPDATE players SET rank = 23 WHERE id = @me", ("me", next.Id));

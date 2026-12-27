@@ -190,11 +190,11 @@ namespace Game.SummonScreens.Tests
             menu.Tap("Yes");
             menu.Pass(400);
             Assert.IsTrue(menu.Tap("Close"));
-            Assert.IsInstanceOf<ChoosePopUp>(menu.Desk.PopUp, "it stays until the bell rings");
+            Assert.IsInstanceOf<ChoosePopUp>(menu.Desk.PopUp, "it stays until the portal opens");
             menu.Hold = false;
             menu.Pass(400);
             Assert.AreEqual(5, menu.Player.Units.Count);
-            Assert.AreEqual("u04", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id, "the bell rings for it too");
+            Assert.AreEqual("u04", ((RevealPopUp)menu.Desk.PopUp!).Now.Cards.Single().Id, "the portal opens for it too");
             menu.Tap("Close");
             menu.Pass(300);
             menu.Tap("Close");
@@ -466,13 +466,13 @@ namespace Game.SummonScreens.Tests
         {
             var (menu, summon) = Open(_folder);
             using var _1 = menu;
-            menu.Player.Off.Add(new SwitchedOff { Kind = SwitchKinds.Banner, Name = "ba_lim", Text = "The bell is being mended." });
+            menu.Player.Off.Add(new SwitchedOff { Kind = SwitchKinds.Banner, Name = "ba_lim", Text = "The portal is being mended." });
             menu.Start();
             ToBanner(menu, "ba_lim");
             Assert.AreEqual(("off", "off"), (menu.Part("Single").Tint, menu.Part("Multi").Tint));
             menu.Tap("Multi");
             menu.Pass(300);
-            Assert.AreEqual("The bell is being mended.", ((MessagePopUp)menu.Desk.PopUp!).Says);
+            Assert.AreEqual("The portal is being mended.", ((MessagePopUp)menu.Desk.PopUp!).Says);
             menu.Tap("Close");
             menu.Pass(300);
             menu.Tap("Back");

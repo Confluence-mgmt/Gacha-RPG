@@ -21,6 +21,10 @@
         "Game.UiKit.Tests",
         "Game.Contracts",
         "Game.Strings",
+        "Game.BattleOverlay",
+        "Game.Comfort",
+        "Game.Impact",
+        "Game.Effects",
         "UnityEngine.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

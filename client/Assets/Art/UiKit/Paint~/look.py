@@ -214,6 +214,22 @@ trimline(0);trimline(h-17,True)
 a=np.zeros((h,w,4),'u1');a[17:50,:,:3]=(6,2,16);a[17:50,:,3]=np.linspace(200,0,33)[:,None];o.alpha_composite(Image.fromarray(a));save('bar_bottom',o);SL['bar_bottom']=20
 # ---- pictures
 g=raw('home_heroes');W,H=g.size;save('place-banner',shade(g.crop((round(W*.30),round(H*.43),round(W*.73),round(H*.68))).convert('RGBA'),1.1).convert('RGB').resize((1040,round(1040*.25*H/(.43*W))),Image.LANCZOS));SL['place-banner']=0
+# the map of the world: a torn off island for each of the chapters 1 to 3, with its empty place, where the emblem stands, at the same point of each picture
+def pink(im): # the flat ground of these three is pink, because a wood is green. Violet rock is nearly as pink, so it begins late
+    a=np.asarray(im).astype('f4');b=np.median(np.concatenate([a[:12].reshape(-1,3),a[-12:].reshape(-1,3)]),0);g=np.minimum(a[...,0],a[...,2])-a[...,1];k=np.clip((g/(min(b[0],b[2])-b[1])-.42)/.42,0,1);k*=a[...,0]>a[...,2]*.8;al=1-k
+    c=np.clip((a-b*(1-al[...,None]))/np.maximum(al[...,None],.25),0,255);near=cv2.GaussianBlur((al<.5).astype('f4'),(0,0),2.5)>.02;m=c[...,1]+np.minimum(np.abs(c[...,0]-c[...,2]),60)*.5
+    for i in (0,2): c[...,i]=np.where(near&(c[...,0]>c[...,1])&(c[...,2]>c[...,1]),np.minimum(c[...,i],np.maximum(m,c[...,1])+30),c[...,i])
+    return Image.fromarray(np.dstack([c,al*255]).astype('u1'))
+for n,k,x,y in (('land','land_1',.5,.515),('land2','land_2',.5,.545),('land3','land_3',.518,.575)):
+    i=pink(raw(k));o=Image.new('RGBA',(1024,736));i=premul(i,(1024,round(i.height*1024/i.width)));put(o,i,512-x*i.width,412-y*i.height);save(n,o)
+save('cloud',fit(trim(key(raw('cloud_bank'))),864,468));g=key(raw('sign_guild'));save('icon_guild',fit(trim(g.crop((0,0,g.width,round(g.height*.93)))),192,192,.98)) # the pole ends below the cloth
+save('clear',Image.new('RGBA',(4,4))) # nothing to see: what only takes the finger
+# below them the sea of clouds, deep and dark: the same clouds twice, the second time mirrored
+g=raw('field_a_far2').crop((0,1250,1776,2368));u=np.asarray(g.crop((0,0,960,1118))).astype('f4');v=np.asarray(g.crop((816,0,1776,1118)).transpose(Image.FLIP_LEFT_RIGHT)).astype('f4');r=np.linspace(0,1,160)[:,None,None]
+a=np.concatenate([u[:-160],u[-160:]*(1-r)+v[:160]*r,v[160:]]);a=np.asarray(Image.fromarray(a.astype('u1')).filter(ImageFilter.GaussianBlur(2)).resize((720,1557),Image.LANCZOS)).astype('f4');a=a*.5+np.array([14,8,44])*.5+np.array([6,2,14]);save('sea',Image.fromarray(np.clip(a,0,255).astype('u1')))
+# the three ways to open a room: what stands on them lies at the left, so it is darker there
+for n,k,y in (('land','scene_join',10),('land2','scene_town',70),('land3','scene_exploring',46)):
+    a=np.asarray(raw(k).convert('RGB').crop((0,y,1440,y+324)).resize((1040,234),Image.LANCZOS)).astype('f4');x=np.linspace(0,1,1040)[None,:,None];a*=1-.62*np.clip(1-x/.62,0,1)**.8;save(n+'-banner',Image.fromarray(a.round().astype('u1')));SL[n+'-banner']=0
 g=raw('home_heroes');W,H=g.size;n=round(H*.058);t=g.crop((0,0,W,round(H*.05))).resize((W,round(H*.05)+n),Image.LANCZOS);u=Image.new('RGB',(W,H));u.paste(g,(0,n));u.paste(t,(0,0));g=shade(u.convert('RGBA'),.9);W,H=g.size;a=np.zeros((H,W,4),'u1');a[...,:3]=(14,5,34);a[...,3]=np.clip((np.linspace(0,1,H)[:,None]-.66)/.12,0,1)*150;g.alpha_composite(Image.fromarray(a));g=g.resize((1080,1924),Image.LANCZOS);save('place',g.convert('RGB'))
 def hero():
     FW,FH=1500,2420;o=Image.new('RGBA',(FW,FH));au=raw('aura_fire');a=np.asarray(au).astype('f4');m=a.max(-1);m=np.clip((m-26)/200,0,1);A2=np.dstack([np.clip(a/np.maximum(m[...,None],.25),0,255),m*255]).astype('u1');au=Image.fromarray(A2).resize((1500,2000),Image.LANCZOS)

@@ -76,6 +76,8 @@ namespace Game.Config
             builder.Append(files.Text("social") == null ? new SocialNumbers[0] : WholeIfNew<SocialNumbers>(files, "social", "friends"));
             builder.Append(files.Text("rooms") == null ? new RoomNumbers[0] : One<RoomNumbers>(files, "rooms", "rules"));
             builder.Append(files.Text("matching") == null ? new MatchNumbers[0] : WholeIfNew<MatchNumbers>(files, "matching", "steps"));
+            builder.Append(files.Text("money") == null ? new MoneyNumbers[0] : One<MoneyNumbers>(files, "money", "rules"));
+            builder.Append(files.Text("money") == null ? new List<MoneyOffer>() : Rows<MoneyOffer>(files, "money", "offers"));
             builder.Append(Rows<Flag>(files, "flags", "flags"));
             return new GameConfig(files.Version, new MemoryDatabase(builder.Build()));
         }

@@ -8,7 +8,7 @@
 
 **Borrows:** The usual scene of the kind: two large figures, one name, one line, tap for the next; `MenuPage.Stands` and `Covered` of T-101
 
-**Owns:** `client/Assets/Game/Story/` `config/story.json` `config/schema/story.schema.json` `strings/text/story.en.json` and one line in `client/Assets/Game/Quests/` that opens a scene
+**Owns:** `client/Assets/Game/Story/` `config/story.json` `config/schemas/story.schema.json` `strings/text/story.en.json` and a few lines in `client/Assets/Game/Quests/` that open a scene
 
 **Stays out of:** `sim/`, `server/`, `strings/names.en.json`
 

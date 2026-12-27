@@ -150,7 +150,7 @@
   "menu_pages.remove_ask": "{player} is not in the guild any more.",
   "menu_pages.goal_state": "This week: {wins} wins. Yours: {own} of {needed}. {time} to go.",
   "menu_pages.step_needs": "At {wins} wins",
-  "menu_pages.step_reached": "Reached. Win some yourself and it is yours",
+  "menu_pages.step_reached": "Reached. Win too, and it is yours",
   "menu_pages.step_mine": "You have it. It comes with the mail",
   "menu_pages.button.player": "Player",
   "menu_pages.button.friends": "Friends",

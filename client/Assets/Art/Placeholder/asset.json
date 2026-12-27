@@ -2,7 +2,7 @@
   "about": "One record for the stand-ins of hits and cut-ins (law 8). Nothing was fetched, traced, sampled or measured from another game's files, and no picture or sound file exists: our own code makes both when a fight starts.",
   "sounds": {
     "where": "client/Assets/Game/Impact/Logic/Sounds.cs",
-    "what": "struck metal, wood and rope: hits, the deep bell of a Break, the notes at a victory, the note, rush and tear of a cut-in",
+    "what": "struck metal, wood and rope: hits, the deep bell of a Break, the notes at a victory, the note, rush and tear of a cut-in, the deep rush and high note of the portal (T-136)",
     "tool": "sums of sine waves and filtered noise, plain C#",
     "model": "none for the sounds. The code was written by a coding agent (Claude) for ticket T-023",
     "prompt": "none",
