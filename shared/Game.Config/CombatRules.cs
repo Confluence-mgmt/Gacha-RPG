@@ -83,6 +83,8 @@ namespace Game.Config
         public IntRange? HealBp { get; init; }
         /// <summary>The same for a heal that comes each second: one with durationMs, or on a passive.</summary>
         public IntRange? HealPerSecondBp { get; init; }
+        /// <summary>Only DurationTicks and Hits. Null in versions from before the key.</summary>
+        public ActionRules? Basic { get; init; }
         public ActionRules Skill { get; init; } = new ActionRules();
         public ActionRules Arts { get; init; } = new ActionRules();
         public ActionRules TrueArts { get; init; } = new ActionRules();
@@ -98,6 +100,12 @@ namespace Game.Config
         public IntRange? PowerBp { get; init; }
         public IntRange? CooldownMs { get; init; }
         public IntRange? BreakValue { get; init; }
+        /// <summary>How long it lasts (ruling R92). For the validator, as the next one. Null in versions from before the keys.</summary>
+        public IntRange? DurationTicks { get; init; }
+        /// <summary>How many hits it has, if it has any.</summary>
+        public IntRange? Hits { get; init; }
+        /// <summary>When an action without hits brings what it brings. Null: this kind always hits.</summary>
+        public int? EffectsAtTick { get; init; }
     }
 
     [MessagePackObject(true)]

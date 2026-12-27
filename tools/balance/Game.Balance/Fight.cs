@@ -33,6 +33,9 @@ public sealed record FightLog
     public int BigAttacks { get; set; }
     public int Fallen { get; set; }
     public int MostWork { get; set; }
+    /// <summary>By the place of the unit in the party.</summary>
+    public IReadOnlyDictionary<(int Unit, ActionSlot Slot), Use> Uses { get; set; } = new Dictionary<(int, ActionSlot), Use>();
+    public long[] Damage { get; set; } = [];
 }
 
 public static class Fight
@@ -51,24 +54,28 @@ public static class Fight
         var log = new FightLog { WaveTicks = new int[state.WaveCount] };
         var careful = style == Style.Careful ? new CarefulPlayer(config, setup) : null;
         var inputs = new List<BattleInput>();
+        var uses = new UseCounter(state.PlayerCount);
         while (state.Outcome == BattleOutcome.Running)
         {
             careful?.Look(state, inputs);
             var payments = GaugeSources.PaymentsAfter(state);
             battle.Step(inputs.ToArray());
             log.WaveTicks[state.Wave]++;
-            Read(config, battle, payments, log);
+            Read(config, battle, payments, log, uses);
         }
 
         log.Won = state.Outcome == BattleOutcome.Victory;
         log.Ticks = state.Tick;
+        log.Uses = uses.Uses;
+        log.Damage = uses.Damage;
         return log;
     }
 
-    private static void Read(GameConfig config, Battle battle, List<GaugeSources.Payment> payments, FightLog log)
+    private static void Read(GameConfig config, Battle battle, List<GaugeSources.Payment> payments, FightLog log, UseCounter uses)
     {
         var state = battle.State;
         var events = Enumerable.Range(0, battle.Events.Count).Select(i => battle.Events[i]).ToList();
+        uses.After(state, events);
         var (orbs, gifts) = GaugeSources.Count(events, payments);
         log.OrbMilli += orbs;
         log.GiftMilli += gifts;
