@@ -75,6 +75,27 @@ namespace Game.Sim
             return false;
         }
 
+        /// <summary>It can only bring somebody back, and there is nobody. Auto play waits then.</summary>
+        internal static bool IsForNobody(BattleContext ctx, UnitState source, ActionConfig action)
+        {
+            if (!action.OnlyRevives || FindsSomebody(ctx, source, action.Effects)) return false;
+            foreach (HitConfig hit in action.Hits)
+                if (FindsSomebody(ctx, source, hit.Effects)) return false;
+            return true;
+        }
+
+        private static bool FindsSomebody(BattleContext ctx, UnitState source, EffectConfig[] effects)
+        {
+            foreach (EffectConfig effect in effects)
+            {
+                if (effect.Kind != EffectKind.Revive) continue;
+                foreach (UnitState unit in ctx.State.Units)
+                    if (unit.Side == source.Side && CanGet(unit, effect)) return true;
+            }
+
+            return false;
+        }
+
         private static void SpendHealth(BattleContext ctx, UnitState source, UnitState target, EffectConfig effect)
         {
             long amount = effect.Amount;

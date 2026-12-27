@@ -1,0 +1,279 @@
+"""The motion tools, with a hero, an enemy and effects made here by numbers. No picture of the project is needed, no key, no network."""
+import contextlib, glob, json, os, re, subprocess, sys, tempfile, unittest
+import cv2
+import numpy as np
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+ROOT = HERE.parent.parent
+HOME = tempfile.TemporaryDirectory()
+os.environ['MOTION_HOME'] = HOME.name
+sys.path.insert(0, str(HERE))
+import drawings  # noqa: E402
+
+POSES = 'lift coil wind strike hit press haul rest idle0 idle1 idle2 idle3 wind_far through run hurt leap tuck kneel win lying back fall run_b lunge plant free'.split()
+SMEARS = 'sm_over sm_down sm_back'.split()
+GIANTS = 'giant giant_hurt giant_knee giant_windup giant_punch giant_struck giant_sink'.split()
+LAYERS = 'arts_cut true_layer_back true_layer_fire true_layer_figure true_layer_blade super_layer_back super_layer_figure super_layer_hand'.split()
+
+
+def blob(h, w, color, seed=0):
+    """An oval with a ragged edge, colors already times alpha."""
+    y, x = np.mgrid[-1:1:h * 1j, -1:1:w * 1j]
+    a = (np.hypot(x, y) + .08 * np.sin(9 * np.arctan2(y, x) + seed) < .85).astype('f4')
+    return np.dstack([a * c for c in color] + [a]).astype('f4')
+
+
+def figure(seed=0):
+    """A drawing of 256 x 256: a body, and to its left a weapon from (100, 180) to (30, 180)."""
+    a = np.zeros((256, 256, 4), 'u1')
+    a[130:232, 105:150] = (200, 180, 150, 255)
+    a[170:190, 34:100] = (160 + seed % 9, 140, 110, 255)
+    return a
+
+
+@contextlib.contextmanager
+def sheets(all_of_them):
+    """Sheets of a test in a folder of their own, for the player here and for one that is started."""
+    with tempfile.TemporaryDirectory() as folder:
+        for name, sheet in all_of_them.items(): (Path(folder) / f'{name}.json').write_text(json.dumps(sheet))
+        was, play.SCORES = play.SCORES, folder
+        try: yield folder
+        finally: play.SCORES = was
+
+
+@contextlib.contextmanager
+def field(color):
+    """The same field, in one color."""
+    was, play.plate = play.plate, np.broadcast_to(np.float32(color), play.plate.shape).astype('f4').copy()
+    try: yield
+    finally: play.plate = was
+
+
+def make_parts(folder):
+    pic = Path(folder) / 'pic'
+    pic.mkdir(exist_ok=True)
+    y = np.linspace(0, 1, 1800, dtype='f4')[:, None, None]
+    np.save(pic / 'plate.npy', np.broadcast_to(np.float32([.45, .35, .6]) * (1 - .3 * y), (1800, 1620, 3)).astype('f4'))
+    for i, n in enumerate(GIANTS): np.save(pic / f'{n}.npy', blob(760, 800, (.30, .12, .08), i))
+    np.savez(pic / 'poses.npz', **{n: figure(i) for i, n in enumerate(POSES + [f'{n}~{k}' for n in SMEARS for k in range(3)])})
+    np.savez(pic / 'stones.npz', **{f's{i}': blob(180, 180, (.4, .35, .3), i) for i in range(4)})
+    for i, (n, many) in enumerate(dict(slash_a=13, slash_b=13, burst=13, pillar=13, comet=4, crack=1, aura=2).items()):
+        np.save(pic / f'{n}.npy', np.stack([(blob(256, 256, (1, .55, .1), i + k) * 255 * (1 - k / 16)).astype('u1') for k in range(many)]))
+    for i, n in enumerate(LAYERS): np.save(pic / f'{n}.npy', (blob(300, 300, (.7, .4, .3), i) * 255).astype('u1'))
+
+
+make_parts(HOME.name)
+import check  # noqa: E402  reads the parts
+import play  # noqa: E402
+import states  # noqa: E402
+
+
+class Motion(unittest.TestCase):
+    def test_same_twice(self):
+        code = ("import hashlib,play as p\n"
+                "h=hashlib.sha256()\n"
+                "for n,t in (('attack',.8),('skill',1.2),('arts',.3),('arts',4.0),('super',5.8)):h.update(p.frame(p.Score(n),t,t).tobytes())\n"
+                "print(h.hexdigest())")
+        runs = [subprocess.run([sys.executable, '-c', code], cwd=HERE, capture_output=True, text=True, check=True).stdout for _ in range(2)]
+        self.assertEqual(64, len(runs[0].strip()))
+        self.assertEqual(*runs)
+
+    def test_the_limits_are_those_of_the_rulings(self):
+        """R87: core 12% for .1 s, light over the field 35%, boss covered 30%. R91: 60% by 10 in Lab, 45% by 5 in lightness. Hero .30 s, words never."""
+        L = play.RULES
+        self.assertEqual((.12, .1, .35, .35, .3), (L['white_share_most'], L['white_seconds_most'], L['light_over_field_most'], L['veil_most'], L['boss_covered_most']))
+        self.assertEqual((10, .6, 5, .45), (L['outline_lab_step'], L['outline_lab_least'], L['outline_light_step'], L['outline_light_least']))
+        self.assertEqual((.3, .3, 0), (L['hero_seen_least'], L['hero_hidden_seconds_most'], L['words_that_touch_most']))
+
+    def rows(self, name='quiet', length=.5, **more):
+        """A sheet played and measured, through the player: only an idle hero and a standing enemy, and what is added."""
+        sheet = {'length': length, 'ability': 'Test', 'body': [{'at': 0, 'pose': 'idle'}], **more}
+        with sheets({name: sheet}): return check.look(name)
+
+    def broken(self, **more): return check.judge(self.rows(**more))['broken']
+
+    def test_a_quiet_picture_passes_and_the_enemy_is_there(self):
+        rows = self.rows()
+        self.assertEqual(15, len(rows), 'every second picture')
+        self.assertEqual([], check.judge(rows)['broken'])
+        self.assertGreater(float((play.STAT['mask'] > .5).mean()), .05, 'the enemy is on the picture')
+        self.assertGreater(min(r['hero'] for r in rows), .9)
+
+    def test_each_limit_is_broken_by_a_picture(self):
+        """One picture for each limit. A measuring that always says "fine" fails here."""
+        burst = {'at': 0, 'what': 'burst', 'x': .37, 'y': .35, 'w': 1.1, 'for': 3, 'hot': 3, 'thin': 0}
+        hit = {'at': .02, 'numbers': [11111], 'row': 0}
+        with field((1, 1, 1)): self.assertIn('white', self.broken())
+        self.assertIn('veil', self.broken(flood=[{'at': 0, 'for': 1, 'much': 1}]))
+        self.assertIn('veil', self.broken(flood=[{'at': 0, 'for': 1, 'much': .37}]))
+        self.assertIn('light', self.broken(white=[{'at': 0, 'for': 1, 'much': .5, 'color': '#ffffff'}]))
+        self.assertIn('light', self.broken(effects=[{**burst, 'y': .5, 'w': 3, 'layer': 'back'}]), 'one explosion as large as the field')
+        self.assertIn('covered', self.broken(effects=[burst]))
+        self.assertIn('hero', self.broken(body=[{'at': 0, 'pose': 'none'}]), 'a sheet without any hero')
+        self.assertIn('hero', self.broken(body=[{'at': 0, 'pose': 'idle', 'x': 3}]), 'a hero beside the picture')
+        self.assertIn('hero', self.broken(body=[{'at': 0, 'pose': 'idle', 'x': 1.09}]), 'only an edge of him is on the picture')
+        self.assertIn('hero', self.broken(body=[{'at': 0, 'pose': 'idle', 'x': play.BOSS, 'y': .2, 'behind': 1}]), 'the enemy stands before him')
+        self.assertIn('words', self.broken(hits=[hit, dict(hit)]))
+
+    def test_judged_at_the_very_limit(self):
+        """A hair over is broken, on the limit is allowed."""
+        rows, L = self.rows(), play.RULES
+        for column, limit, worse, rule in (('light', L['light_over_field_most'], .01, 'light'), ('half', L['light_over_field_most'], .01, 'light'), ('veil', L['veil_most'], .01, 'veil'), ('covered', L['boss_covered_most'], .01, 'covered'),
+                                           ('lab', L['outline_lab_least'], -.01, 'lab'), ('lightness', L['outline_light_least'], -.01, 'lightness'), ('touch', 0, 1, 'words')):
+            for value, found in ((limit, []), (limit + worse, [rule])):
+                with self.subTest(column=column, value=value): self.assertEqual(found, check.judge([{**r, column: value} if i == 3 else r for i, r in enumerate(rows)])['broken'])
+        for column, value, rule, allowed in (('white', L['white_share_most'] + .01, 'white', 3), ('hero', L['hero_seen_least'] - .01, 'hero', 9)):
+            for many, found in ((allowed, []), (allowed + 1, [rule])):
+                with self.subTest(column=column, many=many): self.assertEqual(found, check.judge([{**r, column: value} if i < many else r for i, r in enumerate(rows)])['broken'])
+
+    def test_a_flood_in_one_half_is_found(self):
+        """Five comets on one spot leave the middle of the whole picture under the limit."""
+        rows = self.rows(effects=[{'at': 0, 'what': 'comet', 'x': .8, 'y': .5, 'x1': .8, 'y1': .5, 'w': 1.2, 'layer': 'over', 'for': 3}] * 5)
+        self.assertLess(max(r['light'] for r in rows), play.RULES['light_over_field_most'])
+        self.assertIn('light', check.judge(rows)['broken'])
+
+    def test_each_half_is_looked_at(self):
+        for name, x, y in (('left', .1, .4), ('right', .9, .4), ('top', .5, .75), ('bottom', .5, 0)):
+            r = self.rows(length=.2, effects=[{'at': 0, 'what': 'burst', 'x': x, 'y': y, 'w': .7, 'for': 3, 'hot': 3, 'layer': 'back'}])[2]
+            with self.subTest(half=name): self.assertGreater(r['half'], r['light'] * 1.3)
+
+    def test_what_is_just_allowed(self):
+        self.assertNotIn('veil', self.broken(flood=[{'at': 0, 'for': 1, 'much': .34}]))
+        gone = [{'at': 0, 'pose': 'idle'}, {'at': .1, 'pose': 'none'}, {'at': .36, 'pose': 'idle'}]
+        self.assertNotIn('hero', self.broken(length=.6, body=gone))
+        gone[2]['at'] = .5
+        self.assertIn('hero', self.broken(length=.6, body=gone))
+
+    def test_an_even_veil_is_measured_as_strong_as_it_is(self):
+        rows = self.rows(white=[{'at': 0, 'for': 1, 'much': .4, 'color': '#ffffff'}])
+        self.assertAlmostEqual(.4, rows[5]['veil'], 2)
+        self.assertAlmostEqual(.4, rows[5]['light'], delta=.08)
+
+    def test_the_outline_has_two_rulers(self):
+        """An enemy a little lighter than what is behind him: 8 is not enough and 12 is, by color; 4 is not enough and 6 is, by lightness."""
+        mask = np.zeros((400, 400), 'f4')
+        mask[100:300, 100:300] = 1
+
+        def seen(step, by):
+            lab = np.full((400, 400, 3), (50, 0, 0), 'f4')
+            lab[100:300, 100:300, by] += step
+            return check.outline((cv2.cvtColor(lab, cv2.COLOR_LAB2RGB) * 255).round().astype('u1'), mask)
+        self.assertEqual((0., 0.), check.outline(np.full((400, 400, 3), 60, 'u1'), mask), 'the enemy has the color of what is behind him')
+        self.assertLess(seen(8, 2)[0], .05)
+        self.assertGreater(seen(12.5, 2)[0], .9)
+        self.assertLess(seen(4, 0)[1], .05)
+        self.assertGreater(seen(6, 0)[1], .9)
+        self.assertEqual((0., 0.), check.outline(np.zeros((400, 400, 3), 'u1'), np.zeros((400, 400), 'f4')), 'no enemy is no good enemy')
+
+    def test_the_enemy_drowns_in_a_field_of_his_color(self):
+        rims = {n: dict(g, halo=g['halo'] * 0, rim=g['rim'] * 0) for n, g in play.G.items()}
+        old, play.G = play.G, rims
+        try:
+            with field((.30, .12, .08)): found = self.broken()
+        finally: play.G = old
+        self.assertIn('lab', found)
+        self.assertIn('lightness', found)
+
+    def test_the_tool_says_no(self):
+        """The exit code: 0 for a good sheet, 1 for a broken one."""
+        good = {'length': .1, 'ability': 'Test', 'body': [{'at': 0, 'pose': 'idle'}]}
+        with sheets({'good': good, 'bad': {**good, 'flood': [{'at': 0, 'for': 1, 'much': 1}]}}) as folder:
+            def run(*names): return subprocess.run([sys.executable, 'check.py', f'{HOME.name}/out.json', *names], cwd=HERE, env={**os.environ, 'MOTION_SCORES': folder}, capture_output=True, text=True)
+            self.assertEqual(0, run('good').returncode)
+            bad = run('good', 'bad')
+            self.assertEqual(1, bad.returncode)
+            self.assertIn('bad BROKEN: ', bad.stdout)
+
+    def test_a_large_effect_is_never_white(self):
+        """The effect pictures here are pure white; what arrives on the picture is a deep yellow, a thin one a pale yellow."""
+        was = {n: play.FX[n] for n in ('burst', 'slash_a')}
+        for n in was: play.FX[n] = np.full((13, 256, 256, 4), 255, 'u1')
+        try:
+            with sheets({n: {'length': 1, 'ability': 'Test', 'body': [{'at': 0, 'pose': 'none'}], 'effects': [{'at': 0, 'what': n, 'x': .8, 'y': .8, 'w': .3, 'for': 3, 'layer': 'back'}]} for n in was}):
+                big, thin = [play.frame(play.Score(n), .2, .2)[int(play.GY - .8 * play.W) - 30:int(play.GY - .8 * play.W) + 30, 830:890].reshape(-1, 3).max(0) for n in was]
+        finally: play.FX.update(was)
+        self.assertGreater(big[0], 200, 'it is on the picture')
+        self.assertLess(big[2], 90)
+        self.assertLess(big[1], 200)
+        self.assertLess(thin[2], 190)
+
+    def test_an_unknown_word_is_refused(self):
+        good = {'length': .1, 'ability': 'Test', 'body': [{'at': 0, 'pose': 'idle'}]}
+        for more in ({'effects': [{'at': 0, 'what': 'blitz'}]}, {'effects': [{'at': 0, 'what': 'burst', 'layer': 'top'}]}, {'body': [{'at': 0, 'pose': 'dance'}]}, {'giant': [{'at': 0, 'pose': 'dance'}]}, {'weapon': [{'at': 0, 'state': 3}]}, {'showcase': {'kind': 'skill', 'name': 'x'}}):
+            with self.subTest(more=more), sheets({'x': {**good, **more}}), self.assertRaises(ValueError): play.Score('x')
+
+    def test_every_known_effect_draws_something(self):
+        for n in play.EFFECTS:
+            with self.subTest(effect=n):
+                e = {'at': 0, 'what': n, 'x': .7, 'y': .4, 'x1': .5, 'y1': .3, 'w': .6, 'for': 1}
+                pic = play.Pic((1, .5 * play.W, .5 * play.H, 0, 0, 0))
+                play.effect(pic, e, .12, .12)
+                self.assertGreater(float(pic.f.max() + pic.add.max() + pic.lin.max()), .01)
+
+    def test_a_film_with_a_failed_part_is_no_film(self):
+        good = {'length': .1, 'ability': 'Test', 'body': [{'at': 0, 'pose': 'idle'}]}
+        with sheets({'bad': {**good, 'effects': [{'at': 0, 'what': 'blitz'}]}}) as folder:
+            r = subprocess.run(['bash', str(HERE / 'film.sh'), 'x', '30', 'bad'], env={**os.environ, 'MOTION_SCORES': folder}, capture_output=True, text=True)
+        self.assertNotEqual(0, r.returncode)
+        self.assertIn('a part failed', r.stderr)
+
+    def test_hits_lie_on_the_ticks_of_the_table(self):
+        """Counted from the start of the action, each hit of a sheet lies within a tick of the table for R92, and the shares make a whole."""
+        rows = re.findall(r'^\| (basic|skill|arts|true_arts|super_arts) \|.*\| (\d+)[^|]*\| ([\d (),]+) \|$', (ROOT / 'docs/MOTION.md').read_text(), re.M)
+        self.assertEqual(5, len(rows))
+        for name, end, hits in rows:
+            s = json.loads((HERE / f'scores/u01/{dict(basic="attack", true_arts="true", super_arts="super").get(name, name)}.json').read_text())
+            want = [(int(t), int(share)) for t, share in re.findall(r'(\d+) \((\d+)\)', hits)]
+            with self.subTest(ability=name):
+                self.assertEqual(10000, sum(share for _, share in want))
+                self.assertLess(want[-1][0], int(end))
+                self.assertEqual(len(want), len(s['hits']))
+                for h, (tick, _) in zip(s['hits'], want): self.assertLessEqual(abs((h['at'] - s.get('start', 0)) * 30 - tick), 1, h['at'])
+
+    def test_score_sheets_fit(self):
+        """Everything a sheet names is there, inside its length, and the sum is right."""
+        for file in glob.glob(str(HERE / 'scores/*/*.json')):
+            s = json.loads(Path(file).read_text())
+            with self.subTest(file=Path(file).name):
+                times = [b['at'] for b in s['body']]
+                self.assertEqual(sorted(times), times)
+                self.assertLess(times[-1], s['length'])
+                self.assertLessEqual({b['pose'] for b in s['body']} - {'idle', 'none'}, set(POSES + SMEARS))
+                self.assertLessEqual({g['pose'] for g in s.get('giant', [])}, {'stand'} | {g[6:] for g in GIANTS[1:]})
+                self.assertLessEqual({w['state'] for w in s.get('weapon', [])}, {0, 1, 2})
+                self.assertTrue(all(0 <= h['at'] < s['length'] for h in s.get('hits', [])))
+                if 'total' in s: self.assertEqual(sum(sum(h.get('numbers', [])) for h in s['hits']), s['total']['sum'])
+
+    def test_states_of_the_weapon(self):
+        """Breaking and freed change the weapon and leave the body as it is; a smear is a fan and takes the straight weapon away."""
+        plain = figure()
+        c = {'from': 'hit', 'guard': [100, 180], 'tip': [30, 180], 'drawings': {'hit': {'guard': [100, 180], 'tip': [30, 180], 'smears': {'sm': 75}}}}
+        out = states.make({'hit': plain}, c)
+        self.assertEqual({'hit', 'hit~10', 'hit~11', 'hit~20', 'hit~21', 'hit~22', 'sm~0', 'sm~1', 'sm~2'}, set(out))
+        for name, a in out.items():
+            self.assertTrue(np.array_equal(plain[:, 105:], a[:, 105:]), f'{name}: the body')
+            self.assertLessEqual(set(np.unique(a[..., 3])), {0, 255}, f'{name}: hard edges')
+            if name != 'hit': self.assertFalse(np.array_equal(plain, a), name)
+        self.assertGreater(int((out['sm~2'][:165, :100, 3] > 0).sum()), 500, 'the fan comes from above')
+
+    def test_a_job_for_drawings(self):
+        h = json.loads((HERE / 'drawings_u01.json').read_text())
+        for name, poses in h['sheets'].items():
+            job = drawings.job(h, name, 'size.png')
+            self.assertIn('FOUR' if len(poses) == 4 else 'TWO', job['prompt'])
+            self.assertEqual('size.png', job['references'][1])
+            self.assertEqual(('2K', '1:1', 'still'), (job['resolution'], job['shape'], job['kind']))
+            for words in ('No light and no effects', 'no smear', 'Size is the most important thing', 'hard edges'): self.assertIn(words, job['prompt'])
+            self.assertNotRegex(json.dumps(job), r'4K|https?:')
+            self.assertTrue(all(p in job['prompt'] for p in poses))
+
+    def test_the_table_is_whole_and_clean(self):
+        text = (ROOT / 'docs/ABILITIES.md').read_text()
+        self.assertEqual(79, len(re.findall(r'^\| hero_\d\d \| (?:attack|skill|arts|true|super) \| [\d.]+ \|', text, re.M)))
+        files = subprocess.run(['git', 'ls-files', '-co', '--exclude-standard', '--', 'tools/motion', 'docs/ABILITIES.md', 'docs/MOTION.md'], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+        self.assertGreater(len(files), 10)
+        self.assertEqual([], [f for f in files if re.search(r'\.(png|jpe?g|mp4|mkv|gif|webp|npy|npz|wav)$', f)], 'no picture and no recording lies here')
+
+
+if __name__ == '__main__': unittest.main()

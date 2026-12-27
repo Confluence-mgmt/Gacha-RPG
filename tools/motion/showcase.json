@@ -1,0 +1,26 @@
+{"measured":"six showcases in one real fight, 30 pictures a second, plus or minus .05 s; times count from the first light; a Skill and the plain attack have none",
+ "arts":{"for":1.60,"beats":[
+  {"at":0.00,"for":0.10,"what":"thin slanted streaks run over the still visible fight"},
+  {"at":0.10,"for":1.43,"what":"slanted band, from .24 to .74 of the field's height, fight dark above and below"},
+  {"at":0.13,"for":0.20,"what":"figure slides in from the right as three shadows: red ahead, green, blue behind, each half clear"},
+  {"at":0.20,"for":0.07,"what":"name bar under the band, words slide in from the left"},
+  {"at":0.33,"for":0.13,"what":"light grows as a disc from the belly; under our rules warm gold, not white"},
+  {"at":0.47,"for":0.13,"what":"disc opens to a ring that runs out of the picture, figure in own colors"},
+  {"at":0.57,"for":0.73,"what":"stands; figure drifts by about .02 of the width, streaks run"},
+  {"at":1.30,"for":0.07,"what":"figure out to the left, words out to the right"},
+  {"at":1.37,"for":0.23,"what":"band alone, then breaks into streaks (.07)"}]},
+ "true":{"for":1.10,"beats":[
+  {"at":0.00,"for":0.13,"what":"whole picture red and 1.6 times as large, uncovered by a slanted edge from left to right"},
+  {"at":0.00,"for":0.17,"what":"words twice as large and half clear, shrink into the bar"},
+  {"at":0.13,"for":0.35,"what":"picture shrinks to 1, red veil goes to orange, then own colors"},
+  {"at":0.47,"for":0.33,"what":"stands, streaks of the hero's color run behind"},
+  {"at":0.77,"for":0.12,"what":"streaks behind tear open, fight shows between them, figure still whole"},
+  {"at":0.87,"for":0.20,"what":"all fades"}]},
+ "super":{"for":1.50,"beats":[
+  {"at":0.00,"for":0.07,"what":"pane of ONE loud color over the whole field with a frame of light: two burning lines at the sides or at top and bottom"},
+  {"at":0.07,"for":0.36,"what":"under the veil of color the look travels along the figure, very close, up to the face"},
+  {"at":0.23,"for":0.24,"what":"words appear in the bar"},
+  {"at":0.43,"for":0.07,"what":"jump back to the whole figure, veil gone, own colors"},
+  {"at":0.47,"for":0.83,"what":"stands, grows by about .05, frame of light burns and flickers softly, sparks"},
+  {"at":1.30,"for":0.20,"what":"picture and words grow to 1.4 and fade into light, then the ability"}]},
+ "chain":{"rule":"the next showcase cuts the one before; nothing waits","after_arts_at_least":0.47,"true_after_arts":"red edge wipes over the first as soon as its ring of light has opened (.47 s after its start)","super_after_arts":"color pane lies over it after .9 s; the old words stay .1 s below it","arts_after_true":"one hard cut, streaks begin at once","super_after_true":"true fades, .17 s of fight, then the pane"}}

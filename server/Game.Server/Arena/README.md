@@ -29,10 +29,10 @@ Until then nobody can tell which team is weak. Every team wins as the attacker a
 
 ## A fight on the phone
 
-The phone does what `ArenaFight.Begin` does, and gets the same `StartHash`:
+`ArenaSetup.Make` (`sim/Game.Sim.FromConfig`) puts the fight together, here and on the phone. So both come to the same `StartHash`. What it does:
 
 1. The rules of the config. `Status.HealingBp` is `HealingBp`. In every effect the three strengths per second (`MaxHealthPerSecondBp`, `CasterAttackPerSecondBp`, `BossCasterAttackPerSecondBp`) times `DamageBp` / 10000, rounded down: damage over time does not go through `ContentBp`. `EnemySkill2` is one more slot in `ArtsDamageUpSlots`.
-2. `Mine` as in a battle on the first stage of the config, but each with `ContentBp` = `damage.contentBp` times `DamageBp` / 10000, and every auto setting that is "Boss only" is On (ruling R64), also those that a unit never got: no unit is a boss here. The app shows it so, and sends On when the player changes one to "Boss only" in the middle of a fight, because the sim takes a tap as it is. The app has no Arena yet.
+2. `Mine` as in a battle on the first stage of the config, but each with `ContentBp` = `damage.contentBp` times `DamageBp` / 10000, and every auto setting that is "Boss only" is On (ruling R64), also those that a unit never got: no unit is a boss here. The app shows it so, and sends On when the player changes one to "Boss only" in the middle of a fight, because the sim takes a tap as it is.
 3. `Theirs` made in the same way, then turned into one wave of enemies: `StartX` is the width of the field minus `StartX`, slots 0, no auto settings. The basic attack and the skill stay. Into `EnemySkill2` to `4` go, in this order: the Arts they chose (or the next lower, or the next higher they have), then their items by slot. With Arts and three items the last item is left out.
 
 **Why so:** the sim plays auto rules and drops orbs only for the side of the players. An enemy uses whatever is ready, by chance. So of a defender's own auto settings only the choice of Arts counts. The others are saved in the copy for the day the sim can play them.

@@ -20,6 +20,7 @@ sim cannot do is refused with a `ConfigToSimException`, never left out in silenc
 `WholeConfigTests` compares all rules with other numbers in every field, so two that change places show, and `TheSampleHasEveryKey` goes red
 for a key that the sample in `ConfigKit` lacks. An effect without `durationMs` lasts as long as its passive; on anything else a buff, barrier,
 cover or gauge per second needs one.
+`RaidSetup` and `ArenaSetup` make what is special about a raid of the week and a fight of the Arena: once, for the server and for the phone.
 
 ## Who owns what
 
@@ -148,6 +149,9 @@ what a unit gains by itself, without an effect.
   Wave, enemies and gauge stay as they were. The price, and how often it is allowed, is the business of the server: it writes the input.
 
 ## Auto play
+
+An action that can only bring somebody back waits until there is somebody (`ActionConfig.OnlyRevives`, set from the config), also in a rule. It keeps its gauge and its cooldown.
+One that does anything besides is used like every other. A tap is never held back.
 
 `UnitSetup.Auto` is how a unit comes in, `SetAuto` and `SetAutoArts` change it in the fight. `AutoCheck.Find` says whether settings are allowed,
 for the screen where they are made and for the server.
