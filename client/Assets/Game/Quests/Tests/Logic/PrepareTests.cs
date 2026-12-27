@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Game.App;
 using Game.BattleView;
 using Game.Config;
@@ -24,6 +25,8 @@ namespace Game.Quests.Tests
         private readonly List<FightOrder> _fights = new List<FightOrder>();
 
         private Func<FightOrder, bool> _before = null!;
+        private Func<MenuDesk, BattleInfo, FightOrder?, Task<(FightOrder? Order, MenuPopUp? Instead)>>? _goOn;
+        private Action<Guid>? _over;
 
         [SetUp]
         public void Open()
@@ -33,7 +36,9 @@ namespace Game.Quests.Tests
             _menu.Player.Energy.Points = 100;
             _menu.Player.Teams.Add(new TeamInfo { Number = 3, Units = new long[] { 105, 0, 0, 0 } });
             _fights.Clear();
-            _before = QuestFight.Open;
+            // In Unity, Resume has set its own: it reads the disk on another thread, so no fight is there right after the tap. Its tests are in Resume.
+            (_before, _goOn, _over) = (QuestFight.Open, QuestFight.GoOn, QuestFight.Over);
+            (QuestFight.GoOn, QuestFight.Over) = (null, null);
             QuestFight.Open = order =>
             {
                 _fights.Add(order);
@@ -48,7 +53,7 @@ namespace Game.Quests.Tests
         public void Close()
         {
             _menu.Dispose();
-            QuestFight.Open = _before; // in Unity the scene tests come after these and need the real one
+            (QuestFight.Open, QuestFight.GoOn, QuestFight.Over) = (_before, _goOn, _over); // in Unity the scene tests come after these and need the real one
         }
 
         private void Tap(string id)
