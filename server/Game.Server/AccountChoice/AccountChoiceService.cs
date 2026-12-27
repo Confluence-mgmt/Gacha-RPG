@@ -39,7 +39,7 @@ public sealed class AccountChoiceService(
             // It came to an account that is not locked. The app repeats the same request.
             if (owner != other?.PlayerId) throw new RefusedException(StatusCode.Unavailable, ErrorCodes.TryAgain);
             var age = await choices.AgeOfPhoneAsync(mine.Command, mine.PlayerId, request.PhoneSays, mine.Cancel);
-            var younger = await desk.YoungerByNewPhoneAsync(other.Command, other.PlayerId, age, other.Cancel);
+            var younger = await choices.NeedAgeAsync(other.Command, other.PlayerId, age, other.Cancel);
             return new ChoiceReply { Opens = LoginOpens.OtherAccount, ChoiceId = await choices.SaveAsync(mine, phone, other.PlayerId, login, younger) };
         });
         // The cards come after the change: its answer is stored for days under this account, and what the other one has does not belong there.
@@ -70,7 +70,7 @@ public sealed class AccountChoiceService(
             // From here on it is a sign-in on a new phone, as in SignInService. In the own account nothing changes.
             var age = await choices.AgeOfPhoneAsync(mine.Command, mine.PlayerId, request.PhoneSays, mine.Cancel);
             var (added, isNew) = await LinkDesk.AddPhoneAsync(other, secretHash);
-            ChoiceStore.NeedSaid(choice, await desk.YoungerByNewPhoneAsync(other.Command, other.PlayerId, age, other.Cancel));
+            ChoiceStore.NeedSaid(choice, await choices.NeedAgeAsync(other.Command, other.PlayerId, age, other.Cancel));
             await desk.JoinAgeOfNewPhoneAsync(other, age);
             if (isNew)
             {
@@ -95,7 +95,7 @@ public sealed class AccountChoiceService(
         var choice = await ChoiceStore.NeedAsync(mine, await LinkDesk.ThisPhoneAsync(mine, session, Cancel), id, Cancel);
         var other = As(choice.Other);
         await ChoiceStore.NeedSameOwnerAsync(other, choice, Cancel);
-        ChoiceStore.NeedSaid(choice, await desk.YoungerByNewPhoneAsync(other, choice.Other, await choices.AgeOfPhoneAsync(mine, PlayerId, says, Cancel), Cancel));
+        ChoiceStore.NeedSaid(choice, await choices.NeedAgeAsync(other, choice.Other, await choices.AgeOfPhoneAsync(mine, PlayerId, says, Cancel), Cancel));
         return new()
         {
             Opens = LoginOpens.OtherAccount,

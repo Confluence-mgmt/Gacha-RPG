@@ -19,7 +19,7 @@ public sealed record StoredChoice(Guid Id, Guid Other, byte[] LoginHash, DateTim
 /// What a phone was shown (0027_account_choice.sql). The login that was proven is kept only as a hash that is good for nothing else, so the
 /// player does not sign in twice for one choice.
 /// </summary>
-public sealed class ChoiceStore(LinkDesk desk, IOptions<AccountChoiceSettings> settings)
+public sealed class ChoiceStore(LinkDesk desk, PlayersWho players, PrivacyRules rules, IOptions<AccountChoiceSettings> settings, TimeProvider clock)
 {
     /// <summary>In place of what this phone was shown before.</summary>
     public async Task<Guid> SaveAsync(Change change, long phone, Guid other, ProvenLogin login, AgeState? younger)
@@ -88,6 +88,21 @@ public sealed class ChoiceStore(LinkDesk desk, IOptions<AccountChoiceSettings> s
         // A correction by support holds in the own account against what is remembered. Only its band goes along, as with a phone that is signed out.
         var known = (PlayerAgeBand?)(await desk.AgesAsync(command, mine, null, cancel)).Joined.Answer;
         return known is not { } own || says < own ? says : own;
+    }
+
+    /// <summary>
+    /// The question of <see cref="LinkDesk.JoinAgeOfNewPhoneAsync"/> before anything is done, with the same ages: an existing link always opens
+    /// its account, but no phone makes it a child's (ruling R81).
+    /// </summary>
+    /// <param name="command">With @me: the other account.</param>
+    /// <returns>As young as going on makes the other account. Null: it stays as it is.</returns>
+    public async Task<AgeState?> NeedAgeAsync(Func<string, NpgsqlCommand> command, Guid other, PlayerAgeBand? phone, CancellationToken cancel)
+    {
+        var (now, joined) = await desk.AgesAsync(command, other, phone, cancel);
+        if (joined.Band >= now.Band) return null;
+        var who = await players.ReadAsync(command, other, cancel);
+        return rules.Access.Ask(Feature.Linking, who with { Age = joined, Deletion = DeletionState.None }, clock.GetUtcNow()).Refused == AccessRefusal.Age
+            ? throw PlayerAccess.Refusal(AccessRefusal.Age) : joined;
     }
 
     /// <summary>How young the player was told that the other account becomes. If it would become younger than that, everything is shown anew.</summary>
