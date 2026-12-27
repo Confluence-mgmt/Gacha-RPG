@@ -92,5 +92,8 @@
       ]
     }
   },
-  "larger_eyes": 0.2
+  "larger_eyes": 0.2,
+  "one_side": {
+    "plate": "L"
+  }
 }

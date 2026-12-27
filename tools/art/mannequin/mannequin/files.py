@@ -15,7 +15,13 @@ def read(path):
 
 
 def hero(name):
-    return read(HERE / "heroes" / f"{name}.json")
+    return {"id": name, **read(HERE / "heroes" / f"{name}.json")}
+
+
+def body_mark(told):
+    """The fingerprint of all that shapes the body: another number in the hero file means another skeleton."""
+    shape = {"targets": told["targets"], "larger_eyes": told.get("larger_eyes", 0), "data": read(PINNED)["commit"]}
+    return _mark(json.dumps(shape, sort_keys=True).encode())
 
 
 def skeleton(name):
@@ -26,11 +32,13 @@ def skeleton(name):
 def pose(path_or_told):
     """A pose with the size of its hero's weapon added."""
     told = json.loads(json.dumps(path_or_told)) if isinstance(path_or_told, dict) else read(path_or_told)
+    dress = hero(told["hero"])
+    told["plate"] = {"worn": dress["dress"].get("plate"), "right": dress["one_side"]["plate"]}
     if told.get("weapon"):
         looks = {**hero(told["hero"])["dress"]["weapon"], **told["weapon"].get("looks", {})}
         wide, thick, long = looks["blade"]
         start = looks["grip"][1] + .5
-        told["weapon"]["size"] = {"from": start, "to": start + long, "wide": wide, "thick": thick}
+        told["weapon"]["size"] = {"from": start, "to": start + long, "wide": wide, "thick": thick, "back": looks["grip"][0]}
     return told
 
 

@@ -4,12 +4,14 @@ Left and right are hers. x to her left (the right of the picture when she faces 
 """
 import numpy as np
 
-from .turns import about, between, body_turn, cross, frame, part, swing, turned_about, unit
+from .turns import about, between, body_turn, cross, frame, part, skin, swing, turned_about, unit
 
 SPINE = {"spine05": .10, "spine04": .20, "spine03": .25, "spine02": .25, "spine01": .20}
 NECK = {"neck01": .3, "neck02": .25, "neck03": .25, "head": .2}
 PALM = .15    # half the thickness of a palm
 FINGER = .065  # half the thickness of a finger
+RESTS = .15    # a finger that rests on the body lies on belt or coat, that far from the skin
+TRUNK = ("root", "spine", "pelvis", "breast", "upperleg", "neck", "head", "jaw", "special", "orbicularis")
 SLANT = 14     # degrees a shaft lies slanted in the hand
 CURL = (92, 105, 70)  # as far as the three joints of a finger close
 
@@ -61,8 +63,9 @@ class Pose:
         self._spread()
         self.shaft = self._shaft()
         for s in "LR":
-            self._arm(s, told["hands"][s])
             self._leg(s, told.get("legs", {}).get(s, {}))
+        for s in "LR":  # after the legs, because a hand on the hip lies on what is there
+            self._arm(s, told["hands"][s])
         self._spread()
         self._eyes()
 
@@ -97,6 +100,18 @@ class Pose:
         turn = frame(way, flat)  # columns: to the tip, out of the flat side, along the guard
         return {"middle": chest + np.asarray(told["at"], float), "way": way, "turn": turn,
                 "radius": told.get("radius", .17)}
+
+    def balls(self):
+        """The whole body as the balls that Mesh.balls filled it with, where this pose carries them: middles, radii, main bones."""
+        told = self.bones.facts["balls"]
+        names = list(self.turn)
+        share = np.zeros((len(told), len(names)))
+        for i, ball in enumerate(told):
+            for name, part_of in ball[4].items():
+                share[i, names.index(name)] = part_of
+        share /= share.sum(1, keepdims=True)
+        middles = skin(np.array([b[:3] for b in told]), share, np.array([self.turn[n] for n in names]), np.array([self.move[n] for n in names]))
+        return middles, np.array([b[3] for b in told]), np.array([max(b[4], key=b[4].get) for b in told])
 
     # arms
 
@@ -239,11 +254,37 @@ class Pose:
                 angles = 78, 98, 62
             else:
                 angles = [c + {2: -6, 3: 0, 4: 3, 5: 2}[finger] for c in job.get("curl", [8, 14, 10])]
+            if kind == "hip":
+                angles = self._lay(s, points, hinges, angles)
             for name, hinge, angle in zip(names, hinges, angles):
                 self.own[name] = about(together.T @ hinge, angle)
             self.own[names[0]] = together @ self.own[names[0]]
         self._thumb(s, job, closed)
         self._spread()
+
+    def _lay(self, s, points, hinges, wanted, gap=RESTS + FINGER):
+        """Bends a finger so that it lies on the body: near it, never in it."""
+        middles, radii, names = self.balls()
+        wrist = f"wrist.{s}"
+        near = np.array([n.startswith(TRUNK) for n in names])
+        middles = (middles[near] - self.move[wrist]) @ self.turn[wrist]
+        radii = radii[near]
+        close = np.linalg.norm(middles - points[0], axis=1) - radii < 1.6
+        middles, radii = middles[close], radii[close]
+        best = None
+        for a in range(-20, 66, 4):
+            first = about(hinges[0], a)
+            for b in range(4, 71, 6):
+                second = first @ about(hinges[1], b)
+                for c in range(2, 45, 7):
+                    ways = [t @ (points[j + 1] - points[j]) for j, t in enumerate((first, second, second @ about(hinges[2], c)))]
+                    ends = points[0] + np.cumsum(ways, 0)
+                    spots = np.concatenate([ends - ways, ends - np.array(ways) / 2, ends])
+                    away = (np.linalg.norm(spots[:, None] - middles[None], axis=2) - radii).min(1) - gap
+                    cost = 40 * np.minimum(away, 0) @ np.minimum(away, 0) + away[3:] @ away[3:] + 2e-5 * ((np.array([a, b, c]) - wanted) ** 2).sum()
+                    if best is None or cost < best[0]:
+                        best = cost, (a, b, c)
+        return best[1]
 
     @staticmethod
     def _close(points, hinges, centre, axis, gap):

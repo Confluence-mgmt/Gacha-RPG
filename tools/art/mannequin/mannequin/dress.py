@@ -11,6 +11,9 @@ HEAD_AND_HANDS = ("head", "neck", "wrist", "finger", "metacarpal", "eye", "jaw",
                   "oculi", "oris", "levator", "risorius", "tongue")
 
 
+CHEST = .42  # how far around, in tenths of a metre, the cloth over the chest is evened out
+
+
 class Dress:
     def __init__(self, mesh, hero):
         self.mesh, self.hero = mesh, hero
@@ -29,8 +32,7 @@ class Dress:
         feet = sum(v for k, v in share.items() if k.startswith(("foot", "toe")))[:, None]
         for _ in range(300):  # a boot shows no toes
             smooth += .5 * feet * (_mean(smooth, self.near) - smooth)
-        self.smooth = smooth
-        self.normal = _normals(smooth, mesh.faces)
+        self.smooth, self.normal = self._chest(smooth, share)
         x, y, z = points.T
         hip = mesh.bones["root"]["head"][1]
         waist = self.waist = mesh.bones["spine04"]["head"][1] + .35
@@ -50,6 +52,31 @@ class Dress:
                 inside = inside + .5 * (_mean(inside[:, None], self.near)[:, 0] - inside)
             self.inside[name] = inside
         self.inside["scalp"] = self._scalp(x, y, z)
+
+    def _chest(self, smooth, share):
+        """Coat and vest span the chest as one soft shape. Evened out by distance and area: the mesh is so dense at the tips
+        that evening out from neighbour to neighbour leaves them standing. Then moved out by what that took away."""
+        core = share["breast"] > .25
+        far = np.min([np.linalg.norm(smooth - p, axis=1) for p in smooth[core][::5]], 0)
+        soft = np.clip(1 - far / 1.1, 0, 1) * ~self.bare
+        soft = (soft * soft * (3 - 2 * soft))[:, None]
+        area = np.zeros(BODY_END)
+        for f in self.mesh.faces:
+            area[f] += np.linalg.norm(np.cross(smooth[f[2]] - smooth[f[0]], smooth[f[-1]] - smooth[f[1]])) / 8
+        mine = np.flatnonzero(soft[:, 0] > 0)
+        normal, flat = _normals(smooth, self.mesh.faces), smooth.copy()
+        around = np.flatnonzero((np.min([np.linalg.norm(smooth - p, axis=1) for p in smooth[mine][::20]], 0) < 1.2) & ~self.bare & (normal[:, 2] > -.3))
+        away = np.linalg.norm(smooth[mine][:, None] - smooth[around][None], axis=2)
+        pull = np.exp(-.5 * (away / CHEST) ** 2) * area[around]
+        pull /= pull.sum(1, keepdims=True)
+        out = pull @ normal[around]  # the way out of the cloth, not of each fold under it: points move only along it
+        out /= np.linalg.norm(out, axis=1, keepdims=True)
+        for _ in range(3):
+            flat[mine] += soft[mine] * out * ((pull @ flat[around] - flat[mine]) * out).sum(1, keepdims=True)
+        lost = ((smooth - flat)[mine] * out).sum(1)[core[mine]].mean()
+        flat[mine] += soft[mine] * out * lost
+        normal[mine] += soft[mine] * (out - normal[mine])
+        return flat, normal / np.linalg.norm(normal, axis=1, keepdims=True)
 
     def _along(self, s):
         """How far along her forearm every point lies: 0 the elbow, 1 the wrist."""
@@ -88,6 +115,10 @@ class Dress:
         out = np.stack([np.interp(even, way, order[:, k]) for k in range(6)], 1)
         return out[:, :3], out[:, 3:]
 
+    def _to_the_edge(self, name, edge, away):
+        """Cloth lies on what is under it where it ends. Without this a black slit shows there."""
+        return np.interp(self.inside[name], [0, .35], [edge, away])
+
     def shell(self, name, away, posed, grey, flare=None, **more):
         """A piece of cloth that lies on the body and follows it."""
         inside = self.inside[name]
@@ -122,10 +153,11 @@ class Dress:
     def parts(self, pose, posed):
         told, looks = pose.told, self.hero["dress"]
         mesh = self.mesh
-        skin = [f for f in mesh.faces if self.bare[f].any() or self.sleeve[f].max() > .55]
+        neck = self.share["neck01"] + self.share["neck02"] + self.share["neck03"] > .02  # goes on under the collar of the vest, so that no gap shows
+        skin = [f for f in mesh.faces if self.bare[f].any() or self.sleeve[f].max() > .55 or neck[f].all()]
         everything = posed(mesh.points, mesh.weights)
         out = [{"name": "skin", "points": everything[:BODY_END], "faces": skin, "grey": .58, "finer": 2, "shine": .2},
-               self.shell("suit", np.array(.03), posed, .34),
+               self.shell("suit", self._to_the_edge("suit", .008, .03), posed, .34),
                self.shell("belt", np.array(.14), posed, .12, thick=.06)]
         out += self._face(pose, everything)
         if looks.get("coat"):
@@ -198,7 +230,7 @@ class Dress:
             along = self._along(s)
             mine = (self.share["lowerarm01"] + self.share["lowerarm02"] > .5) & (np.sign(self.mesh.points[:BODY_END, 0]) == (1 if s == "L" else -1))
             arms[mine] = np.clip(along[mine] - .35, 0, 1) * .36
-        out = [self.shell("coat", np.array(.10), posed, .62, flare=arms, thick=.05, rough=.8)]
+        out = [self.shell("coat", self._to_the_edge("coat", .056, .10), posed, .62, flare=arms, thick=.05, rough=.8)]
         out.append(self._skirt(pose, told))
         out.append(self._collar(pose))
         return out

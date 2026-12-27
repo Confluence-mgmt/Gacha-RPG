@@ -1,46 +1,77 @@
 """Step 3 of the north star, measured on the posed body. Every line has its number and its limit; nothing is judged by eye here.
 
-Works from the skeleton alone, so it runs everywhere. Limits: docs/ART_NORTH_STAR.md, step 3; those marked 'ours' are set here.
+Works from the skeleton and the 634 balls that fill the body (Mesh.balls), so it runs everywhere, without the body's mesh.
+Where a limit comes from:
+  star   docs/ART_NORTH_STAR.md, step 3
+  CDC    the table of the CDC in docs/ART_EVIDENCE.md, women of 20 to 44, their mean
+  AAOS   the usual figures of the American Academy of Orthopaedic Surgeons. Read in the excerpt of a search only, the page did not open: not certain
+  ours   set here, for the reason that stands there
+What no check sees: README.md, "What it does not see".
 """
 import numpy as np
 
-from .turns import between, unit
+from .pose import FINGER, TRUNK
+from .turns import between, swing, turned_about, unit
 
 GUARD = 1.42  # half the length of the bar between grip and blade, see dress.weapon
 # name: (lowest, highest, what the number is)
 LIMITS = {
-    "forearm to upper arm": (.72, .84, "elbow to wrist against top of the shoulder to elbow"),
-    "hanging wrist": (-.04, .04, "height of the wrist above the crotch, in body heights"),
-    "hand to face": (.65, 1.0, "wrist to fingertip against chin to hairline"),
-    "knee bend": (0, 140, "degrees; below 0 a knee would bend forward"),
-    "elbow bend": (0, 150, "degrees"),
-    "arm raised": (0, 170, "degrees from hanging"),
-    "wrist bend, grip": (0, 30, "degrees"),
-    "wrist bend, resting": (0, 80, "degrees"),
-    "forearm turn": (-85, 85, "degrees from 'thumb up'"),
-    "head turned": (0, 80, "degrees against the chest"),
-    "waist turned": (0, 65, "degrees shoulders against hips"),
-    "hand off the shaft": (0, .06, "tenths of a metre from the line of the shaft to the middle of the fist"),
-    "fist against the shaft": (0, 12, "degrees between the shaft and the hollow of the fist"),
-    "reach missed": (0, .05, "tenths of a metre the arm is too short"),
-    "fists apart": (.75, 3.5, "tenths of a metre between two fists on one shaft"),
-    "fingers closed": (150, 330, "degrees the four fingers and palm go around the shaft"),
-    "hand off the hip": (0, .9, "tenths of a metre from the palm to the hip"),
-    "eye off the point": (0, 1.5, "degrees between where an eye points and the named point"),
-    "eye turned": (0, 32, "degrees out of the middle; more, and the iris is hidden (ours)"),
-    "knee missing": (0, 25, "degrees a thigh in the picture points at the lens and hides its knee (ours: 90 is straight at us)"),
-    "thighs apart": (.80, 99, "smallest distance of the two thigh lines in the picture, in thigh widths: 1 they touch, 0 they cross (ours)"),
-    "cut": (.30, .70, "where the edge of the picture cuts each thigh: 0 the hip, .5 its middle, 1 the knee (ours)"),
-    "toward the lens": (.8, 1.15, "size of a hand or knee through its distance, against the face (ours)"),
-    "blade toward the lens": (-90, 20, "degrees the point of the weapon comes out of the picture (ours)"),
-    "blade in the body": (.0, 99, "tenths of a metre between the blade or its guard and the body (ours)"),
+    "forearm to upper arm": (.72, .84, "elbow to wrist against top of the shoulder to elbow (star)"),
+    "hanging wrist": (-.04, .04, "height of the wrist above the crotch, in body heights (star)"),
+    "hand to face": (.65, 1.0, "wrist to fingertip against chin to hairline (star)"),
+    "knee bend": (0, 140, "degrees; below 0 the knee bends forward (star)"),
+    "elbow bend": (0, 150, "degrees (star, CDC 150)"),
+    "arm raised": (0, 170, "degrees from hanging (star, CDC 172)"),
+    "shoulder up": (-10, 45, "degrees the collarbone rises or sinks from rest (ours: 45 and 10 are usual in anatomy books, read in a search excerpt)"),
+    "shoulder forward": (-30, 30, "degrees the collarbone goes forward or back (ours: likewise, 30 to 35)"),
+    "wrist bend, grip": (0, 30, "degrees (star)"),
+    "wrist bend, resting": (0, 80, "degrees (star)"),
+    "forearm turn": (-82, 82, "degrees from 'thumb up' (CDC: 82 inward; outward 90, the smaller holds for both)"),
+    "head turned": (0, 80, "degrees against the chest (ours: a neck gives 60 to 80, the rest would have to come from the chest)"),
+    "head tipped": (-45, 45, "degrees an ear goes to a shoulder, against the chest (AAOS 45)"),
+    "head bowed": (-45, 45, "degrees forward, below 0 back, against the chest (AAOS 45)"),
+    "waist turned": (0, 65, "degrees shoulders against hips (ours: AAOS 45 for the spine; a figure drawn with energy gets 20 more, Super Arts has 60)"),
+    "waist sideways": (-35, 35, "degrees (AAOS 35)"),
+    "waist bowed": (-25, 80, "degrees forward, below 0 back (AAOS 25 and 80)"),
+    "thigh forward": (-18, 133, "degrees against the hips, below 0 back (CDC 18 and 133)"),
+    "thigh outward": (-20, 45, "degrees against the hips, below 0 inward (AAOS 45; inward 20 to 30)"),
+    "thigh twisted": (-45, 45, "degrees about its own length against the hips (AAOS 45 both ways)"),
+    "hand off the shaft": (0, .06, "tenths of a metre from the line of the shaft to the middle of the fist (ours: 6 mm, not to be seen)"),
+    "fist against the shaft": (0, 12, "degrees between the shaft and the hollow of the fist (ours: more, and the shaft leaves the palm at one end)"),
+    "reach missed": (0, .05, "tenths of a metre the arm is too short (ours: 5 mm, not to be seen)"),
+    "fists apart": (.75, 3.5, "tenths of a metre between two fists on one shaft (ours: a fist is .75 broad; no grip is longer than 3.5)"),
+    "fingers closed": (150, 330, "degrees the four fingers and palm go around the shaft (ours: under half a circle a hand does not hold)"),
+    "finger off the shaft": (0, .15, "tenths of a metre from the end of the worst finger to the skin of the shaft (ours: a straight finger has .5 and more)"),
+    "finger in the shaft": (-.05, 9, "tenths of a metre between shaft and the nearest finger; below 0 inside (ours: 5 mm is what flesh gives way)"),
+    "thumb before the palm": (.05, 9, "tenths of a metre the tip of the thumb lies on the inner side of the hand; below 0 it is turned back (ours)"),
+    "hand off the hip": (0, .9, "tenths of a metre from the palm to the hip (ours: half a hand)"),
+    "finger in the body": (.03, 99, "tenths of a metre between skin of a finger and skin of the trunk (ours: .03 is the cloth between)"),
+    "arm in the body": (0, 99, "tenths of a metre between the lower half of the upper arm, forearm or fist and the trunk (ours)"),
+    "eye off the point": (0, 1.5, "degrees between where an eye points and the named point (ours: a tenth of an iris)"),
+    "eye turned": (0, 32, "degrees out of the middle (ours: more, and the lids hide a part of the iris)"),
+    "knee missing": (0, 20, "degrees a thigh points at the lens (ours: at 20 it still shows 94% of its length; 90 is straight at us)"),
+    "thighs apart": (1.0, 99, "smallest distance of the two thigh lines in the picture, in thigh widths, from hip to knee (R96, star: they may touch, that is 1; "
+                              "showcase_arts_2 touches. Less, and one lies over the other)"),
+    "shins apart": (1.0, 99, "the same from knee to ankle, in shin widths, also below the edge of the picture (R96)"),
+    "cut": (.30, .70, "where the edge of the picture cuts each thigh: 0 the hip, .5 its middle, 1 the knee (star: the middle; ours: a fifth of the thigh either way)"),
+    "toward the lens": (.8, 1.15, "size of a hand or knee through its distance, against the face (ours: 15% is less than hands differ)"),
+    "blade toward the lens": (-90, 20, "degrees the point of the weapon comes out of the picture (star: nothing comes at the lens; ours: 20 shows 94% of its length)"),
+    "blade in the body": (.10, 99, "tenths of a metre between sword, all of it, and skin, hand and wrist left out (ours: .10 is the coat)"),
+    "guard in the hair": (.30, 99, "tenths of a metre between the guard and the skin of head and jaw (ours: hair lies .3 thick)"),
     "weapon in the picture": (0, 1, "distance of tip and pommel from the nearest edge, in picture widths; below 0 they are cut off (ours)"),
-    "blade seen": (.5, 1, "share of the blade in the picture, only asked of a pose that says its blade leaves at the bottom (ours)"),
-    "camera height": (-15, 15, "degrees"),
-    "camera tilt": (-15, 15, "degrees"),
-    "face in the picture": (.02, .60, "height of the eyes, from the top (ours, R95: in the upper half)"),
-    "face hidden": (0, 0, "hands, arms or weapon in front of the face (ours)"),
+    "blade seen": (.30, 1, "share of the blade in the picture, only asked of a pose in LEAVES (the person approved this cut on 27 December; not a measured limit)"),
+    "blade unbroken": (0, 0, "0: from the guard down to the bottom edge the blade is in the picture without a gap, and leaves only there (likewise)"),
+    "hands in the picture": (.01, 1, "distance of any finger or wrist from the nearest edge, in picture widths (ours)"),
+    "pommel at the throat": (.60, 99, "tenths of a metre between the pommel and the skin of chin and neck (ours: the collar stands .5 off the neck)"),
+    "camera height": (-15, 15, "degrees (star: a little)"),
+    "camera tilt": (-15, 15, "degrees (star)"),
+    "face in the picture": (.02, .60, "height of the eyes, from the top (ours, R95: in the upper half, a tenth to spare)"),
+    "face hidden": (0, 0, "hands, arms, shoulder plate or weapon in front of the face (ours)"),
+    "plate on the wrong side": (0, 0, "0: the shoulder plate is worn where the hero file says it belongs (star: parts on one side only)"),
 }
+
+
+LEAVES = {("u01", "True Arts")}  # the only poses whose blade may leave the picture, at the bottom: the person chose this close cut
 
 
 def measure(pose, camera):
@@ -53,6 +84,7 @@ def measure(pose, camera):
     face_middle = pose.at("head", [0, (facts["hairline"] + facts["chin"]) / 2, facts["eyes"]["L"]["centre"][2]])
     face_far = camera.seen(face_middle)[0][2]
     chest = pose.turn["spine01"]
+    trunk, solid = _capsules(pose)
     for s in "LR":
         at = lambda n: bones.head[f"{n}.{s}"]  # noqa: E731
         shoulder, elbow, wrist = at("upperarm01"), at("lowerarm01"), at("wrist")
@@ -65,9 +97,16 @@ def measure(pose, camera):
         a, b, c = pose.at(f"upperarm01.{s}"), pose.at(f"lowerarm01.{s}"), pose.at(f"wrist.{s}")
         say("elbow bend", s, between(b - a, c - b))
         say("arm raised", s, between(b - a, chest @ np.array([0, -1.0, 0])))
+        sign = 1 if s == "L" else -1
+        collar = chest.T @ pose.turn[f"clavicle.{s}"] @ np.array([sign, 0, 0])
+        say("shoulder up", s, np.degrees(np.arcsin(np.clip(collar[1], -1, 1))))
+        say("shoulder forward", s, np.degrees(np.arctan2(collar[2], sign * collar[0])))
+        fist = pose.at(f"wrist.{s}", np.mean(bones.hand[s]["roots"], 0))
+        say("arm in the body", s, min(trunk(a + (b - a) * .5, b) - .34, trunk(b, c) - .26, trunk(c, fist) - .20))
         job = told["hands"][s]
         grips = job["job"] in ("shaft", "handle", "string")
-        say("wrist bend, grip" if grips or job["job"] == "fist" else "wrist bend, resting", s, pose.notes[s]["wrist"])
+        say("wrist bend, grip" if grips or job["job"] == "fist" else "wrist bend, resting", s,
+            between(c - b, pose.turn[f"wrist.{s}"] @ bones.hand[s]["reach"]))
         say("forearm turn", s, pose.notes[s]["forearm_twist"])
         say("reach missed", s, pose.notes[s]["short"])
         if grips:
@@ -78,17 +117,31 @@ def measure(pose, camera):
             say("fist against the shaft", s, min(between(lies, way), between(-lies, way)))
             if job["job"] != "string":
                 say("fingers closed", s, _around(pose, s, way, spot))
+            skin = [np.linalg.norm(np.cross(line - spot, way), axis=1) - radius - FINGER for line in _fingers(pose, s)]
+            holds = skin[1:4] if job["job"] == "string" else skin[1:]  # three fingers draw a string
+            say("finger off the shaft", s, max(line[-1] for line in holds))
+            say("finger in the shaft", s, min(line.min() for line in skin))
+        if grips or job["job"] == "fist":
+            tip = pose.end(f"finger1-3.{s}")
+            say("thumb before the palm", s, (tip - pose.at(f"wrist.{s}")) @ (pose.turn[f"wrist.{s}"] @ bones.hand[s]["palm"]))
+        seen = camera.seen(np.concatenate([[c], *_fingers(pose, s)]))[:, :2]
+        say("hands in the picture", s, np.minimum(seen, 1 - seen).min())
+        say("finger in the body", s, min(trunk(line) for line in _fingers(pose, s)) - FINGER)
         if job["job"] == "hip":
             hand = pose.at(f"wrist.{s}", bones.hand[s]["wrist"] * .4 + np.mean(bones.hand[s]["roots"], 0) * .6)
-            sign = 1 if s == "L" else -1
             hip = bones.head[f"upperleg01.{s}"]
             crest = pose.at("root", [sign * (abs(hip[0]) + .55), hip[1] + 1.1, hip[2]])
             say("hand off the hip", s, np.linalg.norm(hand - crest))
         thigh, knee, ankle = (pose.at(f"{n}.{s}") for n in ("upperleg01", "lowerleg01", "foot"))
         # with a sign: the shin of a sound knee goes back, seen from the front of the thigh
-        bend = between(knee - thigh, ankle - knee)
-        front = pose.turn[f"upperleg02.{s}"] @ np.array([0, 0, 1.0])
-        say("knee bend", s, bend if (ankle - knee) @ front <= 0 or bend < 4 else -bend)
+        along, shin = unit(knee - thigh), unit(ankle - knee)
+        front = pose.turn[f"upperleg02.{s}"] @ swing(unit(bones.head[f"lowerleg01.{s}"] - bones.head[f"upperleg01.{s}"]), [0, -1, 0]).T @ np.array([0, 0, 1.0])
+        say("knee bend", s, np.degrees(np.arctan2(-shin @ unit(front - along * (front @ along)), shin @ along)))
+        line = pose.turn["root"].T @ along
+        say("thigh forward", s, np.degrees(np.arctan2(line[2], -line[1])))
+        say("thigh outward", s, np.degrees(np.arcsin(np.clip(sign * line[0], -1, 1))))
+        rest = swing([0, -1, 0], line)
+        say("thigh twisted", s, sign * turned_about(line, rest @ np.array([0, 0, 1.0]), pose.turn["root"].T @ front))
         middle = thigh + (knee - thigh) * .5
         say("knee missing", s, max(0, 90 - between(knee - thigh, camera.place - middle)))
         eye = pose.turn[f"eye.{s}"] @ np.array([0, 0, 1.0])
@@ -100,9 +153,23 @@ def measure(pose, camera):
                 say("toward the lens", f"{what} {s}", face_far / seen[2])
         say("face hidden", f"arm {s}", _covers(camera, face_middle, face, [(a, b, .35), (b, c, .28), (c, pose.at(f"finger3-2.{s}"), .30)]))
     say("head turned", "", between(chest @ np.array([0, 0, 1.0]), pose.turn["head"] @ np.array([0, 0, 1.0])))
+    seen = chest.T @ pose.turn["head"] @ np.array([0, 1.0, 0])
+    say("head tipped", "", np.degrees(np.arctan2(seen[0], seen[1])))
+    say("head bowed", "", np.degrees(np.arctan2(seen[2], seen[1])))
+    seen = pose.turn["root"].T @ chest @ np.array([0, 1.0, 0])
+    say("waist sideways", "", np.degrees(np.arctan2(seen[0], seen[1])))
+    say("waist bowed", "", np.degrees(np.arctan2(seen[2], seen[1])))
     say("waist turned", "", between(_flat(chest), _flat(pose.turn["root"])))
     gap, cuts = _legs(pose, camera)
-    say("thighs apart", "", gap)
+    say("thighs apart", "", gap["thigh"])
+    say("shins apart", "", gap["shin"])
+    if told.get("plate"):
+        say("plate on the wrong side", "", told["plate"]["worn"] != told["plate"]["right"])
+        s = told["plate"]["worn"]
+        if s:
+            joint = pose.at(f"upperarm01.{s}")
+            elbow = pose.at(f"lowerarm01.{s}")
+            say("face hidden", "plate", _covers(camera, face_middle, face, [(joint, joint + (elbow - joint) * .4, .85)]))
     if told.get("cut", "thigh") == "thigh":
         for s in "LR":
             say("cut", s, cuts[s])
@@ -118,7 +185,10 @@ def measure(pose, camera):
                                                   - pose.at("wrist.R", pose._grip_centre("R", pose.shaft["radius"]))))
         looks = told["weapon"].get("size")
         if looks:
-            say("blade in the body", "", blade_gap(pose, looks))
+            body, head, throat = sword_gap(pose, looks, solid)
+            say("blade in the body", "", body)
+            say("guard in the hair", "", head)
+            say("pommel at the throat", "", throat)
             _framed(pose, camera, looks, told["weapon"].get("leaves"), say)
             start, end = (pose.shaft["middle"] + way * looks[k] for k in ("from", "to"))
             say("face hidden", "blade", _covers(camera, face_middle, face, [(start, end, looks["wide"] / 2)]))
@@ -153,26 +223,58 @@ def _around(pose, s, way, spot):
     return min(out)
 
 
+def _capsules(pose):
+    """trunk(points...) : how far a line, or a row of points, stays from the skin of the trunk, head and thighs."""
+    middles, radii, names = pose.balls()
+    mine = np.array([n.startswith(TRUNK) for n in names])
+
+    def trunk(a, b=None):
+        line = np.atleast_2d(a) if b is None else a + (b - a) * np.linspace(0, 1, 9)[:, None]
+        return (np.linalg.norm(line[:, None] - middles[mine][None], axis=2) - radii[mine]).min()
+    return trunk, (middles, radii, names)
+
+
+def _fingers(pose, s):
+    """Thumb first: each finger as a row of points from its root to its tip."""
+    out = []
+    for f in range(1, 6):
+        ends = [pose.at(f"finger{f}-{j}.{s}") for j in (1, 2, 3)] + [pose.end(f"finger{f}-3.{s}")]
+        out.append(np.concatenate([a + (b - a) * np.linspace(0, 1, 5)[:, None] for a, b in zip(ends[f == 1:], ends[(f == 1) + 1:])]))
+    return out
+
+
 def _legs(pose, camera):
-    """Both thigh lines, followed row by row from the hips to the knee, also below the edge of the picture: a wider cut must not show a crossing."""
+    """Both legs, followed row by row from the hips to the ankles, also below the edge of the picture: a wider cut must not show a crossing."""
     lines, cuts = {}, {}
-    thick = pose.bones.facts["thick"]["thigh"]
+    thick = pose.bones.facts["thick"]
     for s in "LR":
-        a, b = pose.at(f"upperleg01.{s}"), pose.at(f"lowerleg01.{s}")
+        ends = [pose.at(f"{n}.{s}") for n in ("upperleg01", "lowerleg01", "foot")]
         t = np.linspace(0, 1, 60)
-        seen = camera.seen(a + (b - a) * t[:, None])
-        lines[s] = seen, np.interp(t, [0, .5, 1], thick) * 2 * camera.lens / 36 / seen[:, 2]
-        below = np.flatnonzero(seen[:, 1] >= 1)
+        for part, a, b in (("thigh", *ends[:2]), ("shin", *ends[1:])):
+            seen = camera.seen(a + (b - a) * t[:, None])
+            lines[part, s] = seen, np.interp(t, [0, .5, 1], thick[part]) * 2 * camera.lens / 36 / seen[:, 2]
+        below = np.flatnonzero(lines["thigh", s][0][:, 1] >= 1)
         cuts[s] = t[below[0]] if len(below) else 1.0
     # her left leg is at the right of the picture when we see her front, at the left when we see her back
     side = 1 if (pose.turn["root"] @ np.array([1.0, 0, 0])) @ camera.right >= 0 else -1
-    (one, wide), (two, _) = lines["L"], lines["R"]
-    order = np.argsort(two[:, 1])
-    gaps = []
-    for (x, y, _), w in zip(one, wide):
-        if two[:, 1].min() <= y <= two[:, 1].max():
-            gaps.append(side * (x - np.interp(y, two[order, 1], two[order, 0])) / w)
-    return (min(gaps) if gaps else 0), cuts
+    gaps = {}
+    for part in ("thigh", "shin"):
+        (one, wide), whole = lines[part, "L"], np.concatenate([lines["thigh", "R"][0], lines["shin", "R"][0]])
+        (two, broad), other = lines[part, "R"], np.concatenate([lines["thigh", "L"][0], lines["shin", "L"][0]])
+        found = []
+        for (x, y, _), w in zip(one, wide):  # every place of this leg against all of the other, so that no row stays without a partner
+            found += [side * (x - at) / w for at in _crossings(whole, y)]
+        for (x, y, _), w in zip(two, broad):
+            found += [side * (at - x) / w for at in _crossings(other, y)]
+        gaps[part] = min(found) if found else 99
+    return gaps, cuts
+
+
+def _crossings(line, y):
+    """Where a line in the picture passes the row y."""
+    a, b = line[:-1], line[1:]
+    hit = np.flatnonzero((np.minimum(a[:, 1], b[:, 1]) <= y) & (y <= np.maximum(a[:, 1], b[:, 1])) & (a[:, 1] != b[:, 1]))
+    return [a[i, 0] + (b[i, 0] - a[i, 0]) * (y - a[i, 1]) / (b[i, 1] - a[i, 1]) for i in hit]
 
 
 def _covers(camera, face_middle, face, rods):
@@ -187,31 +289,16 @@ def _covers(camera, face_middle, face, rods):
     return 0
 
 
-def balls(pose):
-    """The body as balls: head, neck, trunk and thighs. (middle, radius)"""
-    facts = pose.bones.facts
-    out = [(pose.at("head", [0, (facts["top"] + facts["chin"]) / 2 + .1, facts["eyes"]["L"]["centre"][2] - .95]), .88),
-           (pose.at("neck02"), .42), (pose.at("spine01", pose.bones.head["spine01"] + [0, 0, .1]), .95),
-           (pose.at("spine03", pose.bones.head["spine02"] * .5 + pose.bones.head["spine03"] * .5 + [0, 0, .35]), .85),
-           (pose.at("root", pose.bones.head["spine04"] + [0, -.3, .45]), .95)]
-    for s in "LR":
-        a, b = pose.at(f"upperleg01.{s}"), pose.at(f"lowerleg01.{s}")
-        out += [(a + (b - a) * t, float(np.interp(t, [0, .5, 1], facts["thick"]["thigh"]))) for t in np.linspace(0, 1, 6)]
-        a, b = pose.at(f"upperarm01.{s}"), pose.at(f"lowerarm01.{s}")
-        out += [(a + (b - a) * t, .32) for t in np.linspace(0, .9, 5)]
-    return out
-
-
 def _framed(pose, camera, size, leaves, say):
-    """The whole weapon lies in the picture. Only a pose that says "leaves": "bottom" may let its blade run out, there and nowhere else."""
+    """The whole weapon lies in the picture. Only a pose of LEAVES that says "leaves": "bottom" may let its blade run out, there and nowhere else."""
+    if leaves not in (None, "bottom"):
+        raise ValueError(f"a blade may leave the picture at the bottom only, not: {leaves}")
     middle, turn = pose.shaft["middle"], pose.shaft["turn"]
     ends = [[-size["from"] - .1, 0, 0], [size["to"], 0, 0]]
-    if leaves is None:
+    if leaves is None or (pose.told["hero"], pose.told["step"]) not in LEAVES:
         seen = camera.seen(np.array(ends) @ turn.T + middle)[:, :2]
         say("weapon in the picture", "", np.minimum(seen, 1 - seen).min())
         return
-    if leaves != "bottom":
-        raise ValueError(f"a blade may leave the picture at the bottom only, not: {leaves}")
     hilt = camera.seen(np.array([ends[0], [size["from"], 0, GUARD], [size["from"], 0, -GUARD]]) @ turn.T + middle)[:, :2]
     along = np.linspace(size["from"], size["to"], 101)
     sides = [camera.seen(np.stack([along, 0 * along, 0 * along + z], 1) @ turn.T + middle)[:, :2] for z in (-size["wide"] / 2, size["wide"] / 2)]
@@ -219,15 +306,20 @@ def _framed(pose, camera, size, leaves, say):
     edges = [np.minimum(hilt, 1 - hilt).min()] + [np.min([p[inside, 0].min(), 1 - p[inside, 0].max(), p[:, 1].min()]) for p in sides if inside.any()]
     say("weapon in the picture", "", min(edges))
     say("blade seen", "", inside.mean())
+    say("blade unbroken", "", not (inside[0] and not inside[-1] and (np.diff(inside.astype(int)) != 0).sum() == 1))
 
 
-def blade_gap(pose, size):
-    """Smallest distance between the blade or its guard, two flat boxes, and the body."""
+def sword_gap(pose, size, solid=None):
+    """Smallest distance between the sword, a few boxes, and the skin: of the whole body but for hands and wrists; of its guard and the head alone; of its pommel, chin and neck."""
+    middles, radii, names = solid or pose.balls()
     turn, middle = pose.shaft["turn"], pose.shaft["middle"]
-    boxes = [([size["from"], -size["thick"] / 2, -size["wide"] / 2], [size["to"], size["thick"] / 2, size["wide"] / 2]),
-             ([size["from"] - .3, -.2, -GUARD], [size["from"] + .2, .2, GUARD])]
-    out = []
-    for centre, radius in balls(pose):
-        inside = turn.T @ (centre - middle)
-        out += [np.linalg.norm(inside - np.clip(inside, low, high)) - radius for low, high in boxes]
-    return min(out)
+    inside = (middles - middle) @ turn
+    grip, r = size["from"] - .5, pose.shaft["radius"]
+    guard = [grip + .12, -.2, -GUARD], [grip + .78, .2, GUARD]
+    boxes = [([size["from"], -size["thick"] / 2, -size["wide"] / 2], [size["to"], size["thick"] / 2, size["wide"] / 2]), guard,
+             ([-size["back"] - .62, -.3, -.3], [-size["back"], .3, .3]), ([-size["back"], -r, -r], [grip, r, r])]
+    away = lambda box, who: (np.linalg.norm(inside[who] - np.clip(inside[who], *box), axis=1) - radii[who]).min()  # noqa: E731
+    body = np.array([not n.startswith(("wrist", "finger", "metacarpal", "lowerarm")) for n in names])
+    head = np.array([n.startswith(("head", "jaw", "special", "orbicularis")) for n in names])
+    neck = head | np.array([n.startswith("neck") for n in names])
+    return min(away(np.array(box), body) for box in boxes), away(np.array(guard), head), away(np.array(boxes[2]), neck)

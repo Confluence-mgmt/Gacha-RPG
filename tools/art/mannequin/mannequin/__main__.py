@@ -10,9 +10,9 @@ from .pose import Pose, Skeleton
 from .camera import Camera
 
 
-def checked(told, size=(2048, 2048), quiet=False):
+def checked(told, size=(2048, 2048), quiet=False, skeleton=None):
     camera = Camera(told["camera"], size)
-    pose = Pose(Skeleton(files.skeleton(told["hero"])), told).aim(camera.place)
+    pose = Pose(skeleton or Skeleton(files.skeleton(told["hero"])), told).aim(camera.place)
     lines = judge(measure(pose, camera))
     if not quiet:
         for name, who, value, low, high, sound in lines:
@@ -38,11 +38,14 @@ def draw(args):
     from .picture import Studio, draw as render
     told = files.pose(args.pose[0])
     lines = checked(told, (args.size, args.size), quiet=True)
+    studio = None
+    if args.anyway or all(line[-1] for line in lines):  # what is measured in the end is the very body that is drawn
+        studio = Studio(files.hero(told["hero"]), files.assets(), told.get("face"))
+        lines = checked(told, (args.size, args.size), quiet=True, skeleton=studio.skeleton)
     bad = sorted({name for name, *_, sound in lines if not sound})
     if bad and not args.anyway:
         print(f"mannequin: refused, no picture made: {', '.join(bad)}. See: run.sh check {args.pose[0]}", file=sys.stderr)
         return 1
-    studio = Studio(files.hero(told["hero"]), files.assets(), told.get("face"))
     pose, camera = studio.pose(told, (args.size, args.size))
     out = pathlib.Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -67,7 +70,8 @@ def draw(args):
 
 def body(args):
     from .body import Mesh
-    facts = Mesh(files.assets(), files.hero(args.hero)).skeleton()
+    hero = files.hero(args.hero)
+    facts = {"from": files.body_mark(hero), **Mesh(files.assets(), hero).skeleton()}
     path = files.HERE / "heroes" / f"{args.hero}.skeleton.json"
     path.write_text(json.dumps(facts, separators=(",", ":")).replace('},"', '},\n"') + "\n")
     print(path)

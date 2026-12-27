@@ -11,7 +11,7 @@ import numpy as np
 from mannequin import checks, files
 from mannequin.camera import Camera
 from mannequin.pose import Pose, Skeleton
-from mannequin.turns import between
+from mannequin.turns import about, between
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
 BONES = Skeleton(files.skeleton("u01"))
@@ -103,29 +103,34 @@ class WrongBodies(unittest.TestCase):
         told = changed(POSES["u01_super"], weapon={"at": [-1.98, 2.0, 1.5]})
         self.assertIn("blade in the body", wrong(told))
 
+    def test_wrong_bodies_what_the_first_review_found(self):
+        """Arts and Super Arts of commit 6ceb928d: guard through the shoulder, fingers sunk into the hip, guard on the scalp."""
+        arts = changed(SOUND, weapon={"at": [-3.16, .66, .13], "points": [.815, .535, -.422]}, hands={"L": {"job": "hip", "elbow": 80}})
+        self.assertIn("blade in the body", wrong(arts))
+        self.assertIn("finger in the body", wrong(arts))
+        above = changed(POSES["u01_super"], weapon={"at": [-1.99, 3.6, 1.86], "points": [.78, .599, -.293]})
+        self.assertIn("guard in the hair", wrong(above))
+
     def test_wrong_bodies_a_weapon_cut_off(self):
         self.assertIn("weapon in the picture", wrong(changed(SOUND, camera={"wide": 9})))
 
-    def test_wrong_bodies_a_blade_may_leave_only_at_the_bottom_and_only_when_told(self):
-        knight = json.loads((HERE / "poses/choice/true_1a.json").read_text())
-        near = files.pose(changed(knight, camera={"wide": 14, "look": [.3, 1.5, 0]}, weapon={"leaves": "bottom"}))
-        self.assertNotIn("blade seen", wrong(near))
-        self.assertNotIn("weapon in the picture", wrong(near))
-        del near["weapon"]["leaves"]
-        self.assertIn("weapon in the picture", wrong(near))
-        near["weapon"]["leaves"] = "bottom"
-        self.assertIn("blade seen", wrong(changed(near, camera={"look": [.3, 4.5, 0]})))
-        self.assertIn("weapon in the picture", wrong(changed(near, camera={"look": [7, 1.5, 0]})))
-        self.assertIn("weapon in the picture", wrong(changed(near, camera={"look": [.3, -4, 0]})))
+    def test_wrong_bodies_a_blade_may_leave_only_at_the_bottom_and_only_in_the_pose_the_person_chose(self):
+        near = POSES["u01_true"]
+        self.assertEqual({("u01", "True Arts")}, checks.LEAVES)
+        self.assertEqual([], wrong(near))
+        told = copy.deepcopy(near)
+        del told["weapon"]["leaves"]
+        self.assertIn("weapon in the picture", wrong(told))
+        self.assertIn("weapon in the picture", wrong(changed(near, camera={"look": [7, 3.81, 0]})))
+        self.assertIn("weapon in the picture", wrong(changed(near, camera={"look": [.9, -3, 0]})))
         with self.assertRaises(ValueError):
             wrong(changed(near, weapon={"leaves": "left"}))
-        for name, told in POSES.items():
-            self.assertNotIn("leaves", told["weapon"], name)
-
-    def test_wrong_bodies_the_three_knights_to_choose_from_are_sound(self):
-        for path in sorted((HERE / "poses/choice").glob("true_?a.json")):
-            with self.subTest(path.name):
-                self.assertEqual([], wrong(files.pose(path)))
+        # another pose may write the same words into its file: they do not help it
+        for name, step in (("u01_true", "Arts"), ("u01_true", "Super Arts")):
+            self.assertIn("weapon in the picture", wrong(changed(POSES[name], step=step)))
+        for name in ("u01_arts", "u01_super"):
+            told = changed(POSES[name], camera={"wide": 9}, weapon={"leaves": "bottom"})
+            self.assertIn("weapon in the picture", wrong(told), name)
 
     def test_wrong_bodies_something_comes_at_the_lens(self):
         self.assertIn("blade toward the lens", wrong(changed(SOUND, weapon={"points": [.3, .2, .9]})))
@@ -159,6 +164,195 @@ class WrongBodies(unittest.TestCase):
             self.assertEqual(1, done.returncode, done.stderr)
             self.assertIn("knee missing", done.stderr)
             self.assertFalse(picture.exists())
+
+
+FIST = {"job": "fist", "at": [-1.9, -.5, 2.8], "fingers": [.45, .05, .92], "palm": [.93, -.1, -.33], "elbow": 71}
+
+
+def free(told, **fist):
+    """No weapon, her right hand a fist: the arm can go anywhere."""
+    told = changed(told, hands={"R": {**FIST, **fist}, "L": {"job": "fist", "at": [2.4, -1.0, 2.6], "fingers": [-.3, .1, .95], "palm": [-.9, -.1, -.3], "elbow": 40}})
+    told.pop("weapon")
+    return told
+
+
+def bones(change, x):
+    """Other bones for her right arm: 'change' names what x moves, in tenths of a metre."""
+    told = files.skeleton("u01")
+    if change == "chin":
+        told["chin"] += x
+        return Skeleton(told)
+    way = np.array(told["bones"]["wrist.R"]["head"]) - told["bones"]["lowerarm01.R"]["head"]
+    way = way / np.linalg.norm(way) * x
+    parts = ("wrist", "finger", "metacarpal") + (("lowerarm", "upperarm02") if change == "upper" else ())
+    for name, bone in told["bones"].items():
+        if name.endswith(".R") and name.startswith(parts):
+            bone["head"] = (np.array(bone["head"]) + way).tolist()
+    for tip in told["tips"]:
+        if tip.endswith(".R"):
+            told["tips"][tip] = (np.array(told["tips"][tip]) + way).tolist()
+    return Skeleton(told)
+
+
+def bend(finger, joint, by, s="R"):
+    """Opens (or closes) one joint of a finished hand."""
+    def hook(pose):
+        name = f"finger{finger}-{joint}.{s}"
+        hinge = np.cross(BONES.hand[s]["reach"], BONES.hand[s]["palm"])
+        pose.own[name] = pose.own[name] @ about(hinge, by)
+        pose._spread()
+    return hook
+
+
+def turn(name, axis, by):
+    def hook(pose):
+        pose._set(name, about(np.array(axis, float), by) @ pose.turn[name])
+    return hook
+
+
+def slip(x):
+    def hook(pose):
+        side = np.cross(pose.shaft["way"], [0, 0, 1.0])
+        pose.move["wrist.R"] = pose.move["wrist.R"] + side / np.linalg.norm(side) * x
+    return hook
+
+
+def across(x):
+    def hook(pose):
+        way = pose.shaft["way"]
+        side = np.cross(way, [0, 0, 1.0])
+        pose.shaft["way"] = about(side, x) @ way
+    return hook
+
+
+TRUE, SUPER = POSES["u01_true"], POSES["u01_super"]
+BOTH = lambda **leg: {"L": leg, "R": leg}  # noqa: E731
+
+
+def leg(told, s="R", **more):
+    return changed(told, legs={s: {**told["legs"][s], **more}})
+
+
+# Each limit once more, in numbers of this file, so that nobody loosens one in checks.py without a red test. For each a body that leaves
+# soundness step by step: the first number of 'way' is sound, the last far too much. (check, which one, the limit, way, the body for x)
+EDGES = [
+    ("forearm to upper arm", "R", .84, (0, 1.2), lambda x: (SOUND, None, bones("fore", x))),
+    ("forearm to upper arm", "R", .72, (0, -1.2), lambda x: (SOUND, None, bones("fore", x))),
+    ("hanging wrist", "R", -.04, (0, 2.5), lambda x: (SOUND, None, bones("upper", x))),
+    ("hanging wrist", "R", .04, (0, -2.0), lambda x: (SOUND, None, bones("upper", x))),
+    ("hand to face", "R", .65, (0, -2.5), lambda x: (SOUND, None, bones("chin", x))),
+    ("hand to face", "R", 1.0, (0, .8), lambda x: (SOUND, None, bones("chin", x))),
+    ("knee bend", "R", 0, (6, -10), lambda x: leg(TRUE, knee=x)),
+    ("knee bend", "R", 140, (6, 160), lambda x: leg(TRUE, knee=x)),
+    ("elbow bend", "R", 150, (0, 1), lambda x: free(TRUE, at=[-1.9 + .2 * x, -.5 + .9 * x, 2.8 - 2.2 * x])),
+    ("arm raised", "R", 170, (0, 1), lambda x: free(TRUE, at=[-1.9 + .9 * x, -.5 + 7 * x, 2.8 - 3.4 * x], elbow=20)),
+    ("shoulder up", "R", 45, (8, 60), lambda x: changed(TRUE, shoulders={"R": {"up": x, "front": 8}})),
+    ("shoulder up", "R", -10, (8, -20), lambda x: changed(TRUE, shoulders={"R": {"up": x, "front": 8}})),
+    ("shoulder forward", "R", 30, (8, 45), lambda x: changed(TRUE, shoulders={"R": {"up": 8, "front": x}})),
+    ("shoulder forward", "R", -30, (8, -45), lambda x: changed(TRUE, shoulders={"R": {"up": 8, "front": x}})),
+    ("wrist bend, grip", "R", 30, (0, 60), lambda x: (TRUE, turn("wrist.R", [0, 1, 0], -x))),
+    ("wrist bend, resting", "L", 80, (0, 90), lambda x: (SOUND, turn("wrist.L", [0, 0, 1], -x))),
+    ("forearm turn", "R", 82, (0, 170), lambda x: free(TRUE, palm=[np.cos(np.radians(x)), np.sin(np.radians(x)), -.33])),
+    ("forearm turn", "R", -82, (0, -170), lambda x: free(TRUE, palm=[np.cos(np.radians(x)), np.sin(np.radians(x)), -.33])),
+    ("hand off the shaft", "R", .06, (0, .2), lambda x: (TRUE, slip(x))),
+    ("fist against the shaft", "R", 12, (0, 30), lambda x: (TRUE, across(x))),
+    ("reach missed", "R", .05, (0, 3), lambda x: changed(SOUND, weapon={"at": [-3.83 - x, .93, .2]})),
+    ("fists apart", "", .75, (.52, .2), lambda x: changed(TRUE, hands={"R": {**TRUE["hands"]["R"], "along": TRUE["hands"]["L"]["along"] - 2 * x}})),
+    ("fists apart", "", 3.5, (.52, 2.2), lambda x: changed(TRUE, hands={"R": {**TRUE["hands"]["R"], "along": TRUE["hands"]["L"]["along"] - 2 * x}})),
+    ("fingers closed", "R", 150, (0, 70), lambda x: (TRUE, bend(3, 2, -x))),
+    ("finger off the shaft", "R", .15, (0, 60), lambda x: (TRUE, bend(5, 2, -x))),
+    ("finger in the shaft", "R", -.05, (-20, 40), lambda x: (TRUE, bend(3, 1, x))),
+    ("thumb before the palm", "R", .05, (0, 1), lambda x: (TRUE, turn("finger1-1.R", pose_reach("R"), 150 * x))),
+    ("hand off the hip", "L", .9, (.25, 1.6), lambda x: changed(SOUND, hands={"L": {"job": "hip", "elbow": 130, "shift": [x, 0, 0]}})),
+    ("finger in the body", "L", .03, (.25, -.3), lambda x: changed(SOUND, hands={"L": {"job": "hip", "elbow": 130, "shift": [x, 0, 0]}})),
+    ("arm in the body", "R", 0, (0, 1), lambda x: free(TRUE, at=[-1.9 + 1.9 * x, -.5 - x, 2.8 - 2.6 * x])),
+    ("eye off the point", "L", 1.5, (0, 8), lambda x: (TRUE, turn("eye.L", [0, 1, 0], x))),
+    ("eye turned", "R", 32, (0, 1), lambda x: changed(TRUE, gaze=[-30 * x, 6, 26 - 20 * x])),
+    ("knee missing", "R", 20, (4, 60), lambda x: leg(TRUE, front=x)),
+    ("thighs apart", "", 1.0, (19, -15), lambda x: changed(TRUE, legs=BOTH(front=4, out=x, turn=0, knee=6))),
+    ("shins apart", "", 1.0, (0, 60), lambda x: changed(TRUE, legs=BOTH(front=4, out=19, turn=-60, knee=x))),
+    ("cut", "R", .30, (3.81, 7), lambda x: changed(TRUE, camera={"look": [.9, x, 0]})),
+    ("cut", "R", .70, (3.81, 1), lambda x: changed(TRUE, camera={"look": [.9, x, 0]})),
+    ("toward the lens", "hand R", 1.15, (85, 12), lambda x: changed(TRUE, camera={"lens": x})),
+    ("toward the lens", "hand R", .80, (85, 10), lambda x: changed(free(TRUE, at=[-3.4, 1, -3.5]), camera={"lens": x})),
+    ("blade toward the lens", "", 20, (-.4, 1.2), lambda x: changed(SOUND, weapon={"points": [.767, .503, x]})),
+    ("blade in the body", "", .10, (.2, -1.2), lambda x: changed(SOUND, weapon={"at": [-3.83, .73 + x, .2]})),
+    ("guard in the hair", "", .30, (4.1, 3.2), lambda x: changed(SUPER, weapon={"at": [-1.56, x, 1.9]})),
+    ("pommel at the throat", "", .60, (2.44, 1.2), lambda x: changed(TRUE, weapon={"at": [.02, -.83 + (2.44 - x) * .7, x]})),
+    ("weapon in the picture", "", 0, (.13, 3), lambda x: changed(SOUND, camera={"look": [x, 4.27, 0]})),  # the pommel, at the left
+    ("weapon in the picture", "", 0, (.13, -3), lambda x: changed(SOUND, camera={"look": [x, 4.27, 0]})),  # the tip, at the right
+    ("weapon in the picture", "", 0, (4.27, 2), lambda x: changed(SOUND, camera={"look": [.13, x, 0]})),  # the tip, at the top
+    ("blade seen", "", .30, (3.81, 5.5), lambda x: changed(TRUE, camera={"look": [.9, x, 0]})),
+    ("blade unbroken", "", 0, (12.5, 40), lambda x: changed(TRUE, camera={"wide": x})),
+    ("hands in the picture", "R", .01, (.9, 8), lambda x: changed(TRUE, camera={"look": [x, 3.81, 0]})),
+    ("camera height", "", 15, (10, 25), lambda x: changed(TRUE, camera={"below": x})),
+    ("camera height", "", -15, (10, -25), lambda x: changed(TRUE, camera={"below": x})),
+    ("camera tilt", "", 15, (0, 25), lambda x: changed(TRUE, camera={"roll": x})),
+    ("camera tilt", "", -15, (0, -25), lambda x: changed(TRUE, camera={"roll": x})),
+    ("face in the picture", "", .60, (3.81, 9), lambda x: changed(TRUE, camera={"look": [.9, x, 0]})),
+    ("face in the picture", "", .02, (3.81, 0), lambda x: changed(TRUE, camera={"look": [.9, x, 0]})),
+    ("face hidden", "blade", 0, (4.1, 1.0), lambda x: changed(SUPER, weapon={"at": [-1.56, x, 1.9]})),
+    ("face hidden", "arm R", 0, (0, 1), lambda x: free(TRUE, at=[-1.9 + 1.9 * x, -.5 + 3 * x, 2.8])),
+    ("face hidden", "plate", 0, (0, 1), lambda x: changed(TRUE, shoulders={"L": {"up": 3 + 60 * x, "front": 8 + 60 * x}}, head={"side": -40 * x, "lean": 20 + 25 * x})),
+    ("plate on the wrong side", "", 0, (0, 1), lambda x: changed(TRUE, plate={"worn": "R" if x > .5 else "L", "right": "L"})),
+]
+for told_as, check, low, high in (("turn", "head turned", None, 80), ("side", "head tipped", -45, 45), ("lean", "head bowed", -45, 45)):
+    EDGES += [(check, "", limit, (0, limit * 1.4), lambda x, key=told_as: changed(TRUE, head={"turn": 0, "lean": 0, "side": 0, key: x}, chest={"turn": 0, "lean": 0, "side": 0}, hips={"turn": 0, "lean": 0, "side": 0}))
+              for limit in (low, high) if limit is not None]
+for told_as, check, low, high in (("turn", "waist turned", None, 65), ("side", "waist sideways", -35, 35), ("lean", "waist bowed", -25, 80)):
+    EDGES += [(check, "", limit, (0, limit * 1.4), lambda x, key=told_as: changed(TRUE, chest={"turn": 0, "lean": 0, "side": 0, key: x}, hips={"turn": 0, "lean": 0, "side": 0}))
+              for limit in (low, high) if limit is not None]
+for told_as, check, low, high in (("front", "thigh forward", -18, 133), ("out", "thigh outward", -20, 45), ("turn", "thigh twisted", -45, 45)):
+    EDGES += [(check, "R", limit, (0, limit * 1.3), lambda x, key=told_as: changed(TRUE, legs={"R": {"front": 0, "out": 0, "turn": 0, "knee": 6, key: x}}))
+              for limit in (low, high)]
+# Ends of a limit that no body can pass, because the number stops there by itself
+NEVER = {("elbow bend", 0), ("arm raised", 0), ("wrist bend, grip", 0), ("wrist bend, resting", 0), ("head turned", 0), ("waist turned", 0), ("hand off the shaft", 0),
+         ("fist against the shaft", 0), ("reach missed", 0), ("fingers closed", 330), ("finger off the shaft", 0), ("hand off the hip", 0), ("eye off the point", 0),
+         ("eye turned", 0), ("knee missing", 0), ("blade toward the lens", -90), ("weapon in the picture", 1), ("blade seen", 1), ("hands in the picture", 1),
+         ("face hidden", 0), ("plate on the wrong side", 0), ("blade unbroken", 0)}
+
+
+def pose_reach(s):
+    return BONES.hand[s]["reach"]
+
+
+class Edges(unittest.TestCase):
+    def test_wrong_bodies_every_limit_has_its_edge(self):
+        """No limit stands in checks.py without a body here that goes just past it, and no number differs."""
+        here = {(name, limit) for name, _, limit, _, _ in EDGES}
+        for name, (low, high, why) in checks.LIMITS.items():
+            self.assertRegex(why, r"star|CDC|AAOS|ours|person", name)
+            for limit in (low, high):
+                if limit < 9:
+                    self.assertTrue((name, limit) in here or (name, limit) in NEVER, f"{name} {limit}")
+        for name, limit in here:
+            self.assertIn(limit, checks.LIMITS[name][:2], name)
+
+    def test_wrong_bodies_just_past_every_limit(self):
+        for name, who, limit, (start, end), body in EDGES:
+            with self.subTest(f"{name} {who} {limit}"):
+                def look(x):
+                    told = body(x)
+                    told, before, own = (*told, None, None)[:3] if isinstance(told, tuple) else (told, None, None)
+                    camera = Camera(told["camera"])
+                    pose = Pose(own or BONES, told).aim(camera.place)
+                    if before:
+                        before(pose)
+                    return next((v, sound) for n, w, v, _, _, sound in checks.judge(checks.measure(pose, camera)) if (n, w) == (name, who))
+                first, last = look(start), look(end)
+                self.assertTrue(first[1], f"the sound one: {first}")
+                self.assertFalse(last[1], f"far too much: {last}")
+                for _ in range(16):
+                    middle = (start + end) / 2
+                    now = look(middle)
+                    if now[1]:
+                        start, first = middle, now
+                    else:
+                        end, last = middle, now
+                    if abs(last[0] - first[0]) < 1e-3 * max(1, abs(limit)):
+                        break
+                near = max(.02, abs(limit) * .03)
+                self.assertLess(abs(last[0] - limit), near if name not in ("blade unbroken", "plate on the wrong side", "face hidden") else 1.1, "refused, but not at the edge")
 
 
 GRIPS = {

@@ -7,6 +7,7 @@ import tempfile
 
 import numpy as np
 
+from . import files
 from .body import Mesh
 from .camera import Camera
 from .dress import Dress
@@ -22,7 +23,8 @@ class Studio:
     def __init__(self, hero, assets, face=None):
         self.hero = hero
         self.mesh = Mesh(assets, hero, face)
-        self.skeleton = Skeleton(self.mesh.skeleton())
+        stored = files.skeleton(hero["id"])  # the balls take a minute to find: kept, as long as they were made from this very body
+        self.skeleton = Skeleton(self.mesh.skeleton(stored["balls"] if stored["from"] == files.body_mark(hero) else None))
         self.dress = Dress(self.mesh, hero)
 
     def parts(self, pose):
