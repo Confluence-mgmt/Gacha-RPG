@@ -243,7 +243,7 @@ class Score(unittest.TestCase):
             ask = lambda: subprocess.run([sys.executable, "-m", "artjudge", "score", "--key", str(home / "key.json"), "--answers", str(home / "answers")],
                                          cwd=pictures.HERE, env={**os.environ, "PYTHONPATH": str(pictures.HERE)}, capture_output=True, text=True)
             ran = ask()
-            self.assertEqual((0, True), (ran.returncode, "All" in ran.stdout), ran.stderr)
+            self.assertEqual((0, True), (ran.returncode, "**25**" in ran.stdout), ran.stderr)
             one, other = sorted(answers)[:2]
             (home / "answers" / f"{one}.txt").write_text(json.dumps({f"/x/{other}/{n}": a for n, a in answers[one].items()}), encoding="utf-8")
             ran = ask()

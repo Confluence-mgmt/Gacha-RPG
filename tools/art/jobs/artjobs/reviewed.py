@@ -72,10 +72,12 @@ def elsewhere(root):
     for folder in folders:
         if folder.resolve() == root.resolve(): continue
         for path in folder.glob("art-src/units/*/ledger.jsonl"): found.setdefault(path.parent.name, []).append(path.read_bytes())
-    try: held = _tree(root, "refs/remotes/origin/main", "art-src/units")
-    except Refused: held = {}
-    for path, blob in held.items():
-        if path.endswith("/ledger.jsonl"): found.setdefault(path.split("/")[-2], []).append(_git(root, "cat-file", "blob", blob))
+    # HEAD too: a line that was committed and is gone from the file was still paid.
+    for commit in ("refs/remotes/origin/main", "HEAD"):
+        try: held = _tree(root, commit, "art-src/units")
+        except Refused: held = {}
+        for path, blob in held.items():
+            if path.endswith("/ledger.jsonl"): found.setdefault(path.split("/")[-2], []).append(_git(root, "cat-file", "blob", blob))
     return found
 
 

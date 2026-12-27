@@ -14,7 +14,7 @@ NORTH = json.loads((JOBS / "north_star.json").read_text(encoding="utf-8"))
 COMMON = {"schema": str, "unit": str, "step": str, "light": str, "background": str}
 FIGURE = {**COMMON, "announces": str, "who": str, "action": str, "feeling": str, "gaze": str, "eye_colour": str, "eye_hue": (int, float), "hands": dict, "hands_look": str, "legs": str,
           "camera": dict, "diagonal": str, "transformed": dict, "told_apart": dict, "one_side": dict}
-THING = {**COMMON, "what": str, "form": str, "material": str, "use": str}
+THING = {**COMMON, "what": str, "form": str, "material": str, "use": str, "shape": str}
 SIDES = ("left", "right")
 LEGS = {"hip": "Cut at the hips", "thigh": "Cut at the middle of the thighs", "whole": "The whole body, both legs side by side, with hip, knee and ankle of each"}
 APART = {"pose", "face", "aura", "field"}
@@ -80,6 +80,7 @@ def check(about, unit, step, kind):
         if kind == "thing" and PEOPLE.search(plain): raise Refused(f"brief: {where}: \"{PEOPLE.search(plain)[0]}\" speaks of a figure, and {unit} holds things. A figure needs its hero, a mannequin and the brief of a figure")
     if about["light"] not in SIDES: raise Refused("brief: light comes from one side: left or right")
     if kind == "figure": _figure(about, step)
+    elif not re.fullmatch(r"\d{1,2}:\d{1,2}", about["shape"]): raise Refused("brief: shape is wide to high, such as 1:1 or 16:9")
 
 
 def _figure(about, step):

@@ -5,11 +5,13 @@ import re
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
+from PIL import Image
+
 from artjobs import __main__ as cli, guard, provider, record
 from artjobs.job import Studio
 from artjobs.pretend import PretendFal, draw_still, pixel_figure
 
-from . import test_jobs
+from . import north, test_jobs
 
 
 class Commands(test_jobs.Case):
@@ -69,6 +71,19 @@ class Commands(test_jobs.Case):
                 if command == "close": fal.stuck, fal.late = False, 404; self.type("resume", path, "--pretend", code=2)
                 self.type(command, path, "--pretend", *more)
             self.assertIn(outcome, {r["outcome"] for r in studio.records("u01", "clips").values()}, command)
+        # A picture from before, looked at and answered. shows: it has no brief of its own.
+        north.drawn(3).save(self.root / "card.png")
+        card = self.root / self.type("still", "--unit", "u01", "--name", "card", "--file", self.root / "card.png", "--tool", "drawn by code", "--model", "none", "--prompt-file", prompt, "--terms-page", "our own", "--terms-read-on", "2026-12-26", "--usd", 0).strip()
+        paper = card.parent / "asset.json"
+        self.assertIn("nobody has looked at this picture yet", self.type("verdict", paper, code=1))
+        seen = {"shows": {"legs": "thigh", "one_side": {}, "eye_hue": 223}, "boxes": {"eyes": north.EYES, "hand": north.HANDS}, "seen": {"eyes_left": north.eye(), "eyes_right": north.eye(), "hand_left": north.hand(), "hand_right": north.hand(), "figure": north.figure()}}
+        self.assertIn("a verdict is not typed in", self.type("verdict", paper, "--seen", self.file("good.json", {**seen, "result": "good"}), code=1))
+        self.assertIn("open: gaze: Do both eyes look at the same point?", self.type("verdict", paper, "--seen", self.file("seen.json", seen)))
+        parts = re.findall(r"^open: (\w+): (\S+)$", self.type("ask", paper, "--into", self.root / "parts"), re.M)
+        for part, picture in parts:
+            with Image.open(picture) as img: self.assertGreaterEqual(max(img.size), 320, part)
+            said = self.type("answer", paper, "--question", part, "--says", "yes", "--on", "2026-12-27")
+        self.assertTrue(said.startswith("passed"))
         self.assertIn("done: ", self.type("demo", self.root / "demo"))
         self.assertIn("11 poses in 3 ways", self.type("demo", self.root / "poses", "--poses"))
         # A new command needs its line here.

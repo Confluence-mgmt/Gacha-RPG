@@ -26,6 +26,8 @@ class Way:
     step_usd: float  # what the person's yes and the limit of one picture leave in all
     facts: dict  # into the ledger, with the reservation
     paper: dict = field(default_factory=dict)  # into asset.json
+    engine: str = "still"  # what models.py calls it: a still, or a repair with a mask
+    shape: str = "auto"
 
 
 def key(text): return "".join(guard.words(text))
@@ -37,12 +39,12 @@ def look(img):
     return small[:, 1:] > small[:, :-1]
 
 
-def _alike(one, others):
-    """Is one of the others the same drawing, also mirrored?"""
-    return any(min((one != o).sum(), (_mirrored(one) != o).sum()) <= NORTH["look_alike"] for o in others)
+def looks(img):
+    """As it is, and mirrored."""
+    return look(img), look(img.transpose(Image.Transpose.FLIP_LEFT_RIGHT))
 
 
-def _mirrored(signs): return ~signs[:, ::-1]
+def _alike(ours, others): return any((one != o).sum() <= NORTH["look_alike"] for one in ours for o in others)
 
 
 def _signs(text): return np.unpackbits(np.frombuffer(bytes.fromhex(text), np.uint8)).astype(bool).reshape(16, 16)
@@ -52,7 +54,7 @@ def not_refused(root, path, sha, where):
     """Never one of the pictures the person or a review refused: not by name, not as the same bytes, not saved anew."""
     for bad in NORTH["never"]:
         if sha == bad["sha256"] or bad["name"] in path.split("/"): raise Refused(f"{where}: {path} is {bad['name']}, which was refused ({bad['why']}). A fault in a reference is handed on, whatever the file is called")
-    with Image.open(root / path) as img: signs = look(img)
+    with Image.open(root / path) as img: signs = looks(img)
     for bad in NORTH["never"]:
         if _alike(signs, [_signs(bad["look"])]): raise Refused(f"{where}: {path} is {bad['name']} once more, only saved in another way. It was refused ({bad['why']})")
     return signs
@@ -76,7 +78,7 @@ def step_of(path, about):
 def bought(studio, unit, step):
     """{number: line} of everything that was sent for this hero and step, by the ledger and by the records. A lost one of the two frees nothing."""
     found = {}
-    for number, line in studio.ledger(unit).entries().items():
+    for number, line in studio.lines(unit).items():
         if line.get("kind") == "paint": found[number] = {**line, "paper": studio.home / unit / line["jobDir"] / "asset.json"}
     for paper, about in studio.records(unit, "paint").items():
         number = about.get("reservation") or str(paper)
@@ -110,6 +112,7 @@ def check(studio, job):
     before = bought(studio, unit, step)
     judged = _judged(studio, unit, step, before, files)
     _enough(before, stage, idea, limits, f"{unit} {step}")
+    if stage != "repair": _twice(judged, idea, f"{unit} {step}")
     if stage == "repair": pictures, extra, prompt = _repair(studio, job, before, judged, words, files)
     else:
         if job.get("part") or job.get("picture"): raise Refused("part and picture are for a repair")
@@ -122,13 +125,26 @@ def check(studio, job):
     guard.check_text(prompt, "the words that are sent")
     guard.check_sameness(prompt, "the words that are sent")
     facts = {"step": step, "stage": stage, "idea": idea, "shows": shows, **({"mannequin": body["sha256"]} if body else {})}
-    return Way(prompt, pictures, shows, usd, facts, {**facts, "brief": words, "mannequin": body and {"sha256": body["sha256"], "arms": body["arms"]}, **extra})
+    return Way(prompt, pictures, shows, usd, facts, {**facts, "brief": words, "mannequin": body and {"path": body["picture"], "sha256": body["sha256"], "arms": body["arms"]}, **extra},
+               "repair" if stage == "repair" else "still", _shape(job, "1:1" if stage == "repair" else words["shape"] if shows == "thing" else root / body["picture"]))
+
+
+def _shape(job, wanted):
+    """The size is named, never left to the seller: wide to high as the mannequin, or as the brief of a thing says."""
+    shapes = models.of(job["model"], "still").get("shapes")
+    if not isinstance(wanted, str):
+        with Image.open(wanted) as img: of = img.width / img.height
+        ratio = lambda s: int(s.split(":")[0]) / int(s.split(":")[1])
+        wanted = min(shapes or ["1:1"], key=lambda s: abs(ratio(s) / of - 1))
+        if abs(ratio(wanted) / of - 1) > .02: raise Refused(f"mannequin: {img.width} x {img.height} is no shape {job['model']} makes: {', '.join(shapes or ['1:1'])}")
+    if wanted not in (shapes or ["1:1"]): raise Refused(f"{job['model']} makes these shapes: {', '.join(shapes or ['1:1'])}")
+    return wanted if shapes else "auto"  # Without a list the size itself is square.
 
 
 def _nobody_elses(studio, unit, step, sha):
     """One body, one hero, one step. The same picture under another name would open a second set of tries."""
     for other in studio.units():
-        for line in studio.ledger(other).entries().values():
+        for line in studio.lines(other).values():
             if line.get("mannequin") == sha and (other, key(line.get("step"))) != (unit, key(step)): raise Refused(f"mannequin of {unit} {step}: the same picture was used for {other} {line.get('step')}. Each picture has a body of its own")
 
 
@@ -179,9 +195,8 @@ def _references(studio, job, before, shows, files):
         signs = not_refused(root, path, sha, "reference")
         copies = list(_copied_from(root, about))
         for source, its_sha in copies: not_refused(root, source, its_sha, f"reference, cut out of another picture ({name})")
-        if any((signs == s).all() for s in seen): raise Refused(f"reference: {name} goes along twice")
+        if any((signs[0] == s[0]).all() for s in seen): raise Refused(f"reference: {name} goes along twice")
         seen.append(signs)
-        now = verdict.decide(root, (root / name).parent / "asset.json")
         files += [path, *(f"{path.rsplit('/', 1)[0]}/{n}" for n in ("asset.json", "verdict.json"))]
         if about.get("kind") == "paint" and about["stage"] == "draft" and about["step"] == step:
             if job["stage"] != "final": raise Refused(f"reference: {name} is a draft of this picture. It goes along to the final only, never to another draft")
@@ -190,6 +205,7 @@ def _references(studio, job, before, shows, files):
             sources = [(path, about), *((p, record.read((root / p).parent / "asset.json")) for p, _ in copies)]
             if sha in finals or _alike(signs, final_signs) or any(step_of(p, a) == step for p, a in sources): raise Refused(f"reference: {name} is a finished picture of {step}. A finished picture is never painted again as a whole (north star, step 6). Start from the mannequin and the hero's other pictures")
             heroes.append((path, sha))
+        now = verdict.decide(root, (root / name).parent / "asset.json")
         if now["state"] != "passed": raise Refused(f"reference: {name} has not passed: {'refused for ' + ', '.join(now['nos']) if now['nos'] else 'the person has not answered ' + ', '.join(now['open'])}. No picture with a fault goes along (north star, step 2)")
     low, high = NORTH["pictures_of_the_hero"]
     if shows == "figure" and not low <= len(heroes) <= high: raise Refused(f"references: {low} to {high} pictures of the hero go along, this job names {len(heroes)}")

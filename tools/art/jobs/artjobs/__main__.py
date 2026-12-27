@@ -1,4 +1,5 @@
 """Art jobs: a job file in, one picture or clip and its asset.json out. The kinds of jobs are in README.md.
+Bought is only by docs/ART_NORTH_STAR.md: a job of the kind "paint". Every other kind runs with --pretend.
 
   check  <job.json>             what a paid run would do and cost. Sends nothing
   run    <job.json> --pretend   the whole way with a pretend provider. Free, needs no key
@@ -6,6 +7,9 @@
   resume <job.json>             fetches a clip that was paid but did not come back in time
   close  <job.json> --why ...   ends a request the provider has lost. It stays counted as paid and as a try
   cancel <job.json>             asks the provider to stop. It stays counted as paid until a bill says otherwise
+  verdict <asset.json>          what follows from what was seen. With --seen <file>: writes down what the observers saw, once
+  ask    <asset.json> --into .. cuts out each part, enlarged, and names the questions for the person
+  answer <asset.json> ...       writes down the person's answer to one question
   still  ...                    takes a picture into art-src/ with its papers
   frame  <clip's asset.json>    takes one frame out of a clip, as a guide for a pose
   review <asset.json> ...       approves or rejects, by the founder or a reviewer
@@ -21,7 +25,8 @@ import sys
 import traceback
 from pathlib import Path
 
-from . import JOBS, PROJECT, SETTINGS, Refused, guard, keys, record, stills
+from . import JOBS, PROJECT, SETTINGS, Refused, guard, keys, record, stills, verdict
+from .brief import NORTH
 from .demo import poses
 from .job import JobFailed, Studio, load
 from .pretend import draw_still
@@ -39,11 +44,21 @@ def demo(root):
 
 
 def show(out, about):
-    cost = about["cost"]
-    print(f"done: {out / about['file']['name']}\ntry {about['try']} of {SETTINGS['limits']['tries_trial' if 'trial' in about else 'tries']}, {cost['usd']:.3f} USD ({cost['state']}){', pretend' if about['pretend'] else ''}\nnext: run.sh review {out / 'asset.json'}")
+    cost, paint = about["cost"], about["kind"] == "paint"
+    most = NORTH["limits"][about["stage"]] if paint else SETTINGS["limits"]["tries_trial" if "trial" in about else "tries"]
+    print(f"done: {out / about['file']['name']}\ntry {about['try']} of {most}, {cost['usd']:.3f} USD ({cost['state']}){', pretend' if about['pretend'] else ''}\nnext: run.sh {'verdict' if paint else 'review'} {out / 'asset.json'}")
 
 
     for words in about.get("look_here", ()): print(f"look here: {words}")
+
+
+def told(now, asked):
+    """What decide() says, for a person."""
+    print(f"{now['state']}{': ' + ', '.join(now['nos']) if now['nos'] else ''}")
+    for part, (word, why) in now["rules"].items(): print(f"  {part}: {word} ({why})")
+    for part, says in now["person"].items(): print(f"  {part}: the person says {says}")
+    for part in now["open"]: print(f"  open: {part}: {asked.get(part, part)}")
+    if now["mend"]: print(f"may be repaired, once: {', '.join(now['mend'])}")
 
 
 def main(words):
@@ -59,6 +74,17 @@ def main(words):
             how.add_argument("--send", action="store_true")
         else: c.add_argument("--pretend", action="store_true")
         if name == "close": c.add_argument("--why", required=True)
+    c = sub.add_parser("verdict")
+    c.add_argument("paper", type=Path)
+    c.add_argument("--seen", type=Path, help="a file with boxes and seen, and shows for a picture without a brief (README)")
+    c = sub.add_parser("ask")
+    c.add_argument("paper", type=Path)
+    c.add_argument("--into", type=Path, required=True)
+    c = sub.add_parser("answer")
+    c.add_argument("paper", type=Path)
+    c.add_argument("--question", required=True)
+    c.add_argument("--says", choices=("yes", "no"), required=True)
+    c.add_argument("--on", required=True, help="the day of the answer, 2026-12-31")
     c = sub.add_parser("still")
     for name in ("unit", "name", "file", "tool", "model", "prompt-file", "terms-page", "terms-read-on"): c.add_argument("--" + name, required=True)
     c.add_argument("--usd", type=float, required=True)
@@ -92,6 +118,18 @@ def main(words):
         out, about = studio.close(job, a.why) if a.what == "close" else getattr(studio, a.what)(job)
         if about["file"]: show(out, about)
         else: print(f"closed as {about['outcome']}: {out / 'asset.json'}")
+    elif a.what in ("verdict", "ask", "answer"):
+        paper = a.paper.resolve()
+        if a.what == "ask":
+            for part, file in verdict.show(root, paper, a.into).items(): print(f"open: {part}: {file}")
+        elif a.what == "answer": verdict.answer(root, paper, a.question, a.says, a.on)
+        elif a.seen:
+            try: seen = json.loads(a.seen.read_text(encoding="utf-8"))
+            except (OSError, ValueError): raise Refused(f"{a.seen} cannot be read") from None
+            if not isinstance(seen, dict) or not {"boxes", "seen"} <= set(seen) <= {"boxes", "seen", "shows"}: raise Refused(f"{a.seen} holds boxes and seen, and shows for a picture without a brief. Nothing else: a verdict is not typed in")
+            verdict.write(root, paper, seen["boxes"], seen["seen"], seen.get("shows"))
+        now = verdict.decide(root, paper)
+        told(now, now["asked"])
     elif a.what == "still":
         print(stills.add(root, a.unit, a.name, Path(a.file), a.tool, a.model, Path(a.prompt_file).read_text(encoding="utf-8").strip(), a.terms_page, a.terms_read_on, a.usd, a.reference))
     elif a.what == "frame": print(stills.frame(root, a.paper.resolve(), a.number, a.name))

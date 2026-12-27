@@ -39,7 +39,7 @@ def figure(**more):
 def drawn(seed=0, hue="blue", grey=False, size=SIZE):
     """A stand-in figure. Another seed is another drawing: another body, hair and ground."""
     dice = np.random.RandomState(seed + 1)
-    img = Image.fromarray(dice.randint(60, 200, (9, 9, 3), np.uint8)).resize((SIZE, SIZE), Image.Resampling.NEAREST)
+    img = Image.fromarray(dice.randint(60, 200, (9, 9, 3), np.uint8)).resize((SIZE, SIZE), Image.Resampling.BICUBIC)
     pen = ImageDraw.Draw(img)
     x = int(dice.randint(-20, 20))
     pen.rectangle((190 + x, 170, 320 + x, 511), (120, 40, 50)); pen.ellipse((180, 40, 330, 180), (236, 196, 160))
@@ -72,7 +72,7 @@ def pages(url):
     """The pages of the seller, as they said it on the day we read them."""
     want, model = SETTINGS["terms"], next((m for m in models.MODELS if m in url or m.replace("/", "%2F") in url), None)
     if "endpoint_id=" in url: return json.dumps({"models": [{"endpoint_id": model, "metadata": {"license_type": "commercial", "status": "active"}}]}).encode()
-    if model: return json.dumps(json.dumps({"modelUrl": f"https://fal.run/{model}", "pricingInfoOverride": SETTINGS["prices"]["texts"][model]}, separators=(",", ":"))).encode()
+    if model: return ('"modelUrl":"https://fal.run/%s","pricingInfoOverride":"%s"' % (model, SETTINGS["prices"]["texts"][model])).replace('"', '\\"').encode()
     return f"<p>Last Updated: {want['provider_page_read']}</p>".encode() if "terms" in url else want["licence_sentence"].encode()
 
 
@@ -163,7 +163,8 @@ class World(unittest.TestCase):
     def ask(self, paper, **no):
         from artjobs import verdict
         now = verdict.decide(self.root, paper)
-        for q in now["asked"]: now = verdict.answer(self.root, paper, q, no.get(q, "yes"), "2026-12-27")
+        for q in now["asked"]:
+            if not now["nos"]: now = verdict.answer(self.root, paper, q, no.get(q, "yes"), "2026-12-27")
         return now
 
     def judge(self, paper, shows=None):

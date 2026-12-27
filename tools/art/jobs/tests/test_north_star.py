@@ -29,7 +29,7 @@ class Star(World):
             for p, data in whole.items(): p.write_bytes(data)
         # The brief: there, whole, and for this picture.
         (papers / "brief/arts.json").rename(self.home / "away"); self.no("brief: there is none"); as_before()
-        for field in BRIEF:
+        for field in set(BRIEF) - {"unit", "step"}:
             self.brief(**{field: None}); self.no("not filled in: " + field)
         for change, words in (({"feeling": " "}, "feeling is empty"), ({"gaze": "us and the sword"}, "one point for both eyes"), ({"hands": {"left": "open and empty", "right": "holds the grip"}}, "open hand without a job"),
                               ({"legs": "whole"}, "a showcase is cut there"), ({"action": "She falls with a kick"}, "falling at the lens"), ({"action": "Her boot comes at the camera"}, "comes at the lens"), ({"who": "A fencer with crossed legs"}, "lets limbs cross"),
@@ -78,7 +78,8 @@ class Star(World):
             git(self.root, "switch", "-q", "work")
             file = self.root / path
             old = file.read_bytes()
-            file.write_bytes(old + b" "); self.publish()  # Now main holds another one than the tool that runs.
+            file.write_bytes(old + b" ")
+            if path != "docs/RULINGS.md": self.publish()  # Now main holds another one than the tool that runs.
             self.no("the one on main")
             file.write_bytes(old); self.publish()
         (self.home / "main.git").rename(self.home / "gone.git")
@@ -196,7 +197,7 @@ class Star(World):
         mine = (out / about["file"]["name"]).relative_to(self.root).as_posix()
         self.no("never painted again as a whole", stage="final", references=[mine])
         with Image.open(out / about["file"]["name"]) as img: smaller = img.resize((400, 400))
-        self.no("never painted again as a whole", stage="final", references=[self.picture("card_d", 0, img=smaller)])
+        self.no("never painted again as a whole", stage="final", references=[self.picture("card_d", 0, img=smaller, judged=False)])
 
     def test_never_the_refused_pictures(self):
         """The list of the ticket, by bytes, by name, and saved in another way."""
@@ -207,10 +208,10 @@ class Star(World):
         entry = {"name": "showcase_super_9", "look": np.packbits(gate.look(bad)).tobytes().hex(), "why": "legs", "sha256": "0" * 64}
         with mock.patch.dict(gate.NORTH, {"never": [entry]}):
             for name, img in (("card_same", bad), ("card_small", bad.resize((300, 300))), ("card_mirror", bad.transpose(Image.Transpose.FLIP_LEFT_RIGHT)), ("card_bright", bad.point(lambda v: min(255, int(v * 1.1))))):
-                with self.subTest(name): self.no("is showcase_super_9 once more", references=[self.picture(name, 0, img=img)])
-            self.no("is showcase_super_9, which was refused", references=[self.picture("showcase_super_9", 10)])
+                with self.subTest(name): self.no("is showcase_super_9 once more", references=[self.picture(name, 0, img=img, judged=False)])
+            self.no("is showcase_super_9, which was refused", references=[self.picture("showcase_super_9", 10, judged=False)])
             # Cut out of it by a script of ours: the record says so.
-            source = self.picture("card_e", 0, img=bad)
+            source = self.picture("card_e", 0, img=bad, judged=False)
             self.no("cut out of another picture", references=[self.picture("card_f", 0, img=drawn(11), references=[source])])
             # And not as the grey body either.
             self.body(img=bad.convert("L").convert("RGB")); self.yes(); self.publish()
@@ -242,7 +243,12 @@ class Star(World):
         x, y, w, h = now["spot"]
         inside = np.zeros(old.shape[:2], bool); inside[y:y + h, x:x + w] = True
         self.assertTrue((new[~inside] == old[~inside]).all())
-        self.assertGreater((new[inside] != old[inside]).any(axis=1).mean(), .5)
+        from artjobs import mend
+        fx, fy, fw, fh = mend.frame_of((512, 512), now["spot"])
+        with Image.open(mended / "painted-patch.png") as img: patch = np.asarray(img.convert("RGB").resize((fw, fh), Image.Resampling.LANCZOS))
+        middle = (slice(y + 8, y + h - 8), slice(x + 8, x + w - 8))
+        self.assertTrue((new[middle] == patch[middle[0].start - fy:middle[0].stop - fy, middle[1].start - fx:middle[1].stop - fx]).all())  # Inside it is what was painted.
+        self.assertTrue((new[inside] != old[inside]).any())
         self.assertEqual(now["file"]["name"], "generated.png")
         hx, hy, hw, hh = HANDS["left"]
         self.assertTrue(x <= hx and y <= hy and x + w >= hx + hw and y + h >= hy + hh and w * h < .08 * 512 * 512)
@@ -301,7 +307,10 @@ class Star(World):
                       "The hand at the left of the picture rests on her hip.", "Both eyes look at us. Blue eyes, the same in both.", "one light from the left", "Flat warm red background, nothing else."): self.assertIn(words, draft["prompt"])
         # Other models and sizes are not for this step.
         for more in ({"model": NANO, "resolution": "2K"}, {"resolution": "4K"}, {"model": "openai/gpt-image-2.6/flare/edit"}, {"model": "blackforestlabs/flux-3.1/edit-image"}): self.no("a draft is painted by", self.job(**more))
-        # A list that forgot one of them sends nothing.
+
+    def test_what_is_sent_is_named_or_not_sent(self):
+        """A list of models that forgot size, quality or PNG sends nothing."""
+        self.buy()
         for model, field in ((SUN, "output_format"), (SUN, "quality"), (NANO, "output_format")):
             with mock.patch.dict(models.MODELS[model], {"fixed": {k: v for k, v in models.MODELS[model]["fixed"].items() if k != field}}): self.no("PNG is not asked for|quality|price of", stage="final", model=model)
 

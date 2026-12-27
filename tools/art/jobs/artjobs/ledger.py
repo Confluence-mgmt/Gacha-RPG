@@ -24,14 +24,15 @@ TORN = b"#torn"
 
 
 class Ledger:
-    def __init__(self, folder):
-        self.folder, self.path = folder, folder / "ledger.jsonl"
+    def __init__(self, folder, data=None):
+        """data: a ledger that is only read, from another work folder or from git."""
+        self.folder, self.path, self.data = folder, folder / "ledger.jsonl", data
 
     # ---- reading
 
     def _lines(self):
         """The objects in the file. Only a last line that a crash cut off may be unreadable: it never took effect."""
-        try: data = self.path.read_bytes()
+        try: data = self.path.read_bytes() if self.data is None else self.data
         except FileNotFoundError: return []
         rows = data.split(b"\n")
         found = []
