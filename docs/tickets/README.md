@@ -75,7 +75,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-067 | A battle uses everything the player has | serial | T-045, T-047, T-052, T-055, T-058, T-060 | merged |
 | T-068 | Limits for reading and for stuck changes | serial | T-065 | merged |
 | T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067, T-075, T-085, T-087, T-088 | todo |
-| T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069 | todo |
+| T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069, T-133 | todo |
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | todo |
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
@@ -133,3 +133,11 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-125 | The web page for deleting an account | serial | T-009, T-118, T-124 | todo |
 | T-126 | Age signals of the stores | serial | T-109, T-122, T-123 | todo |
 | T-127 | Open the shop | serial | T-112, T-115, T-122, T-123, T-124, T-125, T-126 | todo |
+| T-128 | Words for effects that the fight already knows | serial | none | todo |
+| T-129 | Effects with a condition | serial | T-128 | todo |
+| T-130 | Things that happen by themselves | serial | T-129 | todo |
+| T-131 | The burning state | serial | T-130 | todo |
+| T-132 | Faster items | serial | T-131 | todo |
+| T-133 | Strength that grows | serial | T-132 | todo |
+| T-134 | The kits of the first ten units | serial | T-128, T-129, T-130, T-131, T-132, T-133 | todo |
+| T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
