@@ -7,7 +7,7 @@ SIDE = 720       # one half of a sheet. Wider sheets would be made smaller again
 WHOLE = 1500     # the longest side of a whole figure
 GAP = 24
 GROUND = (128, 128, 128)
-VIEWS = ("eyes", "hand", "leg", "figure")
+VIEWS = ("eyes", "hand", "leg", "arm", "figure")
 
 
 def cut(pic, box, side=SIDE):
@@ -39,12 +39,21 @@ def box_of(places, view, where):
     return found["box"] if view == "eyes" else found
 
 
+def arm_frame(joints):
+    """The box round an arm, from the joints of the mannequin, and how much it is enlarged. It is the same whatever the painted arm does."""
+    xs, ys = zip(*joints)
+    side = round(max(max(xs) - min(xs), max(ys) - min(ys)) * 1.9)
+    return [round((max(xs) + min(xs) - side) / 2), round((max(ys) + min(ys) - side) / 2), side, side], 1000 / side
+
+
 def view(pic, places, name, where, measure_pic, measure_places):
     """One sheet. A leg has no measure: the measure is cut at the thigh."""
     if name == "figure":
         whole = Image.fromarray(pic)
         whole.thumbnail((WHOLE, WHOLE), Image.Resampling.LANCZOS)
         return np.asarray(whole)
+    if name == "arm":
+        return np.asarray(cut(pic, arm_frame(box_of(places, name, where))[0], 1000))
     part = cut(pic, box_of(places, name, where), 1000 if name == "leg" else SIDE)
     if name == "leg":
         return np.asarray(part)
@@ -54,7 +63,7 @@ def view(pic, places, name, where, measure_pic, measure_places):
 def all_of(pic, places, measure_pic, measure_places):
     """Every sheet that the boxes allow: name -> picture."""
     out = {"figure": view(pic, places, "figure", None, measure_pic, measure_places)}
-    for name in ("eyes", "hand", "leg"):
+    for name in ("eyes", "hand", "leg", "arm"):
         for where in places.get(name, {}):
             out[f"{name}_{where}"] = view(pic, places, name, where, measure_pic, measure_places)
     return out

@@ -66,9 +66,16 @@ def do_exam(args):
 
 
 def do_score(args):
-    replies = {p.stem: exam.reply(p.read_text(encoding="utf-8")) for p in pathlib.Path(args.answers).iterdir() if p.is_file()}
-    note = json.loads(pathlib.Path(args.key).read_text(encoding="utf-8"))
-    result = exam.score(note, replies, pictures.read("faults.json"), pictures.read("parts.json"), pictures.read("rules.json"))
+    if args.kept:
+        result = exam.kept(args.kept)
+    elif args.key and args.answers:
+        replies = {p.stem: exam.reply(p.read_text(encoding="utf-8")) for p in pathlib.Path(args.answers).iterdir() if p.is_file()}
+        note = json.loads(pathlib.Path(args.key).read_text(encoding="utf-8"))
+        result = exam.score(note, replies, pictures.read("faults.json"), pictures.read("parts.json"), pictures.read("rules.json"))
+        if args.keep:
+            exam.keep(args.keep, note, replies)
+    else:
+        raise pictures.Wrong("say which exam: --kept exams/1, or --key and --answers")
     if args.rows:
         for row in result["rows"]:
             print(json.dumps(row))
@@ -106,8 +113,10 @@ def main():
     p.add_argument("--key", required=True, help="a file outside of --out")
     p.add_argument("--seed", type=int, required=True)
     p = command("score", do_score, "scores the answers, one file for each observer, by the fixed rules")
-    p.add_argument("--key", required=True)
-    p.add_argument("--answers", required=True, help="a folder with observer-01.txt and so on")
+    p.add_argument("--key")
+    p.add_argument("--answers", help="a folder with observer-01.txt and so on")
+    p.add_argument("--keep", help="also lays the whole exam into this folder, as exams/1 is")
+    p.add_argument("--kept", help="scores an exam again that lies in the repo, such as exams/1")
     p.add_argument("--rows", action="store_true", help="also every single answer")
     args = top.parse_args()
     try:

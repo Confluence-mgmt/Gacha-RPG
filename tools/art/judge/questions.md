@@ -28,6 +28,12 @@ The picture shows a leg from the hip or thigh down. If there are two, answer for
 
 {"thigh": a point in the middle of the thigh, "knee": the point of the knee, "ankle": the point of the ankle, "knee_is": "seen" if the drawing itself shows where the knee is (a kneecap, a guard over the knee, folds behind it), or "guessed" if you only work it out from the length or direction of the leg, "knee_by": what in the drawing shows the knee, in a few words, or null}
 
+## arm
+
+The picture shows one arm of a figure, enlarged; the line below says which, if there are two. Go to each joint in turn and look at it by itself before you write it down. Under cloth or armour: the middle of where the joint must lie, by the folds and the outline.
+
+{"shoulder": the middle of the shoulder joint, where the upper arm turns, "elbow": the middle of the elbow, "wrist": the middle of the wrist, where the hand begins}
+
 ## figure
 
 The picture shows a whole figure. Answer:

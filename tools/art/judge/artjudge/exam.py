@@ -8,7 +8,7 @@ MOST = 6        # sheets for one observer: somebody who looks at many looks at n
 def items(faults, exam):
     """Every question of the exam once. A sound twin that would be the same sheet for two faults is asked once."""
     out = [{"id": f["id"], "picture": f["picture"], "fault": f["id"], "kind": f["kind"], "view": f["view"],
-            "where": f["where"] if f["view"] in ("hand", "leg") else None, "group": "planted"} for f in faults]
+            "where": f["where"] if f["view"] in ("hand", "leg", "arm") else None, "group": "planted"} for f in faults]
     seen = set()
     twins = [{"picture": i["picture"], "view": i["view"], "where": i["where"]} for i in out]
     for one in twins + exam["sound"]:
@@ -23,14 +23,16 @@ def items(faults, exam):
 
 
 def sheets(items, faults):
-    """What is laid before an observer. Each eye is asked alone, and an eye that is the same in both twins is asked once."""
+    """What is laid before an observer. Each eye is asked alone, and an eye that is the same in both twins is asked once.
+    An arm goes to two observers, because a joint under cloth is read by feel; their mean counts."""
     spot = {f["id"]: f["where"] for f in faults}
     out = {}
     for item in items:
         for where in ("left", "right") if item["view"] == "eyes" else (item["where"],):
             fault = item["fault"] if item["view"] != "eyes" or spot.get(item["fault"]) == where else None
             key = (item["picture"], fault, item["view"], where)
-            out.setdefault(key, {"picture": item["picture"], "fault": fault, "view": item["view"], "where": where, "items": []})["items"].append(item["id"])
+            for copy in (1, 2) if item["view"] == "arm" else (1,):
+                out.setdefault((*key, copy), {"picture": item["picture"], "fault": fault, "view": item["view"], "where": where, "items": []})["items"].append(item["id"])
     return list(out.values())
 
 
@@ -38,7 +40,7 @@ def deal(sheets, family, seed, most=MOST):
     """Gives the sheets to observers: nobody gets two of one family, so no twins, no picture and its descendants, no two eyes of a face."""
     dice = random.Random(seed)
     hands = []
-    for views in (("eyes",), ("hand", "leg"), ("figure",)):
+    for views in (("eyes",), ("hand", "leg"), ("arm",), ("figure",)):
         mine = [s for s in sheets if s["view"] in views]
         dice.shuffle(mine)
         count = {}
@@ -60,8 +62,8 @@ def deal(sheets, family, seed, most=MOST):
     return hands
 
 
-def sections():
-    text = (pictures.HERE / "questions.md").read_text(encoding="utf-8")
+def sections(file="questions.md"):
+    text = (pictures.HERE / file).read_text(encoding="utf-8")
     found = re.split(r"^## (\w+)\n", text, flags=re.M)
     return {name: body.strip() for name, body in zip(found[1::2], found[2::2])}
 
@@ -75,6 +77,8 @@ def words(folder, names, places):
         if not mine:
             continue
         out.append(f"For {', '.join(mine)}:\n\n{asked[view]}")
+        if view == "arm":
+            out.append("\n".join(f"In {n}: the arm further to the {names[n]['where']}" for n in mine))
         if view == "figure":
             for n in mine:
                 things = places.get(names[n]["picture"], {}).get("things", {})
@@ -119,8 +123,35 @@ def build(folder, key, seed):
             limits = {"between_eyes": rule["no_over"], "card_look": rule["card_look"], "card_no": rule["card_no"]}
             note["hue"][item["id"]] = script.eyes(pic, eyes["left"]["iris"], eyes["right"]["iris"], limits=limits)
     key.parent.mkdir(parents=True, exist_ok=True)
-    key.write_text(json.dumps(note, indent=1) + "\n", encoding="utf-8")
+    key.write_text(small(note), encoding="utf-8")
     return note
+
+
+def small(note):
+    """The key with one line for each thing, to be kept in exams/."""
+    line = lambda x: json.dumps(x, separators=(",", ":"), ensure_ascii=False)
+    block = lambda d: "{\n" + ",\n".join(f'"{k}":{line(v)}' for k, v in d.items()) + "\n}"
+    return ('{"seed":' + str(note["seed"]) + ',\n"items":[\n' + ",\n".join(map(line, note["items"])) + '\n],\n"observers":{\n'
+            + ",\n".join(f'"{o}":{block(names)}' for o, names in note["observers"].items()) + '\n},\n"hue":' + block(note["hue"]) + "}\n")
+
+
+def kept(folder):
+    """An exam that was held, as it lies in exams/<n>: its own faults, rules, key and answers. Scored again without any picture."""
+    folder = pathlib.Path(folder)
+    note, replies, faults, places, rules = (json.loads((folder / f"{n}.json").read_text(encoding="utf-8")) for n in ("key", "answers", "faults", "parts", "rules"))
+    return score(note, replies, faults, places, rules)
+
+
+def keep(folder, note, replies):
+    """Lays an exam that was held into the repo, with everything that decided it."""
+    folder = pathlib.Path(folder)
+    folder.mkdir(parents=True)
+    for name in ("faults.json", "planted.json", "exam.json", "rules.json", "questions.md", "parts.json"):
+        (folder / name).write_text((pictures.HERE / name).read_text(encoding="utf-8"), encoding="utf-8")
+    (folder / "key.json").write_text(small(note), encoding="utf-8")
+    line = lambda x: json.dumps(x, separators=(",", ":"), ensure_ascii=False)
+    (folder / "answers.json").write_text("{\n" + ",\n".join(f'"{o}":{{\n' + ",\n".join(f'"{n}":{line(a)}' for n, a in names.items()) + "\n}"
+                                         for o, names in sorted(replies.items())) + "\n}\n", encoding="utf-8")
 
 
 # ---- What decides. Each rule gives "no", "fine" or "unclear" (the observer could not see it), and where.
@@ -139,6 +170,14 @@ def inside(eye):
 
 def gaze(left, right, rule):
     a, b = inside(left), inside(right)
+    # Exam 1 also asked where an eye "looks". The word caught nothing the numbers had not, and made its only false alarm.
+    if "turned" in rule:
+        if a is None or b is None:
+            return "unclear", "an end of an eye was not seen"
+        wide = [eye["opening_right"] - eye["opening_left"] for eye in (left, right)]
+        turned = min(wide) / max(wide) < rule["turned"]
+        limit = rule["no_over_turned"] if turned else rule["no_over"]
+        return ("no" if abs(a - b) > limit else "fine"), f"iris at {a:.0f} and {b:.0f} of 100" + (", face turned away" if turned else "")
     if {left.get("looks"), right.get("looks")} == {"left", "right"}:
         return "no", f"the eyes point apart ({left['looks']}, {right['looks']})"
     if a is None or b is None:
@@ -191,6 +230,22 @@ def forearm(whole, rule):
     return worst, ", ".join(said) + (f"; too long: {', '.join(bad)}" if bad else "")
 
 
+def arm(read, joints, frame, rule):
+    """The whole arm, shoulder to elbow to wrist, against the arm of the mannequin the picture was painted over. The elbow, which is
+    read worst, moves along the arm and so hardly changes the sum. frame: the box and how much it was enlarged."""
+    want = long(joints[0], joints[1]) + long(joints[1], joints[2])
+    got = [(long(a.get("shoulder"), a.get("elbow")) or 0) + (long(a.get("elbow"), a.get("wrist")) or 0) if all(a.get(k) for k in ("shoulder", "elbow", "wrist"))
+           else None for a in read]
+    if None in got:
+        return "unclear", "a joint was not seen"
+    parts_of = [g / frame[1] / want for g in got]
+    mean = sum(parts_of) / len(parts_of)
+    said = f"{mean:.2f} of the mannequin's arm (read as {', '.join(f'{p:.2f}' for p in parts_of)})"
+    if max(parts_of) - min(parts_of) > rule["apart"]:
+        return "unclear", said + ", the readings are too far apart"
+    return ("no" if abs(mean - 1) > rule["no_over"] else "fine"), said + ("; too long" if mean > 1 + rule["no_over"] else "")
+
+
 def side(whole, things):
     said = whole.get("things") or {}
     off = [f"{k} {said[k]} instead of {t['side']}" for k, t in things.items() if said.get(k) not in (None, t["side"])]
@@ -204,25 +259,32 @@ def judge(item, answers, hue, places, rules):
     if item["view"] == "eyes":
         return {"gaze": gaze(answers["left"], answers["right"], body["gaze"]),
                 "eye_colour": (hue["verdict"], f"{hue['between'] or 0:.0f} degrees apart, seen as {answers['left'].get('colour')} and {answers['right'].get('colour')}")}
+    if item["view"] == "arm":
+        joints = places[item["picture"]]["arm"][item["where"]]
+        return {"arm": arm(answers[item["where"]], joints, parts.arm_frame(joints), body["arm"])}
     whole = answers[item["where"]]
     if item["view"] == "hand":
         return {"fingers": fingers(whole, body["fingers"])}
     if item["view"] == "leg":
         return {"knee": knee(whole, body["knee"])}
-    return {"hand_size": hand_size(whole, body["hand_size"]), "forearm": forearm(whole, body["forearm"]),
+    return {"hand_size": hand_size(whole, body["hand_size"]), **({"forearm": forearm(whole, body["forearm"])} if "forearm" in body else {}),
             "side": side(whole, places.get(item["picture"], {}).get("things", {}))}
 
 
-RULE = {"finger": "fingers"}     # a kind of fault and its rule have the same name, but for this one
+def rule_of(kind, view=None):
+    """A kind of fault and its rule have the same name, but for these. In exam 1 the forearm was still read from the whole figure."""
+    return "arm" if view == "arm" else {"finger": "fingers"}.get(kind, kind)
 
 
 def right_reason(item, said, fault):
     """Found is found only with the rule of its kind, at the right part."""
-    word, why = said[RULE.get(item["kind"], item["kind"])]
+    word, why = said[rule_of(item["kind"], item["view"])]
     if word != "no":
         return False
     if fault and item["kind"] == "hand_size":
         return why.endswith(fault["where"])
+    if item["view"] == "arm":
+        return why.endswith("too long")
     if fault and item["kind"] == "forearm":
         return fault["where"] in why.split("too long:")[1]
     if fault and item["kind"] == "side":
@@ -250,7 +312,10 @@ def score(note, replies, faults, places, rules):
                 missing.append(f"{observer}/{file}")
                 continue
             for item in sheet["items"]:
-                got.setdefault(item, {})[sheet["where"]] = answer
+                if sheet["view"] == "arm":
+                    got.setdefault(item, {}).setdefault(sheet["where"], []).append(answer)
+                else:
+                    got.setdefault(item, {})[sheet["where"]] = answer
     if missing:
         raise pictures.Wrong("no answer for " + ", ".join(missing))
     by_id = {f["id"]: f for f in faults}
@@ -269,11 +334,12 @@ def score(note, replies, faults, places, rules):
 
 def summed(rows, limit):
     planted, sound, refused = ([r for r in rows if r["group"] == g] for g in ("planted", "sound", "refused"))
-    kinds = {}
+    kinds, rule_for = {}, {}
     for r in planted:
         kinds.setdefault(r["kind"], [0, 0])
         kinds[r["kind"]][0] += r["found"]
         kinds[r["kind"]][1] += 1
+        rule_for[r["kind"]] = rule_of(r["kind"], r["view"])
     alarms = [r for r in sound if r["no"]]
     by_rule = {}
     for r in alarms:
@@ -283,6 +349,7 @@ def summed(rows, limit):
            "alarms_by_rule": by_rule, "refused_found": sum(r["found"] for r in refused), "refused": len(refused)}
     out["passed"] = (out["planted"] >= limit["planted"] and out["found"] >= limit["found"] and out["sound"] >= limit["sound"]
                      and out["alarms"] <= limit["alarms"] and out["refused_found"] == out["refused"] > 0)
+    out["alarms_by_kind"] = {k: by_rule.get(r, 0) for k, r in rule_for.items()}
     hit, of = kinds.get("gaze", [0, 0])
     out["gaze_passed"] = of > 0 and hit == of and not by_rule.get("gaze")
     return out
@@ -291,7 +358,7 @@ def summed(rows, limit):
 def table(result):
     lines = ["| Kind of fault | Found | Planted | False alarms of its rule |", "|---|---|---|---|"]
     for kind, (hit, of) in result["kinds"].items():
-        lines.append(f"| {kind.replace('_', ' ')} | {hit} | {of} | {result['alarms_by_rule'].get(RULE.get(kind, kind), 0)} |")
+        lines.append(f"| {kind.replace('_', ' ')} | {hit} | {of} | {result['alarms_by_kind'][kind]} |")
     lines.append(f"| **all** | **{result['found']}** | **{result['planted']}** | **{result['alarms']} of {result['sound']} sound pictures** |")
     lines += ["", f"Refused by the person, found for the right reason: {result['refused_found']} of {result['refused']}.",
               f"Exam {'passed' if result['passed'] else 'NOT passed'}. Gaze apart: {'passed' if result['gaze_passed'] else 'NOT passed'}."]
