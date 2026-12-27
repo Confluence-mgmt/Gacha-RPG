@@ -25,4 +25,4 @@
 
 **Must-hold:** 1, 4
 
-**Notes:** Resolves the conflict between spec 18.2 test 3 and `CHECK (amount >= 0)` without touching a merged migration: the balance of the spec is the wallet minus what is owed. The new table has a history of its own that only grows, and is registered with `AddPlayerTables`. Strict review (R11).
+**Notes:** Resolves the conflict between spec 18.2 test 3 and `CHECK (amount >= 0)` without touching a merged migration: the balance of the spec is the wallet minus what is owed. The new table has a history of its own that only grows, and is registered with `AddPlayerTables`. Strict review (R11). From T-117: `CrystalsOwed` on the card of the other account is always 0; its line in `AccountCards.ReadAsync` belongs to this ticket.

@@ -1,0 +1,73 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "showcase_super",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "783f08a5d0e6eed82066bd7ba86c9225fd7231a21361a5610660a70667dbb3b8",
+    "bytes": 7035754
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 shows the hero, a grown woman of 27. Paint the same woman in a new picture: the same face with large green eyes, freckles and strong brows, the same copper red curls to the shoulder, the same ivory white long coat with gold edges and scarlet lining, scarlet and black jacket closed up to the neck, wide belt, black trousers, black boots with gold tips and one black and gold shoulder plate. The same manner: polished anime illustration, clean flowing dark line art, sharp cel shading with a few soft painted gradients, clean saturated colors, crisp highlights in eyes, hair and metal. New are only pose, camera, light and place. The third and mightiest picture of three: her final form. The power inside her has broken out and changed her, yet the face is surely hers. Extreme camera from far below with a wide angle, as seen from the street of a city: she comes down out of the sky toward us, gigantic. Nearest to us and very large her open left hand with spread fingers reaching at us at the lower left, and one bent knee and boot; then her body, turned, then her face above, looking down at us, proud and merciless with a slight smile. Her whole figure is inside the picture and in its middle. Her right arm is thrown back high and holds the sword above and behind her: the clay shell is gone for ever, the blade is now pure white gold fire, twice as long as before, a burning pillar that runs in a steep diagonal out of the upper right corner. Only gold guard and black grip are still metal. Her long red curls have turned into living flame that streams upward, deep red at the root, gold, then white at the tips. Her eyes glow bright green with a white hot ring and leave a short trail of light. Fine cracks of golden light run over her cheek, neck and the reaching hand like the cracks in the clay. Her long white coat burns from its hem and has become two colossal wings of ember feathers and burning cloth, white and gold near her, scarlet at the ends, spread from the left edge of the picture to the right edge and beyond. She is fully clothed: jacket closed to the neck, trousers, boots, the shoulder plate glowing at its edges. Behind and below her a night city: eleven tall slender stone towers stand in a wide ring and all lean in toward her by the wide angle, each one burning at its top. The black sky behind her breaks like dark glass into huge sharp shards with white gold light in the cracks. Broken stones float upward. Light: she herself is the brightest thing, white gold, everything behind her nearly black, deep violet and dark crimson, so that wings, blade and body are one clear giant shape. Bright does not mean washed out: face, hand and clothes keep their full colors and dark lines. The lowest sixth of the picture is dark ground and smoke. Correct hands with five fingers. One person only, one sword only, no writing, no letters, no frame.",
+  "date": "2026-12-27T06:38:11Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/key_2b/level-0-1/generated.png",
+      "sha256": "f0232d50779d194bde9ede0542a1f8c62aaeb238019190b0a24d0e3afdd6e504"
+    }
+  ],
+  "request_id": "01a2b638-96dc-75b3-a4df-19bd9104da7a",
+  "reservation": "405a2cc18d394a0e8ccbca6ccabcf412",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.092792043,
+    "state": "reported",
+    "estimate_usd": 0.6447,
+    "basis": "at most 2879 tokens text_in, 1120 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

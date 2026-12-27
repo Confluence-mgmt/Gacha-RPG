@@ -15,6 +15,6 @@ ran() {
 timed() {
   local trx; trx=$(mktemp -d)
   (ran 'Passed! .*Passed: +[1-9]' "$@" --logger 'console;verbosity=minimal' --logger "trx;LogFileName=$trx/run.trx") || { rm -rf "$trx"; return 1; }
-  python3 -I scripts/slowest.py "$trx/run.trx" 40
+  python3 -I scripts/slowest.py "$trx/run.trx" 40 || true # only to read: it decides nothing
   rm -rf "$trx"
 }

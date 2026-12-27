@@ -24,4 +24,4 @@
 
 **Must-hold:** 1, 5
 
-**Notes:** Done before T-124 and before real client ids are set. Names of tables and calls are the builder's.
+**Notes:** Done before T-124 and before real client ids are set. Names of tables and calls are the builder's. From T-117: if an unlinked login still opens its account, `LinkDesk.OwnerAsync` and `LinksAsync` must say so, or `Look` answers "no account".

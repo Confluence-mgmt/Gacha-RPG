@@ -67,6 +67,7 @@ public sealed class ComfortFeature : IFeature
 - Both sides of `Assert.AreEqual` with tuples need the same kinds of numbers: Unity's NUnit never finds `(1, 2)` and `(1L, 2)` the same. `Dotnet/Tests/Assert.cs`
   compares them as Unity does, so such a test is red here too. It does not see: `Within` on tuples, `Has.Property(...).EqualTo(tuple)`,
   `IsNotEmpty(null)`, `IsOrdered` with nulls, `AllItemsAreUnique` and `Assert.That(() => tuple, ...)`. There the two can still differ.
+  And a variable of the type `ActualValueDelegate<int>` in `Assert.That` is always red here: it is compared itself and not what it returns. Write the lambda there.
 - dotnet builds all features as one assembly, Unity one per `.asmdef`. `Dotnet/Tests/AssemblyWallsTests.cs` therefore compiles every
   `.asmdef` of `Assets` by itself: an `internal` of another one, or a type of one that is not under `references`, is red with file, line and
   what to do. In the `Logic` folders it reports every error of the compiler, against .NET Standard 2.1 as in Unity. In the files that need Unity it reports only what is surely ours,
@@ -121,7 +122,8 @@ When a test hangs, the log has the stacks of all threads and the C# methods of t
 (`Assets/Editor/Tests/SaysWhichTest.cs`) and the last 150 lines. Then the others run again without it, three times at most, and the run is red.
 Unity itself can hang before the first test (run 52031110486): the main thread waited for ever on its way into the empty scene of the test runner.
 Mono had stopped the other threads to clean up its memory, and Unity's own cleaning up was just then asking Mono for something. `unity-tests.sh` sees that after 2 minutes, writes the stacks and starts
-it once more. Only a second time is red.
+it once more, with a yellow warning on the page of the run. Only a second time is red.
+When the download of Unity breaks off or stands still for a minute, `ci/install-unity.sh` begins it again, three times at most (run 52049587418).
 
 ### Pictures of every screen
 

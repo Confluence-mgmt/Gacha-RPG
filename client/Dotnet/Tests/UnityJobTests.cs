@@ -432,6 +432,95 @@ namespace Game.Client.Tests
         }
 
         /// <summary>
+        /// Run 52049587418 was red after 17 s: the server ended the transfer in the middle (curl 18), and curl begins nothing again that it has handed on
+        /// already. breaks: how many transfers break, how: with which number of curl. What the server refuses, or a wrong file, is not asked for again.
+        /// </summary>
+        [TestCase(1, 18, true, 0, 2)]
+        [TestCase(2, 56, true, 0, 3)]
+        [TestCase(9, 18, true, 1, 3)]
+        [TestCase(9, 22, true, 1, 1)]
+        [TestCase(0, 0, false, 1, 1)]
+        [TestCase(1, 18, false, 1, 2)]
+        public void ABrokenTransferIsBegunAgain(int breaks, int how, bool rightSum, int code, int transfers)
+        {
+            var run = Install($"if [ $(wc -l < transfers) -le {breaks} ]; then [ {how} = 22 ] || head -c 150000 unity.tar.xz; exit {how}; fi\ncat unity.tar.xz", rightSum: rightSum);
+            Assert.AreEqual(code, run.Code, run.Text);
+            Assert.AreEqual(transfers, run.Transfers.Length, run.Text);
+            if (code == 0) Assert.IsTrue(run.IsWhole);
+            else StringAssert.Contains(rightSum ? $"install-unity: the transfer failed, curl ended with {how}" : "install-unity: wrong checksum", run.Text);
+        }
+
+        /// <summary>
+        /// A transfer that stands still ends too: curl gives up with 28. Never with its own --retry beside it: that begins again into the same pipe, and
+        /// what arrives is the first part twice (tried with curl 8.5). So what --retry was for, a server that is busy, is asked again here as well.
+        /// </summary>
+        [TestCase(28, "000", 0, 2)]
+        [TestCase(22, "503", 0, 2)]
+        [TestCase(22, "429", 0, 2)]
+        [TestCase(22, "404", 1, 1)]
+        public void ATransferThatStandsStillIsBegunAgain(int how, string says, int code, int transfers)
+        {
+            var run = Install($@"said=$(sed -n 's/.*%output{{\([^}}]*\)}}%{{http_code}}.*/\1/p' <<< ""$*"")
+if [ $(wc -l < transfers) = 1 ]; then printf {says} > ""$said""; exit {how}; fi
+printf 200 > ""$said""; cat unity.tar.xz");
+            Assert.AreEqual(code, run.Code, run.Text);
+            Assert.AreEqual(transfers, run.Transfers.Length, run.Text);
+            foreach (var call in run.Transfers)
+            {
+                StringAssert.IsMatch(@"--speed-limit [1-9]\d* --speed-time ([1-9]|[1-9]\d|1[01]\d|120) ", call);
+                StringAssert.DoesNotContain("--retry", call);
+            }
+        }
+
+        /// <summary>It reads all, and the disk is full: the checksum is right, and there is no Unity.</summary>
+        [Test]
+        public void AFullDiskIsNoInstall()
+        {
+            var run = Install("cat unity.tar.xz", "cat > /dev/null; exit 2");
+            Assert.AreEqual(1, run.Code, run.Text);
+            StringAssert.Contains("install-unity: could not unpack file://", run.Text);
+        }
+
+        /// <summary>
+        /// The real curl. It says 23 when nobody takes what it brings, and a second transfer would meet the same. Whoever starts the script may have
+        /// told all below it to live on with a broken pipe, as .NET does: then curl brings all of it, and the unpacker alone says that it failed.
+        /// </summary>
+        [TestCase(true, "curl ended with 23")]
+        [TestCase(false, "could not unpack")]
+        public void ADeadUnpackerIsNotTriedAgain(bool pipesBreak, string says)
+        {
+            var run = Install("export PATH=${PATH#*:}; exec curl \"$@\"", "exit 2", size: 1000000, pipesBreak: pipesBreak); // more than the pipes between them hold
+            Assert.AreEqual(1, run.Code, run.Text);
+            StringAssert.Contains(says, run.Text);
+            Assert.AreEqual(1, run.Transfers.Length, run.Text);
+        }
+
+        /// <summary>The real script with a pretend curl, and a pretend tar when unpacks says what it does. Transfers: what curl was asked, line by line.</summary>
+        private static (int Code, string Text, string[] Transfers, bool IsWhole) Install(string curl, string? unpacks = null, bool rightSum = true, int size = 300000, bool pipesBreak = false)
+        {
+            var temp = Directory.CreateTempSubdirectory("client-install-").FullName;
+            try
+            {
+                Directory.CreateDirectory(temp + "/pack/Editor");
+                Directory.CreateDirectory(temp + "/bin");
+                var unity = new byte[size];
+                new Random(1).NextBytes(unity);
+                File.WriteAllBytes(temp + "/pack/Editor/Unity", unity);
+                Assert.AreEqual(0, ClientFolder.Run("tar", "", null, "-cJf", temp + "/unity.tar.xz", "-C", temp + "/pack", ".").Code);
+                File.Copy(Path.Combine(ClientFolder.Path, "ci/install-unity.sh"), temp + "/install-unity.sh");
+                var sum = Convert.ToBase64String(rightSum ? System.Security.Cryptography.MD5.HashData(File.ReadAllBytes(temp + "/unity.tar.xz")) : new byte[16]);
+                File.WriteAllText(temp + "/versions.sh", $"UNITY_BASE=file://{temp}\nUNITY_EDITOR_FILE=unity.tar.xz\nUNITY_EDITOR_MD5='{sum}'\nUNITY_ROOT={temp}/out\n");
+                File.WriteAllText(temp + "/bin/curl", $"#!/usr/bin/env bash\ncd {temp}\necho \"$*\" >> transfers\n{curl}\n");
+                if (unpacks != null) File.WriteAllText(temp + "/bin/tar", $"#!/usr/bin/env bash\n{unpacks}\n");
+                File.WriteAllText(temp + "/bin/sleep", "#!/usr/bin/env bash\nexec /usr/bin/env -i /bin/sleep 0.1\n");
+                foreach (var program in Directory.GetFiles(temp + "/bin")) ClientFolder.Run("chmod", "", null, "+x", program);
+                var (code, text) = ClientFolder.Run("env", "", new() { ["PATH"] = temp + "/bin:" + Environment.GetEnvironmentVariable("PATH") }, pipesBreak ? "--default-signal=PIPE" : "--", "bash", temp + "/install-unity.sh");
+                return (code, text, File.ReadAllLines(temp + "/transfers"), File.Exists(temp + "/out/Editor/Unity") && File.ReadAllBytes(temp + "/out/Editor/Unity").SequenceEqual(unity));
+            }
+            finally { Directory.Delete(temp, true); }
+        }
+
+        /// <summary>
         /// Somebody stops the run while it signs in. That ends only the shell of the step, and Unity goes on signing in behind it: it would take the
         /// licence after it was given back. deaf: it stands still, has the licence already and does not listen. refused: it ends
         /// without one. half: it ends with one and without its file.

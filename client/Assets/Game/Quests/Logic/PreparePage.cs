@@ -88,6 +88,7 @@ namespace Game.Quests
         /// <summary>The free week can end while the page stands there.</summary>
         public override void Tick(float milliseconds)
         {
+            QuestFight.TellOfTheOld(Desk, this);
             if (Stages.IsFree(Desk) == _free) return;
             _free = !_free;
             Show();
