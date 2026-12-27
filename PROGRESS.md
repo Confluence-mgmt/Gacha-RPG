@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T12:30Z | Arena round 2
+Heartbeat: 2026-12-27T12:30Z | T-103 starts
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,6 +28,7 @@ Enough to pick each one up again after a crash.
 | Standing rule since T-152 (merged): only ONE branch buys pictures at a time; a new money ruling names one sum only | orchestrator | - | - | - |
 | T-128 merged; small repair of the reviewers list (scratchpad/T-128-followups.md) since 11:22Z, then T-156 | worker | aeac7570eaa7da7f6 | claude/T-128-second | ../Gacha-RPG-T-128 |
 | T-139 story scenes that can be skipped, since 11:25Z | worker | a77a67e4e95a92609 | claude/T-139-story-scenes | ../Gacha-RPG-T-139 |
+| T-103 the price list for real money, since 12:35Z; then T-105 | worker | a0b7584ba83e5237b | claude/T-103-price-list | ../Gacha-RPG-T-103 |
 | T-150 a way back after a link was taken off, migration 0028, since 12:25Z; then T-164 (0029); 0030 is T-148 | worker | a556f870c7a4bf320 | claude/T-150-way-back | ../Gacha-RPG-T-150 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | T-136 the portal: PR 164 befb9e1, green; review by a42540560cfcfbcbf since 11:50Z; goes in after PR 130 and 157. Builder ae3b3f273b87c19ae free; needs 5 paintings later (3 chapter islands, cloud bank, guild sign), under 1 dollar | reviewer | a42540560cfcfbcbf | claude/T-136-portal | ../Gacha-RPG-T-136 |
