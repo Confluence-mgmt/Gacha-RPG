@@ -98,3 +98,23 @@ List prices from the tool's own list, compared with the sellers' pages on 2026-1
 6. `jobs/b`.
 7. `jobs/c/clip_*`, look, `$J frame` for the 12 moments (names as in the job files: `idle_tap`, `skill_hit`), then the poses of `jobs/c`.
 8. Pack each way with the holds, `compare`, blind judge, the person chooses.
+
+## Log
+
+**2026-12-27, the eight designs.** One request each, no second try, Flux 3.1 at 2K, 1776 x 2368 pixels. 12 to 19 seconds each, from the command to the file. 8 x 0.06 = **0.48 dollars by the list price**. Not confirmed by a bill: our key may not read bills. The price page still says 0.06 for 2K. 19.52 of the 20 are left.
+
+Seen by the agent that wrote the words. The person has not picked yet. Lengths are measured on the picture, against her height.
+
+| | Good | Weak |
+|---|---|---|
+| 1 | One red arm, clear hand, reads at once | Weapon 0.57, wanted 0.95. Four rings to be seen, not five. The head looks a little like a bottle. Collar open, sleeve rolled up |
+| 2 | Face, coat, red lining, both hands | Sword 0.74, wanted 0.90. Steel shows at the hilt too, so there is less left to uncover |
+| 3 | Most life of all in stance and face | A whole small bell instead of half of one, looks like a bucket. The hand inside cannot be seen |
+| 4 | Movement, hood, stripes | The cage hangs loose, which the words did not want: it would swing in every pose. Looks younger than 23. Nothing says fire |
+| 5 | Face, colors, calm | Gong about 0.23 across, wanted 0.70: an instrument, not a weapon. Barefoot |
+| 6 | Cape and posture | Blades 0.35, wanted 0.80, held in the middle. Looks like an opponent, older than 45 |
+| 7 | Best weapon: one piece, clear fork. Best face | 0.81, wanted 1.05. Looks about 70, not 58 |
+| 8 | Hand and shoulder carry real weight | The bellows reads as a plunger or an umbrella. A comic figure |
+
+Hands and weapons hold together in all eight. All are dressed. None reminded us of a certain known character: one look, not the blind judge.
+For all: the weapons came out too short, the colors dull, the cloth dirty, the stance quiet. That comes from our own words ("worn", "used every day", "calm"). The look is that of a western comic, not of a bright collectible hero. The person should say if that is wanted.
