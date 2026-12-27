@@ -1,0 +1,49 @@
+{
+    "name": "Game.ArenaScreens.Tests",
+    "rootNamespace": "Game.ArenaScreens.Tests",
+    "references": [
+        "Game.Sim",
+        "Game.Config",
+        "Game.BattleView",
+        "Game.BattleOverlay",
+        "Game.Resume",
+        "Game.Results",
+        "Game.App",
+        "Game.Boot.Tests",
+        "Game.HandOver",
+        "Game.Quests",
+        "Game.Quests.Tests",
+        "Game.RoomScreens",
+        "Game.ArenaScreens",
+        "Game.MenuPages",
+        "Game.Units",
+        "Game.Comfort",
+        "Game.Sim.FromConfig",
+        "Game.UiKit.ArtLab",
+        "Game.Menu.Tests",
+        "Game.Menu",
+        "Game.Net",
+        "Game.Net.Tests",
+        "Game.UiKit",
+        "Game.UiKit.Tests",
+        "Game.Contracts",
+        "Game.Strings",
+        "UnityEngine.UI",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "MasterMemory.dll",
+        "nunit.framework.dll",
+        "MessagePack.dll",
+        "MessagePack.Annotations.dll",
+        "MagicOnion.Abstractions.dll",
+        "MagicOnion.Client.dll",
+        "Grpc.Core.Api.dll"
+    ]
+}

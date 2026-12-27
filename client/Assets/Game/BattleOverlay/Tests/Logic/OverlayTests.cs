@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using Game.BattleView;
 using Game.Sim;
+using Game.Sim.FromConfig;
 using Game.UiKit;
 using NUnit.Framework;
 using AutoCondition = Game.Sim.AutoCondition;
@@ -861,6 +862,17 @@ namespace Game.BattleOverlay.Tests
             foreach (var enemy in Fights.Config.Tables.EnemyTable.All) Assert.IsNotEmpty(words.NameOf(enemy.Id));
             foreach (var stage in Fights.Config.Tables.StageTable.All) Assert.IsNotEmpty(words.NameOfStage(stage.Id));
         }
+
+        /// <summary>A fight of the Arena is on no stage of the config.</summary>
+        [Test]
+        public void TheArenaHasItsName()
+        {
+            var texts = Fights.Texts();
+            Assert.AreEqual(texts.Text("arena.title"), new FightWords(texts, Fights.Config).NameOfStage(ArenaSetup.StageId));
+        }
+
+        [Test]
+        public void AStageThatNobodyKnowsIsNoticed() => Assert.Throws<InvalidOperationException>(() => new FightWords(Fights.Texts(), Fights.Config).NameOfStage("arena_2"));
 
         /// <summary>A party of paper against the shipped enemies.</summary>
         private static Desk Lost()
