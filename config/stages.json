@@ -12,13 +12,13 @@
       { "feature": "awakening", "chapter": 2 },
       { "feature": "guilds", "rank": 15 },
       { "feature": "weekly_raid", "rank": 20, "unit": "awakened_unit" },
-      { "feature": "ascension", "unit": "ascended_unit_at_cap" }
+      { "feature": "ascension", "unit": "ascended_unit_at_cap", "closed": "the game starts without the Ascended tier, it comes with the first big update (ruling R79)" }
     ],
     "firstSession": {
       "firstStages": ["s1_1"], "laterStages": ["s1_2", "s1_3"],
       "freeSummon": {
         "id": "free_first_summon", "pool": ["u01", "u02", "u04", "u05", "u06"],
-        "ratesBp": { "ascended": 10000, "star5": 0, "star4": 0, "star3": 0 }, "multiCount": 11, "multiFloor": "ascended", "redraws": 10
+        "ratesBp": { "ascended": 0, "star5": 10000, "star4": 0, "star3": 0 }, "multiCount": 11, "multiFloor": "star5", "redraws": 10
       }
     },
     "week": {

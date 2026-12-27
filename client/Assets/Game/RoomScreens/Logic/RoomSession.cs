@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Net;
+using Game.Sim;
 using Grpc.Core;
 using RoomHubOf = System.Func<Game.Net.GameConnection, Game.Contracts.IRoomHubReceiver, System.Threading.Tasks.Task<Game.Contracts.IRoomHub>>;
 
@@ -121,6 +122,14 @@ namespace Game.RoomScreens
         public Task<RoomAnswer?> RemoveAsync(int seat) => AskAsync(hub => hub.Remove(new RemoveFromRoomRequest { RequestId = Guid.NewGuid(), Seat = seat }));
         public Task<RoomAnswer?> SayAsync(int phrase) => AskAsync(hub => hub.Say(new SayInRoomRequest { RequestId = Guid.NewGuid(), Phrase = phrase }));
         public Task<RoomAnswer?> AgainAsync() => AskAsync(hub => hub.PlayAgain(new RoomRequest { RequestId = Guid.NewGuid() }));
+
+        /// <summary>One tap in the fight, with the tick that is on the screen. The same id when it is sent again: it counts once. Null: the line broke, and nobody knows.</summary>
+        public Task<RoomAnswer?> TapAsync(Guid id, BattleInput tap, int seen)
+        {
+            var unit = Array.FindIndex(Fight?.Info.Units ?? Array.Empty<BattleUnit>(), u => u.PlayerSlot == tap.PlayerSlot && u.UnitSlot == tap.UnitSlot);
+            if (unit < 0) throw new ArgumentException("nobody of this fight", nameof(tap));
+            return AskAsync(hub => hub.Tap(new RoomTapRequest { RequestId = id, SeenTick = seen, Unit = unit, Action = (int)tap.Action, Target = tap.TargetSlot }));
+        }
 
         private Task<RoomAnswer?> SitAsync(Func<IRoomHub, Task<RoomAnswer>> ask)
         {
@@ -409,6 +418,7 @@ namespace Game.RoomScreens
     /// </summary>
     public sealed class RoomFight
     {
+        private readonly object _gate = new object();
         private readonly List<RoomInput> _inputs;
 
         public RoomFight(RoomFightInfo info)
@@ -420,16 +430,31 @@ namespace Game.RoomScreens
 
         public RoomFightInfo Info { get; }
         public int Tick { get; private set; }
+
+        /// <summary>All so far, by their ticks. For the thread that calls RoomSession.Tick.</summary>
         public IReadOnlyList<RoomInput> Inputs => _inputs;
+
+        /// <summary>The newest tick with its hash, if that is known, and each input from the given place on. From any thread: a tick never comes without its inputs.</summary>
+        public (int Tick, (int Tick, ulong Hash)? Hash) Read(int from, Action<RoomInput> each)
+        {
+            lock (_gate)
+            {
+                for (var i = from; i < _inputs.Count; i++) each(_inputs[i]);
+                return (Tick, Hash);
+            }
+        }
 
         /// <summary>The newest one that came: StateHash after that tick.</summary>
         public (int Tick, ulong Hash)? Hash { get; private set; }
 
         internal void Go(RoomSteps steps)
         {
-            Tick = steps.Tick;
-            _inputs.AddRange(steps.Inputs);
-            if (steps.Hash is { } hash) Hash = (steps.Tick, hash);
+            lock (_gate)
+            {
+                Tick = steps.Tick;
+                _inputs.AddRange(steps.Inputs);
+                if (steps.Hash is { } hash) Hash = (steps.Tick, hash);
+            }
         }
     }
 }

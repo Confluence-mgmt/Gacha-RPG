@@ -20,7 +20,7 @@ namespace Game.Units
             Icon = Things.ElementOf(desk.Config, unit.Unit),
             Text = desk.Words.Text(TextIds.Level, ("level", unit.Level)),
             Count = Math.Max(0, unit.Tier - (int)Tier.Star5),
-            Max = Math.Max(0, LastTier(desk, unit.Unit) - (int)Tier.Star5),
+            Max = Math.Max(0, Math.Max(unit.Tier, LastTier(desk, unit.Unit)) - (int)Tier.Star5),
             On = unit.Locked,
             Flag = flag,
         };

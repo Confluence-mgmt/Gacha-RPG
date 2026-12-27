@@ -261,11 +261,17 @@ public sealed class ShopTests : IClassFixture<ShopServer>, IDisposable
         var before = await player.RequestAsync("late_shop", "late_copy");
         Assert.Empty((await player.LineAsync("late_shop", "late_copy")).Becomes);
         await BreaksAsync(5);
+        // One that ascended before has room for two more, and the page does not call the copy tokens.
+        await TierAsync(4);
+        Assert.Empty((await player.LineAsync("late_shop", "late_copy")).Becomes);
+        await TierAsync(2);
         var now = (await player.RefusedAsync("shops_changed", before))!.Line!;
         Assert.Equal("u5: dupe_token 30", string.Join(", ", now.Becomes.Select(unit => $"{unit.Unit}: {Show([unit.Gives])}"))); // 3 x 10
         var reply = await player.BuyAsync("late_shop", "late_copy");
         Assert.Equal("UnitAsTokens u5 10, UnitAsTokens u5 10, UnitAsTokens u5 10", BoxSamples.Show(reply.Received));
         Assert.Equal("dupe_token 30, late_token 7", await player.HasAsync());
+
+        Task TierAsync(short tier) => ExecuteAsync(_server.Database, "UPDATE units SET tier = @tier WHERE player_id = @me AND unit = 'u5'", ("me", player.Id), ("tier", tier));
 
         Task BreaksAsync(int breaks) => ExecuteAsync(_server.Database, "UPDATE units SET breaks = @breaks WHERE player_id = @me AND unit = 'u5'", ("me", player.Id), ("breaks", breaks));
     }

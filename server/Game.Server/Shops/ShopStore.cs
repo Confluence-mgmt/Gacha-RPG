@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Game.Contracts;
+using Game.Server.Box;
 using Game.Server.Data;
+using Game.Server.Growth;
 using Game.Server.Wallet;
 using Npgsql;
 
@@ -8,8 +10,8 @@ namespace Game.Server.Shops;
 
 /// <summary>What the rules ask about a player.</summary>
 /// <param name="Bought">For each line and day one row.</param>
-/// <param name="Breaks">Of each unit in the box the most that a copy has.</param>
-public sealed record ShopState(IReadOnlyDictionary<string, long> Things, IReadOnlyList<Bought> Bought, IReadOnlyDictionary<string, int> Breaks)
+/// <param name="Grown">Of each unit in the box how far its copies are.</param>
+public sealed record ShopState(IReadOnlyDictionary<string, long> Things, IReadOnlyList<Bought> Bought, IReadOnlyDictionary<string, Grown> Grown)
 {
     /// <summary>"held" of the rules: of everything that is counted, and the places in the box that were bought.</summary>
     public long Held(string item) => Things.GetValueOrDefault(item);
@@ -21,11 +23,11 @@ internal static class ShopStore
     // One statement, so that the page sees one moment: never the purchase without what it cost.
     private const string State =
         """
-        SELECT 0, item, NULL::date, amount FROM wallet WHERE player_id = @me
-        UNION ALL SELECT 1, line, day, sum(count)::bigint FROM shop_purchases WHERE player_id = @me GROUP BY line, day
-        UNION ALL SELECT 2, unit, NULL, max(breaks) FROM units WHERE player_id = @me GROUP BY unit
-        UNION ALL SELECT 0, @units, NULL, unit_places_bought FROM players WHERE id = @me
-        UNION ALL SELECT 0, @items, NULL, item_places_bought FROM players WHERE id = @me
+        SELECT 0, item, NULL::date, amount, 0 FROM wallet WHERE player_id = @me
+        UNION ALL SELECT 1, line, day, sum(count)::bigint, 0 FROM shop_purchases WHERE player_id = @me GROUP BY line, day
+        UNION ALL SELECT 2, unit, NULL, max(breaks), max(tier) FROM units WHERE player_id = @me GROUP BY unit
+        UNION ALL SELECT 0, @units, NULL, unit_places_bought, 0 FROM players WHERE id = @me
+        UNION ALL SELECT 0, @items, NULL, item_places_bought, 0 FROM players WHERE id = @me
         """;
 
     /// <summary>Under the player's lock.</summary>
@@ -122,17 +124,17 @@ internal static class ShopStore
     {
         read.Parameters.AddWithValue("units", ShopsItems.UnitPlaces);
         read.Parameters.AddWithValue("items", ShopsItems.ItemPlaces);
-        var (things, bought, breaks) = (new Dictionary<string, long>(StringComparer.Ordinal), new List<Bought>(), new Dictionary<string, int>(StringComparer.Ordinal));
+        var (things, bought, grown) = (new Dictionary<string, long>(StringComparer.Ordinal), new List<Bought>(), new Dictionary<string, Grown>(StringComparer.Ordinal));
         await using var row = await read.ExecuteReaderAsync(cancel);
         while (await row.ReadAsync(cancel))
         {
-            if (row.GetInt32(0) == 2) breaks.Add(row.GetString(1), (int)row.GetInt64(3));
+            if (row.GetInt32(0) == 2) grown.Add(row.GetString(1), new((int)row.GetInt64(3), (UnitTier)row.GetInt32(4)));
             else if (row.GetInt32(0) == 1) bought.Add(new(row.GetString(1), row.GetFieldValue<DateOnly>(2), row.GetInt64(3)));
             else things.Add(row.GetString(1), row.GetInt64(3));
         }
         // Prices and goods say crystals and never which kind, as in PlayerBox.HeldAsync.
         var (paid, free) = (things.GetValueOrDefault(WalletItems.CrystalsPaid), things.GetValueOrDefault(WalletItems.CrystalsFree));
         things[WalletItems.Crystals] = paid > long.MaxValue - free ? long.MaxValue : paid + free;
-        return new(things, bought, breaks);
+        return new(things, bought, grown);
     }
 }

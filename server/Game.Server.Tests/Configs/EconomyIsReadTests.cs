@@ -133,6 +133,7 @@ public sealed class EconomyIsReadTests
             TeamPlaces = 43,
             DupeToken = "tok",
             Duplicates = [new(Tier.Star4, LastBreak: 39, Tokens: 41), new(Tier.Awakened, LastBreak: 36, Tokens: 42)],
+            LastBreaks = new Dictionary<Game.Server.Growth.UnitTier, int> { [Game.Server.Growth.UnitTier.Star5] = 36, [Game.Server.Growth.UnitTier.Ascended] = 39 },
         }, BoxRules.From(config));
 
         static void Same<T>(T wanted, T made) => Assert.Equal(JsonSerializer.Serialize(wanted), JsonSerializer.Serialize(made));

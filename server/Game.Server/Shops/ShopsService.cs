@@ -71,7 +71,7 @@ public sealed class ShopsService(NpgsqlDataSource database, ChangeHandler change
         return page.Refused is { } reason ? throw Refused(reason) : ShopReplies.Page(page, live.Shops.Rules.MostAtOnce, time.Now);
     }
 
-    private Func<string, bool> Full(ShopState has) => unit => has.Breaks.TryGetValue(unit, out var breaks) && live.IsFull(unit, breaks);
+    private Func<string, bool> Full(ShopState has) => unit => has.Grown.TryGetValue(unit, out var best) && live.IsFull(unit, best);
 
     /// <summary>With the line as it is now, so that the app needs no second call to draw it again.</summary>
     private RefusedException Refused(ShopOrder order, ShopAnswer answer, ShopState has, ShopTime time)

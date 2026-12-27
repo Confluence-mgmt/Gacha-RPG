@@ -53,6 +53,9 @@ namespace Game.RoomScreens
         public const string Starting = "rooms.starting";
         public const string Fight = "rooms.fight";
         public const string FightAbout = "rooms.fight_about";
+        public const string ToTheFight = "rooms.to_the_fight";
+        public const string OtherView = "rooms.other_view";
+        public const string OtherViewAbout = "rooms.other_view_about";
         public const string Came = "rooms.came";
         public const string Went = "rooms.went";
         public const string NewHost = "rooms.new_host";
@@ -104,6 +107,7 @@ namespace Game.RoomScreens
         public const string LostGameAbout = "rooms.lost_game_about";
         public const string CancelledAbout = "rooms.cancelled_about";
         public const string Counting = "rooms.counting";
+        public const string FightOver = "rooms.fight_over";
         public const string EnergyBack = "rooms.energy_back";
         public const string Rank = "rooms.rank";
         public const string RankUp = "rooms.rank_up";

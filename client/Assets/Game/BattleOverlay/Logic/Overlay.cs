@@ -23,6 +23,9 @@ namespace Game.BattleOverlay
         /// <summary>A joined heal or buff for everybody shines over all cards.</summary>
         private const int AllFrom = 3;
 
+        /// <summary>In ticks. So long the button shows what was tapped while a server has not said so. Then it shows how it is.</summary>
+        private const double AutoWaits = 90;
+
         private readonly Func<string, string, float> _width;
         private readonly ScreenLayout _layout;
         private readonly Figure[] _mine;
@@ -49,6 +52,7 @@ namespace Game.BattleOverlay
         private Box _strip;
         private float _now, _glowSince = float.PositiveInfinity;
         private double _lastSince = double.NegativeInfinity;
+        private double _autoUntil;
         private int _nextRing;
         private bool? _autoWanted, _autoSent;
         private SavedSpeed? _speeds;
@@ -67,7 +71,7 @@ namespace Game.BattleOverlay
             _stage = stage;
             _mine = fight.Figures.Where(f => !f.IsEnemy && f.Unit.Setup.PlayerSlot == player).ToArray();
             _gifted = new bool[fight.State.Units.Length];
-            var isSolo = fight.Figures.Where(f => !f.IsEnemy).All(f => f.Unit.Setup.PlayerSlot == player);
+            var isSolo = fight.Source == null && fight.Figures.Where(f => !f.IsEnemy).All(f => f.Unit.Setup.PlayerSlot == player);
             Hands = new Hands(fight, _mine, isSolo);
             Gestures = new Gestures(Under, ColumnAt, Hands);
             Tally = tally ?? new Tally(fight);
@@ -274,8 +278,11 @@ namespace Game.BattleOverlay
         private void Read()
         {
             var now = Fight.Clock.Time;
-            if (_autoWanted == _autoSent) _autoWanted = null; // it is in the state now
-            _autoSent = null;
+            if (Fight.Source == null || _autoSent == IsAutoInTheSim || now > _autoUntil)
+            {
+                if (_autoWanted == _autoSent) _autoWanted = null; // it is in the state now
+                _autoSent = null;
+            }
             Numbers.Read(now);
             var events = Fight.Events;
             Array.Clear(_gifted, 0, _gifted.Length);
@@ -332,6 +339,7 @@ namespace Game.BattleOverlay
                 }
             }
             if (_autoSent == null) _autoWanted = null; // the sim has it so already
+            else _autoUntil = Fight.Clock.Time + AutoWaits;
         }
 
         private AutoMode OwnMode(Figure figure, AutoSlot slot)

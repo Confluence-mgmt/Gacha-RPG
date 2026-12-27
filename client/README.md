@@ -67,6 +67,7 @@ public sealed class ComfortFeature : IFeature
 - Both sides of `Assert.AreEqual` with tuples need the same kinds of numbers: Unity's NUnit never finds `(1, 2)` and `(1L, 2)` the same. `Dotnet/Tests/Assert.cs`
   compares them as Unity does, so such a test is red here too. It does not see: `Within` on tuples, `Has.Property(...).EqualTo(tuple)`,
   `IsNotEmpty(null)`, `IsOrdered` with nulls, `AllItemsAreUnique` and `Assert.That(() => tuple, ...)`. There the two can still differ.
+  And a variable of the type `ActualValueDelegate<int>` in `Assert.That` is always red here: it is compared itself and not what it returns. Write the lambda there.
 - dotnet builds all features as one assembly, Unity one per `.asmdef`. `Dotnet/Tests/AssemblyWallsTests.cs` therefore compiles every
   `.asmdef` of `Assets` by itself: an `internal` of another one, or a type of one that is not under `references`, is red with file, line and
   what to do. In the `Logic` folders it reports every error of the compiler, against .NET Standard 2.1 as in Unity. In the files that need Unity it reports only what is surely ours,
@@ -121,7 +122,8 @@ When a test hangs, the log has the stacks of all threads and the C# methods of t
 (`Assets/Editor/Tests/SaysWhichTest.cs`) and the last 150 lines. Then the others run again without it, three times at most, and the run is red.
 Unity itself can hang before the first test (run 52031110486): the main thread waited for ever on its way into the empty scene of the test runner.
 Mono had stopped the other threads to clean up its memory, and Unity's own cleaning up was just then asking Mono for something. `unity-tests.sh` sees that after 2 minutes, writes the stacks and starts
-it once more. Only a second time is red.
+it once more, with a yellow warning on the page of the run. Only a second time is red.
+When the server breaks off the download of Unity in the middle, `ci/install-unity.sh` begins it again, three times at most (run 52049587418).
 
 ### Pictures of every screen
 
@@ -214,12 +216,13 @@ addresses, base64 (also twice, and of UTF-16), hex, over two lines, with colours
 - a value it was not told, without the look of a login: a word, or a random text of under 40 characters, like `kp4qr`. What follows
   "access token" it does hide, unless it is a plain word.
 
-**The app's own pictures come through Git LFS**, `lfs: true` at its checkout: without it they are 130 bytes of text each. One run fetches 1.4 MB
-(130 files, 26 December 2026). A free account has 10 GiB of traffic and 10 GiB of storage a month, and what GitHub's own machines
-fetch counts
-([GitHub](https://docs.github.com/en/billing/concepts/product-billing/git-lfs), looked up on that day): enough for about 7,000 runs, so
-there is no cache. When it is used up LFS stops for the rest of the month, and the job with it. So: add a cache of `.git/lfs` once
-`git lfs ls-files -s` says more than 50 MB, which is 200 runs a month. The check for every push fetches none.
+**The app's own pictures come through Git LFS**: a checkout alone holds 130 bytes of text for each. The job fetches those under `client/` and never those of
+`art-src`, which Unity does not read (137 MB on 27 December 2026). What it fetched it keeps in GitHub's cache, under a key made of the asked pictures, so a
+run fetches only what no run before has kept. Measured that day on fresh checkouts with the same commands: nothing kept 30.7 MB (191 pictures), the same
+pictures kept 0 bytes, the pictures of the old look kept 30.2 MB. `git lfs prune` throws away what the commit no longer needs, so the cache does not grow.
+A free account has 10 GiB of traffic and 10 GiB of storage a month, and what GitHub's own machines fetch counts
+([GitHub](https://docs.github.com/en/billing/concepts/product-billing/git-lfs), looked up on 26 December 2026): about 350 runs without any cache. When it is
+used up LFS stops for the rest of the month, and the job with it. The check for every push fetches none.
 
 The job uses actions from GitHub alone, each by its full commit. A newer one is a change like any other.
 
