@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T11:06Z | Unity: raid crash proven gone
+Heartbeat: 2026-12-27T11:08Z | T-128 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,7 @@ Enough to pick each one up again after a crash.
 | T-031: the first part, three showcases, is on main (PR 155). The rest (drawings, sheets, packed u01) is written anew after T-155 and T-158. Folders ../Gacha-RPG-T-030 and -T-031 stay while the motion agent reads them | orchestrator | - | - | - |
 | T-155 PR 158 REFUSED once at ba55f82 (35% light limit not measured, measuring can die unseen, start of the run missing); a9561d5c033d4040c repairs since 10:58Z, then second look by adf91148e3456828f; film 6 beside it | worker | a9561d5c033d4040c | claude/T-155-motion-way | ../Gacha-RPG-motion |
 | T-152 PR 161 59b31bb, green; reviewed after PR 158 by the same; ledger 14.16 of 39 dollars | reviewer | adf91148e3456828f | claude/T-152-art-proof | ../Gacha-RPG-T-152 |
-| T-128 effect words: PR 162 ffe55dc, green; strict review round 1 by a42540560cfcfbcbf since 10:55Z; builder aeac7570eaa7da7f6 (then T-156 or T-129) | reviewer | a42540560cfcfbcbf | claude/T-128-effect-words | ../Gacha-RPG-T-128 |
+| T-128 PR 162 ffe55dc APPROVED, merging; then aeac7570eaa7da7f6 makes the small repair claude/T-128-second (scratchpad/T-128-followups.md), then T-156 | orchestrator | - | claude/T-128-effect-words | ../Gacha-RPG-T-128 |
 | T-117 two accounts, one login: PR 159 2f89746, green; strict review round 1 by a762e3a98e00633c7 since 10:50Z; builder a556f870c7a4bf320 | reviewer | a762e3a98e00633c7 | claude/T-117-account-choice | ../Gacha-RPG-T-117 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | PR 163 the four faulty screens merged, its Unity run is watched; ae3b3f273b87c19ae builds T-136, the portal, since 10:00Z (scratchpad/T-076-followups.md) | worker | ae3b3f273b87c19ae | claude/T-136-portal | ../Gacha-RPG-T-076 |

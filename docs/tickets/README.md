@@ -133,7 +133,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-125 | The web page for deleting an account | serial | T-009, T-118, T-124 | todo |
 | T-126 | Age signals of the stores | serial | T-109, T-122, T-123 | todo |
 | T-127 | Open the shop | serial | T-112, T-115, T-122, T-123, T-124, T-125, T-126 | todo |
-| T-128 | Words for effects that the fight already knows | serial | T-143 | in flight |
+| T-128 | Words for effects that the fight already knows | serial | T-143 | approved ffe55dc7cb11b114894e504b72e72349a0325462 |
 | T-129 | Effects with a condition | serial | T-128, T-156 | todo |
 | T-130 | Things that happen by themselves | serial | T-129 | todo |
 | T-131 | The burning state | serial | T-130, T-156 | todo |
