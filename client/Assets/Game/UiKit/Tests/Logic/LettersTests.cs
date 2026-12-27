@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 
 namespace Game.UiKit.Tests
@@ -11,5 +12,19 @@ namespace Game.UiKit.Tests
         [TestCase("Echo Token x900", "quiet", 224.2f)]
         [TestCase("Echo Exchange", "numberBig", 327f)] // measured as 302.8 at size 50 in the same font. "section" has another font since T-076
         public void AsWideAsInUnity(string words, string role, float wide) => Assert.AreEqual(wide, Letters.Width(words, KitFiles.Plain().Role(role)), wide * .035f);
+
+        /// <summary>The cards of a team stand close beside each other. A long name gets smaller there, a very long one is only its first word, and all of them stay on their card.</summary>
+        [TestCase("Level 120", "Level 120", "number")]
+        [TestCase("Kaeda Voss", "Kaeda Voss", "number")]
+        [TestCase("Bram Aldergrave", "Bram Aldergrave", "small")]
+        [TestCase("Wilhelmina Wintermere", "Wilhelmina", "number")]
+        [TestCase("Maximiliana Wintermere", "Maximiliana", "number")]
+        public void ANameStaysOnItsCard(string name, string shown, string role)
+        {
+            var layout = new ScreenLayout("team", new[] { new Element { Id = "Card", Part = "unit-card", Numbers = new[] { 5f, 100, 257, 362 }, Form = "team", Text = name } });
+            var word = Composer.Pieces(layout, new Placing(KitFiles.Glasses[0].Glass, layout), KitFiles.Plain()).Single(p => p.Id == "Card/Band/Level");
+            Assert.AreEqual((shown, role), (word.Text, word.Role));
+            Assert.IsTrue(Letters.Fit(word, KitFiles.Plain()));
+        }
     }
 }
