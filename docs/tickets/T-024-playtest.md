@@ -15,7 +15,7 @@
 
 **Stays out of:** everything else
 
-**Blocked by:** T-008, T-022, T-023
+**Blocked by:** T-173, T-022, T-023
 
 **Done when:**
 1. One button on Home starts the fight against the server on AWS → `PlaytestTests.OneTapFight`

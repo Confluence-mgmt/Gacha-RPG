@@ -16,7 +16,7 @@ Four files. "Team of the house" is now "House team" so that it fits. After the m
 ## PR 170, T-137: sharp figures
 
 - One pixel of a drawing is 2 units of the canvas. `BattleView/Logic/Stands.cs` sets the teams apart, only in the picture, never in the sim. `NobodyIsCutOff`: at most .28 of a body hidden, never a face.
-- **To decide:** in the arena stand eight figures. The best the builder found is .52 of a body and .08 of a face, and it wrote those as new limits for that case. My view: accept. It is a first limit for a case that had none, with its reason, not a lowered one.
+- **Decided:** the arena keeps the normal limits, a third of a body and .03 of a face; the reviewer found places that fit.
 - The fire ball leaves the hand at .4 of its size (`EffectMoves.cs`, allowed).
 - Leftovers: bosses are 182 rows high until T-033; add-on 6.2 and spec 15.6 still name the old sizes; `UnitTextures.cs` with ASTC 6x6 may smear hard pixels (look at it in T-159).
 

@@ -45,6 +45,21 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(("button", "danger"), (Draw(With("button-heal"), "second-button", "arena", "danger")[0].Picture, "danger"), "another color");
         }
 
+        /// <summary>The sign of an element is an icon like any other for a button. Its picture is the badge, in its own colors and not in those of the button.</summary>
+        [TestCase("icon-button", "round")]
+        [TestCase("icon-button", "")]
+        [TestCase("second-button", "round")]
+        [TestCase("second-button", "")]
+        public void AnElementIsASignToo(string part, string form)
+        {
+            Piece Sign(Look look, string? tint, State state = State.Normal) => Draw(look, part, "element_water", tint, state, form).Single(p => p.Id == "X/Icon");
+            Assert.AreEqual(("element_water", "element_water"), (Sign(With(), null).Picture, Sign(With(), null).Tint));
+            Assert.AreEqual(("element_water-element_water", ""), (Sign(With("element_water-element_water"), null).Picture, Sign(With("element_water-element_water"), null).Tint));
+            Assert.AreEqual(("element_water-element_water", ""), (Sign(KitFiles.Plain(), null).Picture, Sign(KitFiles.Plain(), null).Tint), "our own look");
+            foreach (var gray in new[] { Sign(KitFiles.Plain(), "off"), Sign(KitFiles.Plain(), null, State.Disabled) })
+                Assert.AreEqual(("element_water", "faded"), (gray.Picture, gray.Tint), "what is closed has no color");
+        }
+
         /// <summary>
         /// The painted pictures of our own look are found by their line under slice. Without it the page tints the painted picture once more:
         /// gold and iron go nearly black, and nothing says so. A line without a file is worse, Unity throws.

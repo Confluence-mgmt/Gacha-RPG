@@ -340,6 +340,9 @@ class Studio:
             try:
                 answer = client.result(ticket, seconds)
                 cost = client.cost(answer)
+                seed = client.seed(answer)
+                # Before the download, which may break. A later answer without a seed does not wipe out an earlier one.
+                if seed["seed"] is not None or "seed" not in ledger.entries()[number]: ledger.note(number, **seed)
                 data = client.file(answer, about["kind"])
             except ProviderError as e:
                 # The provider took it and may charge for it. So the money stays held until a bill.
@@ -399,6 +402,10 @@ class Studio:
                 elif status == "done" and line.get("reportedUsd") is not None: cost.update(usd=line["reportedUsd"], state="reported")
                 elif status in ("done", "unknown", "reserved"): cost.update(usd=cost["estimate_usd"], state="list_price" if status == "done" else "held")
                 else: cost.update(usd=0.0, state="not_charged")
+            if "seed" in line:  # Not in the lines of before 2026-12-27: their records stay as they are.
+                now["seed"] = line["seed"]
+                if line["seed"] is None: now["seed_note"] = line["seedNote"]
+                else: now.pop("seed_note", None)
             if line.get("generations") is not None: cost["generations"] = line["generations"]
             if status == "done" and file and not now.get("file"):
                 now["file"] = record.file_of(file)

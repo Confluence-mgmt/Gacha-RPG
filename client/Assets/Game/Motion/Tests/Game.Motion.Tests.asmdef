@@ -1,0 +1,34 @@
+{
+    "name": "Game.Motion.Tests",
+    "rootNamespace": "Game.Motion.Tests",
+    "references": [
+        "Game.App",
+        "Game.BattleView",
+        "Game.Boot",
+        "Game.Config",
+        "Game.Contracts",
+        "Game.Motion",
+        "Game.Net",
+        "Game.Sim",
+        "Game.Sim.FromConfig",
+        "Game.Strings",
+        "Game.UiKit",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "Grpc.Core.Api.dll",
+        "MagicOnion.Client.dll",
+        "MagicOnion.Abstractions.dll",
+        "nunit.framework.dll",
+        "MasterMemory.dll",
+        "MessagePack.dll",
+        "MessagePack.Annotations.dll",
+        "Newtonsoft.Json.dll"
+    ]
+}

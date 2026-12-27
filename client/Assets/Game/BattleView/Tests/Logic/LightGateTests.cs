@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime;
 using NUnit.Framework;
 
 namespace Game.BattleView.Tests
@@ -139,6 +140,22 @@ namespace Game.BattleView.Tests
 
         [Test]
         public void ItMakesNoGarbage()
+        {
+            // A collection in the background takes the rest of a thread's block of memory away, and the counter then calls that made: up to 8 KB of nothing,
+            // now and then. So none runs beside this. Unity's Mono has no such thing.
+            var isMono = Type.GetType("Mono.Runtime") != null;
+            if (isMono)
+            {
+                PaintingAndPassing();
+                return;
+            }
+            var mode = GCSettings.LatencyMode;
+            GCSettings.LatencyMode = GCLatencyMode.Batch;
+            try { PaintingAndPassing(); }
+            finally { GCSettings.LatencyMode = mode; }
+        }
+
+        private static void PaintingAndPassing()
         {
             var gate = new LightGate();
             var made = 0L;

@@ -1,0 +1,73 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "menu",
+  "name": "giant_hurt",
+  "trial": "motion",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "76fad24b03892e2870868623d918222e0068cc84de66863848a5b3e2cc4c9bff",
+    "bytes": 6161872
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 is the finished figure of a battle game: a giant of molten iron. Draw TWO new drawings of exactly this giant on one picture, one in the left half and one in the right half, both the same size, as large as fits, with empty background between them. Same cracked iron furnace helm with the tall crown of broken spikes, same white hot fire in the eye slits and jaw, same huge curved shoulder plates with flames, same dark iron body with glowing orange cracks, same broken chains, same painting style with crisp dark contour lines and strong cel shading, same orange light from inside and violet rim light. Both are turned to the right, seen from the side and a little from the front, whole body inside the picture.\nLEFT HALF: he is struck hard from the right. The whole upper body is thrown back to the left, head jerked back, jaw open in pain, both arms flung wide, one heel lifted off the ground, chains whip to the left, iron plates tear open over the chest and show white hot cracks.\nRIGHT HALF: beaten down. He has sunk onto one knee, one fist is planted on the ground and carries him, the head hangs low, the fire in the eyes is dim, the shoulders have dropped, chains lie on the ground.\nThe background and every opening are one perfectly flat pure bright green (#00FF00), without shadow, ground, gradient or reflection. No sparks, no smoke, no light effects around him, no text.",
+  "date": "2026-12-27T07:59:30Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/menu/still/boss_giant2/level-0-1/generated.png",
+      "sha256": "10a2d77d61014fc7b90555239ba9b0e6d3aeacdcd2f46005bd439f818a26d4f0"
+    }
+  ],
+  "request_id": "01a2b683-0b08-7062-96ab-3e9589fb16cc",
+  "reservation": "2b17434daff04ebca82ee9e980603d92",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.083056932,
+    "state": "reported",
+    "estimate_usd": 0.642,
+    "basis": "at most 1391 tokens text_in, 1120 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}
