@@ -94,7 +94,7 @@ Nothing of this was changed: `server/` belongs to others.
 1. **Who leaves a fight on purpose cannot enter another room until that fight is over**: "rooms_in_another_room". If nobody else is there any more, it goes on by itself for its whole time. See it: rooms 368 and 369 of
    the thousand. It is meant so (`RaidRooms.Of` says it), but a player may ask why: a fight can last ten minutes.
 2. **Two seconds of silence are short on a bad line.** With 4 to 5% loss, two or three losses in a row are enough, and the phone needs a new connection: 122 times in the thousand with its 3,210 phones. The bots' line knows only the slow
-   way in which TCP sends again, so it is somewhat worse than life.
+   way in which TCP sends again, so it is somewhat worse than life. **Since T-088** the server waits 10 seconds: with 4 to 5% loss 13 breaks before and none after (`server/Game.Server/Rooms/README.md`).
 3. The server writes 33 errors at its start because the config is not complete (T-055). The judge counts errors only after the start: there were none in any run.
 4. **The loop thread can hold rooms that are over.** After the array of a loop has grown, a dead place in the frame of `LogicLooper.RunLoop` still points to the old one: 15 finished rooms after a run of 20, without their fights. It is never more
    than were open at one time and does not add up, so no leak. For LogicLooper 1.7.0.

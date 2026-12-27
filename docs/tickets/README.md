@@ -93,7 +93,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-085 | What the raid screens still need from the server | serial | T-050, T-055, T-059, T-061, T-086 | merged |
 | T-086 | One database connection at a time | parallel | none | merged |
 | T-087 | Several breaks in one tap | parallel | T-055, T-086 | merged |
-| T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | in flight |
+| T-088 | Raids hold on a bad mobile line | parallel | T-051, T-085, T-086 | merged |
 | T-089 | The first start, and the start after a deletion | serial | T-081 | merged |
 | T-090 | The file with my data really reaches me | serial | T-081, T-089 | merged |
 | T-091 | A real list of words for names | parallel | T-055 | merged |
@@ -107,7 +107,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-099 | The full test of the app is green | parallel | T-079, T-097 | merged |
 | T-100 | What the app keeps on the phone is private | serial | T-090, T-092 | todo |
 | T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | merged |
-| T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | approved e5cd1b28e2fe7c6dedfb2c5836c2e17f570bb8ea |
+| T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | merged |
 | T-103 | The price list for real money | parallel | none | todo |
 | T-104 | Crystals owed after a refund | serial | none | todo |
 | T-105 | The book of purchases | serial | T-103 | todo |
@@ -137,7 +137,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-129 | Effects with a condition | serial | T-128 | todo |
 | T-130 | Things that happen by themselves | serial | T-129 | todo |
 | T-131 | The burning state | serial | T-130 | todo |
-| T-132 | Faster items | serial | T-131 | todo |
+| T-132 | Faster items | serial | T-131, T-098 | todo |
 | T-133 | Strength that grows | serial | T-132 | todo |
 | T-134 | The kits of the first ten units | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
