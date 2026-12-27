@@ -270,6 +270,8 @@ class Pose:
         middles = (middles[near] - self.move[wrist]) @ self.turn[wrist]
         radii = radii[near]
         close = np.linalg.norm(middles - points[0], axis=1) - radii < 1.6
+        if not close.any():  # a hand in the air, with nothing to lie on
+            return wanted
         middles, radii = middles[close], radii[close]
         best = None
         for a in range(-20, 66, 4):

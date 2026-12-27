@@ -27,6 +27,44 @@ class Picture(unittest.TestCase):
                 marks.append([hashlib.sha256((out.with_name(name + end)).read_bytes()).hexdigest() for end in (".png", "_shape.png", ".json")])
             self.assertEqual(marks[0], marks[1])
 
+    @unittest.skipUnless(PYTHON, "SKIPPED ON PURPOSE: needs the body data, 40 MB. MANNEQUIN_BLENDER=1 tools/art/mannequin/run.sh --test runs it")
+    def test_sword_and_fingers_against_the_real_mesh(self):
+        """The checks know the body as balls. Here the points of body and clothes themselves: none in the sword, no finger in the body."""
+        import numpy as np
+
+        from mannequin import files
+        from mannequin.body import BODY_END
+        from mannequin.checks import GUARD
+        from mannequin.dress import _normals
+        from mannequin.picture import Studio
+        for name in ("u01_arts", "u01_true", "u01_super"):
+            with self.subTest(name):
+                told = files.pose(HERE / f"poses/{name}.json")
+                studio = Studio(files.hero("u01"), files.assets(), told.get("face"))
+                pose, _ = studio.pose(told, (64, 64))
+                size, turn, middle = told["weapon"]["size"], pose.shaft["turn"], pose.shaft["middle"]
+                parts = {p["name"]: p for p in studio.parts(pose)}
+                limbs = sum(v for k, v in studio.dress.share.items() if k.startswith(("wrist", "finger", "metacarpal", "lowerarm")))
+                skin = parts["skin"]["points"]
+                cloth = [parts[k]["points"] for k in ("suit", "belt", "collar")]
+                sleeve = parts["coat"]["points"]
+                far = np.min([np.linalg.norm(sleeve - pose.at(f"wrist.{s}"), axis=1) for s in "LR"], 0)
+                cloth.append(sleeve[far > 1.2])  # the cuffs lie around the hands
+                points = (np.concatenate([skin[limbs < .1], *cloth]) - middle) @ turn
+                front = size["from"] - .5
+                for what, low, high in (("guard", [front + .12, -.2, -GUARD], [front + .78, .2, GUARD]),
+                                        ("blade", [size["from"], -size["thick"] / 2, -size["wide"] / 2], [size["to"], size["thick"] / 2, size["wide"] / 2]),
+                                        ("pommel", [-size["back"] - .62, -.3, -.3], [-size["back"], .3, .3])):
+                    inside = ((points > np.array(low) + .02) & (points < np.array(high) - .02)).all(1)
+                    self.assertEqual(0, inside.sum(), what)
+                fingers = sum(v for k, v in studio.dress.share.items() if k.startswith("finger")) > .6
+                normal = _normals(skin, studio.mesh.faces)
+                body = np.flatnonzero(limbs < .1)
+                body = body[body < BODY_END]
+                for p in skin[fingers][::4]:
+                    near = body[np.argmin(np.linalg.norm(skin[body] - p, axis=1))]
+                    self.assertGreater((p - skin[near]) @ normal[near], 0, "a finger in the body")
+
     def test_only_one_file_touches_blender(self):
         """That file is under Blender's licence. The others never import it, so they are not (docs/BORROWED.md)."""
         for file in (HERE / "mannequin").glob("*.py"):

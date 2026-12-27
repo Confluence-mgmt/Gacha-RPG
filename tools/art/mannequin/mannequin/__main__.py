@@ -12,7 +12,12 @@ from .camera import Camera
 
 def checked(told, size=(2048, 2048), quiet=False, skeleton=None):
     camera = Camera(told["camera"], size)
-    pose = Pose(skeleton or Skeleton(files.skeleton(told["hero"])), told).aim(camera.place)
+    if skeleton is None:
+        stored = files.skeleton(told["hero"])
+        if stored["from"] != files.body_mark(files.hero(told["hero"])):
+            raise SystemExit(f"mannequin: the body of {told['hero']} was changed after its skeleton was written. First: run.sh body {told['hero']}")
+        skeleton = Skeleton(stored)
+    pose = Pose(skeleton, told).aim(camera.place)
     lines = judge(measure(pose, camera))
     if not quiet:
         for name, who, value, low, high, sound in lines:

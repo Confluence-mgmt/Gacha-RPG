@@ -4,7 +4,7 @@ We pose the body, so hands, knees and eyes are right before a model paints over 
 
 ![Kaeda: Arts, True Arts, Super Arts](pictures/kaeda.png)
 
-Arts: she rests the sword, sure of herself. True Arts: she leans into a rising cut, weight on the front leg. Super Arts: the burning blade drawn back over her head, shoulders against hips, hair and coat follow its line.
+Arts: she rests the sword, sure of herself. True Arts: like a knight, both hands on the grip, the sword struck down before her; the person chose this close cut on 27 December. Super Arts: the burning blade drawn back over her head, shoulders against hips, hair and coat follow its line.
 
 ```bash
 tools/art/mannequin/run.sh check tools/art/mannequin/poses/u01_*.json    # the numbers, a second, no Blender
@@ -26,14 +26,26 @@ One unit is ten centimetres. x goes to her left (right in the picture), y up, z 
 | `camera` | `look` the point in the middle, `wide` the width seen there, `lens` in mm, `below` degrees from below, `roll` tilt |
 | `hips`, `chest`, `head` | `turn`, `lean`, `side`. The chest counts from the hips, the head from the chest |
 | `gaze` | `"us"` or a point. Both eyes are turned to it |
-| `weapon` | `at` from the chest, `points` the way of the blade, `flat` the way its flat side looks. It is one straight line; the fists go to it, never it to the fists. `"leaves": "bottom"` lets this one pose's blade run out at the lower edge, half of it must stay; `strikes` breaks the ground at the tip |
-| `hands` | Each hand has a `job`: `shaft` (`along` the grip), `handle` and `string` (`at`, `way`, `radius`), `fist` (`at`, `fingers`, `palm`), `hip`. `elbow` swings the elbow out |
+| `weapon` | `at` from the chest, `points` the way of the blade, `flat` the way its flat side looks. It is one straight line; the fists go to it, never it to the fists. `"leaves": "bottom"` lets the blade run out at the lower edge, but only for a pose named in `LEAVES` of `checks.py`: the True Arts of Kaeda |
+| `hands` | Each hand has a `job`: `shaft` (`along` the grip), `handle` and `string` (`at`, `way`, `radius`), `fist` (`at`, `fingers`, `palm`), `hip` (`shift` moves it). `thumb: "pommel"` for a sword held tip down. `elbow` swings the elbow out |
 | `legs` | `front`, `out`, `turn`, `knee`. A knee below 0 would bend forward and is refused |
 | `coat`, `hair` | Wind at the root and at the end, `length`, folds, `tongues` |
 
-The checks and their limits: `LIMITS` in `mannequin/checks.py`. Those marked "ours" are not in the north star but set here. The sword must lie wholly in the picture, and the edge cuts near the middle of the thigh.
+## The checks
 
-`poses/choice/`: three knights for True Arts, for the person to choose from. `a` shows the whole sword, `b` is cut at the thigh and shows only a third of the blade, so the check refuses it until somebody decides.
+`LIMITS` in `mannequin/checks.py`: each number with its reason, or where it comes from. Body and hands are measured against 634 balls that fill the real body (`run.sh body` finds them; the skin lies at most 1.3 cm outside of them, 2 mm in the mean). For every limit `tests/test_poses.py` holds one body just past it. `draw` measures the very body it draws.
+
+The AAOS ranges for neck, spine and hip were read in the excerpt of a search only; the pages did not open. Whoever needs them exactly looks them up again.
+
+**What it does not see.** Look at these yourself, enlarged:
+
+- whether a pose is beautiful, or says what it should; whether she could stand like this without falling
+- clothes: coat, hair or collar that run through each other, through the sword, an arm or the face. Only sword and body are measured (sword against clothes: in the test with Blender, for Kaeda's three)
+- the two hands and the two arms against each other, and shins against anything but the other leg
+- a finger bent sideways or twisted about its own length; a hand that is held wrongly but within the limits
+- the face: its expression, the eyelids, whether hair covers an eye
+- ankles and feet, and what lies below the edge of the picture, but for crossing legs
+- light: whether an edge can still be read, or a surface is burnt out
 
 ## Another hero
 
@@ -44,7 +56,9 @@ Only a sword can be drawn. The hands for a bow and a shield work and are tested;
 
 ![Black shapes](pictures/kaeda_shapes.png)
 
-Arts, True Arts, Super Arts. **Owed:** a fresh judge has not looked at them yet; the maker does not judge his own work.
+Arts, True Arts, Super Arts. A fresh judge read the set before this one (another True Arts) as "relaxed, cocky and sure of itself", "a charge or a guard before a strike" and "the wind-up for a heavy downward cut", calm to violent. **Owed:** a fresh judge for this set; the maker does not judge his own work.
+
+Known and accepted: in the shape of True Arts the sword vanishes before the body. Colour and light of the painted picture have to carry it: the blade brighter than coat and trousers.
 
 ## Licences
 

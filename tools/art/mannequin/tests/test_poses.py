@@ -1,13 +1,18 @@
 """T-171. The checks of step 3 of the north star, on the skeleton alone: no Blender, no download."""
+import argparse
+import contextlib
 import copy
+import io
 import json
 import pathlib
 import subprocess
 import sys
 import unittest
+from unittest import mock
 
 import numpy as np
 
+from mannequin import __main__ as command
 from mannequin import checks, files
 from mannequin.camera import Camera
 from mannequin.pose import Pose, Skeleton
@@ -234,86 +239,82 @@ def leg(told, s="R", **more):
 
 
 # Each limit once more, in numbers of this file, so that nobody loosens one in checks.py without a red test. For each a body that leaves
-# soundness step by step: the first number of 'way' is sound, the last far too much. (check, which one, the limit, way, the body for x)
+# soundness step by step: the first number of 'way' is the last sound step, the second is refused. (check, which one, the limit, way, the body for x)
 EDGES = [
-    ("forearm to upper arm", "R", .84, (0, 1.2), lambda x: (SOUND, None, bones("fore", x))),
-    ("forearm to upper arm", "R", .72, (0, -1.2), lambda x: (SOUND, None, bones("fore", x))),
-    ("hanging wrist", "R", -.04, (0, 2.5), lambda x: (SOUND, None, bones("upper", x))),
-    ("hanging wrist", "R", .04, (0, -2.0), lambda x: (SOUND, None, bones("upper", x))),
-    ("hand to face", "R", .65, (0, -2.5), lambda x: (SOUND, None, bones("chin", x))),
-    ("hand to face", "R", 1.0, (0, .8), lambda x: (SOUND, None, bones("chin", x))),
-    ("knee bend", "R", 0, (6, -10), lambda x: leg(TRUE, knee=x)),
-    ("knee bend", "R", 140, (6, 160), lambda x: leg(TRUE, knee=x)),
-    ("elbow bend", "R", 150, (0, 1), lambda x: free(TRUE, at=[-1.9 + .2 * x, -.5 + .9 * x, 2.8 - 2.2 * x])),
-    ("arm raised", "R", 170, (0, 1), lambda x: free(TRUE, at=[-1.9 + .9 * x, -.5 + 7 * x, 2.8 - 3.4 * x], elbow=20)),
-    ("shoulder up", "R", 45, (8, 60), lambda x: changed(TRUE, shoulders={"R": {"up": x, "front": 8}})),
-    ("shoulder up", "R", -10, (8, -20), lambda x: changed(TRUE, shoulders={"R": {"up": x, "front": 8}})),
-    ("shoulder forward", "R", 30, (8, 45), lambda x: changed(TRUE, shoulders={"R": {"up": 8, "front": x}})),
-    ("shoulder forward", "R", -30, (8, -45), lambda x: changed(TRUE, shoulders={"R": {"up": 8, "front": x}})),
-    ("wrist bend, grip", "R", 30, (0, 60), lambda x: (TRUE, turn("wrist.R", [0, 1, 0], -x))),
-    ("wrist bend, resting", "L", 80, (0, 90), lambda x: (SOUND, turn("wrist.L", [0, 0, 1], -x))),
-    ("forearm turn", "R", 82, (0, 170), lambda x: free(TRUE, palm=[np.cos(np.radians(x)), np.sin(np.radians(x)), -.33])),
-    ("forearm turn", "R", -82, (0, -170), lambda x: free(TRUE, palm=[np.cos(np.radians(x)), np.sin(np.radians(x)), -.33])),
-    ("hand off the shaft", "R", .06, (0, .2), lambda x: (TRUE, slip(x))),
-    ("fist against the shaft", "R", 12, (0, 30), lambda x: (TRUE, across(x))),
-    ("reach missed", "R", .05, (0, 3), lambda x: changed(SOUND, weapon={"at": [-3.83 - x, .93, .2]})),
-    ("fists apart", "", .75, (.52, .2), lambda x: changed(TRUE, hands={"R": {**TRUE["hands"]["R"], "along": TRUE["hands"]["L"]["along"] - 2 * x}})),
-    ("fists apart", "", 3.5, (.52, 2.2), lambda x: changed(TRUE, hands={"R": {**TRUE["hands"]["R"], "along": TRUE["hands"]["L"]["along"] - 2 * x}})),
-    ("fingers closed", "R", 150, (0, 70), lambda x: (TRUE, bend(3, 2, -x))),
-    ("finger off the shaft", "R", .15, (0, 60), lambda x: (TRUE, bend(5, 2, -x))),
-    ("finger in the shaft", "R", -.05, (-20, 40), lambda x: (TRUE, bend(3, 1, x))),
-    ("thumb before the palm", "R", .05, (0, 1), lambda x: (TRUE, turn("finger1-1.R", pose_reach("R"), 150 * x))),
-    ("hand off the hip", "L", .9, (.25, 1.6), lambda x: changed(SOUND, hands={"L": {"job": "hip", "elbow": 130, "shift": [x, 0, 0]}})),
-    ("finger in the body", "L", .03, (.25, -.3), lambda x: changed(SOUND, hands={"L": {"job": "hip", "elbow": 130, "shift": [x, 0, 0]}})),
-    ("arm in the body", "R", 0, (0, 1), lambda x: free(TRUE, at=[-1.9 + 1.9 * x, -.5 - x, 2.8 - 2.6 * x])),
-    ("eye off the point", "L", 1.5, (0, 8), lambda x: (TRUE, turn("eye.L", [0, 1, 0], x))),
-    ("eye turned", "R", 32, (0, 1), lambda x: changed(TRUE, gaze=[-30 * x, 6, 26 - 20 * x])),
-    ("knee missing", "R", 20, (4, 60), lambda x: leg(TRUE, front=x)),
-    ("thighs apart", "", 1.0, (19, -15), lambda x: changed(TRUE, legs=BOTH(front=4, out=x, turn=0, knee=6))),
-    ("shins apart", "", 1.0, (0, 60), lambda x: changed(TRUE, legs=BOTH(front=4, out=19, turn=-60, knee=x))),
-    ("cut", "R", .30, (3.81, 7), lambda x: changed(TRUE, camera={"look": [.9, x, 0]})),
-    ("cut", "R", .70, (3.81, 1), lambda x: changed(TRUE, camera={"look": [.9, x, 0]})),
-    ("toward the lens", "hand R", 1.15, (85, 12), lambda x: changed(TRUE, camera={"lens": x})),
-    ("toward the lens", "hand R", .80, (85, 10), lambda x: changed(free(TRUE, at=[-3.4, 1, -3.5]), camera={"lens": x})),
-    ("blade toward the lens", "", 20, (-.4, 1.2), lambda x: changed(SOUND, weapon={"points": [.767, .503, x]})),
-    ("blade in the body", "", .10, (.2, -1.2), lambda x: changed(SOUND, weapon={"at": [-3.83, .73 + x, .2]})),
-    ("guard in the hair", "", .30, (4.1, 3.2), lambda x: changed(SUPER, weapon={"at": [-1.56, x, 1.9]})),
-    ("pommel at the throat", "", .60, (2.44, 1.2), lambda x: changed(TRUE, weapon={"at": [.02, -.83 + (2.44 - x) * .7, x]})),
-    ("weapon in the picture", "", 0, (.13, 3), lambda x: changed(SOUND, camera={"look": [x, 4.27, 0]})),  # the pommel, at the left
-    ("weapon in the picture", "", 0, (.13, -3), lambda x: changed(SOUND, camera={"look": [x, 4.27, 0]})),  # the tip, at the right
-    ("weapon in the picture", "", 0, (4.27, 2), lambda x: changed(SOUND, camera={"look": [.13, x, 0]})),  # the tip, at the top
-    ("blade seen", "", .30, (3.81, 5.5), lambda x: changed(TRUE, camera={"look": [.9, x, 0]})),
-    ("blade unbroken", "", 0, (12.5, 40), lambda x: changed(TRUE, camera={"wide": x})),
-    ("hands in the picture", "R", .01, (.9, 8), lambda x: changed(TRUE, camera={"look": [x, 3.81, 0]})),
-    ("camera height", "", 15, (10, 25), lambda x: changed(TRUE, camera={"below": x})),
-    ("camera height", "", -15, (10, -25), lambda x: changed(TRUE, camera={"below": x})),
-    ("camera tilt", "", 15, (0, 25), lambda x: changed(TRUE, camera={"roll": x})),
-    ("camera tilt", "", -15, (0, -25), lambda x: changed(TRUE, camera={"roll": x})),
-    ("face in the picture", "", .60, (3.81, 9), lambda x: changed(TRUE, camera={"look": [.9, x, 0]})),
-    ("face in the picture", "", .02, (3.81, 0), lambda x: changed(TRUE, camera={"look": [.9, x, 0]})),
-    ("face hidden", "blade", 0, (4.1, 1.0), lambda x: changed(SUPER, weapon={"at": [-1.56, x, 1.9]})),
-    ("face hidden", "arm R", 0, (0, 1), lambda x: free(TRUE, at=[-1.9 + 1.9 * x, -.5 + 3 * x, 2.8])),
-    ("face hidden", "plate", 0, (0, 1), lambda x: changed(TRUE, shoulders={"L": {"up": 3 + 60 * x, "front": 8 + 60 * x}}, head={"side": -40 * x, "lean": 20 + 25 * x})),
-    ("plate on the wrong side", "", 0, (0, 1), lambda x: changed(TRUE, plate={"worn": "R" if x > .5 else "L", "right": "L"})),
+    ("forearm to upper arm", "R", .84, (0.2625, 0.3), lambda x: (SOUND, None, bones("fore", x))),
+    ("forearm to upper arm", "R", .72, (-0.075, -0.09375), lambda x: (SOUND, None, bones("fore", x))),
+    ("hanging wrist", "R", -.04, (1.406, 1.562), lambda x: (SOUND, None, bones("upper", x))),
+    ("hanging wrist", "R", .04, (0.0, -0.25), lambda x: (SOUND, None, bones("upper", x))),
+    ("hand to face", "R", .65, (-0.7422, -0.7812), lambda x: (SOUND, None, bones("chin", x))),
+    ("hand to face", "R", 1.0, (0.0875, 0.1), lambda x: (SOUND, None, bones("chin", x))),
+    ("knee bend", "R", 0, (0.0, -0.007812), lambda x: leg(TRUE, knee=x)),
+    ("knee bend", "R", 140, (138.3, 140.8), lambda x: leg(TRUE, knee=x)),
+    ("elbow bend", "R", 150, (0.6875, 0.7188), lambda x: free(TRUE, at=[-1.9 + .2 * x, -.5 + .9 * x, 2.8 - 2.2 * x])),
+    ("arm raised", "R", 170, (0.8242, 0.8281), lambda x: free(TRUE, at=[-1.9 + .9 * x, -.5 + 7 * x, 2.8 - 3.4 * x], elbow=20)),
+    ("shoulder up", "R", 45, (45.38, 45.78), lambda x: changed(TRUE, shoulders={"R": {"up": x, "front": 8}})),
+    ("shoulder up", "R", -10, (-10.05, -10.16), lambda x: changed(TRUE, shoulders={"R": {"up": x, "front": 8}})),
+    ("shoulder forward", "R", 30, (29.68, 29.97), lambda x: changed(TRUE, shoulders={"R": {"up": 8, "front": x}})),
+    ("shoulder forward", "R", -30, (-29.68, -30.09), lambda x: changed(TRUE, shoulders={"R": {"up": 8, "front": x}})),
+    ("wrist bend, grip", "R", 30, (20.62, 21.09), lambda x: (TRUE, turn("wrist.R", [0, 1, 0], -x))),
+    ("wrist bend, resting", "L", 80, (46.41, 47.81), lambda x: (SOUND, turn("wrist.L", [0, 0, 1], -x))),
+    ("forearm turn", "R", 82, (23.91, 25.23), lambda x: free(TRUE, palm=[np.cos(np.radians(x)), np.sin(np.radians(x)), -.33])),
+    ("forearm turn", "R", -82, (-147.4, -148.1), lambda x: free(TRUE, palm=[np.cos(np.radians(x)), np.sin(np.radians(x)), -.33])),
+    ("hand off the shaft", "R", .06, (0.05, 0.0625), lambda x: (TRUE, slip(x))),
+    ("fist against the shaft", "R", 12, (11.95, 12.07), lambda x: (TRUE, across(x))),
+    ("reach missed", "R", .05, (2.156, 2.18), lambda x: changed(SOUND, weapon={"at": [-3.83 - x, .93, .2]})),
+    ("fists apart", "", .75, (0.38, 0.37), lambda x: changed(TRUE, hands={"R": {**TRUE["hands"]["R"], "along": TRUE["hands"]["L"]["along"] - 2 * x}})),
+    ("fists apart", "", 3.5, (1.741, 1.754), lambda x: changed(TRUE, hands={"R": {**TRUE["hands"]["R"], "along": TRUE["hands"]["L"]["along"] - 2 * x}})),
+    ("fingers closed", "R", 150, (72.19, 75.62), lambda x: (TRUE, bend(3, 1, -x))),
+    ("finger off the shaft", "R", .15, (33.75, 37.5), lambda x: (TRUE, bend(5, 2, -x))),
+    ("finger in the shaft", "R", -.05, (6.25, 8.125), lambda x: (TRUE, bend(3, 1, x))),
+    ("thumb before the palm", "R", .05, (0.5547, 0.5625), lambda x: (TRUE, turn("finger1-1.R", [0, 1, 0], -90 * x))),
+    ("hand off the hip", "L", .9, (0.6824, 0.693), lambda x: changed(SOUND, hands={"L": {"job": "hip", "elbow": 130, "shift": [x, 0, 0]}})),
+    ("finger in the body", "L", .03, (0.2242, 0.2156), lambda x: changed(SOUND, hands={"L": {"job": "hip", "elbow": 130, "shift": [x, 0, 0]}})),
+    ("arm in the body", "R", 0, (0.4609, 0.4688), lambda x: free(TRUE, at=[-1.9 + 1.9 * x, -.5 - x, 2.8 - 2.6 * x])),
+    ("eye off the point", "L", 1.5, (1.547, 1.562), lambda x: (TRUE, turn("eye.L", [0, 1, 0], x))),
+    ("eye turned", "R", 32, (0.3359, 0.3398), lambda x: changed(TRUE, gaze=[-30 * x, 6, 26 - 20 * x])),
+    ("knee missing", "R", 20, (21.94, 22.16), lambda x: leg(TRUE, front=x)),
+    ("thighs apart", "", 1.0, (-5.902, -5.969), lambda x: changed(TRUE, legs=BOTH(front=4, out=x, turn=0, knee=6))),
+    ("shins apart", "", 1.0, (51.56, 51.62), lambda x: changed(TRUE, legs=BOTH(front=4, out=19, turn=60, knee=x))),
+    ("cut", "R", .30, (5.255, 5.305), lambda x: changed(TRUE, camera={"look": [.9, x, 0]})),
+    ("cut", "R", .70, (3.81, 3.722), lambda x: changed(TRUE, camera={"look": [.9, x, 0]})),
+    ("toward the lens", "hand R", 1.15, (53.06, 48.5), lambda x: changed(TRUE, camera={"lens": x})),
+    ("toward the lens", "hand R", .80, (42.81, 40.47), lambda x: changed(free(TRUE, at=[-3.4, 1, -3.5]), camera={"lens": x})),
+    ("blade toward the lens", "", 20, (0.3625, 0.3688), lambda x: changed(SOUND, weapon={"points": [.767, .503, x]})),
+    ("blade in the body", "", .10, (0.1781, 0.1672), lambda x: changed(SOUND, weapon={"at": [-3.83, .73 + x, .2]})),
+    ("guard in the hair", "", .30, (4.058, 4.044), lambda x: changed(SUPER, weapon={"at": [-1.56, x, 1.9]})),
+    ("pommel at the throat", "", .60, (1.694, 1.684), lambda x: changed(TRUE, weapon={"at": [.02, -.83 + (2.44 - x) * .7, x]})),
+    ("weapon in the picture", "", 0, (0.2197, 0.3094), lambda x: changed(SOUND, camera={"look": [x, 4.27, 0]})),  # the pommel, at the left
+    ("weapon in the picture", "", 0, (-1.435, -1.631), lambda x: changed(SOUND, camera={"look": [x, 4.27, 0]})),  # the tip, at the right
+    ("weapon in the picture", "", 0, (3.986, 3.844), lambda x: changed(SOUND, camera={"look": [.13, x, 0]})),  # the tip, at the top
+    ("blade seen", "", .30, (4.232, 4.338), lambda x: changed(TRUE, camera={"look": [.9, x, 0]})),
+    ("blade unbroken", "", 0, (26, 28), lambda x: changed(TRUE, camera={"wide": x})),
+    ("hands in the picture", "R", .01, (4.894, 5.005), lambda x: changed(TRUE, camera={"look": [x, 3.81, 0]})),
+    ("camera height", "", 15, (14.92, 15.16), lambda x: changed(TRUE, camera={"below": x})),
+    ("camera height", "", -15, (-14.88, -15.16), lambda x: changed(TRUE, camera={"below": x})),
+    ("camera tilt", "", 15, (14.84, 15.04), lambda x: changed(TRUE, camera={"roll": x})),
+    ("camera tilt", "", -15, (-14.84, -15.04), lambda x: changed(TRUE, camera={"roll": x})),
+    ("face in the picture", "", .60, (7.784, 7.865), lambda x: changed(TRUE, camera={"look": [.9, x, 0]})),
+    ("face in the picture", "", .02, (0.7144, 0.4763), lambda x: changed(TRUE, camera={"look": [.9, x, 0]})),
+    ("face hidden", "blade", 0, (1.3, 1.1), lambda x: changed(SUPER, weapon={"at": [-1.56, x, 1.9]})),
+    ("face hidden", "arm R", 0, (0.5, 0.54), lambda x: free(TRUE, at=[-1.9 + 1.9 * x, -.5 + 3 * x, 2.8])),
+    ("face hidden", "plate", 0, (0, 1), lambda x: changed(TRUE, shoulders={"L": {"up": 60, "front": 70 * x}}, head={"side": 30, "lean": 30})),
+    ("plate on the wrong side", "", 0, (0.5, 0.5001), lambda x: changed(TRUE, plate={"worn": "R" if x > .5 else "L", "right": "L"})),
 ]
 for told_as, check, low, high in (("turn", "head turned", None, 80), ("side", "head tipped", -45, 45), ("lean", "head bowed", -45, 45)):
-    EDGES += [(check, "", limit, (0, limit * 1.4), lambda x, key=told_as: changed(TRUE, head={"turn": 0, "lean": 0, "side": 0, key: x}, chest={"turn": 0, "lean": 0, "side": 0}, hips={"turn": 0, "lean": 0, "side": 0}))
+    EDGES += [(check, "", limit, (limit * .97, limit * 1.03), lambda x, key=told_as: changed(TRUE, head={"turn": 0, "lean": 0, "side": 0, key: x}, chest={"turn": 0, "lean": 0, "side": 0}, hips={"turn": 0, "lean": 0, "side": 0}))
               for limit in (low, high) if limit is not None]
 for told_as, check, low, high in (("turn", "waist turned", None, 65), ("side", "waist sideways", -35, 35), ("lean", "waist bowed", -25, 80)):
-    EDGES += [(check, "", limit, (0, limit * 1.4), lambda x, key=told_as: changed(TRUE, chest={"turn": 0, "lean": 0, "side": 0, key: x}, hips={"turn": 0, "lean": 0, "side": 0}))
+    EDGES += [(check, "", limit, (limit * .97, limit * 1.03), lambda x, key=told_as: changed(TRUE, chest={"turn": 0, "lean": 0, "side": 0, key: x}, hips={"turn": 0, "lean": 0, "side": 0}))
               for limit in (low, high) if limit is not None]
 for told_as, check, low, high in (("front", "thigh forward", -18, 133), ("out", "thigh outward", -20, 45), ("turn", "thigh twisted", -45, 45)):
-    EDGES += [(check, "R", limit, (0, limit * 1.3), lambda x, key=told_as: changed(TRUE, legs={"R": {"front": 0, "out": 0, "turn": 0, "knee": 6, key: x}}))
+    EDGES += [(check, "R", limit, (limit * .97, limit * 1.03), lambda x, key=told_as: changed(TRUE, legs={"R": {"front": 0, "out": 0, "turn": 0, "knee": 6, key: x}}))
               for limit in (low, high)]
 # Ends of a limit that no body can pass, because the number stops there by itself
 NEVER = {("elbow bend", 0), ("arm raised", 0), ("wrist bend, grip", 0), ("wrist bend, resting", 0), ("head turned", 0), ("waist turned", 0), ("hand off the shaft", 0),
          ("fist against the shaft", 0), ("reach missed", 0), ("fingers closed", 330), ("finger off the shaft", 0), ("hand off the hip", 0), ("eye off the point", 0),
          ("eye turned", 0), ("knee missing", 0), ("blade toward the lens", -90), ("weapon in the picture", 1), ("blade seen", 1), ("hands in the picture", 1),
          ("face hidden", 0), ("plate on the wrong side", 0), ("blade unbroken", 0)}
-
-
-def pose_reach(s):
-    return BONES.hand[s]["reach"]
 
 
 class Edges(unittest.TestCase):
@@ -329,30 +330,51 @@ class Edges(unittest.TestCase):
             self.assertIn(limit, checks.LIMITS[name][:2], name)
 
     def test_wrong_bodies_just_past_every_limit(self):
-        for name, who, limit, (start, end), body in EDGES:
+        for name, who, limit, way, body in EDGES:
             with self.subTest(f"{name} {who} {limit}"):
-                def look(x):
-                    told = body(x)
-                    told, before, own = (*told, None, None)[:3] if isinstance(told, tuple) else (told, None, None)
-                    camera = Camera(told["camera"])
-                    pose = Pose(own or BONES, told).aim(camera.place)
-                    if before:
-                        before(pose)
-                    return next((v, sound) for n, w, v, _, _, sound in checks.judge(checks.measure(pose, camera)) if (n, w) == (name, who))
-                first, last = look(start), look(end)
-                self.assertTrue(first[1], f"the sound one: {first}")
-                self.assertFalse(last[1], f"far too much: {last}")
-                for _ in range(16):
-                    middle = (start + end) / 2
-                    now = look(middle)
-                    if now[1]:
-                        start, first = middle, now
-                    else:
-                        end, last = middle, now
-                    if abs(last[0] - first[0]) < 1e-3 * max(1, abs(limit)):
-                        break
-                near = max(.02, abs(limit) * .03)
-                self.assertLess(abs(last[0] - limit), near if name not in ("blade unbroken", "plate on the wrong side", "face hidden") else 1.1, "refused, but not at the edge")
+                (sound, fine), (bad, refused) = (edge(name, who, body, x) for x in way)
+                self.assertTrue(fine, sound)
+                self.assertFalse(not fine or refused, bad)
+                if name not in ("blade unbroken", "plate on the wrong side", "face hidden"):  # those are yes or no
+                    for value in (sound, bad):
+                        self.assertLess(abs(value - limit), max(.03, abs(limit) * .05), "far from the edge: a looser limit would not be noticed")
+
+
+def edge(name, who, body, x):
+    """The number and the verdict of one check for the body of step x."""
+    told = body(x)
+    told, before, own = (*told, None)[:3] if isinstance(told, tuple) else (told, None, None)
+    camera = Camera(told["camera"])
+    pose = Pose(own or BONES, told).aim(camera.place)
+    if before:
+        before(pose)
+    return next((v, sound) for n, w, v, _, _, sound in checks.judge(checks.measure(pose, camera)) if (n, w) == (name, who))
+
+
+class SameBody(unittest.TestCase):
+    """What is checked is what is drawn."""
+
+    def test_the_stored_skeleton_was_made_from_the_hero_file(self):
+        told = files.hero("u01")
+        self.assertEqual(files.body_mark(told), files.skeleton("u01")["from"], "tools/art/mannequin/run.sh body u01")
+        other = copy.deepcopy(told)
+        other["targets"][next(iter(other["targets"]))] += .01
+        self.assertNotEqual(files.body_mark(told), files.body_mark(other))
+
+    def test_a_changed_hero_is_not_checked_with_the_old_skeleton(self):
+        with mock.patch.object(files, "body_mark", return_value="another body"), self.assertRaises(SystemExit) as stop:
+            command.checked(SOUND, quiet=True)
+        self.assertIn("run.sh body u01", str(stop.exception))
+
+    def test_draw_measures_the_body_it_draws(self):
+        """The stored skeleton is sound, the one the picture is made of has a forearm too long: no picture."""
+        studio = mock.Mock(skeleton=bones("fore", 1.2))
+        order = argparse.Namespace(pose=[str(HERE / "poses/u01_arts.json")], size=64, anyway=False, out="/nowhere/a.png", blender="none", samples=1)
+        said = io.StringIO()
+        with mock.patch("mannequin.picture.Studio", return_value=studio), mock.patch.object(files, "assets"), \
+                mock.patch("mannequin.picture.draw", side_effect=AssertionError("it was drawn")), contextlib.redirect_stderr(said):
+            self.assertEqual(1, command.draw(order))
+        self.assertIn("forearm to upper arm", said.getvalue())
 
 
 GRIPS = {

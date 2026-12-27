@@ -166,11 +166,7 @@ class Dress:
             out += self._plate(pose, looks["plate"])
         out += self._hair(pose, posed, {**looks["hair"], **told.get("hair", {})})
         if pose.shaft:
-            struck = told["weapon"].get("strikes")
-            sword = {**looks["weapon"], **told["weapon"].get("looks", {})}
-            out += weapon(pose, sword, struck.get("deep", .9) if struck else 0)
-            if struck:
-                out.append(broken_ground(pose.shaft["middle"] + pose.shaft["way"] * (sword["grip"][1] + .5 + sword["blade"][2]), **struck))
+            out += weapon(pose, {**looks["weapon"], **told["weapon"].get("looks", {})})
         return out
 
     # the face
@@ -404,7 +400,7 @@ class Dress:
         return [cap, {"name": "hair", "points": np.array(out_points), "faces": out_faces, "grey": .17, "finer": 1, "shine": .5, "rough": .45}]
 
 
-def weapon(pose, looks, buried=0):
+def weapon(pose, looks):
     """A great sword along the shaft: grip, guard, blade, pommel. It is one straight line because it is built on one."""
     shaft = pose.shaft
     back, front = looks["grip"]
@@ -435,9 +431,6 @@ def weapon(pose, looks, buried=0):
                 "grey": .42, "shine": .7, "rough": .3, "smooth": False})
     start, w = front + .5, wide / 2
     edge = [(start, .80), (start + .5, .92), (start + long * .8, 1.0), (start + long * .92, .72), (start + long, .02)]
-    if buried:  # what is in the ground is not drawn
-        x = start + long - buried
-        edge = [e for e in edge if e[0] < x] + [(x, float(np.interp(x, *zip(*edge))))]
     points, n = [], 6
     for x, share in edge:
         a, b = w * share, thick / 2 * min(1, share * 1.3)
@@ -451,25 +444,6 @@ def weapon(pose, looks, buried=0):
         out.append({"name": "band", "points": place(points), "faces": [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)], "grey": .42,
                     "thick": .06, "smooth": False, "shine": .7, "rough": .3})
     return out
-
-
-def broken_ground(tip, deep=.9, stones=34, wind=(0, 0, 0), seed=3):
-    """Splinters of stone that stand up where the blade went in and fly off with the wind. The tip lies 'deep' under the ground."""
-    chance = np.random.default_rng(seed)
-    points, faces = [], []
-    for i in range(stones):
-        a, far = chance.uniform(0, 2 * np.pi), chance.uniform(.7, 3.2)
-        out = np.array([np.cos(a), 0, np.sin(a) * .6])
-        flies = i % 3 == 0
-        spot = tip + out * far + [0, deep, 0] + (np.array(wind, float) * far * .5 + [0, chance.uniform(.4, 2.2), 0] if flies else 0)
-        long, wide = (chance.uniform(.15, .4), chance.uniform(.08, .2)) if flies else (chance.uniform(.4, 1.3) * (1.35 - far / 4), chance.uniform(.2, .45))
-        up = unit(chance.normal(size=3)) if flies else unit(out * .8 + [0, 1, 0] + chance.normal(size=3) * .15)
-        side = unit(np.cross(up, chance.normal(size=3)))
-        other = np.cross(up, side)
-        n = len(points)
-        points += [spot + side * wide, spot + other * wide * .7, spot - side * wide, spot - other * wide * .7, spot + up * long + side * wide * .3, spot - up * long * .3]
-        faces += [[n + j, n + (j + 1) % 4, n + 4] for j in range(4)] + [[n + (j + 1) % 4, n + j, n + 5] for j in range(4)]
-    return {"name": "stones", "points": np.array(points), "faces": faces, "grey": .30, "smooth": False, "rough": .9}
 
 
 def _cap(centre, look, over, aside, radius, size, grey):

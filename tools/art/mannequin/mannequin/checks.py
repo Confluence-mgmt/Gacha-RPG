@@ -35,7 +35,7 @@ LIMITS = {
     "waist bowed": (-25, 80, "degrees forward, below 0 back (AAOS 25 and 80)"),
     "thigh forward": (-18, 133, "degrees against the hips, below 0 back (CDC 18 and 133)"),
     "thigh outward": (-20, 45, "degrees against the hips, below 0 inward (AAOS 45; inward 20 to 30)"),
-    "thigh twisted": (-45, 45, "degrees about its own length against the hips (AAOS 45 both ways)"),
+    "thigh twisted": (-45, 45, "degrees about its own length against the hips, below 0 outward (AAOS 45 both ways)"),
     "hand off the shaft": (0, .06, "tenths of a metre from the line of the shaft to the middle of the fist (ours: 6 mm, not to be seen)"),
     "fist against the shaft": (0, 12, "degrees between the shaft and the hollow of the fist (ours: more, and the shaft leaves the palm at one end)"),
     "reach missed": (0, .05, "tenths of a metre the arm is too short (ours: 5 mm, not to be seen)"),
@@ -52,7 +52,7 @@ LIMITS = {
     "knee missing": (0, 20, "degrees a thigh points at the lens (ours: at 20 it still shows 94% of its length; 90 is straight at us)"),
     "thighs apart": (1.0, 99, "smallest distance of the two thigh lines in the picture, in thigh widths, from hip to knee (R96, star: they may touch, that is 1; "
                               "showcase_arts_2 touches. Less, and one lies over the other)"),
-    "shins apart": (1.0, 99, "the same from knee to ankle, in shin widths, also below the edge of the picture (R96)"),
+    "shins apart": (1.0, 99, "the same from knee to ankle, in shin widths, also below the edge of the picture (R96, ours: 1 is touching)"),
     "cut": (.30, .70, "where the edge of the picture cuts each thigh: 0 the hip, .5 its middle, 1 the knee (star: the middle; ours: a fifth of the thigh either way)"),
     "toward the lens": (.8, 1.15, "size of a hand or knee through its distance, against the face (ours: 15% is less than hands differ)"),
     "blade toward the lens": (-90, 20, "degrees the point of the weapon comes out of the picture (star: nothing comes at the lens; ours: 20 shows 94% of its length)"),
@@ -60,7 +60,7 @@ LIMITS = {
     "guard in the hair": (.30, 99, "tenths of a metre between the guard and the skin of head and jaw (ours: hair lies .3 thick)"),
     "weapon in the picture": (0, 1, "distance of tip and pommel from the nearest edge, in picture widths; below 0 they are cut off (ours)"),
     "blade seen": (.30, 1, "share of the blade in the picture, only asked of a pose in LEAVES (the person approved this cut on 27 December; not a measured limit)"),
-    "blade unbroken": (0, 0, "0: from the guard down to the bottom edge the blade is in the picture without a gap, and leaves only there (likewise)"),
+    "blade unbroken": (0, 0, "0: from the guard down to the bottom edge the blade is in the picture without a gap, and leaves only there (the person approved this cut, likewise)"),
     "hands in the picture": (.01, 1, "distance of any finger or wrist from the nearest edge, in picture widths (ours)"),
     "pommel at the throat": (.60, 99, "tenths of a metre between the pommel and the skin of chin and neck (ours: the collar stands .5 off the neck)"),
     "camera height": (-15, 15, "degrees (star: a little)"),
@@ -141,7 +141,7 @@ def measure(pose, camera):
         say("thigh forward", s, np.degrees(np.arctan2(line[2], -line[1])))
         say("thigh outward", s, np.degrees(np.arcsin(np.clip(sign * line[0], -1, 1))))
         rest = swing([0, -1, 0], line)
-        say("thigh twisted", s, sign * turned_about(line, rest @ np.array([0, 0, 1.0]), pose.turn["root"].T @ front))
+        say("thigh twisted", s, -sign * turned_about(line, rest @ np.array([0, 0, 1.0]), pose.turn["root"].T @ front))
         middle = thigh + (knee - thigh) * .5
         say("knee missing", s, max(0, 90 - between(knee - thigh, camera.place - middle)))
         eye = pose.turn[f"eye.{s}"] @ np.array([0, 0, 1.0])
