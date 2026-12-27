@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T21:51Z | T-156: config done, client tests next
+Heartbeat: 2026-12-27T21:53Z | T-169 is approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,7 @@ Running: merge of PR 170, reviews of PR 179 (strict) and 182, builders of T-156,
 | T-137 | PR 170: approved at `3a560103`, merging; T-159 starts after it and takes two flaws of the motion with it | claude/T-137-sharp-figures |
 | T-171 | PR 180: the mannequin works at `5c417edb`; Super and True Arts get more force, then review 1; the person looks at the poses | claude/T-171-mannequin |
 | T-172 | PR 181: exam 1 held with 18 fresh judges, NOT passed: 24 of 30, 2 false alarms in 32 (forearm 0 of 3, gaze 4 of 6, knee 2 of 3, all else found). Better questions and a second exam with new faults are being built | claude/T-172-judges-exam |
-| T-169 | PR 182: cause found, built at `2ff6bf68`, short review | claude/T-169-portal-sound |
+| T-169 | PR 182: approved at `2ff6bf68`, merges after PR 170 | claude/T-169-portal-sound |
 | T-156 | PR 183: config, sim and balance are done; the samples of the server tests are being adapted; then a fresh builder cures eight client tests on the same branch (light, garbage, boss outline 43% instead of 60%) | claude/T-156-ability-times |
 | T-105 | PR 179: built at `8c219b58`, two strict reviews (attacker first) | claude/T-105-purchases |
 | T-164 | PR 176: refused by both reviewers at `0db3461c`, repair A to H runs; then the whole change is reviewed again (strict) | claude/T-164-player-names |
