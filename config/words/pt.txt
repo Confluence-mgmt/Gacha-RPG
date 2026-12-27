@@ -23,3 +23,5 @@ corno cornos
 cona conas pica picas cadela
 [accents]
 otário otária
+[harmless]
+pica pau, pica paus
