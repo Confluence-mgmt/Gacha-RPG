@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T06:53Z | T-151 open as PR 152
+Heartbeat: 2026-12-27T06:55Z | Away mode: what to show when the person is back
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -48,6 +48,17 @@ Only the orchestrator hands these out.
 | Ticket | T-152 |
 | Ruling | R91 |
 | Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
+
+## To show when the person is back (away since 07:00Z, 27 December, about 10 hours)
+
+Collect here, best first, each with its path; one message, no questions that research can answer:
+- Rusk before and after (smaller gauntlets), Kaeda A
+- Kaeda film without blinding, later with real movement
+- Kaeda's three showcases, with the word of the blind judge
+- cost of art so far, and what all ten will cost
+- what was merged
+
+While away: check-ins run as a background timer of 50 minutes, because reminders are refused as long as the computer is attached. Kaeda is the pattern: the other nine are bought only after the person has seen hers. Everything that costs nothing goes on.
 
 ## Waiting
 
