@@ -108,7 +108,7 @@ namespace Game.Story.Tests
                 Assert.AreEqual(left ? "Kaeda Voss" : "Dorrin Holt", _menu.Part("Name").Text);
                 Assert.AreEqual(left ? "fire" : "earth", _menu.Part("Sign").Icon);
                 Assert.AreEqual((left ? null : "off", left ? "off" : null), (_menu.Part("Left").Tint, _menu.Part("Right").Tint), "who speaks is bright");
-                Tap("Next");
+                Tap("Anywhere");
             }
             Assert.IsFalse(Speaks);
             Assert.IsEmpty(_reports);
@@ -234,7 +234,7 @@ namespace Game.Story.Tests
         public void Once()
         {
             Prepare();
-            Tap("Next");
+            Tap("Anywhere");
             Tap(Skip);
             _menu.ComeBack();
             Assert.IsFalse(Speaks, "another scene of the app and back");
@@ -248,7 +248,7 @@ namespace Game.Story.Tests
             {
                 Tap("Story");
                 Assert.AreEqual(First, _menu.Part("Words").Text);
-                for (var n = 0; n < 8; n++) Tap("Next");
+                for (var n = 0; n < 8; n++) Tap("Anywhere");
                 Assert.IsFalse(Speaks);
             }
 
@@ -301,7 +301,7 @@ namespace Game.Story.Tests
             _menu.Pass(1500);
             Tap("Story");
             var read = new List<string>();
-            for (; Speaks && read.Count < 9; Tap("Next")) read.Add(_menu.Part("Words").Text!);
+            for (; Speaks && read.Count < 9; Tap("Anywhere")) read.Add(_menu.Part("Words").Text!);
             CollectionAssert.AreEqual(new[] { First, "I was the first one through.", "I know. I counted them." }, read);
 
             // One who won it long ago gets none.
@@ -330,8 +330,8 @@ namespace Game.Story.Tests
                 _menu.Pass(1500);
                 Assert.AreEqual(way != "none", Speaks);
                 var before = _menu.Server.Calls.Skip(asked).ToArray();
-                if (way == "read") for (var i = 0; i < 8; i++) Tap("Next");
-                if (way == "skipped") Tap("Next");
+                if (way == "read") for (var i = 0; i < 8; i++) Tap("Anywhere");
+                if (way == "skipped") Tap("Anywhere");
                 if (way == "skipped") Tap(Skip);
                 CollectionAssert.AreEqual(before, _menu.Server.Calls.Skip(asked), "a scene asks the server nothing");
                 CollectionAssert.DoesNotContain(before, "StartBattle");
@@ -339,7 +339,7 @@ namespace Game.Story.Tests
                 if (way == "closed")
                 {
                     // The app ends in the middle: nothing was begun, and he has not seen it to its end.
-                    Tap("Next");
+                    Tap("Anywhere");
                     NewApp();
                     _menu.ComeBack();
                     Assert.IsNull(_calls.Battle);

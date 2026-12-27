@@ -14,7 +14,7 @@ namespace Game.Story
     /// </summary>
     public sealed class ScenePopUp : MenuPopUp
     {
-        private const string Next = "Next", Everything = "All", OnTheLeft = "Left", OnTheRight = "Right";
+        private const string Next = "Anywhere", Everything = "All", OnTheLeft = "Left", OnTheRight = "Right";
 
         /// <summary>Where the figures end, behind the box, and where the bodies stand from the left.</summary>
         private const float Floor = 2110, LeftMiddle = 262, RightMiddle = 760;
@@ -71,9 +71,9 @@ namespace Game.Story
             foreach (var part in Figure(words, config, OnTheRight, scene.Right, RightMiddle, line).Concat(Figure(words, config, OnTheLeft, scene.Left, LeftMiddle, line))) yield return part;
             var speaker = _file.Who(line.Who);
             yield return Make.Part("Box", "panel", "bottom", 20, 1776, 1040, 344);
-            yield return Make.Part("Name", "name-plate", "bottom", 96, 1722, 560, 92, e => (e.Text, e.Tint, e.Role) = (NameOf(words, config, speaker), "title", "section"));
-            yield return Make.Part("Sign", "element-badge", "bottom", 22, 1708, 120, 120, e => e.Icon = speaker.Element);
-            yield return Make.Text("Words", "bottom", 76, 1846, 888, 220, words.Text(line.Text), "section", "left", true);
+            yield return Make.Part("Name", "name-plate", "bottom", 148, 1680, 560, 92, e => (e.Text, e.Tint, e.Role) = (NameOf(words, config, speaker), "title", "section"));
+            yield return Make.Part("Sign", "element-badge", "bottom", 22, 1652, 120, 120, e => e.Icon = speaker.Element);
+            yield return Make.Text("Words", "bottom", 76, 1822, 888, 240, words.Text(line.Text), "section", "left", true);
             yield return Make.Part("More", "art", "bottom", 978, 2030, 48, 56, e => (e.Art, e.Tint) = ("icon_next", "ready"));
             yield return Make.Part(Everything, "tick-box", "top", 20, 160, 300, 172, e => (e.Text, e.On) = (words.Text(TextIds.SkipAll), _memory.SkipsAll));
             yield return Make.Part(MenuFrame.Close, "second-button", "top", 800, 160, 260, 124, e => e.Text = words.Text(TextIds.Skip));

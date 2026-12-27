@@ -54,7 +54,7 @@ namespace Game.Story.Tests
         {
             yield return Open();
             Assert.AreEqual("I know this gate.", Finger.Part("Words")!.Text);
-            yield return Go("Next", () => Finger.Part("Words")?.Text == "So do I.");
+            yield return Go("Anywhere", () => Finger.Part("Words")?.Text == "So do I.");
             yield return Go("Close", () => Finger.Part("Words") == null && Finger.Part("Story") != null);
             Assert.IsEmpty(_calls!.Started);
             Assert.AreEqual(100, _phone.Player.Energy.Points);

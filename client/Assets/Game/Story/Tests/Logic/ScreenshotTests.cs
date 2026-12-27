@@ -36,7 +36,7 @@ namespace Game.Story.Tests
                         menu.WritePieces(plain ? "Story-plain" : "Story-scene", name);
 
                         // Skip and the tick stay on the glass, and the finger that wants the next line does not meet them.
-                        var next = menu.Pieces.Last(p => p.Id == "Next").Hit!.Value;
+                        var next = menu.Pieces.Last(p => p.Id == "Anywhere").Hit!.Value;
                         foreach (var id in new[] { "Close", "All" })
                         {
                             var box = menu.Pieces.Last(p => p.Id == id).Hit!.Value;
@@ -48,7 +48,7 @@ namespace Game.Story.Tests
                         Assert.LessOrEqual(words.Bottom, glass.Height - glass.Below, name);
                         if (plain) continue;
                         foreach (var id in new[] { "Left", "Right" }) Assert.GreaterOrEqual(menu.Place(id).Height, 1300, id + " is large on " + name);
-                        menu.Tap("Next");
+                        menu.Tap("Anywhere");
                         menu.Pass(900);
                         menu.WritePieces("Story-answer", name);
                         menu.Tap("Close");
