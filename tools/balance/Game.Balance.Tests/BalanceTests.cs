@@ -123,6 +123,32 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
         Assert.Empty(_report.Problems());
     }
 
+    /// <summary>
+    /// Ruling R92: abilities last longer and strike several times, and a fight takes as long as before, within a tenth. The times before are of
+    /// 27 December 2026, the shipped config of that day with 1,000 fights; 200 fights are off by about 1 s.
+    /// </summary>
+    [Theory]
+    [InlineData(Style.NewUnits, 98)]
+    [InlineData(Style.Careful, 85)]
+    public void PaceStays(Style style, int secondsBefore) =>
+        Assert.InRange(_report.Reports.Single(r => r.Style == style && Report.Counts(r)).Ticks / 30 / secondsBefore, 0.9, 1.1);
+
+    /// <summary>What the numbers of `--uses` are made of: nobody loses more hits than there were, and few uses of a boss fight bring nothing.</summary>
+    [Fact]
+    public void UsesAreCounted()
+    {
+        foreach (var r in _report.Reports.Where(Report.Counts))
+        {
+            var uses = r.Fights.SelectMany(f => f.Uses.Values).ToList();
+            Assert.All(uses, u => Assert.InRange(u.LostHits, 0, u.Hits));
+            Assert.All(uses, u => Assert.InRange(u.LostToFall + u.LostToStun + u.LostToNobody, 0, Math.Min(u.Begun, u.WithEffects)));
+            Assert.True(uses.Sum(u => u.Hits) > uses.Sum(u => u.Begun));
+            // Heroes fall in the middle of an ability now and then, but in fewer than one of ten.
+            Assert.InRange((double)uses.Sum(u => u.LostToFall + u.LostToStun + u.LostToNobody) / uses.Sum(u => u.WithEffects), 0.0001, 0.1);
+            Assert.All(r.Fights, f => Assert.True(f.Damage.Sum() > 0 && f.Damage.Length == 4));
+        }
+    }
+
     [Fact]
     public void HitShares()
     {

@@ -51,9 +51,13 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
   `spend_health` is for `self`. `break_damage` is for `hit` or `enemies`. These, without `taunt`, cannot stand on a passive. `break_bar_cut` can stand
   only there, for `enemies`. `break_damage_taken_up` is for `hit` or `enemies`, `break_damage_up` and `healing_up` for the own side. Enemies have none
   of the three for break: units have no bar. The loading refuses the rest, because it would do nothing and nobody would be told.
+- `combat.actions.*.durationTicks` and `hits` say how long an ability of the kind lasts and how many hits it has, if it has any (ruling R92, measured in
+  `docs/MOTION.md`; 30 ticks are a second). Items and enemies have no such spans. `effectsAtTick`: when an ability without hits brings its effects; 12 and 19 are the
+  ticks from before the abilities got longer, so a heal comes as early as then. A kind without this key always hits.
+- What an action brings besides damage, for whoever is hit and for all others, comes **with its last hit**. Whoever falls or is stunned before it brings nothing.
 - `cooldown_cut` is for a skill, Arts or an item, not for a basic attack and not for enemies. **All that the worst team can cut together is at most half of
   the cooldown** of each skill (`tools/validator/CooldownCheck.cs`): four units, each with its skill, one kind of Arts and three items, each once. So no
-  skill comes more than twice as often as written.
+  skill comes more than twice as often as written on average.
 - Target `other_allies`: all allies but the one who acts. `ally` of a `revive` is one who is down.
 - `break_bar_cut`: every enemy with a break bar arrives with a shorter one, **once in a fight for each boss**, whoever brings it: two units
   with it do not add up, the first one in the team counts. Never the last point. When the bar comes back after Broken it is whole. `raidAmountBp` holds in place of `amountBp`

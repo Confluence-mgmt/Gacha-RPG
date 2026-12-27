@@ -23,7 +23,7 @@
       "effects": [{ "effect": "u01_split", "chanceBp": 10000, "target": "hit" }], "art": { "placeholder": true }
     },
     {
-      "id": "u01_super", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 12000000,
+      "id": "u01_super", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 12310000,
       "breakValue": 3000, "durationTicks": 150, "area": { "type": "single" }, "hits": [{ "atTick": 17, "shareBp": 298 }, { "atTick": 87, "shareBp": 1092 }, { "atTick": 103, "shareBp": 272 }, { "atTick": 106, "shareBp": 285 }, { "atTick": 109, "shareBp": 300 }, { "atTick": 112, "shareBp": 315 }, { "atTick": 115, "shareBp": 331 }, { "atTick": 117, "shareBp": 348 }, { "atTick": 120, "shareBp": 366 }, { "atTick": 122, "shareBp": 385 }, { "atTick": 129, "shareBp": 6008 }],
       "effects": [{ "effect": "u01_split", "chanceBp": 10000, "target": "hit" }, { "effect": "u01_blaze", "chanceBp": 10000, "target": "self" }],
       "art": { "placeholder": true }
@@ -53,12 +53,12 @@
       "effects": [{ "effect": "u02_tide", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
     },
     {
-      "id": "u02_true", "kind": "true_arts", "element": "water", "damageType": "magic", "powerBp": 3000000, "breakValue": 2000,
+      "id": "u02_true", "kind": "true_arts", "element": "water", "damageType": "magic", "powerBp": 3190000, "breakValue": 2000,
       "durationTicks": 80, "area": { "type": "single" }, "hits": [{ "atTick": 26, "shareBp": 1000 }, { "atTick": 35, "shareBp": 1500 }, { "atTick": 44, "shareBp": 2000 }, { "atTick": 53, "shareBp": 2500 }, { "atTick": 62, "shareBp": 3000 }],
       "effects": [{ "effect": "u02_flood", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
     },
     {
-      "id": "u02_super", "kind": "super_arts", "element": "water", "damageType": "magic", "powerBp": 10000000,
+      "id": "u02_super", "kind": "super_arts", "element": "water", "damageType": "magic", "powerBp": 10720000,
       "breakValue": 2000, "durationTicks": 150, "area": { "type": "single" }, "hits": [{ "atTick": 30, "shareBp": 400 }, { "atTick": 42, "shareBp": 500 }, { "atTick": 54, "shareBp": 600 }, { "atTick": 66, "shareBp": 800 }, { "atTick": 78, "shareBp": 1000 }, { "atTick": 90, "shareBp": 1200 }, { "atTick": 102, "shareBp": 1500 }, { "atTick": 114, "shareBp": 1800 }, { "atTick": 128, "shareBp": 2200 }],
       "effects": [{ "effect": "u02_flood", "chanceBp": 10000, "target": "allies" }, { "effect": "u02_wave", "chanceBp": 10000, "target": "allies" }],
       "art": { "placeholder": true }
@@ -155,17 +155,17 @@
       "effects": [{ "effect": "u06_spark", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
     },
     {
-      "id": "u06_arts", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 1800000, "breakValue": 1400,
+      "id": "u06_arts", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 1950000, "breakValue": 1400,
       "durationTicks": 80, "area": { "type": "single" }, "hits": [{ "atTick": 22, "shareBp": 700 }, { "atTick": 27, "shareBp": 700 }, { "atTick": 32, "shareBp": 700 }, { "atTick": 37, "shareBp": 700 }, { "atTick": 42, "shareBp": 700 }, { "atTick": 47, "shareBp": 700 }, { "atTick": 52, "shareBp": 700 }, { "atTick": 64, "shareBp": 5100 }],
       "effects": [{ "effect": "u06_kindle", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
     },
     {
-      "id": "u06_true", "kind": "true_arts", "element": "fire", "damageType": "physical", "powerBp": 4000000, "breakValue": 2400,
+      "id": "u06_true", "kind": "true_arts", "element": "fire", "damageType": "physical", "powerBp": 4430000, "breakValue": 2400,
       "durationTicks": 80, "area": { "type": "single" }, "hits": [{ "atTick": 24, "shareBp": 900 }, { "atTick": 31, "shareBp": 900 }, { "atTick": 38, "shareBp": 900 }, { "atTick": 45, "shareBp": 900 }, { "atTick": 52, "shareBp": 900 }, { "atTick": 64, "shareBp": 5500 }],
       "effects": [{ "effect": "u06_bonfire", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
     },
     {
-      "id": "u06_super", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 11000000,
+      "id": "u06_super", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 12200000,
       "breakValue": 2600, "durationTicks": 150, "area": { "type": "single" }, "hits": [{ "atTick": 22, "shareBp": 300 }, { "atTick": 32, "shareBp": 300 }, { "atTick": 42, "shareBp": 350 }, { "atTick": 52, "shareBp": 350 }, { "atTick": 62, "shareBp": 400 }, { "atTick": 72, "shareBp": 400 }, { "atTick": 80, "shareBp": 450 }, { "atTick": 88, "shareBp": 450 }, { "atTick": 95, "shareBp": 500 }, { "atTick": 101, "shareBp": 500 }, { "atTick": 107, "shareBp": 600 }, { "atTick": 128, "shareBp": 5400 }],
       "effects": [{ "effect": "u06_bonfire", "chanceBp": 10000, "target": "allies" }, { "effect": "u06_spark", "chanceBp": 10000, "target": "allies" }],
       "art": { "placeholder": true }
