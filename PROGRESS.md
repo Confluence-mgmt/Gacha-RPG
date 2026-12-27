@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T07:16Z | T-153: a word while the line is lost
+Heartbeat: 2026-12-27T07:19Z | Kaeda's showcases are sent
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -53,7 +53,7 @@ Only the orchestrator hands these out.
 Collect here, best first, each with its path; one message, no questions that research can answer:
 - Rusk before and after (scratchpad/kaeda/rusk_before_after.png), Kaeda A: SENT 07:15Z
 - Kaeda film without blinding (scratchpad/motion/kaeda_proof4.mp4): SENT 07:15Z; ask how it feels; later with real movement
-- Kaeda's three showcases, with the word of the blind judge
+- Kaeda's three showcases (scratchpad/kaeda/showcase_kaeda.png): SENT 07:30Z; blind judge: right order, 96% sure, 5.5 / 7.5 / 8. A mended Super Arts follows. ASK: yes for the other nine?
 - cost of art so far, and what all ten will cost
 - what was merged
 
