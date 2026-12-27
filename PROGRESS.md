@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T19:59Z | Up to eight agents; T-140, T-156 and T-171 get builders
+Heartbeat: 2026-12-27T20:01Z | Store accounts: Android test first, company before the shops
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
