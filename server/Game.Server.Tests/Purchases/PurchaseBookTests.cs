@@ -271,6 +271,52 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
         static async Task HasAsync(Buyer who, long crystals, long cents) => Assert.Equal(((crystals, 0), cents), (await who.CrystalsAsync(), await who.UsedAsync()));
     }
 
+    /// <summary>
+    /// Money that nobody was let in for, from accounts that must not buy: one that is leaving, and one whose country forbids random things.
+    /// The gate says no for the player who would get it, by what is known of that player.
+    /// </summary>
+    [Fact]
+    public async Task TheGateIsAskedForThePlayerWhoGetsIt()
+    {
+        using var leaving = await _shop.BuyerAsync();
+        await leaving.Player.DeleteAsync(DeletionChoice.AfterWait);
+        Assert.Equal(PurchaseOutcome.MoneyBack, (await leaving.DeliverAsync(_shop.Google.Sell("crystals_13", null, _shop.Now))).Outcome);
+        Assert.Equal(PurchaseOutcome.Held, (await leaving.DeliverAsync(_shop.Apple.Sell("crystals_13", null, _shop.Now))).Outcome);
+        Assert.Equal(((0, 0), 0), (await leaving.CrystalsAsync(), await leaving.UsedAsync()));
+
+        // Random: the second payment with an id of the buyer, brought by a phone in Brazil. That phone says nothing about where the buyer is.
+        using var buyer = await _shop.BuyerAsync();
+        using var abroad = await _shop.BuyerAsync(country: "BR");
+        var id = _shop.Google.Of(await buyer.PayAsync("pull_1")).PurchaseId;
+        await buyer.DeliverAsync(_shop.Google.Sell("pull_1", id, _shop.Now));
+        var countries = await buyer.Player.RowAsync("privacy_countries");
+        Assert.Equal(PurchaseOutcome.OtherAccount, (await abroad.DeliverAsync(_shop.Google.Sell("pull_1", id, _shop.Now))).Outcome);
+        Assert.Equal((2 * 199, countries), (await buyer.UsedAsync(), await buyer.Player.RowAsync("privacy_countries")));
+        // And the other way round: a phone in Germany opens nothing for a buyer in Brazil, nor for itself.
+        Assert.Equal(PurchaseOutcome.MoneyBack, (await abroad.DeliverAsync(_shop.Google.Sell("pull_1", null, _shop.Now))).Outcome);
+        var pack = _shop.Google.Of(await abroad.PayAsync()).PurchaseId;
+        await abroad.DeliverAsync(_shop.Google.Sell("crystals_13", pack, _shop.Now));
+        await ExecuteAsync(_shop.Server.Database, "UPDATE privacy_players SET band = 0 WHERE player_id = @me", ("me", abroad.Id));
+        Assert.Equal(PurchaseOutcome.MoneyBack, (await buyer.DeliverAsync(_shop.Google.Sell("crystals_13", pack, _shop.Now))).Outcome);
+        Assert.Equal((26, 0), await abroad.CrystalsAsync());
+    }
+
+    /// <summary>What was paid is counted with the price of the start and for each piece, also when nobody started it here.</summary>
+    [Fact]
+    public async Task EveryCentIsCounted()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        await buyer.DeliverAsync(_shop.Apple.Sell("crystals_13", null, _shop.Now));
+        Assert.Equal(499, await buyer.UsedAsync());
+        await buyer.DeliverAsync(_shop.Google.Sell("crystals_5", null, _shop.Now, pieces: 3));
+        Assert.Equal(499 + (3 * 199), await buyer.UsedAsync());
+        var started = await buyer.PayAsync("crystals_5");
+        Assert.Equal(499 + (4 * 199), await buyer.UsedAsync());
+        await buyer.DeliverAsync(started);
+        Assert.Equal(499 + (4 * 199), await buyer.UsedAsync()); // once, not again when it is paid
+        Assert.Equal(499 + (4 * 199), await ScalarAsync<long>(_shop.Server.Database, "SELECT sum(cents)::bigint FROM purchase_payments WHERE player_id = @me", ("me", buyer.Id)));
+    }
+
     [Fact]
     public async Task SandboxIsApart()
     {

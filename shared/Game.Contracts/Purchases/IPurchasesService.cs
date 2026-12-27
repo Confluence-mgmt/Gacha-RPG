@@ -121,6 +121,10 @@ namespace Game.Contracts
     [MessagePackObject]
     public sealed class DeliverPurchaseRequest : IChangeRequest
     {
+        /// <summary>
+        /// The same one only while no answer came. After an answer a new one for the next try: else what waited or was held yesterday gets
+        /// yesterday's answer, though it was paid meanwhile.
+        /// </summary>
         [Key(0)] public Guid RequestId { get; set; }
 
         [Key(1)] public PurchaseStore Store { get; set; }

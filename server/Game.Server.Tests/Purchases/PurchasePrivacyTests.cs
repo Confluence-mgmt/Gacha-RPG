@@ -72,7 +72,7 @@ public sealed class PurchasePrivacyTests(PurchaseServer shop, PostgresFixture po
         await Assert.ThrowsAsync<Npgsql.PostgresException>(() => ExecuteAsync(shop.Server.Database, sql, ("me", buyer.Id)));
     }
 
-    /// <summary>0027 was on main before 0026. The runner goes by the names that it has run, so a database that has 0027 still gets 0026.</summary>
+    /// <summary>0027 and 0028 were on main before 0026. The runner goes by the names that it has run, so a database that has them still gets 0026.</summary>
     [Fact]
     public async Task ALaterMigrationDoesNotHideThisOne()
     {
@@ -80,7 +80,7 @@ public sealed class PurchasePrivacyTests(PurchaseServer shop, PostgresFixture po
         await using var source = Database.OpenForMigrations(database);
         Migrator.Run(source);
         Assert.Equal(1, await ExecuteAsync(database, "DROP TABLE purchase_closings, purchase_payments, purchase_starts; DELETE FROM schemaversions WHERE scriptname LIKE '%0026_purchases.sql'"));
-        Assert.Equal(1, await ScalarAsync<long>(database, "SELECT count(*) FROM schemaversions WHERE scriptname LIKE '%0027_account_choice.sql'"));
+        Assert.Equal(2, await ScalarAsync<long>(database, "SELECT count(*) FROM schemaversions WHERE scriptname LIKE '%0027_account_choice.sql' OR scriptname LIKE '%0028_way_back.sql'"));
         Migrator.Run(source);
         Assert.Equal(0, await ScalarAsync<long>(database, "SELECT count(*) FROM purchase_payments"));
     }

@@ -14,7 +14,7 @@ namespace Game.Server.Purchases;
 /// note that the store has to be told. Whoever brings the same purchase later, from anywhere, finds the payment and gets the first answer.
 /// </summary>
 public sealed class PurchaseDesk(
-    GameConfig config, IEnumerable<IOfferGoods> goods, Stores stores, PurchaseStarts starts, PlayersWho players, PlayerAccess access, PlayerSpending spending,
+    GameConfig config, IEnumerable<IOfferGoods> goods, Stores stores, PurchaseStarts starts, PrivacyRules rules, PlayersWho players, PlayerAccess access, PlayerSpending spending,
     IOptions<PurchasesSettings> settings, TimeProvider clock, ILogger<PurchaseDesk> log)
 {
     /// <summary>Whose it is, if somebody else brings it. It never changes: neither the player of a payment nor that of a start does.</summary>
@@ -41,7 +41,7 @@ public sealed class PurchaseDesk(
         }
         if (purchase.State != StoreState.Paid) return await NotYetAsync(change, purchase, start);
 
-        var payment = await JudgeAsync(change, purchase, start);
+        var payment = await JudgeAsync(change, change == mine, purchase, start);
         var now = clock.GetUtcNow();
         // First of all, so that of two who bring it at once only one goes on.
         if (!await PurchaseRows.ClaimAsync(change.Command, payment, now, change.Cancel))
@@ -89,12 +89,13 @@ public sealed class PurchaseDesk(
     }
 
     /// <summary>What happens with money that was taken. It is never dropped without a row.</summary>
-    private async Task<PaymentRow> JudgeAsync(Change change, StorePurchase purchase, StartRow? start)
+    /// <param name="isHere">The player who gets it is the one who brings it.</param>
+    private async Task<PaymentRow> JudgeAsync(Change change, bool isHere, StorePurchase purchase, StartRow? start)
     {
         var offer = OfferOf(purchase);
         // One start is good for one payment. A second one with the same id counts as one that nobody started.
         var paid = start is { Step: not StartStep.Paid } ? start : null;
-        var why = await WhyNotAsync(change, purchase, start, paid, offer);
+        var why = await WhyNotAsync(change, isHere, purchase, start, paid, offer);
         var cents = checked((paid?.Cents ?? offer?.UsCents ?? 0) * purchase.Pieces);
         var none = new PaymentRow(purchase.Key, change.PlayerId, null, null, purchase.Product, offer?.Id, purchase.Pieces, PaymentStep.Held, why, cents, 0, false, purchase.PaidAt);
         if (why is WhyHeld.NotAllowed or WhyHeld.AccountGone && stores.Find(purchase.Key.Store) is { GivesMoneyBack: true }) return none with { Step = PaymentStep.MoneyBack };
@@ -108,17 +109,21 @@ public sealed class PurchaseDesk(
         };
     }
 
-    private async Task<WhyHeld?> WhyNotAsync(Change change, StorePurchase purchase, StartRow? start, StartRow? paid, MoneyOffer? offer)
+    private async Task<WhyHeld?> WhyNotAsync(Change change, bool isHere, StorePurchase purchase, StartRow? start, StartRow? paid, MoneyOffer? offer)
     {
         if (purchase.PurchaseId != null && start == null) return WhyHeld.UnknownStart;
-        if ((await players.ReadAsync(change.Command, change.PlayerId, change.Cancel)).Deletion.IsDone) return WhyHeld.AccountGone;
+        var who = await players.ReadAsync(change.Command, change.PlayerId, change.Cancel);
+        if (who.Deletion.IsDone) return WhyHeld.AccountGone;
         if (offer == null) return WhyHeld.UnknownProduct;
         if (start != null && start.Offer != offer.Id) return WhyHeld.OtherProduct;
         if (GoodsOf(offer) == null) return WhyHeld.NoGoods;
         if (paid != null) return null; // whoever was let in before the store took the money gets it, whatever changed since
+        var feature = offer.Random ? Feature.PaidPull : Feature.Purchase;
+        // The connection is that of whoever brings it, and says nothing about where somebody else is. It must not be written down there either.
+        if (!isHere) return rules.Access.Ask(feature, who, clock.GetUtcNow()).Allows(feature) ? null : WhyHeld.NotAllowed;
         try
         {
-            await access.NeedAsync(change, offer.Random ? Feature.PaidPull : Feature.Purchase);
+            await access.NeedAsync(change, feature);
             return null;
         }
         catch (RefusedException)
