@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "menu",
+  "name": "scene_missions",
+  "trial": "menu",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "b9c58fcd2f2ebeec2ed048e0346510fd30348a828ac38a27ed6f5c50bc66c968",
+    "bytes": 1642842
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "A wide scene for a button of a fantasy role playing game, polished anime painting with crisp contours, saturated glowing colors and deep shadows. A heavy wooden notice board of an adventurers' hall at night, seen from close: parchment sheets with red wax seals and gold ribbons are pinned to it at the left and right, one dagger holds a sheet, a small green glowing lantern hangs at the upper right and pours rich emerald light over the wood; dark emerald and teal shadows, warm gold sparks in the air. The middle of the picture is calm, dark green wood. The sheets show only a few blurred lines, no letters, no writing, no people.",
+  "date": "2026-12-27T04:01:48Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "1K",
+    "shape": "2:1"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b5a9-6adf-7960-a405-fa5c05d7ec4f",
+  "reservation": "f5ce1a9fdd0742fe92c4bda2d60752fd",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.03,
+    "state": "list_price",
+    "estimate_usd": 0.03,
+    "basis": "1 picture x 0.03 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

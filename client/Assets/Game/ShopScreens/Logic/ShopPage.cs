@@ -32,7 +32,7 @@ namespace Game.ShopScreens
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
-            yield return Make.Part("Head", "art", "roof", 0, 0, 1080, 321, e => (e.Wide, e.Art, e.Tint) = (true, "bar_top", "bar"));
+            yield return Make.Part("Head", "art", "roof", 0, 0, 1080, 321, e => (e.Wide, e.Art, e.Tint) = (true, "bar_top", "panel"));
             if (Rooms.Any()) yield return Make.Part(MoreRoom, "second-button", "top", 30, 206, 191, 102, e => (e.Text, e.Role) = (words.Text(TextIds.MoreRoom), "label"));
             var player = Desk.Player;
             foreach (var (id, word, count, y) in new[] { ("Paid", TextIds.Paid, player.CrystalsPaid, 198), ("Free", TextIds.Free, player.CrystalsFree, 253) })

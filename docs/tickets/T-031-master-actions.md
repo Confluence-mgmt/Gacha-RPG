@@ -12,7 +12,7 @@
 
 **Borrows:** T-036, T-037
 
-**Owns:** `art-src/u01/` `client/Assets/Art/Units/u01/`
+**Owns:** `art-src/u01/` `art-src/units/u01/` `client/Assets/Art/Units/u01/`
 
 **Stays out of:** `client/Assets/Game/`
 
@@ -188,3 +188,5 @@ Video models make movement that is smooth and even. That floaty look is what giv
 3. Clip watched in the real battle with three others on a phone: found within one second.
 4. Hands, weapon and eyes checked on every frame, by looking and not by sampling.
 5. Beside the master figure: a person cannot tell which was made first.
+
+**Left over from the review of PR 155 (first part, the showcases):** a `changes` line in the record of each layer (outlines by eye, soft fill behind blade, hand and figure); a script that makes `key_2b_square` again; look in the app at the two different greens of the eyes in `showcase_true_3` and at the thin dark rim of the hand layer of `showcase_super_9` when it moves.
