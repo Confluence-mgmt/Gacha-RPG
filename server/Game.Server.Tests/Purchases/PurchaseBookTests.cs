@@ -359,6 +359,7 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
         using var buyer = await shop.BuyerAsync();
         using var child = await shop.BuyerAsync(AgeBand.YoungTeen);
         await buyer.DeliverAsync(await buyer.PayAsync());
+        await shop.AllToldAsync(); // else the store hears of this one while the next is booked, and the locks of that change are seen
         await child.DeliverAsync(shop.Google.Sell("crystals_13", null, shop.Now));
         await shop.AllToldAsync();
         Assert.Equal(["back", "check", "check", "close"], seen.Select(one => one.What).Order(StringComparer.Ordinal));
