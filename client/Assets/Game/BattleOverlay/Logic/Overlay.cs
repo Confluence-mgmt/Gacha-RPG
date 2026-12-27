@@ -31,6 +31,7 @@ namespace Game.BattleOverlay
         private readonly Figure[] _mine;
         private readonly string _stage;
         private readonly bool[] _gifted;
+        private readonly float[] _plateSince;
 
         // Made anew when the glass changes.
         private Dictionary<string, (Element Element, Box Box)> _places = null!;
@@ -42,7 +43,6 @@ namespace Game.BattleOverlay
         private Group[] _columns = null!, _plates = null!;
         private readonly Group[] _rings = new Group[Rings];
         private readonly float[] _ringSince = new float[Rings];
-        private float[] _plateSince = null!;
         private Group _dark = null!, _endDark = null!, _glow = null!, _way = null!, _opening = null!, _auto = null!, _speed = null!, _hand = null!;
         private Mark _autoSign = null!, _wayMark = null!, _handIcon = null!, _wayCount = null!;
         private Box _wayLine;
@@ -71,6 +71,8 @@ namespace Game.BattleOverlay
             _stage = stage;
             _mine = fight.Figures.Where(f => !f.IsEnemy && f.Unit.Setup.PlayerSlot == player).ToArray();
             _gifted = new bool[fight.State.Units.Length];
+            _plateSince = Enumerable.Repeat(float.PositiveInfinity, _mine.Length * Hands.Items).ToArray();
+            Numbers = new Numbers(fight, words, width);
             var isSolo = fight.Source == null && fight.Figures.Where(f => !f.IsEnemy).All(f => f.Unit.Setup.PlayerSlot == player);
             Hands = new Hands(fight, _mine, isSolo);
             Gestures = new Gestures(Under, ColumnAt, Hands);
@@ -82,6 +84,7 @@ namespace Game.BattleOverlay
             {
                 if (phase != EndPhase.Fighting) Gestures.CancelAll(); // whoever still rests there wants to read nothing now
             };
+            // It can tick before the first Fit: a fight of the server waits for no picture. So whatever Read writes to exists by now.
             fight.Ticked += Read;
         }
 
@@ -95,7 +98,7 @@ namespace Game.BattleOverlay
 
         /// <summary>Another one after the glass changed.</summary>
         public Sheet Sheet { get; private set; } = null!;
-        public Numbers Numbers { get; private set; } = null!;
+        public Numbers Numbers { get; }
         public IReadOnlyList<CardPanel> Cards => _cards;
 
         /// <summary>By column and row: column + number of cards x row. Null: nothing is worn there.</summary>
@@ -130,7 +133,7 @@ namespace Game.BattleOverlay
             Tally.Stop();
         }
 
-        /// <summary>Puts everything on this glass. Fingers that lie on it are forgotten.</summary>
+        /// <summary>Puts everything on this glass. Fingers that lie on it are forgotten, what the fight told is not.</summary>
         public void Fit(Glass glass, FieldLayout field)
         {
             Gestures.CancelAll();
@@ -145,8 +148,7 @@ namespace Game.BattleOverlay
             _dark.Picture("", _dark.Box, "ground", "shade");
             _tags = Fight.Figures.Where(f => f.IsEnemy && !(f.IsGiant && Words.IsGiant(f.Id))).Select(f => new EnemyTag(sheet, f, Words)).ToArray();
             _plates = _mine.SelectMany((f, column) => Enumerable.Range(0, Hands.Items).Select(row => Plate(sheet, f, column, row))).ToArray();
-            _plateSince = Enumerable.Repeat(float.PositiveInfinity, _plates.Length).ToArray();
-            Numbers = new Numbers(sheet, Fight, Words, _width);
+            Numbers.Fit(sheet);
             Moments(sheet);
 
             sheet.NextLayer();

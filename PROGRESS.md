@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T08:30Z | R91: how it is measured that the boss stands out
+Heartbeat: 2026-12-27T09:35Z | Tickets T-164 and T-165: players choose a name
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,16 +23,17 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | (REFUSED 71aed1e, round 2, 05:25Z: scratchpad/T-029-review2.md; repair by R85, one last gate for light, since 05:28Z; then a7b65878f221bd8f3 looks only at the gate and point 2) T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | 16 recordings of the person are in /home/user/gs-reference/abilities (look only, never in the repo; the originals stay on the computer of the person in the folder "Gacha RPG Examples", their word of 06:22Z); a9561d5c033d4040c cuts and measures them. The computer is connected, all reminders were deleted for that: ask whether the connection may end, then set them again | orchestrator | - | - | - |
-| T-138 PR 154 a5ed354, green; strict review by a1f56d52bd3acc4ad since 07:55Z, then merge, then T-139 | worker | a77a67e4e95a92609 | claude/T-138-summon-once | ../Gacha-RPG-T-138 |
-| T-031, first part: Kaeda's three showcases (R88), PR 155 8eafc7c; APPROVED, merges after PR 151 and 153. Person asked: yes for the other nine? Ideas for them are in art-src/u01/showcase/showcase.md. T-031 and T-034 are to be written anew with this, the score sheets and film 5 | reviewer | adf91148e3456828f | claude/T-031-showcase | ../Gacha-RPG-T-031 |
-| T-143 PR 151 c4d9e9f APPROVED, merges after PR 148; then T-128 by aeac7570eaa7da7f6; PR 153 merges after it | reviewer | - | claude/T-143-launch-awakened | ../Gacha-RPG-T-143 |
+| T-031: the first part, three showcases, is on main (PR 155). The rest (drawings, sheets, packed u01) is written anew after T-155 and T-158. Folders ../Gacha-RPG-T-030 and -T-031 stay while the motion agent reads them | orchestrator | - | - | - |
+| T-155 PR 158 ba55f82, review by adf91148e3456828f since 10:15Z; the motion agent a9561d5c033d4040c makes film 6 (at most 1 dollar) | reviewer | adf91148e3456828f | claude/T-155-motion-way | ../Gacha-RPG-motion |
+| T-152 PR 161 59b31bb, green; reviewed after PR 158 by the same; ledger 14.16 of 39 dollars | reviewer | adf91148e3456828f | claude/T-152-art-proof | ../Gacha-RPG-T-152 |
+| T-128 words for effects that the fight already knows; then T-156 (abilities get time, R92, after T-155), then T-129 to T-133, T-144, T-146, T-147 by the same builder | worker | aeac7570eaa7da7f6 since 08:50Z | claude/T-128-effect-words | ../Gacha-RPG-T-128 |
 | T-117 two accounts, one login (server), migration 0027; strict review follows. T-150 gets 0028 | worker | a556f870c7a4bf320 since 08:45Z | claude/T-117-account-choice | ../Gacha-RPG-T-117 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
-| Unity run on f766bbe (painted look merged, PR 148): expected red with one known test (raid, first frame); watch LFS without a login, the cache, picture step "Join a room". Left over for T-136: scratchpad/T-076-followups.md | orchestrator | - | - | - |
+| PR 163 the four faulty screens, 7a2bd9a, waits for a reviewer; ae3b3f273b87c19ae builds T-136, the portal, since 10:00Z (scratchpad/T-076-followups.md) | worker | ae3b3f273b87c19ae | claude/T-136-portal | ../Gacha-RPG-T-076 |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
 | T-082: raid page on main (548b69e). Raid fight raid fight merged (PR 149, 727d83c); Unity run on it is watched (look at room-host and TheFightOfTheServerAndTheWayBack); part 3, the arena, by a92274ed99fd9785a since 07:55Z on claude/T-082-arena; after the merge a Unity run must show TheFightOfTheServerAndTheWayBack and the picture room-host. Then part 3, the arena, by a92274ed99fd9785a. Open: a goodbye without a code can leave a lobby joined from another phone (server should say when a seat was taken) | reviewer | a1f56d52bd3acc4ad | claude/T-082-raid-fight | ../Gacha-RPG-T-082 |
-| T-102 follow-up, one small PR on a new branch claude/T-102-second: the six points in scratchpad/T-102-followups.md (tests for the second start and the log folder, one warning line, install-unity.sh downloads again when the transfer breaks) | worker | built by a0b7584ba83e5237b: PR 153 59503a4, green; APPROVED; one part of the check lost its network (github.com not reached), re-run, merges after PR 151; then row back to merged, and a0b7584ba83e5237b builds T-154 with the three missing tests | claude/T-102-second | ../Gacha-RPG-T-102 |
-| Repair of the raid fight: Unity run 52077061389 on 727d83c red with one test (TheFightOfTheServerAndTheWayBack): the overlay is ticked before its first Fit, Numbers is null (Overlay.cs:286). Until it is in, later Unity runs show the same red | worker | a0b7584ba83e5237b since 08:35Z | claude/T-082-first-frame | - |
+| T-154 the check guards itself: PR 160 487f114, green; review by a49aa2dd93fb0d7cf since 10:05Z, then merge | reviewer | a49aa2dd93fb0d7cf | claude/T-154-check-guard | ../Gacha-RPG-T-154 |
+| Unity run on the first-frame repair (PR 156 merged) is watched: the raid test must be green now, 12 known faults on 4 screens remain until claude/T-076-four-faults is in | orchestrator | - | - | - |
 
 ## Order into main
 
@@ -54,8 +55,9 @@ Collect here, best first, each with its path; one message, no questions that res
 - Rusk before and after (scratchpad/kaeda/rusk_before_after.png), Kaeda A: SENT 07:15Z
 - Kaeda film without blinding (scratchpad/motion/kaeda_proof4.mp4): SENT 07:15Z; ask how it feels; later with real movement
 - Kaeda's three showcases (scratchpad/kaeda/showcase_kaeda.png): SENT 07:30Z; blind judge: right order, 96% sure, 5.5 / 7.5 / 8. Mended Super Arts (showcase_kaeda_2.png, right) SENT 08:10Z. ASK: yes for the other nine?
+- the painted look in the real app (scratchpad/unity_painted.png) SENT 09:50Z
 - cost: about 13.50 of 39 spent at 08:20Z; the other nine 16 to 20 dollars in all (drawings, three showcases each with the better model): fits, about 6 left for giants and effects
-- Kaeda has 22 drawings of her own now (scratchpad/motion/body_sheet_kaeda.png), film 5 with all her attacks follows
+- Kaeda has 22 drawings of her own now (scratchpad/motion/body_sheet_kaeda.png), film 5 with all her attacks (kaeda_proof5_small.mp4, keys5.png) SENT 09:05Z; blind judge: Super Arts 9 for impact, True Arts 8, Attack and Hurt 4 (giant hurts without moving, finishes look alike, orange on orange) -> film 6; weak points in the report: few in-betweens, coat and hair still in a hold, run is one drawing, flicker in the storm of the Super Arts
 - what was merged
 
 While away: check-ins run as a background timer of 50 minutes, because reminders are refused as long as the computer is attached. Kaeda is the pattern: the other nine are bought only after the person has seen hers. Everything that costs nothing goes on.

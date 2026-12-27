@@ -37,8 +37,11 @@ namespace Game.Units
             sheet.Plates = new[] { (tier, Next == null ? null : (string?)UnitCards.TierName(Desk, unit.Tier + 1), "title") };
             sheet.PlacesTitle = words.Text(TextIds.Needed);
             if (Next == null) return sheet;
-            if (Next.Call != Contracts.TierCall.Evolve)
-                sheet.Plates = sheet.Plates.Append((words.Name(Next.Call == Contracts.TierCall.Awaken ? "arts" : "true_arts"), words.Name(Next.Call == Contracts.TierCall.Awaken ? "true_arts" : "super_arts"), "support")).ToArray();
+            if (Next.Call == Contracts.TierCall.Awaken)
+            {
+                sheet.Plates = sheet.Plates.Append((words.Name("arts"), words.Name("true_arts"), "support")).ToArray();
+                if (UnitCards.Row(Desk, unit.Unit)?.SuperArts != null) sheet.Plates = sheet.Plates.Append((words.Name("true_arts"), words.Name("super_arts"), "support")).ToArray();
+            }
             // Also while the level is missing: what it would be then.
             var after = Price.StatsAfter;
             GrowValue Would(int i, long then) => new GrowValue(sheet.Values[i].Name, sheet.Values[i].Now, then);

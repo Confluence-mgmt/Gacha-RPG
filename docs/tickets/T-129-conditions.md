@@ -12,7 +12,7 @@
 
 **Stays out of:** `client/`, `server/`, the kits
 
-**Blocked by:** T-128
+**Blocked by:** T-128, T-156
 
 **Done when:**
 1. An effect may carry one `when`: own health at least or under, no ailment on me, target Broken, target's health under, target has a status at least at a level, this action was critical, first use in this fight → one test for each in `ConditionTests`

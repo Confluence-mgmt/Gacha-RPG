@@ -130,7 +130,8 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         // An action that costs more than the gauge holds could never be used.
         if (c.Actions.Arts.GaugeCost > c.Gauge.Max) Bad("combat", "actions.arts.gaugeCost", "is above gauge.max");
         if (c.Actions.TrueArts.GaugeCost > c.Gauge.MaxAwakened) Bad("combat", "actions.trueArts.gaugeCost", "is above gauge.maxAwakened");
-        if (c.Actions.SuperArts.GaugeCost > c.Gauge.MaxAscended) Bad("combat", "actions.superArts.gaugeCost", "is above gauge.maxAscended");
+        if (c.Actions.SuperArts.GaugeCost > c.Gauge.MaxAwakened) Bad("combat", "actions.superArts.gaugeCost", "is above gauge.maxAwakened");
+        if (c.Gauge.MaxAscended < c.Gauge.MaxAwakened) Bad("combat", "gauge.maxAscended", "is below gauge.maxAwakened");
     }
 
     private void CheckUnit(Unit u)
@@ -141,9 +142,9 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         NeedSkill("units", u.Id, "arts", u.Arts, ActionKind.Arts);
         if (u.TrueArts != null) NeedSkill("units", u.Id, "trueArts", u.TrueArts, ActionKind.TrueArts);
         if (u.SuperArts != null) NeedSkill("units", u.Id, "superArts", u.SuperArts, ActionKind.SuperArts);
-        if (u.Tier == Tier.Ascended && (u.TrueArts == null || u.SuperArts == null)) Bad("units", u.Id, "an ascended unit needs trueArts and superArts");
-        if (u.Tier == Tier.Awakened && u.TrueArts == null) Bad("units", u.Id, "an awakened unit needs trueArts");
-        if (u.Tier != Tier.Ascended && u.SuperArts != null) Bad("units", u.Id, "only an ascended unit may have superArts");
+        if (u.Tier >= Tier.Awakened && (u.TrueArts == null || u.SuperArts == null)) Bad("units", u.Id, "an awakened unit needs trueArts and superArts");
+        if (u.Tier < Tier.Awakened && u.SuperArts != null) Bad("units", u.Id, "only a unit that awakens may have superArts");
+        if (u.Tier == Tier.Ascended && AscensionIsClosed) Bad("units", u.Id, "is Ascended, but \"ascension\" in stages.json is closed");
         foreach (var passive in u.Passives) NeedSkill("units", u.Id, "passive", passive, ActionKind.Passive);
         if (u.Tier < Tier.Awakened && u.Passives.Count > config.Combat.Battle.PassivesBeforeAwakening)
             Bad("units", u.Id, $"has {u.Passives.Count} passives, but only {config.Combat.Battle.PassivesBeforeAwakening} work before awakening, and it never awakens");

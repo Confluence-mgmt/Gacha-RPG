@@ -1,0 +1,73 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "showcase_super_6",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "da14235f7f0800c8bbeae425b0b04033fe63af901c5db76a9d663263e27c1569",
+    "bytes": 6862308
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "openai/gpt-image-2.6/sunburst/edit",
+  "prompt": "Make a square picture. Picture 1 shows the hero, a grown woman of 27. Paint the same woman in a new picture: the same face with large green eyes, freckles and strong brows, the same copper red curls to the shoulder, the same ivory white long coat with gold edges and scarlet lining, scarlet and black jacket closed up to the neck, wide belt, black trousers, black boots with gold tips and one black and gold shoulder plate. The same manner: polished anime illustration, clean flowing dark line art, sharp cel shading with a few soft painted gradients, clean saturated colors, crisp highlights in eyes, hair and metal. New are only pose, camera, light and place. She is tall, slim and feminine: long legs, narrow waist, slender arms and hands, a graceful long neck, a fine beautiful grown face, light on her feet. Never stocky, never childlike. This is her FINAL FORM, the ultimate moment. She herself has become fire. Her hair is no longer hair: a huge mane of living flame, longer than her body, deep red at the forehead, then orange, gold and white at the tips. Her green eyes blaze with white light. Fine cracks of molten gold run over one cheek, her neck and her hands. The clay shell of the sword is gone for ever: the blade is a colossal beam of pure white gold fire, only gold guard and black grip are metal. Her long ivory coat burns: from the shoulders its cloth with the gold embroidered edges tears into long sweeping ribbons of white hot, golden and scarlet flame that spread like two gigantic wings to both edges of the picture. They are burning cloth, not a bird's wings: no feathers. She stays fully clothed: high closed collar, scarlet and black jacket with gold clasps, belt, black trousers, black boots, the shoulder plate glowing at its edges like metal in a forge. She thrusts the sword straight at us. Extreme foreshortening: the point of the burning blade is nearest to us, huge, at the lower left, the blade runs back along a steep diagonal to both her slender hands at the guard in the middle of the picture, and right above the guard is her face, large, lit from below by the blade, eyes blazing, lips slightly parted in a daring smile. Her burning coat and hair explode away behind her in all directions like a sun. Behind her in the dark eleven slender black stone towers stand in a ring and lean away from the blast, each burning at the top. The night sky breaks like a black mirror into a few huge sharp shards that fly outward from her. Everything in the picture runs to the point of the blade. Colors and light: she is the only light, white gold, gold and scarlet, against deep black, violet and midnight blue. Strong contrast, one clear giant shape that one reads at the size of a stamp. Only the core of the blade is white, face, hands and clothes keep full color and crisp dark lines. Dramatic, majestic, like the most precious picture of the whole game. The lowest sixth of the picture is dark and calm.  Correct hands with five fingers. One person only, one sword only, no writing, no letters, no frame.",
+  "date": "2026-12-27T06:59:26Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/openai/gpt-image-2.6/sunburst/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=openai/gpt-image-2.6/sunburst/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-3c294ec68e09.json",
+        "sha256": "3c294ec68e09817f639abd60e82f717f1c487a123e1fd813c53f8d6a2826bac9"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "auto"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/key_2b_square/key_2b_square.png",
+      "sha256": "55562bc95a259c63c5dfc1199df537991b514fbbe6c3a5ddd2edf19820b74369"
+    }
+  ],
+  "request_id": "01a2b64c-0e87-7931-8deb-aa38853f8b86",
+  "reservation": "f9eab50ad65045f4b38f75a2a0f4bfbf",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.2983,
+    "state": "list_price",
+    "estimate_usd": 0.2983,
+    "basis": "at most 3039 tokens text_in, 7000 tokens image_in, 12000 tokens text_out, 3568 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

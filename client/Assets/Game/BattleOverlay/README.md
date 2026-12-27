@@ -21,6 +21,7 @@ a whole fight with taps, texts, cut-ins and another speed, and compares every ti
 ## Rules
 
 - `Overlay.Draw` leaves nothing behind for the garbage collector (`OverlayTests.DrawingMakesNoGarbage`). Words that change go through `Mark.Say`, which writes into letters that are there already. No LINQ and no strings there.
+- A fight can tick before the first `Overlay.Fit`: one of the server waits for no opening. What `Read` writes to is made in the constructor and outlives a turned glass; only what is drawn is made in `Fit`.
 - A `Mark` changes only when its value does. So Unity puts a canvas together anew only for what moved, and each layer (`Sheet.NextLayer`) is a canvas of its own.
 - Whatever flashes asks `Fight.Flashes` first (`BigWord`, the light when all are healed). If it says no, the word comes without light. The black before LAST BATTLE and the dark on the way go through `Fight.Gate` too (`Covers`): draw what it let through.
 - A new look needs nothing here: colors, letters and pictures come from the parts and tokens of `UiKit`.

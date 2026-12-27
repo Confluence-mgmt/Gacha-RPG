@@ -1,0 +1,33 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "tool": {
+    "name": "own script, art-src/u01/showcase/layers.py"
+  },
+  "model": "openai/gpt-image-2.6/sunburst/edit",
+  "prompt": "showcase_true_3 taken apart into layers by art-src/u01/showcase/layers.py; this is the layer \"blade\". No model was asked.",
+  "date": "2026-12-27T07:38:49Z",
+  "terms": {
+    "page": "https://fal.ai/models/openai/gpt-image-2.6/sunburst/edit",
+    "read_on": "2026-12-27"
+  },
+  "references": [
+    {
+      "path": "art-src/units/u01/still/showcase_true_3/level-0-1/generated.png",
+      "sha256": "f64e84a6a07198c7d8a237269ad2c18fdd7f9854fbaefc80718b9a06885ef255"
+    }
+  ],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "showcase_true_layer_blade.png",
+    "sha256": "e3b381c89e490f2f60d49e80d48f1c6db32aaa2d30dd68251650288a3da0cea7",
+    "bytes": 1496357
+  }
+}

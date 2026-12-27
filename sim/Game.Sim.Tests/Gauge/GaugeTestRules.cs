@@ -6,7 +6,7 @@ namespace Game.Sim.Tests
         public static GaugeRules Spec => new GaugeRules
         {
             MaxMilli = 100_000,
-            MaxAwakenedMilli = 200_000,
+            MaxAwakenedMilli = 300_000,
             MaxAscendedMilli = 300_000,
             Hp50ThresholdBp = 5_000,
             OrbMilli = 10_000,

@@ -386,7 +386,8 @@ namespace Game.Sim.Tests
         [InlineData(UnitTier.Ascended, 300_000)]
         public void Caps(UnitTier tier, long most)
         {
-            BattleContext ctx = Start(Kit.Unit with { Tier = tier });
+            // Each tier with a number of its own, or one that is read for another would not be seen.
+            BattleContext ctx = Start(Kit.Unit with { Tier = tier }, GaugeTestRules.Spec with { MaxAwakenedMilli = 200_000 });
             UnitState unit = ctx.State.Units[0];
             Assert.Equal(most, unit.Gauge.MaxMilli);
             ctx.Modules.Gauge.Gain(ctx, unit, unit, most - 1_000);
@@ -514,11 +515,11 @@ namespace Game.Sim.Tests
             Assert.Empty(ctx.Events.All());
         }
 
-        private static BattleContext Start(UnitConfig? player = null)
+        private static BattleContext Start(UnitConfig? player = null, GaugeRules? rules = null)
         {
             UnitConfig[] players = player == null ? new[] { Kit.Unit, Kit.Unit, Kit.Unit, Kit.Unit } : new[] { player };
             // An ally at 0 health cannot be chosen, so orbs in these tests have one place to go.
-            BattleContext ctx = Kit.Context(Kit.Fakes(gauge: new GaugeModule()), Kit.Setup(players, Kit.Boss));
+            BattleContext ctx = Kit.Context(Kit.Fakes(gauge: new GaugeModule()), Kit.Setup(players, Kit.Boss), config: Kit.Config with { Gauge = rules ?? GaugeTestRules.Spec });
             for (int i = 1; i < players.Length; i++) ctx.State.Units[i].Health = 0;
             return ctx;
         }

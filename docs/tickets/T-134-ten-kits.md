@@ -12,7 +12,7 @@
 
 **Stays out of:** `sim/`, `server/`, `client/`
 
-**Blocked by:** T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147
+**Blocked by:** T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165
 
 **Done when:**
 1. u01 to u05, u07, u08, u10, u14, u15 are complete, all awakened, all with Super Arts; u06 is unchanged but awakened; u07, u08, u10 are the starters → `ConfigValidatorTests.ShippedConfigIsValid`

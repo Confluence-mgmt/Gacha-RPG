@@ -1,0 +1,78 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "showcase_super_9",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "4977145725bbc33af10488e405018a8d7543cef981d55e3be7ebf4cbec46aea9",
+    "bytes": 6105768
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "21df6ea8856fab8349668dc5d5a6a7d8a9d7ec85b4a804c0fdf280d22d59e054"
+  },
+  "provider": "fal.ai",
+  "model": "openai/gpt-image-2.6/sunburst/edit",
+  "prompt": "Make a square picture. Picture 1 is a finished painting. Paint it again with exactly the same drawing: her face with freckles, smile and cracks, body, clothes, the reaching hand with glowing cracks, flat boots, sky, cracks in the sky, eleven towers, all in the same place. Only the fire is too weak: she must BE fire. Picture 2 shows how her hair and coat burn; take about two thirds of that fire. 1. Her hair: red around the face and at the crown as now, but from the ears on the long strands turn into living flame, orange, then gold, then white hot at the tips, streaming far to the left in long clear curves. 2. Her coat: the two long tails and the ribbons behind her burn. From the gold edges the ivory cloth tears into broad ribbons of scarlet, orange and golden flame that spread like two gigantic wings to both edges of the picture, white hot only at a few edges, with dark sky between the ribbons. Sparks and burning scraps fly off. 3. The sword: the same place, whole inside the picture with its point visible, one clean blade shape, but nearly twice as broad at the guard and tapering to the point like the blade of a great sword, white in the middle, golden toward its sharp edges, with a lively fringe of flames streaming off its upper edge. It does not look like a tube or a lamp. 4. Directly around her face it stays dark and quiet, so that face and blade are seen first. Golden rim light from the fire on shoulders, arms and legs. One person only, one sword only, no writing, no frame.",
+  "date": "2026-12-27T07:21:49Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/openai/gpt-image-2.6/sunburst/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=openai/gpt-image-2.6/sunburst/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-3c294ec68e09.json",
+        "sha256": "3c294ec68e09817f639abd60e82f717f1c487a123e1fd813c53f8d6a2826bac9"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "auto"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/showcase_super_8/level-0-1/generated.png",
+      "sha256": "f4814d0a6eb3cc5cdbe18cf86da1a5db65eb159c1369711013bf2c1dd365a63a"
+    },
+    {
+      "path": "art-src/units/u01/still/showcase_super_7/level-0-1/generated.png",
+      "sha256": "bc6dc62e9e1f9bf05f9b447686f7c83b34a67fa12e427999abba5370144e7513"
+    }
+  ],
+  "request_id": "01a2b660-9097-7cf2-9119-b2f3e04ecf7f",
+  "reservation": "99a520062acb4cdfb22ec001888afb2b",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.3466,
+    "state": "list_price",
+    "estimate_usd": 0.3466,
+    "basis": "at most 1501 tokens text_in, 14000 tokens image_in, 12000 tokens text_out, 3568 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}
