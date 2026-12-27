@@ -24,11 +24,11 @@ public sealed record NumberFor
 }
 
 /// <summary>
-/// The one-time numbers: makes them, lets each be used by one request, and clears away the old ones. A number is used in a transaction of
+/// The one-time numbers: makes them, lets each be used by one request, and clears away the old ones, and with them the kept logins that ran out (<see cref="LinkDesk"/>). A number is used in a transaction of
 /// its own, before the change it is for: so it is used up also when that is refused or finds no account. The clock of the database
 /// decides, for all servers alike.
 /// </summary>
-[WritingJob("A number gives a player nothing. Making one twice makes two that both run out, and using one twice works only for the same request.")]
+[WritingJob("A number gives a player nothing, and a kept login that ran out opens nothing. Making one twice makes two that both run out, and using one twice works only for the same request.")]
 public sealed class LinkNumbersJob(NpgsqlDataSource database, IOptions<LinkingSettings> settings, ILogger<LinkNumbersJob> log) : BackgroundService
 {
     private const int NumberBytes = 32;
@@ -84,6 +84,8 @@ public sealed class LinkNumbersJob(NpgsqlDataSource database, IOptions<LinkingSe
             }, cancel);
         }
         while (count == Bite);
+        do total += count = await WriteAsync(command => LinkDesk.ForgetKeptAsync(command, Bite, cancel), cancel);
+        while (count == Bite);
         return total;
     }
 
@@ -100,7 +102,7 @@ public sealed class LinkNumbersJob(NpgsqlDataSource database, IOptions<LinkingSe
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
-                    log.LogError(e, "Old one-time numbers could not be cleared away. Next try in {Minutes} minutes", TidyEvery.TotalMinutes);
+                    log.LogError(e, "Old one-time numbers and kept logins could not be cleared away. Next try in {Minutes} minutes", TidyEvery.TotalMinutes);
                 }
             }
         }
