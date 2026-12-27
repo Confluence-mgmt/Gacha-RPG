@@ -23,6 +23,9 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
 
     private const int MostTicksAtOnce = 5;
 
+    /// <summary>A round that comes so much later than the one before: the server stood still, and heard nobody.</summary>
+    private const long PauseMs = MostTicksBehind * 1_000L / SimInfo.TicksPerSecond;
+
     private readonly Dictionary<Guid, RoomPhone> _phones = [];
     private readonly Dictionary<Guid, RoomChoice> _choices = [];
     private int _shown = -1; // the Version that the phones have
@@ -30,9 +33,14 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
     private Guid _asked; // the fight whose start is under way
     private Playing? _playing;
     private bool _isBroken;
+    private long? _roundAt;
+    private (long From, long To) _pause;
     private SwitchedOff? _off; // belongs to the Problem of the room
 
     public RaidRoom Room { get; } = room;
+
+    /// <summary>A phone of which nothing was heard for so long is not there for the fight, although its connection still is.</summary>
+    public long QuietAfterMs { get; init; } = long.MaxValue;
 
     public RoomKind Kind { get; } = kind;
 
@@ -45,10 +53,13 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         lock (Room.Gate)
         {
             if (_isBroken) return BreakUp();
+            if (_roundAt is { } before && now - before > PauseMs) _pause = (before, now);
+            _roundAt = now;
             RoomWork? work = null;
             try
             {
                 Room.Advance(now);
+                foreach (var phone in _phones.Values) Listen(phone, now);
                 work = Room.Phase == RoomPhase.Starting && _asked != Room.Order!.FightId ? AskForStart(Room.Order) : Play(now);
                 Show(now);
                 return work;
@@ -68,6 +79,7 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         lock (Room.Gate)
         {
             if (phone.ClosedFor is { } why) return why;
+            Listen(phone, now); // it speaks, so its tap must not find auto at its place
             var refused = deed(Room);
             Show(now);
             return refused;
@@ -96,7 +108,7 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
     {
         lock (Room.Gate)
         {
-            Room.Lost(phone.Player, phone.Id, now, phone.GoneAt);
+            Room.Lost(phone.Player, phone.Id, now, phone.GoneAt, phone.AppGoneAt);
             if (_phones.GetValueOrDefault(phone.Player) == phone) _phones.Remove(phone.Player);
             Show(now);
         }
@@ -198,10 +210,23 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         if (_phones.GetValueOrDefault(phone.Player) is { } older && older != phone) older.Room = null;
         _phones[phone.Player] = phone;
         phone.Room = this;
-        if (phone.IsGone) Room.Lost(phone.Player, phone.Id, now, phone.GoneAt); // it hung up on the way in, and found no room to say so
+        if (phone.IsGone) Room.Lost(phone.Player, phone.Id, now, phone.GoneAt, phone.AppGoneAt); // it hung up on the way in, and found no room to say so
         Show(now);
         // Up to this tick. The next steps have no input from before it: an input is told in the same round in which it is played.
         if (_playing is { } playing) phone.Show(screen => screen.OnFight(playing.Paid.ToInfo(Room.SeatOf(phone.Player)!.Number)));
+    }
+
+    /// <summary>13.4 counts from the last sign of life. When the next one comes over the same connection, the player has the units back. A pause of the server is no silence of a phone.</summary>
+    private void Listen(RoomPhone phone, long now)
+    {
+        if (_playing is not { IsOver: false } playing) return;
+        var fight = playing.Paid.Order.FightId;
+        var heardAt = phone.HeardAt;
+        var silentMs = now - heardAt - Math.Max(0, _pause.To - Math.Max(heardAt, _pause.From));
+        var isQuiet = silentMs >= QuietAfterMs;
+        if (isQuiet == (phone.QuietIn == fight)) return;
+        phone.QuietIn = isQuiet ? fight : null;
+        Room.Hear(phone.Player, phone.Id, isQuiet ? silentMs : null);
     }
 
     private RoomWork.Start AskForStart(FightOrder order)
@@ -295,7 +320,7 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         {
             Number = seat.Number,
             Tag = FriendReplies.Tag(seat.Player),
-            Here = seat is { LostAt: null, Left: false },
+            Here = seat is { LostAt: null, Left: false, IsQuiet: false },
             Ready = seat.Ready,
             Brings = Room.UnitsOf(seat),
             Units = [.. (_choices.GetValueOrDefault(seat.Player) ?? RoomChoice.None).Shown],

@@ -12,7 +12,7 @@
 
 **Stays out of:** `config/units.json`, `config/skills.json`, `config/effects.json`, `client/`, `server/`
 
-**Blocked by:** none
+**Blocked by:** T-143
 
 **Done when:**
 1. The config knows `revive`, `spend_health`, `cooldown_cut`, `taunt`, `break_damage`, `break_damage_up`, `healing_up`, and the target `other_allies`; each does in a fight from config what it does in the sim → `ConfigToSimTests.EveryKindArrives`
