@@ -160,3 +160,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | todo |
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
 | T-154 | The check guards itself | parallel | T-151 | todo |
+| T-155 | The way of motion, written down and kept | parallel | T-030 | in flight |
