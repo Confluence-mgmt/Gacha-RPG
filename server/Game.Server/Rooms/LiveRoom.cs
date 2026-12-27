@@ -108,7 +108,7 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
     {
         lock (Room.Gate)
         {
-            Room.Lost(phone.Player, phone.Id, now, phone.GoneAt);
+            Room.Lost(phone.Player, phone.Id, now, phone.GoneAt, phone.AppGoneAt);
             if (_phones.GetValueOrDefault(phone.Player) == phone) _phones.Remove(phone.Player);
             Show(now);
         }
@@ -210,7 +210,7 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         if (_phones.GetValueOrDefault(phone.Player) is { } older && older != phone) older.Room = null;
         _phones[phone.Player] = phone;
         phone.Room = this;
-        if (phone.IsGone) Room.Lost(phone.Player, phone.Id, now, phone.GoneAt); // it hung up on the way in, and found no room to say so
+        if (phone.IsGone) Room.Lost(phone.Player, phone.Id, now, phone.GoneAt, phone.AppGoneAt); // it hung up on the way in, and found no room to say so
         Show(now);
         // Up to this tick. The next steps have no input from before it: an input is told in the same round in which it is played.
         if (_playing is { } playing) phone.Show(screen => screen.OnFight(playing.Paid.ToInfo(Room.SeatOf(phone.Player)!.Number)));

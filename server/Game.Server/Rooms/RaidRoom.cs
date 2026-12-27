@@ -26,6 +26,9 @@ public sealed class Seat
     /// <summary>When the connection was lost. Null: it is there.</summary>
     public long? LostAt { get; internal set; }
 
+    /// <summary>When the app of a lost player was there for the last time, if that was before <see cref="LostAt"/>. Only auto counts from here.</summary>
+    internal long? AppLostAt { get; set; }
+
     /// <summary>It is connected and says nothing, so auto plays in this fight.</summary>
     public bool IsQuiet { get; internal set; }
 
@@ -115,7 +118,7 @@ public sealed partial class RaidRoom
         if (SeatOf(player) is { } own)
         {
             if (own.Left) return RoomsErrorCodes.Left;
-            (own.Connection, own.LostAt, own.IsQuiet) = (connection, null, false);
+            (own.Connection, own.LostAt, own.AppLostAt, own.IsQuiet) = (connection, null, null, false);
             Fight?.Back(own.Number);
             Version++;
             return null;
@@ -136,14 +139,16 @@ public sealed partial class RaidRoom
 
     /// <summary>The connection is gone, and nobody knows why. The seat stays for a while, in a fight until its end.</summary>
     /// <param name="at">When it was there for the last time, if that was before now.</param>
-    public void Lost(Guid player, Guid connection, long now, long? at = null)
+    /// <param name="appAt">When its app was, if that was earlier still.</param>
+    public void Lost(Guid player, Guid connection, long now, long? at = null, long? appAt = null)
     {
         // An old phone that closes after the new one has come takes nothing away.
         if (SeatOf(player) is not { LostAt: null, Left: false } seat || seat.Connection != connection) return;
         seat.LostAt = Math.Min(now, at ?? now);
+        seat.AppLostAt = Math.Min(seat.LostAt.Value, appAt ?? now);
         // The countdown goes on: else pulling the plug would be a way to spoil it.
         if (Phase == RoomPhase.Lobby) seat.Ready = false;
-        Fight?.Lost(seat.Number, now - seat.LostAt.Value);
+        Fight?.Lost(seat.Number, now - seat.AppLostAt.Value);
         Version++;
     }
 
@@ -296,7 +301,7 @@ public sealed partial class RaidRoom
         foreach (var seat in _seats)
         {
             if (seat.Left) fight.Leave(seat.Number);
-            else if (seat.LostAt is { } lost) fight.Lost(seat.Number, now - lost);
+            else if (seat.LostAt is { } lost) fight.Lost(seat.Number, now - (seat.AppLostAt ?? lost));
         }
         Enter(RoomPhase.Fighting, now);
     }

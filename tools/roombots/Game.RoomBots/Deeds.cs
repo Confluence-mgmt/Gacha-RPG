@@ -227,7 +227,7 @@ public sealed class Deeds
                 var before = AutoAt(at - 1);
                 var off = before.Where(one => one.Value != AutoMode.On).Select(one => one.Key).ToHashSet();
                 var took = Enumerable.Range(i, all.Length - i).TakeWhile(j => all[j].Tick == at).Where(j => IsOn(all[j])).ToArray();
-                if (took.Length == 0 || !off.SetEquals(took.Select(j => SlotOf(all[j])))) continue;
+                if (took.Length == 0 || took.Length != off.Count || !off.SetEquals(took.Select(j => SlotOf(all[j])))) continue;
 
                 var latest = hole.To is { } to ? Math.Max(at, to) + AutoSlack : int.MaxValue;
                 var end = EndOfPresence(at);

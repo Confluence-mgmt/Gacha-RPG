@@ -72,6 +72,24 @@ public sealed class LiveRoomTests
         Assert.NotEmpty(fight.Log);
     }
 
+    /// <summary>We ended the connection. Its line was there for longer than its app: the seat counts from the one, auto from the other, also when the fight begins only then.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AutoCountsFromTheAppAndTheSeatFromTheLine(bool isBeforeTheFight)
+    {
+        _phone.Heard(1_000);
+        _phone.Gone(2_900, 1_000);
+        if (isBeforeTheFight) _live.Lost(_phone, 2_950);
+        var fight = Begin(AutoMode.Off);
+        if (!isBeforeTheFight) _live.Lost(_phone, 3_000);
+        Assert.Equal(2_900, _room.Seats[0].LostAt);
+        for (var now = 3_034L; now <= 3_950; now += 34) _live.Frame(now);
+        Assert.Empty(fight.Log);
+        for (var now = 3_970L; now <= 4_150; now += 34) _live.Frame(now);
+        Assert.NotEmpty(fight.Log);
+    }
+
     /// <summary>Its connection is there and nothing comes over it. The next word is a tap, before the loop has come round again: it counts, and auto is off before it.</summary>
     [Fact]
     public void ATapAfterSilenceCountsAtOnce()

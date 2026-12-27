@@ -88,11 +88,36 @@ public sealed class LiveMatchTests(PostgresFixture postgres)
             server.Knobs.Move(1_000);
             server.Knobs.Beats.Advance(TimeSpan.FromSeconds(1));
             await server.UntilAsync(() => server.Line().Phones.Where(phone => ids.Contains(phone.Player)).All(phone => phone.Line.HeardAt == server.Knobs.Now), what: "the answers");
-            if (i == 11) await server.UntilAsync(() => server.Line().WaitingCount == 4, what: "the one in the tunnel is out");
+            if (i == 11) await server.UntilAsync(() => server.IsAfterOneMore(() => server.Line().WaitingCount == 4), what: "the one in the tunnel is out");
         }
         await server.LookAsync();
         await server.UntilAsync(() => all.All(one => one.Found is not null), what: "the group");
         Assert.Null(lost.Found);
+    }
+
+    /// <summary>The app is in the background: its line is alive, but nobody is there to come into a room.</summary>
+    [Fact]
+    public async Task AnAppThatStandsStillKeepsItsPlaceAndIsPutIntoNoGroup()
+    {
+        await using var server = await MatchServer.StartAsync(postgres, (RoomKnobs.HandBeats, "yes"), ("Rooms:HeartbeatMs", "1000"), ("Rooms:PhoneSilentMs", "10000"));
+        var app = new AppThread();
+        var first = await new Seeking(server, await server.PlayerAsync(connected: false)).ConnectAsync(app: app);
+        var all = await server.SeekersAsync(4);
+        await first.JoinAsync();
+        await MatchServer.JoinAsync(all);
+        app.Freeze();
+        for (var i = 0; i < 4; i++)
+        {
+            server.Knobs.Move(1_000);
+            server.Knobs.Beats.Advance(TimeSpan.FromSeconds(1));
+            await server.UntilAsync(() => server.Line().Phones.All(phone => (phone.Player == first.Id ? phone.Line.LineAt : phone.Line.HeardAt) == server.Knobs.Now), what: "the answers, and the own beat of the first");
+        }
+        await server.LookAsync();
+        await server.UntilAsync(() => all.All(one => one.Found is not null), what: "the group of the others");
+        Assert.Equal((1, 5), (server.Line().WaitingCount, server.Line().PhoneCount));
+        app.Thaw();
+        Assert.Equal(4_000, (await first.JoinAsync()).WaitedMs);
+        Assert.Equal((null, 0), (first.Found, first.Ends.Count));
     }
 
     /// <summary>Whoever hangs up is out of the line at once, and whoever comes on another phone is there once.</summary>

@@ -61,7 +61,7 @@ A phone that hangs up is lost at that moment. **One that falls silent** has two 
 |---|---|
 | 3 s from the app (`AutoAfterMs`, but never less than two `HeartbeatMs`) | In a fight auto takes over (13.4), and all see that (`RoomSeat.Here`). The connection and the seat stay. In the line of `Matching/` it is put into no group and keeps its place |
 | Heard again | It gets all that it has missed over the same connection, and its units back before its next tap counts |
-| 10 s, not even from the line (`PhoneSilentMs`) | The connection is ended, and the seat is lost since the last message: free 60 s after it in the lobby (`HoldSeatMs`), in the results 60 s after the end of the fight. `RoomPhone` goes at once. What is left of the network connection is Kestrel's, which asks after 30 s and closes it 20 s later (`ConnectionLimits`) |
+| 10 s, not even from the line (`PhoneSilentMs`) | The connection is ended, as it also is when the player comes with another phone. Then auto counts from the app and the seat from the line, so it is lost since the last message: free 60 s after it in the lobby (`HoldSeatMs`), in the results 60 s after the end of the fight. `RoomPhone` goes at once. What is left of the network connection is Kestrel's, which asks after 30 s and closes it 20 s later (`ConnectionLimits`) |
 
 The session is looked at every `JobSeconds`: a
 new login or its 24 hours end a live connection too, with `not_logged_in`, and the fight goes on as after a hang-up.

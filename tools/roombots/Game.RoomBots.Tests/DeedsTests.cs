@@ -164,6 +164,20 @@ public sealed class DeedsTests
         Assert.Empty(Play([Auto(201, AutoSlot.Skill), Auto(201, AutoSlot.Arts), Auto(231, AutoSlot.Skill, AutoMode.Off), Auto(231, AutoSlot.Arts, AutoMode.Off)], Hole, Off, Auto(6, AutoSlot.Arts, AutoMode.Off)).Wrong);
     }
 
+    /// <summary>Two slots were off: auto switches just these on, each once, and gives both back.</summary>
+    [Fact]
+    public void AHoleTakesAndGivesBackEverySlot()
+    {
+        static void Hole(PhoneFacts phone) => phone.Holes.Enqueue(new(105, 225, 4_000));
+        BattleInput[] took = [Auto(201, AutoSlot.Skill), Auto(201, AutoSlot.Arts)], back = [Auto(231, AutoSlot.Skill, AutoMode.Off), Auto(231, AutoSlot.Arts, AutoMode.Off)];
+        Assert.Empty(Look([.. took, .. back]));
+        Assert.Contains("not as it was", Assert.Single(Look([.. took, back[0]])));
+        Assert.Equal(4, Look([took[0], Auto(201, AutoSlot.Equip1), .. back]).Count); // one of them was on already
+        Assert.Equal(5, Look([took[0], .. took, .. back]).Count);
+
+        static IReadOnlyList<string> Look(BattleInput[] played) => Play(played, Hole, Off, Auto(6, AutoSlot.Arts, AutoMode.Off)).Wrong;
+    }
+
     /// <summary>Auto took over in the hole, the phone hung up before it was over, and came back: all has to be as it was before the hole.</summary>
     [Fact]
     public void WhoComesBackAfterAHoleFindsAutoAsItWas()

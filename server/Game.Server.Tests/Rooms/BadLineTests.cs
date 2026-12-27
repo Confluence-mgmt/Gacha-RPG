@@ -102,25 +102,60 @@ public sealed class BadLineTests(PostgresFixture postgres)
         await using var server = await RoomServer.StartAsync(postgres, AsShipped);
         var ann = await server.PlayerAsync(connected: false);
         var tunnel = new Tunnel(() => server.Knobs.Now, upMs: 1_500);
-        var connecting = ann.ConnectAsync(tunnel);
-        await server.UntilAsync(() =>
-        {
-            server.Knobs.Move(10);
-            return connecting.IsCompleted;
-        }, what: "the connection");
-        await connecting;
+        await PassUntilAsync(ann.ConnectAsync(tunnel));
+        await PassUntilAsync(ann.AskAsync(hub => hub.Leave(RoomPlayer.Plain))); // whatever it says: from now on the server listens and asks
         var phone = Assert.Single(server.Keeper.Phones);
         for (var i = 1; i <= 30; i++)
         {
-            var (before, heard) = (ann.Beats, phone.HeardAt);
+            var entered = tunnel.Entered;
             server.Knobs.Beats.Advance(TimeSpan.FromMilliseconds(Beat));
-            await server.UntilAsync(() => ann.Beats > before || server.Keeper.PhoneCount == 0, what: "the question");
+            await server.UntilAsync(() => tunnel.Entered > entered || server.Keeper.PhoneCount == 0, what: "the answer on its way");
             server.Knobs.Move(Beat);
-            if (i > 2) await server.UntilAsync(() => phone.HeardAt > heard || server.Keeper.PhoneCount == 0, what: "an older answer");
+            if (i > 1) await server.UntilAsync(() => phone.HeardAt == server.Knobs.Now || server.Keeper.PhoneCount == 0, what: "the answer before it");
             Assert.True(server.Keeper.PhoneCount == 1, $"cut after {i} questions");
         }
         Assert.Same(phone, Assert.Single(server.Keeper.Phones));
         Assert.Equal((false, null), (phone.IsGone, phone.ClosedFor));
+
+        async Task PassUntilAsync(Task what)
+        {
+            await server.UntilAsync(() =>
+            {
+                server.Knobs.Move(10);
+                return what.IsCompleted;
+            }, what: "the way there and back");
+            await what;
+        }
+    }
+
+    /// <summary>
+    /// The app stood still in the lobby for 70 seconds, longer than a seat waits, and its line was alive. Now the player comes with another phone and we cut the old one: the seat counts from the line, or it
+    /// would be gone at once. Auto would count from the app.
+    /// </summary>
+    [Fact]
+    public async Task TheSeatCountsFromTheLineAndAutoFromTheApp()
+    {
+        await using var server = await RoomServer.StartAsync(postgres, AsShipped);
+        var app = new AppThread();
+        var ann = await (await server.PlayerAsync(connected: false)).ConnectAsync(app: app);
+        var bob = await server.PlayerAsync();
+        await server.RoomAsync("r_tough", bob, ann);
+        await BeatAsync(server, ann, bob);
+        app.Freeze();
+        var (phone, last) = (PhoneOf(server, ann)!, server.Knobs.Now);
+        for (var i = 0; i < 70; i++)
+        {
+            await BeatAsync(server, bob);
+            await server.UntilAsync(() => phone.LineAt == server.Knobs.Now || phone.IsGone, what: "the own beat of the phone");
+        }
+        var line = server.Knobs.Now;
+        await using var _ = new Closing(await ann.OtherPhone().ConnectAsync());
+        await server.UntilAsync(() => phone.IsGone && bob.Room!.Seats.Any(seat => !seat.Here), what: "the old connection is ended");
+        Assert.Equal((RoomsErrorCodes.OtherPhone, line, last), (phone.ClosedFor, phone.GoneAt, phone.AppGoneAt));
+        await server.PassAsync(50_000);
+        Assert.Equal(2, server.Room(bob)!.Seats.Count);
+        await server.PassAsync(10_100);
+        Assert.Single(server.Room(bob)!.Seats);
     }
 
     /// <summary>It is given up after 10 seconds, and not before. Its seat runs out as long after its last sign of life as that of one that hangs up.</summary>
@@ -139,7 +174,7 @@ public sealed class BadLineTests(PostgresFixture postgres)
         Assert.Equal((2, false), (server.Keeper.PhoneCount, phone.IsGone));
         Assert.All(bob.Room!.Seats, seat => Assert.True(seat.Here));
         await BeatAsync(server, bob);
-        await server.UntilAsync(() => server.Keeper.PhoneCount == 1 && bob.Room!.Seats.Any(seat => !seat.Here), what: "it is given up");
+        await server.UntilAsync(() => server.IsAfterOneMore(() => server.Keeper.PhoneCount == 1) && bob.Room!.Seats.Any(seat => !seat.Here), what: "it is given up");
         Assert.Equal((true, last, null), (phone.IsGone, phone.GoneAt, phone.ClosedFor));
         for (var i = 10; i < 59; i++) await BeatAsync(server, bob);
         Assert.Equal(2, server.Room(bob)!.Seats.Count);

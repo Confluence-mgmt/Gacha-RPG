@@ -311,6 +311,14 @@ internal sealed class RoomServer : IAsyncDisposable
         else Knobs.Loop.Tick();
     });
 
+    /// <summary>For <see cref="UntilAsync"/>, when a line is to be given up: its time runs only while the server listens, and that can have begun a moment after the clock of the questions was turned.</summary>
+    public bool IsAfterOneMore(Func<bool> done)
+    {
+        if (done()) return true;
+        Knobs.Beats.Advance(TimeSpan.FromMilliseconds(1));
+        return false;
+    }
+
     private static async Task WaitAsync(Func<bool> done, string what, Func<Task>? meanwhile = null)
     {
         var began = Stopwatch.GetTimestamp();
@@ -482,19 +490,9 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
         if (through is not null) network.ConnectCallback = through.ConnectAsync;
         _channel = GrpcChannel.ForAddress(server.Address, new() { HttpHandler = network, DisposeHttpClient = true });
         var options = StreamingHubClientOptions.CreateWithDefault(callOptions: new(new() { { "authorization", "Bearer " + account.Token } })).WithServerHeartbeatReceived(_ => Interlocked.Increment(ref _beats));
-        if (app is not null) options = options.WithClientHeartbeatInterval(TimeSpan.FromMilliseconds(20));
-        var before = SynchronizationContext.Current;
-        if (app is not null) SynchronizationContext.SetSynchronizationContext(app); // MagicOnion takes the one that is there
-        Task<IRoomHub> connecting;
-        try
-        {
-            connecting = StreamingHubClient.ConnectAsync<IRoomHub, IRoomHubReceiver>(_channel, this, options);
-        }
-        finally
-        {
-            SynchronizationContext.SetSynchronizationContext(before);
-        }
-        _hub = await connecting;
+        if (app is not null) options = options.WithClientHeartbeatInterval(AppThread.OwnBeat);
+        Task<IRoomHub> Connect() => StreamingHubClient.ConnectAsync<IRoomHub, IRoomHubReceiver>(_channel, this, options);
+        _hub = await (app is null ? Connect() : app.Connect(Connect));
         server.Phones[this] = 0;
         return this;
     }

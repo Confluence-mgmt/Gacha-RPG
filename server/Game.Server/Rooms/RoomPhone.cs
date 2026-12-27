@@ -21,6 +21,7 @@ public sealed class RoomPhone(Guid player, Guid id, IRoomHubReceiver screen, Act
     private long _heardAt = now;
     private long _lineAt = now;
     private long _goneAt;
+    private long _appGoneAt;
     private volatile bool _isGone;
     private volatile LiveRoom? _room;
 
@@ -41,8 +42,11 @@ public sealed class RoomPhone(Guid player, Guid id, IRoomHubReceiver screen, Act
     /// <summary>The network says so. It never comes back.</summary>
     public bool IsGone => _isGone;
 
-    /// <summary>When it was there for the last time. Means something once it is gone.</summary>
+    /// <summary>When its line was there for the last time: its seat counts from here. Means something once it is gone.</summary>
     public long GoneAt => Volatile.Read(ref _goneAt);
+
+    /// <summary>When its app was there for the last time: auto counts from here. Never after <see cref="GoneAt"/>.</summary>
+    public long AppGoneAt => Volatile.Read(ref _appGoneAt);
 
     /// <summary>When its app said something for the last time: a request, or the answer to our question. For auto (13.4) only this counts.</summary>
     public long HeardAt => Volatile.Read(ref _heardAt);
@@ -101,10 +105,12 @@ public sealed class RoomPhone(Guid player, Guid id, IRoomHubReceiver screen, Act
         }
     }
 
-    /// <param name="at">When it was there for the last time.</param>
-    public void Gone(long at)
+    /// <param name="at">When its line was there for the last time.</param>
+    /// <param name="appAt">When its app was. Null: as long.</param>
+    public void Gone(long at, long? appAt = null)
     {
         Volatile.Write(ref _goneAt, at);
+        Volatile.Write(ref _appGoneAt, appAt ?? at);
         lock (_cutting) _isGone = true;
     }
 

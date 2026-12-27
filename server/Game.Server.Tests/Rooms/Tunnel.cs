@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Net.Sockets;
 using System.Threading.Channels;
 
@@ -10,6 +11,10 @@ namespace Game.Server.Tests.Rooms;
 internal sealed class Tunnel(Func<long> now, int upMs = 0)
 {
     private volatile bool _isDark;
+    private int _entered;
+
+    /// <summary>How many messages of the phone have come into it, each with the time at which it did.</summary>
+    public int Entered => Volatile.Read(ref _entered);
 
     public bool IsDark
     {
@@ -44,6 +49,10 @@ internal sealed class Tunnel(Func<long> now, int upMs = 0)
         private readonly Tunnel _tunnel;
         private readonly Stream _inner;
         private readonly CancellationTokenSource _closed = new();
+        private readonly byte[] _head = new byte[9];
+        private int _known;
+        private int _left = 24; // of the frame. Every client begins with so many bytes: RFC 9113, 3.4
+        private bool _isMessage;
         private readonly Channel<(byte[] Bytes, long From)> _up = Channel.CreateUnbounded<(byte[], long)>();
 
         public Way(Tunnel tunnel, Stream inner)
@@ -65,7 +74,25 @@ internal sealed class Tunnel(Func<long> now, int upMs = 0)
         public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
         {
             _up.Writer.TryWrite((buffer.ToArray(), _tunnel.Arrives()));
+            Count(buffer.Span); // only now: a test turns the clock when it sees that
             return default;
+        }
+
+        /// <summary>A message is a DATA frame with something in it (RFC 9113, 4.1). The rest is HTTP/2 talking to itself.</summary>
+        private void Count(ReadOnlySpan<byte> bytes)
+        {
+            foreach (var one in bytes)
+            {
+                if (_left > 0)
+                {
+                    if (--_left == 0 && _isMessage) Interlocked.Increment(ref _tunnel._entered);
+                    continue;
+                }
+                _head[_known++] = one;
+                if (_known < _head.Length) continue;
+                (_known, _left) = (0, (int)(BinaryPrimitives.ReadUInt32BigEndian(_head) >> 8));
+                _isMessage = _head[3] == 0;
+            }
         }
 
         public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
