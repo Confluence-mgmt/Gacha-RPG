@@ -104,6 +104,8 @@ namespace Game.RoomScreens.Tests
             Pass(900);
             Assert.AreEqual("The Furnace Giant", _menu.Part("Title").Text);
             StringAssert.Contains("15 energy", _menu.Part("About").Text);
+            Box ground = _menu.Place("Ground"), said = _menu.Place("About");
+            Assert.IsTrue(said.X >= ground.X + 9 && said.Y >= ground.Y + 9 && said.Right <= ground.Right - 9 && said.Bottom <= ground.Bottom - 9, "the words lie on a panel, not on the bare picture");
             Tap("Kind/code");
             Assert.AreEqual(Room.Code, _menu.Part("Code").Text);
             Assert.AreEqual("You pay 15 energy", _menu.Part("Stage").Text2);
