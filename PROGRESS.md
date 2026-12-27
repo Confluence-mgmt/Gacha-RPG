@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T01:46Z | R71: weapons are oversized, the knight gets a colossal mace
+Heartbeat: 2026-12-27T01:47Z | T-082 part 2: may change the fight view after T-092
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Enough to pick each one up again after a crash.
 | T-102 full test of the app: leftovers of T-099 (Unity run 52033097809 of 037f55b: ALL GREEN for the first time, 96 screens, 288 pictures in 857 s) | worker | - | claude/T-102-check-leftovers | ../Gacha-RPG-T-102 |
 | Unity does not compile since PR 136 (missing using in RoomSceneTests): PR 142 fafb0f2, tiny look by a1f56d52bd3acc4ad, merges before everything else; a guard for it goes into T-102 | orchestrator | - | claude/fix-room-scene-using | ../Gacha-RPG-fix |
 | T-116 link an account and get it back on a new phone: server (first of T-103 to T-127) | worker | - | claude/T-116-linking | ../Gacha-RPG-T-116 |
-| T-082 part 1 (co-op rooms) is on main. a92274ed99fd9785a builds part 2: first the two faults and six tests of the second review, then the raid with a view that shows a fight run by the server (steps fed by the server, joining in the middle, only own units, hash, end into the room); part 3 arena, then strangers and changing the boss in a room | worker | - | claude/T-082-raid-view | ../Gacha-RPG-T-082 |
+| T-082 part 1 (co-op rooms) is on main. a92274ed99fd9785a builds part 2: first the two faults and six tests of the second review, then the raid with a view that shows a fight run by the server (steps fed by the server, joining in the middle, only own units, hash, end into the room); may change Fight.cs, FightOrder.cs, BattleScreen.cs, OverlayScreen.cs (Overlay.cs if needed) AFTER T-092 is on main: tell it then; first an own PR with points A to D (087b93c), reviewer a1f56d52bd3acc4ad; part 3 arena, then strangers and changing the boss in a room | worker | - | claude/T-082-raid-view | ../Gacha-RPG-T-082 |
 | T-088 raids hold on a bad line (PR 135): a8c9886 repaired, green, 0 broken connections in 299 min with 4 to 5% loss (13 before); second look by a67d0c0b7c3308067 (server, new: two signs of life) runs; bots APPROVED at a8c9886 (three small gaps of the judge for later: InHole ends at hole.To, compare the number of inputs, test with two slots off); then T-069 | reviewer | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
 
 ## Order into main
