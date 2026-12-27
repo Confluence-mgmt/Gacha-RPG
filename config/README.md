@@ -165,8 +165,8 @@ one element each weekday and all on the weekend, gold, XP and items every day, 1
 | `drops` | XP: half a level band for one unit each win. Gold 500 + 100 for each level, twice as much in one of five. One `eq_worn_...` in one of ten wins, on each tenth stage it is the `mainItem`. Luck slots give half of it |
 | 1-1 | surely XP, a Worn Clapper Spear and a Worn Storm Glass, so that each starter can grow and wear something |
 | Daily | XP: 2.5 to 2.6 times that of a story stage of its level. Gold: 2.75 times at I, 3.4 at II, 5.6 at III. Items: 8 times the `enhance_small` at I, 16 at II and III, at III with `enhance_large` as well. A Luck slot gives a fifth. Or 3 to 5 materials of the element and `xp_...` of it |
-| Starters | `u01`, `u02`, `u04`. **For now:** the five units there are are all Ascended ones. The spec wants others |
-| `freeSummon` | the five units with the same chance, all Ascended. **For now**, for the same reason |
+| Starters | `u01`, `u02`, `u04`. **For now:** the five units there are are all Awakened ones (ruling R79). The spec wants others |
+| `freeSummon` | the five units with the same chance. An Awakened one is pulled as 5 stars. **For now**, for the same reason |
 | `ages.oldest` | 120. Above it is a typing mistake |
 
 Left out on purpose, because they only compare with another game: 1.3 for a Broken target, 20 auto rules, 8 to 10 gauge a second.
@@ -177,6 +177,11 @@ Left out on purpose, because they only compare with another game: 1.3 for a Brok
   A farmed unit is no starter, in no banner and in no free summon. A unit that comes only from drops or shops must be `farmed`.
 - `stages.unitXp`: XP for each unit of the team for a win.
 - Times are UTC and written in one way: `2027-03-01T04:00:00Z`. The first is the first moment, the last the first moment after it.
+- `closed` at the line `ascension` of `stages.rules.unlocks`, and at no other: why nobody can have it yet, whatever else the line says. The server
+  refuses it and does not tell the app of it, and what a player had open before waits. The validator refuses `closed` at every other line, because
+  the Arena and friends of the server read their own part of the line and would stay open. It is closed because at the launch every hero ends at
+  Awakened, level 90 and 5 breaks (R79). While it is closed the validator lets no unit, growth type or house team be Ascended, and what only that
+  step costs needs an `unspendable`. To open it, take the line out: the tier, its step and its price are all still there.
 - `closed` at a banner or event: why nobody can have it now. It may still lack what it needs, the log of the server says the reason, and it counts
   as no source. Its shop and stages are closed too, so it names neither a shop for every day nor the shop of another event. Its stages may
   have drops: nobody sees them.

@@ -40,13 +40,29 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          persist-credentials: false
-          lfs: true # the pictures of the app: without this they are 130 bytes of text each. How much it is: client/README.md
+          persist-credentials: false # and no `lfs: true`: that would fetch art-src too, which Unity never reads
       # First of all, and without the login. A refused one is never tried again by itself: the account could be locked.
       - name: Was the last sign-in refused
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I client/ci/sign_in.py guard
+      # The pictures of the app are 130 bytes of text each until here, so the key says which ones are asked for. GitHub counts every byte that
+      # LFS sends, so only what no run before has kept is fetched. How much that is: client/README.md
+      - name: Pictures that a run before has kept
+        id: kept
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('client/Assets/Art/**') }}
+          restore-keys: lfs-
+      - name: Fetch the pictures of the app that are missing
+        run: git lfs install --local && git lfs pull --include 'client/**' && git lfs prune --recent && du -sh .git/lfs
+      - name: Keep them for the next run
+        if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: .git/lfs
+          key: ${{ steps.kept.outputs.cache-primary-key }}
       - run: bash scripts/setup.sh
       - run: bash client/ci/prepare.sh
       - run: bash client/ci/install-unity.sh

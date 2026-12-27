@@ -7,7 +7,7 @@
       "ratesBp": { "ascended": 160, "star5": 540, "star4": 9300 },
       "softFrom": 60, "softStepBp": 600, "hardAt": 70, "featuredShareBp": 5000, "carryGroup": "limited_units",
       "crystalsSingle": 5, "crystalsMulti": 50, "multiCount": 11, "multiFloor": "star5",
-      "closed": "the 5-star and 4-star units of its pool do not exist yet, and its end is not known"
+      "closed": "the 5-star and 4-star units of its pool do not exist yet, its end is not known, and no unit is Ascended at the launch. T-144 gives it its new chances"
     },
     {
       "id": "ba_standard_01", "kind": "standard",

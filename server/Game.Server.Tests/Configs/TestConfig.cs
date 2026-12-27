@@ -160,6 +160,17 @@ public static class TestConfig
         }
     }
 
+    /// <summary>The config of the launch with the Ascended tier open, as it may be one day: u01 goes there.</summary>
+    public static ConfigFiles WithAscension(ConfigFiles files)
+    {
+        var (units, growth, stages) = (ConfigLoader.Parse(files, "units"), ConfigLoader.Parse(files, "growth"), ConfigLoader.Parse(files, "stages"));
+        units["units"]!.Single(row => (string?)row["id"] == "u01")["tier"] = "ascended";
+        stages["rules"]!["firstSession"]!["freeSummon"]!["ratesBp"] = JObject.Parse("""{ "ascended": 2000, "star5": 8000, "star4": 0, "star3": 0 }""");
+        ((JObject)growth["materials"]!.Single(row => (string?)row["id"] == "raid_core")).Remove("unspendable");
+        ((JObject)stages["rules"]!["unlocks"]!.Single(row => (string?)row["feature"] == "ascension")).Remove("closed");
+        return files.With("units", units.ToString()).With("growth", growth.ToString()).With("stages", stages.ToString());
+    }
+
     /// <summary>As a version from before the story.</summary>
     public static ConfigFiles WithoutStory(ConfigFiles files)
     {

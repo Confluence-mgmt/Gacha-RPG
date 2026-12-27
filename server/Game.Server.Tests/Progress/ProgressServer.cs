@@ -273,15 +273,11 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
     /// <summary>The config without these units and stages.</summary>
     public static (string File, string Text)[] FilesWithout(params string[] gone) =>
     [
-        .. BattleSamples.Files.Where(file => file.File is not ("growth" or "units" or "stages" or "skills" or "enemies" or "shop")),
+        .. BattleSamples.Files.Where(file => file.File is not ("growth" or "units" or "stages" or "enemies" or "shop")),
         ("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "dupe_token" }, { "id": "fair_coin" }, { "id": "again_coin" }], "shops": [] }"""),
         ("enemies", """
             { "enemies": [{ "id": "e_rat", "element": "neutral", "race": "beast", "movement": "melee", "halfWidthMilli": 500, "stats": { "hp": 400000, "atk": 90, "def": 100 }, "skills": ["k_bite"] }] }
             """),
-        ("skills", BattleSamples.Files.Single(file => file.File == "skills").Text.Replace("""{ "id": "k_item",""", """
-            { "id": "k_super", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 11000000, "breakValue": 3000, "durationTicks": 30, "area": { "type": "all" }, "hits": [{ "atTick": 10, "shareBp": 10000 }], "art": { "placeholder": true } },
-            { "id": "k_item",
-            """, StringComparison.Ordinal)),
         ("units", $$"""{ "units": [{{string.Join(", ", new[]
         {
             Unit("u_ace", 5, "awakened"), Unit("u_mate", 5, "awakened"), Unit("u_three", 5, "awakened"), Unit("u_four", 5, "awakened"), Unit("u_five", 5, "awakened"),
@@ -304,7 +300,7 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
 
     private static string Unit(string id, int stars, string tier) => $$"""
         { "id": "{{id}}", "stars": {{stars}}, "tier": "{{tier}}", "element": "fire", "race": "human", "damageType": "physical", "role": "attacker", "movement": "melee",
-          "stats90": { "hp": 1, "atk": 1, "def": 1 }, "basic": "k_basic", "skill": "k_skill", "arts": "k_arts", {{(tier == "star4" ? "" : "\"trueArts\": \"k_true\",")}} {{(tier == "ascended" ? "\"superArts\": \"k_super\"," : "")}} "passives": [], "unearnable": "test",
+          "stats90": { "hp": 1, "atk": 1, "def": 1 }, "basic": "k_basic", "skill": "k_skill", "arts": "k_arts", {{(tier == "star4" ? "" : "\"trueArts\": \"k_true\",")}} {{(tier is "awakened" or "ascended" ? "\"superArts\": \"k_super\"," : "")}} "passives": [], "unearnable": "test",
           "slots": [{ "type": "physical", "start": 5, "max": 5 }, { "type": "heal", "start": 3, "max": 5 }, { "type": "support", "start": 2, "max": 4 }] }
         """;
 }

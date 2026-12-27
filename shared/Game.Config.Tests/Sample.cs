@@ -17,6 +17,18 @@ internal static class Sample
     /// <summary>The full sample with one file changed.</summary>
     public static ConfigFiles Changed(string file, Action<JObject> change) => Change(Full, file, change);
 
+    /// <summary>The config of the launch with the Ascended tier open, as it may be one day: u01 goes there.</summary>
+    public static ConfigFiles Ascension(ConfigFiles files)
+    {
+        files = Change(files, "units", r => r["units"]!.Single(row => (string?)row["id"] == "u01")["tier"] = "ascended");
+        files = Change(files, "growth", r => ((JObject)r["materials"]!.Single(row => (string?)row["id"] == "raid_core")).Remove("unspendable"));
+        return Change(files, "stages", r =>
+        {
+            ((JObject)r["rules"]!["unlocks"]!.Single(row => (string?)row["feature"] == "ascension")).Remove("closed");
+            r["rules"]!["firstSession"]!["freeSummon"]!["ratesBp"] = JObject.Parse("""{ "ascended": 2000, "star5": 8000, "star4": 0, "star3": 0 }""");
+        });
+    }
+
     public static ConfigFiles Change(ConfigFiles files, string file, Action<JObject> change)
     {
         var root = ConfigLoader.Parse(files, file);
