@@ -107,7 +107,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-099 | The full test of the app is green | parallel | T-079, T-097 | merged |
 | T-100 | What the app keeps on the phone is private | serial | T-090, T-092 | todo |
 | T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | merged |
-| T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | approved e5cd1b28e2fe7c6dedfb2c5836c2e17f570bb8ea |
+| T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | merged |
 | T-103 | The price list for real money | parallel | none | todo |
 | T-104 | Crystals owed after a refund | serial | none | todo |
 | T-105 | The book of purchases | serial | T-103 | todo |
