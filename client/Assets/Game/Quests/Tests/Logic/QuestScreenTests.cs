@@ -277,7 +277,13 @@ namespace Game.Quests.Tests
             Tap("Stage/s2_4");
             Tap("Use/refill");
             Assert.AreEqual(3, _menu.Player.Energy.Points, "crystals are never spent at one tap");
-            Tap("Yes");
+            _menu.Hold = true;
+            _menu.Tap("Yes");
+            _menu.Pass(100);
+            _menu.Tap("Close");
+            Assert.IsTrue(_menu.Desk.PopUp is EnergyPopUp, "it stays until the answer is there");
+            _menu.Hold = false;
+            _menu.Pass(900);
             Assert.AreEqual(122, _menu.Player.Energy.Points);
             Assert.AreEqual("You have 119 more energy.", ((MessagePopUp)_menu.Desk.PopUp!).Says);
             Tap("Close");

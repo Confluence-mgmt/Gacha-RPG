@@ -5,6 +5,9 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Game.App;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 
 namespace Game.Client.Tests
@@ -260,6 +263,102 @@ namespace Game.Client.Tests
             string? OwnerOf(string file) => all.Where(a => file.StartsWith(a.Folder + Path.DirectorySeparatorChar, StringComparison.Ordinal)).OrderByDescending(a => a.Folder.Length).First().Is.name;
             // A namespace has the name of its assembly, or lies in it.
             string? Longest(string space) => byName.Keys.Where(n => space == n || space.StartsWith(n + ".", StringComparison.Ordinal)).OrderByDescending(n => n.Length).FirstOrDefault();
+        }
+
+        /// <summary>
+        /// T-101: MenuPage.Left does not come when another page only lies in front, so a flag that is set there lies. MenuPage.Stands is the one
+        /// question, and whoever opens a window or goes somewhere after an answer asks it.
+        /// </summary>
+        [Test]
+        public void PagesAskTheMenuWhetherTheyAreShown()
+        {
+            var files = Directory.GetDirectories(Path.Combine(Client, "Assets/Game")).Where(d => Path.GetFileName(d) != "Menu").Select(d => Path.Combine(d, "Logic"))
+                .Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "*.cs", SearchOption.AllDirectories)).ToArray();
+            var pages = 0;
+            var wrong = files.SelectMany(file =>
+            {
+                var text = File.ReadAllText(file);
+                if (text.Contains("override Task LoadAsync") || text.Contains("override async Task LoadAsync")) pages++;
+                return NotAsking(text).Select(w => Path.GetRelativePath(Client, file) + ": " + w);
+            }).ToArray();
+            Assert.That(pages, Is.GreaterThan(20), "it reads the pages");
+            Assert.IsEmpty(wrong, string.Join("\n", wrong));
+        }
+
+        [TestCase("private bool _here; public override Task LoadAsync() { _here = true; return Ask(); } public override void Left() => _here = false;", "_here")]
+        [TestCase("private bool _left; public override void Left() => _left = true;", "_left")]
+        [TestCase("private bool _left; public override void Left() { Stop(); (_left, _text) = (true, null); }", "_left")]
+        [TestCase("private int _run; public override void Left() { _run++; }", "_run")]
+        [TestCase("void F() { if (Desk.Page == this) Show(); }", "Desk.Page == this")]
+        [TestCase("static void F(MenuDesk desk, MenuPage page) { if (desk.Page != page) return; }", "desk.Page != page")]
+        [TestCase("void F() { if (Desk.Way.Now == this) Show(); }", "Desk.Way.Now == this")]
+        [TestCase("async Task F() { var a = await Ask(); if (a.No) Desk.Say(a.Why); }", "Desk.Say(a.Why)")]
+        [TestCase("void F() => _ = Desk.ChangeAsync(R(), Call, reply => { if (reply.Done) Desk.Back(); });", "Desk.Back()")]
+        [TestCase("void F() => Do(R(), Call, _ => Desk.Open(new Box()));", "Desk.Open(new Box())")]
+        [TestCase("async Task F() { var a = await Ask(); if (!Stands) return; Desk.Say(a.Why); }", null)]
+        [TestCase("void F() => _ = Desk.ChangeAsync(R(), Call, reply => { if (Stands) Desk.Back(); });", null)]
+        [TestCase("async Task F() { Desk.Open(new Box()); await Ask(); Show(); }", null)]
+        [TestCase("void F() => Desk.Open(new Box(() => _ = Desk.ChangeAsync(R(), Call, _ => Show())));", null)]
+        [TestCase("void Tapped(string id) { if (Desk.Busy) return; } void F() => _ = Desk.ChangeAsync(R(), Call, _ => Desk.Say(No));", null)]
+        [TestCase("private bool _away; void Tick() => _away = true; public override void Left() { if (!_away) Stop(); _away = false; }", null)]
+        [TestCase("private Work? _work; public override void Left() => _work = null;", null)]
+        [TestCase("void F() { if (Desk.Page is { } page) Desk.Load(page); }", null)]
+        public void EachPageThatDoesNotAskIsRed(string code, string? says)
+        {
+            var wrong = NotAsking("class Page : " + (code.Contains("Desk.Busy") ? "MenuPopUp" : "MenuPage") + " { " + code + " }");
+            if (says == null) Assert.IsEmpty(wrong);
+            else StringAssert.Contains(says, wrong.Single());
+        }
+
+        /// <summary>What a file does without asking whether its page is still shown.</summary>
+        private static string[] NotAsking(string code)
+        {
+            var root = CSharpSyntaxTree.ParseText(code).GetRoot();
+            var wrong = new List<string>();
+            foreach (var compare in root.DescendantNodes().OfType<BinaryExpressionSyntax>().Where(b => b.IsKind(SyntaxKind.EqualsExpression) || b.IsKind(SyntaxKind.NotEqualsExpression)))
+                if (new[] { compare.Left, compare.Right }.Any(s => Regex.IsMatch(s.ToString(), @"^[dD]esk\.(Page|Way\.Now)$"))) wrong.Add($"\"{compare}\" says nothing after the end of the menus. Ask Stands");
+            foreach (var type in root.DescendantNodes().OfType<TypeDeclarationSyntax>())
+            {
+                var methods = type.Members.OfType<MethodDeclarationSyntax>().ToArray();
+                var loaded = methods.Where(m => m.Identifier.Text == "LoadAsync").SelectMany(Set).Where(s => s.To == "true").Select(s => s.Name).ToHashSet();
+                foreach (var (name, to) in methods.Where(m => m.Identifier.Text == "Left" || m.Identifier.Text == "Covered").SelectMany(Set))
+                    if (to == "true" || to == "another" || to == "false" && loaded.Contains(name)) wrong.Add($"{name} is a flag of its own for whether the page is there. Left does not come when another page lies in front. Ask Stands");
+                // A pop-up that takes no tap while something is on its way cannot be left meanwhile.
+                var held = type.BaseList?.ToString().Contains("MenuPopUp") == true && type.ToString().Contains("if (Desk.Busy) return;");
+                foreach (var late in type.DescendantNodes().Where(n => n.Ancestors().OfType<TypeDeclarationSyntax>().First() == type).SelectMany(Late).Distinct())
+                {
+                    if (held && late.Answer) continue;
+                    foreach (var call in Own(late.Code).OfType<InvocationExpressionSyntax>().Where(c => c.SpanStart >= late.From && Regex.IsMatch(c.Expression.ToString(), @"^[dD]esk\.(Open|Say|Trouble|Back|Go)$")))
+                        if (!late.Code.DescendantTokens().Any(t => t.SpanStart < call.SpanStart && (t.Text == "Stands" || t.Text == "GoesOn"))) wrong.Add($"\"{call}\" comes after an answer, and the player may be somewhere else by then. Ask Stands before");
+                }
+            }
+            return wrong.ToArray();
+
+            // What is set to true or false, or counted on.
+            static IEnumerable<(string Name, string To)> Set(MethodDeclarationSyntax method)
+            {
+                foreach (var node in method.DescendantNodes())
+                {
+                    if (node is PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.PreIncrementExpression } before) yield return (before.Operand.ToString(), "another");
+                    if (node is PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.PostIncrementExpression } after) yield return (after.Operand.ToString(), "another");
+                    if (!(node is AssignmentExpressionSyntax set)) continue;
+                    if (set.Left is TupleExpressionSyntax names && set.Right is TupleExpressionSyntax values && names.Arguments.Count == values.Arguments.Count)
+                        foreach (var (name, value) in names.Arguments.Zip(values.Arguments)) yield return (name.ToString(), value.ToString());
+                    else yield return (set.Left.ToString(), set.Right.ToString());
+                }
+            }
+
+            // Code that runs after an answer: what follows the first await, and what is handed to a change for its answer.
+            static IEnumerable<(SyntaxNode Code, int From, bool Answer)> Late(SyntaxNode node)
+            {
+                if (node is MethodDeclarationSyntax || node is LocalFunctionStatementSyntax || node is AnonymousFunctionExpressionSyntax)
+                    if (Own(node).OfType<AwaitExpressionSyntax>().FirstOrDefault() is { } first) yield return (node, first.SpanStart, false);
+                if (node is InvocationExpressionSyntax call && Regex.IsMatch(call.Expression.ToString(), @"(^|\.)(ChangeAsync|Do|Send|SendAsync)$"))
+                    foreach (var answer in call.ArgumentList.Arguments.Select(a => a.Expression).OfType<AnonymousFunctionExpressionSyntax>()) yield return (answer, answer.SpanStart, true);
+            }
+
+            // Without what a function inside does: that runs with a tap, or is looked at by itself.
+            static IEnumerable<SyntaxNode> Own(SyntaxNode code) => code.DescendantNodes(n => n == code || !(n is AnonymousFunctionExpressionSyntax || n is LocalFunctionStatementSyntax));
         }
 
         [Test]

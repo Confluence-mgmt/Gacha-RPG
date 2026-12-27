@@ -102,7 +102,7 @@ namespace Game.Equip
                 Desk.Player.Lose(reply.Step.Used.Select(u => u.Item.Id));
                 Desk.Player.Take(reply.Step.After.Item);
                 Desk.Player.Take(reply.Balances);
-                if (Desk.Page == this) Again();
+                Again();
             }, fault =>
             {
                 (Now, Preview) = (EquipmentRefused.Of(fault)?.Item, null);
@@ -174,6 +174,7 @@ namespace Game.Equip
                 {
                     var middle = (low + high + 1) / 2;
                     var preview = await Desk.Server.Service<IEquipmentService>().GetEnhancePreview(Ask(middle, ""));
+                    if (!Stands) return;
                     if (preview.Refused == null) low = middle;
                     else high = middle - 1;
                 }
@@ -183,7 +184,7 @@ namespace Game.Equip
                 Again(); // that one says why the server does not answer
                 return;
             }
-            if (Desk.Page != this || _to != before || Now == null) return; // he chose another one meanwhile
+            if (_to != before || Now == null) return; // he chose another one meanwhile
             _to = Math.Max(low, Now.Item.Item.Level + 1);
             Forget();
             Again();

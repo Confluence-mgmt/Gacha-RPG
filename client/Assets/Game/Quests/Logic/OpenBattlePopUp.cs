@@ -11,12 +11,12 @@ namespace Game.Quests
     {
         private BattleInfo? _battle;
         private long _until;
-        private bool _late, _left;
+        private bool _late;
 
         public override async Task LoadAsync()
         {
             var open = await Desk.Server.Service<IBattleService>().GetOpenBattle();
-            if (_left) return;
+            if (!Stands) return;
             if (open.Battle != null && QuestFight.Result?.Invoke(open.Battle.Token) is { } result)
             {
                 Desk.Close(this);
@@ -29,8 +29,6 @@ namespace Game.Quests
             if (_battle == null) Desk.Close(this); // it is over meanwhile, and the next tap on Battle begins the new one
             else Show();
         }
-
-        public override void Left() => _left = true;
 
         /// <summary>Its time can run out while the player thinks about it.</summary>
         public override void Tick(float milliseconds)

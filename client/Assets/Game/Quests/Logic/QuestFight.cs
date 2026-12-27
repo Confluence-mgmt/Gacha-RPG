@@ -52,15 +52,18 @@ namespace Game.Quests
                 Auto = auto ? Array.Empty<BattleAuto?>() : units.Select(_ => (BattleAuto?)Off()).ToArray(),
                 ConfigHash = configHash,
             };
+            var from = desk.Page!;
             _ = desk.ChangeAsync(request, (s, r) => s.Service<IBattleService>().StartBattle(r), battle =>
             {
                 TakeEnergy(desk, battle.Energy);
+                if (!desk.Stands(from)) return; // he has gone on: it stays open, and the next tap on Battle asks about it
                 var until = desk.Now.ToUnixTimeMilliseconds() + battle.FinishWithinMs;
                 if (battle.Closed == null) Enter(desk, battle, until);
                 else desk.Open(new MessagePopUp(desk.Words.Text(TextIds.ClosedTitle), desk.Words.Text(battle.Closed.CostBack > 0 ? TextIds.ClosedOldBack : TextIds.ClosedOld, ("stage", Stages.Name(desk, battle.Closed.Stage)), ("energy", battle.Closed.CostBack)),
                     null, desk.Words.Text(TextIds.Ok), () => Enter(desk, battle, until)));
             }, refusal =>
             {
+                if (!desk.Stands(from)) return false;
                 switch (Game.Net.ServerFaults.CodeOf(refusal))
                 {
                     case BattleErrorCodes.StillOpen:
@@ -104,10 +107,13 @@ namespace Game.Quests
         }
 
         /// <param name="otherVersion">Not the player wants it: this app would play it in another way.</param>
-        public static void GiveUp(MenuDesk desk, BattleInfo battle, bool otherVersion = false) => _ = desk.ChangeAsync(new GiveUpBattleRequest { RequestId = Guid.NewGuid(), Token = battle.Token }, (s, r) => s.Service<IBattleService>().GiveUpBattle(r), reply =>
+        public static void GiveUp(MenuDesk desk, BattleInfo battle, bool otherVersion = false) => GiveUp(desk, battle, otherVersion, desk.Page!);
+
+        private static void GiveUp(MenuDesk desk, BattleInfo battle, bool otherVersion, MenuPage from) => _ = desk.ChangeAsync(new GiveUpBattleRequest { RequestId = Guid.NewGuid(), Token = battle.Token }, (s, r) => s.Service<IBattleService>().GiveUpBattle(r), reply =>
         {
             Ended(battle.Token);
             TakeEnergy(desk, reply.Energy);
+            if (!desk.Stands(from)) return;
             var back = reply.CostBack > 0;
             var says = otherVersion ? back ? TextIds.OtherVersionBack : TextIds.OtherVersion : back ? TextIds.GaveUpBack : TextIds.GaveUp;
             desk.Open(new MessagePopUp(desk.Words.Text(otherVersion ? TextIds.OtherVersionTitle : TextIds.GaveUpTitle), desk.Words.Text(says, ("energy", reply.CostBack)), desk.Words.Text(TextIds.Ok)));
