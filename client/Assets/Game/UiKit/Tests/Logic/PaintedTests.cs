@@ -111,7 +111,7 @@ namespace Game.UiKit.Tests
         {
             int Four(int at) => file[at] << 24 | file[at + 1] << 16 | file[at + 2] << 8 | file[at + 3];
             int wide = Four(16), high = Four(20), step = file[25] == 6 ? 4 : file[25] == 2 ? 3 : throw new NotSupportedException("color type " + file[25]);
-            Assert.AreEqual((8, 0), (file[24], file[28]));
+            Assert.AreEqual((8, 0), ((int)file[24], (int)file[28]));
             using var packed = new System.IO.MemoryStream();
             for (var at = 8; at < file.Length; at += Four(at) + 12)
                 if (file[at + 4] == 'I' && file[at + 5] == 'D') packed.Write(file, at + 8, Four(at));
