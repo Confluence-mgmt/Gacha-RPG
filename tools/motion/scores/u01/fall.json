@@ -1,6 +1,7 @@
 {
  "ability": "Beaten",
  "length": 3.0,
+ "start": 0.44,
  "body": [
   {
    "at": 0,

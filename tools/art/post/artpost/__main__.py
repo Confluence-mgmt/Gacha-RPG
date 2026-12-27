@@ -84,6 +84,7 @@ def do_run():
 
 
 def do_motion():
+    for said in motion.warnings(a.unit): print(f"  look here: {said}", file=sys.stderr)
     if a.parts:
         mb = parts.write(a.unit, a.out, a.parts)
         print(f"{a.out}: " + ", ".join(f"{n} {v} MB" for n, v in mb.items()) + " on the phone")

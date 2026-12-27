@@ -22,7 +22,8 @@ SERIES = {"idle": (["idle0", "idle1", "idle2", "idle3"], 4), "run": (["run", "ru
 FLOOR = ("crack", "crater", "rocks", "towers", "aura", "dust")  # drawn on the ground, whatever height a sheet says
 TAIL = .5  # so long after the last hit anything else may begin (R92)
 BLOW = {"hurt": ("struck", .05), "knee": ("sink", .10), "stand": ("struck", .07)}  # the enemy never changes without a drawing between
-OUTSIDE = {"rules", "ability", "name", "length", "start", "body", "effects", "hits", "giant", "camera", "dark", "flood", "weapon", "stagger", "showcase", "freeze", "shake", "total"}
+OUTSIDE = {"rules", "ability", "name", "length", "start", "body", "effects", "hits", "giant", "camera", "dark", "flood", "weapon", "stagger", "showcase", "freeze", "shake", "total", "gives"}
+PICTURE = 1 / 24  # a hero who is struck may stand still for so long before he flinches
 
 
 def n(v): return round(float(v), 4) + 0.0
@@ -46,6 +47,18 @@ def place(sheet, frm, at, x, y, points):
     raise InputError(f'an effect comes from "{frm}". Known: enemy, hero, weapon, field')
 
 
+def moment(say, is_ability, s, start, hits):
+    """The second at which an ability without hits (a heal, a shield) brings what it brings. None for all others."""
+    gives = s.get("gives")
+    if hits or not is_ability:
+        if gives is not None: raise InputError(f"{say}: only an ability without hits says when it gives. The others give with their last hit (R92)")
+        return None
+    if gives is None: raise InputError(f'{say}: it has no hits, so the sheet must say when it gives: "gives", a second of the sheet')
+    if type(gives) not in (int, float): raise InputError(f"{say}: it gives at {gives!r}, that is not a second of the sheet")
+    if not start <= gives <= s["length"]: raise InputError(f"{say}: it gives at {gives}, and that is not between its start and its end")
+    return gives
+
+
 def sheet_of(name, s, unit, points):
     """One sheet of the film as one action of the app."""
     say = f"{unit} {name}"
@@ -54,8 +67,12 @@ def sheet_of(name, s, unit, points):
     start, hits = s.get("start", 0), [h for h in s.get("hits", []) if not h.get("on")]
     out = {}
     if name in IDS: out["for"] = f"{unit}_{IDS[name]}"
-    out |= {"length": n(s["length"]), "start": n(start), "tail": n(hits[-1]["at"] + TAIL if hits else s["length"]), "hits": [n(h["at"]) for h in hits]}
+    gives = moment(say, name in IDS, s, start, hits)
+    last = hits[-1]["at"] if hits else gives
+    out |= {"length": n(s["length"]), "start": n(start), "tail": n(s["length"] if last is None else last + TAIL), "hits": [n(h["at"]) for h in hits]}
     if any(b <= a for a, b in zip(out["hits"], out["hits"][1:])) or (hits and hits[0]["at"] < start): raise InputError(f"{say}: the hits do not follow one another")
+    if out["tail"] > out["length"]: raise InputError(f"{say}: it ends sooner than .5 s after its last moment, and so long it stays (R92)")
+    if gives is not None: out["gives"] = n(gives)
 
     def tied(line, e):
         if "hit" not in e: return line
@@ -83,7 +100,10 @@ def sheet_of(name, s, unit, points):
         if e["what"] in FLOOR: gy = 0.0
         line = tied({"at": n(e["at"])}, e) | {"what": e["what"], "from": e["from"], "x": gx, "y": gy}
         if "x1" in e: line["x1"], line["y1"] = place(s, e["from"], e["at"], e["x1"], e["y1"], points)
-        if e.get("gives") and e.get("hit") != len(hits) - 1: raise InputError(f"{say}: what an ability brings besides damage lands with its last hit (R92), not with {e.get('hit')}")
+        if e.get("gives") and name not in IDS: raise InputError(f"{say}: only an ability gives something")
+        if e.get("gives") and not hits:
+            if e["at"] < gives - links.LEAD - 1e-6: raise InputError(f"{say}: the {e['what']} at {e['at']} shows what comes at {gives}, more than {links.LEAD} s before it gives")
+        elif e.get("gives") and e.get("hit") != len(hits) - 1: raise InputError(f"{say}: what an ability brings besides damage lands with its last hit (R92), not with {e.get('hit')}")
         out["effects"].append(line | {"layer": e.get("layer", "over")} | {k: v for k, v in e.items() if k not in line and k != "layer"})
     for i, h in enumerate(hits):  # the short bright cut along the way of the weapon
         big = bool(h.get("big") or h.get("core"))
@@ -141,11 +161,28 @@ def drawings(sheets, points):
     return out
 
 
-def write(unit, scores=None, points=None):
-    """The whole motion.json as text: the same sheets give the same letters."""
+def read(unit, scores=None):
     folder = scores or TOOLS / "scores" / unit
     sheets = {n: json.loads((folder / f"{n}.json").read_text(encoding="utf-8")) for n in NAMES if (folder / f"{n}.json").is_file()}
     if not sheets: raise InputError(f"no score sheet lies in {folder}")
+    return sheets
+
+
+def warnings(unit, scores=None):
+    """What is written all the same, but is hardly meant. A hero who is struck or falls must not stand still first: the sim says it at the blow."""
+    out = []
+    for name, s in read(unit, scores).items():
+        start = s.get("start", 0)
+        moves = next((b["at"] for b in s["body"] if b["pose"] != "idle"), None)
+        if name not in ("hurt", "fall") or moves is None or moves - start <= PICTURE: continue
+        first = min([moves] + [e["at"] for e in s.get("effects", []) if e["at"] >= start])
+        out.append(f"{unit} {name}: he stands still for {n(moves - start)} s before he flinches. Let the sheet start there: \"start\" {n(first)}")
+    return out
+
+
+def write(unit, scores=None, points=None):
+    """The whole motion.json as text: the same sheets give the same letters."""
+    sheets = read(unit, scores)
     points = points or links.tips(unit)
     doc = {"unit": unit, "pixel": links.PIXEL, "drawings": drawings(sheets, points), "actions": {NAMES[k]: sheet_of(k, s, unit, points) for k, s in sheets.items()}}
     return text(doc)

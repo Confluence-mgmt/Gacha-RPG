@@ -47,12 +47,13 @@ One JSON file for an ability, `tools/motion/scores/<unit>/`. Seconds count from 
 
 | Field | Says |
 |---|---|
-| `length`, `start`, `ability`, `name`, `showcase {kind, name}` | `start`: where the run to the enemy ends (0 if left out). `kind`: arts, true or super. A Skill and the plain attack have none (R88) |
+| `length`, `start`, `ability`, `name`, `showcase {kind, name}` | `start`: where the run to the enemy ends (0 if left out). When the hero is struck or falls: where he flinches, for the wind-up of the enemy before it belongs to the film alone; the packer warns when he stands still first. `kind`: arts, true or super. A Skill and the plain attack have none (R88) |
 | `weapon` | `at, state`: 0 whole, 1 breaking, 2 freed |
 | `body` | `at, pose, x, y, go` (how long the move takes), `look` (plain, tense, white, fire), `flash`, `right`, `shade`. `none`: not to be seen |
 | `effects` | `at, what, x, y, w, for, rot, flip`, `layer` (back, floor, under, mid, over), `tone` (storm, deep), `slim`, `hot` (how long at full light), `alpha`, `thin`. `what`: slash_a, slash_b, burst, pillar, comet, crack, aura, gather, glint, ring, rays, embers, rocks, dust, cone, crater, towers |
 | `hits` | `at, push, numbers, row, life, big, core, cut` (angle of the cut)`, on` (`on`: the hero is the one who is struck) |
 | `from`, `hit` | On effects, camera, dark, flood and the drawings of the enemy: what the line hangs on, for the app. The film does not need them. `links.py` fills them in when the sheet leaves them open: look at what it chose, and say it yourself where it is wrong. A `glint` without a place sits on the tip of the weapon |
+| `gives` | Only for an ability without hits, and there needed: the second at which its heal or shield comes. An effect that shows it says `"gives": true` |
 | `freeze`, `shake`, `camera`, `dark`, `flood` | the stop, the shake, the zoom, the dark behind the figures, a color behind them |
 | `giant`, `stagger`, `total` | which drawing the enemy shows (stand, windup, punch, hurt, knee; the ones between come by themselves), how far he leans, the sum at the end |
 
@@ -99,7 +100,7 @@ The sim gives each ability one hit and little time. The film, and the abilities 
 | super_arts | 45 (1.5 s), 22 | 5.9 | 6.9 | 150 (5 s) | 17 (298), 87 (1092), 103 (272), 106 (285), 109 (300), 112 (315), 115 (331), 117 (348), 120 (366), 122 (385), 129 (6008) |
 
 - **The end in the sim is not the end of the picture.** The sim lets go about half a second after the last hit. The rest of the sheet (pulling the sword out, hopping back) is a tail that plays only while the unit does nothing else. That is how the film's 3.7 s become 2.7.
-- The way to the enemy is not in these times: in the sim a unit walks first and `ActionStarted` comes when it is in reach. So the ticks above count from `start` in the sheet: attack .52 s, skill .34 s, the others 0. **Cut where the run ends**: when the hero stands before the enemy and lifts the weapon back.
+- The way to the enemy is not in these times: in the sim a unit walks first and `ActionStarted` comes when it is in reach. So the ticks above count from `start` in the sheet: attack .52 s, skill .34 s, the other abilities 0; struck .54 s, beaten .44 s. **Cut where the run ends**: when the hero stands before the enemy and lifts the weapon back.
 - The sim can do this today without new code: `hits` is a list with shares, `durationTicks` has no upper limit in the schema. The shares add up to 10000.
 - **It changes the balance.** A unit is busy longer, a fall or a stun in the middle loses the hits that are still to come, criticals are rolled for each hit, and what counts by hit counts more often. So `tools/balance` runs again, before the kits are settled (T-134, T-146). The strength of an ability stays, and what a hit gives (gauge, break) does not grow with the number of hits.
 - If a number moves by a few ticks there, the sheet stretches with it. Nothing has to be drawn again.
@@ -134,6 +135,8 @@ The actions are called as in `animation.json` and the config: `basic`, `skill`, 
 | `hits` | As many as in the config, one after the other. The first in the list is hit 0, as in the sim; hit k of the sheet is hit k of the sim. **No number, no push, no stop, no shake comes from here**: the app does that when that hit happens. A miss has none |
 | `hit` in a line | The number of the hit, counted from 0 (`"hit": 6` is the seventh). The line waits for that hit and does not come without it. `at` then says how far before or after. When it lies before (a cut begins up to .07 s earlier), the line comes with the hit and is already that old |
 | Last hit | What an ability brings besides damage (a burn, a crack, a mark) lands with it (R92). An effect that shows it says `"gives": true` and hangs on the last hit, or the packer refuses. Kaeda's sheets show none yet |
+| `gives` of the action | A second of the sheet, `"gives": 1.27` beside `"hits": []`. Needed when an ability has no hits in the config (a pure heal or shield), refused with hits and for `hit`, `victory`, `ko`. It lies from `start` to `length` and is the moment at which the sim brings the effects (`EffectsAtTick`: today half of `durationTicks`, rounded down; R92: as early as before). For the clock it counts like a single hit: the sheet is stretched from `start` to it, with the same limits of .6 and 1.6, and `tail` lies half a second after it |
+| `"gives": true` in an effect, without hits | The line has no `hit` and waits for that moment instead. It does not come when the action was cut off before, or when nothing was brought about. `at` lies at most .07 s before it; then the line comes with the moment and is already that old. All other lines run by their `at` alone |
 | Time between hits | Counted from `start`. The sheet is stretched so that each of its hits lies on the tick of the sim, evenly between two of them. A sheet that would run faster than 1.6 times or slower than .6 is refused by a test: then sheet and config do not belong together |
 | `tail` | Half a second after the last hit. From here on anything else may begin |
 | `body`: `way` | 0: where the figure stands. 1: at the enemy's edge, which is his middle and .68 of half his width. 2: as far behind his middle as 1 is before it. Below 1 it is a share of the way there, above 1 a share of the way through him. So it is right for every size of enemy, on every phone and in every row |

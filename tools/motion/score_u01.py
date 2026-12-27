@@ -12,7 +12,7 @@ save('attack',ability='Attack',length=1.75,start=.52,
  body=B((0,'idle',{}),(.30,'run',D(x=.72,go=.10,look='plain')),(.42,'run',D(x=.555,y=.02,go=.08,look='plain')),(.52,'wind_far',D(x=.55,go=.04,look='plain')),(.70,'sm_over',D(x=.53,go=.03,look='plain')),(.73,'sm_down',D(x=.51,go=.02,look='plain')),(.765,'hit',D(x=.505,flash=1)),(.90,'through',D(x=.505)),(1.12,'haul',D(x=.525)),(1.24,'rest',D(x=.68,y=.06,go=.09,look='plain')),(1.33,'rest',D(x=.8,go=.09,look='plain')),(1.45,'idle',{})),
  effects=[E(.32,'dust',x=.801,w=.202,**{'for':.3}),E(.72,'slash_a',x=.40,y=.33,w=.86,rot=-16,hot=.10,thin=.5,**{'for':.62}),emb(.76,.36,.24,26,.4,.45)],
  hits=[D(at=.76,push=.03,numbers=[2914],row=0,cut=-52)],freeze=[D(at=.78,**{'for':.04})],shake=[D(at=.76,much=.007,**{'for':.05})])
-save('hurt',ability='Hurt',length=1.5,
+save('hurt',ability='Hurt',length=1.5,start=.54,
  body=B((0,'idle',{}),(.55,'hurt',D(x=.785,go=.10,look='plain',flash=1)),(.92,'press',D(x=.79,look='plain')),(1.08,'haul',D(x=.79,go=.05,look='plain')),(1.17,'idle',D(x=.80,go=.08,look='plain'))),
  effects=[E(.54,'burst',x=.881,y=.161,w=.5,hot=.03,layer='mid',**{'for':.34}),E(.54,'ring',x=.865,y=.145,w=.484,thick=14,layer='mid',**{'for':.25}),E(.58,'dust',x=.845,w=.323,**{'for':.4}),emb(.55,.797,.161,30,.4,.5)],
  hits=[D(at=.55,on=1,x=.74,y=.20,ny=.47,numbers=[1320],push=0)],freeze=[D(at=.57,**{'for':.06})],shake=[D(at=.55,much=.014,**{'for':.1})],
@@ -77,7 +77,7 @@ save('super',weapon=[D(at=1.20,state=1),D(at=1.86,state=2),D(at=5.62,state=0)],a
  giant=[D(at=.58,pose='hurt'),D(at=1.05,pose='stand'),D(at=2.89,pose='hurt'),D(at=5.10,pose='knee')],total=D(at=5.42,sum=809159,**{'for':1.25}),stagger=[D(at=2.91,rot=-4,x=-.02,sink=.03,**{'for':1.1}),D(at=4.33,rot=-6,x=-.02,sink=.06,**{'for':.7})])
 save('win',ability='Win',length=1.8,body=B((0,'idle',{}),(.22,'lift',plain),(.32,'win',D(look='plain',punch=.6))),giant=[D(at=0,pose='knee')],
  effects=[E(.34,'ring',x=.8,y=.242,w=.645,thick=14,**{'for':.35}),E(.42,'glint',w=.55,**{'for':.30}),emb(.34,.8,.081,50,.4,1.2,4,up=.4)],dark=[D(at=.3,much=.35,**{'for':1.4,'in':.3,'out':.3})])
-save('fall',ability='Beaten',length=3.0,
+save('fall',ability='Beaten',length=3.0,start=.44,
  body=B((0,'idle',{}),(.45,'hurt',D(x=.76,go=.12,look='plain',flash=1)),(.80,'kneel',D(x=.78,look='plain',shade=1.2)),(1.72,'lying',D(x=.70,look='plain',shade=1.7,shade_x=.03,punch=.8))),
  effects=[E(.44,'burst',x=.865,y=.161,w=.581,hot=.03,layer='mid',**{'for':.36}),E(.44,'ring',x=.848,y=.145,w=.565,thick=16,layer='mid',**{'for':.25}),emb(.45,.744,.161,36,.45,.6),E(.81,'crack',x=.725,w=.145,layer='floor',**{'for':1.1}),E(.81,'rocks',x=.724,n=5,reach=.3,size=26),E(.82,'dust',x=.72,w=.202,**{'for':.4}),E(1.74,'dust',x=.732,w=.403,**{'for':.55})],
  hits=[D(at=.45,on=1,x=.74,y=.20,ny=.47,numbers=[4870],push=0,big=0)],freeze=[D(at=.47,**{'for':.08})],shake=[D(at=.45,much=.018,**{'for':.12}),D(at=1.73,much=.006,**{'for':.06})],
