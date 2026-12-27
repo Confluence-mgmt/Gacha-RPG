@@ -5,19 +5,21 @@ from datetime import datetime, timezone
 
 import cv2
 
-from .settings import InputError
+from .settings import SETTINGS, InputError
 
 
-def rows_of(out):
-    """How many rows the unit has that this picture belongs to, from figure.json in its folder (art-src/units/<unit>). None without one."""
+def figure_of(out):
+    """What figure.json says about the unit this picture belongs to (art-src/units/<unit>): rows, frame, feet. Empty without one."""
     for folder in out.resolve().parents:
         paper = folder / "figure.json"
         if not paper.is_file(): continue
-        try: rows = json.loads(paper.read_text(encoding="utf-8")).get("rows")
-        except (ValueError, AttributeError): raise InputError(f"{paper} cannot be read") from None
-        if type(rows) is not int or rows < 1: raise InputError(f"{paper}: rows must be a whole number, the height of the unit from head to foot")
-        return rows
-    return None
+        try: told = dict(json.loads(paper.read_text(encoding="utf-8")))
+        except (ValueError, TypeError): raise InputError(f"{paper} cannot be read") from None
+        if type(told.get("rows")) is not int or told["rows"] < 1: raise InputError(f"{paper}: rows must be a whole number, the height of the unit from head to foot")
+        frames = SETTINGS["pixels"]["frames"]
+        if "frame" in told and frames.get(str(told["frame"])) != told.get("feet"): raise InputError(f"{paper}: frame and feet must be one of {frames}")
+        return told
+    return {}
 
 
 def save(picture, source, out, about):

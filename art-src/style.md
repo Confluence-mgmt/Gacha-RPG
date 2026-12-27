@@ -2,7 +2,7 @@
 
 The person picked it on 2026-12-27 (rulings R70, R71): **key art `key_2b` of u01 for the look, and finish B, 104 pixels high, for every figure in the game** ("the source of truth for our entire app"). This page says how both were made, so that the next figure comes out the same.
 
-The measure: `units/u01/still/key_2b/level-0-1/generated.png` and `units/u01/still/pixels/pixels.png`. Lay every new unit beside them before it is shown.
+The measure: `units/u01/still/key_2b/level-0-1/generated.png`, `units/u01/still/pixels/pixels.png` for normal bodies and `units/u07/still/pixels/pixels.png` for big ones ("Tank is perfect"). Lay every new unit beside them before it is shown.
 
 ## 1. Key art
 
@@ -33,10 +33,10 @@ Model: Flux 3.1 text to image, 2K, 3:4, 0.06 dollars. A change to a finished pic
 
 | Measure | Value |
 |---|---|
-| Rows from the soles to the top of the hair | **104** for a normal hero (96 to 110). Small ones down to 92, tank and breaker up to 124 |
+| Rows from the soles to the top of the hair, standing, weapon not counted | Ruling R77: normal hero **104**, big men (u10, u14) about 110, breaker u04 about 125, tank u07 about **146** with his shield as high as his shoulders or higher. The number of each unit is in `units/<unit>/figure.json`, and the reader checks it |
 | Pixel size | One for all. **A figure is never scaled to another height, it is drawn again** |
-| Canvas | 256 x 256, feet on row 232, middle of the feet at 128 |
-| Head | 38 of 104 rows: two and three quarter heads tall |
+| Canvas | 256 x 256, feet on 128,232. The tank has 320 x 320, feet on 160,296, in every pose. In `figure.json` as `frame` and `feet` |
+| Head | 38 of 104 rows: two and three quarter heads tall. A big body does not get a bigger head in step: the tank has 42 of 146, so he is three and a half heads tall and looks huge |
 | Colors | At most 48, chosen by our reader from the picture |
 | Outline | Dark, one pixel, in a dark tone of the part it surrounds. About three quarters of it are darker than L 45 |
 | Shading | Three steps for a material, light from above and slightly in front. Folds and ornament become a few clear shapes. An eye is about four pixels wide |
@@ -50,6 +50,8 @@ Model: Flux 3.1 text to image, 2K, 3:4, 0.06 dollars. A change to a finished pic
 2. **A size guide of our own** (`u01/guide/`): that first try, shrunk by script to 104 rows with a head of 38, or a later try with its weapon painted larger. On the canvas of 256 x 256, enlarged exactly eight times, on one flat color that the figure does not wear.
 3. Next try: key art as picture 1, guide as picture 2, "in exactly the size, proportions and place of picture 2, every pixel redrawn clean". That gave exactly 104 rows.
 4. `tools/art/post/run.sh grid <picture> --out .../still/pixels/pixels.png`. It reads the grid, picks the colors and warns when the figure leaves the family: rows, dark outline, number of colors. It cannot see beauty: look at 100% and 400%, and as a black shape.
+
+**Shorter for the next ones:** steps 1 and 2 fall away when the guide is drawn as plain blocks of color by a script (`u01/guide/tank_guide.py`): body, head, weapon and fist in the right size and place. Send three pictures: key art, blocks, and u01's battle still "only for the finish". The tank came out right at the first try, for 0.096 dollars.
 
 Cost for u01: four tries, 0.31 dollars.
 
@@ -75,3 +77,7 @@ Looked at on 2026-12-27 by the agent that made them, for law 7. A web search for
 | u15 | `key_d` | Witches with hat and scythe are a common type | Lantern grown into the scythe, magenta fire. One hand must hold the scythe |
 
 u01 and u03 both carry a broad great sword. They differ by the pale clay shell against the bare black blade, white against black, and must stay that far apart.
+
+## 5. Portraits
+
+`face` in `units/<unit>/figure.json` is the centre and the height of the head in `key_art`, in its own pixels: from the top of the hair (or hood) to the chin. A hat is not counted. Menus cut portraits by it.

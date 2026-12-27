@@ -5,7 +5,7 @@ import numpy as np
 from .align import body_of
 from .checks import _limbs
 from .finish import nearest, to_lab
-from .grid import boots_of, ground_of, mask_of, own_colors
+from .grid import boots_of, feet_of, ground_of, mask_of, own_colors
 from .settings import SETTINGS
 
 PIXELS = SETTINGS["pixels"]
@@ -100,7 +100,7 @@ class Still:
         tall = self.height_of(pic)
         if abs(tall - self.height) > PIXELS["height_px"]:
             said.append(f"the figure is {tall} px high from sole to the top of the head, the still {self.height}. Does it crouch or bend, or did it grow or shrink?")
-        off = ground_of(pic, self.boots) - PIXELS["pivot"][1]
+        off = ground_of(pic, self.boots) - feet_of(len(pic))[1]
         if off and not leap: said.append(f"the soles are {abs(off)} px {'below' if off > 0 else 'above'} the ground line")
         said += self._weapon(pic, weapon)
         far = nearest(to_lab(pic[seen][:, :3]), to_lab(self.colors))[1]

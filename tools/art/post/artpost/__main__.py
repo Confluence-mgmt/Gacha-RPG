@@ -49,17 +49,18 @@ def do_grid():
     img, still = read_image(a.picture), None
     if a.still:
         still = read_image(a.still)
-        if still.shape != (256, 256, 4): raise InputError(f"{a.still} is not a finished pixel still of 256 x 256. Read the still first, without --still")
+        if still.shape[2] != 4 or still.shape[0] != still.shape[1] or str(len(still)) not in grid.PIXELS["frames"]: raise InputError(f"{a.still} is not a finished pixel still of {' or '.join(f'{n} x {n}' for n in grid.PIXELS['frames'])}. Read the still first, without --still")
     if a.part is not None:
         count = img.shape[1] // img.shape[0]
         if count * img.shape[0] != img.shape[1] or not 1 <= a.part <= count: raise InputError(f"this is no strip of squares with a part {a.part}")
         img = img[:, (a.part - 1) * img.shape[0]:a.part * img.shape[0]]
-    figure = grid.read(img, still, a.lift)
+    unit = papers.figure_of(a.out)
+    figure = grid.read(img, still, a.lift, unit.get("frame"))
     look = figure.about.pop("look")
     known = papers.save(figure.picture, a.picture, a.out, {**figure.about, **({"part": a.part} if a.part else {})})
     found = figure.about
     print(f"{a.out}: cells of {found['cell'][0]} x {found['cell'][1]} px, {found['colors']} colors" + ("" if known else ". No asset.json beside the source, so none was written"))
-    said = Still(still, a.weapon).notes(figure.picture, limbs=2, leap=a.lift > 0) if still is not None else family(figure.picture, papers.rows_of(a.out))
+    said = Still(still, a.weapon).notes(figure.picture, limbs=2, leap=a.lift > 0) if still is not None else family(figure.picture, unit.get("rows"))
     said += look
     if found.get("moved_down"): said.append(f"the feet were {abs(found['moved_down'])} px {'above' if found['moved_down'] > 0 else 'below'} the ground line and were moved onto it. For a leap: --lift")
     if found["foreign"] > grid.PIXELS["color_far_share"]: said.append(f"{found['foreign']:.0%} of the figure had colors that the still does not have. They became the nearest of its own")

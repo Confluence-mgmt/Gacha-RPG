@@ -93,16 +93,38 @@ class Grid(unittest.TestCase):
         pale[(pale[..., :3] == pixel.INK).all(axis=2), :3] = (200, 200, 200)
         self.assertIn("of the outline is dark", " ".join(family(pale)))
 
+    def test_a_giant_stands_on_a_larger_frame(self):
+        """The tank has 320 x 320 with his feet on 160,296, a hero 256 x 256 with 128,232. Same pixels, only more room."""
+        want, _ = pixel.figure(tall=146)
+        got = grid.read(pixel.model(want), size=320).picture
+        self.assertEqual(got.shape, (320, 320, 4))
+        self.assertGreaterEqual(pixel.right(got[64:, 32:288], want), .98)
+        self.assertEqual([n for n in Still(got).notes(got) if "ground line" in n], [])
+        again = grid.read(pixel.model(want), got).picture  # A pose stands on the frame of its still.
+        self.assertGreaterEqual(pixel.right(again, got), .98)
+        with tempfile.TemporaryDirectory() as folder:
+            unit, out = Path(folder) / "u07", Path(folder) / "pack"
+            unit.mkdir()
+            Image.fromarray(got[..., [2, 1, 0, 3]]).save(unit / "still.png")
+            (unit / "unit.json").write_text(json.dumps({"unit": "u07", "kind": "unit", "pixels": True, "master": "still.png", "anchors": {"fist": [300, 200]},
+                                                       "actions": {"idle": {"poses": [{"picture": "still.png"}]}}}), encoding="utf-8")
+            run(unit, out, partial=True)
+            doc = json.loads((out / "animation.json").read_text(encoding="utf-8"))
+            self.assertEqual((doc["frame_size"], doc["pivot"]), ([320, 320], [160, 296]))
+        with self.assertRaisesRegex(InputError, "frame"): grid.read(pixel.model(want), size=300)
+
     def test_the_rows_of_a_unit_are_read_from_its_own_file(self):
         with tempfile.TemporaryDirectory() as folder:
             unit = Path(folder) / "u07"
             out = unit / "still" / "pixels" / "pixels.png"
-            self.assertIsNone(papers.rows_of(out))
+            self.assertEqual(papers.figure_of(out), {})
             unit.mkdir()
-            (unit / "figure.json").write_text('{"rows": 146}', encoding="utf-8")
-            self.assertEqual(papers.rows_of(out), 146)
+            (unit / "figure.json").write_text('{"rows": 146, "frame": 320, "feet": [160, 296]}', encoding="utf-8")
+            self.assertEqual((papers.figure_of(out)["rows"], papers.figure_of(out)["frame"]), (146, 320))
             (unit / "figure.json").write_text('{"rows": "tall"}', encoding="utf-8")
-            with self.assertRaisesRegex(InputError, "rows"): papers.rows_of(out)
+            with self.assertRaisesRegex(InputError, "rows"): papers.figure_of(out)
+            (unit / "figure.json").write_text('{"rows": 146, "frame": 320, "feet": [128, 232]}', encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "feet"): papers.figure_of(out)
 
     def test_a_grid_that_drifts_is_followed(self):
         still, _ = pixel.figure()

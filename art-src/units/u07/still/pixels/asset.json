@@ -69,7 +69,13 @@
     "usd": 0,
     "state": "part of the large picture"
   },
-  "review": null,
+  "review": {
+    "verdict": "approved",
+    "by": "founder",
+    "why": "The person, 27 December, passed on by the coordinator: Tank is perfect",
+    "date": "2026-12-27T03:22:52Z",
+    "sha256": "4280281af48759c3694021a9a3cd676198c0f7d2e54a672830debf26193a2372"
+  },
   "changes": [
     {
       "what": "read back into its pixels by tools/art/post: {\"cell\": [8.0, 8.0], \"in_step\": 0.856, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0003, \"colors\": 48}",

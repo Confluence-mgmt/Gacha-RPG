@@ -7,7 +7,11 @@
   "trial": "c",
   "level": 0,
   "try": 2,
-  "file": null,
+  "file": {
+    "name": "generated.png",
+    "sha256": "d48d93cbb4835e4a462181b71cd16bac6b06ed7ef912d52ea59a368d43c4f5cb",
+    "bytes": 2749068
+  },
   "tool": {
     "name": "tools/art/jobs, our own",
     "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
@@ -62,13 +66,13 @@
       "sha256": "171ddf2b108309a976ad1d334d8723ba671bb9ccff8ea876d7bac76b5ed4578c"
     }
   ],
-  "request_id": null,
+  "request_id": "01a2b583-a8ef-7733-8af2-2977e813ccdf",
   "reservation": "cd757550f34e4112a4925d71e30351ee",
-  "outcome": "sent",
-  "ledger_status": "reserved",
+  "outcome": "done",
+  "ledger_status": "done",
   "cost": {
-    "usd": 0.6445,
-    "state": "held",
+    "usd": 0.070379319,
+    "state": "reported",
     "estimate_usd": 0.6445,
     "basis": "at most 1672 tokens text_in, 2240 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
   },

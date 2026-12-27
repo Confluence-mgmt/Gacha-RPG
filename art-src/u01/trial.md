@@ -154,3 +154,81 @@ Hands and faces are whole in all four, all are dressed adults. For the battle st
 The reader lost the green of her eyes, because it kept the 48 colors used most. Repaired in `tools/art/post`, with a test.
 
 **The three finishes** (coarse 62 rows 0.08, smooth 0.07 dollars) in the real fight picture of the app: `finishes/`, made by `finishes/fight.py`, because the Unity editor is not on this machine. **The person picked B**, 104 rows: "perfect, the source of truth for our entire app" (R75).
+
+## The trial of the poses, 2026-12-27
+
+**Way A wins, by the eye of the agent that made them.** The blind judge has not looked yet, so point 5 of the pass mark is open, and only the person decides.
+
+| | A: picture model | B: PixelLab | C: clip as guide |
+|---|---|---|---|
+| Usable | **12 of 12** | 0 of 3 | 4 of 12 |
+| Tries | 23 | 3 | 15 and two clips |
+| Dollars in this trial | 1.98, second model 0.58 more | 0 (27 of 40 free generations) | 1.33 and 0.60 for the clips |
+| Whole hero, 50 poses, with these tries | **8.26** | 2.05 for one try each by the price list; what a usable one costs is not known | 9.44 |
+| The same with four tries for each pose | 17.24 | 8.20 | 21.62 |
+| Waiting for one picture | 31 seconds | 33 seconds | 30 seconds, the clip of the attack 1.6 minutes |
+| Whole hero, waiting only | about 50 minutes | about 30 minutes for one try each | about 30 minutes for pictures, 20 for 13 clips |
+| Same face, coat, sword | Yes | No: 13 to 21 colors come back, eyes and hands break | Face and coat yes, sword no |
+| Movement | Clear key poses, weight in `hit` and `press` | Widest lunge | Real movement in the clip, poses follow it |
+
+How sure: dollars of A and the pictures of C are what the answers said, the clips are list price, nothing is billed yet. The time for looking and wording was not clocked for each try. It comes on top of the waiting and is not known.
+
+**Why A should get cheaper:** 11 of the 23 tries failed, most of them while the words were being found: no numbers of rows, "she is as large as in picture 1", the weapon told as the hand of a clock, and in idle poses clearly bent knees and moving cloth, or nothing changes. If the next hero needs one and a half tries a pose, he costs about 6.50. That is an assumption until he is made.
+
+**B again?** The trial gives no more than one picture more. The edit model takes 9 generations for one picture of 256 x 256. Its terms (2026-10-30) allow commercial use and make no difference for free generations. Its skeleton model was not tried.
+
+**What C is good for:** the attack clip shows timing and how the coat swings. Worth looking at before the words of a new attack are written. As a guide picture it brings its own faults along.
+
+**Reader repaired on the way:** a rim of slate on magenta looked like eye green with some screen, so a green line ran along the sword. A cell at the rim now only takes colors that the still has at its rim. With a test.
+
+| Way | Pose | Try | Model | Minutes waited | Dollars, and how sure | Usable? What was wrong |
+|---|---|---|---|---|---|---|
+| A2 | hit | 1 | gpt-image-2.6/sunburst/edit | 0.8 | 0.292, list price | No: weak grid, short sword |
+| A2 | wind_up | 1 | gpt-image-2.6/sunburst/edit | 0.8 | 0.292, list price | No: no pixel grid |
+| A | hit | 1 | nano-banana-3/edit | 0.5 | 0.092, reported | No: stands too upright, tip points up |
+| A | wind_up | 1 | nano-banana-3/edit | 0.7 | 0.100, reported | **Yes, taken** |
+| A | hit | 2 | nano-banana-3/edit | 0.3 | 0.077, reported | No: drawn anew, smaller, on another grid |
+| A | lift | 1 | nano-banana-3/edit | 0.4 | 0.075, reported | **Yes, taken** |
+| A | coil | 1 | nano-banana-3/edit | 0.5 | 0.090, reported | **Yes, taken** |
+| A | hit | 3 | nano-banana-3/edit | 0.6 | 0.092, reported | No: tip still points up |
+| A | strike | 1 | nano-banana-3/edit | 0.5 | 0.085, reported | **Yes, taken** |
+| A | press | 1 | nano-banana-3/edit | 0.5 | 0.088, reported | No: drawn smaller |
+| A | haul | 1 | nano-banana-3/edit | 0.5 | 0.088, reported | **Yes, taken** |
+| A | rest | 1 | nano-banana-3/edit | 0.5 | 0.088, reported | **Yes, taken** |
+| A | settle | 1 | nano-banana-3/edit | 0.3 | 0.073, reported | No: hardly differs from the still |
+| A | rise | 1 | nano-banana-3/edit | 0.3 | 0.072, reported | No: hardly differs from the still |
+| A | tap | 1 | nano-banana-3/edit | 0.4 | 0.075, reported | No: only two fingers move |
+| A | sink | 1 | nano-banana-3/edit | 0.5 | 0.083, reported | No: hardly differs from the still |
+| A | hit | 4 | nano-banana-3/edit | 0.7 | 0.098, reported | **Yes, taken** |
+| A | press | 2 | nano-banana-3/edit | 0.7 | 0.098, reported | No: one gold band is missing |
+| A | settle | 2 | nano-banana-3/edit | 0.5 | 0.086, reported | **Yes, taken** |
+| A | rise | 2 | nano-banana-3/edit | 0.6 | 0.083, reported | **Yes, taken** |
+| A | tap | 2 | nano-banana-3/edit | 0.5 | 0.079, reported | **Yes, taken** |
+| A | sink | 2 | nano-banana-3/edit | 0.7 | 0.101, reported | No: the free hand jumps to the grip |
+| A | sink | 3 | nano-banana-3/edit | 0.4 | 0.080, reported | No: sad face |
+| A | press | 3 | nano-banana-3/edit | 0.8 | 0.097, reported | **Yes, taken** |
+| A | sink | 4 | nano-banana-3/edit | 0.5 | 0.083, reported | **Yes, taken** |
+| B | wind_up | 1 | edit-image-pro-flash | 0.6 | 0.000, 9 free generations | No: guard gone, eyes no longer green, one hand on the weapon |
+| B | hit | 1 | edit-image-pro-flash | 0.6 | 0.000, 9 free generations | No: strongest lunge of all, but hands and sword fall apart, thin blade |
+| B | tap | 1 | edit-image-pro-flash | 0.6 | 0.000, 9 free generations | No: 13 colors, face brown, grown taller, long hair |
+| C | clip skill | 1 | wan-3.0/image-to-video | 1.6 | 0.300, list price | Moves well, invents a pattern on the sword and paints a slash |
+| C | clip idle | 1 | wan-3.0/image-to-video | - (key was replaced) | 0.300, list price | Hardly moves, lifts the free hand |
+| C | hit | 1 | nano-banana-3/edit | 0.6 | 0.097, reported | No: drawn larger, black pattern |
+| C | wind_up | 1 | nano-banana-3/edit | 0.7 | 0.100, reported | No: black pattern, drawn smaller |
+| C | lift | 1 | nano-banana-3/edit | 0.3 | 0.070, reported | No: black pattern on the sword |
+| C | coil | 1 | nano-banana-3/edit | 0.7 | 0.111, reported | No: black pattern, drawn smaller |
+| C | strike | 1 | nano-banana-3/edit | 0.5 | 0.087, reported | No: drawn smaller, one gold band |
+| C | press | 1 | nano-banana-3/edit | 0.5 | 0.092, reported | Yes |
+| C | haul | 1 | nano-banana-3/edit | 0.5 | 0.092, reported | No: no pixel grid |
+| C | rest | 1 | nano-banana-3/edit | 0.7 | 0.094, reported | Yes |
+| C | settle | 1 | nano-banana-3/edit | 0.5 | 0.090, reported | Yes |
+| C | rise | 1 | nano-banana-3/edit | 0.5 | 0.097, reported | No: the clip lifts the free hand |
+| C | tap | 1 | nano-banana-3/edit | 0.6 | 0.095, reported | No: no pixel grid |
+| C | sink | 1 | nano-banana-3/edit | 0.3 | 0.069, reported | Yes |
+| C | haul | 2 | nano-banana-3/edit | 0.4 | 0.070, reported | No: no pixel grid |
+| C | tap | 2 | nano-banana-3/edit | 0.6 | 0.094, reported | No: drawn smaller, taps with the wrong hand |
+| C | hit | 2 | nano-banana-3/edit | 0.3 | 0.072, reported | No: drawn smaller, black pattern |
+
+"Minutes of work" is left out: it was not clocked for each try. The second model (A2) got one try for each pose, not two: it cost 0.29, gave no clean grid and drew the sword short.
+
+**The tank (u07)** at 146 rows (R77): size guide of plain blocks by `guide/tank_guide.py`, one try, 0.096 dollars. The person: "Tank is perfect".

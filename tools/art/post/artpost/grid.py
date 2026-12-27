@@ -138,7 +138,7 @@ def _blocks(img):
     """The size of a pixel in a small picture that was enlarged exactly, or 0 when it is no such picture."""
     for k in (4, 3, 2):
         if not img.shape[0] % k and not img.shape[1] % k and np.array_equal(img, img[::k, ::k].repeat(k, 0).repeat(k, 1)): return k
-    return 1 if max(img.shape[:2]) <= PIXELS["frame"] or len(np.unique(img.reshape(-1, 3), axis=0)) <= 256 else 0
+    return 1 if max(img.shape[:2]) <= max(map(int, PIXELS["frames"])) or len(np.unique(img.reshape(-1, 3), axis=0)) <= 256 else 0
 
 
 def _own_colors(grid, key):
@@ -254,9 +254,18 @@ def ground_of(picture, boots):
     return int(np.flatnonzero(wide >= min(8, wide.max()))[-1]) + 1
 
 
-def read(img, still=None, lift=0):
+def feet_of(size):
+    """The point on the ground of a canvas this large."""
+    if str(size) not in PIXELS["frames"]: raise InputError(f"a frame is {' or '.join(PIXELS['frames'])} pixels wide, not {size}")
+    return PIXELS["frames"][str(size)]
+
+
+def read(img, still=None, lift=0, size=None):
     """The figure of a large picture on the canvas. still: the finished pixel still, for a pose. lift: how many pixels the feet are
-    off the ground in this pose, for a leap."""
+    off the ground in this pose, for a leap. size: the canvas of a new still, 256 without it. A pose gets the canvas of its still."""
+    if still is not None: size = still.shape[0]
+    size = size or PIXELS["frame"]
+    pivot = feet_of(size)
     clear = img.shape[2] == 4 and (img[..., 3] < 128).any()
     if clear:  # Put on the color that is furthest from all it wears.
         worn = img[img[..., 3] >= 128][:, :3].astype(int)
@@ -264,7 +273,6 @@ def read(img, still=None, lift=0):
         back = max(FAR, key=lambda c: np.percentile(np.abs(worn - c).sum(axis=1), 1))
         img = np.where(img[..., 3:] >= 128, img[..., :3], np.uint8(back))
     img = np.ascontiguousarray(img[..., :3])
-    size, pivot = PIXELS["frame"], PIXELS["pivot"]
     small = _blocks(img) if max(img.shape[:2]) <= size * 2 else 0
     if small:  # Pixels already.
         img = img[::small, ::small]

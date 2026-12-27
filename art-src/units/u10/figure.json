@@ -1,5 +1,10 @@
 {
   "rows": 110,
+  "frame": 256,
+  "feet": [
+    128,
+    232
+  ],
   "key_art": "art-src/units/u01/still/key_u10/level-0-1/generated.png",
   "face": {
     "centre": [
