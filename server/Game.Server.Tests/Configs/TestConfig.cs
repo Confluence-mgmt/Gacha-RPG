@@ -49,7 +49,16 @@ public static class TestConfig
     /// /config, and for its own goods a kind, a limit and marks. What it says itself stays, and a file in which nothing is missing
     /// stays as it is to the letter. Items without rules get one level only, so that they have the numbers that the test wrote.
     /// </summary>
-    public static ConfigFiles Complete(ConfigFiles files) => WithArena(WithRules(files));
+    public static ConfigFiles Complete(ConfigFiles files) => WithArena(WithRules(WithoutOffers(files)));
+
+    /// <summary>What is sold for money is made of units, goods and banners of /config. A test with its own ones sells nothing, unless it brings its own money.json.</summary>
+    private static ConfigFiles WithoutOffers(ConfigFiles files)
+    {
+        if (files.Text("money") != Shipped.Text("money") || new[] { "units", "growth", "shop", "banners" }.All(name => files.Text(name) == Shipped.Text(name))) return files;
+        var money = ConfigLoader.Parse(Shipped, "money");
+        money["offers"] = new JArray();
+        return files.With("money", money.ToString());
+    }
 
     /// <summary>The house teams of /config have units and items of /config, and it gives goods of /config. Units of the test take their places, and what is not there is not given.</summary>
     private static ConfigFiles WithArena(ConfigFiles files)
@@ -128,8 +137,9 @@ public static class TestConfig
         foreach (var item in equipment["equipment"]!.OfType<JObject>().Where(item => item["stars"]?.Type == JTokenType.Integer && (int)item["stars"]! < 5 && item["smallerOf"] is null)) item["ownPower"] ??= "a test wrote it";
 
         // Without the units, items or shops of /config some of its goods are of no use.
+        var sold = ConfigLoader.Parse(files, "money").SelectTokens("offers[*].gives[*].id").Select(id => (string?)id).ToHashSet();
         if (files.Version != Shipped.Version)
-            foreach (var row in currencies.Concat(materials).OfType<JObject>()) row["unspendable"] ??= "not in this test";
+            foreach (var row in currencies.Concat(materials).OfType<JObject>().Where(row => !sold.Contains(IdOf(row)))) row["unspendable"] ??= "not in this test";
         // And without its story, or its shops and banners, some have no source any more.
         var hasStory = files.Text("stages")!.Contains("\"unlocks\"", StringComparison.Ordinal);
         if (files.Version != Shipped.Version && (!hasStory || shop["shops"] is not JArray { Count: > 0 }))

@@ -908,6 +908,50 @@ namespace Game.Impact.Tests
             }
         }
 
+        /// <summary>The portal opens: first a deep rush, then one clear high note, with nothing of what makes a bell a bell (its minor third, its hum).</summary>
+        [Test]
+        public void PortalSound()
+        {
+            var wave = Sounds.Make(Sound.Portal);
+            double Loud(double note, double from, double to)
+            {
+                double x = 0, y = 0;
+                for (var i = (int)(from * Sounds.Rate); i < (int)(to * Sounds.Rate); i++)
+                {
+                    x += wave[i] * Math.Cos(2 * Math.PI * note * i / Sounds.Rate);
+                    y += wave[i] * Math.Sin(2 * Math.PI * note * i / Sounds.Rate);
+                }
+                return Math.Sqrt(x * x + y * y) / ((to - from) * Sounds.Rate);
+            }
+            double Sum(int from, int to, double begin, double end) => Enumerable.Range(0, (to - from) / 10).Sum(i => Loud(from + 10 * i, begin, end));
+            Assert.Greater(Sum(60, 400, 0, .4), 3 * Sum(800, 4000, 0, .4), "deep first, for as long as it opens");
+            var note = Enumerable.Range(8, 392).Select(i => i * 10.0).OrderByDescending(n => Loud(n, .6, 1)).First();
+            Assert.That(note, Is.InRange(1000, 2000), "then high");
+            foreach (var part in new[] { .5, 1.2, 1.5 }) Assert.Less(Loud(note * part, .6, 1), .02 * Loud(note, .6, 1), "clear: no " + part + " of it");
+            Assert.Less(Loud(note, 0, .3), .02 * Loud(note, .6, 1), "and not before its time");
+        }
+
+        /// <summary>As loud as a Break at most, over the loudest tenth of a second. The short one for the portals after the first is no louder.</summary>
+        [Test]
+        public void ThePortalIsNoLouderThanABreak()
+        {
+            double Loudest(Sound sound)
+            {
+                var wave = Sounds.Make(sound);
+                var (window, sum, most) = (Sounds.Rate / 10, 0.0, 0.0);
+                for (var i = 0; i < wave.Length; i++)
+                {
+                    sum += wave[i] * wave[i] - (i >= window ? wave[i - window] * wave[i - window] : 0);
+                    most = Math.Max(most, sum);
+                }
+                return Math.Sqrt(most / window);
+            }
+            var limit = Loudest(Sound.Break);
+            Assert.That(Loudest(Sound.Portal), Is.InRange(.6 * limit, 1.05 * limit));
+            Assert.That(Loudest(Sound.PortalShort), Is.InRange(.4 * limit, 1.05 * limit));
+            Assert.Less(Sounds.Make(Sound.PortalShort).Length, Sounds.Make(Sound.Portal).Length / 2);
+        }
+
         [Test]
         public void PicturesHaveAShapeAndAnEmptyRim()
         {

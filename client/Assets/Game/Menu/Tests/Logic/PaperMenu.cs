@@ -204,6 +204,7 @@ namespace Game.Menu.Tests
                             Tint = p.Tint,
                             Cover = p.Cover,
                             Share = p.Share,
+                            Turn = p.Turn,
                             Text = p.Text,
                             Role = p.Role,
                             WordColor = p.WordColor,

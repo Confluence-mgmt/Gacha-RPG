@@ -20,7 +20,11 @@ namespace Game.Contracts
         /// <summary>Links a login to this account. Linking the same one again is no error.</summary>
         UnaryResult<LinksInfo> Link(LinkRequest request);
 
-        /// <summary>Takes a link away. It needs a new sign-in with any login that is linked, or a thief could do it.</summary>
+        /// <summary>
+        /// Takes a link away. It needs a new sign-in with any login that is linked, or a thief could do it. The login goes on opening this
+        /// account until LinkedLogin.KeptUntilMs, and signing in with it links it again. No other account can have it meanwhile. Say so
+        /// before the tap: nobody can end it earlier.
+        /// </summary>
         UnaryResult<LinksInfo> Unlink(UnlinkRequest request);
 
         /// <summary>
@@ -85,6 +89,7 @@ namespace Game.Contracts
         /// <summary>
         /// Needed when the account has a link already: a second sign-in, with a login that is linked. Else somebody with a stolen phone
         /// could add a login of their own, and signing out the phone would not help any more.
+        /// While a login that was taken off is kept (LinksInfo.Logins), it must be that one. With several of them nothing can be linked.
         /// </summary>
         [Key(2)] public LoginProof? Confirm { get; set; }
 
@@ -102,6 +107,9 @@ namespace Game.Contracts
 
         /// <summary>A sign-in with a login that is linked: this one or the other one.</summary>
         [Key(2)] public LoginProof Confirm { get; set; } = new LoginProof();
+
+        /// <summary>LinkedLogin.Id of the one that the player saw. If another one is linked by now, linking_not_linked. 0: whichever is linked.</summary>
+        [Key(3)] public long LoginId { get; set; }
     }
 
     [MessagePackObject]
@@ -122,7 +130,7 @@ namespace Game.Contracts
     [MessagePackObject]
     public sealed class LinksInfo
     {
-        /// <summary>Only those that this server can check now. Empty: linking is not there yet, so show no page.</summary>
+        /// <summary>Those that this server can check now, or that open this account. Empty: linking is not there yet, so show no page.</summary>
         [Key(0)] public LinkInfo[] Providers { get; set; } = Array.Empty<LinkInfo>();
 
         /// <summary>Why nothing new can be linked now, a code of PrivacyErrorCodes. Null: it can.</summary>
@@ -133,6 +141,35 @@ namespace Game.Contracts
 
         /// <summary>What happened to the account and was not yet seen on this phone, the oldest first.</summary>
         [Key(3)] public LinkNews[] News { get; set; } = Array.Empty<LinkNews>();
+
+        /// <summary>
+        /// Every login that opens this account, the oldest first: also those that were taken off and are still kept. Show them, the player may
+        /// not know of one.
+        /// </summary>
+        [Key(4)] public LinkedLogin[] Logins { get; set; } = Array.Empty<LinkedLogin>();
+
+        /// <summary>
+        /// A login that was taken off is kept. With one of them a new login needs LinkRequest.Confirm with that one, or waits until then. With
+        /// several nothing new can be linked before then: all but one have run out by that time. Milliseconds since 1970, UTC. Null: none is kept.
+        /// </summary>
+        [Key(5)] public long? LinkWaitsUntilMs { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class LinkedLogin
+    {
+        [Key(0)] public long Id { get; set; }
+
+        [Key(1)] public LoginProvider Provider { get; set; }
+
+        /// <summary>False: it was taken off, and still opens this account.</summary>
+        [Key(2)] public bool IsLinked { get; set; }
+
+        /// <summary>
+        /// Taken off: until when it opens this account. Linked: until when it would, if it were taken off now. Milliseconds since 1970, UTC.
+        /// Null: it cannot be taken off now.
+        /// </summary>
+        [Key(3)] public long? KeptUntilMs { get; set; }
     }
 
     [MessagePackObject]
@@ -188,7 +225,7 @@ namespace Game.Contracts
         /// <summary>Apple or Google cannot be reached by our server. Repeat the same request a little later. Playing goes on.</summary>
         public const string ProviderAway = "linking_provider_away";
 
-        /// <summary>The login is good and belongs to another account. Nothing was changed, and nothing takes it away from there.</summary>
+        /// <summary>The login is good and belongs to another account, or was taken off there some days ago. Nothing was changed, and nothing takes it away from there.</summary>
         public const string LoginTaken = "linking_login_taken";
 
         /// <summary>This account already has another login of the same provider. Unlink that one first.</summary>
@@ -196,6 +233,12 @@ namespace Game.Contracts
 
         /// <summary>Confirm is missing, or its login is not linked to this account.</summary>
         public const string NeedsConfirm = "linking_needs_confirm";
+
+        /// <summary>
+        /// A login that was taken off is still kept, and Confirm is not a sign-in with it, or there are several. LinksInfo.LinkWaitsUntilMs says
+        /// until when.
+        /// </summary>
+        public const string KeptLogin = "linking_kept_login";
 
         /// <summary>There is no such link.</summary>
         public const string NotLinked = "linking_not_linked";

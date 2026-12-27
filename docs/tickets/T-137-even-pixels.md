@@ -26,4 +26,4 @@
 
 **Must-hold:** 1, 3, 5, 8
 
-**Notes:** Hit areas and distances of the fight are the sim's and do not change. The stand-in figures may look different until they are replaced. A shake or zoom of the camera may break whole numbers for its short time. Single lines elsewhere: `Effects/Logic/EffectBook.cs` (hand points), `Impact/Tests/Logic/Glass.cs`. If the picture alone cannot keep the third of point 8: `partyPlaces` in `config/combat.json`, before T-156.
+**Notes:** Hit areas and distances of the fight are the sim's and do not change. The stand-in figures may look different until they are replaced. A shake or zoom of the camera may break whole numbers for its short time. Single lines elsewhere: `Effects/Logic/EffectBook.cs` (hand points), `Impact/Tests/Logic/Glass.cs`. If the picture alone cannot keep the third of point 8: `partyPlaces` in `config/combat.json`, before T-156. Granted on 27 December: `client/Assets/Game/Effects/Logic/EffectMoves.cs`, only how large a shape is on its way (it covered its own caster).

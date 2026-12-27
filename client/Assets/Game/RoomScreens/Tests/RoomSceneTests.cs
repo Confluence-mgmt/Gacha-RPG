@@ -41,9 +41,7 @@ namespace Game.RoomScreens.Tests
 
         /// <summary>The player is the host: a cross on each of the others.</summary>
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator HostPicture() => Captures.Of("room-host", () => Open(_ => Samples.Guests(_rooms!.Mine!), Samples.HostWay), exceptions: TheCross);
-
-        private const string TheCross = "[{\"check\": \"tap\", \"id\": \"Unit/*\", \"with\": \"Remove/*\", \"reason\": \"the card takes no tap, and the cross asks first\"}]";
+        public IEnumerator HostPicture() => Captures.Of("room-host", () => Open(_ => Samples.Guests(_rooms!.Mine!), Samples.HostWay));
 
         [UnityTest, Category(Captures.Category)]
         public IEnumerator StickersPicture() => Captures.Of("room-stickers", () => Open(null, "Join", "Row/0", "Say/stickers", "Phrase/11"));

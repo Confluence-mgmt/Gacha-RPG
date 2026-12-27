@@ -18,7 +18,7 @@ namespace Game.Quests
 
         private readonly string _stage;
         private string? _config;
-        private bool _free;
+        private bool _free, _story;
 
         public PreparePage(string stage) => _stage = stage;
 
@@ -54,6 +54,7 @@ namespace Game.Quests
             var number = Number;
             if (stage != null) yield return Make.Part("Stars", "star-row", "top", 26, 482, 30 * Stages.Stars(stage), 30, e => e.Count = e.Max = Stages.Stars(stage));
             yield return Make.Part("Look", "icon-button", "top", 700, 370, 124, 124, e => (e.Form, e.Icon) = ("round", "search"));
+            if (_story) yield return Make.Part("Story", "icon-button", "top", 850, 370, 124, 124, e => (e.Form, e.Icon) = ("round", "book"));
             var places = Places(number);
             for (var i = 0; i < Size; i++) yield return Member(number, i, places[i]);
             yield return Make.Text("Team", "top", 340, 502, 400, 48, words.Text(TextIds.Team, ("number", number)), "number", "center");
@@ -85,12 +86,14 @@ namespace Game.Quests
             yield return Make.Part("Auto", "tick-box", "over", 826, 1892, 132, 132, e => (e.Text, e.On) = (words.Text(TextIds.Auto), QuestPlaces.ChoiceOf(Desk).Auto));
         }
 
-        /// <summary>The free week can end while the page stands there.</summary>
+        /// <summary>The free week can end, and the story can come, while the page stands there.</summary>
         public override void Tick(float milliseconds)
         {
             QuestFight.TellOfTheOld(Desk, this);
-            if (Stages.IsFree(Desk) == _free) return;
-            _free = !_free;
+            QuestPlaces.Scenes?.Invoke(Desk, this, _stage);
+            var now = (Stages.IsFree(Desk), QuestPlaces.ReadAgain?.Invoke(Desk, _stage) != null);
+            if (now == (_free, _story)) return;
+            (_free, _story) = now;
             Show();
         }
 
@@ -100,6 +103,7 @@ namespace Game.Quests
         {
             if (id == MenuFrame.Main) Begin();
             else if (id == "Look") Desk.Open(new StagePopUp(_stage));
+            else if (id == "Story") QuestPlaces.ReadAgain?.Invoke(Desk, _stage)?.Invoke();
             else if (id == "Before") Turn(-1);
             else if (id == "Next") Turn(1);
             else if (id == "Equipment") Desk.Go(QuestPlaces.Columns, Number);

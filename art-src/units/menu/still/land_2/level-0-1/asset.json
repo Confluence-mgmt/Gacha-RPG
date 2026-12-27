@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "menu",
+  "name": "land_2",
+  "trial": "menu",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "b8ed037edf5e97cf4cba297c1a95d0fe44ade2431441bf592bfe19ba2dd6c114",
+    "bytes": 5752910
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "3f58971d061eb5b5b2c70ddacbb733a2b0179b68d807f40c3f6bdad758815bea"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "Painted for the menus of a Japanese style fantasy role playing game: polished anime background art, crisp confident brushwork, rich saturated color, strong light and deep shadow. One single floating island for a world map, a piece torn out of a broken world, seen from above at a slant like a small model, wide and low, whole in the picture with room all round it. Under its edge hangs a short ragged underside of broken violet rock with a few loose splinters floating close to it, golden evening light from above left, deep violet shadows. A piece of the bare sea floor: at the back a tall wall of standing dark teal water, curved round the rear edge and frozen in place, glassy with pale foam along its top, thin waterfalls run off the sides; before it a great pale stone cathedral lies tilted on its side, half inside the water; wrecks of old wooden ships, bone white coral, a road of wet stones, tarnished golden anchors, cold green light from above. Colors: dark teal, bone white, tarnished gold. The middle of the island, a little below its center, is an open calm place without detail, because a round sign will stand there. The tall things stand at the back, to the left and to the right of the middle, and at both sides. Strong clear outline that reads small. No people, no letters, no writing, no frame, no border. The background is one perfectly flat pure bright magenta (#FF00FF), without sky, clouds, shadow, gradient or reflection, and nothing on the island has that color.",
+  "date": "2026-12-27T14:30:07Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "7:5"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b7e8-a6fd-71d3-aa3d-cd0401ef46df",
+  "reservation": "a6d77a98a8284d328354d9e4caeb47c4",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}
