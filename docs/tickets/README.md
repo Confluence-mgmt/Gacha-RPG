@@ -171,3 +171,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-163 | The enemy takes part | parallel | T-159 | todo |
 | T-164 | A player has a name: server | serial | T-117 | todo |
 | T-165 | Choosing a name: screen | serial | T-164, T-136 | todo |
+| T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153 | todo |

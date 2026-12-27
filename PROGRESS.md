@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T09:45Z | T-128 in strict review
+Heartbeat: 2026-12-27T09:45Z | Ticket T-166: new effects in words
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
