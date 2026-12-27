@@ -26,6 +26,8 @@ public class PeopleConfigTests
         ["a player's name that does not fit"] = ("player_names", "name", "2 to 12 letters do not fit, or not into 11 bytes", r => r["rules"]!["name"]!["maxBytes"] = 11),
         ["a letter as a mark in a player's name"] = ("player_names", "name", "the mark \"x\" is none", r => r["rules"]!["name"]!["marks"] = "x"),
         ["a reserved name with a digit"] = ("player_names", "reserved", "\"Player1\" has other signs than A to Z", r => ((JArray)r["rules"]!["reserved"]!).Add("Player1")),
+        ["a reserved name of one letter"] = ("player_names", "reserved", "\"OOo\" has only one letter", r => ((JArray)r["rules"]!["reserved"]!).Add("OOo")),
+        ["a word that is reserved and allowed"] = ("social", "reserved", "\"admin\" is reserved and allowed", r => r["allowedWords"] = new JArray("admin")),
         ["no days between two names"] = ("player_names", "-", "changeDays: number too small", r => r["rules"]!["changeDays"] = 0),
         ["a number too few"] = ("rooms", "-", "countdownMs: is missing", r => ((JObject)r["rules"]!).Remove("countdownMs")),
         ["more than all of the reward"] = ("rooms", "-", "idleShareBp: number too big", r => r["rules"]!["idleShareBp"] = 10_001),

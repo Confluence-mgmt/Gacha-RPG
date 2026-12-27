@@ -3,6 +3,6 @@
   "rules": {
     "name": { "minLetters": 2, "maxLetters": 12, "maxBytes": 36, "marks": "-'._" },
     "changeDays": 30,
-    "reserved": ["Player", "Admin", "Administrator", "Support", "Moderator", "System", "Server"]
+    "reserved": ["Player", "Admin", "Administrator", "Support", "Moderator", "Mod", "GM", "Staff", "System", "Server"]
   }
 }

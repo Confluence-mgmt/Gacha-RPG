@@ -10,13 +10,13 @@ namespace Game.Server.PlayerNames;
 public sealed class NameTerms
 {
     private readonly NameFilter filter;
-    private readonly HashSet<string> reserved;
 
     private NameTerms(PlayerNameRules rules, SocialNumbers social)
     {
+        // The reserved ones as whole words beside the bad ones: so the filter reads a digit as a letter in them too, and the answer is the
+        // same, so that nobody finds the words by comparing the two.
         filter = new(new(rules.Name.MinLetters, rules.Name.MaxLetters, rules.Name.MaxBytes, rules.Name.Marks,
-            [.. social.BadWords.Select(word => new BadWord(word.Word, word.WholeOnly))], social.AllowedWords), WordList.Shipped);
-        reserved = [.. rules.Reserved.Select(word => WithoutNumber(NameFilter.KeyOf(word)))];
+            [.. social.BadWords.Select(word => new BadWord(word.Word, word.WholeOnly)), .. rules.Reserved.Select(word => new BadWord(word, WholeOnly: true))], social.AllowedWords), WordList.Shipped);
         ChangeEvery = TimeSpan.FromDays(rules.ChangeDays);
     }
 
@@ -40,15 +40,11 @@ public sealed class NameTerms
             NameRefusal.BadWord => PlayerNamesErrorCodes.NotPossible,
             _ => throw new InvalidOperationException($"No answer for {reason}"),
         });
-        // The same answer as for a word, so that nobody finds the words by comparing the two.
-        return reserved.Contains(WithoutNumber(answer.Key!)) ? throw Refused(PlayerNamesErrorCodes.NotPossible) : (answer.Name!, answer.Key!);
+        return (answer.Name!, answer.Key!);
     }
 
     /// <summary>What names that look like this one have for a key. Null: there can be none.</summary>
     public string? Search(string typed) => filter.Search(typed);
 
     internal static RefusedException Refused(string code) => new(StatusCode.FailedPrecondition, code);
-
-    /// <summary>In a key a 0 is an o and a 1 is an l. So "Player 100200" is "Player" with something behind it that can be a number.</summary>
-    private static string WithoutNumber(string key) => key.TrimEnd('l', 'o', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
 }

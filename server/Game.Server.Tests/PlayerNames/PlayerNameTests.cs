@@ -79,10 +79,15 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
             Assert.DoesNotContain(log.Lines, line => line.Contains(bad, StringComparison.OrdinalIgnoreCase));
         }
         // Whoever has no name is "Player" and a number, so nobody can look like that, or like us. The answer is the same as for a word.
-        foreach (var ours in new[] { "Player", "player 123", "P1ayer 10020", "PLAYER.7", "Admin", "Adm\u00EEn 01", "Support", "System 2" }) await RefusedAsync(PlayerNamesErrorCodes.NotPossible, () => player.Phone.NameAsync(ours));
+        foreach (var ours in new[] { "Player", "player 123", "P1ayer 10020", "PLAYER.7", "Admin", "Adm\u00EEn 01", "Support", "System 2", "5upport", "Sy5tem", "4dmin", "Pl4yer 1234", "Syst3m", "Support Team", "The Admin", "Admin Bob", "GM", "GM Bob", "Mod", "M0d 7", "Moderator", "Staff" }) await RefusedAsync(PlayerNamesErrorCodes.NotPossible, () => player.Phone.NameAsync(ours));
         Assert.Equal("Wolf", (await player.Phone.MyNameAsync()).Name);
         Assert.DoesNotContain(log.Lines, line => line.Contains("Wolf", StringComparison.Ordinal)); // not a good one either
-        Assert.Equal("Players", (await player.Phone.NameAsync("Players")).Name);
+        foreach (var fine in new[] { "Players", "Observer", "Ecosystem", "Bob", "Modest", "Supporter" })
+        {
+            using var other = new PrivacyPlayer(server, await server.NewPlayerAsync());
+            await other.AnswerAsync(PrivacyServer.YearOf(AgeBand.Adult), 6);
+            Assert.Equal(fine, (await other.Phone.NameAsync(fine)).Name);
+        }
     }
 
     /// <summary>The first name costs nothing. A change can be made at once, and the next one after the days of the config.</summary>
@@ -126,7 +131,8 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         var first = await names.ChooseName(request);
         var row = await player.RowAsync("player_names");
         privacy.Now = privacy.Now.AddDays(3);
-        Assert.Equivalent(first, await names.ChooseName(request), strict: true);
+        // As it is now, so with the time of now. All else is the same.
+        Assert.Equivalent(new MyNameReply { Name = "Bear", Tag = first.Tag, Refused = PlayerNamesErrorCodes.TooSoon, NextChangeAtMs = first.NextChangeAtMs, NowMs = first.NowMs + (3 * 86_400_000L) }, await names.ChooseName(request), strict: true);
         Assert.Equal(row, await player.RowAsync("player_names"));
         // Also when both come at one moment: the app asks again while the first one is still under way.
         using var other = await privacy.PlayerAsync(AgeBand.Adult);
@@ -137,7 +143,7 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
             using var phone = privacy.Server.Connect(other.Account.Token);
             return await phone.Service<IPlayerNameService>().ChooseName(same);
         }));
-        Assert.All(replies, reply => Assert.Equivalent(replies[0], reply, strict: true));
+        Assert.All(replies, reply => Assert.Equal(("Bear", replies[0].NextChangeAtMs), (reply.Name, reply.NextChangeAtMs)));
         Assert.Equal("Bear", (await other.Phone.MyNameAsync()).Name);
         // Many at one moment, each of its own: one is the change, and the others find that it was made.
         privacy.Now = privacy.Now.AddDays(30);
@@ -161,6 +167,9 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         await server.Server.NameAsync(bob.Account, "Bobinson");
 
         // In a room, from the first moment on, also of somebody who comes later. Cid has none.
+        await ann.DoAsync(hub => hub.Create(ann.NewRoom("r_rats")));
+        Assert.Equal(("Annabell", ann.Tag), ann.Room!.Seats.Select(seat => (seat.Name, seat.Tag)).Single()); // the host alone, with the first thing that the phone hears
+        await ann.DoAsync(hub => hub.Leave(new() { RequestId = Guid.NewGuid() }));
         await server.RoomAsync("r_rats", ann, bob, cid);
         await server.UntilAsync(() => new[] { ann, bob, cid }.All(player => player.Room!.Seats.Length == 3), what: "all in the room");
         foreach (var player in new[] { ann, bob, cid })
@@ -210,6 +219,11 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         Assert.Equal(("Cidonia", cid.Tag), (invited.Name, invited.Tag));
         Assert.Equal("Cidonia", (await annPhone.Service<IGuildService>().GetGuild()).Guild!.Invited.Single().Name);
         await ExecuteAsync(server.Server.Database, "DELETE FROM guild_invites");
+        // By code it stays a code, in the answer and in the list.
+        var invitedByCode = (await annPhone.Service<IGuildService>().InviteToGuild(new() { RequestId = Guid.NewGuid(), GuildId = guild.Id, Code = cids.Code })).Invited!;
+        var listed = (await annPhone.Service<IGuildService>().GetGuild()).Guild!.Invited.Single();
+        foreach (var one in new[] { invitedByCode, listed }) Assert.Equal((cids.Code, 0, ""), (one.Code, one.Tag, one.Name));
+        await ExecuteAsync(server.Server.Database, "DELETE FROM guild_invites");
         await cidPhone.Service<IGuildService>().JoinGuild(new() { RequestId = Guid.NewGuid(), GuildId = guild.Id, Mark = guild.Mark });
         Assert.Equal("Cidonia", (await annPhone.Service<IGuildService>().GetGuild()).Guild!.Asking.Single().Name);
 
@@ -217,9 +231,8 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         var blocked = await bobs.Block(new() { RequestId = Guid.NewGuid(), EntryId = (await bobs.GetFriends()).Friends.Single().Id });
         Assert.Equal(("Annabell", "Annabell"), (blocked.Name, (await bobs.GetFriends()).Blocked.Single().Name));
 
-        // The answers to all these changes are kept for days. None of them has the name of somebody else, or a deletion would leave it there.
-        Assert.Equal(["player_names.name", "requests.answer"], await PlacesOfAsync(server.Server.Database, "Annabell"));
-        Assert.Equal(ann.Id, await ScalarAsync<Guid>(server.Server.Database, "SELECT string_agg(player_id::text, ',')::uuid FROM requests WHERE position(@what IN answer) > 0", ("what", Encoding.UTF8.GetBytes("Annabell"))));
+        // The answers to all these changes are kept for days. None of them has a name, or a deletion would leave it there.
+        Assert.Equal(["player_names.name"], await PlacesOfAsync(server.Server.Database, "Annabell"));
     }
 
     /// <summary>A borrowed unit says whose it is, a raid with strangers has the names of those who came, and the owner who has none is a number.</summary>
@@ -302,10 +315,20 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         }
         var open = (await me.Calls.GetArenaFight()).Fight!.Against;
         Assert.Equal((TagOf(rival.Id), "Rivalina"), (open.Tag, open.Name));
+        // Every answer with the list in it has the names: a new list, a fight that ended, and one that was given up.
+        await me.OfferAsync(rival);
+        var end = ArenaPlay.ToTheEnd((await me.Calls.GetArenaFight()).Fight!);
+        Assert.Equal((TagOf(rival.Id), "Rivalina", null), Of((await me.FinishAsync(end)).Now));
+        var next = await me.StartAsync(await me.OfferAsync(rival));
+        await me.OfferAsync(rival);
+        Assert.Equal((TagOf(rival.Id), "Rivalina", null), Of((await me.Calls.GiveUpArena(new() { RequestId = Guid.NewGuid(), Token = next.Token })).Now));
+        await ExecuteAsync(arena.Database, "DELETE FROM arena_offers; UPDATE arena_players SET met = '[]'");
+        var drawn = (await me.FindAsync()).Now.Opponents.Single(one => one.House is null);
+        Assert.Equal((TagOf(rival.Id), "Rivalina"), (drawn.Tag, drawn.Name));
+
         await me.OfferHouseAsync("soft");
         Assert.Equal((0, "", "soft"), Of((await me.OpenAsync()).Now));
-        Assert.Equal(["player_names.name", "requests.answer"], await PlacesOfAsync(arena.Database, "Rivalina"));
-        Assert.Equal(rival.Id, await ScalarAsync<Guid>(arena.Database, "SELECT string_agg(player_id::text, ',')::uuid FROM requests WHERE position(@what IN answer) > 0", ("what", "Rivalina"u8.ToArray())));
+        Assert.Equal(["player_names.name"], await PlacesOfAsync(arena.Database, "Rivalina"));
 
         static (int, string, string?) Of(ArenaInfo now) => now.Opponents.Select(one => (one.Tag, one.Name, one.House)).Single();
         Task BandAsync(ArenaPhone phone, AgeBand band) => ExecuteAsync(arena.Database,
@@ -337,10 +360,7 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         await ExecuteAsync(server.Database, "DELETE FROM friend_blocks");
         Assert.Equal(Name, (await server.RankingAsync(stays)).Top.Single().Name);
 
-        var info = await phone.Privacy.ExportData(new() { RequestId = Guid.NewGuid() });
-        var file = new MemoryStream();
-        for (var part = 0; part < info.Parts; part++) file.Write((await phone.Privacy.GetExportPart(new() { Id = info.Id, Part = part })).Content);
-        var entry = JObject.Parse(Encoding.UTF8.GetString(file.ToArray()))["parts"]!.Single(part => (string)part["name"]! == "player_names")["entries"]!.Single();
+        var entry = JObject.Parse(await phone.ExportAsync())["parts"]!.Single(part => (string)part["name"]! == "player_names")["entries"]!.Single();
         Assert.Equal(Name, (string)entry["name"]!);
         Assert.Null(entry["key"]);
 
@@ -375,7 +395,8 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         }
 
         using var player = await privacy.PlayerAsync(AgeBand.YoungTeen);
-        Assert.Equal("Wolf", (await player.Phone.NameAsync("Wolf")).Name);
+        var request = new ChooseNameRequest { RequestId = Guid.NewGuid(), Name = "Wolf" };
+        Assert.Equal("Wolf", (await player.Phone.Service<IPlayerNameService>().ChooseName(request)).Name);
         await using var scope = privacy.Server.Services.CreateAsyncScope();
         var book = scope.ServiceProvider.GetRequiredService<NameBook>();
         await using var source = Npgsql.NpgsqlDataSource.Create(Database);
@@ -384,6 +405,9 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         Assert.Empty(await book.ReadAsync(source.CreateCommand, [player.Id], default));
         Assert.Equal(NameBook.None, (await player.Phone.MyNameAsync()).Name);
         await RefusedAsync(PrivacyErrorCodes.NotForThisAccount, () => player.Phone.NameAsync("Bear"));
+        // Nor does the request from before bring it back.
+        var repeat = await player.Phone.Service<IPlayerNameService>().ChooseName(request);
+        Assert.Equal((NameBook.None, PrivacyErrorCodes.NotForThisAccount), (repeat.Name, repeat.Refused));
     }
 
     /// <summary>Found by the name, taken away with the button, told by mail. The next name is free and possible at once, and buys no second change.</summary>
@@ -400,7 +424,8 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         using var twin = new PrivacyPlayer(server, await server.NewPlayerAsync());
         foreach (var one in new[] { player, twin }) await one.AnswerAsync(PrivacyServer.YearOf(AgeBand.Adult), 6);
         await player.Phone.NameAsync("Bert");
-        await player.Phone.NameAsync(Hateful);
+        var typed = new ChooseNameRequest { RequestId = Guid.NewGuid(), Name = Hateful };
+        await player.Phone.Service<IPlayerNameService>().ChooseName(typed);
         var until = (await player.Phone.MyNameAsync()).NextChangeAtMs;
 
         var page = (await browser.FindAsync(Hateful.ToUpperInvariant())).Text;
@@ -426,14 +451,27 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         await server.Job().TellAsync(default);
         clock.Now = PrivacySamples.Now;
         Assert.Equal(player.Id, await ScalarAsync<Guid>(database, "SELECT string_agg(player_id::text, ',')::uuid FROM mail WHERE reason = 'Admin.NameReset'"));
-        // Gone from the table, and from the log of the page. The first answer to the own request keeps it for some days, for the player alone.
+        // Gone from the table, from the log of the page, and from the stored answer to the own request.
         await twin.Phone.NameAsync("Bertram");
-        Assert.Equal(["requests.answer"], await PlacesOfAsync(database, Hateful));
+        Assert.Empty(await PlacesOfAsync(database, Hateful));
         Assert.DoesNotContain(log.Lines, line => line.Contains(Hateful, StringComparison.OrdinalIgnoreCase));
+
+        // The same request once more says how it is now, and brings nothing back.
+        var again = await player.Phone.Service<IPlayerNameService>().ChooseName(typed);
+        Assert.Equal((NameBook.None, null), (again.Name, again.Refused));
+
+        // Not the same one again, nor one that looks like it. Somebody else may have it.
+        foreach (var same in new[] { Hateful, "NASTYBERT", "Nasty Bert", "N\u00E4stybert" }) await RefusedAsync(PlayerNamesErrorCodes.NotPossible, () => player.Phone.NameAsync(same));
 
         // At once, although the last change was a moment ago. After that it goes on as before.
         var next = await player.Phone.NameAsync("Kindbert");
         Assert.Equal(("Kindbert", PlayerNamesErrorCodes.TooSoon, until), (next.Name, next.Refused, next.NextChangeAtMs));
+
+        // The second one that is taken away does not make the first one possible again.
+        Assert.Equal(HttpStatusCode.Redirect, (await TakeAsync(await MarkAsync())).Status);
+        foreach (var taken in new[] { Hateful, "Kindbert" }) await RefusedAsync(PlayerNamesErrorCodes.NotPossible, () => player.Phone.NameAsync(taken));
+        var file = await player.ExportAsync();
+        foreach (var form in new[] { "nastybert", "klndbert" }) Assert.Contains(form, file, StringComparison.Ordinal); // an i is an l in there
 
         Task<Guid> MarkAsync() => ScalarAsync<Guid>(database, "SELECT mark FROM player_names WHERE player_id = @me", ("me", player.Id));
         Task<AdminAnswer> TakeAsync(Guid seen) => browser.PostAsync("/Names", "/Names?handler=reset", ("kind", "Players"), ("about", player.Id.ToString()), ("mark", seen.ToString()));
@@ -462,6 +500,113 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         }
     }
 
+    /// <summary>The page was open while the player chose another name, which nobody has looked at. The button says so and takes nothing.</summary>
+    [Fact]
+    public async Task SupportTakesOnlyWhatWasOnThePage()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using var server = await AdminServer.StartAsync(database, null, DailyServer.AnyTime);
+        using var browser = await server.LoggedInAsync();
+        using var player = new PrivacyPlayer(server, await server.NewPlayerAsync());
+        await player.AnswerAsync(PrivacyServer.YearOf(AgeBand.Adult), 6);
+        await player.Phone.NameAsync("Nastybert");
+        var page = (await browser.FindAsync("Nastybert")).Text;
+        var mark = page.Split("name=\"mark\" value=\"")[1][..36];
+        await player.Phone.NameAsync("Kindbert");
+        Assert.Equal(HttpStatusCode.Conflict, (await browser.PostAsync("/Names", "/Names?handler=reset", ("kind", "Players"), ("about", player.Id.ToString()), ("mark", mark))).Status);
+        Assert.Equal("Kindbert", (await player.Phone.MyNameAsync()).Name);
+    }
+
+    /// <summary>The account is deleted at the moment in which the name is taken away: support waits for it, and nobody is left to be told.</summary>
+    [Fact]
+    public async Task SupportAndADeletionAtOneMoment()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using var server = await AdminServer.StartAsync(database, null, DailyServer.AnyTime);
+        using var browser = await server.LoggedInAsync();
+        using var player = new PrivacyPlayer(server, await server.NewPlayerAsync());
+        await player.AnswerAsync(PrivacyServer.YearOf(AgeBand.Adult), 6);
+        await player.Phone.NameAsync("Nastybert");
+        var mark = await ScalarAsync<Guid>(database, "SELECT mark FROM player_names WHERE player_id = @me", ("me", player.Id));
+        Task<AdminAnswer> reset;
+        await using (var connection = new Npgsql.NpgsqlConnection(database))
+        {
+            await connection.OpenAsync();
+            await using var deletion = await connection.BeginTransactionAsync();
+            // As AccountEraser does it: under the player's lock, the notices before the logins.
+            foreach (var sql in new[] { "SELECT FROM players WHERE id = @me FOR NO KEY UPDATE", "DELETE FROM name_notices WHERE player_id = @me", "DELETE FROM logins WHERE player_id = @me" })
+            {
+                await using var run = new Npgsql.NpgsqlCommand(sql, connection, deletion);
+                run.Parameters.AddWithValue("me", player.Id);
+                await run.ExecuteNonQueryAsync();
+            }
+            reset = browser.PostAsync("/Names", "/Names?handler=reset", ("kind", "Players"), ("about", player.Id.ToString()), ("mark", mark.ToString()));
+            await AdminSteps.UntilAsync("the reset waits", async () => reset.IsCompleted || await ScalarAsync<bool>(database,
+                "SELECT EXISTS (SELECT FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE 'SELECT FROM players%')"));
+            Assert.False(reset.IsCompleted, "the reset did not wait for the deletion");
+            await deletion.CommitAsync();
+        }
+        Assert.Equal(HttpStatusCode.Redirect, (await reset).Status);
+        Assert.Equal(0L, await ScalarAsync<long>(database, "SELECT count(*) FROM name_notices"));
+    }
+
+    /// <summary>A name that very many have. With the number the right one is found, whoever had the name before.</summary>
+    [Fact]
+    public async Task SupportFindsOneOfVeryMany()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using var server = await AdminServer.StartAsync(database, null, DailyServer.AnyTime);
+        using var browser = await server.LoggedInAsync();
+        using var player = new PrivacyPlayer(server, await server.NewPlayerAsync());
+        await player.AnswerAsync(PrivacyServer.YearOf(AgeBand.Adult), 6);
+        await player.Phone.NameAsync("Wolf");
+        await ExecuteAsync(database,
+            """
+            WITH made AS (INSERT INTO players (id) SELECT gen_random_uuid() FROM generate_series(1, 1500) RETURNING id)
+            INSERT INTO player_names (player_id, name, key, tag, chosen_at) SELECT id, 'Wolf', 'wolf', 123456, now() - interval '1 year' FROM made
+            """);
+        Assert.Contains(player.Id.ToString(), (await browser.FindAsync($"Wolf {FriendReplies.Tag(player.Id)}")).Text);
+        Assert.Contains("No player has this id or code", (await browser.FindAsync("Wolf")).Text);
+    }
+
+    /// <summary>The app greys the button out, and does not offer what the next tap would refuse: switched off, or with a config from before the names.</summary>
+    [Fact]
+    public async Task WhatWouldRefuseItIsSaidBefore()
+    {
+        await using var server = await AdminServer.StartAsync(await postgres.NewDatabaseAsync(), null, DailyServer.AnyTime);
+        using var browser = await server.LoggedInAsync();
+        using var player = new PrivacyPlayer(server, await server.NewPlayerAsync());
+        await player.AnswerAsync(PrivacyServer.YearOf(AgeBand.Adult), 6);
+        await player.Phone.NameAsync("Wolf");
+        Assert.Null((await player.Phone.MyNameAsync()).Refused);
+        await browser.SwitchOffAsync("feature:PlayerNames", "No names today");
+        await RefusedAsync(SwitchesErrorCodes.Off, () => player.Phone.NameAsync("Bear"));
+        var mine = await player.Phone.MyNameAsync();
+        Assert.Equal(("Wolf", SwitchesErrorCodes.Off), (mine.Name, mine.Refused));
+
+        await using var before = await StartAsync(await postgres.NewDatabaseAsync(), null, NoNamesFeature.Closed);
+        using var other = new PrivacyPlayer(before, await before.NewPlayerAsync());
+        await other.AnswerAsync(PrivacyServer.YearOf(AgeBand.Adult), 6);
+        await RefusedAsync(PrivacyErrorCodes.Closed, () => other.Phone.NameAsync("Wolf"));
+        mine = await other.Phone.MyNameAsync();
+        Assert.Equal((NameBook.None, PrivacyErrorCodes.Closed), (mine.Name, mine.Refused));
+    }
+
+    /// <summary>Put together by the server: nobody opened or joined the room, and each sees who the others are before any round of the job.</summary>
+    [Fact]
+    public async Task EverywhereTheSameInARoomOfStrangers()
+    {
+        await using var server = await MatchServer.StartAsync(postgres);
+        var all = await server.SeekersAsync(4);
+        foreach (var (one, name) in all.Zip(["Annabell", "Bobinson", "Cidonia"])) await server.Server.NameAsync(one.Player.Account, name);
+        await MatchServer.JoinAsync(all);
+        await server.LookAsync();
+        await server.FightAsync(all);
+        await server.UntilAsync(() => all.All(one => one.Player.Room!.Seats.Count(seat => seat.Name != "") == 3), what: "the names");
+        foreach (var one in all)
+            Assert.Equal(new[] { ("Annabell", all[0].Player.Tag), ("Bobinson", all[1].Player.Tag), ("Cidonia", all[2].Player.Tag), ("", all[3].Player.Tag) }.Order(), one.Player.Room!.Seats.Select(seat => (seat.Name, seat.Tag)).Order());
+    }
+
     /// <summary>The card of an account, for the player who has two.</summary>
     [Fact]
     public async Task OnTheCardOfAnAccount()
@@ -476,7 +621,7 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
             await other.Client.NameAsync("Oldname");
             var both = await mine.LookAtBothAsync(subject);
             Assert.Equal(("", "Oldname"), (both.Mine!.Name, both.Other!.Name));
-            Assert.Equal(other.Id, await ScalarAsync<Guid>(world.Server.Database, "SELECT string_agg(player_id::text, ',')::uuid FROM requests WHERE position(@what IN answer) > 0", ("what", "Oldname"u8.ToArray())));
+            Assert.Equal(["player_names.name"], await PlacesOfAsync(world.Server.Database, "Oldname"));
         }
         finally
         {

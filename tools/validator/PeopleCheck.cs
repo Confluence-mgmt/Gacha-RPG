@@ -29,6 +29,9 @@ internal sealed partial class LinkCheck
         var names = config.PlayerNames!;
         CheckText("player_names", "name", names.Name);
         foreach (var word in names.Reserved.Where(word => !word.All(char.IsAsciiLetter))) Bad("player_names", "reserved", $"\"{word}\" has other signs than A to Z");
+        // The filter takes these for bad words, and does not start with one that has a single letter or is allowed too.
+        foreach (var word in names.Reserved.Where(word => word.ToUpperInvariant().Distinct().Count() < 2)) Bad("player_names", "reserved", $"\"{word}\" has only one letter");
+        foreach (var word in names.Reserved.Intersect(config.Social!.AllowedWords, StringComparer.OrdinalIgnoreCase)) Bad("player_names", "reserved", $"\"{word}\" is reserved and allowed");
     }
 
     private void CheckText(string file, string id, TextLimits text)

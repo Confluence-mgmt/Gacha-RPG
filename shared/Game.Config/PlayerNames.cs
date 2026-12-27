@@ -13,7 +13,7 @@ namespace Game.Config
         public TextLimits Name { get; init; } = new();
         /// <summary>After a change so many days until the next one. The first name is no change.</summary>
         public int ChangeDays { get; init; }
-        /// <summary>Nobody can be called so, also not with a number behind it.</summary>
+        /// <summary>No name has one of these as a word of its own.</summary>
         public IReadOnlyList<string> Reserved { get; init; } = new string[0];
     }
 }

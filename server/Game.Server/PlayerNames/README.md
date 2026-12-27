@@ -13,10 +13,12 @@ The name that a player gives themselves (T-164). Two can have the same one; the 
 |---|---|
 | An account is deleted, and its name is still in the stored answers of others | No name of somebody else is ever in an answer that a change stores. It comes in afterwards, for a repeat too. `PlayerNameTests` looks through every column of the database |
 | Somebody wants to know which words are refused | One answer for a bad word and for a reserved name. Neither the answer nor a log has the name or the word |
-| Somebody wants to look like another one | Latin letters only, no signs that nobody sees, and the digits beside the name. A name that looks like "Player", "Admin" and others of `reserved` is refused, also with a number behind it. "Admin Bob" is not |
+| Somebody wants to look like another one | Latin letters only, no signs that nobody sees, and the digits beside the name. "Player", "Admin" and the others of `reserved` are refused as a word, also in a longer name or with digits for letters ("Admin Bob", "Pl4yer 12"). `NameFilter` takes these words for bad ones that stand alone, so "Players" is fine |
 | Support looks at a name while the player changes it | The button carries the mark of the name on the page. Another name has another mark, and stays |
 | A name is taken away to win a free change | The next name is free, but the time of the last change stays, so the one after it waits as before |
+| Somebody takes the same name again after support took it away | `taken_keys` has the form of each such name, and it is refused like a bad word, for this player alone |
+| Very many have one name | The digits stand in the table and in its index, so support finds the right one |
+| An old request comes once more | Only "done" is stored. The answer is always read anew, so a name that is gone does not come back |
 | Somebody becomes a child by a changed birthday | The name is on no screen any more, at once. It stays in the table until support or the deletion takes it |
 
-- The first answer to one's own request has the own name in it, for as long as requests are kept (`Game:RequestDays`), also after support took the name away. Only that player can ask for it again. It goes with the account.
 - In an open room a name follows with the next round of `RoomJob`. The owner of a borrowed unit keeps the name of the start on the screen until that fight ends.

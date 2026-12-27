@@ -6,21 +6,19 @@ namespace Game.Server.PlayerNames;
 
 /// <param name="Name">Null: support took it away.</param>
 /// <param name="ChangedAt">When one name was last put in the place of another. Null: never.</param>
-public sealed record NameRow(string? Name, Guid Mark, DateTimeOffset? ChangedAt);
+/// <param name="TakenKeys">Of the names that support took away from this player.</param>
+public sealed record NameRow(string? Name, Guid Mark, DateTimeOffset? ChangedAt, string[] TakenKeys);
 
 /// <summary>player_names. Written only in a change of that player, or by support under the player's lock.</summary>
 public sealed class NameStore(NpgsqlDataSource database)
 {
-    /// <summary>More people of one name than anybody would look through.</summary>
-    private const int MostOfOneName = 1_000;
-
     /// <param name="command">Makes a command for the connection in use.</param>
     public static async Task<NameRow?> FindAsync(Func<string, NpgsqlCommand> command, Guid player, CancellationToken cancel)
     {
-        await using var read = command("SELECT name, mark, changed_at FROM player_names WHERE player_id = @player");
+        await using var read = command("SELECT name, mark, changed_at, taken_keys FROM player_names WHERE player_id = @player");
         read.Parameters.AddWithValue("player", player);
         await using var row = await read.ExecuteReaderAsync(cancel);
-        return await row.ReadAsync(cancel) ? new(row.IsDBNull(0) ? null : row.GetString(0), row.GetGuid(1), row.IsDBNull(2) ? null : row.GetFieldValue<DateTimeOffset>(2)) : null;
+        return await row.ReadAsync(cancel) ? new(row.IsDBNull(0) ? null : row.GetString(0), row.GetGuid(1), row.IsDBNull(2) ? null : row.GetFieldValue<DateTimeOffset>(2), row.GetFieldValue<string[]>(3)) : null;
     }
 
     /// <summary>Only those who have one.</summary>
@@ -38,11 +36,12 @@ public sealed class NameStore(NpgsqlDataSource database)
     {
         await using var save = change.Command(
             """
-            INSERT INTO player_names (player_id, name, key, chosen_at, changed_at) VALUES (@me, @name, @key, @now, @changed)
+            INSERT INTO player_names (player_id, name, key, tag, chosen_at, changed_at) VALUES (@me, @name, @key, @tag, @now, @changed)
             ON CONFLICT (player_id) DO UPDATE SET name = @name, key = @key, mark = gen_random_uuid(), chosen_at = @now, changed_at = @changed
             """);
         save.Parameters.AddWithValue("name", name);
         save.Parameters.AddWithValue("key", key);
+        save.Parameters.AddWithValue("tag", FriendReplies.Tag(change.PlayerId));
         save.Parameters.AddWithValue("now", now);
         save.Parameters.Add(new("changed", NpgsqlTypes.NpgsqlDbType.TimestampTz) { Value = (object?)changedAt ?? DBNull.Value });
         await save.ExecuteNonQueryAsync(change.Cancel);
@@ -52,7 +51,7 @@ public sealed class NameStore(NpgsqlDataSource database)
     /// <param name="mark">Of the name that was on the page. With another one nothing happens.</param>
     public static async Task<bool> TakeAwayAsync(Func<string, NpgsqlCommand> command, Guid player, Guid mark, CancellationToken cancel)
     {
-        await using var take = command("UPDATE player_names SET name = NULL, key = NULL, mark = gen_random_uuid() WHERE player_id = @player AND mark = @mark AND name IS NOT NULL");
+        await using var take = command("UPDATE player_names SET name = NULL, key = NULL, taken_keys = array_append(taken_keys, key), mark = gen_random_uuid() WHERE player_id = @player AND mark = @mark AND name IS NOT NULL");
         take.Parameters.AddWithValue("player", player);
         take.Parameters.AddWithValue("mark", mark);
         return await take.ExecuteNonQueryAsync(cancel) == 1;
@@ -61,13 +60,12 @@ public sealed class NameStore(NpgsqlDataSource database)
     /// <param name="tag">The six digits. Null: then only a name that a single player has.</param>
     public async Task<Guid?> FindAsync(string key, int? tag, CancellationToken cancel)
     {
-        await using var find = database.CreateCommand("SELECT player_id FROM player_names WHERE key = @key ORDER BY chosen_at LIMIT @most");
+        await using var find = database.CreateCommand($"SELECT player_id FROM player_names WHERE key = @key {(tag is null ? "" : "AND tag = @tag")} LIMIT 2");
         find.Parameters.AddWithValue("key", key);
-        find.Parameters.AddWithValue("most", MostOfOneName);
+        if (tag is { } digits) find.Parameters.AddWithValue("tag", digits);
         var found = new List<Guid>();
         await using var row = await find.ExecuteReaderAsync(cancel);
-        while (await row.ReadAsync(cancel))
-            if (row.GetGuid(0) is var player && (tag is null || FriendReplies.Tag(player) == tag)) found.Add(player);
+        while (await row.ReadAsync(cancel)) found.Add(row.GetGuid(0));
         return found is [var only] ? only : null;
     }
 }

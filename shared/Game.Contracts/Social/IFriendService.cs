@@ -87,7 +87,7 @@ namespace Game.Contracts
     {
         [Key(0)] public Guid Id { get; set; }
 
-        /// <summary>Six digits, always the same ones for one player, to tell people apart until players have names. It says nothing and finds nobody.</summary>
+        /// <summary>Six digits, always the same ones for one player, to tell apart people of the same name, and those who have none. It says nothing and finds nobody.</summary>
         [Key(1)] public int Tag { get; set; }
 
         [Key(2)] public int Rank { get; set; }

@@ -26,7 +26,7 @@
         "reserved": {
           "type": "array",
           "items": { "type": "string", "minLength": 2, "maxLength": 50 },
-          "description": "Nobody can be called so, also not with a number behind it. Player is what somebody without a name is called"
+          "description": "No name has one of these as a word of its own, also not with digits that look like its letters. Player is what somebody without a name is called"
         }
       }
     }

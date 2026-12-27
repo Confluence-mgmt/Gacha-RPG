@@ -5,6 +5,7 @@ using Cysharp.Threading;
 using Game.Contracts;
 using Game.Server.Configs;
 using Game.Server.Hosting;
+using Game.Server.PlayerNames;
 using Microsoft.Extensions.Options;
 
 namespace Game.Server.Rooms;
@@ -181,8 +182,8 @@ public sealed partial class RoomKeeper(
             var (host, people) = room is null ? (null, []) : PeopleIn(room);
             if (!await door.MayMeetAsync(me, live?.Kind ?? RoomKind.Code, live?.Guild, host, people, cancel)) break;
             if (await door.WhyLockedAsync(me, RaidOf(room!), cancel) is { } locked) return locked; // only for somebody who may know of the room
-            live!.Call([me, .. people], await door.NamesAsync([me, .. people], cancel), clock.Now());
-            var refused = Enter(phone, room!, people);
+            var name = (await door.NamesAsync([me], cancel)).GetValueOrDefault(me, NameBook.None);
+            var refused = Enter(phone, room!, people, name);
             if (refused == RoomsErrorCodes.NoRoom) break; // closed meanwhile
             if (refused != ErrorCodes.TryAgain || look == LooksAtTheDoor - 1) return refused;
         }
@@ -481,11 +482,11 @@ public sealed partial class RoomKeeper(
 
     private static string NotIn(RoomPhone phone) => phone.ClosedFor ?? RoomsErrorCodes.NotInRoom;
 
-    private string? Enter(RoomPhone phone, RaidRoom room, HashSet<Guid>? met)
+    private string? Enter(RoomPhone phone, RaidRoom room, HashSet<Guid>? met, string? name = null)
     {
         if (_live.GetValueOrDefault(room) is not { } live) return RoomsErrorCodes.NoRoom; // a moment before or after its life
         var (_, refused) = rooms.Join(phone.Player, room.Code, joined => joined != room ? RoomsErrorCodes.NoRoom
-            : live.Enter(phone, clock.Now(), met, () => _phones.GetValueOrDefault(phone.Player) == phone));
+            : live.Enter(phone, clock.Now(), met, () => _phones.GetValueOrDefault(phone.Player) == phone, name));
         return Tidied(live, refused);
     }
 

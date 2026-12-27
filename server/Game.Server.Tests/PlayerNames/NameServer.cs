@@ -1,14 +1,27 @@
 using System.Text;
+using Game.Config;
 using Game.Contracts;
+using Game.Server.Hosting;
+using Game.Server.PlayerNames;
 using Game.Server.Social;
 using Game.Server.Tests.Daily;
 using Game.Server.Tests.Privacy;
 using Game.Server.Tests.Social;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using static Game.Server.Tests.PostgresFixture;
 
 namespace Game.Server.Tests.PlayerNames;
+
+/// <summary>As with a config from before the names, for a server that asks for it.</summary>
+internal sealed class NoNamesFeature : IFeature
+{
+    public static readonly (string Name, string Value) Closed = ("Test:NoNames", "yes");
+
+    public void AddServices(IServiceCollection services) =>
+        services.AddScoped(s => new NameTermsNow(s.GetRequiredService<IConfiguration>()[Closed.Name] == null ? NameTerms.From(s.GetRequiredService<GameConfig>()) : null));
+}
 
 internal static class NameSteps
 {
@@ -26,6 +39,15 @@ internal static class NameSteps
         await phone.Service<IPlayerNameService>().ChooseName(new() { RequestId = Guid.NewGuid(), Name = name });
 
     public static async Task<MyNameReply> MyNameAsync(this TestClient phone) => await phone.Service<IPlayerNameService>().GetMyName();
+
+    /// <summary>The whole file, as the app puts it together.</summary>
+    public static async Task<string> ExportAsync(this PrivacyPlayer player)
+    {
+        var info = await player.Privacy.ExportData(new() { RequestId = Guid.NewGuid() });
+        var file = new MemoryStream();
+        for (var part = 0; part < info.Parts; part++) file.Write((await player.Privacy.GetExportPart(new() { Id = info.Id, Part = part })).Content);
+        return Encoding.UTF8.GetString(file.ToArray());
+    }
 
     /// <summary>
     /// In how many places of the whole database this text stands, as text or as bytes. A stored answer is bytes, and it is

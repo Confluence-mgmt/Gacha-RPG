@@ -84,6 +84,17 @@ public sealed partial class AdminTests
         Task<AdminAnswer> CloseAsync(Guid report) => browser.PostAsync("/Names", "/Names?handler=close", ("kind", "Tests"), ("report", report.ToString()));
     }
 
+    /// <summary>What the founder expects there and no feature brings is said, and not shown as "no reports".</summary>
+    [Fact]
+    public async Task NamesThatAreNotThereYet()
+    {
+        await using var server = await AdminServer.StartAsync(await postgres.NewDatabaseAsync(), null, SeamFeature.NoPlayers);
+        using var browser = await server.LoggedInAsync();
+        var parts = Parts((await browser.GetAsync("/Names")).Text);
+        Assert.Contains("Players. They have no names that players choose yet", parts["Not on this page yet"]);
+        Assert.DoesNotContain("Players", parts.Keys);
+    }
+
     [Fact]
     public async Task NamesOfNobodyAreRefused()
     {

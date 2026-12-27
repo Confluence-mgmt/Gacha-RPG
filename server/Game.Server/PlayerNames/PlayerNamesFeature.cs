@@ -32,6 +32,8 @@ internal sealed class PlayerNamesFeature : IFeature
             PlayerTable.Removed("player_names", "The name that you gave yourself, as other players see it.", ["player_id"],
                 Show("name", "Your name. Empty: it was taken away because it broke the rules."),
                 Hide("key", "A form of the name in which letters that look alike are the same. It says nothing more than the name."),
+                Show("tag", "The number behind your name, by which others tell you from somebody with the same one."),
+                Show("taken_keys", "Names of yours that were taken away because they broke the rules, in a form in which letters that look alike are the same. You cannot choose them again."),
                 Hide("mark", "A random number that changes with the name. It says nothing about you."),
                 Show("chosen_at", "When you chose this name."),
                 Show("changed_at", "When you last changed from one name to another. The next change has to wait for some days after that.")));

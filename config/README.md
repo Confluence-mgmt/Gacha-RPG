@@ -322,8 +322,8 @@ server says it at each start.
 ## Names of players
 
 `player_names.json`: a name has 2 to 12 letters. The first one is free, and so is one after support took a name away. After each change it takes `changeDays`
-until the next one. `reserved` are names that nobody can have, also not with a number behind them or with letters that look the same: a player without a name
-is shown as "Player" and the number. The words that are refused are those for guilds (`words/`, and `social.badWords` beside them).
+until the next one. `reserved` are words that no name can have in it as a whole word, also not with digits that look like letters ("Pl4yer 12", "Admin Bob"): a player
+without a name is shown as "Player" and the number, and nobody shall pass for us. "Players" and "Observer" are fine. The words that are refused are those for guilds (`words/`, and `social.badWords` beside them).
 
 ## Impact: hits and cut-ins on the screen
 
