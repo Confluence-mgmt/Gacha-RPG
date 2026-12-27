@@ -82,21 +82,21 @@ namespace Game.Quests.Tests
             Go("Quests");
             CollectionAssert.AreEqual(new[] { "Stage/s2_4", "Stage/s2_3" }, Ids("Stage/"));
             Tap("Back");
-            Assert.AreEqual("The Drowned Choir", _menu.Part("Title").Text);
+            Assert.AreEqual("The Drowned Crusade", _menu.Part("Title").Text);
             CollectionAssert.AreEqual(new[] { "Place/1", "Place/2", "Place/3", "Place/4", "Place/5" }, Ids("Place/"));
             Assert.IsFalse(_menu.Has("Back"), "the bar leads on");
             Assert.IsFalse(_menu.Has("Top/Gold"));
             Tap("Places/World");
             CollectionAssert.AreEquivalent(new[] { "Chapter/1", "Chapter/2", "Chapter/3" }, Ids("Chapter/"));
-            Assert.AreEqual("The Last Forge", _menu.Part("Chapter/1/Name").Text);
+            Assert.AreEqual("The Burning Gate", _menu.Part("Chapter/1/Name").Text);
             Tap("Chapter/1");
-            Assert.AreEqual("The Last Forge", _menu.Part("Title").Text);
+            Assert.AreEqual("The Burning Gate", _menu.Part("Title").Text);
             Tap("Place/1");
             CollectionAssert.AreEqual(new[] { "Stage/h1_1", "Stage/s1_2", "Stage/s1_1" }, Ids("Stage/"), "the Hard one first, then the newest");
 
             // The magnifier: goals, who waits there, what it gives with every chance.
             Tap("Look/s1_1");
-            Assert.AreEqual("Cold Ashes", _menu.Part("Name").Text);
+            Assert.AreEqual("The Siege Camp", _menu.Part("Name").Text);
             Assert.AreEqual(3, Ids("Goal/").Length);
             Assert.AreEqual("Yoke Hammer x1", _menu.Part("Drop/1/0").Text);
             Assert.AreEqual("2.50%", _menu.Part("Drop/1/0").Text3);
@@ -106,7 +106,7 @@ namespace Game.Quests.Tests
 
             // A stage for one goes straight to the team, and back to where it was.
             Tap("Stage/s1_1");
-            Assert.AreEqual("Cold Ashes", _menu.Part("Title").Text);
+            Assert.AreEqual("The Siege Camp", _menu.Part("Title").Text);
             Assert.AreEqual("Energy cost: 5", _menu.Part("Cost").Text);
             Tap("Back");
             CollectionAssert.Contains(_menu.Ids, "Stage/s1_1");
@@ -156,7 +156,7 @@ namespace Game.Quests.Tests
             Assert.AreEqual("New", _menu.Part("Chapter/2").Flag);
             Assert.IsNull(_menu.Part("Chapter/3").Flag);
             Tap("Chapter/3");
-            Assert.AreEqual("It opens when you have won The Tide Cantor.", ((MessagePopUp)_menu.Desk.PopUp!).Says);
+            Assert.AreEqual("It opens when you have won Saint Maelis.", ((MessagePopUp)_menu.Desk.PopUp!).Says);
             Tap("Close");
 
             Tap("Chapter/1");
@@ -480,7 +480,7 @@ namespace Game.Quests.Tests
             Assert.IsTrue(_menu.Has("Coming 0"));
             _menu.Hold = false;
             _menu.Pass(500);
-            Assert.AreEqual("The Drowned Choir", _menu.Part("Title").Text);
+            Assert.AreEqual("The Drowned Crusade", _menu.Part("Title").Text);
             Assert.IsTrue(_menu.Desk.Back());
             _menu.Pass(900);
             Assert.IsTrue(_menu.Has("Chapter/2"));

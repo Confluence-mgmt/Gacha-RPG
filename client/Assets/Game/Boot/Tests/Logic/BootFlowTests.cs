@@ -462,7 +462,7 @@ namespace Game.Boot.Tests
                 var page = StartPage.For(step, _texts, Guid.NewGuid(), true, true, false, step == StartStep.AccountUnsure ? 1_798_210_983_000 : (long?)null, step == StartStep.AccountGone || step == StartStep.AccountUnsure ? TextIds.OfflineBody : null, new DeletionInfo { IsRunning = true, CanTakeBack = true });
                 var layout = StartLayout.For(_texts.Text(TextIds.Title), page);
                 var parts = layout.Elements.ToDictionary(e => e.Id);
-                Assert.AreEqual("Gacha RPG", parts["title"].Text);
+                Assert.AreEqual("Fragments of Infinity", parts["title"].Text);
                 Assert.AreEqual(page.Title == null, parts.ContainsKey("status"), step.ToString());
                 Assert.AreEqual(page.Title != null, parts.ContainsKey("box"), step.ToString());
                 if (step == StartStep.AgeQuestion) continue; // its pages: StartFlowTests.EveryPageOfTheQuestionStandsOnThreeGlasses

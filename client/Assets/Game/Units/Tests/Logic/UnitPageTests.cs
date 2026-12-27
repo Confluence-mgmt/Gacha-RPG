@@ -42,7 +42,7 @@ namespace Game.Units.Tests
             Assert.AreEqual("7,400", menu.Part("Value/0").Text, "the number of the server");
             Assert.AreEqual("+56", menu.Part("Value/1/Worn").Text, "what it wears comes on top: 75% of 75");
             Assert.IsNull(menu.Part("Value/0/Worn").Text);
-            Assert.AreEqual("Clapper Spear", menu.Part("Worn/0/Name").Text);
+            Assert.AreEqual("Breach Spear", menu.Part("Worn/0/Name").Text);
             StringAssert.StartsWith("Free, up to", menu.Part("Worn/1/Name").Text!);
 
             // Out of the numbers of the config: 320,000 bp are 3,200%.

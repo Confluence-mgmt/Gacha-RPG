@@ -20,7 +20,7 @@ namespace Game.UiKit.Tests
         /// <summary>The cards of a team stand close beside each other. A long name gets smaller there, a very long one is only its first word, and all of them stay on their card.</summary>
         [TestCase("Level 120", "Level 120", "number")]
         [TestCase("Kaeda Voss", "Kaeda Voss", "number")]
-        [TestCase("Bram Aldergrave", "Bram Aldergrave", "small")]
+        [TestCase("Rusk Aldergrave", "Rusk Aldergrave", "small")]
         [TestCase("Wilhelmina Wintermere", "Wilhelmina", "number")]
         [TestCase("Maximiliana Wintermere", "Maximiliana", "number")]
         public void ANameStaysOnItsCard(string name, string shown, string role)

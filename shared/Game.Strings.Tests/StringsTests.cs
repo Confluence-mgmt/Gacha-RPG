@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace Game.Strings.Tests
@@ -155,6 +156,91 @@ namespace Game.Strings.Tests
             // As the mailbox makes the id (GiftsPopUp): the reason as the server stores it, in small letters.
             var reason = System.Text.RegularExpressions.Regex.Match(Repo.Read("server/Game.Server/WeeklyRaid/WeeklyRaids.cs"), @"const string Win = ""(\w+)\.\w+""").Groups[1].Value;
             Assert.True(table.HasText("home.gift." + reason.ToLowerInvariant()), reason);
+        }
+
+        private StringTable RealTable() => StringTable.Load(Real("names"), Real("text"), _problems.Add);
+
+        /// <summary>What stands in part 4 of docs/CAMPAIGN.md is what the player reads, word for word: chapters, stages with their lines, enemies, events.</summary>
+        [Fact]
+        public void TheWar()
+        {
+            var table = RealTable();
+            var campaign = Repo.Read("docs/CAMPAIGN.md");
+            var from = campaign.IndexOf("## 4. ", StringComparison.Ordinal);
+            var part = campaign.Substring(from, campaign.IndexOf("## 5. ", StringComparison.Ordinal) - from);
+
+            var chapters = Regex.Matches(part, @"^### Chapter (\d): (.+)$", RegexOptions.Multiline);
+            Assert.Equal(3, chapters.Count);
+            Assert.All(chapters, c => Assert.Equal(c.Groups[2].Value.Trim(), table.Name("chapter." + c.Groups[1].Value)));
+
+            var stages = Regex.Matches(part, @"^\| (s\d_\d+) \| [^|]+ \| \*\*([^|*]+)\*\*[^|]* \| [ABC] \| [^|]+ \| ([^|]+) \|$", RegexOptions.Multiline);
+            Assert.Equal(30, stages.Count);
+            foreach (Match stage in stages)
+            {
+                Assert.Equal(stage.Groups[2].Value, table.Name("stage." + stage.Groups[1].Value));
+                Assert.Equal(stage.Groups[3].Value.Trim(), table.Text("quests.about." + stage.Groups[1].Value));
+            }
+
+            var enemies = Regex.Matches(part, @"^\| `(en_\w+)`(?:, `(en_\w+)`)? \| [^|]* \| ([^|]+) \|", RegexOptions.Multiline);
+            Assert.Equal(16, enemies.Count);
+            foreach (Match enemy in enemies)
+            {
+                var ids = enemy.Groups.Cast<Group>().Skip(1).Take(2).Where(g => g.Success).Select(g => g.Value).ToArray();
+                var becomes = ids.Length == 1 ? new[] { enemy.Groups[3].Value.Trim().Trim('*') } : enemy.Groups[3].Value.Trim().Split(", ");
+                Assert.Equal(becomes, ids.Select(id => table.Name("enemy." + id)));
+            }
+
+            var events = Regex.Match(part, @"eight small events \(([^)]+)\) keep their ids and get war names: ([^.]+)\.");
+            Assert.Equal(events.Groups[2].Value.Split(", "), events.Groups[1].Value.Split(", ").Select(id => table.Name("event.ev_" + id + "_01")));
+            Assert.Equal(new[] { "Warding Seal", "Worn Warding Seal", "Polished Warding Seal" }, new[] { "", "worn_", "polished_" }.Select(kind => table.Name("item.eq_" + kind + "warding_bell")));
+            Assert.Equal("War Market", table.Name("shop.sh_market"));
+        }
+
+        /// <summary>Ruling R74 and rule 9 of the campaign. Ids keep their old words; only what a player reads counts. One event of part 4 is called The Last Choir.</summary>
+        [Fact]
+        public void NoBells()
+        {
+            var bell = new Regex(@"\b(bells?|chimes?|clappers?|choirs?|cantors?|ringing|ringers?|belfry|belfries)\b", RegexOptions.IgnoreCase);
+            Assert.All(new[] { "Market Bell", "The Choir Loft", "BELLS", "a chime." }, w => Assert.Matches(bell, w));
+            Assert.All(new[] { "belly", "A Broken Bellows", "bringing" }, w => Assert.DoesNotMatch(bell, w));
+            foreach (var (file, json) in Real("names").Concat(Real("text")))
+            {
+                using var words = JsonDocument.Parse(json);
+                Assert.All(words.RootElement.EnumerateObject(), p => Assert.False(bell.IsMatch(p.Value.GetString()!.Replace("The Last Choir", "")), file + " " + p.Name + ": " + p.Value));
+            }
+        }
+
+        /// <summary>The first ten are called as docs/tickets/first-ten.md calls them, and the names they had before stand nowhere.</summary>
+        [Fact]
+        public void TheTen()
+        {
+            var table = RealTable();
+            var ten = Regex.Matches(Repo.Read("docs/tickets/first-ten.md"), @"^## (u\d\d) ([^:]+):", RegexOptions.Multiline).ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+            Assert.Equal(10, ten.Count);
+            Assert.Equal(("Rusk Aldergrave", "Dorrin Holt"), (ten["u04"], ten["u07"]));
+            Assert.Equal(ten["u04"], table.Name("unit.u04"));
+            foreach (var (id, name) in ten)
+            {
+                if (table.HasName("unit." + id)) Assert.Equal(name, table.Name("unit." + id));
+                if (table.HasText("story.name." + id)) Assert.Equal(name, table.Text("story.name." + id));
+            }
+
+            var old = new Regex(@"\bBram\b|\bDorrin " + "Ashe" + @"\b");
+            Assert.All(new[] { "Bram's break", "Dorrin " + "Ashe" }, w => Assert.Matches(old, w));
+            var files = TermScan.FilesOf(Repo.Root).Concat(Repo.TextFiles("names")).Concat(Repo.TextFiles("text"))
+                .Concat(Directory.GetFiles(Path.Combine(Repo.Root, "tools"), "*.md", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(Repo.Root, f)))
+                .Where(f => Regex.IsMatch(f, @"\.(json|cs|md|txt|py)$") && !f.EndsWith("StringsTests.cs", StringComparison.Ordinal)).ToArray();
+            Assert.Contains("strings/names/units.en.json", files);
+            Assert.All(files, f => Assert.False(old.IsMatch(Repo.Read(f)), f));
+        }
+
+        /// <summary>Ruling R76: the start page says it, and so does the phone under the sign of the app.</summary>
+        [Fact]
+        public void TheName()
+        {
+            var table = RealTable();
+            Assert.Equal("Fragments of Infinity", table.Text("boot.title"));
+            Assert.Contains("\n  productName: Fragments of Infinity\n", Repo.Read("client/ProjectSettings/ProjectSettings.asset").Replace("\r", ""));
         }
 
         // The rename in Phase 9 replaces names.en.json only, so sentences must point at names.
