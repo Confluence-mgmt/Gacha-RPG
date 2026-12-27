@@ -68,6 +68,9 @@ public sealed class PhoneFacts(BotPlan plan)
     /// <summary>Those that the plan ended, one after the other.</summary>
     public List<Absence> Absences { get; } = [];
 
+    /// <summary>When the line itself let nothing through for about 3 seconds or more.</summary>
+    public ConcurrentQueue<Hole> Holes { get; } = [];
+
     /// <summary>On purpose: the ticks on the screen when the player said so, and when the server had heard it.</summary>
     public (int Asked, int Answered)? Leaves { get; set; }
 
@@ -172,16 +175,24 @@ public static class Judge
     private const double MostEarly = 0.10;
 
     /// <summary>
-    /// Connections that nobody planned, for each phone and minute of a fight. The line of the bots breaks one when three losses in a row make a hole of more than the 2 seconds after which the server gives a phone up. With
-    /// about 12 messages a second and between 0 and 5% loss that is 720 x 0.05^3 / 4 = 0.02 a minute. Five times that is still a bad line, more is a server that cuts phones off.
+    /// Times that auto takes over because the line lets nothing through for 3 seconds, and the connection stays (<see cref="Deeds.WhileSilent"/>), for each phone and minute of a fight. It needs three losses in a row. With
+    /// about 12 messages a second and between 0 and 5% loss that is 720 x 0.05^3 / 4 = 0.02 a minute. Five times that is still a bad line, more is a server that does not wait.
     /// </summary>
-    public const double MostBreaks = 0.1;
+    public const double MostSilences = 0.1;
+
+    /// <summary>So that a run of a few minutes is not red by bad luck: the 20 rooms of the check have 4 minutes, and there it would be 0 or 1.</summary>
+    private const int SilencesOnce = 5;
 
     /// <summary>
-    /// So that a run of a few minutes is not red by bad luck. The 20 rooms of the check have 4 minutes, and beside them the lobbies and the ways back, which are not in the minutes. On a full machine (30 threads for 4 cores) that was 0 or 1 break a
-    /// run, about one in two runs: more than 2 would then come once in 70 runs, more than 5 once in many thousands. One break for each phone is 60.
+    /// Connections that nobody planned, for each phone and minute of a fight. The server gives a phone up after 10 seconds of silence (T-088; before that it was 2 to 3, and this limit was that of the silences above). The line of
+    /// the bots makes such a hole only with five losses in a row: 0.05^5 of 720 a minute are far below 0.001. The limit leaves room for a busy machine and none for a server that cuts phones off as before: 0.04 with 4 to 5% loss.
     /// </summary>
-    private const int BreaksOnce = 5;
+    public const double MostBreaks = 0.02;
+
+    /// <summary>
+    /// The 20 rooms of the check have 4 minutes, and beside them the lobbies and the ways back, which are not in the minutes. With the limit of 2 seconds that was 0 or 1 break a run on a full machine. One break for each phone is 60.
+    /// </summary>
+    private const int BreaksOnce = 2;
 
     private const int MostNamed = 10;
 
@@ -197,12 +208,13 @@ public static class Judge
         var (clear, refused) = (deeds.Sum(one => one.InTheClear), deeds.Sum(one => one.Refused));
         var breaks = rooms.Sum(room => room.Phones.Sum(phone => phone.Dropped.Count));
         var minutes = rooms.Sum(room => (room.Saved?.Ticks ?? 0) * (double)room.Phones.Count(phone => phone.Seat >= 0)) / (60 * SimInfo.TicksPerSecond);
+        var (silences, mostSilences) = (deeds.Sum(one => one.WhileSilent), SilencesOnce + (MostSilences * minutes));
         var (early, hungUp) = (deeds.Sum(one => one.Early), deeds.Sum(one => one.AfterHangUp));
         return new(
             new(counted.Length > 0 && finished >= LeastFinished * counted.Length, $"{finished} of {counted.Length} rooms finished, {rooms.Count - counted.Length} left out by plan{Named(unfinished)}"),
             new(rooms.Count > 0 && wrong.Length == 0, $"{rooms.Sum(room => room.Phones.Sum(phone => (long)phone.Hashes))} hashes were the same on phone and server, {wrong.Length} things wrong{Named(wrong)}"),
-            new(undone.Length == 0 && refused <= RefusedOnce + (MostRefused * clear) && early <= 1 + (MostEarly * hungUp), $"{refused} of {clear} taps in the clear refused, {RefusedOnce + (MostRefused * clear):F0} are allowed; {deeds.Sum(one => one.Repeated)} sent twice counted once; auto took over {deeds.Sum(one => one.TakenOver)} times after a loss, {early} of them early,"
-                + $" and {deeds.Sum(one => one.TakenOverFromLeaver)} times after leaving, and gave back {deeds.Sum(one => one.Restored)} times; {undone.Length} things wrong{Named(undone)}"),
+            new(undone.Length == 0 && refused <= RefusedOnce + (MostRefused * clear) && early <= 1 + (MostEarly * hungUp) && silences <= mostSilences, $"{refused} of {clear} taps in the clear refused, {RefusedOnce + (MostRefused * clear):F0} are allowed; {deeds.Sum(one => one.Repeated)} sent twice counted once; auto took over {deeds.Sum(one => one.TakenOver)} times after a loss, {early} of them early,"
+                + $" and {deeds.Sum(one => one.TakenOverFromLeaver)} times after leaving, and gave back {deeds.Sum(one => one.Restored)} times; {silences} times in a hole of the line with the connection there, {mostSilences:F0} are allowed; {undone.Length} things wrong{Named(undone)}"),
             new(breaks <= BreaksOnce + (MostBreaks * minutes), $"{breaks} connections broke without a plan in {minutes:F0} minutes of all phones, {BreaksOnce + (MostBreaks * minutes):F0} are allowed"),
             new(unpaid.Count == 0, $"{unpaid.Count} things wrong{string.Concat(unpaid.Take(MostNamed).Select(what => $"\n            {what}"))}"),
             new(left is { Rooms: 0, Phones: 0, Fights: 0, OpenInDatabase: 0, FightersInDatabase: 0, Held: 0, Seen: > 0, Errors: 0 } && (!left.IsWarm || left.Grown <= HeapOnce + (HeapPerRoom * rooms.Count)), left.ToString()),

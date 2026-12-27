@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 
 namespace Game.Client.Tests
@@ -405,13 +407,14 @@ namespace Game.Client.Tests
 
         /// <summary>
         /// Somebody stops the run while it signs in. That ends only the shell of the step, and Unity goes on signing in behind it: it would take the
-        /// licence after it was given back. deaf: it stands still, has the licence already and does not listen. (refused: it ends without one.)
+        /// licence after it was given back. deaf: it stands still, has the licence already and does not listen. refused: it ends
+        /// without one. half: it ends with one and without its file.
         /// </summary>
         [TestCase("")]
         [TestCase("deaf")]
         public void ACancelledSignInIsGivenBack(string how)
         {
-            var run = Cancelled(how).Value;
+            var run = Cancelled[how].Value;
             StringAssert.Contains("licence: return ok\n", run.Shown);
             Assert.AreEqual(how == "deaf" ? "sign-in began, return began, return ended" : "sign-in began, sign-in ended, return began, return ended", run.Order, run.Shown);
             Assert.IsFalse(run.Taken, run.Shown);
@@ -424,18 +427,80 @@ namespace Game.Client.Tests
         [Test]
         public void NothingTakenNothingReturned()
         {
-            var run = Cancelled("refused").Value;
+            var run = Cancelled["refused"].Value;
             Assert.AreEqual("sign-in began, sign-in ended", run.Order, run.Shown);
             StringAssert.Contains("licence: the sign-in ended by itself and took nothing, so there is nothing to give back\n", run.Shown);
+        }
+
+        /// <summary>
+        /// Unity takes the licence first and writes its file after that (run 52014358896). One that ends in between has it, and only its log says so.
+        /// </summary>
+        [Test]
+        public void HalfTakenIsGivenBack()
+        {
+            var run = Cancelled["half"].Value;
+            Assert.AreEqual("sign-in began, sign-in ended, return began, return ended", run.Order, run.Shown);
+            Assert.IsFalse(run.Taken, run.Shown);
+        }
+
+        /// <summary>It stands still, left no file and says nothing: nobody knows whether it has taken one. So it did.</summary>
+        [Test]
+        public void ADeafSignInWithoutAFileIsGivenBack()
+        {
+            var run = Cancelled["deaf, no file"].Value;
+            StringAssert.Contains("licence: a Unity still runs and is ended\n", run.Shown);
+            Assert.AreEqual("sign-in began, return began, return ended", run.Order, run.Shown);
+            Assert.IsFalse(run.Taken, run.Shown);
+        }
+
+        /// <summary>
+        /// The pretend programs are deaf on purpose, and nobody ends them when the tests are cut off: so each ends by itself. "until" and "while" of the
+        /// shell are only for what gets shorter with each round.
+        /// </summary>
+        [Test]
+        public void EveryLoopEnds()
+        {
+            var files = Directory.GetFiles(Path.Combine(ClientFolder.Path, "Dotnet/Tests"), "*.cs");
+            Assert.Greater(files.Length, 5);
+            foreach (var file in files)
+            {
+                var loops = Regex.Matches(File.ReadAllText(file), @"(?:\b|\\n)until +[\[!:$({]|(?:\b|\\n)while +(?:[:!{$]|true\b|\[|sleep\b)(?! +\$# -gt 0 \]).*").Select(m => m.Value);
+                CollectionAssert.IsEmpty(loops, Path.GetFileName(file));
+            }
+        }
+
+        /// <summary>
+        /// The step that draws comes last and can break by itself. What a screen does is proven in the step before, so only a test that makes pictures
+        /// has their category, and each that makes some has it.
+        /// </summary>
+        [Test]
+        public void OnlyPicturesNeedAScreen()
+        {
+            var drawing = 0;
+            foreach (var file in Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*.cs", SearchOption.AllDirectories).Where(f => File.ReadAllText(f).Contains("Captures.")))
+            {
+                var code = CSharpSyntaxTree.ParseText(File.ReadAllText(file), new CSharpParseOptions(preprocessorSymbols: new[] { "UNITY_EDITOR" })).GetRoot();
+                bool Has(MemberDeclarationSyntax one) => one.AttributeLists.ToString().Contains("Category(Captures.Category)");
+                CollectionAssert.IsEmpty(code.DescendantNodes().OfType<TypeDeclarationSyntax>().Where(Has).Select(t => t.Identifier.Text), "the whole class");
+                foreach (var test in code.DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.AttributeLists.ToString().Contains("Test")))
+                {
+                    var draws = Regex.IsMatch(test.ToString(), @"\bCaptures\.(Of|MustDrawWhereAsked)\(");
+                    Assert.AreEqual(draws, Has(test), Path.GetFileName(file) + ": " + test.Identifier.Text);
+                    drawing += draws ? 1 : 0;
+                }
+            }
+            Assert.Greater(drawing, 50, "the test does not find them any more");
         }
 
         /// <summary>What a step prints is public, also what it still prints after it was cut off. LicenceTests has the runs that nobody stops.</summary>
         [TestCase("")]
         [TestCase("deaf")]
         [TestCase("refused")]
+        [TestCase("half")]
+        [TestCase("deaf, no file")]
         public void TheSerialIsNeverPrinted(string how)
         {
-            var shown = Cancelled(how).Value.Shown;
+            var shown = Cancelled[how].Value.Shown;
             StringAssert.Contains("the sign-in still runs", shown);
             foreach (var hidden in new[] { Serial, Serial.Replace("-", ""), Serial[..12], "somebody@example.com", "word-of-nobody" }) StringAssert.DoesNotContain(hidden, shown);
         }
@@ -443,9 +508,8 @@ namespace Game.Client.Tests
         /// <summary>Put together here, so that no text in the repo looks like a serial (R34).</summary>
         private static readonly string Serial = "F4-" + string.Join("-", "AB12", "CD34", "EF56", "GH78", "JK90");
 
-        private static readonly Lazy<(string Shown, string Order, bool Taken)> Slow = new(() => Cancel("")), Deaf = new(() => Cancel("deaf")), Refused = new(() => Cancel("refused"));
-
-        private static Lazy<(string Shown, string Order, bool Taken)> Cancelled(string how) => how == "deaf" ? Deaf : how == "refused" ? Refused : Slow;
+        private static readonly Dictionary<string, Lazy<(string Shown, string Order, bool Taken)>> Cancelled =
+            new[] { "", "deaf", "refused", "half", "deaf, no file" }.ToDictionary(how => how, how => new Lazy<(string Shown, string Order, bool Taken)>(() => Cancel(how)));
 
         /// <summary>
         /// The two steps of the job as GitHub runs them, with a pretend Unity that needs 16 s to sign in and 2 s to give back. Stopped after a second:
@@ -470,7 +534,8 @@ while [ $# -gt 0 ]; do case $1 in -logFile) log=$2;; -returnlicense) what=return
 echo ""$what began"" >> {temp}/order
 echo ""license $all"" > ""$log""
 if [ $what = return ]; then ! pgrep -f '{temp}/unity/Editor/Unity .*-serial' > /dev/null || echo 'a sign-in goes on beside it' >> {temp}/order; sleep 2; rm -f {temp}/taken ""$own""; echo Successfully returned license >> ""$log""
-elif [ '{how}' = deaf ]; then trap '' TERM; touch {temp}/taken ""$own""; while :; do sleep 0.2; done
+elif [[ '{how}' = deaf* ]]; then trap '' TERM; touch {temp}/taken; [ '{how}' != deaf ] || touch ""$own""; for _ in $(seq 300); do sleep 0.2; done
+elif [ '{how}' = half ]; then sleep 16; touch {temp}/taken; echo Successfully activated the entitlement license >> ""$log""
 elif [ '{how}' = refused ]; then sleep 16; echo a code is asked for >> ""$log""
 else sleep 16; touch {temp}/taken ""$own""; echo Successfully activated license >> ""$log""; fi
 echo ""$what ended"" >> {temp}/order
@@ -497,7 +562,7 @@ true
                     ["UNITY_SERIAL"] = Serial,
                     ["UNITY_EMAIL"] = "somebody@example.com",
                     ["UNITY_PASSWORD"] = "word-of-nobody",
-                    ["SIGN_IN_LIMIT"] = how == "deaf" ? "2" : "60",
+                    ["SIGN_IN_LIMIT"] = how.StartsWith("deaf", StringComparison.Ordinal) ? "2" : "60",
                     ["HOME"] = temp + "/home",
                     ["TMPDIR"] = temp + "/tmp",
                 }, temp + "/github.sh");

@@ -10,7 +10,12 @@ here=$(cd "$(dirname "$0")" && pwd)
 . "$here/versions.sh"
 umask 077
 private=$(mktemp -d)
-trap 'rm -rf "$private"' EXIT
+# What the sign-in wrote stays for "return", which must know whether it took a licence, but only while nobody has seen its end. It names the
+# login, so nobody else on this machine can read it, and "return" deletes it. Nothing hands it over: ci/handover.py takes named files only.
+signs_in="$HOME/.unity-sign-in" file="$HOME/.local/share/unity3d/Unity/Unity_lic.ulf"
+trap 'rm -rf "$private"; [ "${1:-}" != return ] || rm -rf "$signs_in"' EXIT
+# In doubt it did take one. Unity says so before it writes the file, so an end in between leaves only the word: run 52014358896.
+took_nothing() { [ ! -e "$file" ] && { [ -e "$signs_in/nothing" ] || { [ -s "$signs_in/log" ] && ! grep -qiE 'successfully activated|activated the entitlement' "$signs_in/log"; }; }; }
 mkdir -p "$HOME/.local/share/unity3d/Unity"
 [ "${1:-}" = take ] || [ "${1:-}" = return ] || { echo "usage: client/ci/licence.sh take | return"; exit 2; }
 # Whoever stops a run while it signs in ends only the shell of that step: Unity goes on behind it and would take the licence after it was given
@@ -21,8 +26,8 @@ wait_for() { for _ in $(seq $(($2 * 5))); do pgrep -f "$1" > /dev/null || return
 if [ "$1" = return ]; then
   if pgrep -f "$unity.*-serial " > /dev/null; then
     echo "licence: the sign-in still runs, so its end comes first"; wait_for "$unity.*-serial " "${SIGN_IN_LIMIT:-60}"
-    # It came to its end and left no licence, so it was refused. Only here is that certain: one that was killed can have taken it without a file.
-    if ! pgrep -f "$unity" > /dev/null && [ ! -e "$HOME/.local/share/unity3d/Unity/Unity_lic.ulf" ]; then
+    # Not when the limit ended the waiting: what still runs can take one any moment.
+    if ! pgrep -f "$unity" > /dev/null && took_nothing; then
       echo "licence: the sign-in ended by itself and took nothing, so there is nothing to give back"; exit 0
     fi
   fi
@@ -32,7 +37,8 @@ if [ "$1" = return ]; then
     pkill -9 -f "$unity" || true; wait_for "$unity" 10
   fi
 fi
-if [ "$1" = return ] && [ "${TAKEN:-}" = failure ] && [ ! -e "$HOME/.local/share/unity3d/Unity/Unity_lic.ulf" ]; then
+# Only when "take" itself saw the end, or never came as far as Unity: then there is no folder.
+if [ "$1" = return ] && [ "${TAKEN:-}" = failure ] && [ ! -e "$file" ] && { [ -e "$signs_in/nothing" ] || [ ! -d "$signs_in" ]; }; then
   echo "licence: Unity refused the sign-in, so there is nothing to give back" # and no second sign-in: too many could lock the account
   exit 0
 fi
@@ -41,9 +47,15 @@ python3 -I "$here/serial.py" "$private/serial" || exit 9
 UNITY_SERIAL=$(cat "$private/serial"); export UNITY_SERIAL # redact.py must know it too
 
 way=(-serial "$UNITY_SERIAL") word=activated; [ "$1" = take ] || { way=(-returnlicense); word=returned; }
-code=0
+code=0 log="$private/log"
+[ "$1" = return ] || { rm -rf "$signs_in"; mkdir "$signs_in"; log="$signs_in/log"; }
 "$UNITY_ROOT/Editor/Unity" -batchmode -nographics -quit "${way[@]}" -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" \
-  -logFile "$private/log" > /dev/null 2>&1 || code=$?
+  -logFile "$log" > /dev/null 2>&1 || code=$?
+if [ "$1" = take ]; then
+  # 129 to 192: somebody ended Unity with a signal, and what it did until then nobody knows. A refusal is 198.
+  if { [ $code -le 128 ] || [ $code -gt 192 ]; } && took_nothing; then : > "$signs_in/nothing"; fi
+  [ ! -f "$log" ] || mv "$log" "$private/log"
+fi
 if [ -f "$private/log" ]; then
   python3 -I "$here/redact.py" < "$private/log" > "$private/shown" || { echo "licence: the filter of the log failed, so nothing is shown"; [ $code != 0 ] || code=1; : > "$private/shown"; }
   grep -iE 'licen|entitle|activat|factor|captcha|locked|returned|error' "$private/shown" | cut -c1-300 | tail -n 40 || true
