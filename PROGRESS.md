@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T05:16Z | T-030: four stills get one more round
+Heartbeat: 2026-12-27T05:16Z | R85: one last gate for light
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -21,7 +21,7 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| (second round by a7b65878f221bd8f3 runs since 03:32Z on 71aed1e, green) T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
+| (REFUSED 71aed1e, round 2, 05:25Z: scratchpad/T-029-review2.md; repair by R85, one last gate for light, since 05:28Z; then a7b65878f221bd8f3 looks only at the gate and point 2) T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | T-030: ten battle stills, PR 150 (draft, f18b38b green). Blind judge 05:20Z: redraw u05 and u15 (look too young), u08 (chain), u01 as a variant for the person to choose; at most 1.20 dollars; pictures of art-src out of the checkouts on GitHub. Then a strict review. Poses move to a rewritten T-031 | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
 | Reference recordings (05:02Z): the person records themselves in the Pixel Art screen of the library (each ability plays alone), many heroes, also from a second account, and sends them here; look only, never in the repo. No tapping by us needed. The reminders were deleted for the connection: set new ones when it is over | orchestrator | - | - | - |
 | T-143 the launch ends at Awakened (first of the long chain of the power plan) since 04:58Z | worker | aeac7570eaa7da7f6 | claude/T-143-launch-awakened | ../Gacha-RPG-T-143 |
@@ -44,7 +44,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-151 |
-| Ruling | R85 |
+| Ruling | R86 |
 | Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
 
 ## Waiting
