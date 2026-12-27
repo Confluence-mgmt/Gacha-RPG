@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T05:26Z | T-076: painted frames too dark, repair running
+Heartbeat: 2026-12-27T05:28Z | T-116: one gap left
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -31,7 +31,7 @@ Enough to pick each one up again after a crash.
 | Unity on main: both repairs merged (PR 146 548b69e, PR 147 0105ffa); the run of 0105ffa is watched since 05:15Z and should be free of PrepareTests and the 42 room faults. May follow: ResumeTests.cs:604 also without a file on the phone, stage s9_9 and StartHash++ | orchestrator | - | - | - |
 | T-082 raid page: PR 146 on main (548b69e); five small points and missing tests go into the fight branch. The rest (PR 149, claude/T-082-raid-fight): a92274ed99fd9785a builds: seven layout faults of the rooms (Unity run 52042476102), follow-ups of the review of 144 (7 s, four tests), RoomScreens to MenuPage.Stands once PR 145 is on main, then the raid with a view that shows a fight run by the server (steps fed by the server, joining in the middle, only own units, hash, end into the room); may change Fight.cs, FightOrder.cs, BattleScreen.cs, OverlayScreen.cs, Tally.cs and ImpactScreen.cs (one line each); fights without an outside source stay the same tick for tick; T-092 never saves a server fight | worker | a92274ed99fd9785a | claude/T-082-raid-page | ../Gacha-RPG-T-082 |
 | T-102 follow-up, one small PR on a new branch claude/T-102-second: the six points in scratchpad/T-102-followups.md (tests for the second start and the log folder, one warning line, install-unity.sh downloads again when the transfer breaks) | worker | a0b7584ba83e5237b, with the next free place | - | - |
-| T-116 (REFUSED faf0876, round 1, by afaf56325992e7d07 04:05Z; repaired at ca21440, green; since 04:57Z afaf56325992e7d07 reads the repairs and a5d404cbf673b891e, fresh, the whole) link an account and get it back on a new phone: server (first of T-103 to T-127) BUILT: PR 143 faf0876 green; strict review: first fresh agent runs since 02:45Z, second with the next free place (they judge: FeatureTests list for SignInService, a secret stored in part goes unnoticed, trigger on logins) | worker | - | claude/T-116-linking | ../Gacha-RPG-T-116 |
+| T-116 (REFUSED faf0876, round 1, by afaf56325992e7d07 04:05Z; ca21440 REFUSED 05:28Z for one gap (a support correction travels with a phone); a556f870c7a4bf320 repairs; a5d404cbf673b891e, fresh, still reads the whole; then afaf56325992e7d07 only the new lines) link an account and get it back on a new phone: server (first of T-103 to T-127) BUILT: PR 143 faf0876 green; strict review: first fresh agent runs since 02:45Z, second with the next free place (they judge: FeatureTests list for SignInService, a secret stored in part goes unnoticed, trigger on logins) | worker | - | claude/T-116-linking | ../Gacha-RPG-T-116 |
 
 ## Order into main
 
