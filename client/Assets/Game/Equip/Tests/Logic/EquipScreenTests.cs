@@ -311,6 +311,58 @@ namespace Game.Equip.Tests
             Assert.That(met, Is.GreaterThan(5));
         }
 
+        /// <summary>
+        /// He wanted to go while a step was with the server, so the page goes back by itself when that is through. Its answer was lost, and he went on
+        /// another way before Retry brought it: that way back is not one of the page in front.
+        /// </summary>
+        [Test]
+        public void ItsBackHitsNoOtherPage()
+        {
+            using var menu = Open();
+            menu.Hold = true;
+            menu.Tap("Auto");
+            menu.Pass(100);
+            while (menu.Server.Calls.Last() != "GetEquipPreview") menu.LetOneCome();
+            for (var i = 0; i < 4; i++) menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            menu.LetOneCome();
+            Assert.IsTrue(menu.Desk.Busy);
+            menu.Tap("Finish");
+            Assert.AreEqual(State.Loading, menu.Part("Finish").State);
+            menu.Hold = false;
+            menu.Pass(1000);
+            Assert.IsInstanceOf<MessagePopUp>(menu.Desk.PopUp);
+            Assert.IsTrue(menu.Desk.Go(new UnitPage(101)));
+            menu.Pass(1000);
+            Assert.IsTrue(menu.Tap("Yes"));
+            menu.Pass(1500);
+            Assert.IsInstanceOf<UnitPage>(menu.Desk.Page);
+            Assert.IsNull(menu.Desk.PopUp);
+            Assert.AreEqual("101.0=301", Worn(menu), "that step counts, and there is no next one");
+            menu.Desk.Back();
+            menu.Pass(1000);
+            Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page);
+            Assert.AreEqual((State.Normal, State.Normal), (menu.Part("Auto").State, menu.Part("Finish").State));
+        }
+
+        /// <summary>The same for one slot: he has gone on before the answer is there.</summary>
+        [Test]
+        public void OneSlotLeavesNoOtherPage()
+        {
+            using var menu = Open();
+            menu.Tap("Slot/0/0");
+            menu.Pass(1000);
+            TapCard(menu, "Lv 5", "blade");
+            menu.Hold = true;
+            menu.Tap("Main");
+            menu.Pass(100);
+            Assert.IsTrue(menu.Desk.Go(new UnitPage(101)));
+            menu.Pass(1000);
+            menu.Hold = false;
+            menu.Pass(1000);
+            Assert.AreEqual("101.0=301", Worn(menu));
+            Assert.IsInstanceOf<UnitPage>(menu.Desk.Page);
+        }
+
         /// <summary>He is back before the answer comes: the page stands there again, and it goes on where he sees it.</summary>
         [Test]
         public void AutoEquipGoesOnWhereItIsSeen()

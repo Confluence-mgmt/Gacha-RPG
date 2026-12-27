@@ -316,6 +316,7 @@ namespace Game.MenuPages.Tests
             menu.Tap("Sure");
             menu.Pass(100);
             if (goes) Assert.IsTrue(menu.Desk.Go("Support"));
+            menu.Pass(1000);
             menu.Hold = false;
             menu.Pass(1500);
             Assert.IsTrue(calls.Deletion.IsRunning);

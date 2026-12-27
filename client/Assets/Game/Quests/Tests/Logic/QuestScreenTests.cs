@@ -279,8 +279,8 @@ namespace Game.Quests.Tests
             Assert.AreEqual(3, _menu.Player.Energy.Points, "crystals are never spent at one tap");
             _menu.Hold = true;
             _menu.Tap("Yes");
-            _menu.Pass(100);
-            _menu.Tap("Close");
+            _menu.Pass(400);
+            Assert.IsTrue(_menu.Tap("Close"));
             Assert.IsTrue(_menu.Desk.PopUp is EnergyPopUp, "it stays until the answer is there");
             _menu.Hold = false;
             _menu.Pass(900);

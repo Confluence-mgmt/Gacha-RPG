@@ -188,8 +188,8 @@ namespace Game.SummonScreens.Tests
             Assert.AreEqual(4, menu.Player.Units.Count, "it asks first");
             menu.Hold = true;
             menu.Tap("Yes");
-            menu.Pass(100);
-            menu.Tap("Close");
+            menu.Pass(400);
+            Assert.IsTrue(menu.Tap("Close"));
             Assert.IsInstanceOf<ChoosePopUp>(menu.Desk.PopUp, "it stays until the bell rings");
             menu.Hold = false;
             menu.Pass(400);
