@@ -55,6 +55,7 @@ namespace Game.Quests
         public override void Tick(float milliseconds)
         {
             QuestFight.TellOfTheOld(Desk, this);
+            QuestPlaces.Scenes?.Invoke(Desk, this, null);
             if (Stages.IsFree(Desk) == _free) return;
             _free = !_free;
             Show();

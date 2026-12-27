@@ -1,0 +1,19 @@
+{
+  "$schema": "schemas/money.schema.json",
+  "rules": { "startOpenMinutes": 60, "waitingOpenHours": 72, "closingAlarmHours": 24 },
+  "offers": [
+    { "id": "crystals_5", "kind": "crystal_pack", "apple": "crystals_5", "google": "crystals_5", "usCents": 199, "random": false, "gives": [{ "kind": "currency", "id": "crystals", "count": 5 }], "firstDouble": true },
+    { "id": "crystals_13", "kind": "crystal_pack", "apple": "crystals_13", "google": "crystals_13", "usCents": 499, "random": false, "gives": [{ "kind": "currency", "id": "crystals", "count": 13 }], "firstDouble": true },
+    { "id": "crystals_27", "kind": "crystal_pack", "apple": "crystals_27", "google": "crystals_27", "usCents": 999, "random": false, "gives": [{ "kind": "currency", "id": "crystals", "count": 27 }], "firstDouble": true },
+    { "id": "crystals_56", "kind": "crystal_pack", "apple": "crystals_56", "google": "crystals_56", "usCents": 1999, "random": false, "gives": [{ "kind": "currency", "id": "crystals", "count": 56 }], "firstDouble": true },
+    { "id": "crystals_145", "kind": "crystal_pack", "apple": "crystals_145", "google": "crystals_145", "usCents": 4999, "random": false, "gives": [{ "kind": "currency", "id": "crystals", "count": 145 }], "firstDouble": true },
+    { "id": "crystals_300", "kind": "crystal_pack", "apple": "crystals_300", "google": "crystals_300", "usCents": 9999, "random": false, "gives": [{ "kind": "currency", "id": "crystals", "count": 300 }], "firstDouble": true },
+    { "id": "pull_1", "kind": "direct_pull", "apple": "pull_1", "google": "pull_1", "usCents": 199, "random": true, "pull": { "count": 1, "worthCrystals": 5 } },
+    { "id": "pull_11", "kind": "direct_pull", "apple": "pull_11", "google": "pull_11", "usCents": 1999, "random": true, "pull": { "count": 11, "worthCrystals": 50 } },
+    { "id": "monthly_card", "kind": "monthly_card", "apple": "monthly_card", "google": "monthly_card", "usCents": 499, "random": false, "gives": [{ "kind": "currency", "id": "crystals", "count": 10 }],
+      "daily": { "crystals": 2, "days": 30 } },
+    { "id": "starter_pack", "kind": "starter_pack", "apple": "starter_pack", "google": "starter_pack", "usCents": 499, "random": false,
+      "gives": [{ "kind": "currency", "id": "crystals", "count": 30 }, { "kind": "material", "id": "xp_big", "count": 10 }, { "kind": "material", "id": "enhance_small", "count": 20 }],
+      "choiceOf": ["u02", "u04", "u05", "u06"] }
+  ]
+}

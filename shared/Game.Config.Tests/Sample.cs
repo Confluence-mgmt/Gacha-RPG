@@ -149,6 +149,15 @@ internal static class Sample
             .With("events", Change(Shipped, "events", e => e["events"] = JArray.Parse("""[{ "id": "ev_01", "closed": "a sample", "stages": [{ "stage": "st_01" }] }]""")).Text("events"))
             .With("arena", Change(Shipped, "arena", a => a["house"] = new JArray(Enumerable.Range(1, 5).Select(i => JToken.Parse(
                 $$"""{ "id": "ho_0{{i}}", "units": [{ "unit": "u_gen", "tier": "star5", "level": 1, "breaks": 0, "items": [null, null, null] }] }""")))).Text("arena"))
+            .With("money", Change(Shipped, "money", m =>
+            {
+                foreach (var good in m["offers"]!.SelectMany(offer => offer["gives"] ?? new JArray()).Where(good => (string?)good["kind"] == "material")) good["id"] = "ma_01";
+                foreach (var offer in m["offers"]!.OfType<JObject>().Where(offer => offer["choiceOf"] != null))
+                {
+                    offer["choiceOf"] = new JArray("u_gen");
+                    ((JArray)offer["gives"]!).Last!.Remove();
+                }
+            }).Text("money"))
             .With("raids", """{ "raids": [{ "id": "ra_01", "stage": "st_01" }] }""")
             .With("regions", Change(Shipped, "regions", r => { r.Remove("ages"); r["regions"] = JArray.Parse("""[{ "id": "de", "paidRandomItems": false }]"""); }).Text("regions"))
             .With("flags", """{ "flags": [{ "id": "fl_01", "on": true }] }""")

@@ -121,6 +121,7 @@ namespace Game.UiKit
                 ring.Share = piece.Share;
                 return;
             }
+            element.style.rotate = new Rotate(Angle.Degrees(piece.Turn));
             if (piece.Cover) return; // it only ever keeps its picture
             var color = _art.Color(piece.Tint);
             Paint(element, piece.Picture, color);
@@ -207,6 +208,7 @@ namespace Game.UiKit
                 return;
             }
             var element = Place(p.Id, p.Box, node.Box);
+            if (p.Turn != 0) element.style.rotate = new Rotate(Angle.Degrees(p.Turn)); // around its middle, where Unity's transform-origin is
             Paint(element, p.Picture, color);
             if (p.Cover) element.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover);
             node.Drawing.Add(element);

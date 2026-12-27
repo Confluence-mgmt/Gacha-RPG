@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Game.Economy;
 
-/// <summary>Crystals that come for money. From spec 11.4, because /config has no packs yet.</summary>
+/// <summary>Crystals that come for money. The same as in config/money.json: MoneyConfigTests.TheEconomyToolBuysTheSame.</summary>
 /// <param name="Day">The first time, counted from 1.</param>
 /// <param name="Every">Again after so many days. 0: once.</param>
 public sealed record Purchase(string What, int Day, int Every, long Crystals)

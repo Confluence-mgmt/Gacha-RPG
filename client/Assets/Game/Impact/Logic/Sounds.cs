@@ -9,6 +9,10 @@ namespace Game.Impact
         /// <summary>The one note that begins a cut-in.</summary>
         Bell,
         Rush, Tear,
+        /// <summary>The portal of the summon opens. No bell in it: a deep rush, then a clear high note.</summary>
+        Portal,
+        /// <summary>The same in short, for a portal that opens after another one or is skipped to.</summary>
+        PortalShort,
     }
 
     /// <summary>One sound to be played now.</summary>
@@ -35,7 +39,10 @@ namespace Game.Impact
     {
         public const int Rate = 24_000;
 
-        private const float Peak = 0.5f, Fade = 0.012f, Swell = 0.0015f;
+        private const float Peak = 0.5f, Fade = 0.012f, Swell = 0.0015f, HighNote = .42f;
+
+        /// <summary>It swells for long, so with the same peak it would be louder than a Break.</summary>
+        private const float PortalPeak = .38f;
 
         public static float[] Make(Sound sound)
         {
@@ -83,8 +90,22 @@ namespace Game.Impact
                     Rope(wave, .02f, ref dice);
                     Noise(wave, 0, .14f, .8f, .7f, ref dice);
                     break;
+                case Sound.Portal:
+                    Noise(wave, 0, .5f, 1.8f, .02f, ref dice);
+                    Rise(wave, 90, 300, .5f, .6f);
+                    Rise(wave, 60, 200, .5f, .5f);
+                    // Whole multiples, so it is glass or air and not metal. It begins with the rings of light.
+                    Partial(wave, HighNote, 1320, .5f, 3.2f);
+                    Partial(wave, HighNote, 2640, .16f, 4.5f);
+                    Partial(wave, HighNote, 3960, .05f, 7);
+                    break;
+                case Sound.PortalShort:
+                    Rise(wave, 90, 260, .22f, .6f);
+                    Partial(wave, .12f, 1320, .5f, 7);
+                    Partial(wave, .12f, 2640, .16f, 9);
+                    break;
             }
-            return Quiet(wave);
+            return Quiet(wave, sound == Sound.Portal ? PortalPeak : Peak);
         }
 
         private static float Seconds(Sound sound) => sound switch
@@ -98,6 +119,8 @@ namespace Game.Impact
             Sound.Bell => .8f,
             Sound.Rush => .28f,
             Sound.Tear => .2f,
+            Sound.Portal => 1.8f,
+            Sound.PortalShort => .6f,
             _ => 0,
         };
 
@@ -150,6 +173,19 @@ namespace Game.Impact
             }
         }
 
+        /// <summary>One tone that climbs and swells, and is gone at the end.</summary>
+        private static void Rise(float[] wave, float from, float to, float seconds, float loud)
+        {
+            var count = (int)(seconds * Rate);
+            double turn = 0;
+            for (var i = 0; i < count && i < wave.Length; i++)
+            {
+                var share = i / (float)count;
+                turn += 2 * Math.PI * (from + (to - from) * share * share) / Rate;
+                wave[i] += loud * (float)(Math.Sin(turn) * Math.Sin(Math.PI * share));
+            }
+        }
+
         /// <summary>It creaks: many small jerks, closer and closer.</summary>
         private static void Rope(float[] wave, float at, ref Dice dice)
         {
@@ -161,12 +197,12 @@ namespace Game.Impact
             }
         }
 
-        private static float[] Quiet(float[] wave)
+        private static float[] Quiet(float[] wave, float peak)
         {
             float most = 1e-6f;
             foreach (var value in wave) most = Math.Max(most, Math.Abs(value));
             var fade = (int)(Fade * Rate);
-            for (var i = 0; i < wave.Length; i++) wave[i] *= Peak / most * Math.Min(1, (wave.Length - 1 - i) / (float)fade);
+            for (var i = 0; i < wave.Length; i++) wave[i] *= peak / most * Math.Min(1, (wave.Length - 1 - i) / (float)fade);
             return wave;
         }
     }
