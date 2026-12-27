@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T01:44Z | T-092 approved
+Heartbeat: 2026-12-27T01:46Z | R71: fighter, tank, healer and witch belong to the first ten
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -42,7 +42,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-128 |
-| Ruling | R71 |
+| Ruling | R72 |
 | Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
 
 ## Waiting
