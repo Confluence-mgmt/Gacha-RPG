@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T01:43Z | Unity compile: fix in PR 142
+Heartbeat: 2026-12-27T01:44Z | T-092 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -23,7 +23,7 @@ Enough to pick each one up again after a crash.
 |---|---|---|---|---|
 | T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); fal.ai key is there since 27 December 01:15Z (25 USD, top-up off; the go: under 20 USD in all, report the cost). Eight designs made (0.48 USD by list price, 54f5195), shown to the person; they look like a western comic, so four heroic versions (1, 2, 4, 5) are made from the budgeted second round, round one refused by the person ("none fits": wants the anime look and archetypes of the reference game, R69), round two better; PICKED: 2b is the style of the game and the heroine of the trial (R70). Now: battle still, then three finishes in the real fight, then the person picks the finish | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
-| T-092 saved taps (PR 137): c697421 repaired, green, T-090 joined; second look by a7762040220918752 runs. If T-029 merges after it: "Game.Effects" into Resume/Tests/Game.Resume.Tests.asmdef and the ImpactShow call in Tests/Logic/ResumeTests.cs | reviewer | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
+| T-092 saved taps (PR 137): c697421 approved, merges right after PR 142. Later: firm test that the last blow is written at once. If T-029 merges after it: "Game.Effects" into Resume/Tests/Game.Resume.Tests.asmdef and the ImpactShow call in Tests/Logic/ResumeTests.cs | orchestrator | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
 | T-101 pages left by going forward (Auto equip) | worker | - | claude/T-101-forward-pages | ../Gacha-RPG-T-101 |
 | T-102 full test of the app: leftovers of T-099 (Unity run 52033097809 of 037f55b: ALL GREEN for the first time, 96 screens, 288 pictures in 857 s) | worker | - | claude/T-102-check-leftovers | ../Gacha-RPG-T-102 |
 | Unity does not compile since PR 136 (missing using in RoomSceneTests): PR 142 fafb0f2, tiny look by a1f56d52bd3acc4ad, merges before everything else; a guard for it goes into T-102 | orchestrator | - | claude/fix-room-scene-using | ../Gacha-RPG-fix |
