@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T19:15Z | PR 175 approved and on its way to main
+Heartbeat: 2026-12-27T19:16Z | Research for the north star of all paid pictures; nothing is bought until it stands
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -14,7 +14,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), but at most four agents until the u
 - R65: more than five pull requests are open, so nothing new starts. First finish and merge, in the order of the handoff, part 3.
 - Main is red since 18:31Z on 27 December: `ArenaStormTests.FightsCrosswise` fails now and then ("Won" never came). Only notes had changed, so the test or the arena is shaky. Repair: `claude/arena-storm-shaky`. Unity on main is red for three known reasons (handoff, part 4). PR 168 and PR 175 cure two, T-169 is the third.
 - Pictures: about 15.66 of 39 dollars spent once `claude/T-158-paid` is on main. Nobody buys before that. Only one branch buys at a time. The other nine heroes wait for the person's yes.
-- The Super Arts picture of Kaeda is refused by the person (R95). A new one waits for their yes to about 3 dollars and for `claude/T-158-paid` on main.
+- The Super Arts picture of Kaeda is refused by the person (R95). The person, 27 December: **no picture is bought until a researched, fixed way of making art stands in the repo** (`docs/ART_NORTH_STAR.md`, being researched; it becomes the page every paid picture follows). They see 37 dollars at fal.ai; our ledger counts more as spent, find out why.
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why: it runs. A new session took over on 27 December, 19:00Z, and is the only orchestrator.
 
