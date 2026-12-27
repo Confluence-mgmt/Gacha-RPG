@@ -39,7 +39,7 @@ namespace Game.RoomScreens.Tests
         {
             foreach (var (name, glass) in PaperMenu.Glasses)
             {
-                using var menu = new PaperMenu(glass, RoomPlaces.All().Concat(ScreenshotTests.Everything().Where(p => p.Id != RoomPlaces.Room && p.Id != RoomPlaces.Join)).ToArray());
+                using var menu = new PaperMenu(glass, RoomPlaces.All().Concat(Quests.Tests.ScreenshotTests.Everything().Where(p => p.Id != RoomPlaces.Room && p.Id != RoomPlaces.Join)).ToArray());
                 _ = new QuestCalls(menu.Player, PaperMenu.Config);
                 menu.Player.Energy.Points = 100;
                 using var rooms = new FakeRooms(menu.Player, PaperMenu.Config) { InGuild = true };
