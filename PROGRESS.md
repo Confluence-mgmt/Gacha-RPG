@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T11:33Z | T-152 merged
+Heartbeat: 2026-12-27T11:46Z | Portal in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -30,7 +30,7 @@ Enough to pick each one up again after a crash.
 | T-139 story scenes that can be skipped, since 11:25Z | worker | a77a67e4e95a92609 | claude/T-139-story-scenes | ../Gacha-RPG-T-139 |
 | T-117 PR 159 REFUSED (round 1) at 2f89746: a remembered child could come round R81; a556f870c7a4bf320 repairs since 11:20Z, round 2 by a762e3a98e00633c7. Migrations: 0027 T-117, 0028 T-150, 0029 T-164, 0030 T-148 | worker | a556f870c7a4bf320 | claude/T-117-account-choice | ../Gacha-RPG-T-117 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
-| PR 163 the four faulty screens merged; Unity run 52095148069 on e28a22d GREEN: all tests, 96 screens, 0 faults (fight still with stand-in figures); ae3b3f273b87c19ae builds T-136, the portal, since 10:00Z (scratchpad/T-076-followups.md) | worker | ae3b3f273b87c19ae | claude/T-136-portal | ../Gacha-RPG-T-076 |
+| T-136 the portal: PR 164 befb9e1, green; review by a42540560cfcfbcbf since 11:50Z; goes in after PR 130 and 157. Builder ae3b3f273b87c19ae free; needs 5 paintings later (3 chapter islands, cloud bank, guild sign), under 1 dollar | reviewer | a42540560cfcfbcbf | claude/T-136-portal | ../Gacha-RPG-T-136 |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
 | T-082 part 3, the arena: PR 157 REFUSED (round 1) at 1e8c1cd: an answer reaches the next player on the same phone, expired fight can stay untold, tests missing; a92274ed99fd9785a repairs since 11:20Z, round 2 by a1f56d52bd3acc4ad | worker | a92274ed99fd9785a | claude/T-082-arena | ../Gacha-RPG-T-082 |
 | T-154 merged. Leftovers for a later ticket: assert `-fsSL` and a 408 case in the install test; guard `ran` in 30-sim.sh and the steps of rules and tools too; server-2 takes 10:47, move a folder to server-3 | orchestrator | - | - | - |
@@ -55,7 +55,7 @@ Collect here, best first, each with its path; one message, no questions that res
 - Rusk before and after (scratchpad/kaeda/rusk_before_after.png), Kaeda A: SENT 07:15Z
 - Kaeda film without blinding (scratchpad/motion/kaeda_proof4.mp4): SENT 07:15Z; ask how it feels; later with real movement
 - Kaeda's three showcases (scratchpad/kaeda/showcase_kaeda.png): SENT 07:30Z; blind judge: right order, 96% sure, 5.5 / 7.5 / 8. Mended Super Arts (showcase_kaeda_2.png, right) SENT 08:10Z. ASK: yes for the other nine?
-- the painted look in the real app (scratchpad/unity_painted.png) SENT 09:50Z
+- the painted look in the real app (scratchpad/unity_painted.png), the arena (arena.png) and the portal (portal.png) SENT
 - cost: about 13.50 of 39 spent at 08:20Z; the other nine 16 to 20 dollars in all (drawings, three showcases each with the better model): fits, about 6 left for giants and effects
 - Kaeda has 22 drawings of her own now (scratchpad/motion/body_sheet_kaeda.png), film 5 with all her attacks (kaeda_proof5_small.mp4, keys5.png) SENT 09:05Z; blind judge: Super Arts 9 for impact, True Arts 8, Attack and Hurt 4 (giant hurts without moving, finishes look alike, orange on orange) -> film 6; weak points in the report: few in-betweens, coat and hair still in a hold, run is one drawing, flicker in the storm of the Super Arts
 - what was merged
