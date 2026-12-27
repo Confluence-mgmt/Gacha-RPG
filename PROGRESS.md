@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T09:14Z | T-138 merged
+Heartbeat: 2026-12-27T09:24Z | T-154 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -32,7 +32,7 @@ Enough to pick each one up again after a crash.
 | Unity run 52081618219 on f766bbe: painted look stands, LFS and cache work; red with the known raid crash (PR 156) and 12 faults on 4 screens. Repair on claude/T-076-four-faults, then T-136 (scratchpad/T-076-followups.md) | worker | ae3b3f273b87c19ae since 09:50Z | claude/T-076-four-faults | - |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
 | T-082: raid page on main (548b69e). Raid fight raid fight merged (PR 149, 727d83c); Unity run on it is watched (look at room-host and TheFightOfTheServerAndTheWayBack); part 3, the arena, by a92274ed99fd9785a since 07:55Z on claude/T-082-arena; after the merge a Unity run must show TheFightOfTheServerAndTheWayBack and the picture room-host. Then part 3, the arena, by a92274ed99fd9785a. Open: a goodbye without a code can leave a lobby joined from another phone (server should say when a seat was taken) | reviewer | a1f56d52bd3acc4ad | claude/T-082-raid-fight | ../Gacha-RPG-T-082 |
-| T-154 the check guards itself, with three missing tests of the Unity scripts | worker | a0b7584ba83e5237b since 09:15Z | claude/T-154-check-guard | ../Gacha-RPG-T-154 |
+| T-154 the check guards itself: PR 160 487f114, green; review by a49aa2dd93fb0d7cf since 10:05Z, then merge | reviewer | a49aa2dd93fb0d7cf | claude/T-154-check-guard | ../Gacha-RPG-T-154 |
 | First frame of the raid fight (crash found by Unity run 52077061389): PR 156 57a5ea6 APPROVED, merges after PR 154, then a Unity run | reviewer | a42540560cfcfbcbf | claude/T-082-first-frame | ../Gacha-RPG-T-082-first-frame |
 
 ## Order into main
