@@ -1,0 +1,255 @@
+using System;
+using System.IO;
+using System.Linq;
+using Game.BattleOverlay;
+using Game.Contracts;
+using Game.Menu;
+using Game.Menu.Tests;
+using Game.Net.Tests;
+using Game.Sim;
+using NUnit.Framework;
+
+namespace Game.ArenaScreens.Tests
+{
+    /// <summary>A fight of the Arena that does not go straight from its start to its medals.</summary>
+    public sealed class ArenaFightTests
+    {
+        private ArenaApp _app = null!;
+
+        [SetUp]
+        public void Open() => _app = new ArenaApp();
+
+        [TearDown]
+        public void Close() => _app.Dispose();
+
+        private ArenaCalls Arena => _app.Arena;
+        private PaperMenu Menu => _app.Menu;
+        private static string Words(string id) => PaperMenu.Words.Text(id);
+
+        /// <summary>From Home into the Arena, where the open fight waits, and on with it.</summary>
+        private void GoOn()
+        {
+            _app.Go();
+            _app.Tap("GoOn");
+            _app.Tap("GoOn");
+            Menu.Pass(EntrancePopUp.StandsMs);
+        }
+
+        [Test]
+        public void AClosedAppGoesOnWhereItStood()
+        {
+            Arena.Health = 60_000;
+            _app.Begin();
+            _app.Fight!.Press(new BattleInput(0, 0, 0, InputAction.Skill));
+            _app.Play(200);
+            var (tick, hash) = (_app.Fight.State.Tick, _app.Fight.Hash);
+            _app.Kill();
+            GoOn();
+            _app.Scene();
+            Assert.AreEqual((tick, hash), (_app.Fight!.State.Tick, _app.Fight.Hash));
+            Assert.IsNotNull(ArenaFights.TallyOf(_app.Fight));
+            _app.ToTheEnd();
+            Assert.AreEqual(Words("arena.won"), Menu.Part("Head").Text);
+            Assert.AreEqual(1, Arena.Started.Count);
+        }
+
+        /// <summary>Closed on the last blow: no scene, straight to what the server says.</summary>
+        [Test]
+        public void AClosedAppAfterTheLastBlow()
+        {
+            _app.Begin();
+            _app.Play(100_000);
+            _app.Kill();
+            GoOn();
+            Assert.IsNull(_app.Order);
+            Assert.IsInstanceOf<ArenaEndPage>(_app.Page);
+            Assert.AreEqual(Words("arena.won"), Menu.Part("Head").Text);
+            _app.Tap(MenuFrame.Main);
+            Assert.IsInstanceOf<ArenaPage>(_app.Page);
+        }
+
+        /// <summary>The start was lost on the way back: this phone has no taps, so it begins at its start.</summary>
+        [Test]
+        public void NoTapsOnThisPhone()
+        {
+            _app.Begin();
+            _app.Recorder!.Dispose();
+            _app.Kill();
+            foreach (var file in _app.Kept) File.Delete(file);
+            GoOn();
+            _app.Scene();
+            Assert.AreEqual(0, _app.Fight!.State.Tick);
+        }
+
+        [Test]
+        public void TapsThatNobodyCanRead()
+        {
+            Arena.Health = 60_000;
+            _app.Begin();
+            _app.Play(100);
+            _app.Kill();
+            File.WriteAllText(_app.Kept.Single(), "no taps");
+            GoOn();
+            Assert.IsNull(_app.Order);
+            Assert.AreEqual(Words("arena.broken"), Menu.Part("Box").Text2);
+        }
+
+        /// <summary>This app would play another fight. It must not begin, and the player may give it up or come back with a newer app.</summary>
+        [Test]
+        public void AnotherGameThanTheServer()
+        {
+            Arena.PlaysAnother = true;
+            _app.Go();
+            _app.Tap("Row/0");
+            _app.Tap(MenuFrame.Main);
+            Menu.Pass(EntrancePopUp.StandsMs);
+            Assert.IsNull(_app.Order);
+            Assert.AreEqual(Words("arena.other_game_about"), Menu.Part("Box").Text2);
+            Assert.IsNotNull(Arena.Fight, "it is still open");
+        }
+
+        /// <summary>Two taps, and the second one says what it costs.</summary>
+        [Test]
+        public void GivingUpIsAsked()
+        {
+            _app.Begin();
+            _app.Kill();
+            _app.Go();
+            _app.Tap("GoOn");
+            _app.Tap("Quit");
+            Assert.AreEqual(Words("arena.quit_about"), Menu.Part("Box").Text2);
+            Assert.IsNotNull(Arena.Fight);
+            _app.Tap("Yes");
+            Assert.IsNull(Arena.Fight);
+            CollectionAssert.IsEmpty(_app.Kept);
+            Assert.IsTrue(Menu.Has("None"));
+        }
+
+        /// <summary>No line at the end. The player goes away, the end waits, and the same request is sent until it is answered. Nothing counts twice.</summary>
+        [Test]
+        public void TheEndWaitsForTheServer()
+        {
+            _app.Begin();
+            Menu.Server.Offline = true;
+            _app.ToTheEnd();
+            Menu.Pass(1000);
+            CollectionAssert.IsEmpty(Arena.Finished);
+            Assert.IsNotEmpty(_app.Kept);
+            Leave();
+            Menu.Server.Offline = false;
+            _app.Tap("Yes"); // the page asks once more
+            _app.Tap("GoOn");
+            Menu.Pass(1000);
+            Assert.IsInstanceOf<ArenaEndPage>(_app.Page);
+            Assert.AreEqual(Words("arena.won"), Menu.Part("Head").Text);
+            Assert.AreEqual(145, Menu.Player.Wallet[ArenaPlaces.Medal]);
+        }
+
+        private void Leave()
+        {
+            for (var i = 0; i < 10 && _app.Page is ArenaEndPage; i++)
+            {
+                if (Menu.Desk.PopUp is MessagePopUp) Menu.Tap("Close");
+                else if (Menu.Has("Later")) Menu.Tap("Later");
+                Menu.Pass(5000);
+            }
+            Assert.IsNotInstanceOf<ArenaEndPage>(_app.Page, string.Join(", ", Menu.Ids));
+        }
+
+        /// <summary>The answer got lost, and asked again the server gives the same one: the medals are there once.</summary>
+        [Test]
+        public void AnAnswerThatWasLost()
+        {
+            _app.Begin();
+            Menu.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            _app.ToTheEnd();
+            Menu.Pass(20_000);
+            Assert.AreEqual(1, Arena.Finished.Count);
+            Assert.AreEqual(145, Menu.Player.Wallet[ArenaPlaces.Medal]);
+            StringAssert.Contains("5", Menu.Part("Got/arena_medal").Text);
+        }
+
+        [Test]
+        public void EveryEndHasItsWords([Values(ArenaResult.Lost, ArenaResult.Differs, ArenaResult.TooLate, ArenaResult.NotCounted)] ArenaResult result)
+        {
+            Arena.Says = result;
+            _app.Begin();
+            _app.ToTheEnd();
+            var id = result == ArenaResult.TooLate ? "too_late" : result == ArenaResult.NotCounted ? "not_counted" : result.ToString().ToLowerInvariant();
+            Assert.AreEqual(Words("arena." + id), Menu.Part("Head").Text);
+            Assert.AreEqual(Words("arena." + id + "_about"), Menu.Part("Words").Text);
+            Assert.IsFalse(Menu.Has("Got/arena_medal"));
+            _app.Tap(MenuFrame.Main);
+            Assert.IsInstanceOf<ArenaPage>(_app.Page);
+        }
+
+        /// <summary>A defeat on this phone is a defeat there, by the same taps.</summary>
+        [Test]
+        public void ADefeat()
+        {
+            (Arena.Health, Arena.Attack) = (10_000_000, 60_000);
+            _app.Begin();
+            _app.ToTheEnd();
+            Assert.IsFalse(Arena.Finished.Single().Won);
+            Assert.AreEqual(Words("arena.lost"), Menu.Part("Head").Text);
+        }
+
+        /// <summary>It ended without this phone, as after its time or on another one.</summary>
+        [Test]
+        public void AFightThatIsOverAlready()
+        {
+            Arena.FinishRefused = ArenaErrorCodes.FightOver;
+            _app.Begin();
+            _app.ToTheEnd();
+            Assert.AreEqual(Words("arena.changed"), Menu.Part("Head").Text);
+            CollectionAssert.IsEmpty(_app.Kept);
+        }
+
+        /// <summary>A fight of the story must not land here, and one of the Arena at nobody else.</summary>
+        [Test]
+        public void EachFightHasItsOwnEnd()
+        {
+            _app.Begin();
+            var order = _app.Order!;
+            var other = new BattleView.FightOrder("s1_1", order.Party, 5);
+            Assert.IsNull(ArenaFights.Ended(other, _app.Fight!, EndPhase.Results));
+            Assert.IsNull(ArenaFights.Began(other, _app.Fight!));
+            Assert.IsTrue(ArenaFights.Ended(order, _app.Fight!, EndPhase.Standing));
+        }
+
+        /// <summary>Ruling R64: nobody is a boss here, so "Boss only" counts as On, and the switch of the fight sends On (it goes by these).</summary>
+        [Test]
+        public void NobodyWaitsForABoss()
+        {
+            _app.Begin();
+            var modes = _app.Fight!.Setup.Players.SelectMany(p => p.Auto.Modes).ToArray();
+            CollectionAssert.IsNotEmpty(modes);
+            Assert.IsFalse(modes.Contains(AutoMode.BossOnly));
+        }
+
+        /// <summary>A scene is loading already. Nobody is locked in behind the teams.</summary>
+        [Test]
+        public void TheSceneDoesNotOpen()
+        {
+            _app.Opens = false;
+            _app.Go();
+            _app.Tap("Row/0");
+            _app.Tap(MenuFrame.Main);
+            Menu.Pass(EntrancePopUp.StandsMs);
+            Assert.IsNull(Menu.Desk.PopUp);
+            Assert.IsInstanceOf<ArenaPage>(_app.Page);
+            Assert.IsTrue(Menu.Has("GoOn"));
+        }
+
+        [Test]
+        public void ATapSkipsTheEntrance()
+        {
+            _app.Go();
+            _app.Tap("Row/0");
+            _app.Tap(MenuFrame.Main, 300);
+            Assert.IsNull(_app.Order);
+            _app.Tap("Anywhere", 0);
+            Assert.IsNotNull(_app.Order);
+        }
+    }
+}
