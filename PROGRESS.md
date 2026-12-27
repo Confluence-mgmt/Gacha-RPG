@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T20:53Z | Unity: 99 pictures without a fault, one red test left (T-169)
+Heartbeat: 2026-12-27T21:09Z | T-140: review 1 approved, gaps are being closed
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,7 +25,7 @@ Running: reviews of PR 170, 174 and 176 (two), builders of T-105, T-156, T-172 (
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-137 | PR 170: repaired at `3a560103`, review 2 (last) | claude/T-137-sharp-figures |
-| T-140 | PR 174: texts written anew, `d58cb020`; review 1 ran on `306ed860`, review 2 must read the difference; put the word Fragment back into scene 1-1; the person reads chapter 1 | claude/T-140-names |
+| T-140 | PR 174: texts written anew, `d58cb020`; review 1 approved `306ed860`; its gaps in tests are being closed, then review 2 reads the difference; the person reads chapter 1 | claude/T-140-names |
 | T-156 | finish, then PR | claude/T-156-ability-times |
 | T-105 | last proofs, then PR, strict review | claude/T-105-purchases |
 | T-164 | PR 176: built at `0db3461c`, strict review 1 | claude/T-164-player-names |
