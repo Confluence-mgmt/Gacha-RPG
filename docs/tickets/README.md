@@ -134,30 +134,38 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-126 | Age signals of the stores | serial | T-109, T-122, T-123 | todo |
 | T-127 | Open the shop | serial | T-112, T-115, T-122, T-123, T-124, T-125, T-126 | todo |
 | T-128 | Words for effects that the fight already knows | serial | T-143 | in flight |
-| T-129 | Effects with a condition | serial | T-128 | todo |
+| T-129 | Effects with a condition | serial | T-128, T-156 | todo |
 | T-130 | Things that happen by themselves | serial | T-129 | todo |
-| T-131 | The burning state | serial | T-130 | todo |
-| T-132 | Faster items | serial | T-131, T-098 | todo |
-| T-133 | Strength that grows | serial | T-132 | todo |
-| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147 | todo |
+| T-131 | The burning state | serial | T-130, T-156 | todo |
+| T-132 | Faster items | serial | T-131, T-098, T-156 | todo |
+| T-133 | Strength that grows | serial | T-132, T-156 | todo |
+| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | todo |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | todo |
 | T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | approved a5ed354c61b086961ea496337513be7daf89a79b |
 | T-139 | Story scenes that can be skipped | parallel | T-138 | todo |
 | T-140 | The first three worlds get their names and lines | serial | T-139 | todo |
-| T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140 | todo |
+| T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140, T-156 | todo |
 | T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140 | todo |
 | T-143 | The launch ends at Awakened | serial | none | merged |
 | T-144 | The banner of one hero | serial | T-133, T-136, T-143 | todo |
 | T-145 | Growth that lasts until the next step | serial | T-134, T-144 | todo |
 | T-146 | The power budget is a file and a check | serial | T-144 | todo |
-| T-147 | Four reference heroes and eight reference fights | serial | T-146 | todo |
+| T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | todo |
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146 | todo |
 | T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147 | todo |
 | T-150 | A way back after a link was taken off | serial | T-116 | todo |
 | T-151 | The check runs in more parts | parallel | none | merged |
-| T-152 | Proof for the art tools that make the figures | parallel | T-030 | todo |
+| T-152 | Proof for the art tools that make the figures | parallel | T-030 | in flight |
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
 | T-154 | The check guards itself | parallel | T-151 | in flight |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | in flight |
+| T-156 | Abilities get the time they need | serial | T-128, T-155 | todo |
+| T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | todo |
+| T-158 | The packer writes sheets, effects and enemy drawings | parallel | T-152, T-155 | todo |
+| T-159 | The body on its path | serial | T-137, T-157, T-158 | todo |
+| T-160 | Painted effects for abilities | serial | T-029, T-157, T-158 | todo |
+| T-161 | Camera, darkness and the dark enemy at a hit | serial | T-029, T-098, T-157 | todo |
+| T-162 | Three showcases, each a step above the last | serial | T-161 | todo |
+| T-163 | The enemy takes part | parallel | T-159 | todo |

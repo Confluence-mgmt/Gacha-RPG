@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T08:58Z | First-frame repair approved
+Heartbeat: 2026-12-27T09:03Z | R92 and T-156 to T-163: how motion comes into the app
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,9 +24,10 @@ Enough to pick each one up again after a crash.
 | (REFUSED 71aed1e, round 2, 05:25Z: scratchpad/T-029-review2.md; repair by R85, one last gate for light, since 05:28Z; then a7b65878f221bd8f3 looks only at the gate and point 2) T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | 16 recordings of the person are in /home/user/gs-reference/abilities (look only, never in the repo; the originals stay on the computer of the person in the folder "Gacha RPG Examples", their word of 06:22Z); a9561d5c033d4040c cuts and measures them. The computer is connected, all reminders were deleted for that: ask whether the connection may end, then set them again | orchestrator | - | - | - |
 | T-138 PR 154 a5ed354 APPROVED, merges after PR 155; then T-136 (with scratchpad/T-076-followups.md) and T-139 | worker | a77a67e4e95a92609 | claude/T-138-summon-once | ../Gacha-RPG-T-138 |
-| T-031, first part: Kaeda's three showcases (R88), PR 155 8eafc7c; APPROVED, merges after PR 151 and 153. Person asked: yes for the other nine? Ideas for them are in art-src/u01/showcase/showcase.md. T-031 and T-034 are to be written anew with this, the score sheets and film 5 | reviewer | adf91148e3456828f | claude/T-031-showcase | ../Gacha-RPG-T-031 |
-| T-155 the way of motion (docs/ABILITIES.md, docs/MOTION.md, tools/motion), then film 6 after the judge | worker | a9561d5c033d4040c since 09:05Z | claude/T-155-motion-way | - |
-| T-128 words for effects that the fight already knows; then T-129 to T-133, T-144, T-146, T-147 by the same builder | worker | aeac7570eaa7da7f6 since 08:50Z | claude/T-128-effect-words | ../Gacha-RPG-T-128 |
+| T-031: the first part, three showcases, is on main (PR 155). The rest (drawings, sheets, packed u01) is written anew after T-155 and T-158. Folders ../Gacha-RPG-T-030 and -T-031 stay while the motion agent reads them | orchestrator | - | - | - |
+| T-155 the way of motion: PR 158, green soon, then review by adf91148e3456828f; the motion agent goes on with film 6 (at most 1 dollar) | worker | a9561d5c033d4040c | claude/T-155-motion-way | - |
+| T-152 proof for the art tools and the purse | worker | a9fd6ff25d2baacf5 since 09:35Z | claude/T-152-art-proof | ../Gacha-RPG-T-152 |
+| T-128 words for effects that the fight already knows; then T-156 (abilities get time, R92, after T-155), then T-129 to T-133, T-144, T-146, T-147 by the same builder | worker | aeac7570eaa7da7f6 since 08:50Z | claude/T-128-effect-words | ../Gacha-RPG-T-128 |
 | T-117 two accounts, one login (server), migration 0027; strict review follows. T-150 gets 0028 | worker | a556f870c7a4bf320 since 08:45Z | claude/T-117-account-choice | ../Gacha-RPG-T-117 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | Unity run on f766bbe (painted look merged, PR 148): expected red with one known test (raid, first frame); watch LFS without a login, the cache, picture step "Join a room". Left over for T-136: scratchpad/T-076-followups.md | orchestrator | - | - | - |
