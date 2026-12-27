@@ -39,6 +39,7 @@ namespace Game.Impact.Tests
             var scale = Small / party.Max(f => fight.Place(layout, f).Height);
             Glass with = new Glass(fight, layout, scale), without = new Glass(fight, layout, scale), black = new Glass(fight, layout, scale);
             var tap = Attacks.Tapping(fight);
+            var isTried = new bool[fight.Figures.Count];
             var hidden = new int[fight.Figures.Count];
             var longest = 0;
             var (most, at, looked, unseen) = (0, 0, 0, 0);
@@ -56,18 +57,20 @@ namespace Game.Impact.Tests
                     with.Save(Attacks.Picture(name + ".ppm"), false);
                     with.Save(Attacks.Picture(name + "-gray.ppm"), true);
                 }
+                var still = Seen(with, without, fight.Figures.Count);
                 foreach (var figure in fight.Figures.Where(f => f.Unit.Present && f.Unit.Alive))
                 {
                     var i = figure.Unit.Index;
                     looked++;
-                    if (!(Seen(black, without, i) is { } gone))
+                    if (!(still[i] is { } share))
                     {
                         unseen++; // he has only just come, or somebody stands before him
                         hidden[i] = 0;
                         continue;
                     }
-                    Assert.Less(gone, StillThere, "somebody painted black counts as gone: " + figure.Id);
-                    hidden[i] = Seen(with, without, i) < StillThere ? hidden[i] + 1 : 0;
+                    if (!isTried[i]) Assert.Less(Seen(black, without, fight.Figures.Count)[i], StillThere, "somebody painted black counts as gone: " + figure.Id);
+                    isTried[i] = true;
+                    hidden[i] = share < StillThere ? hidden[i] + 1 : 0;
                     if (hidden[i] > longest) (longest, _who) = (hidden[i], $"{figure.Id} at {picture / 60f:0.0}");
                 }
             }
@@ -134,19 +137,20 @@ namespace Game.Impact.Tests
         /// How much of a figure looks as it does without effects: the places that are brighter or darker by no more than a fifth of the way from
         /// black to white. Counted as the eye sees it (CIE L*), for to it a dark place that turns black changes as much as a bright one that turns dark.
         /// </summary>
-        private static float? Seen(Glass with, Glass without, int figure)
+        /// <returns>For each figure by its index. Null: too little of it is there to say.</returns>
+        private static float?[] Seen(Glass with, Glass without, int figures)
         {
-            int all = 0, same = 0;
+            int[] all = new int[figures], same = new int[figures];
             for (var y = 0; y < with.Height; y += 2)
                 for (var x = 0; x < with.Width; x += 2)
                 {
-                    if (without.Who[(y * with.Width) + x] != figure) continue;
+                    if (!(without.Who[(y * with.Width) + x] is var who && who >= 0)) continue;
                     var there = Look(without.Gray(x, y));
                     if (there < Limit) continue; // his outline, so dark by itself that nobody could tell
-                    all++;
-                    if (Math.Abs(Look(with.Gray(x, y)) - there) < Limit) same++;
+                    all[who]++;
+                    if (Math.Abs(Look(with.Gray(x, y)) - there) < Limit) same[who]++;
                 }
-            return all < 20 ? (float?)null : same / (float)all;
+            return all.Select((count, i) => count < 20 ? (float?)null : same[i] / (float)count).ToArray();
 
             float Look(float light) => light <= .008856f ? 903.3f * light : (116 * (float)Math.Pow(light, 1 / 3.0)) - 16;
         }

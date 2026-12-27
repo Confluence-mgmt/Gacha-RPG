@@ -203,7 +203,9 @@ namespace Game.BattleView.Tests
         {
             private const int Every = 47;
             private readonly float[] _grounds;
-            private readonly List<double>[] _changes;
+            private readonly double[] _changes; // the last eight of each eye
+            private readonly int[] _count;
+            private readonly (float Black, float Part)[] _before;
             private readonly float[] _lowest, _highest;
             private readonly int[] _way;
             private readonly Dictionary<int, int> _most = new Dictionary<int, int>();
@@ -213,7 +215,7 @@ namespace Game.BattleView.Tests
             {
                 _grounds = grounds;
                 var eyes = _across * _down * grounds.Length;
-                _changes = Enumerable.Range(0, eyes).Select(_ => new List<double>()).ToArray();
+                (_changes, _count, _before) = (new double[eyes * 8], new int[eyes], Enumerable.Repeat((-1f, 0f), _across * _down).ToArray());
                 (_lowest, _highest, _way) = (Enumerable.Repeat(9f, eyes).ToArray(), Enumerable.Repeat(-9f, eyes).ToArray(), new int[eyes]);
                 foreach (var changes in new[] { 2, 6, 7 }) _most[changes] = 0;
             }
@@ -233,6 +235,8 @@ namespace Game.BattleView.Tests
                         black += (cover.Light - black) * cover.Alpha;
                         part *= 1 - cover.Alpha;
                     }
+                    if (_before[i] == (black, part)) continue; // the same light cannot turn
+                    _before[i] = (black, part);
                     for (var g = 0; g < _grounds.Length; g++) isNew |= See((i * _grounds.Length) + g, black + (part * _grounds[g]), now);
                 }
                 if (!isNew) return;
@@ -240,8 +244,8 @@ namespace Game.BattleView.Tests
                     for (var g = 0; g < _grounds.Length; g++)
                     {
                         var many = 0;
-                        for (var i = g; i < _changes.Length; i += _grounds.Length)
-                            if (_changes[i].Count >= most && _changes[i][_changes[i].Count - most] > now - 1) many++;
+                        for (var i = g; i < _count.Length; i += _grounds.Length)
+                            if (_count[i] >= most && _changes[(i * 8) + ((_count[i] - most) % 8)] > now - 1) many++;
                         _most[most] = Math.Max(_most[most], many);
                     }
             }
@@ -253,7 +257,7 @@ namespace Game.BattleView.Tests
                 var isDarker = _way[eye] >= 0 && light <= _highest[eye] - .1f && light < .8f;
                 if (!isBrighter && !isDarker) return false;
                 (_way[eye], _lowest[eye], _highest[eye]) = (isBrighter ? 1 : -1, light, light);
-                _changes[eye].Add(now);
+                _changes[(eye * 8) + (_count[eye]++ % 8)] = now;
                 return true;
             }
         }

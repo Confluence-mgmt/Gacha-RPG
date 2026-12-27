@@ -179,7 +179,7 @@ namespace Game.Impact.Tests
                         var (there, hot) = Read(a.U + ((d.U - a.U) * along), a.V + ((b.V - a.V) * up));
                         if (there <= 0 && hot <= 0) continue;
                         var at = ((row * Width) + column) * 3;
-                        var stays = 1 - Math.Min(1, there * a.Cover);
+                        var stays = 1 - Math.Min(EffectSheet.HidesAtMost, there * a.Cover);
                         Light[at] = (Light[at] * stays) + (a.Red * a.Light * there) + ((a.Red + ((1 - a.Red) * .65f)) * a.Core * hot);
                         Light[at + 1] = (Light[at + 1] * stays) + (a.Green * a.Light * there) + ((a.Green + ((1 - a.Green) * .65f)) * a.Core * hot);
                         Light[at + 2] = (Light[at + 2] * stays) + (a.Blue * a.Light * there) + ((a.Blue + ((1 - a.Blue) * .65f)) * a.Core * hot);

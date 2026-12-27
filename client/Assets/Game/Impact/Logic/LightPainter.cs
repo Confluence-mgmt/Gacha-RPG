@@ -50,7 +50,7 @@ namespace Game.Impact
                     if (column > last || row > lowest) continue;
                     var share = area / map.PlaceArea;
                     var (there, hot) = (shape[EffectAtlas.CoarseMean] * share, shape[EffectAtlas.CoarseMean + 1] * share);
-                    map.Lay(column, row, Math.Min(1, there * quad.Cover), (light * there) + (core * hot));
+                    map.Lay(column, row, Math.Min(EffectSheet.HidesAtMost, there * quad.Cover), (light * there) + (core * hot));
                     continue;
                 }
                 var place = new Place(map, quad.X, quad.Y, quad.Width, quad.Height, quad.Flat, quad.Turn);
@@ -60,7 +60,7 @@ namespace Game.Impact
                         if (!place.Finds(map, column, row, out var u, out var v)) continue;
                         if (quad.IsMirrored) u = Math.Max(0, .99999f - u);
                         var at = (((int)(v * EffectAtlas.Fine) * EffectAtlas.Fine) + (int)(u * EffectAtlas.Fine)) * 2;
-                        if (shape[at] > 0 || shape[at + 1] > 0) map.Lay(column, row, Math.Min(1, shape[at] * quad.Cover), (light * shape[at]) + (core * shape[at + 1]));
+                        if (shape[at] > 0 || shape[at + 1] > 0) map.Lay(column, row, Math.Min(EffectSheet.HidesAtMost, shape[at] * quad.Cover), (light * shape[at]) + (core * shape[at + 1]));
                     }
             }
         }

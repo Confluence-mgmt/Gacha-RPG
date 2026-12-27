@@ -1,5 +1,6 @@
 using System;
 using Game.BattleView;
+using Game.Effects;
 
 namespace Game.Impact
 {
@@ -17,6 +18,9 @@ namespace Game.Impact
 
         /// <summary>The core, where it hits: this part of the field may be brighter, up to white, for so many seconds and then not again for so many.</summary>
         public const float CoreShare = .12f, CoreSeconds = .1f, CoreRests = .3f;
+
+        /// <summary>One shape of an effect, such as the hole of the dark or a stone, hides so much of what is behind it and no more.</summary>
+        public const float HidesAtMost = EffectSheet.HidesAtMost;
 
         /// <summary>From here on it is nearly white: luminance, linear. As gray it is 230 of 255.</summary>
         public const float NearlyWhite = .8f;

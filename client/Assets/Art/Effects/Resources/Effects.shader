@@ -50,10 +50,11 @@ Shader "Game/Effects"
                 return made;
             }
 
+            // .85: EffectSheet.HidesAtMost. A test compares the two.
             half4 Fragment(Point here) : SV_Target
             {
                 half2 shape = tex2D(_MainTex, here.uv).rg;
-                return half4((here.tint.rgb * shape.r) + (here.hot * shape.g), min(1, shape.r * here.cover));
+                return half4((here.tint.rgb * shape.r) + (here.hot * shape.g), min(.85, shape.r * here.cover));
             }
             ENDCG
         }

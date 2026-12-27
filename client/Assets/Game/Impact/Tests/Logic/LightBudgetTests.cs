@@ -216,7 +216,7 @@ namespace Game.Impact.Tests
                                 ref var quad = ref sheet.Quads[q];
                                 if (quad.Layer != EffectLayer.Impact && quad.Layer != EffectLayer.Glow && quad.Layer != EffectLayer.Floor) continue;
                                 var (there, hot) = Attacks.At(quad, x - quad.X, (quad.Y - y) / quad.Flat);
-                                var stays = 1 - Math.Min(1, there * quad.Cover);
+                                var stays = 1 - Math.Min(EffectSheet.HidesAtMost, there * quad.Cover);
                                 black = (black * stays) + (tint * quad.Light * there) + ((tint + ((1 - tint) * .65f)) * quad.Core * hot);
                                 part *= stays;
                             }

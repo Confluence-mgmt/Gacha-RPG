@@ -68,6 +68,7 @@ namespace Game.BattleView
         private readonly double[] _changes = new double[Places * Grounds.Length * TooMany]; // a ring for each eye
         private readonly double[] _usedUntil = new double[Places], _fullUntil = new double[Places]; // six changes within a second, and seven
         private double _now;
+        private bool _isNew; // the picture is another one than the eyes saw last
 
         public LightGate()
         {
@@ -103,7 +104,7 @@ namespace Game.BattleView
         public bool Shows(bool isLeaving = false)
         {
             var isAny = false;
-            for (var i = 0; i < Sheets; i++) isAny |= _isWanted[i] && !(_wanted[i].IsEmpty && _shown[i].IsEmpty);
+            for (var i = 0; i < Sheets; i++) isAny |= _isWanted[i] && !_wanted[i].Is(_shown[i]); // most pictures change nothing
             var fits = !isAny || Fits(isLeaving);
             for (var i = 0; i < Sheets; i++)
             {
@@ -112,16 +113,22 @@ namespace Game.BattleView
                 if (fits) (_shown[i], _wanted[i]) = (_wanted[i], _shown[i]);
             }
             if (!fits) Held++;
+            else _isNew |= isAny;
             return fits;
         }
 
         /// <summary>It is gone from the glass, and nobody could ask: whoever drew it has failed or was taken away.</summary>
-        public void Drop(LightSheet sheet) => _shown[(int)sheet].Clear();
+        public void Drop(LightSheet sheet)
+        {
+            _shown[(int)sheet].Clear();
+            _isNew = true;
+        }
 
         /// <summary>The next picture. What is on the glass now has been seen, and it was seen when it came.</summary>
         public void Pass(float seconds)
         {
-            See();
+            if (_isNew) See();
+            _isNew = false;
             if (seconds > 0) _now += seconds; // also for a time that is no number
         }
 
@@ -246,6 +253,8 @@ namespace Game.BattleView
         public float[] Adds { get; } = new float[LightGate.Places];
         public float[] Stays { get; } = new float[LightGate.Places];
         internal bool IsEmpty { get; private set; }
+
+        internal bool Is(LightMap other) => (IsEmpty && other.IsEmpty) || (Adds.AsSpan().SequenceEqual(other.Adds) && Stays.AsSpan().SequenceEqual(other.Stays));
 
         /// <summary>How large a place is, in units of the canvas.</summary>
         public float Wide => _wide;

@@ -36,6 +36,8 @@ namespace Game.Impact.Tests
         private readonly int _rows;
         private float _wasHit, _wasWord;
         private bool _shone;
+        private Game.BattleOverlay.Sheet? _sheet;
+        private Game.BattleOverlay.Group[] _covering = Array.Empty<Game.BattleOverlay.Group>(), _shining = Array.Empty<Game.BattleOverlay.Group>();
         private int _wereEffects;
 
         /// <param name="ground">How bright the place is, linear: on a bright one the dark is the flash. Null: the placeholder one, which is dark.</param>
@@ -118,17 +120,23 @@ namespace Game.Impact.Tests
             Now += picture;
 
             _laid.Clear();
-            foreach (var group in Desk.Overlay.Sheet.Groups)
+            if (_sheet != Desk.Overlay.Sheet)
+            {
+                _sheet = Desk.Overlay.Sheet;
+                _covering = _sheet.Groups.Where(g => g.Id is "Dark" or "Way" or "End" || g.Id.EndsWith("/Band", StringComparison.Ordinal) || g.Id.EndsWith("/Light", StringComparison.Ordinal)).ToArray();
+                _shining = _sheet.Groups.Where(g => g.Id == "Glow" || g.Id.EndsWith("/Light", StringComparison.Ordinal)).ToArray();
+            }
+            foreach (var group in _covering)
             {
                 if (!group.On || !(group.Alpha > 0)) continue;
                 var isUnder = group.Id == "Dark" || group.Id == "Way";
-                if (!isUnder && group.Id != "End" && !group.Id.EndsWith("/Band", StringComparison.Ordinal) && !group.Id.EndsWith("/Light", StringComparison.Ordinal)) continue;
                 foreach (var mark in group.Marks)
                     if (mark.On && mark.Kind == PieceKind.Picture && (group.Id != "Way" || mark.Id == "Way/Band"))
                         _laid.Add((new Piece { X = mark.Box.X, Y = mark.Box.Y, Width = mark.Box.Width, Height = mark.Box.Height, Tint = mark.Tint }, group.Alpha * mark.Alpha * Desk.Look.Color(mark.Tint).A, !isUnder));
             }
             _over.Clear();
-            _over.AddRange(Show.Over.Where(p => p.Alpha > 0));
+            foreach (var piece in Show.Over)
+                if (piece.Alpha > 0) _over.Add(piece);
             // Everything that lies over the ground takes a part of it away and adds something, so one look is enough for all grounds.
             Look();
             for (var i = 0; i < _places.Count; i++)
@@ -140,9 +148,16 @@ namespace Game.Impact.Tests
                     if (_places[i][g].Turn(_black[i] + (_part[i] * (_grounds[g] ?? Placeholder(_places[i][g].Y)))) is var way && way != 0) _turns[g].Add((i, way, Now));
             }
 
-            var hit = Show.Field.Concat(Show.Over).Where(p => p.Alpha > 0 && p.Tint != "night" && !p.IsGhost && (p.Picture is ImpactPicture.Burst or ImpactPicture.Edge or ImpactPicture.Disc
-                || (p.Width * p.Height > _layout.Width * _layout.FieldHeight / 2 && p.Picture is ImpactPicture.Square or ImpactPicture.Panel))).Select(p => p.Alpha).DefaultIfEmpty(0).Max();
-            var word = Desk.Overlay.Sheet.Groups.Where(g => g.On && (g.Id.EndsWith("/Light", StringComparison.Ordinal) || (g.Id == "Glow" && g.Alpha > .3f))).Select(g => g.Alpha).DefaultIfEmpty(0).Max();
+            float hit = 0, word = 0, screen = Effects.HasScreen ? 1 : 0;
+            foreach (var piece in Show.Field)
+            {
+                if (IsLight(piece)) hit = Math.Max(hit, piece.Alpha);
+                if (piece.Alpha > 0 && piece.Picture == ImpactPicture.Square && piece.Tint != "night") screen += piece.Alpha;
+            }
+            foreach (var piece in _over)
+                if (IsLight(piece)) hit = Math.Max(hit, piece.Alpha);
+            foreach (var group in _shining)
+                if (group.On && (group.Id != "Glow" || group.Alpha > .3f)) word = Math.Max(word, group.Alpha);
             // The light of an element is new when the guard gave it one more.
             if (Effects.Shone != _wereEffects) hit = Math.Max(hit, 1);
             _wereEffects = Effects.Shone;
@@ -152,13 +167,15 @@ namespace Game.Impact.Tests
                 _began.Add((Now, "word"));
                 WordsShone++;
             }
-            var screen = Show.Field.Where(p => p.Tint != "night" && p.Picture == ImpactPicture.Square).Sum(p => p.Alpha) + (Effects.HasScreen ? 1 : 0);
             if (screen > 0 && !_shone) HitsShone++;
             _shone = screen > 0;
             (_wasHit, _wasWord) = (hit, word);
             _began.RemoveAll(b => b.At <= Now - 1);
             if (_began.Count > MostBegan) (MostBegan, WhichBegan) = (_began.Count, string.Join(" ", _began.Select(b => $"{b.Who} {b.At:0.00}")));
         }
+
+        private bool IsLight(in Piece p) => p.Alpha > 0 && !p.IsGhost && p.Tint != "night" && (p.Picture is ImpactPicture.Burst or ImpactPicture.Edge or ImpactPicture.Disc
+            || (p.Width * p.Height > _layout.Width * _layout.FieldHeight / 2 && p.Picture is ImpactPicture.Square or ImpactPicture.Panel));
 
         private float Placeholder(float y) => y > _layout.BandTop - 10 ? .078f : y > _layout.BandTop * .55f ? .058f : .035f;
 
@@ -242,7 +259,7 @@ namespace Game.Impact.Tests
                         var i = (c * _rows) + r;
                         var (there, hot) = Attacks.At(quad, _places[i][0].X - quad.X, (quad.Y - _places[i][0].Y) / quad.Flat, cos, sin);
                         if (there <= 0 && hot <= 0) continue;
-                        var stays = 1 - Math.Min(1, there * quad.Cover);
+                        var stays = 1 - Math.Min(EffectSheet.HidesAtMost, there * quad.Cover);
                         _black[i] = (_black[i] * stays) + (tint * quad.Light * there) + ((tint + ((1 - tint) * .65f)) * quad.Core * hot);
                         _part[i] *= stays;
                     }

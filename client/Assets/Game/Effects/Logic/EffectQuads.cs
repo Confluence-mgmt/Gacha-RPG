@@ -49,6 +49,12 @@ namespace Game.Effects
     {
         public const float UnitsForOne = 100;
 
+        /// <summary>
+        /// No dark and no stone hides all of what is behind it (ruling R87): the edge of a boss still shows through the deepest hole. The shader has
+        /// the same number.
+        /// </summary>
+        public const float HidesAtMost = .85f;
+
         private EffectQuad[] _quads, _before, _spare;
         private int _countBefore, _screensBefore;
 
