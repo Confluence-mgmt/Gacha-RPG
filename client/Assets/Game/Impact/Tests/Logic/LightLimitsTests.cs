@@ -164,6 +164,18 @@ namespace Game.Impact.Tests
             float CoverAt(int x, int y) => (with.Gray(x, y) - without.Gray(x, y)) / (ImpactRows.LightOf("sign") - without.Gray(x, y));
         }
 
+        /// <summary>Whether it is bright or not: what lies over the whole field hides no more than the limit says.</summary>
+        [TestCase(0)]
+        [TestCase(.3f)]
+        [TestCase(1)]
+        public void WhatHidesCountsLikeLight(float light)
+        {
+            var strength = new LightStrength();
+            strength.Map.Lay(LightBox.Everywhere, light, .9f);
+            Assert.AreEqual(.35f / .9f, strength.OverTheField(), .001f);
+            Assert.AreEqual(.35f / .9f, strength.OnTheTargets(), .001f);
+        }
+
         /// <summary>A core may be small enough for the field and still lie over a whole boss. After its moment a third of his box is free of it.</summary>
         [Test]
         public void ACoreNeverStaysOverAWholeBoss()

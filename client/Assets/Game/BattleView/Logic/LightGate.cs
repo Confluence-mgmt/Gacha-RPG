@@ -39,13 +39,14 @@ namespace Game.BattleView
         public const int Columns = 18, Rows = 18, Places = Columns * Rows;
 
         /// <summary>
-        /// Three flashes are six changes, and the seventh begins a fourth one: it never comes. Only a cut-in that leaves may use the sixth: for all
-        /// others that is too many already, so what this coarse picture of the field does not see has room for one more.
+        /// Three flashes are six changes, and the seventh begins a fourth one: it never comes. Only a cut-in that was alone and leaves may use the
+        /// sixth: for all others that is too many already, so what this coarse picture of the field does not see has room for one more.
         /// </summary>
         private const int TooMany = 7;
 
         // Changes that must be free for what comes: its own, its way back, and one that nobody planned. Then one more for what it comes on top of,
-        // for that has to go again too. What only gets less needs the first two, and what leaves for good just its own.
+        // for that has to go again too. What only gets less needs the first two. A cut-in beside which nothing else shone
+        // for a second knows all that comes: it needs none for what nobody planned, and just its own when it leaves for good.
         private const int Leaves = 1, GetsLess = 2, Comes = 3, ComesOnTop = 4;
 
         // A little more than a second: the time of a picture is only known afterwards, and it can come to the glass one or two later.
@@ -67,7 +68,7 @@ namespace Game.BattleView
         private readonly Eye[] _eyes = new Eye[Places * Grounds.Length];
         private readonly double[] _changes = new double[Places * Grounds.Length * TooMany]; // a ring for each eye
         private readonly double[] _usedUntil = new double[Places], _fullUntil = new double[Places]; // six changes within a second, and seven
-        private double _now;
+        private double _now, _otherAt = double.NegativeInfinity; // when something came or went that is no cut-in
         private bool _isNew; // the picture is another one than the eyes saw last
 
         public LightGate()
@@ -100,12 +101,18 @@ namespace Game.BattleView
         /// Everything that was painted since the last question, all of it or nothing. Yes: it must be in this picture. No: what is on the glass
         /// has to stay there as it is, each piece of these sheets.
         /// </summary>
-        /// <param name="isLeaving">Whoever asks is on his way out, also where a piece of it moves over a new place. He needs only this one change.</param>
+        /// <param name="isLeaving">Whoever asks is on his way out, also where a piece of it moves over a new place. He needs only this one change, when nobody else shone beside him.</param>
         public bool Shows(bool isLeaving = false)
         {
             var isAny = false;
             for (var i = 0; i < Sheets; i++) isAny |= _isWanted[i] && !_wanted[i].Is(_shown[i]); // most pictures change nothing
-            var fits = !isAny || Fits(isLeaving);
+            // The dark behind an Arts belongs to its cut-in.
+            var isAlone = _isWanted[(int)LightSheet.CutIn] && _otherAt < _now - Second;
+            var isOther = false;
+            for (var i = 0; i < Sheets; i++) isOther |= i != (int)LightSheet.CutIn && i != (int)LightSheet.Dark && _isWanted[i] && !_wanted[i].Is(_shown[i]);
+            isAlone &= !isOther;
+            var fits = !isAny || Fits(isAlone, isAlone && isLeaving);
+            if (fits && isOther) _otherAt = _now;
             for (var i = 0; i < Sheets; i++)
             {
                 if (!_isWanted[i]) continue;
@@ -154,14 +161,14 @@ namespace Game.BattleView
         /// Whether the places with too many changes stay small together. What only gets less there may use the last change: what comes and could not
         /// go again would stand there until there is room.
         /// </summary>
-        private bool Fits(bool isLeaving)
+        private bool Fits(bool isAlone, bool isLeaving)
         {
             LayTogether();
             var left = (int)(FlashGuard.Area / _shown[0].PlaceArea);
             for (var i = 0; i < Places; i++)
             {
                 var isFull = (isLeaving ? _fullUntil[i] : _usedUntil[i]) > _now;
-                var changes = isLeaving ? Leaves : IsLess(i) ? GetsLess : IsBare(i) ? Comes : ComesOnTop;
+                var changes = isLeaving ? Leaves : IsLess(i) ? GetsLess : isAlone || IsBare(i) ? Comes : ComesOnTop;
                 if (!isFull && (_nextBlack[i] != _black[i] || _nextPart[i] != _part[i]))
                     for (var g = 0; g < Grounds.Length && !isFull; g++)
                     {
