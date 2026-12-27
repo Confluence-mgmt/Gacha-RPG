@@ -398,12 +398,14 @@ namespace Game.UiKit
                 else p.Icon("/Icon", b.Part(16, 16, size, size), e.Icon!, "buttonIcon");
                 left = size + 36;
             }
+            // form words: at the right end stands a sentence, in up to two lines.
             // form button: the right end is free for a button of its own, such as Use, and the row itself takes no taps.
             var right = e.Form == "button" ? 240f : 72f;
             if (e.Form != "button") p.Icon("/Go", b.Part(b.Width - 60, (b.Height - 48) / 2, 48, 48), "next", "faded");
             if (e.Text3 != null)
             {
                 if (e.Form == "button") p.Word("/Value", b.Part(b.Width - 270, 14, 220, 46), e.Text3, "label", "right");
+                else if (e.Form == "words") p.Word("/Value", b.Part(b.Width - right - 220, b.Height / 2 - 45, 220, 90), e.Text3, "label", "right", lines: true);
                 else p.Word("/Value", b.Part(b.Width - right - 220, b.Height / 2 - 30, 220, 60), e.Text3, "number", "right");
                 right += e.Form == "button" ? 0 : 236;
             }

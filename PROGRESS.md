@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-26T23:11Z | T-092 in review
+Heartbeat: 2026-12-27T02:10Z | T-092 merged
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`).
 
 - Phase: 0, running since 2026-12-25
 - Design add-on built into the plan on 2026-12-25. T-025 parked, T-039 and T-040 replace it. T-039 parked on 2026-12-26 (R58), T-076 brings the look back later
-- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place (small follow-ups of T-087: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json; of T-093: `[Check]` found by reflection in every file, conflicts.sh goes on after a branch it cannot try, `--prune`, `core.quotePath=false`): T-098 after T-029, T-096 free, then T-069 after T-088. Whichever of T-029 and T-092 merges second adds "Game.Effects" to Game.Resume.Tests.asmdef (guard, red together) Before 26 April 2027 new events are needed (ticket with the launch dates); economy README says 84% for 438 crystals, it is 83%. T-100 after T-090 and T-092.
+- R65: with more than five pull requests open, nothing new starts; first finish and merge. Then next up, one per free place (small follow-ups of T-087: stones into the mark of a unit, `mostBreaksAtOnce` in growth.json; of T-093: `[Check]` found by reflection in every file, conflicts.sh goes on after a branch it cannot try, `--prune`, `core.quotePath=false`): T-098 after T-029, T-096 free, then T-069 after T-088. Whichever of T-029 and T-092 merges second adds "Game.Effects" to Game.Resume.Tests.asmdef (guard, red together) Before 26 April 2027 new events are needed (ticket with the launch dates); economy README says 84% for 438 crystals, it is 83%. T-100 after T-090 and T-092, T-101 after T-090 and T-099. Word filter later (review of T-096): a harmless word may begin at a big letter; an accented harmless word matches exactly (town, es.txt 25); letter and digit as one run (`HasBadWord`); plural of the French pair in `[inside]`; `NoTextIsSlow`: space + sharp s takes 363,200 steps, give it and `s 5 ` the limit 500,000. T-090 later: a place that hangs for ever keeps the save button off until the app is started again; harness for the Java tests of T-100 in `/tmp/gacha-T-090-reviewer/java`.
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why:
 
@@ -21,14 +21,14 @@ Enough to pick each one up again after a crash.
 
 | Ticket | Role | Agent | Branch | Work folder |
 |---|---|---|---|---|
-| T-029 effects for five elements (PR 130): 4c08bee, green; second blind judge passed (all five named; marks 7, 6, 6, 5, 5: into T-076; docs/style/judge.md), strict review covers up to 4c08bee | reviewer | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
-| T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); paid part waits until the person has time to set up fal.ai: do not ask again, look for the key at check-ins | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
-| T-092 a closed app goes on with the same fight (PR 137): 74ba8d2, green, strict review runs; has the repair of the unsteady arena test (fbf99a5) | reviewer | - | claude/T-092-saved-taps | ../Gacha-RPG-T-092 |
-| T-082 part 1 co-op rooms (PR 136): fb86efb, green, strict review runs. Then part 2 raid with a view that shows a fight run by the server (list in the report: steps fed by the server, joining in the middle, only own units, hash, end into the room), part 3 arena, then strangers and changing the boss in a room | reviewer | - | claude/T-082-raid-arena-rooms | ../Gacha-RPG-T-082 |
-| T-088 raids hold on a bad line (PR 135): a9c1c72, green, 13 broken connections before, 0 now; two strict reviews running (server; bots and judge) | reviewers | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
-| T-099 the full test of the app is green | worker | - | claude/T-099-green-pictures | ../Gacha-RPG-T-099 |
-| T-096 word lists, the last gaps | worker | - | claude/T-096-words | ../Gacha-RPG-T-096 |
-| T-090 the file with the own data reaches the player (PR 138): 36dffd2, green, strict review runs; merges after T-092 | reviewer | - | claude/T-090-hand-over | ../Gacha-RPG-T-090 |
+| T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
+| T-030 Kaeda: brief, eight designs in words, trial prepared (9a12616, first eight pictures 0.48 USD); fal.ai key is there since 27 December 01:15Z (25 USD, top-up off; the go: under 20 USD in all, report the cost). Eight designs made (0.48 USD by list price, 54f5195), shown to the person; they look like a western comic, so four heroic versions (1, 2, 4, 5) are made from the budgeted second round, round one refused by the person ("none fits": wants the anime look and archetypes of the reference game, R69), round two better; PICKED: 2b is the style of the game and the heroine of the trial (R70). Now: battle still, then three finishes in the real fight, then the person picks the finish. Tank drawn anew (key_b3 barrel mace, key_b2_giant spiked ball): answer: keep the man, NO weapon, one massive shield, bare fist (kaeda_b4.jpg is coming); 1.38 of 20 dollars spent | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
+| T-076 painted look of the menus (R72): ae3b3f273b87c19ae builds, at most 4 dollars; first a list of pictures, then one Home picture, then two proposals, then a fresh judge, then the person. T-128 (words for the ten kits, first-ten.md) starts with the next free place. | worker | - | claude/T-076-look | ../Gacha-RPG-T-076 |
+| T-101 pages left by going forward (Auto equip) | worker | - | claude/T-101-forward-pages | ../Gacha-RPG-T-101 |
+| T-102 full test of the app: leftovers of T-099 (Unity run 52033097809 of 037f55b: ALL GREEN for the first time, 96 screens, 288 pictures in 857 s) | worker | - | claude/T-102-check-leftovers | ../Gacha-RPG-T-102 |
+| T-116 link an account and get it back on a new phone: server (first of T-103 to T-127) PR 143 faf0876 open, builder report awaited, then strict review by two fresh agents | worker | - | claude/T-116-linking | ../Gacha-RPG-T-116 |
+| T-082 part 1 (co-op rooms) is on main. a92274ed99fd9785a builds part 2: first the two faults and six tests of the second review, then the raid with a view that shows a fight run by the server (steps fed by the server, joining in the middle, only own units, hash, end into the room); may change Fight.cs, FightOrder.cs, BattleScreen.cs, OverlayScreen.cs (Overlay.cs if needed) AFTER T-092 is on main: tell it then; PR 144 9cda7a9 holds points A to D: reviewer a1f56d52bd3acc4ad with the next free place; part 3 arena, then strangers and changing the boss in a room | worker | - | claude/T-082-raid-view | ../Gacha-RPG-T-082 |
+| T-088 raids hold on a bad line (PR 135): a8c9886 repaired, green, 0 broken connections in 299 min with 4 to 5% loss (13 before); second look by a67d0c0b7c3308067 (server, new: two signs of life) runs; bots APPROVED at a8c9886 (three small gaps of the judge for later: InHole ends at hole.To, compare the number of inputs, test with two slots off); server REFUSED only for two tests (race in ASteadyLineOfOneAndAHalfSecondsIsNeverCut, no test for IsQuiet) and a small seat time; abbd84627ed27c8bf repairs, a67d0c0b7c3308067 looks at the new lines only, then merge, then T-069 | reviewer | - | claude/T-088-bad-lines | ../Gacha-RPG-T-088 |
 
 ## Order into main
 
@@ -40,8 +40,9 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-101 |
-| Ruling | R68 |
+| Ticket | T-136 |
+| Ruling | R74 |
+| Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
 
 ## Waiting
 
@@ -49,7 +50,7 @@ Only the orchestrator hands these out.
 |---|---|
 | T-008 | Apple Developer account and key |
 | T-009 | AWS account, budget approval |
-| T-030 | fal.ai key |
+| T-030 | the person picks one of three finishes (when they are made); later the PixelLab key for way B |
 
 ## Numbers
 

@@ -107,7 +107,7 @@ Purchases, refunds, age and region rules, account link and deletion, admin page.
 
 **Can begin early:** Can start after Phase 4 server work. Needs store accounts for the sandbox.
 
-**Tickets so far:** T-062 (age, regions, export, deletion), T-063 (admin page).
+**Tickets so far:** T-062 (age, regions, export, deletion), T-063 (admin page), T-103 to T-127 (purchases and account links, `docs/PURCHASES_AND_LINKING.md`).
 
 ## Phase 8: Full art and sound
 

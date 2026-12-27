@@ -190,6 +190,7 @@ namespace Game.Boot.Tests
             Assert.AreEqual("Adult", Text("start/age-band.txt"));
             Put("pulls/1.pull");
             Put("result/1.result");
+            Put("taps/1.taps");
             Put("export/my-data.json");
             Put("comfort.json");
             _server.Offline = true;
@@ -244,20 +245,23 @@ namespace Game.Boot.Tests
             Assert.AreEqual(new[]
             {
                 "BootFeature.cs: ", // the folder itself, for the notes of the start and for what follows
+                "EditorOnlyWindow.cs: export", // the account: only in the editor. On a phone the folder comes from the native part: HandOverTests.NobodyElseReads. It says so to AccountPlaces
                 "GameComfort.cs: comfort.json", // the phone: sound and size of letters
                 "GameNet.cs: account.txt", // the account: DeviceAccount.Forget
                 "GameNet.cs: waiting", // the account, also the month of birth until it is answered: WaitingRequests.Drop
                 "ImpactFeature.cs: cut-ins.json", // the phone: which cut-ins were seen, and how they are shown
                 "OverlayScreen.cs: BattleOverlay: ", // the phone: how fast a fight runs
                 "ResultsFeature.cs: result", // the account: the end of a fight that nobody has seen yet, in BootFeature
+                "ResumeFeature.cs: taps", // the account: the taps of a fight that is open. It says so to AccountPlaces
                 "SummonFeature.cs: ", // the account: pulls, in BootFeature
             }, found);
             var boot = File.ReadAllText(Path.Combine(game, "Boot/BootFeature.cs"));
             StringAssert.Contains("\"pulls\"", boot);
             StringAssert.Contains("\"pulls\"", File.ReadAllText(Path.Combine(game, "SummonScreens/Logic/SummonPlaces.cs")));
             StringAssert.Contains("\"result\"", boot);
-            StringAssert.Contains("\"export\"", boot);
-            StringAssert.Contains("\"export\"", File.ReadAllText(Path.Combine(game, "MenuPages/Logic/PersonalDataPage.cs")));
+            StringAssert.Contains("AccountPlaces.All()", boot);
+            StringAssert.Contains("AccountPlaces.Add(\"HandOver\", () => Folder)", File.ReadAllText(Path.Combine(game, "HandOver/HandOverFeature.cs")));
+            StringAssert.Contains("AccountPlaces.Add(\"Resume\", () => Folder)", File.ReadAllText(Path.Combine(game, "Resume/ResumeFeature.cs")));
         }
 
         // Criterion 3
@@ -508,7 +512,7 @@ namespace Game.Boot.Tests
             Assert.AreEqual(StartStep.Offline, flow.Step);
             foreach (var id in new[] { "change", "month-1", "send" }) await flow.TapAgeAsync(id);
             await flow.RunAsync();
-            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Child), (flow.Step, _band));
+            Assert.AreEqual((StartStep.Ready, (PlayerAgeBand?)PlayerAgeBand.Child), (flow.Step, _band));
             var bytes = _server.Arrived.Where(a => a.Call.EndsWith("/AnswerAge", StringComparison.Ordinal)).Select(a => Convert.ToBase64String(a.Bytes)).ToArray();
             Assert.AreEqual((arrived ? 2 : 1, 1), (bytes.Length, bytes.Distinct().Count()));
         }
@@ -537,7 +541,7 @@ namespace Game.Boot.Tests
             _server.Offline = false;
             _steps.Clear();
             await App("1.1").RunAsync();
-            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Child), (_now.Step, _band));
+            Assert.AreEqual((StartStep.Ready, (PlayerAgeBand?)PlayerAgeBand.Child), (_now.Step, _band));
             CollectionAssert.DoesNotContain(_steps, StartStep.AgeQuestion);
             Assert.AreEqual((arrived ? 2 : 1, 1), (Answers().Length, Answers().Select(a => a.RequestId).Distinct().Count()));
             Assert.AreEqual((0, "Child"), (Waiting(), Text("start/age-band.txt")));
@@ -562,7 +566,7 @@ namespace Game.Boot.Tests
             _store.Trouble = SecretState.Lost;
             await App().RunAsync();
             await _now.StartAnewAsync();
-            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Child, 0), (_now.Step, _band, Waiting()));
+            Assert.AreEqual((StartStep.Ready, (PlayerAgeBand?)PlayerAgeBand.Child, 0), (_now.Step, _band, Waiting()));
         }
 
         /// <summary>With the account it goes too, whether the phone knows at once or finds it out later.</summary>
@@ -599,7 +603,7 @@ namespace Game.Boot.Tests
             Assert.AreEqual((StartStep.Trouble, 1), (_now.Step, Waiting()));
             _faultyAnswer = false;
             await _now.RunAsync();
-            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Child, 0), (_now.Step, _band, Waiting()));
+            Assert.AreEqual((StartStep.Ready, (PlayerAgeBand?)PlayerAgeBand.Child, 0), (_now.Step, _band, Waiting()));
         }
 
         /// <summary>The phone is full: the log says that, and nothing of what was typed.</summary>
@@ -643,7 +647,7 @@ namespace Game.Boot.Tests
             foreach (var digit in "1998") await flow.TapAgeAsync("year-" + digit);
             await flow.TapAgeAsync("next");
             await flow.TapAgeAsync("send");
-            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Adult), (flow.Step, _band));
+            Assert.AreEqual((StartStep.Ready, (PlayerAgeBand?)PlayerAgeBand.Adult), (flow.Step, _band));
         }
 
         /// <summary>Deleting and starting again is no way to an older band: the server knows the phone by its key, and says nothing about it.</summary>
@@ -658,7 +662,7 @@ namespace Game.Boot.Tests
             await _now.StartAsync();
             Assert.AreEqual(StartStep.AgeQuestion, _now.Step);
             await AnswerAsync(_now, 5, 1998);
-            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Child), (_now.Step, _band));
+            Assert.AreEqual((StartStep.Ready, (PlayerAgeBand?)PlayerAgeBand.Child), (_now.Step, _band));
         }
 
         /// <summary>With another key the server does not know the phone. The phone still knows the band, and says it.</summary>
@@ -675,7 +679,7 @@ namespace Game.Boot.Tests
             Assert.AreEqual(StartStep.AgeQuestion, _now.Step, "the player chose it, so nobody says that the old account is deleted");
             await AnswerAsync(_now, 5, 1998);
             Assert.AreEqual(PlayerAgeBand.Child, Answers().Last().PhoneSays);
-            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Child), (_now.Step, _band));
+            Assert.AreEqual((StartStep.Ready, (PlayerAgeBand?)PlayerAgeBand.Child), (_now.Step, _band));
         }
 
         /// <summary>
@@ -768,7 +772,7 @@ namespace Game.Boot.Tests
             Assert.AreEqual(StartStep.AgeQuestion, _now.Step);
             CollectionAssert.DoesNotContain(Files(), "pulls/1.pull", "it was the old account's");
             await AnswerAsync(_now, 5, 1998);
-            Assert.AreEqual((PlayerAgeBand.Child, PlayerAgeBand.Child), (_band, Answers().Last().PhoneSays));
+            Assert.AreEqual(((PlayerAgeBand?)PlayerAgeBand.Child, (PlayerAgeBand?)PlayerAgeBand.Child), (_band, Answers().Last().PhoneSays));
             Erase();
             await App().RunAsync();
             Assert.AreEqual(StartStep.NewGame, _now.Step, "the choice counted once");
@@ -801,7 +805,7 @@ namespace Game.Boot.Tests
             await _now.GoOn();
             Assert.AreEqual(StartStep.AgeQuestion, _now.Step);
             await AnswerAsync(_now, 5, 1998);
-            Assert.AreEqual((StartStep.Ready, PlayerAgeBand.Adult), (_now.Step, Answers().Single().PhoneSays));
+            Assert.AreEqual((StartStep.Ready, (PlayerAgeBand?)PlayerAgeBand.Adult), (_now.Step, Answers().Single().PhoneSays));
             Assert.AreNotEqual(old, SignIn.Player);
             Assert.AreEqual(0, Waiting());
         }
@@ -1176,7 +1180,7 @@ namespace Game.Boot.Tests
         {
             SignIn.Leave();
             _connection = _server.Connect(new WaitingRequests(Path.Combine(_folder, "waiting"), version, () => _server.TimeMs + _phoneMs, _reported.Add), () => _server.TimeMs + _phoneMs);
-            var notes = new PhoneNotes(Path.Combine(_folder, "start"), problem => _notesReport(problem), Path.Combine(_folder, "pulls"), Path.Combine(_folder, "result"), Path.Combine(_folder, "export"));
+            var notes = new PhoneNotes(Path.Combine(_folder, "start"), problem => _notesReport(problem), Path.Combine(_folder, "pulls"), Path.Combine(_folder, "result"), Path.Combine(_folder, "taps"), Path.Combine(_folder, "export"));
             var flow = _now = new StartFlow(new DeviceAccount(_store, Path.Combine(_folder, "account.txt"), _ => { }), _connection, _ => { }, notes, () => _server.TimeMs + _phoneMs);
             flow.Changed += () => _steps.Add(flow.Step);
             flow.TellSignIn(() => flow == _now);

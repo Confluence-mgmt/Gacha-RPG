@@ -56,7 +56,8 @@ namespace Game.BattleOverlay
         /// <param name="layout">fight.layout.json.</param>
         /// <param name="width">How wide words are in a role of the look.</param>
         /// <param name="player">Whose cards these are, by BattleInput.PlayerSlot.</param>
-        public Overlay(Fight fight, FightWords words, ScreenLayout layout, Look look, Func<string, string, float> width, string stage, int player = 0)
+        /// <param name="tally">What was counted already, of a fight that goes on in the middle.</param>
+        public Overlay(Fight fight, FightWords words, ScreenLayout layout, Look look, Func<string, string, float> width, string stage, int player = 0, Tally? tally = null)
         {
             Fight = fight;
             Words = words;
@@ -69,7 +70,7 @@ namespace Game.BattleOverlay
             var isSolo = fight.Figures.Where(f => !f.IsEnemy).All(f => f.Unit.Setup.PlayerSlot == player);
             Hands = new Hands(fight, _mine, isSolo);
             Gestures = new Gestures(Under, ColumnAt, Hands);
-            Tally = new Tally(fight);
+            Tally = tally ?? new Tally(fight);
             Hands.Button += Press;
             Hands.Refused += Refuse;
             Hands.Touched += (_, x, y) => Ring(x, y);

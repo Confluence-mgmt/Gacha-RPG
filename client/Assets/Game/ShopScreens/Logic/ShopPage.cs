@@ -32,7 +32,7 @@ namespace Game.ShopScreens
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
-            yield return Make.Part("Head", "panel", "roof", 0, 0, 1080, 321, e => (e.Wide, e.Tint) = (true, "bar"));
+            yield return Make.Part("Head", "art", "roof", 0, 0, 1080, 321, e => (e.Wide, e.Art, e.Tint) = (true, "bar_top", "bar"));
             if (Rooms.Any()) yield return Make.Part(MoreRoom, "second-button", "top", 30, 206, 191, 102, e => (e.Text, e.Role) = (words.Text(TextIds.MoreRoom), "label"));
             var player = Desk.Player;
             foreach (var (id, word, count, y) in new[] { ("Paid", TextIds.Paid, player.CrystalsPaid, 198), ("Free", TextIds.Free, player.CrystalsFree, 253) })
@@ -64,7 +64,7 @@ namespace Game.ShopScreens
             var count = shop.Lines.Length;
             if (count > 1)
             {
-                yield return Arrow(Before + id, 8, 0, "icon_back", y + 199);
+                yield return Arrow(Before + id, 8, 0, "icon_before", y + 199);
                 yield return Arrow(After + id, 1022, 956, "icon_next", y + 199);
                 var step = count <= MostDots ? 34 : 34f * MostDots / count;
                 for (var i = 0; i < count; i++)

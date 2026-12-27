@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Applies the project settings and runs all tests inside Unity. What the first real run proved: client/README.md.
-#   client/ci/unity-tests.sh             the settings, then every test, without any drawing
-#   client/ci/unity-tests.sh pictures    the tests that make pictures of the screens, once more, on a machine that draws: Tests/Captures.cs
+#   client/ci/unity-tests.sh             the settings, then every test but those that make pictures, without any drawing
+#   client/ci/unity-tests.sh pictures    the tests that make pictures of the screens, on a machine that draws: Tests/Captures.cs
 #                                        of the UiKit. They go to client/Build/captures, for ci/pictures.py and ci/handover.py
 # The reports stay in client/Build/tests, for ci/handover.py. The logs do not: they are not public.
 set -euo pipefail
@@ -144,7 +144,7 @@ grep -rlF UNITY_INCLUDE_TESTS --include='*.asmdef' Assets | xargs -r grep -LE '"
 if [ "$what" = pictures ]; then
   screen || { echo "pictures: RED, Unity was not started"; exit 1; }
   # A call that hangs starts only once more: the other tests are done, and the licence waits to go back.
-  draw=(-force-glcore) longest=420 most=1 latest=${UNITY_LATEST:-900} unmade=()
+  draw=(-force-glcore) longest=420 most=1 latest=${UNITY_LATEST:-1620} unmade=()
   export GAME_PICTURES=1
   # And one call for each assembly that has some: with every new screen a single one took longer, until it met its limit.
   while read -r file <&3; do
@@ -171,6 +171,7 @@ run settings 600 -quit -executeMethod Game.Editor.ProjectSetup.Apply || exit 1
 tests EditMode -testPlatform EditMode
 while read -r file <&3; do
   assembly=$(basename "$file" .asmdef)
-  tests "PlayMode-$assembly" -testPlatform PlayMode -assemblyNames "$assembly"
+  # Those that make pictures run where Unity draws. Until run 52004880640 they ran here too, 318 s, only to put up the same screens.
+  tests "PlayMode-$assembly" -testPlatform PlayMode -assemblyNames "$assembly" -testCategory '!Pictures'
 done 3< "$log/assemblies"
 [ "$red" = 0 ] || { echo "unity: RED"; exit 1; }
