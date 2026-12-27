@@ -78,7 +78,7 @@ namespace Game.Impact.Tests
             show.Fit(layout);
             Glass with = new Glass(fight, layout, Scale), without = new Glass(fight, layout, Scale);
             var boss = fight.Figures.First(f => f.IsGiant).Unit.Index;
-            var (worst, white, whiteFor, longest, pictures, brightest) = (1f, 0f, 0f, 0f, 0, 0f);
+            var (worst, gray, white, whiteFor, longest, pictures, brightest) = (1f, 1f, 0f, 0f, 0f, 0, 0f);
             for (var picture = 0; picture < 60 * 5; picture++)
             {
                 if (picture % 75 == 30) show.Strike(StrikeKind.Break, 0, boss, Element.Light);
@@ -92,18 +92,73 @@ namespace Game.Impact.Tests
                 (white, whiteFor) = (Math.Max(white, share), share > .01f ? whiteFor + Stage.Picture : 0);
                 longest = Math.Max(longest, whiteFor);
                 brightest = Math.Max(brightest, show.Field.Where(p => p.Picture == ImpactPicture.Square && p.Tint != "night").Max(p => p.Alpha));
-                if (!(Outline(with, without, boss) is { } contrast)) continue;
-                worst = Math.Min(worst, contrast);
+                if (!(Outline(with, without, boss, 10, true) is { } contrast) || !(Outline(with, without, boss, 5) is { } light)) continue;
+                (worst, gray) = (Math.Min(worst, contrast), Math.Min(gray, light));
                 pictures++;
             }
-            var what = $"at the worst moment {worst:0%} of the outline stands out in {pictures} pictures, nearly white at most {white:0.0%} of the field, for {longest:0.00} s, {brightest:0%} over the whole field";
+            var what = $"at the worst moment {worst:0%} of the outline stands out, {gray:0%} by lightness alone, in {pictures} pictures, nearly white at most {white:0.0%} of the field, for {longest:0.00} s, {brightest:0%} over the whole field";
             TestContext.Out.WriteLine(what);
             Assert.Greater(pictures, 60, what);
             Assert.Greater(brightest, .1f, "a light comes all the same: " + what);
             Assert.LessOrEqual(brightest, LightLimits.OverTheField + .001f, what);
             Assert.LessOrEqual(white, LightLimits.CoreShare, what);
             Assert.LessOrEqual(longest, LightLimits.CoreSeconds + Stage.Picture, what);
+            // His red on the gray ground: by lightness alone an even veil of the 35% that R87 allows takes most of that step (the table is in the README).
+            // So here his color counts too, as for the eye (ruling R91), and there is a floor for whoever sees none.
             Assert.Greater(worst, .6f, what);
+            Assert.GreaterOrEqual(gray, .45f, what);
+        }
+
+        /// <summary>
+        /// A star as large as the core may be, on the boss, that wants to burn for two seconds. After its moment it only glows, then it never lies
+        /// over the whole boss, and it has an end. Measured on the glass: how much of what is behind it goes.
+        /// </summary>
+        [TestCase(300)]
+        [TestCase(480)]
+        [TestCase(700)]
+        public void ACoreHasAnEnd(int size)
+        {
+            var fight = Attacks.AgainstTheBoss(2, setup => setup);
+            var layout = new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli);
+            var shipped = Fights.Config.Impact!;
+            var wild = shipped with { Strikes = shipped.Strikes with { Break = shipped.Strikes.Break with { ScreenBp = 0, EdgeBp = 0, FlashSize = size, FlashMs = 2000, ShakeSize = 0, FreezeMs = 0 } } };
+            var show = new ImpactShow(fight, wild, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
+            show.Fit(layout);
+            Glass with = new Glass(fight, layout, Scale), without = new Glass(fight, layout, Scale);
+            var boss = fight.Figures.First(f => f.IsGiant).Unit.Index;
+            for (var picture = 0; picture < 60; picture++) Next();
+            show.Strike(StrikeKind.Break, 0, boss, Element.Light);
+            var (above, first, glows, covered) = (0f, 0f, 0f, 0f);
+            for (var picture = 0; picture < 100; picture++)
+            {
+                Next();
+                with.Draw(show, null);
+                without.Draw(show, null, true);
+                var covers = Enumerable.Range(0, with.Width * with.Height).Where(i => without.Who[i] == boss).Select(i => CoverAt(i % with.Width, i / with.Width)).OrderBy(c => c).ToArray();
+                // Edges, sparks and splinters: the places of the limits are larger than a pixel. So not the very last one.
+                var most = covers[covers.Length * 97 / 100];
+                if (most > LightLimits.AroundTheCore + .06f) above += Stage.Picture;
+                first = Math.Max(first, most);
+                if (picture < 8) continue;
+                glows = Math.Max(glows, most);
+                covered = Math.Max(covered, covers.Count(c => c > LightLimits.AroundTheCore + .06f) / (float)covers.Length);
+            }
+            var what = $"{size}: at first {first:0%} covered, then {glows:0%}, on {covered:0%} of the boss; {above:0.00} s above {LightLimits.AroundTheCore:0%}";
+            TestContext.Out.WriteLine(what);
+            Assert.Greater(first, LightLimits.CoreGlows, "a moment is allowed: " + what);
+            Assert.Less(glows, LightLimits.CoreGlows + .05f, what);
+            Assert.Less(covered, .85f, what);
+            Assert.LessOrEqual(above, LightLimits.CoreEnds + Stage.Picture, what);
+
+            void Next()
+            {
+                fight.Pass(Stage.Picture);
+                show.Draw(Stage.Picture);
+                while (show.TakeSound(out _)) { }
+            }
+
+            // The star is white: how much of the way to white it is.
+            float CoverAt(int x, int y) => (with.Gray(x, y) - without.Gray(x, y)) / (.88f - without.Gray(x, y));
         }
 
         private static float WhiteOf(Glass glass) =>
@@ -116,10 +171,10 @@ namespace Game.Impact.Tests
                 System.IO.File.ReadAllText(System.IO.Path.Combine(Fights.Project, "client/Assets/Art/Effects/Resources/Effects.shader")));
 
         /// <summary>
-        /// Of the places where the boss ends, and where one could see that without any effect: how many still are lighter or darker than what is
-        /// beside them, by enough for the eye (CIE L*).
+        /// Of the places where the boss ends, and where one could see that without any effect: how many still differ from what is beside them, by
+        /// enough for the eye. By lightness (CIE L*), or by lightness and color together (CIE Lab).
         /// </summary>
-        private static float? Outline(Glass with, Glass without, int boss)
+        private static float? Outline(Glass with, Glass without, int boss, float enough = 10, bool hasColor = false)
         {
             const float limit = 10;
             const int beside = 3;
@@ -133,17 +188,32 @@ namespace Game.Impact.Tests
                         // The step from him to nobody, and then a little away from it on both sides: his body, and not the thin dark line round it,
                         // which is nearly as dark as the ground also without any effect.
                         if (Who(x + right, y + down) != -1 || Who(x + (right * beside), y + (down * beside)) != -1 || Who(x - (right * beside), y - (down * beside)) != boss) continue;
-                        if (Math.Abs(Step(without)) < limit) continue;
+                        if (Step(without, false) < limit) continue;
                         all++;
-                        if (Math.Abs(Step(with)) >= limit) there++;
+                        if (Step(with, hasColor) >= enough) there++;
 
-                        float Step(Glass glass) => Look(glass.Gray(x - (right * beside), y - (down * beside))) - Look(glass.Gray(x + (right * beside), y + (down * beside)));
+                        double Step(Glass glass, bool isColor)
+                        {
+                            var (light, red, yellow) = Lab(glass, x - (right * beside), y - (down * beside));
+                            var (light2, red2, yellow2) = Lab(glass, x + (right * beside), y + (down * beside));
+                            return isColor ? Math.Sqrt(((light - light2) * (light - light2)) + ((red - red2) * (red - red2)) + ((yellow - yellow2) * (yellow - yellow2))) : Math.Abs(light - light2);
+                        }
                     }
                 }
             return all < 20 ? (float?)null : there / (float)all;
 
             int Who(int x, int y) => without.Who[(y * with.Width) + x];
-            float Look(float light) => light <= .008856f ? 903.3f * light : (116 * (float)Math.Pow(light, 1 / 3.0)) - 16;
+        }
+
+        /// <summary>Lightness, green to red, blue to yellow, from linear sRGB (IEC 61966-2-1, white D65).</summary>
+        private static (double, double, double) Lab(Glass glass, int x, int y)
+        {
+            var at = ((y * glass.Width) + x) * 3;
+            double red = Math.Min(1, glass.Light[at]), green = Math.Min(1, glass.Light[at + 1]), blue = Math.Min(1, glass.Light[at + 2]);
+            double across = Bent(((.4124 * red) + (.3576 * green) + (.1805 * blue)) / .9505), up = Bent((.2126 * red) + (.7152 * green) + (.0722 * blue)), deep = Bent(((.0193 * red) + (.1192 * green) + (.9505 * blue)) / 1.089);
+            return ((116 * up) - 16, 500 * (across - up), 200 * (up - deep));
+
+            static double Bent(double value) => value > .008856 ? Math.Pow(value, 1 / 3.0) : (7.787 * value) + (16 / 116.0);
         }
     }
 }

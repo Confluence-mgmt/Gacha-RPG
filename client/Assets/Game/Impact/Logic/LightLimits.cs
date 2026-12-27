@@ -19,8 +19,14 @@ namespace Game.Impact
         /// <summary>The core, where it hits: this part of the field may be brighter, up to white, for so many seconds and then not again for so many.</summary>
         public const float CoreShare = .12f, CoreSeconds = .1f, CoreRests = .3f;
 
-        /// <summary>When its time is over the core still glows, but no brighter than this: a boss behind it can be made out again.</summary>
-        public const float CoreGlows = .6f;
+        /// <summary>
+        /// When that time is over the core still glows, but no stronger than this. Nothing is stronger than around it for more than so many
+        /// seconds in all, of which the last ones let it fade (ruling R91).
+        /// </summary>
+        public const float CoreGlows = .6f, CoreEnds = .5f, CoreFades = .2f;
+
+        /// <summary>And while it glows it never lies over a whole boss: this part of his box has no more than what is around the core.</summary>
+        public const float BossShows = 1 / 3f;
 
         /// <summary>One shape of an effect, such as the hole of the dark or a stone, hides so much of what is behind it and no more.</summary>
         public const float HidesAtMost = EffectSheet.HidesAtMost;
@@ -32,47 +38,68 @@ namespace Game.Impact
     /// <summary>Measures the light of a picture against <see cref="LightLimits"/> and says how much of it may stay.</summary>
     internal sealed class LightStrength
     {
-        private readonly float[] _sorted = new float[LightGate.Places];
-        private float _bright, _dark = LightLimits.CoreRests;
+        private readonly float[] _strong = new float[LightGate.Places], _sorted = new float[LightGate.Places];
+        private float _bright, _core, _rests;
 
         /// <summary>A sheet to paint on, as in the gate.</summary>
         public LightMap Map { get; } = new LightMap();
 
         /// <summary>The share of what lies over the whole field that may stay. 1: all of it.</summary>
-        public float OverTheField()
-        {
-            var most = 0f;
-            for (var i = 0; i < LightGate.Places; i++) most = Math.Max(most, Math.Max(Map.Adds[i], 1 - Map.Stays[i]));
-            return most <= LightLimits.OverTheField ? 1 : LightLimits.OverTheField / most;
-        }
+        public float OverTheField() => Within(Look(), LightLimits.OverTheField);
 
-        /// <summary>The share of what burns on the ones who are hit, when all light is on the map. The core may only be bright for a moment.</summary>
+        /// <summary>The share of what burns on the ones who are hit, when all light is on the map. The core may be more, for a moment.</summary>
         public float OnTheTargets()
         {
-            var most = 0f;
-            for (var i = 0; i < _sorted.Length; i++)
-            {
-                // Gold that is no light at all still hides all that is behind it.
-                _sorted[i] = Math.Max(Map.Adds[i], 1 - Map.Stays[i]);
-                most = Math.Max(most, Map.Adds[i]);
-            }
+            var most = Look();
+            if (most <= LightLimits.AroundTheCore) return 1;
+            Array.Copy(_strong, _sorted, _sorted.Length);
             Array.Sort(_sorted);
-            // The brightest place that is no part of the core any more.
-            var around = _sorted[_sorted.Length - 1 - (int)(LightLimits.CoreShare * LightGate.Places)];
-            var share = around <= LightLimits.AroundTheCore ? 1 : LightLimits.AroundTheCore / around;
-            return MayBeBright || most * share < LightLimits.CoreGlows ? share : Math.Min(share, (LightLimits.CoreGlows - .01f) / most);
+            // The strongest place that is no part of the core any more.
+            var share = Within(_sorted[_sorted.Length - 1 - (int)(LightLimits.CoreShare * LightGate.Places)], LightLimits.AroundTheCore);
+            // A picture that came stays until the next one, so that one counts too.
+            const float next = .02f;
+            if (_bright >= LightLimits.CoreSeconds - next) share = Math.Min(share, Within(most, LightLimits.CoreGlows - .01f));
+            var fades = (_core + next - LightLimits.CoreEnds + LightLimits.CoreFades) / LightLimits.CoreFades;
+            if (fades > 0) share = Math.Min(share, Within(most, ImpactRows.Mix(LightLimits.CoreGlows - .01f, LightLimits.AroundTheCore, Math.Min(1, fades))));
+            return share;
         }
 
-        /// <summary>The picture is as it will be: how long the core was brighter than its glow, and how long not.</summary>
+        /// <summary>The same for the box of a boss.</summary>
+        public float OnABoss(in LightBox box)
+        {
+            if (_core < LightLimits.CoreSeconds - .02f) return 1;
+            var ((left, right), (top, bottom)) = (Map.Across(box.Left, box.Right), Map.Down(box.Top, box.Bottom));
+            var all = 0;
+            for (var row = top; row <= bottom; row++)
+                for (var column = left; column <= right; column++) _sorted[all++] = _strong[(row * LightGate.Columns) + column];
+            if (all == 0) return 1;
+            Array.Sort(_sorted, 0, all);
+            return Within(_sorted[Math.Min(all - 1, (int)(LightLimits.BossShows * all))], LightLimits.AroundTheCore);
+        }
+
+        /// <summary>The picture is as it will be: how long the core is brighter than its glow, how long it is there, and how long there was none.</summary>
         public void Pass(float seconds)
         {
-            var isBright = false;
-            for (var i = 0; i < LightGate.Places; i++) isBright |= Map.Adds[i] >= LightLimits.CoreGlows;
             if (!(seconds > 0)) seconds = 0;
-            (_bright, _dark) = isBright ? (_bright + seconds, 0) : (_dark + seconds >= LightLimits.CoreRests ? 0 : _bright, _dark + seconds);
+            var most = Look();
+            _bright = most >= LightLimits.CoreGlows ? _bright + seconds : _bright;
+            _core = most > LightLimits.AroundTheCore + .001f ? _core + seconds : _core;
+            _rests = most > LightLimits.AroundTheCore + .001f ? 0 : _rests + seconds;
+            if (_rests >= LightLimits.CoreRests) _bright = _core = 0;
         }
 
-        // A bright picture that came stays until the next one, so that one counts too.
-        private bool MayBeBright => _bright < LightLimits.CoreSeconds - .02f;
+        /// <summary>How strong each place is. Gold that is no light at all still hides all that is behind it, so that counts as light does.</summary>
+        private float Look()
+        {
+            var most = 0f;
+            for (var i = 0; i < _strong.Length; i++)
+            {
+                _strong[i] = Math.Max(Map.Adds[i], 1 - Map.Stays[i]);
+                most = Math.Max(most, _strong[i]);
+            }
+            return most;
+        }
+
+        private static float Within(float strong, float limit) => strong <= limit ? 1 : limit / strong;
     }
 }

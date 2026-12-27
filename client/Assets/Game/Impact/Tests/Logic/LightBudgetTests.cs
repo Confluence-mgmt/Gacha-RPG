@@ -359,7 +359,7 @@ namespace Game.Impact.Tests
             for (var i = 0; i < 3; i++) stage.Fight.Flashes.Change();
             Wait(stage.Fight, .8f);
             stage.Next();
-            stage.Show.Call(0, ActionSlot.TrueArts);
+            stage.Show.Call(0, ActionSlot.Arts);
             stage.Rest(.13f);
             Assert.AreEqual(0, stage.Count(ImpactPicture.Panel), "there was no room yet");
             stage.Rest(.25f);
@@ -372,7 +372,7 @@ namespace Game.Impact.Tests
         public void WithoutRoomNothingOfItComes()
         {
             var stage = Calm();
-            stage.Show.Call(0, ActionSlot.TrueArts);
+            stage.Show.Call(0, ActionSlot.Arts);
             for (var i = 0; i < 40; i++)
             {
                 // Full again and again, for whoever asks.
@@ -384,7 +384,7 @@ namespace Game.Impact.Tests
             }
 
             stage = Calm();
-            stage.Show.Call(0, ActionSlot.TrueArts);
+            stage.Show.Call(0, ActionSlot.Arts);
             stage.Rest(.3f);
             Assert.IsTrue(HasBand(stage), "with room it is there");
 

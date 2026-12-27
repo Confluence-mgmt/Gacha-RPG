@@ -592,7 +592,7 @@ namespace Game.Impact
             }
             var map = _strength.Map;
             // Less than the share that is too much: light of many pieces lies over each other. So it may need another round.
-            for (var i = 0; i < 4; i++)
+            for (var i = 0; i < 6; i++)
             {
                 map.Clear();
                 Lay(map, LightSheet.Element);
@@ -602,11 +602,18 @@ namespace Game.Impact
                 Dim(LightSheet.Element, share * .98f);
                 Dim(LightSheet.Flash, share * .98f);
             }
-            for (var i = 0; i < 4; i++)
+            for (var i = 0; i < 8; i++)
             {
                 map.Clear();
                 foreach (var sheet in Lights) Lay(map, sheet);
                 var share = _strength.OnTheTargets();
+                for (var k = 0; k < _fight.Figures.Count && _layout != null; k++)
+                {
+                    var figure = _fight.Figures[k];
+                    if (!figure.IsGiant || !figure.Unit.Present) continue;
+                    var place = _fight.Place(_layout, figure);
+                    share = Math.Min(share, _strength.OnABoss(LightBox.Around(place.X, place.FeetY - (place.Height / 2), place.Width, place.Height)));
+                }
                 if (share == 1) break;
                 foreach (var sheet in Lights) Dim(sheet, share * .98f);
             }
