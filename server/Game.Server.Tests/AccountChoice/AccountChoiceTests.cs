@@ -307,6 +307,25 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
         Assert.DoesNotContain(answers[0].SessionToken, Encoding.Latin1.GetString(stored), StringComparison.Ordinal);
     }
 
+    /// <summary>The first login as a guest and the switch with one secret at the same moment.</summary>
+    [Fact]
+    public async Task ASecretOpensOneAccount()
+    {
+        var (theirs, subject) = await world.LinkedAsync();
+        using var other = theirs;
+        for (var round = 0; round < 10; round++)
+        {
+            using var mine = await world.PlayerAsync();
+            var request = GoOnRequest((await mine.LookAtBothAsync(subject)).ChoiceId);
+            using var stranger = Server.Connect();
+            var login = stranger.Account.Login(new() { RequestId = Guid.NewGuid(), DeviceSecret = request.DeviceSecret }).ResponseAsync;
+            var refused = await Record.ExceptionAsync(async () => await mine.Choices().GoOn(request));
+            var opened = (await login).PlayerId;
+            if (refused == null) Assert.Equal(other.Id, opened);
+            else Assert.Equal((LinkingErrorCodes.SecretTaken, false), (Assert.IsType<RpcException>(refused).Status.Detail, opened == other.Id));
+        }
+    }
+
     [Fact]
     public async Task WarnsAboutBoughtThings()
     {
@@ -363,6 +382,7 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
         using var other = theirs;
         using var child = await world.PlayerAsync(childhood);
         await IsTooYoungAsync(async () => await child.LookAtBothAsync(subject));
+        Assert.Equal(0L, await ChoicesOfAsync(child));
         // Or it became one after it was shown, or the phone says so only then.
         using var guest = await world.PlayerAsync();
         await IsTooYoungAsync(async () => await guest.LookAtBothAsync(subject, says: PlayerAgeBand.Child));
