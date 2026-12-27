@@ -17,7 +17,7 @@ namespace Game.Quests
 
         /// <summary>Where the emblems stand from left to right, one chapter after the other.</summary>
         private static readonly float[] Across = { 400, 690, 420, 650 };
-        private static readonly string[] Icons = { "burn", "lantern", "staff", "guard", "arena", "summon" };
+        private static readonly string[] Icons = { "element_fire", "element_water", "element_earth", "element_light", "element_dark" };
         private static readonly string[] Lands = { "land", "land2", "land3" };
 
         private bool _large;

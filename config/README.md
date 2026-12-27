@@ -190,7 +190,7 @@ one element each weekday and all on the weekend, gold, XP and items every day, 1
 | `contentBp` | one for each level, found with the balance tool: the kits are strong for low levels. It weakens both sides, and the tool makes up for it in the power of the enemies |
 | Health shares, breaks and bodies of the new enemies | those of the first fight, the story bosses with 24,000 break and a big attack of 35% (spec 6.10) |
 | `drops` | XP: half a level band for one unit each win. Gold 500 + 100 for each level, twice as much in one of five. One `eq_worn_...` in one of ten wins, on each tenth stage it is the `mainItem`. Luck slots give half of it |
-| 1-1 | surely XP, a Worn Clapper Spear and a Worn Storm Glass, so that each starter can grow and wear something |
+| 1-1 | surely XP, a Worn Breach Spear and a Worn Storm Glass, so that each starter can grow and wear something |
 | Daily | XP: 2.5 to 2.6 times that of a story stage of its level. Gold: 2.75 times at I, 3.4 at II, 5.6 at III. Items: 8 times the `enhance_small` at I, 16 at II and III, at III with `enhance_large` as well. A Luck slot gives a fifth. Or 3 to 5 materials of the element and `xp_...` of it |
 | Starters | `u01`, `u02`, `u04`. **For now:** the five units there are are all Awakened ones (ruling R79). The spec wants others |
 | `freeSummon` | the five units with the same chance. An Awakened one is pulled as 5 stars. **For now**, for the same reason |
@@ -235,7 +235,7 @@ Abilities of items take 30 to 40 s, the healing one gives 25%.
 
 | Where | What |
 |---|---|
-| `ba_equipment_01` | always open, half of the 5-star ones are the Clapper Spear, one 4-star in 11 is sure. Without the Yoke Hammer, which only the Fire Giant gives |
+| `ba_equipment_01` | always open, half of the 5-star ones are the Breach Spear, one 4-star in 11 is sure. Without the Yoke Hammer, which only the Fire Giant gives |
 | the five `eq_polished_...` | 4-star copies of our own items with 80% (spec 8), so that the chance of 20% for four stars gives something |
 | Cooldown of the spear and the glass | 30 s, the shortest that the spec allows. It was 20 s |
 | `bosses.orbMs` | 3.1 s for the Fire Giant, 2.5 s for the bosses of the story (all had 2.9 s). With the longer cooldowns of the items too many teams lost to the giant, and the bosses of the story never got to a second big attack. Measured with the balance tool: 90% of the giant's fights are won on auto, 95% by hand. Dawn Herald 6.5 s (6.4 s before abilities got longer, T-156: a unit in the middle of its Arts stunned him too late, and 87% by hand were left of 95%) |
@@ -246,7 +246,7 @@ Abilities of items take 30 to 40 s, the healing one gives 25%.
 | `sh_arena` | 5 souls for 200 medals (10 times a month), whetstones 250 (one of each a month), large seeds 100 (5 of each a month) |
 | `sh_guild` | 5 souls for 100 marks (twice a week), whetstones 150 (one of each a week), 5 `enhance_large` for 50 (5 times a week) |
 | `sh_supplies` | 50 places for units or items for 3 crystals, at most 1,000 more of each |
-| the eight events and their shops | 14 days each, two a month without a gap, one of its currency for each point of energy. All lines with a stock cost 5,200 together, about 370 energy a day. The Bell Market also sells a Bond Stone, so there it is 6,000 and about 430. After the last one the crystals of a free player fall: `tools/economy/README.md` |
+| the eight events and their shops | 14 days each, two a month without a gap, one of its currency for each point of energy. All lines with a stock cost 5,200 together, about 370 energy a day. The War Market also sells a Bond Stone, so there it is 6,000 and about 430. After the last one the crystals of a free player fall: `tools/economy/README.md` |
 | `leftoverGold`, last line | 50 gold for one left over, 100 gold for one in the shop |
 | `goldWorthPerEnergy` | 100. 1-1 gives 144 |
 | `mostAtOnce`, `unitLuck` | 100 pieces in one purchase, a bought unit has 1 Luck |

@@ -142,10 +142,10 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | merged |
-| T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | review |
+| T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | approved 3a560103db06cb8a66a01715e0324a4a1c9f72d2 |
 | T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | merged |
 | T-139 | Story scenes that can be skipped | parallel | T-138 | merged |
-| T-140 | The first three worlds get their names and lines | serial | T-139 | review |
+| T-140 | The first three worlds get their names and lines | serial | T-139 | merged |
 | T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140, T-156 | todo |
 | T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140 | todo |
 | T-143 | The launch ends at Awakened | serial | none | merged |
@@ -174,7 +174,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153 | todo |
 | T-167 | The check is short again | serial | T-029 | merged |
 | T-168 | Support ends a login on the admin page | parallel | T-150 | todo |
-| T-169 | The summon runs from the tab to the result in Unity | serial | T-167 | in flight |
+| T-169 | The summon runs from the tab to the result in Unity | serial | T-167 | review |
 | T-170 | The picture tool refuses what the north star forbids | serial | T-158 | todo |
 | T-171 | The mannequin: we pose the body before a model paints | parallel | none | review |
 | T-172 | The judges of pictures pass an exam | parallel | none | in flight |

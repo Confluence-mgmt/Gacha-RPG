@@ -171,7 +171,7 @@ namespace Game.BattleOverlay
     /// <summary>Element, name and bar over the head of every enemy but a giant, which has only its strip.</summary>
     public sealed class EnemyTag
     {
-        private const float Wide = 270, High = 62, Over = 10, Sign = 44, BarWide = 140;
+        private const float Wide = 282, High = 62, Over = 10, Sign = 44, BarWide = 140;
 
         private readonly Mark _fill;
 
@@ -179,7 +179,7 @@ namespace Game.BattleOverlay
         {
             Figure = figure;
             Group = sheet.Add("Enemy " + figure.Unit.Index, new Box(0, 0, Wide, High));
-            Group.Word("/Name", new Box(Sign + 6, 0, Wide - Sign - 6, 40), "small", "left", words.NameOf(figure.Id));
+            Group.Word("/Name", new Box(Sign + 6, 0, Wide - Sign - 6, 40), "small", "left", words.ShortNameOf(figure.Id));
             var bar = new Box(Sign - 2, 42, BarWide, 18);
             Group.Picture("/Bar", bar, "bar", "edge", "box");
             _fill = Group.Picture("/Bar/Fill", bar.Grown(-3), "bar_fill", "danger");

@@ -52,7 +52,7 @@ namespace Game.Equip.Tests
             for (var i = 1; i < 4; i++) Assert.Less(menu.Place(i == 2 ? "Free/2" : "Member/" + i).X, 270f * i + 20);
             Assert.Less(menu.Place("Member/0").X, menu.Place("Member/1").X);
             Assert.Less(menu.Place("Member/1").X, menu.Place("Member/3").X);
-            Assert.AreEqual("Worn Clapper Spear", menu.Part("Slot/0/0").Text);
+            Assert.AreEqual("Worn Breach Spear", menu.Part("Slot/0/0").Text);
             Assert.AreEqual("Up to 4 stars", menu.Part("Slot/0/1").Text);
             Assert.AreEqual("horn", menu.Part("Slot/0/1").Icon, "what goes in is a picture, not only a color");
             Assert.AreEqual("+24", menu.Part("Value/0/1/Worn").Text, "ATK of what it wears");
@@ -63,7 +63,7 @@ namespace Game.Equip.Tests
             menu.Pass(500);
             Assert.AreEqual("101.0=301 101.1=309 101.2=307 102.0=304 102.1=305 102.2=311 104.0=303", Worn(menu), "the best that is free and fits, from the first slot on");
             Assert.AreEqual(7, Count(menu, "Equip"), "a second tap does nothing more");
-            Assert.AreEqual("Clapper Spear", menu.Part("Slot/0/0").Text);
+            Assert.AreEqual("Breach Spear", menu.Part("Slot/0/0").Text);
             Assert.IsNull(menu.Part("Reset").Tint);
 
             // Once more: there is nothing better.
@@ -109,7 +109,7 @@ namespace Game.Equip.Tests
             Assert.AreEqual("101.0=303 104.0=301", Worn(menu));
             Assert.AreEqual(1, Count(menu, "Equip"));
             Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page);
-            Assert.AreEqual("Clapper Spear", menu.Part("Slot/0/0").Text);
+            Assert.AreEqual("Breach Spear", menu.Part("Slot/0/0").Text);
 
             // Another unit wears the better one: that is a question, and Reset gives it back to its owner.
             menu.Tap("Slot/0/0");
@@ -714,7 +714,7 @@ namespace Game.Equip.Tests
             menu.Pass(1000);
             Assert.AreEqual("101.0=301", Worn(menu));
             Assert.IsInstanceOf<ColumnsPage>(menu.Desk.Page);
-            Assert.AreEqual("Clapper Spear", menu.Part("Slot/0/0").Text);
+            Assert.AreEqual("Breach Spear", menu.Part("Slot/0/0").Text);
         }
 
         /// <summary>The tab: where the units have theirs, and every way behind it opens.</summary>
