@@ -389,11 +389,11 @@
   },
   "hit": {
    "length": 1.5,
-   "start": 0.0,
+   "start": 0.54,
    "tail": 1.5,
    "hits": [],
    "body": [
-    {"at": 0.0, "pose": "idle", "way": 0.0, "up": 0.0, "go": 0.0},
+    {"at": 0.54, "pose": "idle", "way": 0.0, "up": 0.0, "go": 0.0},
     {"at": 0.55, "pose": "hurt", "way": 0.0536, "up": 0.0, "go": 0.1},
     {"at": 0.92, "pose": "press", "way": 0.0357, "up": 0.0, "go": 0.0},
     {"at": 1.08, "pose": "haul", "way": 0.0357, "up": 0.0, "go": 0.05},
@@ -436,11 +436,11 @@
   },
   "ko": {
    "length": 3.0,
-   "start": 0.0,
+   "start": 0.44,
    "tail": 3.0,
    "hits": [],
    "body": [
-    {"at": 0.0, "pose": "idle", "way": 0.0, "up": 0.0, "go": 0.0},
+    {"at": 0.44, "pose": "idle", "way": 0.0, "up": 0.0, "go": 0.0},
     {"at": 0.45, "pose": "hurt", "way": 0.1429, "up": 0.0, "go": 0.12},
     {"at": 0.8, "pose": "kneel", "way": 0.0714, "up": 0.0, "go": 0.0, "shade": 1.2},
     {"at": 1.72, "pose": "lying", "way": 0.3571, "up": 0.0, "go": 0.0, "punch": 0.8, "shade": 1.7}

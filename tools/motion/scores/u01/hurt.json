@@ -1,6 +1,7 @@
 {
  "ability": "Hurt",
  "length": 1.5,
+ "start": 0.54,
  "body": [
   {
    "at": 0,

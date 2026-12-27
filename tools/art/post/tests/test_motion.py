@@ -193,6 +193,47 @@ class Motion(unittest.TestCase):
         bad("do not follow one another", arts(hits=[{"at": 2, "cut": 0}, {"at": 1, "cut": 0}]))
         self.refused("no score sheet", motion.write, "u01", self.dir / "nowhere")
 
+    def test_an_ability_without_hits_says_when_it_gives(self):
+        """A pure heal or shield. The sheet names the second at which the sim brings it (R92)."""
+        glow = {"at": 1.95, "what": "ring", "from": "hero", "x": .8, "y": .1, "for": .5}
+        def heal(name="arts", **more):
+            s = {k: v for k, v in FILM["arts"].items() if k in ("ability", "name", "length", "body", "showcase", "rules")}
+            return self.sheets(**{name: {**s, "effects": [{**glow, "gives": True}], "gives": 2.0, **more}})
+        act = lambda folder: json.loads(motion.write("u01", folder))["actions"]["arts"]
+        a = act(heal())
+        self.assertEqual(([], 2.0, 2.5), (a["hits"], a["gives"], a["tail"]))
+        self.assertEqual(True, a["effects"][0]["gives"])
+        self.assertNotIn("hit", a["effects"][0])
+        self.assertEqual(0, act(heal(gives=0, effects=[]))["gives"])
+        self.assertFalse([k for k, v in self.doc["actions"].items() if "gives" in v], "whoever strikes gives with the last hit")
+
+        bad = lambda words, folder: self.refused(words, motion.write, "u01", folder)
+        bad("u01 arts: .*no hits.*gives", heal(gives=None))
+        bad("not a second", heal(gives=True))
+        bad("not a second", heal(gives="2"))
+        bad("between its start and its end", heal(start=2.1))
+        bad("between its start and its end", heal(gives=9))
+        bad("ends sooner than .5 s after", heal(gives=3.5, effects=[]))
+        bad("before it gives", heal(effects=[{**glow, "at": 1.9, "gives": True}]))
+        bad("there are 0", heal(effects=[{**glow, "gives": True, "hit": 0}]))
+        bad("only an ability without hits", self.sheets(arts={**FILM["arts"], "gives": 2.0}))
+        bad("only an ability without hits", self.sheets(win={**FILM["win"], "gives": 1.0}))
+        bad("only an ability gives", self.sheets(win={**FILM["win"], "effects": [{**glow, "at": 1.0, "gives": True}]}))
+
+    def test_whoever_is_struck_flinches_at_once(self):
+        """The sim says "struck" or "fallen" at the moment of the blow. What the film shows before it is the enemy's wind-up."""
+        for film, name in (("hurt", "hit"), ("fall", "ko")):
+            a = self.doc["actions"][name]
+            flinch = next(b["at"] for b in a["body"] if b["pose"] == "hurt")
+            self.assertTrue(0 <= flinch - a["start"] <= .02, name)
+            self.assertEqual(len(FILM[film]["effects"]), len(a["effects"]), "the burst is still there")
+        self.assertEqual([], motion.warnings("u01"))
+        late = self.sheets(hurt={k: v for k, v in FILM["hurt"].items() if k != "start"}, fall={**FILM["fall"], "start": .2})
+        said = motion.warnings("u01", late)
+        self.assertEqual(2, len(said))
+        self.assertRegex(said[0], r"u01 hurt: .*still for 0\.55 s.*start.* 0\.54")
+        self.assertRegex(said[1], r"u01 fall: .*still for 0\.25 s.*start.* 0\.44")
+
     def test_the_run_to_the_enemy_is_left_out(self):
         for name in ("basic", "skill"):
             a = self.doc["actions"][name]
