@@ -48,5 +48,44 @@
     "head/head-oval": 0.4,
     "head/head-fat-decr": 0.3,
     "head/head-age-decr": 0.4
+  },
+  "dress": {
+    "coat": true,
+    "plate": "L",
+    "hair": {
+      "length": 3.4,
+      "wind": [
+        [
+          0,
+          -1,
+          -0.1
+        ],
+        [
+          0,
+          -1,
+          0
+        ]
+      ],
+      "locks": 170,
+      "lock": 0.3,
+      "wave": 0.15,
+      "curls": 2.4,
+      "parting": 0.3
+    },
+    "weapon": {
+      "grip": [
+        1.1,
+        1.15
+      ],
+      "blade": [
+        1.75,
+        0.42,
+        11.0
+      ],
+      "bands": [
+        0.42,
+        0.68
+      ]
+    }
   }
 }

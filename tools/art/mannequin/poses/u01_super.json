@@ -1,59 +1,59 @@
 {
  "hero": "u01",
  "step": "Super Arts",
- "action": "lifts the burning blade over everything for the last blow",
+ "action": "raises the blade of fire like a tower for the last blow",
  "feeling": "calm, merciless",
  "gaze": "us",
  "camera": {
   "look": [
-   0,
-   4.4,
+   -0.4,
+   4.2,
    0
   ],
-  "wide": 17,
+  "wide": 13.5,
   "lens": 85,
-  "below": 12,
-  "roll": -5
+  "below": 10,
+  "roll": 4
  },
  "hips": {
-  "turn": -16,
+  "turn": 20,
   "lean": -6,
-  "side": -4
+  "side": -8
  },
  "chest": {
-  "turn": 30,
-  "lean": -12,
-  "side": 4
+  "turn": -44,
+  "lean": -6,
+  "side": 10
  },
  "head": {
-  "turn": 0,
-  "lean": 14,
-  "side": -6
+  "turn": 2,
+  "lean": 10,
+  "side": -8
  },
  "shoulders": {
   "L": {
-   "up": 22,
-   "front": 4
+   "up": 6,
+   "front": 20
   },
   "R": {
-   "up": 24,
-   "front": 4
+   "up": 12,
+   "front": -4
   }
  },
  "weapon": {
   "at": [
-   0.7,
-   3.6,
-   0.9
+   -2.0,
+   0.6,
+   1.9
   ],
   "points": [
-   -0.72,
-   0.69,
+   -0.25,
+   0.96,
    -0.12
   ],
   "flat": [
-   0,
    0.2,
+   0,
    1
   ]
  },
@@ -61,26 +61,26 @@
   "R": {
    "job": "shaft",
    "along": 0.5,
-   "elbow": 120
+   "elbow": 50
   },
   "L": {
    "job": "shaft",
    "along": -0.5,
-   "elbow": 120
+   "elbow": 40
   }
  },
  "legs": {
   "R": {
-   "front": 14,
-   "out": 20,
-   "turn": 20,
-   "knee": 18
-  },
-  "L": {
    "front": 0,
    "out": 18,
-   "turn": 18,
-   "knee": 4
+   "turn": 20,
+   "knee": 6
+  },
+  "L": {
+   "front": 16,
+   "out": 20,
+   "turn": 20,
+   "knee": 24
   }
  },
  "cut": "thigh"

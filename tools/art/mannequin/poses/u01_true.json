@@ -10,29 +10,29 @@
  ],
  "camera": {
   "look": [
-   -1.6,
-   2.6,
+   -1.9,
+   3.0,
    0
   ],
-  "wide": 14.5,
+  "wide": 13,
   "lens": 85,
   "below": 6,
-  "roll": -8
+  "roll": -10
  },
  "hips": {
-  "turn": 30,
-  "lean": -4,
-  "side": 10
+  "turn": 34,
+  "lean": -8,
+  "side": 12
  },
  "chest": {
-  "turn": -62,
-  "lean": 12,
-  "side": -2
+  "turn": -70,
+  "lean": 10,
+  "side": 4
  },
  "head": {
   "turn": -36,
-  "lean": 6,
-  "side": 8
+  "lean": 8,
+  "side": 2
  },
  "shoulders": {
   "L": {
@@ -40,20 +40,20 @@
    "front": 18
   },
   "R": {
-   "up": 6,
-   "front": 4
+   "up": 2,
+   "front": 5
   }
  },
  "weapon": {
   "at": [
-   -1.5,
-   -2.7,
+   -1.86,
+   -2.05,
    2.9
   ],
   "points": [
-   -0.72,
-   0.69,
-   0.05
+   -0.802,
+   0.594,
+   0.029
   ],
   "flat": [
    0.1,
@@ -65,7 +65,7 @@
   "R": {
    "job": "shaft",
    "along": 0.5,
-   "elbow": 40
+   "elbow": 30
   },
   "L": {
    "job": "shaft",
