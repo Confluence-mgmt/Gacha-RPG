@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T12:39Z | R92: effects land with the last hit; T-156 widened
+Heartbeat: 2026-12-27T12:44Z | T-167 may change the list of parts
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress

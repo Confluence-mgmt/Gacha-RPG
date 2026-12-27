@@ -8,7 +8,7 @@
 
 **Borrows:** The list of slowest tests that each part prints
 
-**Owns:** `.github/workflows/check.yml`, `scripts/check.d/`, `scripts/tests/test_check_parts.py`, `client/Assets/Game/Impact/Tests/Logic/`, `client/Dotnet/Tests/UnityJobTests.cs`
+**Owns:** `.github/workflows/check.yml`, `scripts/check.sh` (the lines that name the parts), `scripts/check.d/`, `scripts/tests/test_check_parts.py`, `client/Assets/Game/Impact/Tests/Logic/`, `client/Dotnet/Tests/UnityJobTests.cs`
 
 **Stays out of:** what a test proves: no test is skipped, no limit widened, no case or seed dropped without a proof that another catches the same break
 
