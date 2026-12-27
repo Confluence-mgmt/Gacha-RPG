@@ -142,7 +142,8 @@ namespace Game.RoomScreens
                 yield return Make.Part("Remove/" + number, "icon-button", "top", x + Wide - 70, 392, 64, 64, e =>
                 {
                     (e.Form, e.Icon, e.Tint) = ("round", "close", "danger");
-                    e.HitNumbers = new[] { x + Wide - 114, 362, 124, 124 };
+                    // It ends where the glass does. Its corner of the card is his: a tap on the card itself does nothing, and this one asks first.
+                    e.HitNumbers = new[] { x + Wide - 119, 362, 124, 124 };
                 });
         }
 

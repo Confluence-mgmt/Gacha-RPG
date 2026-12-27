@@ -39,6 +39,12 @@ namespace Game.RoomScreens.Tests
         [UnityTest, Category(Captures.Category)]
         public IEnumerator RoomPicture() => Captures.Of("room", () => Open(null, "Join", "Row/0", "Sign/2"));
 
+        /// <summary>The player is the host: a cross on each of the others.</summary>
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator HostPicture() => Captures.Of("room-host", () => Open(room => room.Go(room.Seats[0]), "Join", "Row/0", "Sign/2", "Remove/3"), exceptions: TheCross);
+
+        private const string TheCross = "[{\"check\": \"tap\", \"id\": \"Unit/*\", \"with\": \"Remove/*\", \"reason\": \"the card takes no tap, and the cross asks first\"}]";
+
         [UnityTest, Category(Captures.Category)]
         public IEnumerator StickersPicture() => Captures.Of("room-stickers", () => Open(null, "Join", "Row/0", "Say/stickers", "Phrase/11"));
 

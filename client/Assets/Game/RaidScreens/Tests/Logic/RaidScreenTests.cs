@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Menu;
 using Game.Menu.Tests;
+using Game.Net.Tests;
 using Game.Quests;
 using Game.Quests.Tests;
 using Game.RoomScreens;
@@ -147,9 +150,20 @@ namespace Game.RaidScreens.Tests
                 Assert.AreEqual("off", _menu.Part(id).Tint);
                 Tap(id);
                 Assert.IsInstanceOf<RaidPage>(_menu.Desk.Page);
-                Assert.IsTrue(_menu.Has("Close"), id);
+                Assert.AreEqual(PaperMenu.Words.Text("refused.progress_feature_locked"), _menu.Part("Box").Text2, id);
                 Tap("Close");
             }
+
+            // What the menus know about it is more, and stands there instead.
+            _menu.Player.Progress.Unlocks = new[] { new UnlockInfo { What = Unlock.WeeklyRaid, Rank = 60 } };
+            _menu.Desk.Go(MenuFrame.Home);
+            _menu.Pass(1000);
+            _menu.Desk.Refresh();
+            _menu.Pass(1000);
+            Go();
+            Tap("Start");
+            StringAssert.Contains("60", _menu.Part("Box").Text2);
+            Tap("Close");
             CollectionAssert.IsEmpty(_menu.Faults);
         }
 
@@ -222,21 +236,113 @@ namespace Game.RaidScreens.Tests
             Tap("Rewards");
             StringAssert.Contains("20/100", _menu.Part("Crystals").Text);
             StringAssert.Contains("4,000", _menu.Part("Always/4").Text2);
+            StringAssert.Contains(Stages.Thing(_menu.Desk, "crystals", 50), _menu.Part("Full/4").Text2);
+            StringAssert.Contains(Stages.Thing(_menu.Desk, "raid_core", 5), _menu.Part("Full/4").Text2);
             Assert.AreEqual(PaperMenu.Words.Text("raid.frame_open"), _menu.Part("Frame/4").Text2);
             Assert.IsFalse(_menu.Has("Frame/0"));
             Tap("Close");
             Assert.IsFalse(_menu.Has("Always/4"));
         }
 
-        /// <summary>The week ends while he looks. Once, not with every picture.</summary>
+        /// <summary>The week ends while he looks. Not every phone asks in the first second, and none with every picture. When the server still has the old week it is asked again.</summary>
         [Test]
-        public void ANewWeekComesByItself()
+        public void ANewWeekComesByItself([Values("page", "levels")] string where)
         {
-            _raid.Info.EndsAtMs = _menu.Server.TimeMs + 5000;
+            _raid.Info.EndsAtMs = _menu.Server.TimeMs + 10_000;
             Go();
-            var before = _raid.Asked.Count;
-            _menu.Pass(8000);
-            Assert.AreEqual(before + 1, _raid.Asked.Count);
+            if (where == "levels") Tap("Start");
+            var before = _raid.InfoAsked;
+            _menu.Pass(8500);
+            Assert.AreEqual(before, _raid.InfoAsked, "in the first second nobody asks");
+            _menu.Pass(MenuDesk.DaySpread);
+            Assert.AreEqual(before + 1, _raid.InfoAsked);
+            _raid.Info.EndsAtMs += 7 * 86_400_000L;
+            _menu.Pass(WeekAgainMs);
+            Assert.AreEqual(before + 2, _raid.InfoAsked, "it had the old week still");
+            _menu.Pass(4 * WeekAgainMs);
+            Assert.AreEqual(before + 2, _raid.InfoAsked);
+        }
+
+        private const int WeekAgainMs = 122_000;
+
+        /// <summary>He comes back from a fight: a full win is gone, and the boss is another one.</summary>
+        [Test]
+        public void TheLevelsAreNewAfterAFight()
+        {
+            Go();
+            Tap("Start");
+            StringAssert.Contains("3/5", _menu.Part("Title").Text2);
+            Tap("Level/0");
+            Assert.IsInstanceOf<OpenPage>(_menu.Desk.Page);
+            var other = PaperMenu.Config.WeeklyRaid!.Bosses[1];
+            (_raid.Info.FullWinsLeft, _raid.Info.Boss) = (1, other.Id);
+            for (var i = 0; i < _raid.Info.Levels.Length; i++) _raid.Info.Levels[i].Raid = other.Levels[i];
+            Tap("Back");
+            Assert.IsInstanceOf<LevelsPage>(_menu.Desk.Page);
+            StringAssert.Contains("1/5", _menu.Part("Title").Text2);
+            Assert.AreEqual(PaperMenu.Words.Name("raid." + other.Id), _menu.Part("Boss").Text);
+            Tap("Level/0");
+            Assert.AreEqual("raid_" + other.Levels[0], _menu.Desk.Page!.With);
+
+            _raid.Info = new WeeklyRaidInfo { Refused = WeeklyRaidErrorCodes.NoRaidNow };
+            Tap("Back");
+            _menu.Pass(1500);
+            Assert.IsInstanceOf<RaidPage>(_menu.Desk.Page, "there is none any more");
+            CollectionAssert.IsEmpty(_menu.Faults);
+        }
+
+        /// <summary>The first answer did not come. A tap asks again, so no button is without an answer.</summary>
+        [Test]
+        public void ATapAsksAgainWhenNothingHasCome([Values("Start", "Join", "Rewards")] string button)
+        {
+            _menu.Server.Offline = true;
+            Go();
+            if (_menu.Has("Close")) Tap("Close");
+            Tap(button);
+            Assert.IsTrue(_menu.Has("Close"), "the player reads that there is no connection");
+            Tap("Close");
+            _menu.Server.Offline = false;
+            Tap(button);
+            Assert.IsTrue(_menu.Has("Row/0"));
+            Tap(button);
+            Assert.IsTrue(button == "Rewards" ? _menu.Has("Always/4") : !(_menu.Desk.Page is RaidPage), button);
+        }
+
+        [Test]
+        public void ARankingThatDidNotComeIsAskedForAgain()
+        {
+            Go();
+            _menu.Server.Accidents.Enqueue(FakeServer.Accident.Fault);
+            Tap("By/damage");
+            _menu.Pass(1000);
+            Assert.AreEqual("10,400,000", _menu.Part("Row/0").Text3);
+        }
+
+        /// <summary>An answer from before the page began anew says how it was before the fight.</summary>
+        [Test]
+        public void ALateRankingDoesNotCount()
+        {
+            Go();
+            var held = new List<TaskCompletionSource<bool>>();
+            _menu.Server.Slow = () =>
+            {
+                held.Add(new TaskCompletionSource<bool>());
+                return held[held.Count - 1].Task;
+            };
+            Tap("By/damage"); // with the old numbers
+            Assert.AreEqual(1, held.Count);
+            _menu.Desk.Load(_menu.Desk.Page!);
+            _raid.Damage = new WeeklyRaidRanking { Boss = _raid.Info.Boss, Top = new[] { new WeeklyRaidPlace { Place = 1, Tag = 200_001, Value = 77 } } };
+            _menu.Pass(100);
+            held[1].SetResult(true); // the info: it begins anew
+            _menu.Pass(100);
+            held[2].SetResult(true);
+            _menu.Pass(100);
+            Assert.AreEqual("77", _menu.Part("Row/0").Text3);
+            held[0].SetResult(true);
+            _menu.Server.Slow = null;
+            _menu.Pass(100);
+            Assert.AreEqual("77", _menu.Part("Row/0").Text3);
         }
 
         [Test]
