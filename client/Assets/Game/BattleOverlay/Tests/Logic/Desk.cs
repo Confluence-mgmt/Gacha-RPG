@@ -20,13 +20,13 @@ namespace Game.BattleOverlay.Tests
         private static readonly Lazy<Look> Plain = new Lazy<Look>(() => Look.Parse(Look.Plain, File.ReadAllText(LookFile("look.json"))));
         private static readonly Dictionary<string, Letters> Fonts = new Dictionary<string, Letters>();
 
-        public Desk(Fight fight, int glass = 0, int player = 0)
+        public Desk(Fight fight, int glass = 0, int player = 0, bool isFitted = true)
         {
             Fight = fight;
             Glass = Glasses[glass].Glass;
             Words = new FightWords(Fights.Texts(), Fights.Config);
             Overlay = new Overlay(fight, Words, Page("fight"), Plain.Value, Width, Words.NameOfStage(FightOrder.TestStage), player);
-            Overlay.Fit(Glass, Field);
+            if (isFitted) Fit(); // in Unity only its first picture does that, and a fight of the server has gone on by then
         }
 
         public Fight Fight { get; }
@@ -38,6 +38,9 @@ namespace Game.BattleOverlay.Tests
         public static Look Look => Plain.Value;
 
         public ScreenLayout Page(string name) => ScreenLayout.Parse(File.ReadAllText(Fights.InRepo("client/Assets/Game/BattleOverlay/Resources/BattleOverlay/" + name + ".layout.json")), Words.Say);
+
+        /// <summary>At the start, and again when the glass was turned.</summary>
+        public void Fit() => Overlay.Fit(Glass, Field);
 
         public void Picture(float seconds = Fights.Picture)
         {

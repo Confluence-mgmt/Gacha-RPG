@@ -139,11 +139,11 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-131 | The burning state | serial | T-130, T-156 | todo |
 | T-132 | Faster items | serial | T-131, T-098, T-156 | todo |
 | T-133 | Strength that grows | serial | T-132, T-156 | todo |
-| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156 | todo |
+| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
-| T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | todo |
+| T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | in flight |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | todo |
-| T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | approved a5ed354c61b086961ea496337513be7daf89a79b |
+| T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | merged |
 | T-139 | Story scenes that can be skipped | parallel | T-138 | todo |
 | T-140 | The first three worlds get their names and lines | serial | T-139 | todo |
 | T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140, T-156 | todo |
@@ -159,7 +159,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | in flight |
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
-| T-154 | The check guards itself | parallel | T-151 | in flight |
+| T-154 | The check guards itself | parallel | T-151 | approved 487f114a874907f4828e77af961f07675e1ee63e |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | in flight |
 | T-156 | Abilities get the time they need | serial | T-128, T-155 | todo |
 | T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | todo |
@@ -169,3 +169,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-161 | Camera, darkness and the dark enemy at a hit | serial | T-029, T-098, T-157 | todo |
 | T-162 | Three showcases, each a step above the last | serial | T-161 | todo |
 | T-163 | The enemy takes part | parallel | T-159 | todo |
+| T-164 | A player has a name: server | serial | T-117 | todo |
+| T-165 | Choosing a name: screen | serial | T-164, T-136 | todo |
