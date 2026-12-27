@@ -150,7 +150,7 @@ namespace Game.UiKit
             var painted = p.Plate(on ? "tab_on" : "tab", on ? "chosen" : p.E.Tint ?? "tab");
             var size = Math.Min(b.Width - 40, b.Height - 74);
             if (p.E.Icon != null && !painted) p.Icon("/Icon", b.Part((b.Width - size) / 2, 12, size, size), p.E.Icon, on ? "onChosen" : "buttonIcon");
-            p.Word("/Label", p.E.Icon != null ? b.Part(4, b.Height - 58, b.Width - 8, 44) : b.Part(8, 8, b.Width - 16, b.Height - 16), p.E.Text, on ? "tabOn" : "tab");
+            p.Word("/Label", p.E.Icon != null ? b.Part(4, b.Height - 58, b.Width - 8, 44) : b.Part(8, 8, b.Width - 16, b.Height - 16), p.E.Text, p.E.Role ?? (on ? "tabOn" : "tab"));
         }
 
         private static void Panel(Pen p)

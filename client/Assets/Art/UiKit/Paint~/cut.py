@@ -1,5 +1,5 @@
 #   LOOK_WORK=<folder> python3 cut.py <unit>=<key picture> ...      writes hero_<unit>.png there. isnet.onnx must lie there: isnet-anime.onnx of github.com/danielgatis/rembg
-# hero cut-outs by the anime matting net (rembg's isnet-anime, Apache-2.0)
+# hero cut-outs by the anime matting net (isnet-anime by SkyTNT, Apache-2.0; the file comes from rembg, MIT)
 import os
 import numpy as np,onnxruntime as ort,sys
 from PIL import Image

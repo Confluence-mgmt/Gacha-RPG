@@ -6,7 +6,7 @@
     "sources": "art-src/units/menu/still, one folder for each paid picture with its own asset.json: model, full prompt, date, terms, cost. ledger.jsonl beside them",
     "model": "blackforestlabs/flux-3.1/text-to-image by fal.ai for grounds, scenes, frames, signs, gems, fire and the boss",
     "heroes": "figure, face to face5, fighter to fighter5 come from the approved key pictures and battle figures of T-030 (art-src/units), cut out with Paint~/cut.py: u01 fire, u02 water, u07 earth, u05 light, u15 dark. Only fighter and fighter3 are battle figures. The other three are scaled down stand-ins. Where each head is: Paint~/faces.json, taken from the figure.json of T-030",
-    "cut_out_with": "isnet-anime of github.com/danielgatis/rembg, Apache License 2.0. Used on our machine, not in the repo and not in the app",
+    "cut_out_with": "the model isnet-anime of github.com/SkyTNT/anime-segmentation, Apache License 2.0, in the file that github.com/danielgatis/rembg (MIT) offers. Used on our machine, not in the repo and not in the app",
     "still_drawn_by_code": "sea, land to land3, cloud, crack, burst, line, arrows and other small signs, by client/Assets/Game/UiKit/Preview~/pictures.mjs (T-040), and the two of the test look Tiny",
     "date": "2026-12-27",
     "licence": "ours, under the terms named in each asset.json",

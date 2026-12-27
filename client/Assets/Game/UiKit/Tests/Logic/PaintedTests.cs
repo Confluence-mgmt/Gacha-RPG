@@ -45,6 +45,54 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(("button", "danger"), (Draw(With("button-heal"), "second-button", "arena", "danger")[0].Picture, "danger"), "another color");
         }
 
+        /// <summary>
+        /// The painted pictures of our own look are found by their line under slice. Without it the page tints the painted picture once more:
+        /// gold and iron go nearly black, and nothing says so. A line without a file is worse, Unity throws.
+        /// </summary>
+        [Test]
+        public void EveryPaintedPictureHasItsLineAndEveryLineItsPicture()
+        {
+            var folder = System.IO.Path.Combine(KitFiles.LookFile(Look.Plain), "Pictures");
+            var files = System.IO.Directory.GetFiles(folder, "*.png").Select(f => System.IO.Path.GetFileNameWithoutExtension(f)!).ToArray();
+            var tokens = Newtonsoft.Json.Linq.JObject.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(KitFiles.LookFile(Look.Plain), "look.json")));
+            var lines = ((Newtonsoft.Json.Linq.JObject)tokens["slice"]!).Properties().Select(p => p.Name).Where(n => !n.StartsWith("$", StringComparison.Ordinal)).ToArray();
+            CollectionAssert.IsEmpty(files.Where(f => f.Contains('-')).Except(lines), "painted, but no page ever shows it");
+            CollectionAssert.IsEmpty(lines.Except(files), "asked for, but there is no such picture");
+            // The ones that every page stands on. Whoever takes one away has to say so here.
+            foreach (var twin in new[] { "panel-panel", "row-panel", "title-title", "popup-raised", "tab-tab", "tab_on-chosen", "back-button", "pill-well", "pill-title", "pill-chosen", "button-button", "button-heal", "main-main", "disc-map", "disc-map_down", "bar_top-bar", "bar_top-panel" })
+                CollectionAssert.Contains(lines, twin);
+            // Gray ones that live from their tint.
+            foreach (var gray in new[] { "speech-raised", "button-tab", "ribbon-title", "flag-title", "line-title" }) CollectionAssert.DoesNotContain(files, gray);
+        }
+
+        /// <summary>The words that stand on a panel, against its color: 4.5 to 1 for small text (WCAG 2.2, 1.4.3).</summary>
+        [Test]
+        public void WordsCanBeReadOnAPanel()
+        {
+            var look = KitFiles.Plain();
+            float Light(string name)
+            {
+                float One(float v) => v <= .04045f ? v / 12.92f : (float)Math.Pow((v + .055) / 1.055, 2.4);
+                var c = look.Color(name);
+                return .2126f * One(c.R) + .7152f * One(c.G) + .0722f * One(c.B);
+            }
+            foreach (var word in new[] { "text", "quiet", "skillText", "gain" })
+                foreach (var ground in new[] { "panel", "raised", "well" })
+                {
+                    float a = Light(word), b = Light(ground);
+                    Assert.GreaterOrEqual((Math.Max(a, b) + .05f) / (Math.Min(a, b) + .05f), 4.5f, word + " on " + ground);
+                }
+        }
+
+        /// <summary>A tab without a sign may ask for smaller letters: a filter has seven of them side by side.</summary>
+        [Test]
+        public void ATabTakesTheRoleItAsksFor()
+        {
+            string Role(string? role, State state) => Parts.Build(new Element { Id = "X", Part = "tab", Text = "Awaken", Role = role, State = state }, Place, With()).Single(p => p.Text == "Awaken").Role!;
+            Assert.AreEqual(("tab", "tabOn"), (Role(null, State.Normal), Role(null, State.Selected)));
+            Assert.AreEqual(("small", "small"), (Role("small", State.Normal), Role("small", State.Selected)));
+        }
+
         /// <summary>A tall picture loses its best part on a wide card, so a look may bring another cut of it. The ground itself stays as it is.</summary>
         [Test]
         public void ABannerTakesItsOwnCutOfAPicture()

@@ -855,7 +855,7 @@
   },
   "pill_down": {
    "$value": {
-    "value": 30,
+    "value": 24,
     "unit": "px"
    }
   },
@@ -975,7 +975,7 @@
   },
   "pill": {
    "$value": {
-    "value": 30,
+    "value": 24,
     "unit": "px"
    }
   },
@@ -1154,6 +1154,18 @@
    }
   },
   "pill-well": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "pill-title": {
+   "$value": {
+    "value": 24,
+    "unit": "px"
+   }
+  },
+  "pill-chosen": {
    "$value": {
     "value": 24,
     "unit": "px"
@@ -1357,6 +1369,90 @@
     "unit": "px"
    }
   },
+  "bar_bottom-bar": {
+   "$value": {
+    "value": 20,
+    "unit": "px"
+   }
+  },
+  "bar_top-bar": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "panel-bar": {
+   "$value": {
+    "value": 30,
+    "unit": "px"
+   }
+  },
+  "row-bar": {
+   "$value": {
+    "value": 28,
+    "unit": "px"
+   }
+  },
+  "back-button": {
+   "$value": {
+    "value": 52,
+    "unit": "px"
+   }
+  },
+  "back-button_down": {
+   "$value": {
+    "value": 52,
+    "unit": "px"
+   }
+  },
+  "back-button_flat": {
+   "$value": {
+    "value": 52,
+    "unit": "px"
+   }
+  },
+  "tab-tab": {
+   "$value": {
+    "value": 26,
+    "unit": "px"
+   }
+  },
+  "panel-panel": {
+   "$value": {
+    "value": 30,
+    "unit": "px"
+   }
+  },
+  "row-panel": {
+   "$value": {
+    "value": 28,
+    "unit": "px"
+   }
+  },
+  "popup-raised": {
+   "$value": {
+    "value": 40,
+    "unit": "px"
+   }
+  },
+  "title-title": {
+   "$value": {
+    "value": 60,
+    "unit": "px"
+   }
+  },
+  "title-title_down": {
+   "$value": {
+    "value": 60,
+    "unit": "px"
+   }
+  },
+  "tab_on-chosen": {
+   "$value": {
+    "value": 28,
+    "unit": "px"
+   }
+  },
   "element_fire-element_fire": {
    "$value": {
     "value": 0,
@@ -1397,18 +1493,6 @@
    }
   },
   "flag_down": {
-   "$value": {
-    "value": 0,
-    "unit": "px"
-   }
-  },
-  "pill": {
-   "$value": {
-    "value": 0,
-    "unit": "px"
-   }
-  },
-  "pill_down": {
    "$value": {
     "value": 0,
     "unit": "px"
@@ -1469,6 +1553,36 @@
    }
   },
   "band": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "back-button": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "back-button_down": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "back-button_flat": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "title-title": {
+   "$value": {
+    "value": 0,
+    "unit": "px"
+   }
+  },
+  "title-title_down": {
    "$value": {
     "value": 0,
     "unit": "px"

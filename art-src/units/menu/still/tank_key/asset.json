@@ -12,7 +12,12 @@
     "page": "https://fal.ai/models/google/nano-banana-3/edit",
     "read_on": "2026-12-27"
   },
-  "references": [],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/key_b4/level-0-1/generated.png",
+      "sha256": "bdb80266917918ecf707e6fbb27572a45091b2518df4a2bd812512a58ca681cb"
+    }
+  ],
   "cost": {
     "usd": 0.0,
     "state": "stated"

@@ -10,8 +10,13 @@ T=os.environ['LOOK_WORK'].rstrip('/')+'/';ROOT=os.path.abspath(os.path.dirname(o
 OUT=os.environ.get('LOOK_OUT') or ROOT+'/client/Assets/Art/UiKit/Resources/Looks/Plain'
 # the look of T-040, gray and drawn by code: its tokens and small signs are what this one starts from
 def before(f): return subprocess.run(['git','lfs','smudge'],cwd=ROOT,input=subprocess.check_output(['git','show','6583951:client/Assets/Art/UiKit/Resources/Looks/Plain/'+f],cwd=ROOT),stdout=subprocess.PIPE,check=True).stdout
-OUT=OUT;P=OUT+'/Pictures/'
-def save(n,i): i.save(P+n+'.png')
+P=OUT+'/Pictures/';PAINTED=set()
+def save(n,i): i.save(P+n+'.png');PAINTED.add(n)
+# Every run starts from the pictures of T-040, never from what an earlier run has left: so a second run gives the same as the first.
+FIRST='client/Assets/Art/UiKit/Resources/Looks/Plain/Pictures/'
+FROM=[f[len(FIRST):] for f in subprocess.check_output(['git','ls-tree','-r','--name-only','6583951',FIRST],cwd=ROOT,text=True).split() if f.endswith('.png')]
+if len(sys.argv)<2:
+    for f in FROM: open(P+f,'wb').write(before('Pictures/'+f))
 GOLD=[(0,'#FFF6C4'),(.18,'#FFD766'),(.45,'#D9942B'),(.6,'#8E4F16'),(.8,'#E3A33A'),(1,'#FFE79A')]
 IRON=[(0,'#4A4260'),(.3,'#241C38'),(1,'#120C20')];INK='#0A0512'
 ENAMEL=dict(button=('#5B6BFF','#2B2FA8','#12134F'),danger=('#FF5A4A','#B01530','#4A0420'),physical=('#FF6A45','#B3202A','#4C0720'),heal=('#2FE0A0','#07795F','#033A3C'),support=('#FFC247','#C4620F','#571C0C'),
@@ -93,7 +98,13 @@ save('band_points',shaped(120,52,pt,PALE,t=.62,rim=[(0,'#FFFFFF'),(.5,'#C8C0D8')
 SL.update({'back':(52,0),'back_down':(52,0),'back_flat':(52,0),'title':(60,0),'title_down':(60,0)})
 pl=grad(72,72,[(0,'#0A0518'),(.5,'#150C30'),(1,'#2A1D5C')]);o=Image.new('RGBA',(72,72))
 for i,g in ((0,[(0,INK),(1,INK)]),(2,GOLD),(4.6,[(0,INK),(1,INK)])): lay(o,grad(72,72,g),mask(72,72,cutc(72,72,i,20-i*.6)))
-lay(o,pl,mask(72,72,cutc(72,72,6,17)));save('pill-well',o);SL['pill-well']=(24,24);Z0=o
+lay(o,pl,mask(72,72,cutc(72,72,6,17)));save('pill-well',o);SL['pill-well']=(24,24)
+def pill(n,body,rim):
+    o=Image.new('RGBA',(72,72))
+    for i,g in ((0,[(0,INK),(1,INK)]),(2,rim),(4.6,[(0,INK),(1,INK)])): lay(o,grad(72,72,g),mask(72,72,cutc(72,72,i,20-i*.6)))
+    lay(o,body,mask(72,72,cutc(72,72,6,17)));save(n,o);SL[n]=(24,24)
+pill('pill',GRAY(72,72),SILVER);pill('pill_down',shade(GRAY(72,72),.7),SILVER)
+pill('pill-title',enamel(72,72,'title'),GOLD);pill('pill-chosen',enamel(72,72,'chosen'),GOLD)
 o=Image.new('RGBA',(40,28))
 for i,g in ((0,[(0,INK),(1,INK)]),(1.4,GOLD),(3.4,[(0,'#05020C'),(1,'#1E1440')])): lay(o,grad(40,28,g),mask(40,28,cutc(40,28,i,8-i*.6)))
 save('bar',o);SL['bar']=(12,0)
@@ -166,7 +177,7 @@ def archp(i):
     return o
 b=cover(raw('scene_raid'),892,300,.95,.22,1.12).convert('RGBA');b=shade(b,1.7);b.alpha_composite(light(892,300,.44,.55,.34,.42,'#0A0208',.6))
 def arch(n,b,**k): save(n,shaped(446,150,archp,b,2,**k));SL[n]=0
-arch('arch-danger',b,t=1.6);arch('arch-danger_down',shade(b,.6),down=True,t=1.6)
+arch('arch',GRAY(892,300),t=1.6,rim=SILVER);arch('arch_down',shade(GRAY(892,300),.6),down=True,t=1.6,rim=SILVER);arch('arch_flat',shade(GRAY(892,300),.8),t=1.6,rim=SILVER);arch('arch-danger',b,t=1.6);arch('arch-danger_down',shade(b,.6),down=True,t=1.6)
 # tabs: a painted tile each
 def tab(name,sign,col,on=False,z=.88):
     w,h=176*2,184*2;e=enamel(w,h,col);t=cover(sky.crop((300,100,1236,1000)),w,h).convert('RGBA');t.putalpha(70);e.alpha_composite(t);e.alpha_composite(light(w,h,.5,.42,.55,.5,ENAMEL[col][0],.95))
@@ -275,12 +286,12 @@ REAL=dict(panel='#3A2A78',raised='#4A3894',title='#5A3AA8',button='#3E55C8',bar=
 for n,h in REAL.items(): col(n,h)
 OUTP=OUT+'/Pictures/'
 def twin(p,t):
+    # Only what this run has painted in its own colors. A gray one lives from its tint: speech, ribbon, flag, line, button. So those have none.
+    assert p in PAINTED,p
     for d in ('','_down','_flat'):
         a=p+d;b=p+'-'+t+d
-        if os.path.exists(OUTP+a+'.png') and not os.path.exists(OUTP+b+'.png') or (p,t) in TW:
-            if os.path.exists(OUTP+a+'.png'): save(b,Image.open(OUTP+a+'.png').convert('RGBA'));SL[b]=SL.get(a,L['slice'].get(a,{}).get('$value',{}).get('value',0));TW.add((p,t))
-TW=set()
-for t,ps in dict(bar='bar_bottom bar_top panel row',button='back button disc',tab='tab button',panel='panel row',raised='popup speech',title='ribbon title line flag pill',chosen='tab_on pill').items():
+        if a in PAINTED: save(b,Image.open(OUTP+a+'.png').convert('RGBA'));SL[b]=SL.get(a,L['slice'].get(a,{}).get('$value',{}).get('value',0))
+for t,ps in dict(bar='bar_bottom bar_top panel row',button='back',tab='tab',panel='panel row',raised='popup',title='title',chosen='tab_on').items():
     for q in ps.split(): twin(q,t)
 for k,h in ELEMENT.items():
     f=OUTP+'element_'+k+'.png';i=Image.open(f).convert('RGBA');save('element_%s-element_%s'%(k,k),i);SL['element_%s-element_%s'%(k,k)]=0
@@ -300,3 +311,5 @@ L['role']['mainSmall']['$extensions']['game.uikit'].update(color='text',outline=
 Z=L['size'];Z['button']['$value']['value']=44;Z['play']['$value']['value']=90;Z['ready']={'$value':{'value':52,'unit':'px'}};L['role']['ready']['$value']['fontSize']='{size.ready}';Z['section']['$value']['value']=54;Z['title']['$value']['value']=64;Z['tab']={'$value':{'value':42,'unit':'px'}};L['role']['tab']['$value']['fontSize']=L['role']['tabOn']['$value']['fontSize']='{size.tab}'
 L['role']['onStar']['$extensions']['game.uikit'].update(color='text',outline='outline');L['outline']['text']['$value']['value']=4;L['outline']['word']['$value']['value']=7;L['outline']['shadow']['$value']['value']=4
 json.dump(L,open(OUT+'/look.json','w'),indent=1)
+left=sorted({f[:-4] for f in os.listdir(P) if f.endswith('.png')}-PAINTED-{f[:-4] for f in FROM})
+if left: print('from an earlier run, nobody paints them any more:',*left)
