@@ -69,10 +69,23 @@ class Purse(test_poses.Case):
         rows = self.root / "RULINGS.md"
         self.refused("cannot be read", purse.check, limits, rows)
         rows.write_text("| R89 | Money for art | All of it may be spent |\n")
-        self.refused("names no sum", purse.check, {**limits, "usd_trial_ruling": "R89"}, rows)
-        rows.write_text("| R89 | Money for art | There are 39 dollars, at most 2 dollars per hero |\n")
+        self.refused("exactly once", purse.check, {**limits, "usd_trial_ruling": "R89"}, rows)
+        rows.write_text("| R89 | Money for art | There are 39 dollars of credit, before it were 200 dollars, at most 2 dollars per hero |\n")
         purse.check({"usd_trial": 39, "usd_trial_ruling": "R89"}, rows)
         self.refused("R89 gives 39 USD", purse.check, {"usd_trial": 39.01, "usd_trial_ruling": "R89"}, rows)
+        rows.write_text("| R89 | Money for art | There are 39 dollars of credit, or 50 dollars of credit |\n")
+        self.refused("exactly once", purse.check, {"usd_trial": 39, "usd_trial_ruling": "R89"}, rows)
+
+    def test_a_newer_ruling_on_money_counts(self):
+        """Less money, or more: whoever still names the old row is stopped, for even the smallest sum."""
+        rows, old = self.root / "RULINGS.md", "| R89 | Money for art | There are 39 dollars of credit |\n"
+        for newer in ("| R101 | Money for art | There are 5 dollars of credit |\n", "| R90 | Money for art (R89) | stopped |\n"):
+            for text in (old + newer, newer + old):
+                with self.subTest(text):
+                    rows.write_text(text)
+                    self.refused(f"{newer[2:6].strip()} stands too", purse.check, {"usd_trial": 1, "usd_trial_ruling": "R89"}, rows)
+        rows.write_text(old + "| R101 | Money for art | There are 5 dollars of credit |\n| R102 | Colors | money for art is no title here |\n")
+        purse.check({"usd_trial": 5, "usd_trial_ruling": "R101"}, rows)
 
     def test_no_other_folder_is_a_second_purse(self):
         """Another --root has a ledger of its own, which knows nothing of what was spent here."""

@@ -3,7 +3,7 @@ import sys
 import traceback
 from pathlib import Path
 
-from . import grid, motion, papers
+from . import grid, motion, papers, parts
 from .clip import read_image
 from .compare import compare
 from .look import NOTHING, Still, family
@@ -45,6 +45,7 @@ c.add_argument("--out", required=True)
 c = sub.add_parser("motion", help="the score sheets of the film as motion.json for the app")
 c.add_argument("unit", help="such as u01: a folder in tools/motion/scores")
 c.add_argument("--out", type=Path, required=True, help="the folder for motion.json")
+c.add_argument("--parts", type=Path, help="also pack every picture it names: the home folder of tools/motion with the prepared parts")
 a = p.parse_args()
 
 
@@ -83,6 +84,10 @@ def do_run():
 
 
 def do_motion():
+    if a.parts:
+        mb = parts.write(a.unit, a.out, a.parts)
+        print(f"{a.out}: " + ", ".join(f"{n} {v} MB" for n, v in mb.items()) + " on the phone")
+        return
     text = motion.write(a.unit)
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out / "motion.json").write_text(text, encoding="utf-8")

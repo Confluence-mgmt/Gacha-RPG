@@ -5,6 +5,10 @@ import json
 from pathlib import Path
 W,PIXEL,FEET=1080,2,(128,232)   # PIXEL: screen pixels for one pixel of the art, on a field 1080 wide (R75)
 HOME,BOSS,EDGE=.80,.335,.52        # the hero's place, the middle of the enemy, and where a hero stands who strikes him
+ENEMY,ENEMY_SOLES=.93,.985        # his drawings are 800 wide or so: shown by this factor, his soles at this share of their height
+FIRE=[(0,(0,0,0)),(.10,(.16,0,.03)),(.33,(.86,.10,.03)),(.55,(1,.46,.06)),(.78,(1,.87,.22)),(.93,(1,1,.92)),(1,(1,1,1))]   # how light -> its color, of our own fire
+TONES=dict(storm=[(0,'#0d0210'),(.35,'#26040f'),(.6,'#5c0a0c'),(.82,'#8f1a0a'),(.95,'#c22c0a'),(1,'#d8400c')],
+ deep=[(0,'#1c0206'),(.3,'#7a0a08'),(.55,'#c8240a'),(.78,'#f06a10'),(1,'#ffc040')])   # the same effect in another light: how light it was -> its color
 LEAD=.07                           # so long before the blow its cut may begin, and still belongs to it
 CHARGE=('gather','glint','aura','rays','comet')   # comes before a blow, whether it strikes or not
 def tips(unit):
