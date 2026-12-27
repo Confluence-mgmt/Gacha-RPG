@@ -145,7 +145,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | review |
 | T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | merged |
 | T-139 | Story scenes that can be skipped | parallel | T-138 | merged |
-| T-140 | The first three worlds get their names and lines | serial | T-139 | in flight |
+| T-140 | The first three worlds get their names and lines | serial | T-139 | review |
 | T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140, T-156 | todo |
 | T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140 | todo |
 | T-143 | The launch ends at Awakened | serial | none | merged |
@@ -163,7 +163,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-155 | The way of motion, written down and kept | parallel | T-030 | merged |
 | T-156 | Abilities get the time they need | serial | T-128, T-155 | in flight |
 | T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | approved 9fa938cefa8fa9796973719d257b7809b74db55b |
-| T-158 | The packer writes sheets, effects and enemy drawings | parallel | T-152, T-155 | approved cd655deb0a5d2c3af77e2685892c3a9588c271cf |
+| T-158 | The packer writes sheets, effects and enemy drawings | parallel | T-152, T-155 | merged |
 | T-159 | The body on its path | serial | T-137, T-157, T-158 | todo |
 | T-160 | Painted effects for abilities | serial | T-029, T-157, T-158 | todo |
 | T-161 | Camera, darkness and the dark enemy at a hit | serial | T-029, T-098, T-157, T-167 | todo |

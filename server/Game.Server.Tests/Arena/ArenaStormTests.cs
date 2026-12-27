@@ -15,42 +15,47 @@ public sealed class ArenaStormTests(PostgresFixture postgres) : IClassFixture<Po
     /// <summary>
     /// Everybody fights everybody, and the ends come crosswise: two who fight each other finish together, while the job ends what
     /// nobody finishes. No call may fail, and each rating is the sum of all fights of both sides.
+    /// Teams that are the same win about one fight in seven, by the dice of the server: that no win comes at all happens about once
+    /// in six hundred runs. So the last player defends with u_three, who falls at the first hit, whatever the dice say.
     /// </summary>
     [Fact]
     public async Task FightsCrosswise()
     {
-        const int players = 6, rounds = 12;
+        const int players = 6, rounds = 12, weak = players - 1;
         await using var arena = await ArenaServer.StartAsync(postgres, Endless);
         var all = new List<ArenaPhone>();
         for (var i = 0; i < players; i++)
         {
-            var phone = await arena.NewMasterAsync(1_300);
+            var phone = await arena.NewMasterAsync(1_300, Defends(i));
             all.Add(i % 2 == 0 ? phone : phone.On(arena.Second));
             await phone.SetAsync("tries = 1000");
         }
-        var results = new ConcurrentBag<ArenaResult>();
+        var played = new ConcurrentBag<(bool Alone, bool AgainstWeak, bool Won, ArenaResult Result)>();
         for (var round = 0; round < rounds; round++)
         {
             // Pairs that attack each other, others in each round.
             var turn = (round % (players - 1)) + 1;
             var fights = await Task.WhenAll(all.Select(async (me, i) =>
             {
-                var fight = await me.StartAsync(await me.OfferAsync(all[Against(i, turn)]), round % 3 == 0 ? ["u_three"] : []);
-                return (me, Sent: ArenaPlay.ToTheEnd(fight), Quits: round % 4 == 3 && i % 3 == 0);
+                var (alone, rival) = (round % 3 == 0, Against(i, turn));
+                var fight = await me.StartAsync(await me.OfferAsync(all[rival]), alone ? ["u_three"] : []);
+                return (me, Alone: alone, AgainstWeak: rival == weak, Sent: ArenaPlay.ToTheEnd(fight), Quits: round % 4 == 3 && i % 3 == 0);
             }));
             var ends = fights.Where(one => !one.Quits).SelectMany(one => new[] { one.me, one.me.On(one.me == all[0] ? arena.Second : arena.Server) }.Select(async phone =>
             {
                 try
                 {
-                    results.Add((await phone.FinishAsync(one.Sent)).Result); // twice, with one request id
+                    Add((await phone.FinishAsync(one.Sent)).Result); // twice, with one request id
                 }
                 catch (RpcException e) when (e.Status.Detail == ErrorCodes.TryAgain)
                 {
-                    results.Add((await phone.FinishAsync(one.Sent)).Result);
+                    Add((await phone.FinishAsync(one.Sent)).Result);
                 }
+
+                void Add(ArenaResult result) => played.Add((one.Alone, one.AgainstWeak, one.Sent.Won, result));
             })).ToList();
             // Meanwhile others save a new team.
-            ends.AddRange(all.Select(async phone => await phone.DefendAsync("u_ace", "u_mate")));
+            ends.AddRange(all.Select(async (phone, i) => await phone.DefendAsync(Defends(i))));
             await Task.WhenAll(ends);
             if (fights.Any(one => one.Quits))
             {
@@ -59,9 +64,16 @@ public sealed class ArenaStormTests(PostgresFixture postgres) : IClassFixture<Po
             }
         }
 
+        var results = played.Select(one => one.Result).ToArray();
         Assert.DoesNotContain(ArenaResult.Differs, results);
         Assert.Contains(ArenaResult.Won, results);
         Assert.Contains(ArenaResult.Lost, results);
+        // Each of the two answers says what the phone saw. The fights that no dice can turn are there, and came out as they must.
+        Assert.All(played, one => Assert.Equal(one.Won ? ArenaResult.Won : ArenaResult.Lost, one.Result));
+        var (sureWins, sureLosses) = (played.Where(one => !one.Alone && one.AgainstWeak).ToArray(), played.Where(one => one.Alone && !one.AgainstWeak).ToArray());
+        Assert.Equal((8, 38), (sureWins.Length, sureLosses.Length));
+        Assert.All(sureWins, one => Assert.Equal(ArenaResult.Won, one.Result));
+        Assert.All(sureLosses, one => Assert.Equal(ArenaResult.Lost, one.Result));
         Assert.Equal(players * rounds, await ScalarAsync<long>(arena.Database, "SELECT count(*) FROM arena_fights WHERE ended_at IS NOT NULL"));
         Assert.True(await ScalarAsync<long>(arena.Database, "SELECT count(*) FROM arena_fights WHERE rating_moved <> 0") > players * rounds / 2);
         Assert.Equal("", await ScalarAsync<string>(arena.Database,
@@ -73,6 +85,8 @@ public sealed class ArenaStormTests(PostgresFixture postgres) : IClassFixture<Po
             """));
         Assert.Equal(players, await ScalarAsync<long>(arena.Database, $"SELECT count(*) FROM arena_players WHERE season_fights = {rounds + 1}"));
         Assert.Empty(arena.Faults);
+
+        static string[] Defends(int player) => player == weak ? ["u_three"] : ["u_ace", "u_mate"];
 
         // In a round nobody has himself, and everybody one of the others.
         static int Against(int me, int turn) => (me ^ turn) < players ? me ^ turn : (me + turn) % players;
