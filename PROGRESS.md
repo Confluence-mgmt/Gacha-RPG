@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T19:02Z | New session runs the loop: reviews of PR 168, 175, 170, repair of the shaky arena test
+Heartbeat: 2026-12-27T19:11Z | R95: how a showcase is built; the Super Arts picture of Kaeda is refused
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -14,6 +14,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), but at most four agents until the u
 - R65: more than five pull requests are open, so nothing new starts. First finish and merge, in the order of the handoff, part 3.
 - Main is red since 18:31Z on 27 December: `ArenaStormTests.FightsCrosswise` fails now and then ("Won" never came). Only notes had changed, so the test or the arena is shaky. Repair: `claude/arena-storm-shaky`. Unity on main is red for three known reasons (handoff, part 4). PR 168 and PR 175 cure two, T-169 is the third.
 - Pictures: about 15.66 of 39 dollars spent once `claude/T-158-paid` is on main. Nobody buys before that. Only one branch buys at a time. The other nine heroes wait for the person's yes.
+- The Super Arts picture of Kaeda is refused by the person (R95). A new one waits for their yes to about 3 dollars and for `claude/T-158-paid` on main.
 - Cap for one run: 60 merged tickets or 300 turns
 - If the loop stands still, why: it runs. A new session took over on 27 December, 19:00Z, and is the only orchestrator.
 
@@ -46,7 +47,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-170 |
-| Ruling | R95 |
+| Ruling | R96 |
 | Migration | 0031 (0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting
