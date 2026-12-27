@@ -18,17 +18,29 @@ class CheckParts(unittest.TestCase):
         self.assertEqual(every, sorted(steps("all")))
         self.assertEqual(set(every), {step for part in self.parts for step in steps(part)})
 
-    def test_a_step_that_is_cut_runs_in_both_halves(self):
-        for step, halves in {"40-server": ["server-1", "server-2"], "50-client": ["client-1", "client-2"]}.items():
-            step = f"scripts/check.d/{step}.sh"
-            self.assertEqual(halves, sorted(part for part in self.parts if step in steps(part)))
-            text = (ROOT / step).read_text()
-            self.assertEqual([halves[0], halves[1]], re.findall(r"((?:server|client)-\d)\) only=\(--filter", text))
+    cut = {"40-server": ["server-1", "server-2", "server-3"], "50-client": ["client-1", "client-2"]}
 
-    def test_the_halves_are_opposites(self):
-        for step in ("40-server", "50-client"):
-            line = re.search(r'first\+="(.+?)" second\+="(.+?)"', (ROOT / f"scripts/check.d/{step}.sh").read_text())
-            self.assertEqual(line.group(1).replace("|", "&").replace("~", "!~"), line.group(2))
+    def filters(self, step, part):
+        """The filter that a part really hands to "dotnet test": the lines above the call, run by bash."""
+        lines = (ROOT / f"scripts/check.d/{step}.sh").read_text().splitlines()
+        cutting = lines[next(i for i, line in enumerate(lines) if line.startswith("first=")):]
+        cutting = cutting[:next(i for i, line in enumerate(cutting) if line.startswith(("found=", "timed ")))]
+        run = subprocess.run(["bash", "-euc", "\n".join(cutting) + '\nprintf %s "${only[1]:-}"'],
+                             env={"CHECK_PART": part, "PATH": "/usr/bin:/bin"}, capture_output=True, text=True, check=True)
+        return run.stdout
+
+    def test_a_step_that_is_cut_runs_in_all_its_parts(self):
+        for step, own in self.cut.items():
+            self.assertEqual(own, sorted(part for part in self.parts if f"scripts/check.d/{step}.sh" in steps(part)))
+
+    def test_the_last_part_is_what_the_others_leave(self):
+        for step, own in self.cut.items():
+            named = [self.filters(step, part).split("|") for part in own[:-1]]
+            every = [one for part in named for one in part]
+            self.assertEqual(len(every), len(set(every)), "a folder is in two parts")
+            self.assertTrue(all(re.fullmatch(r"FullyQualifiedName~[\w.]+\.", one) for one in every), every)
+            self.assertEqual(sorted(one.replace("~", "!~") for one in every), sorted(self.filters(step, own[-1]).split("&")))
+            self.assertEqual("", self.filters(step, "all"))
 
     def test_an_unknown_part_is_red(self):
         run = subprocess.run(["bash", "scripts/check.sh", "client"], cwd=ROOT, capture_output=True)
