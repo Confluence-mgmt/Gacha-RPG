@@ -26,12 +26,14 @@ One unit is ten centimetres. x goes to her left (right in the picture), y up, z 
 | `camera` | `look` the point in the middle, `wide` the width seen there, `lens` in mm, `below` degrees from below, `roll` tilt |
 | `hips`, `chest`, `head` | `turn`, `lean`, `side`. The chest counts from the hips, the head from the chest |
 | `gaze` | `"us"` or a point. Both eyes are turned to it |
-| `weapon` | `at` from the chest, `points` the way of the blade, `flat` the way its flat side looks. It is one straight line; the fists go to it, never it to the fists |
+| `weapon` | `at` from the chest, `points` the way of the blade, `flat` the way its flat side looks. It is one straight line; the fists go to it, never it to the fists. `"leaves": "bottom"` lets this one pose's blade run out at the lower edge, half of it must stay; `strikes` breaks the ground at the tip |
 | `hands` | Each hand has a `job`: `shaft` (`along` the grip), `handle` and `string` (`at`, `way`, `radius`), `fist` (`at`, `fingers`, `palm`), `hip`. `elbow` swings the elbow out |
 | `legs` | `front`, `out`, `turn`, `knee`. A knee below 0 would bend forward and is refused |
 | `coat`, `hair` | Wind at the root and at the end, `length`, folds, `tongues` |
 
 The checks and their limits: `LIMITS` in `mannequin/checks.py`. Those marked "ours" are not in the north star but set here. The sword must lie wholly in the picture, and the edge cuts near the middle of the thigh.
+
+`poses/choice/`: three knights for True Arts, for the person to choose from. `a` shows the whole sword, `b` is cut at the thigh and shows only a third of the blade, so the check refuses it until somebody decides.
 
 ## Another hero
 

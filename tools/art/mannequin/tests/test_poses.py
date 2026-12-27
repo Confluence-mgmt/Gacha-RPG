@@ -106,6 +106,27 @@ class WrongBodies(unittest.TestCase):
     def test_wrong_bodies_a_weapon_cut_off(self):
         self.assertIn("weapon in the picture", wrong(changed(SOUND, camera={"wide": 9})))
 
+    def test_wrong_bodies_a_blade_may_leave_only_at_the_bottom_and_only_when_told(self):
+        knight = json.loads((HERE / "poses/choice/true_1a.json").read_text())
+        near = files.pose(changed(knight, camera={"wide": 14, "look": [.3, 1.5, 0]}, weapon={"leaves": "bottom"}))
+        self.assertNotIn("blade seen", wrong(near))
+        self.assertNotIn("weapon in the picture", wrong(near))
+        del near["weapon"]["leaves"]
+        self.assertIn("weapon in the picture", wrong(near))
+        near["weapon"]["leaves"] = "bottom"
+        self.assertIn("blade seen", wrong(changed(near, camera={"look": [.3, 4.5, 0]})))
+        self.assertIn("weapon in the picture", wrong(changed(near, camera={"look": [7, 1.5, 0]})))
+        self.assertIn("weapon in the picture", wrong(changed(near, camera={"look": [.3, -4, 0]})))
+        with self.assertRaises(ValueError):
+            wrong(changed(near, weapon={"leaves": "left"}))
+        for name, told in POSES.items():
+            self.assertNotIn("leaves", told["weapon"], name)
+
+    def test_wrong_bodies_the_three_knights_to_choose_from_are_sound(self):
+        for path in sorted((HERE / "poses/choice").glob("true_?a.json")):
+            with self.subTest(path.name):
+                self.assertEqual([], wrong(files.pose(path)))
+
     def test_wrong_bodies_something_comes_at_the_lens(self):
         self.assertIn("blade toward the lens", wrong(changed(SOUND, weapon={"points": [.3, .2, .9]})))
         self.assertIn("toward the lens", wrong(changed(SOUND, camera={"wide": 12.5, "lens": 14}, weapon={"at": [-1.6, -.4, 3.6]})))

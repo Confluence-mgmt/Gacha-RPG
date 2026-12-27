@@ -1,0 +1,185 @@
+{
+ "hero": "u01",
+ "step": "True Arts",
+ "action": "stands like a knight, the great sword struck down before her",
+ "feeling": "proud, unmoved",
+ "gaze": "us",
+ "camera": {
+  "look": [
+   0.32,
+   -0.55,
+   0.0
+  ],
+  "wide": 19.88,
+  "lens": 85,
+  "below": 10,
+  "roll": 0
+ },
+ "hips": {
+  "turn": 0,
+  "lean": 0,
+  "side": 0
+ },
+ "chest": {
+  "turn": 0,
+  "lean": -3,
+  "side": 0
+ },
+ "head": {
+  "turn": 0,
+  "lean": 17,
+  "side": 0
+ },
+ "shoulders": {
+  "L": {
+   "up": 3,
+   "front": 8
+  },
+  "R": {
+   "up": 8,
+   "front": 8
+  }
+ },
+ "weapon": {
+  "at": [
+   0.02,
+   -0.83,
+   2.44
+  ],
+  "points": [
+   0.02,
+   -0.989,
+   -0.109
+  ],
+  "flat": [
+   0,
+   -0.1,
+   1
+  ],
+  "strikes": {
+   "stones": 34,
+   "wind": [
+    1.6,
+    0.5,
+    0
+   ]
+  }
+ },
+ "hands": {
+  "R": {
+   "job": "shaft",
+   "along": -0.52,
+   "elbow": 85,
+   "thumb": "pommel"
+  },
+  "L": {
+   "job": "shaft",
+   "along": 0.52,
+   "elbow": 75,
+   "thumb": "pommel"
+  }
+ },
+ "legs": {
+  "R": {
+   "front": 4,
+   "out": 19,
+   "turn": 18,
+   "knee": 6
+  },
+  "L": {
+   "front": 4,
+   "out": 19,
+   "turn": 18,
+   "knee": 6
+  }
+ },
+ "cut": "none",
+ "face": {
+  "eyebrows-left-down": 1.0,
+  "eyebrows-right-down": 1.0,
+  "eye-left-slit": 0.4,
+  "eye-right-slit": 0.4,
+  "mouth-depression": 0.4
+ },
+ "brows": {
+  "L": [
+   -0.13,
+   0.06
+  ],
+  "R": [
+   -0.13,
+   0.06
+  ]
+ },
+ "hair": {
+  "wind": [
+   [
+    0.8,
+    0.1,
+    -0.3
+   ],
+   [
+    1,
+    0.35,
+    -0.2
+   ]
+  ],
+  "length": 6,
+  "lift": 0.6,
+  "wild": 0.45,
+  "spread": 0.25,
+  "locks": 170,
+  "lock": 0.36,
+  "wave": 0.34,
+  "curls": 1.8,
+  "parting": -1.0,
+  "tongues": 15,
+  "together": 0.9
+ },
+ "coat": {
+  "right": [
+   [
+    -0.1,
+    -0.5,
+    -1
+   ],
+   [
+    0.8,
+    -0.5,
+    -0.7
+   ]
+  ],
+  "back": [
+   [
+    0.7,
+    -0.5,
+    -0.7
+   ],
+   [
+    1,
+    0.1,
+    -0.3
+   ]
+  ],
+  "left": [
+   [
+    1,
+    -0.15,
+    -0.1
+   ],
+   [
+    1,
+    0.55,
+    -0.1
+   ]
+  ],
+  "length": 9,
+  "folds": 0.45,
+  "waves": 5,
+  "tail": 0,
+  "tongues": [
+   4,
+   0.3
+  ]
+ }
+}

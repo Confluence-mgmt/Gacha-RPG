@@ -35,6 +35,7 @@ LIMITS = {
     "blade toward the lens": (-90, 20, "degrees the point of the weapon comes out of the picture (ours)"),
     "blade in the body": (.0, 99, "tenths of a metre between the blade or its guard and the body (ours)"),
     "weapon in the picture": (0, 1, "distance of tip and pommel from the nearest edge, in picture widths; below 0 they are cut off (ours)"),
+    "blade seen": (.5, 1, "share of the blade in the picture, only asked of a pose that says its blade leaves at the bottom (ours)"),
     "camera height": (-15, 15, "degrees"),
     "camera tilt": (-15, 15, "degrees"),
     "face in the picture": (.02, .60, "height of the eyes, from the top (ours, R95: in the upper half)"),
@@ -118,8 +119,7 @@ def measure(pose, camera):
         looks = told["weapon"].get("size")
         if looks:
             say("blade in the body", "", blade_gap(pose, looks))
-            ends = camera.seen([pose.shaft["middle"] + way * looks["to"], pose.shaft["middle"] - way * (looks["from"] + .1)])[:, :2]
-            say("weapon in the picture", "", np.minimum(ends, 1 - ends).min())
+            _framed(pose, camera, looks, told["weapon"].get("leaves"), say)
             start, end = (pose.shaft["middle"] + way * looks[k] for k in ("from", "to"))
             say("face hidden", "blade", _covers(camera, face_middle, face, [(start, end, looks["wide"] / 2)]))
     return out
@@ -200,6 +200,25 @@ def balls(pose):
         a, b = pose.at(f"upperarm01.{s}"), pose.at(f"lowerarm01.{s}")
         out += [(a + (b - a) * t, .32) for t in np.linspace(0, .9, 5)]
     return out
+
+
+def _framed(pose, camera, size, leaves, say):
+    """The whole weapon lies in the picture. Only a pose that says "leaves": "bottom" may let its blade run out, there and nowhere else."""
+    middle, turn = pose.shaft["middle"], pose.shaft["turn"]
+    ends = [[-size["from"] - .1, 0, 0], [size["to"], 0, 0]]
+    if leaves is None:
+        seen = camera.seen(np.array(ends) @ turn.T + middle)[:, :2]
+        say("weapon in the picture", "", np.minimum(seen, 1 - seen).min())
+        return
+    if leaves != "bottom":
+        raise ValueError(f"a blade may leave the picture at the bottom only, not: {leaves}")
+    hilt = camera.seen(np.array([ends[0], [size["from"], 0, GUARD], [size["from"], 0, -GUARD]]) @ turn.T + middle)[:, :2]
+    along = np.linspace(size["from"], size["to"], 101)
+    sides = [camera.seen(np.stack([along, 0 * along, 0 * along + z], 1) @ turn.T + middle)[:, :2] for z in (-size["wide"] / 2, size["wide"] / 2)]
+    inside = (sides[0][:, 1] <= 1) & (sides[1][:, 1] <= 1)
+    edges = [np.minimum(hilt, 1 - hilt).min()] + [np.min([p[inside, 0].min(), 1 - p[inside, 0].max(), p[:, 1].min()]) for p in sides if inside.any()]
+    say("weapon in the picture", "", min(edges))
+    say("blade seen", "", inside.mean())
 
 
 def blade_gap(pose, size):
