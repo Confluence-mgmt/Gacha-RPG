@@ -602,6 +602,35 @@ printf 200 > ""$said""; cat unity.tar.xz");
         }
 
         /// <summary>
+        /// Unity needs minutes for what looks at whole fights picture by picture, and there it proves nothing more: such a test stands between
+        /// "#if !UNITY_5_3_OR_NEWER" and "#endif". Here each of them has to run, and whoever takes one more away from Unity writes it down.
+        /// </summary>
+        [Test]
+        public void WhatUnityLeavesOutRunsHere()
+        {
+            string[] TestsIn(string file, params string[] symbols) => CSharpSyntaxTree.ParseText(File.ReadAllText(file), new CSharpParseOptions(preprocessorSymbols: symbols)).GetRoot()
+                .DescendantNodes().OfType<MethodDeclarationSyntax>().Where(m => m.AttributeLists.SelectMany(l => l.Attributes).Any(a => Regex.IsMatch(a.Name.ToString(), "^(Test|TestCase|TestCaseSource|Theory|UnityTest)$")))
+                .Select(m => m.Ancestors().OfType<NamespaceDeclarationSyntax>().Single().Name + "." + m.Ancestors().OfType<TypeDeclarationSyntax>().First().Identifier.Text + "." + m.Identifier.Text).ToArray();
+            var left = Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*.cs", SearchOption.AllDirectories).Where(f => File.ReadAllText(f).Contains("#if"))
+                .SelectMany(f => TestsIn(f).Except(TestsIn(f, "UNITY_5_3_OR_NEWER", "UNITY_6000_3_OR_NEWER", "UNITY_INCLUDE_TESTS", "UNITY_EDITOR"))).ToArray();
+            CollectionAssert.AreEquivalent(
+                new[]
+                {
+                    "EffectsTests.OneGuardForAllLight", "ImpactTests.OneLimitForTheWholeScreen", "ImpactTests.OneLimitWithLessLight", "LightLimitsTests.TheBossStandsOutAtTheWorstMoment",
+                    "ScreenshotTests.CrowdedFight", "ScreenshotTests.CrowdedFightOfAllElements", "ScreenshotTests.EachElementInGray",
+                }.Select(t => "Game.Impact.Tests." + t), left);
+            foreach (var test in left)
+            {
+                var type = typeof(UnityJobTests).Assembly.GetType(test[..test.LastIndexOf('.')]);
+                var method = type?.GetMethod(test[(test.LastIndexOf('.') + 1)..]);
+                Assert.IsNotNull(method, test + " runs nowhere");
+                var said = type!.GetCustomAttributes(true).Concat(method!.GetCustomAttributes(true)).ToArray();
+                Assert.IsTrue(said.Any(a => a is NUnit.Framework.Interfaces.ITestBuilder or NUnit.Framework.Interfaces.ISimpleTestBuilder), test);
+                Assert.IsFalse(said.Any(a => a is IgnoreAttribute or ExplicitAttribute), test + " is skipped here too");
+            }
+        }
+
+        /// <summary>
         /// The step that draws comes last and can break by itself. What a screen does is proven in the step before, so only a test that makes pictures
         /// has their category, and each that makes some has it.
         /// </summary>

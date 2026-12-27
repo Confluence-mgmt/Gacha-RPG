@@ -1,3 +1,4 @@
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
 using System;
 using System.IO;
 using System.Linq;
@@ -159,3 +160,4 @@ namespace Game.Impact.Tests
         private const int Every = 2; // of the pixels: a figure has thousands
     }
 }
+#endif

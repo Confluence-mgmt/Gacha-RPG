@@ -16,6 +16,7 @@ namespace Game.Impact.Tests
     {
         private const float Scale = .16f;
 
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>
         /// The whole party strikes the boss with Arts of one element, as fast as a finger can. Measured on what the glass shows, pixel by pixel,
         /// and not on what the limits count: how much of the boss's outline still stands out against what is around it, and how much is nearly white.
@@ -65,6 +66,7 @@ namespace Game.Impact.Tests
             Assert.Less(white, LightLimits.CoreShare, what);
             Assert.LessOrEqual(longest, LightLimits.CoreSeconds + (2 * Stage.Picture), "a core that is worth the name, a third of what it may have: " + what);
         }
+#endif
 
         /// <summary>
         /// The shipped effects are weak enough by themselves. So here is a config that asks for everything at once: white over the whole field, and a

@@ -15,6 +15,7 @@ namespace Game.Impact.Tests
     [Parallelizable(Fights.AtOnce)]
     public sealed class EffectsTests
     {
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
         /// <summary>
         /// The player taps one Arts after the other, as fast as he can, and they are always ready. Neither the effects nor the dark behind an
         /// Arts may make a large part of the glass flash more than three times in one second, whatever the ground is like.
@@ -55,6 +56,7 @@ namespace Game.Impact.Tests
                 }
             Assert.Greater(arts, 60, "the finger was fast enough");
         }
+#endif
 
         /// <summary>One Arts in a real fight, for each element: every layer comes, at its time, and from the list in animation.json.</summary>
         [TestCaseSource(typeof(Attacks), nameof(Attacks.Elements))]
