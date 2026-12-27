@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T11:08Z | T-128 approved
+Heartbeat: 2026-12-27T11:11Z | T-155 round 2
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,8 +24,8 @@ Enough to pick each one up again after a crash.
 | (REFUSED 71aed1e, round 2, 05:25Z: scratchpad/T-029-review2.md; repair by R85, one last gate for light, since 05:28Z; then a7b65878f221bd8f3 looks only at the gate and point 2) T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | 16 recordings of the person are in /home/user/gs-reference/abilities (look only, never in the repo; the originals stay on the computer of the person in the folder "Gacha RPG Examples", their word of 06:22Z); a9561d5c033d4040c cuts and measures them. The computer is connected, all reminders were deleted for that: ask whether the connection may end, then set them again | orchestrator | - | - | - |
 | T-031: the first part, three showcases, is on main (PR 155). The rest (drawings, sheets, packed u01) is written anew after T-155 and T-158. Folders ../Gacha-RPG-T-030 and -T-031 stay while the motion agent reads them | orchestrator | - | - | - |
-| T-155 PR 158 REFUSED once at ba55f82 (35% light limit not measured, measuring can die unseen, start of the run missing); a9561d5c033d4040c repairs since 10:58Z, then second look by adf91148e3456828f; film 6 beside it | worker | a9561d5c033d4040c | claude/T-155-motion-way | ../Gacha-RPG-motion |
-| T-152 PR 161 59b31bb, green; reviewed after PR 158 by the same; ledger 14.16 of 39 dollars | reviewer | adf91148e3456828f | claude/T-152-art-proof | ../Gacha-RPG-T-152 |
+| T-155 PR 158 repaired 3247b2a, green; round 2 by a5ffc6503a5736ea7 since 11:12Z; film 6 is rendering (a9561d5c033d4040c) | reviewer | a5ffc6503a5736ea7 | claude/T-155-motion-way | ../Gacha-RPG-motion |
+| T-152 PR 161 59b31bb, green; review by adf91148e3456828f since 10:00Z; ledger 14.16 of 39 dollars | reviewer | adf91148e3456828f | claude/T-152-art-proof | ../Gacha-RPG-T-152 |
 | T-128 PR 162 ffe55dc APPROVED, merging; then aeac7570eaa7da7f6 makes the small repair claude/T-128-second (scratchpad/T-128-followups.md), then T-156 | orchestrator | - | claude/T-128-effect-words | ../Gacha-RPG-T-128 |
 | T-117 two accounts, one login: PR 159 2f89746, green; strict review round 1 by a762e3a98e00633c7 since 10:50Z; builder a556f870c7a4bf320 | reviewer | a762e3a98e00633c7 | claude/T-117-account-choice | ../Gacha-RPG-T-117 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
