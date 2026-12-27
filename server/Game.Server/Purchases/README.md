@@ -13,7 +13,7 @@ What a player paid for arrives exactly once. The calls: `shared/Game.Contracts/P
 | Waiting | Nothing is given, the same pack cannot be started, the others can |
 | Declined, paid back | `NotPaid`, the limit is free |
 | Paid, started with us | The player of the start gets it, whoever brings it and whatever changed since |
-| Paid, without an id, or the second one with it | The gate is asked. No: Google pays back, Apple's is held |
+| Paid, without an id, or the second one with it | The gate is asked about whoever gets it. The country of the connection counts only if that player brings it. No: Google pays back, Apple's is held |
 | Paid for an account that is gone | The same, and nothing is given |
 | An id that we never gave, another product than the one started, a product or kind that nothing gives | Held, with a critical line |
 
