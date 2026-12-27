@@ -83,7 +83,7 @@ namespace Game.RaidScreens
 
             yield return Make.Part("Mine", "list-row", "bottom", First.X, 1577, First.Width, 114, e =>
             {
-                (e.Form, e.Tint) = ("button", "support");
+                (e.Form, e.Tint) = ("button", "title");
                 if (ranking == null) (e.Text, e.State) = ("", State.Loading);
                 else Fill(e, ranking.Me);
             });
@@ -104,12 +104,14 @@ namespace Game.RaidScreens
         private Element Tab(string id, string text, bool chosen, float x, float width) => Make.Part(By + id, "tab", "top", x, 657, width, 88, e =>
         {
             e.Text = Desk.Words.Text(text);
+            e.HitNumbers = new[] { x, 621, width, 124 }; // the small ones begin right below
             if (chosen) e.State = State.Selected;
         });
 
         private Element Choice(string id, string text, float x, float width) => Make.Part(Who + id, "second-button", "top", x, 759, width, 94, e =>
         {
             e.Text = Desk.Words.Text(text);
+            e.HitNumbers = new[] { x, 745, width, 124 };
             if (_who == id) e.State = State.Selected;
         });
 
@@ -148,7 +150,7 @@ namespace Game.RaidScreens
             e.Text2 = words.Text(TextIds.Place, ("place", Written.Number(place.Place)));
             e.Text3 = Written.Number(place.Value);
             e.Icon = place.Place <= 3 ? "star" : place.IsFriend ? "friend" : "units";
-            if (place.IsMe) e.Tint = "support";
+            if (place.IsMe) e.Tint = "title";
         }
 
         public override void Tick(float milliseconds)

@@ -96,7 +96,7 @@ namespace Game.RaidScreens.Tests
             StringAssert.DoesNotContain("0", _menu.Part("Row/3").Text, "one who is not shown has no number");
             Assert.AreEqual("friend", _menu.Part("Row/4").Icon);
             StringAssert.Contains("1,204", _menu.Part("Mine").Text2);
-            Assert.AreEqual("support", _menu.Part("Mine").Tint);
+            Assert.AreEqual("title", _menu.Part("Mine").Tint);
         }
 
         /// <summary>What was asked once is not asked again until the page comes up anew.</summary>
@@ -107,7 +107,7 @@ namespace Game.RaidScreens.Tests
             Tap("By/damage");
             Assert.AreEqual("10,400,000", _menu.Part("Row/0").Text3);
             Tap("Who/friends");
-            Assert.AreEqual("support", _menu.Part("Row/1").Tint);
+            Assert.AreEqual("title", _menu.Part("Row/1").Tint);
             Tap("Who/me");
             StringAssert.Contains("12", _menu.Part("Row/1").Text2);
             Assert.AreEqual("7", _menu.Part("Row/1").Text3);
