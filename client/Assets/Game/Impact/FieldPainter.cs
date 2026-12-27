@@ -73,6 +73,10 @@ namespace Game.Impact
         public void Dispose()
         {
             if (_holder != null) UnityEngine.Object.Destroy(_holder);
+            if (_root == null) return;
+            // Nobody else puts the field back.
+            _root.localPosition = Vector3.zero;
+            _root.localScale = Vector3.one;
         }
 
         private static Vector3 At(float x, float y, FieldLayout layout) => new Vector3(x - (layout.Width / 2), (layout.Height / 2) - y, 0) / PixelsPerUnit;

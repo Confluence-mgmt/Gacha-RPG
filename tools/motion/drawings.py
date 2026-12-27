@@ -1,0 +1,22 @@
+"""Writes the job for a sheet of new drawings: four on one picture, or two when they are tall. It buys nothing: tools/art/jobs/run.sh does.
+  python3 drawings.py drawings_u01.json sheet_a [first good sheet.png] > job.json
+Why the words are as they are: docs/MOTION.md, "Buying"."""
+import sys,json
+SHEET="""Picture 1 is the finished figure, true pixel art. Draw %(many)s
+They are key drawings of one attack animation, so all of them show exactly the same person at exactly the same size: the same %(person)s.
+The weapon in every drawing is the same one: %(weapon)s. Same length and form each time, one single piece, one weapon only, two arms, two legs, the fingers close around the grip.
+%(poses)s
+Each drawing is seen from the side, strong clear silhouette, big readable pose, %(manner)s.
+The same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.
+The background is the same flat plain color as in picture 1 everywhere, no lines, no frames.
+No light and no effects: no glow, no slash, no trail, no smear, no sparks, no shadow, no ground, no text, no numbers."""
+FOUR="FOUR drawings of this one figure on one picture, two above and two below, each alone in its own quarter with empty background between them, nothing touches or crosses the middle lines."
+TWO="TWO drawings of this one figure on one picture, one in the left half and one in the right half, with empty background between them, both standing at the same height low in the picture, a lot of free room above them for the weapon."
+SIZE="""
+Size is the most important thing. Picture 2 shows other drawings of the figure in the right size. Draw it in exactly that size here: the head with hair is as large as in picture 2, a standing body would be two fifths of the height of the whole picture. Do not make the figure smaller to make room for the weapon; """
+def job(h,name,size=None):
+    poses=h['sheets'][name]; tall=len(poses)==2
+    words=SHEET%dict(h,many=TWO if tall else FOUR,poses='\n'.join(poses))
+    if size: words+=SIZE+('the weapon fits above it, the soles are near the lower edge.' if tall else 'let the weapon be shorter or let it come close to the edge instead.')
+    return dict(kind='still',unit=h['unit'],name=name,prompt=words,references=h['references']+([size] if size else []),model=h.get('model','google/nano-banana-3/edit'),resolution='2K',shape='1:1',trial='motion',level=0)
+if __name__=='__main__': print(json.dumps(job(json.load(open(sys.argv[1])),*sys.argv[2:4]),indent=1))

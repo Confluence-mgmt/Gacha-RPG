@@ -8,7 +8,7 @@
 
 **Borrows:** The usual way of pixel games: enlarge by whole numbers first, then bring to the exact size with a soft filter of less than one pixel
 
-**Owns:** `client/Assets/Game/BattleView/Logic/FieldLayout.cs` `client/Assets/Game/BattleView/BattleStage.cs` `client/Assets/Game/BattleView/Shaders/` and their tests
+**Owns:** `client/Assets/Game/BattleView/Logic/FieldLayout.cs` `client/Assets/Game/BattleView/BattleStage.cs` `client/Assets/Game/BattleView/Shaders/`, `client/Assets/Game/BattleView/Fight.cs`, `client/Assets/Game/BattleView/Figure.cs`, `client/Assets/Game/BattleView/PlainPictures.cs`, `client/Assets/Game/BattleView/IFigureLooks.cs`, `client/Assets/Game/BattleView/Logic/Bodies.cs`, `client/Assets/Game/BattleView/README.md` and their tests
 
 **Stays out of:** `sim/`, `config/`, `client/Assets/Game/BattleOverlay/`
 
@@ -26,4 +26,4 @@
 
 **Must-hold:** 1, 3, 5, 8
 
-**Notes:** Hit areas and distances of the fight are the sim's and do not change. The stand-in figures may look different until they are replaced. A shake or zoom of the camera may break whole numbers for its short time.
+**Notes:** Hit areas and distances of the fight are the sim's and do not change. The stand-in figures may look different until they are replaced. A shake or zoom of the camera may break whole numbers for its short time. Single lines elsewhere: `Effects/Logic/EffectBook.cs` (hand points), `Impact/Tests/Logic/Glass.cs`.
