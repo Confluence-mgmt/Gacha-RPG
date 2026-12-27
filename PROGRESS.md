@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T07:58Z | T-151 is merged: the check in seven parts
+Heartbeat: 2026-12-27T08:01Z | Kaeda has her drawings
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -53,7 +53,8 @@ Collect here, best first, each with its path; one message, no questions that res
 - Rusk before and after (scratchpad/kaeda/rusk_before_after.png), Kaeda A: SENT 07:15Z
 - Kaeda film without blinding (scratchpad/motion/kaeda_proof4.mp4): SENT 07:15Z; ask how it feels; later with real movement
 - Kaeda's three showcases (scratchpad/kaeda/showcase_kaeda.png): SENT 07:30Z; blind judge: right order, 96% sure, 5.5 / 7.5 / 8. Mended Super Arts (showcase_kaeda_2.png, right) SENT 08:10Z. ASK: yes for the other nine?
-- cost of art so far, and what all ten will cost: at most 11.74 spent at 07:30Z; estimate for the other nine 12 dollars (four poses on one picture) to 27 (single drawings), plus the dearer showcase model; proof with Kaeda runs
+- cost: about 13.50 of 39 spent at 08:20Z; the other nine 16 to 20 dollars in all (drawings, three showcases each with the better model): fits, about 6 left for giants and effects
+- Kaeda has 22 drawings of her own now (scratchpad/motion/body_sheet_kaeda.png), film 5 with all her attacks follows
 - what was merged
 
 While away: check-ins run as a background timer of 50 minutes, because reminders are refused as long as the computer is attached. Kaeda is the pattern: the other nine are bought only after the person has seen hers. Everything that costs nothing goes on.
