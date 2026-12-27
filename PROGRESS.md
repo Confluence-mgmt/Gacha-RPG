@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T04:29Z | T-098: what the look cannot do alone
+Heartbeat: 2026-12-27T04:29Z | T-098 owns the two files it needs
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress

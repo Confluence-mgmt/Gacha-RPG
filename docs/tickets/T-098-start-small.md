@@ -8,7 +8,7 @@
 
 **Borrows:** T-089
 
-**Owns:** `client/Assets/Game/Boot/` `client/Assets/Game/Impact/Logic/` `client/Assets/Game/Results/Logic/`
+**Owns:** `client/Assets/Game/Boot/` `client/Assets/Game/Impact/Logic/` `client/Assets/Game/Results/Logic/` `client/Assets/Game/BattleOverlay/Logic/CardPanel.cs` `client/Assets/Game/BattleOverlay/Logic/Numbers.cs`
 
 **Stays out of:** the server
 
