@@ -64,7 +64,9 @@ public sealed class ComfortFeature : IFeature
 - In a fresh work folder first `bash client/ci/prepare.sh`: it makes `Assets/Plugins`, and `meta.py check` is red without it.
 - `python3 -I client/ci/meta.py fix` makes the `.meta` files. Commit them, `Comfort.meta` beside the folder too.
 - `scripts/turn.sh dotnet test client/Dotnet/Tests` after `bash client/ci/prepare.sh`.
-- Both sides of `Assert.AreEqual` with tuples need the same kinds of numbers: Unity's NUnit never finds `(1, 2)` and `(1L, 2)` the same. `Dotnet/Tests/Assert.cs` says so.
+- Both sides of `Assert.AreEqual` with tuples need the same kinds of numbers: Unity's NUnit never finds `(1, 2)` and `(1L, 2)` the same. `Dotnet/Tests/Assert.cs`
+  compares them as Unity does, so such a test is red here too. It does not see: `Within` on tuples, `Has.Property(...).EqualTo(tuple)`,
+  `IsNotEmpty(null)`, `IsOrdered` with nulls, `AllItemsAreUnique` and `Assert.That(() => tuple, ...)`. There the two can still differ.
 - dotnet builds all features as one assembly, Unity one per `.asmdef`. `Dotnet/Tests/AssemblyWallsTests.cs` therefore compiles every
   `.asmdef` of `Assets` by itself: an `internal` of another one, or a type of one that is not under `references`, is red with file, line and
   what to do. In the `Logic` folders it reports every error of the compiler, against .NET Standard 2.1 as in Unity. In the files that need Unity it reports only what is surely ours,
@@ -117,6 +119,9 @@ A red run is repaired before the next change to the app is merged. Edit mode is
 one call of Unity, play mode one for each test assembly, so that one red assembly hides no other. A call has 4 minutes, a normal one takes less than one.
 When a test hangs, the log has the stacks of all threads and the C# methods of the main one (`ci/stacks.sh`, with gdb), the name of the test
 (`Assets/Editor/Tests/SaysWhichTest.cs`) and the last 150 lines. Then the others run again without it, three times at most, and the run is red.
+Unity itself can hang before the first test (run 52031110486): the main thread waited for ever on its way into the empty scene of the test runner.
+Mono had stopped the other threads to clean up its memory, and Unity's own cleaning up was just then asking Mono for something. `unity-tests.sh` sees that after 2 minutes, writes the stacks and starts
+it once more. Only a second time is red.
 
 ### Pictures of every screen
 
@@ -149,7 +154,8 @@ and the list of steps says whether it is only the pictures.
   picture has one sample for each pixel like the pipeline, because Mesa refuses a mix. Reading back is `ReadPixels`, which waits, and not `AsyncGPUReadback`.
 - **Without a graphics device** (every other call) no `RenderTexture` may be made: Unity reports `RenderTexture.Create failed`, and any error in the log
   turns a test red. So `TestGlass` gives the canvas its size without one, and a menu of the kit keeps no picture atlas there
-  (`ToolkitSurface.WithoutGraphics`). Every assembly with pictures has tests without any too, so a broken virtual screen hides only the pictures.
+  (`ToolkitSurface.WithoutGraphics`). Only a test that makes pictures has the category `Pictures`. What a screen does is
+  tested without it, in the step before, so a broken virtual screen hides only the pictures.
 - **Every picture must load by its name**: a check in edit mode (`Assets/Editor/PicturesThere.cs`). For one that does not, it says what Unity made of the
   file and what it said about it. The settings call imports such a picture once more first, and tells: `project setup: pictures`.
   Pictures that are only pointers of Git LFS stop the job before Unity starts.
@@ -178,7 +184,8 @@ wrote only `URPProjectSettings.asset`, which is committed now.
 `scripts/unity-state.sh <merge commit>` says how it ended: not started, running, green, red or refused.
 
 A run that somebody stops gives the licence back too. GitHub ends only the shell of a step, so `ci/licence.sh return` first waits up to a minute
-for a sign-in that still runs, and ends whatever Unity is left. After a stop during the sign-in or the
+for a sign-in that still runs, and ends whatever Unity is left. Only when the sign-in surely took nothing
+is there no return: no licence file, and no word of one in its log, which stays on the machine until then. In doubt it gives back. After a stop during the sign-in or the
 return the next run waits for step 2 below. After one between them, with the licence given back well, it goes on by itself.
 
 It uses the serial from the founder's own Personal licence file (`ci/serial.py`, ruling R32), for the whole development (R53).
