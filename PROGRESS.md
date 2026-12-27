@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T22:02Z | T-156: the drawing is being cured; T-171: what the blind judge saw
+Heartbeat: 2026-12-27T22:07Z | Second exam of the judges: 25 of 30, not passed, no third one
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,7 @@ Running: merge of PR 182, strict review of PR 179, builders of T-156, T-159, T-1
 |---|---|---|
 | T-159 | Kaeda moves in the real app; the first big thing to show | claude/T-159-body-on-its-path |
 | T-171 | PR 180: new, stronger poses at `6ceb928d`; review 1 runs; blind judge read all three shapes right, but arms of True Arts vanish before the body and the blade of Super Arts touches the hair (repair with the review); the person has the sheet and is asked about the poses | claude/T-171-mannequin |
-| T-172 | PR 181: exam 1 held with 18 fresh judges, NOT passed: 24 of 30, 2 false alarms in 32 (forearm 0 of 3, gaze 4 of 6, knee 2 of 3, all else found). Better questions and a second exam with new faults are being built | claude/T-172-judges-exam |
+| T-172 | PR 181: exam 1 24 of 30, exam 2 (new faults, 30 fresh judges) 25 of 30, both NOT passed (28 needed); gaze only 3 of 6. No third exam: a "no" of the judges refuses, a "fine" releases nothing, the person is the only judge of gaze. The builder records it in README and north star, then review 1 | claude/T-172-judges-exam |
 | T-169 | PR 182: approved at `2ff6bf68`, merges after PR 170 | claude/T-169-portal-sound |
 | T-156 | PR 183: config, sim and balance done at `e50491d5`; a fresh builder cures the eight client tests on the same branch, no limit loosened; then review 1 | claude/T-156-ability-times |
 | T-105 | PR 179: built at `8c219b58`, two strict reviews (attacker first) | claude/T-105-purchases |
