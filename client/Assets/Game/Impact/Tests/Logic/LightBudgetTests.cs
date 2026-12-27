@@ -455,7 +455,8 @@ namespace Game.Impact.Tests
         [Test]
         public void WhatTheGateRefusesHasItsPlainSparksToo()
         {
-            int Sparks(bool isFull)
+            // Which picture of the blinking the hit falls on decides whether there is room for it. So every one of the 16 has its turn.
+            (bool IsRefused, int Sparks) Hit(int? blink)
             {
                 var fight = Attacks.AgainstTheBoss(2, setup => Attacks.OnlyOneArts(Attacks.Endless(Attacks.All(setup, Element.Dark))));
                 var screen = new WholeScreen(fight, false, (float?)null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
@@ -470,16 +471,17 @@ namespace Game.Impact.Tests
                 {
                     if (screen.Now > 1.5) fight.Press(new BattleInput(0, 0, source.Setup.UnitSlot, InputAction.Arts));
                     // Somebody else, whom the guard does not know, blinks before the whole field as often as the gate lets him.
-                    fight.Gate.Paint(LightSheet.Words).Lay(LightBox.Everywhere, 1, isFull && i / 8 % 2 == 0 ? .5f : 0);
+                    fight.Gate.Paint(LightSheet.Words).Lay(LightBox.Everywhere, 1, blink != null && (i + blink) / 8 % 2 == 0 ? .5f : 0);
                     fight.Gate.Shows();
                     screen.Next();
                 }
                 screen.Next();
-                Assert.AreEqual(isFull, screen.Show.HeldBack[(int)LightSheet.Target] > 0, "the dark is the largest effect, so it is refused when the gate is full");
-                return screen.Show.Field.Count(p => p.Picture == ImpactPicture.Spark && p.Alpha > 0);
+                return (screen.Show.HeldBack[(int)LightSheet.Target] > 0, screen.Show.Field.Count(p => p.Picture == ImpactPicture.Spark && p.Alpha > 0));
             }
-            Assert.AreEqual(0, Sparks(false), "the effect takes their place");
-            Assert.Greater(Sparks(true), 0);
+            Assert.AreEqual((false, 0), Hit(null), "the effect takes their place");
+            var refused = Enumerable.Range(0, 16).Select(blink => Hit(blink)).Where(h => h.IsRefused).ToArray();
+            Assert.IsNotEmpty(refused, "the dark is the largest effect, so it is refused when the gate is full");
+            foreach (var one in refused) Assert.Greater(one.Sparks, 0);
         }
 
         // ---- What the shapes do
