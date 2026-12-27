@@ -78,7 +78,7 @@ def inside(root, name, where):
     return path
 
 
-def _hidden_text(path):
+def hidden_text(path):
     """Titles, comments and prompts that travel inside a picture file."""
     try:
         with Image.open(path) as img:
@@ -111,7 +111,7 @@ def check_picture(root, name, where, sha=None, seen=()):
     missing = [k for k in ("tool", "date", "terms") if not record.get(k)]
     if missing: raise Refused(f"{where}: the record of {rel} does not say: {', '.join(missing)}")
     check_text(json.dumps([record.get(k) for k in ("tool", "model", "prompt", "changes", "note")], ensure_ascii=False), f"{where}, the record of {rel}")
-    for text in _hidden_text(path): check_text(text, f"{where}, text inside {rel}")
+    for text in hidden_text(path): check_text(text, f"{where}, text inside {rel}")
     for ref in record.get("references") or []:
         if not isinstance(ref, dict): raise Refused(f"{where}: the record of {rel} lists a source without path and sha256")
         check_picture(root, ref.get("path"), f"{where}, a source of {rel}", ref.get("sha256") or "missing", (*seen, rel))
