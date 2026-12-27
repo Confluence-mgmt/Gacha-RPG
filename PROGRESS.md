@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T19:27Z | PR 175 is on main
+Heartbeat: 2026-12-27T19:33Z | R96: showcase_arts_2 is the measure for every painted hero
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -46,7 +46,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-170 |
-| Ruling | R96 |
+| Ruling | R97 |
 | Migration | 0031 (0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting
