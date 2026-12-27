@@ -47,7 +47,7 @@ Every kind has an example in `examples/`. All results are recorded, held in the 
 1. The still must be in true pixels, 256 x 256: a large still goes through `../post/run.sh grid` first, which keeps its papers. Then it is
    reviewed. For a big model it is enlarged by a whole number and laid on a flat color it does not wear (`sent` in the record).
 2. `trial`: what the job is for, such as `"a"`. As long as `trial_open` in `settings.json` is true, **every job needs it, stills and clips too**, and all of
-   them together may cost `usd_trial` (39 USD since R89), with 4 tries each.
+   them together may cost `usd_trial` (39 USD since R89), with 4 tries each. The limit is the purse of all paid jobs and stays when `trial_open` is false.
 3. A frame of a clip as a guide: `run.sh frame <clip's asset.json> --number 40 --name strike`.
 4. Then `../post/run.sh grid`, and on as in `../post/README.md`.
 
@@ -58,7 +58,7 @@ bill (`settle`, or fal.ai's own page of usage), set `tokens_most` to what it sho
 A request of these models that fails after its number keeps the whole amount held, because fal.ai may charge for it: about 31 such failures of Nano
 Banana at 2K fill the 20 USD of the trial although little was spent. Then: `run.sh settle` with a key in `FAL_BILLING_KEY` that may read bills. What was billed
 counts, and the rest is free again. When fal.ai lists no bill for a failed request it stays held: compare with the usage page of the account, and raise
-`usd_trial` only with the reason written into `why` in `settings.json`.
+`usd_trial` only with a new ruling of the person, "Money for art", named in `usd_trial_ruling`. Without one every job is refused.
 **PixelLab** shows example prices only. Three times the example is held, and its answer says what it took. On a subscription it counts in
 generations, not in dollars: then the held amount stays.
 
@@ -74,7 +74,7 @@ generations, not in dollars: then the held amount stays.
 | names a thing of the game we learn from | Law 7. The names are in `gs_names.json` as fingerprints. New one: `run.sh fingerprint "<name>"` |
 | makes every picture look alike, the name of an artist | Design add-on 9.1. The lists are in `sameness_words.json`. Only for words we send, not for records of old pictures |
 | has no asset.json, not in art-src, not the file its record describes | Law 7. No script can recognise a copied drawing, so only pictures with papers are let in |
-| budget | `settings.json`: 40 USD a unit, 120 for all, 39 for the trial of the ways. Files on their way and stills count. A lost ledger frees nothing |
+| budget | `settings.json`: 40 USD a unit, 120 for all, 39 for all paid jobs (`usd_trial`, ruling R89). Files on their way and stills count. A lost ledger frees nothing |
 | simplify the action | Three tries are used. Write a simpler `motion` and set `"level": 1`. After three more: the fallbacks in 15.7 |
 | the ledger ... cannot be read | A line in the middle is damaged. It may hide spent money, so nothing goes on. Mend it from the git history |
 | the price ... | On every paid run the price page is read again and compared with the text in `settings.json` |

@@ -15,7 +15,7 @@ from pathlib import Path
 import cv2
 from PIL import Image
 
-from . import JOBS, PROJECT, SETTINGS, Refused, guard, keys, models, provider, record, terms
+from . import JOBS, PROJECT, SETTINGS, Refused, guard, keys, models, provider, purse, record, terms
 from .ledger import Ledger
 from .pretend import KEY, PretendFal, PretendLab
 from .provider import Client, LabClient, ProviderError
@@ -193,6 +193,7 @@ class Studio:
         """Gives (the pictures that go along, the prompt, the used tries). Raises Refused with the way out."""
         unit, what, place, level, kind = job["unit"], what_of(job), place_of(job), job["level"], kind_of(job)
         for name in ("usd_per_unit", "usd_total", "usd_trial"): record.amount(LIMITS[name], f"settings.json: {name}")
+        purse.check(LIMITS)
         for name in ("tries", "tries_trial"):
             if type(LIMITS[name]) is not int or LIMITS[name] < 0: raise Refused(f"settings.json: {name} must be a whole number, 0 or more. It is {LIMITS[name]!r}")
         if "trial" not in job and LIMITS["trial_open"]: raise Refused('the trial of the ways is still open and everything counts against its limit: name what it is for, as "trial": "a"')
@@ -236,8 +237,9 @@ class Studio:
         unit = job["unit"]
         if price is None: raise Refused(f"there is no known price for {job['model']} at {job.get('resolution', 'this size')}, so the budget cannot be kept. Take another model")
         record.amount(price, "the price")
-        rows = [(self.spent(unit), LIMITS["usd_per_unit"], unit), (sum(map(self.spent, self.units())), LIMITS["usd_total"], "all units together")]
-        if "trial" in job: rows.append((sum(self.spent(u, trial=True) for u in self.units()), LIMITS["usd_trial"], "the trial"))
+        whole = sum(map(self.spent, self.units()))
+        # The purse holds for every job, also when the trial is closed and nothing names one: it is the same money.
+        rows = [(self.spent(unit), LIMITS["usd_per_unit"], unit), (whole, LIMITS["usd_total"], "all units together"), (whole, LIMITS["usd_trial"], "the purse")]
         for spent, limit, what in rows:
             if spent + price > limit + 1e-9:
                 raise Refused(f"budget: {what} used {spent:.2f} of {limit:.2f} USD, this {kind_of(job)} costs {price:.2f}. Nothing was sent")
