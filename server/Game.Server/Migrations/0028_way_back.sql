@@ -1,18 +1,12 @@
 -- A login that was taken off an account still opens it for some days (ruling R81): somebody with the open phone may have done it.
 
 -- It stays the same row, so that the one index on the login goes on deciding between two accounts, also for a login that is only kept.
--- The order in which logins came and were taken off, of all accounts together. No time: nobody needs to know when a login was linked.
-CREATE SEQUENCE link_order;
 ALTER TABLE account_links
-    ADD COLUMN linked_no  bigint NOT NULL DEFAULT nextval('link_order'),
-    ADD COLUMN off_no     bigint,      -- its place in the same order, when it was taken off. Null: it is linked
-    ADD COLUMN kept_until timestamptz, -- after that it opens nothing, and any account can have the login
-    ADD CHECK ((off_no IS NULL) = (kept_until IS NULL)),
-    ADD CHECK (off_no > linked_no),
+    ADD COLUMN id         bigint GENERATED ALWAYS AS IDENTITY UNIQUE, -- by which the app names it
+    ADD COLUMN kept_until timestamptz, -- it was taken off. After that it opens nothing, and any account can have it. Null: it is linked
     DROP CONSTRAINT account_links_pkey,
     DROP CONSTRAINT account_links_provider_subject_key,
     ADD PRIMARY KEY (provider, subject); -- one login leads to one account
-ALTER SEQUENCE link_order OWNED BY account_links.linked_no;
 -- One account still has at most one login of each provider, but for those that are only kept.
 CREATE UNIQUE INDEX account_links_one_each ON account_links (player_id, provider) WHERE kept_until IS NULL;
 CREATE INDEX account_links_player_id ON account_links (player_id);
@@ -21,7 +15,7 @@ CREATE INDEX account_links_kept_until ON account_links (kept_until) WHERE kept_u
 -- Taking off and coming back change the row. The login and its account still cannot be changed.
 DROP TRIGGER never_moves ON account_links;
 CREATE TRIGGER never_moves BEFORE UPDATE ON account_links FOR EACH ROW
-    WHEN ((OLD.player_id, OLD.provider, OLD.subject, OLD.linked_no) IS DISTINCT FROM (NEW.player_id, NEW.provider, NEW.subject, NEW.linked_no))
+    WHEN ((OLD.player_id, OLD.provider, OLD.subject, OLD.id) IS DISTINCT FROM (NEW.player_id, NEW.provider, NEW.subject, NEW.id))
     EXECUTE FUNCTION refuse_change();
 ALTER TABLE account_links ENABLE ALWAYS TRIGGER never_moves;
 

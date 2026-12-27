@@ -1,5 +1,6 @@
 using System.Text;
 using Game.Contracts;
+using Game.Server.Data;
 using Game.Server.Linking;
 using Game.Server.Privacy;
 using Game.Server.Tests.AccountChoice;
@@ -26,12 +27,11 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
         using var one = first;
         using var two = await world.SignInAsync(Apple, subject);
         var off = await two.UnlinkAsync(Apple, await two.ProveAsync(Apple, subject));
-        var apple = Of(off, Apple);
-        Assert.False(apple.IsLinked);
+        Assert.False(Of(off, Apple).IsLinked);
         // The player sees that there is a way back, and until when.
-        var days = DateTimeOffset.FromUnixTimeMilliseconds(Assert.NotNull(apple.WayBackEndsAtMs)) - DateTimeOffset.UtcNow;
+        var days = DateTimeOffset.FromUnixTimeMilliseconds(Assert.NotNull(KeptOf(off, Apple))) - DateTimeOffset.UtcNow;
         Assert.InRange(days.TotalDays, 13.9, 14.1);
-        Assert.Null(Of(off, Google).WayBackEndsAtMs);
+        Assert.Equal(KeptOf(off, Apple), off.LinkWaitsUntilMs);
         await SeenAsync(one, two);
 
         // Up to the last hour.
@@ -42,7 +42,10 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
         {
             var info = await phone.LookAsync();
             Assert.Equal([(LinkNewsKind.Linked, Apple), (LinkNewsKind.PhoneAdded, Apple)], NewsOf(info));
-            Assert.Equal((true, null), (Of(info, Apple).IsLinked, Of(info, Apple).WayBackEndsAtMs));
+            Assert.Equal((true, null, null), (Of(info, Apple).IsLinked, KeptOf(info, Apple), info.LinkWaitsUntilMs));
+            // Before the tap it says how long it would be kept.
+            var would = DateTimeOffset.FromUnixTimeMilliseconds(Assert.Single(info.Logins).KeptUntilMs!.Value) - DateTimeOffset.UtcNow;
+            Assert.InRange(would.TotalDays, 13.9, 14.1);
         }
         Assert.Empty((await back.LookAsync()).News);
 
@@ -93,7 +96,7 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
 
         // The days are over: it opens nothing, before anybody has tidied up, and whoever wants it has it.
         await EndsInAsync(subject, "0");
-        Assert.Null(Of(await owner.LookAsync(), Apple).WayBackEndsAtMs);
+        Assert.Empty((await owner.LookAsync()).Logins);
         Assert.False((await world.SignInAsync(await world.SignInRequestAsync(Apple, subject))).Found);
         Assert.True(Of(await other.LinkAsync(Apple, subject), Apple).IsLinked);
         using var there = await world.SignInAsync(Apple, subject);
@@ -113,19 +116,21 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
     }
 
     /// <summary>
-    /// Somebody has the open phone and can open the window of Apple there. They take the login off, link their own ones and sign out all others.
+    /// Somebody has the open phone and can open the window of Apple there. They take the login off, link their own one and sign out all others.
     /// </summary>
     [Theory]
-    [InlineData(Apple, false)]
-    [InlineData(Google, false)]
-    [InlineData(Google, true)] // linked their own one first
-    public async Task StolenPhone(LoginProvider theirs, bool first)
+    [InlineData(Apple, false, false)]
+    [InlineData(Google, false, false)]
+    [InlineData(Google, true, false)] // linked their own one first
+    [InlineData(Google, true, true)] // and took it off again, so that it is hidden
+    public async Task StolenPhone(LoginProvider theirs, bool first, bool hidden)
     {
         var (lost, subject) = await world.LinkedAsync();
         using var owners = lost;
         using var thief = await world.SignInAsync(Apple, subject);
         var own = LinkServer.NewSubject();
         if (first) await LinkOwnAsync();
+        if (hidden) await thief.UnlinkAsync(Google, await thief.ProveAsync(Google, own));
         await thief.UnlinkAsync(Apple, await thief.ProveAsync(Apple, subject));
         if (!first) await LinkOwnAsync();
         await thief.SignOutOthersAsync();
@@ -135,68 +140,216 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
         Assert.Equal(owners.Id, back.Id);
         var info = await back.LookAsync();
         Assert.True(Of(info, Apple).IsLinked);
-        // What was linked after it was taken off is gone, and the new phone hears of it. What came before that the owner takes off.
-        Assert.Equal(first ? [] : [(LinkNewsKind.Unlinked, theirs)], NewsOf(info));
+        // Two of one provider cannot be linked. The newer one makes room, and the new phone hears of it too.
+        Assert.Equal(theirs == Apple ? [(LinkNewsKind.Unlinked, Apple)] : [], NewsOf(info));
         await back.SignOutOthersAsync();
         await thief.IsOutAsync();
-        if (first)
-        {
-            Assert.True(Of(info, Google).IsLinked);
-            info = await back.UnlinkAsync(Google, await back.ProveAsync(Apple, subject));
-        }
-        Assert.Equal((false, null), (Of(info, Google).IsLinked, Of(info, Google).WayBackEndsAtMs));
-        // There is no way back for the thief.
+        if (theirs == Google && !hidden) info = await back.UnlinkAsync(Google, await back.ProveAsync(Apple, subject));
+        // The owner sees the thief's login, and that it opens the account for some days more.
+        var kept = Assert.Single(info.Logins, one => !one.IsLinked);
+        Assert.Equal((theirs, kept.KeptUntilMs), (kept.Provider, info.LinkWaitsUntilMs));
+
+        // After them it opens nothing, and the owner is still in.
+        await EndsInAsync(own, "0");
         Assert.False((await world.SignInAsync(await world.SignInRequestAsync(theirs, own))).Found);
-        await back.IsInAsync();
+        info = await back.LookAsync();
+        Assert.Equal((Apple, true, null), (Assert.Single(info.Logins).Provider, info.Logins[0].IsLinked, info.LinkWaitsUntilMs));
 
         async Task LinkOwnAsync() => await thief.LinkAsync(theirs, own, await thief.ProveAsync(Apple, subject));
     }
 
-    /// <summary>A thief links their own login and takes it off again, so that nobody sees it and it still opens the account.</summary>
+    /// <summary>A thief who comes back again and again is ended by support. It is the only thing that is for good (ruling R93).</summary>
     [Fact]
-    public async Task AHiddenWayInIsSeenAndEnded()
+    public async Task SupportEndsALoginForGood()
     {
         var (first, subject) = await world.LinkedAsync();
         using var owner = first;
-        using var thief = await world.SignInAsync(Apple, subject);
         var own = LinkServer.NewSubject();
-        await thief.LinkAsync(Google, own, await thief.ProveAsync(Apple, subject));
-        await thief.UnlinkAsync(Google, await thief.ProveAsync(Google, own));
-        Assert.NotNull(Of(await owner.LookAsync(), Google).WayBackEndsAtMs);
-        // It is theirs only for as long as the owner likes.
-        Assert.Null(Of(await owner.UnlinkAsync(Google, await owner.ProveAsync(Apple, subject)), Google).WayBackEndsAtMs);
+        await owner.LinkAsync(Google, own, await owner.ProveAsync(Apple, subject));
+        await owner.UnlinkAsync(Google, await owner.ProveAsync(Apple, subject));
+        using var thief = await world.SignInAsync(Google, own);
+        await owner.UnlinkAsync(Google, await owner.ProveAsync(Apple, subject));
+        var id = Assert.Single((await owner.LookAsync()).Logins, one => !one.IsLinked).Id;
+        await SeenAsync(owner);
+
+        var (second, _) = await world.LinkedAsync();
+        using var stranger = second;
+        Assert.False(await EndAsync(stranger, id)); // of another account
+        Assert.True(await EndAsync(owner, id));
+        Assert.False(await EndAsync(owner, id));
+        Assert.Equal([(LinkNewsKind.Unlinked, Google)], NewsOf(await owner.LookAsync()));
         Assert.False((await world.SignInAsync(await world.SignInRequestAsync(Google, own))).Found);
-        await LinkRefusal.IsAsync(LinkingErrorCodes.NotLinked, async () => await owner.UnlinkAsync(Google, await owner.ProveAsync(Apple, subject)));
-        // So the thief's login is locked nowhere, and the other way round it does not work: the older one stays for its days.
-        using var elsewhere = await world.PlayerAsync();
-        await elsewhere.LinkAsync(Google, own);
-        var later = LinkServer.NewSubject();
-        await owner.LinkAsync(Google, later, await owner.ProveAsync(Apple, subject));
-        await owner.UnlinkAsync(Apple, await owner.ProveAsync(Google, later));
-        await LinkRefusal.IsAsync(LinkingErrorCodes.NotLinked, async () => await owner.UnlinkAsync(Apple, await owner.ProveAsync(Google, later)));
-        await LinkRefusal.IsAsync(LinkingErrorCodes.NeedsConfirm, async () => await owner.UnlinkAsync(Google, await owner.ProveAsync(Apple, subject))); // only a link confirms
-        using var back = await world.SignInAsync(Apple, subject);
-        Assert.Equal((owner.Id, true), (back.Id, Of(await back.LookAsync(), Google).IsLinked)); // linked before the other was taken off, so it stays
+        await owner.LinkAsync(Google, LinkServer.NewSubject(), await owner.ProveAsync(Apple, subject)); // and nothing waits any more
+
+        async Task<bool> EndAsync(LinkPhone player, long login)
+        {
+            using var scope = world.Server.Services.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<ChangeHandler>()
+                .RunForJobAsync($"Test.EndLogin{Guid.NewGuid()}", DateOnly.FromDateTime(DateTime.UtcNow), player.Id, async (change, _) => await LinkDesk.EndForGoodAsync(change, login), default);
+        }
     }
 
     /// <summary>
-    /// The same in an account that had no link. The owner would link a login in good faith, and the thief would come back and throw it out.
-    /// So nothing can be linked beside a kept login without it, and the owner sees until when.
+    /// Four ways in which a thief once shut the owner out for good (ruling R93). Whatever the thief does, a login that the owner still has
+    /// opens the account for as long as the owner comes back within the days.
+    /// </summary>
+    [Theory]
+    [InlineData("the later login taken off with the first")]
+    [InlineData("the same once more after the owner came back")]
+    [InlineData("a hidden login")]
+    [InlineData("a login that stays linked while the owner changes theirs")]
+    public async Task TheOwnerStaysTheOwner(string way)
+    {
+        var (first, apple) = await world.LinkedAsync();
+        using var phone = first; // the thief has it from some moment on
+        var (google, theirs) = (LinkServer.NewSubject(), LinkServer.NewSubject());
+        switch (way)
+        {
+            case "the later login taken off with the first":
+            case "the same once more after the owner came back":
+                await phone.LinkAsync(Google, google, await phone.ProveAsync(Apple, apple));
+                await phone.UnlinkAsync(Google, await phone.ProveAsync(Apple, apple));
+                await phone.SignOutOthersAsync();
+                await ComesBackAsync(Google, google);
+                if (way.StartsWith("the later", StringComparison.Ordinal)) break;
+                for (var again = 0; again < 3; again++)
+                {
+                    using var thief = await world.SignInAsync(Apple, apple); // that window still opens on the lost phone
+                    await thief.UnlinkAsync(Google, await thief.ProveAsync(Apple, apple));
+                    await thief.SignOutOthersAsync();
+                    await ComesBackAsync(Google, google);
+                }
+                break;
+            case "a hidden login":
+                {
+                    await phone.LinkAsync(Google, theirs, await phone.ProveAsync(Apple, apple));
+                    await phone.UnlinkAsync(Google, await phone.ProveAsync(Google, theirs));
+                    await phone.SignOutOthersAsync();
+                    using var owner = await world.SignInAsync(Apple, apple);
+                    // Nothing is laid over it in good faith.
+                    await LinkRefusal.IsAsync(LinkingErrorCodes.KeptLogin, async () => await owner.LinkAsync(Google, google, await owner.ProveAsync(Apple, apple)));
+                    await owner.UnlinkAsync(Apple, await owner.ProveAsync(Apple, apple));
+                    await DaysGoByAsync(owner.Id, 13);
+                    using var thief = await world.SignInAsync(Google, theirs);
+                    await thief.SignOutOthersAsync();
+                    await ComesBackAsync(Apple, apple);
+                    break;
+                }
+            default:
+                {
+                    await phone.LinkAsync(Google, theirs, await phone.ProveAsync(Apple, apple));
+                    using var owner = await world.SignInAsync(Apple, apple);
+                    var next = LinkServer.NewSubject();
+                    await owner.UnlinkAsync(Apple, await owner.ProveAsync(Apple, apple));
+                    await owner.LinkAsync(Apple, next, await owner.ProveAsync(Apple, apple));
+                    await DaysGoByAsync(owner.Id, 15);
+                    for (var again = 0; again < 3; again++)
+                    {
+                        using var thief = await world.SignInAsync(Google, theirs);
+                        await thief.UnlinkAsync(Apple, await thief.ProveAsync(Google, theirs));
+                        await thief.SignOutOthersAsync();
+                        await DaysGoByAsync(owner.Id, 13);
+                        await ComesBackAsync(Apple, next);
+                    }
+                    break;
+                }
+        }
+
+        async Task ComesBackAsync(LoginProvider provider, string subject)
+        {
+            using var owner = await world.SignInAsync(provider, subject);
+            Assert.Equal(phone.Id, owner.Id);
+            Assert.Contains(provider, (await owner.LookAsync()).Providers.Where(one => one.IsLinked).Select(one => one.Provider));
+            await owner.SignOutOthersAsync();
+        }
+        Task DaysGoByAsync(Guid player, int days) => ExecuteAsync(Database,
+            "UPDATE account_links SET kept_until = kept_until - make_interval(days => @days) WHERE player_id = @me", ("me", player), ("days", days));
+    }
+
+    /// <summary>
+    /// A login that was taken off may be a hidden one of a thief. So nothing new is linked beside it without it, also not with a link, and
+    /// the page says until when.
     /// </summary>
     [Fact]
     public async Task NothingIsLinkedBesideAKeptOneInSilence()
     {
-        var (first, theirs) = await world.LinkedAsync();
+        var (first, apple) = await world.LinkedAsync();
         using var phone = first;
-        await phone.UnlinkAsync(Apple, await phone.ProveAsync(Apple, theirs));
-        var mine = LinkServer.NewSubject();
-        foreach (var provider in new[] { Apple, Google })
-            await LinkRefusal.IsAsync(LinkingErrorCodes.NeedsConfirm, async () => await phone.LinkAsync(provider, mine, await phone.ProveAsync(provider, mine)));
-        await EndsInAsync(theirs, "0");
-        await phone.LinkAsync(Apple, mine);
-        Assert.False((await world.SignInAsync(await world.SignInRequestAsync(Apple, theirs))).Found);
-        using var there = await world.SignInAsync(Apple, mine);
-        Assert.Equal(phone.Id, there.Id);
+        var (google, mine) = (LinkServer.NewSubject(), LinkServer.NewSubject());
+        await phone.LinkAsync(Google, google, await phone.ProveAsync(Apple, apple));
+        await phone.UnlinkAsync(Google, await phone.ProveAsync(Google, google));
+        await KeptAsync(Google, mine, null);
+        await KeptAsync(Google, mine, (Apple, apple)); // a link is not enough
+        await KeptAsync(Google, mine, (Google, mine));
+
+        // Two are kept, and one call can prove only one of them. The day is that of the first that runs out.
+        var info = await phone.UnlinkAsync(Apple, await phone.ProveAsync(Apple, apple));
+        Assert.Equal((2, KeptOf(info, Google)), (info.Logins.Length, info.LinkWaitsUntilMs));
+        Assert.All(info.Logins, one => Assert.False(one.IsLinked));
+        await KeptAsync(Google, mine, (Apple, apple));
+        await KeptAsync(Google, mine, (Google, google));
+        await EndsInAsync(google, "0");
+        info = await phone.LookAsync();
+        Assert.Equal(KeptOf(info, Apple), info.LinkWaitsUntilMs);
+        await KeptAsync(Google, mine, null);
+        // With a proof of the last one it goes.
+        info = await phone.LinkAsync(Google, mine, await phone.ProveAsync(Apple, apple));
+        Assert.Equal([(Apple, false), (Google, true)], info.Logins.Select(one => (one.Provider, one.IsLinked)));
+
+        // The kept one comes back and takes nothing away of another provider.
+        using var back = await world.SignInAsync(Apple, apple);
+        Assert.Equal((phone.Id, 2), (back.Id, (await back.LookAsync()).Logins.Count(one => one.IsLinked)));
+
+        // Of the same provider the newer one makes room, and comes back in the same way.
+        var next = LinkServer.NewSubject();
+        await back.UnlinkAsync(Apple, await back.ProveAsync(Apple, apple));
+        await back.LinkAsync(Apple, next, await back.ProveAsync(Apple, apple));
+        foreach (var one in new[] { apple, next, apple })
+        {
+            using var phoneOf = await world.SignInAsync(Apple, one);
+            Assert.Equal(phone.Id, phoneOf.Id);
+            Assert.Equal((one, 2L), (await ScalarAsync<string>(Database, "SELECT subject FROM account_links WHERE player_id = @me AND provider = 'apple' AND kept_until IS NULL", ("me", phone.Id)),
+                await ScalarAsync<long>(Database, "SELECT count(*) FROM account_links WHERE player_id = @me AND provider = 'apple' AND (kept_until IS NULL OR kept_until > now() + interval '13 days')", ("me", phone.Id))));
+        }
+
+        async Task KeptAsync(LoginProvider provider, string subject, (LoginProvider Provider, string Subject)? confirm) =>
+            await LinkRefusal.IsAsync(LinkingErrorCodes.KeptLogin, async () =>
+                await phone.LinkAsync(provider, subject, confirm is { } proof ? await phone.ProveAsync(proof.Provider, proof.Subject) : null));
+    }
+
+    /// <summary>The page shows one login, and another one is linked by the time of the tap. And only a link confirms, not a kept one.</summary>
+    [Fact]
+    public async Task TakesOffOnlyWhatWasShown()
+    {
+        var (first, apple) = await world.LinkedAsync();
+        using var phone = first;
+        var old = Assert.Single((await phone.LookAsync()).Logins).Id;
+        await phone.UnlinkAsync(Apple, await phone.ProveAsync(Apple, apple));
+        await LinkRefusal.IsAsync(LinkingErrorCodes.NeedsConfirm, async () => await phone.UnlinkAsync(Apple, await phone.ProveAsync(Apple, apple)));
+        var next = LinkServer.NewSubject();
+        var now = Assert.Single((await phone.LinkAsync(Apple, next, await phone.ProveAsync(Apple, apple))).Logins, one => one.IsLinked).Id;
+        await LinkRefusal.IsAsync(LinkingErrorCodes.NotLinked, () => TakeOffAsync(old));
+        Assert.True(Of(await phone.LookAsync(), Apple).IsLinked);
+        await TakeOffAsync(now);
+        Assert.False(Of(await phone.LookAsync(), Apple).IsLinked);
+
+        async Task TakeOffAsync(long id) => await phone.Links.Unlink(new() { RequestId = Guid.NewGuid(), Provider = Apple, LoginId = id, Confirm = await phone.ProveAsync(Apple, next) });
+    }
+
+    /// <summary>The provider is switched off, and its kept login still stands in the way of a new one. So the page shows it.</summary>
+    [Fact]
+    public async Task AKeptLoginOfAClosedProviderIsShown()
+    {
+        var (first, subject) = await world.LinkedAsync(Google);
+        using var phone = first;
+        await phone.UnlinkAsync(Google, await phone.ProveAsync(Google, subject));
+        await using var without = await TestServer.StartAsync(Database, world.Log, [.. world.Provider.Settings, ("Linking:Google:ClientIds", "")]);
+        using var there = new LinkPhone(world, without, phone.Account);
+        var info = await there.LookAsync();
+        Assert.Equal((false, false), (Of(info, Google).IsLinked, Of(info, Google).IsOpen));
+        Assert.Equal((Google, false), (Assert.Single(info.Logins).Provider, info.Logins[0].IsLinked));
+        Assert.NotNull(info.LinkWaitsUntilMs);
+        await LinkRefusal.IsAsync(LinkingErrorCodes.KeptLogin, () => there.LinkAsync(Apple, LinkServer.NewSubject()));
     }
 
     /// <summary>The rule for a new phone (ruling R81) is the same on the way back.</summary>
@@ -267,7 +420,10 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
             var link = new LinkRequest { RequestId = Guid.NewGuid(), Login = await other.ProveAsync(Apple, subject) };
             await EndsInAsync(subject, $"{round * 4} milliseconds");
             var (opens, linked) = (world.SignInAsync(signIn), Record.ExceptionAsync(async () => await other.Links.Link(link)));
-            var (found, refused) = ((await opens).Found, await linked);
+            var (reply, refused) = (await opens, await linked);
+            // The link may have been through before the sign-in began. Then the login opens the account that has it now.
+            var found = reply.Session?.PlayerId == owner.Id;
+            Assert.True(found || !reply.Found || (refused == null && reply.Session!.PlayerId == other.Id));
             if (refused != null) Assert.Equal(LinkingErrorCodes.LoginTaken, Assert.IsType<RpcException>(refused).Status.Detail);
             Assert.False(found && refused == null);
             // Whoever won has it, linked and alone. If the link came a moment too early and the owner a moment too late, nobody has.
@@ -288,7 +444,7 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
             {
                 // To the one who links the days are over. It waits for the row, and then sees that it is linked again.
                 await EndsInAsync(subject, "0");
-                await held.RunAsync("UPDATE account_links SET off_no = NULL, kept_until = NULL WHERE subject = @subject", ("subject", subject));
+                await held.RunAsync("UPDATE account_links SET kept_until = NULL WHERE subject = @subject", ("subject", subject));
                 var link = Record.ExceptionAsync(() => other.LinkAsync(Apple, subject));
                 await held.UntilWaitingAsync(1);
                 await held.CommitAsync();
@@ -316,7 +472,7 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
         var (phone, _) = await world.LinkedAsync();
         using var other = phone;
         Assert.Equal(PostgresErrorCodes.RestrictViolation, (await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(Database,
-            "WITH gone AS (DELETE FROM logins WHERE player_id = @me) UPDATE account_links SET off_no = nextval('link_order'), kept_until = now() + interval '1 day' WHERE player_id = @me",
+            "WITH gone AS (DELETE FROM logins WHERE player_id = @me) UPDATE account_links SET kept_until = now() + interval '1 day' WHERE player_id = @me",
             ("me", other.Id)))).SqlState);
         await other.IsInAsync();
     }
@@ -331,7 +487,8 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
         using var scope = server.Services.CreateScope();
         server.Services.GetRequiredService<PrivacyKnobs>().Terms = scope.ServiceProvider.GetRequiredService<PrivacyTerms>() with { LinkWayBack = null };
         await Refusal.IsAsync(StatusCode.FailedPrecondition, PrivacyErrorCodes.Closed, async () => await phone.UnlinkAsync(Apple, await phone.ProveAsync(Apple, subject)));
-        Assert.True(Of(await phone.LookAsync(), Apple).IsLinked);
+        var info = await phone.LookAsync();
+        Assert.Equal((true, null), (Of(info, Apple).IsLinked, Assert.Single(info.Logins).KeptUntilMs));
         using var there = await world.SignInAsync(Apple, subject, server);
         Assert.Equal(phone.Id, there.Id);
     }
@@ -346,6 +503,9 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
         var privacy = phone.Client.Service<IPrivacyService>();
         await privacy.DeleteAccount(new() { RequestId = Guid.NewGuid(), Choice = DeletionChoice.Now, Seen = await privacy.GetDeletionWarning(new() { Choice = DeletionChoice.Now }) });
     }
+
+    /// <summary>Until when the login of this provider that was taken off is kept.</summary>
+    private static long? KeptOf(LinksInfo info, LoginProvider provider) => info.Logins.SingleOrDefault(one => !one.IsLinked && one.Provider == provider)?.KeptUntilMs;
 
     private static LinkInfo Of(LinksInfo info, LoginProvider provider) => Assert.Single(info.Providers, one => one.Provider == provider);
 

@@ -62,20 +62,23 @@ A provider that is switched off again stays linked where it was linked, and is s
 
 ## The way back
 
-A login that was taken off opens its account for `linkWayBackDays` more (`config/regions.json`, 14, ruling R81). It stays the same row in `account_links`, with `kept_until`. So the primary key goes on deciding who has a login, and `OwnerAsync` and `Look` know it without a second place to ask. `LinksAsync` are the links only, `WaysInAsync` also what is kept.
+Ruling R93. A login that was taken off opens its account for `linkWayBackDays` more (`config/regions.json`, 14). It stays the same row in `account_links`, with `kept_until`. So the primary key goes on deciding who has a login, and `OwnerAsync` and `Look` know it without a second place to ask. `LinksAsync` are the links only, `WaysInAsync` also what is kept.
 
-| What | Rule | Why |
-|---|---|---|
-| Signing in with a kept login, `GoOn`, or `Link` in the same account | It is linked again. Every login that was linked **after** it was taken off goes for good. All phones hear it, the new one too | Else a thief who takes the owner's login off and links their own is not gone when the owner is back. It is told by the order (`linked_no`, `off_no`), so no time of linking is kept |
-| `Link` in another account | `linking_login_taken` until the last moment, then it is free. Nobody has to tidy up first | Ruling R81 |
-| `Link` of a new login beside a kept one | Needs a proof of the kept one, or of a link | A thief links their login in an account without any and takes it off at once. Without this the owner would link a login in good faith, and the thief could come back and throw it out in silence. `WayBackEndsAtMs` in `GetLinks` tells the player why |
-| `Unlink`, confirmed by a login that was linked **earlier** | No way back: it goes at once, also when it was only kept | So the owner gets rid of a thief's login in one step, and never the other way round |
-| Age | As for every new phone: `LinkDesk.LetInAsync` is the one place for `SignIn` and `GoOn` | Ruling R81 |
+**Nothing that a player can call is final at once.** The server cannot tell an owner from a thief: not by who linked first, not by how often somebody came back. Each exception that was tried shut an owner out for good (`WayBackTests.TheOwnerStaysTheOwner`). As it is, whoever has a login of the account gets in, as long as they come within the days.
 
-- **Can a login be locked away with it?** Only one that was proven in that account, so by somebody who could sign in with it. Whoever holds it is not locked out: it opens the account where it is kept. They can link it elsewhere after the days, or at once if an earlier login of that account takes it off. Being kept again needs a new proof each time.
-- Of two people who both can sign in with the same login the server cannot tell the owner. That is for support.
+| What | Rule |
+|---|---|
+| `Unlink` | Always kept, whoever does it, with whatever proof, however often. `LinkedLogin.KeptUntilMs` says before the tap until when |
+| Signing in with a kept login, `GoOn`, or `Link` in the same account | It is linked again, and all phones hear it. One of the same provider that was linked meanwhile is taken off, and so kept itself. Nothing else goes |
+| `Link` of a new login beside a kept one | Only with a proof of the kept one. A link is not enough: the kept one may be a thief's, linked and hidden again, and the player would lay a new one over it in good faith. With several kept ones nothing until all but one have run out, because one call proves one login. `linking_kept_login`, and `LinksInfo.LinkWaitsUntilMs` is the day |
+| `Link` in another account | `linking_login_taken` until the last moment, then it is free. Nobody has to tidy up first |
+| Age | As for every new phone: `LinkDesk.LetInAsync` is the one place for `SignIn` and `GoOn` |
+
+- **For support:** a thief who comes back within the days, again and again, is a nuisance that no player can end. And as long as their login is kept, the owner can link nothing new without it. The owner still gets in. `LinkDesk.EndForGoodAsync` ends one login of an account, inside a change of that player; the admin page has no button for it yet. Sign out the phones as well.
+- **Can a login be locked away?** Only one that was proven in that account, so by somebody who could sign in with it. Whoever holds it is not locked out: it opens the account where it is kept. They can link it elsewhere after the days.
 - A kept login does not count as the last way in: it runs out.
 - Without `linkWayBackDays` (a config from before it) nothing can be taken off: `privacy_closed`.
+- A kept login of a provider that is switched off is still shown, because it stands in the way of a new one.
 - `LinkNumbersJob` clears away what has run out. It opens nothing from the last moment on, by the clock of the database.
 
 ## Live connections
@@ -92,7 +95,7 @@ A login that was taken off opens its account for `linkWayBackDays` more (`config
 
 ## What is kept
 
-`account_links` has the player, the provider and the user number, its place in the order of all links, and after it was taken off until when it is kept: no name, no email, no token, no time of linking. The hash of a request stands in `requests` as for every call. The number of a user must never be in a log, an answer or a request id: `ProvenLogin` does not print it. The admin page shows how many ways in an account has, and nothing of this. If a page for support is ever needed, show the provider and not the number.
+`account_links` has the player, the provider and the user number, a number of our own for the app, and after it was taken off until when it is kept: no name, no email, no token, no time of linking. The hash of a request stands in `requests` as for every call. The number of a user must never be in a log, an answer or a request id: `ProvenLogin` does not print it. The admin page shows how many ways in an account has, and nothing of this. If a page for support is ever needed, show the provider and not the number.
 
 ## Getting a proven login, for T-117 and T-118
 
