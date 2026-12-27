@@ -61,15 +61,14 @@ the binomial numbers). All its other limits are at least 13 standard deviations 
 ## What a new unit does on auto (ruling R48)
 
 The first of the four that wins at least 70% of 1,000 fights at the level of the stage is the one in `combat.auto.newUnitSlots`: **c**.
-Players change it for each unit as before. The table is **old**: 2026-12-25, before abilities got longer (R92). Since then c wins
-86.3% and d 76.1% (27 December); a and b were not played again. `--settings`:
+Players change it for each unit as before. 2026-12-27, with the longer abilities of R92, `--settings`:
 
     stage and setting of a new unit                                      wins  real time  lost in wave 1  in wave 2  in wave 3
     ------------------------------------------------------------------  -----  ---------  --------------  ---------  ---------
-    fire_giant_advanced, a: everything for the boss only                   0%          -            1000          0          0
-    fire_giant_advanced, b: skill On, the rest for the boss only        37.8%      116 s               0          8        614
-    fire_giant_advanced, c: skill and items On, Arts for the boss only  89.2%       84 s               0          0        108
-    fire_giant_advanced, d: everything On                               82.2%       75 s               0          0        178
+    fire_giant_advanced, a: everything for the boss only                      0%          -            1000          0          0
+    fire_giant_advanced, b: skill On, the rest for the boss only           35.1%      141 s               0          0        649
+    fire_giant_advanced, c: skill and items On, Arts for the boss only     86.3%       98 s               0          0        137
+    fire_giant_advanced, d: everything On                                  76.1%       81 s               0          0        239
 
 In a and b the items wait for the boss, and with them all the healing. After a change of the fight, look at this table again;
 `ANewUnitHasTheFirstSettingThatWins` holds the choice.
