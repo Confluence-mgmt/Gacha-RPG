@@ -143,7 +143,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | todo |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | todo |
-| T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | in flight |
+| T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | approved a5ed354c61b086961ea496337513be7daf89a79b |
 | T-139 | Story scenes that can be skipped | parallel | T-138 | todo |
 | T-140 | The first three worlds get their names and lines | serial | T-139 | todo |
 | T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140 | todo |
