@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T18:08Z | Handoff: why PR 174 and 176 are red
+Heartbeat: 2026-12-27T18:08Z | Handoff: who gets the news of the pull requests
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress

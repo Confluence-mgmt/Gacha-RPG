@@ -84,6 +84,7 @@ The long version is `docs/VISION.md`. What decides in practice:
 - **Only `gh api` (REST) works** in the cloud session; `gh pr` does not.
 - **Numbers** (tickets, rulings, migrations) are handed out only by you; the next ones are in `PROGRESS.md`.
 - **Tests that count garbage** (`ItMakesNoGarbage` and others) can turn red because the runtime collects in the background. T-157 found the cure, in the last commit of PR 172. Use it in every such test instead of running again.
+- **News of a pull request reach only one chat.** The old one still holds the seven open ones until the person archives it. If subscribing says that somebody else is watching, ask them to archive the old chat.
 - **Dependabot shows 4 moderate alerts**: all the same notice about Pillow's `ImageMath`. We do not use it and there is no repaired version.
 - **Never merge these old branches:** `claude/T-063-admin`, `claude/T-006-unity-project`, `claude/T-006-serial`, `claude/T-006-unity-files`, `claude/T-072-try-red`, `claude/T-039-directions`, and the first T-036 branch.
 
