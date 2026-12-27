@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T14:31Z | T-137: EffectMoves granted
+Heartbeat: 2026-12-27T14:38Z | T-103 merged; next T-156, then T-105 when at most five PRs are open
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,6 @@ Enough to pick each one up again after a crash.
 | Standing rule since T-152 (merged): only ONE branch buys pictures at a time; a new money ruling names one sum only | orchestrator | - | - | - |
 | T-156 abilities get their time and blows: FIRST for the next free place, by aeac7570eaa7da7f6 (PR 165 merged) | orchestrator | - | claude/T-156-ability-times | ../Gacha-RPG-T-156 |
 | T-139 story scenes: PR 167 c6f4f45 APPROVED, goes in after 164 and 169; then T-140 | orchestrator | - | claude/T-139-story-scenes | ../Gacha-RPG-T-139 |
-| T-103 price list: PR 169 13d03f7 APPROVED, goes in after 164; whoever changes money.json later: the reviewer looks that no line of `EverOnMain` in the test was edited | orchestrator | - | claude/T-103-price-list | ../Gacha-RPG-T-103 |
 | T-150 way back: PR 166 e3aabac green, built by R93 without exception; round 2 (last) by a49aa2dd93fb0d7cf; then T-164 by a556f870c7a4bf320 | reviewer | a49aa2dd93fb0d7cf | claude/T-150-way-back | ../Gacha-RPG-T-150 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | T-136 the portal is on main (PR 164). Now a small PR: five paintings (under 1 dollar), a test for the tear with "Fewer flashes", no silent portal | worker | ae3b3f273b87c19ae | claude/T-136-paintings | ../Gacha-RPG-T-136b |
