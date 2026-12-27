@@ -9,7 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PYTHONDONTWRITEBYTECODE=1
 part=${1:-all}
-case $part in all | rules | tools | client-1 | client-2 | server-1 | server-2 | server-3) ;; *) echo "check: FAILED (no part is called '$part')"; exit 2 ;; esac
+case $part in all | rules | tools | client-1 | client-2 | server-1 | server-2 | server-3 | server-4) ;; *) echo "check: FAILED (no part is called '$part')"; exit 2 ;; esac
 steps=0
 if [ "${2:-}" != --list ] && { [ "$part" = all ] || [ "$part" = rules ]; }; then
   echo "== project rules (tickets, rulings, secrets)"
@@ -20,7 +20,7 @@ for step in scripts/check.d/[0-9]*.sh; do
   # A new step is in "tools" by itself, so none can be in no part (scripts/tests/test_check_parts.py).
   case $step in
     scripts/check.d/[123]*) owner=rules ;;
-    scripts/check.d/40-server.sh) owner=server-1:server-2:server-3 ;;
+    scripts/check.d/40-server.sh) owner=server-1:server-2:server-3:server-4 ;;
     scripts/check.d/45-client-server.sh) owner=client-1 ;;
     scripts/check.d/50-client.sh) owner=client-1:client-2 ;;
     *) owner=tools ;;
@@ -32,4 +32,4 @@ for step in scripts/check.d/[0-9]*.sh; do
   CHECK_PART=$part bash "$step" || { echo "check: FAILED ($step)"; exit 1; }
 done
 [ "$steps" -gt 0 ] || { echo "check: FAILED (no steps found)"; exit 1; }
-[ "${2:-}" = --list ] || echo "check: PASSED ($part, $steps steps)"
+[ "${2:-}" = --list ] || echo "check: PASSED ($part, $steps steps, $SECONDS s)"
