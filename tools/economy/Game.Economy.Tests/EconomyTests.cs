@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Game.Config;
 using Game.Server.Configs;
 using Game.Server.Wallet;
+using Newtonsoft.Json.Linq;
 
 namespace Game.Economy.Tests;
 
@@ -403,6 +404,13 @@ public class EconomyTests
             var text = files.Text(file)!;
             Assert.Contains(from, text, StringComparison.Ordinal);
             files = files.With(file, text.Replace(from, to, StringComparison.Ordinal));
+        }
+        // What is sold for money has to fit the banners and the tiers of the units. The simulator does not read it, so then nothing is sold.
+        if (changes.Any(change => change.File is "banners" or "units"))
+        {
+            var money = ConfigLoader.Parse(files, "money");
+            money["offers"] = new JArray();
+            files = files.With("money", money.ToString());
         }
         var folder = Path.Combine(AppContext.BaseDirectory, "test-configs", files.Version);
         Directory.CreateDirectory(folder);

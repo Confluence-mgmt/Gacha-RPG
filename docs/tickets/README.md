@@ -108,7 +108,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-100 | What the app keeps on the phone is private | serial | T-090, T-092 | todo |
 | T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | merged |
 | T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | merged |
-| T-103 | The price list for real money | parallel | none | approved 13d03f7106635984828cbdba61faf664ef4ce131 |
+| T-103 | The price list for real money | parallel | none | merged |
 | T-104 | Crystals owed after a refund | serial | none | todo |
 | T-105 | The book of purchases | serial | T-103 | todo |
 | T-106 | Purchases of Apple are checked | parallel | T-105 | todo |
@@ -141,7 +141,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-133 | Strength that grows | serial | T-132, T-156 | todo |
 | T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
-| T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | approved dcc20ff7d4851e618b3edc393d8a32d670677b8d |
+| T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | merged |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | in flight |
 | T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | merged |
 | T-139 | Story scenes that can be skipped | parallel | T-138 | approved c6f4f45e9fdde2643712bc945c16207bd6800d64 |
@@ -155,14 +155,14 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | todo |
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146 | todo |
 | T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147 | todo |
-| T-150 | A way back after a link was taken off | serial | T-116 | in flight |
+| T-150 | A way back after a link was taken off | serial | T-116 | review |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
 | T-154 | The check guards itself | parallel | T-151 | merged |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | merged |
-| T-156 | Abilities get the time they need | serial | T-128, T-155 | todo |
-| T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | in flight |
+| T-156 | Abilities get the time they need | serial | T-128, T-155 | in flight |
+| T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | review |
 | T-158 | The packer writes sheets, effects and enemy drawings | parallel | T-152, T-155 | review |
 | T-159 | The body on its path | serial | T-137, T-157, T-158 | todo |
 | T-160 | Painted effects for abilities | serial | T-029, T-157, T-158 | todo |

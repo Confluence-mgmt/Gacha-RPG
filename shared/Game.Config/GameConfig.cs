@@ -27,6 +27,7 @@ namespace Game.Config
             Arena = tables.ArenaContentTable.TryFindById(ArenaContent.OnlyId, out var arena) ? arena : null;
             WeeklyRaid = tables.WeeklyRaidContentTable.TryFindById(WeeklyRaidContent.OnlyId, out var raid) ? raid : null;
             Privacy = tables.PrivacyNumbersTable.TryFindById(PrivacyNumbers.OnlyId, out var privacy) ? privacy : null;
+            Money = tables.MoneyNumbersTable.TryFindById(MoneyNumbers.OnlyId, out var money) ? money : null;
             Ages = tables.AgeRulesTable.TryFindById(AgeRules.OnlyId, out var ages) ? ages : null;
         }
 
@@ -55,6 +56,7 @@ namespace Game.Config
         public WeeklyRaidContent? WeeklyRaid { get; }
         public PrivacyNumbers? Privacy { get; }
         public AgeRules? Ages { get; }
+        public MoneyNumbers? Money { get; }
         public DropRules? Drops { get; }
         public ShopNumbers? Shops { get; }
         public EventNumbers? Events { get; }

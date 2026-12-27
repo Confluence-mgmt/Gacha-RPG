@@ -27,4 +27,4 @@
 
 **Must-hold:** 3, 4, 5, 7
 
-**Notes:** In the sim only the tick at which effects land. Items and enemies get no spans. Recorded fights of an older version are told apart by the version as always. Point 8 replaces nothing: if it happens in more than one of ten uses, stop and report with numbers. The economy report is written anew when an income changes.
+**Notes:** In the sim only the tick at which effects land. Items and enemies get no spans. Recorded fights of an older version are told apart by the version as always. Point 8 replaces nothing: if it happens in more than one of ten uses, stop and report with numbers. The economy report is written anew when an income changes. From T-158: the sim brings the effects of an ability without hits at half of `durationTicks`; when such an ability gets longer, it must still bring them as early as today (R92): a tick of its own, or its length stays.
