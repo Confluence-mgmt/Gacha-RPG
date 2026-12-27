@@ -38,6 +38,7 @@ internal sealed class SwitchBoard(ShopsOfConfig shops, SummonBook banners)
         ["Linking"] = "Linking an account to Apple or Google. Signing in on a new phone and locking out a lost one stay open",
         ["Matching"] = "Raids with strangers: the line for them",
         ["Progress"] = "The first session and what it gives",
+        ["Purchases"] = "Buying with money: new purchases. What was paid still arrives",
         ["Rooms"] = "Raid rooms: new rooms and new fights",
         ["Selling"] = "Selling equipment, also by itself after a win",
         ["Shops"] = "All shops",

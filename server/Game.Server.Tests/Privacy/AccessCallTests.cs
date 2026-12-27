@@ -41,8 +41,8 @@ public sealed class AccessCallTests
     {
         Assert.Empty(Silent(typeof(ServerApp).Assembly).Except(Before.SelectMany(service => service.Value.Select(call => $"{service.Key.Name}.{call}"))));
         // Whoever makes the first paid crystal finds this red, and looks first whether everything that takes crystals for something random asks.
-        Assert.Equal(["PlayerWallet.cs"], Directory.EnumerateFiles(FeatureTests.ServerSource(), "*.cs", SearchOption.AllDirectories)
-            .Where(file => File.ReadAllText(file).Contains("GivePaidCrystalsAsync", StringComparison.Ordinal)).Select(Path.GetFileName));
+        Assert.Equal(["IOfferGoods.cs", "PlayerWallet.cs"], Directory.EnumerateFiles(FeatureTests.ServerSource(), "*.cs", SearchOption.AllDirectories)
+            .Where(file => File.ReadAllText(file).Contains("GivePaidCrystalsAsync", StringComparison.Ordinal)).Select(Path.GetFileName).Order(StringComparer.Ordinal));
     }
 
     /// <summary>The words alone are not enough: the folder of the service must name the feature in its code too.</summary>
