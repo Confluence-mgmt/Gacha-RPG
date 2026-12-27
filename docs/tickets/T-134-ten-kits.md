@@ -12,7 +12,7 @@
 
 **Stays out of:** `sim/`, `server/`, `client/`
 
-**Blocked by:** T-128, T-129, T-130, T-131, T-132, T-133, T-136
+**Blocked by:** T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140
 
 **Done when:**
 1. u01 to u05, u07, u08, u10, u14, u15 are complete, u06 is unchanged; u07, u08, u10 are the starters → `ConfigValidatorTests.ShippedConfigIsValid`
