@@ -155,14 +155,14 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | todo |
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146 | todo |
 | T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147 | todo |
-| T-150 | A way back after a link was taken off | serial | T-116 | in flight |
+| T-150 | A way back after a link was taken off | serial | T-116 | review |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
 | T-154 | The check guards itself | parallel | T-151 | merged |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | merged |
 | T-156 | Abilities get the time they need | serial | T-128, T-155 | todo |
-| T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | in flight |
+| T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | review |
 | T-158 | The packer writes sheets, effects and enemy drawings | parallel | T-152, T-155 | review |
 | T-159 | The body on its path | serial | T-137, T-157, T-158 | todo |
 | T-160 | Painted effects for abilities | serial | T-029, T-157, T-158 | todo |

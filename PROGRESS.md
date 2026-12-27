@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T14:26Z | Portal merged
+Heartbeat: 2026-12-27T14:27Z | T-150 and T-157 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,12 +25,12 @@ Enough to pick each one up again after a crash.
 | 16 recordings of the person are in /home/user/gs-reference/abilities (look only, never in the repo; the originals stay on the computer of the person in the folder "Gacha RPG Examples", their word of 06:22Z); a9561d5c033d4040c cuts and measures them. The computer is connected, all reminders were deleted for that: ask whether the connection may end, then set them again | orchestrator | - | - | - |
 | T-031: the first part, three showcases, is on main (PR 155). The rest (drawings, sheets, packed u01) is written anew after T-155 and T-158. Folders ../Gacha-RPG-T-030 and -T-031 stay while the motion agent reads them | orchestrator | - | - | - |
 | T-158 packer: PR 171 bb3a652 green, strict review round 1 by a5ffc6503a5736ea7; film 7 SENT; a9561d5c033d4040c brings the 24 paid pictures in on claude/T-158-paid (PR after 171) | reviewer | a5ffc6503a5736ea7 | claude/T-158-packer | ../Gacha-RPG-T-158 |
-| T-157 the score sheet of an ability in the app: reader and clock, since 13:30Z; example from T-158 commit 91ff86c | worker | T-157 worker | claude/T-157-sheet-reader | ../Gacha-RPG-T-157 |
+| T-157 reader and clock: PR 172 33f5a43 green, strict review round 1 by a7b65878f221bd8f3; after it the builder a1c603e76a5f1dbe0 adds `gives` for abilities without hits (wording from a9561d5c033d4040c) | reviewer | a7b65878f221bd8f3 | claude/T-157-sheet-reader | ../Gacha-RPG-T-157 |
 | Standing rule since T-152 (merged): only ONE branch buys pictures at a time; a new money ruling names one sum only | orchestrator | - | - | - |
 | T-156 abilities get their time and blows: FIRST for the next free place, by aeac7570eaa7da7f6 (PR 165 merged) | orchestrator | - | claude/T-156-ability-times | ../Gacha-RPG-T-156 |
 | T-139 story scenes: PR 167 c6f4f45 APPROVED, goes in after 164 and 169; then T-140 | orchestrator | - | claude/T-139-story-scenes | ../Gacha-RPG-T-139 |
 | T-103 price list: PR 169 13d03f7 APPROVED, goes in after 164; whoever changes money.json later: the reviewer looks that no line of `EverOnMain` in the test was edited | orchestrator | - | claude/T-103-price-list | ../Gacha-RPG-T-103 |
-| T-150 a way back: PR 166 REFUSED round 1 at c13c3f7 (two ways to shut the owner out); a556f870c7a4bf320 repairs by R93 since 14:02Z, round 2 (last) by a49aa2dd93fb0d7cf; then T-164 (0029) | worker | a556f870c7a4bf320 | claude/T-150-way-back | ../Gacha-RPG-T-150 |
+| T-150 way back: PR 166 e3aabac green, built by R93 without exception; round 2 (last) by a49aa2dd93fb0d7cf; then T-164 by a556f870c7a4bf320 | reviewer | a49aa2dd93fb0d7cf | claude/T-150-way-back | ../Gacha-RPG-T-150 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | T-136 the portal is on main (PR 164). Now a small PR: five paintings (under 1 dollar), a test for the tear with "Fewer flashes", no silent portal | worker | ae3b3f273b87c19ae | claude/T-136-paintings | ../Gacha-RPG-T-136b |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
