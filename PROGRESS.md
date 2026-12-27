@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T06:39Z | R86: Kaeda A stands, smaller gauntlets for u04
+Heartbeat: 2026-12-27T06:40Z | R89: 39 dollars for art
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,7 +25,7 @@ Enough to pick each one up again after a crash.
 | T-030 PR 150: fourth round since 06:50Z (person: Kaeda A, never B; smaller gauntlets for u04, at most 0.60 dollars). Third round done at a1f3e56, green, 9.34 of 20; picture sent to the person 06:40Z. Next: with the next free place adf91148e3456828f goes on with the review on this commit (u08 for likeness, too). Blind judge 06:42Z: scores 6 to 8, no copy, none a child; for the drawings of motion: u08 the chain through the closed fist and taut to the ball, u03 easier to read on dark, u04 thumb and forearm; u07 stays closest to a known figure, watch it | waits | claude/T-030-kaeda | `/home/user/Gacha-RPG-T-030` | prepared without tools of T-094 on main: only text files |
 | 16 recordings of the person are in /home/user/gs-reference/abilities (look only, never in the repo; the originals stay on the computer of the person in the folder "Gacha RPG Examples", their word of 06:22Z); a9561d5c033d4040c cuts and measures them. The computer is connected, all reminders were deleted for that: ask whether the connection may end, then set them again | orchestrator | - | - | - |
 | T-138 a summon is shown once, no news gets lost; since 05:58Z; probe of the reviewer in /tmp/gacha-T-101-reviewer/ZProbeT101.cs.txt | worker | a77a67e4e95a92609 | claude/T-138-summon-once | ../Gacha-RPG-T-138 |
-| Showcase paintings (R88): Kaeda's three by a9fd6ff25d2baacf5 after the third round of T-030, at most 1.80 dollars, branch claude/T-031-showcase; then a blind judge orders them by strength, then the person; then the other nine. T-031 and T-034 are to be written anew with this and the score sheets | worker | a9fd6ff25d2baacf5 | claude/T-031-showcase | - |
+| Showcase paintings (R88): Kaeda's three by a9fd6ff25d2baacf5 after the third round of T-030, at most 5 dollars (R89), branch claude/T-031-showcase; then a blind judge orders them by strength, then the person; then the other nine. T-031 and T-034 are to be written anew with this and the score sheets | worker | a9fd6ff25d2baacf5 | claude/T-031-showcase | - |
 | T-143 the launch ends at Awakened: PR 151 2d0b712 in strict review since 06:25Z, first of the long chain (then T-128). For T-145: raid_core has no use now, break stones pile up, a copy too many gives 10 tokens instead of 50 | reviewer | - | claude/T-143-launch-awakened | ../Gacha-RPG-T-143 |
 | Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | T-076 PR 148 REFUSED at 810a2b6 (05:30Z, scratchpad/T-076-review1.md): dark frames on 100 screens, LFS traffic, licence rows; ae3b3f273b87c19ae repairs since 05:32Z, then a5ffc6503a5736ea7 reads the repairs. Order: PR 150 before PR 148, and PR 148 brings the client.yml that pulls only client/** | worker | ae3b3f273b87c19ae | - | - |
@@ -46,7 +46,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-151 |
-| Ruling | R89 |
+| Ruling | R90 |
 | Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
 
 ## Waiting
