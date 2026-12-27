@@ -45,7 +45,19 @@ namespace Game.Sim.Tests
                   { "id": "res_up", "kind": "resistance_up", "stacks": false, "amountBp": 2800, "element": "light" },
                   { "id": "seal_res", "kind": "status_resistance_up", "stacks": false, "amountBp": 2900, "status": "seal" },
                   { "id": "super_crit", "kind": "super_critical", "stacks": false },
-                  { "id": "taken_up", "kind": "damage_taken_up", "stacks": false, "amountBp": 3000, "durationMs": 5000 }
+                  { "id": "taken_up", "kind": "damage_taken_up", "stacks": false, "amountBp": 3000, "durationMs": 5000 },
+                  { "id": "w_bar", "kind": "break_bar_cut", "stacks": false, "amountBp": 2002, "raidAmountBp": 1003 },
+                  { "id": "w_break", "kind": "break_damage", "stacks": false, "breakValue": 801 },
+                  { "id": "w_break_taken", "kind": "break_damage_taken_up", "stacks": false, "amountBp": 1001, "durationMs": 7000 },
+                  { "id": "w_break_up", "kind": "break_damage_up", "stacks": false, "amountBp": 1501 },
+                  { "id": "w_cut", "kind": "cooldown_cut", "stacks": false, "cooldownMs": 2000 },
+                  { "id": "w_heal_up", "kind": "healing_up", "stacks": false, "amountBp": 2001 },
+                  { "id": "w_magic_up", "kind": "resistance_up", "stacks": false, "amountBp": 1004, "damageType": "magic" },
+                  { "id": "w_phys_down", "kind": "resistance_down", "stacks": false, "amountBp": 1002, "damageType": "physical", "durationMs": 10000 },
+                  { "id": "w_regen", "kind": "heal", "stacks": false, "amountBp": 200, "durationMs": 20000 },
+                  { "id": "w_revive", "kind": "revive", "stacks": false, "amountBp": 3100 },
+                  { "id": "w_spend", "kind": "spend_health", "stacks": false, "amountBp": 2501 },
+                  { "id": "w_taunt", "kind": "taunt", "stacks": false, "durationMs": 5000 }
                 ] }
                 """)
             .With("skills", """
@@ -81,7 +93,18 @@ namespace Game.Sim.Tests
                   { "id": "n_one", "kind": "enemy", "element": "dark", "damageType": "magic", "powerBp": 30000, "cooldownMs": 9000, "durationTicks": 30, "hits": [{ "atTick": 9, "shareBp": 10000 }] },
                   { "id": "n_two", "kind": "enemy", "element": "dark", "damageType": "magic", "powerBp": 40000, "cooldownMs": 15000, "durationTicks": 30, "hits": [{ "atTick": 9, "shareBp": 10000 }] },
                   { "id": "n_big", "kind": "enemy", "element": "dark", "damageType": "magic", "powerBp": 90000, "durationTicks": 45, "area": { "type": "all" },
-                    "hits": [{ "atTick": 20, "shareBp": 5000 }, { "atTick": 30, "shareBp": 5000 }], "effects": [{ "effect": "burn", "chanceBp": 10000, "target": "hit" }] }
+                    "hits": [{ "atTick": 20, "shareBp": 5000 }, { "atTick": 30, "shareBp": 5000 }], "effects": [{ "effect": "burn", "chanceBp": 10000, "target": "hit" }] },
+                  { "id": "w_arts", "kind": "arts", "durationTicks": 10, "effects": [
+                    { "effect": "w_revive", "chanceBp": 10000, "target": "other_allies" }, { "effect": "w_cut", "chanceBp": 10000, "target": "other_allies" },
+                    { "effect": "w_regen", "chanceBp": 10000, "target": "allies" }] },
+                  { "id": "w_skill", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 1000, "cooldownMs": 12000, "durationTicks": 10,
+                    "area": { "type": "all" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "effects": [
+                    { "effect": "w_phys_down", "chanceBp": 10000, "target": "hit" }, { "effect": "w_break_taken", "chanceBp": 10000, "target": "hit" },
+                    { "effect": "w_break", "chanceBp": 10000, "target": "hit" }, { "effect": "w_spend", "chanceBp": 10000, "target": "self" },
+                    { "effect": "w_taunt", "chanceBp": 10000, "target": "self" }] },
+                  { "id": "w_passive", "kind": "passive", "effects": [
+                    { "effect": "w_bar", "chanceBp": 10000, "target": "enemies" }, { "effect": "w_break_up", "chanceBp": 10000, "target": "self" },
+                    { "effect": "w_heal_up", "chanceBp": 10000, "target": "self" }, { "effect": "w_magic_up", "chanceBp": 10000, "target": "allies" }] }
                 ] }
                 """)
             .With("equipment", """
@@ -96,13 +119,16 @@ namespace Game.Sim.Tests
                     "passives": ["p_one", "p_two"], "gauge": "no_ailment", "criticalChanceBp": 506, "resist": [{ "status": "blind", "bp": 3100 }, { "status": "curse", "bp": 3200 }],
                     "slots": [{ "type": "magic", "start": 5, "max": 5, "startAwakened": 5, "maxAwakened": 5 }] },
                   { "id": "u_plain", "stars": 4, "farmed": true, "unearnable": "left the banners", "tier": "star4", "element": "water", "race": "spirit", "damageType": "magic", "role": "healer", "movement": "ranged",
-                    "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "h_skill", "arts": "h_arts", "passives": [], "slots": [] }] }
+                    "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "h_skill", "arts": "h_arts", "passives": [], "slots": [] },
+                  { "id": "u_words", "stars": 5, "tier": "star5", "element": "earth", "race": "beast", "damageType": "physical", "role": "breaker", "movement": "melee",
+                    "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "w_skill", "arts": "w_arts", "passives": ["w_passive"], "slots": [] }] }
                 """)
             .With("enemies", """
                 { "enemies": [
                   { "id": "e_dragon", "kind": "giant_boss_pro", "level": 80, "element": "dark", "race": "demon", "movement": "melee", "halfWidthMilli": 750, "stats": { "hp": 900000, "atk": 4000, "def": 800 }, "skills": ["n_basic", "n_one", "n_two"],
                     "resist": [{ "status": "poison", "bp": 2500 }] },
-                  { "id": "e_rat", "element": "neutral", "race": "beast", "movement": "float", "halfWidthMilli": 250, "stats": { "hp": 30000, "atk": 500, "def": 100 }, "skills": ["n_basic"] }] }
+                  { "id": "e_rat", "element": "neutral", "race": "beast", "movement": "float", "halfWidthMilli": 250, "stats": { "hp": 30000, "atk": 500, "def": 100 }, "skills": ["n_basic"] },
+                  { "id": "e_hydra", "kind": "weekly_raid", "element": "dark", "race": "demon", "movement": "melee", "stats": { "hp": 900000, "atk": 4000, "def": 800 }, "skills": ["n_basic"] }] }
                 """)
             .With("stages", """
                 { "stages": [
@@ -110,12 +136,14 @@ namespace Game.Sim.Tests
                     "story": { "chapter": 1, "number": 2, "hardOf": "s_easy", "after": ["s_easy"], "goals": [{ "id": "standing", "count": "falls", "most": 3, "gets": [{ "kind": "currency", "id": "gold", "count": 4 }] }] }, "waves": [
                     { "enemies": [{ "enemy": "e_rat", "xMilli": 15000, "depthMilli": 2000 }, { "enemy": "e_rat", "xMilli": 16000, "depthMilli": 1000 }] },
                     { "enemies": [{ "boss": "b_dragon", "xMilli": 17000, "depthMilli": 2501 }] }] },
-                  { "id": "s_hard", "energy": 1, "contentBp": 15000, "waves": [{ "enemies": [{ "boss": "b_dragon", "xMilli": 17000, "depthMilli": 2500 }] }] }] }
+                  { "id": "s_hard", "energy": 1, "contentBp": 15000, "waves": [{ "enemies": [{ "boss": "b_dragon", "xMilli": 17000, "depthMilli": 2500 }] }] },
+                  { "id": "s_raid", "energy": 1, "waves": [{ "enemies": [{ "boss": "b_hydra", "xMilli": 17000, "depthMilli": 2500 }] }] }] }
                 """)
             .With("bosses", new JObject(ConfigLoader.Parse(Shipped, "bosses"))
             {
                 ["bosses"] = JArray.Parse("""
-                    [{ "id": "b_dragon", "enemy": "e_dragon", "breakBar": 9100, "bigAttack": "n_big", "orbMs": 4000, "pushMilli": 2500, "damageOnlyWhileBroken": false, "damageOnlyFrom": "magic" }]
+                    [{ "id": "b_dragon", "enemy": "e_dragon", "breakBar": 9100, "bigAttack": "n_big", "orbMs": 4000, "pushMilli": 2500, "damageOnlyWhileBroken": false, "damageOnlyFrom": "magic" },
+                     { "id": "b_hydra", "enemy": "e_hydra", "breakBar": 9200, "bigAttack": "n_big" }]
                     """),
             }.ToString());
 
@@ -127,6 +155,19 @@ namespace Game.Sim.Tests
             },
             new PlayerUnit { UnitId = "u_plain", MaxHealth = 8_000, Attack = 3_000, Defense = 900, UnitSlot = 1, StartX = 2_000, StartY = 2_500 },
         };
+
+        /// <summary>One with everything that came with T-128, and a friend. They do only what they are told.</summary>
+        public static PlayerUnit[] Words => new[] { "u_words", "u_plain" }.Select((id, i) => new PlayerUnit
+        {
+            UnitId = id,
+            MaxHealth = 9_000 - (i * 1_000),
+            Attack = 3_000,
+            Defense = 900,
+            UnitSlot = i,
+            StartX = 4_000 - (i * 1_000),
+            StartY = 1_500,
+            Auto = new AutoSetup { Modes = AutoBench.AllOff },
+        }).ToArray();
 
         /// <summary>The same with a rule for every condition there is.</summary>
         public static PlayerUnit[] PartyWithRules => Party.Select((unit, i) => unit with

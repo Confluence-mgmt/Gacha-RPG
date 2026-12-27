@@ -453,8 +453,20 @@ public class ConfigValidatorTests
         ["a body wider than the field"] = () => Row("enemies", "en_01", "its body is 20002 wide, and the field only 20000", r => r["halfWidthMilli"] = 10001),
         ["a giant with company"] = () => Row("stages", "st_01", "en_01 has company in its wave", r => ((JArray)r["waves"]![1]!["enemies"]!).Add(JToken.Parse(
             """{ "enemy": "en_01", "xMilli": 19000, "depthMilli": 2000 }"""))).Also("enemies", r => r["enemies"]![0]!["kind"] = "weekly_raid"),
-        ["a heal of nearly nothing"] = () => Row("effects", "ef_barrier", "a heal of 499 is outside 500 to 5000", r => { r["kind"] = "heal"; r["amountBp"] = 499; }),
-        ["a heal of too much"] = () => Row("effects", "ef_barrier", "a heal of 5001 is outside 500 to 5000", r => { r["kind"] = "heal"; r["amountBp"] = 5001; }),
+        ["a heal of nearly nothing"] = () => Row("effects", "ef_barrier", "a heal of 499 is outside 500 to 5000", r => { r["kind"] = "heal"; r["amountBp"] = 499; r.Remove("durationMs"); }),
+        ["a heal of too much"] = () => Row("effects", "ef_barrier", "a heal of 5001 is outside 500 to 5000", r => { r["kind"] = "heal"; r["amountBp"] = 5001; r.Remove("durationMs"); }),
+        ["a heal of too much each second"] = () => Row("effects", "ef_barrier", "a heal of 5001 each second is above 5000", r => { r["kind"] = "heal"; r["amountBp"] = 5001; }),
+        ["a heal that ends too soon"] = () => Row("effects", "ef_barrier", "a heal for 900 ms ends before", r => { r["kind"] = "heal"; r["durationMs"] = 900; }),
+        ["a revive of more than all"] = () => Row("effects", "ef_barrier", "more than all of it", r => { r["kind"] = "revive"; r["amountBp"] = 10001; }),
+        ["a price of more than all"] = () => Row("effects", "ef_barrier", "more than all of it", r => { r["kind"] = "spend_health"; r["amountBp"] = 10001; }),
+        ["a cut of more than all in a raid"] = () => Row("effects", "ef_barrier", "more than all of it", r => { r["kind"] = "break_bar_cut"; r["raidAmountBp"] = 10001; }),
+        ["a cut without a share for raids"] = () => Row("effects", "ef_barrier", "raidAmountBp is missing", r => r["kind"] = "break_bar_cut"),
+        ["cooldown_cut without a time"] = () => Row("effects", "ef_barrier", "cooldownMs is missing", r => r["kind"] = "cooldown_cut"),
+        ["break_damage without a number"] = () => Row("effects", "ef_barrier", "breakValue is missing", r => r["kind"] = "break_damage"),
+        ["a revive that lasts"] = () => Row("effects", "ef_barrier", "Revive happens at once", r => r["kind"] = "revive"),
+        ["a barrier with a break number"] = () => Row("effects", "ef_barrier", "breakValue is for BreakDamage only", r => r["breakValue"] = 5),
+        ["a barrier with a cooldown"] = () => Row("effects", "ef_barrier", "cooldownMs is for CooldownCut only", r => r["cooldownMs"] = 500),
+        ["a barrier with a share for raids"] = () => Row("effects", "ef_barrier", "raidAmountBp is for BreakBarCut only", r => r["raidAmountBp"] = 5),
         ["heals the wrong way round"] = () => Case("combat", "actions.healBp", "is above max", r => r["rules"]!["actions"]!["healBp"]!["min"] = 5001),
 
         // What only the code that makes the battle knows. Each through another door: a unit, an item, an enemy, the rules.
@@ -595,6 +607,70 @@ public class ConfigValidatorTests
         var problems = new ConfigValidator(finalArt: true).Check(Sample.Full);
         Assert.Equal(["a_f01", "n_01", "q_01", "s_f01", "t_f01"], problems.Select(p => p.Id));
         Assert.All(problems, p => Assert.Contains("placeholder", p.Reason));
+    }
+
+    /// <summary>T-128: a resistance is against an element, or against physical or magic hits, or against everything. Never against two of these.</summary>
+    [Theory]
+    [InlineData("resistance_up")]
+    [InlineData("resistance_down")]
+    public void ElementOrDamageType(string kind)
+    {
+        Assert.Empty(Problems(null, null));
+        Assert.Empty(Problems("dark", null));
+        Assert.Empty(Problems(null, "magic"));
+        Assert.Contains(Problems("dark", "magic"), p => p is { File: "effects", Id: "ef_barrier" } && p.Reason.Contains("only one of them can hold", StringComparison.Ordinal));
+        // Also one that no skill has, which no battle would ever stumble over.
+        Assert.Contains(Check(Sample.Changed("effects", r => ((JArray)r["effects"]!).Add(new JObject
+        {
+            ["id"] = "ef_unused",
+            ["kind"] = kind,
+            ["stacks"] = false,
+            ["amountBp"] = 1_000,
+            ["durationMs"] = 5_000,
+            ["element"] = "dark",
+            ["damageType"] = "magic",
+        }))), p => p is { File: "effects", Id: "ef_unused" } && p.Reason.Contains("only one of them can hold", StringComparison.Ordinal));
+        kind = "damage_taken_up";
+        Assert.Contains(Problems(null, "magic"), p => p is { File: "effects", Id: "ef_barrier" } && p.Reason.Contains("damageType is for a resistance only", StringComparison.Ordinal));
+
+        IReadOnlyList<ConfigProblem> Problems(string? element, string? type) => Check(Sample.Changed("effects", r =>
+        {
+            var row = (JObject)r["effects"]!.Single(e => (string?)e["id"] == "ef_barrier");
+            row["kind"] = kind;
+            if (element != null) row["element"] = element;
+            if (type != null) row["damageType"] = type;
+        }));
+    }
+
+    /// <summary>A small share is right when it comes each second, and only then.</summary>
+    [Fact]
+    public void ASmallHealEachSecond()
+    {
+        Assert.Empty(Problems(20_000));
+        Assert.Contains(Problems(null), p => p.Reason.Contains("a heal of 200 is outside 500 to 5000", StringComparison.Ordinal));
+
+        static IReadOnlyList<ConfigProblem> Problems(int? time) => Check(Sample.Changed("effects", r =>
+        {
+            var row = (JObject)r["effects"]!.Single(e => (string?)e["id"] == "ef_barrier");
+            (row["kind"], row["amountBp"]) = ("heal", 200);
+            if (time == null) row.Remove("durationMs");
+            else row["durationMs"] = time;
+        }));
+    }
+
+    /// <summary>T-128: the span is that of the game, and a version from before it has none.</summary>
+    [Fact]
+    public void SuperArtsBreak()
+    {
+        Assert.Equal((2000, 6000), ConfigLoader.Load(Sample.Shipped).Combat.Actions.SuperArts.BreakValue is { } span ? (span.Min, span.Max) : default);
+        Assert.Empty(With(2000));
+        Assert.Empty(With(6000));
+        foreach (var outside in new[] { 1999, 6001 })
+            Assert.Contains(With(outside), p => p is { File: "skills", Id: "x_f01" } && p.Reason.Contains($"breakValue {outside} is outside 2000 to 6000", StringComparison.Ordinal));
+        Assert.Empty(Check(Sample.Change(Changed(6001), "combat", r => ((JObject)r["rules"]!["actions"]!["superArts"]!).Remove("breakValue"))));
+
+        static ConfigFiles Changed(int value) => Sample.Changed("skills", r => r["skills"]!.Single(s => (string?)s["id"] == "x_f01")["breakValue"] = value);
+        static IReadOnlyList<ConfigProblem> With(int value) => Check(Changed(value));
     }
 
     [Fact]
@@ -759,7 +835,7 @@ public class ConfigValidatorTests
         "combat.battle.timeLimitMs", "combat.battle.partyPlaces", "combat.damage.contentBp",
         "combat.difficulty.limits.shareBp", "combat.difficulty.limits.stunShareBp", "combat.difficulty.limits.workPerTick",
         "combat.difficulty.limits.autoWinBp", "combat.difficulty.limits.carefulWinBp", "combat.difficulty.limits.lowerWinBp",
-        "combat.actions.healBp.min", "combat.actions.healBp.max",
+        "combat.actions.healBp.min", "combat.actions.healBp.max", "combat.actions.superArts.breakValue.min", "combat.actions.superArts.breakValue.max",
         "combat.auto.newUnitArts",
         "combat.movement.meleeReachMilli", "combat.movement.walkMilliPerSecond", "combat.movement.dashMilliPerSecond",
     ];

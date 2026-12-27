@@ -70,18 +70,72 @@ namespace Game.UiKit.Tests
         public void WordsCanBeReadOnAPanel()
         {
             var look = KitFiles.Plain();
-            float Light(string name)
-            {
-                float One(float v) => v <= .04045f ? v / 12.92f : (float)Math.Pow((v + .055) / 1.055, 2.4);
-                var c = look.Color(name);
-                return .2126f * One(c.R) + .7152f * One(c.G) + .0722f * One(c.B);
-            }
+            float Light(string name) => LightOf(look.Color(name), 1);
             foreach (var word in new[] { "text", "quiet", "skillText", "gain" })
                 foreach (var ground in new[] { "panel", "raised", "well" })
                 {
                     float a = Light(word), b = Light(ground);
                     Assert.GreaterOrEqual((Math.Max(a, b) + .05f) / (Math.Min(a, b) + .05f), 4.5f, word + " on " + ground);
                 }
+        }
+
+        /// <summary>
+        /// What is locked is a gray plate in the color "off", with the words in "offText". The plate dims its color by the gray it is painted in:
+        /// Brightest is the lightest gray under any words (pill.png, 199). Where the pictures themselves are there and not only their pointers,
+        /// they are measured too.
+        /// </summary>
+        [Test]
+        public void WordsOnALockedPlateCanBeRead()
+        {
+            const float Brightest = 200 / 255f;
+            var look = KitFiles.Plain();
+            Assert.GreaterOrEqual((LightOf(look.Color("offText"), 1) + .05f) / (LightOf(look.Color("off"), Brightest) + .05f), 4.5f);
+            foreach (var name in new[] { "pill", "speech", "button_flat", "main_flat" })
+            {
+                var file = System.IO.File.ReadAllBytes(System.IO.Path.Combine(KitFiles.LookFile(Look.Plain), "Pictures", name + ".png"));
+                if (KitFiles.IsPicture(file)) Assert.LessOrEqual(Lightest(file), Brightest, name);
+            }
+        }
+
+        private static float LightOf(Paint c, float dim)
+        {
+            float One(float v) => v <= .04045f ? v / 12.92f : (float)Math.Pow((v + .055) / 1.055, 2.4);
+            return .2126f * One(c.R * dim) + .7152f * One(c.G * dim) + .0722f * One(c.B * dim);
+        }
+
+        /// <summary>
+        /// The lightest part of a gray picture where words can lie, 0 to 1: the middle half across, three fifths down. Eight bits a color, not
+        /// interlaced. https://www.w3.org/TR/png-3/#9Filters
+        /// </summary>
+        private static float Lightest(byte[] file)
+        {
+            int Four(int at) => file[at] << 24 | file[at + 1] << 16 | file[at + 2] << 8 | file[at + 3];
+            int wide = Four(16), high = Four(20), step = file[25] == 6 ? 4 : file[25] == 2 ? 3 : throw new NotSupportedException("color type " + file[25]);
+            Assert.AreEqual((8, 0), ((int)file[24], (int)file[28]));
+            using var packed = new System.IO.MemoryStream();
+            for (var at = 8; at < file.Length; at += Four(at) + 12)
+                if (file[at + 4] == 'I' && file[at + 5] == 'D') packed.Write(file, at + 8, Four(at));
+            packed.Position = 2; // the head of zlib
+            using var rows = new System.IO.MemoryStream();
+            using (var unzip = new System.IO.Compression.DeflateStream(packed, System.IO.Compression.CompressionMode.Decompress)) unzip.CopyTo(rows);
+            var data = rows.ToArray();
+            byte[] above = new byte[wide * step], row = new byte[wide * step];
+            var most = 0f;
+            for (var y = 0; y < high; y++)
+            {
+                var from = y * (wide * step + 1);
+                for (var i = 0; i < row.Length; i++)
+                {
+                    int left = i < step ? 0 : row[i - step], up = above[i], corner = i < step ? 0 : above[i - step], guess = left + up - corner;
+                    int a = Math.Abs(guess - left), b = Math.Abs(guess - up), c = Math.Abs(guess - corner);
+                    row[i] = (byte)(data[from + 1 + i] + (data[from] switch { 0 => 0, 1 => left, 2 => up, 3 => (left + up) / 2, _ => a <= b && a <= c ? left : b <= c ? up : corner }));
+                }
+                if (y >= high / 5 && y < high * 4 / 5)
+                    for (var x = wide / 4; x < wide * 3 / 4; x++)
+                        most = Math.Max(most, (.2126f * row[x * step] + .7152f * row[x * step + 1] + .0722f * row[x * step + 2]) / 255);
+                (above, row) = (row, above);
+            }
+            return most;
         }
 
         /// <summary>A tab without a sign may ask for smaller letters: a filter has seven of them side by side.</summary>
