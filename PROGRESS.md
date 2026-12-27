@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T23:51Z | T-164: last repair after the second strict round
+Heartbeat: 2026-12-27T23:52Z | T-171: the face in Super Arts must be free again
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,7 @@ Running: builder of T-164 (last repair), two strict reviews of PR 179, builders 
 |---|---|---|
 | T-159 | Kaeda moves in the real app; the first big thing to show | claude/T-159-body-on-its-path |
 | T-170 | The buying tool refuses whatever skipped a step (strict); in work | claude/T-170-the-tool-refuses |
-| T-171 | PR 180: the person keeps Arts and Super Arts, refuses True Arts; it becomes a knight with the sword pointing down, three variants for the person to choose from; review 1 refused `6ceb928d`: it still lets bad bodies pass (fingers in the hip, guard through the shoulder, draws another body than it checks); repair runs, then review 2. True Arts is knight 1, close cut, chosen by the person | claude/T-171-mannequin |
+| T-171 | PR 180: review 1 repaired at `61a1d8fe`; True Arts is knight 1, close cut, chosen by the person; in Super Arts the arm now covers the chin, it goes back to the free face the person liked; then a blind judge for the shapes and review 2 | claude/T-171-mannequin |
 | T-156 | PR 183: config, sim and balance done at `e50491d5`; a fresh builder cures the eight client tests on the same branch, no limit loosened; then review 1 | claude/T-156-ability-times |
 | T-105 | PR 179: repaired at `66ea2465`, two fresh strict reviews of the whole run (attacker, completeness) | claude/T-105-purchases |
 | T-164 | PR 176: at `49a6a121` completeness approved, attacker refused (look-alikes, telephone numbers, reward not sent when names cannot be read); last repair runs, then both look again (strict) | claude/T-164-player-names |
