@@ -8,7 +8,7 @@
 
 **Borrows:** T-151
 
-**Owns:** `client/Dotnet/Tests/UnityTestsScriptTests.cs`, `scripts/check.d/lib.sh`, `scripts/tests/test_check_parts.py`, `scripts/slowest.py`
+**Owns:** `client/Dotnet/Tests/UnityTestsScriptTests.cs`, `scripts/check.d/lib.sh`, `scripts/tests/test_check_parts.py`, `scripts/slowest.py`, `client/Dotnet/Tests/UnityJobTests.cs`, `client/ci/install-unity.sh`, `client/README.md`
 
 **Stays out of:** what is tested, the cut itself
 
