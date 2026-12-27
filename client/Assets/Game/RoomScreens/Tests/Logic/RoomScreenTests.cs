@@ -780,6 +780,7 @@ namespace Game.RoomScreens.Tests
             _rooms.HoldAnswers = true;
             Tap(MenuFrame.Main, 50);
             Assert.AreEqual("off", _menu.Part(MenuFrame.Main).Tint);
+            Pass(RoomPage.RestsMs + 400); // the button rests no more, only the answer is still missing
             _menu.Desk.Page!.Tapped(MenuFrame.Main); // also when a tap comes through
             _menu.Desk.Page!.Tapped(MenuFrame.Main);
             Assert.AreEqual(1, _rooms.Calls.Count(c => c == "SetReady"));
