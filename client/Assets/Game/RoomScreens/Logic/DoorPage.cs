@@ -18,6 +18,7 @@ namespace Game.RoomScreens
         private Func<RoomSession, Task<RoomAnswer?>>? _wanted;
         private bool _here, _connects, _sends, _back;
         private float _waits;
+        private MessagePopUp? _offline;
 
         /// <summary>The player tapped a way into a room, and he is not in it yet.</summary>
         protected bool Asks => _wanted != null;
@@ -66,6 +67,7 @@ namespace Game.RoomScreens
                     if (Desk.Page != this) return; // he is on his way somewhere else, and Left ends it
                     if (!Desk.Go(new RoomPage(session, _back))) return;
                     (_session, _wanted) = (null, null);
+                    Forget();
                     return;
                 }
                 if (session.Closed is { } code) Closed(code);
@@ -100,12 +102,21 @@ namespace Game.RoomScreens
             // Whoever sat in the room before he came here keeps his seat: perhaps a fight of his is running there.
             if (_session is { } session) _ = session.LeaveAsync(!_back);
             (_session, _wanted) = (null, null);
+            Forget();
+        }
+
+        /// <summary>"No connection" is not true any more, or not about this. Its Retry would open or join once more without a tap.</summary>
+        private void Forget()
+        {
+            var box = _offline;
+            _offline = null;
+            if (box != null) Desk.Close(box);
         }
 
         /// <summary>One way into a room. It is sent now or as soon as there is a line. What the room says comes with a later Tick.</summary>
         protected void Enter(Func<RoomSession, Task<RoomAnswer?>> ask)
         {
-            if (Asks) return;
+            if (Asks || Desk.Page != this) return;
             (_wanted, _waits) = (ask, 0);
             if (_session?.Line == RoomLine.Lost) _session.TryNow();
             Show();
@@ -137,7 +148,14 @@ namespace Game.RoomScreens
         {
             _wanted = null;
             var words = Desk.Words;
-            Desk.Open(new MessagePopUp(words.Text(Menu.TextIds.OfflineTitle), words.Text(Menu.TextIds.OfflineBody), words.Text(Menu.TextIds.Close), words.Text(Menu.TextIds.Retry), () => Enter(ask)));
+            MessagePopUp? box = null;
+            box = new MessagePopUp(words.Text(Menu.TextIds.OfflineTitle), words.Text(Menu.TextIds.OfflineBody), words.Text(Menu.TextIds.Close), words.Text(Menu.TextIds.Retry), () =>
+            {
+                if (_offline != box) return; // it waited behind another one, and is over
+                _offline = null;
+                Enter(ask);
+            });
+            if (Desk.Open(box)) _offline = box;
             Show();
         }
     }
