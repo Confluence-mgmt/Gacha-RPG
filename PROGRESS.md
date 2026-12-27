@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T06:13Z | T-143 in review; where the originals of the recordings are
+Heartbeat: 2026-12-27T06:17Z | R87: effects never blind
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,7 +26,7 @@ Enough to pick each one up again after a crash.
 | 16 recordings of the person are in /home/user/gs-reference/abilities (look only, never in the repo; the originals stay on the computer of the person in the folder "Gacha RPG Examples", their word of 06:22Z); a9561d5c033d4040c cuts and measures them. The computer is connected, all reminders were deleted for that: ask whether the connection may end, then set them again | orchestrator | - | - | - |
 | T-138 a summon is shown once, no news gets lost; since 05:58Z; probe of the reviewer in /tmp/gacha-T-101-reviewer/ZProbeT101.cs.txt | worker | a77a67e4e95a92609 | claude/T-138-summon-once | ../Gacha-RPG-T-138 |
 | T-143 the launch ends at Awakened: PR 151 2d0b712 in strict review since 06:25Z, first of the long chain (then T-128). For T-145: raid_core has no use now, break stones pile up, a copy too many gives 10 tokens instead of 50 | reviewer | - | claude/T-143-launch-awakened | ../Gacha-RPG-T-143 |
-| Motion: film of three abilities of Kaeda with all effects done and sent to the person 06:20Z as the level of EFFECTS (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
+| Motion: film of three abilities of Kaeda: the person likes the level, but it blinds (R87); round 4 without blinding first (0.48 of 1.50 dollars, own ledger in scratchpad/motion/paid); the body still has old drawings that pop. Now the 16 recordings: cutter, score sheets, table without names, who leads whom | general | a9561d5c033d4040c, since 04:50Z | - | - |
 | T-076 PR 148 REFUSED at 810a2b6 (05:30Z, scratchpad/T-076-review1.md): dark frames on 100 screens, LFS traffic, licence rows; ae3b3f273b87c19ae repairs since 05:32Z, then a5ffc6503a5736ea7 reads the repairs. Order: PR 150 before PR 148, and PR 148 brings the client.yml that pulls only client/** | worker | ae3b3f273b87c19ae | - | - |
 | (Home and Battle APPROVED by the person apart from the tank: portrait cut off, body too small, R77; 1.59 of 4 dollars; then tests, contrast, judge, PR) T-076 painted look of the menus (R72): ae3b3f273b87c19ae builds, at most 4 dollars; PICKED: direction A (R74); no proposal B, no bells, Summon is a portal. New Home, then Battle, then a fresh judge, then the PR. After it T-136 (portal, no bells). T-128 (words for the ten kits, first-ten.md) starts with the next free place. | worker | - | claude/T-076-look | ../Gacha-RPG-T-076 |
 | Unity on main is GREEN (run 52061206635 of 0105ffa, 06:02Z): all tests, 95 screens with 0 faults, 312 pictures. May follow from PR 147: taken into T-138 | orchestrator | - | - | - |
@@ -45,7 +45,7 @@ Only the orchestrator hands these out.
 | What | Next free |
 |---|---|
 | Ticket | T-151 |
-| Ruling | R87 |
+| Ruling | R88 |
 | Migration | 0027 (0024 is T-104, 0025 is T-116, 0026 is T-105) |
 
 ## Waiting
