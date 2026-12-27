@@ -5,7 +5,7 @@ import numpy as np
 from .align import body_of
 from .checks import _limbs
 from .finish import nearest, to_lab
-from .grid import boots_of, ground_of, mask_of, own_colors
+from .grid import boots_of, feet_of, ground_of, mask_of, own_colors
 from .settings import SETTINGS
 
 PIXELS = SETTINGS["pixels"]
@@ -41,6 +41,25 @@ def weapons(pic, colors):
             else: rest.append(p)
         out.append((_longest(main), len(main))); pieces = rest
     return out
+
+
+def family(pic, rows=None, marked=None):
+    """Does a new still belong beside u01, the measure of every figure (art-src/style.md)? Rows, outline and number of colors. Face,
+    beauty and the size of the detail are for the eye. rows: what the unit has by its figure.json, without it the usual height counts.
+    marked: the height up to the crown marked there by eye, for heroes with a staff, a ring or a hat above the head."""
+    low, high = PIXELS["height_range"]
+    small, big = PIXELS["height_ends"]
+    tall, seen, said = marked or Still(pic).height, pic[..., 3] > 0, []
+    if rows is not None:
+        if abs(tall - rows) > PIXELS["height_off"]: said.append(f"the figure is {tall} px high, this unit has {rows} rows (figure.json). Never enlarge or shrink the pixels, draw it again")
+    elif not small <= tall <= big: said.append(f"the figure is {tall} px high. A normal hero has 104, {low} to {high} is fine, {small} and {big} are the ends for small and for giant ones. Never enlarge or shrink the pixels, draw it again")
+    elif not low <= tall <= high: said.append(f"the figure is {tall} px high. That is for {'small' if tall < low else 'giant'} units only (ruling R66: {low} to {high})")
+    rim = seen & (cv2.erode(np.pad(seen, 1).astype(np.uint8), np.ones((3, 3), np.uint8))[1:-1, 1:-1] == 0)
+    dark = float((to_lab(pic[rim][:, :3])[:, 0] < PIXELS["outline_dark"]).mean())
+    if dark < PIXELS["outline_share"]: said.append(f"only {dark:.0%} of the outline is dark, u01 has 74%. Is the outline missing, light, or broken?")
+    colors = len(np.unique(pic[seen][:, :3], axis=0))
+    if colors < PIXELS["colors_least"]: said.append(f"the figure has only {colors} colors, u01 has 48. Is the shading missing?")
+    return said
 
 
 class Still:
@@ -82,7 +101,7 @@ class Still:
         tall = self.height_of(pic)
         if abs(tall - self.height) > PIXELS["height_px"]:
             said.append(f"the figure is {tall} px high from sole to the top of the head, the still {self.height}. Does it crouch or bend, or did it grow or shrink?")
-        off = ground_of(pic, self.boots) - PIXELS["pivot"][1]
+        off = ground_of(pic, self.boots) - feet_of(len(pic))[1]
         if off and not leap: said.append(f"the soles are {abs(off)} px {'below' if off > 0 else 'above'} the ground line")
         said += self._weapon(pic, weapon)
         far = nearest(to_lab(pic[seen][:, :3]), to_lab(self.colors))[1]

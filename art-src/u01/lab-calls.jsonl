@@ -1,0 +1,5 @@
+{"at": "2026-12-27T03:09:58Z", "job": "b/skill_3_wind_up", "exit": 0, "seconds": 35, "generations_before": 40.0, "generations_after": 31.0, "usd": 0}
+{"at": "2026-12-27T03:10:18Z", "job": "b/skill_5_hit", "exit": 1, "seconds": 2, "generations_before": 31.0, "generations_after": 31.0, "usd": 0}
+{"at": "2026-12-27T03:11:11Z", "job": "b/skill_5_hit", "exit": 1, "seconds": 2, "generations_before": 31.0, "generations_after": 31.0, "usd": 0}
+{"at": "2026-12-27T03:12:03Z", "job": "b/skill_5_hit", "exit": 0, "seconds": 36, "generations_before": 31.0, "generations_after": 22.0, "usd": 0}
+{"at": "2026-12-27T03:20:23Z", "job": "b/idle_3_tap", "exit": 0, "seconds": 37, "generations_before": 22.0, "generations_after": 13.0, "usd": 0}

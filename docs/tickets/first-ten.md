@@ -7,10 +7,10 @@ Our kits for launch (rulings R69 to R73, R78 to R83). Each does what a proven ki
 | u01 Kaeda Voss, woman | Fighter who ignites | Fire, physical | Empire | picked (2b): red curls, great sword breaking out of a clay shell | first limited banner |
 | u02 Maren Sol, woman | Arts generator | Water, magic | Free Cities | purple hooded cape, lantern staff | third limited banner |
 | u03 Veska Morrow, woman | Health spender | Dark, physical | left the Church | black hair, black and crimson coat, great sword | second limited banner |
-| u04 Rusk Aldergrave, man | Breaker | Earth, physical | Empire, by force | wild mane, bronze, giant maul | standard |
+| u04 Rusk Aldergrave, man | Breaker | Earth, physical | Empire, by force | wild mane, bronze, gauntlets, a brawler (R86) | standard |
 | u05 Oriel Dawnmere, woman | Healer who cleanses | Light, magic | Church | gentle blonde, staff with a winged crystal of light | standard |
 | u07 Dorrin Holt, man | Tank | Earth, physical | Free Cities | giant northern warrior in green armour, one massive shield, bare fist | **starter** |
-| u08 Pell Quickwick, man | Debuffer | Fire, magic | Free Cities, wanted by all | glowing tattoos, chain of burning seals | **starter** |
+| u08 Pell Quickwick, man | Debuffer | Fire, magic | Free Cities, wanted by all | glowing tattoos, morning star on a chain (R86) | **starter** |
 | u10 Garrick Tolm, man | Wound stacker | Water, physical | none | teal hair, harpoon-glaive | **starter** |
 | u14 Halden Rook, man | Cooldown supporter | Light, magic | Church, commander | silver hair, sundial ring | standard |
 | u15 Sable Wick, woman | Witch, wide area | Dark, magic | none, hunted | hat, scythe and lantern | standard |
@@ -142,9 +142,9 @@ Two teams with a theme, second place filled by: *mages* (Sable, Maren, Oriel) Pe
 
 **Plays like:** the boss arrives with a shorter bar, he empties it before the big attack, then refills his own gauge from the Broken boss. **Weak:** enemies without a break bar.
 
-**Artist line:** Wall-breaker. Broad beast man, lean waist, clean-shaven, wild mane, bronze and rust-red, no shield; a broken chain at one wrist; swings a two-handed **maul with a head wider than his chest**, high over his shoulder, ground cracking under him.
+**Artist line:** Wall-breaker. Broad beast man, lean waist, clean-shaven, wild mane, bronze and rust-red, no shield; fights with his fists in **two heavy gauntlets of stone and bronze with glowing cracks**, in proportion to his arms, weight low, one fist forward, ground cracking under his blows.
 
-**Tell from u07:** both are big earth men. u04 leans forward, has the maul and no shield, bronze; u07 stands, has the shield and no weapon, green.
+**Tell from u07:** both are big earth men. u04 leans forward, has two gauntlets and no shield, bronze; u07 stands, has the shield and no weapon, green.
 
 ## u05 Oriel Dawnmere: healer who cleanses
 
@@ -198,7 +198,7 @@ Two teams with a theme, second place filled by: *mages* (Sable, Maren, Oriel) Pe
 
 **Plays like:** first him, then the big hitters, inside his 25 seconds. **Weak:** waves (his seals die with their target) and teams without fire or magic.
 
-**Artist line:** Cunning hex-master. Lean muscular man, bare chest with glowing ember tattoos, half-open dark red coat, grin; a **chain of burning iron seals** each as big as a plate whirling round him.
+**Artist line:** Cunning hex-master. Lean muscular man, bare chest with glowing ember tattoos, half-open dark red coat, grin; a **heavy spiked iron ball on a long chain**, burn signs glowing on the ball.
 
 ## u10 Garrick Tolm: wound stacker
 

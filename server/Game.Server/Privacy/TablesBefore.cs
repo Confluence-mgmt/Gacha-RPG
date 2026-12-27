@@ -191,12 +191,12 @@ internal static class TablesBefore
             Show("is_final", "Whether it can no longer be taken back."),
             Show("gone_at", "When it went."),
             Hide("gone_in", "A number of the database. It says nothing about you.")),
-        PlayerTable.Stays("privacy_devices", "The age group of an account that was deleted on this device.",
-            "So that nobody gets another age group by deleting the account and starting again. It names no account, and it goes after a while.", [],
+        PlayerTable.Stays("privacy_devices", "The age group of an account that was deleted on this device, or that signed it out.",
+            "So that nobody gets another age group by losing the account and starting again. It names no account, and it goes after a while.", [],
             Hide("device", "A check sum of the secret on your device. It is a part of the lock of your account.").NoName(),
             Show("band", "The age group: 0, 1, 2 or 3, the youngest first."),
-            Show("correction", "How often support had corrected it."),
-            Show("kept_month", "The month after that account was deleted."),
+            Show("correction", "Always 0 by now: a correction by support stays with its account."),
+            Show("kept_month", "The month after that."),
             Hide("is_new", "A mark for our own work. It says nothing about you.")) with
         { Where = $"device IN (SELECT {PrivacyStore.DeviceOfLogin} FROM logins WHERE player_id = @me)" },
 

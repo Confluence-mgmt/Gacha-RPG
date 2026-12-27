@@ -15,7 +15,7 @@ from PIL import Image
 from artpost import grid, papers
 from artpost.compare import BACKS, FIGURE, compare, read_pack
 from artpost.holds import lengths
-from artpost.look import NOTHING, Still
+from artpost.look import NOTHING, Still, family
 from artpost.run import run
 from artpost.settings import InputError, timing
 from tests import pixel
@@ -43,6 +43,112 @@ class Grid(unittest.TestCase):
             with self.assertRaisesRegex(InputError, "no clear pixel grid"): grid.read(img)
         squeezed = cv2.resize(pixel.model(pixel.figure()[0], cell=10), (2560, 1900), interpolation=cv2.INTER_LINEAR)
         with self.assertRaisesRegex(InputError, "not square"): grid.read(squeezed)
+
+    def test_a_small_color_of_its_own_outlives_many_shades(self):
+        """Kaeda's green eyes, 9 cells, went grey: 48 shades of coat and hair were used more often. A mix with the screen must still go."""
+        key, eye, mix = np.float32([255, 0, 0]), np.float32([40, 150, 20]), np.float32([145, 10, 30])  # On blue, dark red mixes to violet.
+        shades = np.float32([(10 + 30 * (n % 4), 10 + 32 * (n // 4 % 4), 80 + 55 * (n // 16)) for n in range(64)])
+        cells = np.tile(key, (60, 60, 1))
+        cells[10:50, 10:50] = mix  # Two cells wide all round, so that its inner row counts as inside.
+        cells[12:48, 12:48] = shades[np.arange(36 * 36).reshape(36, 36) % 64]
+        cells[30:33, 30:33] = eye
+        found = grid._own_colors(cells, key)
+        off = lambda color: float(np.abs(found - color).max(axis=1).min())
+        self.assertEqual(len(found), 48)
+        self.assertLess(off(eye), 3)
+        self.assertGreater(off(mix), 30)
+
+    def test_the_rim_of_a_pose_gets_no_color_that_the_still_has_only_inside(self):
+        """The colors are those of u01: a slate rim on magenta is just what green eyes with some magenta would give, so a green line ran
+        along her sword."""
+        line, eye, slate = (49, 52, 58), (48, 102, 16), (92, 67, 67)
+
+        def plain(pic):  # Only outline and skin, or a cloth lies nearer to the slate than the outline does.
+            out, seen = pic.copy(), pic[..., 3] > 0
+            ink = (pic[..., :3] == pixel.INK).all(axis=2) & seen
+            out[seen, :3] = pixel.SKIN
+            out[ink, :3] = line
+            return out
+        still, pose = plain(pixel.figure()[0]), plain(pixel.figure(arm=130, lean=-4)[0])
+        for pic in still, pose: pic[150:153, 128:131, :3] = eye
+        seen = (pose[..., 3] > 0).astype(np.uint8)
+        rim = (seen > 0) & (cv2.erode(seen, np.ones((3, 3), np.uint8)) == 0)
+        pose[rim, :3] = slate
+        got = grid.read(pixel.model(pose, cell=8.0, noise=0, blur=0, screen=pixel.MAGENTA, start=(0, 0)), still).picture
+        green = (got[..., :3] == eye).all(axis=2) & (got[..., 3] > 0)
+        self.assertEqual(int(green.sum()), 9)  # The eyes stay, nothing is added.
+
+    def test_a_still_that_leaves_the_family_is_said(self):
+        still, _ = pixel.figure()
+        shades = still.copy()  # The drawn figure has 11 colors. Each cell of the coat gets one of 30.
+        for n, (y, x) in enumerate(np.argwhere((still[..., :3] == pixel.COAT).all(axis=2))): shades[y, x, 0] += n % 30
+        self.assertEqual(family(shades), [])
+        self.assertIn("Is the shading missing", " ".join(family(still)))
+        for tall, words in ((90, "are the ends"), (94, "small units only"), (118, "giant units only"), (156, "are the ends")):
+            self.assertTrue([n for n in family(pixel.figure(tall=tall)[0]) if words in n], (tall, family(pixel.figure(tall=tall)[0])))
+        # Ruling R77: a unit says in its own file how many rows it has, and is held against that alone.
+        self.assertEqual([n for n in family(pixel.figure(tall=146)[0], 146) if "high" in n], [])
+        self.assertIn("this unit has 146 rows", " ".join(family(still, 146)))
+        pale = shades.copy()
+        pale[(pale[..., :3] == pixel.INK).all(axis=2), :3] = (200, 200, 200)
+        self.assertIn("of the outline is dark", " ".join(family(pale)))
+
+    def test_a_giant_stands_on_a_larger_frame(self):
+        """The tank has 320 x 320 with his feet on 160,296, a hero 256 x 256 with 128,232. Same pixels, only more room."""
+        want, _ = pixel.figure(tall=146)
+        got = grid.read(pixel.model(want), size=320).picture
+        self.assertEqual(got.shape, (320, 320, 4))
+        self.assertGreaterEqual(pixel.right(got[64:, 32:288], want), .98)
+        self.assertEqual([n for n in Still(got).notes(got) if "ground line" in n], [])
+        again = grid.read(pixel.model(want), got).picture  # A pose stands on the frame of its still.
+        self.assertGreaterEqual(pixel.right(again, got), .98)
+        with tempfile.TemporaryDirectory() as folder:
+            unit, out = Path(folder) / "u07", Path(folder) / "pack"
+            unit.mkdir()
+            Image.fromarray(got[..., [2, 1, 0, 3]]).save(unit / "still.png")
+            (unit / "unit.json").write_text(json.dumps({"unit": "u07", "kind": "unit", "pixels": True, "master": "still.png", "anchors": {"fist": [300, 200]},
+                                                       "actions": {"idle": {"poses": [{"picture": "still.png"}]}}}), encoding="utf-8")
+            run(unit, out, partial=True)
+            doc = json.loads((out / "animation.json").read_text(encoding="utf-8"))
+            self.assertEqual((doc["frame_size"], doc["pivot"]), ([320, 320], [160, 296]))
+        with self.assertRaisesRegex(InputError, "frame"): grid.read(pixel.model(want), size=300)
+
+    def test_the_rows_of_a_unit_are_read_from_its_own_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            unit = Path(folder) / "u07"
+            out = unit / "still" / "pixels" / "pixels.png"
+            self.assertEqual(papers.figure_of(out), {})
+            unit.mkdir()
+            (unit / "figure.json").write_text('{"rows": 146, "frame": 320, "feet": [160, 296]}', encoding="utf-8")
+            self.assertEqual((papers.figure_of(out)["rows"], papers.figure_of(out)["frame"]), (146, 320))
+            (unit / "figure.json").write_text('{"rows": "tall"}', encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "rows"): papers.figure_of(out)
+            (unit / "figure.json").write_text('{"rows": 146, "frame": 320, "feet": [128, 232]}', encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "feet"): papers.figure_of(out)
+            for crown in ('[128]', '"high"', '[128, 232]', '[300, 100]'):
+                (unit / "figure.json").write_text('{"rows": 104, "frame": 256, "feet": [128, 232], "crown": %s}' % crown, encoding="utf-8")
+                with self.assertRaisesRegex(InputError, "crown"): papers.figure_of(out)
+
+    def test_a_staff_or_hat_above_the_head_is_not_counted_where_the_crown_is_marked(self):
+        still, _ = pixel.figure()
+        top = int(np.flatnonzero((still[..., 3] > 0).any(axis=1))[0])
+        rows = 232 - top
+        still[top - 60:232, 170:174] = (90, 70, 50, 255)  # A staff, much longer than the figure.
+        still[top - 60:top - 30, 150:200] = (90, 70, 50, 255)
+        self.assertTrue([n for n in family(still, rows) if "px high" in n])
+        self.assertFalse([n for n in family(still, rows, 232 - top) if "px high" in n])
+        self.assertTrue([n for n in family(still, rows, 232 - top + 5) if "px high" in n])
+
+    def test_the_first_ten_stills_have_their_papers(self):
+        root = Path(__file__).resolve().parents[4]
+        for unit in ("u01", "u02", "u03", "u04", "u05", "u07", "u08", "u10", "u14", "u15"):
+            still = root / "art-src" / "units" / unit / "still" / "pixels" / "pixels.png"
+            told, data = papers.figure_of(still), still.read_bytes()
+            self.assertTrue({"rows", "frame", "feet", "key_art", "face"} <= set(told), unit)
+            self.assertTrue((root / told["key_art"]).is_file(), unit)
+            # Without Git LFS the file is only a pointer, which names the same sum.
+            sum_ = data.split(b"sha256:")[1][:64].decode() if data.startswith(b"version https://git-lfs") else hashlib.sha256(data).hexdigest()
+            self.assertEqual(json.loads((still.parent / "asset.json").read_text(encoding="utf-8"))["file"]["sha256"], sum_, unit)
 
     def test_a_grid_that_drifts_is_followed(self):
         still, _ = pixel.figure()
@@ -299,7 +405,8 @@ class Commands(unittest.TestCase):
             tmp = Path(tmp)
             cv2.imwrite(str(tmp / "big.png"), pixel.model(pixel.figure()[0], cell=8.0, start=(0, 0)))
             still = tmp / "still/still.png"
-            self.assertIn("does not mean it is good", self.type("grid", tmp / "big.png", "--out", still))
+            self.assertIn("Is the shading missing", self.type("grid", tmp / "big.png", "--out", still))  # The drawn figure has ten colors: outside the family.
+            self.assertIn("does not mean it is good", self.type("grid", tmp / "big.png", "--still", still, "--out", tmp / "same/same.png"))
             self.assertIn("Take a new folder", self.type("grid", tmp / "big.png", "--out", still, code=2))
             cv2.imwrite(str(tmp / "strip.png"), np.hstack([pixel.figure(arm=a)[0] for a in (0, 90, 130)]))
             weapon = ",".join(str(v) for p in pixel.figure()[1] for v in p)

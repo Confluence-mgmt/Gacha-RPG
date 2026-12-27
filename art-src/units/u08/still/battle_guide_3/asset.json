@@ -1,0 +1,28 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u08",
+  "tool": {
+    "name": "own script, art-src/u01/guide/heroes_guide.py"
+  },
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Size guide for the second battle still of u08, 8 rows lower, drawn by art-src/u01/guide/heroes_guide.py.",
+  "date": "2026-12-27T05:21:00Z",
+  "terms": {
+    "page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "read_on": "2026-12-27"
+  },
+  "references": [],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "battle_guide_3.png",
+    "sha256": "289b9d322f7467f5f8a9357260e20ddb67105573595a5d90e92bc8db94faee8c",
+    "bytes": 71528
+  }
+}

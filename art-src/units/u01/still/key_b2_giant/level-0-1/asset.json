@@ -1,0 +1,66 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "key_b2_giant",
+  "trial": "still",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "c90259de8e979ce0704fae4c4a82edfb4fc86bda067fce508a256464221b9104",
+    "bytes": 6138595
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "blackforestlabs/flux-3.1/text-to-image",
+  "prompt": "Key art of a collectible hero for a Japanese style fantasy role playing game, polished anime illustration: clean flowing dark line art, sharp cel shading with hard edged shadows and a few soft gradients, clean saturated colors, crisp bright highlights in eyes, hair and metal, an anime face. A giant of a man, 35 years old, a northern warrior who shields the others. He is enormously broad and muscular, twice as wide as an ordinary man: a mountain of a body with a bull neck, massive round shoulders, a huge deep chest, bare arms as thick as tree trunks with old scars, big fists, thick strong legs planted wide like pillars. His head is small against his shoulders. Seven heads tall. Wild long ash blond hair blown back by the wind, a big full beard in two thick braids with gold rings, heavy brows, bright green eyes, a proud fearless grin. A thick dark fur mantle lies around his neck, over it on one shoulder a single heavy black iron shoulder plate with gold edges; a dark leather harness crosses his chest and leaves only part of it open; a very broad belt with a gold buckle, black iron bracers with gold edges, heavy dark trousers, a torn moss green waist cloth and a long torn moss green cloak that streams behind him, fur topped iron boots. In his one hand at the right side of the picture he carries a colossal war mace as if it weighed nothing: the arm is bent, the fist closed firmly around the thick black iron shaft in front of his shoulder, the shaft rests on that shoulder and goes up behind it to the upper right. The mace is as long as he is tall. Its gigantic round head stands high above and beside his head, wider than a man's chest: rough dark stone in a black iron cage, two heavy gold bands, eight massive pointed flanges all around, the stone cracked open with bright green light glowing in the cracks. Small rocks float around the mace head. His other hand, at the left side of the picture, holds the top edge of a thick iron bound shield like a small castle gate, only as high as his hip, that stands on the ground beside his leg; it covers neither his body nor his legs. Exactly two arms, two hands, one mace and one shield; mace and shield are far apart. His face and chest are turned a little to the left. Black iron and moss green with gold accents and bright green light of the earth: a green rim light along his back, a few rocks and glowing green sparks rising around his feet. Large calm shapes, fine ornament only at the shoulder plate, the belt and the mace. Strong warm key light from above and in front, deep cool shadows. Simple smooth background, pale warm grey fading to white. Seen slightly from below. The whole figure from hair to boots and the whole mace are inside the picture with free space around them. No helmet, no horns, no lightning, no axe, no hammer, no writing, no frame, one person only.",
+  "date": "2026-12-27T01:48:07Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/blackforestlabs/flux-3.1/text-to-image",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=blackforestlabs/flux-3.1/text-to-image",
+        "copy": "artifacts/art/terms/2026-12-27/model-42d20f024371.json",
+        "sha256": "42d20f0243717e7d8988cb08754d7655286201f462041741c308b5ed4edf954a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "3:4"
+  },
+  "sent": [],
+  "references": [],
+  "request_id": "01a2b52f-067b-79d1-a85b-b6678231158f",
+  "reservation": "485bd9a4c486413f97be35fa5488e06d",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.06,
+    "state": "list_price",
+    "estimate_usd": 0.06,
+    "basis": "1 picture x 0.06 USD; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

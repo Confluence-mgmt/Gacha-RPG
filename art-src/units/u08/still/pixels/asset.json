@@ -1,0 +1,91 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u08",
+  "name": "battle_3",
+  "level": 0,
+  "file": {
+    "name": "pixels.png",
+    "sha256": "4fb0672444e7f57b5bc6797e6b940a45f7cac653799297205d39ffe8066f5eb2",
+    "bytes": 16918
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 shows a sly dark haired fighter with a morning star on a long chain. Picture 2 is a rough plan of blocks for the battle figure of this person: it only says how tall and broad the figure is, how large head and hands are, the stance, and where the weapon is. Picture 3 is a finished battle figure of the same game: it shows the finish, the size of the square pixels, the dark outline, the three steps of shading and how a face is drawn. It shows the same man, with an older weapon that is gone now: his head, build, clothes and finish stay as in picture 3. Draw the person of picture 1 as such a battle figure in true pixel art, with the same face, hair, clothes, weapon and colors as in picture 1, in this new stance: short black hair swept back with orange tips, orange red eyes, crooked smile, tattoo lines on neck and bare chest in bright orange red, long open red coat with black collar and gold edges, black sash, black trousers, black gloves without fingertips, black boots with buckles, full strong arms. The figure stands exactly in the size, proportions and place of picture 2: 104 square pixels from the soles to the top of the hair, the head alone 37 of them, so it is a chunky figure with a big head, not a slim one. Side view turned a little to us: face, eyes and body look to the left side of the picture. There are no round discs any more. He stands with soft knees, sure of himself. His rear hand at the right, raised to the shoulder, grips a short black iron handle with gold caps. From its lower end one heavy chain of thick links hangs in a deep loose curve in front of his thighs, runs through his closed front fist at the left and from there down to one single massive ball of dark iron as large as his head, with eight short thick spikes around it. The ball rests heavily on the ground at the left. On the ball are three upright straight strokes side by side in flat bright orange, the middle one longer. No letters, no glow around them. Exactly two arms and two hands, each hand clearly seen, closed fingers around what it holds. Both soles flat on one ground line, the front foot at the left. The picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams and ornament become a few clear shapes: an eye is four pixels wide, with a bright color. A dark outline of one pixel runs around the whole figure. Light from above and slightly in front. One flat pure blue background as in picture 2, without ground, shadow or gradient. Nothing floats in the air: no water, no sparks, no flames, no smoke, no rays, no glow, no writing.",
+  "date": "2026-12-27T06:15:53Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {},
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/key_u08c/level-0-1/generated.png",
+      "sha256": "20472305c9c5ec99857c8e1d4de7a37dfc8f91f1efea03a81dec43bcf82ed74b"
+    },
+    {
+      "path": "art-src/units/u08/still/battle_guide_4/battle_guide_4.png",
+      "sha256": "f04fc7fee7833cfa79820f1a703304632aa3e992bf5ff6410c8363b0beb23313"
+    },
+    {
+      "path": "art-src/units/u08/still/battle_2/level-0-2/generated.png",
+      "sha256": "f6a2d87c119596990d768011dd5e0bc1f420b4137d59caeb413221b8499c142f"
+    }
+  ],
+  "cost": {
+    "usd": 0,
+    "state": "part of the large picture"
+  },
+  "review": null,
+  "changes": [
+    {
+      "what": "read back into its pixels by tools/art/post: {\"cell\": [8.0, 8.0], \"in_step\": 0.832, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0002, \"colors\": 48}",
+      "by": "agent",
+      "date": "2026-12-27T06:17:46Z",
+      "from_sha256": "5309a38cab7b1927bb95961c9f8fd9bbd9a0876579ca98f0ebba41df1ff9b369"
+    }
+  ],
+  "pretend": false,
+  "from": {
+    "reservation": "9ce10dfa34a44eb49f2c0496725953a1",
+    "request_id": "01a2b624-32ed-7f72-a0b3-d4bcdad9cb43",
+    "ledger_status": "done",
+    "trial": "still",
+    "outcome": "done",
+    "try": 1,
+    "sha256": "5309a38cab7b1927bb95961c9f8fd9bbd9a0876579ca98f0ebba41df1ff9b369"
+  }
+}

@@ -13,20 +13,19 @@
 
 **Borrows:** T-036. No skills or prompt packs from others
 
-**Owns:** `art-src/u01/` `art-src/units/u01/`
+**Owns:** `art-src/u01/` `art-src/units/` `art-src/style.md` `tools/art/post/`
 
 **Stays out of:** `client/`
 
 **Blocked by:** T-036, T-094
 
-**Done when:**
-1. 8 designs of Kaeda, one refined, the rejected ones and reasons kept → `art-src/u01/asset.json`
-2. The person picks and approves the key art → `QUESTIONS.md, answered`
-3. Battle still by R66: 96 to 110 pixels high, side view facing left, light from above and slightly in front, whole body, one clean grid. Shown to the person at phone size in our real fight in three finishes by R67 (coarse as the reference, ours, smooth without a grid), who picks before any pose is paid → `art-src/u01/review.md`
-4. The trial: the same 12 poses (4 idle, 8 of one attack) made in three ways from that still: (A) a general picture model edits each pose, our grid reader finishes it; (B) PixelLab, each pose from the still; (C) a cheap clip as guide, its key moments repainted with the better one of A. At most 4 tries a pose. Tries, minutes and dollars counted → `art-src/u01/trial.md`
-5. The pass mark, written into `trial.md` before the first picture is made: at least 10 of 12 poses usable; same face, costume and weapon; weapon length within 10%; height within 2 pixels where the pose allows; a blind judge gives 8 or more and names no existing character; at most 25 dollars for a whole unit when scaled up → `art-src/u01/trial.md`
-6. The three ways side by side, moving with their real holds and our effects at phone size, shown to the person, who chooses → `QUESTIONS.md, answered`
-7. Every point of 9.1 is answered: one big idea (her weapon shows that she grows stronger while the boss is Broken), about 70% calm and 30% busy, everything connects → `art-src/u01/review.md`
+**Done when:** (changed on 2026-12-27: the person refused the movement of the trial, so this ticket ends with the stills. Poses, the `asset.json` for motion, point 9.1 and the effects belong to T-031)
+1. Designs of Kaeda in two rounds, the rejected ones and the reasons kept, and key art for the first ten units → `art-src/u01/designs.md`, `art-src/u01/trial.md`
+2. The person picks the key art and the finish: `key_2b`, 104 rows (R70, R71, R75), and how both are made is written down → `art-src/style.md`
+3. Battle stills of u01, u02, u03, u04, u05, u07, u08, u10, u14 and u15 by R66 and R77: facing left, one clean grid, each with its record, its key art and a true `figure.json` → `test_the_first_ten_stills_have_their_papers`
+4. The grid reader holds a new still against the family, with rows, canvas and feet from the file of its unit → `test_a_still_that_leaves_the_family_is_said`, `test_the_rows_of_a_unit_are_read_from_its_own_file`, `test_a_giant_stands_on_a_larger_frame`, `test_a_staff_or_hat_above_the_head_is_not_counted_where_the_crown_is_marked`
+5. It loses no small color and puts no wrong color on the rim → `test_a_small_color_of_its_own_outlives_many_shades`, `test_the_rim_of_a_pose_gets_no_color_that_the_still_has_only_inside`
+6. The trial of three ways for poses is done, counted and judged blind against a pass mark written before, and its end is written down: no way is taken → `art-src/u01/trial.md`, `art-src/u01/review.md`
 
 **Must-hold:** 2
 

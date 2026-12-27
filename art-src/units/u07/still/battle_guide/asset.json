@@ -1,0 +1,28 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u07",
+  "tool": {
+    "name": "own script, art-src/u01/guide/tank_guide.py"
+  },
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Size guide for the battle still of the tank, blocks of color drawn by art-src/u01/guide/tank_guide.py. 146 rows, head 42, shield 128.",
+  "date": "2026-12-27T03:11:03Z",
+  "terms": {
+    "page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "read_on": "2026-12-27"
+  },
+  "references": [],
+  "cost": {
+    "usd": 0.0,
+    "state": "stated"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false,
+  "file": {
+    "name": "battle_guide.png",
+    "sha256": "b25d6d04f8dc9c3ad3604aa0a9d64604e418e323a735d4a52651668f2c622b8a",
+    "bytes": 82941
+  }
+}
