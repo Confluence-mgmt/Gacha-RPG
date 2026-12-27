@@ -1,0 +1,81 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u08",
+  "name": "battle",
+  "level": 0,
+  "file": {
+    "name": "pixels.png",
+    "sha256": "95f656a25a5f806e3a462c3ff659c772092b1189e897c2826e54c729e8a69c01",
+    "bytes": 14687
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 is a finished battle figure in true pixel art, a grid of 256 by 256 large flat squares. Draw exactly the same picture again: the same face, body, clothes, colors, size, place and pose, every square where it is. Only this is different: First, all five round seals carry the very same simple sign: three short upright straight strokes side by side, not touching, the middle one longer than the other two, in flat orange. No other letters or signs, nothing slanted, no zigzag. Second, the hands are real closed fists in black gloves without fingertips: bare fingers are seen, closed around the chain. Third, the feet are well drawn black boots with a sole, a heel, a buckle and toes that point to the left, in dark grey tones that show their form; the trousers end above them. The same square pixel grid, hard edges, no blur, a dark outline of one pixel. The flat blue background stays. No glow, no writing.",
+  "date": "2026-12-27T04:32:27Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u08/still/battle/level-0-1/generated.png",
+      "sha256": "d1c938767eb2b96ae6ae6fdf96288a9f0ea96ec1022c805e81b44b90c7bd6321"
+    }
+  ],
+  "cost": {
+    "usd": 0,
+    "state": "part of the large picture"
+  },
+  "review": null,
+  "changes": [
+    {
+      "what": "read back into its pixels by tools/art/post: {\"cell\": [8.0, 8.0], \"in_step\": 0.816, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0, \"colors\": 48}",
+      "by": "agent",
+      "date": "2026-12-27T04:33:53Z",
+      "from_sha256": "e56d5acd20fe9745f4967e2a0c7b9fce737782d01218ef477ae4f2fef91580cb"
+    }
+  ],
+  "pretend": false,
+  "from": {
+    "reservation": "f4d79e4d7a4f40529da71e73e381f568",
+    "request_id": "01a2b5c5-7c07-7251-ada2-0e59da70ac97",
+    "ledger_status": "done",
+    "trial": "still",
+    "outcome": "done",
+    "try": 2,
+    "sha256": "e56d5acd20fe9745f4967e2a0c7b9fce737782d01218ef477ae4f2fef91580cb"
+  }
+}

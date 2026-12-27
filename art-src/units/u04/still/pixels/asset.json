@@ -1,0 +1,91 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u04",
+  "name": "battle",
+  "level": 0,
+  "file": {
+    "name": "pixels.png",
+    "sha256": "335fcf93030a622fcdff064792101ca48efd7eb57d0aeef820c4a418bba0fd19",
+    "bytes": 22996
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 shows a mighty lion man with a giant hammer. Picture 2 is a rough plan of blocks for the battle figure of this person: it only says how tall and broad the figure is, how large head and hands are, the stance, and where the weapon is. Picture 3 is a finished battle figure of the same game: it shows the finish, the size of the square pixels, the dark outline, the three steps of shading and how a face is drawn. Take nothing else from picture 3. Draw the person of picture 1 as such a battle figure in true pixel art, with the same face, hair, clothes, weapon and colors as in picture 1: a wild red mane, two lion ears, a man's face with amber eyes and a wide fighting grin with fangs, tanned bare arms with thick muscles, bronze breast and shoulder plate, red sleeveless tunic, wide gold belt, dark trousers, bronze boots, a lion tail with a red tuft. The figure stands exactly in the size, proportions and place of picture 2: 125 square pixels from the soles to the top of the hair, the head alone 42 of them, so it is a chunky figure with a big head, not a slim one. Side view turned a little to us: face, eyes and body look to the left side of the picture. He is broad and heavy, much larger than other heroes. He stands wide. Both hands hold the long black shaft over his shoulder: the front hand low at the left, the other hand high beside his head at the right. The hammer head is behind him at the upper right, a block of dark stone with bronze bands and orange cracks, larger than his own head. The cracks are only drawn lines of flat orange. Exactly two arms and two hands, each hand clearly seen, closed fingers around what it holds. Both soles flat on one ground line, the front foot at the left. The picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams and ornament become a few clear shapes: an eye is four pixels wide, with a bright color. A dark outline of one pixel runs around the whole figure. Light from above and slightly in front. One flat pure blue background as in picture 2, without ground, shadow or gradient. Nothing floats in the air: no water, no sparks, no flames, no smoke, no rays, no glow, no writing.",
+  "date": "2026-12-27T04:27:19Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {},
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/key_u04/level-0-1/generated.png",
+      "sha256": "16bf0022b72bc3d0e6a0aa87937f5ec391daf6b56dbc806f73f91d62dea7366f"
+    },
+    {
+      "path": "art-src/units/u04/still/battle_guide/battle_guide.png",
+      "sha256": "e66b981428b4de19cb48666cdae795810094878480fffd151151280865b14e36"
+    },
+    {
+      "path": "art-src/units/u01/still/battle/level-0-4/generated.png",
+      "sha256": "003d58ba785eba2e62dc73f51e10e59029c4562888c645b53c474eab71f7517f"
+    }
+  ],
+  "cost": {
+    "usd": 0,
+    "state": "part of the large picture"
+  },
+  "review": null,
+  "changes": [
+    {
+      "what": "read back into its pixels by tools/art/post: {\"cell\": [8.0, 8.0], \"in_step\": 0.848, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0, \"colors\": 48}",
+      "by": "agent",
+      "date": "2026-12-27T04:33:46Z",
+      "from_sha256": "def9e311d123356875ba24aa9e3cf51ab5603dcbc02101bd0f40a1cceac6a1b7"
+    }
+  ],
+  "pretend": false,
+  "from": {
+    "reservation": "e02b72ecee754a3dbb8664f91c28fd5d",
+    "request_id": "01a2b5c0-d10d-72b3-a408-5d25b998d75f",
+    "ledger_status": "done",
+    "trial": "still",
+    "outcome": "done",
+    "try": 1,
+    "sha256": "def9e311d123356875ba24aa9e3cf51ab5603dcbc02101bd0f40a1cceac6a1b7"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "still",
+  "unit": "u05",
+  "name": "battle",
+  "trial": "still",
+  "prompt": "Picture 1 is a finished battle figure in true pixel art, a grid of 256 by 256 large flat squares. Draw exactly the same picture again: the same face, body, clothes, colors, size, place and pose, every square where it is. Only this is different: the big yellow crystal no longer floats. It moves down until its lower third sits firmly in a gold setting right between the roots of the two wings, where wings and staff meet: crystal, setting, wings and staff are one solid piece without any gap of background between them. And the shoes are two small brown boots with toes that point to the left. The same square pixel grid, hard edges, no blur, a dark outline of one pixel. The flat green background stays. No glow, no writing.",
+  "references": [
+    "art-src/units/u05/still/battle/level-0-1/generated.png"
+  ],
+  "model": "google/nano-banana-3/edit",
+  "resolution": "2K",
+  "shape": "1:1"
+}

@@ -1,0 +1,15 @@
+{
+  "kind": "still",
+  "unit": "u08",
+  "name": "battle",
+  "trial": "still",
+  "prompt": "Picture 1 shows a sly young man with a chain of seals. Picture 2 is a rough plan of blocks for the battle figure of this person: it only says how tall and broad the figure is, how large head and hands are, the stance, and where the weapon is. Picture 3 is a finished battle figure of the same game: it shows the finish, the size of the square pixels, the dark outline, the three steps of shading and how a face is drawn. Take nothing else from picture 3. Draw the person of picture 1 as such a battle figure in true pixel art, with the same face, hair, clothes, weapon and colors as in picture 1: short black hair swept back with a few orange tips, orange red eyes, crooked smile, red tattoo lines on the neck and the bare chest, long open red coat with black collar and gold edges, black sash, black trousers, black gloves and boots. The figure stands exactly in the size, proportions and place of picture 2: 104 square pixels from the soles to the top of the hair, the head alone 38 of them, so it is a chunky figure with a big head, not a slim one. Side view turned a little to us: face, eyes and body look to the left side of the picture. He stands with soft knees, sure of himself. One long steel chain runs from his front hand at the left, down and around in front of his shins and up at the right into his raised rear hand. On the chain hang exactly five round dark clay seals, each half as large as his head. On every seal is one plain rune of two or three short straight orange strokes, like cuts of a knife: no spirals, no rings, no curls, no eye. Exactly two arms and two hands, each hand clearly seen, closed fingers around what it holds. Both soles flat on one ground line, the front foot at the left. The picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams and ornament become a few clear shapes: an eye is four pixels wide, with a bright color. A dark outline of one pixel runs around the whole figure. Light from above and slightly in front. One flat pure blue background as in picture 2, without ground, shadow or gradient. Nothing floats in the air: no water, no sparks, no flames, no smoke, no rays, no glow, no writing.",
+  "references": [
+    "art-src/units/u01/still/key_u08/level-0-1/generated.png",
+    "art-src/units/u08/still/battle_guide/battle_guide.png",
+    "art-src/units/u01/still/battle/level-0-4/generated.png"
+  ],
+  "model": "google/nano-banana-3/edit",
+  "resolution": "2K",
+  "shape": "1:1"
+}

@@ -1,0 +1,81 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u05",
+  "name": "battle",
+  "level": 0,
+  "file": {
+    "name": "pixels.png",
+    "sha256": "6182fc4f2c7186356f6e876a8c799c571520e4fc4319d17dcc050833ca90ded5",
+    "bytes": 16154
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 is a finished battle figure in true pixel art, a grid of 256 by 256 large flat squares. Draw exactly the same picture again: the same face, body, clothes, colors, size, place and pose, every square where it is. Only this is different: the big yellow crystal no longer floats. It moves down until its lower third sits firmly in a gold setting right between the roots of the two wings, where wings and staff meet: crystal, setting, wings and staff are one solid piece without any gap of background between them. And the shoes are two small brown boots with toes that point to the left. The same square pixel grid, hard edges, no blur, a dark outline of one pixel. The flat green background stays. No glow, no writing.",
+  "date": "2026-12-27T04:31:55Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u05/still/battle/level-0-1/generated.png",
+      "sha256": "490ace4bd609576f9db2da5878d335f7c0645e114e418b60ce92b6c40443693c"
+    }
+  ],
+  "cost": {
+    "usd": 0,
+    "state": "part of the large picture"
+  },
+  "review": null,
+  "changes": [
+    {
+      "what": "read back into its pixels by tools/art/post: {\"cell\": [8.0, 8.0], \"in_step\": 0.852, \"cells\": [256, 256], \"dust\": 0, \"foreign\": 0.0, \"colors\": 48}",
+      "by": "agent",
+      "date": "2026-12-27T04:33:50Z",
+      "from_sha256": "682e459af116a16cc49eb90d8f832d631840f0db132f00b50bb1c582972d9709"
+    }
+  ],
+  "pretend": false,
+  "from": {
+    "reservation": "791691d6d739493387730ec472a56965",
+    "request_id": "01a2b5c5-012b-7073-a2ac-0f258fe677e7",
+    "ledger_status": "done",
+    "trial": "still",
+    "outcome": "done",
+    "try": 2,
+    "sha256": "682e459af116a16cc49eb90d8f832d631840f0db132f00b50bb1c582972d9709"
+  }
+}

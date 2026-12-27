@@ -1,0 +1,15 @@
+{
+  "kind": "still",
+  "unit": "u15",
+  "name": "battle",
+  "trial": "still",
+  "prompt": "Picture 1 shows a young witch with a scythe. Picture 2 is a rough plan of blocks for the battle figure of this person: it only says how tall and broad the figure is, how large head and hands are, the stance, and where the weapon is. Picture 3 is a finished battle figure of the same game: it shows the finish, the size of the square pixels, the dark outline, the three steps of shading and how a face is drawn. Take nothing else from picture 3. Draw the person of picture 1 as such a battle figure in true pixel art, with the same face, hair, clothes, weapon and colors as in picture 1: large pointed hat with a small silver moon and a broad light violet band, long black hair with teal and silver strands, bright magenta eyes, sly smile, dress with long torn sleeves, corset, lace boots. So that she is seen on a dark ground her black cloth is painted in middle violet grey, the lining and the ruffles in light violet, and a thin light violet rim lies along hat, shoulders, sleeves and skirt just inside the dark outline. The figure stands exactly in the size, proportions and place of picture 2: 104 square pixels from the soles to the top of the head without the hat, the head alone 38 of them, so it is a chunky figure with a big head, not a slim one. Side view turned a little to us: face, eyes and body look to the left side of the picture. The hat rises 24 square pixels above her head. Her front hand at the left clearly grips the scythe, which stands upright in front of her with its foot on the ground; it is longer than she is tall. At its top the great pale silver violet blade curves to the left and down, as long as half her height. A small black lantern with a flat magenta light hangs right under the blade. The other hand is raised beside her, one finger up. Exactly two arms and two hands, each hand clearly seen, closed fingers around what it holds. Both soles flat on one ground line, the front foot at the left. The picture is a grid of 256 by 256 large flat squares, all of one size, hard edges, no blur, no half pixels, at most 40 colors. Small folds, seams and ornament become a few clear shapes: an eye is four pixels wide, with a bright color. A dark outline of one pixel runs around the whole figure. Light from above and slightly in front. One flat pure yellow background as in picture 2, without ground, shadow or gradient. Nothing floats in the air: no water, no sparks, no flames, no smoke, no rays, no glow, no writing.",
+  "references": [
+    "art-src/units/u01/still/key_d/level-0-1/generated.png",
+    "art-src/units/u15/still/battle_guide/battle_guide.png",
+    "art-src/units/u01/still/battle/level-0-4/generated.png"
+  ],
+  "model": "google/nano-banana-3/edit",
+  "resolution": "2K",
+  "shape": "1:1"
+}

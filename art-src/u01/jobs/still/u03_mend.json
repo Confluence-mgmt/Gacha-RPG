@@ -1,0 +1,14 @@
+{
+  "kind": "still",
+  "unit": "u03",
+  "name": "battle",
+  "trial": "still",
+  "prompt": "Picture 1 is a finished battle figure in true pixel art, a grid of 256 by 256 large flat squares. Picture 2 shows the same woman and her sword as a painting. Draw exactly the same picture again: the same face, body, clothes, colors, size, place and pose, every square where it is. Only this is different: First, the sword: now it looks like a beam. Make it a real flat great sword blade as in picture 2, seen from its flat side: thin, broad at the guard, tapering in two straight lines to one sharp point, one dark red cutting edge, a narrow groove along the middle, a clear black cross guard. Same length, same direction, tip low at the right. Second, she is clearly a woman, as in picture 2: a softer slimmer face with large red eyes and lashes, a slender waist, narrower shoulders, long wild hair down to the middle of her back. The same square pixel grid, hard edges, no blur, a dark outline of one pixel. The flat blue background stays. No glow, no writing.",
+  "references": [
+    "art-src/units/u03/still/battle/level-0-1/generated.png",
+    "art-src/units/u01/still/key_u03/level-0-1/generated.png"
+  ],
+  "model": "google/nano-banana-3/edit",
+  "resolution": "2K",
+  "shape": "1:1"
+}
