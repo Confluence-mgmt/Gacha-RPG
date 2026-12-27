@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T13:01Z | Portal: small repair
+Heartbeat: 2026-12-27T13:02Z | T-137 and T-158: one size for film and app
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
