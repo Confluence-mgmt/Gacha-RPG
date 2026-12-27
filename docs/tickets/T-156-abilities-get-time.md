@@ -8,20 +8,22 @@
 
 **Borrows:** Lengths and rhythm measured from the recordings; `hits` with shares, which the sim knows already
 
-**Owns:** `config/skills.json`, `config/combat.json`, `config/schemas/combat.schema.json`, `tools/balance/`
+**Owns:** `config/skills.json`, `config/combat.json`, `config/schemas/combat.schema.json`, `tools/balance/`, `sim/Game.Sim.FromConfig/`, `shared/Game.Config/CombatRules.cs`, `tools/validator/LinkCheck.cs`, `shared/Game.Config.Tests/WholeConfigTests.cs`, `shared/Game.Config.Tests/ConfigValidatorTests.cs`, `sim/Game.Sim.Tests/`
 
-**Stays out of:** `sim/`, `server/`, `client/`, the strength of an ability
+**Stays out of:** the rest of `sim/`, `server/`, `client/`, the strength of an ability
 
 **Blocked by:** T-128, T-155
 
 **Done when:**
-1. Spans for length and number of hits by kind of ability stand in the config, first values: basic 15 ticks and 1 hit, Skill 45 and 1 to 3, Arts 80 and 3 to 8, True Arts 80 and 2 to 6, Super Arts 150 and 6 to 12; outside of them the validator refuses → `ConfigValidatorTests.TimesOfAbilities`
+1. Spans for length and number of hits by kind of ability stand in the config, first values: basic 15 ticks and 1 hit, Skill 45 and 0 to 3, Arts 80 and 0 or 3 to 8, True Arts 80 and 2 to 6, Super Arts 150 and 6 to 12; outside of them the validator refuses → `ConfigValidatorTests.TimesOfAbilities`
 2. u01 has exactly the ticks and shares of `docs/MOTION.md`; every other unit of today gets a rhythm of its own by role (light hands many small, heavy ones few large) → `ConfigValidatorTests.ShippedConfigIsValid`
 3. The shares add up to 10000 and an ability does the same whole damage as before when nothing interrupts it → `SkillTimeTests.SameWhole`
 4. What a hit gives (gauge, break, effects that count hits) does not grow with the number of hits: shared out, or given once → `SkillTimeTests.NoGiftForManyHits`
 5. Measured before and after, written down: length of fights, use of Skill and Arts, hits lost to stun and death, share of each role; all limits of the balance tool hold again → `scripts/check.sh`
 6. A fight against a usual boss is won in the same span of time as before, within a tenth; if not, the length gives way first and the strength last → `BalanceTests.PaceStays`
+7. What an ability brings besides damage lands with its LAST hit, so that no ability strengthens its own later hits; an ability without hits (heal, shield, revive) brings it at the same tick as before the change, whatever its new length → `SkillTimeTests.EffectsWithTheLastHit`
+8. A hero who falls or is stunned before the last hit brings no effect, and that is told in the report with a number: how often it happens in the fights of the balance tool → `SkillTimeTests.CutOffBringsNothing`
 
-**Must-hold:** 3, 4, 5
+**Must-hold:** 3, 4, 5, 7
 
-**Notes:** No code of the sim. If one point cannot be met with config alone, stop and report with numbers. The economy report is written anew when an income changes.
+**Notes:** In the sim only the tick at which effects land. Items and enemies get no spans. Recorded fights of an older version are told apart by the version as always. Point 8 replaces nothing: if it happens in more than one of ten uses, stop and report with numbers. The economy report is written anew when an income changes.

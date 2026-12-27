@@ -34,7 +34,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-026 | Art tools: clips from approved stills | parallel | none | merged |
 | T-027 | Art tools: cut out, check, pack | parallel | none | merged |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | merged |
-| T-029 | Effects kit for five elements | parallel | T-028, T-023 | approved 3fad3beefb51f30e46c0f24ef2ab2275f83208e9 |
+| T-029 | Effects kit for five elements | parallel | T-028, T-023 | merged |
 | T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | merged |
 | T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | in flight |
 | T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
@@ -160,7 +160,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
 | T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137 | todo |
 | T-154 | The check guards itself | parallel | T-151 | merged |
-| T-155 | The way of motion, written down and kept | parallel | T-030 | in flight |
+| T-155 | The way of motion, written down and kept | parallel | T-030 | approved 162db3b4db7c6197d0d1263c3aa08f30c96d424a |
 | T-156 | Abilities get the time they need | serial | T-128, T-155 | todo |
 | T-157 | The score sheet of an ability: reader and clock | parallel | T-155 | todo |
 | T-158 | The packer writes sheets, effects and enemy drawings | parallel | T-152, T-155 | todo |
@@ -172,4 +172,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-164 | A player has a name: server | serial | T-117 | todo |
 | T-165 | Choosing a name: screen | serial | T-164, T-136 | todo |
 | T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153 | todo |
-| T-167 | The check is short again | serial | T-029 | todo |
+| T-167 | The check is short again | serial | T-029 | in flight |
