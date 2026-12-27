@@ -1,11 +1,11 @@
 Mode: here
-Heartbeat: 2026-12-27T19:42Z | The art north star stands; PR 168 is on main
+Heartbeat: 2026-12-27T19:59Z | Up to eight agents; T-140, T-156 and T-171 get builders
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
 
 Current state only. Under 80 lines. A new session must be able to continue from this file alone.
-Dial: medium (`docs/addons/MANY-AGENTS.md`), but at most four agents until the usage of a week is known.
+Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 December, "we can spin up more agents, work on more tasks", as long as correctness and quality hold.
 
 ## Now
 
@@ -20,11 +20,11 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), but at most four agents until the u
 
 ## Agents at work
 
-Running: reviews of PR 170, 171, 172 and 177 (cure of the shaky arena test). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: repair of PR 170, reviews of PR 171, 172 and 177 (cure of the shaky arena test), builders of T-140, T-156 and T-171 (the mannequin, branch `claude/T-171-mannequin`; it starts although six pull requests are open, because all pictures wait for it and it touches no file of theirs). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-137 | PR 170: review 1 | claude/T-137-sharp-figures |
+| T-137 | PR 170: refused at `a2d44391`, in repair, then review 2 | claude/T-137-sharp-figures |
 | T-158 | PR 171: review 2 (last); then a PR for claude/T-158-paid | claude/T-158-packer |
 | T-157 | PR 172: review 2 (last) | claude/T-157-sheet-reader |
 | T-140 | PR 174: finish, judge, review | claude/T-140-names |
