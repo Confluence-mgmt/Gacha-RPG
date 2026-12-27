@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-27T15:27Z | T-167 in review
+Heartbeat: 2026-12-27T15:35Z | T-158 round 2
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,7 +24,7 @@ Enough to pick each one up again after a crash.
 | (REFUSED 71aed1e, round 2, 05:25Z: scratchpad/T-029-review2.md; repair by R85, one last gate for light, since 05:28Z; then a7b65878f221bd8f3 looks only at the gate and point 2) T-029 effects for five elements (PR 130): 4c08bee refused: too much flashing in co-op with cut-ins off (also short cut-ins on main); repair with ONE budget for all light, wider tests, honest measure of cover, spray tested. Second round by a7b65878f221bd8f3; after two rounds the orchestrator decides. Judge: docs/style/judge.md | worker | - | claude/T-029-effects | ../Gacha-RPG-T-029 |
 | 16 recordings of the person are in /home/user/gs-reference/abilities (look only, never in the repo; the originals stay on the computer of the person in the folder "Gacha RPG Examples", their word of 06:22Z); a9561d5c033d4040c cuts and measures them. The computer is connected, all reminders were deleted for that: ask whether the connection may end, then set them again | orchestrator | - | - | - |
 | T-031: the first part, three showcases, is on main (PR 155). The rest (drawings, sheets, packed u01) is written anew after T-155 and T-158. Folders ../Gacha-RPG-T-030 and -T-031 stay while the motion agent reads them | orchestrator | - | - | - |
-| T-158 packer: PR 171 REFUSED round 1 at bb3a652 (lets faults of the next heroes through); a9561d5c033d4040c repairs since 14:50Z; round 2 (last) by a5ffc6503a5736ea7; then PR for claude/T-158-paid (24 paid pictures, seed; 7bd21b5) | worker | a9561d5c033d4040c | claude/T-158-packer | ../Gacha-RPG-T-158 |
+| T-158 packer: PR 171 cd655de green, round 2 (last) by a5ffc6503a5736ea7; then PR for claude/T-158-paid (130740d: 24 paid pictures, seed; purse 15.66 of 39) by a9561d5c033d4040c. Do not give a ruling on real money a title with "Money" (the purse stops) | reviewer | a5ffc6503a5736ea7 | claude/T-158-packer | ../Gacha-RPG-T-158 |
 | T-157 reader and clock: PR 172 REFUSED round 1 at 33f5a43 (a struck hero flinches late or never; `gives`); a1c603e76a5f1dbe0 repairs since 14:55Z, with `gives` for abilities without hits; round 2 (last) by a7b65878f221bd8f3 | worker | a1c603e76a5f1dbe0 | claude/T-157-sheet-reader | ../Gacha-RPG-T-157 |
 | Standing rule since T-152 (merged): only ONE branch buys pictures at a time; a new money ruling names one sum only | orchestrator | - | - | - |
 | T-156 abilities get the time and the blows of the recordings (R92), since 14:40Z | worker | aeac7570eaa7da7f6 | claude/T-156-ability-times | ../Gacha-RPG-T-156 |
