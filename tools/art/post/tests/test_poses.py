@@ -381,7 +381,8 @@ class Commands(unittest.TestCase):
             tmp = Path(tmp)
             cv2.imwrite(str(tmp / "big.png"), pixel.model(pixel.figure()[0], cell=8.0, start=(0, 0)))
             still = tmp / "still/still.png"
-            self.assertIn("does not mean it is good", self.type("grid", tmp / "big.png", "--out", still))
+            self.assertIn("Is the shading missing", self.type("grid", tmp / "big.png", "--out", still))  # The drawn figure has ten colors: outside the family.
+            self.assertIn("does not mean it is good", self.type("grid", tmp / "big.png", "--still", still, "--out", tmp / "same/same.png"))
             self.assertIn("Take a new folder", self.type("grid", tmp / "big.png", "--out", still, code=2))
             cv2.imwrite(str(tmp / "strip.png"), np.hstack([pixel.figure(arm=a)[0] for a in (0, 90, 130)]))
             weapon = ",".join(str(v) for p in pixel.figure()[1] for v in p)
