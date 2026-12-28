@@ -12,6 +12,9 @@ namespace Game.MenuPages
         private readonly string _title, _text;
         private readonly (string Id, string Word, string Part, Action Go)[] _choices;
 
+        /// <summary>The title is what a player is called.</summary>
+        public bool OfAPlayer { get; set; }
+
         /// <param name="choices">Part: second-button, main-button or danger-button. At most four.</param>
         public ChoicesPopUp(string title, string text, params (string Id, string Word, string Part, Action Go)[] choices) => (_title, _text, _choices) = (title, text, choices);
 
@@ -21,7 +24,7 @@ namespace Game.MenuPages
             var words = Math.Max(160, 48 * (_text.Length / 36 + 1));
             var high = 310 + words + 150 * _choices.Length;
             var top = 1140 - high / 2;
-            yield return Make.Part("Box", "pop-up", "middle", 60, top, 960, high, e => e.Text = _title);
+            yield return Make.Part("Box", "pop-up", "middle", 60, top, 960, high, e => (e.Text, e.Role) = (_title, OfAPlayer ? PlayerNames.Role(Desk.Look, _title, 808, "numberBig", "number") : null));
             yield return Make.Text("Words", "middle", 110, top + 140, 860, words, _text, "body", "center", true);
             for (var i = 0; i < _choices.Length; i++)
             {

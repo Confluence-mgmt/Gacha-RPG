@@ -128,12 +128,18 @@ namespace Game.RoomScreens
             if (sign != null)
                 yield return Make.Part("Sign/" + number, "name-plate", "top", x, 558, Wide, 60, e => (e.Text, e.Role, e.Tint) = (words.Text(sign), "section", seat.Here ? "element_earth" : "off"));
             yield return Make.Part("Player/" + number, "name-plate", "top", x, 729, Wide, 49, e =>
-                (e.Text, e.Role, e.Tint) = (you ? words.Text(TextIds.SeatYou, ("seat", number + 1)) : words.Text(TextIds.SeatOther, ("seat", number + 1), ("tag", RoomPlaces.Tag(seat.Tag))), "label", RoomPlaces.Colors[number % RoomPlaces.Colors.Length]));
+                (e.Text, e.Role, e.Tint) = (you ? words.Text(TextIds.SeatYou, ("seat", number + 1)) : words.Text(TextIds.SeatOther, ("seat", number + 1), ("tag", PlayerNames.Digits(seat.Tag))), "label", RoomPlaces.Colors[number % RoomPlaces.Colors.Length]));
+            if (seat.Name != "")
+            {
+                var name = PlayerNames.Plain(seat.Name);
+                var role = PlayerNames.Role(Desk.Look, name, Wide, "number", "label", "small");
+                yield return Make.Text("Name/" + number, "top", x, 778, Wide, 72, PlayerNames.Broken(Desk.Look, name, Wide, role), role, "center", true);
+            }
             // What somebody says stands below his name: never over a figure.
             if (_session.Phrases.LastOrDefault(p => p.Seat == number && p.Age < Said.ShownMs) is { } said)
                 yield return said.Phrase < RoomPlaces.Stickers
-                    ? Make.Part("Says/" + number, "sticker", "top", x + Wide / 2 - 62, 826, 124, 124, e => (e.Icon, e.Tint) = RoomPlaces.Sticker(said.Phrase))
-                    : Make.Part("Says/" + number, "name-plate", "top", x, 850, Wide, 76, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.Phrase + said.Phrase), "section", "raised"));
+                    ? Make.Part("Says/" + number, "sticker", "top", x + Wide / 2 - 52, 852, 104, 104, e => (e.Icon, e.Tint) = RoomPlaces.Sticker(said.Phrase))
+                    : Make.Part("Says/" + number, "name-plate", "top", x, 852, Wide, 76, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.Phrase + said.Phrase), "section", "raised"));
             for (var i = 1; i < units.Length; i++)
             {
                 var (unit, at) = (units[i], i - 1);

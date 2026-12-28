@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using Game.App;
 using Game.Boot.Tests;
+using Game.Contracts;
 using Game.UiKit.Tests;
 using NUnit.Framework;
 using UnityEngine;
@@ -21,6 +22,7 @@ namespace Game.MenuPages.Tests
             _phone = new TestPhone();
             _phone.Player.WithMenuPages();
             _phone.Player.WithSocial();
+            _phone.Player.Name = new MyNameReply { Name = "WWWWWWWWWWWW", Tag = 4242 }; // the widest one, in the bar of every picture
         }
 
         [TearDown]
@@ -43,6 +45,10 @@ namespace Game.MenuPages.Tests
 
         [UnityTest, Category(Captures.Category)]
         public IEnumerator PersonalDataPicture() => Captures.Of("personal-data", () => Open("Delete", "Tabs/Menu", "Column/PersonalData"));
+
+        /// <summary>The window of PlayerNameScreen. It stands here because an assembly of its own costs one more start of Unity.</summary>
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator NamePicture() => Captures.Of("player-name", () => Open("Field", "Tabs/Menu", "Column/Player", "PlayerName"));
 
         /// <summary>Signed in and at Home, then through these buttons, and there when the last one is. The menus stand where the glass before left them.</summary>
         private static IEnumerator Open(string there, params string[] taps)

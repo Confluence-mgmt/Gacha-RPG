@@ -8,11 +8,9 @@ using Grpc.Core;
 
 namespace Game.MenuPages
 {
-    /// <summary>How other players, codes and refusals are written on these pages. Nobody has a name yet: six digits tell people apart, and they find nobody.</summary>
+    /// <summary>How codes and refusals are written on these pages. Other players: Menu.PlayerNames.</summary>
     internal static class Said
     {
-        public static string Player(StringTable words, int tag) => words.Text(TextIds.PlayerTag, ("tag", tag.ToString("000000", CultureInfo.InvariantCulture)));
-
         /// <summary>ABC DEF GHJ</summary>
         public static string Code(string code)
         {
