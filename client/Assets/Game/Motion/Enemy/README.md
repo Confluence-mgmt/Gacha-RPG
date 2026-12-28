@@ -28,7 +28,7 @@ No list names them. `<id>` is the row of `config/enemies.json`, or the row witho
 - **Without a sheet** (nine of ten heroes today) a blow that is at least 40% of its ability has him reel for .6 s and lean. A plain attack only throws him.
 - **Leaning** is the widest of all lines, never their sum. The throw of a blow comes on top, and so does `Figure.AsideX` of Impact.
 - **Hit-stop** holds him: everything runs on `Clock.Time - Figure.Late`.
-- **`Figure.Drawn` stays 0**: light that follows each jolt moves over the places of the last gate, and that refused it in 93 pictures of 40 s instead of 13. He is so wide that what hangs at his place is on him anyway.
+- **`Figure.Drawn` stays 0**: light that follows each jolt moves over the places of the last gate, and that refused it in 93 pictures of 40 s instead of 15. He is so wide that what hangs at his place is on him anyway.
 - **On the glass**: he stands up to 160 units lower than his row when his tallest drawing would lose its head at the top, and winds up further to the right when the edge would cut off his fist.
 
 ## Dark at a blow
@@ -36,8 +36,8 @@ No list names them. `<id>` is the row of `config/enemies.json`, or the row witho
 `EnemyShot.Dark` (at most .46, the tint of the film) is on the body already: **T-161 adds the rim and the dark behind him, and does not darken him again.** It asks the last gate as `LightSheet.Enemies`; when that says no he stays as he
 was. Many quick blows are one dark. "Fewer flashes": none. "Less shaking": no throw, no trembling, he still leans and shows his drawings.
 
-Measured in 40 s with four heroes who tap Arts without a pause, the worst there is: he is dark 43% of the time, the gate held the light on a target back in 13 pictures (4 without him), and it never went away entirely. In a fight of one hero nothing is held back.
-His outline over the field of `BattleStage` (R91, without effects): at worst 75% by 10 in CIE Lab and 66% by 5 in lightness, while dark 89% and 70%.
+Measured in 40 s with four heroes who tap Arts without a pause, the worst there is: he is dark 43% of the time, the gate held the light on a target back in 15 pictures (4 without him) and the dark behind an Arts in 30 (0), and it never went away entirely. With one hero none of it is held back.
+His outline over the field of `BattleStage` (R91, without effects): at worst 75% by 10 in CIE Lab and 66% by 5 in lightness, while dark 88% and 70%.
 
 ```csharp
 var enemies = frame.GetComponent<MotionScreen>().Enemies;    // after BattleScreen.WhenReady
