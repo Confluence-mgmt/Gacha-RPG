@@ -27,6 +27,9 @@ namespace Game.Equip
         private readonly Dictionary<long, UnitSlotsLook> _worn = new Dictionary<long, UnitSlotsLook>();
         private readonly Dictionary<long, StatsInfo> _stats = new Dictionary<long, StatsInfo>();
         private Work? _work;
+
+        /// <summary>Auto equip would do something. Null: the server has not said it since the last change.</summary>
+        private bool? _better;
         private int _asked;
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
@@ -53,6 +56,8 @@ namespace Game.Equip
                 for (var slot = 0; slot < worn[i].Result.Unit.Slots.Length; slot++) Remember(team[i], slot, worn[i].Result.Unit.Slots[slot].Item?.Item.Id ?? 0);
             }
             foreach (var look in worn) Know(look.Result.Unit);
+            // The first step is one from here. When there is none, nothing changes, so there is no second one either.
+            _better = worn.Take(team.Length).Any(w => Enumerable.Range(0, Math.Min(Slots, w.Result.Unit.Slots.Length)).Any(slot => Best(w.Result, slot) != null));
             Show();
         }
 
@@ -104,7 +109,11 @@ namespace Game.Equip
                     yield return at;
                 }
             }
-            yield return Make.Part("Auto", "second-button", "bottom", 16, 1826, 300, 118, e => (e.Text, e.State) = (words.Text(TextIds.Auto), _work != null ? State.Loading : State.Normal));
+            yield return Make.Part("Auto", "second-button", "bottom", 16, 1826, 300, 118, e =>
+            {
+                (e.Text, e.State) = (words.Text(TextIds.Auto), _work != null ? State.Loading : State.Normal);
+                if (_work == null && _better == false) e.Tint = "off"; // a tap says why
+            });
             yield return Make.Part("Finish", "main-button", "bottom", 349, 1812, 382, 132, e => (e.Text, e.State) = (words.Text(TextIds.Finish), _work?.Leaves == true ? State.Loading : State.Normal));
             yield return Make.Part("Reset", "main-button", "bottom", 764, 1826, 300, 118, e =>
             {
@@ -131,14 +140,18 @@ namespace Game.Equip
                     if (Team[int.Parse(step[1])] is { } unit) Desk.Go(new WearPage(unit.Id, int.Parse(step[2]), Took));
                     break;
                 case "Auto":
-                    if (Desk.Player.Loaded && !Desk.Busy) _ = WorkAsync(new Work(false, false), AutoAsync);
+                    if (_better == false) Say(TextIds.Auto, TextIds.AutoSame);
+                    else if (Desk.Player.Loaded && !Desk.Busy) _ = WorkAsync(new Work(false, false), AutoAsync);
                     break;
                 case "Reset":
-                    if (!Changed().Any()) break;
-                    Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Reset), Desk.Words.Text(TextIds.ResetAsk), Desk.Words.Text(Units.TextIds.Shut), Desk.Words.Text(Units.TextIds.Yes), Reset));
+                    if (!Changed().Any()) Say(TextIds.Reset, TextIds.ResetNone);
+                    else Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Reset), Desk.Words.Text(TextIds.ResetAsk), Desk.Words.Text(Units.TextIds.Shut), Desk.Words.Text(Units.TextIds.Yes), Reset));
                     break;
             }
         }
+
+        /// <summary>Why there is nothing to do.</summary>
+        private void Say(string title, string why) => Desk.Open(new MessagePopUp(Desk.Words.Text(title), Desk.Words.Text(why), Desk.Words.Text(Units.TextIds.Shut)));
 
         /// <summary>
         /// Reset is not left half done, and Auto equip not while a step of it is with the server: until its answer nothing that the player changes
@@ -182,7 +195,7 @@ namespace Game.Equip
         private async Task WorkAsync(Work work, Func<Work, Task> steps)
         {
             if (_work != null) return;
-            _work = work;
+            (_work, _better) = (work, null);
             Show();
             Exception? fault = null;
             try { await steps(work); }
@@ -215,8 +228,7 @@ namespace Game.Equip
                     var now = await Desk.Server.Service<IEquipmentService>().GetUnitEquipment(new GetUnitEquipmentRequest { UnitId = unit.Id });
                     if (!GoesOn(work)) return;
                     if (slot >= now.Unit.Slots.Length) break;
-                    var best = now.Choices.Where(c => c.Slots[slot] == null).Select(c => c.Item).OrderByDescending(Worth).ThenBy(i => i.Item.Id).FirstOrDefault();
-                    if (best == null || now.Unit.Slots[slot].Item is { } has && Worth(has).CompareTo(Worth(best)) >= 0) continue;
+                    if (!(Best(now, slot) is { } best)) continue;
                     if (await PutAsync(unit.Id, slot, best.Item.Id, false, work) is { } why)
                     {
                         if (why != Stopped) Desk.Say(why);
@@ -225,6 +237,13 @@ namespace Game.Equip
                     if (work.Leaves) return;
                 }
             }
+        }
+
+        /// <summary>What Auto equip puts there. Null: nothing, what is worn is as good.</summary>
+        private static ItemLook? Best(GetUnitEquipmentReply now, int slot)
+        {
+            var best = now.Choices.Where(c => c.Slots[slot] == null).Select(c => c.Item).OrderByDescending(Worth).ThenBy(i => i.Item.Id).FirstOrDefault();
+            return best == null || now.Unit.Slots[slot].Item is { } has && Worth(has).CompareTo(Worth(best)) >= 0 ? null : best;
         }
 
         private static (int, int, int) Worth(ItemLook item) => (item.Stars, item.Item.Level, item.Item.Breaks);

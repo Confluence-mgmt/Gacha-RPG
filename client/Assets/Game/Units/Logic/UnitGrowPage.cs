@@ -56,7 +56,10 @@ namespace Game.Units
         /// <summary>What to do first, when nothing is chosen.</summary>
         protected abstract string NoStep { get; }
 
-        protected override string? Why => Preview?.Refused is { } code ? Refusals.Long(Desk, code, Preview.Missing) : null;
+        /// <summary>The same with more words, for a tap on the dull button.</summary>
+        protected virtual string NoStepWhy => Desk.Words.Text(TextIds.MaterialFirst);
+
+        protected override string? Why => Preview?.Refused is { } code ? Refusals.Long(Desk, code, Preview.Missing) : Now != null && !HasStep ? NoStepWhy : null;
 
         protected sealed override async Task AskAsync(Func<bool> still)
         {

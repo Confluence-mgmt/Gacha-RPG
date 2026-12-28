@@ -76,6 +76,7 @@ namespace Game.Equip
                 Show();
             }
             else if (id != MenuFrame.Main) base.Tapped(id);
+            else if (Ready && _chosen.Count == 0) Desk.Open(new MessagePopUp(Title!, Desk.Words.Text(Found.Length == 0 ? TextIds.NoItems : TextIds.SellFirst), Desk.Words.Text(Units.TextIds.Shut)));
             else if (MainReady && !Desk.Busy) _ = AskAsync();
         }
 
