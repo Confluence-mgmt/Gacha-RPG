@@ -54,7 +54,7 @@
   "money_shop.row_each": "Per summon: {price}",
   "money_shop.row_debt": "All of it goes to your debt",
   "money_shop.row_debt_left": "Left after your debt: {left}",
-  "money_shop.direct_worth_each": "Or {count} crystals. A summon: {price}",
+  "money_shop.r_one_of": "One summon out of {count} costs",
   "money_shop.card_now": "{now} crystals now",
   "money_shop.card_each": "{each} crystals a day for {days} days",
   "money_shop.card_after": "After your other {days} days",

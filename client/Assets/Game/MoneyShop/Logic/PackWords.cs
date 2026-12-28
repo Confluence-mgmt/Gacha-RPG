@@ -129,7 +129,7 @@ namespace Game.MoneyShop
                 {
                     var each = Each(price, one, kept);
                     rows.Add(words.Text(TextIds.REach), each);
-                    if (isDouble && Each(price, one, All(offer, false)) is { } later && later != each) rows.Add(words.Text(TextIds.RLater), later);
+                    if (isDouble && each != null && Each(price, one, All(offer, false)) is { } later && later != each) rows.Add(words.Text(TextIds.RLater), later);
                 }
             }
             if (spending?.LeftCents is { } left)

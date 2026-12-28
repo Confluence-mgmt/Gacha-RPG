@@ -44,7 +44,7 @@ namespace Game.MoneyShop
                 var id = Buy + offer.Id;
                 yield return Make.Text(id + "/What", "middle", 120, y + 4, 420, 66, DirectDoor.Name(Desk, offer), "section");
                 var over = spending?.LeftCents is { } left && info.UsCents > left;
-                var worth = over ? words.Text(TextIds.Above) : Worth(offer, price);
+                var worth = over ? words.Text(TextIds.Above) : Worth(offer);
                 yield return Make.Text(id + "/Worth", "middle", 120, y + 72, 436, 48, worth, over ? "low" : PlayerNames.Role(Desk.Look, worth, 436, "quiet", "smallQuiet"));
                 var waits = MoneyBook.Flow?.IsWaiting(offer.Id, out _) == true;
                 yield return Make.Part(id, "main-button", "middle", 560, y, 410, 130, e =>
@@ -66,19 +66,16 @@ namespace Game.MoneyShop
             yield return Make.Part("Chances", "second-button", "middle", 560, top + high - 176, 410, 130, e => e.Text = words.Text(TextIds.DirectChances));
         }
 
-        /// <summary>The same in crystals, and what one of many costs.</summary>
-        private string Worth(DirectPullOffer offer, StorePrice price)
-        {
-            var count = Written.Number(offer.Pulls == 1 ? _page.Info.PriceSingle : _page.Info.PriceMulti);
-            var each = offer.Pulls > 1 && StoreMoney.Times(price, 1, offer.Pulls) is { } one ? Desk.Words.Text(TextIds.DirectWorthEach, ("count", count), ("price", one)) : null;
-            return each != null && PlayerNames.Wide(each) * Desk.Look.Role("smallQuiet").Size <= 436 ? each : Desk.Words.Text(TextIds.DirectWorth, ("count", count));
-        }
+        /// <summary>The same in crystals.</summary>
+        private string Worth(DirectPullOffer offer) => Desk.Words.Text(TextIds.DirectWorth, ("count", Written.Number(offer.Pulls == 1 ? _page.Info.PriceSingle : _page.Info.PriceMulti)));
 
         /// <summary>When the promised one comes at the latest, as the server says it, what that costs at most in the money of the player, and the own limit.</summary>
         private Rows Table((DirectPullOffer Offer, PurchaseOfferInfo Info, StorePrice Price)[] offers, SpendingInfo? spending)
         {
             var words = Desk.Words;
             var rows = new Rows();
+            foreach (var (offer, _, price) in offers.Where(o => o.Offer.Pulls > 1))
+                rows.Add(words.Text(TextIds.ROneOf, ("count", offer.Pulls)), StoreMoney.Times(price, 1, offer.Pulls));
             var within = _page.Info.Direct?.WorstCasePulls ?? 0;
             if (within > 0 && offers.Length > 0)
             {

@@ -248,8 +248,8 @@ namespace Game.MoneyShop.Tests
                 Assert.AreEqual("5", on.Menu.Part("Single").Text2, "that in crystals stands below it");
                 on.Tap("Direct");
                 Assert.AreEqual(("2,29 €", "Or 5 crystals"), (on.Menu.Part("Buy/pull_1").Text, on.Menu.Part("Buy/pull_1/Worth").Text));
-                Assert.AreEqual(("22,99 €", "Or 50 crystals. A summon: 2,09 €"), (on.Menu.Part("Buy/pull_11").Text, on.Menu.Part("Buy/pull_11/Worth").Text));
-                CollectionAssert.AreEqual(new[] { "Kaeda Voss guaranteed within: 146 summons", "Highest possible cost: 355,04\u00A0€", "Crystals you have: 1,460", "Left of your limit, in dollars: $30.02 of $50.00" }, on.Rows); // 145 single ones, and then eleven at once
+                Assert.AreEqual(("22,99 €", "Or 50 crystals"), (on.Menu.Part("Buy/pull_11").Text, on.Menu.Part("Buy/pull_11/Worth").Text));
+                CollectionAssert.AreEqual(new[] { "One summon out of 11 costs: 2,09 €", "Kaeda Voss guaranteed within: 146 summons", "Highest possible cost: 355,04\u00A0€", "Crystals you have: 1,460", "Left of your limit, in dollars: $30.02 of $50.00" }, on.Rows); // 145 single ones, and then eleven at once
                 on.Tap("Chances");
                 Assert.IsInstanceOf<SummonScreens.DetailsPopUp>(on.Menu.Desk.PopUp);
                 on.Tap("Close");

@@ -45,7 +45,7 @@ namespace Game.MoneyShop
         public const string RowMeasureMany = "money_shop.row_measure_many";
         public const string RowDebt = "money_shop.row_debt";
         public const string RowDebtLeft = "money_shop.row_debt_left";
-        public const string DirectWorthEach = "money_shop.direct_worth_each";
+        public const string ROneOf = "money_shop.r_one_of";
         public const string Bought = "money_shop.bought";
         public const string Free = "money_shop.free";
         public const string Owed = "money_shop.owed";
