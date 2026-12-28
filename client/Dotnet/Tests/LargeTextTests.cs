@@ -27,13 +27,44 @@ namespace Game.Client.Tests
             CollectionAssert.IsSubsetOf(drawn.Keys, large.Keys); // a longer list may have an end of its own
             Assert.IsNotEmpty(large);
             CollectionAssert.IsEmpty(large.Values.SelectMany(p => Faults(p, drawn.GetValueOrDefault(p.Name))).Distinct().ToArray());
-            foreach (var page in large.Values) TestContext.Out.WriteLine(Grown(page));
+            foreach (var page in large.Values)
+            {
+                TestContext.Out.WriteLine(Grown(page));
+                if (page.Look.LetterScale > 1) AssertItGrows(page);
+            }
+        }
+
+        /// <summary>What comes up over a fight. The fight itself keeps its words: they stand in fixed places on cards that a thumb knows, and nothing there can give way.</summary>
+        [TestCase("paused")]
+        [TestCase("results")]
+        [TestCase("offer")]
+        public void ThePagesOverAFight(string page)
+        {
+            var desk = new BattleOverlay.Tests.Desk(BattleOverlay.Tests.Fights.Start(1));
+            desk.Rest(8);
+            var pages = new BattleOverlay.Pages(desk.Overlay, "The Furnace Giant", 5) { IsStill = true };
+            var layout = page == "paused" ? pages.Paused(desk.Page(page)) : page == "results" ? pages.Results(desk.Page(page)) : pages.Offer(desk.Page(page));
+            var plain = KitFiles.Plain();
+            var large = plain.WithLetters(EveryPage.Largest, Letters.Width);
+            foreach (var (name, glass) in KitFiles.Glasses)
+            {
+                Page Of(Look look) => new Page(page + " " + name, Composer.Pieces(layout, new Placing(glass, layout), look).ToArray(), look, glass);
+                CollectionAssert.IsEmpty(Faults(Of(large), Of(plain)));
+                AssertItGrows(Of(large));
+            }
         }
 
         [Test]
         public void EveryFeatureWithPagesIsHere() =>
             CollectionAssert.IsSubsetOf(new[] { "ArenaScreens", "Boot", "Equip", "Home", "MenuPages", "MoneyPages", "MoveAccount", "PlayerNameScreen", "Quests", "RaidScreens", "Results", "RoomScreens", "ShopScreens", "Story", "SummonScreens", "TestBuild", "Town", "UiKit", "Units" },
                 Tests().Select(t => EveryPage.FeatureOf((MethodInfo)t.Arguments[0]!)).Distinct());
+
+        /// <summary>A page where the words fit because they stayed small would be no answer: three of four are at least a tenth larger.</summary>
+        private static void AssertItGrows(Page page)
+        {
+            var words = page.Pieces.Where(p => p.Kind == PieceKind.Word && p.Text.Any(char.IsLetterOrDigit)).ToArray();
+            Assert.GreaterOrEqual(words.Count(w => w.Scale >= 1.1f), words.Length * 3 / 4, Grown(page));
+        }
 
         private static string Grown(Page page)
         {

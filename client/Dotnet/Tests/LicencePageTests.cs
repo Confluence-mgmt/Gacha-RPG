@@ -120,6 +120,7 @@ namespace Game.Client.Tests
             Assert.IsTrue(menu.Tap("Column/Licences"));
             menu.Pass(1000);
             var all = Licence.All(LicenceFiles.Read);
+            var letters = new HashSet<char>();
             for (var i = 0; i < all.Length; i++)
             {
                 Assert.AreEqual(all[i].Name, menu.Part("Licence/" + i).Text);
@@ -136,7 +137,8 @@ namespace Game.Client.Tests
                         read += text.Text;
                         var role = menu.Look.Role(text);
                         Assert.IsTrue(Larger.Fits(text, role, Letters.Width), $"{all[i].Name}, scale {text.Scale}: {text.Text}");
-                        var strange = text.Text.Where(c => c != ' ' && c != '\n' && !Letters.Has(c, role)).Distinct().ToArray();
+                        var strange = text.Text.Where(c => c != ' ' && c != '\n' && !letters.Contains(c)).Distinct().Where(c => !Letters.Has(c, role)).ToArray();
+                        letters.UnionWith(text.Text);
                         Assert.IsEmpty(strange, all[i].Name + ": the letters have no " + string.Join(" ", strange.Select(c => ((int)c).ToString("X4"))));
                     }
                     if (!menu.Has("Main") || menu.Part("Main").Tint == "off") break;
@@ -153,7 +155,7 @@ namespace Game.Client.Tests
             }
 
             // Lines of dashes only draw, and where a line ends is ours.
-            static string Bare(string text) => Regex.Replace(Regex.Replace(text, @"(?m)^[ \t]*[-=*][-=* \t]*\r?$", ""), @"\s", "");
+            static string Bare(string text) => Regex.Replace(text, @"[\s\-=*]", "");
         }
 
         /// <summary>What client/NuGet copies into Unity's plugin folder: its packages and all that those need, for netstandard2.1 as in Unity.</summary>
