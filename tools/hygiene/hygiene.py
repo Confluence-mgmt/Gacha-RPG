@@ -107,7 +107,8 @@ class Pile:
 
     def scan(self, tool, about=None):
         """The places with a key. Never the key itself: the log of a public project is public too.
-        about(find): more words on a find, for whoever cannot look into the file. It gets the key, so what it says must not show it."""
+        about(where, find): more words on a find, for whoever cannot look into the file, or None to leave it out. It gets the key, so what it says
+        must not show it."""
         report = self.folder / "report.json"
         done = subprocess.run(
             [tool, "dir", ".", "--config", str(HERE / ".gitleaks.toml"), *([] if about else ["--redact"]), "--no-banner", "--no-color",
@@ -118,7 +119,8 @@ class Pile:
         for find in finds:
             path = paths[str(Path(find["File"]))]
             first, where, line = [m for m in self.marks[path] if m[0] <= max(find["StartLine"], self.marks[path][0][0])][-1]
-            places.add((where, line + max(find["StartLine"] - first, 0), find["RuleID"], ": " + about(find) if about else ""))
+            more = about(where, find) if about and where != "canary" else ""
+            if more is not None: places.add((where, line + max(find["StartLine"] - first, 0), find["RuleID"], more and ": " + more))
         if not any(where == "canary" for where, *_ in places):
             print(done.stdout.decode(errors="replace"))
             fail("gitleaks did not find the made-up key, so it did not work")

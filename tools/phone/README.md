@@ -72,10 +72,13 @@ The test version is an app of its own (`dev.gacharpg.test`). It can lie beside t
 - **The number** is that of the run in GitHub's list of `phone`. It starts again at 1 if the file `phone.yml` gets another name: then add to it.
 - **Another Unity:** `android-parts.txt` anew from Unity's list, whose address stands in it.
 - **After a refused sign-in** nothing starts any more, here and in `client`: `client/README.md`.
-- **The texts of our own program** lie in `global-metadata.dat`, one behind the other with nothing between them. `check_app.py` reads the table in that file and shows each text to the search by itself.
-  It knows version 39 of the file (Unity 6000.3). Another Unity may write another version: then the check stops and names it, and `PARTS` and `VERSION` have to be looked up again.
-- **A find** is said with the rule, the word before it, its length, its kinds of letters and the start of its SHA-256, never with its value. A text that you suspect can be compared:
-  `printf %s 'the text' | sha256sum`. For something short or a password there is no hash, because it could be guessed from it.
+- **The texts of our own program** lie in `global-metadata.dat`, one behind the other with nothing between them. `check_app.py` reads the table in that file and shows the search each text by itself,
+  and then once more the file as it lies there. It knows version 39 of the file (Unity 6000.3). Another Unity may write another version: then the check stops and names it, and `PARTS` and `VERSION` have to be looked up again.
+- **A find** is said with the rule, a word like "key" before it, its length, its kinds of letters and the start of its SHA-256, never with its value. A text that you suspect can be compared:
+  `printf %s 'the text' | sha256sum`. There is no hash when the value could be guessed from it: for passwords, for what is not clearly made by chance, and for everything while a value of the login is in the app.
+- **"only across texts"** is a find that is there only because several texts lie side by side. It stops the hand-over too. The log says for each of them whether everybody can read it (Unity's own files, a package,
+  our own repo) and where. All public, and looked at: then an entry in `NEIGHBOURS` in `check_app.py`, with its reason. "NOT FOUND in anything public" means that somebody has to find out where that text comes from.
+- **What the search cannot see:** a bare value with no word such as "key" or "token" near it, unless keys of its kind have a form of their own.
 - **A find that is none:** look at it on a machine of your own first. Then an entry in `.gitleaks.toml` with its reason.
 
 Sources, looked up on 28 December 2026: [Android versions of BlueStacks](https://support.bluestacks.com/hc/articles/360058931031), [Android 13 in it](https://support.bluestacks.com/hc/articles/34110431525261),
