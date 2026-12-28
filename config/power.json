@@ -2,13 +2,13 @@
   "$schema": "schemas/power.schema.json",
   "rules": {
     "count": {
-      "gaugeMilliPerSecond": 3000, "standardAttack": 3000, "standardDefense": 1000, "damagePointBp": 3300, "widePoints": 8,
+      "gaugeMilliPerSecond": 3000, "standardAttack": 3400, "standardDefense": 1000, "damagePointBp": 3300, "widePoints": 8,
       "breakPoint": 10, "barCutPointMilli": 450, "partlyBp": 5000
     },
     "budgets": [
       {
         "version": 1, "era": "awakened", "sum": { "min": 90, "max": 105 }, "star4Sum": { "min": 75, "max": 85 }, "star4ColumnBp": 8000,
-        "otherColumns": 12,
+        "otherColumns": 12, "leastPrice": -15,
         "roles": [
           { "role": "fighter", "of": ["attacker", "sub_attacker"], "damage": 90, "support": 12 },
           { "role": "breaker", "of": ["breaker"], "break": 35, "damage": 45, "support": 22 },
@@ -24,31 +24,31 @@
   },
   "heroes": [
     {
-      "id": "u01", "role": "fighter", "points": { "damage": 68, "break": 11, "gauge": 0, "support": 1, "survival": 0, "price": 0 },
-      "releaseEra": "awakened", "budgetVersion": 1, "best": "long", "poor": "short",
+      "id": "u01", "role": "fighter", "points": { "damage": 63, "break": 11, "gauge": 0, "support": 1, "survival": 0, "price": 0 },
+      "releaseEra": "awakened", "budgetVersion": 1, "best": "long", "poor": "short", "kit": "043b045a43f0",
       "over": [
-        { "what": "sum", "value": 80, "era": "awakened", "reason": "The kit is from before the plan. T-134 builds it anew, with 90 or more" },
-        { "what": "layers", "value": 100, "era": "awakened", "reason": "u01_ember has no end written, but with 30 s every 13 s there are never more than three. T-134 takes it out" }
+        { "what": "sum", "value": 75, "era": "awakened", "reason": "The kit is from before the plan. T-134 builds it anew, with 90 or more" },
+        { "what": "layers", "row": "u01_ember", "value": 100, "era": "awakened", "reason": "u01_ember has no end written, but with 30 s every 13 s there are never more than three. T-134 takes it out" }
       ]
     },
     {
-      "id": "u02", "role": "supporter", "points": { "damage": 34, "break": 7, "gauge": 30, "support": 12, "survival": 0, "price": 0 },
-      "releaseEra": "awakened", "budgetVersion": 1, "best": "long", "poor": "short",
-      "over": [{ "what": "sum", "value": 83, "era": "awakened", "reason": "The kit is from before the plan. T-134 builds it anew, with 90 or more" }]
+      "id": "u02", "role": "supporter", "points": { "damage": 35, "break": 7, "gauge": 30, "support": 8, "survival": 0, "price": 0 },
+      "releaseEra": "awakened", "budgetVersion": 1, "best": "long", "poor": "short", "kit": "4c8c0673f85e",
+      "over": [{ "what": "sum", "value": 80, "era": "awakened", "reason": "The kit is from before the plan. T-134 builds it anew, with 90 or more" }]
     },
     {
-      "id": "u04", "role": "breaker", "points": { "damage": 39, "break": 18, "gauge": 0, "support": 0, "survival": 8, "price": 0 },
-      "releaseEra": "awakened", "budgetVersion": 1, "best": "only_while_broken", "poor": "no_break_bar",
-      "over": [{ "what": "sum", "value": 65, "era": "awakened", "reason": "The kit is from before the plan. T-134 builds it anew, with 90 or more" }]
+      "id": "u04", "role": "breaker", "points": { "damage": 38, "break": 18, "gauge": 0, "support": 0, "survival": 6, "price": 0 },
+      "releaseEra": "awakened", "budgetVersion": 1, "best": "only_while_broken", "poor": "no_break_bar", "kit": "507b43d334b1",
+      "over": [{ "what": "sum", "value": 62, "era": "awakened", "reason": "The kit is from before the plan. T-134 builds it anew, with 90 or more" }]
     },
     {
-      "id": "u05", "role": "healer", "points": { "damage": 26, "break": 3, "gauge": 15, "support": 0, "survival": 52, "price": 0 },
-      "releaseEra": "awakened", "budgetVersion": 1, "best": "hard_hits", "poor": "waves"
+      "id": "u05", "role": "healer", "points": { "damage": 27, "break": 3, "gauge": 15, "support": 0, "survival": 52, "price": 0 },
+      "releaseEra": "awakened", "budgetVersion": 1, "best": "hard_hits", "poor": "waves", "kit": "7151af30cc33"
     },
     {
-      "id": "u06", "role": "supporter", "points": { "damage": 42, "break": 10, "gauge": 16, "support": 10, "survival": 0, "price": 0 },
-      "releaseEra": "awakened", "budgetVersion": 1, "best": "one_element", "poor": "waves",
-      "over": [{ "what": "sum", "value": 78, "era": "awakened", "reason": "The kit is from before the plan. He is number eleven and gets his budget before he is released" }]
+      "id": "u06", "role": "supporter", "points": { "damage": 40, "break": 10, "gauge": 16, "support": 7, "survival": 0, "price": 0 },
+      "releaseEra": "awakened", "budgetVersion": 1, "best": "one_element", "poor": "waves", "replaces": "u02", "kit": "e5c515f8184f",
+      "over": [{ "what": "sum", "value": 73, "era": "awakened", "reason": "The kit is from before the plan. He is number eleven and gets his budget before he is released" }]
     }
   ]
 }

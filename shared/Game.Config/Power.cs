@@ -36,7 +36,7 @@ namespace Game.Config
     public sealed record PowerCount
     {
         public int GaugeMilliPerSecond { get; init; }
-        /// <summary>The attack that a point of damage is a share of. One for all, or a weak attack would count as much as a strong one.</summary>
+        /// <summary>One point is a share of what this attack does, along the curve of the damage formula. One for all, or a weak attack would count as much as a strong one.</summary>
         public int StandardAttack { get; init; }
         /// <summary>Of the enemy, for what ignores defense.</summary>
         public int StandardDefense { get; init; }
@@ -64,6 +64,8 @@ namespace Game.Config
         public int Star4ColumnBp { get; init; }
         /// <summary>The most of every column that the role does not name.</summary>
         public int OtherColumns { get; init; }
+        /// <summary>The least of the column price. A drawback pays for strength only so far.</summary>
+        public int LeastPrice { get; init; }
         public IReadOnlyList<PowerRoleLimits> Roles { get; init; } = new PowerRoleLimits[0];
         /// <summary>Sum and columns rise by this share of year 0 each year.</summary>
         public int YearBp { get; init; }
@@ -117,6 +119,8 @@ namespace Game.Config
         public string? RaisedAt { get; init; }
         /// <summary>The older hero of his role in whose place he mostly stands. Null: nobody.</summary>
         public string? Replaces { get; init; }
+        /// <summary>The fingerprint of the kit that the columns by hand were written for. Another kit needs another look.</summary>
+        public string Kit { get; init; } = "";
         public IReadOnlyList<PowerOver> Over { get; init; } = new PowerOver[0];
     }
 
@@ -138,6 +142,8 @@ namespace Game.Config
     public sealed record PowerOver
     {
         public PowerLimit What { get; init; }
+        /// <summary>The one row of skills.json or effects.json it excuses. Null where the limit is for the whole hero.</summary>
+        public string? Row { get; init; }
         /// <summary>What he has now. Another value needs another look.</summary>
         public int Value { get; init; }
         /// <summary>From when on he has it.</summary>
