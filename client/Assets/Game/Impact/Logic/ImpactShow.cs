@@ -253,7 +253,8 @@ namespace Game.Impact
             else if (_isOn) CutInShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _now.Tint, _hasPanel ? _panel : null, _hasFigure, _hasBand, _isFollowed, _isLit, _isStill, _now.IsWhole, _layout);
             else CutInShow.Clear(_over, ref _name, ref _levelWord);
             Darken(seconds);
-            _shapes?.Draw(seconds, _camera is { IsDarkening: true } ? _dark : 0, ReducedFlashes);
+            // As long as the dark of a sheet is there, also when its ability is over: the rims go with it.
+            _shapes?.Draw(seconds, _red >= 0 ? _dark : 0, ReducedFlashes);
             StayWeak(seconds);
             GoThroughTheGate();
             CountCutIn();
@@ -964,7 +965,7 @@ namespace Game.Impact
             _camera?.Forget();
             See(default);
             if (_isOn || _waits > 0) LetGo();
-            (_isOn, _waits, _goodbye, _asked, _dark, _aim) = (false, 0, 0, 0, 0, 0);
+            (_isOn, _waits, _goodbye, _asked, _dark, _aim, _red) = (false, 0, 0, 0, 0, 0, -1);
             _blackUntil = _shoneAt = _deeperAt = _panelAt = double.NegativeInfinity;
             for (var i = 0; i < _field.Length; i++) _field[i].Alpha = 0;
             for (var i = 0; i < _over.Length; i++) _over[i].Alpha = 0;

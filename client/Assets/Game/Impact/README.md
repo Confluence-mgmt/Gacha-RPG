@@ -77,7 +77,7 @@ The numbers are those of the film; `CameraTests.TheNumbersOfTheFilm` reads them 
 | Reduced flashes | No flood, no color, at most half dark, half of the dark shape, and that comes in .25 s. No camera with reduced shake |
 | Who draws him | `StruckPainter` lays the picture that he shows once more over and behind him. His body is the last sprite under his holder (`BattleScreen.HolderOf`). Whoever draws an enemy anew keeps that so |
 
-**R91 with a dark enemy.** On a light ground (a Skill) he is just as light as the gray ground for a moment, on his way to dark and back: by lightness alone 28 to 31% of his outline would stand out. No strength of the dark
+**R91 with a dark enemy.** On a light ground the look stays as it is, and a drawn rim counts as his outline (the orchestrator, 28 December 2026). On a light ground (a Skill) he is just as light as the gray ground for a moment, on his way to dark and back: by lightness alone 28 to 31% of his outline would stand out. No strength of the dark
 avoids that (darker was worse: 22%). What shows him is the rim, a line at least 10 L* brighter than both sides; with it 94% and more, in all sheets, phones and the crowd (`LightLimitsTests.InEverySheetTheBossStandsOut` writes both numbers).
 
 Pictures of all four abilities on three phones: `CameraPictures`, in `client/Build/effects/camera`.

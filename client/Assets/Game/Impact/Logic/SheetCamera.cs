@@ -173,14 +173,15 @@ namespace Game.Impact
         {
             var target = play.TargetOf(line);
             var body = _bodies.Of(play.Figure);
-            var hero = _fight.Place(layout, _fight.Figures[play.Figure]);
+            var hero = _fight.PlaceSeen(layout, _fight.Figures[play.Figure]);
             float x = body?.X ?? hero.X, y = body?.Y ?? hero.FeetY;
             if (line.From == Origin.Field) (x, y) = (layout.Width / 2, hero.FeetY);
             var way = 1; // a sheet is written for an enemy on the left
             if (target >= 0)
             {
-                var enemy = _fight.Place(layout, _fight.Figures[target]);
-                way = hero.X < enemy.X ? -1 : 1;
+                var enemy = _fight.PlaceSeen(layout, _fight.Figures[target]);
+                // By where he waits, for in the middle of his blow he may be behind the enemy.
+                way = _fight.Place(layout, _fight.Figures[play.Figure]).X < enemy.X ? -1 : 1;
                 if (line.From == Origin.Enemy) (x, y) = (enemy.X, enemy.FeetY);
             }
             else if (line.From == Origin.Enemy) return null;
@@ -191,7 +192,7 @@ namespace Game.Impact
         {
             var age = (float)(_fight.Clock.Time - _punchAt) / SimInfo.TicksPerSecond;
             if (_leader < 0 || !(age < PunchLasts)) return default;
-            var place = _fight.Place(layout, _fight.Figures[_punched]);
+            var place = _fight.PlaceSeen(layout, _fight.Figures[_punched]);
             var (x, y) = Inside(place.X, place.FeetY - (PunchHigh * BodyShow.Width), layout);
             return FieldView.Around(x, y, Punch * Part(age / PunchIn) * (float)Math.Exp(-age * PunchGoes));
         }
