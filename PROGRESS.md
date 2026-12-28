@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T06:04Z | R101: Google's terms for the Android tools are accepted
+Heartbeat: 2026-12-28T06:16Z | T-130 approved; T-098 and the repair of T-173 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,9 +26,9 @@ Running: last look of both reviewers at PR 185, builder of T-159 (run-up), build
 |---|---|---|
 | T-159 | PR 184: review 2 of `8c82a325`: old findings settled, one real fault, seen by the person: she stands too near to the boss, half of her dashes go backwards and the ways are 10 to 80 instead of 330; repair runs (run-up as in film 7), then only that repair is reviewed and merged | claude/T-159-body-on-its-path |
 | T-170 | PR 185: all points repaired at `7b0d1130`; last look at the repair (R100): completeness APPROVED, attacker still at work | claude/T-170-the-tool-refuses |
-| T-173 | PR 189 `d3b879a3`: review 1 found two small blockers: a scene test waits for a button that is gone, and MAIN DOES NOT COMPILE IN UNITY (`NonParallelizable` in EffectsTests, ImpactTests; run 52233034601); repair of both and a guard run in session_018x5PzfPhJRRdpHHpWjkdLF. Before phone.yml: a green `client` run (the yes to Google's terms is there: R101). PR 184 should be in it, else Kaeda is a plain shape | claude/T-173-android-build |
-| T-098 | What the first start left over; blocks T-161 (camera of film 7): builder on a cloud machine of its own | claude/T-098-first-start |
-| T-130 | PR 190 at `03f1d5b6`: built on a cloud machine; review 1 in session_018x5Pzh8Qqc7PDsXr1hijSy | claude/T-130-by-themselves |
+| T-173 | PR 189: repair at `db58cadd` (also what keeps main from compiling in Unity), last look by session_018x5PzgCJDkLDAitvLEKXNu. Then a green `client` run, PR 184 on main too, then phone.yml (terms: R101) | claude/T-173-android-build |
+| T-098 | PR 191 at `7af2a055`: review 1 on a cloud machine | claude/T-098-first-start |
+| T-130 | PR 190: approved 03f1d5b6f0f61963e513f7e1d9044a37a7eaf8f5, merge runs; leftovers stand in T-131 | claude/T-130-by-themselves |
 | T-160 | Painted effects of film 7 in the app: builder starts now (R100) | claude/T-160-painted-effects |
 | T-165 | PR 188: built at `784a8f56`, review 1 runs |
 | T-174 | PR 186: built at `f5d2b6a9`, strict: attacker and completeness review run |
