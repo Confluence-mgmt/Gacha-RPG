@@ -183,12 +183,15 @@ namespace Game.Units.Tests
             string[] Says(string id) => KitWords.Lines(PaperMenu.Words, config, id).ToArray();
 
             CollectionAssert.AreEqual(new[] { "When an ally falls, once a fight: Brings one ally back with 50% of max HP", "Arts gauge of this unit +20" }, Says("x_tank"));
+            // One after the other they are sentences, on the page and on an item. No full stop twice.
+            Assert.AreEqual("When an ally falls, once a fight: Brings one ally back with 50% of max HP. Arts gauge of this unit +20.", KitWords.Sentences(PaperMenu.Words, Says("x_tank")));
+            Assert.AreEqual("All of it. Break 5.", KitWords.Sentences(PaperMenu.Words, new[] { "All of it.", "Break 5" }));
             CollectionAssert.AreEqual(new[] { "When this unit is hit: Arts gauge of this unit +20 (50% chance)" }, Says("x_hit"));
             CollectionAssert.AreEqual(new[] { "While ignited: ATK of this unit +25%", "While ignited to stage 2: Arts damage of this unit +35%" }, Says("x_fire"));
             CollectionAssert.AreEqual(new[]
             {
                 "Ignites this unit for 180s",
-                "While ignited, instead: 60,000% Fire damage (Physical), all enemies. Raises the flame of this unit to stage 2 Break 2000",
+                "While ignited, instead: 60,000% Fire damage (Physical), all enemies. Raises the flame of this unit to stage 2. Break 2000.",
             }, Says("x_true"));
         }
 
