@@ -159,13 +159,14 @@ namespace Game.Sim
             Refresh(ctx, target);
         }
 
-        /// <summary>The place of the oldest layer if there is no room for one more, else -1. Two questions of one row are two things, and each has its own layers.</summary>
+        /// <summary>The place of the oldest layer if there is no room for one more, else -1. Two questions of one row are two things, and each has its own layers.
+        /// A barrier that is used up is still there until step 8, and it is always the oldest.</summary>
         private static int OldestOfTooMany(RefList<RunningEffect> list, in RunningEffect added)
         {
             int oldest = -1, layers = 0;
             for (int i = 0; i < list.Count; i++)
             {
-                if (!SameGroup(list[i].Effect, added.Effect) || !list[i].Effect.CanStack || IsUsedUp(list[i])) continue;
+                if (!SameGroup(list[i].Effect, added.Effect) || !list[i].Effect.CanStack) continue;
                 if (oldest < 0) oldest = i;
                 layers++;
             }

@@ -145,6 +145,8 @@ namespace Game.Sim.Tests
             Assert.Equal(new[] { (2, 1L) }, Heals(Thirsty(60)));
             Assert.Equal(new[] { (0, 50L) }, Heals(Thirsty(90_000)));
             Assert.Empty(Heals(Thirsty(90_000, mostBp: 0)));
+            // Never more than all of it, whatever adds up.
+            Assert.Equal(new[] { (0, 30L), (2, 30L), (4, 30L) }, Heals(Thirsty(30, mostBp: 10_000, passive: Thirst with { RateBp = 25_000 })));
             Assert.Empty(Heals(Thirsty(90_000, passive: Thirst with { StatKind = StatKind.HealingUp })));
         }
 

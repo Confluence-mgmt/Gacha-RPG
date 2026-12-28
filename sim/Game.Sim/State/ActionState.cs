@@ -87,9 +87,8 @@ namespace Game.Sim
             for (int slot = 0; slot < Slots; slot++)
                 if (_aheadBp[slot] != 0) hash.Add(_firstUse.Length + slot, _aheadBp[slot]);
             if (ItemsWereReadied) hash.Add(ItemsWereReadied);
-            if (HealedByDamageBp == 0) return;
-            hash.Add(-1);
-            hash.Add(HealedByDamageBp);
+            // Under 0, as nothing else here is.
+            if (HealedByDamageBp != 0) hash.Add(~HealedByDamageBp);
         }
     }
 }

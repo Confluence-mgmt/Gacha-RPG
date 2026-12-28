@@ -99,7 +99,7 @@ namespace Game.Sim.Tests
             {
                 EffectConfig effect = list[i].Effect;
                 if (effect.CanStack && effect.MaxStacks == of.MaxStacks && effect.Kind == of.Kind && effect.StatKind == of.StatKind && effect.StackGroup == of.StackGroup
-                    && effect.MostAtHealthBp > 0 == of.MostAtHealthBp > 0 && Equals(effect.OnlyIf, of.OnlyIf) && (effect.Kind != EffectKind.Barrier || list[i].Left > 0)) layers++;
+                    && effect.MostAtHealthBp > 0 == of.MostAtHealthBp > 0 && Equals(effect.OnlyIf, of.OnlyIf)) layers++;
             }
 
             return layers;
