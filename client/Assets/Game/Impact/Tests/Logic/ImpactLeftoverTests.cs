@@ -20,9 +20,9 @@ namespace Game.Impact.Tests
             // Lights are what runs short here, not the place for one: so a fight whose end has that, and somebody whose card may
             // flare then, whatever the lengths of the abilities are.
             var seed = Enumerable.Range(1, 8).Select(i => (ulong)i).First(IsFit);
-            var end = Fights.Start(seed);
+            var end = Fights.Start(seed, Fights.WithSetHealth);
             Fights.PlayUntil(end, () => end.IsOver);
-            var screen = new WholeScreen(Fights.Start(seed), false, (float?)null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
+            var screen = new WholeScreen(Fights.Start(seed, Fights.WithSetHealth), false, (float?)null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
             var fight = screen.Fight;
             while (fight.State.Tick < end.State.Tick - 1) screen.Next();
             var card = CardOf(screen);
@@ -36,7 +36,7 @@ namespace Game.Impact.Tests
 
             static bool IsFit(ulong seed)
             {
-                var free = new WholeScreen(Fights.Start(seed), false, (float?)null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
+                var free = new WholeScreen(Fights.Start(seed, Fights.WithSetHealth), false, (float?)null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
                 var card = -1;
                 while (!free.Fight.IsOver)
                 {
@@ -51,9 +51,9 @@ namespace Game.Impact.Tests
         [Test]
         public void TheLastHitHasASmallLightWhenThereIsNoRoomForALargeOne()
         {
-            var end = Fights.Start(1);
+            var end = Fights.Start(1, Fights.WithSetHealth);
             Fights.PlayUntil(end, () => end.IsOver);
-            var stage = Stage.Of(Fights.Start(1), new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
+            var stage = Stage.Of(Fights.Start(1, Fights.WithSetHealth), new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
             while (stage.Fight.State.Tick < end.State.Tick - 1) stage.Next();
             stage.Rest(0);
             for (var i = 0; i < 4; i++) stage.Fight.Flashes.Change();
