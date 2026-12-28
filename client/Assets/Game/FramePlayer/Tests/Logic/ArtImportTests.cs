@@ -115,7 +115,7 @@ namespace Game.FramePlayer.Tests
         {
             // What the two rules of the editor themselves say.
             var units = Source("Assets/Editor/ArtImport/UnitTextures.cs");
-            StringAssert.Contains("var isTrue = UnitFolder.IsDrawings(assetPath);", units);
+            StringAssert.Contains("var isTrue = UnitFolder.IsDrawings(assetPath) || UnitFolder.IsPixels(assetPath);", units);
             StringAssert.Contains("if (!isTrue && !UnitFolder.IsAtlas(assetPath) && !UnitFolder.IsShowcase(assetPath)) return;", units);
             var look = Regex.Match(Source("Assets/Game/UiKit/Editor/LookPictures.cs"), "if \\(!assetPath\\.Contains\\(\"([^\"]+)\"\\)\\) return;");
             Assert.IsTrue(look.Success, "LookPictures says in another way which pictures it takes");
