@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using Game.Contracts;
 using Game.Server.LinkEnding;
@@ -136,6 +135,41 @@ public sealed partial class LinkEndingTests
         using var there = await world.SignInAsync(Apple, newer);
         await there.SignOutOthersAsync();
         await Refusal.IsAsync(StatusCode.Unauthenticated, ErrorCodes.NotLoggedIn, () => EndAsync(phone, "x"));
+    }
+
+    /// <summary>The owner signs a lost phone out while Apple still thinks about what that phone sent. It writes nothing any more, and the link counts as alive.</summary>
+    [Fact]
+    public async Task ASignedOutPhoneNotesNothing()
+    {
+        var apple = PretendPartner.Of(Server);
+        var (first, subject) = await world.LinkedAsync();
+        using var lost = first;
+        using var owner = await world.SignInAsync(Apple, subject);
+        await DeleteAsync(lost);
+        apple.AtRevoke = owner.SignOutOthersAsync;
+        try
+        {
+            await Refusal.IsAsync(StatusCode.Unauthenticated, ErrorCodes.NotLoggedIn, () => EndAsync(lost, apple.NewCode(subject)));
+        }
+        finally
+        {
+            apple.AtRevoke = null;
+        }
+        Assert.Equal("Apple; Apple", Left(await LookAsync(owner)));
+    }
+
+    /// <summary>Of a login that ended at Apple and then ran out here, nothing is left to be told.</summary>
+    [Fact]
+    public async Task WhatEndedThereIsNotRemembered()
+    {
+        var (first, subject) = await world.LinkedAsync();
+        using var phone = first;
+        Assert.Equal(NoticeEnd.TakenOff, await TakeAsync(Says(Revoked, subject)));
+        await ExecuteAsync(Database, "UPDATE account_links SET kept_until = now() WHERE player_id = @me", ("me", phone.Id));
+        await Server.Services.GetRequiredService<LinkNumbersJob>().RunOnceAsync(default);
+        Assert.Empty((await phone.LookAsync()).Logins);
+        Assert.Equal("; ", Left(await LookAsync(phone)));
+        Assert.True((await DeleteAsync(phone, DeletionChoice.Now)).IsDone);
     }
 
     [Fact]
