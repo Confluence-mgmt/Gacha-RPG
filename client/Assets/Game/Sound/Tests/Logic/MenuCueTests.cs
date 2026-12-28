@@ -36,6 +36,7 @@ namespace Game.Audio.Tests
             CollectionAssert.AreEqual(new[] { Cue.Page }, After("Tabs/Units"));
             CollectionAssert.AreEqual(new[] { Cue.Tap }, After("Nothing"));
             CollectionAssert.AreEqual(new[] { Cue.Refused }, After("Dull"));
+            CollectionAssert.AreEqual(new[] { Cue.Tap }, After("Leads"), "dull too, but it leads on");
             CollectionAssert.AreEqual(new[] { Cue.Open }, After("Box"));
             CollectionAssert.AreEqual(new[] { Cue.Back }, After("Close"));
             CollectionAssert.AreEqual(new[] { Cue.Page }, After("Next"));
@@ -128,11 +129,11 @@ namespace Game.Audio.Tests
             public override IEnumerable<Element> Parts()
             {
                 var y = 500;
-                foreach (var id in new[] { "Nothing", "Dull", "Box", "Next", "Claim", "Way", "Locked", "Rope" })
+                foreach (var id in new[] { "Nothing", "Dull", "Leads", "Box", "Next", "Claim", "Way", "Locked", "Rope" })
                     yield return Make.Part(id, "second-button", "top", 100, y += 120, 400, 100, e =>
                     {
                         e.Text = "Go";
-                        if (id == "Dull") e.Tint = "off";
+                        if (id == "Dull" || id == "Leads") (e.Tint, e.Leads) = ("off", id == "Leads");
                         if (id == "Way") e.Swipe = "Way";
                         if (id == "Rope") e.Pull = true;
                         if (id == "Locked") e.State = State.Disabled;

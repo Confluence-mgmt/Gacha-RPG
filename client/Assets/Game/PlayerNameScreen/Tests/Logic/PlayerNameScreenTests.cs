@@ -123,7 +123,7 @@ namespace Game.PlayerNameScreen.Tests
             Assert.AreEqual("Choose a name", menu.Part(Button).Text);
             Tap(menu, Button);
             Assert.AreEqual(rule, menu.Part("Box").Text2);
-            Assert.AreEqual("off", menu.Part("Save").Tint);
+            Assert.AreEqual(("off", true), (menu.Part("Save").Tint, menu.Part("Save").Leads));
             Tap(menu, "Save");
             Assert.AreEqual((rules.Name.MaxLetters, TypingKind.Words), (keys.Most, keys.Kind), "nothing to save, so it leads to the field");
             keys.Type("Luna");
@@ -194,7 +194,11 @@ namespace Game.PlayerNameScreen.Tests
                 Tap(menu, Button);
                 Write(menu, keys, "Bob 123456");
                 names.Refuses = code;
-                Tap(menu, "Save");
+                var (before, heard) = (Game.App.Cues.Listener, new List<Game.App.Cue>());
+                Game.App.Cues.Listener = heard.Add;
+                try { Tap(menu, "Save"); }
+                finally { Game.App.Cues.Listener = before; }
+                CollectionAssert.Contains(heard, Game.App.Cue.Refused);
                 Assert.AreEqual("Bob 123456", menu.Part("Field").Text);
                 Assert.AreEqual(Words("refused." + code), menu.Part("Wrong").Text);
                 Assert.IsInstanceOf<NamePopUp>(menu.Desk.PopUp, "no second window over it");

@@ -50,6 +50,9 @@ namespace Game.UiKit
         [JsonProperty("art")] public string? Art;
         [JsonProperty("tint")] public string? Tint;
 
+        /// <summary>It is dull ("tint": "off"), but a tap leads to what is missing: that is heard as a tap and not as a refusal.</summary>
+        [JsonProperty("leads")] public bool Leads;
+
         /// <summary>0 to 1: how full it is. value2 is the second bar of a card, lost what was just taken away.</summary>
         [JsonProperty("value")] public float Value;
         [JsonProperty("value2")] public float Value2;

@@ -150,7 +150,7 @@ namespace Game.UiKit
             if (!_stage.Release(id, _now, inside)) return;
             var e = _elements[id];
             // What is dull says why it does not go. The dark behind a box is no button, and what is pulled has a sound of its own.
-            if (e.Part != "scrim" && !e.Pull) Cues.Say(e.Tint == "off" ? Cue.Refused : Cue.Tap);
+            if (e.Part != "scrim" && !e.Pull) Cues.Say(e.Tint == "off" && !e.Leads ? Cue.Refused : Cue.Tap);
             Tapped?.Invoke(id);
         }
 
