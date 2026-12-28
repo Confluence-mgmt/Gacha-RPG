@@ -317,7 +317,7 @@ namespace Game.Effects
                     {
                         var side = i % 2 == 0 ? 1 : -1;
                         var far = wide * .5f * Ease(part) * (.3f + (.7f * Dice(line, i)));
-                        Glow(x + (side * far), ground + 16 - (far * .2f * Dice(line, i + 20)), 110 * (.5f + Dice(line, i + 40)) * (1 + part), .10f * (1 - part), 0);
+                        Glow(x + (side * far), ground + 16 - (far * .2f * Dice(line, i + 20)), 110 * (.5f + Dice(line, i + 40)) * (1 + part), .03f * (1 - part), 0); // dull brown in the film
                     }
                     break;
                 case "cut":
