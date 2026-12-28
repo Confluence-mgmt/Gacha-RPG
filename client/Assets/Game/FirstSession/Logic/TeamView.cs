@@ -74,9 +74,9 @@ namespace Game.FirstSession
                 var unit = i < team.Length ? Desk.Player.Unit(team[i]) : null;
                 if (unit == null) continue;
                 // They stand there themselves on the stone of the place, the second and the fourth a step nearer.
-                float middle = 540 + 256 * (i - (team.Length - 1) / 2f), foot = i % 2 == 0 ? 1640 : 1690;
+                float middle = 540 + 256 * (i - (team.Length - 1) / 2f), foot = i % 2 == 0 ? 1650 : 1700;
                 yield return Picture("Member/" + (i + 1) + "/Light", "rune", "bottom", middle, foot - 10, 330, 120, "element_" + Things.ElementOf(Desk.Config, unit.Unit));
-                yield return Picture("Member/" + (i + 1), Things.Fighter(unit.Unit), "bottom", middle, foot - 432 * .54f, 720 * .54f, 864 * .54f);
+                yield return Picture("Member/" + (i + 1), Things.Fighter(unit.Unit), "bottom", middle, foot - 432 * .5f, 720 * .5f, 864 * .5f);
             }
             for (var i = 0; i < team.Length && i < 4; i++)
             {

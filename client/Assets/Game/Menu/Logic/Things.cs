@@ -56,7 +56,7 @@ namespace Game.Menu
 
         /// <summary>
         /// The standing picture of a unit. Kaeda has a painted one. Three others stand there as they do in a fight, and for Tamsin, who has none yet,
-        /// the sign of her element (FirstSession/Preview~/figures.py). Anybody else borrows one of the plain look, always the same for one unit.
+        /// her shadow (FirstSession/Preview~/figures.py). Anybody else borrows one of the plain look, always the same for one unit.
         /// </summary>
         public static string Figure(string unit) => unit == "u01" ? "figure" : HasFighter(unit) ? "hero_" + unit : Pick(unit, "figure", "fighter", "fighter2", "fighter3", "fighter4");
 

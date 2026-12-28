@@ -28,8 +28,14 @@ namespace Game.FirstSession
         private float _since;
         private bool _leaves;
 
-        /// <summary>He was somewhere else, as in a battle, and what is known here is from before.</summary>
-        private bool _old;
+        /// <summary>
+        /// What the server has said about his way, as the store of the player holds it. Whoever goes from here drops it: he may win a battle meanwhile, and then the
+        /// store still tells of before. It says nothing about whether the page is shown.
+        /// </summary>
+        private Said? _said = new Said();
+        private bool IsOld => _said == null;
+
+        private sealed class Said { }
 
         public override bool HasBack => false;
         public override MenuFoot Foot => MenuFoot.Nothing;
@@ -51,7 +57,7 @@ namespace Game.FirstSession
         private StepView View()
         {
             if (_view is { Holds: true }) return _view;
-            var type = !Desk.Player.Loaded || _old ? typeof(WaitView) : Session.Step switch
+            var type = !Desk.Player.Loaded || IsOld ? typeof(WaitView) : Session.Step switch
             {
                 SessionStep.OpeningFight => typeof(OpeningView),
                 SessionStep.StoryScene => typeof(StoryView),
@@ -78,7 +84,7 @@ namespace Game.FirstSession
 
         public override async Task LoadAsync()
         {
-            if (_old)
+            if (IsOld)
             {
                 // First how it stands by now: else the battle that was just won would be offered once more.
                 // One question and not all of them: the desk asks for the rest itself when another scene was in between.
@@ -87,13 +93,13 @@ namespace Game.FirstSession
                     var (now, here) = (await Desk.Server.Service<IProgressService>().GetProgress(), Desk.Player.Progress);
                     (here.ServerTimeMs, here.Session, here.Stages, here.Daily, here.DailyEndsAtMs, here.Unlocks, here.Next) = (now.ServerTimeMs, now.Session, now.Stages, now.Daily, now.DailyEndsAtMs, now.Unlocks, now.Next);
                 }
-                _old = false;
+                _said = new Said();
                 Show();
             }
             await (_asked = View()).LoadAsync();
         }
 
-        public override void Covered() => _old = true;
+        public override void Covered() => _said = null;
 
         public override void Tapped(string id) => View().Tapped(id);
         public override void Swiped(string name, int way) => View().Swiped(way);
@@ -104,7 +110,7 @@ namespace Game.FirstSession
         public override void Tick(float milliseconds)
         {
             _since += milliseconds;
-            if (Desk.Player.Loaded && !_old && Session.Step == SessionStep.Finished && _view is not { Holds: true })
+            if (Desk.Player.Loaded && !IsOld && Session.Step == SessionStep.Finished && _view is not { Holds: true })
             {
                 if (_leaves) return;
                 _leaves = true;

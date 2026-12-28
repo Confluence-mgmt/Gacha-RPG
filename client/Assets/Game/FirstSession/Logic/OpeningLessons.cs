@@ -184,12 +184,12 @@ namespace Game.FirstSession
             var middle = x + CardWidth / 2;
             if (Now == Lesson.Arts)
             {
-                // Three arrows one after the other go up to the card, as the finger does. Whatever stands on it stays free.
+                // Three arrows one after the other go up along the right side of the card and out over it, as the finger does. Its face and its word stay free.
                 for (var i = 0; i < 3; i++)
                 {
                     var age = Still ? .3f + .3f * i : (_since + .22f * i) % 1.1f / 1.1f;
-                    var size = 40 + 60 * (float)Math.Sin(Math.PI * Math.Min(1, age));
-                    yield return Make.Part("Finger/" + (i + 1), "art", "bottom", middle - size / 2, CardY + 390 - 100 * age - size / 2, size, size, e => (e.Art, e.Tint, e.Turn) = ("icon_next", "ready", 270));
+                    var size = 40 + 44 * (float)Math.Sin(Math.PI * Math.Min(1, age));
+                    yield return Make.Part("Finger/" + (i + 1), "art", "bottom", x + CardWidth - 34 - size / 2, CardY + 250 - 330 * age - size / 2, size, size, e => (e.Art, e.Tint, e.Turn) = ("icon_next", "ready", 270));
                 }
             }
             else

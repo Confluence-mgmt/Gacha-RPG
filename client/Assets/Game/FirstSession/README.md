@@ -32,11 +32,11 @@ same tick for everybody: Skill at 2 s, Arts when the gauge is full, Break when t
 
 A lesson holds the clock (`Hold.Reading`), leaves one card bright and lets the player touch the real one. The sentence lies under the cards, never over the card, the giant or its
 bars. Afterwards the fight is his. Who taps nothing for 8 s gets Auto, and after 45 s everybody does: so it ends after 78 to 100 s, however one plays, and nobody loses it
-(`OpeningFightTests.NobodyLosesIt`, seven kinds of players). The heroes are not awakened there: so there is one Arts, and True and Super Arts are still to come.
+(`OpeningFightTests.NobodyLosesIt`, seven kinds of players). The heroes are not awakened there: so there is one Arts, and the two higher ones are still to come.
 
 ## Pictures
 
-`Preview~/figures.py` enlarges our own battle stills. Tamsin (`u06`) has none, so the sign of her element stands there, as in the story. See the pages without Unity: run
+`Preview~/figures.py` enlarges our own battle stills. Tamsin (`u06`) has none: she stands there as her own shadow out of `art-src/outlines`, until she is painted. See the pages without Unity: run
 `ScreenshotTests`, copy the pictures of `Menu/` and `Home/` and `SummonScreens/` beside those of a copy of the look, then `UiKit/Preview~/preview.mjs shots <folder>`.
 
 ## How long it takes
