@@ -48,7 +48,7 @@ namespace Game.Boot
     /// </summary>
     public sealed class PhoneNotes
     {
-        private const string Format = "deletion-2", DeletionFile = "deletion.txt", BandFile = "age-band.txt", AnewFile = "new-account.txt", LeftoverFile = "leftover.txt", Unfinished = ".new";
+        private const string Format = "deletion-2", DeletionFile = "deletion.txt", BandFile = PrivateFolder.BandFile, AnewFile = "new-account.txt", LeftoverFile = "leftover.txt", Unfinished = ".new";
 
         private readonly string? _folder;
         private readonly Action<string> _report;
@@ -56,7 +56,7 @@ namespace Game.Boot
         private readonly Action<string> _remove;
         private DeletionNote? _deletion;
         private PlayerAgeBand? _band;
-        private bool _anew, _hasLeftover;
+        private bool _anew, _hasLeftover, _bandStays;
 
         /// <param name="folder">Null: it remembers only as long as the app runs.</param>
         /// <param name="ofTheAccount">Files and folders of other features that belong to the account and not to the phone.</param>
@@ -119,8 +119,9 @@ namespace Game.Boot
         /// <returns>False: something is still there. Try again.</returns>
         public bool ForgetAccount(bool band = true)
         {
+            _bandStays = !band;
             if (band) Band = null;
-            AccountPlaces.ForgetMemories();
+            AccountPlaces.ForgetMemories(band);
             var left = 0;
             foreach (var place in _ofTheAccount)
             {
@@ -128,9 +129,11 @@ namespace Game.Boot
                 if (!Try(() =>
                 {
                     // One that stays does not hold the others.
+                    var stays = false;
                     foreach (var file in FilesOf(place))
-                        if (!Try(() => _remove(file))) left++;
-                    if (left == before && Directory.Exists(place)) Directory.Delete(place, true);
+                        if (!band && PrivateFolder.IsBand(file)) stays = true; // it lies in the folder of an older version, and still has to move
+                        else if (!Try(() => _remove(file))) left++;
+                    if (left == before && !stays && Directory.Exists(place)) Directory.Delete(place, true);
                 })) left++;
             }
             if (left == 0 && _hasLeftover) NoteLeftover(Array.Empty<string>());
@@ -138,7 +141,7 @@ namespace Game.Boot
         }
 
         /// <summary>The player goes on although something is still there. It is written down file by file, so that a later start takes away these and nothing of the new account.</summary>
-        public void LeaveTheRest() => Try(() => NoteLeftover(_ofTheAccount.SelectMany(place => FilesOf(place).Select(file => TimeOf(file) + " " + NameOf(place) + file.Substring(place.Length).Replace('\\', '/'))).ToArray()));
+        public void LeaveTheRest() => Try(() => NoteLeftover(_ofTheAccount.SelectMany(place => FilesOf(place).Where(file => !_bandStays || !PrivateFolder.IsBand(file)).Select(file => TimeOf(file) + " " + NameOf(place) + file.Substring(place.Length).Replace('\\', '/'))).ToArray()));
 
         private void TakeAway(string[] files)
         {

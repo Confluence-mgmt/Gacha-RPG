@@ -35,10 +35,15 @@ namespace Game.Boot
             var buttons = new List<(string Id, string? Words, string Part)>
             {
                 ("start", page.Start, "main-button"),
+                // Neither way is the right one, and neither login is the better one: so both look the same.
+                ("apple", page.Apple, "second-button"),
+                ("google", page.Google, "second-button"),
+                ("new-game", page.NewGame, "second-button"),
                 ("keep", page.Keep, "main-button"),
                 ("go-on", page.GoOn, page.Keep == null ? "main-button" : "second-button"),
                 ("update", page.Update, "main-button"),
                 ("retry", page.Retry, page.Update == null ? "main-button" : "second-button"),
+                ("have-account", page.HaveAccount, "second-button"),
                 ("start-new", page.StartNew, "second-button"),
                 ("give-up", page.GiveUp, "second-button"),
             }.FindAll(b => b.Words != null);

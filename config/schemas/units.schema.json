@@ -169,6 +169,11 @@
             }
           },
           "starter": { "type": "boolean" },
+          "standardFrom": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$",
+            "description": "UTC. From this moment on every standard banner has it, without a new config. Players see it, so it never moves later"
+          },
           "farmed": { "type": "boolean", "description": "Players win it in stages and no banner has it. It has another Luck cap" },
           "fragment": {
             "type": "string",

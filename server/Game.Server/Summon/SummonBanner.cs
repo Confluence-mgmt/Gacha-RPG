@@ -33,6 +33,7 @@ public sealed class SummonBanner
         var share = rules.FeaturedShareBp;
         Need(rules.Featured == null ? share == 0 : share is > 0 and <= Whole, $"a featured share of {share} does not fit");
         tiers = [.. lines.Select((line, i) => new Tier(line, i == lines.Length - 1 ? rules.Featured : null, share))];
+        Need(lines[^1].Tier != PullTier.Hero || share == Whole, "has a line for its hero that somebody else could come from");
         // With a share of 100% nothing else can come, so a pool would be a false promise.
         Need(Array.TrueForAll(tiers, tier => tier.Pool.Length > 0 != (tier.Featured != null && share == Whole)), "a tier has no pool, or one that can never come");
         string[] all = [.. tiers.SelectMany(tier => tier.Pool), .. rules.Featured == null ? [] : new[] { rules.Featured }];

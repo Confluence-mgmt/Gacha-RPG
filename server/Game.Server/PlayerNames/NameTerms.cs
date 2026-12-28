@@ -50,7 +50,7 @@ public sealed class NameTerms
         });
         if (reserved.Has(answer.Name!)) throw Refused(PlayerNamesErrorCodes.NotPossible);
         // A telephone number leads to a person, and children read these names.
-        if (answer.Name!.Count(char.IsLetter) < leastLetters || answer.Name!.Count(char.IsDigit) > mostDigits) throw Refused(PlayerNamesErrorCodes.TooManyDigits);
+        if (answer.Name!.Count(char.IsLetter) < leastLetters || answer.Name!.Count(char.IsDigit) > mostDigits || NumberInLetters.Has(answer.Name!)) throw Refused(PlayerNamesErrorCodes.TooManyDigits);
         return (answer.Name!, answer.Key!);
     }
 

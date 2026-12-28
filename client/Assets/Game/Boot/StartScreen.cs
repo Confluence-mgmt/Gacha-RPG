@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Game.App;
+using Game.Contracts;
 using Game.Net;
 using Game.Strings;
 using UnityEngine;
@@ -41,6 +42,10 @@ namespace Game.Boot
                     ["start-new"] = () => Run(_flow.StartAnewAsync),
                     ["update"] = () => Application.OpenURL(GameNet.Settings.Store),
                     ["give-up"] = _flow.GiveUp,
+                    ["new-game"] = () => Run(_flow.NewGameAsync),
+                    ["have-account"] = _flow.HaveAccount,
+                    ["apple"] = () => Run(stop => _flow.SignInWithAsync(LoginProvider.Apple, stop)),
+                    ["google"] = () => Run(stop => _flow.SignInWithAsync(LoginProvider.Google, stop)),
                 };
                 _start = new StartView(frame, id =>
                 {

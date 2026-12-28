@@ -22,6 +22,12 @@ namespace Game.Purchases
         /// <summary>The country of the store account, as the store writes it. Null: it does not say. Google forbids to keep it.</summary>
         Task<string?> CountryAsync();
 
+        /// <summary>
+        /// What each of these products costs here, by its id and as the store writes it, in the money of the player. One that the store does not
+        /// sell is missing. For the eye only: what counts is what its window says.
+        /// </summary>
+        Task<IReadOnlyDictionary<string, string>> PricesAsync(IReadOnlyCollection<string> products);
+
         /// <summary>Everything that is paid or waits and was not finished.</summary>
         Task<IReadOnlyList<StorePurchase>> UnfinishedAsync();
 

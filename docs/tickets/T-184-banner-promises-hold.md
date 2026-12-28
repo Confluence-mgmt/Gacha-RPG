@@ -8,7 +8,7 @@
 
 **Borrows:** The checks of T-144
 
-**Owns:** `shared/Game.Config/GoodsCheck.cs`, `shared/Game.Config/BannerTimes.cs`, `client/Assets/Game/SummonScreens/`
+**Owns:** `tools/validator/GoodsCheck.cs`, `server/Game.Server/Summon/BannerTimes.cs`, `client/Assets/Game/SummonScreens/`
 
 **Stays out of:** chances, prices, the roller
 
