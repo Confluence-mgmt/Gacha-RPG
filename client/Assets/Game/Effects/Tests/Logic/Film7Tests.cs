@@ -40,12 +40,14 @@ namespace Game.Effects.Tests
             var stage = Stage(tap);
             var eye = new PaintedEye(PaintedStage.Book);
             var seen = new List<(double At, float Cover, float Light)>();
-            var hits = Array.Empty<double>();
+            var (hits, hidden) = (Array.Empty<double>(), 0f);
             stage.Perform(tap, action, play =>
             {
                 hits = play.Sheet.Hits;
                 eye.Look(stage.Effects, stage.Layout, stage.Fight.Gate.View);
                 seen.Add((play.Seconds, eye.Cover.Average(), eye.Light.Average(l => Math.Min(1, l))));
+                var giant = stage.Fight.PlaceSeen(stage.Layout, stage.Enemy);
+                hidden = Math.Max(hidden, eye.Hides(giant.X, giant.FeetY, PaintedStage.GiantOfTheFilm, stage.Layout));
             });
             var whole = Shares(seen, cover, light);
             var weak = new List<string>();
@@ -58,7 +60,8 @@ namespace Game.Effects.Tests
                 TestContext.Out.WriteLine(line);
                 if (covers < .9f || shines < .9f) weak.Add(line);
             }
-            TestContext.Out.WriteLine($"{action} on the whole: {whole.Cover:0.00} and {whole.Light:0.00}");
+            TestContext.Out.WriteLine($"{action} on the whole: {whole.Cover:0.00} and {whole.Light:0.00}; {hidden:0.000} of the giant is hidden");
+            Assert.LessOrEqual(hidden, .3f, "the giant can be made out (R91)");
             Assert.IsEmpty(weak);
             Assert.GreaterOrEqual(whole.Cover, .85f);
             Assert.GreaterOrEqual(whole.Light, .85f);
@@ -101,11 +104,11 @@ namespace Game.Effects.Tests
             Assert.Greater(looked, 30);
         }
 
-        /// <summary>The stand-in of the boss is about half as high as the giant of the film. What the fire may not hide of him is as large as there.</summary>
+        /// <summary>The stand-in of the boss is about half as high as the giant of the film. So the fire has the shape of that one before it (ruling R105).</summary>
         private static PaintedStage Stage(InputAction? tap)
         {
             var stage = new PaintedStage(new[] { Element.Fire }, isRested: tap != null);
-            stage.Painted.GiantHigh = 1.92f;
+            stage.Painted.Giant = PaintedStage.GiantOfTheFilm;
             return stage;
         }
 

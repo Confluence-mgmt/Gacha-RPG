@@ -246,10 +246,10 @@ namespace Game.Effects
         /// <summary>So much of his box is he: half as wide and high, as an egg, and so soft at its edge.</summary>
         private const float HisWidth = .42f, HisHeight = .46f, HisEdge = .3f;
 
-        /// <summary>The stand-ins of the bosses are about half as high as the giant of the film. For whoever compares with it.</summary>
-        public float GiantHigh { get; set; } = 1;
+        /// <summary>The shape of the giant, when it is known: null is an egg in his box. The stand-ins of the bosses are about half as high as the giant of the film.</summary>
+        public FoeOutline? Giant { get; set; }
 
-        private float _rest, _heart, _hisX, _hisY, _hsizeX, _hisHigh;
+        private float _rest, _heart, _hisX, _hisY, _hsizeX, _hisHigh, _hisFeetX, _hisFeetY;
 
         /// <summary>Whom the fire of this line may not hide.</summary>
         private void Shield(int target)
@@ -257,8 +257,10 @@ namespace Game.Effects
             _hsizeX = 0;
             if (target < 0 || !_fight.Figures[target].IsGiant) return;
             var his = _fight.PlaceSeen(_layout, _fight.Figures[target]);
-            var high = his.Height * GiantHigh;
-            (_hisX, _hisY, _hsizeX, _hisHigh) = (his.X, his.FeetY - (high / 2), his.Width * HisWidth, high * HisHeight);
+            (_hisFeetX, _hisFeetY) = (his.X, his.FeetY);
+            (_hisX, _hisY, _hsizeX, _hisHigh) = Giant is { } shape
+                ? (his.X + ((shape.Left + shape.Right) / 2), his.FeetY + ((shape.Top + shape.Bottom) / 2), (shape.Right - shape.Left) / 2, (shape.Bottom - shape.Top) / 2)
+                : (his.X, his.FeetY - (his.Height / 2), his.Width * HisWidth, his.Height * HisHeight);
             (_giantX, _giantY, _giantWide, _giantHigh) = (_hisX, _hisY, _hsizeX, _hisHigh);
         }
 
@@ -411,6 +413,14 @@ namespace Game.Effects
 
         private bool IsOnTheGiant(float x, float y, float far)
         {
+            if (Giant is { } shape)
+            {
+                if (far <= 1) return shape.At(x - _hisFeetX, y - _hisFeetY) >= .5f;
+                float beside = _giantWide * (far - 1), over = _giantHigh * (far - 1);
+                for (var i = 0; i < 9; i++)
+                    if (shape.At(x - _hisFeetX + (((i % 3) - 1) * beside), y - _hisFeetY + (((i / 3) - 1) * over)) > .1f) return true;
+                return false;
+            }
             float right = (x - _giantX) / _giantWide, down = (y - _giantY) / _giantHigh;
             return (right * right) + (down * down) < far * far;
         }
@@ -419,6 +429,7 @@ namespace Game.Effects
         private float OnHim(float x, float y)
         {
             if (_hsizeX <= 0) return 0;
+            if (Giant is { } shape) return shape.At(x - _hisFeetX, y - _hisFeetY);
             float right = (x - _hisX) / _hsizeX, down = (y - _hisY) / _hisHigh;
             return Part((1 + (HisEdge / 2) - (float)Math.Sqrt((right * right) + (down * down))) / HisEdge);
         }

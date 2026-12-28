@@ -7,6 +7,7 @@ using Game.Config;
 using Game.Impact;
 using Game.Motion;
 using Game.Sim;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using ActionSlot = Game.Sim.ActionSlot;
 using Element = Game.Sim.Element;
@@ -27,6 +28,12 @@ namespace Game.Effects.Tests
 
         private static readonly Lazy<GameConfig> Shipped = new Lazy<GameConfig>(() => ConfigLoader.Load(ConfigFiles.FromFolder(InRepo("config"))));
         private static readonly Lazy<MotionSheets> Sheets = new Lazy<MotionSheets>(() => MotionSheets.Read(File.ReadAllText(InRepo("client/Assets/Art/Units/u01/Resources/Motion/u01/motion.json")), "u01"));
+        private static readonly Lazy<FoeOutline> Film = new Lazy<FoeOutline>(() =>
+        {
+            var film = JObject.Parse(File.ReadAllText(InRepo("client/Assets/Game/Effects/Tests/Logic/film7_giant.json")));
+            float Of(string side) => (float)film[side]! * BodyShow.Width;
+            return new FoeOutline(Of("left"), Of("right"), Of("top"), Of("bottom"), film["rows"]!.SelectMany(row => (string)row!).Select(c => (c - '0') / 9f).ToArray());
+        });
         private static readonly Lazy<PaintedBook> Read = new Lazy<PaintedBook>(() => PaintedBook.Read(File.ReadAllText(Folder + "painted.json")));
 
         /// <param name="party">The elements of the heroes. Each has the abilities of u01, for nothing.</param>
@@ -63,6 +70,8 @@ namespace Game.Effects.Tests
         private readonly bool _isRested;
 
         public static GameConfig Config => Shipped.Value;
+        /// <summary>His shape and size in film 7 (ruling R105), measured by tools/motion/check.py.</summary>
+        public static FoeOutline GiantOfTheFilm => Film.Value;
         public static PaintedBook Book => Read.Value;
         public static string Folder => InRepo("client/Assets/Art/Effects/Resources/PaintedEffects/fire/");
 

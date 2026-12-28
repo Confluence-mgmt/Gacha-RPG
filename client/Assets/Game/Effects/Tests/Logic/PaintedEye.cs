@@ -47,6 +47,21 @@ namespace Game.Effects.Tests
             return all == 0 ? 0 : hidden / all;
         }
 
+        /// <summary>The same for the giant of the film, whose shape is known.</summary>
+        /// <param name="x">The middle of his feet in the field, like <paramref name="y"/>.</param>
+        public float Hides(float x, float y, FoeOutline shape, FieldLayout layout)
+        {
+            float all = 0, hidden = 0;
+            for (var i = 0; i < _before.Length; i++)
+            {
+                var (inX, inY) = _view.InField(((i % Side) + .5f) / Side * layout.Width, ((i / Side) + .5f) / Side * layout.FieldHeight);
+                if (shape.At(inX - x, inY - y) < .5f) continue;
+                all++;
+                if (_before[i] < .5f) hidden++;
+            }
+            return all == 0 ? 0 : hidden / all;
+        }
+
         /// <param name="view">How the camera shows the field.</param>
         public void Look(EffectShow show, FieldLayout layout, in FieldView view)
         {
