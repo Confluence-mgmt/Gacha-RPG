@@ -253,6 +253,30 @@ namespace Game.BattleOverlay.Tests
             Assert.Greater(seen, 20);
         }
 
+        /// <summary>The same for the ring of the next great blow, also when nobody chains anything.</summary>
+        [Test]
+        public void TheNameOfAnItemStaysOffTheRing([Values(0, 1, 2)] int glass)
+        {
+            var it = new Chained(Together(), glass, 3);
+            it.Desk.Until(() => it.Desk.Group("Next blow").On);
+            var ring = it.Desk.BoxOf("Next blow");
+            var seen = 0;
+            for (var i = 0; i < 60 * 8; i++)
+            {
+                if (i % 10 == 0) it.Fight.Press(new BattleInput(0, 3, 0, InputAction.Equip1 + i / 10 % 3));
+                var hero = it.Fight.PlaceSeen(it.Desk.Field, it.Fight.Figures[3]);
+                it.Fight.Gate.View = new FieldView(0, hero.X - ring.MiddleX, hero.HeadY - ring.Bottom - 10);
+                it.Desk.Picture();
+                if (!it.Desk.Group("Next blow").On) continue;
+                foreach (var name in it.Desk.Overlay.Sheet.Pieces().Where(p => p.Id.StartsWith("Used ", StringComparison.Ordinal)))
+                {
+                    seen++;
+                    foreach (var part in it.Desk.Overlay.Sheet.Pieces().Where(p => p.Id.StartsWith("Next blow", StringComparison.Ordinal))) Assert.IsNull(name.Box.Within(part.Box), "{0} {1} lies on {2} {3}", name.Id, name.Box, part.Id, part.Box);
+                }
+            }
+            Assert.Greater(seen, 20);
+        }
+
         /// <summary>A cut-in hides its place while the Arts strikes. It strikes when that goes, whole.</summary>
         [Test]
         public void ItWaitsForTheCutIn()
@@ -415,6 +439,7 @@ namespace Game.BattleOverlay.Tests
                 Assert.Less(it.Desk.Group("Chain/Words").Alpha, .1f, "the number is first");
                 it.Desk.Rest(.4f);
                 var (last, whole, broke) = (0, it.Apart, 0);
+                var high = it.Plate.Box.Height;
                 Assert.AreEqual(1, it.Desk.Group("Chain/Words").Alpha);
                 Assert.IsTrue(it.JointsHold);
                 for (; it.IsOn && last < 600; last++)
@@ -425,6 +450,7 @@ namespace Game.BattleOverlay.Tests
                     {
                         // A still of this moment shows one thing that goes, and no loose parts: all is on the plate, and nothing says that it still holds.
                         broke++;
+                        if (broke <= 10) Assert.AreEqual(high, it.Plate.Box.Height, 1, "it breaks at its full size, where all can see it");
                         Assert.AreEqual("x..", it.Chain, "the link it had is broken");
                         Assert.IsFalse(it.Desk.Group("Chain/Words")["/Most"].On, "what is over is no longer the most");
                         Assert.Less(it.Apart, 12, "they come loose, and do not fly");
@@ -539,6 +565,29 @@ namespace Game.BattleOverlay.Tests
                     Assert.AreNotEqual(red, piece.WordColor, piece.Id);
                     StringAssert.DoesNotEndWith("-" + red, piece.Picture, piece.Id);
                 }
+        }
+
+        /// <summary>When a full chain breaks, nothing says MAX any more: words and links tell the same.</summary>
+        [Test]
+        public void ABrokenChainIsNotTheMost()
+        {
+            var it = new Chained(Together());
+            for (var arts = 1; arts <= 4; arts++)
+            {
+                it.Taps(arts - 1);
+                it.Desk.Until(() => it.Hits.Count == arts);
+            }
+            var broke = 0;
+            for (var i = 0; i < 600 && it.IsOn; i++)
+            {
+                var words = it.Desk.Group("Chain/Words");
+                Assert.AreEqual((it.JointsHold, it.JointsHold), (words["/Most"].On, words["/Stamp"].On));
+                Assert.AreEqual(it.JointsHold ? "ooo" : "xxx", it.Chain);
+                it.LinksLieOnThePlate();
+                if (!it.JointsHold) broke++;
+                it.Desk.Picture();
+            }
+            Assert.Greater(broke, 15);
         }
 
         /// <summary>The frame is of the family of the Menu button beside it: all four corners of the kit's metal, and it stands on the same line.</summary>

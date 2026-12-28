@@ -8,11 +8,11 @@ const svg=(w,h,body)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" heig
 const ring=(m,shine)=>`<rect x="20" y="20" width="88" height="56" rx="28" fill="none" stroke="${DARK}" stroke-width="36"/><rect x="20" y="20" width="88" height="56" rx="28" fill="none" stroke="url(#m)" stroke-width="25"/>
 <rect x="30.5" y="30.5" width="67" height="35" rx="17.5" fill="none" stroke="url(#i)" stroke-width="4"/><path d="M20 30 Q28 13 48 13 H84" fill="none" stroke="#FFFFFF" stroke-opacity="${shine}" stroke-width="5" stroke-linecap="round"/>`;
 const defs=m=>`<defs>${metal('m',m)}<linearGradient id="i" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${m[3]}"/><stop offset="1" stop-color="${m[4]}"/></linearGradient>
-<clipPath id="l"><path d="M0 0H60L50 24L62 48L48 96H0Z"/></clipPath><clipPath id="r"><path d="M128 0H70L60 24L72 48L58 96H128Z"/></clipPath></defs>`;
+<clipPath id="l"><path d="M0 0H54L44 24L56 48L42 96H0Z"/></clipPath><clipPath id="r"><path d="M128 0H78L68 24L80 48L66 96H128Z"/></clipPath></defs>`;
 // The crystal of the ruins in the backdrops: a cut stone, violet to ice blue, in the hole of the link.
-const crystal=`<path d="M64 13L89 48L64 83L39 48Z" fill="${DARK}" stroke="${DARK}" stroke-width="9" stroke-linejoin="round"/><path d="M64 15V48H41Z" fill="#E9FBFF"/><path d="M64 15V48H87Z" fill="#7FE3FF"/><path d="M41 48H64V81Z" fill="#8F6BFF"/><path d="M87 48H64V81Z" fill="#5A34D6"/><path d="M64 27L74 48L64 66L54 48Z" fill="#C9F4FF" fill-opacity=".85"/><path d="M57 30L50 41" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>`;
+const crystal=`<g transform="translate(64 48) scale(.74 .86) translate(-64 -48)"><path d="M64 13L89 48L64 83L39 48Z" fill="${DARK}" stroke="${DARK}" stroke-width="9" stroke-linejoin="round"/><path d="M64 15V48H41Z" fill="#E9FBFF"/><path d="M64 15V48H87Z" fill="#7FE3FF"/><path d="M41 48H64V81Z" fill="#8F6BFF"/><path d="M87 48H64V81Z" fill="#5A34D6"/><path d="M64 27L74 48L64 66L54 48Z" fill="#C9F4FF" fill-opacity=".85"/><path d="M57 30L50 41" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/></g>`;
 const flat=(m,shine,stone='')=>svg(128,96,defs(m)+ring(m,shine)+stone);
-const open=m=>svg(128,96,defs(m)+`<g transform="rotate(-9 30 48) translate(1 4) scale(.94)" clip-path="url(#l)">${ring(m,.95)}</g><g transform="translate(7 2) rotate(9 98 48) scale(.94)" clip-path="url(#r)">${ring(m,.95)}</g>`);
+const open=m=>svg(128,96,defs(m)+`<g transform="rotate(-14 30 48) translate(0 4) scale(.94)" clip-path="url(#l)">${ring(m,.95)}</g><g transform="translate(7 2) rotate(14 98 48) scale(.94)" clip-path="url(#r)">${ring(m,.95)}</g>`);
 // On its edge: a short bar that joins two flat ones.
 const edge=m=>svg(64,40,`<defs>${metal('m',m)}</defs><rect x="2" y="2" width="60" height="36" rx="16" fill="${DARK}"/><rect x="7" y="8" width="50" height="24" rx="11" fill="url(#m)"/>`);
 // The light behind the frame: white, a color of the look tints it. Stretched to about five times as wide as high.

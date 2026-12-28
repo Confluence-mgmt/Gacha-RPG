@@ -30,12 +30,15 @@ namespace Game.BattleOverlay
         private const float MostLarger = 6, FrameStrikes = 5;
 
         // A chain seen from the side: one link flat, the next one on its edge.
-        private const float LinkWide = 64, LinkHigh = 48, LinkStep = 74, JointWide = 32, JointHigh = 20, LinksAfter = 22, Loose = 3, Falls = 4;
+        private const float LinkWide = 64, LinkHigh = 48, LinkStep = 74, JointWide = 32, JointHigh = 20, LinksAfter = 22, Loose = 3, Falls = 6;
         private const int MostPlaces = 5, MostMeasured = 50;
         private const string Closed = "chain_link", Hollow = "chain_link_off", Broken = "chain_link_open", Joint = "chain_joint", HollowJoint = "chain_joint_off";
 
         // The gold plate behind the word for the largest bonus.
         private const float StampHigh = 54, StampBeside = 28, StampAfter = 14;
+
+        /// <summary>So much of its going belongs to the break of the chain, at full size.</summary>
+        private const float Snaps = .5f;
 
         /// <summary>A cut-in that hides so much of its place: it waits until that is gone.</summary>
         private const float Hidden = .3f;
@@ -54,7 +57,7 @@ namespace Game.BattleOverlay
         private readonly FlowRules _rules;
         private Mark _flame = null!, _plate = null!, _stamp = null!, _most = null!, _number = null!, _titleMark = null!, _bonusMark = null!;
         private Box _place;
-        private string _bonusText = "", _frame = "", _mostFrame = "", _mostPlate = "", _darkPlate = "";
+        private string _bonusText = "", _frame = "", _mostFrame = "";
         private long _arts;
         private int _lit, _newest; // links that are closed, and the first of them that closes now
         private int _order, _shownOrder;
@@ -93,8 +96,7 @@ namespace Game.BattleOverlay
             _bonusMark.WordColor = "new";
             _bonusMost = 0;
             for (var i = 1; i <= Math.Min(Steps(), MostMeasured); i++) _bonusMost = Math.Max(_bonusMost, _width(Bonus(Math.Min(_rules.ArtsChainMaxBp, (long)i * _rules.ArtsChainStepBp)), _bonusMark.Role));
-            (_mostPlate, _darkPlate) = (Frame("pill", "chosen"), Frame("pill", "well"));
-            _stamp = _said.Picture("/Stamp", place, _darkPlate, "sign");
+            _stamp = _said.Picture("/Stamp", place, Frame("pill", "chosen"), "sign");
             _most = _said.Word("/Most", place, "button", "center", _mostText);
             _chain = sheet.Add("Chain/Links", place);
             for (var i = 0; i < MostPlaces; i++) _links[i] = _chain.Picture("/Link " + (i + 1), place, Hollow, "sign");
@@ -237,7 +239,8 @@ namespace Game.BattleOverlay
             Taken = Room(_place);
 
             float comes = Soft(_since / ComesSeconds), strikes = 1 - Soft(_age / StrikesSeconds), goes = Part((StaysSeconds - _age) / GoesSeconds);
-            var there = .4f + .6f * goes; // small rather than thin: its dark rim must hold to the end, as that of the numbers
+            // First it breaks where all can see it, then it goes. Small rather than thin: its dark rim must hold to the end, as that of the numbers.
+            var there = .4f + .6f * Part(goes / (1 - Snaps));
             float left = _place.MiddleX - _wide / 2, y = _place.MiddleY, size = _scale * there;
             float Across(float x) => _place.MiddleX + (x - _place.MiddleX) * size;
 
@@ -255,11 +258,7 @@ namespace Game.BattleOverlay
             _bonusMark.Box = new Box(saidX, saidY + BonusAt - BonusHigh / 2, _bonusWide, BonusHigh);
             _stamp.Box = new Box(_bonusMark.Box.Right + StampAfter, _bonusMark.Box.MiddleY - StampHigh / 2, _mostWide, StampHigh);
             _most.Box = _stamp.Box.Grown(-2);
-            // Before there is a MAX, its place is a dark one. When the chain is over it is no longer the most.
-            _most.On = _isMost && goes >= 1;
-            _stamp.On = goes >= 1;
-            _stamp.Picture = _isMost ? _mostPlate : _darkPlate;
-            _stamp.Alpha = _isMost ? 1 : .38f;
+            _stamp.On = _most.On = _isMost && goes >= 1; // when the chain is over it is no longer the most
             _count.Alpha = .75f + .25f * goes;
             _said.Alpha = Part(_since / ThereSeconds) * _count.Alpha;
 
@@ -270,7 +269,7 @@ namespace Game.BattleOverlay
             float wide = (_wide + 2 * (Beside + larger)) * size, high = (PlateHigh + 2 * larger) * size;
             _plate.Box = new Box(_place.MiddleX - wide / 2, y - high / 2, wide, high);
             _flame.Box = new Box(_plate.Box.X - GlowAside * size, _plate.Box.Y - GlowOver * size, wide + 2 * GlowAside * size, high + 2 * GlowOver * size);
-            Links(Across(words + _wordsWide - RowWide), y + RowAt * size, size, 1 - goes);
+            Links(Across(words + _wordsWide - RowWide), y + RowAt * size, size, Part((1 - goes) / Snaps));
 
             _age += seconds;
             _since += seconds;
