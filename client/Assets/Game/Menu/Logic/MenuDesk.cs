@@ -535,6 +535,12 @@ namespace Game.Menu
             else if (_plate.IsOpen) _plate.Change(MenuFrame.Title, e => (e.Text, e.Text2) = (null, null));
         }
 
+        /// <summary>Something that the frame and the pages show, and that is not of the player, is new.</summary>
+        public void Redraw()
+        {
+            if (!_over) PlayerChanged();
+        }
+
         private void PlayerChanged()
         {
             Frame();

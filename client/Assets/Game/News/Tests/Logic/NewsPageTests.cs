@@ -1,0 +1,258 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Game.Contracts;
+using Game.Menu;
+using Game.Menu.Tests;
+using Game.UiKit;
+using Game.UiKit.Tests;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+
+namespace Game.News.Tests
+{
+    /// <summary>Done when 4: a page with pictures out of our own look, read marks, and nothing in it that can carry foreign code or links.</summary>
+    public sealed class NewsPageTests
+    {
+        [Test]
+        public void WhatIsReadLosesItsMark()
+        {
+            var folder = NewsStand.NewFolder();
+            try
+            {
+                using (var stand = new NewsStand(folder: folder).Start())
+                {
+                    Assert.AreEqual("4", stand.Menu.Part("News").Mark);
+                    stand.Tap("News");
+                    CollectionAssert.AreEqual(new[] { "New", "New", "New", "New" }, new[] { "rope", "arena", "raid", "rooms" }.Select(id => stand.Menu.Part("News/" + id).Flag));
+                    Assert.AreEqual(("Siege Ropes", "Event", "14 d left"), (stand.Menu.Part("News/rope").Text, stand.Menu.Part("News/rope").Tag, stand.Menu.Part("News/rope").Text2));
+                    stand.Tap("News/rope");
+                    Assert.AreEqual("Win any stage that costs energy and get Rope Strands.\nTrade them at The Ropemakers.", stand.Menu.Part("Words").Text2);
+                    stand.Tap("Back");
+                    Assert.IsNull(stand.Menu.Part("News/rope").Flag);
+                    Assert.AreEqual("New", stand.Menu.Part("News/arena").Flag);
+                    stand.Tap("Back");
+                    Assert.AreEqual("3", stand.Menu.Part("News").Mark);
+                }
+                using var next = new NewsStand(folder: folder).Start();
+                Assert.AreEqual("3", next.Menu.Part("News").Mark, "it is remembered");
+                next.Tap("News");
+                Assert.IsTrue(next.Tap("Main"));
+                Assert.IsFalse(next.Menu.Has("Main"), "nothing is left to mark");
+                next.Tap("Back");
+                Assert.IsNull(next.Menu.Part("News").Mark);
+            }
+            finally { Directory.Delete(folder, true); }
+        }
+
+        /// <summary>To the place, or the reason why not. News without a place, and with one that this app does not have, have no button.</summary>
+        [Test]
+        public void OneButtonLeadsThere()
+        {
+            using var stand = new NewsStand();
+            stand.Server.News[2].Place = "https://example.com";
+            stand.Open();
+            stand.Start();
+            stand.Tap("News");
+            stand.Tap("News/rope");
+            stand.Tap("Main");
+            CollectionAssert.AreEqual(new[] { "Exploring" }, stand.Went);
+            stand.Tap("Back");
+            stand.Tap("News/arena");
+            Assert.AreEqual("off", stand.Menu.Part("Main").Tint);
+            stand.Tap("Main");
+            Assert.AreEqual("It opens at rank 10.", ((MessagePopUp)stand.Menu.Desk.PopUp!).Says);
+            stand.Tap("Close");
+            stand.Tap("Back");
+            foreach (var id in new[] { "raid", "rooms" })
+            {
+                stand.Tap("News/" + id);
+                Assert.IsFalse(stand.Menu.Has("Main"), id);
+                stand.Tap("Back");
+            }
+            Assert.AreEqual(1, stand.Went.Count);
+        }
+
+        /// <summary>A server that somebody else has taken over sends whatever he likes. The phone draws letters and its own pictures, and leads only to its own places.</summary>
+        [Test]
+        public void NothingForeignGetsIn()
+        {
+            using var stand = new NewsStand();
+            const string Bad = "<a href=\"https://example.com\">Tap</a> javascript:alert(1)";
+            stand.Server.News.Clear();
+            stand.Server.News.Add(stand.Server.One("bad", "https://example.com", "https://example.com/picture.png", "https://example.com", Bad, Bad));
+            stand.Start();
+            stand.Tap("News");
+            Assert.AreEqual(("Notice", "place"), (stand.Menu.Part("News/bad").Tag, stand.Menu.Part("News/bad").Art));
+            OnlyOurs();
+            stand.Tap("News/bad");
+            OnlyOurs();
+            Assert.AreEqual(Bad, stand.Menu.Part("Words").Text2, "letters, as they came");
+            Assert.IsFalse(stand.Menu.Has("Main"));
+            foreach (var piece in stand.Menu.Pieces.Where(p => p.Hit != null && p.Id != "Back")) Assert.IsTrue(Regex.IsMatch(piece.Id, "^(Story|Tabs/|Top/)"), piece.Id + " takes a tap");
+            stand.Tap("Story");
+            Assert.IsInstanceOf<StoryPage>(stand.Menu.Desk.Page, "the picture leads nowhere");
+
+            // How the letters are drawn: UiKit/KitArt.cs draws them without rich text. And no code of the news opens an address or loads anything.
+            StringAssert.Contains("text.richText = false", File.ReadAllText(Path.Combine(PaperMenu.Repo, "client/Assets/Game/UiKit/KitArt.cs")));
+            foreach (var file in Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Assets/Game/News"), "*.cs", SearchOption.AllDirectories).Where(f => !f.Contains("Tests")))
+                Assert.IsFalse(Regex.IsMatch(File.ReadAllText(file), "OpenURL|UnityWebRequest|HttpClient|WebView|Process\\.|Assembly\\.Load|AssetBundle"), file);
+
+            void OnlyOurs()
+            {
+                foreach (var piece in stand.Menu.Pieces.Where(p => p.Kind != PieceKind.Word)) Assert.IsFalse(piece.Picture.Contains("example"), piece.Id);
+            }
+        }
+
+        /// <summary>The words of the config and of the app are the same ones, and each picture is in the look.</summary>
+        [Test]
+        public void TheListsAreThoseOfTheConfig()
+        {
+            var row = JObject.Parse(Repo("config/schemas/news.schema.json"))["properties"]!["news"]!["items"]!["properties"]!;
+            string[] Words(string key) => row[key]!["enum"]!.Select(w => (string)w!).ToArray();
+            CollectionAssert.AreEquivalent(Words("picture"), Looks.Pictures.Keys);
+            CollectionAssert.AreEquivalent(Words("place"), Looks.Places.Keys);
+            foreach (var kind in Words("kind")) Assert.IsTrue(PaperMenu.Words.HasText(TextIds.Kind + kind), kind);
+            var pictures = Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Assets"), "*.png", SearchOption.AllDirectories).Where(f => f.Replace('\\', '/').Contains("Looks/Plain/Pictures/")).Select(Path.GetFileNameWithoutExtension).ToArray();
+            foreach (var (ground, who) in Looks.Pictures.Values)
+                foreach (var picture in who.Select(w => w.Art).Append(ground)) CollectionAssert.Contains(pictures, picture);
+        }
+
+        /// <summary>The news that are shipped: every name in them is known, and all of it fits on every glass.</summary>
+        [Test]
+        public void TheShippedNewsFit()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var stand = new NewsStand(glass);
+                var shipped = Ship(stand);
+                stand.Start();
+                stand.Tap("News");
+                Assert.AreEqual(shipped.Length, stand.Watch.Shown(stand.Menu.Desk).Count, "one names something that the strings do not have");
+                Fits(stand, name);
+                foreach (var one in shipped)
+                {
+                    stand.Menu.Desk.Go(new StoryPage(stand.Watch, stand.Watch.Shown(stand.Menu.Desk).Single(s => s.Info.Id == one.Id)));
+                    stand.Pass(800);
+                    Fits(stand, name + " " + one.Id);
+                    stand.Tap("Back");
+                }
+            }
+        }
+
+        [Test]
+        public void EveryWindowFits()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var stand = new NewsStand(glass);
+                stand.Open();
+                stand.Start();
+                Fits(stand, name + " Home");
+                stand.Open((Unlock[])Enum.GetValues(typeof(Unlock)));
+                stand.Again();
+                while (stand.Menu.Desk.PopUp != null)
+                {
+                    Fits(stand, name);
+                    stand.Tap("Close");
+                }
+            }
+        }
+
+        /// <summary>News about something that this app does not have yet: it cannot name it, so it leaves them out.</summary>
+        [Test]
+        public void NewsForANewerAppAreLeftOut()
+        {
+            using var stand = new NewsStand();
+            stand.Server.News[0].Text = "Get {name:item.not_there_yet}";
+            stand.Start();
+            Assert.AreEqual("3", stand.Menu.Part("News").Mark);
+            stand.Tap("News");
+            Assert.IsFalse(stand.Menu.Has("News/rope"));
+        }
+
+        [Test]
+        public void EmptyWaitingAndWithoutAnAnswer()
+        {
+            using var stand = new NewsStand();
+            var all = stand.Server.News.ToArray();
+            stand.Server.News.Clear();
+            stand.Start();
+            stand.Menu.Hold = true;
+            stand.Tap("News");
+            Assert.AreEqual(State.Loading, stand.Menu.Part("Coming 0").State);
+            Assert.IsFalse(stand.Menu.Has("Main"));
+            stand.Menu.Hold = false;
+            stand.Pass(300);
+            Assert.AreEqual("No news right now", stand.Menu.Part("None").Text);
+            stand.Tap("Back");
+            stand.Server.News.AddRange(all);
+            stand.Tap("News");
+            Assert.IsTrue(stand.Menu.Has("News/rope"));
+            stand.Tap("Back");
+            stand.Menu.Hold = true;
+            stand.Tap("News");
+            Assert.IsTrue(stand.Menu.Has("News/rope"), "what is known stands there at once");
+            stand.Menu.Hold = false;
+            stand.Tap("Back");
+            stand.Menu.Server.Offline = true;
+            stand.Tap("News");
+            Assert.IsInstanceOf<MessagePopUp>(stand.Menu.Desk.PopUp, "whoever asks for the page hears that there is no connection");
+            stand.Menu.Server.Offline = false;
+            stand.Tap("Yes");
+            Assert.IsNull(stand.Menu.Desk.PopUp);
+        }
+
+        /// <summary>For our own eyes: UiKit/Preview~/preview.mjs.</summary>
+        [Test]
+        public void PiecesForThePreview()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var stand = new NewsStand(glass);
+                Ship(stand);
+                var before = new[] { Unlock.Shop, Unlock.DailyMissions, Unlock.Arena, Unlock.Coop };
+                stand.Open(before);
+                stand.Start();
+                stand.Watch.Read(stand.Menu.Desk, "raid_2027_01");
+                stand.Pass(1000);
+                stand.Menu.WritePieces("News-home", name);
+                stand.Tap("News");
+                stand.Pass(1000);
+                stand.Menu.WritePieces("News", name);
+                stand.Tap("News/rope_2027_01");
+                stand.Pass(1000);
+                stand.Menu.WritePieces("News-story", name);
+                stand.Tap("Back");
+                stand.Tap("Back");
+                stand.Open(before.Append(Unlock.Guilds).Append(Unlock.WeeklyRaid).ToArray());
+                stand.Again();
+                stand.Pass(1000);
+                stand.Menu.WritePieces("News-opened", name);
+            }
+            Assert.IsNotEmpty(Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Build/pieces/Plain/News")));
+        }
+
+        /// <summary>The server has the news of config/news.json, the newest first.</summary>
+        private static Game.Config.NewsItem[] Ship(NewsStand stand)
+        {
+            var shipped = PaperMenu.Config.Tables.NewsItemTable.All.OrderByDescending(n => n.StartsAt).ThenBy(n => n.Id, StringComparer.Ordinal).ToArray();
+            stand.Server.News.Clear();
+            stand.Server.News.AddRange(shipped.Select(n => stand.Server.One(n.Id, n.Kind, n.Picture, n.Place, n.Title, n.Text)));
+            return shipped;
+        }
+
+        private static string Repo(string file) => File.ReadAllText(Path.Combine(PaperMenu.Repo, file));
+
+        private static void Fits(NewsStand stand, string where)
+        {
+            var out_ = stand.Menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Text != "" && !Fit(p)).Select(p => p.Id + " \"" + p.Text + "\"");
+            CollectionAssert.IsEmpty(out_, where);
+
+            bool Fit(Piece p) => !p.Lines || !p.Text.Contains('\n') ? Letters.Fit(p, stand.Menu.Look)
+                // Letters.Fit breaks at spaces only, so a line break counts as a whole line more.
+                : Letters.Fit(new Piece(p.Id, p.Kind, new Box(p.Box.X, p.Box.Y, p.Box.Width, p.Box.Height - p.Text.Count(c => c == '\n') * stand.Menu.Look.Role(p.Role).Size * 1.2f)) { Text = p.Text.Replace('\n', ' '), Role = p.Role, Lines = true }, stand.Menu.Look);
+        }
+    }
+}

@@ -108,6 +108,9 @@ namespace Game.Menu
 
         public static MenuPlace? Find(string id) => Known.TryGetValue(id, out var place) || StandIns.TryGetValue(id, out place) ? place : null;
 
+        /// <summary>The same, unless it is not there for this player.</summary>
+        public static MenuPlace? FindThere(string id) => Find(id) is { } place && place.IsThere?.Invoke() != false ? place : null;
+
         public static IEnumerable<MenuPlace> All => Known.Values.Concat(StandIns.Values.Where(s => !Known.ContainsKey(s.Id))).OrderBy(p => p.Id, StringComparer.Ordinal);
 
         /// <summary>From the order of their names: Unity does not promise who registers first.</summary>

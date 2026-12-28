@@ -1,0 +1,25 @@
+{
+  "$schema": "schemas/news.schema.json",
+  "news": [
+    {
+      "id": "rope_2027_01", "kind": "event", "startsAt": "2027-01-01T04:00:00Z", "endsAt": "2027-01-18T04:00:00Z", "picture": "siege", "place": "exploring",
+      "title": "{name:event.ev_rope_01}",
+      "text": "From 4 January to 18 January, 04:00 UTC, every stage you win that costs energy also gives you {name:item.rope_strand}s.\nTrade them for goods at {name:shop.sh_rope}. Their shop stays open until 25 January, 04:00 UTC."
+    },
+    {
+      "id": "arena_2027_01", "kind": "new", "startsAt": "2026-12-28T04:00:00Z", "endsAt": "2027-02-01T04:00:00Z", "picture": "champions", "place": "arena",
+      "title": "Test your team in the Arena",
+      "text": "The Arena opens for you at rank 10. There your team of four meets the teams of other players.\nYou can save up to five tries, and a new one comes every 30 minutes."
+    },
+    {
+      "id": "raid_2027_01", "kind": "new", "startsAt": "2026-12-28T04:00:00Z", "endsAt": "2027-02-01T04:00:00Z", "picture": "giant", "place": "raid",
+      "title": "Another raid boss each week",
+      "text": "The raid opens for you at rank 20, with one awakened unit. Every week another boss waits there.\nYour first three wins of a week bring the full reward."
+    },
+    {
+      "id": "rooms_2027_01", "kind": "new", "startsAt": "2026-12-28T04:00:00Z", "endsAt": "2027-02-01T04:00:00Z", "picture": "alliance", "place": "join",
+      "title": "Fight side by side",
+      "text": "Win stage 1-10 and you can open a room. Up to four players fight one boss together.\nOnly the host pays energy. If you do not win, the host gets it back."
+    }
+  ]
+}
