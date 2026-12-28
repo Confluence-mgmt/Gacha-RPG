@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 
 namespace Game.Motion.Tests
 {
-    /// <summary>Needs Unity: play mode. The real Battle scene with Kaeda's drawings. Where she goes is proven in BodyTests, without Unity.</summary>
+    /// <summary>Needs Unity: play mode. The real Battle scene with Kaeda's drawings. Where she goes is proven in BodyTests, without Unity. Her picture: BattleSceneTests.FightPicture.</summary>
     public sealed class MotionSceneTests
     {
         [SetUp]
@@ -51,20 +51,6 @@ namespace Game.Motion.Tests
                 var y = (body.transform.position.y - eye.transform.position.y + eye.orthographicSize) * 100;
                 Assert.AreEqual(Battle()!.Layout!.Height - shot.Y, y, .02f, "her feet are where BodyShow says");
             }
-        }
-
-        [UnityTest, Category(Captures.Category)]
-        public IEnumerator StrikingPicture() => Captures.Of("motion-u01", At);
-
-        private static IEnumerator At()
-        {
-            yield return Open();
-            var fight = Battle()!.Fight!;
-            var index = Array.FindIndex(fight.Figures.ToArray(), f => f.Id == "u01");
-            fight.SkipMoment();
-            for (var i = 0; i < 2000 && !(Motion()!.Show!.Of(index) is { } play && play.Seconds > .5); i++) fight.Pass(1f / 60);
-            Assert.IsNotNull(Motion()!.Show!.Of(index));
-            fight.Clock.Set(Hold.CutIn, true);
         }
 
         private static IEnumerator Open()

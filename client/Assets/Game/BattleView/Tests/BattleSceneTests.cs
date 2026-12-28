@@ -16,6 +16,11 @@ namespace Game.BattleView.Tests
     /// <summary>Needs Unity: play mode. The real Battle scene with the shipped config.</summary>
     public sealed class BattleSceneTests
     {
+        private static IFigureLooks? _ofTheApp;
+
+        [OneTimeSetUp]
+        public void KeepTheArt() => _ofTheApp ??= BattleLooks.Art;
+
         /// <summary>Before as well: when the app starts, Motion brings its own art.</summary>
         [SetUp, TearDown]
         public void NoArt() => BattleLooks.Art = null;
@@ -106,6 +111,7 @@ namespace Game.BattleView.Tests
         /// <summary>Opens the test fight and holds it at one moment.</summary>
         private static IEnumerator At(Func<Fight, bool> there)
         {
+            BattleLooks.Art = _ofTheApp; // the pictures show what the player sees
             var config = GameConfigText.LoadAsync();
             yield return Until(() => config.IsCompleted);
             var before = InBattle();
