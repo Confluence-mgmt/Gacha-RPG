@@ -42,8 +42,8 @@ A purchase that was paid at the kiosk arrives although the app is closed, and a 
 | `StoreNotices__` | |
 |---|---|
 | `ApplePort` | The port of the door. Empty: none, and what Apple says is heard only by the job. It must be another one than the game's |
-| `AppleAddress` | `127.0.0.1`. The program that has the certificate stands in front and passes only `/apple/notices` on |
-| `AppleNoticesPerSecond` | 50, for everybody together: behind that program all have one address. Whoever floods it delays Apple, which comes again after 1, 12, 24, 48 and 72 hours, and the job asks too. A limit for each address belongs into that program |
+| `AppleAddress` | `127.0.0.1`. The program that has the certificate stands in front. It passes `/apple/notices` and `/apple/logins` on and nothing else, with a limit for each caller: only there can one be told from another. Without the second one we never hear of logins that ended at Apple (`LinkEnding/README.md`) |
+| `AppleNoticesPerSecond` | 50 at each of the two paths, for everybody together: behind that program all have one address. Junk at `/apple/logins` holds up no notice of a purchase. Whoever floods `/apple/notices` itself delays Apple, which comes again after 1, 12, 24, 48 and 72 hours, and the job asks too |
 | `GoogleSubscription` | `projects/NAME/subscriptions/NAME`. Empty: nobody fetches them. The account is that of `StoreGoogle__Key` |
 | `CatchUpHours` | 6 |
 

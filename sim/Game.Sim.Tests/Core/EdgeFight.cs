@@ -56,6 +56,35 @@ namespace Game.Sim.Tests
             {
                 IsAtTheBorder = seen => seen.Hits.SequenceEqual(new long[] { 41_176, 1 }),
             },
+
+            // ---- Half of an odd health
+            new EdgeFight("gauge at half of an odd health", Kit.Config, Kit.Setup(new[] { Pays(1_001, 5_005), Pays(1_001, 5_000) }, Still with { MaxHealth = 1_000 }), 100, Skill(1, 0), Skill(1, 1))
+            {
+                // 500 of 1,001 is less than half, by half a point.
+                IsAtTheBorder = seen => seen.Health.SequenceEqual(new long[] { 500, 501 }) && seen.Gauge.SequenceEqual(new long[] { 0, 3_000 }),
+            },
+
+            // ---- A Continue after a loss by time, when everybody still stands
+            new EdgeFight("a Continue heals the survivors to the full", With(new FlowRules { TimeLimitTicks = 60, ContinueHealBp = SimInfo.FullBp }), Hurt(5_000, 10), 65, Skill(1, 0), Skill(1, 1), BattleInput.Continue(61, 0))
+            {
+                IsAtTheBorder = seen => seen.Defeats.SequenceEqual(new[] { 60 }) && seen.Health.SequenceEqual(new long[] { 1_001, 1_001 }) && seen.Heals.SequenceEqual(new long[] { 500, 1 }),
+            },
+            // To 500 of 1,001. Whoever has more keeps it.
+            new EdgeFight("a Continue heals the survivors to a share of their health", With(new FlowRules { TimeLimitTicks = 60, ContinueHealBp = 5_000 }), Hurt(5_015, 5_005, 5_000), 65, Skill(1, 0), Skill(1, 1), Skill(1, 2),
+                BattleInput.Continue(61, 0))
+            {
+                IsAtTheBorder = seen => seen.Defeats.SequenceEqual(new[] { 60 }) && seen.Health.SequenceEqual(new long[] { 500, 500, 501 }) && seen.Heals.SequenceEqual(new long[] { 1 }),
+            },
+
+            // ---- The skill at the start of a wave. The first use ends the first wave in tick 1, the second one the fight in tick 2.
+            new EdgeFight("the skill is ready in the first tick of a wave", With(new FlowRules { SkillsReadyAtWaveStart = true }), TwoWaves(Sweeper, Still), 5, Skill(1, 0), Skill(2, 0))
+            {
+                IsAtTheBorder = seen => seen.Is(BattleOutcome.Victory, 2),
+            },
+            new EdgeFight("the skill of a wave before is not ready", With(new FlowRules()), TwoWaves(Sweeper, Still), 65, Skill(1, 0), Skill(2, 0), Skill(60, 0), Skill(61, 0))
+            {
+                IsAtTheBorder = seen => seen.Is(BattleOutcome.Victory, 61),
+            },
         };
 
         /// <summary>Which fight it is: what it begins with, and every tap.</summary>
@@ -73,7 +102,7 @@ namespace Game.Sim.Tests
         public Seen Play()
         {
             Battle battle = Battle.Create(Config, Setup, 1);
-            var (defeats, links, hits) = (new List<int>(), new List<(int, long)>(), new List<long>());
+            var (defeats, links, hits, heals) = (new List<int>(), new List<(int, long)>(), new List<long>(), new List<long>());
             for (int tick = 1; tick <= Ticks; tick++)
             {
                 bool ran = battle.State.Outcome == BattleOutcome.Running;
@@ -83,18 +112,19 @@ namespace Game.Sim.Tests
                 if (battle.State.Outcome == BattleOutcome.Defeat) defeats.Add(tick);
                 links.AddRange(battle.Events.All(BattleEventType.ArtsChained).Select(e => (tick, e.Extra)));
                 hits.AddRange(battle.Events.All(BattleEventType.Hit).Select(e => e.Amount));
+                heals.AddRange(battle.Events.All(BattleEventType.Healed).Select(e => e.Amount));
             }
 
             UnitState[] mine = battle.State.Units.Take(battle.State.PlayerCount).ToArray();
-            return new Seen(battle.StateHash(), battle.State.Outcome, battle.State.Tick, defeats, links, hits, mine.Select(unit => unit.Health).ToArray(), mine.Select(unit => unit.Gauge.Milli).ToArray());
+            return new Seen(battle.StateHash(), battle.State.Outcome, battle.State.Tick, defeats, links, hits, heals, mine.Select(unit => unit.Health).ToArray(), mine.Select(unit => unit.Gauge.Milli).ToArray());
         }
 
-        public sealed record Seen(ulong Hash, BattleOutcome Outcome, int Tick, IReadOnlyList<int> Defeats, IReadOnlyList<(int Tick, long Bp)> Links, IReadOnlyList<long> Hits, long[] Health, long[] Gauge)
+        public sealed record Seen(ulong Hash, BattleOutcome Outcome, int Tick, IReadOnlyList<int> Defeats, IReadOnlyList<(int Tick, long Bp)> Links, IReadOnlyList<long> Hits, IReadOnlyList<long> Heals, long[] Health, long[] Gauge)
         {
             public bool Is(BattleOutcome outcome, int tick) => (Outcome, Tick) == (outcome, tick);
 
             public override string ToString() =>
-                $"{Outcome} in tick {Tick}, defeats [{string.Join(", ", Defeats)}], links [{string.Join(", ", Links)}], hits [{string.Join(", ", Hits)}], health [{string.Join(", ", Health)}], gauge [{string.Join(", ", Gauge)}]";
+                $"{Outcome} in tick {Tick}, defeats [{string.Join(", ", Defeats)}], links [{string.Join(", ", Links)}], hits [{string.Join(", ", Hits)}], heals [{string.Join(", ", Heals)}], health [{string.Join(", ", Health)}], gauge [{string.Join(", ", Gauge)}]";
         }
 
         // ---- Who fights
@@ -127,6 +157,12 @@ namespace Game.Sim.Tests
                 new ActionConfig { Id = 1, Slot = ActionSlot.Skill, CooldownTicks = 600, Effects = new[] { new EffectConfig { Id = 2, Kind = EffectKind.SpendHealth, Target = EffectTarget.Self, RateBp = bp, Basis = AmountBasis.TargetMaxHealth } } },
             },
         };
+
+        /// <summary>Units of 1,001 health that pay these shares of it, against one that does nothing.</summary>
+        private static BattleSetup Hurt(params long[] bp) => Kit.Setup(bp.Select(share => Pays(1_001, share)).ToArray(), Still);
+
+        /// <summary>Its skill hits everybody at once, is over in the same tick, and comes back after 60.</summary>
+        private static UnitConfig Sweeper => Still with { Actions = new[] { Kit.Action(ActionSlot.Skill) with { Area = Everybody, DurationTicks = 0, CooldownTicks = 60 } } };
 
         private static BattleSetup TwoWaves(UnitConfig player, UnitConfig enemy) => Kit.Setup(new[] { player }, enemy) with { Waves = new[] { Kit.Wave(enemy), Kit.Wave(enemy) } };
 
