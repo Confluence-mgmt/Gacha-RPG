@@ -8,7 +8,7 @@
 
 **Borrows:** The shared header, the kit and the preview
 
-**Owns:** `client/Assets/Game/Menu/`, `client/Assets/Game/MenuPages/`, `client/Assets/Game/UiKit/`, `client/Assets/Game/AutoSettings/`, `client/Assets/Game/ArenaScreens/`, `scripts/check.d/50-client.sh`, `scripts/check.d/times.txt`, `scripts/tests/test_check_parts.py`
+**Owns:** `client/Assets/Game/Menu/`, `client/Assets/Game/MenuPages/`, `client/Assets/Game/UiKit/`, `client/Assets/Game/AutoSettings/`, `client/Assets/Game/ArenaScreens/`
 
 **Stays out of:** the server, painted art, the Unity picture list
 
@@ -21,12 +21,11 @@
 4. The badge of the Menu tab stands clear
 5. A saved Auto rule that a newer config forbids can still be replaced; adding a rule while another phone fills the fifth place; "Reset all" keeps the line about the Arena defence → `AutoSettingsTests`
 6. The preview finds `edge_top` and `edge_foot` in `MoneyShop/Resources`
-7. `LargeTextTests` and `ShapeTests` run in a part of the check that has room, with nothing left out → `test_check_parts.py`
+7. (went to T-209)
 8. Noticed: two lines both keeping the strip they share (`Larger.OneUnderTheOther`), `WordRoom` ignoring the text size
 9. Two fresh blind judges on Options, Help, Licences (list and one text), Auto settings and the ranking: at least 12 of 14, or only painted art missing (R106)
 10. The ranking read anew far down (14 pages and more) leaves nobody out when a player moves meanwhile: today 9 of 100 lists miss somebody → `RankingListTests.NobodyIsLostFarDown`
 11. The seven breaks the review of T-200 found unnoticed have a test (digits while scrolling first)
-12. A test holds the 15 minutes of each part and the read-only rights of the check to their exact values; `client-3` (551 s once) has room, and `times.txt` holds measured seconds of three runs with the new cut → `test_check_parts.py`
 
 **Must-hold:** 1, 2, 9, 10
 

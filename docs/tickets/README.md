@@ -214,3 +214,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-206 | The menus, second look | serial | T-189, T-192, T-195, T-200, T-205 | todo |
 | T-207 | Two players fight together, and the test is sure of it | parallel | T-191 | in flight |
 | T-208 | The Arts Chain, second look | serial | T-198 | in flight |
+| T-209 | The app's check has room again | parallel | T-205 | in flight |
