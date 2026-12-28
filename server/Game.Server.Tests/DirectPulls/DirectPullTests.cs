@@ -336,6 +336,72 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
         Same(before, Assert.Single(await WaitingAsync(buyer)));
     }
 
+    /// <summary>T-144: one hero, 90 pulls at the most. His line is rolled for money like for crystals, and only he ends the count.</summary>
+    [Fact]
+    public async Task TheHeroOfABanner()
+    {
+        await using var shop = await HeroShopAsync("2999-01-01T04:00:00Z");
+        using var buyer = await shop.BuyerAsync();
+        var page = (await buyer.Player.Phone.PageAsync(HeroSamples.Id)).Info;
+        Assert.Equal((90L, (89 * 199L) + 1999), (page.Direct!.WorstCasePulls, page.Direct.WorstCaseCents));
+        await ExecuteAsync(shop.Server.Database, "INSERT INTO summon_counters VALUES (@me, 0, 'limited_units', 88, true, 88)", ("me", buyer.Id));
+        shop.Server.Knobs().Dice = SummonSamples.Unlucky;
+        await BuyAsync(shop, buyer, HeroSamples.Id, _ => { });
+        await BuyAsync(shop, buyer, HeroSamples.Id, _ => { });
+        var results = (await WaitingAsync(buyer)).Select(one => $"{SummonContent.Show(one.Result.Pulls)}, {SummonContent.Show(one.Result.Counters)}").ToArray();
+        Assert.Equal("since 89, sure True, pulls 89", results[0][(results[0].IndexOf(',', StringComparison.Ordinal) + 2)..]);
+        Assert.Equal($"{HeroSamples.Hero} Star5!, since 0, sure False, pulls 90", results[1]);
+    }
+
+    /// <summary>T-144: a hero joins the standard banner on a day, without a new config. When the money was paid decides which one it is.</summary>
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    public async Task AHeroJoinsWhileSomebodyPays(int seconds, bool late)
+    {
+        await using var shop = await HeroShopAsync($"{_shop.Now.AddDays(300):yyyy-MM-dd}T04:00:00Z");
+        var day = Moment.Read($"{_shop.Now.AddDays(300):yyyy-MM-dd}T04:00:00Z");
+        shop.Now = day.AddMinutes(-10);
+        using var buyer = await shop.BuyerAsync();
+        var seen = (await buyer.Player.Phone.PageAsync("std_a")).Info.Version;
+        // The luckiest numbers: the best tier, and of it the hero, if he were there.
+        shop.Server.Knobs().Dice = SummonSamples.InTurn(0, 0, 0);
+        var receipt = await BuyAsync(shop, buyer, "std_a", proof =>
+        {
+            shop.Google.Now(proof, one => one with { PaidAt = day.AddSeconds(seconds) });
+            shop.Now = day.AddDays(2);
+        });
+        Assert.NotEqual(seen, (await buyer.Player.Phone.PageAsync("std_a")).Info.Version);
+        Assert.Equal(late ? 5 : 0, receipt.Crystals);
+        if (late) Assert.Equal(0, await CountAsync(buyer, "pulls"));
+        else Assert.Equal($"u5 {seen}", await TextAsync(buyer, "SELECT result || ' ' || banner_version FROM pulls WHERE player_id = @me"));
+    }
+
+    /// <summary>The limited banner of T-144 and a standard one, both open, with the two offers of /config.</summary>
+    private async Task<PurchaseServer> HeroShopAsync(string standardFrom)
+    {
+        var files = HeroSamples.Files(standardFrom);
+        var (banners, money) = (ConfigLoader.Parse(files, "banners"), ConfigLoader.Parse(TestConfig.Shipped, "money"));
+        banners["banners"] = new JArray(banners["banners"]!.Where(row => (string?)row["id"] is HeroSamples.Id or "std_a")); // the others have other prices
+        var standard = banners["banners"]!.Single(row => (string?)row["id"] == "std_a");
+        (standard["crystalsSingle"], standard["crystalsMulti"]) = (5, 50);
+        money["offers"] = new JArray(money["offers"]!.Where(offer => (string?)offer["kind"] == "direct_pull"));
+        var shop = await PurchaseServer.OwnAsync(_postgres, null, SummonContent.Setting(files.With("banners", banners.ToString()).With("money", money.ToString())));
+        shop.Server.Knobs().Terms[HeroSamples.Id] = new(null, null, null);
+        return shop;
+    }
+
+    /// <param name="paid">What happens between the payment and the news of it.</param>
+    private static async Task<PurchaseReceipt> BuyAsync(PurchaseServer shop, Buyer buyer, string banner, Action<string> paid)
+    {
+        var started = await buyer.Purchases.StartPurchase(await buyer.RequestAsync("pull_1", banner: banner));
+        var proof = shop.Google.Sell("pull_1", started.PurchaseId, shop.Now);
+        paid(proof);
+        shop.Now += TimeSpan.FromSeconds(1);
+        return await buyer.DeliverAsync(proof);
+    }
+
     /// <summary>The page was for one multi pull. Nobody was shown a second one, so it comes as its price.</summary>
     [Fact]
     public async Task OfSeveralPiecesOneIsRolled()

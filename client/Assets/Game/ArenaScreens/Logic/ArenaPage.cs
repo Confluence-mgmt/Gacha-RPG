@@ -220,6 +220,10 @@ namespace Game.ArenaScreens
             if (row >= info.Opponents.Length || _asks) return;
             if (info.Refused == null) Desk.Go(new ArenaTeamPage(info.Opponents[row]));
             else if (info.Refused == ArenaErrorCodes.FightOpen) Desk.Open(new OpenFightPopUp());
+            // The team page does not open now, and a name can be a bad one all the same: so the reason stands in the window about him.
+            else if (ArenaPlaces.ReportOf(Desk, info.Opponents[row], info.Opponents[row].Id, () => Desk.Load(this)) is { } report && Desk.Words.HasText(Menu.TextIds.Refused + info.Refused))
+                report.Open(Desk.Words.Text(Menu.TextIds.Refused + info.Refused), info.Refused == ArenaErrorCodes.NoDefense
+                    ? new (string, string, string, Action)[] { ("Defend", Desk.Words.Text(TextIds.Defense), "main-button", () => Defend(info)) } : Array.Empty<(string, string, string, Action)>());
             else if (info.Refused == ArenaErrorCodes.NoDefense) Defend(info);
             else Desk.Say(info.Refused);
         }

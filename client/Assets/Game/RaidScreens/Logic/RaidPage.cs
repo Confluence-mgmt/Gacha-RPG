@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Menu;
+using Game.MenuPages;
 using Game.RoomScreens;
 using Game.UiKit;
 using Game.Units;
@@ -88,7 +89,7 @@ namespace Game.RaidScreens
 
             yield return Make.Part("Mine", "list-row", "bottom", First.X, 1577, First.Width, 114, e =>
             {
-                (e.Form, e.Tint) = ("button", "title");
+                (e.Form, e.Tint) = ("still", "title");
                 if (ranking == null) (e.Text, e.State) = ("", State.Loading);
                 else Fill(e, ranking.Me);
             });
@@ -124,12 +125,12 @@ namespace Game.RaidScreens
 
         private Element Row(int index)
         {
-            var e = new Element { Part = "list-row", Form = "button" }; // it only shows
-            var ranking = Now;
+            var e = new Element { Part = "list-row", Form = "still" }; // it only shows
             if (_who != "me")
             {
-                var places = _who == "top" ? ranking?.Top : ranking?.Friends;
-                if (places != null && index < places.Length) Fill(e, places[index]);
+                if (!(At(index) is { } place)) return e;
+                if (place.Name != "" && !place.IsMe) e.Form = "";
+                Fill(e, place);
                 return e;
             }
             var week = Desk.Words.Text(index == 0 ? TextIds.ThisWeek : TextIds.LastWeek);
@@ -140,6 +141,21 @@ namespace Game.RaidScreens
                 (e.Icon, e.Text, e.Text2) = ("clock", week, his.Me == null ? Desk.Words.Text(TextIds.NoPlace) : Desk.Words.Text(TextIds.Place, ("place", Written.Number(his.Me.Place))));
             }
             return e;
+        }
+
+        /// <summary>Who stands in this row. Null: nobody, or it is the own week.</summary>
+        private WeeklyRaidPlace? At(int index)
+        {
+            var places = _who == "top" ? Now?.Top : _who == "friends" ? Now?.Friends : null;
+            return places != null && index < places.Length ? places[index] : null;
+        }
+
+        /// <summary>A name can be reported. About somebody without one there is nothing more to see than the row says.</summary>
+        private void Look(int index)
+        {
+            if (!(At(index) is { Name: { Length: > 0 }, IsMe: false } place)) return;
+            var line = Desk.Words.Text(TextIds.Place, ("place", Written.Number(place.Place)));
+            new NameReport(Desk, NamePlace.WeeklyRaid, Guid.Empty, place.Name, place.Tag, () => Desk.Load(this)).Open(line);
         }
 
         private void Fill(Element e, WeeklyRaidPlace? place)
@@ -169,6 +185,7 @@ namespace Game.RaidScreens
         {
             if (id.StartsWith(By, StringComparison.Ordinal)) Turn(id == By + "wins" ? WeeklyRaidRankingBy.Wins : WeeklyRaidRankingBy.Damage, _who);
             else if (id.StartsWith(Who, StringComparison.Ordinal)) Turn(_by, id.Substring(Who.Length));
+            else if (_list.IndexOf(id) is { } index) Look(index);
             else if (id == "Cores") Desk.Go(UnitPlaces.Evolve);
             else if (_info == null)
             {

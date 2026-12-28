@@ -16,7 +16,9 @@ One list for the one review before launch (spec, Phase 9). Whoever finds a quest
 | May we use the numbers of the FIDE rating table? | Only the numbers, no text | T-057 |
 | Final names, terms, privacy text, patents | Working names in the strings file | spec, Phase 9 |
 | May players from 13 to 15 buy anything with real money without a parent? | No purchase under 16 | T-062, R46 |
-| Is "delete at once, or after 14 days with a way back" fine for Apple, Google and GDPR 12(3)? | Built that way | T-062, R46 |
+| Is "delete at once, or after 14 days with a way back" fine for Apple, Google and GDPR 12(3)? While a login at Apple or Google is linked, or was taken off and is still kept, there is no "at once", only the 14 days: whoever holds the phone may be a thief | Built that way. A deletion at once is then a case for support | T-062, R46, T-118, R94 |
+| Apple tells us that a player stopped using their Apple login for the game (`consent-revoked`). Its technical note TN3194 speaks of deleting the player's data then. May we keep the game account? | It stays, and the login is kept 14 days as a way back. Only the player deletes the account | T-118, R93 |
+| May we store when a player last signed in with Apple or Google? | Yes, only the last time. It shows which of two messages about the login is the newer one. It is in the export and goes with the account | T-118 |
 | May the guest account be made before the age question is asked? | Yes today, with nothing personal in it | T-062 |
 | How is a wrong or outgrown age band corrected, and which proof may support ask for? | Only support can do it | T-062 |
 | May we sell crystals in a country where paid pulls are closed? | Yes, they cannot be used for pulls there | T-062 |
@@ -38,6 +40,7 @@ One list for the one review before launch (spec, Phase 9). Whoever finds a quest
 | A player who chose a name counts as a child later. May the name stay stored? | No player sees it any more, not even its owner. It stays until the account is deleted or support takes it away: until then support still sees it, and the export of the account contains it | T-164 |
 | Players can report the name of another player. Must the file with the data of the reported one say that somebody reported it, when that can lead to whoever did? | The file says in general that it leaves such reports out. The one who reported finds the own reports in theirs, without the name of the other | T-174 |
 | How long may we keep a report about a name after support has closed it? | 90 days, or until one of the two accounts is deleted. An open one stays until support has looked at it | T-174 |
+| For support we keep on which days a login at Apple or Google was linked, taken off and came back, without the user number there, until the account is deleted. The export names the logins but leaves the days out, because support asks for them to tell the owner from a thief. May we leave them out, and may we keep them so long? | Built that way, and the export says why | T-168 |
 | Apps made with Unity may send Unity some data about the phone by themselves. What must the privacy text say about it? | Reports to Unity we find are switched off where that is possible (T-008) | T-006 |
 
 

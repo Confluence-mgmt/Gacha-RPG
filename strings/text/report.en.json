@@ -1,0 +1,13 @@
+{
+  "report.button": "Report name",
+  "report.title": "Report this name?",
+  "report.ask": "{player}\nOur team will look at it. The player does not learn who told us.",
+  "report.yes": "Report",
+  "report.thanks": "Thank you",
+  "report.thanks_about": "Our team will look at this name.",
+  "report.seat": "{seat}P in this room",
+  "report.gone": "Nobody has this name here any more. You see now how it is.",
+  "refused.name_reports_no_name": "This player has not chosen a name. There is nothing to report.",
+  "refused.name_reports_self": "This is your own name. You can change it on your player page.",
+  "refused.name_reports_too_many": "You have reported many names today. Thank you. Tomorrow you can report more."
+}

@@ -48,6 +48,7 @@ namespace Game.Config
             builder.Append(One<BossRules>(files, "bosses", "rules"));
             builder.Append(Rows<Boss>(files, "bosses", "bosses"));
             builder.Append(Rows<Banner>(files, "banners", "banners"));
+            builder.Append(OneIfThere<BannerRules>(files, "banners", "rules"));
             builder.Append(Rows<Drop>(files, "drops", "drops"));
             builder.Append(OneIfThere<DropRules>(files, "drops", "rules"));
             builder.Append(Rows<Material>(files, "growth", "materials"));

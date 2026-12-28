@@ -30,7 +30,8 @@ internal sealed class AdminHost(
         th, td { text-align: left; padding: .35rem .75rem .35rem 0; border-bottom: 1px solid #8884; vertical-align: top; overflow-wrap: anywhere; }
         th { white-space: nowrap; }
         input, select, button { font: inherit; padding: .4rem .6rem; min-height: 2.75rem; }
-        input[type=radio] { min-height: 0; }
+        select { max-width: 100%; }
+        input[type=radio], input[type=checkbox] { min-height: 0; }
         input.wide { width: 100%; max-width: 30rem; box-sizing: border-box; }
         fieldset { border: 1px solid #8888; margin: 1rem 0; }
         .box { border: 2px solid #8888; padding: .75rem 1rem; margin: 1rem 0; }

@@ -60,12 +60,23 @@ namespace Game.Sim
             effect.Kind == EffectKind.StatBuff && effect.OnlyIf is { } condition && AsksAboutEnemy(condition.Kind)
             && effect.Target != EffectTarget.HitTarget && effect.Target != EffectTarget.AllEnemies;
 
-        /// <summary>For one who has fallen every answer about himself is no.</summary>
-        public static bool HoldsFor(EffectCondition condition, UnitState own) => own.Targetable && condition.Kind switch
+        /// <summary>
+        /// How much a buff with MostAtHealthBp is worth now. Rounded down twice, so it never reaches RateBp too early. For one who has fallen: nothing, as every
+        /// answer about himself is no.
+        /// </summary>
+        public static long Grown(UnitState giver, EffectConfig effect)
         {
-            ConditionKind.OwnHealthAtLeast => !IsUnder(own, condition.ShareBp),
-            ConditionKind.OwnHealthUnder => IsUnder(own, condition.ShareBp),
-            ConditionKind.NoAilment => !own.Status.HasAilment,
+            if (!giver.Targetable) return 0;
+            long missingBp = (giver.MaxHealth - giver.Health) * SimInfo.FullBp / giver.MaxHealth, span = SimInfo.FullBp - effect.MostAtHealthBp;
+            return missingBp >= span ? effect.RateBp : effect.RateBp * missingBp / span;
+        }
+
+        /// <summary>For one who has fallen the answers about his health and ailments are no. What his action did is done: hits of one tick are simultaneous.</summary>
+        public static bool HoldsFor(EffectCondition condition, UnitState own) => condition.Kind switch
+        {
+            ConditionKind.OwnHealthAtLeast => own.Targetable && !IsUnder(own, condition.ShareBp),
+            ConditionKind.OwnHealthUnder => own.Targetable && IsUnder(own, condition.ShareBp),
+            ConditionKind.NoAilment => own.Targetable && !own.Status.HasAilment,
             ConditionKind.Critical => own.Action.WasCritical,
             ConditionKind.FirstUse => own.Action.FirstUse(own.Action.Slot, own.Action.InStance) is var first && (first == 0 || first == own.Action.Serial),
             _ => false,

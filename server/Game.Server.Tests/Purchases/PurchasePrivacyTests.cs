@@ -79,7 +79,7 @@ public sealed class PurchasePrivacyTests(PurchaseServer shop, PostgresFixture po
         var database = await postgres.NewDatabaseAsync();
         await using var source = Database.OpenForMigrations(database);
         Migrator.Run(source);
-        Assert.Equal(2, await ExecuteAsync(database, "DROP TABLE direct_pulls, purchase_closings, purchase_payments, purchase_starts; DELETE FROM schemaversions WHERE scriptname LIKE '%0026_purchases.sql' OR scriptname LIKE '%0039_direct_pulls.sql'"));
+        Assert.Equal(2, await ExecuteAsync(database, "DROP TABLE direct_pulls, purchase_closings, purchase_payments, purchase_starts CASCADE; DELETE FROM schemaversions WHERE scriptname LIKE '%0026_purchases.sql' OR scriptname LIKE '%0039_direct_pulls.sql'"));
         Assert.Equal(2, await ScalarAsync<long>(database, "SELECT count(*) FROM schemaversions WHERE scriptname LIKE '%0027_account_choice.sql' OR scriptname LIKE '%0028_way_back.sql'"));
         Migrator.Run(source);
         Assert.Equal(0, await ScalarAsync<long>(database, "SELECT count(*) FROM purchase_payments"));

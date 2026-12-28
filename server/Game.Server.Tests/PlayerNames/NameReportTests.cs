@@ -361,6 +361,34 @@ public sealed class NameReportTests(PostgresFixture postgres)
         Assert.Empty((await annPhone.Service<IGuildService>().GetGuild()).Guild!.Asking);
         await NotFoundAsync(annPhone, NamePlace.Guild, asking.Id, asking.Tag, asking.Name);
 
+        // Asked, and was in another guild until a moment ago: the page hides that until the wait is over.
+        await ExecuteAsync(database, "DELETE FROM guild_members WHERE player_id = @me; DELETE FROM guild_requests; INSERT INTO guild_requests (id, guild_id, player_id, asked_at, hidden, taken) VALUES (@id, @guild, @me, now(), false, false)",
+            ("me", cid.Id), ("id", asking.Id), ("guild", guild.Info.Id));
+        await ItIsShownAsync(true, "SELECT 1", asking.Id, page => page.Asking.Select(one => one.Id));
+        await ItIsShownAsync(false, "INSERT INTO guild_members (player_id, left_at) VALUES (@cid, now())", asking.Id, page => page.Asking.Select(one => one.Id));
+        await ItIsShownAsync(true, "UPDATE guild_members SET left_at = now() - interval '30 days' WHERE player_id = @cid", asking.Id, page => page.Asking.Select(one => one.Id));
+        // Declined, or taken back.
+        await ItIsShownAsync(false, "UPDATE guild_requests SET hidden = true", asking.Id, page => page.Asking.Select(one => one.Id));
+        await ItIsShownAsync(false, "UPDATE guild_requests SET hidden = false, taken = true", asking.Id, page => page.Asking.Select(one => one.Id));
+
+        // Invited: the guild sees it also when the player does not (it must not notice), and no plain member does. Until it runs out.
+        var invitation = await ScalarAsync<Guid>(database, "DELETE FROM guild_requests; INSERT INTO guild_invites (guild_id, to_id, by_id, invited_at, hidden, dead) VALUES (@guild, @to, @by, now(), false, false) RETURNING id",
+            ("guild", guild.Info.Id), ("to", cid.Id), ("by", ann.Id));
+        await ItIsShownAsync(true, "SELECT 1", invitation, page => page.Invited.Select(one => one.Id));
+        Assert.Empty((await bobPhone.Service<IGuildService>().GetGuild()).Guild!.Invited);
+        await NotFoundAsync(bobPhone, NamePlace.Guild, invitation, cid.Tag, "Cidonia");
+        await ItIsShownAsync(true, "UPDATE guild_invites SET hidden = true", invitation, page => page.Invited.Select(one => one.Id));
+        await ItIsShownAsync(false, "UPDATE guild_invites SET invited_at = now() - interval '60 days'", invitation, page => page.Invited.Select(one => one.Id));
+
+        // Whatever the page of the leader shows can be reported, and nothing else.
+        async Task ItIsShownAsync(bool isShown, string change, Guid entry, Func<GuildPage, IEnumerable<Guid>> list)
+        {
+            await ExecuteAsync(database, change, ("cid", cid.Id));
+            Assert.Equal(isShown, list((await annPhone.Service<IGuildService>().GetGuild()).Guild!).Contains(entry));
+            if (isShown) await annPhone.ReportAsync(NamePlace.Guild, entry, cid.Tag, "Cidonia");
+            else await NotFoundAsync(annPhone, NamePlace.Guild, entry, cid.Tag, "Cidonia");
+        }
+
         // Somebody who can be in no guild any more is not on the page, and sees none.
         var member = guild.Members.Single(one => !one.IsMe);
         await annPhone.ReportAsync(NamePlace.Guild, member.Id, member.Tag, member.Name);
@@ -395,15 +423,33 @@ public sealed class NameReportTests(PostgresFixture postgres)
         await phone.ReportAsync(NamePlace.WeeklyRaid, Guid.Empty, blocked.Tag, "Blocked");
     }
 
+    /// <summary>There are two rankings, by wins and by damage. Whoever stands in one of them alone is found too.</summary>
+    [Fact]
+    public async Task BothRankingsAreSearched()
+    {
+        await using var server = await RaidServer.StartAsync(postgres);
+        var me = await server.PlayerAsync(connected: false);
+        using var phone = server.Rooms.Server.Connect(me.Account.Token);
+        foreach (var (name, damage, wins, by) in new[] { ("Strongbert", 700L, 0, WeeklyRaidRankingBy.Damage), ("Winbert", 0L, 1, WeeklyRaidRankingBy.Wins) })
+        {
+            var player = await server.PlayerAsync(connected: false);
+            await server.Rooms.Server.NameAsync(player.Account, name);
+            await RaidRankingTests.WeekAsync(server, player, damage, wins);
+            foreach (var ranking in Enum.GetValues<WeeklyRaidRankingBy>())
+                Assert.Equal(ranking == by, (await phone.Service<IWeeklyRaidService>().GetWeeklyRaidRanking(new() { By = ranking })).Top.Any(one => one.Name == name));
+            await phone.ReportAsync(NamePlace.WeeklyRaid, Guid.Empty, player.Tag, name);
+        }
+    }
+
     /// <summary>A child reports like everybody else, and so does somebody who has not said the age. Also while names are switched off and during maintenance.</summary>
     [Fact]
     public async Task ChildrenMayReportAndNothingClosesIt()
     {
         await using var world = await World.StartAsync(postgres);
         var bert = await world.PlayerAsync(Rude);
-        await world.Browser.SwitchOffAsync("feature:PlayerNames", "No names today");
+        Assert.Equal(HttpStatusCode.Redirect, (await world.Browser.SwitchOffAsync("feature:PlayerNames", "No names today")).Status);
         foreach (var band in new AgeBand?[] { null, AgeBand.Child, AgeBand.YoungTeen }) await world.ReportAsync(await world.PlayerAsync(band: band), bert, Rude);
-        await world.Browser.SwitchOffAsync("all", "Closed");
+        Assert.Equal(HttpStatusCode.Redirect, (await world.Browser.SwitchOffAsync("all:", "Closed")).Status);
         await world.ReportAsync(await world.PlayerAsync(), bert, Rude);
         Assert.Equal(4L, await world.CountAsync("done_at IS NULL"));
         Assert.Equal(Rude, (await bert.Phone.MyNameAsync()).Name); // however many: nothing happens by itself
@@ -443,7 +489,7 @@ public sealed class NameReportTests(PostgresFixture postgres)
         Assert.Equal(HttpStatusCode.Redirect, (await world.PressAsync("Oldbert", "close")).Status);
         Assert.Equal((NameBook.None, "Finebert", "Newbert"), ((await rude.Phone.MyNameAsync()).Name, (await fine.Phone.MyNameAsync()).Name, (await changed.Phone.MyNameAsync()).Name));
         Assert.Contains("No open report", await world.DeskAsync());
-        Assert.Equal("Finebert fine, Nastybert taken, Oldbert fine", await ScalarAsync<string>(world.Database, "SELECT string_agg(DISTINCT name || ' ' || result, ', ' ORDER BY name || ' ' || result) FROM name_reports"));
+        Assert.Equal("Finebert fine, Nastybert taken, Oldbert changed", await ScalarAsync<string>(world.Database, "SELECT string_agg(DISTINCT name || ' ' || result, ', ' ORDER BY name || ' ' || result) FROM name_reports"));
         Assert.Equal(["name.reset true", "name.close true", "name.close true"], await world.Server.LogAsync(line));
 
         // Whoever was reported finds nothing of the others in the log either, which is in the file of the player.
@@ -456,6 +502,214 @@ public sealed class NameReportTests(PostgresFixture postgres)
         foreach (var by in new[] { one, two, three }) Assert.Contains(by.Id.ToString(), about);
         Assert.Contains("the name was taken away", about);
         Assert.Contains(fine.Id.ToString(), (await world.Browser.FindAsync(one.Id.ToString())).Text);
+    }
+
+    /// <summary>
+    /// A crowd reports 101 harmless names, two players each, and one player a bad one. It was reported last, and is still on the page as soon as
+    /// it has waited the longest of those that do not fit. The page says how many there are.
+    /// </summary>
+    [Fact]
+    public async Task NothingIsPushedAway()
+    {
+        await using var world = await World.StartAsync(postgres);
+        var (one, two, bert) = (await world.PlayerAsync(), await world.PlayerAsync(), await world.PlayerAsync(Rude));
+        // Reported long ago by one, and then come the harmless ones, each of them newer and louder.
+        await world.ReportAsync(one, bert, Rude);
+        await world.CrowdAsync(101, one, two);
+        var page = await world.DeskAsync();
+        var rows = Rows(page);
+        Assert.Equal(100, rows.Length);
+        Assert.Equal((Rude, "1"), (rows[50][1], rows[50][4]));
+        Assert.All(rows.Take(50), row => Assert.Equal("2", row[4]));
+        Assert.Equal(100, rows.Select(row => row[1]).Distinct().Count());
+        Assert.Contains("1 to 100 of 102 names", page);
+        // The oldest of the crowd are behind it, in turn, and none stands there twice.
+        Assert.Equal(Enumerable.Range(1, 50).Select(i => $"Kind {i}"), rows.Take(50).Select(row => row[1]));
+        Assert.Equal(Enumerable.Range(51, 49).Select(i => $"Kind {i}"), rows.Skip(51).Select(row => row[1]));
+
+        // One that is loud stays at the front, however new it is. With room for all the most reported come first again, and nothing is said of others.
+        await ExecuteAsync(world.Database, "UPDATE name_reports SET reported_at = now() + interval '1 day' WHERE about_id = @me", ("me", bert.Id));
+        foreach (var by in new[] { await world.PlayerAsync(), await world.PlayerAsync() }) await world.ReportAsync(by, bert, Rude);
+        Assert.Equal((Rude, "3"), (Rows(await world.DeskAsync())[0][1], Rows(await world.DeskAsync())[0][4]));
+        await ExecuteAsync(world.Database, "DELETE FROM name_reports WHERE name IN ('Kind 1', 'Kind 2') OR name = 'Kind 3' AND by_id = @two", ("two", two.Id));
+        page = await world.DeskAsync();
+        Assert.Equal(100, Rows(page).Length);
+        Assert.Equal(("Kind 3", "1"), (Rows(page)[99][1], Rows(page)[99][4])); // the oldest, and reported least
+        Assert.DoesNotContain("of 100 names", page);
+        Assert.DoesNotContain("There may be more", page);
+    }
+
+    /// <summary>
+    /// 100 names that two players reported are open, and the bad one came last, from one player: the worst place there is. It is on the next
+    /// page, the first one says so, and its button works there. All pages together have each name once.
+    /// </summary>
+    [Fact]
+    public async Task NothingIsPushedOffThePage()
+    {
+        await using var world = await World.StartAsync(postgres);
+        var (one, two, victim, bert) = (await world.PlayerAsync(), await world.PlayerAsync(), await world.PlayerAsync(), await world.PlayerAsync(Rude));
+        await world.CrowdAsync(100, one, two);
+        world.Clock.Now = PrivacySamples.Now.AddMinutes(101);
+        await world.ReportAsync(victim, bert, Rude);
+        world.Clock.Now = PrivacySamples.Now; // support is still logged in
+
+        var first = await world.DeskAsync();
+        Assert.Equal(100, Rows(first).Length);
+        Assert.DoesNotContain(Rude, first);
+        Assert.Contains("1 to 100 of 101 names", first);
+        Assert.DoesNotContain("Before these", first);
+        var next = Links(first).Single();
+        var second = await world.DeskAsync(next);
+        Assert.Equal((Rude, "1"), (Rows(second).Single()[1], Rows(second).Single()[4]));
+        Assert.Contains("101 to 101 of 101 names", second);
+        Assert.DoesNotContain("After these", second);
+        Assert.Equal(["/Names?kind=Players&from=0"], Links(second));
+
+        // With more pages than two: each name once, and the page of players turns alone.
+        await world.CrowdAsync(150, one);
+        List<string> seen = [];
+        for (var from = 0; from < 251; from += 100) seen.AddRange(Rows(await world.DeskAsync($"/Names?kind=Players&from={from}")).Select(row => row[5]));
+        Assert.Equal((251, 251), (seen.Count, seen.Distinct().Count()));
+        Assert.Contains("1 to 100 of 251 names", await world.DeskAsync("/Names?kind=Guilds&from=100"));
+        // What nobody can have been sent to: the last page there is, or the first.
+        Assert.Contains("201 to 251 of 251 names", await world.DeskAsync("/Names?kind=Players&from=2147483600"));
+        Assert.Contains("1 to 100 of 251 names", await world.DeskAsync("/Names?kind=Players&from=-100"));
+        Assert.Contains("101 to 200 of 251 names", await world.DeskAsync("/Names?kind=Players&from=199"));
+
+        Assert.Equal(["/Names?kind=Players&from=0", "/Names?kind=Players&from=200"], Links(await world.DeskAsync("/Names?kind=Players&from=100")));
+        Assert.Equal(["/Names?kind=Players&from=100"], Links(await world.DeskAsync("/Names?kind=Players&from=200")));
+
+        // After a button support is on the same page of the list, also when somebody else was faster.
+        var third = await world.DeskAsync("/Names?kind=Players&from=200");
+        var closed = await world.PressAsync(Rows(third)[^1][1], "close", "/Names?kind=Players&from=200");
+        Assert.Equal((HttpStatusCode.Redirect, "/Names?kind=Players&from=200"), (closed.Status, closed.Location));
+        Assert.Contains("201 to 250 of 250 names", await world.DeskAsync(closed.Location!));
+        var late = await world.Browser.PostAsync("/Names", "/Names?handler=close&from=200", ("kind", "Players"), ("report", Guid.NewGuid().ToString()));
+        Assert.Equal(HttpStatusCode.Conflict, late.Status);
+        Assert.Contains("201 to 250 of 250 names", late.Text);
+
+        // The button on a later page does its work. When the page is empty after that, the one before it comes.
+        await ExecuteAsync(world.Database, "DELETE FROM name_reports WHERE name LIKE 'Kind %' AND about_id NOT IN (SELECT about_id FROM name_reports WHERE by_id = @two)", ("two", two.Id));
+        Assert.Equal(HttpStatusCode.Redirect, (await world.PressAsync(Rude, "reset", next)).Status);
+        Assert.Equal(NameBook.None, (await bert.Phone.MyNameAsync()).Name);
+        var left = await world.DeskAsync(next);
+        Assert.Equal(100, Rows(left).Length);
+        Assert.DoesNotContain("These are", left);
+        Assert.Empty(Links(left));
+        Assert.Equal("/Names", (await world.PressAsync("Kind 1", "close")).Location);
+
+        static string[] Links(string page) => [.. page.Split("<a href=\"").Skip(1).Select(link => link.Split('"')[0].Replace("&amp;", "&", StringComparison.Ordinal))];
+    }
+
+    /// <summary>Taken away, found fine, or another name by then. Fine and wrong comes back to the desk with all its reports, and only that.</summary>
+    [Fact]
+    public async Task ThreeWaysToClose()
+    {
+        await using var world = await World.StartAsync(postgres);
+        var (one, two, three) = (await world.PlayerAsync(), await world.PlayerAsync(), await world.PlayerAsync());
+        var (rude, mistake, changed) = (await world.PlayerAsync(Rude), await world.PlayerAsync("Badbert"), await world.PlayerAsync("Oldbert"));
+        foreach (var by in new[] { one, two }) await world.ReportAsync(by, mistake, "Badbert");
+        await world.ReportAsync(one, rude, Rude);
+        await world.ReportAsync(one, changed, "Oldbert");
+        await changed.Phone.NameAsync("Newbert");
+        await world.ReportAsync(one, changed, "Newbert");
+        Assert.DoesNotContain("Found fine", await world.DeskAsync());
+
+        // The one about the old name is closed, and that about the new one waits on: it is another name.
+        var line = await world.Server.LogEndAsync();
+        await world.PressAsync(Rude, "reset");
+        await world.PressAsync("Badbert", "close");
+        await world.PressAsync("Oldbert", "close");
+        Assert.Equal("Badbert fine, Nastybert taken, Newbert open, Oldbert changed", await ResultsAsync());
+        var badbert = await world.FirstAsync("Badbert");
+        Assert.Equal([rude.Id, badbert, await world.FirstAsync("Oldbert")], await ScalarAsync<Guid[]>(world.Database, "SELECT array_agg(about ORDER BY id) FROM admin_log WHERE id > @line", ("line", line)));
+        Assert.Contains("closed: it was another name by then", (await world.Browser.FindAsync(changed.Id.ToString())).Text);
+
+        // Of those only the one that was found fine can come back. Who reports it meanwhile is counted too.
+        await world.ReportAsync(three, mistake, "Badbert");
+        var page = await world.DeskAsync();
+        var fine = page.Split("<h3>Found fine</h3>")[1];
+        Assert.Contains("Badbert", fine);
+        foreach (var other in new[] { Rude, "Oldbert", "Newbert" }) Assert.DoesNotContain(other, fine);
+        foreach (var other in new[] { await world.FirstAsync(Rude), await world.FirstAsync("Oldbert"), await world.FirstAsync("Newbert"), Guid.NewGuid() })
+            Assert.Equal(HttpStatusCode.Conflict, (await world.ReopenAsync(other)).Status);
+        line = await world.Server.LogEndAsync();
+        Assert.Equal(HttpStatusCode.Redirect, (await world.PressAsync("Badbert", "reopen")).Status);
+        Assert.Equal(["name.reopen true"], await world.Server.LogAsync(line));
+        Assert.Equal(badbert, await ScalarAsync<Guid>(world.Database, "SELECT about FROM admin_log WHERE id > @line", ("line", line)));
+        page = await world.DeskAsync();
+        Assert.Equal(("Badbert", "3"), (Rows(page)[0][1], Rows(page)[0][4]));
+        Assert.DoesNotContain("Found fine", page);
+        Assert.Equal(HttpStatusCode.Conflict, (await world.ReopenAsync(badbert)).Status);
+        // One more report is open like the others, and now it can be taken away.
+        await world.ReportAsync(await world.PlayerAsync(), mistake, "Badbert");
+        Assert.Equal(4L, await world.CountAsync("name = 'Badbert' AND done_at IS NULL"));
+        await world.PressAsync("Badbert", "reset");
+        Assert.Equal(NameBook.None, (await mistake.Phone.MyNameAsync()).Name);
+
+        // Found fine, and changed after that: nothing to decide any more.
+        await world.PressAsync("Newbert", "close");
+        Assert.Contains("Newbert", await world.DeskAsync());
+        await ExecuteAsync(world.Database, "UPDATE player_names SET name = 'Lastbert', key = 'lastbert', mark = gen_random_uuid() WHERE player_id = @me", ("me", changed.Id));
+        Assert.DoesNotContain("Newbert", await world.DeskAsync());
+        Assert.Equal(HttpStatusCode.Conflict, (await world.ReopenAsync(await world.FirstAsync("Newbert"))).Status);
+        Assert.Equal("Badbert taken, Nastybert taken, Newbert fine, Oldbert changed", await ResultsAsync());
+
+        Task<string> ResultsAsync() => ScalarAsync<string>(world.Database, "SELECT string_agg(DISTINCT name || ' ' || coalesce(result, 'open'), ', ' ORDER BY name || ' ' || coalesce(result, 'open')) FROM name_reports");
+    }
+
+    /// <summary>Found fine, and later taken away from the page of the player after all: then nothing says any more that nothing was wrong.</summary>
+    [Fact]
+    public async Task FineAndThenTakenAway()
+    {
+        await using var world = await World.StartAsync(postgres);
+        var (ann, bert) = (await world.PlayerAsync(), await world.PlayerAsync(Rude));
+        await world.ReportAsync(ann, bert, Rude);
+        await world.CloseAsync(await world.FirstAsync(Rude));
+        Assert.Contains("closed: nothing wrong", (await world.Browser.FindAsync(bert.Id.ToString())).Text);
+        await bert.Phone.NameAsync("Kindbert"); // of that one nobody took anything away
+        await world.ReportAsync(ann, bert, "Kindbert");
+        await world.CloseAsync(await world.FirstAsync("Kindbert"));
+        world.Clock.Now = PrivacySamples.Now.AddMinutes(1);
+        Assert.Equal(HttpStatusCode.Redirect, (await world.TakeAsync(bert, await world.MarkAsync("Kindbert"), null)).Status);
+        Assert.Equal((1L, 1L), (await world.CountAsync("name = 'Kindbert' AND result = 'taken'"), await world.CountAsync($"name = '{Rude}' AND result = 'fine'")));
+        Assert.Equal(1L, await world.CountAsync("done_at > reported_at")); // the days until it is deleted count from now
+        Assert.Contains("the name was taken away", (await world.Browser.FindAsync(bert.Id.ToString())).Text);
+    }
+
+    /// <summary>The last 50 that were found fine, the newest first. A name is text there too, and the log says in words what the button did.</summary>
+    [Fact]
+    public async Task TheListOfFine()
+    {
+        await using var world = await World.StartAsync(postgres);
+        var one = await world.PlayerAsync();
+        await ExecuteAsync(world.Database,
+            """
+            WITH who AS (SELECT gen_random_uuid() AS id, gen_random_uuid() AS mark, i, 'Kind<b>' || i AS name FROM generate_series(1, 52) AS i),
+                made AS (INSERT INTO players (id) SELECT id FROM who RETURNING id),
+                named AS (INSERT INTO player_names (player_id, name, key, tag, mark, chosen_at) SELECT id, name, 'kind', 100000 + i, mark, @now FROM who JOIN made USING (id))
+            INSERT INTO name_reports (by_id, about_id, mark, name, place, reported_at, done_at, result)
+            SELECT @by, id, mark, name, 1, @now - i * interval '1 minute', @now + i * interval '1 minute', 'fine' FROM who JOIN made USING (id)
+            """, ("by", one.Id), ("now", PrivacySamples.Now));
+        var page = await world.DeskAsync();
+        Assert.DoesNotContain("<b>", page);
+        var fine = page.Split("<h3>Found fine</h3>")[1];
+        Assert.Contains("The last 50,", fine);
+        Assert.Equal(Enumerable.Range(3, 50).Reverse().Select(i => $"Kind&lt;b&gt;{i}"), fine.Split("<tr>").Skip(2).Select(row => row.Split("<td>")[2].Split("</td>")[0]));
+        Assert.Equal(HttpStatusCode.Redirect, (await world.ReopenAsync(await world.FirstAsync("Kind<b>52"))).Status);
+        Assert.Contains("Put a name back on the desk that was found fine", (await world.Browser.GetAsync("/Log")).Text);
+    }
+
+    /// <summary>The button says which report it belongs to: only so the server can tell that somebody closed it since the page was opened.</summary>
+    [Fact]
+    public async Task TheButtonCarriesItsReport()
+    {
+        await using var world = await World.StartAsync(postgres);
+        var (ann, bert) = (await world.PlayerAsync(), await world.PlayerAsync(Rude));
+        await world.ReportAsync(ann, bert, Rude);
+        var forms = Form(await world.DeskAsync(), Rude).Split("<form").Skip(1).ToArray();
+        Assert.Equal(2, forms.Length);
+        foreach (var form in forms) Assert.Contains($"name=\"report\" value=\"{await world.FirstAsync(Rude)}\"", form);
     }
 
     /// <summary>Two at one moment: one does it, the other hears that it is done. A name that was found fine is not taken away from a page that is older than that.</summary>
@@ -590,6 +844,8 @@ public sealed class NameReportTests(PostgresFixture postgres)
         await world.ReportAsync(ann, carl, "Carlbert");
         await world.CloseAsync(await world.FirstAsync("Carlbert"));
         var job = world.Server.Services.GetRequiredService<NameReportJob>();
+        // Reported long before it was closed: the days count from the closing.
+        await ExecuteAsync(world.Database, "UPDATE name_reports SET reported_at = reported_at - interval '200 days'");
         world.Clock.Now = PrivacySamples.Now.AddDays(90);
         Assert.Equal(0, await job.RunOnceAsync(default));
         world.Clock.Now = PrivacySamples.Now.AddDays(90).AddSeconds(1);
@@ -660,19 +916,30 @@ public sealed class NameReportTests(PostgresFixture postgres)
         public Task<Guid> FirstAsync(string name) => ScalarAsync<Guid>(Database, "SELECT id FROM name_reports WHERE name = @name ORDER BY number LIMIT 1", ("name", name));
 
         /// <summary>The part of the page with the names of players.</summary>
-        public async Task<string> DeskAsync() => (await browser.GetAsync("/Names")).Text.Split("<h2>Players</h2>")[1].Split("<h2>")[0];
+        public async Task<string> DeskAsync(string page = "/Names") => (await browser.GetAsync(page)).Text.Split("<h2>Players</h2>")[1].Split("<h2>")[0];
+
+        /// <summary>So many harmless names, "Kind 1" the oldest, each reported by all of these: players and reports as the calls would leave them.</summary>
+        public Task CrowdAsync(int count, params PrivacyPlayer[] by) => ExecuteAsync(Database,
+            """
+            WITH who AS (SELECT gen_random_uuid() AS id, gen_random_uuid() AS mark, i FROM generate_series(1, @count) AS i),
+                made AS (INSERT INTO players (id) SELECT id FROM who RETURNING id)
+            INSERT INTO name_reports (by_id, about_id, mark, name, place, reported_at)
+            SELECT by, who.id, who.mark, 'Kind ' || who.i, 1, @now + who.i * interval '1 minute' FROM who JOIN made USING (id), unnest(@by) AS by
+            """, ("count", count), ("now", PrivacySamples.Now), ("by", by.Select(one => one.Id).ToArray()));
 
         public Task<AdminAnswer> TakeAsync(PrivacyPlayer who, Guid mark, Guid? report) =>
             browser.PostAsync("/Names", "/Names?handler=reset", ("kind", "Players"), ("about", who.Id.ToString()), ("mark", mark.ToString()), ("report", report?.ToString()));
 
         public Task<AdminAnswer> CloseAsync(Guid report) => browser.PostAsync("/Names", "/Names?handler=close", ("kind", "Players"), ("report", report.ToString()));
 
+        public Task<AdminAnswer> ReopenAsync(Guid report) => browser.PostAsync("/Names", "/Names?handler=reopen", ("kind", "Players"), ("report", report.ToString()));
+
         /// <summary>The button in the line of this name, with every field that the page put into its form and nothing else.</summary>
-        public async Task<AdminAnswer> PressAsync(string name, string handler)
+        public async Task<AdminAnswer> PressAsync(string name, string handler, string page = "/Names")
         {
-            var form = Form(await DeskAsync(), name).Split("<form").Single(one => one.Contains($"handler={handler}", StringComparison.Ordinal)).Split("</form>")[0];
+            var form = Form(await DeskAsync(page), name).Split("<form").Single(one => one.Contains($"handler={handler}", StringComparison.Ordinal)).Split("</form>")[0];
             var fields = form.Split("<input ").Skip(1).Select(field => (Name: field.Split("name=\"")[1].Split('"')[0], Value: (string?)field.Split("value=\"")[1].Split('"')[0])).ToArray();
-            return await browser.SubmitAsync($"/Names?handler={handler}", fields.Single(field => field.Name == "__RequestVerificationToken").Value, [.. fields.Where(field => field.Name != "__RequestVerificationToken")]);
+            return await browser.SubmitAsync(form.Split("action=\"")[1].Split('"')[0].Replace("&amp;", "&", StringComparison.Ordinal), fields.Single(field => field.Name == "__RequestVerificationToken").Value, [.. fields.Where(field => field.Name != "__RequestVerificationToken")]);
         }
 
         public async ValueTask DisposeAsync()

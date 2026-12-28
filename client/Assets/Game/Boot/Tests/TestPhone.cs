@@ -17,6 +17,7 @@ namespace Game.Boot.Tests
 
         public TestPhone()
         {
+            LoginWindows.Use(null); // the editor has stand-ins for Apple and Google, and then a new phone would ask first. A test that wants that brings PaperLogins
             Server = new FakeServer();
             Player = new FakePlayer(Server);
             var waiting = new WaitingRequests(Path.Combine(_folder, "waiting"), "1.0", () => Server.TimeMs, _ => { });

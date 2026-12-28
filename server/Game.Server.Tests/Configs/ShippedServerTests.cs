@@ -30,7 +30,7 @@ public sealed class ShippedServerTests(PostgresFixture postgres)
             "Error Privacy:CountryHeader is not set, so the country of a connection is unknown and nothing random can be bought",
             "Error The config does not have the rows of regions.json: nothing random can be bought in any country",
             "Error The config does not have the youngest band of purchase, paidpull: closed for everybody",
-            "Warning The banner ba_limited_01 stays closed: the 5-star and 4-star units of its pool do not exist yet, its end is not known, and no unit is Ascended at the launch. T-144 gives it its new chances",
+            "Warning The banner ba_limited_01 stays closed: the 5-star and 4-star units of its pool do not exist yet, and its end is not known",
             "Warning The banner ba_standard_01 stays closed: the 5-star and 4-star units of its pool do not exist yet",
         ], said.Select(line => line.TrimEnd()).Order(StringComparer.Ordinal));
     }

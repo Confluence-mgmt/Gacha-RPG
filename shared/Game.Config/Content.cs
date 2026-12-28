@@ -62,6 +62,8 @@ namespace Game.Config
         public string? Fragment { get; init; }
         /// <summary>Why nobody can get it now, for example "left the banners". Owned copies keep working.</summary>
         public string? Unearnable { get; init; }
+        /// <summary>UTC. From this moment on every standard banner has it too (ruling R83). Null: only those that name it in their pool.</summary>
+        public string? StandardFrom { get; init; }
     }
 
     /// <summary>Either a picture id, or a placeholder that says so.</summary>
@@ -149,6 +151,12 @@ namespace Game.Config
         public EffectKind Kind { get; init; }
         /// <summary>False: the newest replaces the old one.</summary>
         public bool Stacks { get; init; }
+        /// <summary>With Stacks: so many of them on one unit at most, one more renews the oldest. Null: no end.</summary>
+        public int? MaxStacks { get; init; }
+        /// <summary>A bonus that grows with the health that the unit it comes from has lost: AmountBp when it has this share left, nothing when it is unhurt.</summary>
+        public int? MostAtHealthBp { get; init; }
+        /// <summary>A bonus for the hits of the ability it stands on, and for nothing else.</summary>
+        public bool ThisAction { get; init; }
         /// <summary>Null: at once, or for as long as the passive holds.</summary>
         public int? DurationMs { get; init; }
         /// <summary>A share of what, for each kind: config/README.md.</summary>
@@ -164,6 +172,8 @@ namespace Game.Config
         public Race? Race { get; init; }
         /// <summary>For cooldown_cut: so much sooner.</summary>
         public int? CooldownMs { get; init; }
+        /// <summary>For equipment_speed_up: only items of this type, so those in a slot of it. Null: all items.</summary>
+        public SlotType? EquipmentType { get; init; }
         /// <summary>For break_damage: as in a skill.</summary>
         public int? BreakValue { get; init; }
         /// <summary>For break_bar_cut: in place of AmountBp when the fight has a boss of the Weekly Raid.</summary>
@@ -262,10 +272,25 @@ namespace Game.Config
     [MessagePackObject(true)]
     public sealed record TierRates
     {
+        /// <summary>
+        /// Banners only. The featured one alone, before the other units of 5 stars, which have their own line: it is no stronger
+        /// class, but the counter and the guarantee are for it (ruling R83).
+        /// </summary>
+        public int Hero { get; init; }
         public int Ascended { get; init; }
         public int Star5 { get; init; }
         public int Star4 { get; init; }
         public int Star3 { get; init; }
+    }
+
+    /// <summary>"rules" in banners.json, one row.</summary>
+    [MemoryTable("banner_rules"), MessagePackObject(true)]
+    public sealed record BannerRules
+    {
+        public const string OnlyId = "banners";
+        [PrimaryKey] public string Id { get; init; } = OnlyId;
+        /// <summary>So long after its banner ends the hero of a limited banner is in the standard banner too.</summary>
+        public int StandardAfterDays { get; init; }
     }
 
     [MemoryTable("banner"), MessagePackObject(true)]

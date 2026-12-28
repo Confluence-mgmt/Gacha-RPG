@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+using Game.Config;
 using Game.Contracts;
+using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Purchases;
 using Microsoft.Extensions.Configuration;
@@ -67,6 +69,20 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
     }
 }
 
+/// <summary>In the place of the direct pulls, on a server that a test starts with <see cref="Off"/>: nothing gives that kind there.</summary>
+internal sealed class NoPulls : IOfferGoods
+{
+    public static readonly (string Name, string Value) Off = ("Test:Pulls", "no");
+
+    public OfferKind Kind => (OfferKind)(-1);
+
+    public long CrystalsOf(MoneyOffer offer, int pieces, bool isDouble) => throw new InvalidOperationException("Nobody asks for it");
+
+    public Task GiveAsync(Change change, IChangeRequest request, StoreKey payment, Guid? start, MoneyOffer offer, int pieces, bool isDouble) => throw new InvalidOperationException("Nobody asks for it");
+
+    public Task<long> RefundAsync(Change change, RefundedPurchase purchase) => throw new InvalidOperationException("Nobody asks for it");
+}
+
 /// <summary>Only a server that a test starts with this setting works with a store.</summary>
 internal sealed class StandInStoresFeature : IFeature
 {
@@ -77,8 +93,11 @@ internal sealed class StandInStoresFeature : IFeature
         foreach (var store in new[] { PurchaseStore.Apple, PurchaseStore.Google })
             services.AddKeyedSingleton(store, (_, _) => new StandInStore(store));
         services.AddSingleton(s => s.GetRequiredService<IConfiguration>()[On.Name] is null
-            ? new Stores([], s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>())
+            ? new Stores(s.GetServices<IStore>(), s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>())
             : new Stores([Of(s, PurchaseStore.Apple), Of(s, PurchaseStore.Google)], s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>()));
+        // This feature comes after those of the server: they are taken in the order of their names.
+        services.Remove(services.Single(one => one.ServiceType == typeof(IOfferGoods) && one.ImplementationType == typeof(Game.Server.DirectPulls.DirectPulls)));
+        services.AddScoped<IOfferGoods>(s => s.GetRequiredService<IConfiguration>()[NoPulls.Off.Name] is null ? ActivatorUtilities.CreateInstance<Game.Server.DirectPulls.DirectPulls>(s) : new NoPulls());
     }
 
     public static StandInStore Of(IServiceProvider services, PurchaseStore store) => services.GetRequiredKeyedService<StandInStore>(store);

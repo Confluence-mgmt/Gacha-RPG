@@ -5,6 +5,7 @@
 
 ## The way
 
+0. A phone that never had an account, and that has a window for Apple or Google? Then "New game" or "I already have an account", before any guest is made (`MoveAccount/README.md`). The key in use is another one than at the last login? Then what the account before has on this phone goes first.
 1. A deletion that is done or open? Then the first page with **Start**, and nothing is sent. Else the login.
 2. After Start: is it another account now, or still the same? It is said once, and has to be read.
 3. A deletion with a wait that still runs: its day, and "Keep my account". This needs only the login, so it is there also when the game itself is closed.
@@ -20,7 +21,7 @@ When the account is gone, whoever finds it out, the first page comes in front in
 | The server said that it is done | `AccountGone` | a new game |
 | It went out and no answer came, or the session was over beside it | `AccountUnsure`: we do not know | the number of the player shows it: `StillThere` or `NewGame` |
 | Its day is over, or nearer than a day (deletion with a wait) | `AccountUnsure`, with the day. As long as its hour has not come it says "is to be deleted" and not "was" | the same |
-| The login brought another account, and nobody here had asked for a deletion | `NewGame` at once, also in the middle of the game | "Go on" |
+| The login brought another account, and nobody here had asked for a deletion | `NewGame` at once, also in the middle of the game. It may be deleted, or another phone signed this one out: the words say both | "Go on" |
 
 - The day is counted by the clock of the server: the note keeps how far the clock of the phone is off, and the latest time seen. When the phone shows an
   earlier one, somebody turned it, and then Start is needed too.
@@ -55,7 +56,7 @@ When the account is gone, whoever finds it out, the first page comes in front in
   Only a deletion takes it from the phone. Another player number alone does not, and a lost key does not: `PhoneNotes.Anew` remembers that the player
   chose the new account, until the first login with it is complete.
 - No answer: no way into the game, and the server opens only what the youngest may do. If the server takes no answers now (`AgeRefused`), the game goes on like that.
-- `SayCountry` is not sent here: only paid things need it, and the app cannot read the country of the store before there are purchases.
+- `SayCountry` is not sent here: only paid things need it, and `Purchases/README.md` sends it.
 
 ## What the stores ask
 

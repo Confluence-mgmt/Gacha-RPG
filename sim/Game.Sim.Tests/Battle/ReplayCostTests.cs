@@ -39,7 +39,7 @@ namespace Game.Sim.Tests
             public void Print(string text) => _log.OnMessage(new DiagnosticMessage(text));
         }
 
-        /// <summary>Also with the heroes whose bonuses ask something in every tick or at every hit (T-129).</summary>
+        /// <summary>Also with the heroes whose bonuses ask something in every tick or at every hit (T-129), grow with health that never stands still, and heal by damage (T-133).</summary>
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
@@ -47,6 +47,15 @@ namespace Game.Sim.Tests
         {
             var (unit, fight, work) = Measure(Rounds, () => Replay(asks));
             _printer.Print($"replay{(asks ? " that asks" : "")}: 3 minutes in {fight:F1} ms, {fight / Minutes3 * 1_000:F1} us a tick, worth {work:F0} numbers of {unit * 1e6:F2} ns");
+            Assert.True(work < MostWorkPerTick, $"a tick costs {work:F0}, more than {MostWorkPerTick}; 3 minutes took {fight:F1} ms");
+        }
+
+        /// <summary>A fight of the Arena, where eight play by auto rules and not four (T-070). The same limit.</summary>
+        [Fact]
+        public void TwoTeamsAreUnderBudget()
+        {
+            var (unit, fight, work) = Measure(Rounds, () => Replay(false, isTeam: true));
+            _printer.Print($"replay of two teams: 3 minutes in {fight:F1} ms, worth {work:F0} numbers of {unit * 1e6:F2} ns");
             Assert.True(work < MostWorkPerTick, $"a tick costs {work:F0}, more than {MostWorkPerTick}; 3 minutes took {fight:F1} ms");
         }
 
@@ -103,23 +112,25 @@ namespace Game.Sim.Tests
             Assert.NotEqual(0UL, hash.Value);
         }
 
-        private static void Replay(bool asks)
+        private static void Replay(bool asks, bool isTeam = false)
         {
-            Battle battle = Long(asks);
+            Battle battle = Long(asks, isTeam);
             for (int i = 0; i < Minutes3; i++) battle.Step();
             Assert.Equal(BattleOutcome.Running, battle.State.Outcome);
             Assert.NotEqual(0UL, battle.StateHash());
         }
 
+        private static readonly BattleConfig Rules = Kit.Config with { Status = Kit.Config.Status with { HealByDamageMaxBp = 500 } };
+
         /// <summary>The full fight, all of it in the last wave with three enemies, and nobody ever falls.</summary>
-        private static Battle Long(bool asks)
+        private static Battle Long(bool asks, bool isTeam = false)
         {
             BattleSetup setup = Setup();
             UnitSetup Tough(UnitSetup unit) => unit with { Unit = unit.Unit with { MaxHealth = 1_000_000_000_000 } };
-            return Start(setup with
+            return Start(config: Rules, setup: setup with
             {
                 Players = setup.Players.Select(Tough).Select((unit, i) => asks ? unit with { Unit = unit.Unit with { Passives = unit.Unit.Passives.Concat(Asking(i)).ToArray() } } : unit).ToArray(),
-                Waves = new[] { new WaveSetup { Enemies = setup.Waves[^1].Enemies.Append(setup.Waves[0].Enemies[0]).Select(Tough).ToArray() } },
+                Waves = isTeam ? new[] { new WaveSetup { IsTeam = true, Enemies = setup.Players.Select(Tough).Select(unit => unit with { StartX = 20_000 - unit.StartX }).ToArray() } } : new[] { new WaveSetup { Enemies = setup.Waves[^1].Enemies.Append(setup.Waves[0].Enemies[0]).Select(Tough).ToArray() } },
             });
         }
 
@@ -136,13 +147,20 @@ namespace Game.Sim.Tests
             return unit switch
             {
                 0 => new[] { Bonus(1, StatKind.DamageUp, ConditionKind.EnemyHealthUnder, 5_001) with { Target = EffectTarget.AllAllies } },
-                1 => new[] { Bonus(1, StatKind.IgnoreDefense, ConditionKind.NoAilment) },
+                1 => new[]
+                {
+                    Bonus(1, StatKind.IgnoreDefense, ConditionKind.NoAilment),
+                    Buff(9_012, StatKind.DamageUp, 6_000, SimInfo.Forever) with { MostAtHealthBp = 3_000 },
+                    Buff(9_013, StatKind.AttackUp, 7_500, SimInfo.Forever) with { MostAtHealthBp = 3_000 },
+                    // Down and up again, so that both are worked out anew each second.
+                    new EffectConfig { Id = 9_014, Kind = EffectKind.Drain, Target = EffectTarget.Self, RateBp = 100, Basis = AmountBasis.TargetMaxHealth, DurationTicks = SimInfo.Forever },
+                },
                 2 => new[]
                 {
                     Bonus(1, StatKind.FreezeResist, ConditionKind.OwnHealthAtLeast, 8_000), Bonus(2, StatKind.ParalysisResist, ConditionKind.OwnHealthAtLeast, 8_000),
                     Bonus(3, StatKind.CriticalRate, ConditionKind.EnemyBroken),
                 },
-                _ => new[] { Bonus(1, StatKind.DamageUp, ConditionKind.EnemyHasStatus) },
+                _ => new[] { Bonus(1, StatKind.DamageUp, ConditionKind.EnemyHasStatus), Bonus(2, StatKind.HealByDamage, ConditionKind.EnemyHasStatus) },
             };
         }
 

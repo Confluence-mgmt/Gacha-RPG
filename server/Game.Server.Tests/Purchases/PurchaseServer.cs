@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Game.Contracts;
 using Game.Server.Privacy;
 using Game.Server.Purchases;
@@ -70,13 +68,9 @@ public sealed class PurchaseServer(PostgresFixture postgres) : IAsyncLifetime, I
     public async Task<Dictionary<string, string>> TablesAsync()
     {
         var names = (await ScalarAsync<string>(Server.Database, "SELECT string_agg(tablename, ' ' ORDER BY tablename) FROM pg_tables WHERE schemaname = 'public'")).Split(' ');
-        var tables = new Dictionary<string, string>();
-        foreach (var name in names)
-        {
-            var rows = await ScalarAsync<string>(Server.Database, $"SELECT coalesce(string_agg(t::text, ' ' ORDER BY t::text), '') FROM {name} t");
-            tables.Add(name, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rows))));
-        }
-        return tables;
+        // All in one statement: one for each table took a second each time. In an array: a function takes 100 at most.
+        var rows = await ScalarAsync<string>(Server.Database, $"SELECT array_to_string(ARRAY[{string.Join(", ", names.Select(name => $"(SELECT md5(coalesce(string_agg(t::text, ' ' ORDER BY t::text), '')) FROM {name} t)"))}], ' ')");
+        return names.Zip(rows.Split(' ')).ToDictionary(table => table.First, table => table.Second);
     }
 
     public Task<long> CountAsync(string table) => ScalarAsync<long>(Server.Database, $"SELECT count(*) FROM {table}");
@@ -109,11 +103,11 @@ internal sealed class Buyer(PurchaseServer world, PrivacyPlayer player) : IDispo
         (await Purchases.StartPurchase(await RequestAsync(offer, store))).PurchaseId;
 
     /// <summary>As the app does it: a direct pull with what the page of the banner said.</summary>
-    public async Task<StartPurchaseRequest> RequestAsync(string offer, PurchaseStore store = PurchaseStore.Google)
+    public async Task<StartPurchaseRequest> RequestAsync(string offer, PurchaseStore store = PurchaseStore.Google, string banner = "ba_equipment_01")
     {
         var request = new StartPurchaseRequest { RequestId = Guid.NewGuid(), Store = store, Offer = offer };
         if (!offer.StartsWith("pull_", StringComparison.Ordinal)) return request;
-        var page = (await player.Phone.Service<ISummonService>().GetBanner(new() { BannerId = "ba_equipment_01" })).Info;
+        var page = (await player.Phone.Service<ISummonService>().GetBanner(new() { BannerId = banner })).Info;
         (request.Banner, request.BannerVersion, request.SeenPulls) = (page.Id, page.Version, page.Counters.Pulls);
         return request;
     }

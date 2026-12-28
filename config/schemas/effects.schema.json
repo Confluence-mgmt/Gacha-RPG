@@ -55,10 +55,21 @@
               "break_bar_cut",
               "healing_up",
               "stance",
-              "stance_up"
+              "stance_up",
+              "equipment_speed_up",
+              "equipment_ready",
+              "heal_by_damage"
             ]
           },
           "stacks": { "type": "boolean" },
+          "maxStacks": { "type": "integer", "minimum": 2, "maximum": 100, "description": "With stacks: so many on one unit at most. One more renews the oldest" },
+          "mostAtHealthBp": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999,
+            "description": "A bonus that grows with the health that its giver has lost: amountBp with this share left, nothing when unhurt"
+          },
+          "thisAction": { "type": "boolean", "description": "A bonus for the hits of this very ability, from its first one on, and for nothing else" },
           "durationMs": { "type": "integer", "minimum": 100, "multipleOf": 100 },
           "amountBp": { "type": "integer", "minimum": 1, "maximum": 100000 },
           "gauge": { "type": "integer", "minimum": 1 },
@@ -115,6 +126,11 @@
             "description": "For resistance_up and resistance_down, in place of element"
           },
           "cooldownMs": { "type": "integer", "minimum": 100, "multipleOf": 100, "description": "For cooldown_cut: the skill is ready so much sooner" },
+          "equipmentType": {
+            "type": "string",
+            "enum": ["physical", "magic", "defense", "heal", "support"],
+            "description": "For equipment_speed_up: only items of this type. Left out: all items"
+          },
           "breakValue": { "type": "integer", "minimum": 1, "maximum": 100000, "description": "For break_damage" },
           "raidAmountBp": { "type": "integer", "minimum": 1, "description": "For break_bar_cut: in place of amountBp when the fight has a boss of the Weekly Raid" },
           "race": {
