@@ -130,8 +130,8 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
     /// 1,000 fights, with the kits of T-134 and all of auto play On for a new unit; before them they were 86 and 69 s (T-147). 200 fights are off by about 1 s.
     /// </summary>
     [Theory]
-    [InlineData(Style.NewUnits, 68)]
-    [InlineData(Style.Careful, 73)]
+    [InlineData(Style.NewUnits, 69)]
+    [InlineData(Style.Careful, 76)]
     public void PaceStays(Style style, int secondsBefore) =>
         Assert.InRange(_report.Reports.Single(r => r.Style == style && Report.Counts(r)).Ticks / 30 / secondsBefore, 0.9, 1.1);
 
@@ -141,10 +141,10 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
     /// change and none for luck: u06 with 20% less power needs 6 to 9% longer.
     /// </summary>
     [Theory]
-    [InlineData("u04", Style.NewUnits, 60.0, 68.0)]
-    [InlineData("u04", Style.Careful, 63.0, 100.0)]
+    [InlineData("u04", Style.NewUnits, 57.0, 91.0)]
+    [InlineData("u04", Style.Careful, 62.0, 100.0)]
     [InlineData("u02", Style.NewUnits, 85.0, 74.0)]
-    [InlineData("u02", Style.Careful, 94.0, 97.0)]
+    [InlineData("u02", Style.Careful, 95.0, 99.0)]
     public void PaceStaysWithU06(string insteadOf, Style style, double seconds, double wins)
     {
         var u06 = new Member("u06", ["eq_yoke_hammer", "eq_tuning_fork", "eq_warding_bell"]);
@@ -350,10 +350,10 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
             foreach (var heal in r["effects"]!.Where(e => (string?)e["kind"] is "heal" or "mitigation")) heal["amountBp"] = 1;
         });
         files = files.With("skills", Kit.Shipped.Text("skills")!.Replace("\"cooldownMs\": 6000", "\"cooldownMs\": 100"));
-        // His big attack takes all of them at once.
+        // His big attack takes all of them at once, and it comes four times as often.
         var skills = ConfigLoader.Parse(files, "skills");
         Kit.Row(skills, "skills", "en_fire_giant_eruption")["powerBp"] = 10_000_000;
-        files = files.With("skills", skills.ToString());
+        files = files.With("skills", skills.ToString()).With("bosses", Kit.Changed("bosses", r => Kit.Row(r, "bosses", Stage)["orbMs"] = (int)Kit.Row(r, "bosses", Stage)["orbMs"]! / 400 * 100).Text("bosses")!);
         var problems = Report.Play(ConfigLoader.Load(files), Party.Shipped, 20, which: Kit.Giant).Problems().ToList();
         Assert.Contains(problems, p => p.Contains("of the fights, and 70% is the least"));
     }

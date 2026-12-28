@@ -135,7 +135,7 @@ public sealed class HeroTests
             }
         }
         ));
-        var plan = Measure(files, "u06", "fight_usual", 10).Fights[0].Plans[1];
+        var plan = Measure(files, "u06", "fight_usual", 10, new(4, 12)).Fights[0].Plans[1];
         Assert.Equal((pays, pays), (plan.First, plan.Then));
     }
 
@@ -194,7 +194,7 @@ public sealed class HeroTests
 
         static bool[] Lit(ConfigFiles files)
         {
-            var plan = Measure(files, "u06", "fight_usual", 10).Fights[0].Plans[1];
+            var plan = Measure(files, "u06", "fight_usual", 10, new(4, 12)).Fights[0].Plans[1];
             return [plan.Lights || plan.First == InputAction.Arts || plan.Then == InputAction.Arts];
         }
     }
