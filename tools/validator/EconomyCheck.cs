@@ -225,6 +225,7 @@ internal sealed partial class LinkCheck
             // Fewer stars make it weaker, not something else.
             Same($"durationMs of {a.Id}", a.DurationMs ?? 0, b.DurationMs ?? 0);
             Same($"chanceBp of {a.Id}", mine.ChanceBp, its.ChanceBp);
+            if (mine.OnlyIf != its.OnlyIf) Bad("equipment", item.Id, $"its effect {a.Id} asks something else than that of {big.Id} (onlyIf)");
             if (mine.Target != its.Target) Bad("equipment", item.Id, $"its effect {a.Id} goes to {mine.Target}, that of {big.Id} to {its.Target}");
         }
 

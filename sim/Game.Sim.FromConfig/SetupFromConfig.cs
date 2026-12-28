@@ -233,11 +233,13 @@ namespace Game.Sim.FromConfig
                 C.Skill row = _actions.Row(id, out _);
                 foreach (C.AppliedEffect applied in row.Effects)
                 {
-                    C.EffectKind kind = _config.Tables.EffectTable.All[ActionFromConfig.IndexOf(_config.Tables.EffectTable.All, applied.Effect, one => one.Id)].Kind;
+                    C.Effect effect = _config.Tables.EffectTable.All[ActionFromConfig.IndexOf(_config.Tables.EffectTable.All, applied.Effect, one => one.Id)];
+                    C.EffectKind kind = effect.Kind;
+                    bool comes = applied.ChanceBp > 0 && (effect.OnlyElement ?? unit.Element) == unit.Element && (effect.OnlyRace ?? unit.Race) == unit.Race;
                     // One that comes only in the state cannot be what begins it.
-                    lights |= kind == C.EffectKind.Stance && !isOther && applied.Stage == null;
-                    lifts |= kind == C.EffectKind.StanceUp;
-                    asked = Math.Max(asked, applied.Stage ?? (kind == C.EffectKind.StanceUp ? 1 : 0));
+                    lights |= comes && kind == C.EffectKind.Stance && !isOther && applied.Stage == null && Units.ToTicks(effect.DurationMs ?? 0) > 0;
+                    lifts |= comes && kind == C.EffectKind.StanceUp;
+                    asked = Math.Max(asked, kind == C.EffectKind.StanceUp ? 2 : applied.Stage ?? (kind == C.EffectKind.Stance ? 1 : 0));
                 }
 
                 if (row.InStance == null || isOther) return;

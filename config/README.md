@@ -55,6 +55,12 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
   of the fight, so a passive that is partly always there is two rows. They are written like those of an action: a buff needs `durationMs`, a heal without it is at
   once, `revive`, `spend_health` and `break_damage` may stand there. `oncePerFight`: once in a fight. `revive` needs it, or the team would never fall. With `self_fell` nothing
   is for `self`, `cover` does nothing, and `revive` is for `other_allies`. No `cooldown_cut`. `was_hit` pays once for each action of an enemy. What counts as which moment: `sim/README.md`.
+- **`onlyIf`** on an entry of `skills.effects` (T-129): it comes, or counts, only if this holds. `when` is something else: the moment of a passive. One question for each entry, `is`:
+  `own_health_at_least`, `own_health_under`, `enemy_health_under` with `healthBp`; `enemy_has_status` with `status` and, if it has levels, `level` or above; `no_ailment`, `enemy_broken`,
+  `critical` (a hit of this action was) and `first_use` (of this ability in the fight; the one in `inStance` has a first use of its own). "Own" is always the unit whose ability it is, also when the team gets the bonus. The same words in `auto.conditions` mean the same.
+  A bonus (every kind that raises or lowers a value while it lasts, such as `atk_up`, `mitigation`, `status_resistance_up`) with a question about oneself counts while it holds; one for the own side with a question about the enemy counts against such enemies only, and must be one
+  that makes hits stronger. Everything else is asked once, when it comes. "At half health or less" is `enemy_health_under` 5001. A bonus that asks adds to one that does not, also when neither stacks.
+  Refused: on `revive`, `stance` and `stance_up`; a question about oneself with `self_fell`; anything but a bonus on a passive that is always there; `critical` and `first_use` on a passive.
 - **The state of a unit** (T-131), such as Kaeda's burning blade. An effect `stance` with `durationMs`, for `self`, brings the unit into it, and `stance_up` lifts it to stage 2 on the
   same clock. Both stand on an ability or on a passive with a moment. `skills.inStance` names the row that takes the place of this one while the state runs: of the same kind, so on the same
   button for the same gauge. `stage` (1 or 2) on an entry of `skills.effects`: it comes only in the state, at this stage or above. On a passive that is always there it is for `self` and holds as
@@ -135,6 +141,7 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 - `actions.superArts.breakValue`: 2,000 to 6,000, **ours**. From the least of the step below to half as much again as its most.
 - `auto.newUnitSlots`: what a new unit does on auto, for each kind of slot (ruling R48, measured: `tools/balance/README.md`). It goes
   before `newUnitSetting`, which is the word of the spec for all slots and holds only in versions without this key.
+- `auto.conditions`: the last two, `own_health_at_least` and `enemy_has_status`, are **ours** (T-129). The second for whoever saves the great blow for a target with wounds.
 - `battle.partyPlaces`: ours. The two at the front stand 9 units from the first enemies.
 - `battle.timeLimitMs`: 10 minutes, from the edge cases (section 23).
 - `damage.contentBp`: 10,000, no change, until a stage sets its own.

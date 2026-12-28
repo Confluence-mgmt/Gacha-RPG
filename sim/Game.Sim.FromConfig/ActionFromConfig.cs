@@ -114,6 +114,7 @@ namespace Game.Sim.FromConfig
             {
                 EffectConfig effect = Effect(applied, row);
                 bool revives = effect.Kind == EffectKind.Revive;
+                if (when == Moment.SelfFell && effect.Stage > 0) throw new ConfigToSimException(where, "who fell is in no state any more, so nothing can ask for its stage");
                 if (effect.Target == EffectTarget.HitTarget) throw new ConfigToSimException(where, "a passive hits nobody");
                 if (revives && !row.OncePerFight) throw new ConfigToSimException(where, "without \"oncePerFight\" a team that calls back would never fall");
                 if (when == Moment.SelfFell && revives && effect.Target != EffectTarget.OtherAllies) throw new ConfigToSimException(where, "nobody calls himself back: \"other_allies\"");
@@ -130,7 +131,8 @@ namespace Game.Sim.FromConfig
             C.EffectKind kind = _config.Tables.EffectTable.All[index].Kind;
             if (applied.Stage is < 1 or > StanceState.Most) throw new ConfigToSimException("skill " + of.Id, "a state has no such stage");
             if (!IsOfAUnit(of.Kind) && (applied.Stage != null || kind == C.EffectKind.Stance || kind == C.EffectKind.StanceUp)) throw new ConfigToSimException("skill " + of.Id, "only a unit has a state");
-            return EffectFromConfig.Make(_config.Tables.EffectTable.All[index], index + 1, applied, isPassive, _isRaid, of.Kind == C.ActionKind.Enemy);
+            EffectConfig effect = EffectFromConfig.Make(_config.Tables.EffectTable.All[index], index + 1, applied, isPassive, _isRaid, of.Kind == C.ActionKind.Enemy);
+            return ConditionFromConfig.Add(_config, applied, of, effect, isPassive);
         }
 
         /// <summary>

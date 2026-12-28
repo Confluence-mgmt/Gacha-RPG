@@ -161,6 +161,7 @@ namespace Game.Units
         public const string Ignited = "units.ignited";
         public const string IgnitedMore = "units.ignited_more";
         public const string Instead = "units.instead";
+        public const string Sentence = "units.sentence";
 
         /// <summary>Whom it reaches.</summary>
         public const string Who = "units.who.";

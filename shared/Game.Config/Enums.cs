@@ -24,7 +24,9 @@ namespace Game.Config
     public enum CastCanceller { Broken, Paralysis, Freeze, Faint }
     public enum AutoSetting { On, BossOnly, Off }
     public enum AutoArts { Arts, TrueArts, SuperArts }
-    public enum AutoCondition { EnemyBroken, OrbsAtLeast, OwnHealthUnder, AnyAllyHealthUnder, OwnGaugeAtLeast, WaveNumber, EnemyCount }
+    public enum AutoCondition { EnemyBroken, OrbsAtLeast, OwnHealthUnder, AnyAllyHealthUnder, OwnGaugeAtLeast, WaveNumber, EnemyCount, OwnHealthAtLeast, EnemyHasStatus }
+    /// <summary>What an effect can ask (onlyIf). The sim knows the same words, and those that auto play has too mean the same there.</summary>
+    public enum ConditionKind { OwnHealthAtLeast, OwnHealthUnder, NoAilment, EnemyBroken, EnemyHealthUnder, EnemyHasStatus, Critical, FirstUse }
     public enum DamageBucket { Atk, DamageDealt, DamageTaken }
     public enum BannerKind { Limited, Standard, Equipment }
     /// <summary>The last two are room in the box. Only a shop gives them.</summary>

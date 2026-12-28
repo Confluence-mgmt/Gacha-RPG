@@ -10,15 +10,15 @@ namespace Game.Sim
             if (effect.Stage > source.Stance.Stage) return;
             switch (effect.Target)
             {
-                case EffectTarget.HitTarget: Give(ctx, source, hitTarget, effect); break;
-                case EffectTarget.Self: Give(ctx, source, source, effect); break;
+                case EffectTarget.HitTarget: Give(ctx, source, hitTarget, hitTarget, effect); break;
+                case EffectTarget.Self: Give(ctx, source, source, hitTarget, effect); break;
                 case EffectTarget.LowestHealthAlly:
                     UnitState? one = ally != null && CanGet(ally, effect) ? ally : LowestHealthAlly(ctx, source, effect);
-                    if (one != null) Give(ctx, source, one, effect);
+                    if (one != null) Give(ctx, source, one, hitTarget, effect);
                     break;
                 default:
                     foreach (UnitState unit in ctx.State.Units)
-                        if (IsMeant(effect.Target, source, unit)) Give(ctx, source, unit, effect);
+                        if (IsMeant(effect.Target, source, unit)) Give(ctx, source, unit, hitTarget, effect);
                     break;
             }
         }
@@ -38,14 +38,15 @@ namespace Game.Sim
             if (effect.Stage > source.Stance.Stage) return false;
             if (ally != null && effect.Kind == EffectKind.Revive && effect.Target == EffectTarget.LowestHealthAlly) return CanGet(ally, effect);
             foreach (UnitState unit in ctx.State.Units)
-                if (IsMeant(effect.Target, source, unit) && CanGet(unit, effect) && (effect.Kind != EffectKind.Revive || unit.ReviveHealth <= 0)
-                    && (effect.Kind != EffectKind.ItemsReady || ItemClock.CanMakeReady(ctx, unit))) return true;
+                if (IsMeant(effect.Target, source, unit) && CanGet(unit, effect) && (effect.Kind != EffectKind.Revive || unit.ReviveHealth <= 0) && !StanceFlow.IsForNothing(unit, effect)
+                    && (effect.Kind != EffectKind.ItemsReady || ItemClock.CanMakeReady(ctx, unit)) && ConditionFlow.Comes(source, unit, source, effect)) return true;
             return false;
         }
 
-        private static void Give(BattleContext ctx, UnitState source, UnitState target, EffectConfig effect)
+        private static void Give(BattleContext ctx, UnitState source, UnitState target, UnitState aimedAt, EffectConfig effect)
         {
-            if (!CanGet(target, effect)) return;
+            if (!CanGet(target, effect) || !ConditionFlow.Comes(source, target, aimedAt, effect)) return;
+            ConditionFlow.Came(source, effect);
             if (effect.Kind != EffectKind.Ailment && effect.ChanceBp < SimInfo.FullBp && !ctx.Rng.Status.Chance(effect.ChanceBp)) return;
             BattleModules modules = ctx.Modules;
             switch (effect.Kind)

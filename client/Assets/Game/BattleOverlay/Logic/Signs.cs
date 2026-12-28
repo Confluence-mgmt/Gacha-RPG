@@ -31,7 +31,7 @@ namespace Game.BattleOverlay
                 {
                     var running = unit.Status.Running[i];
                     // What a unit has for the whole fight is no news. It stands in its book.
-                    if (running.Waits || running.IsForever || running.Effect == null || KindOf(running.Effect) != kind) continue;
+                    if (running.Waits || running.Off || running.IsForever || running.Effect == null || KindOf(running.Effect) != kind) continue;
                     if (found < places.Length) places[found] = kind;
                     found++;
                 }

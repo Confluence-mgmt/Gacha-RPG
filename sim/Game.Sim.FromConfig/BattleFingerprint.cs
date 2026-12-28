@@ -133,6 +133,13 @@ namespace Game.Sim.FromConfig
                 hash.Add((int)effect.GaugeCategory);
                 hash.Add(effect.CanStack);
                 hash.Add(effect.StackGroup);
+                // Only where it says something, so that every fight from before it was there keeps its number.
+                // The mark is no stage and no id, so a question is never taken for one of them.
+                if (effect.OnlyIf is { } question)
+                {
+                    hash.Add(-2);
+                    question.AddTo(ref hash);
+                }
                 // The same.
                 if (effect.Stage != 0) hash.Add(effect.Stage);
             }

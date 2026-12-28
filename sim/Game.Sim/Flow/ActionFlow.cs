@@ -40,6 +40,7 @@ namespace Game.Sim
             action.NextHit = 0;
             action.EffectsDone = false;
             action.ArtsChainBp = 0;
+            action.WasCritical = false;
             action.SetReadyAt(slot, Ticks.After(ctx.Tick, config.CooldownTicks));
             return ActionRefusal.None;
         }

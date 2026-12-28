@@ -118,7 +118,7 @@ namespace Game.BattleOverlay
             for (var i = 0; i < unit.Status.Running.Count; i++)
             {
                 var running = unit.Status.Running[i];
-                if (running.Waits || running.IsForever || running.Effect == null) continue;
+                if (running.Waits || running.Off || running.IsForever || running.Effect == null) continue;
                 yield return Table.Text(TextIds.TimeLeft, ("what", What(running.Effect)), ("seconds", Math.Max(1, (running.Until - tick) / SimInfo.TicksPerSecond)));
             }
         }
