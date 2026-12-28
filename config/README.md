@@ -375,6 +375,41 @@ at least `leastLetters` real letters and at most `mostDigits` digits in all, so 
 `reports`: a player can report the names of `perDay` others in 24 hours. The same name of the same player again does not count. Support looks at them on the page "Names".
 A report stays `keepDays` after support closed it, because until then support is not asked again about a name that was fine. An open one stays until somebody has looked at it.
 
+## Power: how strong a hero may be
+
+`power.json` holds the limits of `docs/POWER_PLAN.md` (ruling R82) and one line for each hero of `units.json`. No fight reads it. The limits are typed in
+from the plan once more in `ConfigValidatorTests.PowerFile`.
+
+**A kit was changed or a hero is new?** `dotnet run --project tools/validator -- config --power` prints all lines with the counted numbers, and with an entry in `over` for each
+limit that is passed. Copy the line. The rest is written by hand: the four columns that are not counted, `best`, `poor`, and a reason for each entry. An empty reason is refused.
+
+**How damage and break are counted** (`tools/validator/PowerCounter.cs`). Nothing is played. The hero uses his basic attack, his skill as soon as it is ready, and always the one
+button that brings most, with 3 gauge a second (`count.gaugeMilliPerSecond`).
+
+- **Damage:** one point is 33% of the **standard attack** (3,000) a second, not of the hero's own: else a tank with a weak attack would count as much as a fighter. With 3,000 and the
+  basic attack the counter comes to the column "Damage" in `docs/tickets/first-ten.md` for whoever has no great bonus (Maren 40 and 40, Halden 37 and 38, Dorrin 24 and 25).
+- Only bonuses for `self` count. What allies get, and what makes the enemy weaker, is in the column support.
+- A bonus with a time counts for the part of the time in which it is there. Of those that do not stack only the largest counts, as in a fight.
+- A bonus counts half (`count.partlyBp`, **ours**) if it asks for a state, is against one race, or grows with lost health. `enemy_health_under` counts for that share of the time. Any other question counts in
+  full; what it costs to get the answer yes is in the column price.
+- Critical hits and `ignore_def` are counted with the numbers of `combat.damage` against an enemy with 1,000 defense (`count.standardDefense`).
+- 8 more if every button hits all enemies.
+- **Break:** one point is 10 a second, from the skill and the best button for the bar, plus what `break_damage` adds; and 0.45 for each percent of `break_bar_cut`. It meets all ten numbers in `first-ten.md`.
+  `break_damage_up` has no point there: it belongs in support.
+- **Not seen:** two kinds of Arts in turn, such as a long bonus from `true_arts` before `super_arts`, ailments, and faster items. The fights of T-147 see them.
+
+**How effects are counted:** every line of `skills.effects` in the kit, also in the rows of a state. `stance_up` belongs to its `stance`, and `status_resistance_up` against several ailments in one place is one.
+
+- `role`: what the hero does in a team. `roles.of` says which roles of `units.json` may have it.
+- `budgetVersion`: the limits he was made with. New limits are a new line in `budgets`, so they never turn an old hero red.
+- `releasedAt`, `raisedAt` give the year, from `rules.launchedAt` on. Sum and columns rise by 3% of year 0 each year, the effects by one, and the later of the two days counts. As long as there is no launch day all is year 0.
+  The tops of the spans do not rise by themselves.
+- `best`: no other hero of the role may have the same less than a year before or after.
+- `replaces`: the older hero of his role in whose place he mostly stands. One at most: a hero who does what two old ones do is how old ones die.
+- `over`: a limit that is passed on purpose, with the value of today, the era and the reason. Another value needs another look, and an entry that is not needed is refused.
+- A generator of the kind `independent` adds up with itself. It may stand only on a passive that is always there (or once in a fight). `maxStacks` would be the other way, but the sim has no
+  layers for gauge yet and refuses it.
+
 ## Impact: hits and cut-ins on the screen
 
 `impact.json` says how a hit and a cut-in look and sound. No fight reads it and the server does not either, so nothing in it can change a result.
