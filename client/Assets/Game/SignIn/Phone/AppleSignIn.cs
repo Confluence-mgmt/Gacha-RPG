@@ -1,4 +1,5 @@
 #if UNITY_IOS && !UNITY_EDITOR
+using System;
 using System.Runtime.InteropServices;
 using System.Text;
 using UnityEngine.Networking;
@@ -10,6 +11,9 @@ namespace Game.PhoneSignIn
     {
         /// <summary>Whether Apple's sheet takes the focus stands nowhere on Apple's pages. Better to wait than to cut off a player who types.</summary>
         public bool GameIsInFront => false;
+
+        /// <summary>Face ID takes seconds, a password with a code a minute or two. Nothing tells us that Apple has gone silent.</summary>
+        public TimeSpan Patience => TimeSpan.FromMinutes(3);
 
         public void Open(string nonce) => GameSignInApple(nonce);
 
@@ -36,7 +40,7 @@ namespace Game.PhoneSignIn
         {
             var said = GameSignInWebState() ?? "";
             const string back = "back:";
-            return said.StartsWith(back, System.StringComparison.Ordinal) ? PhoneSays.Token(said.Substring(back.Length)) : PhoneAnswers.Read(said);
+            return said.StartsWith(back, StringComparison.Ordinal) ? PhoneSays.Token(said.Substring(back.Length)) : PhoneAnswers.Read(said);
         }
 
         public void Close() => GameSignInWebClose();

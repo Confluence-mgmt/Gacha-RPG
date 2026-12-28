@@ -1,3 +1,5 @@
+using System;
+
 namespace Game.PhoneSignIn
 {
     /// <summary>The window of one maker on this phone. Asked with every picture instead of calling back, so that nothing comes from a strange thread.</summary>
@@ -17,6 +19,9 @@ namespace Game.PhoneSignIn
         /// none will come.
         /// </summary>
         bool GameIsInFront { get; }
+
+        /// <summary>So long we wait for this window at most, also when the one-time number holds longer.</summary>
+        TimeSpan Patience { get; }
     }
 
     /// <summary>What the phone says about the window: still open, or the end with a token or a reason.</summary>

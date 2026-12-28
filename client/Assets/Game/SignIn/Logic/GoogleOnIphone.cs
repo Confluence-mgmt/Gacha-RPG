@@ -50,6 +50,9 @@ namespace Game.PhoneSignIn
 
         public bool GameIsInFront => false;
 
+        /// <summary>The player may have to type an address, a password and a code into the web page.</summary>
+        public TimeSpan Patience => SignInWindows.Longest;
+
         private string Back => Scheme + ":/oauth2redirect";
 
         public void Open(string nonce)

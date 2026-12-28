@@ -31,6 +31,11 @@ public final class GoogleSignIn {
 
     private GoogleSignIn() {}
 
+    /** The switch in build.gradle is on. */
+    public static boolean isHere() {
+        return true;
+    }
+
     public static void open(Activity from, String serverClientId, String nonce) {
         CancellationSignal mine = new CancellationSignal();
         synchronized (GoogleSignIn.class) {
@@ -49,7 +54,7 @@ public final class GoogleSignIn {
                         String said;
                         try {
                             said = read(response.getCredential());
-                        } catch (RuntimeException e) {
+                        } catch (Exception e) { // GoogleIdTokenParsingException is none of the RuntimeExceptions, and Kotlin does not announce it
                             said = failed(e);
                         }
                         end(mine, said);

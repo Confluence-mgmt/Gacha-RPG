@@ -149,6 +149,20 @@ namespace Game.PhoneSignIn.Tests
                 Assert.AreEqual(SignInEnd.TooLate, PaperDesk.Said(desk.Ask(number: new SignInNumber { Number = "n", Nonce = new string('0', 64), EndsAtMs = ends })).End);
             Assert.AreEqual(opened, desk.Google.Nonces.Count, "no window for a number that is over");
 
+            // A phone that nobody can ask whether its window is still there gives up earlier.
+            desk.Google.Patience = TimeSpan.FromMinutes(3);
+            asked = desk.Ask();
+            desk.Pass(179);
+            Assert.IsFalse(asked.IsCompleted);
+            desk.Pass(1);
+            Assert.AreEqual(SignInEnd.TooLate, PaperDesk.Said(asked).End);
+            desk.Google.Patience = TimeSpan.FromHours(1);
+            StringAssert.Contains("Patience => TimeSpan.FromMinutes(3);", Folder.Read("Phone/AppleSignIn.cs"));
+
+            // What only a phone runs: Google's window takes the focus from the game, and the trade of the code gives up too.
+            StringAssert.Contains("GameIsInFront => Application.isFocused;", Folder.Read("Phone/AndroidGoogle.cs"));
+            StringAssert.IsMatch(@"\btimeout = 20,", Folder.Read("Phone/AppleSignIn.cs"));
+
             // The window is gone without a word: the game is in front all the time.
             asked = desk.Ask();
             desk.Google.GameIsInFront = true;
@@ -207,6 +221,8 @@ namespace Game.PhoneSignIn.Tests
             // On the last step too: nobody hashes it again.
             Assert.AreEqual(number.Nonce, Query(Opened(number.Nonce, out _, out _))["nonce"]);
             StringAssert.Contains(".setNonce(nonce)", Folder.Read(Folder.Java));
+            StringAssert.Contains("CallStatic(\"open\", AndroidApplication.currentActivity, _client, nonce)", Folder.Read("Phone/AndroidGoogle.cs"), "in the order of the next line");
+            foreach (var java in new[] { Folder.Java, Folder.JavaOff }) StringAssert.Contains("void open(Activity from, String serverClientId, String nonce)", Folder.Read(java));
             StringAssert.Contains("request.nonce = [NSString stringWithUTF8String:nonce];", Folder.Read("Plugins/SignIn.mm"));
 
             // A number that would reach the maker instead of its hash, or none, opens nothing.
@@ -345,7 +361,8 @@ namespace Game.PhoneSignIn.Tests
     internal static class Folder
     {
         public const string Library = "Plugins/GoogleSignIn.androidlib/";
-        public const string Java = Library + "src/main/java/com/game/signin/GoogleSignIn.java";
+        public const string Java = Library + "src/google/java/com/game/signin/GoogleSignIn.java";
+        public const string JavaOff = Library + "src/off/java/com/game/signin/GoogleSignIn.java";
 
         public static string Path { get; } = Find();
 

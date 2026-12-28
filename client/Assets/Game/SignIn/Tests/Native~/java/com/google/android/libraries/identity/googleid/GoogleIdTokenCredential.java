@@ -13,8 +13,14 @@ public final class GoogleIdTokenCredential extends CustomCredential {
     }
 
     public static GoogleIdTokenCredential createFrom(Bundle data) {
-        if (data.token == null) throw new IllegalArgumentException("someone@example.com has no token");
+        if (data.token == null) throw GoogleIdTokenCredential.<RuntimeException>unannounced(new GoogleIdTokenParsingException());
         return new GoogleIdTokenCredential(data);
+    }
+
+    /** As Kotlin does: a checked exception that the compiler of Java hears nothing of. */
+    @SuppressWarnings("unchecked")
+    private static <E extends Exception> E unannounced(Exception problem) throws E {
+        throw (E) problem;
     }
 
     public String getIdToken() {

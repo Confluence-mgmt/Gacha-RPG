@@ -25,12 +25,12 @@ if (answer.End == SignInEnd.Done) await linking.Link(... answer.Proof ...);
 | `Cancelled` | they closed the window, or the page was left | nothing |
 | `NoAccount` | Android: no Google account that can be used. **A build that is not registered at Google can end like this too:** Google's library says "no credential" for nearly every fault of the first step | add an account in the settings of the phone |
 | `NoNetwork` | the phone has none | the usual words |
-| `NotAvailable` | no settings in this build, or Google Play is missing or too old | not available here |
-| `TooLate` | the one-time number has run out (10 minutes on the server) | begin again |
+| `NotAvailable` | no settings in this build, switched off (Android), or Google Play is missing or too old | not available here |
+| `TooLate` | no answer before the one-time number ran out (10 minutes on the server), from Apple within 3 minutes | begin again |
 | `Failed` | anything else, nonsense too | try again |
 
 **Never a hang.** Google's library can stay silent: it does so when its own window answers out of turn. So there are two limits: the end of the one-time number, and on Android 30 seconds
-in which the game is in front and no window lies over it. On an iPhone nobody says whether Apple's window takes the focus, so there only the number counts, and `Cancel()`.
+in which the game is in front and no window lies over it. On an iPhone nobody says whether Apple's window takes the focus, so Apple's window has 3 minutes (`ISignInPhone.Patience`), Google's web page until the number ends, and there is `Cancel()`.
 
 ## Settings
 
@@ -73,11 +73,17 @@ speaks of desktop apps; the page for iOS still tells us to use the client id bac
 
 ## The library for Android
 
-`Plugins/GoogleSignIn.androidlib` has a `build.gradle` of its own: with the Gradle of Unity 6000.3.31f1 (9.3.1, with the Android plug-in 9.1.1) a library without one loses its manifest without a word (T-173).
-It names three libraries with exact versions; Unity's `settings.gradle` names the places they come from. `keep.pro` keeps the class that Unity calls by name.
+**Switched off.** Google's libraries stand under the licence of the Android SDK, and R101 does not cover them. So `Plugins/GoogleSignIn.androidlib/build.gradle` says `def googleSignIn = false`:
+Gradle fetches nothing of them, the class of `src/off` stands in for that of `src/google`, and the app says "not available", whatever the settings are.
 
-**Proved without Unity on 28 December 2026,** in a project made by hand with the values that Unity hands over (`unity.compileSdkVersion` 36, `unity.minSdkVersion` 29, Java 17): Gradle 9.3.1 with
-the plug-in 9.1.1 builds the library, `GoogleSignIn.java` compiles against the real `androidx.credentials` 1.6.0, and the finished `.aar` holds the manifest, the class and the rule of `keep.pro`.
+**To switch it on,** after the yes of the owner, one change by one person: `true` in that line, and in `docs/BORROWED.md` the yes in place of "NOT ACCEPTED YET". A test refuses one without the other.
+From then on the app also has two more permissions, `USE_BIOMETRIC` and `USE_FINGERPRINT`: `androidx.biometric`, which `androidx.credentials` brings, adds them. Android asks the player for neither.
+
+The library has a `build.gradle` of its own, or Unity's would lose the manifest without a word (T-100, T-173). It names three libraries with exact versions; Unity's `settings.gradle` names the
+places they come from. `keep.pro` keeps the class that Unity calls by name.
+
+**Proved without Unity on 28 December 2026,** in a project made by hand with the switch on and off: Gradle 9.3.1 with
+the plug-in 9.1.1 builds the library, `GoogleSignIn.java` compiles against the real `androidx.credentials` 1.6.0, and the finished `.aar` holds the manifest, the class and the rule of `keep.pro`. Switched off, Gradle asks for none of these libraries (only for `kotlin-stdlib`, which the plug-in 9 adds by itself).
 Instead of Google's SDK it had the open classes of Android 16 (Apache-2.0), and instead of `googleid` two classes of ours after Google's reference, because R101 accepts Google's terms only for
 `phone.yml`. So these stay open until that build runs: the real `googleid`, how all manifests come together, and what Google's libraries add to the size.
 

@@ -217,11 +217,10 @@ namespace Game.HandOver.Tests
                 .Append(Path.Combine(client, "Assets/Game/MenuPages/Logic/PersonalDataPage.cs")).Select(f => (Path.GetFileName(f), Code(f))).Append(("java", ofAndroid)).Append(("mm", ofApple)))
                 StringAssert.DoesNotMatch(@"systemCopyBuffer|[Cc]lipboard|Pasteboard|UIActivityViewController|ACTION_SEND|FileProvider|getExternal|persistentDataPath|NSDocumentDirectory|Debug\.Log\(|\bLog\.|NSLog|System\.out", code, who);
 
-            // Nothing in the project opens the folders of the app: no other manifest, no change of the finished iOS project, no file of settings.
+            // Nothing in the project opens the folders of the app: no manifest but the three that are known, no change of the finished iOS project, no file of settings.
             var all = Directory.GetFiles(Path.Combine(client, "Assets"), "*", SearchOption.AllDirectories).Select(f => f.Replace('\\', '/')).Where(f => !f.Contains("/Tests/") && !f.Contains("/Plugins/NuGet/")).ToArray();
-            const string signIn = "Game/SignIn/Plugins/GoogleSignIn.androidlib/"; // its manifest is empty: SignInBuildTests.BridgesAreInTheBuild
-            Assert.That(all.Where(f => Regex.IsMatch(f, @"(Manifest\.xml|\.plist|\.entitlements|\.gradle)$")).Select(f => f.Substring(f.IndexOf("/Assets/", StringComparison.Ordinal) + 8)),
-                Is.EquivalentTo(new[] { "Plugins/HandOver/HandOver.androidlib/src/main/AndroidManifest.xml", signIn + "build.gradle", signIn + "src/main/AndroidManifest.xml" }));
+            var known = new[] { "GoogleSignIn.androidlib/build.gradle", "GoogleSignIn.androidlib/src/main/AndroidManifest.xml", "HandOver.androidlib/build.gradle", "HandOver.androidlib/src/main/AndroidManifest.xml", "PhoneFolder.androidlib/build.gradle", "PhoneFolder.androidlib/src/main/AndroidManifest.xml" }; // SignInBuildTests, here, PhoneFolderTests
+            Assert.AreEqual(known, all.Where(f => Regex.IsMatch(f, @"(Manifest\.xml|\.plist|\.entitlements|\.gradle)$")).Select(f => Regex.Replace(f, ".*/(?=[^/]+\\.androidlib/)", "")).OrderBy(f => f, StringComparer.Ordinal).ToArray());
             foreach (var file in all.Where(f => Regex.IsMatch(f, @"\.(cs|mm|m|h|java|kt|xml)$")))
                 StringAssert.DoesNotMatch("UIFileSharingEnabled|LSSupportsOpeningDocumentsInPlace|UISupportsDocumentBrowser|FileProvider|MANAGE_EXTERNAL_STORAGE", File.ReadAllText(file), file);
             var settings = File.ReadAllText(Path.Combine(client, "ProjectSettings/ProjectSettings.asset"));

@@ -1,4 +1,5 @@
 #if UNITY_ANDROID && !UNITY_EDITOR
+using System;
 using UnityEngine;
 using UnityEngine.Android;
 
@@ -12,8 +13,13 @@ namespace Game.PhoneSignIn
 
         public AndroidGoogle(string client) => _client = client;
 
+        /// <summary>False while the switch in GoogleSignIn.androidlib/build.gradle is off.</summary>
+        public bool IsInTheBuild => _java.CallStatic<bool>("isHere");
+
         /// <summary>Google's windows are windows of their own, and take the focus from ours.</summary>
         public bool GameIsInFront => Application.isFocused;
+
+        public TimeSpan Patience => SignInWindows.Longest;
 
         public void Open(string nonce) => _java.CallStatic("open", AndroidApplication.currentActivity, _client, nonce);
 

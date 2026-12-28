@@ -1,27 +1,32 @@
-// Ours and not made by Unity: with the Gradle that Unity 6000.3.31f1 brings, a library without this file loses its manifest without a word.
-// The android part is Unity's own: docs.unity.com, engine 6000.3, "Create an Android Library plug-in". Unity's settings.gradle names the places
-// (google() and mavenCentral()). Licences: docs/BORROWED.md.
+// Ours and not made by Unity: without this file Unity's own one looks for the manifest in another place, and the build loses it without a word.
+// The numbers are those of ProjectSettings: PhoneFolderTests.
 apply plugin: 'com.android.library'
 
-dependencies {
-    // Exact ones. A newer one is a change like any other: read its release notes, run the proof in README.md.
-    implementation 'androidx.credentials:credentials:1.6.0'
-    implementation 'androidx.credentials:credentials-play-services-auth:1.6.0'
-    implementation 'com.google.android.libraries.identity.googleid:googleid:1.2.1'
-}
+// THE SWITCH. false: nothing of Google is fetched or built in, and the app says "not available". Google's libraries stand under terms that only the
+// owner can accept (R101 does not cover them). After that yes one person writes true here and the yes into docs/BORROWED.md, in one change.
+def googleSignIn = false
 
 android {
     namespace "com.game.signin"
-    compileSdk getProperty("unity.compileSdkVersion") as int
-    buildToolsVersion getProperty("unity.buildToolsVersion")
-
-    compileOptions {
-        sourceCompatibility JavaVersion.valueOf(getProperty("unity.javaCompatabilityVersion"))
-        targetCompatibility JavaVersion.valueOf(getProperty("unity.javaCompatabilityVersion"))
-    }
-
+    compileSdk 36
     defaultConfig {
-        minSdk getProperty("unity.minSdkVersion") as int
+        minSdk 29
         consumerProguardFiles 'keep.pro'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets {
+        main.java.srcDirs = [googleSignIn ? 'src/google/java' : 'src/off/java']
+    }
+}
+
+if (googleSignIn) {
+    dependencies {
+        // Exact ones. A newer one is a change like any other: read its release notes, run the proof in README.md.
+        implementation 'androidx.credentials:credentials:1.6.0'
+        implementation 'androidx.credentials:credentials-play-services-auth:1.6.0'
+        implementation 'com.google.android.libraries.identity.googleid:googleid:1.2.1'
     }
 }

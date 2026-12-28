@@ -8,7 +8,7 @@ namespace Game.PhoneSignIn
 {
     /// <summary>
     /// Signs in with Apple or Google through the window of the phone. The same for both. It always comes to an end: with the answer of the
-    /// phone, when the one-time number runs out, or when the window is gone without a word. One at a time, from the main thread.
+    /// phone, when the one-time number or the patience with this window runs out, or when the window is gone without a word. One at a time, from the main thread.
     /// </summary>
     public sealed class SignInWindows
     {
@@ -46,7 +46,7 @@ namespace Game.PhoneSignIn
             // Taken as numbers: nonsense from the server must not throw here.
             var left = number.EndsAtMs - (double)serverNow.ToUnixTimeMilliseconds();
             if (left <= 0) return Now(SignInEnd.TooLate, "the number had run out before");
-            var running = new Running(provider, phone, number.Number, _clock() + TimeSpan.FromMilliseconds(Math.Min(left, Longest.TotalMilliseconds)));
+            var running = new Running(provider, phone, number.Number, _clock() + TimeSpan.FromMilliseconds(Math.Min(left, Math.Min(phone.Patience.TotalMilliseconds, Longest.TotalMilliseconds))));
             try { phone.Open(number.Nonce!); }
             catch (Exception e)
             {
@@ -77,7 +77,7 @@ namespace Game.PhoneSignIn
             }
             var now = _clock();
             if (says.End is { } end) Finish(running, Answer(running, end, says));
-            else if (now >= running.Until) Finish(running, SignInAnswer.Of(SignInEnd.TooLate, "the number has run out"));
+            else if (now >= running.Until) Finish(running, SignInAnswer.Of(SignInEnd.TooLate, "no answer in time"));
             else if (!inFront) running.InFrontSince = null;
             else if (now - (running.InFrontSince ??= now) >= Silence) Finish(running, SignInAnswer.Of(IsOnline() ? SignInEnd.Failed : SignInEnd.NoNetwork, "the window is gone without a word"));
         }

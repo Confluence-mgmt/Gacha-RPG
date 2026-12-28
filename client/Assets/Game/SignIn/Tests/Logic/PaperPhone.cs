@@ -15,6 +15,8 @@ namespace Game.PhoneSignIn.Tests
 
         public bool GameIsInFront { get; set; }
 
+        public TimeSpan Patience { get; set; } = TimeSpan.FromHours(1);
+
         public void Open(string nonce)
         {
             Nonces.Add(nonce);

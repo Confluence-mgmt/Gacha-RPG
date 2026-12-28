@@ -42,7 +42,7 @@ namespace Game.PhoneSignIn
 #if UNITY_EDITOR
                 foreach (var provider in new[] { LoginProvider.Apple, LoginProvider.Google }) phones[provider] = new EditorOnlySignIn(provider);
 #elif UNITY_ANDROID
-                if (settings.GoogleServerClientId.Length > 0) phones[LoginProvider.Google] = new AndroidGoogle(settings.GoogleServerClientId);
+                if (settings.GoogleServerClientId.Length > 0 && new AndroidGoogle(settings.GoogleServerClientId) is { IsInTheBuild: true } google) phones[LoginProvider.Google] = google;
 #elif UNITY_IOS
                 if (settings.AppleIsSetUp) phones[LoginProvider.Apple] = new AppleSignIn();
                 if (settings.GoogleIphoneClientId.Length > 0) phones[LoginProvider.Google] = new GoogleOnIphone(settings.GoogleIphoneClientId, new AppleWebWindow(), new WebPost());

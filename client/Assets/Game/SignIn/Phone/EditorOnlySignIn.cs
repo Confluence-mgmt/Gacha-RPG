@@ -19,6 +19,8 @@ namespace Game.PhoneSignIn
 
         public bool GameIsInFront => true;
 
+        public TimeSpan Patience => SignInWindows.Longest;
+
         /// <summary>The editor stands still until the box is closed.</summary>
         public void Open(string nonce) =>
             _says = EditorUtility.DisplayDialog("Stand-in", $"Sign in with {_provider}? The token is made up, and the server refuses it.", "Sign in", "Cancel")
