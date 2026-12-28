@@ -74,6 +74,9 @@ namespace Game.Menu
         /// <summary>Real units are u01, or e01 for one of an event (docs/GACHA_RPG_SPEC.md, 21).</summary>
         public static bool IsUnit(string id) => id.Length > 1 && (id[0] == 'u' || id[0] == 'e') && char.IsDigit(id[1]);
 
+        /// <summary>Head and shoulders, for a card that is higher than wide. The same one as its head.</summary>
+        public static string Bust(string unit) => Pick(unit, "bust", "bust2", "bust3", "bust4");
+
         private static string Pick(string unit, params string[] from)
         {
             var number = 0;

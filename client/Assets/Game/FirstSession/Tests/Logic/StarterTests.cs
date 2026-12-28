@@ -1,3 +1,4 @@
+using System.IO;
 using System.Linq;
 using Game.Contracts;
 using Game.Menu;
@@ -49,6 +50,17 @@ namespace Game.FirstSession.Tests
             all.Menu.Pass(3000);
             Assert.AreEqual(PaperMenu.Words.Text(TextIds.FreeTitle), all.Menu.Part("Head").Text);
             Assert.AreEqual(1, all.Menu.Server.Calls.Count(c => c == "ChooseStarter"));
+        }
+
+        /// <summary>Each name that Things says for a hero has a picture. In Unity a missing one throws, and nobody sees it here.</summary>
+        [Test]
+        public void EveryPictureOfAHeroIsThere()
+        {
+            var there = Directory.GetDirectories(Path.Combine(PaperMenu.Repo, "client/Assets"), "Pictures", SearchOption.AllDirectories).Where(d => d.Replace('\\', '/').EndsWith("Resources/Looks/Plain/Pictures"))
+                .SelectMany(d => Directory.GetFiles(d, "*.png")).Select(Path.GetFileNameWithoutExtension).ToHashSet();
+            foreach (var unit in PaperMenu.Config.Tables.UnitTable.All)
+                foreach (var picture in new[] { Things.Face(unit.Id), Things.Head(unit.Id), Things.Bust(unit.Id), Things.Figure(unit.Id), Things.Fighter(unit.Id) })
+                    Assert.IsTrue(there.Contains(picture), unit.Id + ": " + picture);
         }
 
         /// <summary>A new starter in the config needs a sentence, or he stands there without one.</summary>
