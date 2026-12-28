@@ -8,7 +8,7 @@ import check_app, unpack_pkg
 
 # Put together here, so that no text in the repo looks like a login or a key.
 SERIAL = "F4-" + "-".join(["AB12", "CD34", "EF56", "GH78", "JK90"])
-LOGIN = {"UNITY_EMAIL": "some.body" + "@" + "example.com", "UNITY_PASSWORD": "wörd-of-nobody", "UNITY_SERIAL": SERIAL, "UNITY_LICENSE": ""}
+LOGIN = {"UNITY_EMAIL": "some.body" + "@" + "example.com", "UNITY_PASSWORD": "-".join(["wörd", "of", "nobody"]), "UNITY_SERIAL": SERIAL, "UNITY_LICENSE": ""}
 KEY = b"ghp" + b"_" + hashlib.sha256(b"made up").hexdigest()[:36].encode()
 FINE = ("dev.gacharpg.test", 12, 29, 36, False)
 

@@ -1,0 +1,77 @@
+# The game on Android: how to install the test version
+
+For the person who tries it. No programming, about ten minutes the first time.
+
+## 1. Get the file
+
+1. Open the page of the finished run on GitHub: **Actions**, then **phone** on the left, then the newest one with a green tick. You must be signed in to GitHub.
+2. At the bottom, under **Artifacts**, click **game-apk**. A file `game-apk.zip` arrives. It is there for 7 days; after that a new run makes a new one.
+3. Unpack the zip (double click on a Mac, right click and "Extract all" on Windows). Inside is **game.apk**. That is the game.
+
+`game-aab` is the kind of file that Google Play wants. No phone can install it. You do not need it.
+
+## 2a. In BlueStacks
+
+The game needs **Android 10 or newer** and the processor type **ARM**. The usual instance of BlueStacks is often older, so make a new one:
+
+1. Open BlueStacks 5, then the **Multi-instance Manager** (the sign with the stacked windows at the side).
+2. **Instance**, then **Fresh instance**. Choose **Android 13**, or Android 11 if your BlueStacks still offers it. Not Nougat (7) and not Pie (9): they are too old.
+3. In the settings of the new instance choose for **ABI setting** the one with **ARM**. If there is a choice of the picture size, take **Portrait**, 1080 x 1920. Then **Create**, and wait until it is loaded.
+   (The names of these buttons come from BlueStacks' help pages, in excerpts only. In your version one may be called a little differently.)
+4. **Start** the new instance.
+5. Click **Install APK** at the side (an Android sign with a plus) and choose **game.apk**. Dragging the file onto the window does the same.
+6. The game stands on the home screen of BlueStacks as **Fragments of Infinity**. Click it.
+
+If the picture stays black or looks wrong: settings of the instance, **Graphics**, change the renderer (OpenGL, Vulkan or DirectX), restart it.
+If it says "App not installed": the ABI setting is not ARM, or an older test version is still there (see 4).
+
+Unity, which the game is made with, does not promise that it runs in such a program. BlueStacks is good for the look, the menus and the way it plays. How fast it is, how warm the
+phone gets, the battery and the feeling of the finger can only be judged on a real phone.
+
+## 2b. On an Android phone
+
+Android 10 or newer. An old or a borrowed phone is fine.
+
+1. Bring **game.apk** onto the phone: with a cable, or send it to yourself, or open the GitHub page on the phone.
+2. Tap the file on the phone (app **Files**, folder **Downloads**).
+3. The phone asks whether this app may install others. Tap **Settings**, switch on **Allow from this source**, go back.
+4. **Install**. If Play Protect warns that it does not know the developer: **More details**, then **Install anyway**. That is right for a file that comes from no store. Do it only for
+   the file that you took from our own GitHub page.
+5. **Open**.
+
+Afterwards you can switch off "Allow from this source" again.
+
+## 3. What you see
+
+1. For a moment Unity's own sign, then the start screen with the name of the game.
+2. **"No connection"**. That is right: there is no server yet that the game could reach.
+3. At the bottom **Play a fight**. It needs no server and no account: a team of four with Kaeda in front, three waves, a Fire Giant at the end.
+4. You win or lose, see the results, and can fight again. **Leave** brings you back to the start screen.
+5. Small in the corner at the bottom left: version, **number of the build** and commit, such as `v0.1.0 · 12 · 1a2b3c4d`. Say this line when something is wrong.
+
+## 4. A newer version
+
+Each run signs its file with a new throwaway key, so Android takes it for another maker's and refuses to put it over the old one. **Delete the old test version first**, then install the
+new one. Nothing worth keeping is lost: a test version keeps only the speed of the fight and such things.
+
+The test version is an app of its own (`dev.gacharpg.test`). It can lie beside the real game later.
+
+---
+
+# For whoever builds it
+
+- **Start:** GitHub, Actions, phone, Run workflow, branch main. The field for the server may stay empty. Never while another Unity run waits: of those that wait, GitHub keeps only the newest.
+- **What it does:** `install-android.sh` puts Unity's Android part and the JDK, SDK and NDK from `android-parts.txt` (each with its checksum) into the Unity that `client/ci/install-unity.sh` brings.
+  `client/ci/unity-tests.sh phone` builds. `check_app.py` unpacks both files, searches them for keys and looks at what Google asks. Only then they are handed over.
+- **Google's terms:** Unity's list names Google's licence terms for the SDK and NDK (https://developer.android.com/studio/terms). Whoever installs these parts agrees to them.
+- **The key:** Android's debug key, made by Unity on GitHub's machine and gone with it. The `.aab` has the same one, so Google Play refuses it. The key for the store is made once and never lost: the person's decision (T-008).
+- **The id for the store** is empty in `BuildOrder.StoreId`, and a build for the store stops there. It can never change after the first player has the game.
+- **The number** is that of the run in GitHub's list of `phone`. It starts again at 1 if the file `phone.yml` gets another name: then add to it.
+- **Another Unity:** `android-parts.txt` anew from Unity's list, whose address stands in it.
+- **After a refused sign-in** nothing starts any more, here and in `client`: `client/README.md`.
+- **A find that is none** ("looks like a key" in a library): look at it on a machine of your own first. Then an entry in `.gitleaks.toml` with its reason.
+
+Sources, looked up on 28 December 2026: [Android versions of BlueStacks](https://support.bluestacks.com/hc/articles/360058931031), [Android 13 in it](https://support.bluestacks.com/hc/articles/34110431525261),
+[its ABI setting](https://support.bluestacks.com/hc/articles/360058929011), [an instance with ARM](https://support.bluestacks.com/hc/en-us/articles/4405621765645-Solution-for-Mirrativ-crashing-on-BlueStacks-5),
+[how to install a file](https://support.bluestacks.com/hc/articles/360057712191),
+[what Google Play asks of new apps](https://support.google.com/googleplay/android-developer/answer/11926878).

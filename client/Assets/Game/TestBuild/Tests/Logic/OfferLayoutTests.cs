@@ -7,6 +7,7 @@ using Game.App;
 using Game.Boot;
 using Game.Strings;
 using Game.UiKit;
+using Game.UiKit.Tests;
 using NUnit.Framework;
 
 namespace Game.TestBuild.Tests
@@ -37,6 +38,20 @@ namespace Game.TestBuild.Tests
                 Assert.LessOrEqual(end, mine[0].Box.Y, step + ": the box ends above the offer");
             }
             Assert.AreEqual("Play a fight", offer.Elements.Single(e => e.Id == OfferLayout.Fight).Text);
+        }
+
+        /// <summary>For UiKit/Preview~, a picture without Unity: the start screen with the offer over it.</summary>
+        [Test]
+        public void PiecesForThePreview()
+        {
+            var start = StartLayout.For(Words.Text(TextIds.Title), StartPage.For(StartStep.Offline, Words, null, hasStorePage: false));
+            var both = new ScreenLayout("test-build-start", start.Elements.Concat(OfferLayout.For(Words, "v0.1.0 · 12 · 01234567").Elements).ToArray());
+            foreach (var (name, glass) in KitFiles.Glasses)
+            {
+                var pieces = Composer.Pieces(both, new Placing(glass, both), KitFiles.Plain()).ToArray();
+                PreviewFile.Write(Path.Combine(KitFiles.Assets, "../Build"), both.Name, name, pieces, KitFiles.Plain(), glass);
+                Assert.IsTrue(pieces.Any(p => p.Text == "Play a fight"));
+            }
         }
 
         private static string Repo([CallerFilePath] string here = "")
