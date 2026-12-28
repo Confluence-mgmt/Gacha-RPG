@@ -21,6 +21,7 @@
 4. Two heroes of one role with the same `best` in the same year are refused → `PowerTests.NoTwins`
 5. A generator of the kind `independent` may stand only on a passive or needs a highest number of layers → `PowerTests.NoEndlessGauge`
 6. A value above the launch line of its span needs an entry with era and reason → `PowerTests.TopOfTheSpanIsKept`
+7. The section "Before the first kit uses the new words" of `docs/handoff/followups.md`: each line repaired with a test that was red first, or already done by T-129 to T-133 and T-176, or named with the reason → `LinkCheckTests`, `BalanceTests`
 
 **Must-hold:** 2, 3, 5
 
