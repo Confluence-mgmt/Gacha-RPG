@@ -25,7 +25,7 @@
 8. Noticed: two lines both keeping the strip they share (`Larger.OneUnderTheOther`), `WordRoom` ignoring the text size
 9. Two fresh blind judges on Options, Help, Licences (list and one text), Auto settings and the ranking: at least 12 of 14, or only painted art missing (R106)
 10. The ranking read anew far down (14 pages and more) leaves nobody out when a player moves meanwhile: today 9 of 100 lists miss somebody → `RankingListTests.NobodyIsLostFarDown`
-11. The seven breaks the review of T-200 found unnoticed have a test (digits while scrolling first)
+11. The seven breaks the review of T-200 found unnoticed have a test (digits while scrolling first), and the two of its second look: the ground behind a card growing with it, `PaperMenu` scrolling a taller list by its own height
 
 **Must-hold:** 1, 2, 9, 10
 
