@@ -244,7 +244,7 @@ namespace Game.Boot.Tests
         {
             var game = Path.Combine(Repo, "client/Assets/Game");
             var found = Directory.GetFiles(game, "*.cs", SearchOption.AllDirectories).Where(f => !f.Replace('\\', '/').Contains("/Tests/"))
-                .SelectMany(f => File.ReadLines(f).Where(l => Regex.IsMatch(l, @"persistentDataPath|temporaryCachePath|\bPlayerPrefs\b")).Select(l => Path.GetFileName(f) + ": " + Regex.Match(l, "\"([^\"]+)\"").Groups[1].Value)).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+                .SelectMany(f => File.ReadLines(f).Where(l => Regex.IsMatch(l, @"PhoneFolder\.Path|persistentDataPath|temporaryCachePath|\bPlayerPrefs\b")).Select(l => Path.GetFileName(f) + ": " + Regex.Match(l, "\"([^\"]+)\"").Groups[1].Value)).OrderBy(x => x, StringComparer.Ordinal).ToArray();
             Assert.AreEqual(new[]
             {
                 "ArenaScreensFeature.cs: arena-taps", // the account: the taps of an open fight of the Arena. It says so to AccountPlaces
@@ -255,6 +255,7 @@ namespace Game.Boot.Tests
                 "GameNet.cs: waiting", // the account, also the month of birth until it is answered: WaitingRequests.Drop
                 "ImpactFeature.cs: cut-ins.json", // the phone: how the cut-ins are shown. How often each was seen lies beside it, in the folder cut-ins: the account, in BootFeature
                 "OverlayScreen.cs: BattleOverlay: ", // the phone: how fast a fight runs
+                "PhoneFolder.cs: ", // where older versions kept all of this: PhoneFolderTests
                 "PurchasesFeature.cs: purchases", // the account: which pack waits for a parent or for cash, and until when. It says so to AccountPlaces
                 "ResultsFeature.cs: result", // the account: the end of a fight that nobody has seen yet, in BootFeature
                 "ResumeFeature.cs: taps", // the account: the taps of a fight that is open. It says so to AccountPlaces
@@ -268,6 +269,7 @@ namespace Game.Boot.Tests
             StringAssert.Contains("\"cut-ins\"", boot);
             StringAssert.Contains("\"cut-ins\"", File.ReadAllText(Path.Combine(game, "Impact/Logic/SeenCutIns.cs")));
             StringAssert.Contains("AccountPlaces.All()", boot);
+            StringAssert.Contains(".Concat(PhoneFolder.OldOfTheAccount())", boot);
             StringAssert.Contains("AccountPlaces.Add(\"ArenaScreens\", () => Folder)", File.ReadAllText(Path.Combine(game, "ArenaScreens/ArenaScreensFeature.cs")));
             StringAssert.Contains("AccountPlaces.Add(\"HandOver\", () => Folder)", File.ReadAllText(Path.Combine(game, "HandOver/HandOverFeature.cs")));
             StringAssert.Contains("AccountPlaces.Add(\"Purchases\", () => Folder)", File.ReadAllText(Path.Combine(game, "Purchases/PurchasesFeature.cs")));

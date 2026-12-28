@@ -22,6 +22,9 @@ namespace Game.Purchases
         /// <summary>Between two tries while something is paid and not confirmed, growing.</summary>
         public static readonly TimeSpan FirstPause = TimeSpan.FromSeconds(15), LongestPause = TimeSpan.FromMinutes(5);
 
+        /// <summary>So long a window may be open. Then the shop is free again, and whatever the store says later still counts.</summary>
+        public static readonly TimeSpan WindowSilence = TimeSpan.FromMinutes(10);
+
         private readonly GameConnection _server;
         private readonly IPhoneStore? _store;
         private readonly Func<Task<GameConfig>> _config;
@@ -38,6 +41,8 @@ namespace Game.Purchases
         /// <summary>By the key: what was said last, so that a store that tells it again brings no second news.</summary>
         private readonly Dictionary<string, PurchaseNews> _said = new Dictionary<string, PurchaseNews>();
         private readonly HashSet<string> _finished = new HashSet<string>();
+        /// <summary>Our ids of which our server has seen the purchase.</summary>
+        private readonly HashSet<Guid> _settled = new HashSet<Guid>();
 
         private Guid _player;
         private bool _isIn, _buying, _working, _again, _lookDue, _askDue, _countrySaid;
@@ -72,7 +77,10 @@ namespace Game.Purchases
 
         public void Read(PurchaseNews news)
         {
-            if (_news.Remove(news)) Redraw();
+            if (!_news.Remove(news)) return;
+            // The store tells of what is not finished at every start.
+            if (_said.ContainsKey(news.About) && news.End != PurchaseEnd.NotConfirmed && news.End != PurchaseEnd.Waits) _notes.Told(_player, news.About, news.End);
+            Redraw();
         }
 
         /// <summary>Does this pack wait for cash or for a parent? until: null when nobody knows the time.</summary>
@@ -100,7 +108,19 @@ namespace Game.Purchases
         public void LookAgain()
         {
             (_lookDue, _askDue, _again) = (true, true, true);
+            _countrySaid = false; // the account at the store can be another one by now
             _ = WorkAsync();
+        }
+
+        /// <summary>The account is deleted and its files go now. What is still on its way for it writes nothing any more. What is paid and unfinished stays known.</summary>
+        public void ForgetAccount()
+        {
+            (_isIn, _player, Offers) = (false, Guid.Empty, null);
+            _news.Clear();
+            _said.Clear();
+            _held.Clear();
+            _notes.Forget();
+            Redraw();
         }
 
         /// <summary>For the shop, before it shows anything. False: no answer, and Offers is as old as before.</summary>
@@ -135,30 +155,30 @@ namespace Game.Purchases
 
         private async Task<PurchaseNews> BuyInTurnAsync(string offer)
         {
-            var about = "tap";
-            if (_store == null) return Tell(about, new PurchaseNews(PurchaseEnd.NoStore, offer));
+            var player = _player;
+            PurchaseNews Say(PurchaseNews news) => player == _player ? Tell("tap", news) : news; // nobody else is told: it was not his tap
+            if (_store == null) return Say(new PurchaseNews(PurchaseEnd.NoStore, offer));
             PurchaseStarted started;
             string product;
-            var player = _player;
             try
             {
-                if (ProductOf(await _config(), offer) is not { } known) return Tell(about, new PurchaseNews(PurchaseEnd.Refused, offer) { Code = PurchasesErrorCodes.NotForSale });
+                if (ProductOf(await _config(), offer) is not { } known) return Say(new PurchaseNews(PurchaseEnd.Refused, offer) { Code = PurchasesErrorCodes.NotForSale });
                 product = known;
-                if (_open.Values.Any(i => i.Purchase.Product == product) || _held.ContainsValue(product)) return Tell(about, new PurchaseNews(PurchaseEnd.Unsettled, offer));
+                if (_open.Values.Any(i => i.Purchase.Product == product) || _held.ContainsValue(product)) return Say(new PurchaseNews(PurchaseEnd.Unsettled, offer));
                 if (_notes.Find(player, offer) is { Step: WaitStep.Unsaid } unsaid) await SayWaitsAsync(unsaid);
                 // What the server holds itself it refuses itself, and knows better whether that is over.
-                if (_notes.Find(player, offer) is { Step: WaitStep.OnlyHere } waits && waits.UntilMs > _server.ServerNowMs()) return Tell(about, WaitsNews(offer));
+                if (_notes.Find(player, offer) is { Step: WaitStep.OnlyHere } waits && waits.UntilMs > _server.ServerNowMs()) return Say(WaitsNews(offer));
                 await SayCountryAsync();
                 started = await Service.StartPurchase(new StartPurchaseRequest { RequestId = Guid.NewGuid(), Store = _store.Name, Offer = offer });
             }
-            catch (RpcException e) { return Tell(about, RefusedNews(e, offer)); }
+            catch (RpcException e) { return Say(RefusedNews(e, offer)); }
             catch (Exception e)
             {
                 Report("a start", e);
-                return Tell(about, new PurchaseNews(PurchaseEnd.NoAnswer, offer));
+                return Say(new PurchaseNews(PurchaseEnd.NoAnswer, offer));
             }
-            // Somebody else is signed in by now, and it was not his tap.
-            if (player != _player) return Tell(about, new PurchaseNews(PurchaseEnd.NoAnswer, offer));
+            // Somebody else is signed in by now.
+            if (player != _player) return Say(new PurchaseNews(PurchaseEnd.NoAnswer, offer));
             _notes.Remove(n => n.Player == player && n.Offer == offer); // the server lets a new one begin, so no older one waits
             return await InTheStoreAsync(player, offer, product, started.PurchaseId);
         }
@@ -168,10 +188,28 @@ namespace Game.Purchases
             var window = _window = new Window(id);
             var closed = CloseAsync(_store!, product, id);
             // The purchase itself can come before the word that the window is closed, and that word may never come.
-            var result = await await Task.WhenAny(closed, window.Came.Task);
-            _window = null;
-            var about = About(id);
-            if (result.Purchase is { } purchase && (result.End == WindowEnd.Paid || result.End == WindowEnd.Waits)) return await HeardAsync(purchase, offer);
+            var first = await Task.WhenAny(closed, window.Came.Task, _pause(WindowSilence));
+            if (_window == window) _window = null;
+            if (first is Task<WindowResult> known) return await EndedAsync(player, offer, id, await known);
+            _ = LateAsync(player, offer, id, closed);
+            return await EndedAsync(player, offer, id, new WindowResult(WindowEnd.Unknown));
+        }
+
+        /// <summary>The shop is free again since long, and now the window says how it ended.</summary>
+        private async Task LateAsync(Guid player, string offer, Guid id, Task<WindowResult> closed)
+        {
+            var result = await closed;
+            // The purchase itself knows better.
+            if (result.Purchase == null && (result.End == WindowEnd.Unknown || _settled.Contains(id) || _open.Values.Any(i => i.Purchase.PurchaseId == id))) return;
+            try { await EndedAsync(player, offer, id, result); }
+            catch (Exception e) { Report("a late word of the store", e); }
+        }
+
+        private async Task<PurchaseNews> EndedAsync(Guid player, string offer, Guid id, WindowResult result)
+        {
+            // Nobody else is told how it went for the one who tapped.
+            PurchaseNews Say(PurchaseNews news) => player == _player ? Tell(About(id), news) : news;
+            if (result.Purchase is { } purchase && (result.End == WindowEnd.Paid || result.End == WindowEnd.Waits)) return await HeardAsync(purchase, player == _player ? offer : null);
             switch (result.End)
             {
                 // Another one is signed in by now: the store tells of it when it is paid, and our server knows whose it is.
@@ -189,30 +227,30 @@ namespace Game.Purchases
                         Report("a purchase that waits", e);
                         TryLater();
                     }
-                    return Tell(about, WaitsNews(offer));
+                    return Say(WaitsNews(offer));
                 case WindowEnd.Cancelled:
                 case WindowEnd.Declined:
                 case WindowEnd.NoStore:
                     _ = CancelAsync(id);
-                    return Tell(about, new PurchaseNews(result.End == WindowEnd.Cancelled ? PurchaseEnd.Cancelled : result.End == WindowEnd.Declined ? PurchaseEnd.Declined : PurchaseEnd.NoStore, offer));
+                    return Say(new PurchaseNews(result.End == WindowEnd.Cancelled ? PurchaseEnd.Cancelled : result.End == WindowEnd.Declined ? PurchaseEnd.Declined : PurchaseEnd.NoStore, offer));
             }
             // Perhaps the store knows it now. The start is not cancelled: it may have been paid.
             var unfinished = await UnfinishedAsync();
             foreach (var one in unfinished ?? Array.Empty<StorePurchase>()) Add(one);
-            if (unfinished?.FirstOrDefault(p => p.PurchaseId == id) is { } mine) return await HeardAsync(mine, offer);
+            if (unfinished?.FirstOrDefault(p => p.PurchaseId == id) is { } mine) return await HeardAsync(mine, player == _player ? offer : null);
             if (unfinished?.Count > 0) _ = WorkAsync();
             _lookDue = true;
             TryLater();
-            return Tell(about, new PurchaseNews(result.End == WindowEnd.Waits ? PurchaseEnd.Waits : PurchaseEnd.Unknown, offer));
+            return Say(new PurchaseNews(result.End == WindowEnd.Waits ? PurchaseEnd.Waits : PurchaseEnd.Unknown, offer));
         }
 
         /// <summary>Until our server has said something about it, or cannot be reached.</summary>
-        private Task<PurchaseNews> HeardAsync(StorePurchase purchase, string offer)
+        private Task<PurchaseNews> HeardAsync(StorePurchase purchase, string? offer)
         {
             if (_finished.Contains(purchase.Key) && _said.TryGetValue(purchase.Key, out var said)) return Task.FromResult(said);
             _finished.Remove(purchase.Key);
             Add(purchase, offer);
-            var heard = _open[purchase.Key].Heard = new TaskCompletionSource<PurchaseNews>();
+            var heard = _open[purchase.Key].Heard ??= new TaskCompletionSource<PurchaseNews>();
             _ = WorkAsync();
             return heard.Task;
         }
@@ -230,10 +268,12 @@ namespace Game.Purchases
         private void Came(StorePurchase purchase)
         {
             var window = purchase.PurchaseId != null && _window?.Id == purchase.PurchaseId ? _window : null;
-            if (window != null && window.Came.TrySetResult(new WindowResult(purchase.Waits ? WindowEnd.Waits : WindowEnd.Paid, purchase))) return;
+            if (window != null && window.Came.TrySetResult(ResultOf(purchase))) return;
             Add(purchase);
             _ = WorkAsync();
         }
+
+        private static WindowResult ResultOf(StorePurchase purchase) => new WindowResult(purchase.Waits ? WindowEnd.Waits : WindowEnd.Paid, purchase);
 
         /// <summary>What the store says now takes the place of what it said before: one that waited may be paid.</summary>
         private void Add(StorePurchase purchase, string? offer = null)
@@ -257,9 +297,9 @@ namespace Game.Purchases
                 _said.Clear();
                 _held.Clear();
                 _notes.Load();
+                foreach (var item in _open.Values) item.Offer = null;
                 Redraw();
             }
-            _countrySaid = false; // much can have changed while the app was away
             _pauseNow = FirstPause;
             LookAgain();
         }
@@ -301,7 +341,10 @@ namespace Game.Purchases
             if (await UnfinishedAsync() is { } unfinished)
             {
                 _held.Clear(); // whatever is still held is among them
+                _notes.KeepTold(_player, unfinished.Select(p => p.Key));
                 foreach (var one in unfinished) Add(one);
+                // The window says nothing, and its purchase is here.
+                if (_window is { } window && unfinished.FirstOrDefault(p => p.PurchaseId == window.Id) is { } bought) window.Came.TrySetResult(ResultOf(bought));
             }
             else _lookDue = true;
         }
@@ -331,6 +374,13 @@ namespace Game.Purchases
         private async Task DeliverAsync(Item item)
         {
             var (purchase, player) = (item.Purchase, _player);
+            if (_finished.Contains(purchase.Key) && _said.TryGetValue(purchase.Key, out var last))
+            {
+                // It arrived while the store told it once more.
+                Close(item);
+                Hear(item, last);
+                return;
+            }
             PurchaseReceipt receipt;
             try
             {
@@ -374,6 +424,7 @@ namespace Game.Purchases
             else _held.Remove(purchase.Key);
             if (purchase.PurchaseId is { } start)
             {
+                _settled.Add(start);
                 _notes.Remove(n => n.PurchaseId == start);
                 _news.RemoveAll(n => n.About == About(start));
             }
@@ -537,7 +588,9 @@ namespace Game.Purchases
             switch (ServerFaults.Of(e))
             {
                 case ServerFault.Refused when code == PurchasesErrorCodes.Waits: return WaitsNews(offer);
-                case ServerFault.Refused: return new PurchaseNews(PurchaseEnd.Refused, offer) { Code = code };
+                case ServerFault.Refused: return new PurchaseNews(PurchaseEnd.Refused, offer) { Code = code, FromTheOperator = SwitchedOff.Of(e)?.Text };
+                // The connection is fine, so nobody is told to look at it.
+                case ServerFault.NoAnswer when code == ErrorCodes.TooManyRequests: return new PurchaseNews(PurchaseEnd.Refused, offer) { Code = code };
                 case ServerFault.UpdateNeeded: return new PurchaseNews(PurchaseEnd.UpdateNeeded, offer);
                 default: return new PurchaseNews(PurchaseEnd.NoAnswer, offer);
             }
@@ -550,12 +603,13 @@ namespace Game.Purchases
             if (!_said.TryGetValue(key, out var before) || before.End != news.End)
             {
                 _said[key] = news;
-                if (!quiet) Tell(key, news);
+                if (!quiet && !_notes.WasTold(_player, key, news.End)) Tell(key, news);
                 else _news.RemoveAll(n => n.About == key);
             }
             var heard = item.Heard;
             item.Heard = null;
-            if (_open.TryGetValue(key, out var newer)) newer.Heard = null;
+            // A window that began to wait while this delivery was on its way waits for the next one.
+            if (_open.TryGetValue(key, out var newer) && newer.Heard == heard) newer.Heard = null;
             heard?.TrySetResult(_said[key]);
         }
 
@@ -586,8 +640,8 @@ namespace Game.Purchases
 
             public StorePurchase Purchase { get; }
 
-            /// <summary>Only when the window of this run brought it.</summary>
-            public string? Offer { get; }
+            /// <summary>Only when a tap in this run brought it, and as long as the one who tapped is signed in.</summary>
+            public string? Offer { get; set; }
 
             /// <summary>The window waits for the first word about it.</summary>
             public TaskCompletionSource<PurchaseNews>? Heard { get; set; }

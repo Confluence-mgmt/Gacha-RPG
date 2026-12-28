@@ -48,7 +48,7 @@ namespace Game.Purchases.Tests
             var buying = flow.BuyAsync("crystals_5");
             yield return Until(() => buying.IsCompleted && store.Finished.Count == 2, "the bought one");
             Assert.AreEqual(PurchaseEnd.Arrived, buying.Result.End);
-            CollectionAssert.Contains(AccountPlaces.All(), Path.Combine(Application.persistentDataPath, "purchases"), "Boot takes it away with the account");
+            CollectionAssert.Contains(AccountPlaces.All(), Path.Combine(PhoneFolder.Path, "purchases"), "Boot takes it away with the account");
         }
 
         private static IEnumerator Until(Func<bool> done, string step)

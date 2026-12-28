@@ -19,8 +19,9 @@ This is the order that both makers give: [Apple](https://developer.apple.com/doc
 ## For a screen (T-114, T-115)
 
 - `RefreshAsync` before the shop shows anything, then `Offers`. `BuyAsync(offer)` for the tap; `IsBusy` meanwhile. `LookAgain` for "Deliver again".
-- `News` is everything to tell, also what came long after the window or while the app was closed. Show it wherever the player is, `Text` has the words, and then call `Read`.
-  Only `Arrived` means that something came. Then ask for the wallet again and do not add up yourself: after a finish that failed, the next start says `Arrived` once more.
+- `News` is everything to tell, also what came long after the window or while the app was closed. Show it wherever the player is, `Text` has the words, and then call `Read`:
+  what the store tells at each start is news until it was read, and then never again.
+  Only `Arrived` means that something came. Then ask for the wallet again and do not add up yourself.
 - `IsWaiting(offer, out until)` for the pack that waits. The others can be bought.
 - `Changed` when any of it is new. Let go of it with the scene.
 - There is no price here yet: `IPhoneStore` gets a call for it with T-114.
@@ -38,7 +39,7 @@ for the same time. The end of the waiting is on the phone (`waits`), because the
 
 ## What lies on the phone
 
-`purchases/waits`: which pack waits, our purchase id, until when. It belongs to the account (`AccountPlaces`). **Never a token, a signature or a country.** So `GameConnection` keeps
+`purchases/waits`: which pack waits, our purchase id, until when; and which end was read, under a short check sum of the store's number. It belongs to the account (`AccountPlaces`). **Never a token, a signature or a country.** So `GameConnection` keeps
 no copy of `DeliverPurchase`, `SayCountry`, `StartPurchase` and `SayPurchaseWaits`, as it does of every other change; this folder repeats them by itself. A log line
 has only the kind of a fault and the code of our server, because the words of a store's fault could hold a token.
 
@@ -46,7 +47,8 @@ has only the kind of a fault and the code of our server, because the words of a 
 
 Implement `IPhoneStore` in a folder of its own and say it with `PurchasesFeature.UseStore` in a method with `RuntimeInitializeLoadType.AfterAssembliesLoaded`. Until then every start ends with "no store".
 
-- Everything on the main thread. `BuyAsync` has to end when the window closes, or `Came` has to bring the purchase with our id: until then no other start goes through.
+- Everything on the main thread. `BuyAsync` has to end when the window closes, or `Came` has to bring the purchase with our id. Until then no other start goes through, for
+  ten minutes at most (`WindowSilence`). What the window says after that still counts.
 - In doubt `Unknown`, never `Cancelled` or `Declined`: those say "nothing was paid" to the player and free the limit. "There is one already" is `Unknown` too.
 - `Key` stays the same for a purchase. Apple signs anew each time, so the signature is no key.
 - Finishing what is finished is no error: on Google our server does it first.

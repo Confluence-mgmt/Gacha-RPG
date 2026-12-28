@@ -477,6 +477,135 @@ namespace Game.Purchases.Tests
             Assert.AreEqual(1, paper.Finished, "the store was asked again");
         }
 
+        /// <summary>The player comes back from the store, so the app looks and begins to deliver. Only then the window says that it was paid. The tap ends all the same.</summary>
+        [Test]
+        public void PaidWhileItIsDeliveredAlready([Values(false, true)] bool listsWithoutId)
+        {
+            var shop = new PretendShop(PurchaseStore.Google);
+            var phone = new Phone(shop, _folder);
+            phone.Front.ListsWithoutId = listsWithoutId;
+            phone.Front.SaysLate = new TaskCompletionSource<bool>();
+            var buying = phone.Flow.BuyAsync("crystals_5");
+            var slow = new TaskCompletionSource<bool>();
+            shop.Server.Slow = () => slow.Task;
+            phone.Flow.LookAgain();
+            phone.Front.SaysLate.SetResult(true);
+            Assert.IsFalse(buying.IsCompleted);
+            shop.Server.Slow = () => Task.CompletedTask;
+            slow.SetResult(true);
+            Assert.IsTrue(buying.IsCompleted, "the tap has an end");
+            Assert.AreEqual(PurchaseEnd.Arrived, buying.Result.End);
+            Assert.IsFalse(phone.Flow.IsBusy);
+            Assert.AreEqual((1, 10L), (phone.Flow.News.Count, shop.Crystals[shop.Player]));
+        }
+
+        /// <summary>The window never says a word, and the store's list has the purchase.</summary>
+        [Test]
+        public void TheListKnowsWhatTheWindowDoesNotSay()
+        {
+            var shop = new PretendShop(PurchaseStore.Google);
+            var phone = new Phone(shop, _folder);
+            phone.Front.SaysLate = new TaskCompletionSource<bool>();
+            var buying = phone.Flow.BuyAsync("crystals_5");
+            phone.Flow.LookAgain();
+            Assert.IsTrue(buying.IsCompleted);
+            Assert.AreEqual(PurchaseEnd.Arrived, buying.Result.End);
+            phone.Front.SaysLate.SetResult(true);
+            Assert.AreEqual((1, 1), (phone.Heard.Count, shop.Papers.Single().Finished), "the late word is no news");
+        }
+
+        /// <summary>Nothing from the store for a long time: the shop is free again. What the window says in the end still counts.</summary>
+        [TestCase(InTheWindow.Pays, PurchaseEnd.Arrived)]
+        [TestCase(InTheWindow.Waits, PurchaseEnd.Waits)]
+        [TestCase(InTheWindow.Cancels, PurchaseEnd.Cancelled)]
+        [TestCase(InTheWindow.NobodyKnows, PurchaseEnd.Unknown)]
+        public void AWindowThatNeverCloses(InTheWindow act, PurchaseEnd end)
+        {
+            var shop = new PretendShop(PurchaseStore.Apple);
+            var phone = new Phone(shop, _folder) { StoreIsSilent = true };
+            phone.Front.StaysOpen = new TaskCompletionSource<bool>();
+            phone.Front.Next = act;
+            var buying = phone.Flow.BuyAsync("crystals_5");
+            Assert.IsTrue(buying.IsCompleted);
+            Assert.AreEqual(PurchaseEnd.Unknown, buying.Result.End);
+            Assert.IsFalse(phone.Flow.IsBusy);
+            Assert.AreEqual("open", shop.Starts.Single().Step, "it may still be paid");
+            phone.Flow.Read(buying.Result);
+            phone.Front.StaysOpen.SetResult(true);
+            if (end == PurchaseEnd.Unknown) Assert.IsEmpty(phone.Flow.News, "that was said");
+            else Assert.AreEqual(end, phone.Flow.News.Single().End);
+            Assert.AreEqual(act == InTheWindow.Waits, phone.Flow.IsWaiting("crystals_5", out _));
+            phone.Front.Next = InTheWindow.Pays;
+            Assert.AreEqual(PurchaseEnd.Arrived, phone.Buy(offer: "crystals_13").End);
+        }
+
+        /// <summary>It came by itself long before, and then the window says "cancelled", or that it waits.</summary>
+        [TestCase(InTheWindow.Cancels)]
+        [TestCase(InTheWindow.NobodyKnows)]
+        public void ALateWordTakesNothingBack(InTheWindow act)
+        {
+            var shop = new PretendShop(PurchaseStore.Apple);
+            var phone = new Phone(shop, _folder) { StoreIsSilent = true };
+            phone.Front.StaysOpen = new TaskCompletionSource<bool>();
+            phone.Front.Next = act;
+            _ = phone.Flow.BuyAsync("crystals_5");
+            phone.Front.Tell(shop.NewPaper("crystals_5", shop.Starts.Single().Id, Money.Taken));
+            phone.Front.StaysOpen.SetResult(true);
+            Assert.AreEqual(PurchaseEnd.Arrived, phone.Flow.News.Single().End);
+        }
+
+        [Test]
+        public void TheOperatorsWordsAreShown()
+        {
+            var shop = new PretendShop(PurchaseStore.Apple) { Closed = new SwitchedOff { Text = "We repair the shop until noon." } };
+            var phone = new Phone(shop, _folder);
+            Assert.AreEqual("We repair the shop until noon.", phone.Buy().Text(Phone.Words.Value));
+            shop.Closed.Text = "";
+            Assert.AreEqual("This cannot be bought now. Nothing was paid.", phone.Buy().Text(Phone.Words.Value));
+        }
+
+        [Test]
+        public void TooFastIsNoFaultOfTheConnection()
+        {
+            var shop = new PretendShop(PurchaseStore.Apple) { Gate = ErrorCodes.TooManyRequests };
+            Assert.AreEqual("That was a little fast. Try again in a moment.", new Phone(shop, _folder).Buy().Text(Phone.Words.Value));
+        }
+
+        /// <summary>The word that a window was cancelled gets lost and the app ends: the next start frees the limit, and not only after an hour.</summary>
+        [Test]
+        public void ALostCancelIsSaidAtTheNextStart()
+        {
+            var shop = new PretendShop(PurchaseStore.Google);
+            var phone = new Phone(shop, _folder);
+            phone.Front.StaysOpen = new TaskCompletionSource<bool>();
+            phone.Front.Next = InTheWindow.Cancels;
+            var buying = phone.Flow.BuyAsync("crystals_5");
+            shop.Server.Offline = true;
+            phone.Front.StaysOpen.SetResult(true);
+            Assert.AreEqual(PurchaseEnd.Cancelled, buying.Result.End);
+            Assert.AreEqual("open", shop.Starts.Single().Step);
+            shop.Server.Offline = false;
+            _ = new Phone(shop, _folder);
+            Assert.AreEqual("over", shop.Starts.Single().Step);
+        }
+
+        /// <summary>The store tells of it at every start, as long as it is not finished. Whoever has read it does not read it again, and what is new is said.</summary>
+        [Test]
+        public void ReadOnceIsEnough([Values(PurchaseOutcome.Held, PurchaseOutcome.MoneyBack, PurchaseOutcome.NotPaid)] PurchaseOutcome outcome)
+        {
+            var shop = new PretendShop(PurchaseStore.Apple) { Instead = outcome };
+            _ = new Phone(shop, _folder).Buy();
+            var phone = new Phone(shop, _folder);
+            phone.Flow.Read(phone.Flow.News.Single()); // the first run ended before anybody read it
+            for (var start = 0; start < 3; start++) Assert.IsEmpty(new Phone(shop, _folder).Flow.News);
+            StringAssert.DoesNotContain("key-", File.ReadAllText(Path.Combine(_folder, "purchases", "waits")));
+            Assert.AreEqual(1, new Phone(shop, _folder, who: "somebody else").Flow.News.Count, "he has not read it");
+            shop.Instead = null;
+            Assert.AreEqual(PurchaseEnd.Arrived, new Phone(shop, _folder).Flow.News.Single().End);
+            _ = new Phone(shop, _folder);
+            StringAssert.DoesNotContain("told " + shop.Player.ToString("N"), File.ReadAllText(Path.Combine(_folder, "purchases", "waits")), "the store tells no more of it");
+        }
+
         // Criterion 5
 
         [Test]
@@ -649,7 +778,125 @@ namespace Game.Purchases.Tests
             StringAssert.DoesNotContain("crystals_5", File.ReadAllText(Path.Combine(_folder, "purchases", "waits")));
         }
 
+        /// <summary>The account goes while the window is open, and the window ends in "waits": nothing about it is written any more.</summary>
+        [Test]
+        public void ADeletedAccountUnderTheWindowLeavesNoNote([Values(PurchaseStore.Apple, PurchaseStore.Google)] PurchaseStore store, [Values(false, true)] bool somebodyIsIn)
+        {
+            var shop = new PretendShop(store);
+            var phone = new Phone(shop, _folder);
+            phone.Front.StaysOpen = new TaskCompletionSource<bool>();
+            phone.Front.Next = InTheWindow.Waits;
+            _ = phone.Flow.BuyAsync("crystals_5");
+            // As PhoneNotes.ForgetAccount does. PurchasesFeature says it to AccountPlaces.
+            phone.Flow.ForgetAccount();
+            if (Directory.Exists(Path.Combine(_folder, "purchases"))) Directory.Delete(Path.Combine(_folder, "purchases"), true);
+            if (somebodyIsIn) phone.SignIn("somebody else");
+            phone.Front.StaysOpen.SetResult(true);
+            Assert.IsFalse(Directory.Exists(Path.Combine(_folder, "purchases")));
+            if (!somebodyIsIn) phone.SignIn("somebody else");
+            Assert.IsFalse(Directory.Exists(Path.Combine(_folder, "purchases")));
+            Assert.IsEmpty(phone.Flow.News);
+            StringAssert.Contains("AccountPlaces.AddMemory(\"Purchases\", () => _flow?.ForgetAccount())", File.ReadAllText(Phone.InRepo("client/Assets/Game/Purchases/PurchasesFeature.cs")));
+        }
+
+        /// <summary>Signed out while a delivery is on its way: it goes out again after the next sign-in, and the tap has its end.</summary>
+        [Test]
+        public void ASignOutCutsADeliveryOff()
+        {
+            var shop = new PretendShop(PurchaseStore.Apple);
+            var phone = new Phone(shop, _folder);
+            phone.Front.StaysOpen = new TaskCompletionSource<bool>();
+            var buying = phone.Flow.BuyAsync("crystals_5");
+            var slow = new TaskCompletionSource<bool>();
+            shop.Server.Slow = () => slow.Task;
+            shop.Server.Accidents.Enqueue(FakeServer.Accident.Fault);
+            phone.Front.StaysOpen.SetResult(true);
+            phone.SignOut();
+            shop.Server.Slow = () => Task.CompletedTask;
+            slow.SetResult(true);
+            Assert.IsFalse(buying.IsCompleted);
+            Assert.IsEmpty(phone.Flow.News);
+            phone.Later(TimeSpan.Zero); // in again
+            Assert.IsTrue(buying.IsCompleted);
+            Assert.AreEqual((PurchaseEnd.Arrived, 1), (buying.Result.End, shop.Papers.Single().Finished));
+        }
+
+        /// <summary>It waits for cash and our server has not heard of it yet when another one signs in: the pack does not wait for him.</summary>
+        [Test]
+        public void WhatWaitsIsNotTheNextOnes()
+        {
+            var shop = new PretendShop(PurchaseStore.Google);
+            var phone = new Phone(shop, _folder);
+            phone.Front.StaysOpen = new TaskCompletionSource<bool>();
+            phone.Front.Next = InTheWindow.Waits;
+            _ = phone.Flow.BuyAsync("crystals_5");
+            shop.Server.Offline = true;
+            phone.Front.StaysOpen.SetResult(true);
+            shop.Server.Offline = false;
+            phone.SignIn("somebody else");
+            Assert.AreEqual("waits", shop.Starts.Single().Step);
+            Assert.IsFalse(phone.Flow.IsWaiting("crystals_5", out _));
+            Assert.IsEmpty(phone.Flow.News);
+        }
+
+        /// <summary>The receipt of the one before comes when another one is in. He is told what holds for him.</summary>
+        [Test]
+        public void AReceiptOfTheOneBefore()
+        {
+            var shop = new PretendShop(PurchaseStore.Apple);
+            var phone = new Phone(shop, _folder);
+            phone.Front.StaysOpen = new TaskCompletionSource<bool>();
+            _ = phone.Flow.BuyAsync("crystals_5");
+            var slow = new TaskCompletionSource<bool>();
+            shop.Server.Slow = () => slow.Task;
+            phone.Front.StaysOpen.SetResult(true);
+            var first = shop.Player;
+            phone.Flow.Tick(shop.Player = Guid.NewGuid());
+            shop.Server.Slow = () => Task.CompletedTask;
+            slow.SetResult(true);
+            Assert.AreEqual(PurchaseEnd.OtherAccount, phone.Flow.News.Single().End);
+            Assert.IsTrue(phone.Heard.All(n => n.End == PurchaseEnd.OtherAccount));
+            Assert.AreEqual((10L, 1), (shop.Crystals[first], shop.Papers.Single().Finished));
+        }
+
+        /// <summary>Another one is in when the server says yes to the tap of the first: no window opens for him.</summary>
+        [Test]
+        public void AnotherOneSignsInBeforeTheWindow()
+        {
+            var shop = new PretendShop(PurchaseStore.Apple);
+            var phone = new Phone(shop, _folder);
+            phone.Front.StaysOpen = null;
+            var slow = new TaskCompletionSource<bool>();
+            shop.Server.Slow = () => slow.Task;
+            var buying = phone.Flow.BuyAsync("crystals_5");
+            phone.Flow.Tick(Guid.NewGuid());
+            shop.Server.Slow = () => Task.CompletedTask;
+            slow.SetResult(true);
+            Assert.AreEqual(PurchaseEnd.NoAnswer, buying.Result.End);
+            Assert.AreEqual((0, 0), (phone.Front.Windows, shop.Papers.Count));
+            Assert.IsEmpty(phone.Flow.News, "it was not his tap");
+        }
+
         // Criterion 7
+
+        /// <summary>The app comes to the front, or somebody signs in: the account at the store can be another one, and what was bought outside is judged by it.</summary>
+        [Test]
+        public void SaysTheCountryAgain([Values(false, true)] bool signIn)
+        {
+            var shop = new PretendShop(PurchaseStore.Google);
+            var phone = new Phone(shop, _folder);
+            phone.Buy();
+            shop.CountryOfTheStore = "ELSEWHERE";
+            shop.NewPaper("crystals_13", null, Money.Taken);
+            if (signIn)
+            {
+                phone.SignOut();
+                phone.Later(TimeSpan.Zero);
+            }
+            else phone.Flow.LookAgain();
+            Assert.AreEqual("ELSEWHERE", shop.Countries.Last());
+            CollectionAssert.AreEqual(new[] { "SayCountry", "DeliverPurchase" }, shop.Server.Calls.Where(c => c == "SayCountry" || c == "DeliverPurchase").Skip(2).Take(2));
+        }
 
         [Test]
         public void SaysTheCountry()

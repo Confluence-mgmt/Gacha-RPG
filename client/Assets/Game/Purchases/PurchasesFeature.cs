@@ -17,7 +17,7 @@ namespace Game.Purchases
         public static PurchaseFlow? Flow => _flow;
 
         /// <summary>It belongs to the account, and Boot takes it away with it (AccountPlaces).</summary>
-        private static string Folder => Path.Combine(Application.persistentDataPath, "purchases");
+        private static string Folder => Path.Combine(PhoneFolder.Path, "purchases");
 
         public string Id => "Purchases";
         public int Order => 0;
@@ -43,6 +43,7 @@ namespace Game.Purchases
         {
             UseStore(null);
             AccountPlaces.Add("Purchases", () => Folder);
+            AccountPlaces.AddMemory("Purchases", () => _flow?.ForgetAccount());
             Features.Add(new PurchasesFeature());
         }
     }

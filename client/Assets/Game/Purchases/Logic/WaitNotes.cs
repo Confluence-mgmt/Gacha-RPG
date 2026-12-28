@@ -38,16 +38,17 @@ namespace Game.Purchases
     }
 
     /// <summary>
-    /// What the phone keeps about purchases: only which pack waits, and until when, because the server does not say the time and Apple says nothing at all when
+    /// What the phone keeps about purchases: how a purchase ended that was read already, and which pack waits, and until when, because the server does not say the time and Apple says nothing at all when
     /// a parent declines. Our purchase id has no meaning. No token, no signature, no country. Written as Boot's PhoneNotes writes.
     /// </summary>
     public sealed class WaitNotes
     {
-        private const string Format = "waits-1", FileName = "waits", Unfinished = ".new";
+        private const string Format = "waits-1", FileName = "waits", Unfinished = ".new", ToldLine = "told";
 
         private readonly string _folder;
         private readonly Action<string> _report;
         private readonly List<WaitNote> _all = new List<WaitNote>();
+        private readonly List<(Guid Player, string Mark, PurchaseEnd End)> _told = new List<(Guid, string, PurchaseEnd)>();
 
         /// <param name="folder">It belongs to the account and goes with it (AccountPlaces).</param>
         public WaitNotes(string folder, Action<string> report)
@@ -59,7 +60,7 @@ namespace Game.Purchases
         /// <summary>From the phone, for whoever signs in now: with a deleted account its notes are gone there, and so they go here.</summary>
         public void Load()
         {
-            _all.Clear();
+            Forget();
             Try(() =>
             {
                 var file = Path.Combine(_folder, FileName);
@@ -68,6 +69,8 @@ namespace Game.Purchases
                 var lines = File.ReadAllText(file).Split('\n');
                 if (lines[0] != Format) return;
                 _all.AddRange(lines.Skip(1).Select(Read).Where(n => n != null)!);
+                foreach (var words in lines.Select(l => l.Split(' ')).Where(w => w.Length == 4 && w[0] == ToldLine))
+                    if (Guid.TryParse(words[1], out var player) && Enum.TryParse<PurchaseEnd>(words[3], out var end)) _told.Add((player, words[2], end));
             });
         }
 
@@ -89,13 +92,45 @@ namespace Game.Purchases
             if (_all.RemoveAll(which) > 0) Save();
         }
 
+        /// <summary>In memory only: the files go with the account.</summary>
+        public void Forget()
+        {
+            _all.Clear();
+            _told.Clear();
+        }
+
+        /// <summary>The player has read how this one ended. The store tells of it again and again, and nobody has to read that.</summary>
+        /// <param name="key">The secret of the store. Only a short check sum of it is kept, which leads back to nothing.</param>
+        public void Told(Guid player, string key, PurchaseEnd end)
+        {
+            var mark = MarkOf(key);
+            _told.RemoveAll(t => t.Player == player && t.Mark == mark);
+            _told.Add((player, mark, end));
+            Save();
+        }
+
+        public bool WasTold(Guid player, string key, PurchaseEnd end) => _told.Contains((player, MarkOf(key), end));
+
+        /// <summary>The store tells no more of the others.</summary>
+        public void KeepTold(Guid player, IEnumerable<string> keys)
+        {
+            var marks = keys.Select(MarkOf).ToArray();
+            if (_told.RemoveAll(t => t.Player == player && !marks.Contains(t.Mark)) > 0) Save();
+        }
+
+        private static string MarkOf(string key)
+        {
+            using var sum = System.Security.Cryptography.SHA256.Create();
+            return BitConverter.ToString(sum.ComputeHash(System.Text.Encoding.UTF8.GetBytes(key)), 0, 8).Replace("-", "");
+        }
+
         public void Save() => Try(() =>
         {
             Directory.CreateDirectory(_folder);
             var file = Path.Combine(_folder, FileName);
             using (var whole = new FileStream(file + Unfinished, FileMode.Create))
             {
-                var bytes = System.Text.Encoding.UTF8.GetBytes(string.Join("\n", _all.Select(Line).Prepend(Format)));
+                var bytes = System.Text.Encoding.UTF8.GetBytes(string.Join("\n", _all.Select(Line).Concat(_told.Select(t => string.Join(" ", ToldLine, t.Player.ToString("N"), t.Mark, t.End))).Prepend(Format)));
                 whole.Write(bytes, 0, bytes.Length);
                 whole.Flush(true);
             }

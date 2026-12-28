@@ -2,7 +2,7 @@
   "purchases.busy": "A purchase is open already. Finish that one first.",
   "purchases.arrived": "Your purchase has arrived.",
   "purchases.arrived_crystals": "Your purchase has arrived: {count} crystals.",
-  "purchases.not_confirmed": "The store has your payment. Our server has not confirmed it yet. Nothing is lost: we keep trying, also after you close the game.",
+  "purchases.not_confirmed": "The store has your payment. Our server has not confirmed it yet. Nothing is lost: we keep trying while the game is open, and again each time you start it.",
   "purchases.waits": "This purchase is not paid yet. It waits for the payment, or for approval, such as from a parent. You can buy other packs meanwhile.",
   "purchases.waits_until": "This purchase is not paid yet. It waits for the payment, or for approval, such as from a parent, until {time}. You can buy other packs meanwhile.",
   "purchases.wait_over": "We no longer wait for your purchase. If it was paid, it is in your account or comes by itself. If it was not, you can buy the pack again.",

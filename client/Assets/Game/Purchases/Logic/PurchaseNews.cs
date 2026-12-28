@@ -60,6 +60,9 @@ namespace Game.Purchases
         /// <summary>With Refused: the word of the server.</summary>
         public string? Code { get; set; }
 
+        /// <summary>With Refused, when somebody has closed this for a while: his words for the player, as they are.</summary>
+        public string? FromTheOperator { get; set; }
+
         /// <summary>Whose news it is. A newer one takes the place of an older one.</summary>
         internal string About { get; set; } = "";
 
@@ -70,6 +73,7 @@ namespace Game.Purchases
             {
                 case PurchaseEnd.Arrived when Crystals > 0: return words.Text(TextIds.ArrivedCrystals, ("count", Crystals.ToString("N0", CultureInfo.InvariantCulture)));
                 case PurchaseEnd.Waits when UntilMs is { } until: return words.Text(TextIds.WaitsUntil, ("time", (time ?? Here)(until)));
+                case PurchaseEnd.Refused when !string.IsNullOrEmpty(FromTheOperator): return FromTheOperator!;
                 case PurchaseEnd.Refused when Code != null && words.HasText("refused." + Code): return words.Text("refused." + Code);
                 default: return words.Text(TextIds.Of(End));
             }

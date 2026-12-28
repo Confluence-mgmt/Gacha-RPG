@@ -12,7 +12,7 @@ namespace Game.ArenaScreens
     public sealed class ArenaScreensFeature : IFeature
     {
         /// <summary>It belongs to the account, and Boot takes it away with it (AccountPlaces). Not the folder of Resume: a battle and a fight of the Arena can be open at the same time.</summary>
-        private static string Folder => Path.Combine(Application.persistentDataPath, "arena-taps");
+        private static string Folder => Path.Combine(PhoneFolder.Path, "arena-taps");
 
         public string Id => "ArenaScreens";
 

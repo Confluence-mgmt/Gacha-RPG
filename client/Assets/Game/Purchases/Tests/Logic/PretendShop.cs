@@ -71,6 +71,9 @@ namespace Game.Purchases.Tests
         /// <summary>The gate says no with this code.</summary>
         public string? Gate { get; set; }
 
+        /// <summary>The operator has closed the shop for a while.</summary>
+        public SwitchedOff? Closed { get; set; }
+
         public PurchaseOutcome? Instead { get; set; }
 
         /// <summary>DeliverPurchase says no with this code.</summary>
@@ -118,6 +121,7 @@ namespace Game.Purchases.Tests
 
         private PurchaseStarted Start(StartPurchaseRequest r)
         {
+            if (Closed != null) throw FakeServer.Refused(SwitchesErrorCodes.Off, SwitchedOff.Trailer, Closed);
             if (Gate != null) throw No(Gate);
             if (IsWaiting(r.Offer)) throw No(PurchasesErrorCodes.Waits);
             foreach (var old in Starts.Where(s => s.Player == Player && s.Offer == r.Offer && s.Step == "open")) old.Step = "over";
@@ -294,6 +298,12 @@ namespace Game.Purchases.Tests
         /// <summary>The window stays open until somebody lets go of this.</summary>
         public TaskCompletionSource<bool>? StaysOpen { get; set; }
 
+        /// <summary>The money is taken, and the window says nothing until somebody lets go of this.</summary>
+        public TaskCompletionSource<bool>? SaysLate { get; set; }
+
+        /// <summary>The list of what is unfinished has lost our id.</summary>
+        public bool ListsWithoutId { get; set; }
+
         public void Tell(Paper paper)
         {
             if (!_phone.IsEnded) Came?.Invoke(Of(paper));
@@ -312,7 +322,7 @@ namespace Game.Purchases.Tests
         {
             await _phone.StepAsync();
             if (Fault != null) throw Fault;
-            return _phone.Shop.Papers.Where(p => p.Finished == 0 && (p.Money == Money.Taken || p.Money == Money.Waits && Name == PurchaseStore.Google)).Select(Of).ToArray();
+            return _phone.Shop.Papers.Where(p => p.Finished == 0 && (p.Money == Money.Taken || p.Money == Money.Waits && Name == PurchaseStore.Google)).Select(p => ListsWithoutId ? new StorePurchase(p.Key, p.Product, p.Proof, null, p.Money == Money.Waits) : Of(p)).ToArray();
         }
 
         public async Task<WindowResult> BuyAsync(string product, Guid purchaseId)
@@ -330,6 +340,7 @@ namespace Game.Purchases.Tests
             }
             var paper = shop.NewPaper(product, purchaseId, Next == InTheWindow.Waits || Next == InTheWindow.WaitsAndTheWindowSaysNoMore ? Money.Waits : Money.Taken);
             await _phone.StepAsync();
+            if (SaysLate != null) await SaysLate.Task;
             if (Next == InTheWindow.PaysAndTheStoreFails) throw new InvalidOperationException("signature-in-the-words-of-a-fault");
             if (Next == InTheWindow.WaitsAndTheWindowSaysNoMore || paper.Money == Money.Waits && Name == PurchaseStore.Apple) return new WindowResult(WindowEnd.Waits);
             if (TellsFirst || Next == InTheWindow.PaysAndTheWindowHangs) Tell(paper);
