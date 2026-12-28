@@ -360,8 +360,10 @@ namespace Game.RoomScreens.Tests
         [Test]
         public void AnOldAppIsToldToUpdate()
         {
-            _rooms.SimVersion++;
-            Search();
+            _menu.Desk.Go(RoomPlaces.Room, Giant);
+            Pass(900);
+            _rooms.SimVersion++; // before that the door itself says it (RoomScreenTests.AnOldAppIsToldToUpdateAtTheDoor)
+            Tap("Kind/anyone", 1000);
             Says("We stopped looking", "update the game");
             Assert.IsEmpty(_menu.Faults);
             Pass(20_000);
