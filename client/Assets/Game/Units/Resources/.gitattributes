@@ -1,0 +1,2 @@
+# Large pictures, as in client/Assets/Art.
+*.png filter=lfs diff=lfs merge=lfs -text

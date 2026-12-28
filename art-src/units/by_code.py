@@ -5,7 +5,7 @@ Needs Pillow and numpy, and first: git lfs pull --include "art-src/units/*/still
 How. The still is cut into pieces that move as they are, by whole pixels: two boots, the body, the head, and what the hero fights with. The boots slip behind the hem, so a crouch and
 a step need no new pixel. Only what is a straight thing (staff, sword, spear) is turned, by the way of RotSprite: enlarged eight times by Scale2x, turned, read back. Never a face, never a
 hand: check() looks for the face and the hands of the still in every pose, pixel by pixel. Whoever stands does not slide: he hops, or he stays."""
-import json, math, sys
+import hashlib, json, math, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -431,7 +431,13 @@ def pack(h, all_of_it, out):
                                 "effects": lent["actions"].get(name, {}).get("effects", []), "path": [[x, up] for _, x, up in rows],
                                 "sprites": [dict(atlas=0, rect=[*place[i], cuts[i].shape[1], cuts[i].shape[0]], offset=[x, y]) for i, x, y in sprites[name]]}
     text = json.dumps(doc, separators=(",", ":")); (out / "animation.json").write_text(text.replace('"actions":{', '"actions":{\n').replace("]},\"", "]},\n\"") + "\n")
+    (out / "asset.json").write_text(json.dumps({"about": "One record for the folder (law 8). He moves by code until his own drawings are bought (T-212).", "tool": "art-src/units/by_code.py " + h.unit,
+        "sources": f"art-src/units/{h.unit}/still/pixels/pixels.png, asset.json there: model, prompt, date, terms, cost. The figure the founder approved. No model and no paid picture here", "still": summed(ROOT / f"art-src/units/{h.unit}/still/pixels/pixels.png"),
+        "licence": "ours", "changed_by_a_person": "nothing", "animation": summed(out / "animation.json"), "atlas": summed(out / "atlas_0.png")}, indent=2) + "\n")
     return len(cuts), sheet.shape
+
+
+def summed(file): return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
 def tips(h):

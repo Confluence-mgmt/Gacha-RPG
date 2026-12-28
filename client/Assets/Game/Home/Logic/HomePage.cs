@@ -137,10 +137,13 @@ namespace Game.Home
             yield return Standing(Figure, team[_figure % team.Count], Out * _way * (1 - way), e => (e.HitNumbers, e.Swipe) = (new float[] { 256, 600, 580, 600 }, Figure));
         }
 
+        private const string Painted = "u01";
+
         private static Element Standing(string id, UnitInfo unit, float aside, Action<Element>? more = null) =>
-            Make.Part(id, "art", "between", 165 + aside, 390, 750, 1210, e =>
+            // Kaeda has the large painting of Home, all others stand there in the shape of their pictures, 5 to 6.
+            Make.Part(id, "art", "between", (unit.Unit == Painted ? 165 : 35) + aside, 390, unit.Unit == Painted ? 750 : 1010, unit.Unit == Painted ? 1210 : 1212, e =>
             {
-                e.Art = Things.Figure(unit.Unit);
+                e.Art = unit.Unit == Painted ? "figure" : Things.Figure(unit.Unit);
                 more?.Invoke(e);
             });
 

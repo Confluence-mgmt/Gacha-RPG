@@ -4,8 +4,12 @@
     "references": [
         "Game.Strings",
         "Game.App",
+        "Game.BattleView",
+        "Game.Config",
         "Game.FramePlayer",
         "Game.FramePlayer.ArtLab",
+        "Game.Sim",
+        "Game.Sim.FromConfig",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
@@ -15,6 +19,10 @@
         "UNITY_INCLUDE_TESTS"
     ],
     "precompiledReferences": [
-        "nunit.framework.dll"
+        "nunit.framework.dll",
+        "MasterMemory.dll",
+        "MessagePack.dll",
+        "MessagePack.Annotations.dll",
+        "Newtonsoft.Json.dll"
     ]
 }

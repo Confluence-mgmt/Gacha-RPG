@@ -1,6 +1,6 @@
 {
     "name": "Game.FramePlayer",
     "rootNamespace": "Game.FramePlayer",
-    "references": [],
+    "references": ["Game.App", "Game.BattleView", "Game.Sim"],
     "autoReferenced": true
 }
