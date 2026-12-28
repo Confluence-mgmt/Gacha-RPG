@@ -38,7 +38,7 @@ namespace Game.MoveAccount
             var words = Desk.Words;
             yield return Make.Part("About", "panel", "list", 60, 553, 960, 190, e => e.Text2 = words.Text(TextIds.TwoAbout));
             var (mine, other) = (Lines(Mine), Lines(Other));
-            var high = 430 + 84f * Math.Max(mine.Count, other.Count);
+            var high = 430 + 66f * Math.Max(mine.Count, other.Count);
             foreach (var (side, x, title, card, lines, button) in new[] { ("Mine", 60f, TextIds.Mine, Mine, mine, TextIds.Stay), ("Other", 550f, TextIds.Other, Other, other, TextIds.GoOn) })
             {
                 const float top = 763;
@@ -53,7 +53,7 @@ namespace Game.MoveAccount
                     yield return Make.Part(side + "/Unit/" + i, "unit-card", "list", x + 25 + 143 * i + 71.5f * (Faces - faces), top + 250, 134, 134, e =>
                         (e.Art, e.Icon) = (Things.Face(unit.Unit), Things.ElementOf(Desk.Config, unit.Unit)));
                 }
-                for (var i = 0; i < lines.Count; i++) yield return Make.Text(side + "/Line/" + i, "list", x + 20, top + 410 + 84 * i, Wide - 40, 80, lines[i], "body", "center", true);
+                for (var i = 0; i < lines.Count; i++) yield return Make.Text(side + "/Line/" + i, "list", x + 20, top + 405 + 66 * i, Wide - 40, 60, lines[i], "body", "center");
                 yield return Make.Part(side + "/Do", "second-button", "list", x, top + high + 20, Wide, 150, e => e.Text = words.Text(button));
             }
         }

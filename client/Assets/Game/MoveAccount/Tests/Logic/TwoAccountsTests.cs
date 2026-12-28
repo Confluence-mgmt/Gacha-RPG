@@ -177,8 +177,8 @@ namespace Game.MoveAccount.Tests
             run.Links.Younger = true;
             LookAtBoth(run);
             var mine = string.Join("|", run.Menu.Ids.Where(i => i.StartsWith("Mine/Line/", StringComparison.Ordinal)).Select(i => run.Menu.Part(i).Text));
-            foreach (var part in new[] { "30 crystals owed", "12 days left", "way: 1" }) StringAssert.Contains(part, mine);
-            StringAssert.Contains("Will be deleted on 2026-12-26", string.Join("|", run.Menu.Ids.Where(i => i.StartsWith("Other/Line/", StringComparison.Ordinal)).Select(i => run.Menu.Part(i).Text)));
+            foreach (var part in new[] { "Crystals owed: 30", "12 days left", "way: 1" }) StringAssert.Contains(part, mine);
+            StringAssert.Contains("To be deleted: 2026-12-26", string.Join("|", run.Menu.Ids.Where(i => i.StartsWith("Other/Line/", StringComparison.Ordinal)).Select(i => run.Menu.Part(i).Text)));
             Tap(run.Menu, "Other/Do");
             var text = run.Menu.Part("Box").Text2!;
             foreach (var part in new[] { Words(TextIds.SureDays, ("days", 12)), Words(TextIds.SurePayments, ("count", 1)), Words(TextIds.SureYounger), Words(TextIds.SureAside) }) StringAssert.Contains(part, text);
@@ -516,6 +516,9 @@ namespace Game.MoveAccount.Tests
                 Tap(run.Menu, "Yes");
                 run.Menu.WritePieces("Move-Two", name);
                 run.Links.Younger = true;
+                (run.Links.Other.CrystalsOwed, run.Links.Other.CardDays, run.Links.Other.OpenPayments, run.Links.Other.DeletedAtMs) = (12_345, 365, 12, run.Menu.Server.TimeMs);
+                Tap(run.Menu, "Mine/Do", "Login/Apple/Do", "Yes");
+                run.Menu.WritePieces("Move-TwoFull", name);
                 Tap(run.Menu, "Mine/Do", "Login/Apple/Do", "Yes", "Other/Do");
                 run.Menu.WritePieces("Move-Sure", name);
                 Tap(run.Menu, "Sure");
