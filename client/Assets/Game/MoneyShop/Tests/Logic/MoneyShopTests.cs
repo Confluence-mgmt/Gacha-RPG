@@ -447,7 +447,7 @@ namespace Game.MoneyShop.Tests
             }
         }
 
-        private static readonly (string, object?)[] Everything = new[] { "count", "price", "left", "now", "each", "days", "limit", "name", "once", "things", "owed", "pays", "rest", "dollars", "what", "one", "later", "after", "times", "total" }.Select(k => (k, (object?)"7")).ToArray();
+        private static readonly (string, object?)[] Everything = new[] { "count", "price", "left", "now", "each", "days", "limit", "name", "once", "things", "owed", "pays", "rest", "dollars", "what", "one", "many", "later", "after", "times", "total" }.Select(k => (k, (object?)"7")).ToArray();
 
         private static IEnumerable<string> Ids() => typeof(TextIds).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (string)f.GetValue(null)!);
 
