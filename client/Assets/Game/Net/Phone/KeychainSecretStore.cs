@@ -6,7 +6,7 @@ namespace Game.Net
     /// <summary>iOS: the Keychain, through Net/Plugins/DeviceSecret.mm.</summary>
     internal sealed class KeychainSecretStore : ISecretStore
     {
-        private const int Room = 256;
+        private const int Room = 4096; // the keys of all accounts of this phone
 
         public SecretRead Read()
         {
@@ -23,6 +23,15 @@ namespace Game.Net
             var status = GameDeviceSecretSave(secret, secret.Length, replace ? 1 : 0);
             return status == 0 ? null : "keychain " + status;
         }
+
+        public string? SetAsideUnreadable()
+        {
+            var status = GameDeviceSecretSetAside();
+            return status == 0 ? null : "keychain " + status;
+        }
+
+        [DllImport("__Internal")]
+        private static extern int GameDeviceSecretSetAside();
 
         [DllImport("__Internal")]
         private static extern int GameDeviceSecretRead([Out] byte[] bytes, int room, out int length);

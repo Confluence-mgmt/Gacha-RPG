@@ -50,6 +50,15 @@ namespace Game.Sim.Tests
             Assert.True(work < MostWorkPerTick, $"a tick costs {work:F0}, more than {MostWorkPerTick}; 3 minutes took {fight:F1} ms");
         }
 
+        /// <summary>A fight of the Arena, where eight play by auto rules and not four (T-070). The same limit.</summary>
+        [Fact]
+        public void TwoTeamsAreUnderBudget()
+        {
+            var (unit, fight, work) = Measure(Rounds, () => Replay(false, isTeam: true));
+            _printer.Print($"replay of two teams: 3 minutes in {fight:F1} ms, worth {work:F0} numbers of {unit * 1e6:F2} ns");
+            Assert.True(work < MostWorkPerTick, $"a tick costs {work:F0}, more than {MostWorkPerTick}; 3 minutes took {fight:F1} ms");
+        }
+
         /// <summary>A sim that needs the whole limit more for each tick is found on every machine, whatever the battle itself costs there.</summary>
         [Fact]
         public void ASlowerReplayIsOverBudget()
@@ -103,9 +112,9 @@ namespace Game.Sim.Tests
             Assert.NotEqual(0UL, hash.Value);
         }
 
-        private static void Replay(bool asks)
+        private static void Replay(bool asks, bool isTeam = false)
         {
-            Battle battle = Long(asks);
+            Battle battle = Long(asks, isTeam);
             for (int i = 0; i < Minutes3; i++) battle.Step();
             Assert.Equal(BattleOutcome.Running, battle.State.Outcome);
             Assert.NotEqual(0UL, battle.StateHash());
@@ -114,14 +123,14 @@ namespace Game.Sim.Tests
         private static readonly BattleConfig Rules = Kit.Config with { Status = Kit.Config.Status with { HealByDamageMaxBp = 500 } };
 
         /// <summary>The full fight, all of it in the last wave with three enemies, and nobody ever falls.</summary>
-        private static Battle Long(bool asks)
+        private static Battle Long(bool asks, bool isTeam = false)
         {
             BattleSetup setup = Setup();
             UnitSetup Tough(UnitSetup unit) => unit with { Unit = unit.Unit with { MaxHealth = 1_000_000_000_000 } };
             return Start(config: Rules, setup: setup with
             {
                 Players = setup.Players.Select(Tough).Select((unit, i) => asks ? unit with { Unit = unit.Unit with { Passives = unit.Unit.Passives.Concat(Asking(i)).ToArray() } } : unit).ToArray(),
-                Waves = new[] { new WaveSetup { Enemies = setup.Waves[^1].Enemies.Append(setup.Waves[0].Enemies[0]).Select(Tough).ToArray() } },
+                Waves = isTeam ? new[] { new WaveSetup { IsTeam = true, Enemies = setup.Players.Select(Tough).Select(unit => unit with { StartX = 20_000 - unit.StartX }).ToArray() } } : new[] { new WaveSetup { Enemies = setup.Waves[^1].Enemies.Append(setup.Waves[0].Enemies[0]).Select(Tough).ToArray() } },
             });
         }
 

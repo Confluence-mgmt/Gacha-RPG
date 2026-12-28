@@ -30,7 +30,8 @@ public sealed class RefundDesk(
             throw new InvalidOperationException($"Nobody can say what a refund of {payment.Offer} takes");
 
         var share = RefundedShare.From(said.Share, said.PiecesLeft, payment.Pieces);
-        var wanted = share.Of(await kind.RefundAsync(change, new(key, offer, payment.Pieces, payment.Crystals, share)));
+        var takes = await kind.RefundAsync(change, new(key, offer, payment.Pieces, payment.Crystals, share));
+        var wanted = kind.CountsTheShare ? takes : share.Of(takes);
         await MoveAsync(change, request, key, wanted);
         if (await spending.RefundAsync(change, payment.CountId!.Value.ToString(), payment.Cents - share.Of(payment.Cents)) is { } unknown)
             throw new InvalidOperationException($"A payment that was given is not in the monthly count: {unknown}");

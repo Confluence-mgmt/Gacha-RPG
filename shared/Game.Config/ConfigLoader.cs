@@ -48,6 +48,7 @@ namespace Game.Config
             builder.Append(One<BossRules>(files, "bosses", "rules"));
             builder.Append(Rows<Boss>(files, "bosses", "bosses"));
             builder.Append(Rows<Banner>(files, "banners", "banners"));
+            builder.Append(OneIfThere<BannerRules>(files, "banners", "rules"));
             builder.Append(Rows<Drop>(files, "drops", "drops"));
             builder.Append(OneIfThere<DropRules>(files, "drops", "rules"));
             builder.Append(Rows<Material>(files, "growth", "materials"));
@@ -79,6 +80,8 @@ namespace Game.Config
             builder.Append(files.Text("matching") == null ? new MatchNumbers[0] : WholeIfNew<MatchNumbers>(files, "matching", "steps"));
             builder.Append(files.Text("money") == null ? new MoneyNumbers[0] : One<MoneyNumbers>(files, "money", "rules"));
             builder.Append(files.Text("money") == null ? new List<MoneyOffer>() : Rows<MoneyOffer>(files, "money", "offers"));
+            builder.Append(files.Text("power") == null ? new BudgetRules[0] : One<BudgetRules>(files, "power", "rules"));
+            builder.Append(files.Text("power") == null ? new List<HeroPower>() : Rows<HeroPower>(files, "power", "heroes"));
             builder.Append(Rows<Flag>(files, "flags", "flags"));
             return new GameConfig(files.Version, new MemoryDatabase(builder.Build()));
         }

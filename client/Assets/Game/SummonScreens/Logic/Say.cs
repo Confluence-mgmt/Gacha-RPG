@@ -18,6 +18,23 @@ namespace Game.SummonScreens
             _ => TextIds.TierOther,
         });
 
+        /// <summary>The best of a banner, as the sentences about it name it: the hero of the banner by name, else the tier.</summary>
+        public static string Best(MenuDesk desk, BannerInfo info, TierChance best) => best.OfBanner && info.Featured != null ? Things.Name(desk.Words, info.Featured) : Tier(desk, best.Tier);
+
+        /// <summary>A line of the table. With a line for the hero of the banner, the one of the same stars holds only the others.</summary>
+        public static string Line(MenuDesk desk, TierChance line, TierChance[] all) =>
+            line.OfBanner ? desk.Words.Text(TextIds.TierHero) : line.Tier == SummonTier.Star5 && all.Any(t => t.OfBanner) ? desk.Words.Text(TextIds.Star5Others) : Tier(desk, line.Tier);
+
+        /// <summary>When the featured one comes to the standard banner. Null: the server says nothing about it.</summary>
+        public static string? Standard(MenuDesk desk, BannerInfo info)
+        {
+            if (info.StandardFromMs == 0 || info.Featured == null) return null;
+            var name = Things.Name(desk.Words, info.Featured);
+            if (info.StandardFromMs <= desk.Now.ToUnixTimeMilliseconds()) return desk.Words.Text(TextIds.StandardNow, ("name", name));
+            var day = DateTimeOffset.FromUnixTimeMilliseconds(info.StandardFromMs);
+            return desk.Words.Text(TextIds.StandardFrom, ("name", name), ("day", day.Day), ("month", desk.Words.Text(Menu.TextIds.PlayerMonth + day.Month)), ("year", day.Year));
+        }
+
         public static string Kind(MenuDesk desk, SummonKind kind) => desk.Words.Text(kind switch
         {
             SummonKind.Limited => TextIds.KindLimited,
@@ -37,18 +54,18 @@ namespace Game.SummonScreens
         public static string Percent(MenuDesk desk, string percent) => desk.Words.Text(TextIds.Percent, ("percent", percent));
 
         /// <summary>The best tier that a pull here can bring. Null: the server sent no chances.</summary>
-        public static TierChance? Best(BannerInfo info) => info.Next.Tiers.OrderByDescending(t => t.Tier).FirstOrDefault();
+        public static TierChance? Best(BannerInfo info) => info.Next.Tiers.OrderByDescending(t => t.OfBanner).ThenByDescending(t => t.Tier).FirstOrDefault();
 
         /// <summary>What holds for this player now, and the worst case (docs/GACHA_RPG_SPEC.md, 9.4). For the poster and for the details.</summary>
         public static IEnumerable<string> Promises(MenuDesk desk, BannerInfo info)
         {
             var words = desk.Words;
             if (!(Best(info) is { } best)) yield break;
-            var tier = Tier(desk, best.Tier);
+            var tier = Best(desk, info, best);
             var name = info.Featured == null ? "" : Things.Name(words, info.Featured);
             yield return info.Next.Sure ? words.Text(TextIds.SureNow, ("tier", tier)) : words.Text(TextIds.ChanceNow, ("tier", tier), ("percent", best.Percent));
             if (info.SureAt > 0) yield return words.Text(TextIds.SureAt, ("tier", tier), ("count", info.SureAt));
-            if (info.Featured == null) yield break;
+            if (info.Featured == null || best.OfBanner) yield break; // that is the featured one already
             if (info.Next.FeaturedSure) yield return words.Text(TextIds.FeaturedNext, ("tier", tier), ("name", name));
             else if (info.FeaturedWithin > 0) yield return words.Text(TextIds.FeaturedWithin, ("name", name), ("count", info.FeaturedWithin));
         }

@@ -179,13 +179,28 @@ and the list of steps says whether it is only the pictures.
   about 14 s beside its tests, ten starts), the 102 pictures 212 s, measuring them 34 s, looking through them 25 s. The goal is under 12 minutes. Since then
   Unity is unpacked on all processors, and the pictures are packed two at a time. `pictures time:` in the log says what drawing and packing took. The
   largest saving that is left is one start of Unity for all play mode tests, about 100 s, but then one that crashes takes the others with it.
-  The pictures too have one start of Unity for each test assembly that makes some, since one start for all needed 7 minutes (run 51960538375). Each
-  ends after 7 minutes, once more without a test that hung. After 27 minutes none starts any more: those left out are named and the run is red. After 40
+  The pictures share a start: assemblies are put together until twenty tests are in a call, five calls today. One start for all met its limit of 7
+  minutes (run 51960538375), and one that crashes takes what is in its call with it. A call that hangs begins once more without the test that hung.
+  After 27 minutes none starts any more: those left out are named and the run is red. After 40
   GitHub cuts the step off, and then the script ends its Unity before the licence goes back. For that the workflow starts it with `exec`.
-- **What a picture costs** (run 52004880640): a screen about 12 s for its three sizes, so 4 s each. A fifth of a picture's time is drawing and packing, the
-  rest is loading the scene and walking to the page anew for each size. Each start of Unity costs 17 s, the X server too, the gallery of the kit 194 s. The
-  dearest are the four pages after a fight, 17 to 34 s, since each one plays through a fight and waits for what flies. `NoPictureIsLeftOut` counts the
-  screens and adds it up with thirty more: then the pictures need 26 minutes and the whole job about 45. The step before saves 5 since it leaves them out.
+- **What a picture costs** (from Unity's reports of the runs 52246800453 and 52250674340 of 28 December 2026, the same 333 pictures, before T-181):
+
+  | Seconds | Quick machine | Slow machine | Slow, after T-181 (worked out, not yet measured) |
+  |---|---|---|---|
+  | X server | 9 | 23 | 23 |
+  | Starts of Unity | 18, 247 in all | 18, 331 in all | 5, 95 in all |
+  | Gallery of the kit | 115 | 177 | 180 |
+  | 13 pictures of fights | 110 | 164 | 169 |
+  | Pages of the menus | 63, 672 in all | 63, 864 in all | 65, 585 in all |
+  | **All** | **1154** | **1558** | **1052**, planned before: 1617 |
+
+  Walking to a page (load the scene, sign in, tap) cost more than drawing it, and it was done again for each size. Now each page is opened once and
+  gets one glass after the other. A `KitScreen` builds itself anew on another glass, which it did for every picture before too: a page opens in
+  the window. Everything else of the game stands still between the sizes. Fights are still opened for each size (`eachAnew`).
+- **What a next screen costs:** about 9 s on a slow machine, a fight 13 s. **Room left:** about 60 screens before the 1,620 s. Each run prints both as measured, in
+  its lines `pictures: a screen costs` and `pictures: room for`. `NoPictureIsLeftOut` adds it up before the merge, with forty more. When the
+  first run after T-181 has spoken, its numbers belong here and there.
+- **No picture gets lost:** `ci/screens.txt` names every screen. A test compares it with what the tests ask for, and `ci/pictures.py` with what the run drew.
 - **A look at the download:** `index.html` shows every screen in three sizes with its faults above it, `check.txt` has all faults as text. Beside each
   `picture.png` lies `bare.png`, the same without words, and `layout.json`, what should be where. For how it is meant: the preview of the same page
   (`Assets/Game/UiKit/README.md`).
