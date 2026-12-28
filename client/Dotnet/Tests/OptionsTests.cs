@@ -85,6 +85,24 @@ namespace Game.Client.Tests
             Assert.IsTrue(_comfort.ElementShapes && menu.Part("Switch/shapes").On);
         }
 
+        /// <summary>Everything on the page is moved once. Whatever setting is new then is asked for by some code of the app, and not only by this page.</summary>
+        [Test]
+        public void NoOptionDoesNothing()
+        {
+            using var menu = Open();
+            string[] Now() => typeof(ComfortSettings).GetProperties().Where(p => p.CanWrite).Select(p => p.Name + "=" + p.GetValue(_comfort)).ToArray();
+            var before = Now();
+            foreach (var id in menu.Ids.Where(i => i.StartsWith("Switch/", StringComparison.Ordinal)).ToArray()) Assert.IsTrue(menu.Tap(id), id);
+            foreach (var id in menu.Ids.Where(i => i.StartsWith("Volume/", StringComparison.Ordinal)).ToArray()) menu.Swipe(id, 1);
+            Assert.IsTrue(menu.Tap("Letters/Large"));
+            var moved = Now().Except(before).Select(p => p.Split('=')[0]).ToArray();
+            Assert.AreEqual(menu.Ids.Count(i => i.StartsWith("Switch/", StringComparison.Ordinal) || i.StartsWith("Volume/", StringComparison.Ordinal)) + 1, moved.Length);
+            var game = Path.Combine(ClientFolder.Path, "Assets/Game");
+            var code = string.Concat(Directory.GetFiles(game, "*.cs", SearchOption.AllDirectories)
+                .Where(f => !f.Contains("/Tests/") && !f.EndsWith("/OptionsPage.cs", StringComparison.Ordinal) && !f.EndsWith("/ComfortSettings.cs", StringComparison.Ordinal)).Select(File.ReadAllText));
+            foreach (var setting in moved) StringAssert.Contains("Settings." + (setting == nameof(ComfortSettings.TextSize) ? nameof(ComfortSettings.TextScale) : setting), code, "nobody asks for it");
+        }
+
         /// <summary>1.3 is what LargeTextTests walks the pages with.</summary>
         [Test]
         public void TheLargestIsTheOneThatIsTested()

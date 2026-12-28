@@ -27,14 +27,11 @@ impact-arts-hit
 impact-super-arts
 impact-true-arts
 items
-licences
 login-rewards
 map
-menu
 missions
 money-shop
 my-purchases
-options
 options-large
 overlay-defeat
 overlay-drag

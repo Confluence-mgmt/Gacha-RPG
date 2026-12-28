@@ -73,7 +73,7 @@ namespace Game.MenuPages.Tests
             Assert.AreEqual(first.Y + 570, menu.Place("Column/Options").Y, .01f, "player, friends, help, options");
             foreach (var (id, title, part) in new[]
             {
-                ("Player", "Player", "Rank"), ("Friends", "Friends", "Mine"), ("Help", "Help", "Words/elements"), ("Options", "Options", "Volume/music"), ("Licences", "Licences", "Licence/0"), ("AutoSell", "Auto sell", "Sell/3"),
+                ("Player", "Player", "Rank"), ("Friends", "Friends", "Mine"), ("Help", "Help", "Words/elements"), ("Options", "Options", "Volume/effects"), ("Licences", "Licences", "Licence/0"), ("AutoSell", "Auto sell", "Sell/3"),
                 ("LoginRewards", "Login rewards", "Day/login_new/0"), ("Support", "Support", "Number/Words"), ("PersonalData", "Personal data", "Delete"),
             })
             {
@@ -91,22 +91,23 @@ namespace Game.MenuPages.Tests
         public void Options()
         {
             using var menu = Open(out _, out _, "Options");
-            Assert.AreEqual(1, menu.Part("Volume/music").Value, .001f);
-            _settings.MusicVolume = 40;
+            Assert.AreEqual(1, menu.Part("Volume/effects").Value, .001f);
+            _settings.EffectsVolume = 40;
             menu.Tap("Switch/shake");
             menu.Pass(50);
-            Assert.AreEqual("40", menu.Part("Now/music").Text);
+            Assert.AreEqual("40", menu.Part("Now/effects").Text);
             Assert.IsTrue(_settings.ReducedShake);
             Assert.IsTrue(menu.Part("Switch/shake").On);
             // The finger on the slider, and the number beside it.
-            menu.Swipe("Volume/voices", 1);
+            menu.Swipe("Volume/effects", 1);
             menu.Pass(50);
-            Assert.AreEqual(0, _settings.VoiceVolume);
-            Assert.AreEqual("0", menu.Part("Now/voices").Text);
-            menu.Swipe("Volume/voices", -1);
+            Assert.AreEqual(0, _settings.EffectsVolume);
+            Assert.AreEqual("0", menu.Part("Now/effects").Text);
+            menu.Swipe("Volume/effects", -1);
             menu.Pass(50);
-            Assert.That(_settings.VoiceVolume, Is.InRange(50, 90));
-            Assert.AreEqual(100, _settings.EffectsVolume, "only the one under the finger");
+            Assert.That(_settings.EffectsVolume, Is.InRange(50, 90));
+            Assert.AreEqual((100, 100), (_settings.MusicVolume, _settings.VoiceVolume), "only the one under the finger");
+            Assert.IsFalse(menu.Has("Volume/music") || menu.Has("Volume/voices"), "the app has neither yet");
         }
 
         /// <summary>Turning it on is asked, because nothing brings a sold piece back. The switch says only what the server says.</summary>

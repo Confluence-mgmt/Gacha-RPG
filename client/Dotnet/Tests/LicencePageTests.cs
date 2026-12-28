@@ -56,6 +56,52 @@ namespace Game.Client.Tests
             foreach (var file in listed.Where(l => l.StartsWith("file:", StringComparison.Ordinal)).Select(l => Path.Combine(Repo, l.Substring(5)))) Assert.IsTrue(File.Exists(file) || Directory.Exists(file), file);
         }
 
+        /// <summary>
+        /// Which text belongs to whom, and the beginning of its SHA-256, as it came out of the package on 28 December 2026. A text that is cut short or
+        /// stands with another maker is red. A new version of a package brings its own texts, and a new line here.
+        /// </summary>
+        private static readonly Dictionary<string, (string Of, string Sha)> Texts = new()
+        {
+            ["Looks/Plain/BarlowSemiCondensed-OFL"] = ("Barlow Semi Condensed", "186d750eb496a4c1"),
+            ["Looks/Plain/Grenze-OFL"] = ("Grenze", "f579cdd2fd84b13f"),
+            ["Licences/unity-packages"] = ("Unity packages", "75f6888bf3d455a4"),
+            ["Licences/burst"] = ("Burst", "9bd567d6de754ab7"),
+            ["Licences/burst-parts"] = ("Burst", "01b366462da89d10"),
+            ["TextMeshPro/LICENSE"] = ("TextMesh Pro", "e4c10d0393b62b70"),
+            ["Licences/newtonsoft"] = ("Newtonsoft.Json", "fb265c4631589ca3"),
+            ["Licences/yetanotherhttphandler"] = ("YetAnotherHttpHandler", "52a8643fc2a12d84"),
+            ["Licences/yetanotherhttphandler-parts"] = ("YetAnotherHttpHandler", "3577aca3e17b68e3"),
+            ["Licences/magiconion"] = ("MagicOnion", "2ec6dbfa70f83a82"),
+            ["Licences/mastermemory"] = ("MasterMemory", "ebeab2c7d9f38e0d"),
+            ["Licences/messagepack"] = ("MessagePack for C#", "580852521f6e48cb"),
+            ["Licences/grpc"] = ("gRPC for .NET", "cfc7749b96f63bd3"),
+            ["Licences/dotnet"] = (".NET libraries", "cfc21f5e8bd655ae"),
+            ["Licences/dotnet-parts"] = (".NET libraries", "7238e7fd468427aa"),
+            ["Licences/stringtools"] = ("StringTools", "9aebac42398b50e6"),
+            ["Licences/stringtools-parts"] = ("StringTools", "1b558b1506eff1c6"),
+            ["Licences/pcg32"] = ("PCG random numbers", "585c8acfbe1aea78"),
+        };
+
+        [Test]
+        public void EachTextIsWholeAndWithItsMaker()
+        {
+            var shown = Licence.All(LicenceFiles.Read).SelectMany(l => l.Texts.Select(t => (Text: t, l.Name))).ToArray();
+            CollectionAssert.AreEquivalent(Texts.Select(t => (t.Key, t.Value.Of)), shown.Select(s => (s.Text, s.Name)));
+            foreach (var (text, (_, sha)) in Texts)
+                Assert.AreEqual(sha, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(LicenceFiles.Read(text).Replace("\r", "")))).ToLowerInvariant()[..16], text);
+        }
+
+        /// <summary>What the render pipeline of Unity brings along: one in its notices, two only at the top of its shader files.</summary>
+        [TestCase("NVIDIA CORPORATION. All rights reserved.", "Neither the name of NVIDIA CORPORATION")]
+        [TestCase("Copyright (C) 2013 Jorge Jimenez", "SubpixelMorphologicalAntialiasing.hlsl")]
+        [TestCase("Copyright (c) 2021 Advanced Micro Devices, Inc.", "ffx_fsr1.hlsl")]
+        public void TheShadersOfOthersAreThere(string who, string what)
+        {
+            var text = LicenceFiles.Read(Licence.All(LicenceFiles.Read).Single(l => l.Covers.Any(c => c.StartsWith("unity:com.unity.render-pipelines.universal@", StringComparison.Ordinal))).Texts.Single());
+            StringAssert.Contains(who, text);
+            StringAssert.Contains(what, text);
+        }
+
         /// <summary>Whoever copies something into the app writes it into docs/BORROWED.md. Then it stands on the page too, or here with the reason.</summary>
         [Test]
         public void WhatWasCopiedIsThere()

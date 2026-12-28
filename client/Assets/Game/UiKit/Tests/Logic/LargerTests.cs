@@ -96,6 +96,16 @@ namespace Game.UiKit.Tests
             Assert.GreaterOrEqual(Scale("2"), 1);
         }
 
+        /// <summary>The words beside it are new, so a word has another size and still says the same: it has to be drawn again.</summary>
+        [Test]
+        public void AnotherSizeIsSomethingNew()
+        {
+            Piece Word(float scale) => new Piece("X", PieceKind.Word, new Box(0, 0, 100, 40)) { Text = "Go", Role = "body", Scale = scale };
+            Assert.IsTrue(Word(1.1f).SameContent(Word(1.1f)));
+            Assert.IsFalse(Word(1.1f).SameContent(Word(1.2f)));
+            Assert.IsTrue(Word(1.1f).SameBuild(Word(1.2f)), "drawn again, not built");
+        }
+
         /// <summary>A number that counts gets longer: its letters get smaller without anything being built.</summary>
         [Test]
         public void ANumberThatCountsIsNotBuiltAnew()

@@ -30,11 +30,10 @@ namespace Game.MenuPages
 
         private static ICutInChoice Seen => CutIns ?? throw new InvalidOperationException("nobody said where the cut-ins are");
 
+        /// <summary>Only what the app has: there is no music and no voice yet. Whoever brings one adds its line; ComfortSettings has kept the value all the while.</summary>
         private static readonly (string Id, Func<ComfortSettings, int> Get, Action<ComfortSettings, int> Set)[] Volumes =
         {
-            ("music", s => s.MusicVolume, (s, v) => s.MusicVolume = v),
             ("effects", s => s.EffectsVolume, (s, v) => s.EffectsVolume = v),
-            ("voices", s => s.VoiceVolume, (s, v) => s.VoiceVolume = v),
         };
 
         private static readonly (string Id, Func<ComfortSettings, bool> Get, Action<ComfortSettings, bool> Set)[] Switches =
@@ -55,7 +54,7 @@ namespace Game.MenuPages
             var now = Now;
             foreach (var e in Choice("LetterSize", 563, 52, words.Text(TextIds.LetterSize), words.Text(TextIds.LetterSizeAbout), Letters, TextIds.LetterSizes, now.TextSize)) yield return e;
             foreach (var e in Choice("CutIns", 911, 100, words.Text(TextIds.CutIns), words.Text(TextIds.CutInsAbout, ("count", Desk.Config.Impact?.CutIns.HalfAfter ?? 0)), CutIn, TextIds.CutInModes, Seen.Length)) yield return e;
-            yield return Make.Part("Sound", "panel", "list", 60, 1307, 960, 530, e => e.Text = words.Text(TextIds.Sound));
+            yield return Make.Part("Sound", "panel", "list", 60, 1307, 960, 128 + 134 * Volumes.Length, e => e.Text = words.Text(TextIds.Sound));
             for (var i = 0; i < Volumes.Length; i++)
             {
                 var (id, get, _) = Volumes[i];
@@ -67,7 +66,7 @@ namespace Game.MenuPages
             for (var i = 0; i < Switches.Length; i++)
             {
                 var (id, get, _) = Switches[i];
-                var y = 1857 + 156 * i;
+                var y = 1455 + 134 * Volumes.Length + 156 * i;
                 yield return Make.Part("Row/" + id, "panel", "list", 60, y, 960, 140);
                 yield return Make.Text("Word/" + id, "list", 92, y + 20, 660, 100, words.Text(TextIds.Options + "." + id), "body", "left", true);
                 yield return Make.Part(Switch + id, "switch", "list", 800, y + 30, 180, 80, e => e.On = get(now));
