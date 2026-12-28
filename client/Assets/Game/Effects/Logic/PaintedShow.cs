@@ -197,8 +197,13 @@ namespace Game.Effects
                     for (var i = effects.Length - 1; i >= 0; i--)
                         if (IsACut(effects[i]) && Math.Min(Glows - 1, Together(effects, effects[i]).Glow) == glow) Lay(effects[i], layer);
             for (var layer = Layer.Back; layer <= Layer.Over; layer++)
-                for (var i = effects.Length - 1; i >= 0; i--)
-                    if (IsAFlash(effects[i]) && !IsACut(effects[i])) Lay(effects[i], layer);
+                for (int last = effects.Length - 1, first; last >= 0; last = first - 1)
+                {
+                    // The dark fires of one blow lie as in the film: its burst over its pillars. A bright one would cost light.
+                    for (first = last; first > 0 && IsDark(effects[first - 1]) && IsDark(effects[last]) && Math.Abs(effects[first - 1].At - effects[last].At) <= AtOnce;) first--;
+                    for (var i = first; i <= last; i++)
+                        if (IsAFlash(effects[i]) && !IsACut(effects[i])) Lay(effects[i], layer);
+                }
             for (var layer = Layer.Back + 1; layer <= Layer.Over; layer++)
                 foreach (var line in effects)
                     if (!IsAFlash(line)) Lay(line, layer);
@@ -211,7 +216,7 @@ namespace Game.Effects
                 // As long as a hit-stop holds him back his fire stands too, closed as it is, and then goes on where he does. As in the film: "freezes stop everything".
                 var late = line.Hit < 0 || line.What == "cut" ? 0 : (float)(play.Seconds - play.SecondsAt(him.Late));
                 if (!play.Shows(line, out var age, late + (line.What == "embers" ? .4f * (float)line.Lasts : stays))) return;
-                age = Math.Max(Math.Min(age, IsACut(line) ? Drawn : T("STRUCK", Struck)), age - late);
+                if (late > 0) age = Math.Max(Math.Min(age, Math.Max(IsACut(line) ? Drawn : 0, (float)(play.Sheet.Hits[line.Hit] - line.At) + Struck)), age - late);
                 _glow = GlowOf(line, age, stays);
                 Draw(play, him, line, AgeOf(line, age, stays));
                 _glow = 1;
@@ -234,10 +239,10 @@ namespace Game.Effects
         private const float Drawn = .06f;
 
         /// <summary>The film holds everything so long after a hit.</summary>
-        private const float Struck = .03f;
+        private const float Struck = .02f;
 
         public static float T(string n, float d) => float.TryParse(Environment.GetEnvironmentVariable("ZZ_" + n), out var v) ? v : d;
-        private static readonly float Cool = T("COOL", 1), CoolIn = T("COOLIN", .12f), InAGlow = T("TOG", 2), Tail = T("TAIL", .75f), TailIn = T("TAILIN", 1), Held = T("HELD", 3);
+        private static readonly float Cool = T("COOL", 1), CoolIn = T("COOLIN", .12f), InAGlow = T("TOG", 2), Tail = T("TAIL", 1), TailIn = T("TAILIN", 1), Held = T("HELD", 3);
 
         /// <summary>At this age it is the last drawing that is closed. There it waits for the next one.</summary>
         private const float Bright = .09f;
@@ -249,6 +254,7 @@ namespace Game.Effects
             var isNew = age < (line.Hot ?? 0);
             if (line.What == "cone") return isNew ? 4 : Math.Min(12, 4 + (int)(Math.Pow(part, .9) * 9));
             var at = Math.Min(12, Math.Max((int)T("FIRST", 0), (int)(Math.Pow(part, .8) * 13) + (IsACut(line) ? 0 : 3)));
+            if (IsDark(line) && line.What == "burst") at = Math.Max(at, 4);
             return isNew ? Math.Min(at, line.What switch { "burst" => 4, "pillar" => 3, _ => 1 }) : at;
         }
 
@@ -261,6 +267,7 @@ namespace Game.Effects
         }
 
         private static bool IsACut(EffectLine line) => line.What is "slash_a" or "slash_b";
+        private static bool IsDark(EffectLine line) => line.Tone == "storm";
         private static bool IsAFlash(EffectLine line) => IsACut(line) || line.What is "burst" or "pillar" or "cone";
 
         /// <summary>
@@ -611,7 +618,7 @@ namespace Game.Effects
             var tall = line.Tall ?? 1;
             var light = PaintedBook.LightOf(_element, line.Tone);
             var thin = line.What switch { "slash_a" or "slash_b" => line.Thin ?? .58f, "comet" => .3f, "burst" or "pillar" or "cone" => line.Thin ?? .75f, _ => 0 };
-            (_rest, _heart) = thin > 0 ? (1 - Math.Min(1, thin + .22f), line.What[0] == 's' ? 1 - (thin * T("HEART", .4f)) : 1 - (thin / 4)) : (1, 1);
+            (_rest, _heart) = thin > 0 ? (1 - Math.Min(1, thin + .22f), line.What[0] == 's' ? 1 - (thin * T("HEART", .25f)) : 1 - (thin / 4)) : (1, 1);
             switch (line.What)
             {
                 case "slash_a":
@@ -625,7 +632,7 @@ namespace Game.Effects
                         Put(_book.Of(line.What)[i], x, y, size, tall, turn, .5f, line.What == "pillar" ? .955f : .5f, line.Alpha ?? 1, light, line.Flip,
                             isSlash && age < .055f ? line.What == "slash_a" ? Form.SlashA : Form.SlashB : Form.Whole, age);
                         var lum = (1 - part) * (1 - part) * (line.Tone == "storm" ? .35f : 1);
-                        Glow(x, y - (line.What == "pillar" ? wide * .4f : 0), wide * 1.2f, .10f * lum, 0);
+                        Glow(x, y - (line.What == "pillar" ? wide * .4f : 0), wide * T("GWIDE", 1.2f), .10f * lum * (line.Tone == "storm" ? T("GLOWS", 1) : 1), 0);
                         break;
                     }
                 case "cone":
@@ -717,6 +724,10 @@ namespace Game.Effects
         {
             var there = Ease(age / .08f) * (part < .7f ? 1 : 1 - ((part - .7f) / .3f));
             Add(EffectCell.Shine, x, y, wide * 1.15f * Ease(age / .1f), wide * 1.15f * Ease(age / .1f), 0, .24f, 0, 0, .5f * there);
+            // Its edge glows, and a little of its inside: as long as it is there.
+            var burns = there * (part < .5f ? 1 : (1 - part) * 2);
+            Circle(x, y, wide * .5f * Ease(age / .1f), .24f, wide * .1f, T("RIM", 1.2f) * burns, 0);
+            Circle(x, y, wide * .31f * Ease(age / .1f), .24f, wide * .09f, T("RIM", 1.2f) * .4f * burns, 0);
             var stones = _book.Of("stones");
             for (var i = 0; i < 13; i++)
             {
@@ -783,14 +794,20 @@ namespace Game.Effects
 
         private void Ring(EffectLine line, float part, float x, float y, float wide)
         {
+            var there = (float)Math.Pow(1 - part, 1.2);
+            Circle(x, y, wide * .5f * Ease(part), line.Flat ?? 1, (((line.Thick ?? 16) * (1 - part)) + 1) * 3.2f, .5f * there, .28f * there);
+        }
+
+        /// <summary>A circle of light, lying on the ground when it is flat.</summary>
+        private void Circle(float x, float y, float far, float flat, float thick, float light, float hot)
+        {
             const int pieces = 30;
-            float far = wide * .5f * Ease(part), flat = line.Flat ?? 1, there = (float)Math.Pow(1 - part, 1.2), thick = (((line.Thick ?? 16) * (1 - part)) + 1) * 3.2f;
             for (var i = 0; i < pieces; i++)
             {
                 double way = i * 2 * Math.PI / pieces, half = Math.PI / pieces;
                 float ax = (float)Math.Cos(way - half) * far, ay = (float)Math.Sin(way - half) * far * flat, bx = (float)Math.Cos(way + half) * far, by = (float)Math.Sin(way + half) * far * flat;
                 float right = bx - ax, down = by - ay, length = (float)Math.Sqrt((right * right) + (down * down));
-                Streak(x + ((ax + bx) / 2), y + ((ay + by) / 2), (length * 2.4f) + 4, thick * (flat < 1 ? .45f + (.55f * Math.Abs((float)Math.Sin(way))) : 1), (float)Math.Atan2(-down, right), .5f * there, .28f * there);
+                Streak(x + ((ax + bx) / 2), y + ((ay + by) / 2), (length * 2.4f) + 4, thick * (flat < 1 ? .45f + (.55f * Math.Abs((float)Math.Sin(way))) : 1), (float)Math.Atan2(-down, right), light, hot);
             }
         }
 
