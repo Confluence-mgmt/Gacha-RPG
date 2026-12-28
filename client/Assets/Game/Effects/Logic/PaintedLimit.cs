@@ -81,6 +81,8 @@ namespace Game.Effects
             Array.Clear(_black, 0, _black.Length);
             Fill(_part, 1);
             Fill(_share, 1);
+            Fill(_sparks, 1);
+            Fill(_sparksWere, 1);
             _behind.Forget();
             _over.Forget();
             _on.Forget();
@@ -203,7 +205,7 @@ namespace Game.Effects
             All(_isHeld, false);
             Fill(_sparks, 0);
             Lay(_held, _fireStays, !_fireStays);
-            Fill(_sparks, 1);
+            for (var i = 0; i < _sparks.Length; i++) _sparks[i] = Math.Min(1, _sparksWere[i] + Recovers);
             Lay(_map, true, true);
             for (var round = 0; round < 3; round++)
             {
@@ -220,7 +222,10 @@ namespace Game.Effects
             return FullForTheGate(_map);
         }
 
-        private readonly float[] _sparks = new float[LightGate.Places];
+        /// <summary>Pale at once and strong again slowly, or it would flutter.</summary>
+        private const float Recovers = .04f;
+
+        private readonly float[] _sparks = new float[LightGate.Places], _sparksWere = new float[LightGate.Places];
 
         private bool IsQuiet(int place, float light, float staysHere)
         {
@@ -233,7 +238,7 @@ namespace Game.Effects
             return true;
         }
 
-        /// <summary>A glow lies on many places, and has what the poorest of them allows.</summary>
+        /// <summary>A line can cross several places, and has what the poorest of them allows.</summary>
         private float OfASpark(in Item item)
         {
             var share = 1f;
@@ -515,6 +520,7 @@ namespace Game.Effects
             _behind.Was(behind);
             _on.Was(on);
             _over.Was(over);
+            Array.Copy(_sparks, _sparksWere, _sparks.Length);
             for (var i = 0; i < LightGate.Places; i++)
             {
                 _black[i] = (((behind.Adds[i] * on.Stays[i]) + on.Adds[i]) * over.Stays[i]) + over.Adds[i];

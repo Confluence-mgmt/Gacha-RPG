@@ -201,12 +201,18 @@ namespace Game.Effects
         private const double Soon = .34, SoonAfterMany = .6;
         private const int Many = 3;
 
-        /// <summary>From this age on it waits for the next one, still bright, and so much slower.</summary>
-        private const float Bright = .09f, Slow = .12f;
+        /// <summary>From this age on it waits for the next one, still bright.</summary>
+        private const float Bright = .09f;
 
         /// <summary>So many drawings further it goes. From there on it burns out, flame by flame: another drawing would be darker here and brighter there, and that flickers.</summary>
 
-        private static float BurnsOut(float part) => (float)Math.Pow(1 - Part((part - .05f) / .95f), BurnsFaster);
+        private static float BurnsOut(EffectLine line, float age)
+        {
+            var bright = BrightFor(line);
+            return (float)Math.Pow(1 - Part((age - bright) / Math.Max(.01f, (float)line.Lasts - bright)), BurnsFaster);
+        }
+
+        private static float BrightFor(EffectLine line) => Math.Min(.5f * (float)line.Lasts, Math.Max(Bright, line.Hot ?? 0));
 
         private const double BurnsFaster = 1.8;
 
@@ -244,9 +250,8 @@ namespace Game.Effects
 
         private static float AgeOf(EffectLine line, float age, float stays)
         {
-            var bright = Math.Max(Bright, line.Hot ?? 0);
-            if (stays <= 0 || age <= bright) return age;
-            return age < stays + bright ? bright + ((age - bright) * Slow) : Math.Min((float)line.Lasts * .999f, bright + (stays * Slow) + (age - stays - bright));
+            var bright = BrightFor(line);
+            return stays <= 0 || age <= bright ? age : age <= stays + bright ? bright : age - stays;
         }
 
         private void Draw(SheetPlay play, Figure him, EffectLine line, float age)
@@ -543,7 +548,7 @@ namespace Game.Effects
                         var isSlash = line.What[0] == 's';
                         var i = isSlash ? 2 : 4;
                         var size = wide * (1 + ((line.Grow ?? .12f) * .3f));
-                        Put(_book.Of(line.What)[i], x, y, size, tall, turn, .5f, line.What == "pillar" ? .955f : .5f, (line.Alpha ?? 1) * BurnsOut(part), light, line.Flip,
+                        Put(_book.Of(line.What)[i], x, y, size, tall, turn, .5f, line.What == "pillar" ? .955f : .5f, (line.Alpha ?? 1) * BurnsOut(line, age), light, line.Flip,
                             isSlash && age < .055f ? line.What == "slash_a" ? Form.SlashA : Form.SlashB : Form.Whole, age);
                         var lum = (1 - part) * (1 - part) * (line.Tone == "storm" ? .35f : 1);
                         Glow(x, y - (line.What == "pillar" ? wide * .4f : 0), wide * 1.2f, .10f * lum, 0);
@@ -552,7 +557,7 @@ namespace Game.Effects
                 case "cone":
                     {
                         const int i = 4;
-                        Put(_book.Of("pillar")[i], x, y, wide, tall, turn, 1, .5f, BurnsOut(part), light, false, Form.Cone, age);
+                        Put(_book.Of("pillar")[i], x, y, wide, tall, turn, 1, .5f, BurnsOut(line, age), light, false, Form.Cone, age);
                         break;
                     }
                 case "comet":
