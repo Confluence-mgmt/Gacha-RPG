@@ -7,7 +7,7 @@
     "model": "blackforestlabs/flux-3.1/text-to-image by fal.ai for grounds, scenes, frames, signs, gems, fire, the boss, the islands and clouds of the map and the banner of the guild",
     "heroes": "figure, face to face5, fighter to fighter5 come from the approved key pictures and battle figures of T-030 (art-src/units), cut out with Paint~/cut.py: u01 fire, u02 water, u07 earth, u05 light, u15 dark. Only fighter and fighter3 are battle figures. The other three are scaled down stand-ins. Where each head is: Paint~/faces.json, taken from the figure.json of T-030",
     "cut_out_with": "the model isnet-anime of github.com/SkyTNT/anime-segmentation, Apache License 2.0, in the file that github.com/danielgatis/rembg (MIT) offers. Used on our machine, not in the repo and not in the app",
-    "signs_of_kits": "icon_wound, icon_resist_down, icon_state, icon_barrier, icon_cover, icon_taunt and icon_item_speed (T-135, 2026-12-28): plate and white shape drawn by code, Paint~/signs.py. No model, no source",
+    "signs_of_kits": "icon_dazed, icon_sealed, icon_wound, icon_resist_down, icon_state, icon_barrier, icon_cover, icon_taunt and icon_item_speed (T-135, 2026-12-28): plate and white shape drawn by code, Paint~/signs.py. No model, no source",
     "still_drawn_by_code": "crack, burst, line, arrows and other small signs, by client/Assets/Game/UiKit/Preview~/pictures.mjs (T-040), and the two of the test look Tiny",
     "date": "2026-12-27",
     "licence": "ours, under the terms named in each asset.json",

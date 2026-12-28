@@ -236,7 +236,7 @@ namespace Game.BattleOverlay.Tests
             Give(EffectKind.Ailment, StatKind.AttackUp, StatusKind.Faint);
             desk.Overlay.Draw(0);
             Assert.AreEqual((5, true, "+3"), (SignCount(), g["/More"].On, g["/More"].Text));
-            CollectionAssert.AreEqual(new[] { "icon_stun", "icon_burn", "icon_down", "icon_barrier", "icon_guard" }, Enumerable.Range(1, 5).Select(i => g["/Sign " + i].Picture));
+            CollectionAssert.AreEqual(new[] { "icon_dazed", "icon_burn", "icon_down", "icon_barrier", "icon_guard" }, Enumerable.Range(1, 5).Select(i => g["/Sign " + i].Picture));
 
             // T-129: a bonus that asks something and gets a "no" does nothing now, so nothing says that it works.
             var lines = desk.Words.Running(unit, tick).Count();
@@ -362,8 +362,8 @@ namespace Game.BattleOverlay.Tests
         {
             var all = new (string Sign, EffectConfig Effect)[]
             {
-                ("stun", new EffectConfig { Kind = EffectKind.Ailment, StatusKind = StatusKind.Freeze }),
-                ("lock", new EffectConfig { Kind = EffectKind.Ailment, StatusKind = StatusKind.Seal }),
+                ("dazed", new EffectConfig { Kind = EffectKind.Ailment, StatusKind = StatusKind.Freeze }),
+                ("sealed", new EffectConfig { Kind = EffectKind.Ailment, StatusKind = StatusKind.Seal }),
                 ("wound:1", new EffectConfig { Kind = EffectKind.Ailment, StatusKind = StatusKind.Bleed, Level = 1 }),
                 ("burn", new EffectConfig { Kind = EffectKind.Ailment, StatusKind = StatusKind.Burn }),
                 ("resist_down:1", Stat(StatKind.DarkResistDown)),

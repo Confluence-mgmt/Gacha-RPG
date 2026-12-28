@@ -52,7 +52,7 @@ namespace Game.BattleOverlay
         // All tints of signs are white: a sign is painted in its own colors.
         private static readonly (string Icon, string Tint)[] Known =
         {
-            ("icon_stun", "sign_stun"), ("icon_lock", "sign_stun"), ("icon_wound", "sign_down"), ("icon_burn", "sign_burn"), ("icon_resist_down", "sign_down"), ("icon_down", "sign_down"),
+            ("icon_dazed", "sign_stun"), ("icon_sealed", "sign_stun"), ("icon_wound", "sign_down"), ("icon_burn", "sign_burn"), ("icon_resist_down", "sign_down"), ("icon_down", "sign_down"),
             ("icon_state", "sign_up"), ("icon_barrier", "sign_guard"), ("icon_taunt", "sign_guard"), ("icon_cover", "sign_guard"), ("icon_guard", "sign_guard"), ("icon_item_speed", "sign_up"),
             ("icon_heal", "sign_heal"), ("icon_energy", "energy"), ("icon_up", "sign_up"),
         };
