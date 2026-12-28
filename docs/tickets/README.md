@@ -139,7 +139,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-131 | The burning state | serial | T-130, T-156 | in flight |
 | T-132 | Faster items | serial | T-131, T-098, T-156 | todo |
 | T-133 | Strength that grows | serial | T-132, T-156 | todo |
-| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165 | todo |
+| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165, T-175 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | merged |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | merged |
@@ -179,4 +179,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-171 | The mannequin: we pose the body before a model paints | parallel | none | merged |
 | T-172 | The judges of pictures pass an exam | parallel | none | merged |
 | T-173 | The first Android build | serial | none | approved db58cadda8b7abd2e670e76aa4db574bc71cecce |
-| T-174 | A bad name can be reported | serial | T-164 | review |
+| T-174 | A bad name can be reported | serial | T-164 | approved f5d2b6a9af5678863c5ae91c3de52fcfd5952a57 |
+| T-175 | The button that reports a name | parallel | T-165, T-174 | todo |
