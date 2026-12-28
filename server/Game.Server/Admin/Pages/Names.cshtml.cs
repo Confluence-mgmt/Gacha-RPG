@@ -13,13 +13,16 @@ public sealed class NamesModel : AdminPage
 
     /// <param name="Reports">Null: they could not be read.</param>
     /// <param name="All">How many there are in all. Null: nobody counted.</param>
-    internal sealed record OneDesk(string Kind, string WhenNone, IReadOnlyList<NameReport>? Reports, long? All, IReadOnlyList<NameReport> Fine);
+    /// <param name="Skipped">So many stand on the pages before this one.</param>
+    internal sealed record OneDesk(string Kind, string WhenNone, IReadOnlyList<NameReport>? Reports, long? All, IReadOnlyList<NameReport> Fine, int Skipped = 0);
 
     internal IReadOnlyList<OneDesk> Desks { get; private set; } = [];
 
     internal IReadOnlyList<string> NotThere { get; private set; } = [];
 
-    public Task OnGetAsync() => ReadAsync();
+    /// <param name="kind">The desk that shows a further page. The others show their first one.</param>
+    /// <param name="from">So many are on the pages before it.</param>
+    public Task OnGetAsync(string? kind, int from) => ReadAsync(kind, from);
 
     public async Task<IActionResult> OnPostResetAsync(string? kind, Guid about, Guid mark, Guid? report) => await DoneAsync(await NameDesks.ResetAsync(Job, Who, Desk(kind), about, mark, report));
 
@@ -38,7 +41,7 @@ public sealed class NamesModel : AdminPage
         return Page();
     }
 
-    private async Task ReadAsync()
+    private async Task ReadAsync(string? kind = null, int from = 0)
     {
         var database = Game.Get<NpgsqlDataSource>();
         var desks = new List<OneDesk>();
@@ -46,8 +49,10 @@ public sealed class NamesModel : AdminPage
         {
             try
             {
-                desks.Add(new(desk.Kind, desk.WhenNone, await desk.OpenAsync(database.CreateCommand, Most, Cancel), await desk.CountAsync(database.CreateCommand, Cancel),
-                    await desk.FineAsync(database.CreateCommand, MostFine, Cancel)));
+                var all = await desk.CountAsync(database.CreateCommand, Cancel);
+                // Names go while somebody reads, so the last page there is comes in place of one behind it.
+                var skipped = all is > 0 and var count && desk.Kind == kind ? (int)Math.Clamp(from, 0, count - 1) / Most * Most : 0;
+                desks.Add(new(desk.Kind, desk.WhenNone, await desk.FromAsync(database.CreateCommand, skipped, Most, Cancel), all, await desk.FineAsync(database.CreateCommand, MostFine, Cancel), skipped));
             }
             catch (Exception e) when (!Cancel.IsCancellationRequested)
             {

@@ -15,7 +15,8 @@ The name that a player gives themselves (T-164). Two can have the same one; the 
 | An account is deleted, and its name is still in the stored answers of others | No name of somebody else is ever in an answer that a change stores. It comes in afterwards, for a repeat too. `PlayerNameTests` looks through every column of the database |
 | Somebody wants to know which words are refused | One answer for a bad word and for a reserved name. Neither the answer nor a log has the name or the word |
 | Somebody wants to look like another one | Latin letters only, no signs that nobody sees, and the digits beside the name. "Player", "Admin" and the others of `reserved` are refused as a word, also in a longer name. `ReservedNames` is the one comparison for every disguise: digits as letters, i as l, repeated letters, and a number behind, itself in letters too ("Pl4yer 12", "The Piayer", "Playerl2E4S"). Its test makes some thousand disguises itself. Those in `reservedInside` are refused inside a word as well ("gameadmin"), but for `harmless` |
-| Somebody writes a telephone number | At least one letter, and at most 5 digits in all (`leastLetters`, `mostDigits`). The app gets `player_names_too_many_digits` |
+| Somebody pretends in another language | Our words in Spanish, French, German and Portuguese stand in the same two lists: "Soporte" and "Suporte" also inside a word, "Spieler", "Kundendienst" and the others alone. Words that many honest players use stay free ("Hilfe", "Equipo", "Aide", "Jogadora", "Personal"). `ReservedNameTests.HonestNames` has some 300 names in six languages that must pass: add there first when somebody complains |
+| Somebody writes a telephone number | At least one letter, and at most 5 digits in all (`leastLetters`, `mostDigits`). The app gets `player_names_too_many_digits`. `NumberInLetters` refuses the same when 7 or more stand in one row and some are words ("12345 onetwo") or letters that look like them ("O17l2E45"). Letters count only between digits, an O or a line also at an end: "Elias 2015" and "Null Acht 15" are fine |
 | Support looks at a name while the player changes it | The button carries the mark of the name on the page. Another name has another mark, and stays |
 | A name is taken away to win a free change | The next name is free, but the time of the last change stays, so the one after it waits as before |
 | Somebody takes the same name again after support took it away | `taken_keys` has the form of each such name, and it is refused like a bad word, for this player alone |
@@ -36,7 +37,7 @@ The app sends what the answer with the name carried: from which place, the entry
 | Somebody wants to know who reported, or whether anybody did | No answer, no log line and no mail says it. The file of the one who was reported does not mention reports about them, and says in general that it leaves them out. Only the page of the player in the admin page has who it was |
 | One player reports a name very often | Once for each name (`mark`), which costs nothing the second time. At most `reports.perDay` names in 24 hours, counted under the player's own lock |
 | Very many accounts report one player | Nothing happens by itself. It is one line on the page, with the number of players |
-| A crowd reports harmless names, so that a bad one falls off the page | When there are more than fit, half of the page is for those that wait the longest, and the page says how many there are in all |
+| A crowd reports harmless names, so that a bad one falls off the page | When there are more than fit, half of the page is for those that wait the longest, the page says how many there are in all, and the rest is on further pages |
 | Support found a name fine by mistake | "Found fine" on the page: "Put it back" opens all its reports again. Not when the name is another one by now |
 | Support closes the report about a name that is gone | It becomes `changed` and not `fine`: nobody has judged it |
 | They go on after support found the name fine | A report of this same name is then closed from the start, and the answer is the same as ever. When all closed ones have run out (`reports.keepDays`), or with another name, it comes up again |
@@ -53,9 +54,12 @@ Between a good name and one that looks like us, the safe side wins. These are kn
 - "Mood" and "Mooood": "Mod" with a letter more. "Modo 7" and "MODI 7": they look like "Mod 07" and "Mod 17". "Modo", "Modi" and "Modi 7" are fine.
 - "The Devil" and "TheDevil": "Thedev" with "il" behind, which looks like 11. "Devil" and "Dev" are fine.
 - "Game Mode 7", "Players7" and other words with only look-alike letters and a digit behind a reserved one. "Players" is fine.
+- "Oficial" and "Développer": they read as "Official" and "Developer". "Administra" has "Admin" in it.
+- "Topspieler" and "Spielerin" are fine, "TopSpieler" is not: the big letter begins a word, as in "TopPlayer".
+- Two letters like "Io" or "lo" with five digits behind or before them: that reads as seven digits. With a year they are fine.
 - Words with "admin", "staff" and the like in them that are not in `harmless`: "GladMinna", "Distaff".
 
 ## What this does not find
 
-Our words in another language ("Spieler", "Soporte"), a telephone number in words, and whatever only a person sees. "GMI", "GMl" and "Modl" look like "GM1" and "Mod1", but one letter behind a short word
+Our words in more languages than those above, a telephone number that is spread over several names, or has more letters than digits in one place ("OISIZE45"), and whatever only a person sees. "GMI", "GMl" and "Modl" look like "GM1" and "Mod1", but one letter behind a short word
 is let through for names like "Modi" and "Modo". Players can report these.

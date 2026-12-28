@@ -5,8 +5,8 @@
 {
   <p class="box stop" role="alert">@Model.Problem Nothing was changed.</p>
 }
-<p>Names that players reported. Of players what the most reported comes first, of guilds the oldest. When there are too many players for the page, the second half of it has those that wait the longest, so none is pushed away. Who reported a player is on the page of that player. "Take it away": a guild gets a made-up name and an empty text, a player has no name any more. Whoever had it gets a mail that says so, without the old name.</p>
-@foreach (var (kind, whenNone, reports, all, fine) in Model.Desks)
+<p>Names that players reported. Of players what the most reported comes first, of guilds the oldest. When there are too many players for the page, the second half of it has those that wait the longest, so none is pushed away, and the rest is on further pages. Who reported a player is on the page of that player. "Take it away": a guild gets a made-up name and an empty text, a player has no name any more. Whoever had it gets a mail that says so, without the old name.</p>
+@foreach (var (kind, whenNone, reports, all, fine, skipped) in Model.Desks)
 {
   <h2>@kind</h2>
   @if (reports == null)
@@ -56,7 +56,17 @@
   }
   @if (all > reports.Count)
   {
-    <p>These are @reports.Count of @all names. The others come up when some of these are done.</p>
+    <p>
+      These are @(skipped + 1) to @(skipped + reports.Count) of @all names.
+      @if (skipped > 0)
+      {
+        <a href="/Names?kind=@kind&amp;from=@(skipped - NamesModel.Most)">Before these</a>
+      }
+      @if (all > skipped + reports.Count)
+      {
+        <a href="/Names?kind=@kind&amp;from=@(skipped + NamesModel.Most)">After these</a>
+      }
+    </p>
   }
   else if (all == null && reports.Count == NamesModel.Most)
   {

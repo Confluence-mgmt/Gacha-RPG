@@ -338,8 +338,9 @@ server says it at each start.
 until the next one. `reserved` are words that no name can have in it as a whole word, also not with digits or letters that look like its own ("Pl4yer 12", "Piayer 1",
 "Playerlll", "Playerl2E4S"): a player without a name is shown as "Player" and the number, and nobody shall pass for us. "Players" and "Observer" are fine. Those in
 `reservedInside` are refused inside a longer word too ("gameadmin", "Moderators"), but for the ordinary words in `harmless`, such as "Ecosystem" and "MadMind".
+Both have our words in English, Spanish, French, German and Portuguese.
 Put a good name there when it is refused for one of these. A name has
-at least `leastLetters` real letters and at most `mostDigits` digits in all, so a telephone number is none: "Kai2015" is fine, "0171 2345678" is not. The words that are refused are those for guilds (`words/`, and `social.badWords` beside them).
+at least `leastLetters` real letters and at most `mostDigits` digits in all, so a telephone number is none: "Kai2015" is fine, "0171 2345678" is not, and neither is "12345 onetwo". The words that are refused are those for guilds (`words/`, and `social.badWords` beside them).
 
 `reports`: a player can report the names of `perDay` others in 24 hours. The same name of the same player again does not count. Support looks at them on the page "Names".
 A report stays `keepDays` after support closed it, because until then support is not asked again about a name that was fine. An open one stays until somebody has looked at it.
