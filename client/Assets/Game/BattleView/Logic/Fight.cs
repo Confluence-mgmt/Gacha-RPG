@@ -202,6 +202,9 @@ namespace Game.BattleView
         public FigurePlace PlaceSeen(FieldLayout layout, Figure figure) => layout.Place(
             figure.ColumnAt(Clock.Blend), figure.RowAt(Clock.Blend), figure.IsEnemy, figure.Body, figure.Unit.Index, figure.RunUp + figure.Drawn);
 
+        /// <summary>Where this figure is seen, when the camera is near: for whatever lies over the field and belongs to somebody in it.</summary>
+        public FigurePlace PlaceOnGlass(FieldLayout layout, Figure figure) => Gate.View.OnGlass(PlaceSeen(layout, figure));
+
         /// <summary>
         /// The time is the server's: nothing holds it, no way between two battles stops it, and a display that is behind hurries.
         /// </summary>
