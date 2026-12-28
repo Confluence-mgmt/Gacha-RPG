@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.BattleView;
 using Game.Sim;
 using Game.UiKit;
@@ -33,7 +34,7 @@ namespace Game.BattleOverlay
         private float _shown = -1;
         private bool _flares;
 
-        internal CardPanel(Sheet sheet, Element element, Box box, Figure figure, FightWords words)
+        internal CardPanel(Sheet sheet, Element element, Box box, Figure figure, FightWords words, IReadOnlyList<UnitState> all)
         {
             _figure = figure;
             _words = words;
@@ -55,15 +56,10 @@ namespace Game.BattleOverlay
             Group.Picture("/Gauge", line, "bar", "well");
             _below = Group.Picture("/Gauge/Below", line.Grown(-2), "bar_fill", "ready");
             _gauge = Group.Picture("/Gauge/Fill", line.Grown(-2), "bar_fill", "ready");
-            _signs = new SignRow(Group, new Box(face.X + 2, face.Bottom - 42, face.Width - 4, 36));
-            // Two and two at the left, the fifth and "+n" at the right: between them the collar stays free.
-            for (var i = 2; i < Signs.Most; i++)
-            {
-                var sign = Group["/Sign " + (i + 1)];
-                sign.Box = i < 4 ? Group["/Sign " + (i - 1)].Box.Moved(0, -38) : new Box(face.Right - 38, sign.Box.Y, 36, 36);
-            }
-            Group["/More"].Box = new Box(face.Right - 74, face.Bottom - 44, 34, 40);
-            _alarm = Group.Picture("/Alarm", new Box(box.Right - 58, box.Y + 60, 48, 48), "icon_heart", "low", "box");
+            // Two and two at the left, the fifth and after it "+n" at the right: between them the collar stays free.
+            float low = face.Bottom - SignRow.High - 1, high = low - SignRow.High - 1, second = face.X + SignRow.Wide + .5f, fifth = face.Right - 2 * SignRow.Wide - .5f;
+            _signs = new SignRow(Group, new[] { (face.X, high), (second, high), (face.X, low), (second, low), (fifth, low) }, new Box(face.Right - 38, low, 38, SignRow.Wide), figure.Unit, all);
+            _alarm = Group.Picture("/Alarm", new Box(box.Right - 58, high, 48, 48), "icon_heart", "low", "box");
             _element = Group["/Element"];
             _element.On = kind != Sim.Element.Neutral;
             _element.Box = new Box(box.X + 8, face.Bottom + 4, 44, 44);
@@ -124,7 +120,7 @@ namespace Game.BattleOverlay
             _healthFill.Tint = IsLow ? "danger" : "health";
             Trail(share, seconds);
             _skillFill.Fill(charged);
-            _signs.Draw(unit, !IsDead);
+            _signs.Draw(tick, !IsDead);
             Gauge(unit);
 
             var chosen = hands?.LevelOf(column) ?? 0;

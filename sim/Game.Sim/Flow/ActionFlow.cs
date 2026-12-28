@@ -41,6 +41,7 @@ namespace Game.Sim
             action.EffectsDone = false;
             action.ArtsChainBp = 0;
             action.WasCritical = false;
+            action.HealedByDamageBp = 0;
             action.SetReadyAt(slot, Ticks.After(ctx.Tick, config.CooldownTicks));
             return ActionRefusal.None;
         }

@@ -7,19 +7,24 @@ using static Game.Impact.ImpactRows;
 namespace Game.Impact
 {
     /// <summary>How a cut-in looks at each moment of it. What was measured, and what is ours: README.md.</summary>
-    internal static class CutInShow
+    public static class CutInShow
     {
         public const int Pieces = FirstShard + HitShow.Shards, FirstShard = LineAt + 2;
 
-        private const int PanelAt = 0, BorderAt = 1, FirstStreak = 3, Streaks = 14, FirstGhost = FirstStreak + Streaks, Ghosts = 3, FirstLayer = FirstGhost + Ghosts, Layers = 3;
-        private const int WhiteAt = FirstLayer + Layers, BandAt = WhiteAt + 1, LineAt = BandAt + 1;
+        public const int PanelAt = 0, BorderAt = 1, StreakAt = 3, StreakCount = 14;
+        private const int FirstGhost = StreakAt + StreakCount, Ghosts = 3, FirstLayer = FirstGhost + Ghosts, Layers = 3;
+        // Of a painting (ShowcaseShow): what shines behind it, its layers, and the light round it.
+        public const int EchoAt = FirstLayer + Layers, PaintAt = EchoAt + Showcase.MostLayers, FrameAt = PaintAt + Showcase.MostLayers, FrameCount = 4;
+        public const int WhiteAt = FrameAt + FrameCount;
+        internal const int BandAt = WhiteAt + 1, LineAt = BandAt + 1;
         // From the foot of the field, as the recording has them at 1085.
-        private const float PanelTop = 789, PanelFoot = 302, BandMiddle = 227, BandHeight = 116, ArtsMiddle = 631, ArtsHeight = 658, WideMiddle = 560, DiscMiddle = 538, DiscSize = 628;
-        private const float Solid = .9f;
+        public const float PanelTop = 789, PanelFoot = 302;
+        private const float BandMiddle = 227, BandHeight = 116, ArtsMiddle = 631, ArtsHeight = 658, WideMiddle = 560, DiscMiddle = 538, DiscSize = 628;
+        internal const float Solid = .9f;
 
         // How much of its picture the figure fills.
         private const float FigureWide = .5f;
-        private const string Dark = "night", Bright = "sign";
+        internal const string Dark = "night", Bright = "sign";
 
         private static readonly string[] GhostTints = { "element_fire", "element_earth", "element_water" };
         private static readonly ImpactPicture[] Figures = { ImpactPicture.FigureBack, ImpactPicture.FigureBody, ImpactPicture.FigureFront };
@@ -41,7 +46,7 @@ namespace Game.Impact
             if (ms >= length) return;
             float foot = layout.FieldHeight, middle = layout.Width / 2, stands = steps.StrikeMs + steps.EntryMs, leavesAt = length - steps.ExitMs;
             var leaves = isFollowed ? 0 : Part((ms - leavesAt) / Math.Max(1, steps.ExitMs));
-            Name(over, ref name, ref levelWord, ms, steps, level, tint, 1 - leaves, hasBand, layout);
+            NameOf(over, ref name, ref levelWord, ms, steps, level, tint, 1 - leaves, hasBand, layout);
             if (!isWhole) return;
 
             var isWide = level != ActionSlot.Arts;
@@ -56,7 +61,7 @@ namespace Game.Impact
                 for (var i = 0; i < 2 && isSuper; i++)
                     HitShow.Put(ref over[BorderAt + i], ImpactPicture.Glow, middle + ((i * 2 - 1) * width / 2), foot / 2, 70, foot * 1.4f, 0, 1 - leaves, "gold");
             }
-            for (var i = 0; i < Streaks; i++)
+            for (var i = 0; i < StreakCount; i++)
             {
                 // Lines that rush by toward the enemy, from the first moment on. Fewer while it stands.
                 float share = Fraction(i * .618f), run = Fraction((i * .37f) + (ms / 1000 * (1.6f + share)));
@@ -65,7 +70,7 @@ namespace Game.Impact
                 var long_ = 320 + (420 * Fraction(i * .29f));
                 // In the panel of an Arts they keep under its slope.
                 var from = top + (isWide ? 40 : 130);
-                HitShow.Put(ref over[FirstStreak + i], ImpactPicture.Spark, layout.Width + long_ - (run * (layout.Width + (2 * long_))), Mix(from, bottom - 20, share), long_, 8 + (10 * share), 180,
+                HitShow.Put(ref over[StreakAt + i], ImpactPicture.Spark, layout.Width + long_ - (run * (layout.Width + (2 * long_))), Mix(from, bottom - 20, share), long_, 8 + (10 * share), 180,
                     (panel == null && ms >= steps.StrikeMs ? .25f : ms < stands ? .9f : .45f) * Part(ms / 30) * (1 - leaves), Bright);
             }
             if (ms >= steps.StrikeMs && hasFigure) Figure(over, ms, comes, stays, leaves, steps, isWide, isSuper, isStill, tint, layout);
@@ -86,8 +91,9 @@ namespace Game.Impact
             over[WhiteAt].Alpha = 0;
             if (step == 0) return;
             over[PanelAt].Alpha = over[BorderAt].Alpha = over[BorderAt + 1].Alpha = 0;
+            for (var i = 0; i < FrameCount; i++) over[FrameAt + i].Alpha = 0;
             if (step == 1) return;
-            for (var i = FirstGhost; i < FirstLayer + Layers; i++) over[i].Alpha = 0;
+            for (var i = FirstGhost; i < FrameAt; i++) over[i].Alpha = 0;
             over[BandAt].Alpha = 0;
         }
 
@@ -110,7 +116,10 @@ namespace Game.Impact
         /// <summary>The panel is there: it lies over a large part of the field.</summary>
         public static bool HasPanel(Piece[] over) => over[PanelAt].Alpha > 0;
         public static bool HasBand(Piece[] over) => over[BandAt].Alpha > 0;
-        public static bool HasFigure(Piece[] over) => over[FirstLayer + 1].Alpha > 0;
+        public static bool HasFigure(Piece[] over) => over[FirstLayer + 1].Alpha > 0 || over[PaintAt].Alpha > 0;
+
+        /// <summary>Whether this place of the list is for a layer of a painting, and only for one.</summary>
+        internal static bool IsPainting(int piece) => piece >= EchoAt && piece < FrameAt;
 
         /// <summary>Where the band of the name is.</summary>
         public static LightBox BandOf(FieldLayout layout) => LightBox.Around(layout.Width / 2, layout.FieldHeight - BandMiddle, layout.Width, BandHeight);
@@ -155,7 +164,7 @@ namespace Game.Impact
         }
 
         /// <summary>Large at first, and in its place when nameMs is over. In an Arts it slides in from the left.</summary>
-        private static void Name(Piece[] over, ref WordPlace name, ref WordPlace levelWord, float ms, CutInSteps steps, ActionSlot level, string tint, float solid, bool hasBand, FieldLayout layout)
+        internal static void NameOf(Piece[] over, ref WordPlace name, ref WordPlace levelWord, float ms, CutInSteps steps, ActionSlot level, string tint, float solid, bool hasBand, FieldLayout layout)
         {
             var y = layout.FieldHeight - BandMiddle;
             var middle = layout.Width / 2;
@@ -170,6 +179,6 @@ namespace Game.Impact
             (levelWord.X, levelWord.Y, levelWord.Scale, levelWord.Alpha) = (middle, y - (BandHeight / 2) - 24, 1, alpha * comes);
         }
 
-        private static float Fraction(float value) => value - (float)Math.Floor(value);
+        internal static float Fraction(float value) => value - (float)Math.Floor(value);
     }
 }

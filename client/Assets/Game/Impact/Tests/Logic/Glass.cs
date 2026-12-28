@@ -94,6 +94,37 @@ namespace Game.Impact.Tests
             for (var i = ImpactShow.UnderTheFigures; i < show.Field.Length; i++) Put(show.Field[i]);
         }
 
+        /// <summary>The cut-in, which lies over the field and moves with no camera. Without its words.</summary>
+        /// <param name="read">The picture of a painting: red, green, blue and alpha from the top left, and how wide it is.</param>
+        public void DrawCutIn(ImpactShow show, Func<ShowcaseLayer, (byte[] Pixels, int Wide)> read)
+        {
+            _view = default;
+            foreach (var piece in show.Over)
+            {
+                if (!(piece.Alpha > 0)) continue;
+                if (piece.Layer == null) Put(piece);
+                else if (piece.Shows(out var box, out var part)) Put(piece, box, part, read(piece.Layer));
+            }
+        }
+
+        private void Put(in Piece piece, LightBox box, (float U, float V, float Wide, float High) part, (byte[] Pixels, int Wide) picture)
+        {
+            var side = picture.Wide;
+            float red = Linear(FilmColor.PartOf(piece.Shade, 0)), green = Linear(FilmColor.PartOf(piece.Shade, 1)), blue = Linear(FilmColor.PartOf(piece.Shade, 2));
+            for (var row = From(box.Top * _scale); row < Math.Min(Height, box.Bottom * _scale); row += Every)
+                for (var column = From(box.Left * _scale); column < Math.Min(Width, box.Right * _scale); column += Every)
+                {
+                    float u = part.U + ((((column + .5f) / _scale) - box.Left) / (box.Right - box.Left) * part.Wide), v = part.V + ((box.Bottom - ((row + .5f) / _scale)) / (box.Bottom - box.Top) * part.High);
+                    var from = ((Math.Min(side - 1, Math.Max(0, (int)((1 - v) * side))) * side) + Math.Min(side - 1, Math.Max(0, (int)(u * side)))) * 4;
+                    var there = picture.Pixels[from + 3] / 255f * piece.Alpha;
+                    if (there <= 0) continue;
+                    var at = ((row * Width) + column) * 3;
+                    Light[at] += ((Linears[picture.Pixels[from]] * red) - Light[at]) * there;
+                    Light[at + 1] += ((Linears[picture.Pixels[from + 1]] * green) - Light[at + 1]) * there;
+                    Light[at + 2] += ((Linears[picture.Pixels[from + 2]] * blue) - Light[at + 2]) * there;
+                }
+        }
+
         /// <summary>Only the shapes, on nothing.</summary>
         public void DrawAlone(EffectShow effects)
         {

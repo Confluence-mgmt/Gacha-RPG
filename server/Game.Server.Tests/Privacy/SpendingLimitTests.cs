@@ -124,6 +124,21 @@ public sealed class SpendingLimitTests
         No(PrivacyRefusal.AlreadyPaid, Book.Cancel(state, "a"));
     }
 
+    /// <summary>T-108: a part goes back, a larger one, then all, and then the store takes it back.</summary>
+    [Fact]
+    public void PartsOfARefund()
+    {
+        var state = Buy(Buy(Limited(1_000), "a", 500, Now), "b", 100, Now);
+        foreach (var left in new long[] { 400, 1, 0, 0, 250, 500 })
+        {
+            state = Yes(Book.Refund(state, "a", left));
+            Assert.Equal(left + 100, Book.Look(state, Now).Used);
+        }
+        No(PrivacyRefusal.UnknownPurchase, Book.Refund(state, "c", 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Book.Refund(state, "a", -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Book.Refund(state, "a", SpendingBook.HighestCents + 1));
+    }
+
     [Fact]
     public void EveryRefusal()
     {

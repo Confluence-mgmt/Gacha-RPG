@@ -18,6 +18,9 @@ namespace Game.MenuPages
         private readonly Action _go;
         private float _since;
 
+        /// <summary>About the name of another player: it stays right, whatever the page below does.</summary>
+        public bool OfAReport { get; set; }
+
         public SurePopUp(string title, string text, string yes, Action go) => (_title, _text, _yes, _go) = (title, text, yes, go);
 
         public override IEnumerable<Element> Parts()

@@ -38,11 +38,13 @@ namespace Game.Sim.FromConfig
         private static readonly ActionSlot[] EnemySkills = { ActionSlot.Skill, ActionSlot.EnemySkill2, ActionSlot.EnemySkill3, ActionSlot.EnemySkill4 };
         private readonly C.GameConfig _config;
         private readonly ActionFromConfig _actions;
+        private readonly bool _hasFasterItems;
 
         private SetupFromConfig(C.GameConfig config, bool isRaid)
         {
             _config = config;
             _actions = new ActionFromConfig(config, isRaid);
+            _hasFasterItems = RulesFromConfig.HasFasterItems(config);
         }
 
         public static BattleSetup Make(C.GameConfig config, string stageId, IReadOnlyList<PlayerUnit> party) =>
@@ -91,7 +93,7 @@ namespace Game.Sim.FromConfig
         }
 
         /// <summary>
-        /// Every unit, item, enemy, boss and stage once, with the same code as a battle. For the check of a config: what is refused here
+        /// Every effect, unit, item, enemy, boss and stage once, with the same code as a battle. For the check of a config: what is refused here
         /// would be refused when somebody wants to play. The text says what was being made.
         /// </summary>
         public static IEnumerable<(string Making, ConfigToSimException Problem)> Refusals(C.GameConfig config)
@@ -111,6 +113,7 @@ namespace Game.Sim.FromConfig
 
             var setup = new SetupFromConfig(config, isRaid: false);
             Try("combat", () => RulesFromConfig.Make(config));
+            foreach (C.Effect row in config.Tables.EffectTable.All) Try("effect " + row.Id, () => EffectFromConfig.CheckShape(row));
             // As far grown as it can be, so with all it has.
             foreach (C.Unit row in config.Tables.UnitTable.All)
                 Try("unit " + row.Id, () => setup.Player(new PlayerUnit { UnitId = row.Id, MaxHealth = row.Stats90.Hp, Attack = row.Stats90.Atk, Defense = row.Stats90.Def, StartX = 0, StartY = 0 }, 0, 0));
@@ -188,7 +191,8 @@ namespace Game.Sim.FromConfig
                 if (!(unit.Equipment[i] is { } item)) continue;
                 ItemPower? power = i < unit.Worn.Length ? unit.Worn[i] : null;
                 if (power != null && (power.StrengthBp < 1 || power.PowerBp < 0 || power.CooldownMs < 1)) throw new ConfigToSimException("item " + item, "it cannot be worth that little");
-                actions.Add(_actions.Make(_config.Tables.EquipmentTable.All[ItemIndex(item)].Skill, ActionSlot.Equip1 + i, power));
+                C.Equipment worn = _config.Tables.EquipmentTable.All[ItemIndex(item)];
+                actions.Add(_actions.Make(worn.Skill, ActionSlot.Equip1 + i, power) with { ItemType = _hasFasterItems ? EffectFromConfig.TypeOf(worn.Type) : ItemType.None });
             }
 
             var passives = new List<EffectConfig>();

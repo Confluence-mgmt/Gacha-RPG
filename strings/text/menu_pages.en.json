@@ -231,6 +231,7 @@
   "refused.privacy_deletion_runs": "This account is about to be deleted already.",
   "refused.privacy_no_deletion": "This account is not about to be deleted.",
   "refused.privacy_no_way_back": "There is no way back for this one.",
+  "refused.privacy_has_login": "Apple or Google opens this account, so it can only be deleted after the wait.",
   "refused.privacy_export_too_soon": "You have a file already. Another one can be made later.",
   "refused.social_friends_closed": "Friends are closed for now.",
   "refused.social_too_young": "This is not available for this account.",

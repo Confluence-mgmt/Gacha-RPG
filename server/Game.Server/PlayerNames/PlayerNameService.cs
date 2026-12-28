@@ -55,9 +55,9 @@ public sealed class PlayerNameService(NpgsqlDataSource database, ChangeHandler c
         {
             Name = await names.OwnAsync(Command, me, Cancel),
             Tag = FriendReplies.Tag(me),
-            // In the order in which ChooseName asks.
-            Refused = off != null ? off.Key.Kind == SwitchKinds.All ? SwitchesErrorCodes.Maintenance : SwitchesErrorCodes.Off
-                : asked.Refused is { } reason ? PlayerAccess.Refusal(reason).Message
+            // The account first, although ChooseName asks for the switches before: a switch opens again, and a child may not choose then either.
+            Refused = asked.Refused is { } reason ? PlayerAccess.Refusal(reason).Message
+                : off != null ? off.Key.Kind == SwitchKinds.All ? SwitchesErrorCodes.Maintenance : SwitchesErrorCodes.Off
                 : terms.Now == null ? PrivacyErrorCodes.Closed
                 : until != null ? PlayerNamesErrorCodes.TooSoon : null,
             NextChangeAtMs = until?.ToUnixTimeMilliseconds() ?? 0,

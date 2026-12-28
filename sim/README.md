@@ -66,11 +66,10 @@ for all other modules. Set the rest by writing state: `boss.Break.IsBroken = tru
 | 5 | Actions reach their hit tick | `ActionStep` → `IMovement.InReach`, `CollectTargets`; writes `ctx.PendingHits`, applies nothing |
 | 6 | Damage and break | `ResolveStep`, see below; writes `ctx.LandedHits`. Then the moment `WasHit` |
 | 7 | Ether orbs | `IGauge.DropEther`, reads `ctx.LandedHits` |
-| 8 | Timers | `TimerStep`: `IStatus.AdvanceStatusTimers` (last in it: bonuses that ask about their giver go on or off), then `IBreak.AdvanceBreakTimers`, then cooldown events |
-| 8 | Timers | `TimerStep`: the states of the units, `IStatus.AdvanceStatusTimers`, then `IBreak.AdvanceBreakTimers`, then cooldown events |
+| 8 | Timers | `TimerStep`: the states of the units, `IStatus.AdvanceStatusTimers` (last in it: bonuses that ask about their giver go on or off), then `IBreak.AdvanceBreakTimers`, then cooldown events |
 | 9 | Gauge per second | `IGauge.GainPerSecond` |
 | 10 | Deaths, revives | `DeathStep` → `OnDeath`, `OnRevive`. Then the moments `SelfFell` and `AllyFell` |
-| 11 | Wave or battle end | `WaveStep` → `OnWaveStart` |
+| 11 | Wave or battle end | `WaveStep` → `OnWaveStart`. Last of all `ItemClock`: what the next tick is worth to the cooldown of an item |
 | 12 | Hash | `HashStep` |
 
 **One hit in step 6:** `IStatus.RollMiss` → `IStatus.RedirectHit` (cover) → `IBreak.AllowsDamage` → `IDamage.Calculate` →
@@ -88,7 +87,7 @@ Each part of a unit is written by one module. Everybody may read all of it.
 | State | Written by | Read by |
 |---|---|---|
 | `Health`, `Alive`, `Present` | Flow, `LoseHealth`; healing: Status | Everybody. Gauge: category `Hp50` |
-| `Stats` (sum of base and buffs, without those against some enemies only: `StatsAgainst`) | Status | Damage (all buckets), Break (`BreakDamageUp`, `BreakDamageTakenUp`), Gauge (`GaugeGainUp`), Movement (`MoveSpeedUp`) |
+| `Stats` (sum of base and buffs, without those against some enemies only: `StatsAgainst`) | Status | Flow (`ItemSpeedUp` and its kinds), Damage (all buckets), Break (`BreakDamageUp`, `BreakDamageTakenUp`), Gauge (`GaugeGainUp`), Movement (`MoveSpeedUp`) |
 | `Status` | Status | Flow (stun, Seal, Curse), Break (a stun empties the orbs), Gauge (`NoAilment`), Movement (taunt, stun) |
 | `Break` | Break | Damage (broken factor), Flow (cannot act), Gauge (broken targets drop no orbs), Auto |
 | `Gauge` | Gauge | Flow (cost of Arts), Auto |
@@ -177,7 +176,7 @@ what a unit gains by itself, without an effect.
 `EffectConfig.OnlyIf` is one question (`ConditionKind`). It is no `Moment`: a moment says when a passive comes, a question whether an effect counts.
 
 - **Own** is the unit whose ability it is, never whoever gets the effect. **Enemy** is each one who gets it; for an effect on the own side it is the one the action is aimed
-  at. Who has fallen gets "no" to every question about himself.
+  at. Who has fallen gets "no" to the questions about his health and ailments; whether his hit was critical is asked all the same, because hits of one tick are simultaneous.
 - **Asked once, when it comes:** everything but the bonuses below. The effects of an action come before the hits of their tick, those of a hit after the damage of that hit. A "no" rolls no chance
   and does not spend a `OncePerFight`.
 - **A stat buff that asks about its giver** (own health, no ailment) counts while the answer is yes. `RunningEffect.Off` changes only at the end of the status timers in step 8, for all units
@@ -203,6 +202,34 @@ what a unit gains by itself, without an effect.
   One of the `Passives` comes when the stage is reached and goes with the state. It has no end of its own, so by R39 a weaker timed buff does not switch it off. It
   pays for the last second too: 180 seconds pay 180 times. A moment that has nothing to give without the state keeps its `OncePerFight`.
 - **Old fights** keep their numbers: `Stance`, `InStance` and `Stage` are in the hash and in the start number only where they say something.
+
+## Faster items
+
+`ItemClock`. The cooldown of an item runs faster by the sum of `StatKind.ItemSpeedUp` (all items) and the one of its `ItemType`, at most `FlowRules.ItemSpeedUpMaxBp`. 3,500: in one second 1.35
+of the cooldown pass. These are stat buffs like all others, so stacking, R39, falls and events are those of the status module. Only `Equip1` to `Equip3`: never the skill, Arts or an enemy's skill.
+
+- **`ReadyAt` is always right for the next tick** and says when the item is ready if nothing makes it faster from now on. At the end of each tick whole ticks come off it, and the rest stays in
+  `ActionState.AheadBp`, so nothing drifts: a cooldown of C ticks at speed s ends after exactly C x 10,000 / (10,000 + s) ticks, rounded up once. What is left of a part of a tick when the item is ready is lost.
+- **A buff of N ticks counts for N ticks**, whatever step it came in, also for an item that waited already. Whoever falls loses it in that tick.
+- **`EffectKind.ItemsReady`**: all three are ready from the next tick on. Once in a fight for each unit, whatever gives it, and spent only if an item was waiting. No fall, wave or Continue gives it
+  back. An item with a cooldown of `Forever` stays used.
+- **Old fights** keep their numbers: `AheadBp` and `ItemsWereReadied` are in the hash, `ItemType` and `ItemSpeedUpMaxBp` in the start number only where they say something. The config hands over the last
+  two only when an effect in it makes items faster (`RulesFromConfig.HasFasterItems`).
+
+## What grows, what lasts for one action, what is paid (T-133)
+
+- **A stat buff with `MostAtHealthBp`** is worth nothing while its giver is unhurt, `RateBp` when he has that share of his health or less, and a straight line in between, rounded down
+  (`ConditionFlow.Grown`). `RunningEffect.Amount` holds what it is worth now and changes only at the end of step 8, for all units together, like `Off`. Read it with `RunningEffect.BonusBp`, never
+  `RateBp`. For a giver who has fallen it is 0. One that grows adds to one that does not. Among those that grow R39 holds with what each is worth now, also between two givers. `BuffStarted` tells the most.
+- **`MaxStacks`** with `CanStack`: so many on one unit, whoever gave them. One more ends the oldest and takes its place with a new time; what pays each second goes on in the same beat. Each question
+  (`OnlyIf`) of a row has its own layers.
+- **`ActionConfig.Bonuses`** hold for the hits of this very action, the first one too. `StatsAgainst` adds them while the damage is worked out: nothing runs, nothing is in the sheet or the hash, and there
+  is no event. Only what the damage of the one who strikes reads can stand there, and it can ask about the enemy.
+- **`StatKind.HealByDamage`:** that share of what goes through the barriers comes back, at the end of step 6 when all hits of the tick have landed, so it saves nobody who is at 0 by then. What a blow does
+  beyond the health of its target counts, a barrier does not, and neither does damage over time. `ActionState.HealedByDamageBp` adds it up in parts of a point for the whole action, up to
+  `StatusRules.HealByDamageMaxBp` of the own health. It is a heal: Disease and `HealingBp` make it smaller, after the most. `HealingUp` does not raise it.
+- **`EffectKind.Drain`** takes health each second. A price, no damage: no barrier, no puzzle boss, no cleanse stops it, and it leaves the last point. Each payment is a `HealthSpent`.
+- **Old fights** keep their numbers: all of this is in the hash and in the start number only where it says something.
 
 ## Auto play
 
@@ -249,7 +276,7 @@ everything one use of an action causes. Fields not named here are 0. Modules emi
 | `BarrierAbsorbed` | > unit | Amount: absorbed. Extra: barrier left |
 | `DamageOverTime` | caster > unit | Kind: `StatusKind`. Amount |
 | `Healed` | healer > unit | Amount: really healed. Extra: asked for |
-| `HealthSpent` | who caused it > who pays | Amount |
+| `HealthSpent` | who caused it > who pays | Amount. With a price each second once a second, also 0 |
 | `BreakDamaged` | attacker > boss | Amount. Extra: left on the bar. Also right after `WaveStarted`, when it arrives with a shorter one |
 | `Broken` | attacker > boss | Amount: length in ticks |
 | `BreakRecovered`, `BossOrbsEmptied` | > boss | |
@@ -259,7 +286,7 @@ everything one use of an action causes. Fields not named here are 0. Modules emi
 | `GaugeChanged` | cause > unit | Amount: change. Extra: now. In 1/1000. Not needed for orbs |
 | `GeneratorStarted`, `GeneratorEnded` | caster > unit | Kind: `GaugeCategory`. Amount: per second, 1/1000 |
 | `StatusLanded`, `StatusResisted`, `StatusEnded` | caster > unit | Kind: `StatusKind`. Amount: length in ticks. Extra: level |
-| `BuffStarted`, `BuffEnded` | caster > unit | Kind: `StatKind`. Amount: basis points. Extra: length in ticks |
+| `BuffStarted`, `BuffEnded` | caster > unit | Kind: `StatKind`. Amount: basis points, the most of one that grows. Extra: length in ticks |
 | `BarrierStarted`, `BarrierEnded` | caster > unit | Amount: total. Extra: length in ticks |
 | `CoverStarted`, `CoverEnded` | defender > covered | Amount: length in ticks |
 | `TauntStarted`, `TauntEnded` | caster > unit | Amount: length in ticks |
@@ -270,5 +297,5 @@ everything one use of an action causes. Fields not named here are 0. Modules emi
 | `StanceEnded` | unit > itself | Kind: the stage it had. Before the `BuffEnded` of what goes with it, and before `UnitDied` |
 | `ArtsChained` | unit > aimed at | ActionId, ActionSerial. Amount: links. Extra: what they add to the damage, basis points. Right after its `ActionStarted`, only with a link |
 
-`Flow` emits `Hit`, `CoverRedirected`, `HealthSpent`, everything about actions, waves, inputs, deaths and revives. The rest
+`Flow` emits `Hit`, `CoverRedirected`, `HealthSpent` (`Status` those of a `Drain`), everything about actions, waves, inputs, deaths and revives. The rest
 comes from the module of its section.

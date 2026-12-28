@@ -32,13 +32,16 @@ namespace Game.Contracts
         UnaryResult<DeletionWarningInfo> GetDeletionWarning(GetDeletionWarningRequest request);
 
         /// <summary>
-        /// Deletes the account, after a wait or at once. The page says all of this before the player says yes:
+        /// Deletes the account, after a wait or at once. While a login at Apple or Google opens the account, only after the wait
+        /// (privacy_has_login). Every login that opens it now opens it until the end of the wait, and the other phones get news.
+        /// The page says all of this before the player says yes:
         /// - Friendships, requests and codes end now and do not come back, also if the player changes their mind.
         /// - Bought crystals end with the account and are not paid back by us. A refund is a matter of the store. Days of a monthly
         ///   card that are left end too.
         /// - What stays, for as long as the game runs: the history of the crystals and items that came and went, of the units
         ///   and equipment, of every pull and of the drops, with the balances. They prove that nothing was made or lost. They
         ///   are under the number of the account, without a login or a name. The number tells when the account was made.
+        /// - What may be left at Apple or Google, and how to end it there: DeletionInfo.LiveLinks, in the warning as Running.
         /// - The age group stays for a while with a checksum of this device, so that deleting and starting again is no way to
         ///   another one. The next account on this device can see it in its export.
         /// At once and with no payment under way, everything is gone with this answer, the session and the stored answer too. So a
@@ -176,6 +179,16 @@ namespace Game.Contracts
         /// Do not log in by itself, only when the player taps "new game".
         /// </summary>
         [Key(4)] public bool IsDone { get; set; }
+
+        /// <summary>
+        /// Where a link with this account may still live on the side of the provider, also after the account is gone: say so, and how to end it
+        /// by hand. Apple: Settings, the own name, Sign in with Apple, or account.apple.com. Google: myaccount.google.com/connections.
+        /// It is filled without a deletion too, so the page can say it before the yes. Empty: nothing is left there.
+        /// </summary>
+        [Key(5)] public LoginProvider[] LiveLinks { get; set; } = Array.Empty<LoginProvider>();
+
+        /// <summary>Those of LiveLinks that ILinkEndingService.EndLogin can end now with a fresh code. Of the others the player ends it by hand.</summary>
+        [Key(6)] public LoginProvider[] EndsWithCode { get; set; } = Array.Empty<LoginProvider>();
     }
 
     [MessagePackObject]
@@ -399,6 +412,12 @@ namespace Game.Contracts
 
         /// <summary>The player chose "at once".</summary>
         public const string NoWayBack = "privacy_no_way_back";
+
+        /// <summary>
+        /// A login at Apple or Google is linked, or was taken off and is still kept. So the account goes only after the wait, never at once:
+        /// whoever holds the phone may not be the owner, and the owner can come back with that login.
+        /// </summary>
+        public const string HasLogin = "privacy_has_login";
 
         /// <summary>PrivacyInfo.Export says from when on.</summary>
         public const string ExportTooSoon = "privacy_export_too_soon";

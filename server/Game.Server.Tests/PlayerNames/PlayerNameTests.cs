@@ -638,6 +638,25 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         Assert.Equal((NameBook.None, PrivacyErrorCodes.Closed), (mine.Name, mine.Refused));
     }
 
+    /// <summary>While names are switched off or everything is closed, a child hears that it may have none: so the app shows neither the button nor the rule.</summary>
+    [Fact]
+    public async Task TheAgeComesFirst()
+    {
+        await using var server = await AdminServer.StartAsync(await postgres.NewDatabaseAsync(), null, DailyServer.AnyTime);
+        server.Services.GetRequiredService<PrivacyKnobs>().Terms = PrivacyServer.Odd;
+        using var browser = await server.LoggedInAsync();
+        using var child = new PrivacyPlayer(server, await server.NewPlayerAsync());
+        using var adult = new PrivacyPlayer(server, await server.NewPlayerAsync());
+        foreach (var (player, band) in new[] { (child, AgeBand.Child), (adult, AgeBand.Adult) })
+            await ExecuteAsync(server.Database, "INSERT INTO privacy_players (player_id, band) VALUES (@me, @band)", ("me", player.Id), ("band", (short)band));
+        foreach (var (what, code) in new[] { ("feature:PlayerNames", SwitchesErrorCodes.Off), ("all:", SwitchesErrorCodes.Maintenance) })
+        {
+            Assert.Equal(System.Net.HttpStatusCode.Redirect, (await browser.SwitchOffAsync(what, "No names today")).Status);
+            Assert.Equal(PrivacyErrorCodes.NotForThisAccount, (await child.Phone.MyNameAsync()).Refused);
+            Assert.Equal(code, (await adult.Phone.MyNameAsync()).Refused);
+        }
+    }
+
     /// <summary>Put together by the server: nobody opened or joined the room, and each sees who the others are before any round of the job.</summary>
     [Fact]
     public async Task EverywhereTheSameInARoomOfStrangers()

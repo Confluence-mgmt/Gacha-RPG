@@ -112,16 +112,38 @@ namespace Game.BattleOverlay
                 yield return Table.Text(TextIds.ItemWait, ("seconds", action.CooldownTicks / SimInfo.TicksPerSecond));
         }
 
-        /// <summary>What works on a unit now, with the time that is left.</summary>
-        public IEnumerable<string> Running(UnitState unit, int tick)
+        /// <summary>What works on a unit now, as it is now, with the time that is left. A line for what has a sign (<see cref="Signs"/>), in the order of the signs.</summary>
+        /// <param name="all">Everybody in the fight. Without them nobody knows whom it covers.</param>
+        public IEnumerable<string> Running(UnitState unit, int tick, IReadOnlyList<UnitState>? all = null)
         {
+            var lines = new List<(SignKind Kind, string Line)>();
+            void Add(SignKind kind, string what, int until) =>
+                lines.Add((kind, until == SimInfo.Forever ? what : Table.Text(TextIds.TimeLeft, ("what", what), ("seconds", Math.Max(1, (until - tick) / SimInfo.TicksPerSecond)))));
             for (var i = 0; i < unit.Status.Running.Count; i++)
             {
                 var running = unit.Status.Running[i];
-                if (running.Waits || running.IsForever || running.Effect == null) continue;
-                yield return Table.Text(TextIds.TimeLeft, ("what", What(running.Effect)), ("seconds", Math.Max(1, (running.Until - tick) / SimInfo.TicksPerSecond)));
+                if (!Signs.IsNews(running)) continue;
+                var kind = Signs.KindOf(running.Effect);
+                if (kind == SignKind.Cover && all != null && !Signs.IsCovered(running, all)) continue;
+                Add(kind, Now(running), running.Until);
             }
+            for (var i = 0; i < unit.Gauge.Generators.Count; i++)
+                if (Signs.IsNews(unit.Gauge.Generators[i])) Add(SignKind.Gauge, What(unit.Gauge.Generators[i].Effect), unit.Gauge.Generators[i].Until);
+            if (unit.Stance.Stage > 0) Add(SignKind.State, Table.Text(TextIds.StanceNow, ("stage", unit.Stance.Stage)), unit.Stance.Until);
+            if (all != null && Signs.CoversUntil(unit, all) is var covers && covers > 0) Add(SignKind.TakesHits, this[TextIds.TakesHits], covers);
+            return lines.OrderBy(l => l.Kind).Select(l => l.Line);
         }
+
+        /// <summary>What is left of a barrier, which wound it is and how far a bonus has grown.</summary>
+        private string Now(in RunningEffect running) => running.Effect.Kind switch
+        {
+            EffectKind.Barrier => Table.Text(TextIds.Amount, ("what", this[TextIds.Barrier]), ("amount", Number(running.Left))),
+            EffectKind.Ailment when running.Effect.StatusKind == StatusKind.Bleed => Table.Text(TextIds.Amount, ("what", What(running.Effect)), ("amount", running.Level)),
+            EffectKind.StatBuff => Raises(running.Effect, running.BonusBp),
+            _ => What(running.Effect),
+        };
+
+        private string Raises(EffectConfig effect, long bp) => Table.Text(TextIds.Stat, ("stat", this[TextIds.StatOf + effect.StatKind]), ("percent", bp / 100));
 
         private string Line(EffectConfig effect)
         {
@@ -146,7 +168,7 @@ namespace Game.BattleOverlay
             switch (effect.Kind)
             {
                 case EffectKind.Ailment: return this[TextIds.StateOf + effect.StatusKind];
-                case EffectKind.StatBuff: return Table.Text(TextIds.Stat, ("stat", this[TextIds.StatOf + effect.StatKind]), ("percent", effect.RateBp / 100));
+                case EffectKind.StatBuff: return Raises(effect, effect.RateBp);
                 case EffectKind.Barrier: return Of(effect, TextIds.Barrier, TextIds.BarrierOf);
                 case EffectKind.Heal: return Of(effect, TextIds.Heal, TextIds.HealOf);
                 case EffectKind.Cover: return this[TextIds.Cover];
@@ -157,8 +179,14 @@ namespace Game.BattleOverlay
                 case EffectKind.Push: return this[TextIds.Push];
                 case EffectKind.BreakDamage: return Table.Text(TextIds.Break, ("amount", Number(effect.Amount)));
                 case EffectKind.Revive: return Table.Text(TextIds.Revive, ("percent", effect.RateBp / 100));
-                case EffectKind.SpendHealth: return this[TextIds.Spend];
-                default: return Table.Text(TextIds.Cooldown, ("seconds", effect.Amount / SimInfo.TicksPerSecond));
+                case EffectKind.SpendHealth:
+                case EffectKind.Drain: return this[TextIds.Spend];
+                case EffectKind.ItemsReady: return this[TextIds.ItemsReady];
+                case EffectKind.CooldownCut: return Table.Text(TextIds.Cooldown, ("seconds", effect.Amount / SimInfo.TicksPerSecond));
+                case EffectKind.BreakBarCut: return Table.Text(TextIds.BreakBar, ("percent", effect.RateBp / 100));
+                case EffectKind.Stance: return this[TextIds.Stance];
+                case EffectKind.StanceUp: return this[TextIds.StanceUp];
+                default: throw new ArgumentOutOfRangeException(nameof(effect), effect.Kind, "nobody has written what it does");
             }
         }
 

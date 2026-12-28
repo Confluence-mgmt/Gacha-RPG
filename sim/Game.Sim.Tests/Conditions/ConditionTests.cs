@@ -140,6 +140,18 @@ namespace Game.Sim.Tests
             }
         }
 
+        /// <summary>Hits of one tick are simultaneous: whoever strikes critically and is struck to 0 in the same tick still gives what the hit gives.</summary>
+        [Fact]
+        public void CriticalOfOneWhoFallsInThatTick()
+        {
+            var movement = new FakeMovement { Covers = (source, _, _) => new[] { source.Side == Side.Players ? 2 : 0 } };
+            EffectConfig burn = FightKit.Ailment(8, StatusKind.Burn, 100_000) with { OnlyIf = If(ConditionKind.Critical) };
+            UnitConfig hero = Hero(Skill() with { Hits = new[] { new HitConfig { RateBp = 1, Effects = new[] { burn } } } }) with { MaxHealth = 1 };
+            Battle battle = Battle.Create(Kit.Config, Kit.Setup(new[] { hero, Kit.Unit }, Kit.Boss with { Actions = new[] { Kit.Action(ActionSlot.Basic) } }), 1, Modules(new CriticalOn { Target = 2 }, movement));
+            Use(battle);
+            Assert.Equal((false, true), (Me(battle).Alive, Enemy(battle).Status.Has(StatusKind.Burn)));
+        }
+
         private sealed class CriticalOn : BattleModule, IDamage
         {
             public int Target;

@@ -1,4 +1,5 @@
 using System;
+using Game.BattleView;
 using Game.Config;
 using ActionSlot = Game.Sim.ActionSlot;
 using Element = Game.Sim.Element;
@@ -38,6 +39,21 @@ namespace Game.Impact
 
         /// <summary>A shadow of a figure in one color, beside it.</summary>
         public bool IsGhost;
+
+        /// <summary>A layer of a painting in place of <see cref="Picture"/>, and what of it may be seen: the box, in units of the canvas. Null: none.</summary>
+        public ShowcaseLayer? Layer;
+        public LightBox Within;
+
+        /// <summary>The part of a painting that may be seen: its box in units of the canvas, and where that lies in the picture, from its lower left, 0 to 1. False: nothing of it.</summary>
+        public bool Shows(out LightBox box, out (float U, float V, float Wide, float High) part)
+        {
+            float left = X - (Width / 2), top = Y - (Height / 2);
+            box = new LightBox(Math.Max(left, Within.Left), Math.Max(top, Within.Top), Math.Min(left + Width, Within.Right), Math.Min(top + Height, Within.Bottom));
+            part = default;
+            if (!(box.Right > box.Left) || !(box.Bottom > box.Top)) return false;
+            part = ((box.Left - left) / Width, (top + Height - box.Bottom) / Height, (box.Right - box.Left) / Width, (box.Bottom - box.Top) / Height);
+            return true;
+        }
     }
 
     /// <summary>A word of a cut-in. The middle, as for a piece.</summary>
