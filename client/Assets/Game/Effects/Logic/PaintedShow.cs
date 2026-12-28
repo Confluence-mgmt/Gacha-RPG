@@ -28,6 +28,9 @@ namespace Game.Effects
         private const float Greater = 1.3f;
         private const double Soon = .85;
 
+        /// <summary>So many pictures a second of the fire round a hero who gathers strength.</summary>
+        private const float AuraPictures = 1.5f;
+
         private readonly Fight _fight;
         private readonly MotionShow _motion;
         private readonly BodyShow _bodies;
@@ -240,7 +243,8 @@ namespace Game.Effects
                 case "aura":
                 {
                     var there = Window(age, lasts);
-                    Put(_book.Of("aura")[(int)(age * 15) % 2], x, ground + 30, wide, .9f + (.12f * (float)Math.Sin(age * 24)), 0, .5f, .93f, there, light, (int)(age * 7.5f) % 2 == 0, Form.Whole, age);
+                    // The film changes the picture 15 times a second and mirrors it: here that would be a flicker, and the limits would leave hardly any of it.
+                    Put(_book.Of("aura")[(int)(age * AuraPictures) % 2], x, ground + 30, wide, .9f + (.06f * (float)Math.Sin(age * 5)), 0, .5f, .93f, there, light, false, Form.Whole, age);
                     Glow(x, y, wide * 1.2f, .25f * there, 0);
                     break;
                 }
