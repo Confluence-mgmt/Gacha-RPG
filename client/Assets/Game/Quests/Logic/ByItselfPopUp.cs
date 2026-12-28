@@ -33,8 +33,8 @@ namespace Game.Quests
             var words = Desk.Words;
             yield return Make.Part("Box", "pop-up", "middle", 60, 570, 960, 1240, e => e.Text = words.Text(TextIds.KeepGoing));
             yield return Make.Text("About", "middle", 110, 706, 860, 96, words.Text(TextIds.KeepAbout), "body", "center", true);
-            yield return Make.Part("Again", "tab", "middle", 110, 826, 420, 112, e => (e.Text, e.State) = (words.Text(TextIds.KeepAgain), IsNext ? State.Normal : State.Selected));
-            yield return Make.Part("Next", "tab", "middle", 550, 826, 420, 112, e =>
+            yield return Make.Part("Go/again", "tab", "middle", 110, 826, 420, 112, e => (e.Text, e.State) = (words.Text(TextIds.KeepAgain), IsNext ? State.Normal : State.Selected));
+            yield return Make.Part("Go/next", "tab", "middle", 550, 826, 420, 112, e =>
                 (e.Text, e.State) = (words.Text(_next == null ? TextIds.KeepNoNext : TextIds.KeepNext), _next == null ? State.Disabled : IsNext ? State.Selected : State.Normal));
             var way = ByItself.Way(Desk, First, IsNext, Choice.Many);
             var (first, last) = (Stages.Name(Desk, First), way.Count == 0 ? "" : Stages.Name(Desk, way[way.Count - 1].Id));
@@ -51,7 +51,7 @@ namespace Game.Quests
             var costs = way.Select(s => Stages.Cost(Desk, s)).ToArray();
             var held = Desk.Player.EnergyAt(Desk.Now).Points;
             var cost = costs.Sum();
-            foreach (var e in Row("Cost", 1242, words.Text(each ? TextIds.KeepCostEach : TextIds.KeepCost), cost, "number")) yield return e;
+            foreach (var e in Row("Price", 1242, words.Text(each ? TextIds.KeepCostEach : TextIds.KeepCost), cost, "number")) yield return e;
             foreach (var e in Row("Held", 1308, words.Text(TextIds.KeepHeld), held, cost > held ? "low" : "number")) yield return e;
             var enough = each ? cost == 0 ? 0 : held / cost : Enough(costs, held);
             if (each && cost > 0 || cost > held) yield return Make.Text("Enough", "middle", 110, 1378, 860, 48, words.Text(TextIds.KeepEnough, ("count", enough)), cost > held ? "low" : "label", "center");
@@ -63,7 +63,7 @@ namespace Game.Quests
         public override void Tapped(string id)
         {
             if (id == "Close") Desk.Close(this);
-            else if (id == "Again" || id == "Next") Choice.Next = id == "Next";
+            else if (id == "Go/again" || id == "Go/next") Choice.Next = id == "Go/next";
             else if (id.StartsWith("Many/", StringComparison.Ordinal)) Choice.Many = int.Parse(id.Substring(5));
             else if (id == "Start")
             {

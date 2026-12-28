@@ -7,6 +7,7 @@ using Game.Menu.Tests;
 using Game.Quests;
 using Game.Quests.Tests;
 using Game.UiKit;
+using Game.UiKit.Tests;
 using NUnit.Framework;
 
 namespace Game.Results.Tests
@@ -42,20 +43,21 @@ namespace Game.Results.Tests
         public void Places()
         {
             var open = QuestFight.Open;
-            var (keeper, first) = (AfterTheFight.Keeper, MenuPlaces.First);
+            var (keeper, first, runs) = (AfterTheFight.Keeper, MenuPlaces.First, ByItself.Keeper);
             try
             {
                 foreach (var (name, glass) in PaperMenu.Glasses)
                 {
                     Draw(name, glass, true);
                     Draw(name, glass, false);
+                    DrawMany(name, glass);
                 }
             }
             finally
             {
                 MenuPlaces.First = first;
                 QuestFight.Open = open;
-                AfterTheFight.Keeper = keeper;
+                (AfterTheFight.Keeper, ByItself.Keeper) = (keeper, runs);
             }
             Assert.IsNotEmpty(Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Build/pieces/Plain/Results-one")));
         }
@@ -127,6 +129,68 @@ namespace Game.Results.Tests
             Look("two");
             Tap("Details", 2000);
             Look("details");
+        }
+
+        /// <summary>Many fights by themselves: the page between two, the button over the fight, and the sum. These pages are ours, so only their order is held.</summary>
+        private static void DrawMany(string name, Glass glass)
+        {
+            using var menu = new PaperMenu(glass, Game.Quests.Tests.ScreenshotTests.Everything());
+            var quests = new QuestCalls(menu.Player, PaperMenu.Config);
+            var calls = new ResultCalls(menu.Player, quests, PaperMenu.Config);
+            menu.Player.Energy.Points = 100;
+            (AfterTheFight.Keeper, ByItself.Keeper) = (new ResultKeeper(null, _ => { }), new ByItselfKeeper(null, _ => { }));
+            MenuPlaces.First = AfterTheFight.First;
+            FightOrder? order = null;
+            QuestFight.Open = o =>
+            {
+                order = o;
+                return true;
+            };
+            var ids = new[] { "enhance_small", "xp_fire", "eq_yoke_hammer", "stone_fire", "boost_hp", "giant_core", "eq_warding_bell", "xp_big" };
+            void Play(int number)
+            {
+                calls.Also = reply => reply.Sold = new Contracts.AutoSold { Items = new[] { new Contracts.AutoSoldLine { Count = 1 } }, Gold = 300 };
+                calls.Own = ids.Take(3 + number).Select((id, i) => ResultCalls.Thing(Contracts.DropKind.Material, id, 1 + (i * number) % 4)).Append(ResultCalls.Thing(Contracts.DropKind.Currency, "gold", 800 + 120 * number)).ToArray();
+                menu.Desk.End();
+                ResultCalls.Play(PaperMenu.Config, order!, AfterTheFight.Ended);
+                menu.ComeBack();
+            }
+            void Tap(string id)
+            {
+                Assert.IsTrue(menu.Tap(id), id + " on " + name);
+                menu.Pass(1000);
+            }
+            menu.Start();
+            menu.Desk.Go(new StoryListPage(new Spot(1)));
+            menu.Pass(1000);
+            Tap("Stage/s1_3");
+            Tap("Keep");
+            Tap("Go/next");
+            Tap("Many/5");
+            Tap("Start");
+            PreviewFile.Write(Path.Combine(PaperMenu.Repo, "client/Build"), "Results-stop", name, Pieces(StopSign.Of(QuestFight.Now!.Token, PaperMenu.Words)!.Layout, menu.Look, glass), menu.Look, glass);
+            for (var i = 1; i <= 5; i++)
+            {
+                Play(i);
+                if (i == 2)
+                {
+                    menu.Pass(900);
+                    menu.WritePieces("Results-between", name);
+                    Assert.Less(menu.Place("Drop/5").Bottom, menu.Place("Band").Y, "two rows find room on " + name);
+                    Assert.Less(menu.Place("Band").Bottom, menu.Place("Stop").Y);
+                }
+                menu.Pass(ResultPage.StandMs + 1000);
+            }
+            menu.Pass(2000);
+            menu.WritePieces("Results-sum", name);
+            Assert.IsTrue(menu.Desk.Page is SumPage);
+            Assert.Less(menu.Place("Thing/0").Y + 2 * 184 + 168, menu.Place("Notes").Y, "three rows find room on " + name);
+        }
+
+        private static Piece[] Pieces(ScreenLayout layout, Look look, Glass glass)
+        {
+            var placing = new Placing(glass, layout);
+            return layout.Elements.SelectMany(e => Parts.Build(e, placing.Rect(e), look)).ToArray();
         }
     }
 }

@@ -40,7 +40,7 @@ namespace Game.Results
             // The name makes room for the button that goes on with this stage or the next.
             var keeps = Desk.Player.Loaded && Quests.ByItself.IsOffered(Desk);
             foreach (var e in Strip("Stage", 392, 60, Quests.Stages.Name(Desk, Fight.Stage), x: keeps ? 10 : 150)) yield return e;
-            if (keeps) yield return Make.Part("Keep", "second-button", "top", 750, 374, 300, 96, e => (e.Icon, e.Text) = ("auto", words.Text(Quests.TextIds.KeepGoing)));
+            if (keeps) yield return Make.Part("Keep", "second-button", "top", 744, 374, 320, 96, e => (e.Icon, e.Text) = ("auto", words.Text(Quests.TextIds.KeepGoing)));
             foreach (var e in Things("Drop", TextIds.Drops, TextIds.DropsNone, 520, _loot.Own, 3)) yield return e;
             foreach (var e in Things("Luck", TextIds.Luck, TextIds.LuckNone, 1168, _loot.Luck, 2)) yield return e;
             // A tap up here ends the show. The buttons at the foot work all the time.

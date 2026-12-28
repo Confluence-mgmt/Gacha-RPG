@@ -54,7 +54,7 @@ namespace Game.Results
         public const string RunNext = "results.run_next";
         public const string RunEnergy = "results.run_energy";
         public const string RunFree = "results.run_free";
-        public const string RunLast = "results.run_last";
+        public const string RunStops = "results.run_stops";
         public const string RunStop = "results.run_stop";
         public const string RunStopFight = "results.run_stop_fight";
         public const string RunStopFightOf = "results.run_stop_fight_of";

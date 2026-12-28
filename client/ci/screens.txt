@@ -26,6 +26,7 @@ impact-arts-hit
 impact-super-arts
 impact-true-arts
 items
+keep-going
 login-rewards
 map
 menu
@@ -77,6 +78,7 @@ result
 result-details
 result-drops
 result-lost
+result-sum
 room
 room-host
 room-join

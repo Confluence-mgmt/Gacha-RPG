@@ -57,7 +57,7 @@ namespace Game.Results
             foreach (var e in Tiles("Drop", 1022, 2, drops)) yield return e;
             yield return Make.Part("Band", "panel", "bottom", 10, 1800, 1060, 224);
             if (run.GoesOn) foreach (var e in Coming(run)) yield return e;
-            else yield return Make.Text("Why", "bottom", 60, 1830, 960, 164, ByItself.Says(Desk, run), "number", "center", true);
+            else foreach (var e in Why(run, "bottom", 1800, 224)) yield return e;
             if (run.GoesOn) yield return Make.Part(Stop, "danger-button", "bottom", 330, 2072, 420, 130, e => e.Text = words.Text(TextIds.RunStop));
         }
 

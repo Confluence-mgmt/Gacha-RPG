@@ -22,6 +22,21 @@ From the last blow to the list of the stages. How a screen is made and tested: `
 
 Again begins the same stage with the same team and the tick as it stands there, by the way of Prepare (`QuestFight.Start`). OK leads to the list, and to Home after a restart of the app. The back gesture does what Next and OK do.
 
+## Many fights by themselves
+
+What a run is: `Quests/README.md`. `ResultPage` sends the end as always. When its fight is one of many (`BetweenFights.cs`) it shows in one page what came in, counts the fight once
+by its token, asks for the player anew, and then either begins the next fight after 4 seconds or leads to `SumPage`. One page begins at most one fight.
+
+| It stops | When |
+|---|---|
+| a tap on Stop | on that page, or on the button over the fight (`StopSign`, `StopFeature`). The fight that runs is fought and counted |
+| by itself | the number is reached, a defeat, no energy, a full box or something in the mail, a new rank, a new unlock, the last stage of the chapter, the next one not open, a unit gone, no line, a refusal, a fight that did not count or was left, the app was closed |
+
+- No line: it is over at the first request without an answer. Retry sends the same one, and when that was a start, its fight is the last.
+- Several reasons at once: the first of `ByItself.WhyStop` is said, but a fight that was not won always says so.
+- As long as it goes on the glass stays bright (`ByItself.Awake`).
+- The button over the fight is a screen of its own in the Battle scene, between speed and menu. The page of the pause lies over it, because it is opened later.
+
 ## Beside the recording
 
 Seconds are those of the full tour; the recording and its frames are not in the repo. The preview is made as in `Quests/README.md`, `ResultPlaceTests` holds the places.
@@ -29,12 +44,13 @@ Seconds are those of the full tour; the recording and its frames are not in the 
 | Capture | Second | The same | Not the same, and why |
 |---|---|---|---|
 | `Results-one` | 253 to 255 | in the menu frame without tabs: title, stage, time, goals with a shield and their reward, the line below them in gold, gold and XP run up for 2 seconds, rank bar, Next. A tap ends the running up, the next one goes on | the gold line has no reward: our goals pay one by one. Below the rank stand notes when there are any: new rank, free stage, sold copies, mail |
-| `Results-chests`, `Results-two` | 256 to 259, 270 | stage, drops, Luck bonus, chests that land one after the other, wait and open, "Total" with what is held, Again, Auto, OK, Details | plain chests that do not show their light (T-076). A tap on a thing says its name: our pictures are only those of its kind yet |
+| `Results-chests`, `Results-two` | 256 to 259, 270 | stage, drops, Luck bonus, chests that land one after the other, wait and open, "Total" with what is held, Again, Auto, OK, Details | the name of the stage stands more to the left, beside it Keep going. Plain chests that do not show their light (T-076). A tap on a thing says its name: our pictures are only those of its kind yet |
 | `Results-details` | 260 to 269 | panel with four tabs, a row for each unit with face, name, number, bar, the best first, Close. The numbers run up | a star for the crown, as in the fight. No level at the face: the fight knows none |
 | `Results-lost` | none | - | the recording has no defeat |
+| `Results-between`, `Results-sum` | none | - | ours: between two fights that follow by themselves, and after the last one |
 | `Results-waiting` | none | - | no answer yet: how much time is left, Send, Later |
 
-Pictures from Unity after each merge: `result`, `result-drops`, `result-details`, `result-lost`.
+Pictures from Unity after each merge: `result`, `result-drops`, `result-details`, `result-lost`, `result-sum`.
 
 ## A known gap
 

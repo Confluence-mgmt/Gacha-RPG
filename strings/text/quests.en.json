@@ -138,7 +138,7 @@
   "quests.keep_stops": "It also stops after a defeat, at a new rank, when something new opens, with a full box and without energy.",
   "quests.keep_start": "Start",
   "quests.stop_tapped": "You stopped it.",
-  "quests.stop_done": "All battles are done.",
+  "quests.stop_done": "All {count} battles are done.",
   "quests.stop_lost": "Your team lost at {stage}.",
   "quests.stop_energy": "There is not enough energy for the next battle.",
   "quests.stop_box_full": "Your box is full. Make some room first.",

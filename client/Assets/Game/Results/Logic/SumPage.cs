@@ -41,7 +41,7 @@ namespace Game.Results
             yield return Place(false);
             yield return Make.Part("Head", "name-plate", "top", 284, 400, 512, 84, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.SumTitle), "title", "title"));
             yield return Make.Part("Why/Band", "panel", "top", 90, 508, 900, 116);
-            yield return Make.Text("Why", "top", 120, 520, 840, 92, ByItself.Says(Desk, _run), "number", "center", true);
+            foreach (var e in Why(_run, "top", 508, 116)) yield return e;
             var share = System.Math.Min(1, _ran / RunMs);
             foreach (var e in Line("Won", 650, TextIds.SumWon, _run.Won == _run.Fights ? Written.Number(_run.Won) : words.Text(TextIds.SumOf, ("won", _run.Won), ("count", _run.Fights)))) yield return e;
             foreach (var e in Line("Energy", 732, TextIds.SumEnergy, Written.Number(_run.Energy))) yield return e;

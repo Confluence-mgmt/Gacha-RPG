@@ -65,6 +65,15 @@ namespace Game.Results
             Desk.Open(new MessagePopUp(Things.Name(Desk.Words, things[at].Key), Desk.Words.Text(TextIds.Count, ("count", Written.Number(things[at].Value))), Desk.Words.Text(Menu.TextIds.Close)));
         }
 
+        /// <summary>Why no other fight comes, in the middle of a panel of this height.</summary>
+        private protected IEnumerable<Element> Why(ByItselfRun run, string at, float y, float height)
+        {
+            const float line = 52;
+            var text = ByItself.Says(Desk, run) ?? "";
+            var two = text.Length > 46; // words in several lines begin at the top of their room
+            yield return Make.Text("Why", at, 110, y + height / 2 - (two ? line : line / 2), 860, two ? 2 * line : line, text, "number", "center", two);
+        }
+
         /// <summary>Nothing leads back from here, so the gesture does what OK does.</summary>
         public override bool GoesBack()
         {

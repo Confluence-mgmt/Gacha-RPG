@@ -19,7 +19,7 @@ namespace Game.Results
         /// <summary>Null: this fight stands alone, or no other one comes after it anyway.</summary>
         public static StopSign? Of(Guid? token, StringTable words) => token is { } fight && ByItself.Of(fight) is { GoesOn: true } run ? new StopSign(run, words) : null;
 
-        public ScreenLayout Layout => new ScreenLayout("stop", new[] { Make.Part(Id, "second-button", "top", 330, 152, 420, 80, Fill) });
+        public ScreenLayout Layout => new ScreenLayout("stop", new[] { Make.Part(Id, "second-button", "top", 300, 152, 480, 80, Fill) });
 
         /// <summary>The fight goes on to its end. True: the button says something else now.</summary>
         public bool Tapped(string id)
@@ -31,8 +31,8 @@ namespace Game.Results
 
         public void Fill(Element e)
         {
-            var many = _run.Most > 0;
-            e.Text = !_run.GoesOn ? _words.Text(TextIds.RunLast) : _words.Text(many ? TextIds.RunStopFightOf : TextIds.RunStopFight, ("number", _run.Number), ("count", _run.Most));
+            var text = !_run.GoesOn ? TextIds.RunStops : _run.Most > 0 ? TextIds.RunStopFightOf : TextIds.RunStopFight;
+            e.Text = _words.Text(text, ("number", _run.Number), ("count", _run.Most));
             e.Tint = _run.GoesOn ? null : "off";
         }
     }

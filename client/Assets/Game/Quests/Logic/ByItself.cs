@@ -61,7 +61,7 @@ namespace Game.Quests
         }
 
         /// <summary>Nothing was fought yet, so there is nothing to tell. Otherwise it ends here.</summary>
-        internal static void Drop(ByItselfRun? run, string why)
+        public static void Drop(ByItselfRun? run, string why)
         {
             if (run == null) return;
             if (run.Fights == 0) Forget(run);
@@ -94,7 +94,7 @@ namespace Game.Quests
                 if (!run.Open.Contains(what)) return (TextIds.StopUnlock, 0, TextIds.Unlock + what.ToString().ToLowerInvariant());
             if (run.RankAfter > run.RankBefore) return (TextIds.StopRankUp, run.RankAfter, "");
             if (run.InMail || IsBoxFull(desk)) return (TextIds.StopBoxFull, 0, "");
-            if (run.Most > 0 && run.Fights >= run.Most) return (TextIds.StopDone, 0, "");
+            if (run.Most > 0 && run.Fights >= run.Most) return (TextIds.StopDone, run.Fights, "");
             if (!(After(desk, run) is { } next)) return (TextIds.StopChapterEnd, 0, "");
             var stage = Stages.Row(desk, next)!;
             if (stage.Story != null && Stages.Known(desk, next) == null) return (TextIds.StopNotOpen, 0, "");

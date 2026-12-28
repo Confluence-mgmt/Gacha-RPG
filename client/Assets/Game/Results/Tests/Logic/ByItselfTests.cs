@@ -72,29 +72,29 @@ namespace Game.Results.Tests
         {
             Prepare(Easy);
             Tap("Keep");
-            Assert.AreEqual(State.Selected, _menu.Part("Again").State);
+            Assert.AreEqual(State.Selected, _menu.Part("Go/again").State);
             Assert.AreEqual(Name(Easy), _menu.Part("Way").Text);
-            Assert.AreEqual("25", _menu.Part("Cost").Text, "five times 5");
+            Assert.AreEqual("25", _menu.Part("Price").Text, "five times 5");
             Assert.AreEqual("100", _menu.Part("Held").Text);
             Assert.IsFalse(_menu.Has("Enough"));
             Tap("Many/3");
-            Assert.AreEqual("15", _menu.Part("Cost").Text);
+            Assert.AreEqual("15", _menu.Part("Price").Text);
 
             // Without a limit there is a price for each, and how far the energy goes.
             Tap("Many/0");
-            Assert.AreEqual(PaperMenu.Words.Text(Quests.TextIds.KeepCostEach), _menu.Part("Cost/Word").Text);
-            Assert.AreEqual("5", _menu.Part("Cost").Text);
+            Assert.AreEqual(PaperMenu.Words.Text(Quests.TextIds.KeepCostEach), _menu.Part("Price/Word").Text);
+            Assert.AreEqual("5", _menu.Part("Price").Text);
             Assert.AreEqual("Enough for now: 20", _menu.Part("Enough").Text);
 
             // On to the next: up to the end of the chapter and not further, each stage with its own price.
-            Tap("Next");
+            Tap("Go/next");
             var way = PaperMenu.Config.Tables.StageTable.All.Where(s => s.Story is { Chapter: 1, HardOf: null } story && story.Number >= 3).OrderBy(s => s.Story!.Number).ToArray();
             Assert.AreEqual(8, way.Length);
             Assert.AreEqual(Name(Easy) + " to " + Name(Last), _menu.Part("Way").Text);
-            Assert.AreEqual(way.Sum(s => s.Energy).ToString(), _menu.Part("Cost").Text);
+            Assert.AreEqual(way.Sum(s => s.Energy).ToString(), _menu.Part("Price").Text);
             Tap("Many/3");
             Assert.AreEqual(Name(Easy) + " to " + Name("s1_5"), _menu.Part("Way").Text);
-            Assert.AreEqual(way.Take(3).Sum(s => s.Energy).ToString(), _menu.Part("Cost").Text);
+            Assert.AreEqual(way.Take(3).Sum(s => s.Energy).ToString(), _menu.Part("Price").Text);
 
             // More than there is energy for: it says how far it goes.
             _menu.Player.Energy.Points = 11;
@@ -131,7 +131,7 @@ namespace Game.Results.Tests
             Tap(EndPage.Anywhere);
             Tap(EndPage.Anywhere, 4000);
             Tap("Keep");
-            Tap(next ? "Next" : "Again");
+            Tap(next ? "Go/next" : "Go/again");
             Tap("Many/3");
             Assert.AreEqual(next ? Name(After) + " to " + Name("s1_6") : Name(Easy), _menu.Part("Way").Text);
             Tap("Start");
@@ -148,8 +148,8 @@ namespace Game.Results.Tests
             Prepare(stage);
             QuestPlaces.ChoiceOf(_menu.Desk).Next = true; // it was chosen before, elsewhere
             Tap("Keep");
-            Assert.AreEqual(State.Disabled, _menu.Part("Next").State);
-            Assert.AreEqual(State.Selected, _menu.Part("Again").State);
+            Assert.AreEqual(State.Disabled, _menu.Part("Go/next").State);
+            Assert.AreEqual(State.Selected, _menu.Part("Go/again").State);
             Tap("Start");
             Won();
             Wait();
@@ -166,7 +166,7 @@ namespace Game.Results.Tests
         }
 
         /// <summary>Each end: how it comes, the sentence that says why, and how many fights were begun until then. After it no other one begins.</summary>
-        [TestCase("done", "All battles are done.", 3)]
+        [TestCase("done", "All 3 battles are done.", 3)]
         [TestCase("lost", "Your team lost at {stage}.", 2)]
         [TestCase("energy", "There is not enough energy for the next battle.", 2)]
         [TestCase("units", "Your box is full. Make some room first.", 2)]
@@ -196,7 +196,7 @@ namespace Game.Results.Tests
             var next = what == "chapter" || what == "closed";
             Prepare(what == "chapter" ? "s1_9" : what == "closed" ? "s2_3" : Easy);
             Tap("Keep");
-            if (next) Tap("Next");
+            if (next) Tap("Go/next");
             Tap("Many/" + (what == "done" ? 3 : 10));
             Tap("Start");
             Won();
@@ -292,11 +292,11 @@ namespace Game.Results.Tests
             Assert.IsTrue(_awake.Last(), "nobody touches the glass, and it stays on");
             var sign = StopSign.Of(QuestFight.Now!.Token, PaperMenu.Words)!;
             var button = sign.Layout.Elements.Single();
-            Assert.AreEqual("Stop (1 of 10)", button.Text);
+            Assert.AreEqual("Stop after this (1/10)", button.Text);
             if (where == "fight")
             {
                 Assert.IsTrue(sign.Tapped(button.Id));
-                Assert.AreEqual("Last battle", sign.Layout.Elements.Single().Text);
+                Assert.AreEqual("Stops after this", sign.Layout.Elements.Single().Text);
                 Assert.IsFalse(sign.Tapped(button.Id), "once is enough");
                 Assert.IsNull(StopSign.Of(QuestFight.Now.Token, PaperMenu.Words));
             }
@@ -341,7 +341,7 @@ namespace Game.Results.Tests
             _calls.Also = r => r.Sold = new AutoSold { Items = new[] { new AutoSoldLine { Count = 2 } }, Gold = 100 };
             Prepare(Easy);
             Tap("Keep");
-            Tap("Next");
+            Tap("Go/next");
             Tap("Many/3");
             Tap("Start");
             for (var i = 1; i <= 3; i++)
@@ -357,7 +357,7 @@ namespace Game.Results.Tests
                 if (i < 3) Wait();
             }
             Wait();
-            Assert.AreEqual("All battles are done.", _menu.Part("Why").Text);
+            Assert.AreEqual("All 3 battles are done.", _menu.Part("Why").Text);
             Assert.AreEqual("3", _menu.Part("Won").Text);
             Assert.AreEqual((100 - _menu.Player.Energy.Points).ToString(), _menu.Part("Energy").Text);
             Assert.AreEqual("2,400", _menu.Part("Gold").Text);
