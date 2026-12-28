@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T11:55Z | Notes: reviews of T-181 and T-182 run, R104
+Heartbeat: 2026-12-28T12:12Z | Notes: group away-4 runs, T-146 is in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,20 +25,21 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160 | PR 211 REFUSED at `efd65395` (fire behind the boss, killing blow without fire): repaired inside T-179, goes to main with it | claude/T-160-painted-effects |
-| T-177 | APPROVED, in group away-3 (PR 232) | claude/T-177-names |
-| T-119 | APPROVED, in group away-3 (PR 232) | claude/T-119-move-account |
-| T-110 | APPROVED, in group away-3 (PR 232) | claude/T-110-packs |
+| T-177 | APPROVED, in group away-4 | claude/T-177-names |
+| T-119 | APPROVED, in group away-4 | claude/T-119-move-account |
+| T-110 | APPROVED at `dfd5b0be`, in group away-4 | claude/T-110-packs |
 | T-111 | PR 217: both strict reviews ask for a small repair of `e6583ee6`; builder session_018x5PzeBpttWr38Fed5jq66 repairs and joins; reviews session_018x5PzfR2uXP97hhBfUWzBy, session_018x5Pzh8W3FYZVuRTtbE6us | claude/T-111-direct-pulls |
-| T-112 | PR 220: `f22593ca` approved, join `69783349` refused (three small faults): builder session_018x5Pzhr9ZbCPisadj4PxpR repairs, then session_018x5PzezRK1og7trEEBbXxN looks again | claude/T-112-purchase-desk |
-| T-070 | APPROVED, in group away-3 (PR 232) | claude/T-070-defenders |
-| T-144 | APPROVED, in group away-3 (PR 232) | claude/T-144-one-hero-banner |
-| T-109 | PR 224 at `2e0d7006`: strict reviews session_018x5PzgutWx38McoKELzBh6, session_018x5PzdfVG8EpN9oxh86ZyS; builder session_018x5PzgKWJNbE669xddW5hH | claude/T-109-notices |
-| T-115 | APPROVED, in group away-3 (PR 232) | claude/T-115-my-purchases |
-| T-178 | PR 226: sim approved; builder session_018x5Pzg66fNh5vD5amnLrP5 joins T-070 by hand, then session_018x5PzdouXG96k3SdpoYQ55 looks at the join | claude/T-178-faster-tick |
+| T-112 | PR 220 APPROVED at `d02733ec` (holds T-070 too: goes in after or with T-178) | claude/T-112-purchase-desk |
+| T-070 | PR 223 APPROVED at `0b7f4954`, but too slow without T-178: goes in with it | claude/T-070-defenders |
+| T-144 | APPROVED, in group away-4 | claude/T-144-one-hero-banner |
+| T-109 | PR 224: attacker asks for small repairs, builder session_018x5PzgKWJNbE669xddW5hH repairs and joins; completeness session_018x5PzdfVG8EpN9oxh86ZyS still running; attacker session_018x5PzgutWx38McoKELzBh6 | claude/T-109-notices |
+| T-115 | APPROVED, in group away-4 | claude/T-115-my-purchases |
+| T-178 | PR 226: joined with T-070 (`9d222629`); review of the join session_018x5PzdouXG96k3SdpoYQ55; builder session_018x5Pzg66fNh5vD5amnLrP5 | claude/T-178-faster-tick |
+| T-146 | PR 233 at `13b066a4`: review "Review PR 233"; builder session_018x5Pzg2jzxcfZnLB7kg12g | claude/T-146-power-budget |
 | T-182 | PR 230 at `eaa42bf4`: review session_018x5PzgcFd6FXggNLdWqbqS; builder session_018x5PzdXp9BDR4RCXpMBWAJ | claude/T-182-small-gaps |
 | T-181 | PR 229 at `19d2e880`: review session_018x5PzddUThkReKXkmHsV2V; builder session_018x5PzffM857Ra1BfhVpAKA | claude/T-181-cheaper-pictures |
 | T-179 | The fire of film 7 as strong as there (R103): local agent addbae99737f86145, worktree `/home/user/Gacha-RPG-T-160` | claude/T-179-film-7-fire |
-| T-114, T-146, T-071, T-180, T-181, T-182 | six builders on cloud machines, started 11:20Z, each on the branch of the ticket it stands on; titles "Build T-NNN" | claude/T-114-money-shop, claude/T-146-power-budget, claude/T-071-ranking, claude/T-180-item-sentences, claude/T-181-cheaper-pictures, claude/T-182-small-gaps |
+| T-114, T-071, T-180 | builders on cloud machines, started 11:20Z, each on the branch of the ticket it stands on; titles "Build T-NNN" | claude/T-114-money-shop, claude/T-146-power-budget, claude/T-071-ranking, claude/T-180-item-sentences, claude/T-181-cheaper-pictures, claude/T-182-small-gaps |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
