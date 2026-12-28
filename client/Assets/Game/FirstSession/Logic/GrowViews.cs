@@ -180,7 +180,7 @@ namespace Game.FirstSession
                 }
                 if (items.Count == 0) continue;
                 var preview = await Desk.Server.Service<IGrowthService>().GetLevelUpPreview(Request(hero.Id, items.ToArray(), ""));
-                if (preview.Refused != null || preview.After == null) continue;
+                if (preview.After == null) continue; // refused
                 (Unit, _items, _preview, _have, Knows) = (hero, items.ToArray(), preview, now.XpItems.Where(x => items.Any(i => i.Item == x.Item)).Sum(x => x.Have), true);
                 return true;
             }
@@ -240,8 +240,8 @@ namespace Game.FirstSession
             foreach (var hero in Heroes.Take(6))
             {
                 var now = await server.GetUnitEquipment(new GetUnitEquipmentRequest { UnitId = hero.Id });
-                // The best that nobody wears and that goes into an empty slot. Null in Slots: nothing is in the way.
-                var found = now.Choices.Where(c => c.Item.Item.WornBy == 0).OrderByDescending(c => c.Item.Stars).ThenByDescending(c => c.Item.Item.Level).ThenBy(c => c.Item.Item.Id)
+                // The best that goes into an empty slot. Null in Slots: nothing is in the way, and nobody else wears it.
+                var found = now.Choices.OrderByDescending(c => c.Item.Stars).ThenByDescending(c => c.Item.Item.Level).ThenBy(c => c.Item.Item.Id)
                     .Select(c => (c.Item, Slot: Enumerable.Range(0, Math.Min(c.Slots.Length, now.Unit.Slots.Length)).Where(s => c.Slots[s] == null && now.Unit.Slots[s].Item == null).DefaultIfEmpty(-1).First()))
                     .FirstOrDefault(c => c.Slot >= 0);
                 if (found.Item == null) continue;

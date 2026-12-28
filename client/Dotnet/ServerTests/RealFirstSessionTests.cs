@@ -98,6 +98,7 @@ public sealed class RealFirstSessionTests(PostgresFixture postgres, ITestOutputH
 
         public Look Look { get; } = Look.Parse(Look.Plain, File.ReadAllText(Path.Combine(repo, "client/Assets/Art/UiKit/Resources/Looks/Plain/look.json")));
 
+        public float Width => 1080;
         public float High => 2340;
 
         public override void Post(SendOrPostCallback d, object? state) => _queue.Add((d, state));
