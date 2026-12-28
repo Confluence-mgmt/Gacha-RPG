@@ -211,7 +211,7 @@ namespace Game.Home
         private Element Standing(string id, UnitInfo unit, float aside)
         {
             // Over the glowing button there is a little less room: its feet stand on the edge of it.
-            var (y, wide, high) = MenuPlaces.Find(Next) != null ? (350f, 610f, 984f) : (390f, 750f, 1210f);
+            var (y, wide, high) = MenuPlaces.Find(Next) != null ? (395f, 582f, 939f) : (390f, 750f, 1210f);
             var more = IsCalm ? 1 : 1 + FigureRises * (1 - (float)Math.Cos(_breath * Math.PI * 2 / FigureBreath)) / 2;
             return Make.Part(id, "art", "between", 540 - wide * more / 2 + aside, y + high * (1 - more), wide * more, high * more, e =>
             {

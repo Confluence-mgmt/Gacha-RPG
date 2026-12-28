@@ -116,10 +116,10 @@ namespace Game.Town
         private Element Puff(int i, House house, float aside, bool walks)
         {
             var way = IsCalm ? .25f * (i + 1) : (_time / Rises + (float)i / Puffs) % 1;
-            var size = 190 * (float)Math.Sin(Math.PI * Math.Min(1, way * .9f + .1f)) + 1;
+            var size = 190 * (float)Math.Sin(Math.PI * Math.Min(1, way * .84f + .16f)) + 1;
             // A picture alone gets smaller and moves towards the middle on a low glass (Placing, "field"). The houses do not move, so this goes against it.
             var middle = 540 + (house.X + Share * (76 + 50 * way) + aside - 540) / Share;
-            return Make.Part(Smoke + i, "art", "field", middle - size / 2, At(house.Y) - Lifted - 170 - 200 * way - size / 2, size, size, e => (e.Art, e.Still) = ("town_smoke", walks));
+            return Make.Part(Smoke + i, "art", "field", middle - size / 2, At(house.Y) - Lifted - 140 - 200 * way - size / 2, size, size, e => (e.Art, e.Still) = ("town_smoke", walks));
         }
 
         public override void Tapped(string id)
