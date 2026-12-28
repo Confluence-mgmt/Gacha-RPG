@@ -33,3 +33,7 @@
 **From the attack on T-107 (28 December):** a purchase without our id, delivered before the age question is answered, is refunded for good and a promo code is lost: hold it until age and country are known. A server without Google settings takes closings from the one that has them. A held purchase keeps its old piece count (3 stored, 2 given). Nothing here may be open when the shop opens (T-127).
 
 **From the last review of T-113:** decide whether a purchase of Apple that ends as `NotPaid` is ever finished; today it stays in the store's list.
+
+**From the review of T-108:** call only `RefundJob.SayAsync`, with the moment before the store was asked. Who runs support cannot undo a refund; only `SayAsync` with share 0 does.
+
+**From the repair of T-108:** if Google takes back the refund of a piece that was paid back before the booking, the player has paid for that piece and does not get it: solve it, or multi-quantity stays off at Google.
