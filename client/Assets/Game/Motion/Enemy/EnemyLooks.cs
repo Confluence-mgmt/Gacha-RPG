@@ -67,7 +67,7 @@ namespace Game.Motion
             (_shadowWide, _shadowHigh) = (EnemyShot.ShadowWide * size, EnemyShot.ShadowHigh * size);
             _shadow = Put("Shadow");
             _shadow.sprite = shadow;
-            _body = Put("Body");
+            _body = Put("Body"); // last: Impact lays its dark and its rim over the last sprite under the holder (StruckPainter, T-161)
         }
 
         public void Show(in FigureShot shot)
