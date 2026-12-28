@@ -23,6 +23,7 @@
 6. An id nobody knows shows plain words, never `ev_test`
 7. The number of the build shows only in a test build, and not over a title
 8. Two fresh blind judges on Home, chapter, exploring, missions and town: at least 12 of 14, or only painted art missing
+9. The hero on Home changes in about .65 s, softly (film 6.9 to 12.6); the banners slide instead of jumping; a swipe during a change does not jump
 
 **Must-hold:** 3, 4, 5, 6
 

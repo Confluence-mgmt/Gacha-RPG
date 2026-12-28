@@ -22,4 +22,4 @@
 
 **Must-hold:** 1, 3
 
-**Notes:** Free. The Arts Chain gives way where its README says so. From round 1 of the test team.
+**Notes:** Measured: coins stream .6 s, the counter runs 1 to 1.3 s, chests lie about 1 s and fly .4 s with a ring (film 160.5 to 162.5). The client may not know the loot during the fight: if so, the server tells it with the start of the fight or the counters show only what is certain; never more than the server gives. Free. The Arts Chain gives way where its README says so. From round 1 of the test team.

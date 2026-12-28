@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T19:00Z | Round 1: Look is done
+Heartbeat: 2026-12-28T19:01Z | Round 1: Feel is done
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -34,7 +34,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Android build | Built once (105 MB), stopped by the last check. T-202 is on main; the next phone run only after T-210, because main does not compile in Unity | main |
 | T-211, T-212 | The whole game in BlueStacks: builder session_018x5PzdHZe261Fkz3hktDMz. The ten figures in the app: builder session_018x5PzgSTm5vEVCY224TebK | claude/T-211-bluestacks, claude/T-212-ten-figures |
 | T-214, T-215 | Painted places in the fight: builder session_018x5Pzh7H8EpEvD8pp2eM4J. Painted heroes in the menus: builder session_018x5Pzd95fRBZa9p8XHUvzo. After them T-216 to T-220 (free, from the test team) | claude/T-214-fight-places, claude/T-215-painted-heroes |
-| Test team, round 1 | Only reports, then tickets: `docs/tickets/test-loop.md`. Growth session_018x5Pzdh7VYU7qPmmyznghE, Fights session_018x5Pzdcr1QTT9YsRMpSsWH, Days session_018x5PzfhHxRNbMc3kGMjnMh; Look is done (tickets T-214 to T-220, `docs/tickets/picture-list.md`), Feel a6225310aab59dfe5 runs here | none |
+| Test team, round 1 | Only reports, then tickets: `docs/tickets/test-loop.md`. Growth session_018x5Pzdh7VYU7qPmmyznghE, Fights session_018x5Pzdcr1QTT9YsRMpSsWH, Days session_018x5PzfhHxRNbMc3kGMjnMh; Look is done (tickets T-214 to T-220, `docs/tickets/picture-list.md`), Feel is done (T-221 to T-223) | none |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
@@ -48,7 +48,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-221 |
+| Ticket | T-224 |
 | Ruling | R111 |
 | Migration | 0049 (0048 T-191, 0047 T-192, 0046 T-074, 0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
