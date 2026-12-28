@@ -150,6 +150,12 @@ namespace Game.Contracts
 
         /// <summary>Null: a higher limit can be asked for. Else the code: then a limit that is set now can only be lowered. Say so first.</summary>
         [Key(7)] public string? RaiseRefused { get; set; }
+
+        /// <summary>The part of UsedCents that is begun or waits for the payment. What is not paid in the end counts no longer.</summary>
+        [Key(8)] public long WaitingCents { get; set; }
+
+        /// <summary>So long a higher limit waits before it holds. 0: there can be none, see RaiseRefused.</summary>
+        [Key(9)] public long RaiseWaitMs { get; set; }
     }
 
     [MessagePackObject]

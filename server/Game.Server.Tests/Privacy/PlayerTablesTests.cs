@@ -111,13 +111,13 @@ public sealed class PlayerTablesTests
         Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8], Enum.GetValues<PrivacyDoor>().Select(door => (int)door));
         Assert.Equal(Enum.GetNames<Feature>().Except(["Unnamed", "FreePull"]).Order(), Enum.GetNames<PrivacyDoor>().Order());
         Assert.Equal((0, 1, 2), ((int)DeletionChoice.None, (int)DeletionWay.AfterWait, (int)DeletionWay.Now));
-        Is("[1,true,2,[[6,false,3]],[4,5,6,true,7,8,9,\"r\"],[true,10,11,true,false],[\"00000000-0000-0000-0000-000000000000\",12,13,14,15],\"a\",\"e\"]", new PrivacyInfo
+        Is("[1,true,2,[[6,false,3]],[4,5,6,true,7,8,9,\"r\",10,11],[true,10,11,true,false],[\"00000000-0000-0000-0000-000000000000\",12,13,14,15],\"a\",\"e\"]", new PrivacyInfo
         {
             NowMs = 1,
             AgeAnswered = true,
             Band = PlayerAgeBand.OldTeen,
             Doors = [new() { Door = PrivacyDoor.PaidPull, Why = DoorReason.Country }],
-            Spending = new() { LimitCents = 4, UsedCents = 5, LeftCents = 6, RaiseWaits = true, RaiseToCents = 7, RaiseAtMs = 8, NextMonthAtMs = 9, RaiseRefused = "r" },
+            Spending = new() { LimitCents = 4, UsedCents = 5, LeftCents = 6, RaiseWaits = true, RaiseToCents = 7, RaiseAtMs = 8, NextMonthAtMs = 9, RaiseRefused = "r", WaitingCents = 10, RaiseWaitMs = 11 },
             Deletion = new() { IsRunning = true, EndsAtMs = 10, LatestAtMs = 11, CanTakeBack = true },
             Export = new() { MadeAtMs = 12, Bytes = 13, Parts = 14, NextAtMs = 15 },
             AgeRefused = "a",

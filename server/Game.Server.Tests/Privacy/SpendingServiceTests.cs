@@ -22,16 +22,16 @@ public sealed class SpendingServiceTests : IClassFixture<PrivacyServer>
     public async Task LowerAtOnceHigherLater()
     {
         using var player = await _privacy.PlayerAsync(AgeBand.OldTeen, "DE");
-        Assert.Equivalent(new SpendingInfo { NextMonthAtMs = Ms("2027-01-01 17:00") }, (await player.LookAsync()).Spending, strict: true);
+        Assert.Equivalent(new SpendingInfo { NextMonthAtMs = Ms("2027-01-01 17:00"), RaiseWaitMs = 360_000_000 }, (await player.LookAsync()).Spending, strict: true);
         await player.UseAsync(PrivacyUse.Start, "before", 700);
         await player.UseAsync(PrivacyUse.Paid, "before", 700);
 
-        Assert.Equivalent(new SpendingInfo { LimitCents = 1500, UsedCents = 700, LeftCents = 800, NextMonthAtMs = Ms("2027-01-01 17:00") }, await SetAsync(player, 1500), strict: true);
+        Assert.Equivalent(new SpendingInfo { LimitCents = 1500, UsedCents = 700, LeftCents = 800, NextMonthAtMs = Ms("2027-01-01 17:00"), RaiseWaitMs = 360_000_000 }, await SetAsync(player, 1500), strict: true);
         await RefusedAsync(PrivacyErrorCodes.OverLimit, () => player.UseAsync(PrivacyUse.Start, "big", 801));
         Assert.Equal("ok", await player.UseAsync(PrivacyUse.Start, "fits", 500));
 
         // Higher: after 100 hours.
-        Assert.Equivalent(new SpendingInfo { LimitCents = 1500, UsedCents = 1200, LeftCents = 300, RaiseWaits = true, RaiseToCents = 2600, RaiseAtMs = Ms("2026-12-29 16:00"), NextMonthAtMs = Ms("2027-01-01 17:00") },
+        Assert.Equivalent(new SpendingInfo { LimitCents = 1500, UsedCents = 1200, LeftCents = 300, WaitingCents = 500, RaiseWaitMs = 360_000_000, RaiseWaits = true, RaiseToCents = 2600, RaiseAtMs = Ms("2026-12-29 16:00"), NextMonthAtMs = Ms("2027-01-01 17:00") },
             await SetAsync(player, 2600), strict: true);
         _privacy.Now = T("2026-12-29 15:59");
         await RefusedAsync(PrivacyErrorCodes.OverLimit, () => player.UseAsync(PrivacyUse.Start, "early", 301));
