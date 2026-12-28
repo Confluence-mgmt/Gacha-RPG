@@ -3,13 +3,14 @@
 # client/README.md, "The Unity job". Unity's licence is one, so nothing of the two runs side by side.
 # BOTH are test builds, with an id of their own and signed with a throwaway key that Unity makes on this machine and that goes with it. No store
 # takes them, and no signing secret is here. The id and the key for the store are the person's decision: QUESTIONS.md.
+# For the whole game the app needs its server: start playtest.yml on the same commit too.
 # The repo is public: everybody with a GitHub account can download what this hands over. How to install it: tools/phone/README.md
 name: phone
 on:
   workflow_dispatch:
     inputs:
       server:
-        description: 'Address of the server, https://... Empty: there is none, and the app offers its one fight. Everybody can read it.'
+        description: 'Leave it empty: the app looks for the server of playtest on the computer of BlueStacks. Another one: https://... Everybody can read it.'
         default: ''
 permissions:
   contents: read
