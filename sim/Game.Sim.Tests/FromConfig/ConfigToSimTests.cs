@@ -400,6 +400,17 @@ namespace Game.Sim.Tests
             Assert.Contains("only a passive has a moment", Assert.Throws<ConfigToSimException>(() => SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", ConfigKit.Words)).Message);
         }
 
+        /// <summary>The fight has room for 64 on one unit. More would load and then throw at its first fight.</summary>
+        [Fact]
+        public void TooManyMoments()
+        {
+            UnitConfig Hero(int count) => SetupFromConfig.Make(
+                ConfigLoader.Load(ConfigKit.Changed(ConfigKit.Full, "units", root => root["units"]![2]!["passives"] = new JArray(Enumerable.Repeat("w_moment", count)))), "s_one", ConfigKit.Words).Players[0].Unit;
+            Assert.Equal(MomentState.Most, Hero(MomentState.Most).Moments.Length);
+            ConfigToSimException refused = Assert.Throws<ConfigToSimException>(() => Hero(MomentState.Most + 1));
+            Assert.Equal("unit u_words", refused.Where);
+        }
+
         [Fact]
         public void ATauntNeedsAnEnd()
         {

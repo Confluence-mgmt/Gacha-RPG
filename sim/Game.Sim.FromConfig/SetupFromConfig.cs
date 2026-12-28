@@ -195,6 +195,7 @@ namespace Game.Sim.FromConfig
             var moments = new List<MomentConfig>();
             int known = tier >= C.Tier.Awakened ? row.Passives.Count : Math.Min(row.Passives.Count, _config.Combat.Battle.PassivesBeforeAwakening ?? row.Passives.Count);
             for (int i = 0; i < known; i++) _actions.AddPassives(row.Passives[i], passives, moments);
+            if (moments.Count > MomentState.Most) throw new ConfigToSimException("unit " + row.Id, "it has more passives with a moment than a fight has room for");
             var stats = new List<StatValue> { new StatValue(StatKind.CriticalRate, row.CriticalChanceBp) };
             AddResist(row.Resist, stats);
             return new UnitConfig

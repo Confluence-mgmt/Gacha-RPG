@@ -31,12 +31,12 @@ namespace Game.Sim
             _ => unit.Side == source.Side,
         };
 
-        /// <summary>Would anybody get it now? A call for one ally is for this very one, if there is one.</summary>
+        /// <summary>Would anybody get it now? A call for one ally is for this very one, if there is one. Whom another one has called in this tick needs no second call.</summary>
         internal static bool Reaches(BattleContext ctx, UnitState source, EffectConfig effect, UnitState? ally)
         {
             if (ally != null && effect.Kind == EffectKind.Revive && effect.Target == EffectTarget.LowestHealthAlly) return CanGet(ally, effect);
             foreach (UnitState unit in ctx.State.Units)
-                if (IsMeant(effect.Target, source, unit) && CanGet(unit, effect)) return true;
+                if (IsMeant(effect.Target, source, unit) && CanGet(unit, effect) && (effect.Kind != EffectKind.Revive || unit.ReviveHealth <= 0)) return true;
             return false;
         }
 
