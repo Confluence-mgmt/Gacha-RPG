@@ -280,7 +280,22 @@ namespace Game.Purchases.Tests
             Assert.AreEqual((PurchaseEnd.Waits, (long?)until), (phone.Buy().End, phone.Buy().UntilMs));
             Assert.AreEqual(windows, phone.Front.Windows);
             phone.Later(TimeSpan.FromHours(73));
+            Assert.IsFalse(phone.Flow.IsWaiting("crystals_5", out _));
+            phone.Flow.LookAgain();
+            Assert.AreEqual(PurchaseEnd.WaitOver, phone.Flow.News.Last().End);
             Assert.AreEqual(PurchaseEnd.Arrived, phone.Buy().End);
+        }
+
+        /// <summary>At Google the token proves that it waits. Said without one, a wrong word would block the cancelling for three days.</summary>
+        [Test]
+        public void OnlyApplesWaitingIsSaid()
+        {
+            var shop = new PretendShop(PurchaseStore.Google);
+            var phone = new Phone(shop, _folder);
+            var news = phone.Buy(InTheWindow.WaitsAndTheWindowSaysNoMore);
+            Assert.AreEqual(PurchaseEnd.Waits, news.End);
+            Assert.AreEqual("waits", shop.Starts.Single().Step);
+            CollectionAssert.DoesNotContain(shop.Server.Calls, "SayPurchaseWaits");
         }
 
         /// <summary>The parent is quicker than the word to the server.</summary>
@@ -343,6 +358,20 @@ namespace Game.Purchases.Tests
             Assert.AreEqual(0, phone.Front.Windows);
             shop.Server.Accidents.Clear();
             Assert.AreEqual(PurchaseEnd.Arrived, phone.Buy().End);
+        }
+
+        /// <summary>A start that never went out does not go out at the next start of the app: it would open no window, hold the limit, and end a newer one.</summary>
+        [Test]
+        public void AnOldStartIsNotSentAgain([Values(false, true)] bool closed)
+        {
+            var shop = new PretendShop(PurchaseStore.Apple);
+            var phone = new Phone(shop, _folder);
+            shop.Server.Accidents.Enqueue(FakeServer.Accident.None); // the country
+            for (var i = 0; i < 4; i++) shop.Server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
+            Assert.AreEqual(PurchaseEnd.NoAnswer, phone.Buy().End);
+            if (closed) _ = new Phone(shop, _folder);
+            else phone.SignIn("me");
+            Assert.IsEmpty(shop.Starts);
         }
 
         /// <summary>A child, a country, a limit of one's own: the word is the server's, and the app says it as it stands in the texts.</summary>
@@ -445,8 +474,12 @@ namespace Game.Purchases.Tests
             phone.Front.StaysOpen = new TaskCompletionSource<bool>();
             var first = phone.Flow.BuyAsync("crystals_5");
             Assert.IsTrue(phone.Flow.IsBusy);
-            Assert.AreEqual(PurchaseEnd.Busy, phone.Flow.BuyAsync("crystals_5").Result.End);
-            Assert.AreEqual(PurchaseEnd.Busy, phone.Flow.BuyAsync("crystals_13").Result.End);
+            foreach (var offer in new[] { "crystals_5", "crystals_13" })
+            {
+                var second = phone.Flow.BuyAsync(offer);
+                Assert.IsTrue(second.IsCompleted, "a second window is open");
+                Assert.AreEqual(PurchaseEnd.Busy, second.Result.End);
+            }
             phone.Front.StaysOpen.SetResult(true);
             Assert.AreEqual(PurchaseEnd.Arrived, first.Result.End);
             Assert.IsFalse(phone.Flow.IsBusy);
@@ -462,6 +495,7 @@ namespace Game.Purchases.Tests
             var slow = new TaskCompletionSource<bool>();
             shop.Server.Slow = () => slow.Task;
             var (first, second) = (phone.Flow.BuyAsync("crystals_5"), phone.Flow.BuyAsync("crystals_5"));
+            Assert.IsTrue(second.IsCompleted, "a second start is on its way");
             Assert.AreEqual(PurchaseEnd.Busy, second.Result.End);
             shop.Server.Slow = () => Task.CompletedTask;
             slow.SetResult(true);
@@ -494,6 +528,19 @@ namespace Game.Purchases.Tests
             Assert.AreEqual(1, shop.Papers.Count);
             (shop.Instead, shop.DeliveryRefused) = (null, null);
             Assert.AreEqual(PurchaseEnd.Arrived, phone.Buy(offer: "crystals_13").End);
+            phone.Flow.LookAgain();
+            Assert.AreEqual(PurchaseEnd.Arrived, phone.Buy().End);
+        }
+
+        /// <summary>Support has settled it with the store, which tells nothing of it any more.</summary>
+        [Test]
+        public void WhatSupportSettledIsFreeAgain()
+        {
+            var shop = new PretendShop(PurchaseStore.Apple) { Instead = PurchaseOutcome.Held };
+            var phone = new Phone(shop, _folder);
+            phone.Buy();
+            shop.Instead = null;
+            shop.Papers.Single().Finished = 1;
             phone.Flow.LookAgain();
             Assert.AreEqual(PurchaseEnd.Arrived, phone.Buy().End);
         }
@@ -667,7 +714,7 @@ namespace Game.Purchases.Tests
         {
             var game = Phone.InRepo("client/Assets/Game");
             var stores = Directory.GetFiles(game, "*.cs", SearchOption.AllDirectories).Where(f => File.ReadAllText(f).Contains(": IPhoneStore\n")).Select(f => f.Substring(game.Length + 1).Replace('\\', '/'));
-            CollectionAssert.AreEqual(new[] { "Purchases/Tests/Logic/PretendShop.cs" }, stores.Where(f => !f.StartsWith("UnityStore/", StringComparison.Ordinal)));
+            CollectionAssert.AreEqual(new[] { "Purchases/Tests/Logic/PretendShop.cs", "Purchases/Tests/PurchaseSceneTests.cs" }, stores.OrderBy(f => f, StringComparer.Ordinal).Where(f => !f.StartsWith("UnityStore/", StringComparison.Ordinal)));
             StringAssert.Contains("UNITY_INCLUDE_TESTS", File.ReadAllText(Path.Combine(game, "Purchases/Tests/Game.Purchases.Tests.asmdef")));
         }
     }

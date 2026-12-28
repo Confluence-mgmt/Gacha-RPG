@@ -4,6 +4,7 @@
     "references": [
         "Game.App",
         "Game.BattleView",
+        "Game.Boot.Tests",
         "Game.Config",
         "Game.Contracts",
         "Game.Net",
@@ -12,6 +13,9 @@
         "Game.Sim",
         "Game.Sim.FromConfig",
         "Game.Strings",
+        "Game.UiKit",
+        "Game.UiKit.ArtLab",
+        "Game.UiKit.Tests",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

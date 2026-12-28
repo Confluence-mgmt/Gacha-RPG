@@ -1,6 +1,6 @@
 {
     "name": "Game.Purchases",
     "rootNamespace": "Game.Purchases",
-    "references": ["Game.App", "Game.BattleView", "Game.Config", "Game.Contracts", "Game.Net", "Game.Sim", "Game.Sim.FromConfig", "Game.Strings"],
+    "references": ["Game.App", "Game.BattleView", "Game.Config", "Game.Contracts", "Game.Net", "Game.Sim", "Game.Sim.FromConfig", "Game.Strings", "Game.UiKit"],
     "autoReferenced": true
 }

@@ -13,7 +13,7 @@ using Grpc.Core;
 namespace Game.Purchases.Tests
 {
     /// <summary>What the player, or a parent, does while the window of the store is open.</summary>
-    public enum InTheWindow { Pays, Waits, Cancels, IsDeclined, FindsNoStore, NobodyKnows, PaysAndTheStoreFails, PaysAndTheWindowHangs }
+    public enum InTheWindow { Pays, Waits, Cancels, IsDeclined, FindsNoStore, NobodyKnows, PaysAndTheStoreFails, PaysAndTheWindowHangs, WaitsAndTheWindowSaysNoMore }
 
     public enum Money { Taken, Waits, Never }
 
@@ -216,7 +216,8 @@ namespace Game.Purchases.Tests
             var login = Connection.LoginAsync(secret);
             if (IsEnded) return;
             Player = Shop.Player = login.GetAwaiter().GetResult().PlayerId;
-            Flow.Tick(Player);
+            _ = Connection.ResendWaitingAsync(); // as StartFlow does
+            if (!IsEnded) Flow.Tick(Player);
         }
 
         public void SignOut() => Flow.Tick(null);
@@ -327,10 +328,10 @@ namespace Game.Purchases.Tests
                 case InTheWindow.FindsNoStore: return new WindowResult(WindowEnd.NoStore);
                 case InTheWindow.NobodyKnows: throw new InvalidOperationException("signature-in-the-words-of-a-fault");
             }
-            var paper = shop.NewPaper(product, purchaseId, Next == InTheWindow.Waits ? Money.Waits : Money.Taken);
+            var paper = shop.NewPaper(product, purchaseId, Next == InTheWindow.Waits || Next == InTheWindow.WaitsAndTheWindowSaysNoMore ? Money.Waits : Money.Taken);
             await _phone.StepAsync();
             if (Next == InTheWindow.PaysAndTheStoreFails) throw new InvalidOperationException("signature-in-the-words-of-a-fault");
-            if (paper.Money == Money.Waits && Name == PurchaseStore.Apple) return new WindowResult(WindowEnd.Waits);
+            if (Next == InTheWindow.WaitsAndTheWindowSaysNoMore || paper.Money == Money.Waits && Name == PurchaseStore.Apple) return new WindowResult(WindowEnd.Waits);
             if (TellsFirst || Next == InTheWindow.PaysAndTheWindowHangs) Tell(paper);
             if (Next == InTheWindow.PaysAndTheWindowHangs) await new TaskCompletionSource<bool>().Task;
             return new WindowResult(paper.Money == Money.Waits ? WindowEnd.Waits : WindowEnd.Paid, Of(paper));
