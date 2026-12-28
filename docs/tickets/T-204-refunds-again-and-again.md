@@ -21,6 +21,7 @@
 4. A closed purchase is not counted as "Held for support" → `PurchaseNumbersTests.ClosedIsNotHeld`
 5. Noticed by a test: refund of a pull that came as crystals, card days ready but not taken, a part that came back in pieces, Apple's order question for large answers, closing only what is still open, a lock wait of 500 ms
 6. `DirectPulls/README.md` no longer says that a pack gives nobody a way round
+7. An app that does not know the ticket warning (key 9) can still delete an account with an unused ticket, or is told to update first → `DeletionTests.OldAppWithATicket`
 
 **Must-hold:** 1, 2, 3
 
