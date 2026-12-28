@@ -88,3 +88,5 @@ Breaking one of these makes the game wrong, not just unfinished. Each has an aut
 /tools             config validator, balance simulator, art pipeline, bot player
 /docs              this file and the work notes
 ```
+
+**From the reviews of T-074:** one more "Done when" before this is built: all servers are switched at once (standard blue and green), never one after the other, and the first time every server from before T-074 is stopped first (`server/README.md`, `sim/README.md`).
