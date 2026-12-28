@@ -22,17 +22,25 @@ namespace Game.Impact
             var picture = piece.Layer?.Light ?? Pieces[(int)piece.Picture];
             var tint = ImpactRows.LightOf(piece);
             var place = new Place(map, piece.X, piece.Y, piece.Width, piece.Height, 1, piece.Turn);
+            // Place.Finds, written out, because this runs for each piece many times in a picture, and Mono puts no such call into the loop by itself.
+            float[] across = map.MiddlesX, down = map.MiddlesY;
+            float middleX = piece.X, middleY = piece.Y, wide = piece.Width, high = piece.Height, cos = place.Cos, sin = place.Sin, alpha = piece.Alpha;
             for (var row = place.Top; row <= place.Bottom; row++)
+            {
+                float up = middleY - down[row], upAcross = up * sin, upHigh = up * cos;
                 for (var column = place.Left; column <= place.Right; column++)
                 {
-                    if (!place.Finds(map, column, row, out var u, out var v) || !IsWithin(piece, map.MiddleOf(column, row))) continue;
+                    var right = across[column] - middleX;
+                    float u = (((right * cos) + upAcross) / wide) + .5f, v = ((upHigh - (right * sin)) / high) + .5f;
+                    if (!(u >= 0 && u < 1 && v >= 0 && v < 1)) continue;
                     var at = (((int)(v * Fine) * Fine) + (int)(u * Fine)) * 2;
-                    if (picture[at] > 0) map.Lay(column, row, picture[at] * piece.Alpha, picture[at + 1] * piece.Alpha * tint);
+                    if (picture[at] > 0 && IsWithin(piece, across[column], down[row])) map.Lay(column, row, picture[at] * alpha, picture[at + 1] * alpha * tint);
                 }
+            }
         }
 
-        private static bool IsWithin(in Piece piece, (float X, float Y) at) =>
-            piece.Layer == null || (at.X >= piece.Within.Left && at.X < piece.Within.Right && at.Y >= piece.Within.Top && at.Y < piece.Within.Bottom);
+        private static bool IsWithin(in Piece piece, float x, float y) =>
+            piece.Layer == null || (x >= piece.Within.Left && x < piece.Within.Right && y >= piece.Within.Top && y < piece.Within.Bottom);
 
         /// <summary>The effects, as their shader does it: light is added, and the dark and the stone of the earth take some away first.</summary>
         /// <param name="isScreen">Only what lies over the whole field, or only the rest.</param>
@@ -92,14 +100,15 @@ namespace Game.Impact
         private readonly struct Place
         {
             public readonly int Left, Right, Top, Bottom;
-            private readonly float _x, _y, _wide, _high, _flat, _cos, _sin;
+            public readonly float Cos, Sin;
+            private readonly float _x, _y, _wide, _high, _flat;
 
             public Place(LightMap map, float x, float y, float wide, float high, float flat, float turn)
             {
                 (_x, _y, _wide, _high, _flat) = (x, y, wide, high, flat);
                 var angle = turn * (float)Math.PI / 180;
-                (_cos, _sin) = turn == 0 ? (1, 0) : ((float)Math.Cos(angle), (float)Math.Sin(angle));
-                float acrossX = ((Math.Abs(_cos) * wide) + (Math.Abs(_sin) * high)) / 2, acrossY = ((Math.Abs(_sin) * wide) + (Math.Abs(_cos) * high)) / 2 * flat;
+                (Cos, Sin) = turn == 0 ? (1, 0) : ((float)Math.Cos(angle), (float)Math.Sin(angle));
+                float acrossX = ((Math.Abs(Cos) * wide) + (Math.Abs(Sin) * high)) / 2, acrossY = ((Math.Abs(Sin) * wide) + (Math.Abs(Cos) * high)) / 2 * flat;
                 (Left, Right) = map.Across(x - acrossX, x + acrossX);
                 (Top, Bottom) = map.Down(y - acrossY, y + acrossY);
             }
@@ -109,8 +118,8 @@ namespace Game.Impact
             {
                 var (x, y) = map.MiddleOf(column, row);
                 float right = x - _x, up = (_y - y) / _flat;
-                u = (((right * _cos) + (up * _sin)) / _wide) + .5f;
-                v = (((up * _cos) - (right * _sin)) / _high) + .5f;
+                u = (((right * Cos) + (up * Sin)) / _wide) + .5f;
+                v = (((up * Cos) - (right * Sin)) / _high) + .5f;
                 return u >= 0 && u < 1 && v >= 0 && v < 1;
             }
         }

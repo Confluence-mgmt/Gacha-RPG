@@ -33,6 +33,7 @@ namespace Game.Boot.Tests
         [SetUp]
         public void NewPhone()
         {
+            LoginWindows.Use(null); // no window for a sign-in on this phone, so a new one makes a guest at once. The editor has its stand-ins: FirstStartTests
             _missing.Clear();
             _steps.Clear();
             _texts = WordFiles.LoadAsync(WordFiles.In(Repo()), f => Task.FromResult(File.ReadAllText(Path.Combine(Repo(), f))), _missing.Add).Result;
