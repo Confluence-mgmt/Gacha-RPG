@@ -139,7 +139,8 @@ namespace Game.MoveAccount.Tests
             Assert.AreEqual(("Player 111111", "Luna"), (menu.Part("Mine/Name").Text, menu.Part("Other/Name").Text));
             StringAssert.Contains("42", menu.Part("Other/Rank").Text);
             StringAssert.Contains("004242", menu.Part("Other/Rank").Text);
-            Assert.AreEqual((Words(TextIds.Crystals, ("paid", "460"), ("free", "1,000")), Words(TextIds.Crystals, ("paid", "0"), ("free", "12,340"))), (menu.Part("Mine/Line/0").Text, menu.Part("Other/Line/0").Text));
+            Assert.AreEqual(("Bought crystals: 460", "Free crystals: 1,000"), (menu.Part("Mine/Line/0").Text, menu.Part("Mine/Line/1").Text));
+            Assert.AreEqual(("Bought crystals: 0", "Free crystals: 12,340"), (menu.Part("Other/Line/0").Text, menu.Part("Other/Line/1").Text));
             Assert.AreEqual((2, 3), (menu.Ids.Count(i => i.StartsWith("Mine/Unit/", StringComparison.Ordinal)), menu.Ids.Count(i => i.StartsWith("Other/Unit/", StringComparison.Ordinal))));
 
             // Beside each other, and neither button says "this one".
@@ -176,7 +177,7 @@ namespace Game.MoveAccount.Tests
             run.Links.Younger = true;
             LookAtBoth(run);
             var mine = string.Join("|", run.Menu.Ids.Where(i => i.StartsWith("Mine/Line/", StringComparison.Ordinal)).Select(i => run.Menu.Part(i).Text));
-            foreach (var part in new[] { "30 crystals owed", "12 days", "way: 1" }) StringAssert.Contains(part, mine);
+            foreach (var part in new[] { "30 crystals owed", "12 days left", "way: 1" }) StringAssert.Contains(part, mine);
             StringAssert.Contains("Will be deleted on 2026-12-26", string.Join("|", run.Menu.Ids.Where(i => i.StartsWith("Other/Line/", StringComparison.Ordinal)).Select(i => run.Menu.Part(i).Text)));
             Tap(run.Menu, "Other/Do");
             var text = run.Menu.Part("Box").Text2!;

@@ -7,7 +7,7 @@
   "boot.login_title": "Open your account",
   "boot.login_body": "Sign in with the login that you linked. Then this phone opens your account too. We keep only a number that stands for your login, no name and no email.",
   "boot.nothing_linked_title": "No account found",
-  "boot.nothing_linked_body": "The sign-in worked, but no account of this game is linked to it. Nothing was changed. You can try the other login. If you still have the old phone, open {menu}, {move} there and link it first.",
+  "boot.nothing_linked_body": "The sign-in worked, but no account of this game is linked to it. Nothing was changed. You can try the other login.\n\nDo you still have the old phone? Open {menu} there, then \"{move}\", and link your account first.",
   "boot.other_login": "Try another login",
-  "boot.new_game_unasked": "This phone does not open your old account any more. Maybe another phone signed this one out, or the account was deleted. So a new game begins here.\n\nWas your old account linked to Apple or Google? Then you can get it back: {menu}, {move}."
+  "boot.new_game_unasked": "This phone does not open your old account any more. Maybe another phone signed this one out, or the account was deleted. So a new game begins here.\n\nWas your old account linked to Apple or Google? Then you can get it back: open {menu}, then \"{move}\"."
 }

@@ -36,23 +36,24 @@ namespace Game.MoveAccount
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
-            yield return Make.Text("About", "list", 80, 553, 920, 160, words.Text(TextIds.TwoAbout), "body", "center", true);
+            yield return Make.Part("About", "panel", "list", 60, 553, 960, 190, e => e.Text2 = words.Text(TextIds.TwoAbout));
             var (mine, other) = (Lines(Mine), Lines(Other));
-            var high = 500 + 104f * Math.Max(mine.Count, other.Count);
+            var high = 430 + 84f * Math.Max(mine.Count, other.Count);
             foreach (var (side, x, title, card, lines, button) in new[] { ("Mine", 60f, TextIds.Mine, Mine, mine, TextIds.Stay), ("Other", 550f, TextIds.Other, Other, other, TextIds.GoOn) })
             {
-                const float top = 723;
+                const float top = 763;
                 yield return Make.Part(side, "panel", "list", x, top, Wide, high, e => e.Text = words.Text(title));
                 var name = PlayerNames.Short(words, card.Name, card.Tag);
                 yield return Make.Text(side + "/Name", "list", x + 20, top + 110, Wide - 40, 60, name, PlayerNames.Role(Desk.Look, name, Wide - 40, "numberBig", "number", "label", "small"), "center");
                 yield return Make.Text(side + "/Rank", "list", x + 20, top + 176, Wide - 40, 50, PlayerNames.Line(words, words.Text(TextIds.Rank, ("rank", card.Rank)), card.Name, card.Tag), "body", "center");
-                for (var i = 0; i < Math.Min(Faces, card.Units.Length); i++)
+                var faces = Math.Min(Faces, card.Units.Length);
+                for (var i = 0; i < faces; i++)
                 {
                     var unit = card.Units[i];
-                    yield return Make.Part(side + "/Unit/" + i, "unit-card", "list", x + 25 + 143 * i, top + 250, 134, 134, e =>
+                    yield return Make.Part(side + "/Unit/" + i, "unit-card", "list", x + 25 + 143 * i + 71.5f * (Faces - faces), top + 250, 134, 134, e =>
                         (e.Art, e.Icon) = (Things.Face(unit.Unit), Things.ElementOf(Desk.Config, unit.Unit)));
                 }
-                for (var i = 0; i < lines.Count; i++) yield return Make.Text(side + "/Line/" + i, "list", x + 20, top + 410 + 104 * i, Wide - 40, 96, lines[i], "body", "center", true);
+                for (var i = 0; i < lines.Count; i++) yield return Make.Text(side + "/Line/" + i, "list", x + 20, top + 410 + 84 * i, Wide - 40, 80, lines[i], "body", "center", true);
                 yield return Make.Part(side + "/Do", "second-button", "list", x, top + high + 20, Wide, 150, e => e.Text = words.Text(button));
             }
         }
@@ -67,7 +68,7 @@ namespace Game.MoveAccount
         private List<string> Lines(AccountCard card)
         {
             var words = Desk.Words;
-            var lines = new List<string> { words.Text(TextIds.Crystals, ("paid", Written.Number(card.CrystalsPaid)), ("free", Written.Number(card.CrystalsFree))) };
+            var lines = new List<string> { words.Text(TextIds.Bought, ("count", Written.Number(card.CrystalsPaid))), words.Text(TextIds.Free, ("count", Written.Number(card.CrystalsFree))) };
             if (card.CrystalsOwed > 0) lines.Add(words.Text(TextIds.Owed, ("owed", Written.Number(card.CrystalsOwed))));
             if (card.CardDays > 0) lines.Add(words.Text(TextIds.CardDays, ("days", card.CardDays)));
             if (card.OpenPayments > 0) lines.Add(words.Text(TextIds.OpenPayments, ("count", card.OpenPayments)));

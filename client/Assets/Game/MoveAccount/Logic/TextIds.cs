@@ -56,7 +56,8 @@ namespace Game.MoveAccount
         public const string Mine = "move_account.mine";
         public const string Other = "move_account.other";
         public const string Rank = "move_account.rank";
-        public const string Crystals = "move_account.crystals";
+        public const string Bought = "move_account.crystals_bought";
+        public const string Free = "move_account.crystals_free";
         public const string Owed = "move_account.owed";
         public const string CardDays = "move_account.card_days";
         public const string OpenPayments = "move_account.open_payments";
