@@ -51,6 +51,47 @@ public sealed class BannerTests
         Assert.Contains("can never come", Assert.Throws<ArgumentException>(book.Check).Message);
     }
 
+    /// <summary>T-184: nor does somebody who comes one day help a banner that has nobody until then.</summary>
+    [Fact]
+    public void ABannerThatIsEmptyUntilThatDayIsSeenAtTheStart()
+    {
+        var banners = JObject.Parse(Files().Text("banners")!);
+        banners["banners"]!.Single(b => (string?)b["id"] == "std_a")["pool"] = new JArray("u4");
+        var book = Book(Files().With("banners", banners.ToString()));
+        Assert.Equal(["u4", Hero], book.Find("std_a", Moment.Read("2027-09-13T04:00:00Z")).Row.Pool);
+        Assert.Contains("a tier has no pool", Assert.Throws<ArgumentException>(book.Check).Message);
+    }
+
+    /// <summary>T-184: 5 stars as the best one are not the hero as the best one, so the two never count together.</summary>
+    [Fact]
+    public void TheCountOfAHeroIsNotForAnyFiveStars()
+    {
+        var banners = JObject.Parse(Files().Text("banners")!);
+        var other = (JObject)banners["banners"]!.Single(b => (string?)b["id"] == Id).DeepClone();
+        (other["id"], other["ratesBp"], other["featuredShareBp"]) = ("ba_other", new JObject { ["star5"] = 700, ["star4"] = 9300 }, 5000);
+        ((JArray)banners["banners"]!).Add(other);
+        Assert.Contains("shares the group", Assert.Throws<ArgumentException>(Book(Files().With("banners", banners.ToString())).Check).Message);
+        other["carryGroup"] = "another";
+        Book(Files().With("banners", banners.ToString())).Check();
+    }
+
+    /// <summary>T-184: only a limited banner promises a day. What is kept is in one order, so the same config is never written twice.</summary>
+    [Fact]
+    public void WhatIsKept()
+    {
+        var config = ConfigLoader.Load(Files());
+        var times = BannerTime.Of(config, SummonTerms.From(config));
+        Assert.Equal(times.Select(time => time.Id).Order(StringComparer.Ordinal), times.Select(time => time.Id));
+        Assert.Equal((Id, Hero, Moment.Read("2027-09-13T04:00:00Z")), Assert.Single(times, time => (time.Hero ?? (object?)time.Standard) != null) is var one ? (one.Id, one.Hero, one.Standard) : default);
+        // A standard banner that shows somebody off says nothing about a day.
+        var banners = JObject.Parse(Files().Text("banners")!);
+        var standard = banners["banners"]!.Single(b => (string?)b["id"] == "std_a");
+        (standard["featured"], standard["featuredShareBp"]) = (Hero, 5000);
+        config = ConfigLoader.Load(Files().With("banners", banners.ToString()));
+        Assert.Null(BannerTime.Of(config, SummonTerms.From(config)).Single(time => time.Id == "std_a").Standard);
+        Assert.Null(new SummonBook(config, SummonTerms.From(config), Microsoft.Extensions.Logging.Abstractions.NullLogger<SummonBook>.Instance).Find("std_a", While).StandardFrom);
+    }
+
     /// <summary>The day is on the page, so it is a part of what was seen.</summary>
     [Fact]
     public void TheDayIsShown()

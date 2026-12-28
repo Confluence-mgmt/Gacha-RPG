@@ -5,6 +5,7 @@ using Game.Server.Battles;
 using Game.Server.Daily;
 using Game.Server.Tests.Battles;
 using Game.Server.Tests.Daily;
+using Game.Sim;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -140,7 +141,7 @@ public sealed class ArenaCareTests(PostgresFixture postgres)
     [InlineData(4, "won")]
     public async Task ABusyServerCostsNothing(int times, string result)
     {
-        // A fight that can last for hours, against somebody who does not fall: no server plays that before the limit ends it.
+        // A fight that can last for hours, in which nobody falls: no server plays that before the limit ends it.
         var content = TestConfig.With([.. BattleSamples.Files.Select(file => file.File == "combat" ? (file.File, file.Text.Replace("\"timeLimitMs\": 600000", "\"timeLimitMs\": 33000000", StringComparison.Ordinal)) : file),
             ("arena", TestConfig.Shipped.Text("arena")!.Replace("\"fightMs\": 780000", "\"fightMs\": 34000000", StringComparison.Ordinal))]);
         await using var arena = await ArenaServer.StartAsync(postgres, ArenaServer.Terms with { Rules = ArenaServer.Rules with { FightMs = 34_000_000 } }, content, ("Battles:MostTicks", "1000000"));
@@ -149,8 +150,10 @@ public sealed class ArenaCareTests(PostgresFixture postgres)
         var fight = await me.StartAsync(await me.OfferAsync(other));
         var sent = ArenaPlay.ToTheEnd(fight, content);
         Assert.True(sent.Won);
-        var healthy = fight.Theirs[0].MaxHealth;
-        await HealthAsync(1L << 50);
+        var healthy = (fight.Mine[0].MaxHealth, fight.Mine[1].MaxHealth, fight.Theirs[0].MaxHealth);
+        await HealthAsync((1L << 50, 1L << 50, 1L << 50));
+        // If anybody could fall, the fight would be over in some milliseconds, and a timer that is a little late finds nothing left to end.
+        Assert.Equal(BattleOutcome.Running, Replay.Run(ArenaPlay.Begin(fight, content).Create(), [.. sent.Taps.Select(tap => Replay.ToSim(tap, 0))], 20_000, default).Outcome);
         var room = arena.Server.Services.GetRequiredService<IOptions<BattleSettings>>().Value;
         var seconds = room.ReplaySeconds;
         room.ReplaySeconds = 0;
@@ -169,13 +172,14 @@ public sealed class ArenaCareTests(PostgresFixture postgres)
         Assert.Equal((result, won ? 1_280 : 1_300), (await me.EndOfAsync(sent.Token), await other.GetAsync<int>("rating")));
 
         // With the start that belongs to it, or the server would say that it is not the fight it began.
-        Task HealthAsync(long health)
+        Task HealthAsync((long First, long Second, long Theirs) health)
         {
-            fight.Theirs[0].MaxHealth = health;
+            (fight.Mine[0].MaxHealth, fight.Mine[1].MaxHealth, fight.Theirs[0].MaxHealth) = health;
             return ExecuteAsync(arena.Database,
                 $$"""
                 ALTER TABLE arena_fights DISABLE TRIGGER guard_arena_fight;
-                UPDATE arena_fights SET theirs = jsonb_set(theirs, '{0,MaxHealth}', '{{health}}'), start_hash = @start;
+                UPDATE arena_fights SET theirs = jsonb_set(theirs, '{0,MaxHealth}', '{{health.Theirs}}'), start_hash = @start,
+                    mine = jsonb_set(jsonb_set(mine, '{0,MaxHealth}', '{{health.First}}'), '{1,MaxHealth}', '{{health.Second}}');
                 ALTER TABLE arena_fights ENABLE ALWAYS TRIGGER guard_arena_fight;
                 """, ("start", unchecked((long)ArenaPlay.Begin(fight, content).Fingerprint)));
         }

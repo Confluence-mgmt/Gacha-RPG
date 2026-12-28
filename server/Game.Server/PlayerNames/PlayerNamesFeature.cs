@@ -60,7 +60,7 @@ internal sealed class PlayerNamesFeature : IFeature
                 Hide("number", "A number for our own work, in the order of all reports."),
                 Hide("mark", "A random number that belongs to the name of the other person."),
                 Hide("name", "The words of another person."),
-                Show("place", "Where you saw the name: 1 friends, 2 guild, 3 raid room, 4 Arena, 5 ranking of the Weekly Raid."),
+                Show("place", "Where you saw the name: 1 friends, 2 guild, 3 raid room, 4 Arena, 5 ranking of the Weekly Raid, 6 ranking of the Arena."),
                 Show("reported_at", "When you reported it."),
                 Hide("done_at", "When somebody looked at it. It is about the other person."),
                 Hide("result", "What we did. It is about the other person.")) with
