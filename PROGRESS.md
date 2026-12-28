@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T20:30Z | T-229: the server's check needs room
+Heartbeat: 2026-12-28T20:40Z | T-208 merges with an exception, the rest goes to T-219
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
