@@ -14,7 +14,7 @@ namespace Game.Resume
         public static OpenFights Fights { get; set; } = null!;
 
         /// <summary>It belongs to the account, and Boot takes it away with it (AccountPlaces).</summary>
-        private static string Folder => Path.Combine(Application.persistentDataPath, "taps");
+        private static string Folder => Path.Combine(PhoneFolder.Path, "taps");
 
         public string Id => "Resume";
 

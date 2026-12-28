@@ -1,5 +1,6 @@
 """The scripts that make the files for phones (T-173), on made-up ones. The real files are looked through in the job: .github/workflows/phone.yml."""
 import base64, ctypes, gzip, hashlib, io, os, re, struct, subprocess, sys, tempfile, unittest, zipfile, zlib
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -11,6 +12,37 @@ SERIAL = "F4-" + "-".join(["AB12", "CD34", "EF56", "GH78", "JK90"])
 LOGIN = {"UNITY_EMAIL": "some.body" + "@" + "example.com", "UNITY_PASSWORD": "-".join(["wörd", "of", "nobody"]), "UNITY_SERIAL": SERIAL, "UNITY_LICENSE": ""}
 KEY = b"ghp" + b"_" + hashlib.sha256(b"made up").hexdigest()[:36].encode()
 FINE = ("dev.gacharpg.test", 12, 29, 36, False)
+
+
+# What aapt2 (from Google's Maven, 9.1.1) said of a file that Google's merger and aapt2 made out of Unity's two manifests and our two libraries.
+ANDROID = "http://schemas.android.com/apk/res/android:"
+MANIFEST = f"""N: android=http://schemas.android.com/apk/res/android (line=2)
+  E: manifest (line=2)
+    A: package="dev.gacharpg.test" (Raw: "dev.gacharpg.test")
+      E: application (line=12)
+        A: {ANDROID}label(0x01010001)=@0x7f020000
+        A: {ANDROID}allowBackup(0x01010280)=false
+        A: {ANDROID}dataExtractionRules(0x0101063e)=@0x7f040000
+          E: activity (line=17)
+            A: {ANDROID}name(0x01010003)="com.unity3d.player.UnityPlayerActivity" (Raw: "com.unity3d.player.UnityPlayerActivity")
+            A: {ANDROID}exported(0x01010010)=true
+          E: activity (line=48)
+            A: {ANDROID}name(0x01010003)="com.game.handover.HandOverActivity" (Raw: "com.game.handover.HandOverActivity")
+            A: {ANDROID}exported(0x01010010)=false
+"""
+RESOURCES = """Package name=dev.gacharpg.test id=7f
+  type string id=02 entryCount=1
+    resource 0x7f020000 string/app_name
+      () "x"
+  type xml id=04 entryCount=1
+    resource 0x7f040000 xml/phone_folder_rules
+      () (file) res/tt.xml type=XML
+"""
+
+
+def rules(file=HERE.parents[1] / "client/Assets/Plugins/PhoneFolder/PhoneFolder.androidlib/src/main/res/xml/phone_folder_rules.xml"):
+    """Our own rules, as aapt2 says them."""
+    return "\n".join([f"E: {one.tag} (line=1)" + "".join(f'\n  A: {name}="{value}" (Raw: "{value}")' for name, value in one.attrib.items()) for one in ET.parse(file).getroot().iter()])
 
 
 def packed(files):
@@ -77,6 +109,19 @@ class Phone(unittest.TestCase):
         self.assertTrue(self.look({"lib/arm64-v8a/other.so": KEY}, shipped={"libunity.so": {KEY}}), "in another file it is one")
         self.assertTrue(self.look({"lib/arm64-v8a/libunity.so": SERIAL.encode()}, shipped={"libunity.so": {SERIAL.encode()}}), "the login never is")
 
+    def test_the_kind_for_google_play_is_read_the_same_way(self):
+        """In an .aab the same things lie in other folders, and the rules are named instead of numbered."""
+        with tempfile.TemporaryDirectory() as temp:
+            tool = Path(temp, "SDK/build-tools/36.0.0/aapt2"); tool.parent.mkdir(parents=True)
+            by_name = MANIFEST.replace("=@0x7f040000", '=@xml/phone_folder_rules (Raw: "@xml/phone_folder_rules")')
+            tool.write_text(f"""#!/bin/bash
+[ "$(unzip -Z1 "${{@: -1}}" | sort | tr '\\n' ' ')" = "AndroidManifest.xml res/tt.xml resources.pb " ] || {{ echo "wrong files"; exit 1; }}
+case "$*" in *AndroidManifest*) echo '{by_name}' ;; *resources*) echo '{RESOURCES}' ;; *res/tt.xml*) echo '{rules()}' ;; esac
+"""); tool.chmod(0o755)
+            file = Path(temp, "game.aab")
+            file.write_bytes(packed({"base/manifest/AndroidManifest.xml": b"a", "base/resources.pb": b"b", "base/res/tt.xml": b"c", "base/dex/classes.dex": b"d", "BundleConfig.pb": b"e"}))
+            self.assertEqual([], check_app.read_private(file, Path(temp)))
+
     def test_what_cannot_be_read_is_a_fault(self):
         good = archive(b"abc" * 100)
         for data in (b"\x1f\x8b" + bytes(20), good[:-9], good[:30], archive(b"abc" * 100, how=1), b"PK\3\4 and no archive"):
@@ -105,16 +150,31 @@ class Phone(unittest.TestCase):
         self.assertEqual(1, len(list(check_app.asked(FINE, files, "store", 12))), "the id of a test build")
         self.assertEqual(1, len(list(check_app.asked(real, list(app().items()), "test", 12))), "the id of the store")
 
+    def test_what_our_libraries_bring_is_in_it(self):
+        """Gradle leaves out a manifest that it does not find where it looks, and says nothing."""
+        def says(manifest=MANIFEST, inside=None): return " / ".join(check_app.private(check_app.tree(manifest), check_app.tree(rules() if inside is None else inside)))
+        self.assertEqual("", says())
+        self.assertIn("does not forbid the backup", says(MANIFEST.replace("allowBackup(0x01010280)=false", "allowBackup(0x01010280)=true")))
+        self.assertIn("does not forbid the backup", says(MANIFEST.replace("allowBackup", "other")))
+        self.assertIn("open to other apps", says(MANIFEST[:MANIFEST.rindex("false")] + "true"))
+        self.assertIn("window for saving a file is missing", says(MANIFEST[:MANIFEST.rindex("E: activity")]))
+        self.assertIn("cloud-backup leave open: database, device_database", says(inside=""))
+        cloud, transfer = rules().split("E: device-transfer")
+        self.assertEqual(1, says(inside=cloud).count("leave open"), "a part that is missing means everything")
+        self.assertIn("device-transfer leave open: external", says(inside=cloud + "E: device-transfer" + transfer.replace('domain="external"', 'domain="other"')))
+        self.assertIn("leave open: file", says(inside=rules().replace('domain="file" (Raw: "file")\n  A: path="."', 'domain="file"\n  A: path="a"')))
+        self.assertIn("let root into cloud-backup", says(inside=rules().replace("exclude", "include", 1)))
+
     def test_one_fault_and_nothing_is_handed_over(self):
         """The whole of check_app.py, with pretend tools of Google that say what the real ones say."""
         debug, other = "C=US, O=Android, CN=Android Debug", "CN=Somebody"
         clean, dirty = packed(app()), packed(app(**{"assets/a": SERIAL.encode()}))
-        def look(apk=clean, aab=clean, signer=debug, aab_signer=debug, kind="test", refuses=""):
+        def look(apk=clean, aab=clean, signer=debug, aab_signer=debug, kind="test", refuses="", manifest=MANIFEST, resources=RESOURCES):
             with tempfile.TemporaryDirectory() as temp:
                 android = Path(temp, "unity/Editor/Data/PlaybackEngines/AndroidPlayer")
                 tools, java = android / "SDK/build-tools/36.0.0", android / "OpenJDK/bin"
                 says = {
-                    tools / "aapt2": "echo \"package: name='dev.gacharpg.test' versionCode='12' versionName='0.1.0'\"; echo \"minSdkVersion:'29'\"; echo \"targetSdkVersion:'36'\"",
+                    tools / "aapt2": f"case \"$*\" in 'dump xmltree --file AndroidManifest.xml '*) echo '{manifest}'; exit ;; 'dump resources '*) echo '{resources}'; exit ;; 'dump xmltree --file res/tt.xml '*) echo '{rules()}'; exit ;; esac; " + "echo \"package: name='dev.gacharpg.test' versionCode='12' versionName='0.1.0'\"; echo \"minSdkVersion:'29'\"; echo \"targetSdkVersion:'36'\"",
                     tools / "zipalign": "true", java / "keytool": f"echo 'Owner: {aab_signer}'",
                     java / "java": f"""case "$*" in *apksigner.jar*) echo 'Signer #1 certificate DN: {signer}' ;;
  *) echo '<manifest package="dev.gacharpg.test" android:versionCode="12"><uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/>' ;; esac""",
@@ -138,6 +198,7 @@ class Phone(unittest.TestCase):
         for why, how in {
             "signed by": {"signer": other}, "game.aab: it is signed by": {"aab_signer": other}, "game.apk: game.apk/assets/a: a value of the login": {"apk": dirty},
             "game.aab: game.aab/assets/a: a value of the login": {"aab": dirty}, "zipalign refuses it": {"refuses": "zipalign"}, "apksigner.jar refuses it": {"refuses": "java"}, "is not one for a store build": {"kind": "store"},
+            "game.aab: its manifest does not forbid the backup": {"manifest": MANIFEST.replace("allowBackup", "other")}, "game.apk: its rules for cloud-backup leave open": {"resources": RESOURCES.replace("0x7f040000", "0x7f040001")},
             "there is neither": {"apk": None, "aab": None},
         }.items():
             with self.subTest(why):

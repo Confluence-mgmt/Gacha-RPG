@@ -9,7 +9,7 @@ namespace Game.Story
     public static class StoryFeature
     {
         /// <summary>It belongs to the account, and Boot takes it away with it (AccountPlaces).</summary>
-        private static string Folder => Path.Combine(Application.persistentDataPath, "story");
+        private static string Folder => Path.Combine(PhoneFolder.Path, "story");
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Register()
