@@ -338,7 +338,8 @@ at least `leastLetters` real letters and at most `mostDigits` digits in all, so 
 
 - `Ms` here are steps of 1, not of 100: they are times of the screen, not ticks. Those of a hit pass with the clock of the fight, so 2x halves them.
   Flashes and cut-ins run on a real clock. `Size` is in units of the canvas, 1080 wide.
-- `strikes`: one line for each row of add-on 7.2. `arts` is the last hit of an Arts, the hits before it are `skill` or `critical`.
+- `strikes`: one line for each row of add-on 7.2. `arts` is the heaviest hit of an Arts or of the big attack of a boss: the one with the largest share, and of equals the last. The great light and the shake
+  belong to it (film 7, ruling R98). All its other hits are `skill` or `critical`. What the ability brings besides damage still comes with its last hit.
 - How long a cut-in is stands in `combat.cutIn`. `cutIns` has its steps, and the still beat after it (`stillMs`).
 - `flashes.perSecond`, `wholePerSecond` and `screenLayers` can be lower than 3, 2 and 2, never higher: the schema refuses it (spec 15.5, WCAG 2.3.1).
 - Where each number comes from, and what was measured: `client/Assets/Game/Impact/README.md`.
