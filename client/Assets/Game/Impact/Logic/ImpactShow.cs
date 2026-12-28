@@ -220,11 +220,12 @@ namespace Game.Impact
             // Whoever wants no flashes sees the cut-in and nothing that shines beside it. The fight stands still, so the star of the blow before it would stay in sight.
             if (ReducedFlashes && _isOn && (_fight.Clock.Holds & Hold.CutIn) != 0) _hits.NoStars();
             _hits.Draw(_field, _over, CutInShow.FirstShard, _time, ReducedFlashes ? _rules.Comfort.FlashBp / 10_000f : 1, ReducedShake ? _rules.Comfort.ShakeBp / 10_000f : 1, _layout);
+            _camera?.Follow(seconds, ReducedShake, _layout);
+            See(Wanted());
+            // Whoever plans his light from here on finds it where the glass is going to show it.
             _effects?.Draw(_time, ReducedFlashes, _layout);
             if (_isOn) CutInShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _now.Tint, _hasPanel ? _panel : null, _hasFigure, _hasBand, _isFollowed, _isLit, _isStill, _now.IsWhole, _layout);
             else CutInShow.Clear(_over, ref _name, ref _levelWord);
-            _camera?.Follow(seconds, ReducedShake, _layout);
-            See(Wanted());
             Darken(seconds);
             _shapes?.Draw(seconds, _camera is { IsDarkening: true } ? _dark : 0, ReducedFlashes);
             StayWeak(seconds);
