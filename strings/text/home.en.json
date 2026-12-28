@@ -27,6 +27,8 @@
   "home.gift": "A gift",
   "home.gift.admin": "A gift from us",
   "home.gift.summon": "From a summon, your box was full",
+  "home.gift.directpulls": "From a summon, your box was full",
+  "home.gift.directpulls_late": "Banner changed: you got {crystals} crystals instead",
   "home.gift.shops": "Left over from an event",
   "home.gift.guild": "Your guild reached its goal",
   "home.gift.arena": "Arena season",

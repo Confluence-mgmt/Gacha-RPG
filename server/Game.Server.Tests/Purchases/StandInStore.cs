@@ -1,11 +1,10 @@
 using System.Collections.Concurrent;
-using Game.Config;
 using Game.Contracts;
-using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Purchases;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using PaidPulls = Game.Server.DirectPulls.DirectPulls;
 
 namespace Game.Server.Tests.Purchases;
 
@@ -40,6 +39,9 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
         return $"proof-{key}";
     }
 
+    /// <summary>Another server asks the same store.</summary>
+    public void Knows(string proof, StorePurchase purchase) => sold[proof] = purchase;
+
     public void Now(string proof, Func<StorePurchase, StorePurchase> change) => sold[proof] = change(sold[proof]);
 
     public async Task<StorePurchase?> CheckAsync(string proof, CancellationToken cancel)
@@ -66,26 +68,27 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
     }
 }
 
-/// <summary>What a test can see of the direct pulls, which T-111 will give: they are random, so another gate asks.</summary>
-internal sealed class TestPulls(IConfiguration settings) : IOfferGoods
+/// <summary>For a test of a kind of offer that nothing in the server gives.</summary>
+internal sealed class TestPulls : IOfferGoods
 {
     /// <summary>A server that a test starts with this setting has nothing that gives a pull.</summary>
     public static readonly (string Name, string Value) Off = ("Test:Pulls", "no");
 
-    public OfferKind Kind => settings[Off.Name] is null ? OfferKind.DirectPull : (OfferKind)(-1);
+    public OfferKind Kind => (OfferKind)(-1);
 
-    public long CrystalsOf(MoneyOffer offer, int pieces, bool isDouble) => 0;
+    public long CrystalsOf(MoneyOffer offer, int pieces, bool isDouble) => throw new NotSupportedException();
 
-    public static ConcurrentQueue<(Guid Player, StoreKey Payment, Guid? Start)> Given { get; } = new();
+    public Task GiveAsync(Change change, IChangeRequest request, StoreKey payment, Guid? start, MoneyOffer offer, int pieces, bool isDouble) => throw new NotSupportedException();
 
-    public Task GiveAsync(Change change, IChangeRequest request, StoreKey payment, Guid? start, MoneyOffer offer, int pieces, bool isDouble)
+    public Task<long> RefundAsync(Change change, RefundedPurchase purchase) => throw new NotSupportedException();
+
+    /// <summary>The features come in the order of their names, so the real one is registered already.</summary>
+    public static void Register(IServiceCollection services)
     {
-        Given.Enqueue((change.PlayerId, payment, start));
-        return Task.CompletedTask;
+        services.Remove(services.Single(one => one.ServiceType == typeof(IOfferGoods) && one.ImplementationType == typeof(PaidPulls)));
+        services.AddScoped<PaidPulls>();
+        services.AddScoped<IOfferGoods>(s => s.GetRequiredService<IConfiguration>()[Off.Name] is null ? s.GetRequiredService<PaidPulls>() : new TestPulls());
     }
-
-    /// <summary>The price of the pull, as T-111 will have it.</summary>
-    public Task<long> RefundAsync(Change change, RefundedPurchase purchase) => Task.FromResult((long)purchase.Offer.Pull!.WorthCrystals * purchase.Pieces);
 }
 
 /// <summary>Only a server that a test starts with this setting works with a store.</summary>
@@ -100,7 +103,7 @@ internal sealed class StandInStoresFeature : IFeature
         services.AddSingleton(s => s.GetRequiredService<IConfiguration>()[On.Name] is null
             ? new Stores(s.GetServices<IStore>(), s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>())
             : new Stores([Of(s, PurchaseStore.Apple), Of(s, PurchaseStore.Google)], s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>()));
-        services.AddScoped<IOfferGoods, TestPulls>();
+        TestPulls.Register(services);
     }
 
     public static StandInStore Of(IServiceProvider services, PurchaseStore store) => services.GetRequiredKeyedService<StandInStore>(store);

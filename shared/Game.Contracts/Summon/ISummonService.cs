@@ -93,6 +93,9 @@ namespace Game.Contracts
         [Key(13)] public string FeaturedSharePercent { get; set; } = "";
 
         [Key(14)] public ChoiceInfo Choice { get; set; } = new ChoiceInfo();
+
+        /// <summary>What one pull costs in money, and the worst case. Null: nothing is sold directly here.</summary>
+        [Key(15)] public DirectPullInfo? Direct { get; set; }
     }
 
     [MessagePackObject]

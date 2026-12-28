@@ -385,7 +385,7 @@ public sealed partial class RefundTests : IClassFixture<PurchaseServer>
         Assert.Equal("0, 0, 0", await HasAsync(buyer));
     }
 
-    /// <summary>What a pull gives cannot go back, so its price in crystals does. T-111 brings the real one.</summary>
+    /// <summary>What a pull gives cannot go back, so its price in crystals does.</summary>
     [Fact]
     public async Task EachKindSaysWhatItTakes()
     {
