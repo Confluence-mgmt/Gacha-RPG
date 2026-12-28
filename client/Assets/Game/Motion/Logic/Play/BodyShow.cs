@@ -454,9 +454,28 @@ namespace Game.Motion
             }
             order = Math.Max(order, line is { Behind: true } ? order : BeforeTheBoss(seat));
             return new BodyShot(picture, footX, footY, FieldLayout.OnPixels(0, ground, _perUnit).Y, (line?.Mirror ?? false) != (seat.Away < 0), line?.Rot ?? 0, rows, columns, sway,
-                line?.Look == BodyLook.Fire, isBare || ReducedFlashes || picture == null ? 0 : ghosts, fromX, ground - fromUp,
+                line?.Look == BodyLook.Fire, isBare || ReducedFlashes || picture == null || BlowNeedsTheLight(seat) ? 0 : ghosts, fromX, ground - fromUp,
                 BodyShot.ShadowWide * shade, BodyShot.ShadowStrong * (1 - Part(seat.Up / (.6f * Width))), order, FieldLayout.OnPixels(seat.Home.X, 0, _perUnit).X);
         }
+
+        /// <summary>
+        /// After-images are light. The painted fire of a blow needs all the changes of the light that a second may have (ruling R85, R107), and a place that the after-images crossed
+        /// before it has fewer left. So there are none in the second before a painted blow, nor in a row of blows.
+        /// </summary>
+        private static bool BlowNeedsTheLight(Seat seat)
+        {
+            if (seat.Sheet is not { } sheet || sheet.Effects.Length == 0) return false;
+            var near = 0;
+            foreach (var hit in sheet.Hits)
+            {
+                if (hit >= seat.Seconds && hit < seat.Seconds + ASecond) return true;
+                if (Math.Abs(hit - seat.Seconds) < ASecond) near++;
+            }
+            return near >= ARow;
+        }
+
+        private const int ARow = 4;
+        private const double ASecond = 1.05; // as LightGate
 
         /// <summary>A boss is so wide that whoever fights him at arm's length would vanish behind him, as soon as his own row lies further back.</summary>
         private int BeforeTheBoss(Seat seat)

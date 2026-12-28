@@ -143,7 +143,7 @@ namespace Game.Effects.Tests
                         (core, cover) = (Math.Min(EffectSheet.PaintedHidesAtMost, core), Math.Min(EffectSheet.PaintedHidesAtMost, cover));
                         var part = ((row * fine) + column) * 4;
                         goes = (core * parts[part]) + (cover * parts[part + 1]);
-                        light = PaintedBook.LightIn(quad.Painted.Light, goes, (core * parts[part + 2]) + (cover * parts[part + 3])) * a.Light;
+                        light = ((PaintedBook.LightIn(quad.Painted.Light, parts[part], parts[part + 2]) * Shines(core)) + (PaintedBook.LightIn(quad.Painted.Light, parts[part + 1], parts[part + 3]) * Shines(cover))) * a.Light;
                     }
                     else
                     {
@@ -155,6 +155,8 @@ namespace Game.Effects.Tests
                     stays[at] *= 1 - goes;
                 }
             }
+
+            static float Shines(float there) => there * (1 + EffectSheet.StillShines - (EffectSheet.StillShines * there));
 
             (float X, float Y) At(in EffectCorner corner)
             {

@@ -100,6 +100,12 @@ namespace Game.Effects
         /// <summary>Painted fire hides more: that of film 7 is solid (ruling R103), and before a giant it is thin anyway (PaintedShow, Shield). The shader has the same number.</summary>
         public const float PaintedHidesAtMost = .97f;
 
+        /// <summary>
+        /// Thin fire still shines: of a painted piece that hides the share t of what is behind it t(1 + this - this t) of its light comes. With only t of it a pale body before a dark giant
+        /// would be grey mist. The shader (Effects.shader, Painted) has the same number.
+        /// </summary>
+        public static readonly float StillShines = PaintedShow.T("SHINE", .6f);
+
         /// <summary>How bright the color of each element is, linear, in the order of Element. ImpactRows.LightOf has the same, and a test compares them.</summary>
         public static IReadOnlyList<float> Tints { get; } = new[] { 1, .22f, .26f, .30f, .44f, .20f };
 

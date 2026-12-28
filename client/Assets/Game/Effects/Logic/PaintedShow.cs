@@ -214,7 +214,7 @@ namespace Game.Effects
         private const int Glows = 4;
 
         /// <summary>So long after its hit a blow is new.</summary>
-        private const double New = .2;
+        private const double New = .35;
 
         /// <summary>So long a comet takes to go out when its line is over: gone at once it would be a turn of the light in every place it crossed.</summary>
         private const float Fades = .25f;
@@ -222,8 +222,8 @@ namespace Game.Effects
         /// <summary>Fire that comes so soon after another one belongs to its row, and after a row of more than so many still a little later.</summary>
         private const double Soon = .34, AtOnce = .06;
 
-        internal static float T(string n, float d) => float.TryParse(Environment.GetEnvironmentVariable("ZZ_" + n), out var v) ? v : d;
-        private static readonly float Cool = T("COOL", 1), CoolIn = T("COOLIN", .12f), InAGlow = T("TOG", 2), Tail = T("TAIL", .5f), TailIn = T("TAILIN", 1), Held = T("HELD", 3);
+        public static float T(string n, float d) => float.TryParse(Environment.GetEnvironmentVariable("ZZ_" + n), out var v) ? v : d;
+        private static readonly float Cool = T("COOL", 1), CoolIn = T("COOLIN", .12f), InAGlow = T("TOG", 2), Tail = T("TAIL", .75f), TailIn = T("TAILIN", 1), Held = T("HELD", 3);
 
         /// <summary>At this age it is the last drawing that is closed. There it waits for the next one.</summary>
         private const float Bright = .09f;
@@ -234,7 +234,7 @@ namespace Game.Effects
             var part = Math.Min(1, age / Math.Max(.01f, (float)line.Lasts));
             var isNew = age < (line.Hot ?? 0);
             if (line.What == "cone") return isNew ? 4 : Math.Min(12, 4 + (int)(Math.Pow(part, .9) * 9));
-            var at = Math.Min(12, Math.Max(1, (int)(Math.Pow(part, .8) * 13) + (IsACut(line) ? 0 : 3)));
+            var at = Math.Min(12, Math.Max((int)T("FIRST", 0), (int)(Math.Pow(part, .8) * 13) + (IsACut(line) ? 0 : 3)));
             return isNew ? Math.Min(at, line.What switch { "burst" => 4, "pillar" => 3, _ => 1 }) : at;
         }
 
@@ -597,7 +597,7 @@ namespace Game.Effects
             var tall = line.Tall ?? 1;
             var light = PaintedBook.LightOf(_element, line.Tone);
             var thin = line.What switch { "slash_a" or "slash_b" => line.Thin ?? .58f, "comet" => .3f, "burst" or "pillar" or "cone" => line.Thin ?? .75f, _ => 0 };
-            (_rest, _heart) = thin > 0 ? (1 - Math.Min(1, thin + .22f), line.What[0] == 's' ? 1 - (thin * T("HEART", .9f)) : 1 - (thin / 4)) : (1, 1);
+            (_rest, _heart) = thin > 0 ? (1 - Math.Min(1, thin + .22f), line.What[0] == 's' ? 1 - (thin * T("HEART", .4f)) : 1 - (thin / 4)) : (1, 1);
             switch (line.What)
             {
                 case "slash_a":
@@ -1044,7 +1044,7 @@ namespace Game.Effects
         }
 
         /// <summary>The light of a piece as Impact counts it, when all of it is there.</summary>
-        private static float LightOf(in Wanted piece) => (piece.RimLight + (piece.BodyLight * piece.Hot)) * piece.Quad.Painted.Glow;
+        private static (float All, float Lost) LightOf(in Wanted piece) => ((piece.RimLight + (piece.BodyLight * piece.Hot)) * piece.Quad.Painted.Glow * (1 + EffectSheet.StillShines), (piece.RimLight + (piece.BodyLight * piece.Hot * piece.Hot)) * piece.Quad.Painted.Glow * EffectSheet.StillShines);
 
         /// <summary>Impact makes light of Core with the color of the element: so much of it (LightPainter).</summary>
         private static float LightOfCore(Element element) => EffectSheet.Tints[(int)element] + ((1 - EffectSheet.Tints[(int)element]) * .65f);
@@ -1082,7 +1082,8 @@ namespace Game.Effects
             Weaken(ref quad.Painted.C);
             Weaken(ref quad.Painted.D);
             quad.Cover = (wanted.Rim + (wanted.Body * wanted.Hot)) * part;
-            (quad.Core, quad.Light) = (LightOf(wanted) * glow * part / LightOfCore(quad.Element), 0);
+            var (all, lost) = LightOf(wanted);
+            (quad.Core, quad.Light) = ((all - (lost * part)) * glow * part / LightOfCore(quad.Element), 0);
             return true;
 
             void Weaken(ref PaintedCorner corner) => (corner.Rim, corner.Body) = (corner.Rim * fire, corner.Body * fire);

@@ -134,14 +134,14 @@ namespace Game.Effects
         /// <param name="there">So much of all that is there without this limit.</param>
         /// <param name="isKept">It is on the glass since the picture before.</param>
         /// <returns>As for a spark.</returns>
-        public bool Wants(in EffectQuad quad, float cover, float light, float there, bool isKept = false)
+        public bool Wants(in EffectQuad quad, float cover, (float All, float Lost) light, float there, bool isKept = false)
         {
             if (!HasRoom()) return false;
             Find(quad);
             if (_finds != 1) return false;
             _isNew |= !isKept;
             _items[_count++] = new Item { IsKept = isKept, IsBetween = quad.IsBetween, First = _end, End = _end + 1, Own = there };
-            _entries[_end++] = new Entry { At = _found[0].At, Cover = _found[0].There * cover, Light = _found[0].There * light };
+            _entries[_end++] = new Entry { At = _found[0].At, Cover = _found[0].There * cover, Light = _found[0].There * light.All, Lost = _found[0].There * light.Lost };
             return true;
         }
 
@@ -162,13 +162,14 @@ namespace Game.Effects
             _ofALight = most;
             if (!_isNew) (_glowWas, _shareWas) = (1, 1);
             // It comes back slowly, and that goes on with what came before: it is no turn.
-            float glow = Math.Min(1, _glowWas + FireRecovers), share = Math.Min(most, _shareWas + FireRecovers);
+            var more = IsABlow ? FireRecovers : PaintedShow.T("RECOVER", .04f);
+            float glow = Math.Min(1, _glowWas + more), share = Math.Min(most, _shareWas + more);
             if (IsWell(glow, share, _most - Others)) return;
             (_glow, _share, _stays) = (_glowWas, _shareWas, true);
             Lay(_fire, false);
             // Places that are full whatever the fire does count for the gate also when all of it stands still. So to stand still because of them helps nobody.
             var stays = FullForTheGate(_fire);
-            var allowed = Math.Max(_most - Others, Math.Min(_most - Spare, stays));
+            var allowed = Math.Max(_most - Others, Math.Min(_most - Spare, stays + (int)PaintedShow.T("MORE", 2)));
             _stays = false;
             // It cools before it gets thin: a closed body that is red is fire still, and a pale one that one can look through is mist.
             foreach (var less in Less)
@@ -381,12 +382,12 @@ namespace Game.Effects
                 if (item.IsBetween != (i >= _count) || (item.IsSpark && !withSparks)) continue;
                 var share = item.Own * Of(item);
                 if (share <= 0) continue;
-                var glows = item.IsSpark || item.IsKept ? share : share * _glow;
+                var glows = item.IsSpark || item.IsKept ? 1 : _glow;
                 for (var k = item.First; k < item.End; k++)
                 {
                     ref var entry = ref _entries[k];
                     var goes = Math.Min(item.IsSpark ? EffectSheet.HidesAtMost : EffectSheet.PaintedHidesAtMost, entry.Cover * share);
-                    (map.Light[entry.At], map.Stays[entry.At]) = ((map.Light[entry.At] * (1 - goes)) + (entry.Light * glows), map.Stays[entry.At] * (1 - goes));
+                    (map.Light[entry.At], map.Stays[entry.At]) = ((map.Light[entry.At] * (1 - goes)) + (((entry.Light * share) - (entry.Lost * share * share)) * glows), map.Stays[entry.At] * (1 - goes));
                 }
             }
         }
@@ -455,7 +456,7 @@ namespace Game.Effects
         private struct Entry
         {
             public int At;
-            public float Cover, Light;
+            public float Cover, Light, Lost;
         }
 
         /// <summary>For each place the light that came and how much of what is behind it stays.</summary>
