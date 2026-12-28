@@ -101,9 +101,11 @@ namespace Game.Impact.Tests
             var shader = Resources.Load<Shader>("Struck");
             Assert.IsNotNull(shader, "it lies in Resources, so every build has it");
             Assert.IsTrue(shader.isSupported || !TestGlass.CanDraw, "this device can run it");
-            yield return Ready();
+            // On a slow machine somebody has struck before the first look, and then his shapes hang on a body.
+            yield return Ready(isHeld: true);
             var screen = _it.GetComponent<BattleScreen>();
             var fight = screen.Fight!;
+            Assert.AreEqual(0, fight.State.Tick, "nobody has struck yet");
             var struck = screen.Field!.Find("Struck");
             Assert.IsNotNull(struck);
             Assert.AreEqual(fight.Setup.Waves.Max(w => w.Enemies.Length), struck.GetComponentsInChildren<Transform>(true).Count(t => t.name == "Shapes"));
@@ -223,10 +225,16 @@ namespace Game.Impact.Tests
             yield return null;
         }
 
-        private IEnumerator Ready()
+        /// <param name="isHeld">The fight waits at its start: a pause while it loads counts.</param>
+        private IEnumerator Ready(bool isHeld = false)
         {
             var before = Find();
             Assert.IsTrue(BattleScreen.OpenTest());
+            if (isHeld)
+            {
+                yield return Until(() => Find() != null && Find() != before);
+                Find()!.GetComponent<BattleScreen>().Pause();
+            }
             yield return Until(() => Find() != null && Find() != before && Find()!.Show != null && Find()!.Show!.CutInBottom > 0 && Find()!.GetComponent<OverlayScreen>().OverTheField != null);
             yield return null;
             _it = Find()!;
