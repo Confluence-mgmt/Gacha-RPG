@@ -63,7 +63,8 @@ public sealed class AppleProofTests(PostgresFixture postgres) : IAsyncLifetime
         ["a signer that says where to load the rest"] = (apple, says) =>
         {
             using var foreign = new StandInChain(Now, moreAt: apple.Address(false) + "more.cer");
-            return foreign.Sign(says, head => (head["x5c"]![1], head["x5c"]![2]) = (apple.Chain.Texts[1], apple.Chain.Texts[2]));
+            // The one between them is missing: with another of the same name nobody would look for it.
+            return foreign.Sign(says, head => (head["x5c"]![1], head["x5c"]![2]) = (apple.Chain.Texts[2], apple.Chain.Texts[2]));
         },
         ["the right certificates with another key"] = (apple, says) =>
         {
