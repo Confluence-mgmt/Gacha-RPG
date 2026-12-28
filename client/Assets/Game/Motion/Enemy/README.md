@@ -24,7 +24,7 @@ No list names them. `<id>` is the row of `config/enemies.json`, or the row witho
 | 5 | What others do to him: the strongest of knee, sinking, reeling, struck | the lines `enemy` of the sheets |
 
 - **Never from one held drawing to another**: `EnemyDrawings.Next` puts `struck` or `sink` between, each at least in one picture. `windup` is what lies before `punch`, as in the film.
-- **Once struck he takes it to its end**, although whoever struck him walks home long before (his knee in the Super Arts comes .8 s after the last blow). Cut off before the last hit: over in .2 s.
+- **Once struck he takes it to its end**, although whoever struck him walks home long before (his knee in `super_arts` comes .8 s after the last blow). Cut off before the last hit: over in .2 s.
 - **Without a sheet** (nine of ten heroes today) a blow that is at least 40% of its ability has him reel for .6 s and lean. A plain attack only throws him.
 - **Leaning** is the widest of all lines, never their sum. The throw of a blow comes on top, and so does `Figure.AsideX` of Impact.
 - **Hit-stop** holds him: everything runs on `Clock.Time - Figure.Late`.
