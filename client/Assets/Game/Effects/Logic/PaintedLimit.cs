@@ -155,7 +155,7 @@ namespace Game.Effects
             for (var i = 0; i < _isHeld.Length; i++) _isHeld[i] = true;
             Lay(_held, true, false);
             // Places that are full whatever the fire does count for the gate also when all of it stands still. So to stand still because of them helps nobody.
-            _allowed = Math.Max(_most - (IsCrowd ? OfACrowd : Others), Math.Min(_most, FullForTheGate(_held)));
+            _allowed = IsCrowd ? _most - OfACrowd : Math.Max(_most - Others, Math.Min(_most, FullForTheGate(_held)));
             Array.Clear(_isHeld, 0, _isHeld.Length);
             if (!Allow(isCalm))
             {
