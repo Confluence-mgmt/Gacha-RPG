@@ -57,6 +57,27 @@ namespace Game.BattleView.Tests
             (int, int) Size(string name) => ((int)measured[name.Split('/')[1]]!["size"]![0]!, (int)measured[name.Split('/')[1]]!["size"]![1]!);
         }
 
+        /// <summary>
+        /// Whoever fights, every number and every effect is brighter than the place. White figures must stand out 3 to 1 from every spot of it (WCAG 2.2, 1.4.3, large text): a luminance of at most .30.
+        /// On the whole it is much darker: at most .18, a middle gray. R91 alone would let a glaring place pass, for that differs from everybody too.
+        /// </summary>
+        [Test]
+        public void ThePlaceIsDarkerThanWhatHappensInIt()
+        {
+            var measured = JObject.Parse(File.ReadAllText(Path.Combine(Repo(), "client/Assets/Game/BattleView/Tests/Logic/places.json")));
+            static double Linear(int value) => value / 255.0 <= .04045 ? value / 255.0 / 12.92 : Math.Pow(((value / 255.0) + .055) / 1.055, 2.4);
+            foreach (var place in Place.All)
+                foreach (PlaceLayer layer in Enum.GetValues(typeof(PlaceLayer)))
+                {
+                    var name = place.PictureOf(layer).Split('/')[1];
+                    var lights = measured[name]!["rows"]!.Select(r => (string)r!).SelectMany(row => Enumerable.Range(0, row.Length / 8).Select(i => Convert.ToUInt32(row.Substring(i * 8, 8), 16)))
+                        .Where(c => (c & 255) > 127).Select(c => (Linear((int)(c >> 24)) * .2126) + (Linear((int)((c >> 16) & 255)) * .7152) + (Linear((int)((c >> 8) & 255)) * .0722)).ToArray();
+                    TestContext.Out.WriteLine($"{name}: at most {lights.Max():0.00}, on the whole {lights.Average():0.00}");
+                    Assert.LessOrEqual(lights.Max(), .30, name + ": the brightest spot");
+                    Assert.LessOrEqual(lights.Average(), .18, name + ": on the whole");
+                }
+        }
+
         /// <summary>ASTC 6x6 with its smaller copies: 16 bytes for 36 pixels, and a third more. Of 900 MB in a battle and 250 MB for the first download (19.3).</summary>
         [Test]
         public void MemoryStaysSmall()

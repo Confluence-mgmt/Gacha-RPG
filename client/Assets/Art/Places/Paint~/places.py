@@ -90,7 +90,7 @@ def dusk():
 
 
 def day():
-    sky = far("field_b_far", .53, [(0, .74), (.3, .64), (.5, .56), (1, .5)], [(0, .1), (.35, .3), (.5, .4), (1, .5)], .42, 1.8, 0, (.86, .98, 1.16))
+    sky = far("field_b_far", .53, [(0, .6), (.3, .62), (.5, .56), (1, .5)], [(0, .1), (.35, .3), (.5, .4), (1, .5)], .42, 1.8, 0, (.86, .98, 1.16))
     middle = np.zeros((MIDDLE[1], MIDDLE[0], 4), "f4")
     # The arches of the ruin, by day of pale stone, and clouds that lie at the edge of the floor.
     ruin = trimmed(cut("field_a_mid2"))
