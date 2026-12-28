@@ -263,7 +263,7 @@ namespace Game.BattleOverlay.Tests
             {
                 if (i % 40 == 0) it.Taps(i / 40 % 4);
                 var place = it.Fight.PlaceSeen(it.Desk.Field, it.Fight.Figures.First(f => f.IsEnemy && !f.IsGiant));
-                float x = i * 7 % (it.Desk.Glass.Width + 200) - 100, y = 70 + i / 200 * 50 % 400;
+                float x = i * 7 % (it.Desk.Glass.Width + 200) - 100, y = 70 + i / 200 * 80 % 700;
                 it.Fight.Gate.View = new FieldView(0, place.X - x, place.HeadY - y);
                 it.Desk.Picture();
                 if (!it.IsOn) continue;

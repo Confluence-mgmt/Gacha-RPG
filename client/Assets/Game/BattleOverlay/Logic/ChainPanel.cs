@@ -19,19 +19,19 @@ namespace Game.BattleOverlay
         private const float LeastSeconds = 1.2f, GoesSeconds = .7f, StrikesSeconds = .16f, ComesSeconds = .12f, ThereSeconds = .04f, LinkSeconds = .3f;
 
         /// <summary>The number at the second Arts, and how much larger it is with each one more, up to the largest. What is beside it stands still.</summary>
-        private const float Smallest = .87f, Grows = .02f, Largest = .99f;
+        private const float Smallest = .92f, Grows = .02f, Largest = 1.03f;
 
         // At the size of one: how much larger the number comes, how far the words come from, what is beside and between them, how far the light goes beyond the frame.
-        private const float Strikes = .4f, From = 24, Between = 18, Beside = 35, GlowAside = 6, GlowOver = 4, Edge = 8, High = 128;
+        private const float Strikes = .45f, From = 24, Between = 18, Beside = 35, GlowAside = 4, GlowOver = 3, Edge = 8, High = 128;
 
         // Up and down from the middle of its place, which is that of the Menu button. Two rows, so that the ring below it has air: the name with the links, and what they give.
-        private const float RowAt = -25, TitleHigh = 44, BonusAt = 22, BonusHigh = 50, PlateHigh = 118, NumberAt = 0;
+        private const float RowAt = -30, TitleHigh = 44, BonusAt = 15, BonusHigh = 45, PlateHigh = 132, NumberAt = 0;
 
         /// <summary>At the largest bonus its frame is the thick one, and so much larger. With each blow a little more for a moment.</summary>
         private const float MostLarger = 5, FrameStrikes = 4;
 
         // A chain seen from the side: one link flat, the next one on its edge.
-        private const float LinkWide = 84, LinkHigh = 63, LinkStep = 90, JointWide = 30, JointHigh = 25, LinksAfter = 20;
+        private const float LinkWide = 84, LinkHigh = 63, LinkStep = 90, JointWide = 30, JointHigh = 25, LinksAfter = 20, LinksAt = -16, StepAt = 37, StepHigh = 32;
 
         // At the end the middle one of its links snaps: its halves are so far apart at once, so much farther then, and all of the chain sinks so far.
         private const float HalfWide = 63, Snapped = 6, Parting = 7, Falls = 14;
@@ -59,10 +59,10 @@ namespace Game.BattleOverlay
         private readonly Func<string, string, float> _width;
         private readonly List<Box> _places = new List<Box>();
         private Group _band = null!, _chain = null!, _count = null!, _said = null!;
-        private readonly Mark[] _links = new Mark[MostPlaces], _joints = new Mark[MostPlaces - 1], _halves = new Mark[2];
+        private readonly Mark[] _links = new Mark[MostPlaces], _joints = new Mark[MostPlaces - 1], _halves = new Mark[2], _steps = new Mark[MostPlaces];
         private readonly int _slots; // links in the row
         private readonly FlowRules _rules;
-        private Mark _flame = null!, _plate = null!, _leftCrystal = null!, _rightCrystal = null!, _stamp = null!, _most = null!, _number = null!, _titleMark = null!, _bonusMark = null!, _overMark = null!;
+        private Mark _flame = null!, _plate = null!, _embers = null!, _leftCrystal = null!, _rightCrystal = null!, _stamp = null!, _most = null!, _number = null!, _titleMark = null!, _bonusMark = null!, _overMark = null!;
         private Box _place;
         private string _bonusText = "", _frame = "", _mostFrame = "";
         private long _arts;
@@ -95,6 +95,7 @@ namespace Game.BattleOverlay
             string Frame(string name, string tint) => sheet.Look.Has(name + "-" + tint) ? name + "-" + tint : name;
             (_frame, _mostFrame) = (Frame("panel", "panel"), Frame("popup", "raised"));
             _plate = _band.Picture("/Plate", place, _frame, "sign");
+            _embers = _band.Picture("/Embers", place, "chain_embers", "sign");
             _leftCrystal = _band.Picture("/Crystal 1", place, "chain_crystal_left", "sign");
             _rightCrystal = _band.Picture("/Crystal 2", place, "chain_crystal_right", "sign");
             _count = sheet.Add("Chain/Count", place);
@@ -108,12 +109,14 @@ namespace Game.BattleOverlay
             _overMark = _said.Word("/Over", place, "section", "left", _overText);
             _overMark.WordColor = "offText";
             _bonusMost = _width(_overText, _overMark.Role);
-            for (var i = 1; i <= Math.Min(Steps(), MostMeasured); i++) _bonusMost = Math.Max(_bonusMost, _width(Bonus(Math.Min(_rules.ArtsChainMaxBp, (long)i * _rules.ArtsChainStepBp)), _bonusMark.Role));
+            for (var i = 1; i <= Math.Min(Steps(), MostMeasured); i++) _bonusMost = Math.Max(_bonusMost, _width(Bonus(StepBonus(i)), _bonusMark.Role));
             _stamp = _said.Picture("/Stamp", place, Frame("pill", "chosen"), "sign");
             _most = _said.Word("/Most", place, "button", "center", _mostText);
             _chain = sheet.Add("Chain/Links", place);
             for (var i = 0; i < MostPlaces; i++) _links[i] = _chain.Picture("/Link " + (i + 1), place, Hollow, "sign");
             for (var i = 0; i < MostPlaces - 1; i++) _joints[i] = _chain.Picture("/Joint " + (i + 1), place, HollowJoint, "sign");
+            // Under each link what it gives, so that nobody counts them against the number. More steps than places: then they have no numbers of their own.
+            for (var i = 0; i < MostPlaces; i++) _steps[i] = _said.Word("/Step " + (i + 1), place, "small", "center", i < _slots && Steps() <= MostPlaces ? "+" + EffectWords.Percent(StepBonus(i + 1)) + "%" : "");
             for (var side = 0; side < 2; side++) _halves[side] = _chain.Picture("/Half " + (side + 1), place, side == 0 ? "chain_half_left" : "chain_half_right", "sign");
             // Its own place, and then all others from the top down, first in the middle.
             _places.Clear();
@@ -210,6 +213,8 @@ namespace Game.BattleOverlay
 
         private string Bonus(long bp) => _words.Table.Text(TextIds.ChainBonus, ("percent", EffectWords.Percent(bp)));
 
+        private long StepBonus(int step) => Math.Min(_rules.ArtsChainMaxBp, (long)step * _rules.ArtsChainStepBp);
+
         /// <summary>How many steps the bonus has.</summary>
         private int Steps() => _rules.ArtsChainStepBp <= 0 ? 1 : Math.Max(1, (_rules.ArtsChainMaxBp + _rules.ArtsChainStepBp - 1) / _rules.ArtsChainStepBp);
 
@@ -289,6 +294,13 @@ namespace Game.BattleOverlay
             _plate.Tint = _leftCrystal.Tint = _rightCrystal.Tint = isOver ? "off" : "sign";
             _number.WordColor = isOver ? "offText" : "";
             _overMark.Box = new Box(saidX, saidY - BonusHigh / 2, _bonusMost, BonusHigh);
+            for (var i = 0; i < MostPlaces; i++)
+            {
+                _steps[i].On = i < _slots && !isOver;
+                _steps[i].WordColor = i < _lit ? "new" : "offText";
+                _steps[i].Alpha = i < _lit ? 1 : .7f;
+                _steps[i].Box = new Box(saidX + _wordsWide - RowWide + i * LinkStep, saidY + StepAt - StepHigh / 2, LinkWide, StepHigh);
+            }
             _count.Alpha = .75f + .25f * goes;
             _said.Alpha = Part(_since / ThereSeconds) * _count.Alpha;
 
@@ -300,9 +312,13 @@ namespace Game.BattleOverlay
             float wide = (_wide + 2 * (Beside + larger)) * size, high = (PlateHigh + 2 * larger) * size;
             _plate.Box = new Box(_place.MiddleX - wide / 2, y - high / 2, wide, high);
             _flame.Box = new Box(_plate.Box.X - GlowAside * size, _plate.Box.Y - GlowOver * size, wide + 2 * GlowAside * size, high + 2 * GlowOver * size);
+            // At the largest bonus the plate itself begins to glow, and more with every blow after that. It does not beat, for a light that beats is a flash.
+            _embers.On = _isMost && !isOver;
+            _embers.Alpha = Math.Min(1, .7f + .1f * (_arts - _slots - 1)) * calm * Part(_since / ThereSeconds);
+            _embers.Box = new Box(_plate.Box.X + 13, _plate.Box.Y + 17, _plate.Box.Width - 26, _plate.Box.Height - 28); // inside its metal, which has one width at every size
             Crystal(_leftCrystal, _plate.Box.X + (CrystalWide / 2 - CrystalOut) * size, size);
             Crystal(_rightCrystal, _plate.Box.Right - (CrystalWide / 2 - CrystalOut) * size, size);
-            Links(Across(words + _wordsWide - RowWide), y, size, Part((1 - goes) / Snaps));
+            Links(Across(words + _wordsWide - RowWide), y + (isOver ? 0 : LinksAt) * size, size, Part((1 - goes) / Snaps));
 
             _age += seconds;
             _left -= seconds;
