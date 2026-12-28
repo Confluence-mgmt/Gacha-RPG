@@ -515,8 +515,7 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
         using var buyer = await shop.BuyerAsync();
         var proof = await buyer.PayAsync("pull_1");
         await buyer.DeliverAsync(proof);
-        // Two were begun before anybody asked the money back. One is kept.
-        var (soon, kept) = (await buyer.StartAsync("pull_1"), await buyer.StartAsync("pull_11"));
+        var soon = await buyer.StartAsync("pull_1"); // before anybody asked the money back
         await RefundAsync(shop, proof, 100_000);
         Assert.Equal("0, 0, 5", await HasAsync(buyer));
         await ClosedAsync();
@@ -527,12 +526,10 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
         Assert.Equal(0, (await buyer.DeliverAsync(shop.Google.Sell("pull_1", soon, shop.Now))).Crystals);
         Assert.Equal((2L, "0, 0, 5"), (await CountAsync(buyer, "pulls"), await HasAsync(buyer)));
 
-        // Kept for an hour and longer: nothing is lost, its price pays the debt, and the rest stays with the player.
-        shop.Now += TimeSpan.FromMinutes(60);
-        var late = shop.Google.Sell("pull_11", kept, shop.Now);
-        Assert.Equal((PurchaseOutcome.Given, 50L, true), await buyer.DeliverAsync(late) is var receipt ? (receipt.Outcome, receipt.Crystals, receipt.Finish) : default);
+        // The price of that pull in crystals pays it.
+        var late = shop.Google.Sell("pull_11", null, shop.Now);
+        Assert.Equal(50, (await buyer.DeliverAsync(late)).Crystals);
         Assert.Equal((2L, "45, 0, 0"), (await CountAsync(buyer, "pulls"), await HasAsync(buyer)));
-        Assert.Equal("DirectPulls.Late", (await buyer.Player.Phone.MailAsync())[0].Reason);
 
         // Paid: open again. And that one back too brings no pull, only the debt.
         await OpenAsync();
@@ -550,6 +547,33 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
             }
         }
         async Task OpenAsync() => Assert.Null((await buyer.OfferAsync("pull_1")).Refused);
+    }
+
+    /// <summary>
+    /// A store of starts from before the debt is no way round: after the hour in which its window may be open, the price comes, and pays the debt. A
+    /// parent who says yes later than that is in time, and whoever owes nothing gets the pull however late the money is.
+    /// </summary>
+    [Theory]
+    [InlineData(59, false, true, true)]
+    [InlineData(60, false, true, false)]
+    [InlineData(60, false, false, true)]
+    [InlineData(71 * 60, true, true, true)]
+    [InlineData(72 * 60, true, true, false)]
+    public async Task AStartThatWasKept(int minutes, bool waits, bool owes, bool rolled)
+    {
+        await using var shop = await PurchaseServer.OwnAsync(_postgres);
+        using var buyer = await shop.BuyerAsync();
+        var first = await buyer.PayAsync("pull_1");
+        await buyer.DeliverAsync(first);
+        var kept = shop.Google.Sell("pull_11", await buyer.StartAsync("pull_11"), shop.Now, waits ? StoreState.Waits : StoreState.Paid);
+        var begun = shop.Now;
+        if (waits) await buyer.DeliverAsync(kept);
+        if (owes) await RefundAsync(shop, first, 100_000);
+        shop.Now = begun.AddMinutes(minutes);
+        shop.Google.Now(kept, one => one with { State = StoreState.Paid, PaidAt = shop.Now });
+        Assert.Equal((PurchaseOutcome.Given, rolled ? 0L : 50L, true), await buyer.DeliverAsync(kept) is var receipt ? (receipt.Outcome, receipt.Crystals, receipt.Finish) : default);
+        Assert.Equal((rolled ? 12L : 1L, rolled ? owes ? "0, 0, 5" : "0, 0, 0" : "45, 0, 0"), (await CountAsync(buyer, "pulls"), await HasAsync(buyer)));
+        Assert.Equal(rolled ? 0 : 1, (await buyer.Player.Phone.MailAsync()).Count(mail => mail.Reason == "DirectPulls.Late"));
     }
 
     /// <summary>Nobody is held up who owes nothing for a pull: with a debt from a pack, with one that was paid since, after a refund that was taken back, or when the crystals were there.</summary>

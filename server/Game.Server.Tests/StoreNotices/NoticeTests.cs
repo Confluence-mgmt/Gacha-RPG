@@ -307,14 +307,14 @@ public sealed class NoticeTests(PostgresFixture postgres)
         await shop.Fetch.RunOnceAsync(default);
         await shop.SettleAsync();
         await buyer.DeliverAsync(known, PurchaseStore.Google);
-        // Whoever was locked shows it in the row: xmax is the transaction that did it.
-        const string Locked = "SELECT string_agg((xmax <> 0)::text || ' ' || (player_id IS NOT NULL)::text, ', ' ORDER BY number) FROM store_notices";
+        // Whoever was locked or written anew shows it in the row: xmax is the transaction that locked it, and ctid is its place in the table.
+        const string Row = "SELECT ctid::text || ' ' || xmax::text FROM store_notices ORDER BY number LIMIT 1", Known = "SELECT string_agg((player_id IS NOT NULL)::text, ', ' ORDER BY number) FROM store_notices";
         await ExecuteAsync(shop.Shop.Server.Database, "CREATE TABLE copied AS SELECT * FROM store_notices; DELETE FROM store_notices; INSERT INTO store_notices OVERRIDING SYSTEM VALUE SELECT * FROM copied; UPDATE store_notices SET player_id = NULL; DROP TABLE copied");
         await ExecuteAsync(shop.Shop.Server.Database, "VACUUM FULL store_notices");
-        Assert.Equal("false false, false false", await ScalarAsync<string>(shop.Shop.Server.Database, Locked));
+        var before = await ScalarAsync<string>(shop.Shop.Server.Database, Row);
+        Assert.Equal("false, false", await ScalarAsync<string>(shop.Shop.Server.Database, Known));
         await shop.Notices.RunOnceAsync(default);
-        // The known one was, to write the player into it. The other one was not touched.
-        Assert.Equal("false false, true true", await ScalarAsync<string>(shop.Shop.Server.Database, Locked));
+        Assert.Equal(("false, true", before), (await ScalarAsync<string>(shop.Shop.Server.Database, Known), await ScalarAsync<string>(shop.Shop.Server.Database, Row)));
     }
 
     /// <summary>Without our id only the app can say whose it is. Until then nothing is given and nothing goes back.</summary>

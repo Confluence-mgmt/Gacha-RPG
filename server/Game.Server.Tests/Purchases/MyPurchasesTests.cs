@@ -141,6 +141,23 @@ public sealed class MyPurchasesTests : IClassFixture<PurchaseServer>
         }
     }
 
+    /// <summary>Support gives it although it was started for something else. It arrived, so its start is not told as "not paid" beside it.</summary>
+    [Fact]
+    public async Task WhatSupportGaveStandsOnce()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var id = await buyer.StartAsync("crystals_5");
+        var proof = _shop.Google.Sell("crystals_5", id, _shop.Now, StoreState.Waits);
+        await buyer.DeliverAsync(proof);
+        _shop.Google.Now(proof, one => one with { State = StoreState.Paid, Product = "crystals_13" });
+        await buyer.DeliverAsync(proof);
+        Assert.Equal(MyPurchaseState.Held, (await OneAsync(buyer)).State);
+        await using (var scope = _shop.Server.Services.CreateAsyncScope())
+            await _shop.Server.Services.GetRequiredService<Game.Server.Data.ChangeHandler>().RunForJobAsync("Test.Support", DateOnly.FromDateTime(_shop.Now.UtcDateTime), buyer.Id,
+                (change, request) => scope.ServiceProvider.GetRequiredService<PurchaseDesk>().BookAsync(change, null, request, _shop.Google.Of(proof), bySupport: true), default);
+        Assert.Equal((MyPurchaseState.Given, 26L), (await OneAsync(buyer)) is var one ? (one.State, one.Crystals) : default);
+    }
+
     /// <summary>Two were paid for one start: what still waits is told, also when the other one is held.</summary>
     [Fact]
     public async Task AnotherOneThatWaitsIsStillTold()

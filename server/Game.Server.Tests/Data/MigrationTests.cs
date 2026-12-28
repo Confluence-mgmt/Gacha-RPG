@@ -66,6 +66,28 @@ public sealed class MigrationTests(PostgresFixture postgres)
         await DoneAsync(database);
     }
 
+    /// <summary>Should Postgres stop the migration for a deadlock all the same, that is no fault of the file: it comes again.</summary>
+    [Fact]
+    public async Task ADeadlockIsTriedAgain()
+    {
+        var database = await RewoundAsync();
+        await using (var setup = await OpenAsync(database))
+            await DoAsync(setup, """
+                CREATE FUNCTION wants_more() RETURNS event_trigger LANGUAGE plpgsql AS $$ BEGIN LOCK TABLE purchase_closings IN ACCESS EXCLUSIVE MODE; END $$;
+                CREATE EVENT TRIGGER wants_more ON ddl_command_end WHEN TAG IN ('ALTER TABLE') EXECUTE FUNCTION wants_more()
+                """);
+        await using var player = await OpenAsync(database + ";Options=-c deadlock_timeout=60s"); // so that it is the migration that finds it
+        await DoAsync(player, "BEGIN; LOCK TABLE purchase_closings IN ROW EXCLUSIVE MODE");
+        await using var source = Database.OpenForMigrations(database + ";Options=-c lock_timeout=0"); // the environment can overrule
+        var log = new LogCatcher();
+        var migrating = Task.Run(() => Migrator.Run(source, log));
+        await Waits.UntilAsync(async () => await ScalarAsync<long>(database, "SELECT count(*) FROM pg_locks WHERE NOT granted AND relation = 'purchase_closings'::regclass") > 0, "the migration has the payments and waits");
+        await DoAsync(player, "SELECT count(*) FROM purchase_payments; COMMIT");
+        await migrating.WaitAsync(TimeSpan.FromSeconds(20));
+        Assert.Contains(log.Lines, line => line.Contains("deadlock", StringComparison.Ordinal));
+        await DoneAsync(database);
+    }
+
     /// <summary>For ever is no answer either: then it says which one, and nothing is changed.</summary>
     [Fact]
     public async Task ItEndsWithAWord()
