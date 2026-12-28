@@ -23,8 +23,19 @@ namespace Game.UiKit.Editor
             importer.filterMode = FilterMode.Bilinear;
             importer.maxTextureSize = 2048;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
+            if (!assetPath.Contains("/Art/Heroes/")) return;
+            // Large paintings without thin lines of a sign: packed as those before an ability (UnitTextures), or the forty of them would make the app 100 MB larger and not 11.
+            foreach (var phone in new[] { "iPhone", "Android" })
+            {
+                var settings = importer.GetPlatformTextureSettings(phone);
+                settings.overridden = true;
+                settings.maxTextureSize = 2048;
+                settings.format = TextureImporterFormat.ASTC_6x6;
+                settings.compressionQuality = 100;
+                importer.SetPlatformTextureSettings(settings);
+            }
         }
 
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
     }
 }

@@ -50,6 +50,8 @@ screen.Change("Quests", e => e.State = State.Loading);
 - **A picture that words stand on**: `art` with form `plate` and a line under `slice`. It gets taller with its list for larger words. Any other picture keeps its shape.
 - **Shapes of the elements**: a thing whose `tint` is `element_...` (`item-card`, or `art` with an `icon_`) gets the badge of the element in a corner when the
   player wants it. Any other picture in such a color is red in `client/Dotnet/Tests/ShapeTests` until its badge or its reason is there.
+- **Contrast without Unity**: `ReadableWords.Of(pieces, look, pushed up)` in `Tests/Logic` says how well each word stands out in its weakest row: on its outline, its
+  plate or the brightest backdrop, and under what lies over it. `EveryWordOnAutoIsReadable` asks it at every place of a list. A fade over words needs it.
 - **On a phone**: a development build, Art Lab on Home, then Parts. A build for players has none of it (`ArtLab/`).
 - **New picture or part**: pictures are drawn by `node Preview~/preview.mjs pictures`, parts are built in `Logic/Parts.cs`. A new part
   needs a line in `gallery.json`, or `GalleryTests` goes red.

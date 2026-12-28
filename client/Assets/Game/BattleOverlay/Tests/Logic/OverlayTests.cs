@@ -15,6 +15,16 @@ namespace Game.BattleOverlay.Tests
     /// <summary>What the overlay shows of a real fight, and that it changes nothing in it.</summary>
     public sealed class OverlayTests
     {
+        /// <summary>T-215: the layout has a sample face in each place, and no hero wears that of a place.</summary>
+        [Test]
+        public void EveryHeroIsItself()
+        {
+            var desk = new Desk(Fights.Start(3));
+            for (var i = 0; i < desk.Overlay.Mine.Count; i++)
+                Assert.AreEqual(Game.Menu.Things.Face(desk.Overlay.Mine[i].Id), desk.Overlay.Sheet.Groups.Single(g => g.Id == "Card " + (i + 1))["/Face"].Picture);
+            Assert.IsTrue(desk.Overlay.Mine.Any(f => Game.Menu.HeroArt.Painted.Contains(f.Id)), "nobody whom we know fights here");
+        }
+
         [Test]
         public void HoldPausesSoloOnly()
         {
@@ -816,7 +826,7 @@ namespace Game.BattleOverlay.Tests
                         var id = "Row " + (row + 1);
                         Assert.AreEqual(sums[order[row], (int)what].ToString("#,0"), parts[id + "/Bar"].Text2);
                         Assert.AreEqual(desk.Words.NameOf(desk.Overlay.Mine[order[row]].Id), parts[id + "/Bar"].Text);
-                        Assert.AreEqual("face" + (order[row] == 0 ? "" : "" + (order[row] + 1)), parts[id + "/Face"].Art);
+                        Assert.AreEqual(Game.Menu.Things.Face(desk.Overlay.Mine[order[row]].Id), parts[id + "/Face"].Art, "the hero of this row");
                         Assert.AreEqual(desk.Overlay.Mine[order[row]].Unit.Config.Element.ToString().ToLowerInvariant(), parts[id + "/Element"].Icon);
                     }
                     Assert.AreEqual(1f, parts["Row 1/Bar"].Value, what + ": the best one is full");
