@@ -61,6 +61,8 @@ namespace Game.Effects
         private readonly double[] _turns = new double[LightGate.Places * Grounds * Turns]; // the last ones first
         private readonly (int At, float There, float Hot)[] _on = new (int, float, float)[LightGate.Places];
         private readonly float[] _seen = new float[LightGate.Places]; // how much fire a player would see there
+        private readonly float[] _ghost = new float[LightGate.Places], _ghostWas = new float[LightGate.Places];
+        private readonly int[] _shape = new int[LightGate.Places], _shapeWas = new int[LightGate.Places];
         private readonly int[] _rank = new int[LightGate.Places]; // 0: none of the first ones
         private readonly float[] _corners = new float[8]; // of one piece: the shares of its rims, and of the rest
         private int _found, _count, _end;
@@ -82,6 +84,8 @@ namespace Game.Effects
             Array.Clear(_lightWas, 0, _lightWas.Length);
             Fill(_share, 1);
             Array.Clear(_coverWas, 0, _coverWas.Length);
+            Array.Clear(_shapeWas, 0, _shapeWas.Length);
+            Array.Clear(_ghostWas, 0, _ghostWas.Length);
             _counted.Clear();
             (Shown, IsShown) = (1, true);
             (_coreAt, _usedUntil, _newUntil, _shareWas) = (double.NegativeInfinity, double.NegativeInfinity, double.NegativeInfinity, 1);
@@ -221,6 +225,7 @@ namespace Game.Effects
         /// <summary>All of it is there: from here on the map says which share of it may be shown.</summary>
         public void Solve(bool isCalm)
         {
+            TurnWithTheOthers();
             _counted.Keep();
             _real.Keep();
             // From the picture before a little more, so that a fire is no other one in each picture. When a great one begins it is all, to begin with.
@@ -317,11 +322,29 @@ namespace Game.Effects
             }
         }
 
-        /// <summary>Something else got darker or brighter here, on every ground.</summary>
-        public void Turned(in LightBox box)
+        /// <summary>An enemy with the soft dark round him, who is all dark himself when he is struck. Where that comes or goes in a deep dark, also because the camera moves, a place turns.</summary>
+        public void Shape(in LightBox box, bool isStruck)
         {
             for (var i = 0; i < LightGate.Places; i++)
-                for (var g = 0; g < Grounds && IsIn(box, i); g++) Turn(((i * Grounds) + g) * Turns);
+                if (IsIn(box, i)) _shape[i] += isStruck ? 2 : 1;
+        }
+
+        /// <summary>An after-image of whoever leaps: it is light, and comes and goes with him.</summary>
+        public void Ghost(in LightBox box, float light)
+        {
+            for (var i = 0; i < LightGate.Places; i++)
+                if (IsIn(box, i)) _ghost[i] += light;
+        }
+
+        private void TurnWithTheOthers()
+        {
+            for (var i = 0; i < LightGate.Places; i++)
+            {
+                var isTurn = _shape[i] != _shapeWas[i] || Math.Abs(_ghost[i] - _ghostWas[i]) > Step;
+                for (var g = 0; g < Grounds && _isDark && isTurn; g++) Turn(((i * Grounds) + g) * Turns);
+                if (isTurn) (_shapeWas[i], _ghostWas[i]) = (_shape[i], _ghost[i]);
+                (_shape[i], _ghost[i]) = (0, 0);
+            }
         }
 
         /// <param name="first">Of the turns of one eye.</param>

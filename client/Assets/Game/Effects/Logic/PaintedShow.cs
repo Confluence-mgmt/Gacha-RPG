@@ -37,10 +37,14 @@ namespace Game.Effects
         private readonly PaintedBook _book;
         private readonly PaintedLimit _limit = new PaintedLimit(MostPieces);
         private readonly Wanted[] _wanted = new Wanted[MostPieces];
+        /// <summary>The soft dark round an enemy in the dark of a sheet (StruckShow in Impact) covers so much of his box.</summary>
+        private const float Shadow = 1.05f;
+
+        /// <summary>In a dark like this the turns of all else count too. The dark of a Skill is a thin one.</summary>
+        private const float Deep = .5f;
         private const float DarkGoesIn = .4f;
         private readonly EffectLine?[] _core;
         private readonly float[] _quarters = new float[4]; // of a piece: how much more of the picture is there than in the middle of it
-        private readonly bool[] _wasDark; // whoever is struck is a dark shape for a moment
         private double _darkAt = double.NegativeInfinity;
         private int _count, _between, _pictures, _plays;
         private EffectSheet _under = null!, _over = null!;
@@ -56,7 +60,6 @@ namespace Game.Effects
         {
             (_fight, _motion, _bodies, _book) = (fight, motion, bodies, book);
             _core = new EffectLine?[fight.Figures.Count];
-            _wasDark = new bool[fight.Figures.Count];
         }
 
         /// <summary>
@@ -101,11 +104,17 @@ namespace Game.Effects
             for (var i = 0; i < _core.Length; i++)
                 if (_fight.Figures[i] is { IsGiant: true } figure && figure.Unit.Present && _fight.PlaceSeen(layout, figure) is var place) _limit.Boss(LightBox.Around(place.X, place.FeetY - (place.Height / 2), place.Width, place.Height));
             for (var i = 0; i < _core.Length; i++)
+                if (_fight.Figures[i] is { IsEnemy: true } foe && foe.Unit.Present && _fight.PlaceSeen(layout, foe) is var at)
+                    _limit.Shape(LightBox.Around(at.X, at.FeetY - (at.Height / 2), at.Width * Shadow, at.Height * Shadow), foe.IsDark);
+            for (var i = 0; i < _core.Length; i++)
             {
-                if (_fight.Figures[i].IsDark == _wasDark[i]) continue;
-                _wasDark[i] = !_wasDark[i];
-                var at = _fight.PlaceSeen(layout, _fight.Figures[i]);
-                _limit.Turned(LightBox.Around(at.X, at.FeetY - (at.Height / 2), at.Width, at.Height));
+                if (_bodies.Of(i) is not { Picture: { } } shot) continue;
+                var his = _fight.PlaceSeen(layout, _fight.Figures[i]);
+                for (var k = 1; k <= shot.Ghosts; k++)
+                {
+                    var (x, y, alpha) = shot.Ghost(k, 1);
+                    _limit.Ghost(LightBox.Around(x, y - (his.Height / 2), his.Width, his.Height), BodyLight.OfGhost(alpha));
+                }
             }
             _plays = 0;
             for (var i = 0; i < _core.Length; i++) _plays += (_motion.Leaving(i) != null ? 1 : 0) + (_motion.Of(i) != null ? 1 : 0);
@@ -127,7 +136,7 @@ namespace Game.Effects
             for (var i = 0; i < _core.Length; i++)
                 if (_motion.Of(i) is { } play)
                     foreach (var line in play.Sheet.Dark)
-                        if (play.Shows(line, out _)) _darkAt = now;
+                        if (line.Much > Deep && play.Shows(line, out _)) _darkAt = now;
             if (_darkAt > now - DarkGoesIn) _limit.Dark(_darkAt < now);
         }
 
