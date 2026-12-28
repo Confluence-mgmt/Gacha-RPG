@@ -11,6 +11,17 @@
     "changed_by_a_person": "nothing",
     "stand_ins": "all of them"
   },
+  "menu_sounds": {
+    "where": "client/Assets/Game/Sound/Logic/CueSounds.cs",
+    "what": "wood, plucked tongues of metal, breath and rope: tap, back, open, page, refused, claim, coin, chests, counting, growing, healing, strengthening, defeat, the warning of a boss (T-197)",
+    "tool": "sums of sine waves and filtered noise, plain C# (Synth.cs)",
+    "model": "none for the sounds. The code was written by a coding agent (Claude) for ticket T-197",
+    "prompt": "none",
+    "date": "2026-12-28",
+    "licence": "ours",
+    "changed_by_a_person": "nothing",
+    "stand_ins": "all of them, and off in the app since ruling R112: CueFiles.StandInsAreOn"
+  },
   "pictures": {
     "where": "client/Assets/Game/Impact/Logic/Painter.cs",
     "what": "sparks, a burst, lights, a band, shards, and a person with a bell staff in three layers for every cut-in",

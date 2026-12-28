@@ -270,6 +270,25 @@ namespace Game.Results.Tests
             Assert.IsFalse(_menu.Desk.Page is AfterPage, "it is told once");
         }
 
+        /// <summary>The sum is heard while it runs up, and then no more.</summary>
+        [Test]
+        public void TheSumIsHeard()
+        {
+            _menu.Start();
+            var (before, heard) = (Cues.Listener, new List<Cue>());
+            Cues.Listener = heard.Add;
+            try
+            {
+                _menu.Desk.Go(new SumPage(new ByItselfRun(Guid.NewGuid(), Easy, new long[0], false, 0, 1, new Unlock[0])));
+                _menu.Pass(SumPage.RunMs + 1000);
+                CollectionAssert.Contains(heard, Cue.Count);
+                heard.Clear();
+                _menu.Pass(1000);
+                Assert.IsEmpty(heard);
+            }
+            finally { Cues.Listener = before; }
+        }
+
         /// <summary>A box that is full already gets no fights that nobody looks at.</summary>
         [Test]
         public void NotWithAFullBox()
@@ -566,6 +585,26 @@ namespace Game.Results.Tests
             Tap(MenuFrame.Main);
             Assert.IsNull(StopSign.Of(QuestFight.Now!.Token, PaperMenu.Words));
             Assert.IsNull(StopSign.Of(null, PaperMenu.Words));
+        }
+
+        /// <summary>One of many has a page of its own right after it: the fight asks nobody early and shows nothing, and the page asks once.</summary>
+        [Test]
+        public void NoLootInTheFight()
+        {
+            var (server, given) = (QuickAnswer.Server, 0);
+            QuickAnswer.Server = () => _menu.Connection;
+            try
+            {
+                Prepare(Easy);
+                Keep(3);
+                _menu.Desk.End();
+                ResultCalls.Play(PaperMenu.Config, _order!, (order, fight, tally, phase) => AfterTheFight.Ended(order, fight, tally, phase, _ => given++));
+                Assert.AreEqual((0, 0), (given, _calls.Finished.Count));
+                _menu.ComeBack();
+                Assert.AreEqual("Battle 1 of 3", _menu.Part("Head").Text);
+                Assert.AreEqual((0, 1), (given, _calls.Finished.Count));
+            }
+            finally { QuickAnswer.Server = server; }
         }
 
         /// <summary>Between two fights what this one brought, at the end everything together, and it is what the server gave.</summary>

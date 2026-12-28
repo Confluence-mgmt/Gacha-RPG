@@ -185,6 +185,50 @@ namespace Game.Results.Tests
             Assert.AreEqual("800", _menu.Part("Gold").Text);
         }
 
+        /// <summary>
+        /// The whole way, as in the app: the overlay of the fight tells the end, the server answers, and the counters of that very overlay show it. Only the line that joins the two needs Unity, so it is
+        /// read here.
+        /// </summary>
+        [Test]
+        public void TheOverlayOfTheFightCountsIt()
+        {
+            StringAssert.Contains("BattleOverlayFeature.Ended = AfterTheFight.Ended;", File.ReadAllText(Path.Combine(PaperMenu.Repo, "client/Assets/Game/Results/ResultsFeature.cs")));
+            StringAssert.Contains("QuickAnswer.Server = () => GameNet.Server;", File.ReadAllText(Path.Combine(PaperMenu.Repo, "client/Assets/Game/Results/ResultsFeature.cs")));
+            Begin(Easy);
+            QuickAnswer.Server = () => _menu.Connection;
+            var words = new FightWords(PaperMenu.Words, PaperMenu.Config);
+            var layout = ScreenLayout.Parse(File.ReadAllText(Path.Combine(PaperMenu.Repo, "client/Assets/Game/BattleOverlay/Resources/BattleOverlay/fight.layout.json")), words.Say);
+            var fight = _order!.Start(PaperMenu.Config);
+            var overlay = new Overlay(fight, words, layout, _menu.Look, (t, _) => t.Length * 20, "Easy");
+            var glass = PaperMenu.Glasses[0].Glass;
+            overlay.Fit(glass, new FieldLayout(glass.Width, glass.Height, glass.Below, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli));
+            fight.SkipMoment();
+            for (var i = 0; i < 100_000 && !fight.IsOver; i++) fight.Pass(.1f);
+            for (var i = 0; i < 60 && overlay.End.Phase != EndPhase.Standing; i++) overlay.Draw(1f / 30);
+            Assert.AreEqual((Game.Sim.BattleOutcome.Victory, EndPhase.Standing), (fight.State.Outcome, overlay.End.Phase));
+            Assert.IsTrue(AfterTheFight.Ended(_order, overlay, EndPhase.Standing));
+            Assert.IsTrue(overlay.IsLootShown);
+            for (var i = 0; i < 75; i++) overlay.Draw(1f / 30);
+            Assert.AreEqual("800", overlay.Sheet.Groups.Single(g => g.Id == "Loot/Gold")["/Number"].Text);
+            _menu.Desk.End();
+        }
+
+        /// <summary>What the game sold for him came as gold: no chest for it, and its gold is counted. What went to the mail is not his yet.</summary>
+        [Test]
+        public void SoldCopiesAreGoldAndTheMailIsNot()
+        {
+            var given = new System.Collections.Generic.List<LootGiven>();
+            _calls.Also = reply =>
+            {
+                reply.Sold = new AutoSold { Items = new[] { new AutoSoldLine { Item = "eq_yoke_hammer", Stars = 3, Count = 1 } }, Gold = 1500 };
+                reply.Received.Lines = reply.Received.Lines.Append(new ReceivedLine { As = ReceivedAs.GoodsInMail, Id = "gold", Count = 70_000, MailId = 12 }).ToArray();
+            };
+            Begin(Easy);
+            QuickAnswer.Server = () => _menu.Connection;
+            Play(given.Add);
+            Assert.AreEqual((2, 800L + 1500), (given.Single().Chests, given.Single().Gold), "two piles, and the gold for the hammer");
+        }
+
         /// <summary>No line after the last blow, a defeat, or a server that comes to another end: the fight shows nothing at all, and the page asks as it always did.</summary>
         [Test]
         public void NothingIsShownThatTheServerHasNotGiven([Values("differs", "refuses", "nobody")] string what)
@@ -714,6 +758,28 @@ namespace Game.Results.Tests
             StringAssert.StartsWith("Rank up", notes[0]);
             Assert.AreEqual("Copies sold for you: 2. Gold for them: 1,500.", notes[3]);
             Assert.AreEqual(121, _menu.Desk.Player.Daily.Energy.Points);
+        }
+
+        /// <summary>The numbers are heard while they run, and the new rank once: when the bar begins anew, or with the tap that ends it all.</summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ANewRankIsHeard(bool taps)
+        {
+            var (before, heard) = (Cues.Listener, new System.Collections.Generic.List<Cue>());
+            Cues.Listener = heard.Add;
+            try
+            {
+                _calls.Also = reply => reply.Rank!.After = new RankProgress { Rank = 43, Xp = 100, Need = 9000 };
+                Fight(Easy);
+                if (taps) Tap(EndPage.Anywhere);
+                else _menu.Pass(ResultPage.RunMs);
+                CollectionAssert.Contains(heard, Cue.Count);
+                Assert.AreEqual(1, heard.Count(c => c == Cue.LevelUp));
+                heard.Clear();
+                _menu.Pass(1000);
+                Assert.IsEmpty(heard);
+            }
+            finally { Cues.Listener = before; }
         }
 
         /// <summary>Nothing dropped: no empty chest falls. Very much dropped: the same things together, so that all find room.</summary>

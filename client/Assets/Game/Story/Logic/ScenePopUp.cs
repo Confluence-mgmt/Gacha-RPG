@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.App;
 using Game.Menu;
 using Game.Strings;
 using Game.UiKit;
@@ -43,6 +44,8 @@ namespace Game.Story
         {
             foreach (var (scene, line) in _lines) _ = PartsOf(desk.Words, desk.Config, scene, line).Count();
         }
+
+        public override Track? Music => Track.StoryCalm;
 
         public override IEnumerable<Element> Parts() => PartsOf(Desk.Words, Desk.Config, _lines[_at].Scene, _lines[_at].Line);
 
