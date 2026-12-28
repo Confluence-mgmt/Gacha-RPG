@@ -169,7 +169,7 @@ public sealed class AppleProofTests(PostgresFixture postgres) : IAsyncLifetime
         }
         Assert.Null((await NowAsync("appAccountToken", null)).PurchaseId);
         foreach (var odd in new JsonNode[] { "", "bob", 7, "{" + id + "}" })
-            if (odd.ToJsonString() != "\"\"") Assert.Equal(Guid.Empty, (await NowAsync("appAccountToken", odd)).PurchaseId);
+            Assert.Equal(Guid.Empty, (await NowAsync("appAccountToken", odd)).PurchaseId);
         Assert.Equal(id, (await NowAsync("appAccountToken", id.ToString().ToUpperInvariant())).PurchaseId);
         // Restored, renewed or shared: nobody paid for it here.
         Assert.Equal(StoreState.Over, (await NowAsync("originalTransactionId", "1000000000000001")).State);
