@@ -129,7 +129,7 @@ namespace Game.Motion.Tests
             {
                 var fight = Scene.Make(enemy: Boss, rules: Quick);
                 var (scene, show) = Of(fight);
-                int warned = -1, given = 0, hit = -1, broken = -1, blows = 0;
+                int warned = -1, given = 0, hit = -1, broken = -1, blows = 0, blow = 0;
                 fight.Ticked += () =>
                 {
                     for (var i = 0; i < fight.Events.Count; i++)
@@ -137,6 +137,7 @@ namespace Game.Motion.Tests
                         var what = fight.Events[i];
                         if (what.Type == BattleEventType.BossWarning && warned < 0) (warned, given) = (fight.State.Tick, (int)what.Amount);
                         if (what.Type == BattleEventType.Hit && what.Source == Scene.Enemy && warned > 0 && hit < 0 && fight.State.Tick >= warned + given) hit = fight.State.Tick;
+                        if (what.Type == BattleEventType.Hit && what.Target == Scene.Enemy) blow = fight.State.Tick;
                         if (what.Type == BattleEventType.Hit && what.Target == Scene.Enemy && warned > 0 && hit < 0) blows++;
                     }
                 };
@@ -165,7 +166,7 @@ namespace Game.Motion.Tests
                     if (hit < 0) Assert.AreEqual(EnemyDrawing.Windup, shot.Drawing, $"{now - warned} ticks after the warning");
                     else Assert.AreEqual(EnemyDrawing.Punch, shot.Drawing, "with the hit");
                     // The fist is in the upper left corner of the drawing, 742 x 762.
-                    if (hit < 0 && now > warned + 8)
+                    if (hit < 0 && now > warned + 8 && now > blow + 20) // a blow jolts him for a moment
                     {
                         var corner = 762 * Math.Sin(-shot.Rot * Math.PI / 180);
                         Assert.Greater(fight.Place(layout, fight.Figures[Scene.Enemy]).X + shot.X - 371 - corner, -8, "his fist is on the glass");
@@ -249,24 +250,40 @@ namespace Game.Motion.Tests
             var unit = Scene.With(whole.Setup.Players[0].Unit, ActionSlot.Skill, a => a with { DurationTicks = 10, Hits = a.Hits.Take(1).Select(h => h with { AtTick = 2, Effects = new[] { Scene.Ailment(StatusKind.Faint, EffectTarget.HitTarget, 45) } }).ToArray() });
             var fight = new Fight(whole.Rules, whole.Setup with { Players = new[] { whole.Setup.Players[0] with { Unit = unit } } }, 1, new[] { "u01", "en_x" }, new[] { 1, 2 });
             fight.SkipMoment();
+            fight.Clock.NextSpeed(); // one tick in each picture
             var (scene, show) = Of(fight);
-            var (figure, kneels, rises, held, struckDown) = (fight.Figures[Scene.Enemy], 0, 0, 0, 0);
-            var was = EnemyDrawing.Stand;
-            for (var i = 0; i < 60 * 40; i++)
+            show.ReducedShake = true; // the jolt of the blow is another matter
+            var figure = fight.Figures[Scene.Enemy];
+            var (kneels, rises, held, down, frozen, stopped, strikes) = (0, 0, 0, 0, 0, 0, 0);
+            var (was, most) = (EnemyDrawing.Stand, float.MinValue);
+            for (var i = 0; i < 60 * 30; i++)
             {
-                // As soon as his own fist is down.
-                if (was == EnemyDrawing.Punch) scene.Tap(InputAction.Skill);
+                // In turn: stunned in the picture after his fist came down, when his own hit-stop holds him there, and stunned while he holds the blow. It takes him two ticks.
+                var action = figure.Unit.Action;
+                var ticks = action.Phase == ActionPhase.Performing ? fight.State.Tick - action.StartTick : -1;
+                if (ticks == 1) strikes++;
+                var isFrozen = strikes % 2 == 0;
+                if (ticks == (isFrozen ? 12 : 15)) scene.Tap(InputAction.Skill);
+                if (isFrozen && ticks == 13) stopped = 8;
                 fight.Pass(Picture);
-                var now = show.Of(Scene.Enemy)!.Value.Drawing;
-                if (figure.IsHelpless && held == 0 && was == EnemyDrawing.Punch) struckDown++;
+                figure.Late = stopped-- > 0 ? figure.Late + 1 : 0;
+                var shot = show.Of(Scene.Enemy)!.Value;
+                var now = shot.Drawing;
+                if (figure.IsHelpless && held == 0 && now == EnemyDrawing.Punch) frozen++;
+                if (figure.IsHelpless && held == 0 && was == EnemyDrawing.Punch) down++;
                 held = figure.IsHelpless ? held + 1 : 0;
-                if (held > 14) Assert.AreEqual(EnemyDrawing.Knee, now);
+                if (held > (isFrozen ? 16 : 7)) Assert.AreEqual(EnemyDrawing.Knee, now);
+                // The blow that stuns him has him lean back by .02 of the field, 22 units. His lunge is 140.
+                most = now == EnemyDrawing.Punch ? Math.Max(most, shot.X) : float.MinValue;
+                if (now == EnemyDrawing.Punch) Assert.Greater(shot.X, most - 25, "while his fist is to be seen he does not draw it back");
                 if (now == EnemyDrawing.Knee && was != now) kneels++;
                 if (now == EnemyDrawing.Stand && was != now && kneels > 0) rises++;
                 was = now;
             }
-            Assert.Greater(struckDown, 0, "while his fist was down");
-            Assert.Greater(kneels, 2);
+            TestContext.Out.WriteLine($"{strikes} strikes, stunned with the fist down {down}, held there by a hit-stop {frozen}, {kneels} times on his knee");
+            Assert.Greater(frozen, 0);
+            Assert.Greater(down, frozen);
+            Assert.Greater(kneels, 3);
             Assert.Greater(rises, 0);
         }
 
@@ -299,6 +316,47 @@ namespace Game.Motion.Tests
         }
 
 #if !UNITY_5_3_OR_NEWER // whole fights with the real hit-stops
+        /// <summary>
+        /// He winds up aside from the edge of the glass, and goes there in steps that an eye can follow: also when he winds up again before he is back, and when somebody strikes him while he
+        /// warns. Every boss there is, in the hardest of his stages, and one raid in which he once jumped 400 units in one picture.
+        /// </summary>
+        [Test]
+        public void NeverJumpsAside()
+        {
+            // Of "dawn_herald_l70" the name without its last word: one stage for each figure, the last there is.
+            var chosen = Real.Config.Tables.StageTable.All.SelectMany(st => st.Waves.SelectMany(w => w.Enemies).Where(e => e.Boss != null).Select(e => (st.Id, Boss: e.Boss!.Substring(0, e.Boss.LastIndexOf('_')))))
+                .GroupBy(x => x.Boss).Select(g => (Stage: g.Last().Id, Seed: 3ul)).Append((Stage: "raid_dawn_herald_5", Seed: 61ul)).ToArray();
+            Assert.Greater(chosen.Length, 5, "every boss there is");
+            var steps = new List<(float Size, string Where)>();
+            foreach (var (stage, seed) in chosen)
+            {
+                var fight = new FightOrder(stage, FightOrder.Test(Real.Config, seed).Party, seed).Start(Real.Config);
+                fight.SkipMoment();
+                var show = new MotionShow(fight, Real.Config, id => id == "u01" ? Scene.Sheets : null, _ => { });
+                var layout = new FieldLayout(1080, 1920, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli);
+                var enemies = new EnemyShow(fight, show, id => fight.Figures.Any(f => f.Id == id && f.IsGiant) ? Parts : null);
+                enemies.Fit(layout);
+                var tap = Attacks.Tapping(fight);
+                var was = new float[fight.Figures.Count];
+                for (var picture = 0; picture < 60 * 90 && !fight.IsOver; picture++)
+                {
+                    tap();
+                    fight.Pass(Scene.Picture);
+                    foreach (var boss in fight.Figures.Where(f => f.IsGiant && f.Unit.Present))
+                    {
+                        enemies.Of(boss.Unit.Index);
+                        steps.Add((Math.Abs(boss.Drawn - was[boss.Unit.Index]), $"{stage}, seed {seed}, tick {fight.State.Tick}: {was[boss.Unit.Index]:0} to {boss.Drawn:0}"));
+                        was[boss.Unit.Index] = boss.Drawn;
+                    }
+                }
+                enemies.Stop();
+            }
+            var largest = steps.OrderByDescending(x => x.Size).Take(4).ToArray();
+            TestContext.Out.WriteLine($"{chosen.Length} fights, {steps.Count} pictures, {steps.Count(x => x.Size > 120)} steps over 120; largest {string.Join(" | ", largest.Select(x => x.Where))}");
+            Assert.Greater(steps.Count(x => x.Size > 5), 200, "he does go aside here");
+            Assert.LessOrEqual(largest[0].Size, 100, largest[0].Where);
+        }
+
         /// <summary>
         /// The shipped boss against the shipped party, with the hit-stops and pushes of Impact, wherever they press him. His fist is down with the damage, his blow goes towards whom he strikes
         /// and never away, and from the raised fist to the one that is down all of it is on the glass, as far as there is room for both.

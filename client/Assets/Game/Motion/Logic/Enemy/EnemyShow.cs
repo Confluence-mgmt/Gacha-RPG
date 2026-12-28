@@ -11,6 +11,9 @@ namespace Game.Motion
     /// </summary>
     public sealed class EnemyShow
     {
+        /// <summary>So many seconds he takes to his place aside, where an edge of the glass is near, for so many units. A longer way takes longer, or he would jump.</summary>
+        private const float GoesAside = .14f, AsideInOne = 250;
+
         /// <summary>He strikes so many ticks before the hit, and holds it so long: "punch" at .50 and the hit at .55, back at .98.</summary>
         private const float StrikesBefore = 1.5f, HoldsStrike = 13, LeastStrike = 5;
 
@@ -194,10 +197,12 @@ namespace Game.Motion
 
             seat.Warns = warns || (isGreat && strike == EnemyDrawing.Windup);
             seat.WarnAge = seat.Warns ? seat.WarnAge + passed : Math.Max(0, Math.Min(2, seat.WarnAge) - (passed * 14));
-            (seat.Winds, seat.Strikes) = (seat.Warns || strike == EnemyDrawing.Windup, strike == EnemyDrawing.Punch);
+            // Stunned in the middle of it his fist is still to be seen for a moment: as long as it is he does not draw back.
+            var isForth = strike == EnemyDrawing.Punch || (strike == EnemyDrawing.Stand && seat.Shown == EnemyDrawing.Punch);
+            (seat.Winds, seat.Strikes) = (seat.Warns || strike == EnemyDrawing.Windup, isForth);
             // He leans into it by degrees, whatever drawing it is.
             seat.Back = Towards(seat.Back, strike == EnemyDrawing.Windup || seat.Warns ? 1 : 0, passed / .14f);
-            seat.Forth = Towards(seat.Forth, strike == EnemyDrawing.Punch ? 1 : 0, passed / (strike == EnemyDrawing.Punch ? .06f : .3f));
+            seat.Forth = Towards(seat.Forth, isForth ? 1 : 0, passed / (isForth ? .06f : .3f));
             seat.Slump = Towards(seat.Slump, unit.Alive ? 0 : 1, passed / .7f);
             seat.Walks = Towards(seat.Walks, figure.Pose == Pose.Move ? 1 : 0, passed / .15f);
 
@@ -247,15 +252,24 @@ namespace Game.Motion
             var push = ReducedShake ? 0 : seat.Push * (float)Math.Exp(-seat.PushAge * (seat.Push > .06f ? 5 : 9));
             var deep = Math.Min(1, seat.WarnAge / 2);
             var walk = seconds * TreadsASecond * Math.PI;
-            var x = (seat.X + (WarnX * Smooth(seat.Back) * (1 - seat.Forth)) + (StrikeX * Smooth(seat.Forth)) - (push * (1 + (.35f * (float)Math.Sin(seat.PushAge * 48))))) * BodyShow.Width;
+            // What he does himself, and then the jolt of a blow, which the way aside does not follow.
+            var x = (seat.X + (WarnX * Smooth(seat.Back) * (1 - seat.Forth)) + (StrikeX * Smooth(seat.Forth))) * BodyShow.Width;
+            var rot = seat.Rot + (WarnRot * Smooth(seat.Back) * (1 - seat.Forth)) + (WarnDeeper * deep) + (StrikeRot * Smooth(seat.Forth));
+            // Where he winds up he strikes from: only afterwards he goes back to his place, or his blow would lead him away from whom he strikes.
+            // He may wind up again before he is back: he goes on from where he is. It is reckoned from the raised fist alone, for in a warning he strikes other blows too.
+            if (seat.Winds)
+            {
+                var there = OntoTheGlass(seat, (seat.X + WarnX) * BodyShow.Width, seat.Rot + WarnRot + (WarnDeeper * deep));
+                if (!seat.WasWinding) (seat.OntoFrom, seat.OntoAge, seat.OntoFor) = (seat.Onto, 0, GoesAside * Math.Max(1, Math.Abs(there - seat.Onto) / AsideInOne));
+                seat.OntoAge += passed;
+                seat.Onto = seat.OntoFrom + ((there - seat.OntoFrom) * Smooth(seat.OntoAge / seat.OntoFor));
+            }
+            else if (!seat.Strikes) seat.Onto *= (float)Math.Exp(-passed * 9);
+            seat.WasWinding = seat.Winds;
+            x += seat.Onto - (push * (1 + (.35f * (float)Math.Sin(seat.PushAge * 48))) * BodyShow.Width);
+            rot += (Tread * seat.Walks * (float)Math.Sin(walk)) + (5 * Smooth(seat.Slump)) - (push * 1.6f * 57.29578f);
             if (seat.Shown == EnemyDrawing.Hurt) x += .035f * BodyShow.Width;
             if (seat.Warns && !ReducedShake) x += 2 * deep * deep * (float)Math.Sin(seconds * 53);
-            var rot = seat.Rot + (WarnRot * Smooth(seat.Back) * (1 - seat.Forth)) + (WarnDeeper * deep) + (StrikeRot * Smooth(seat.Forth)) - (push * 1.6f * 57.29578f)
-                + (Tread * seat.Walks * (float)Math.Sin(walk)) + (5 * Smooth(seat.Slump));
-            // Where he winds up he strikes from: only afterwards he goes back to his place, or his blow would lead him away from whom he strikes.
-            if (seat.Winds) seat.Onto = OntoTheGlass(seat, x, rot) * Smooth(seat.Back);
-            else if (!seat.Strikes) seat.Onto *= (float)Math.Exp(-passed * 9);
-            x += seat.Onto;
             // He breathes, a new drawing comes a little stretched, and what sinks gets broader.
             var tall = (.006f * (float)Math.Sin(seconds * 2.1)) + (.03f * (float)Math.Exp(-seat.ShownFor * 16)) - seat.Sink - (.09f * Smooth(seat.Slump));
             return new EnemyShot(seat.Shown, x, TreadHigh * seat.Walks * (float)Math.Abs(Math.Sin(walk)), rot, 1 - tall, 1 + tall, LowerBy(seat));
@@ -265,6 +279,7 @@ namespace Game.Motion
         /// The fist he raises is the warning. Heroes press him to the edge of the glass, and there it would be cut off: he winds up so far to the right that it is seen. And when the blow that
         /// follows would lead his fist beyond the other edge, he winds up further to the left.
         /// </summary>
+        /// <param name="x">Of the raised fist, without any way aside.</param>
         private float OntoTheGlass(Seat seat, float x, float rot)
         {
             if (_layout == null) return 0;
@@ -335,10 +350,10 @@ namespace Game.Motion
             public double Time, ActTime;
             public EnemyDrawing Shown { get; private set; }
             public float ShownFor = 9, ReelsAge, Push, PushAge, Rot, X, Sink, Back, Forth, Slump, Walks, WarnAge;
-            public bool IsReeling, Warns, Winds, Strikes;
+            public bool IsReeling, Warns, Winds, WasWinding, Strikes;
 
             /// <summary>So far beside his place he winds up and strikes, for the edges of the glass.</summary>
-            public float Onto, Passed;
+            public float Onto, OntoFrom, OntoAge, OntoFor = GoesAside, Passed;
 
             /// <summary>On FightClock.Time.</summary>
             public double StrikesUntil;

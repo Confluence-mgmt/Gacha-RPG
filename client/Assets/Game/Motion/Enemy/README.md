@@ -29,14 +29,15 @@ No list names them. `<id>` is the row of `config/enemies.json`, or the row witho
 - **Leaning** is the widest of all lines, never their sum. The throw of a blow comes on top, and so does `Figure.AsideX` of Impact.
 - **Hit-stop** holds how he takes a blow (`Clock.Time - Figure.Late`), never what he does himself: else his fist came after the damage.
 - **On the glass**: he stands up to 160 units lower than his row when his tallest drawing would lose its head at the top. At an edge he winds up aside, so that the raised fist is seen and the
-  one that comes down too. From there he strikes, and only afterwards he goes back: his blow never leads him away from whom he strikes.
+  one that comes down too. From there he strikes, and only afterwards he goes back: his blow never leads him away from whom he strikes. He goes there and back step by step, also when he winds up again
+  before he is back (`NeverJumpsAside`): at most 71 units in one picture.
 - **`Figure.Drawn`** is that way aside, up to 370 units. So `Fight.PlaceSeen` is where he stands, and numbers, light and rim go along. His lunge, leaning and jolts are not in it: light that follows each jolt moves over
   the places of the last gate, and that refuses it six times as often.
 
 ## Dark at a blow: not here
 
 `StruckShow` (Impact) lays his dark, his rim and the soft dark over the picture he shows, for the blows of whoever plays a score sheet. **His body must stay the last sprite under his holder.** A dark of his own was tried for the
-heroes without a sheet and taken out: in 40 s with four who tap Arts without a pause it kept the dark behind an Arts from changing in 341 pictures. Without it 202, and 215 when he has no drawings at all.
+heroes without a sheet and taken out: in 40 s with four who tap Arts without a pause it kept the dark behind an Arts from changing in 341 pictures. Without it 137, and 215 when he has no drawings at all.
 
 ```csharp
 var enemies = frame.GetComponent<MotionScreen>().Enemies;    // after BattleScreen.WhenReady
