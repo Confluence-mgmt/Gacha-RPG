@@ -35,7 +35,7 @@ namespace Game.ArenaScreens.Tests
         public IEnumerator RankingPicture() => Captures.Of("arena-ranking", () => Open("Arena", "Ranking", "First/0"));
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator NeighboursPicture() => Captures.Of("arena-ranking-near", () => Open("Arena", "Ranking", "Around", "Around/5/Row"));
+        public IEnumerator NeighboursPicture() => Captures.Of("arena-ranking-near", () => Open("Arena", "Ranking", "Near/Open", "Around/5/Row"));
 
         /// <summary>Boot takes away what stands there when the account is deleted.</summary>
         [Test]

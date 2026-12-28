@@ -663,7 +663,7 @@ namespace Game.PlayerNameScreen.Tests
             app.Tap("Ranking");
             Assert.AreEqual((PlayerNames.Plain(name), PlayerNames.Plain(name), PlayerNames.Plain(name)), (menu.Part("First/0/Name").Text!.Replace("\n", ""), menu.Part("Name/0").Text, menu.Part("Near/0/Alone").Text));
             look("arena-ranking", menu);
-            app.Tap("Around");
+            app.Tap("Near/Open");
             look("arena-ranking-near", menu);
             app.Tap("Close");
             app.Tap(MenuFrame.Back);

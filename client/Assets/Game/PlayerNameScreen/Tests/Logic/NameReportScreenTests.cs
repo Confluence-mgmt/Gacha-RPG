@@ -116,7 +116,7 @@ namespace Game.PlayerNameScreen.Tests
             ["arena-end"] = ArenaEnd,
             ["ranking-podium"] = (glass, name) => ArenaRanking(glass, name, 1, "First/1"),
             ["ranking"] = (glass, name) => ArenaRanking(glass, name, 3, "Row/0"),
-            ["ranking-near"] = (glass, name) => ArenaRanking(glass, name, 37, "Around/1/Row", "Around"),
+            ["ranking-near"] = (glass, name) => ArenaRanking(glass, name, 37, "Around/1/Row", "Near/Open"),
         };
 
         private static IEnumerable<string> PlaceNames() => Places.Keys;

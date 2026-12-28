@@ -9,9 +9,23 @@
 | `EntrancePopUp` | both teams come in and stand for 1.5 s, a tap skips it. Meanwhile the fight is put together | nothing |
 | `OpenFightPopUp` | a fight that was begun and never ended: go on, or give up | `GetArenaFight`, `GiveUpArena` |
 | `ArenaEndPage` | how it ended, medals, badge or rating | `FinishArena` |
+| `ArenaRankingPage` | the Masters of this season or the last one: three on metal, the rest below, the own place at the foot | `GetArenaRanking` |
+| `ArenaNearPopUp` | the player between the five above and the five below | nothing: the last answer |
 | `ArenaRewardsPopUp` | a win, the next ranks, the season, the last season | nothing: `config/arena.json` and the last answer |
 
-The ranking is T-071 and brings its own tab.
+## The ranking
+
+- **Pages** (`RankingList`). Each page of 50 is of another moment, and others fight meanwhile. So with the next page the one before it is asked for again. The same people on it: nobody has crossed its end. Others: the one before that too, up to one where nothing changed. So nobody stands there twice and nobody is left out. A page that comes costs two calls, one more for each page that somebody crossed.
+- **Two people** can have the same name and the same six digits (among a thousand that happens). Who is there twice even after all pages were asked for again is two, and is not asked about any more.
+- **The season** of the first page goes along with all others. `arena_ranking_over`: both lists go, the player reads why, and it begins at the top. While the page stands there it asks again when the month ends, not all phones in the same second, and every two minutes while a table is being made.
+- **Rows** (`RankingColumns`): one `LongList` for each kind of piece, and all walk together. A thousand rows are 15 on the glass, and moving them builds nearly nothing (`WalkingIsCheap`).
+- **Metal goes by the place**, not by the row: who shares the first place has gold too.
+- **What is missing** is the rating of the nearest one above who has a better place. As much as that one has is enough, since equal ratings share a place. Last season has the reward there, if `OpenArena` told of that same month.
+- **Nobody says why** somebody has no name: "Hidden player" and the same helmet for all of them.
+- `Fight` is the way back to the opponents: this page always lies on top of the Arena.
+
+`ArenaApp.Ranking` (`RankingCalls`) counts as the server does. A test moves people between two answers there.
+
 
 - `ArenaPlaces.Info` is the last answer. Every answer and every refusal brings the next one.
 - `OpenArena` settles what waited, so it is a change: the same request goes out until it is answered. `ArenaNotes` keeps it for each player, also over a closed app. An answer to one that went out before may be old, so the page asks once more after it. It also asks again when a try comes back, when a fight or the season ends, and after ten minutes.
@@ -30,10 +44,10 @@ The ranking is T-071 and brings its own tab.
 | Emblem and name above, tries as gems | the same place; what hangs at the top is 140 lower |
 | Five even rows with the team at the right | the same, every 204. "Challenger", because nobody learns who another player is; a team of ours says so |
 | Back and three buttons at the foot | Back, Rewards, medals with the way to their shop. The third place stays free |
-| Ranking tabs | T-071 |
+| Ranking tabs | "Arena ranking" beside "New list". The podium is ours |
 
 `ArenaScreenTests.Page` holds the measures.
 
 ## Pictures
 
-`node client/Assets/Game/UiKit/Preview~/preview.mjs shots [folder]` after the tests: `Arena-page`, `Arena-teams`, `Arena-entrance`, `Arena-won`, `Arena-rewards`, `Arena-open`. Unity draws `arena` and `arena-teams`.
+`node client/Assets/Game/UiKit/Preview~/preview.mjs shots [folder]` after the tests: `Arena-page`, `Arena-teams`, `Arena-entrance`, `Arena-won`, `Arena-rewards`, `Arena-open`, and `Ranking-…` for each state of the ranking, with the longest names too. Unity draws `arena`, `arena-teams`, `arena-ranking` and `arena-ranking-near`.

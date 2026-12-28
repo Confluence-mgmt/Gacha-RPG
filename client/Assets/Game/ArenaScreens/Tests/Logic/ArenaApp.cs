@@ -30,7 +30,7 @@ namespace Game.ArenaScreens.Tests
 
         public ArenaApp(Glass? glass = null)
         {
-            Menu = new PaperMenu(glass ?? PaperMenu.Glasses[0].Glass, QuestPlaces.All().Append(ArenaPlaces.Arena()).Append(new MenuPlace(QuestPlaces.Shop, () => new EmptyShop())).ToArray());
+            Menu = new PaperMenu(glass ?? PaperMenu.Glasses[0].Glass, QuestPlaces.All().Append(ArenaPlaces.Arena()).Concat(new[] { QuestPlaces.Shop, "Units", "Equip", "Summon", "Menu" }.Select(tab => new MenuPlace(tab, () => new EmptyShop()))).ToArray());
             _ = new QuestCalls(Menu.Player, PaperMenu.Config);
             Arena = new ArenaCalls(Menu.Player, PaperMenu.Config);
             Ranking = new RankingCalls(Menu.Player);

@@ -44,6 +44,7 @@ namespace Game.ArenaScreens
         public const string Quit = "arena.quit";
         public const string QuitAbout = "arena.quit_about";
         public const string Ranking = "arena.ranking";
+        public const string RankingEarned = "arena.ranking.earned";
         public const string RankingEmpty = "arena.ranking.empty";
         public const string RankingEmptyAbout = "arena.ranking.empty_about";
         public const string RankingEnds = "arena.ranking.ends";
