@@ -92,6 +92,108 @@ namespace Game.Sim.Tests
             Assert.Equal(0, kit[0].Health);
         }
 
+        // ---- Out of the damage
+
+        private static readonly EffectConfig Thirst = Forever(Buff(StatKind.HealByDamage, 100)) with { Target = EffectTarget.Self };
+
+        /// <summary>A hero who strikes the boss in ticks 1, 3 and 5 with this much, and has 100 of 1,000 health.</summary>
+        private static Battle Thirsty(long damage, int mostBp = 500, int healingBp = SimInfo.FullBp, EffectConfig? passive = null, EffectConfig[]? bonuses = null)
+        {
+            ActionConfig blow = Kit.Action(ActionSlot.Skill) with
+            {
+                DurationTicks = 5,
+                Hits = new[] { new HitConfig { RateBp = 1 }, new HitConfig { AtTick = 2, RateBp = 1 }, new HitConfig { AtTick = 4, RateBp = 1 } },
+                Bonuses = bonuses ?? System.Array.Empty<EffectConfig>(),
+            };
+            UnitConfig hero = Kit.Unit with { Actions = new[] { blow }, Passives = bonuses != null ? System.Array.Empty<EffectConfig>() : new[] { passive ?? Thirst } };
+            BattleConfig rules = Kit.Config with { Status = Kit.Config.Status with { HealByDamageMaxBp = mostBp, HealingBp = healingBp } };
+            Battle battle = Battle.Create(rules, Kit.Setup(new[] { hero, Kit.Unit }, Kit.Boss, Kit.Boss), 1, Kit.Fakes(damage: new FakeDamage { Result = new DamageResult(damage, HitFlags.None) }, status: new StatusModule()));
+            battle.State.Units[0].Health = 100;
+            return battle;
+        }
+
+        private static (int Tick, long Amount)[] Heals(Battle battle, int ticks = 8)
+        {
+            var seen = new System.Collections.Generic.List<(int, long)>();
+            int first = battle.State.Tick + 1;
+            for (int i = 0; i < ticks; i++)
+            {
+                if (i == 0) battle.Step(new[] { new BattleInput(first, 0, 0, InputAction.Skill) });
+                else battle.Step();
+                seen.AddRange(battle.Events.All(BattleEventType.Healed).Select(e => (e.Tick - first, e.Amount)));
+            }
+
+            return seen.ToArray();
+        }
+
+        /// <summary>1% of the damage, 5% of the own health for the whole action at most, and what a barrier swallowed is no damage done.</summary>
+        [Fact]
+        public void ByDamageDone()
+        {
+            // 19.9 each: nothing is rounded away between two hits, and the third is cut at 50. The next action begins anew.
+            Battle battle = Thirsty(1_990);
+            Assert.Equal(new[] { (0, 19L), (2, 20L), (4, 11L) }, Heals(battle));
+            Assert.Equal(new[] { (0, 19L), (2, 20L), (4, 11L) }, Heals(battle));
+            Assert.Equal((200L, 1_000L), (battle.State.Units[0].Health, battle.State.Units[1].Health));
+
+            // The barrier takes the first blow and half of the second.
+            battle = Thirsty(1_000);
+            battle.Give(Barrier(1_500, seconds: 60), 2, 2);
+            Assert.Equal(new[] { (2, 5L), (4, 10L) }, Heals(battle));
+
+            // Small hits add up, one blow never gives more than the most, and without a rule nothing comes back.
+            Assert.Equal(new[] { (2, 1L) }, Heals(Thirsty(60)));
+            Assert.Equal(new[] { (0, 50L) }, Heals(Thirsty(90_000)));
+            Assert.Empty(Heals(Thirsty(90_000, mostBp: 0)));
+            Assert.Empty(Heals(Thirsty(90_000, passive: Thirst with { StatKind = StatKind.HealingUp })));
+        }
+
+        [Fact]
+        public void ByDamageDoneIsAHeal()
+        {
+            // Half with Disease, 70% in a fight that heals less, and not above the most health.
+            Battle sick = Thirsty(2_000);
+            sick.Give(Ailment(StatusKind.Disease, 100_000), 0, 2);
+            Assert.Equal(new[] { (0, 10L), (2, 10L), (4, 5L) }, Heals(sick));
+            Assert.Equal(new[] { (0, 14L), (2, 14L), (4, 7L) }, Heals(Thirsty(2_000, healingBp: 7_000)));
+            Battle whole = Thirsty(2_000);
+            whole.State.Units[0].Health = 990;
+            Assert.Equal(new[] { (0, 10L), (2, 0L), (4, 0L) }, Heals(whole));
+        }
+
+        /// <summary>For this blow only, and only against those it asks for: Garrick against three wounds.</summary>
+        [Fact]
+        public void ByDamageDoneAgainstSomeAndInOneAction()
+        {
+            Assert.Equal(new[] { (0, 20L), (2, 20L), (4, 10L) }, Heals(Thirsty(2_000, bonuses: new[] { Thirst })));
+            EffectConfig wounds = Thirst with { OnlyIf = new EffectCondition { Kind = ConditionKind.EnemyHasStatus, StatusKind = StatusKind.Bleed, Level = 3 } };
+            foreach (int level in new[] { 2, 3 })
+            {
+                Battle battle = Thirsty(2_000, passive: wounds);
+                battle.Give(Ailment(StatusKind.Bleed, 100_000) with { Level = level }, 2, 0);
+                Assert.Equal(level == 3 ? 3 : 0, Heals(battle).Length);
+            }
+        }
+
+        /// <summary>All hits of a tick land at the same time: whoever is at 0 by then stays there, whoever strikes first in the list.</summary>
+        [Fact]
+        public void ByDamageDoneSavesNobodyWhoHasFallen()
+        {
+            foreach (bool heroFirst in new[] { true, false })
+            {
+                UnitConfig thirsty = Kit.Unit with { Passives = new[] { Thirst with { RateBp = 10_000 } }, Actions = new[] { Kit.Action(ActionSlot.Basic) } };
+                UnitConfig other = Kit.Boss with { Actions = new[] { Kit.Action(ActionSlot.Basic) } };
+                BattleConfig rules = Kit.Config with { Status = Kit.Config.Status with { HealByDamageMaxBp = 10_000 } };
+                BattleSetup setup = heroFirst ? Kit.Setup(new[] { thirsty }, other) : Kit.Setup(new[] { other }, thirsty);
+                Battle battle = Battle.Create(rules, setup, 1, Kit.Fakes(status: new StatusModule()));
+                UnitState one = battle.State.Units[heroFirst ? 0 : 1];
+                one.Health = 100;
+                battle.Step();
+                Assert.Equal((0L, false), (one.Health, one.Alive));
+                Assert.Empty(battle.Events.All(BattleEventType.Healed));
+            }
+        }
+
         // ---- A passive against a timed one, ruling R39
 
         [Fact]

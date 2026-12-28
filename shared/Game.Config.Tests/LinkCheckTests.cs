@@ -78,6 +78,29 @@ public class LinkCheckTests
     public void TheRightSide(string target, string kind) =>
         Assert.Empty(Slip("u05_skill", target, $$"""{ "kind": "{{kind}}", "amountBp": 100, "durationMs": 5000 }"""));
 
+    /// <summary>T-133: a slip in a row that nobody has yet is named too, or it would wait for the hero who gets it.</summary>
+    [Theory]
+    [InlineData("""{ "kind": "atk_up", "amountBp": 100, "maxStacks": 2 }""", "\"maxStacks\" needs \"stacks\"")]
+    [InlineData("""{ "kind": "heal", "amountBp": 1000, "mostAtHealthBp": 3000 }""", "\"mostAtHealthBp\" is for a bonus")]
+    [InlineData("""{ "kind": "critical_up", "amountBp": 100, "durationMs": 5000, "thisAction": true }""", "\"durationMs\" says nothing")]
+    [InlineData("""{ "kind": "spend_health", "amountBp": 200, "durationMs": 500 }""", "never paid")]
+    public void ASlipThatNobodyHas(string row, string reason) =>
+        Says(new ConfigValidator().Check(Sample.Change(Sample.Shipped, "effects", r =>
+        {
+            var slip = JObject.Parse(row);
+            (slip["id"], slip["stacks"]) = ("ef_slip", false);
+            ((JArray)r["effects"]!).Add(slip);
+        })), "effects", "ef_slip", reason);
+
+    /// <summary>What the kits of docs/tickets/first-ten.md need from T-133, on abilities of today, is let through.</summary>
+    [Theory]
+    [InlineData("u05_super", "self", """{ "kind": "critical_up", "amountBp": 10000, "thisAction": true }""")]
+    [InlineData("u05_super", "self", """{ "kind": "atk_up", "amountBp": 7500, "mostAtHealthBp": 3000, "durationMs": 25000 }""")]
+    [InlineData("u05_super", "self", """{ "kind": "spend_health", "amountBp": 200, "durationMs": 25000 }""")]
+    [InlineData("u05_p1", "self", """{ "kind": "damage_up", "amountBp": 6000, "mostAtHealthBp": 3000 }""")]
+    [InlineData("u05_p1", "self", """{ "kind": "heal_by_damage", "amountBp": 100 }""")]
+    public void TheKitsOfT133(string skill, string target, string row) => Assert.Empty(Slip(skill, target, row));
+
     /// <summary>T-176: without a length on a passive it pays each second for the whole fight, so half of the health is no heal at once there.</summary>
     [Fact]
     public void HealThatNeverEnds()

@@ -38,7 +38,7 @@ namespace Game.Motion
 
             string? Look(EffectConfig effect)
             {
-                if (effect.Kind == EffectKind.SpendHealth) return null; // what it costs is no gift
+                if (effect.Kind == EffectKind.SpendHealth || effect.Kind == EffectKind.Drain) return null; // what it costs is no gift
                 brings++;
                 var isHeal = effect.Kind == EffectKind.Heal;
                 var isAtOnce = effect.Kind == EffectKind.GaugeGift || (isHeal && effect.DurationTicks == 0);

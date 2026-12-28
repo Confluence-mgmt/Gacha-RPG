@@ -39,6 +39,7 @@
       "healBp": { "min": 500, "max": 5000 },
       "healPerSecondBp": { "min": 10, "max": 200 },
       "equipmentSpeedUpMaxBp": 10000,
+      "healByDamageMaxBp": 500,
       "basic": { "durationTicks": { "min": 15, "max": 15 }, "hits": { "min": 1, "max": 1 } },
       "skill": {
         "durationTicks": { "min": 45, "max": 45 },

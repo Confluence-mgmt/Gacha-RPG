@@ -60,6 +60,17 @@ namespace Game.Sim
             effect.Kind == EffectKind.StatBuff && effect.OnlyIf is { } condition && AsksAboutEnemy(condition.Kind)
             && effect.Target != EffectTarget.HitTarget && effect.Target != EffectTarget.AllEnemies;
 
+        /// <summary>
+        /// How much a buff with MostAtHealthBp is worth now. Rounded down twice, so it never reaches RateBp too early. For one who has fallen: nothing, as every
+        /// answer about himself is no.
+        /// </summary>
+        public static long Grown(UnitState giver, EffectConfig effect)
+        {
+            if (!giver.Targetable) return 0;
+            long missingBp = (giver.MaxHealth - giver.Health) * SimInfo.FullBp / giver.MaxHealth, span = SimInfo.FullBp - effect.MostAtHealthBp;
+            return missingBp >= span ? effect.RateBp : effect.RateBp * missingBp / span;
+        }
+
         /// <summary>For one who has fallen every answer about himself is no.</summary>
         public static bool HoldsFor(EffectCondition condition, UnitState own) => own.Targetable && condition.Kind switch
         {

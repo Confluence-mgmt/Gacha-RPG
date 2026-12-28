@@ -531,7 +531,25 @@ public class ConfigValidatorTests
         ["break of a skill beyond counting"] = () => Row("skills", "s_f01", "number too big", r => r["breakValue"] = 100_001),
         ["break damage that lasts"] = () => Row("effects", "ef_barrier", "BreakDamage happens at once", r => r["kind"] = "break_damage"),
         ["a cut of the bar that lasts"] = () => Row("effects", "ef_barrier", "BreakBarCut happens at once", r => r["kind"] = "break_bar_cut"),
-        ["a price that lasts"] = () => Row("effects", "ef_barrier", "SpendHealth happens at once", r => r["kind"] = "spend_health"),
+        // Since T-133 a price may last, but only for the one who pays it.
+        ["a price that lasts"] = () => Row("effects", "ef_barrier", "a unit pays with its own health only", r => r["kind"] = "spend_health"),
+        ["a price that is never paid"] = () => Row("effects", "ef_barrier", "for less than a second is never paid", r => { r["kind"] = "spend_health"; r["durationMs"] = 900; }),
+        ["a barrier that grows"] = () => Row("effects", "ef_barrier", "\"mostAtHealthBp\" is for a bonus", r => r["mostAtHealthBp"] = 3000),
+        ["a bonus that grows until death"] = () => Row("effects", "ef_barrier", "number too small", r => r["mostAtHealthBp"] = 0),
+        ["a bonus that grows from the start"] = () => Row("effects", "ef_barrier", "number too big", r => r["mostAtHealthBp"] = 10_000),
+        ["layers of what does not stack"] = () => Row("effects", "ef_barrier", "\"maxStacks\" needs \"stacks\": true", r => r["maxStacks"] = 2),
+        ["one layer"] = () => Row("effects", "ef_barrier", "number too small", r => { r["stacks"] = true; r["maxStacks"] = 1; }),
+        ["layers of an ailment"] = () => Row("effects", "ef_burn", "Status has no layers", r => { r["stacks"] = true; r["maxStacks"] = 2; }),
+        ["a barrier for this action"] = () => Row("effects", "ef_barrier", "\"thisAction\" is for a bonus that makes hits stronger", r => { r["thisAction"] = true; r.Remove("durationMs"); }),
+        ["more than all of the damage"] = () => Row("effects", "ef_barrier", "no more than all of the damage", r => { r["kind"] = "heal_by_damage"; r["amountBp"] = 10_001; }),
+        ["damage that heals without a number"] = () => Row("effects", "ef_barrier", "amountBp is missing", r => { r["kind"] = "heal_by_damage"; r.Remove("amountBp"); }),
+        ["damage that heals without a most"] = () => Case("combat", "actions.healByDamageMaxBp", "it is missing, and effect ef_barrier heals by damage", r => ((JObject)r["rules"]!["actions"]!).Remove("healByDamageMaxBp"))
+            .Also("effects", r => r["effects"]!.Single(e => (string?)e["id"] == "ef_barrier")["kind"] = "heal_by_damage"),
+        ["a small item with fewer layers"] = () => new("equipment", "eq_worn_warding_bell", "counts in another way than eq_ward", Sample.Change(Sample.Shipped, "effects", r =>
+        {
+            var row = r["effects"]!.Single(e => (string?)e["id"] == "eq_ward");
+            (row["stacks"], row["maxStacks"]) = (true, 2);
+        })),
         ["a cut of the cooldown that lasts"] = () => Row("effects", "ef_barrier", "CooldownCut happens at once", r => r["kind"] = "cooldown_cut"),
         ["a heal that ends too soon"] = () => Row("effects", "ef_barrier", "a heal for 900 ms ends before", r => { r["kind"] = "heal"; r["durationMs"] = 900; }),
         ["a revive of more than all"] = () => Row("effects", "ef_barrier", "more than all of it", r => { r["kind"] = "revive"; r["amountBp"] = 10001; }),
@@ -1118,7 +1136,7 @@ public class ConfigValidatorTests
         "combat.battle.timeLimitMs", "combat.battle.partyPlaces", "combat.damage.contentBp",
         "combat.difficulty.limits.shareBp", "combat.difficulty.limits.stunShareBp", "combat.difficulty.limits.workPerTick",
         "combat.difficulty.limits.autoWinBp", "combat.difficulty.limits.carefulWinBp", "combat.difficulty.limits.lowerWinBp",
-        "combat.actions.equipmentSpeedUpMaxBp", "combat.actions.healBp.min", "combat.actions.healBp.max", "combat.actions.healPerSecondBp.min", "combat.actions.healPerSecondBp.max", "combat.actions.superArts.breakValue.min", "combat.actions.superArts.breakValue.max",
+        "combat.actions.equipmentSpeedUpMaxBp", "combat.actions.healByDamageMaxBp", "combat.actions.healBp.min", "combat.actions.healBp.max", "combat.actions.healPerSecondBp.min", "combat.actions.healPerSecondBp.max", "combat.actions.superArts.breakValue.min", "combat.actions.superArts.breakValue.max",
         "combat.actions.basic.durationTicks.min", "combat.actions.basic.durationTicks.max", "combat.actions.basic.hits.min", "combat.actions.basic.hits.max",
         "combat.actions.skill.durationTicks.min", "combat.actions.skill.durationTicks.max", "combat.actions.skill.hits.min", "combat.actions.skill.hits.max",
         "combat.actions.arts.durationTicks.min", "combat.actions.arts.durationTicks.max", "combat.actions.arts.hits.min", "combat.actions.arts.hits.max",

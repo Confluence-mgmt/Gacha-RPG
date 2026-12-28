@@ -289,7 +289,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         Only(e.RaidAmountBp != null, "raidAmountBp", EffectKind.BreakBarCut);
         if (e.DamageType != null && e.Kind is not (EffectKind.ResistanceUp or EffectKind.ResistanceDown)) Bad("effects", e.Id, $"damageType is for a resistance only, {e.Kind} does not read it");
         if (e.DamageType != null && e.Element != null) Bad("effects", e.Id, "names an element and a damageType, only one of them can hold");
-        if (e.DurationMs != null && e.Kind is EffectKind.Revive or EffectKind.SpendHealth or EffectKind.CooldownCut or EffectKind.BreakDamage or EffectKind.BreakBarCut or EffectKind.StanceUp or EffectKind.EquipmentReady)
+        if (e.DurationMs != null && e.Kind is EffectKind.Revive or EffectKind.CooldownCut or EffectKind.BreakDamage or EffectKind.BreakBarCut or EffectKind.StanceUp or EffectKind.EquipmentReady)
             Bad("effects", e.Id, $"{e.Kind} happens at once, durationMs says nothing");
         switch (e.Kind)
         {

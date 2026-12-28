@@ -198,5 +198,6 @@
   "battle.stat.MagicItemSpeedUp": "Magic items cool down faster",
   "battle.stat.DefenseItemSpeedUp": "Defense items cool down faster",
   "battle.stat.HealItemSpeedUp": "Heal items cool down faster",
-  "battle.stat.SupportItemSpeedUp": "Support items cool down faster"
+  "battle.stat.SupportItemSpeedUp": "Support items cool down faster",
+  "battle.stat.HealByDamage": "Heals by damage done"
 }

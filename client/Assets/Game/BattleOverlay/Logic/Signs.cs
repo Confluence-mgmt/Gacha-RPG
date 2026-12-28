@@ -59,6 +59,7 @@ namespace Game.BattleOverlay
                         default: return Burn;
                     }
                 case EffectKind.Heal: return Heal;
+                case EffectKind.Drain: return Down;
                 case EffectKind.Barrier: case EffectKind.Cover: case EffectKind.Taunt: return Guard;
                 case EffectKind.GaugePerSecond: return Gauge;
                 default: return KindOf(effect.StatKind);

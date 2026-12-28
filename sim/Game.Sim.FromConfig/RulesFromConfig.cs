@@ -19,7 +19,7 @@ namespace Game.Sim.FromConfig
                 Damage = Damage(combat.Damage, combat.Elements),
                 Gauge = Gauge(combat.Gauge, combat.Ether),
                 Break = Break(config.Bosses),
-                Status = Status(config.Status, config.Tables.StatusEffectTable.All),
+                Status = Status(config.Status, config.Tables.StatusEffectTable.All) with { HealByDamageMaxBp = MostByDamage(config) },
                 Auto = Auto(combat.Auto),
                 Flow = new FlowRules
                 {
@@ -31,6 +31,18 @@ namespace Game.Sim.FromConfig
                     ItemSpeedUpMaxBp = HasFasterItems(config) ? combat.Actions.EquipmentSpeedUpMaxBp ?? 0 : 0,
                 },
             };
+        }
+
+        /// <summary>As with faster items: only a config in which something heals by damage tells the fight of the most.</summary>
+        private static int MostByDamage(C.GameConfig config)
+        {
+            foreach (C.Effect effect in config.Tables.EffectTable.All)
+            {
+                if (effect.Kind == C.EffectKind.HealByDamage)
+                    return config.Combat.Actions.HealByDamageMaxBp ?? throw new ConfigToSimException("combat.actions.healByDamageMaxBp", "it is missing, and effect " + effect.Id + " heals by damage");
+            }
+
+            return 0;
         }
 
         /// <summary>

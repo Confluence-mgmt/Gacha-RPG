@@ -74,10 +74,12 @@ namespace Game.Sim
         /// <summary>The element and the race it names (ruling R33). And everything needs a target that stands, except bringing one back.</summary>
         private static bool CanGet(UnitState unit, EffectConfig effect)
         {
-            if (effect.OnlyElement is { } element && unit.Config.Element != element) return false;
-            if (effect.OnlyRace is { } race && unit.Config.Race != race) return false;
+            if (!IsOfItsKind(unit, effect)) return false;
             return effect.Kind == EffectKind.Revive ? unit.Present && !unit.Targetable : unit.Targetable;
         }
+
+        internal static bool IsOfItsKind(UnitState unit, EffectConfig effect) =>
+            (!(effect.OnlyElement is { } element) || unit.Config.Element == element) && (!(effect.OnlyRace is { } race) || unit.Config.Race == race);
 
         /// <summary>Does this action do something for one ally, so that the player may choose who?</summary>
         internal static bool IsForOneAlly(ActionConfig action) => IsForOneAlly(action, null);

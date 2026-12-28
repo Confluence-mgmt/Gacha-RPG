@@ -52,6 +52,11 @@ namespace Game.Sim
                     break;
                 case EffectKind.Barrier: GiveBarrier(ctx, source, target, effect); break;
                 case EffectKind.Heal: GiveHeal(ctx, source, target, effect); break;
+                case EffectKind.Drain:
+                    RunningEffect drain = NewRun(ctx, source, effect, effect.DurationTicks);
+                    drain.Amount = AmountOf(ctx, source, target, effect);
+                    if (drain.Amount > 0) Start(ctx, target, drain);
+                    break;
                 case EffectKind.Cleanse:
                     EndAll(ctx, target, EndReason.Cleanse);
                     Refresh(ctx, target);
@@ -108,6 +113,7 @@ namespace Game.Sim
             Until = Ticks.After(ctx.Tick, duration),
             Length = duration,
             Off = IsOff(source, effect),
+            Amount = effect.MostAtHealthBp > 0 ? ConditionFlow.Grown(source, effect) : 0,
         };
 
         private static bool IsOff(UnitState giver, EffectConfig effect) => ConditionFlow.IsWhile(effect) && !ConditionFlow.HoldsFor(effect.OnlyIf!, giver);
@@ -116,6 +122,13 @@ namespace Game.Sim
         {
             RefList<RunningEffect> list = target.Status.Running;
             int giver = run.Source;
+            if (run.Effect.MaxStacks > 0 && OldestOfTooMany(list, run) is var oldest && oldest >= 0)
+            {
+                // Its seconds go on too, for the same reason as below.
+                run.StartTick = list[oldest].StartTick;
+                End(ctx, target, oldest);
+            }
+
             // The seconds go on when one takes the place of another, now or later. With a new start every 29 ticks it would
             // never pay, and with a clock for each a change between two would lose or double a payment.
             for (int i = 0; i < list.Count; i++)
@@ -144,6 +157,20 @@ namespace Game.Sim
             run.Source = giver;
             EmitStart(ctx, target, run);
             Refresh(ctx, target);
+        }
+
+        /// <summary>The place of the oldest layer if there is no room for one more, else -1. Two questions of one row are two things, and each has its own layers.</summary>
+        private static int OldestOfTooMany(RefList<RunningEffect> list, in RunningEffect added)
+        {
+            int oldest = -1, layers = 0;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (!SameGroup(list[i].Effect, added.Effect) || !list[i].Effect.CanStack || IsUsedUp(list[i])) continue;
+                if (oldest < 0) oldest = i;
+                layers++;
+            }
+
+            return layers >= added.Effect.MaxStacks ? oldest : -1;
         }
 
         /// <summary>Being hit by a shorter or weaker one again must not help: the longer time and the stronger damage stay.</summary>
@@ -183,16 +210,19 @@ namespace Game.Sim
             };
         }
 
+        /// <summary>One that grows is of another group than one that does not: at full health it is worth nothing, and would take the place of one that is.</summary>
         private static bool SameGroup(EffectConfig a, EffectConfig b) =>
-            a.Kind == b.Kind && a.StackGroup == b.StackGroup && a.StatKind == b.StatKind && Equals(a.OnlyIf, b.OnlyIf);
+            a.Kind == b.Kind && a.StackGroup == b.StackGroup && a.StatKind == b.StatKind && Grows(a) == Grows(b) && Equals(a.OnlyIf, b.OnlyIf);
+
+        private static bool Grows(EffectConfig effect) => effect.MostAtHealthBp > 0;
 
         /// <summary>
         /// One without an end against a timed one: neither replaces the other. The larger one counts and the other waits (ruling
         /// R39), or a 5% skill would switch off a 30% passive. The same for two givers who are asked about themselves: the newer one may be
-        /// off while the older one is not.
+        /// off, or worth less, while the older one is not.
         /// </summary>
         private static bool AreRivals(in RunningEffect a, in RunningEffect b) =>
-            !IsState(a.Effect.Kind) && (a.IsForever != b.IsForever || (a.Source != b.Source && ConditionFlow.IsWhile(a.Effect)));
+            !IsState(a.Effect.Kind) && (a.IsForever != b.IsForever || (a.Source != b.Source && (Grows(a.Effect) || ConditionFlow.IsWhile(a.Effect))));
 
         /// <summary>
         /// Decides again who counts and who waits among the rivals of this one. Asked when one comes, ends or is used up, and not
@@ -219,7 +249,7 @@ namespace Game.Sim
 
         private static long ValueOf(in RunningEffect run) => run.Effect.Kind switch
         {
-            EffectKind.StatBuff => run.Effect.RateBp,
+            EffectKind.StatBuff => run.BonusBp,
             EffectKind.Barrier => run.Left,
             _ => run.Amount,
         };
@@ -246,7 +276,7 @@ namespace Game.Sim
         }
 
         /// <summary>
-        /// The one moment in a tick when a buff that asks about its giver goes on or off. All health and all ailments of the tick are settled by
+        /// The one moment in a tick when a buff that asks about its giver goes on or off, and one that grows with what its giver has lost changes. All health and all ailments of the tick are settled by
         /// then, and nothing here changes them, so it is the same for everybody, whatever the order of the units.
         /// </summary>
         private static void AskAgain(BattleContext ctx, UnitState unit)
@@ -256,10 +286,14 @@ namespace Game.Sim
             for (int i = 0; i < list.Count; i++)
             {
                 ref RunningEffect run = ref list[i];
-                if (run.Effect.OnlyIf == null) continue;
-                bool off = IsOff(ctx.State.Units[run.Source], run.Effect);
-                if (off == run.Off) continue;
+                bool grows = Grows(run.Effect);
+                if (run.Effect.OnlyIf == null && !grows) continue;
+                UnitState giver = ctx.State.Units[run.Source];
+                bool off = IsOff(giver, run.Effect);
+                long amount = grows ? ConditionFlow.Grown(giver, run.Effect) : run.Amount;
+                if (off == run.Off && amount == run.Amount) continue;
                 run.Off = off;
+                run.Amount = amount;
                 Elect(list, run);
                 changed = true;
             }
@@ -270,18 +304,36 @@ namespace Game.Sim
         private static void Pay(BattleContext ctx, UnitState unit, RunningEffect run)
         {
             if (run.Effect.Kind == EffectKind.Heal) Heal(ctx, unit, run);
+            if (run.Effect.Kind == EffectKind.Drain)
+            {
+                long paid = unit.LoseHealth(Math.Min(run.Amount, unit.Health - 1));
+                ctx.Emit(new BattleEvent(BattleEventType.HealthSpent, run.Source, unit.Index) { Amount = paid });
+            }
+
             if (run.Effect.Kind != EffectKind.Ailment || run.Amount <= 0 || !ctx.Modules.Break.AllowsDamage(ctx, unit, null)) return;
             long lost = unit.LoseHealth(Absorb(ctx, unit, run.Amount));
             ctx.Emit(new BattleEvent(BattleEventType.DamageOverTime, run.Source, unit.Index) { Kind = (int)run.Effect.StatusKind, Amount = lost });
         }
 
-        private static void Heal(BattleContext ctx, UnitState unit, in RunningEffect run)
+        private static void Heal(BattleContext ctx, UnitState unit, in RunningEffect run) => Heal(ctx, unit, run.Source, run.Amount);
+
+        private static void Heal(BattleContext ctx, UnitState unit, int source, long full)
         {
-            long amount = run.Amount;
+            long amount = full;
             if (unit.Status.Has(StatusKind.Disease)) amount = Share(amount, ctx.Config.Status.Of(StatusKind.Disease).HealingReceivedBp);
             amount = Math.Max(0, Math.Min(amount, unit.MaxHealth - unit.Health));
             unit.Health += amount;
-            ctx.Emit(new BattleEvent(BattleEventType.Healed, run.Source, unit.Index) { Amount = amount, Extra = run.Amount });
+            ctx.Emit(new BattleEvent(BattleEventType.Healed, source, unit.Index) { Amount = amount, Extra = full });
+        }
+
+        /// <summary>Kept in parts of a point for the whole action, so many small hits give back as much as a large one, and the most is one for all of them.</summary>
+        public void HealByDamage(BattleContext ctx, UnitState unit, long shareBp)
+        {
+            if (!unit.Targetable) return;
+            long before = unit.Action.HealedByDamageBp, after = Math.Min(before + shareBp, unit.MaxHealth * ctx.Config.Status.HealByDamageMaxBp);
+            unit.Action.HealedByDamageBp = after;
+            long amount = Share((after / SimInfo.FullBp) - (before / SimInfo.FullBp), ctx.Config.Status.HealingBp);
+            if (amount > 0) Heal(ctx, unit, unit.Index, amount);
         }
 
         // ---- Hits
@@ -430,7 +482,7 @@ namespace Game.Sim
                         unit.Stats[StatKind.DamageTakenUp] += DamageTaken(ctx.Config.Status.Of(run.Effect.StatusKind), run.Level);
                         break;
                     case EffectKind.StatBuff when ConditionFlow.IsAgainst(run.Effect): status.Against |= StatsAgainst.Bit(run.Effect.StatKind); break;
-                    case EffectKind.StatBuff: unit.Stats[run.Effect.StatKind] += run.Effect.RateBp; break;
+                    case EffectKind.StatBuff: unit.Stats[run.Effect.StatKind] += run.BonusBp; break;
                     case EffectKind.Taunt: status.IsTaunting = true; break;
                 }
             }

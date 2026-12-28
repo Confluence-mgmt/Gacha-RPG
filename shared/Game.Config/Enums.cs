@@ -59,5 +59,6 @@ namespace Game.Config
         Revive, SpendHealth, CooldownCut, Taunt, BreakDamage, BreakDamageUp, BreakDamageTakenUp, BreakBarCut, HealingUp,
         Stance, StanceUp,
         EquipmentSpeedUp, EquipmentReady,
+        HealByDamage,
     }
 }
