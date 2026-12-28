@@ -559,11 +559,13 @@ namespace Game.BattleOverlay.Tests
                         var kind = desk.Fight.Figures[e.Target].IsEnemy ? NumberKind.Dealt : NumberKind.Taken;
                         var there = desk.Overlay.Numbers.Shown.Where(n => n.Kind == kind && n.Target == e.Target).ToArray();
                         if (there.Length == 0) continue; // no room for it
+                        // A target can have two: the sum of its small hits and a great one (T-219). This hit is in one of them, and that is what counts here.
+                        var its = there.LastOrDefault(n => n.Sum >= e.Amount && (n.Flags | e.Flags) == n.Flags);
                         // Within 0.3 s of the last one it is the same number, and that has grown.
-                        if (last.TryGetValue(e.Target, out var before) && e.Tick - before.Tick <= 9 && e.Tick != before.Tick) Assert.IsTrue(there[^1].Sum >= e.Amount);
-                        last[e.Target] = (e.Tick, there[^1].Sum);
-                        Assert.AreEqual(there[^1].Flags | e.Flags, there[^1].Flags);
-                        looks[Shape(there[^1].Group)] = there[^1].Flags & (HitFlags.Critical | HitFlags.SuperCritical | HitFlags.ElementStrong | HitFlags.ElementWeak);
+                        if (last.TryGetValue(e.Target, out var before) && e.Tick - before.Tick <= 9 && e.Tick != before.Tick) Assert.IsTrue(its.Sum >= e.Amount);
+                        last[e.Target] = (e.Tick, its.Sum);
+                        Assert.IsNotNull(its.Group, "one of them has this hit in it, with all that it was");
+                        looks[Shape(its.Group)] = its.Flags & (HitFlags.Critical | HitFlags.SuperCritical | HitFlags.ElementStrong | HitFlags.ElementWeak);
                     }
                 };
                 while (!desk.Fight.IsOver)

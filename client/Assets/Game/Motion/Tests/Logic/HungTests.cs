@@ -32,7 +32,7 @@ namespace Game.Motion.Tests
         [Test]
         public void ItHangsWhereSheIsSeen()
         {
-            var (numbers, plates, lights, sprays, away, right, over) = (0, 0, 0, 0, 0, 0, 0);
+            var (numbers, plates, lights, sprays, away, right, over, gives) = (0, 0, 0, 0, 0, 0, 0, 0);
             var wrong = new List<string>();
             for (var i = 0; i < 6; i++)
             {
@@ -52,7 +52,7 @@ namespace Game.Motion.Tests
                 for (var picture = 0; picture < 60 * 45 && !fight.IsOver && hero.Unit.Alive; picture++)
                 {
                     if (picture % 40 == 10) fight.Press(new BattleInput(0, 0, column, Scene.Tapped[picture / 40 % 4].Tap));
-                    if (picture % 40 == 30) fight.Press(new BattleInput(0, 0, column, InputAction.Equip1 + (picture / 40 % 3)));
+                    for (var c = 0; picture % 40 == 30 && c < 4; c++) fight.Press(new BattleInput(0, 0, c, InputAction.Equip1 + (picture / 40 % 3)));
                     struck = false;
                     // She bears so much that no blow is worth a number (Numbers.Counts), so here is one.
                     if (picture % 30 == 0) desk.Overlay.Numbers.Show(Game.BattleOverlay.NumberKind.Taken, at, 1234, HitFlags.None, fight.Clock.Time);
@@ -66,21 +66,33 @@ namespace Game.Motion.Tests
                     if (Math.Abs(shot.X - fight.Place(desk.Field, hero).X) > 150) away++;
                     // Numbers and plates lie over the field: while the camera is near (T-161) they hang where the glass shows her.
                     var seen = fight.Gate.View.OnGlass(shot.X, 0).X;
+                    // While a cut-in holds the fight nothing moves, and one moment would count a hundred times. How far aside anything may be counts then too.
+                    var moves = !fight.Clock.IsHeld;
                     foreach (var n in desk.Overlay.Numbers.Shown.Where(n => n.Target == at && n.Kind != Game.BattleOverlay.NumberKind.Total))
                     {
                         // Where its place is taken it goes aside (T-219, NothingCoversANumber), but never so far that it is not hers any more, and none leaves the glass.
                         if (n.Group.Alpha == 0) continue;
-                        numbers++;
+                        if (moves) numbers++;
                         var off = n.Group.X + 230 - seen;
-                        if (Math.Abs(off) <= Near) right++;
+                        if (moves && Math.Abs(off) <= Near) right++;
                         if (Math.Abs(off) > Beside && n.Group.X > -89 && n.Group.X < wide - 371) wrong.Add($"a number {off:0} beside her, {where}");
                     }
-                    foreach (var plate in desk.Overlay.Sheet.Groups.Where(g => g.On && g.Id.StartsWith($"Used {column + 1}.", StringComparison.Ordinal)))
+                    // Names of items over all four: she fights where great hits and faces are, the others have room.
+                    foreach (var one in fight.Figures.Where(f => !f.IsEnemy && f.Unit.Alive))
                     {
-                        plates++;
-                        var off = plate.X + (plate.Box.Width / 2) - seen;
-                        if (Math.Abs(off) <= Near) over++;
-                        if (Math.Abs(off) > Beside && plate.X > 9 && plate.X < wide - plate.Box.Width - 9) wrong.Add($"a plate {off:0} beside her, {where}");
+                        var there = fight.Gate.View.OnGlass(bodies.Of(one.Unit.Index)?.X ?? fight.Place(desk.Field, one).X, 0).X;
+                        foreach (var plate in desk.Overlay.Sheet.Groups.Where(g => g.On && g.Id.StartsWith($"Used {one.Unit.Slot + 1}.", StringComparison.Ordinal)))
+                        {
+                            var off = plate.X + (plate.Box.Width / 2) - there;
+                            if (Math.Abs(off) > Beside && plate.X > 9 && plate.X < wide - plate.Box.Width - 9) wrong.Add($"a plate {off:0} beside {one.Id}, {where}");
+                            if (!moves) continue;
+                            if (IsTaken(desk, one, plate)) gives++;
+                            else
+                            {
+                                plates++;
+                                if (Math.Abs(off) <= Near) over++;
+                            }
+                        }
                     }
                     if (struck)
                     {
@@ -100,11 +112,22 @@ namespace Game.Motion.Tests
                 bodies.Stop();
                 Assert.AreEqual(0, hero.Drawn);
             }
-            TestContext.Out.WriteLine($"{numbers} numbers, of them right over her {right}, {plates} plates, of them {over}, {lights} blows, {sprays} effects; in {away} pictures she is far from her place; wrong {wrong.Count}: {string.Join(" | ", wrong.Take(5))}");
+            TestContext.Out.WriteLine($"{numbers} numbers, of them right over her {right}, {plates} plates with a free place, of them {over} over her, {gives} without one, {lights} blows, {sprays} effects; in {away} pictures she is far from her place; wrong {wrong.Count}: {string.Join(" | ", wrong.Take(5))}");
             Assert.That(new[] { numbers, plates, lights, sprays, away }, Has.All.GreaterThan(20));
             CollectionAssert.IsEmpty(wrong.Take(5));
             Assert.Greater(right, numbers / 2, "most stand right over her");
+            // A name goes aside for a great hit or a face (T-219), and soon comes back when its place is free.
             Assert.Greater(over, plates / 2);
+        }
+
+        /// <summary>A number or a face stands where the name wants to be: right over the head.</summary>
+        private static bool IsTaken(Desk desk, Figure hero, Game.BattleOverlay.Group plate)
+        {
+            var her = desk.Fight.PlaceOnGlass(desk.Field, hero);
+            var wants = new Game.UiKit.Box(her.X - plate.Box.Width / 2, her.HeadY - 62, plate.Box.Width, plate.Box.Height).Grown(12); // the air between two of them
+            if (desk.Overlay.Sheet.Pieces().Any(p => (p.Id.StartsWith("Hits/", StringComparison.Ordinal) || p.Id.StartsWith("Last/", StringComparison.Ordinal)) && p.Box.Within(wants) != null)) return true;
+            return desk.Fight.Figures.Where(f => f != hero && f.Unit.Alive && f.Unit.Present).Select(f => desk.Fight.PlaceOnGlass(desk.Field, f))
+                .Any(at => new Game.UiKit.Box(at.X - at.Height * .23f, at.HeadY, at.Height * .46f, at.Height * .42f).Within(wants) != null);
         }
 
         /// <summary>Everybody bears much, her abilities and items are ready at once, and the enemies strike often.</summary>
