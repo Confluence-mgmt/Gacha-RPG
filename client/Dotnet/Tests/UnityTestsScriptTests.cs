@@ -446,7 +446,9 @@ namespace Game.Client.Tests
             var said = System.Text.RegularExpressions.Regex.Match(run.Text, @"pictures: a screen costs 10\.0 s in all its sizes \(2 screens, the dearest 14\.0 s: ShopPicture\), the gallery 90 s, (\d+) starts? of Unity\npictures: room for (\d+) screens more: nothing new starts after 1000 s\n");
             Assert.IsTrue(said.Success, run.Text);
             Assert.AreEqual("1", said.Groups[1].Value);
-            Assert.That(int.Parse(said.Groups[2].Value), Is.InRange(90, 99));
+            // The script says its seconds a moment later: by then one more can have passed. A quick machine needs less than one for all.
+            var made = int.Parse(System.Text.RegularExpressions.Regex.Match(run.Text, "pictures: 0 made in ([0-9]+) s").Groups[1].Value);
+            Assert.That(int.Parse(said.Groups[2].Value), Is.EqualTo((1000 - made) / 10).Or.EqualTo((1000 - Math.Max(0, made - 1)) / 10));
             // A report without any good screen says nothing about them, and nothing breaks.
             StringAssert.Contains("pictures: what a screen costs is not known: no screen was drawn\n", Run("PlayMode-Game.A.Tests-Pictures", Good, 0, screen: "").Text);
         }
