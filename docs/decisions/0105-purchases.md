@@ -31,7 +31,12 @@ One start is good for one payment. The first one must be for the pack that was s
 
 **What decides about money that was taken without a usable start: age, country and a running deletion. Never the monthly limit that players set for themselves.** It is given and counted, also above the limit, and then further starts are refused. The limit stops purchases before they start. To refuse money that is already gone would help nobody.
 
-What the store says is waiting counts for the limit and holds up a deletion, also when its start was over or cancelled here: the money may still come. That too is never refused by the limit. It happens once for each start, and ends after `waitingOpenHours`.
+What waits for cash or a parent counts for the limit and holds up a deletion: the money may still come. That is never refused by the limit. It happens once for each start, and ends after `waitingOpenHours`. The two stores differ in how we hear of it:
+
+- **Google** gives a token that we can check. So it counts also when its start was over or cancelled here, with all its pieces.
+- **Apple** says only `.pending` to the app: no transaction, nothing to check. The app tells us with `SayPurchaseWaits`. Because that is only its word, it works for an open start of the same player and wakes nothing that is over or paid. Whoever says it falsely only blocks a pack and a part of their own limit.
+
+A waiting purchase that has no start of ours, or another product than its start, is not counted: nobody is known for it until it is paid. Nor is one whose start has had its time to wait: else a store that never answers would hold up a deletion for ever. If the money comes after all, it is booked like any other.
 
 A purchase whose money goes back is not finished by the app. Only our server tells the store to give it back, and if that never gets through, Google does it by itself after three days, but only for what nobody consumed.
 

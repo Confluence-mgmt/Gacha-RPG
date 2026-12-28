@@ -24,7 +24,14 @@ namespace Game.Contracts
         UnaryResult<PurchasesInfo> CancelPurchase(CancelPurchaseRequest request);
 
         /// <summary>
-        /// The store says that something was paid or waits. As often as wanted, from any phone: it counts once and has the same answer.
+        /// The window of Apple closed with "pending": a parent still has to say yes. Apple gives nothing then that could be delivered, so the app
+        /// says it itself. The start holds its part of the limit for longer, once, and cannot be cancelled. Nothing is given. A start that is over
+        /// or paid stays so: the answer shows it. At Google deliver the purchase instead, which proves it.
+        /// </summary>
+        UnaryResult<PurchasesInfo> SayPurchaseWaits(SayPurchaseWaitsRequest request);
+
+        /// <summary>
+        /// The store says that something was paid, or at Google also that it waits. As often as wanted, from any phone: it counts once and has the same answer.
         /// ErrorCodes.TryAgain or PurchasesErrorCodes.StoreAway: keep it and send it again. PurchasesErrorCodes.NotGood: it proves nothing.
         /// </summary>
         UnaryResult<PurchaseReceipt> DeliverPurchase(DeliverPurchaseRequest request);
@@ -109,6 +116,17 @@ namespace Game.Contracts
 
     [MessagePackObject]
     public sealed class CancelPurchaseRequest : IChangeRequest
+    {
+        [Key(0)] public Guid RequestId { get; set; }
+
+        [Key(1)] public Guid PurchaseId { get; set; }
+
+        /// <summary>For the answer.</summary>
+        [Key(2)] public PurchaseStore Store { get; set; }
+    }
+
+    [MessagePackObject]
+    public sealed class SayPurchaseWaitsRequest : IChangeRequest
     {
         [Key(0)] public Guid RequestId { get; set; }
 

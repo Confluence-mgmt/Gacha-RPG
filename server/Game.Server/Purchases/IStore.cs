@@ -42,7 +42,7 @@ public enum StoreState
 {
     None,
     Paid,
-    /// <summary>For cash, or for a parent.</summary>
+    /// <summary>For cash, or for a parent. Only Google says so with something that can be checked: Apple's .pending brings no transaction.</summary>
     Waits,
     /// <summary>Declined, ran out, or paid back.</summary>
     Over,

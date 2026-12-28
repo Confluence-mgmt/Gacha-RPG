@@ -17,7 +17,9 @@ public interface IOfferGoods
     long CrystalsOf(MoneyOffer offer, int pieces, bool isDouble);
 
     /// <summary>In the change of the player who gets it, once for each payment.</summary>
-    Task GiveAsync(Change change, IChangeRequest request, MoneyOffer offer, int pieces, bool isDouble);
+    /// <param name="payment">Which one it is, for whatever has to be found again after a refund.</param>
+    /// <param name="start">The start that it paid. Null: none, or one that was paid before.</param>
+    Task GiveAsync(Change change, IChangeRequest request, StoreKey payment, Guid? start, MoneyOffer offer, int pieces, bool isDouble);
 }
 
 internal sealed class CrystalPacks(PlayerWallet wallet) : IOfferGoods
@@ -27,6 +29,6 @@ internal sealed class CrystalPacks(PlayerWallet wallet) : IOfferGoods
     /// <summary>Of several pieces only the first is the first.</summary>
     public long CrystalsOf(MoneyOffer offer, int pieces, bool isDouble) => checked(offer.Gives.Sum(gain => (long)gain.Count) * (pieces + (isDouble ? 1 : 0)));
 
-    public Task GiveAsync(Change change, IChangeRequest request, MoneyOffer offer, int pieces, bool isDouble) =>
+    public Task GiveAsync(Change change, IChangeRequest request, StoreKey payment, Guid? start, MoneyOffer offer, int pieces, bool isDouble) =>
         wallet.GivePaidCrystalsAsync(change, request, "Purchases.CrystalPack", CrystalsOf(offer, pieces, isDouble));
 }

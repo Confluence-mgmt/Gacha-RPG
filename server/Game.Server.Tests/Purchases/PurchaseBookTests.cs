@@ -40,7 +40,7 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
         var request = new DeliverPurchaseRequest { RequestId = Guid.NewGuid(), Store = store, Proof = proof };
         await SameAsync(await buyer.Purchases.DeliverPurchase(request), await buyer.Purchases.DeliverPurchase(request));
 
-        // Long after the request ids are forgotten, when the store has another word for it and the offer closed.
+        // Long after the request ids are forgotten, when the store has another word for it. After the offer closed: AClosedOfferStillGives.
         await ExecuteAsync(_shop.Server.Database, "DELETE FROM requests WHERE player_id = @me", ("me", buyer.Id));
         _shop.Now += TimeSpan.FromDays(8);
         await SameAsync(await buyer.DeliverAsync(proof), await buyer.Purchases.DeliverPurchase(request));
@@ -144,6 +144,8 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
         var word = outcome == PurchaseOutcome.Held ? "Critical A purchase at Google was paid and gives nothing" : "Nothing was given";
         if (outcome is null or PurchaseOutcome.Held) Assert.Contains(_shop.Log.Lines, line => line.Contains(word, StringComparison.Ordinal) && line.Contains(buyer.Id.ToString(), StringComparison.Ordinal));
         Assert.DoesNotContain(_shop.Log.Lines, line => line.Contains(proof["proof-".Length..], StringComparison.Ordinal)); // nor stands a token in the log
+        // Three deliveries, one line: nobody reads what rings at every start of the app.
+        if (outcome == PurchaseOutcome.Held) Assert.Single(_shop.Log.Lines, line => line.Contains(word, StringComparison.Ordinal) && line.Contains(buyer.Id.ToString(), StringComparison.Ordinal));
 
         if (outcome is not (PurchaseOutcome.Waiting or PurchaseOutcome.Held)) return;
         // It becomes good: paid at last, or put right at the store by support. Then once, and once only.
@@ -347,6 +349,80 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
         Assert.Equal((0, 0), await other.CrystalsAsync());
     }
 
+    /// <summary>
+    /// The offer was closed after it was paid, and the two stores have names of their own for it. What was bought still gives what stands there,
+    /// nobody can start it any more, and the name of one store means nothing at the other.
+    /// </summary>
+    [Fact]
+    public async Task AClosedOfferStillGives()
+    {
+        var money = Game.Config.ConfigLoader.Parse(TestConfig.Shipped, "money");
+        var pack = money["offers"]!.Single(one => (string?)one["id"] == "crystals_13");
+        (pack["apple"], pack["google"]) = ("pack_13_apple", "pack_13_google");
+        await using var open = await PurchaseServer.OwnAsync(_postgres, null, TestConfig.With(("money", money.ToString())));
+        using var buyer = await open.BuyerAsync();
+        var (apple, google) = (await buyer.StartAsync(store: PurchaseStore.Apple), Guid.Empty);
+        var early = open.Apple.Sell("pack_13_apple", apple, open.Now);
+        var receipt = await buyer.DeliverAsync(early);
+        Assert.Equal((PurchaseOutcome.Given, 26L), (receipt.Outcome, receipt.Crystals));
+        google = await buyer.StartAsync();
+        await open.AllToldAsync();
+
+        pack["closed"] = "a test closed it";
+        await using var shop = await PurchaseServer.OwnAsync(_postgres, open.Server.Database, TestConfig.With(("money", money.ToString())));
+        using var phone = shop.Server.Connect(buyer.Player.Account.Token);
+        await buyer.RefusedAsync(PurchasesErrorCodes.NotForSale, async () => await buyer.On(phone).StartPurchase(new() { RequestId = Guid.NewGuid(), Store = PurchaseStore.Google, Offer = "crystals_13" }));
+        Assert.DoesNotContain((await buyer.On(phone).GetPurchases(new() { Store = PurchaseStore.Google })).Offers, offer => offer.Id == "crystals_13");
+
+        // Swapped names, and the id of the offer itself, are products that nobody knows.
+        foreach (var (store, product) in new[] { (shop.Google, "pack_13_apple"), (shop.Apple, "pack_13_google"), (shop.Google, "crystals_13") })
+            Assert.Equal(PurchaseOutcome.Held, (await buyer.DeliverAsync(store.Sell(product, null, shop.Now), phone: phone)).Outcome);
+        Assert.Equal((26, 0), await buyer.CrystalsAsync());
+
+        await GivesAsync(shop.Google.Sell("pack_13_google", google, shop.Now)); // started while it was open
+        await GivesAsync(shop.Apple.Sell("pack_13_apple", null, shop.Now));
+        Assert.Equal((26 + 13 + 13, 0), await buyer.CrystalsAsync());
+        var again = shop.Apple.Sell("pack_13_apple", apple, shop.Now);
+        shop.Apple.Now(again, one => one with { Key = open.Apple.Of(early).Key });
+        Assert.Equivalent(receipt, await buyer.DeliverAsync(again, phone: phone), strict: true); // the same answer as before it closed
+
+        async Task GivesAsync(string proof) => Assert.Equal((PurchaseOutcome.Given, 13L), await buyer.DeliverAsync(proof, phone: phone) is var one ? (one.Outcome, one.Crystals) : default);
+    }
+
+    /// <summary>One start is paid once, also if our own code would forget that.</summary>
+    [Fact]
+    public async Task TheDatabaseLetsAStartBePaidOnce()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var proof = await buyer.PayAsync();
+        await buyer.DeliverAsync(proof);
+        var e = await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(_shop.Server.Database,
+            """
+            INSERT INTO purchase_payments (store, sandbox, key, player_id, start_id, count_id, product, offer, pieces, step, cents, crystals, doubled, paid_at, booked_at)
+            VALUES (2, false, 'second', @me, @start, gen_random_uuid(), 'crystals_13', 'crystals_13', 1, 1, 499, 13, false, now(), now())
+            """, ("me", buyer.Id), ("start", _shop.Google.Of(proof).PurchaseId!.Value)));
+        Assert.Equal((PostgresErrorCodes.UniqueViolation, "purchase_payments_start_id"), (e.SqlState, e.ConstraintName));
+    }
+
+    /// <summary>It stands in log lines and errors. Whoever has the token of a purchase could ask Google with it.</summary>
+    [Fact]
+    public void TheNameOfAKeyHidesTheToken() =>
+        Assert.Equal(("Google", "Apple (sandbox)"), (new StoreKey(PurchaseStore.Google, false, "token").ToString(), $"{new StoreKey(PurchaseStore.Apple, true, "token")}"));
+
+    /// <summary>What gives the goods learns which payment and which start it is for: a refund has to find them again.</summary>
+    [Fact]
+    public async Task TheGoodsKnowTheirPayment()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var started = await buyer.PayAsync("pull_1");
+        var free = _shop.Google.Sell("pull_1", _shop.Google.Of(started).PurchaseId, _shop.Now);
+        await buyer.DeliverAsync(started);
+        await buyer.DeliverAsync(free);
+        await buyer.DeliverAsync(free);
+        Assert.Equal([(_shop.Google.Of(started).Key, _shop.Google.Of(started).PurchaseId), (_shop.Google.Of(free).Key, null)],
+            TestPulls.Given.Where(one => one.Player == buyer.Id).Select(one => (one.Payment, one.Start)));
+    }
+
     /// <summary>The app must leave it open: Google gives back by itself what nobody consumed, should our own word not get through.</summary>
     [Fact]
     public async Task MoneyBackIsNotFinishedByTheApp()
@@ -427,6 +503,8 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
         Assert.Equal((0, 0), await other.CrystalsAsync());
         Assert.Equal(PurchaseOutcome.OtherAccount, (await other.DeliverAsync(shop.Apple.Sell("crystals_27", his, shop.Now, sandbox: true), phone: stranger)).Outcome);
         Assert.Equal((10 + 54, 0), await buyer.CrystalsAsync());
+
+        await shop.AllToldAsync(); // or the other server, whose stores know nothing of these, takes one of the notes
 
         // A real purchase with the number of a test is another purchase.
         var real = await buyer.PayAsync("crystals_13", PurchaseStore.Apple);

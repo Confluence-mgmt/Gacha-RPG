@@ -34,6 +34,7 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
     /// <summary>Somebody pays, or not. The proof is what the phone gets.</summary>
     public string Sell(string product, Guid? id, DateTimeOffset paidAt, StoreState state = StoreState.Paid, int pieces = 1, bool sandbox = false)
     {
+        Assert.False(store == PurchaseStore.Apple && state == StoreState.Waits, "Apple's .pending brings no transaction, so there is nothing to deliver");
         var key = $"{store}.{Interlocked.Increment(ref last)}.{Guid.NewGuid():N}";
         sold[$"proof-{key}"] = new(new(store, sandbox, key), state, product, pieces, id, paidAt);
         return $"proof-{key}";
@@ -72,7 +73,13 @@ internal sealed class TestPulls : IOfferGoods
 
     public long CrystalsOf(MoneyOffer offer, int pieces, bool isDouble) => 0;
 
-    public Task GiveAsync(Change change, IChangeRequest request, MoneyOffer offer, int pieces, bool isDouble) => Task.CompletedTask;
+    public static ConcurrentQueue<(Guid Player, StoreKey Payment, Guid? Start)> Given { get; } = new();
+
+    public Task GiveAsync(Change change, IChangeRequest request, StoreKey payment, Guid? start, MoneyOffer offer, int pieces, bool isDouble)
+    {
+        Given.Enqueue((change.PlayerId, payment, start));
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>Only a server that a test starts with this setting works with a store.</summary>

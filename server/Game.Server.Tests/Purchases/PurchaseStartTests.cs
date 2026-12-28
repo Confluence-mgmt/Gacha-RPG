@@ -149,6 +149,7 @@ public sealed class PurchaseStartTests : IClassFixture<PurchaseServer>
         Assert.Equal((0, null, false), await waiting.OfferAsync() is var now ? (await waiting.UsedAsync(), now.Refused, now.Waits) : default);
         await waiting.DeliverAsync(slow); // it still waits, and does not close the pack again
         Assert.Null((await waiting.OfferAsync()).Refused);
+        Assert.Equal(0, await waiting.UsedAsync()); // nor counts it once more
         _shop.Google.Now(slow, one => one with { State = StoreState.Paid });
         Assert.Equal(PurchaseOutcome.Given, (await waiting.DeliverAsync(slow)).Outcome);
         Assert.Equal((499, (26, 0)), (await waiting.UsedAsync(), await waiting.CrystalsAsync()));
@@ -157,10 +158,11 @@ public sealed class PurchaseStartTests : IClassFixture<PurchaseServer>
 
     /// <summary>The store says "waits" only after the time of the start was over, or after the player closed its window: it counts again, whatever the limit is now.</summary>
     [Theory]
-    [InlineData(PurchaseStore.Apple, false)]
-    [InlineData(PurchaseStore.Google, true)]
-    public async Task WhatWaitsAfterItWasOverCountsAgain(PurchaseStore store, bool cancelled)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WhatWaitsAfterItWasOverCountsAgain(bool cancelled)
     {
+        const PurchaseStore store = PurchaseStore.Google; // Apple sends nothing that says so
         using var buyer = await _shop.BuyerAsync();
         await buyer.Player.Privacy.SetSpendingLimit(new() { RequestId = Guid.NewGuid(), LimitCents = 499 });
         var slow = await buyer.PayAsync(store: store, state: StoreState.Waits);
@@ -201,6 +203,124 @@ public sealed class PurchaseStartTests : IClassFixture<PurchaseServer>
         Assert.Equal(("", 0), (await buyer.Player.RowAsync("privacy_purchases"), await next.UsedAsync()));
         _shop.Google.Now(slow, one => one with { State = StoreState.Paid });
         Assert.Equal(PurchaseOutcome.MoneyBack, (await next.DeliverAsync(slow)).Outcome);
+    }
+
+    /// <summary>
+    /// Apple says "pending" without anything that could be delivered. The app says it for its own start: that holds its part of the limit until
+    /// the longer time is over, counted once, and an account that is deleted at once waits for it.
+    /// </summary>
+    [Fact]
+    public async Task TheAppCanSayThatAParentHasToApprove()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        using var other = await _shop.BuyerAsync();
+        await buyer.Player.Privacy.SetSpendingLimit(new() { RequestId = Guid.NewGuid(), LimitCents = 499 });
+        var id = await buyer.StartAsync(store: PurchaseStore.Apple);
+        await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => WaitsAsync(other, id));
+        await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => WaitsAsync(buyer, Guid.NewGuid()));
+        _shop.Now += TimeSpan.FromMinutes(59);
+        Assert.True((await WaitsAsync(buyer, id)).Offers.Single(offer => offer.Id == Pack).Waits);
+        Assert.False((await buyer.Player.DeleteAsync(DeletionChoice.Now)).IsDone);
+
+        // Said again and again it does not last longer.
+        foreach (var hours in new[] { 24, 47 }) // after 24 and 71
+        {
+            _shop.Now += TimeSpan.FromHours(hours);
+            await _shop.Starts.RunOnceAsync(default);
+            await WaitsAsync(buyer, id);
+            Assert.Equal((499, PurchasesErrorCodes.Waits, (0, 0)), (await buyer.UsedAsync(), await CodeOfCancelAsync(), await buyer.CrystalsAsync()));
+        }
+        _shop.Now += TimeSpan.FromHours(1);
+        Assert.False((await WaitsAsync(buyer, id)).Offers.Single(offer => offer.Id == Pack).Waits); // over, and the job was not here yet
+        await _shop.Starts.RunOnceAsync(default);
+        Assert.Equal(0, await buyer.UsedAsync());
+        Assert.False((await WaitsAsync(buyer, id)).Offers.Single(offer => offer.Id == Pack).Waits);
+        Assert.Equal(0, await buyer.UsedAsync());
+
+        // The parent says yes after all.
+        Assert.Equal(PurchaseOutcome.Given, (await buyer.DeliverAsync(_shop.Apple.Sell(Pack, id, _shop.Now))).Outcome);
+        await WaitsAsync(buyer, id);
+        Assert.Equal((499, (26, 0)), (await buyer.UsedAsync(), await buyer.CrystalsAsync()));
+
+        async Task<string> CodeOfCancelAsync() => (await Assert.ThrowsAsync<RpcException>(async () =>
+            await buyer.Purchases.CancelPurchase(new() { RequestId = Guid.NewGuid(), PurchaseId = id, Store = PurchaseStore.Apple }))).Status.Detail;
+    }
+
+    /// <summary>Without a proof the word of the app wakes nothing: not what was cancelled, and not what ran out a moment ago.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheAppCannotReviveAStart(bool cancelled)
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var id = await buyer.StartAsync(store: PurchaseStore.Apple);
+        if (cancelled) await buyer.Purchases.CancelPurchase(new() { RequestId = Guid.NewGuid(), PurchaseId = id, Store = PurchaseStore.Apple });
+        else _shop.Now += TimeSpan.FromMinutes(60);
+        Assert.False((await WaitsAsync(buyer, id)).Offers.Single(offer => offer.Id == Pack).Waits);
+        await _shop.Starts.RunOnceAsync(default);
+        Assert.Equal(0, await buyer.UsedAsync());
+        Assert.NotEqual(id, await buyer.StartAsync(store: PurchaseStore.Apple));
+    }
+
+    private static async Task<PurchasesInfo> WaitsAsync(Buyer who, Guid id) =>
+        await who.Purchases.SayPurchaseWaits(new() { RequestId = Guid.NewGuid(), PurchaseId = id, Store = PurchaseStore.Apple });
+
+    /// <summary>All the pieces, as soon as the store tells of them: the start knew only of one.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WhatWaitsCountsWithAllItsPieces(bool saidBefore)
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var slow = await buyer.PayAsync(state: StoreState.Waits);
+        _shop.Google.Now(slow, one => one with { Pieces = 3 });
+        if (saidBefore) await WaitsAsync(buyer, _shop.Google.Of(slow).PurchaseId!.Value);
+        Assert.Equal(499, await buyer.UsedAsync());
+        await buyer.DeliverAsync(slow);
+        Assert.Equal(3 * 499, await buyer.UsedAsync());
+        _shop.Google.Now(slow, one => one with { State = StoreState.Paid });
+        await buyer.DeliverAsync(slow);
+        Assert.Equal((3 * 499, (13 * 4, 0)), (await buyer.UsedAsync(), await buyer.CrystalsAsync()));
+    }
+
+    /// <summary>Another product waits with the id of a start: that start is not what waits.</summary>
+    [Fact]
+    public async Task AnotherProductDoesNotHoldTheStart()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var id = await buyer.StartAsync();
+        Assert.Equal(PurchaseOutcome.Waiting, (await buyer.DeliverAsync(_shop.Google.Sell("crystals_5", id, _shop.Now, StoreState.Waits))).Outcome);
+        Assert.False((await buyer.OfferAsync()).Waits);
+        _shop.Now += TimeSpan.FromMinutes(60);
+        await _shop.Starts.RunOnceAsync(default);
+        Assert.Equal(0, await buyer.UsedAsync());
+    }
+
+    /// <summary>The job is known for a day by its name. Two starts of one player on one day are two.</summary>
+    [Fact]
+    public async Task TheSecondStartOfADayIsFreedToo()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        for (var i = 0; i < 2; i++)
+        {
+            await buyer.StartAsync();
+            _shop.Now += TimeSpan.FromMinutes(60);
+            await _shop.Starts.RunOnceAsync(default);
+            Assert.Equal(0, await buyer.UsedAsync());
+        }
+    }
+
+    /// <summary>Nothing can be changed for an account that is gone, and there is no limit to free.</summary>
+    [Fact]
+    public async Task TheJobLeavesAGoneAccountAlone()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(_postgres);
+        using var buyer = await shop.BuyerAsync();
+        Assert.True((await buyer.Player.DeleteAsync(DeletionChoice.Now)).IsDone);
+        await PostgresFixture.ExecuteAsync(shop.Server.Database, "INSERT INTO purchase_starts (id, player_id, offer, cents, step, started_at) VALUES (gen_random_uuid(), @me, 'crystals_13', 499, 1, @at)",
+            ("me", buyer.Id), ("at", shop.Now.AddDays(-1).ToUniversalTime()));
+        Assert.Equal(0, await shop.Starts.RunOnceAsync(default));
+        Assert.DoesNotContain(shop.Log.Lines, line => line.Contains("was not freed", StringComparison.Ordinal));
     }
 
     [Fact]

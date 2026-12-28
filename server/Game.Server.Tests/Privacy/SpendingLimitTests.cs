@@ -283,6 +283,7 @@ public sealed class SpendingLimitTests
         Assert.Equal((900, 0), (Book.Look(state, Now).Used, Book.Look(state, Now).Left));
         Assert.Equal(PurchaseStep.Open, Assert.Single(state.Purchases).Step);
         Assert.Equal(state.Purchases, Book.Waits(state, "a", 900, Now).Purchases); // twice counts once
+        Assert.Equal(2_700, Book.Look(Book.Waits(state, "a", 2_700, Now), Now).Used); // three pieces
         var next = T("2027-01-02 12:00");
         Assert.Equal(0, Book.Look(Book.Waits(Yes(Book.Cancel(state, "a")), "a", 900, next), next).Used); // it stays in the month of its start
 

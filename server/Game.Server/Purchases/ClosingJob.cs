@@ -22,8 +22,8 @@ public sealed class ClosingJob(
 
     private static readonly TimeSpan AlarmAgain = TimeSpan.FromHours(1);
 
-    /// <summary>What was booked so long ago should have been tried by now.</summary>
-    private static readonly TimeSpan NeverTried = TimeSpan.FromMinutes(5);
+    /// <summary>Due for so long and nobody came. One that is being told for the first time right now is not late, however old the payment is.</summary>
+    private static readonly TimeSpan NobodyCame = TimeSpan.FromMinutes(5);
 
     // Each store has a line of its own: one that is broken or slow keeps no other waiting.
     private readonly Dictionary<PurchaseStore, Channel<bool>> wake = Enum.GetValues<PurchaseStore>().Where(store => store != PurchaseStore.None)
@@ -86,17 +86,17 @@ public sealed class ClosingJob(
         await using var read = database.CreateCommand(
             """
             SELECT DISTINCT ON (store) store, count(*) OVER (PARTITION BY store), player_id, paid_at, tries FROM purchase_closings
-            WHERE paid_at <= @paid AND (tries > 0 OR next_at <= @booked) ORDER BY store, paid_at
+            WHERE paid_at <= @paid AND (tries > 1 OR next_at <= @booked) ORDER BY store, paid_at
             """);
         read.Parameters.AddWithValue("paid", (now - alarm).ToUniversalTime());
-        read.Parameters.AddWithValue("booked", (now - NeverTried).ToUniversalTime());
+        read.Parameters.AddWithValue("booked", (now - NobodyCame).ToUniversalTime());
         await using var row = await read.ExecuteReaderAsync(cancel);
         while (await row.ReadAsync(cancel))
         {
             var store = (PurchaseStore)row.GetInt16(0);
             lock (gate)
             {
-                if (rang.TryGetValue(store, out var last) && now - last < AlarmAgain) continue;
+                if (rang.TryGetValue(store, out var last) && now >= last && now - last < AlarmAgain) continue; // a clock that was put back must not silence it
                 rang[store] = now;
                 log.LogCritical(
                     "{Store} was not told of {Count} purchases for too long. The oldest, of {Player}, was paid {Hours} hours ago and tried {Tries} times. Google takes a purchase back after three days",

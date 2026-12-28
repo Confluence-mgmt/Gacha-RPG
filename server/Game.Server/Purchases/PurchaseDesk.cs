@@ -54,7 +54,7 @@ public sealed class PurchaseDesk(
             var offer = config.Tables.MoneyOfferTable.FindById(payment.Offer!);
             if (payment.Start is { } paid) await PurchaseRows.MoveAsync(change.Command, paid, StartStep.Paid, change.Cancel);
             await spending.PaidAsync(change, payment.CountId!.Value.ToString(), payment.Cents);
-            await GoodsOf(offer)!.GiveAsync(change, request, offer, payment.Pieces, payment.Doubled);
+            await GoodsOf(offer)!.GiveAsync(change, request, payment.Key, payment.Start, offer, payment.Pieces, payment.Doubled);
         }
         else if (payment.Step == PaymentStep.Held && known?.Why != payment.Why)
         {
@@ -86,13 +86,7 @@ public sealed class PurchaseDesk(
             if (its is { IsHeld: true }) await starts.EndAsync(change, its);
             return new() { Outcome = PurchaseOutcome.NotPaid, Offer = offer?.Id ?? "" };
         }
-        // Once only. When its time was over it does not begin again.
-        if (its is { WaitsSince: null, Step: not StartStep.Paid })
-        {
-            await PurchaseRows.MoveAsync(change.Command, its.Id, StartStep.Waits, change.Cancel, clock.GetUtcNow());
-            // It may have been over and free already. An account that is gone counts nothing.
-            if (!(await players.ReadAsync(change.Command, change.PlayerId, change.Cancel)).Deletion.IsDone) await spending.WaitsAsync(change, its.Id.ToString(), its.Cents);
-        }
+        if (its != null) await starts.WaitsAsync(change, its, purchase.Pieces);
         return new() { Outcome = PurchaseOutcome.Waiting, Offer = offer?.Id ?? "" };
     }
 

@@ -7,7 +7,7 @@ namespace Game.Server.Purchases;
 
 internal sealed class PurchasesFeature : IFeature
 {
-    private const string Books = "It proves what was paid and what was given for it, and money that comes late is still recognised by it. It stays without your logins, under the number of the account.";
+    private const string Books = "It proves what was paid and what was given for it, and money that comes late is still recognised by it. It stays without your logins, under the number of the account, but with the number that the store gave the purchase. The store knows who paid it.";
 
     public void AddServices(IServiceCollection services)
     {

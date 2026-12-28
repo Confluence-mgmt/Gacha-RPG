@@ -59,6 +59,25 @@ public sealed class PurchaseStarts(
         if (start.Step == StartStep.Open) await EndAsync(change, start);
     }
 
+    /// <summary>The app says it for its own start, without a proof: so only while that is open, and it wakes nothing that is over.</summary>
+    public async Task SayWaitsAsync(Change change, Guid id)
+    {
+        if (await PurchaseRows.StartAsync(change.Command, id, change.Cancel) is not { } start || start.Player != change.PlayerId) throw RefusedException.NotFound();
+        if (start.Step == StartStep.Open && !IsOver(start, clock.GetUtcNow())) await WaitsAsync(change, start, 1);
+    }
+
+    /// <summary>
+    /// The money may still come. It holds the longer time, once: when that is over it does not begin again. It counts for the limit again if it
+    /// was free already, with all the pieces that the store tells of.
+    /// </summary>
+    public async Task WaitsAsync(Change change, StartRow start, int pieces)
+    {
+        if (start is { WaitsSince: null, Step: not StartStep.Paid }) await PurchaseRows.MoveAsync(change.Command, start.Id, StartStep.Waits, change.Cancel, clock.GetUtcNow());
+        else if (start.Step != StartStep.Waits) return;
+        // An account that is gone counts nothing.
+        if (!(await players.ReadAsync(change.Command, change.PlayerId, change.Cancel)).Deletion.IsDone) await spending.WaitsAsync(change, start.Id.ToString(), checked(start.Cents * pieces));
+    }
+
     /// <summary>Frees the limit of all starts of this player whose time is over.</summary>
     public async Task<int> FreeOldAsync(Change change)
     {

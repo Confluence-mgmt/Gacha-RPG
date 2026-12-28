@@ -10,7 +10,7 @@ using Npgsql;
 
 namespace Game.Server.Purchases;
 
-[AsksNobody("a look, and the end of a start", nameof(GetPurchases), nameof(CancelPurchase))]
+[AsksNobody("a look, and the end of a start", nameof(GetPurchases), nameof(CancelPurchase), nameof(SayPurchaseWaits))]
 public sealed class PurchasesService(
     NpgsqlDataSource database, ChangeHandler changes, Stores stores, PurchaseStarts starts, PurchaseDesk desk, PurchaseTries tries, ClosingJob closings, ILogger<PurchasesService> log)
     : PlayerServiceBase<IPurchasesService>(changes), IPurchasesService
@@ -35,6 +35,13 @@ public sealed class PurchasesService(
     public async UnaryResult<PurchasesInfo> CancelPurchase(CancelPurchaseRequest request) => await StepAsync("Purchases.Cancel", request, request?.Store ?? default, async change =>
     {
         await starts.CancelAsync(change, request!.PurchaseId);
+        return await starts.PageAsync(change.Command, change.PlayerId, request.Store, change.Cancel);
+    });
+
+    [Switch(StaysOpen = "the window of the store was open already")]
+    public async UnaryResult<PurchasesInfo> SayPurchaseWaits(SayPurchaseWaitsRequest request) => await StepAsync("Purchases.Waits", request, request?.Store ?? default, async change =>
+    {
+        await starts.SayWaitsAsync(change, request!.PurchaseId);
         return await starts.PageAsync(change.Command, change.PlayerId, request.Store, change.Cancel);
     });
 

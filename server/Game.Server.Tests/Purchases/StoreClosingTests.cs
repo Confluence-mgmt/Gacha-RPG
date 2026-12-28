@@ -178,4 +178,58 @@ public sealed class StoreClosingTests(PostgresFixture postgres)
         await shop.Closings.RunOnceAsync(default);
         Assert.Contains(shop.Log.Lines, line => line.StartsWith("Critical", StringComparison.Ordinal) && line.Contains("was not told", StringComparison.Ordinal));
     }
+
+    /// <summary>The number of a test can be that of a real purchase. That the store knows of one says nothing about the other.</summary>
+    [Fact]
+    public async Task ASandboxNumberIsAnotherOne()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(postgres);
+        using var buyer = await shop.BuyerAsync();
+        var test = shop.Apple.Of(shop.Apple.Sell("crystals_5", null, shop.Now, sandbox: true)).Key; // the store knows only this one
+        await ExecuteAsync(shop.Server.Database,
+            """
+            INSERT INTO purchase_payments (store, sandbox, key, player_id, count_id, product, offer, pieces, step, cents, crystals, doubled, paid_at, booked_at)
+            SELECT 1, sandbox, @key, @me, gen_random_uuid(), 'crystals_5', 'crystals_5', 1, 1, 199, 5, false, @now, @now FROM unnest(ARRAY[true, false]) AS sandbox
+            """, ("key", test.Key), ("me", buyer.Id), ("now", shop.Now.ToUniversalTime()));
+        await ExecuteAsync(shop.Server.Database, "INSERT INTO purchase_closings SELECT store, sandbox, key, player_id, product, false, paid_at, 0, @now FROM purchase_payments", ("now", shop.Now.ToUniversalTime()));
+        await shop.Closings.RunOnceAsync(default);
+        await Data.Waits.UntilAsync(async () => await shop.CountAsync("purchase_closings") == 1, "the one that the store knows");
+        Assert.False(await ScalarAsync<bool>(shop.Server.Database, "SELECT sandbox FROM purchase_closings"));
+        Assert.Equal($"close {test.Key}", Assert.Single(shop.Apple.Calls));
+    }
+
+    /// <summary>
+    /// Brought days after it was paid, as when a phone was off. While the store is being told for the first time nobody is called, however
+    /// long ago the payment was. If that does not end well soon, somebody is.
+    /// </summary>
+    [Fact]
+    public async Task TheFirstTryIsNotTooLate()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(postgres, null, ("Purchases:StoreSeconds", "60"));
+        using var buyer = await shop.BuyerAsync();
+        var asked = 0;
+        shop.Google.Before = async (what, cancel) =>
+        {
+            if (what == "check") return;
+            Interlocked.Increment(ref asked);
+            await Task.Delay(Timeout.Infinite, cancel);
+        };
+        await buyer.DeliverAsync(shop.Google.Sell("crystals_13", null, shop.Now.AddDays(-2)));
+        await Data.Waits.UntilAsync(() => Task.FromResult(Volatile.Read(ref asked) == 1), "the first try");
+        await shop.Closings.AlarmAsync(default);
+        Assert.Equal(0, Rang());
+        shop.Now += TimeSpan.FromMinutes(6); // the next try was due after one, and nobody made it
+        await shop.Closings.AlarmAsync(default);
+        Assert.Equal(1, Rang());
+
+        // The clock was ahead by two hours and is put right. It must not be silent until it was there once more.
+        shop.Now -= TimeSpan.FromHours(2);
+        await ExecuteAsync(shop.Server.Database, "UPDATE purchase_closings SET tries = 3");
+        await shop.Closings.AlarmAsync(default);
+        Assert.Equal(2, Rang());
+        await shop.Closings.AlarmAsync(default);
+        Assert.Equal(2, Rang());
+
+        int Rang() => shop.Log.Lines.Count(line => line.StartsWith("Critical", StringComparison.Ordinal) && line.Contains("was not told", StringComparison.Ordinal));
+    }
 }
