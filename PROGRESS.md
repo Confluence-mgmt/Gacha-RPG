@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T21:42Z | away-25 red, away-26 runs
+Heartbeat: 2026-12-28T21:52Z | T-212 and T-229 are on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,13 +25,12 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
-| Merge | Group away-26 runs: 289 `2b50dbc4` (T-229) and 282 `58aab31a` (T-212). away-25 was red: the Windows trial of T-211 stumbled over its own taskkill, builder repairs. After T-211: phone and playtest runs on one commit. Next name away-27 | main |
+| Merge | T-212 and T-229 are on main. Next: T-211 repaired and looked at again, alone; then phone and playtest runs on that commit. Next name away-27 | main |
 | Unity | Run 52375292367 on main `ec724ff8`, with the first twelve minutes: ALL tests passed, one picture red (`unit-auto`: PR 286 repairs it). The next phone run comes after T-228 and T-211 | claude/T-227-auto-readable |
-| T-229 | PR 289 APPROVED at `2b50dbc4`, merges with T-211 as group away-25; builder session_018x5PzfBTbSkFB7QpmFXRMk | claude/T-229-server-room |
 | T-134 | PR 291 at `53f4784b`, review session_018x5PzfWt9RpwS8rYUY53VZ; builder session_018x5PzeVrMQe48WBWyCCw5X, next the wall at 1-10 as a second PR | claude/T-134-kits |
 | Android build | Built once (105 MB), stopped by the last check, which names things since T-202. Started again 19:15, waits behind run 52366093248 | main |
 | T-211 | PR 280 at `068dc67d`, green, second look session_018x5PzfdKbAzqb3R3uu3tJq, builder session_018x5PzdHZe261Fkz3hktDMz | see PR 280 |
-| T-224, T-212, T-219 | T-212: PR 282 APPROVED at `58aab31a` (head is a join of main), next group away-26, only when the phone run is running; T-224: PR 284 at `3ca9ab6b`, second look session_018x5PzdVcCFTi1APHuiBZz6, builder session_018x5PzhjFadnizqVVeePDHz; T-219: builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-219-loot-and-way |
+| T-224, T-219 | T-224: PR 284 at `3ca9ab6b`, second look session_018x5PzdVcCFTi1APHuiBZz6, builder session_018x5PzhjFadnizqVVeePDHz; T-219: builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-219-loot-and-way |
 | T-197, T-216 | T-197: PR 287 approved at `4774cd83`, but the sounds go off first (R112), builder session_018x5Pzh7KbhocXoHAqUbCH1, then session_018x5PzfcqKgHsRhNnQ1Lsy5. T-216: PR 293, Home gets news, events, starter missions, builder session_018x5PzdSeqFCYsEwBrgQ1bn | claude/T-197-sound, claude/T-216-banners |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226. T-224 (blocker): builder session_018x5PzhjFadnizqVVeePDHz | claude/T-224-giant-alone |
 
@@ -62,7 +61,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 183 | Three red things in Unity (handoff, part 4) |
+| 185 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 
