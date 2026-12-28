@@ -21,7 +21,7 @@ namespace Game.Boot.Tests
         /// <summary>One of each kind that versions before T-100 wrote.</summary>
         private static readonly string[] OldFiles =
         {
-            "account.txt", "arena-taps/a.taps", "battle-speed.txt", "battle-speed.txt.new", "comfort.json", "comfort.json.new", "cut-ins.json", "cut-ins.json.new", "pulls/1.pull", "pulls/2.pull",
+            "account.txt", "arena-taps/a.taps", "battle-speed.txt", "battle-speed.txt.new", "comfort.json", "comfort.json.new", "cut-ins.json", "cut-ins.json.new", "cut-ins/times.json", "pulls/1.pull", "pulls/2.pull",
             "result/a.result", "start/age-band.txt", "start/deletion.txt.new", "story/a.txt", "taps/a/b.taps", "waiting/1.request",
         };
 
@@ -301,7 +301,143 @@ namespace Game.Boot.Tests
             FillOld();
             var notes = new PhoneNotes(Path.Combine(_folder, "start"), _said.Add, PrivateFolder.OldOfTheAccount(_folder, _old));
             Assert.IsTrue(notes.ForgetAccount());
-            Assert.AreEqual(OldFiles.Where(f => Regex.IsMatch(f, "^(battle-speed|comfort|cut-ins)")).ToArray(), FilesOf(_old));
+            Assert.AreEqual(OldFiles.Where(f => Regex.IsMatch(f, @"^(battle-speed|comfort|cut-ins\.json)")).ToArray(), FilesOf(_old));
+        }
+
+        // Together with T-098: a deletion while something will not move or go
+
+        /// <summary>Every name that anybody puts after the folder is on the one list, and the list has no other. Whoever asks for the folder in a new way says here how.</summary>
+        [Test]
+        public void EveryPlaceIsOnTheList()
+        {
+            var game = Path.Combine(Repo, "client/Assets/Game");
+            string Text(string file) => File.ReadAllText(Path.Combine(game, file));
+            var named = new HashSet<string>();
+            foreach (var file in Directory.GetFiles(game, "*.cs", SearchOption.AllDirectories).Where(f => !f.Replace('\\', '/').Contains("/Tests/") && Path.GetFileName(f) != "PhoneFolder.cs"))
+                foreach (Match use in Regex.Matches(Regex.Replace(File.ReadAllText(file), "//.*", ""), @"PhoneFolder\.Path\b([^)]*)"))
+                {
+                    var name = Regex.Match(use.Groups[1].Value, "^, \"([^\"]+)\"$");
+                    if (name.Success) named.Add(name.Groups[1].Value);
+                    else CollectionAssert.Contains(new[] { "BootFeature.cs", "SummonFeature.cs", "OverlayScreen.cs" }, Path.GetFileName(file));
+                }
+            foreach (Match name in Regex.Matches(Text("Boot/BootFeature.cs"), "Path\\.Combine\\(folder, \"([^\"]+)\"\\)")) named.Add(name.Groups[1].Value);
+            named.Add(Regex.Match(Text("SummonScreens/Logic/SummonPlaces.cs"), "Path\\.Combine\\(data, \"([^\"]+)\"\\)").Groups[1].Value);
+            named.Add(Regex.Match(Text("BattleOverlay/OverlayScreen.cs"), "SpeedFile = \"([^\"]+)\"").Groups[1].Value);
+            named.Add(Regex.Match(Text("Impact/Logic/SeenCutIns.cs"), "GetDirectoryName\\(file\\)!, \"([^\"]+)\"").Groups[1].Value);
+            CollectionAssert.AreEquivalent(named, PrivateFolder.OfThePhone.Where(n => !n.EndsWith(".new", StringComparison.Ordinal)).Concat(PrivateFolder.OfTheAccount));
+            StringAssert.Contains("AccountPlaces.AddMemory(\"PhoneFolder\", () => PrivateFolder.AccountIsGone(Path, Old, Report))", Text("App/PhoneFolder.cs"));
+        }
+
+        /// <summary>By the time of a file PhoneNotes knows at the next start what is left of a deleted account.</summary>
+        [Test]
+        public void LeftoversAreKnownAfterTheMove()
+        {
+            Put(_old, "result/a.result", "of the deleted one");
+            File.SetLastWriteTimeUtc(Path.Combine(_old, "result/a.result"), new DateTime(2026, 12, 1, 2, 3, 4, DateTimeKind.Utc).AddTicks(1234567));
+            // An older version noted it, with the file still in the old folder.
+            string[] places = { Path.Combine(_old, "result") };
+            var notes = new PhoneNotes(Path.Combine(_old, "start"), _said.Add, _ => throw new IOException(), places);
+            Assert.IsFalse(notes.ForgetAccount());
+            notes.LeaveTheRest();
+            Open();
+            Assert.IsTrue(File.Exists(Path.Combine(_folder, "result/a.result")));
+            _ = new PhoneNotes(Path.Combine(_folder, "start"), _said.Add, Path.Combine(_folder, "result"));
+            Assert.IsFalse(File.Exists(Path.Combine(_folder, "result/a.result")));
+        }
+
+        /// <summary>Some of it cannot be copied and does not go either, and the account is deleted. The next starts bring back what is the phone's, and nothing of the account.</summary>
+        [Test]
+        public void ADeletedAccountDoesNotComeBack()
+        {
+            FillOld();
+            foreach (var file in new[] { "account.txt", "comfort.json", "waiting" }) InTheWay(file);
+            PrivateFolder.Open(() => _folder, _old, _said.Add, _ => throw new IOException());
+            foreach (var file in new[] { "account.txt", "comfort.json", "waiting" }) OutOfTheWay(file);
+            foreach (var name in PrivateFolder.OfTheAccount)
+                if (Directory.Exists(Path.Combine(_folder, name))) Directory.Delete(Path.Combine(_folder, name), true);
+                else File.Delete(Path.Combine(_folder, name));
+
+            PrivateFolder.AccountIsGone(_folder, _old, _said.Add);
+            PrivateFolder.AccountIsGone(_folder, _old, _said.Add);
+            for (var start = 0; start < 2; start++)
+            {
+                Open();
+                Assert.AreEqual(OldFiles.Where(IsThePhones).Append(PrivateFolder.Moved).OrderBy(f => f, StringComparer.Ordinal).ToArray(), FilesOf(_folder));
+                Assert.AreEqual(Content("comfort.json"), File.ReadAllText(Path.Combine(_folder, "comfort.json")));
+                Assert.IsEmpty(FilesOf(_old));
+            }
+        }
+
+        [Test]
+        public void ADeletionMakesNoFolderWhereThereIsNone()
+        {
+            PrivateFolder.AccountIsGone(PrivateFolder.Nowhere, _old, _said.Add);
+            PrivateFolder.AccountIsGone(_old, _old, _said.Add);
+            PrivateFolder.AccountIsGone(_folder, "", _said.Add);
+            Assert.IsEmpty(_said);
+            Assert.IsEmpty(FilesOf(_old));
+        }
+
+        /// <summary>No half of an account.txt stays where no deletion finds it: not when a copy fails, and not when the app ended in it and the old one is gone.</summary>
+        [Test]
+        public void NoHalfFileStays()
+        {
+            FillOld();
+            InTheWay("account.txt"); // the copy is made, and cannot get its right name
+            Open();
+            Assert.IsEmpty(FilesOf(_folder).Where(f => f.EndsWith(".moving", StringComparison.Ordinal)));
+            Assert.IsTrue(File.Exists(Path.Combine(_old, "account.txt")));
+
+            Put(_folder, "account.txt.moving", "half");
+            Put(_folder, "start/age-band.txt.moving", "half");
+            File.Delete(Path.Combine(_old, "account.txt"));
+            Open();
+            Assert.IsEmpty(FilesOf(_folder).Where(f => f.EndsWith(".moving", StringComparison.Ordinal)));
+        }
+
+        /// <summary>The storage is away at the first start: Unity names another folder, or one that is not there. The real old files still come when it is back.</summary>
+        [Test]
+        public void AnotherOldFolderAtTheFirstStart([Values(false, true)] bool sameName)
+        {
+            FillOld();
+            var away = Path.Combine(_phone, "away");
+            if (sameName) Directory.Move(_old, away);
+            else Directory.CreateDirectory(away);
+            PrivateFolder.Open(() => _folder, sameName ? _old : away, _said.Add);
+            if (sameName) Directory.Move(away, _old);
+            Open();
+            foreach (var file in OldFiles) Assert.AreEqual(Content(file), File.ReadAllText(Path.Combine(_folder, file)), file);
+            Assert.IsEmpty(FilesOf(_old));
+        }
+
+        /// <summary>With an update iOS gives the folder of the app another number. It is still the same folder.</summary>
+        [Test]
+        public void AnUpdateOnIosIsNoOtherFolder()
+        {
+            string At(Guid id) => Path.Combine(_phone, id.ToString().ToUpperInvariant(), "Documents");
+            var (before, after) = (At(Guid.NewGuid()), At(Guid.NewGuid()));
+            Put(before, "pulls/1.pull", "all of it");
+            PrivateFolder.Open(() => _folder, before, _said.Add, _ => throw new IOException());
+            File.Delete(Path.Combine(_folder, "pulls/1.pull"));
+            Directory.Move(Path.GetDirectoryName(before)!, Path.GetDirectoryName(after)!);
+            PrivateFolder.Open(() => _folder, after, _said.Add);
+            CollectionAssert.DoesNotContain(FilesOf(_folder), "pulls/1.pull");
+            Assert.IsEmpty(FilesOf(after));
+        }
+
+        private static bool IsThePhones(string file) => PrivateFolder.OfThePhone.Contains(file);
+
+        /// <summary>A folder with something in it has the name of the file, or a file that of the folder: nothing can be put there.</summary>
+        private void InTheWay(string name)
+        {
+            if (name.Contains(".")) Directory.CreateDirectory(Path.Combine(_folder, name, "in the way"));
+            else Put(_folder, name, "in the way");
+        }
+
+        private void OutOfTheWay(string name)
+        {
+            if (name.Contains(".")) Directory.Delete(Path.Combine(_folder, name), true);
+            else File.Delete(Path.Combine(_folder, name));
         }
 
         private sealed class Killed : Exception { }

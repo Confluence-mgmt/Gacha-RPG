@@ -30,7 +30,7 @@ namespace Game.BattleOverlay
         /// <summary>A number that grew for so long is done, and the next hit begins a new one. Otherwise a boss would have one for the whole fight.</summary>
         public const float LongestTicks = 30;
 
-        private const float StaysTicks = 26, TotalTicks = 42, PopTicks = 5, FadeTicks = 7, Rises = 1.6f, Falls = 0.7f;
+        private const float StaysTicks = 26, TotalTicks = 42, PopTicks = 5, GoesTicks = 4, Rises = 1.6f, Falls = 0.7f;
         private const float Wide = 460, High = 150, SignSize = 44, RowHigh = 118, MeetsAcross = 170, MeetsAcrossBig = 260, MeetsDown = 100;
         private static readonly int[] Rows = { 0, 1, -1 };
 
@@ -107,7 +107,8 @@ namespace Game.BattleOverlay
             }
         }
 
-        internal void Draw(FieldLayout layout, double now)
+        /// <summary>For the overlay, and for tests that look at one number alone.</summary>
+        public void Draw(FieldLayout layout, double now)
         {
             _layout = layout;
             foreach (var n in _all)
@@ -129,8 +130,10 @@ namespace Game.BattleOverlay
                 n.Group.X = Math.Min(layout.Width - Wide + 90, Math.Max(-90, place.X - Wide / 2 + (n.Aside > 0 ? 46 : 0)));
                 n.Group.Y = Math.Min(layout.BandBottom - High, Math.Max(90, n.Kind == NumberKind.Total ? layout.BandTop - High * 1.1f : y));
                 var pop = age < PopTicks ? 1 - age / PopTicks : 0;
-                n.Group.Scale = (n.Kind == NumberKind.Total ? 1.3f : 1) * (1 + .35f * pop * pop);
-                n.Group.Alpha = Math.Min(1, (stays - age) / FadeTicks);
+                // It goes by growing small and only a little thinner: the dark rim must hold as long as there is anything to read.
+                var there = Math.Min(1, (stays - age) / GoesTicks);
+                n.Group.Scale = (n.Kind == NumberKind.Total ? 1.3f : 1) * (1 + .35f * pop * pop) * (.55f + .45f * there);
+                n.Group.Alpha = .75f + .25f * there;
             }
             // In a crowd two can still meet, for figures walk: then the one that matters more, or is newer, can be read.
             foreach (var n in _all)

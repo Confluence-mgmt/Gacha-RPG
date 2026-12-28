@@ -41,6 +41,7 @@ namespace Game.Boot.Tests
         private long _phoneMs; // so far the clock of the phone is ahead of the server's
         private Action<string> _notesReport = null!;
         private readonly List<string> _reported = new List<string>();
+        private readonly HashSet<string> _held = new HashSet<string>(); // files that the phone does not let go of
 
         private static string Repo
         {
@@ -58,6 +59,7 @@ namespace Game.Boot.Tests
             SignIn.Leave();
             _steps.Clear();
             _reported.Clear();
+            _held.Clear();
             (_faultyAnswer, _phoneMs) = (false, 0);
             _notesReport = problem => throw new AssertionException(problem);
             (_server, _store) = (new FakeServer(), new FakeSecretStore());
@@ -251,7 +253,7 @@ namespace Game.Boot.Tests
                 "GameComfort.cs: comfort.json", // the phone: sound and size of letters
                 "GameNet.cs: account.txt", // the account: DeviceAccount.Forget
                 "GameNet.cs: waiting", // the account, also the month of birth until it is answered: WaitingRequests.Drop
-                "ImpactFeature.cs: cut-ins.json", // the phone: which cut-ins were seen, and how they are shown
+                "ImpactFeature.cs: cut-ins.json", // the phone: how the cut-ins are shown. How often each was seen lies beside it, in the folder cut-ins: the account, in BootFeature
                 "OverlayScreen.cs: BattleOverlay: ", // the phone: how fast a fight runs
                 "PhoneFolder.cs: ", // where older versions kept all of this: PhoneFolderTests
                 "ResultsFeature.cs: result", // the account: the end of a fight that nobody has seen yet, in BootFeature
@@ -263,6 +265,8 @@ namespace Game.Boot.Tests
             StringAssert.Contains("\"pulls\"", boot);
             StringAssert.Contains("\"pulls\"", File.ReadAllText(Path.Combine(game, "SummonScreens/Logic/SummonPlaces.cs")));
             StringAssert.Contains("\"result\"", boot);
+            StringAssert.Contains("\"cut-ins\"", boot);
+            StringAssert.Contains("\"cut-ins\"", File.ReadAllText(Path.Combine(game, "Impact/Logic/SeenCutIns.cs")));
             StringAssert.Contains("AccountPlaces.All()", boot);
             StringAssert.Contains(".Concat(PhoneFolder.OldOfTheAccount())", boot);
             StringAssert.Contains("AccountPlaces.Add(\"ArenaScreens\", () => Folder)", File.ReadAllText(Path.Combine(game, "ArenaScreens/ArenaScreensFeature.cs")));
@@ -1081,6 +1085,274 @@ namespace Game.Boot.Tests
             Assert.AreEqual("Child", Text("start/age-band.txt"));
         }
 
+        // T-098: what the last review left over
+
+        /// <summary>
+        /// A file of the old account that the phone does not let go of. Start says so twice, and the third time the player goes on. What is
+        /// left is written down, and a later start takes away that and nothing of the new account.
+        /// </summary>
+        [Test]
+        public async Task LeftoverFilesStopNobody([Values(false, true)] bool sure, [Values(false, true)] bool closed)
+        {
+            await App().RunAsync();
+            Put("pulls/1.pull");
+            Put("pulls/2.pull");
+            Put("result/1.result");
+            _held.Add("pulls/1.pull");
+            _notesReport = _ => { };
+            if (!sure) LoseAnswers(4);
+            await DeleteAsync();
+            if (closed) await App().RunAsync();
+            else await _now.RefreshAsync();
+            for (var tries = 1; tries < 3; tries++)
+            {
+                await _now.StartAsync();
+                Assert.AreEqual((sure ? StartStep.AccountGone : StartStep.Trouble, false), (_now.Step, SignIn.IsIn), "try " + tries);
+                if (sure) StringAssert.Contains(Words.Text(TextIds.GoneTrouble), Page(_now).Body);
+                if (sure) Assert.AreEqual(0, _server.Players);
+                else await _now.RunAsync(); // Retry, back to Start
+            }
+            CollectionAssert.DoesNotContain(Files(), "pulls/2.pull", "one that stays does not hold the others");
+            CollectionAssert.DoesNotContain(Files(), "result/1.result");
+            await _now.StartAsync();
+            if (!sure)
+            {
+                Assert.AreEqual(StartStep.NewGame, _now.Step);
+                await _now.GoOn();
+            }
+            Assert.AreEqual((StartStep.AgeQuestion, 1), (_now.Step, _server.Players));
+            await AnswerAsync(_now, 5, 1998);
+            Assert.AreEqual(StartStep.Ready, _now.Step);
+            var player = SignIn.Player;
+            Put("pulls/3.pull"); // of the new account
+
+            await App().RunAsync();
+            Assert.AreEqual((StartStep.Ready, player), (_now.Step, SignIn.Player), "nobody has to tap Start again");
+            Assert.AreEqual(new[] { "account.txt", "pulls/1.pull", "pulls/3.pull", "start/age-band.txt", "start/leftover.txt" }, Files(), "the note stays as long as the file");
+            _held.Clear();
+            await App().RunAsync();
+            Assert.AreEqual(new[] { "account.txt", "pulls/3.pull", "start/age-band.txt" }, Files());
+            Assert.AreEqual((StartStep.Ready, player), (_now.Step, SignIn.Player));
+        }
+
+        /// <summary>Whichever file it is, before or after the others, in the same place or another.</summary>
+        [Test]
+        public async Task OneHeldFileKeepsNoOther([Values("cut-ins/times.json", "pulls/1.pull", "pulls/2.pull", "pulls/3.pull", "export/my-data.json")] string held)
+        {
+            await App().RunAsync();
+            foreach (var file in new[] { "cut-ins/times.json", "pulls/1.pull", "pulls/2.pull", "pulls/3.pull", "export/my-data.json" }) Put(file);
+            _held.Add(held);
+            _notesReport = _ => { };
+            await DeleteAsync();
+            Assert.AreEqual(new[] { held, "start/deletion.txt" }.OrderBy(f => f, StringComparer.Ordinal), Files());
+        }
+
+        /// <summary>The new account may write a file of the same name when the phone lets go of the old one. That one is its own.</summary>
+        [Test]
+        public async Task ANewFileInTheOldPlaceStays()
+        {
+            await App().RunAsync();
+            Put("cut-ins/times.json", "old");
+            _held.Add("cut-ins/times.json");
+            _notesReport = _ => { };
+            await DeleteAsync();
+            for (var tries = 0; tries < 3; tries++) await _now.StartAsync();
+            await AnswerAsync(_now, 5, 1998);
+            _held.Clear();
+            Put("cut-ins/times.json", "new");
+            File.SetLastWriteTimeUtc(Path.Combine(_folder, "cut-ins/times.json"), DateTime.UtcNow.AddSeconds(5));
+            await App().RunAsync();
+            Assert.AreEqual("new", Text("cut-ins/times.json"));
+            CollectionAssert.DoesNotContain(Files(), "start/leftover.txt");
+        }
+
+        /// <summary>
+        /// The phone does not let go of what waited for the old account. The player goes on and is asked, and at no later start anything of it
+        /// goes out: else a child could play with the answer of whoever had the phone before. canMark false: the phone cannot even write down
+        /// that it is over. Then Start does not go on, because nothing else would hold it back.
+        /// </summary>
+        [Test]
+        public async Task WhatWaitedAndIsHeldNeverGoesOut([Values(false, true)] bool sure, [Values(false, true)] bool canMark)
+        {
+            await AnswerThatWaits();
+            _server.Change<ClaimLoginRequest, DailyReply>("IDailyService/ClaimLogin", _ => new DailyReply());
+            _server.Offline = true;
+            try { await _connection.Service<IDailyService>().ClaimLogin(new ClaimLoginRequest { RequestId = Guid.NewGuid() }); }
+            catch (RpcException) { }
+            _server.Offline = false;
+            var waited = Files().Where(f => f.StartsWith("waiting/", StringComparison.Ordinal)).ToArray();
+            Assert.AreEqual(2, waited.Length);
+            foreach (var file in waited)
+            {
+                _held.Add(file);
+                if (!canMark) Directory.CreateDirectory(Path.Combine(_folder, file + ".gone")); // no file can be written there
+            }
+            _notesReport = _ => { };
+            if (!sure) LoseAnswers(4);
+            await DeleteAsync();
+            for (var starts = 0; starts < 2; starts++)
+            {
+                await App().RunAsync();
+                for (var taps = 0; taps < 4 && !canMark; taps++)
+                {
+                    await _now.StartAsync();
+                    if (_now.Step == StartStep.Trouble) await _now.RunAsync();
+                }
+                if (canMark && _now.WaitsForStart) await _now.StartAsync();
+                if (_now.Step == StartStep.NewGame) await _now.GoOn();
+                Assert.AreEqual(canMark ? StartStep.AgeQuestion : sure ? StartStep.AccountGone : StartStep.AccountUnsure, _now.Step, "start " + starts);
+                if (sure && !canMark) Assert.AreEqual(0, _server.Players, "and nobody was made for nothing");
+            }
+            _held.Clear();
+            await App().RunAsync();
+            if (!canMark) await _now.StartAsync();
+            if (_now.Step == StartStep.NewGame) await _now.GoOn();
+            Assert.AreEqual((StartStep.AgeQuestion, 0), (_now.Step, Waiting()), "asked, and the old files are gone");
+            Assert.AreEqual(0, Answers().Length);
+            CollectionAssert.DoesNotContain(_server.Calls, "ClaimLogin");
+            await AnswerAsync(_now, 5, 1998);
+            Assert.AreEqual((StartStep.Ready, 1998), (_now.Step, Answers().Single().Year));
+        }
+
+        /// <summary>Three tries for each deletion, also when the app was never closed in between.</summary>
+        [Test]
+        public async Task TheNextDeletionCountsItsOwnTries()
+        {
+            await App().RunAsync();
+            Put("pulls/1.pull");
+            _held.Add("pulls/1.pull");
+            _notesReport = _ => { };
+            await DeleteAsync();
+            for (var tries = 0; tries < 3; tries++) await _now.StartAsync();
+            await AnswerAsync(_now, 5, 1998);
+            Assert.AreEqual(StartStep.Ready, _now.Step);
+            await DeleteAsync();
+            await _now.StartAsync();
+            Assert.AreEqual((StartStep.AccountGone, 0), (_now.Step, _server.Players));
+        }
+
+        /// <summary>
+        /// How often each cut-in was seen belongs to the account, in the file and in the app that runs. How the player wants them belongs to
+        /// the phone. The other half, that Impact forgets when it is asked: ImpactTests.TheCountsGoWithTheAccount.
+        /// </summary>
+        [Test]
+        public async Task TheCountsOfCutInsGo([Values(false, true)] bool closed)
+        {
+            await App().RunAsync();
+            Put("cut-ins.json");
+            Put("cut-ins/times.json");
+            Put("cut-ins/times.json.new");
+            var forgot = 0;
+            AccountPlaces.AddMemory("Impact", () => forgot++);
+            if (closed) LoseAnswers(4);
+            await DeleteAsync();
+            if (closed)
+            {
+                Assert.AreEqual((0, true), (forgot, Files().Contains("cut-ins/times.json")), "nobody knows yet");
+                await App().RunAsync();
+                await _now.StartAsync();
+            }
+            Assert.Greater(forgot, 0);
+            Assert.AreEqual(new[] { "cut-ins.json" }, Files().Where(f => f.StartsWith("cut-ins", StringComparison.Ordinal)).ToArray());
+        }
+
+        /// <summary>Nearer than a day nobody logs in by itself. The page then says what is still to come, and only after that hour what was to be.</summary>
+        [Test]
+        public async Task TheLastDayIsStillAhead([Values(1, 23)] int hoursBefore)
+        {
+            const long hour = Day / 24;
+            await App().RunAsync();
+            await DeleteAsync(DeletionChoice.AfterWait);
+            _server.TimeMs += (14 * Day) - (hoursBefore * hour);
+            await App().RunAsync();
+            Assert.AreEqual(StartStep.AccountUnsure, _now.Step);
+            StringAssert.Contains("is to be deleted on 2027-01-08", Page(_now).Body);
+            StringAssert.DoesNotContain("was to be", Page(_now).Body);
+            _server.TimeMs += hoursBefore * hour;
+            StringAssert.Contains("was to be deleted on 2027-01-08", Page(_now).Body);
+            _phoneMs = -Day; // somebody turns the clock back
+            await App().RunAsync();
+            Assert.AreEqual(StartStep.AccountUnsure, _now.Step);
+        }
+
+        /// <summary>The phone has seen a later time than its clock says now: the day is over, however early the clock is.</summary>
+        [Test]
+        public async Task TheLatestTimeSeenEndsTheLastDay([Values(-1, 1)] int hourSeen)
+        {
+            const long hour = Day / 24;
+            await App().RunAsync();
+            var player = SignIn.Player;
+            var ends = _server.TimeMs + (2 * hour);
+            Put("start/deletion.txt", string.Join("\n", "deletion-2", "Promised", player, ends, 0, ends + (hourSeen * hour)));
+            await App().RunAsync();
+            Assert.AreEqual(StartStep.AccountUnsure, _now.Step);
+            StringAssert.Contains(hourSeen < 0 ? "is to be deleted on" : "was to be deleted on", Page(_now).Body);
+        }
+
+        /// <summary>
+        /// The session ended beside a deletion, and nobody knows why. If the account is still there, the month and year that were typed
+        /// still count. If it is gone, they go with it, and in both cases nothing else that waited goes out.
+        /// </summary>
+        [Test]
+        public async Task AnUnsureDeletionKeepsTheAnswer([Values(false, true)] bool happened, [Values(false, true)] bool closed, [Values(false, true)] bool lostKey)
+        {
+            await AnswerThatWaits();
+            _server.Change<ClaimLoginRequest, DailyReply>("IDailyService/ClaimLogin", _ => new DailyReply());
+            _server.Offline = true;
+            try { await _connection.Service<IDailyService>().ClaimLogin(new ClaimLoginRequest { RequestId = Guid.NewGuid() }); }
+            catch (RpcException) { }
+            _server.Offline = false;
+            Assert.AreEqual(2, Waiting());
+            _server.Accidents.Enqueue(happened ? FakeServer.Accident.LostAnswer : FakeServer.Accident.LostOnTheWay);
+            if (!happened) _server.EndSession();
+            await DeleteAsync();
+            Assert.AreEqual((StartStep.AccountUnsure, 1), (_now.Step, Waiting()), "only the answer about the age");
+            if (closed) await App().RunAsync();
+            if (lostKey) _store.Trouble = SecretState.Lost;
+            await _now.StartAsync();
+            if (lostKey)
+            {
+                _store.Trouble = null;
+                _store.Secret = null; // the old one opens nothing any more
+                await _now.StartAnewAsync();
+            }
+            var isOld = !happened && !lostKey;
+            Assert.AreEqual((isOld ? 1 : 0, 0), (Answers().Length, Waiting()), "it never lands on another account");
+            CollectionAssert.DoesNotContain(_server.Calls, "ClaimLogin");
+            if (isOld) Assert.AreEqual((StartStep.StillThere, (PlayerAgeBand?)PlayerAgeBand.Child), (_now.Step, _band));
+            if (_now.Step == StartStep.StillThere || _now.Step == StartStep.NewGame) await _now.GoOn();
+            Assert.AreEqual(isOld ? StartStep.Ready : StartStep.AgeQuestion, _now.Step);
+        }
+
+        /// <summary>The same when the phone has forgotten whose account it was: then nobody can say that the answer belongs to this one.</summary>
+        [Test]
+        public async Task AnAnswerOfNobodyKnownIsDropped()
+        {
+            await AnswerThatWaits();
+            Erase();
+            Put("start/deletion.txt", "broken");
+            File.Delete(Path.Combine(_folder, "account.txt"));
+            await App().RunAsync();
+            await _now.StartAsync();
+            Assert.AreEqual((StartStep.AgeQuestion, 0, 0), (_now.Step, Waiting(), Answers().Length));
+        }
+
+        /// <summary>
+        /// The app is not closed after a deletion. The end of the last fight is out of reach then, and now it is gone too. The other half, that
+        /// the keeper forgets when it is asked: ResultTests.TheKeeperForgetsWithTheAccount.
+        /// </summary>
+        [Test]
+        public async Task TheOldFightLeavesTheMemory()
+        {
+            await App().RunAsync();
+            var isIn = true;
+            AccountPlaces.AddMemory("Results", () => isIn = false);
+            await _now.RefreshAsync();
+            Assert.IsTrue(isIn);
+            await DeleteAsync();
+            Assert.IsFalse(isIn);
+        }
+
         // Criterion 6
 
         /// <summary>Nothing lies over another, every button is large enough for a finger, and tools/ui gets every page to measure.</summary>
@@ -1182,12 +1454,18 @@ namespace Game.Boot.Tests
             File.WriteAllText(Path.Combine(_folder, file), text);
         }
 
+        private void Remove(string file)
+        {
+            if (_held.Contains(file.Substring(_folder.Length + 1).Replace('\\', '/'))) throw new IOException("held");
+            File.Delete(file);
+        }
+
         /// <summary>The app is started: the same phone, the same server, and nothing in memory.</summary>
         private StartFlow App(string version = "1.0")
         {
             SignIn.Leave();
-            _connection = _server.Connect(new WaitingRequests(Path.Combine(_folder, "waiting"), version, () => _server.TimeMs + _phoneMs, _reported.Add), () => _server.TimeMs + _phoneMs);
-            var notes = new PhoneNotes(Path.Combine(_folder, "start"), problem => _notesReport(problem), Path.Combine(_folder, "pulls"), Path.Combine(_folder, "result"), Path.Combine(_folder, "taps"), Path.Combine(_folder, "arena-taps"), Path.Combine(_folder, "export"));
+            _connection = _server.Connect(new WaitingRequests(Path.Combine(_folder, "waiting"), version, () => _server.TimeMs + _phoneMs, _reported.Add, Remove), () => _server.TimeMs + _phoneMs);
+            var notes = new PhoneNotes(Path.Combine(_folder, "start"), problem => _notesReport(problem), Remove, Path.Combine(_folder, "cut-ins"), Path.Combine(_folder, "pulls"), Path.Combine(_folder, "result"), Path.Combine(_folder, "taps"), Path.Combine(_folder, "arena-taps"), Path.Combine(_folder, "export"));
             var flow = _now = new StartFlow(new DeviceAccount(_store, Path.Combine(_folder, "account.txt"), _ => { }), _connection, _ => { }, notes, () => _server.TimeMs + _phoneMs);
             flow.Changed += () => _steps.Add(flow.Step);
             flow.TellSignIn(() => flow == _now);

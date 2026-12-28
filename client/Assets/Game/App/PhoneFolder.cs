@@ -14,10 +14,12 @@ namespace Game.App
         private static string? _path;
 
         /// <summary>The first call moves what an older version left in the old folder. From the main thread.</summary>
-        public static string Path => _path ??= PrivateFolder.Open(Find, Old, text => Debug.LogWarning("phone folder: " + text));
+        public static string Path => _path ??= PrivateFolder.Open(Find, Old, Report);
 
         /// <summary>What an older version may have left of the account in the old folder. Boot takes it away with the account.</summary>
         public static string[] OldOfTheAccount() => PrivateFolder.OldOfTheAccount(Path, Old);
+
+        private static void Report(string text) => Debug.LogWarning("phone folder: " + text);
 
         private static string Old => Application.persistentDataPath;
 
@@ -40,6 +42,10 @@ namespace Game.App
 
         /// <summary>The editor can start the game twice without loading the code anew.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Forget() => _path = null;
+        private static void Register()
+        {
+            _path = null;
+            AccountPlaces.AddMemory("PhoneFolder", () => PrivateFolder.AccountIsGone(Path, Old, Report));
+        }
     }
 }

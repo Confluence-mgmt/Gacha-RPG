@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace Game.App
 {
@@ -14,15 +15,20 @@ namespace Game.App
         /// </summary>
         public const string Nowhere = "/dev/null/kept";
 
-        /// <summary>All old files were brought. From then on what still lies in the old place is only a copy that would not go.</summary>
+        /// <summary>
+        /// Which old folder is done with, a line each: "all" once every file was brought, "account" when the account was deleted before that. From then on what
+        /// lies there is only a copy that would not go, or put there by somebody else. By folder: Unity may name another one while the storage is away.
+        /// </summary>
         public const string Moved = "moved-in.txt";
 
         /// <summary>Whatever does not have its right name yet: the app ended while it was copied.</summary>
         private const string Unfinished = ".moving";
 
-        // What versions before T-100 kept, and nothing that came later: a new file never was in the old place. Those with .new are there when the app ended while it saved.
-        private static readonly string[] OldOfThePhone = { "comfort.json", "comfort.json.new", "battle-speed.txt", "battle-speed.txt.new", "cut-ins.json", "cut-ins.json.new" };
-        private static readonly string[] OldOfAccount = { "account.txt", "arena-taps", "pulls", "result", "start", "story", "taps", "waiting" };
+        /// <summary>All that the app keeps in its folder and that is the phone's. Those with .new are there when the app ended while it saved.</summary>
+        public static readonly IReadOnlyList<string> OfThePhone = new[] { "comfort.json", "comfort.json.new", "battle-speed.txt", "battle-speed.txt.new", "cut-ins.json", "cut-ins.json.new" };
+
+        /// <summary>All that is the account's. PhoneFolderTests.EveryPlaceIsOnTheList finds whoever forgets a new one.</summary>
+        public static readonly IReadOnlyList<string> OfTheAccount = new[] { "account.txt", "arena-taps", "cut-ins", "pulls", "result", "start", "story", "taps", "waiting" };
 
         /// <param name="find">Asks the phone. Null, or a fault: it has none.</param>
         /// <param name="old">Where older versions kept their files. Empty: the phone does not say.</param>
@@ -46,7 +52,15 @@ namespace Game.App
 
         /// <summary>Files and folders in the old place that go with a deleted account, should some still lie there: else the next start would bring them back.</summary>
         public static string[] OldOfTheAccount(string folder, string old) =>
-            old.Length == 0 || folder == old ? Array.Empty<string>() : OldOfAccount.Select(name => Path.Combine(old, name)).ToArray();
+            old.Length == 0 || folder == old ? Array.Empty<string>() : OfTheAccount.Select(name => Path.Combine(old, name)).ToArray();
+
+        /// <summary>The account is deleted. An old file of it that could not be brought and does not go either must not come back with the next start.</summary>
+        public static void AccountIsGone(string folder, string old, Action<string> report)
+        {
+            if (folder == Nowhere || folder == old || old.Length == 0) return;
+            var done = Read(folder, report);
+            if (!done.Contains(All + NameOf(old)) && !done.Contains(Account + NameOf(old))) Note(folder, Account + NameOf(old), report);
+        }
 
         /// <summary>
         /// One file after the other: a whole copy under another name, then its right name, then the old one goes. So each file is whole in one of the
@@ -54,37 +68,71 @@ namespace Game.App
         /// </summary>
         private static void Bring(string old, string folder, Action<string> report, Action<string> remove)
         {
-            var moved = Path.Combine(folder, Moved);
-            var isDone = File.Exists(moved);
-            var all = true;
-            foreach (var place in OldOfThePhone.Concat(OldOfAccount).Select(name => Path.Combine(old, name)))
+            // Halves of a start that was cut off. Their old files are still there, or nobody wants them any more.
+            Try(report, "clear", () =>
             {
+                foreach (var half in Directory.GetFiles(folder, "*" + Unfinished, SearchOption.AllDirectories)) File.Delete(half);
+            });
+            if (!Directory.Exists(old)) return; // the storage is away: that says nothing about what lies there
+            var done = Read(folder, report);
+            var isDone = done.Contains(All + NameOf(old));
+            var all = true;
+            foreach (var name in OfThePhone.Concat(OfTheAccount))
+            {
+                var place = Path.Combine(old, name);
+                var isOver = isDone || (OfTheAccount.Contains(name) && done.Contains(Account + NameOf(old)));
                 var files = new List<string>();
                 all &= Try(report, "read", () => files.AddRange(Directory.Exists(place) ? Directory.GetFiles(place, "*", SearchOption.AllDirectories) : File.Exists(place) ? new[] { place } : Array.Empty<string>()));
                 foreach (var file in files)
                 {
                     var target = Path.Combine(folder, Path.GetRelativePath(old, file));
                     // What has its right name there is whole, and may be newer than this one.
-                    if (!isDone && !File.Exists(target) && !Try(report, "move", () => Copy(file, target))) all = false;
+                    if (!isOver && !File.Exists(target) && !Try(report, "move", () => Copy(file, target, report))) all = false;
                     else Try(report, "remove", () => remove(file));
                 }
                 // An empty one says nothing about anybody. One that is not empty stays.
                 Try(report, "remove", () => { if (Directory.Exists(place) && Directory.GetFiles(place, "*", SearchOption.AllDirectories).Length == 0) Directory.Delete(place, true); });
             }
-            if (all && !isDone) Try(report, "note", () => File.WriteAllText(moved, "yes"));
+            if (all && !isDone) Note(folder, All + NameOf(old), report);
         }
 
-        private static void Copy(string from, string to)
+        private static void Copy(string from, string to, Action<string> report)
         {
+            var half = to + Unfinished;
             Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-            using (var source = File.OpenRead(from))
-            using (var whole = new FileStream(to + Unfinished, FileMode.Create))
+            try
             {
-                source.CopyTo(whole);
-                whole.Flush(true); // on the disk and not only on its way there
+                using (var source = File.OpenRead(from))
+                using (var whole = new FileStream(half, FileMode.Create))
+                {
+                    source.CopyTo(whole);
+                    whole.Flush(true); // on the disk and not only on its way there
+                }
+                // PhoneNotes knows by it what is left of a deleted account, and SavedFights how old the taps are.
+                Try(report, "keep the time of", () => File.SetLastWriteTimeUtc(half, File.GetLastWriteTimeUtc(from)));
+                File.Move(half, to);
             }
-            File.Move(to + Unfinished, to);
+            catch
+            {
+                Try(report, "clear", () => File.Delete(half));
+                throw;
+            }
         }
+
+        private const string All = "all ", Account = "account ";
+
+        /// <summary>iOS gives the folder of the app another number with each update.</summary>
+        private static string NameOf(string old) => Regex.Replace(old, "[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}", "-");
+
+        private static string[] Read(string folder, Action<string> report)
+        {
+            var lines = Array.Empty<string>();
+            Try(report, "read", () => { if (File.Exists(Path.Combine(folder, Moved))) lines = File.ReadAllLines(Path.Combine(folder, Moved)); });
+            return lines;
+        }
+
+        /// <summary>On a line of its own, also after one that the app did not get to its end.</summary>
+        private static void Note(string folder, string line, Action<string> report) => Try(report, "note", () => File.AppendAllText(Path.Combine(folder, Moved), "\n" + line + "\n"));
 
         private static bool Try(Action<string> report, string what, Action act)
         {
