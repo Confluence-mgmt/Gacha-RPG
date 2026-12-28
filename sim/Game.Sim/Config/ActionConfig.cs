@@ -39,6 +39,9 @@ namespace Game.Sim
         /// every fight from before it was there: they keep what they did.
         /// </summary>
         public bool OnlyRevives { get; init; }
+
+        /// <summary>It takes the place of the other action in this slot while the unit is in its state: same button, same gauge.</summary>
+        public bool InStance { get; init; }
     }
 
     /// <summary>One hit of an action. It strikes everybody the area covers at that tick.</summary>

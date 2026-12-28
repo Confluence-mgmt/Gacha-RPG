@@ -16,6 +16,9 @@ public static class WalletItems
     internal const string CrystalsPaid = "crystals_paid";
     internal const string CrystalsFree = "crystals_free";
 
+    /// <summary>Not a row of the wallet: the debt after a refund, which has a table of its own. Here it only travels with the others.</summary>
+    internal const string CrystalsOwed = "crystals_owed";
+
     /// <summary>A name with a typing mistake must not become a new currency.</summary>
     internal static bool IsKnown(GameConfig config, string item) =>
         config.Tables.CurrencyTable.TryFindById(item, out _) || config.Tables.MaterialTable.TryFindById(item, out _);
@@ -33,7 +36,7 @@ public static class WalletItems
         var materials = config.Tables.MaterialTable.All.Select(m => m.Id).ToArray();
         return currencies.Intersect(materials)
             .Concat(materials.Intersect([Crystals, Gold]))
-            .Concat(currencies.Concat(materials).Intersect([CrystalsPaid, CrystalsFree])).Distinct();
+            .Concat(currencies.Concat(materials).Intersect([CrystalsPaid, CrystalsFree, CrystalsOwed])).Distinct();
     }
 }
 

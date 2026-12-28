@@ -46,6 +46,8 @@ namespace Game.Sim.Tests
                   { "id": "seal_res", "kind": "status_resistance_up", "stacks": false, "amountBp": 2900, "status": "seal" },
                   { "id": "super_crit", "kind": "super_critical", "stacks": false },
                   { "id": "taken_up", "kind": "damage_taken_up", "stacks": false, "amountBp": 3000, "durationMs": 5000 },
+                  { "id": "v_light", "kind": "stance", "stacks": false, "durationMs": 180000 },
+                  { "id": "v_lift", "kind": "stance_up", "stacks": false },
                   { "id": "w_bar", "kind": "break_bar_cut", "stacks": false, "amountBp": 2002, "raidAmountBp": 1003 },
                   { "id": "w_break", "kind": "break_damage", "stacks": false, "breakValue": 801 },
                   { "id": "w_break_taken", "kind": "break_damage_taken_up", "stacks": false, "amountBp": 1001, "durationMs": 7000 },
@@ -105,7 +107,12 @@ namespace Game.Sim.Tests
                   { "id": "w_passive", "kind": "passive", "effects": [
                     { "effect": "w_bar", "chanceBp": 10000, "target": "enemies" }, { "effect": "w_break_up", "chanceBp": 10000, "target": "self" },
                     { "effect": "w_heal_up", "chanceBp": 10000, "target": "self" }, { "effect": "w_magic_up", "chanceBp": 10000, "target": "allies" }] },
-                  { "id": "w_moment", "kind": "passive", "when": "was_hit", "oncePerFight": true, "effects": [{ "effect": "gift", "chanceBp": 10000, "target": "self" }] }
+                  { "id": "w_moment", "kind": "passive", "when": "was_hit", "oncePerFight": true, "effects": [{ "effect": "gift", "chanceBp": 10000, "target": "self" }] },
+                  { "id": "v_arts", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 2000000, "durationTicks": 10, "area": { "type": "all" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
+                    "effects": [{ "effect": "v_lift", "chanceBp": 10000, "target": "self" }, { "effect": "barrier", "chanceBp": 10000, "target": "allies", "stage": 2 }] },
+                  { "id": "v_light", "kind": "true_arts", "durationTicks": 10, "inStance": "v_blow", "effects": [{ "effect": "v_light", "chanceBp": 10000, "target": "self" }] },
+                  { "id": "v_blow", "kind": "true_arts", "element": "fire", "damageType": "physical", "powerBp": 6000000, "durationTicks": 12, "area": { "type": "all" }, "hits": [{ "atTick": 6, "shareBp": 10000 }] },
+                  { "id": "v_passive", "kind": "passive", "effects": [{ "effect": "dmg_up", "chanceBp": 10000, "target": "self", "stage": 1 }, { "effect": "phys_up", "chanceBp": 10000, "target": "self", "stage": 2 }] }
                 ] }
                 """)
             .With("equipment", """
@@ -122,7 +129,9 @@ namespace Game.Sim.Tests
                   { "id": "u_plain", "stars": 4, "farmed": true, "unearnable": "left the banners", "tier": "star4", "element": "water", "race": "spirit", "damageType": "magic", "role": "healer", "movement": "ranged",
                     "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "h_skill", "arts": "h_arts", "passives": [], "slots": [] },
                   { "id": "u_words", "stars": 5, "tier": "star5", "element": "earth", "race": "beast", "damageType": "physical", "role": "breaker", "movement": "melee",
-                    "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "w_skill", "arts": "w_arts", "passives": ["w_passive", "w_moment"], "slots": [] }] }
+                    "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "w_skill", "arts": "w_arts", "passives": ["w_passive", "w_moment"], "slots": [] },
+                  { "id": "u_state", "stars": 5, "tier": "awakened", "element": "fire", "race": "human", "damageType": "physical", "role": "attacker", "movement": "dash",
+                    "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "h_skill", "arts": "v_arts", "trueArts": "v_light", "superArts": "h_super", "passives": ["v_passive"], "slots": [] }] }
                 """)
             .With("enemies", """
                 { "enemies": [
@@ -169,6 +178,9 @@ namespace Game.Sim.Tests
             StartY = 1_500,
             Auto = new AutoSetup { Modes = AutoBench.AllOff },
         }).ToArray();
+
+        /// <summary>One who brings himself into a state (T-131), alone.</summary>
+        public static PlayerUnit[] State => new[] { Words[0] with { UnitId = "u_state" } };
 
         /// <summary>The same with a rule for every condition there is.</summary>
         public static PlayerUnit[] PartyWithRules => Party.Select((unit, i) => unit with

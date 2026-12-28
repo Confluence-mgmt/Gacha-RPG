@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Game.Config;
 using Game.Contracts;
 using Game.Server.Battles;
@@ -31,6 +32,9 @@ public sealed class ProgressKnobs
 
     /// <summary>Null: as Privacy/ has saved it.</summary>
     public bool? AgeIsGiven { get; set; } = true;
+
+    /// <summary>On a server without a story, where nothing is locked but this. UnlockTests has all of it for real.</summary>
+    public ConcurrentDictionary<(Guid Player, ServerFeature Feature), byte> Locked { get; } = [];
 }
 
 /// <summary>Comes after the doubles of Battles/, so it wins.</summary>
@@ -43,11 +47,26 @@ internal sealed class ProgressKnobsFeature : IFeature
         var real = services.Last(one => one.ServiceType == typeof(IAgeAnswer)).ImplementationFactory!; // what the server itself has
         services.AddScoped(s => s.GetRequiredService<ProgressKnobs>() is { AgeIsGiven: not null } knobs ? new TestAge(knobs) : (IAgeAnswer)real(s));
         services.AddScoped<IStageGate>(s => IsReal(s) ? s.GetRequiredService<StageEntry>() : ActivatorUtilities.CreateInstance<TestGate>(s));
+        services.AddScoped<IPlayerUnlocks>(s => IsReal(s) ? s.GetRequiredService<PlayerProgress>() : new TestUnlocks(s.GetRequiredService<ProgressKnobs>(), s.GetRequiredService<PlayerProgress>()));
         services.AddSingleton<IStageRelease>(s => IsReal(s) ? s.GetRequiredService<EventRelease>() : ActivatorUtilities.CreateInstance<KnobRelease>(s));
         services.AddScoped<IStageCost>(s => IsReal(s) ? new StandIns() : ActivatorUtilities.CreateInstance<GoldCost>(s));
     }
 
     private static bool IsReal(IServiceProvider services) => services.GetRequiredService<ProgressKnobs>().Terms is not null;
+}
+
+internal sealed class TestUnlocks(ProgressKnobs knobs, PlayerProgress real) : IPlayerUnlocks
+{
+    public Task NeedAsync(Change change, ServerFeature feature) =>
+        knobs.Locked.ContainsKey((change.PlayerId, feature)) ? throw PlayerProgress.Refused(ProgressErrorCodes.FeatureLocked) : Task.CompletedTask;
+
+    public Task<string?> WhyClosedAsync(Func<string, NpgsqlCommand> command, ServerFeature feature, CancellationToken cancel)
+    {
+        using var ask = command("SELECT 1");
+        return Task.FromResult(knobs.Locked.ContainsKey(((Guid)ask.Parameters["me"].Value!, feature)) ? ProgressErrorCodes.FeatureLocked : null);
+    }
+
+    public Task SettleAsync(Change change) => real.SettleAsync(change);
 }
 
 internal sealed class TestAge(ProgressKnobs knobs) : IAgeAnswer

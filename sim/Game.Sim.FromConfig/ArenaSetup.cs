@@ -68,7 +68,12 @@ namespace Game.Sim.FromConfig
             for (ActionSlot slot = ActionSlot.Equip1; slot <= ActionSlot.Equip3; slot++)
                 foreach (ActionConfig action in unit.Unit.Actions)
                     if (action.Slot == slot) moved.Add(action);
-            for (var i = 0; i < Math.Min(moved.Count, Free.Length); i++) kept.Add(moved[i] with { Slot = Free[i] });
+            for (var i = 0; i < Math.Min(moved.Count, Free.Length); i++)
+            {
+                kept.Add(moved[i] with { Slot = Free[i] });
+                // What takes its place while the unit is in its state goes with it.
+                if (unit.Unit.ActionIn(moved[i].Slot, true) is { } other) kept.Add(other with { Slot = Free[i] });
+            }
             return unit with
             {
                 Unit = unit.Unit with { Actions = kept.ToArray() },
