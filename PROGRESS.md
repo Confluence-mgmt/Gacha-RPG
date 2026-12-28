@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T02:19Z | T-105: closing look of both reviewers
+Heartbeat: 2026-12-28T02:35Z | T-164: last words for the list
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Running: builder of T-170 (repair), builder of T-159 (repair), builder of T-171 
 | T-171 | PR 180: review 2 at `722fcad0`: in Arts the little finger is folded away (hand reads as four digits), two tests missing; repair runs. Blind judge done, condition for the brief in the ticket | claude/T-171-mannequin |
 | T-156 | PR 183: abilities with the length and blows of film 7, nine drawing tests cured, at `f65f2f4e`; review 1 runs, also on which blow the great light belongs | claude/T-156-ability-times |
 | T-105 | PR 179: repaired at `fc66d07d` (call "this purchase waits" for a parent's approval, closed offers tested, small ones); both strict reviewers take the closing look, then merge | claude/T-105-purchases |
-| T-164 | PR 176: one comparison for all disguises, a test makes 11,708 of them, at `da64012f`; both strict reviewers take the closing look, then merge | claude/T-164-player-names |
+| T-164 | PR 176: attacker at `da64012f`: code good, only staff words like "Gamedev" and "Helpdesk" missing in the list; being added, then a look at that diff and merge; completeness still runs | claude/T-164-player-names |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
