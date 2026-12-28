@@ -278,7 +278,7 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
         var weakest = list.MinBy(one => one.Power)!;
         // The dice of a fair fight can fall either way. This is about what a win does, so the player is far stronger by now.
         await PostgresFixture.ExecuteAsync(server.Database, "UPDATE units SET tier = 4, level = 120, breaks = 7 WHERE player_id = @me", ("me", player.Id));
-        var fight = await arena.StartArena(new() { RequestId = Guid.NewGuid(), OpponentId = weakest.Id, Units = [.. units.Values], ConfigHash = server.Services.GetRequiredService<Game.Server.Configs.ServerConfig>().LiveHash.ToString() });
+        var fight = await arena.StartArena(new() { RequestId = Guid.NewGuid(), OpponentId = weakest.Id, Units = [.. units.Values], SimVersion = Sim.SimInfo.Version, ConfigHash = server.Services.GetRequiredService<Game.Server.Configs.ServerConfig>().LiveHash.ToString() });
         var done = await arena.FinishArena(ArenaPlay.ToTheEnd(fight, ("", TestConfig.QuietFolder)));
         Assert.Equal(ArenaResult.Won, done.Result);
         Assert.Equal(4L, await PostgresFixture.ScalarAsync<long>(server.Database, "SELECT amount FROM wallet WHERE player_id = @me AND item = 'arena_medal'", ("me", player.Id)));

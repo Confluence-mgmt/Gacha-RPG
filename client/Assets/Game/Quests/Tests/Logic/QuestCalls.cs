@@ -55,6 +55,9 @@ namespace Game.Quests.Tests
 
         public List<StartBattleRequest> Started { get; } = new List<StartBattleRequest>();
 
+        /// <summary>The rules of the fight that the server has. Another number: it was updated, and this app was not.</summary>
+        public int SimVersion { get; set; } = Sim.SimInfo.Version;
+
         /// <summary>An older one that the next start finds and ends.</summary>
         public ClosedBattle? Old { get; set; }
 
@@ -108,6 +111,7 @@ namespace Game.Quests.Tests
         private BattleInfo Start(StartBattleRequest request)
         {
             Started.Add(request);
+            if (request.SimVersion != SimVersion) throw FakeServer.Refused(ErrorCodes.UpdateNeeded);
             if (Battle != null) throw FakeServer.Refused(BattleErrorCodes.StillOpen);
             if (request.ConfigHash != Config) throw FakeServer.Refused(BattleErrorCodes.OtherConfig);
             var stage = _config.Tables.StageTable.FindById(request.Stage);

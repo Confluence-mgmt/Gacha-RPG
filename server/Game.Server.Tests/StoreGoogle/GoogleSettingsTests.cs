@@ -2,6 +2,9 @@ using System.Security.Cryptography;
 using Game.Contracts;
 using Game.Server.StoreGoogle;
 using Game.Server.Tests.Purchases;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace Game.Server.Tests.StoreGoogle;
@@ -70,6 +73,23 @@ public sealed class GoogleSettingsTests(PostgresFixture postgres)
         await using var shop = await PurchaseServer.OwnAsync(postgres, null, GoogleKnobsFeature.RealStores);
         using var buyer = await shop.BuyerAsync();
         await buyer.RefusedAsync(PurchasesErrorCodes.StoreOff, () => buyer.StartAsync());
+    }
+
+    /// <summary>The other tests put a word of their own there. This one is about the line of the real server.</summary>
+    [Theory]
+    [InlineData("Development", true)]
+    [InlineData("Production", false)]
+    [InlineData("Staging", false)]
+    [InlineData("", false)]
+    public void OnlyADevelopersMachineMayHaveAStandIn(string environment, bool allowed)
+    {
+        var place = new Microsoft.Extensions.Hosting.Internal.HostingEnvironment { EnvironmentName = environment };
+        var services = new ServiceCollection();
+        services.AddSingleton(new HostBuilderContext(new Dictionary<object, object>()) { Configuration = new ConfigurationBuilder().Build(), HostingEnvironment = place });
+        services.AddSingleton<IHostEnvironment>(place);
+        new GoogleFeature().AddServices(services);
+        using var made = services.BuildServiceProvider();
+        Assert.Equal(allowed, made.GetRequiredService<GoogleStandIn>().Allowed);
     }
 
     private async Task RefusedAsync(string word, (string, string)[] settings)

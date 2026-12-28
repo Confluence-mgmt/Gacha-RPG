@@ -50,12 +50,14 @@ public sealed class ArenaKeeper(GameConfig config, ArenaDoor door, PlayerBox box
     /// <summary>What the player has just done.</summary>
     public Task SaveAsync(Change change, ArenaRow row, DateTimeOffset now) => ArenaStore.SaveAsync(change, row, Book.MarkOf(row.State, now), now);
 
-    /// <summary>A fight that ran out is lost. Then a season that is over is paid, and the player goes into the one of now.</summary>
+    /// <summary>A fight that ran out is lost, unless the server was updated meanwhile. Then a season that is over is paid, and the player goes into the one of now.</summary>
     /// <param name="seen">The player is here. Null for the job.</param>
     public async Task<(Held Now, ArenaExpired? Expired)> SettleAsync(Change change, IChangeRequest request, Held held, DateTimeOffset? seen)
     {
         ArenaExpired? expired = null;
-        if (Book.Expire(held.State, held.Rival, held.Now).Change is { } late)
+        if (held.State.Fight is { IsOfAnotherSim: true } cut && held.Now >= cut.Deadline)
+            held = await TakeBackAsync(change, request, held, Book.TakeBack(held.State, cut.Id, held.Now).Change!, seen);
+        else if (Book.Expire(held.State, held.Rival, held.Now).Change is { } late)
         {
             expired = new() { Token = held.State.Fight!.Id, RatingMoved = late.RatingMoved };
             (held, _) = await EndAsync(change, request, held, late, FightEnds.TooLate, seen);
@@ -72,6 +74,15 @@ public sealed class ArenaKeeper(GameConfig config, ArenaDoor door, PlayerBox box
         // Into the mailbox: the player is not here to see it, or sees it later.
         if (end.Gives.Count > 0) await box.MailAsync(change, request, Season, ArenaReward.Gifts(config, end.Gives));
         return (held, expired);
+    }
+
+    /// <summary>Writes that the open fight never was: the try is there again, and nobody's points have moved.</summary>
+    public async Task<Held> TakeBackAsync(Change change, IChangeRequest request, Held held, ArenaChange back, DateTimeOffset? seen)
+    {
+        await ArenaStore.EndFightAsync(change, request, held.State.Fight!.Id, FightEnds.NotCounted, 0, held.Now);
+        held = held with { Mine = held.Mine with { State = back.After } };
+        await ArenaStore.SaveAsync(change, held.Mine, Book.MarkOf(held.State, held.Now), seen);
+        return held;
     }
 
     /// <summary>Writes the end of the open fight for both players, and gives what a win brings.</summary>

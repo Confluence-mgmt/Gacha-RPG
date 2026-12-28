@@ -118,6 +118,8 @@ public sealed class ClosingJob(
         // Asked for first, so that each store is a part of its own for the watch of the tests (OneConnection.BeginPart): the others run beside it.
         await using var scope = scopes.CreateAsyncScope();
         _ = scope.ServiceProvider.GetRequiredService<GameConfig>();
+        // One that has the settings of this store tells it. Taking a turn here would only put that off.
+        if (stores.Find(name) == null) return 0;
         var (told, failed) = (0, 0);
         while (failed < MostFailures && await NextAsync(name, cancel) is { } next)
         {

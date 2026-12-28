@@ -135,6 +135,28 @@ else
   More(late.Count);
 }
 
+<h2>Questions of the stores without a player</h2>
+<p class="quiet">We answer none of them. RESCIND_CONSENT: a parent took back the permission for this game, and Apple does not say of which player. Any other kind names a purchase that could not be read: look into the log of the server. Questions about a known player are on the page of that player.</p>
+@if (Model.Questions is not { } questions)
+{
+  <p class="box stop">@Unread</p>
+}
+else if (questions.Count == 0)
+{
+  <p>None.</p>
+}
+else
+{
+  <div class="table"><table>
+    <tr><th>Asked (UTC)</th><th>Store</th><th>What</th><th>More</th></tr>
+    @foreach (var one in questions)
+    {
+      <tr><td>@AdminWords.Time(one.SaidAt)</td><td>@SeenPurchases.Store(one.Store, one.Sandbox)</td><td>@one.Kind</td><td>@one.Detail</td></tr>
+    }
+  </table></div>
+  More(questions.Count);
+}
+
 <h2>Bought crystals that nobody has spent</h2>
 <p class="quiet">At the end of a day that is over, from the ledger. For the books, and for Japan, which asks for 31 March and 30 September.</p>
 <form method="post" action="/Purchases?handler=paid">

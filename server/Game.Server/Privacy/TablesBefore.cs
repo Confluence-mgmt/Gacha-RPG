@@ -154,6 +154,7 @@ internal static class TablesBefore
             Show("paid", "The energy that it cost."),
             Show("team", "Your team, with all its numbers."),
             Hide("start_hash", "A check sum, to compare your phone with the server."),
+            Hide("sim_version", "Which version of the fight's rules the server had."),
             Show("start_request", "The random number of the call that began it."),
             Show("started_at", "When it began."),
             Show("finish_by", "Until when it had to end."),
