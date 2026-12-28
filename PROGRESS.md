@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T04:17Z | T-170: completeness refused, repair runs
+Heartbeat: 2026-12-28T04:33Z | T-170: attacker round 2, one repair for all
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,12 +20,12 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: attacker of PR 185, builder of T-170 (repair), review 2 of PR 184, builders of T-156 (small PR), T-165, T-174. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: builder of T-170 (repair), review 2 of PR 184, builders of T-156 (small PR), T-165, T-174. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-159 | PR 184: on top of PR 183 at `8c82a325`; review 2 runs, with a comparison move by move with film 7 (the person asked whether the moves were changed: no, same score sheets) | claude/T-159-body-on-its-path |
-| T-170 | PR 185: completeness refused `a3aaf2ea` (the measure showcase_arts_2 could be refused by marks 2 px off, README not enough to judge, forearm rule untested); repair runs, with ONE numbered sheet for the person instead of ten questions; the attacker still runs (strict). First picture will be True Arts (Arts has showcase_arts_2); reckoned .13 to .30, at most 1.00 dollar. No yes to any sum exists | claude/T-170-the-tool-refuses |
+| T-170 | PR 185: both strict reviewers refused `a3aaf2ea` (a rejection by the person did not stop a final or a repair; honest mistakes could leave the tool stuck; the measure showcase_arts_2 could be refused by marks 2 px off; README); one repair for all runs, with ONE numbered sheet for the person. First picture will be True Arts: reckoned .13 to .30, at most 1.00 dollar. No yes to any sum exists | claude/T-170-the-tool-refuses |
 | T-165 | Name screen: builder starts from main with T-164; client only |
 | T-174 | Report a bad name: builder starts, strict (R11), migration 0031 |
 | T-156, behind it | PR 183 merged. One small PR (branch claude/T-156-heaviest-blow): the great light falls on the heaviest blow (on a tie the last), as in film 7; tests for `TheLastComes` (ImpactShow.cs) and "somebody else is already reviving" (EffectFlow.cs:102-160); seed 3 for the boss outline; a u06 party in `PaceStays` | claude/T-156-heaviest-blow |
