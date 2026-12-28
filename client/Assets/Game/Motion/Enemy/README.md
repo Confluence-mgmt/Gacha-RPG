@@ -36,7 +36,7 @@ No list names them. `<id>` is the row of `config/enemies.json`, or the row witho
 `EnemyShot.Dark` (at most .46, the tint of the film) is on the body already: **T-161 adds the rim and the dark behind him, and does not darken him again.** It asks the last gate as `LightSheet.Enemies`; when that says no he stays as he
 was. Many quick blows are one dark. "Fewer flashes": none. "Less shaking": no throw, no trembling, he still leans and shows his drawings.
 
-Measured in 40 s with four heroes who tap Arts without a pause, the worst there is: he is dark 43% of the time, the gate held the light on a target back in 15 pictures (4 without him) and the dark behind an Arts in 30 (0), and it never went away entirely. With one hero none of it is held back.
+Measured in 40 s with four heroes who tap Arts without a pause, the worst there is: he is dark 45% of the time, the gate held the light on a target back in 15 pictures (4 without him) and the dark behind an Arts in 30 (0), and it never went away entirely. With one hero none of it is held back.
 His outline over the field of `BattleStage` (R91, without effects): at worst 75% by 10 in CIE Lab and 66% by 5 in lightness, while dark 88% and 70%.
 
 ```csharp
