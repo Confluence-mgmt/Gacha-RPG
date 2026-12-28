@@ -109,9 +109,9 @@ namespace Game.News
         /// <summary>The offers on Home: the open banners, what ends first in front, and the events that have no room on the card.</summary>
         public IEnumerable<MenuBanner> Offers(MenuDesk desk)
         {
-            if (!IsPast(desk) || desk != _desk) yield break;
+            if (!IsThere || desk.Server.Player != _player) yield break;
             var words = desk.Words;
-            if (MenuPlaces.Find("Summon") is { } summon && desk.WhyNot(summon) == null)
+            if (MenuPlaces.Find("Summon") is { } summon && Known(desk).WhyNot(summon) == null)
                 foreach (var one in _banners.Where(b => (b.EndsAtMs == 0 || Now(desk) < b.EndsAtMs) && b.StartsAtMs <= Now(desk) && !IsOff(desk, SwitchKinds.Banner, b.Id)).OrderBy(b => b.EndsAtMs == 0 ? long.MaxValue : b.EndsAtMs))
                     yield return new MenuBanner(summon.Id, NameOf(desk, one)) { With = one.Id, Art = "stage_gate", UntilMs = one.EndsAtMs == 0 ? (long?)null : one.EndsAtMs };
             foreach (var one in Running(desk).Skip(1))
@@ -129,7 +129,10 @@ namespace Game.News
         private static bool IsPast(MenuDesk desk) => desk.Player.Loaded && desk.Player.Progress.Session.Step == SessionStep.Finished;
         private static bool IsEarning(MenuDesk desk, EventInfo one) => Now(desk) < one.EndsAtMs;
         private static long Now(MenuDesk desk) => desk.Now.ToUnixTimeMilliseconds();
-        private static bool IsOff(MenuDesk desk, string kind, string id) => desk.Player.Switches.Off.Any(o => o.Kind == kind && o.Name == id);
+
+        /// <summary>After a fight the player is asked for anew. Until the answer comes counts what the menus before it knew.</summary>
+        private MenuDesk Known(MenuDesk desk) => desk.Player.Loaded ? desk : _desk ?? desk;
+        private bool IsOff(MenuDesk desk, string kind, string id) => Known(desk).Player.Switches.Off.Any(o => o.Kind == kind && o.Name == id);
 
         private IEnumerable<EventInfo> Running(MenuDesk desk) => _events.Where(e => e.StartsAtMs <= Now(desk) && Now(desk) < Ends(desk, e) && !IsOff(desk, SwitchKinds.Event, e.Id))
             .OrderBy(e => IsEarning(desk, e) ? 0 : 1).ThenBy(e => Ends(desk, e));

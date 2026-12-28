@@ -254,8 +254,8 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         var (old, now) = (await here.Player.GetConfigVersion(), await there.Player.GetConfigVersion());
 
         Assert.Equal((1, 2), (old.Version, now.Version));
-        Assert.StartsWith(BattleSamples.Load(BattleSamples.Content).Version, old.ContentHash);
-        Assert.StartsWith(BattleSamples.Load(BattleSamples.Newer).Version, now.ContentHash);
+        Assert.StartsWith(BattleSamples.Load(BattleSamples.Content).FightVersion, old.ContentHash);
+        Assert.StartsWith(BattleSamples.Load(BattleSamples.Newer).FightVersion, now.ContentHash);
 
         // With its answer a battle can begin on this server, and with that of the other one it cannot.
         using var fighter = await _server.NewFighterAsync();

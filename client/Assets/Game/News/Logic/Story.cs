@@ -20,7 +20,10 @@ namespace Game.News
 
         public string Kind(StringTable words) => words.Text(TextIds.Kind + (words.HasText(TextIds.Kind + Info.Kind) ? Info.Kind : "notice"));
 
-        /// <summary>Such as "4 January", by the clock of the server.</summary>
+        /// <summary>One may be reading it when it ends.</summary>
+        public bool IsOver(MenuDesk desk) => desk.Now.ToUnixTimeMilliseconds() >= Info.EndsAtMs;
+
+        /// <summary>Such as "4 January, UTC", by the clock of the server.</summary>
         public string Day(StringTable words)
         {
             var day = DateTimeOffset.FromUnixTimeMilliseconds(Info.StartsAtMs);

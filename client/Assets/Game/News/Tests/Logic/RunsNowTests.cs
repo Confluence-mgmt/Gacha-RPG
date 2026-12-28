@@ -83,6 +83,83 @@ namespace Game.News.Tests
             CollectionAssert.AreEqual(new[] { "Shop" }, stand.Went);
         }
 
+        /// <summary>Back from a fight everything stands there at once, with what was known, and nothing waits for an answer.</summary>
+        [Test]
+        public void AfterAFightItIsThereAtOnce()
+        {
+            using var stand = new NewsStand().Start();
+            var offers = stand.Offers();
+            stand.Menu.Hold = true;
+            stand.Menu.ComeBack();
+            Assert.IsTrue(stand.Menu.Has("Event") && stand.Menu.Has("Banner") && stand.Menu.Has("News"));
+            CollectionAssert.AreEqual(offers, stand.Offers());
+            stand.Menu.Hold = false;
+            stand.Pass(300);
+            Assert.IsTrue(stand.Menu.Has("Banner"));
+            CollectionAssert.AreEqual(offers, stand.Offers());
+        }
+
+        [Test]
+        public void WhatHasNotBegunIsNotOffered()
+        {
+            using var stand = new NewsStand();
+            stand.Server.Summon.Banners[0].Info.StartsAtMs = stand.Menu.Server.TimeMs + Day;
+            stand.Server.Events[0].StartsAtMs = stand.Menu.Server.TimeMs + Day;
+            stand.Server.News[0].StartsAtMs = stand.Menu.Server.TimeMs + Day;
+            stand.Start();
+            CollectionAssert.AreEqual(new[] { "Summon: Breach Spear", "The portal is open" }, stand.Offers());
+            Assert.IsFalse(stand.Menu.Has("Event"));
+            Assert.AreEqual("3", stand.Menu.Part("News").Mark);
+        }
+
+        /// <summary>Another player on the same phone: until his own answer comes there is nothing, and nothing of the one before.</summary>
+        [Test]
+        public void TheNextPlayerSeesNothingOfTheOneBefore()
+        {
+            using var stand = new NewsStand().Start();
+            Assert.IsTrue(stand.Menu.Has("Event"));
+            var secret = new byte[32];
+            secret[0] = 1;
+            stand.Menu.Server.LetIn(secret, System.Guid.NewGuid());
+            Assert.IsTrue(stand.Menu.Desk.Server.LoginAsync(secret).IsCompleted);
+            stand.Menu.Hold = true;
+            stand.Pass(300);
+            CollectionAssert.IsEmpty(stand.Watch.Shown(stand.Menu.Desk));
+            CollectionAssert.IsEmpty(stand.Offers());
+            Assert.IsNull(stand.Watch.Event);
+            Assert.IsNull(stand.Watch.Mark);
+            stand.Menu.Hold = false;
+            stand.Pass(300);
+            Assert.AreEqual(4, stand.Watch.Shown(stand.Menu.Desk).Count);
+        }
+
+        /// <summary>An offer leads to itself: the banner, the event. Back goes to the list, and from there home.</summary>
+        [Test]
+        public void AnOfferOpensItsOwnPage()
+        {
+            using var stand = new NewsStand(real: true);
+            var now = stand.Menu.Server.TimeMs;
+            stand.Server.Events.Add(FakeNews.Event("ev_choir_01", "sh_choir", "choir_sheet", now - Day, now + 9 * Day));
+            stand.Start();
+            foreach (var (offer, page) in new[] { ("Summon: Kaeda Voss", "BannerView"), ("The Last Choir", "EventListPage") })
+            {
+                for (var i = 0; stand.Menu.Part("Banner").Text != offer && i < 6; i++)
+                {
+                    stand.Menu.Swipe("Banner", 1);
+                    stand.Pass(300);
+                }
+                Assert.AreEqual(offer, stand.Menu.Part("Banner").Text);
+                stand.Tap("Banner");
+                stand.Pass(1000);
+                Assert.AreEqual(page, stand.Menu.Desk.Page!.GetType().Name, offer);
+                stand.Menu.Desk.Back();
+                stand.Pass(1500);
+                Assert.That(stand.Menu.Desk.Page!.GetType().Name, Is.EqualTo("SummonPage").Or.EqualTo("ExploringPage"), "it leads on only once");
+                stand.Menu.Desk.Go("Home");
+                stand.Pass(1000);
+            }
+        }
+
         [Test]
         public void WhatIsSwitchedOffDoesNotRun()
         {

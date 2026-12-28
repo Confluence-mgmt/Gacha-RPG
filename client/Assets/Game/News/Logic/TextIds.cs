@@ -11,6 +11,7 @@ namespace Game.News
         public const string Go = "news.go";
         public const string Day = "news.day";
         public const string Left = "news.left";
+        public const string Over = "news.over";
         public const string Summon = "news.summon";
         public const string Portal = "news.portal";
         public const string OpenedTitle = "news.opened_title";

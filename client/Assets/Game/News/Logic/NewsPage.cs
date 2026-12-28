@@ -81,7 +81,7 @@ namespace Game.News
 
         public StoryPage(NewsWatch watch, Story story) => (_watch, _story) = (watch, story);
 
-        private MenuPlace? Place => Looks.Place(_story.Info.Place) is { } id ? MenuPlaces.FindThere(id) : null;
+        private MenuPlace? Place => !_story.IsOver(Desk) && Looks.Place(_story.Info.Place) is { } id ? MenuPlaces.FindThere(id) : null;
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
         public override string? Main => Place == null ? null : Desk.Words.Text(TextIds.Go);
@@ -130,7 +130,8 @@ namespace Game.News
             yield return Make.Part(id, "banner-card", "list", X, y, Wide, high, e =>
             {
                 (e.Text, e.Tag, e.Art) = (story.Title, story.Kind(words), ground);
-                if (story.Info.Kind == "event") e.Text2 = words.Text(TextIds.Left, ("time", desk.Left(story.Info.EndsAtMs)));
+                if (story.IsOver(desk)) e.Text2 = words.Text(TextIds.Over);
+                else if (story.Info.Kind == "event") e.Text2 = words.Text(TextIds.Left, ("time", desk.Left(story.Info.EndsAtMs)));
             });
             // They stand on the band with the title, from the right to the left.
             var tall = high - 88;

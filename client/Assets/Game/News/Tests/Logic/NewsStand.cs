@@ -8,6 +8,7 @@ using Game.Menu;
 using Game.Menu.Tests;
 using Game.Net.Tests;
 using Game.Quests;
+using Game.SummonScreens;
 using Game.SummonScreens.Tests;
 using Game.UiKit;
 using Grpc.Core;
@@ -74,11 +75,13 @@ namespace Game.News.Tests
         private readonly string _folder;
         private readonly bool _ownFolder;
 
-        public NewsStand(Glass? glass = null, string? folder = null)
+        /// <param name="real">The pages of the summons and of exploring are the real ones.</param>
+        public NewsStand(Glass? glass = null, string? folder = null, bool real = false)
         {
             _ownFolder = folder == null;
             _folder = folder ?? NewFolder();
-            Menu = new PaperMenu(glass ?? PaperMenu.Glasses[0].Glass, HomePlaces.All().Concat(Others.Select(id => new MenuPlace(id, _ => Went.Add(id)) { Needs = id switch { "Arena" => Unlock.Arena, "Join" => Unlock.Coop, "Guild" => Unlock.Guilds, _ => null } })).ToArray());
+            Menu = new PaperMenu(glass ?? PaperMenu.Glasses[0].Glass, HomePlaces.All().Concat(!real ? Array.Empty<MenuPlace>() : SummonPlaces.All(new PullMemory(Path.Combine(_folder, "pulls"), Problems.Add)).Append(new MenuPlace("Exploring", () => new ExploringPage())))
+                .Concat(Others.Where(id => !real || id != "Summon" && id != "Exploring").Select(id => new MenuPlace(id, _ => Went.Add(id)) { Needs = id switch { "Arena" => Unlock.Arena, "Join" => Unlock.Coop, "Guild" => Unlock.Guilds, _ => null } })).ToArray());
             // In the middle of the first event of config/events.json, so that the shipped news and the clock fit together in the pictures.
             Menu.Player.Energy.NextPointAtMs += Now - Menu.Server.TimeMs;
             Menu.Server.TimeMs = Now;

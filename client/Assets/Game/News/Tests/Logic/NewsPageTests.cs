@@ -75,6 +75,76 @@ namespace Game.News.Tests
             Assert.AreEqual(1, stand.Went.Count);
         }
 
+        /// <summary>The player reads it when it ends: from that moment on it says so, and leads nowhere any more.</summary>
+        [Test]
+        public void WhatEndsWhileOneReadsItIsOver()
+        {
+            using var stand = new NewsStand();
+            var ends = stand.Menu.Server.TimeMs + 8000;
+            stand.Server.News[0].EndsAtMs = ends;
+            stand.Start();
+            stand.Tap("News");
+            stand.Tap("News/rope");
+            Until(ends - 100);
+            Assert.AreEqual("Ends in 1 min", stand.Menu.Part("Story").Text2);
+            Assert.IsTrue(stand.Menu.Has("Main"));
+            Until(ends + 200);
+            Assert.AreEqual("Over", stand.Menu.Part("Story").Text2);
+            Assert.IsFalse(stand.Menu.Has("Main"));
+            CollectionAssert.IsEmpty(stand.Went);
+
+            void Until(long at) => stand.Pass(at - stand.Menu.Desk.Now.ToUnixTimeMilliseconds());
+        }
+
+        /// <summary>By the clock, without a new answer, also when nothing else ends then: the list, and the number on Home.</summary>
+        [Test]
+        public void NewsThatAreOverLeaveTheList()
+        {
+            using var stand = new NewsStand();
+            stand.Server.Events.Clear();
+            stand.Server.Summon.Banners.Clear();
+            stand.Server.News[1].EndsAtMs = stand.Menu.Server.TimeMs + 5000;
+            stand.Server.News[2].EndsAtMs = stand.Menu.Server.TimeMs + 9000;
+            stand.Start();
+            stand.Menu.Server.Offline = true;
+            Assert.AreEqual("4", stand.Menu.Part("News").Mark);
+            stand.Pass(3500);
+            Assert.AreEqual("3", stand.Menu.Part("News").Mark);
+            stand.Menu.Server.Offline = false;
+            stand.Tap("News"); // the server still sends what is over: its clock may be a little behind
+            Assert.IsTrue(stand.Menu.Has("News/raid"));
+            Assert.IsFalse(stand.Menu.Has("News/arena"));
+            stand.Pass(5000);
+            Assert.IsFalse(stand.Menu.Has("News/raid"));
+            Assert.IsTrue(stand.Menu.Has("News/rooms"));
+        }
+
+        /// <summary>The day of the server, which the card says too: on every phone the same one, to the first and the last minute.</summary>
+        [Test]
+        public void TheDayIsThatOfTheServer()
+        {
+            var before = Environment.GetEnvironmentVariable("TZ");
+            try
+            {
+                foreach (var zone in new[] { "UTC", "Pacific/Kiritimati", "Pacific/Pago_Pago" })
+                {
+                    Environment.SetEnvironmentVariable("TZ", zone);
+                    TimeZoneInfo.ClearCachedData();
+                    using var stand = new NewsStand();
+                    stand.Server.News[0].StartsAtMs = new DateTimeOffset(2027, 1, 4, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+                    stand.Server.News[1].StartsAtMs = new DateTimeOffset(2027, 1, 4, 23, 59, 59, TimeSpan.Zero).ToUnixTimeMilliseconds();
+                    stand.Start();
+                    stand.Tap("News");
+                    foreach (var id in new[] { "rope", "arena" }) Assert.AreEqual("4 January, UTC", stand.Menu.Part("News/" + id + "/Day").Text, zone + " " + id);
+                }
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("TZ", before);
+                TimeZoneInfo.ClearCachedData();
+            }
+        }
+
         /// <summary>A server that somebody else has taken over sends whatever he likes. The phone draws letters and its own pictures, and leads only to its own places.</summary>
         [Test]
         public void NothingForeignGetsIn()

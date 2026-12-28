@@ -89,7 +89,7 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         Assert.Equal((0, 0, 0, false, 0), (bare.Received.Lines.Length, bare.Loot.Own.Length, bare.Loot.Luck.Length, bare.Loot.GotMain, bare.Loot.ClearsWithoutMain));
         Assert.Equal(before[..before.LastIndexOf('|')], (await me.EverythingAsync())[..before.LastIndexOf('|')]);
         page = await me.PageAsync("st_bare");
-        Assert.Equal(("st_bare", 0, 0, 0, Load(Files).Version), (page.StageId, page.Tables.Length, page.Luck.Lines.Length, page.MainAfterClears, page.ConfigVersion));
+        Assert.Equal(("st_bare", 0, 0, 0, Load(Files).FightVersion), (page.StageId, page.Tables.Length, page.Luck.Lines.Length, page.MainAfterClears, page.ConfigVersion));
     }
 
     /// <summary>Must-hold: every number that the source can give, once, against the page of the same config. Then another config.</summary>

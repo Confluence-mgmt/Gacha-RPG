@@ -3,9 +3,9 @@ namespace Game.Config
     /// <summary>One version of all numbers, read-only. A battle keeps the one it started with.</summary>
     public sealed class GameConfig
     {
-        internal GameConfig(string version, MemoryDatabase tables)
+        internal GameConfig(string version, string fightVersion, MemoryDatabase tables)
         {
-            Version = version;
+            (Version, FightVersion) = (version, fightVersion);
             Tables = tables;
             Combat = tables.CombatRulesTable.FindById(CombatRules.OnlyId);
             Status = tables.StatusRulesTable.FindById(StatusRules.OnlyId);
@@ -35,6 +35,9 @@ namespace Game.Config
         }
 
         public string Version { get; }
+
+        /// <summary>The same for two configs that differ only in their news. The hash that a server says, and that a fight keeps, begins with it.</summary>
+        public string FightVersion { get; }
         public CombatRules Combat { get; }
         public StatusRules Status { get; }
         public BossRules Bosses { get; }
