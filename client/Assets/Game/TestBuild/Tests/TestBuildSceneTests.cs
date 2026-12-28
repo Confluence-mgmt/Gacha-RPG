@@ -66,6 +66,18 @@ namespace Game.TestBuild.Tests
             yield return Until(() => Shown("Top/Rank") == "Rank 42" && Shown("title") == null && Shown(OfferLayout.Fight) == null, "Home without the offer");
         }
 
+        /// <summary>Choosing one would leave the stand-in for the real network, so this goes back. What a choice does: OfferLayoutTests and HouseServerTests.</summary>
+        [UnityTest]
+        public IEnumerator TheServerCanBeAskedFor()
+        {
+            yield return SceneManager.LoadSceneAsync(SceneNames.Boot, LoadSceneMode.Single);
+            yield return Until(() => Shown(OfferLayout.Server) == "Server address", "the start screen");
+            yield return Go(OfferLayout.Server, () => Shown(ServerPage.Go) == "Connect", "the page for the address");
+            Assert.AreEqual("BlueStacks on this computer", Shown(ServerPage.Emulator));
+            yield return Go(ServerPage.Back, () => Shown(ServerPage.Go) == null, "back");
+            Assert.AreEqual("No connection", Shown("box"));
+        }
+
         [UnityTest]
         public IEnumerator WhereItIsOffNobodySeesIt()
         {

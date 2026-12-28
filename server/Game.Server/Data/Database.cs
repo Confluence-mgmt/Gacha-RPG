@@ -5,20 +5,25 @@ namespace Game.Server.Data;
 
 public static class Database
 {
+    /// <summary>Limits for every connection, so that nothing that hangs can hold a player's lock for long.</summary>
+    private const string SessionLimits = "-c lock_timeout=5s -c statement_timeout=10s -c idle_in_transaction_session_timeout=10s";
+
     /// <summary>
-    /// Limits for every connection, so that nothing that hangs can hold a player's lock for long. The last one: a statement
-    /// ends when nobody is there for its answer. The request to cancel it gets lost if it comes before the statement does, then
+    /// One more: a statement ends when nobody is there for its answer. The request to cancel it gets lost if it comes before the statement does, then
     /// Npgsql hangs up after 2 seconds, and Postgres would not look.
+    /// A Postgres on Windows takes nothing but 0 here and refuses the whole connection, also when a 0 follows (postgresql.org/docs/16/runtime-config-connection.html). So whoever
+    /// names it in the connection string has the only word. Only tools/playtest does; there statement_timeout ends what nobody waits for.
     /// </summary>
-    private const string SessionLimits =
-        "-c lock_timeout=5s -c statement_timeout=10s -c idle_in_transaction_session_timeout=10s -c client_connection_check_interval=1s";
+    internal const string LooksForTheCaller = "client_connection_check_interval";
 
     /// <summary>
     /// For the running server. Connections are read-only until BeginWriteAsync, so a change that goes around the
     /// ChangeHandler, and so around the request id, fails in the database.
     /// </summary>
     public static NpgsqlDataSource Open(string connectionString) =>
-        Open(connectionString, SessionLimits + " -c default_transaction_read_only=on");
+        Open(connectionString, SessionLimits
+            + (new NpgsqlConnectionStringBuilder(connectionString).Options?.Contains(LooksForTheCaller, StringComparison.Ordinal) == true ? "" : $" -c {LooksForTheCaller}=1s")
+            + " -c default_transaction_read_only=on");
 
     /// <summary>
     /// For migrations: may write, and may take its time, but not while it waits for a lock. Players still play on the servers of before, everybody

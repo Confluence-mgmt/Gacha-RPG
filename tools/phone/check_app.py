@@ -9,7 +9,7 @@
    https://developer.android.com/google/play/requirements/target-sdk  https://developer.android.com/guide/practices/page-sizes
 3. That Gradle took over the manifests of our own libraries, which it can leave out without a word: no backup, and the window for saving a file.
    https://developer.android.com/identity/data/autobackup
-4. A test build has its own id, the throwaway key and the fight without a server. A build for the store has none of the three.
+4. A test build has its own id, the throwaway key, the fight without a server and the way to a server at home. A build for the store has none of the four, and no address without TLS.
 One fault in a file, and neither goes to the new folder: they come out of the same commit.
 Needs UNITY_EMAIL, UNITY_PASSWORD and the serial like client/ci/handover.py, and the Android part of Unity (install-android.sh) for Google's own tools.
 """
@@ -24,6 +24,8 @@ FILES = ("game.apk", "game.aab")
 TARGET, OLDEST, PAGE = 36, 29, 16384
 TEST_ID = ".test"  # BuildOrder.TestId ends so
 FIGHT = b"TestBuildFeature"  # its class. IL2CPP keeps the names of classes as plain text
+HOUSE = b"HouseServer"  # the same for the way to a server at home, which speaks http: client/Assets/Game/Net/Logic/HouseServer.cs
+PLAIN = re.compile(rb'"server"\s*:\s*"http:')  # app-settings.json, which a build takes in as it is
 DEBUG_KEY = "CN=Android Debug"
 RULES = ("cloud-backup", "device-transfer")  # phone_folder_rules.xml in client/Assets/Plugins/PhoneFolder. A part that is missing means "everything"
 PLACES = {far + near for far in ("", "device_") for near in ("root", "file", "database", "sharedpref")} | {"external"}
@@ -286,6 +288,8 @@ def asked(manifest, files, kind, number):
     for name, data in files:
         if name.endswith(".so") and min(page_sizes(data), default=0) < PAGE: yield f"{name} has no room for memory pages of 16 KB"
     if any(FIGHT in data for _, data in files) != (kind == "test"): yield "the fight without a server is " + ("missing" if kind == "test" else "in it")
+    if any(HOUSE in data for _, data in files) != (kind == "test"): yield "the way to a server at home, without TLS, is " + ("missing" if kind == "test" else "in it")
+    if kind == "store" and any(PLAIN.search(data) for _, data in files): yield "its server has no TLS: the address begins with http:"
 
 
 def run(*command):
@@ -309,10 +313,12 @@ def tree(said):
     return out
 
 
-def private(manifest, rules):
+def private(manifest, rules, kind="store"):
     """What is wrong with (the manifest, the file that its dataExtractionRules name), both as from tree()."""
     app = next((has for what, has in manifest if what == "application"), {})
     if app.get("allowBackup") != "false": yield "its manifest does not forbid the backup"  # all that Android 10 and 11 look at
+    # Android asks this of its own network code. Ours comes with a library and keeps to AppSettings: https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic
+    if kind == "store" and app.get("usesCleartextTraffic") == "true": yield "its manifest allows http"
     inside, shut = "", {part: set() for part in RULES}
     for what, has in rules:
         if what == "exclude" and has.get("path") == "." and inside in shut: shut[inside].add(has.get("domain"))
@@ -324,7 +330,7 @@ def private(manifest, rules):
     if [has.get("exported") for has in windows] != ["false"]: yield "the window for saving a file is " + ("open to other apps" if windows else "missing in its manifest")
 
 
-def read_private(file, android):
+def read_private(file, android, kind):
     """private() of a finished file. An .aab has the same things in other folders: put where Google's aapt2 looks for them."""
     tool = android / "SDK/build-tools/36.0.0/aapt2"
     with tempfile.TemporaryDirectory() as temp:
@@ -338,7 +344,7 @@ def read_private(file, android):
         # By its number in an .apk, where Gradle also shortens the name of the file, and by its name in an .aab.
         own = re.escape(name[1:])
         at = own and re.search(rf"resource (?:{own} \S+|\S+ {own})\n\s*\(\) \(file\) (\S+)", run(tool, "dump", "resources", file))
-        return list(private(manifest, tree(run(tool, "dump", "xmltree", "--file", at[1], file)) if at else []))
+        return list(private(manifest, tree(run(tool, "dump", "xmltree", "--file", at[1], file)) if at else [], kind))
 
 
 def read_apk(file, android, java):
@@ -377,7 +383,7 @@ def main(folder, target, kind, number, env):
         try:
             files = list(contents(file.name, file.read_bytes()))[1:]
             manifest, signer = (read_apk if file.suffix == ".apk" else read_aab)(file, android, java)
-            faults = list(asked(manifest, files, kind, number)) + read_private(file, android) + keys(files, env, own, shipped, look_up)
+            faults = list(asked(manifest, files, kind, number)) + read_private(file, android, kind) + keys(files, env, own, shipped, look_up)
             if (DEBUG_KEY in signer) != (kind == "test"): faults.append(f"it is signed by {signer}")
         except Fault as fault: faults = [str(fault)]
         for fault in faults[:20]: say(f"{file.name}: {fault}")

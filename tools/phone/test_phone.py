@@ -102,7 +102,7 @@ META = "assets/bin/Data/Managed/Metadata/global-metadata.dat"
 
 
 def app(**more):
-    return {"lib/arm64-v8a/libunity.so": library(), "assets/bin/Data/x.dat": b"\0TestBuildFeature\0", **more}
+    return {"lib/arm64-v8a/libunity.so": library(), "assets/bin/Data/x.dat": b"\0TestBuildFeature\0HouseServer\0", **more}
 
 
 class Phone(unittest.TestCase):
@@ -268,7 +268,7 @@ case "$*" in *AndroidManifest*) echo '{by_name}' ;; *resources*) echo '{RESOURCE
 """); tool.chmod(0o755)
             file = Path(temp, "game.aab")
             file.write_bytes(packed({"base/manifest/AndroidManifest.xml": b"a", "base/resources.pb": b"b", "base/res/tt.xml": b"c", "base/dex/classes.dex": b"d", "BundleConfig.pb": b"e"}))
-            self.assertEqual([], check_app.read_private(file, Path(temp)))
+            self.assertEqual([], check_app.read_private(file, Path(temp), "store"))
 
     def test_what_cannot_be_read_is_a_fault(self):
         good = archive(b"abc" * 100)
@@ -286,7 +286,7 @@ case "$*" in *AndroidManifest*) echo '{by_name}' ;; *resources*) echo '{RESOURCE
         self.assertIn("armeabi-v7a", says(**{"lib/armeabi-v7a/libunity.so": library()}))
         self.assertIn("16 KB", says(**{"lib/arm64-v8a/old.so": library(page=4096)}))
         with self.assertRaises(check_app.Fault): says(**{"lib/arm64-v8a/old.so": library(bits=1)})
-        self.assertIn("nothing", " ".join(check_app.asked(FINE, [("a", b"TestBuildFeature")], "test", 12)), "no library at all")
+        self.assertIn("nothing", " ".join(check_app.asked(FINE, [("a", b"TestBuildFeature HouseServer")], "test", 12)), "no library at all")
         self.assertEqual({"arm64-v8a"}, check_app.libraries(["base/lib/arm64-v8a/libunity.so", "assets/lib/readme.txt"]), "in an .aab too")
 
     def test_the_store_gets_no_test_build(self):
@@ -295,8 +295,21 @@ case "$*" in *AndroidManifest*) echo '{by_name}' ;; *resources*) echo '{RESOURCE
         self.assertEqual([], list(check_app.asked(real, files, "store", 12)))
         self.assertIn("the fight without a server is in it", list(check_app.asked(real, list(app().items()), "store", 12)))
         self.assertIn("the fight without a server is missing", list(check_app.asked(FINE, files, "test", 12)))
+        self.assertIn("the way to a server at home, without TLS, is in it", list(check_app.asked(real, list(app().items()), "store", 12)))
+        self.assertIn("the way to a server at home, without TLS, is missing", list(check_app.asked(FINE, files, "test", 12)))
         self.assertEqual(1, len(list(check_app.asked(FINE, files, "store", 12))), "the id of a test build")
         self.assertEqual(1, len(list(check_app.asked(real, list(app().items()), "test", 12))), "the id of the store")
+
+    def test_the_store_speaks_no_http(self):
+        """The address lies in the app as the build wrote it, also inside Unity's packed archive. A test build may say http."""
+        real, unity = ("com.example.game", 12, 29, 36, False), ("lib/arm64-v8a/libunity.so", library())
+        said = lambda address: (b'\0\x2c{"server":"%s","store":""}\0' % address)
+        self.assertEqual([], list(check_app.asked(real, [unity, ("data", said(b"https://play.example.com"))], "store", 12)))
+        self.assertIn("no TLS", " ".join(check_app.asked(real, [unity, ("data", said(b"http://10.0.2.2:28211"))], "store", 12)))
+        self.assertEqual([], list(check_app.asked(FINE, list(app(data=said(b"http://10.0.2.2:28211")).items()), "test", 12)))
+        plain = MANIFEST.replace("allowBackup(0x01010280)=false", "allowBackup(0x01010280)=false\n        A: " + ANDROID + "usesCleartextTraffic(0x010104ec)=true")
+        self.assertNotEqual(MANIFEST, plain)
+        for kind, wrong in (("store", ["its manifest allows http"]), ("test", [])): self.assertEqual(wrong, list(check_app.private(check_app.tree(plain), check_app.tree(rules()), kind)))
 
     def test_what_our_libraries_bring_is_in_it(self):
         """Gradle leaves out a manifest that it does not find where it looks, and says nothing."""

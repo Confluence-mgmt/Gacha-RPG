@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Game.BuildInfo;
+using Game.Net.Editor;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -33,9 +34,14 @@ namespace Game.Editor
             try
             {
                 Apply(order.Settings, order.Id, order.Number, order.IsBundle);
+                SettingsBeforeTheBuild.ForTesters = order.IsTest;
                 Build(BuildTarget.Android, BuildTargetGroup.Android, order.IsBundle ? "game.aab" : "game.apk", BuildOptions.None, order.Defines);
             }
-            finally { Apply(settings, id, number, isBundle); }
+            finally
+            {
+                SettingsBeforeTheBuild.ForTesters = false;
+                Apply(settings, id, number, isBundle);
+            }
         }
 
         private static void Apply(string settings, string id, int number, bool isBundle)

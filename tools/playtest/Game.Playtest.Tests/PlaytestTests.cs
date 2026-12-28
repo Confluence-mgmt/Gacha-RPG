@@ -46,6 +46,7 @@ public sealed class PlaytestTests : IDisposable
             Assert.Equal((1, rich.Items + 1), (evening.Pulls, evening.Items));
             secret = evening.Secret;
             await BuyingIsClosedAsync(phone);
+            await SaysItsCommitAsync();
         }
 
         var stop = _computer.Do("stop");
@@ -128,6 +129,14 @@ public sealed class PlaytestTests : IDisposable
         using var phone = new Player(Usual, Computer.Config, secret);
         await phone.ServiceAsync<IPlayerService>();
         return await phone.LookAsync();
+    }
+
+    /// <summary>In every answer, also one that refuses: an app that is too old may get no other.</summary>
+    private static async Task SaysItsCommitAsync()
+    {
+        using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false }) { DefaultRequestVersion = HttpVersion.Version20, DefaultVersionPolicy = HttpVersionPolicy.RequestVersionExact };
+        using var answer = await http.PostAsync($"{Usual}/IGoneService/Gone", null);
+        Assert.Equal(PlaytestServer.Commit, Assert.Single(answer.Headers.GetValues(PlaytestServer.CommitHeader)));
     }
 
     private static async Task BuyingIsClosedAsync(Player phone)

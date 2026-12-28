@@ -46,6 +46,32 @@ public sealed class HouseTests
         Assert.Equal(["msvcp140.dll"], Postgres.MissingFiles(name => name == "vcruntime140.dll"));
     }
 
+    /// <summary>The app has both written down on its own side, because it cannot see this program.</summary>
+    [Fact]
+    public void TheAppKnowsTheSame()
+    {
+        var app = File.ReadAllText(Path.Combine(PlaytestTests.Repo(), "client/Assets/Game/Net/Logic/HouseServer.cs"));
+        Assert.Contains($"public const int Port = {House.Port};", app, StringComparison.Ordinal);
+        Assert.Contains($"public const string Header = \"{PlaytestServer.CommitHeader}\";", app, StringComparison.Ordinal);
+    }
+
+    /// <summary>Postgres on Windows refuses a connection that asks for more than 0 here, and only there. A real server goes on asking for it.</summary>
+    [Fact]
+    public void WindowsIsNotAskedForWhatItCannotDo()
+    {
+        const string Asks = "client_connection_check_interval=";
+        static string Options(string database)
+        {
+            using var source = Game.Server.Data.Database.Open(database);
+            return new Npgsql.NpgsqlConnectionStringBuilder(source.ConnectionString).Options!;
+        }
+        Assert.Contains(Asks + "1s", Options("Host=somewhere;Username=game"), StringComparison.Ordinal);
+        var ours = Options($"Host=somewhere;Username=game;Options=-c {Asks}0");
+        Assert.Equal(["0"], ours.Split(Asks).Skip(1).Select(rest => rest.Split(' ')[0]));
+        Assert.All(new[] { "lock_timeout=5s", "statement_timeout=10s", "idle_in_transaction_session_timeout=10s", "default_transaction_read_only=on" }, limit => Assert.Contains(limit, ours, StringComparison.Ordinal));
+        Assert.Contains($"Options = \"-c {Asks}0\"", File.ReadAllText(Path.Combine(PlaytestTests.Repo(), "tools/playtest/Game.Playtest/Postgres.cs")), StringComparison.Ordinal);
+    }
+
     /// <summary>No gift, no "start over" and no door for them: the real server is Game.Server alone, and it knows nothing of the playtest but the name that may look inside.</summary>
     [Fact]
     public void TheRealServerHasNoneOfIt()

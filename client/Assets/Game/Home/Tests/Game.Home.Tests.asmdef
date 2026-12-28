@@ -2,6 +2,9 @@
     "name": "Game.Home.Tests",
     "rootNamespace": "Game.Home.Tests",
     "references": [
+        "Game.MenuPages",
+        "Game.HandOver",
+        "Game.Comfort",
         "Game.BuildInfo",
         "Game.TestBuild",
         "Game.UiKit.ArtLab",

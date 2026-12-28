@@ -45,7 +45,8 @@ public sealed class Postgres : IAsyncDisposable
                 $"-c listen_addresses=127.0.0.1 -c port={port} -c max_connections={Pool + 20} -c unix_socket_directories=");
             if (code == 0)
             {
-                var connection = new NpgsqlConnectionStringBuilder { Host = "127.0.0.1", Port = port, Username = User, Password = key, Database = Name, MaxPoolSize = Pool }.ConnectionString;
+                // Windows cannot look whether the caller is still there, and refuses whoever asks for it: Database.LooksForTheCaller.
+                var connection = new NpgsqlConnectionStringBuilder { Host = "127.0.0.1", Port = port, Username = User, Password = key, Database = Name, MaxPoolSize = Pool, Options = "-c client_connection_check_interval=0" }.ConnectionString;
                 var ready = new Postgres(programs, home, connection);
                 try { await ready.MakeDatabaseAsync(); }
                 catch

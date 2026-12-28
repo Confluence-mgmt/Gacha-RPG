@@ -77,6 +77,7 @@ To get rid of all of it: **Stop**, then delete the folder GamePlaytest and the f
 - **The gifts** are an order like one of the admin page (`AdminJob`), with its line in `admin_log`. Energy cannot lie in a mail, so it goes through `ChangeHandler` with the server's own `EnergyBook`. The code is in `Game.Playtest` and not in the
   server: `HouseTests.TheRealServerHasNoneOfIt`. There is no admin page here.
 - **Microsoft's `vcruntime140.dll` and `msvcp140.dll`** are not in the zip. Postgres needs them, and whoever passes them on accepts the licence terms of Visual Studio, which is the person's decision. `Postgres.Need` looks for them and says where to get them.
+- **Postgres on Windows** cannot look whether a caller is still there (`client_connection_check_interval`), so this server does without it: `Database.cs`.
 - **A newer Postgres 16:** address and hash in `make.py`. Look whether it asks for other libraries (`objdump -p`) and into its licence file. Never 17 with an old world: its files are others.
 - **The address 10.0.2.2** is the computer behind [Android's own emulator](https://developer.android.com/studio/run/emulator-networking). BlueStacks does not write down its own; [people reach their computer there](https://www.b4x.com/android/forum/tags/bluestacks/)
   in most reports and not in all. So the app offers another one, and the window shows all it could be. Nobody of us has tried it in BlueStacks yet.

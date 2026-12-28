@@ -21,7 +21,38 @@ namespace Game.Client.Tests
             Assert.IsEmpty(Uses(Phone), "a build for the store");
             Assert.IsEmpty(Uses(Phone.Append("DEVELOPMENT_BUILD").ToArray()), "nor one for developers: only the word makes it a test build");
             var test = Uses(Phone.Append("GAME_TEST_BUILD").ToArray());
-            foreach (var name in new[] { "TestBuildFeature", "FightOffer", "OfferLayout", "OpenTest", "FightOrder.Test" }) CollectionAssert.Contains(test, name);
+            foreach (var name in new[] { "TestBuildFeature", "FightOffer", "OfferLayout", "OpenTest", "FightOrder.Test", "HouseServer", "HearsTheCommit", "ServerPage", "OtherBuild" }) CollectionAssert.Contains(test, name);
+        }
+
+        /// <summary>
+        /// The settings of the app, compiled with the symbols of each build and then asked. The one for the store refuses http wherever the address comes from, also this very computer, so a
+        /// wrong file or a changed one never sends the key of an account in the open.
+        /// </summary>
+        [TestCase("", false)]
+        [TestCase("GAME_TEST_BUILD", true)]
+        [TestCase("DEVELOPMENT_BUILD", true)]
+        public void TheStoreBuildRefusesHttp(string more, bool takesHttp)
+        {
+            var read = Compiled(more == "" ? Phone : Phone.Append(more).ToArray()).GetMethod("Read")!;
+            string? Server(string address)
+            {
+                try { return (string)read.ReturnType.GetProperty("Server")!.GetValue(read.Invoke(null, new object[] { "{\"server\":\"" + address + "\",\"store\":\"\"}" }))!; }
+                catch (System.Reflection.TargetInvocationException e) when (e.InnerException is FormatException) { return null; }
+            }
+            foreach (var address in new[] { "http://10.0.2.2:28211", "http://192.168.1.20:28211", "http://127.0.0.1:5000", "http://localhost:5000" }) Assert.AreEqual(takesHttp ? address : null, Server(address), address);
+            foreach (var address in new[] { "http://play.example.com", "http://8.8.8.8", "http://localhost.example.com" }) Assert.IsNull(Server(address), address);
+            Assert.AreEqual("https://play.example.com", Server("https://play.example.com"));
+        }
+
+        private static Type Compiled(string[] symbols)
+        {
+            var file = Path.Combine(ClientFolder.Path, "Assets/Game/Net/Logic/AppSettings.cs");
+            var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(file), new CSharpParseOptions(LanguageVersion.CSharp9, preprocessorSymbols: symbols));
+            var all = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Select(f => MetadataReference.CreateFromFile(f));
+            using var made = new MemoryStream();
+            var done = CSharpCompilation.Create("Settings" + symbols.Length + symbols.Last(), new[] { tree }, all, new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)).Emit(made);
+            Assert.IsTrue(done.Success, string.Join("\n", done.Diagnostics));
+            return System.Reflection.Assembly.Load(made.ToArray()).GetType("Game.Net.AppSettings")!;
         }
 
         /// <summary>Only ClientBuild gives the word, and only to a test build. In the settings it would be in every build.</summary>
@@ -44,7 +75,7 @@ namespace Game.Client.Tests
             {
                 var words = CSharpSyntaxTree.ParseText(File.ReadAllText(file), new CSharpParseOptions(LanguageVersion.CSharp9, preprocessorSymbols: symbols)).GetRoot()
                     .DescendantTokens().Where(t => t.IsKind(SyntaxKind.IdentifierToken)).Select(t => t.ValueText).ToArray();
-                var names = words.Where(w => w is "TestBuildFeature" or "FightOffer" or "OfferLayout" or "OpenTest").ToList();
+                var names = words.Where(w => w is "TestBuildFeature" or "FightOffer" or "OfferLayout" or "OpenTest" or "HouseServer" or "HearsTheCommit" or "ServerPage" or "OtherBuild").ToList();
                 // The method itself, and whoever calls it.
                 if ((Path.GetFileName(file) == "FightOrder.cs" && words.Contains("Test")) || words.Zip(words.Skip(1)).Contains(("FightOrder", "Test"))) names.Add("FightOrder.Test");
                 return names;
