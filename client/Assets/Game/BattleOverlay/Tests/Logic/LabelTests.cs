@@ -58,6 +58,81 @@ namespace Game.BattleOverlay.Tests
             Assert.Greater(crowded, 30);
         }
 
+        /// <summary>
+        /// Of our own health a number says what can be seen in the bar of the card: a fiftieth of it and more. Less than that is a scratch, and has none. Checked with every blow and every healing of a fight.
+        /// </summary>
+        [Test]
+        public void WhatOneOfUsLosesIsSaidFromAFiftiethOn()
+        {
+            int said = 0, scratches = 0, unsaid = 0, quarter = 0;
+            for (ulong seed = 1; seed <= 4; seed++)
+            {
+                var desk = new Desk(Fights.Start(seed));
+                var fight = desk.Fight;
+                var had = new Dictionary<(NumberKind, int), long>();
+                long Sum(NumberKind kind, int target) => desk.Overlay.Numbers.Shown.Where(n => n.Kind == kind && n.Target == target).Sum(n => n.Sum);
+                fight.Ticked += () =>
+                {
+                    var tick = Enumerable.Range(0, fight.Events.Count).Select(i => fight.Events[i])
+                        .Where(e => e.Type is BattleEventType.Hit or BattleEventType.DamageOverTime or BattleEventType.Healed && e.Target >= 0 && e.Amount > 0 && !fight.Figures[e.Target].IsEnemy)
+                        .GroupBy(e => (Kind: e.Type == BattleEventType.Healed ? NumberKind.Healed : NumberKind.Taken, e.Target));
+                    foreach (var at in tick)
+                    {
+                        var most = fight.State.Units[at.Key.Target].MaxHealth;
+                        var before = had.TryGetValue(at.Key, out var sum) ? sum : 0;
+                        var now = Sum(at.Key.Kind, at.Key.Target);
+                        if (at.All(e => e.Amount * 50 < most))
+                        {
+                            scratches++;
+                            Assert.LessOrEqual(now, before, "a scratch");
+                        }
+                        else if (now >= at.Where(e => e.Amount * 50 >= most).Max(e => e.Amount))
+                        {
+                            said++;
+                            if (at.All(e => e.Amount * 4 < most)) quarter++;
+                        }
+                        else unsaid++; // eight others were there, all as important
+                    }
+                    had.Clear();
+                };
+                while (!fight.IsOver)
+                {
+                    foreach (var n in desk.Overlay.Numbers.Shown) had[(n.Kind, n.Target)] = Sum(n.Kind, n.Target);
+                    desk.Picture(1f / 60);
+                }
+            }
+            TestContext.Out.WriteLine($"said {said}, of them under a quarter of the health {quarter}, scratches {scratches}, unsaid {unsaid}");
+            Assert.IsTrue(quarter > 30 && scratches > 10 && unsaid <= said / 20);
+        }
+
+        /// <summary>A number or a name that comes new leaves the faces free: those of the heroes, of the enemies and of a giant.</summary>
+        [Test]
+        public void NewLabelsLeaveTheFacesFree([Values(Kind.Arena, Kind.Crowd)] Kind kind)
+        {
+            int come = 0, onAFace = 0;
+            for (ulong seed = 1; seed <= 3; seed++)
+            {
+                var desk = new Desk(Of(kind, seed));
+                var were = new HashSet<string>();
+                for (var i = 0; i < 60 * 60 && desk.Overlay.End.Phase == EndPhase.Fighting; i++)
+                {
+                    desk.Picture();
+                    var faces = desk.Fight.Figures.Where(f => f.Unit.Present && f.Unit.Alive).Select(f => (f.IsGiant, At: desk.Fight.PlaceOnGlass(desk.Field, f)))
+                        .Select(f => f.IsGiant ? new Box(f.At.X - f.At.Height * .05f, f.At.HeadY, f.At.Height * .32f, f.At.Height * .3f) : new Box(f.At.X - f.At.Height * .23f, f.At.HeadY, f.At.Height * .46f, f.At.Height * .42f)).ToArray();
+                    var labels = Seen(desk).Where(a => a.Owner.StartsWith("Hits/", StringComparison.Ordinal) || a.Owner.StartsWith("Used ", StringComparison.Ordinal)).GroupBy(a => a.Owner).ToArray();
+                    foreach (var label in labels.Where(l => !were.Contains(l.Key)))
+                    {
+                        come++;
+                        if (label.Any(part => faces.Any(f => f.Grown(-2).Within(part.Box) != null))) onAFace++;
+                    }
+                    were = new HashSet<string>(labels.Select(l => l.Key));
+                }
+            }
+            TestContext.Out.WriteLine($"{kind}: {come} came, {onAFace} on a face");
+            Assert.Greater(come, 100);
+            Assert.LessOrEqual(onAFace, come / 10);
+        }
+
         public enum Kind
         {
             /// <summary>Two teams of heroes.</summary>

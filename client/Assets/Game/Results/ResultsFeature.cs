@@ -28,6 +28,6 @@ namespace Game.Results
 
         /// <summary>After BattleOverlayFeature has begun anew: nobody promises which Register comes first.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
-        private static void Listen() => BattleOverlayFeature.Ended = (order, overlay, phase) => AfterTheFight.Ended(order, overlay.Fight, overlay.Tally, phase, overlay.Give);
+        private static void Listen() => BattleOverlayFeature.Ended = AfterTheFight.Ended;
     }
 }

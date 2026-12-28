@@ -587,6 +587,26 @@ namespace Game.Results.Tests
             Assert.IsNull(StopSign.Of(null, PaperMenu.Words));
         }
 
+        /// <summary>One of many has a page of its own right after it: the fight asks nobody early and shows nothing, and the page asks once.</summary>
+        [Test]
+        public void NoLootInTheFight()
+        {
+            var (server, given) = (QuickAnswer.Server, 0);
+            QuickAnswer.Server = () => _menu.Connection;
+            try
+            {
+                Prepare(Easy);
+                Keep(3);
+                _menu.Desk.End();
+                ResultCalls.Play(PaperMenu.Config, _order!, (order, fight, tally, phase) => AfterTheFight.Ended(order, fight, tally, phase, _ => given++));
+                Assert.AreEqual((0, 0), (given, _calls.Finished.Count));
+                _menu.ComeBack();
+                Assert.AreEqual("Battle 1 of 3", _menu.Part("Head").Text);
+                Assert.AreEqual((0, 1), (given, _calls.Finished.Count));
+            }
+            finally { QuickAnswer.Server = server; }
+        }
+
         /// <summary>Between two fights what this one brought, at the end everything together, and it is what the server gave.</summary>
         [Test]
         public void TheSum()

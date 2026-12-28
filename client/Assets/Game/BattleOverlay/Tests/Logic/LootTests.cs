@@ -34,11 +34,13 @@ namespace Game.BattleOverlay.Tests
             desk.Overlay.Give(new LootGiven(99, 99, 99));
 
             var before = new long[3];
+            var ran = new int[3];
             var (flew, highest, seconds) = (new HashSet<string>(), float.PositiveInfinity, 0f);
             for (; seconds < 2.4f; seconds += Fights.Picture)
             {
                 desk.Picture();
                 var now = Names.Select(n => Number(desk, n)).ToArray();
+                for (var i = 0; i < 3; i++) ran[i] += now[i] > before[i] ? 1 : 0;
                 for (var i = 0; i < 3; i++) Assert.That(now[i], Is.InRange(before[i], new[] { given.Chests, given.Crystals, given.Gold }[i]), Names[i]);
                 before = now;
                 foreach (var flying in desk.Overlay.Sheet.Groups.Where(g => g.On && g.Id.StartsWith("Loot fly/", StringComparison.Ordinal)))
@@ -50,6 +52,8 @@ namespace Game.BattleOverlay.Tests
                 LabelTests.AssertNoneLiesOnAnother(LabelTests.Seen(desk), "loot after " + seconds);
             }
             CollectionAssert.AreEqual(new long[] { 4, 150, 12_800 }, before, "all of it, before the word of the victory has gone");
+            Assert.IsTrue(ran[0] == 3 && ran[1] > 10 && ran[2] > 10, "the numbers run up with what arrives, and do not stand there at once: " + string.Join(" ", ran));
+            Assert.IsFalse(desk.Group("Auto").On || desk.Group("Speed").On, "buttons that do nothing any more");
             Assert.AreEqual(3 + 9 + 5, flew.Count);
             Assert.Less(highest, desk.BoxOf("Menu").Bottom + 20, "up to the counters");
         }

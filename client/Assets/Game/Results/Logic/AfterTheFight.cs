@@ -53,6 +53,9 @@ namespace Game.Results
             return true;
         }
 
+        /// <summary>For BattleOverlayFeature.Ended: the overlay over the fight counts what was given.</summary>
+        public static bool Ended(FightOrder order, Overlay overlay, EndPhase phase) => Ended(order, overlay.Fight, overlay.Tally, phase, overlay.Give);
+
         /// <summary>The same where nobody shows what was given before the pages do.</summary>
         public static bool Ended(FightOrder order, Fight fight, Tally tally, EndPhase phase) => Ended(order, fight, tally, phase, null);
 
