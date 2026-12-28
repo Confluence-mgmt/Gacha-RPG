@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T05:25Z | T-165: built, in review
+Heartbeat: 2026-12-28T05:27Z | PR 187 approved; its small points
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -32,7 +32,7 @@ Running: builder of T-170 (repair), builder of T-159 (run-up), review of PR 187,
 | T-160 | Painted effects of film 7 in the app: builder starts now (R100) | claude/T-160-painted-effects |
 | T-165 | PR 188: built at `784a8f56`, review 1 runs |
 | T-174 | Report a bad name: builder starts, strict (R11), migration 0031 |
-| T-156, behind it | PR 187 at `c9125ab9`: the great light falls on the heaviest blow as in film 7, missing tests, boss outline for seeds 1 to 8; review 1 runs | claude/T-156-heaviest-blow |
+| T-156, behind it | PR 187 at `c9125ab9`: the great light falls on the heaviest blow as in film 7, missing tests, boss outline for seeds 1 to 8; approved c9125ab902aec431d732d6882bf31975e0e53d2a, merge runs | claude/T-156-heaviest-blow |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
