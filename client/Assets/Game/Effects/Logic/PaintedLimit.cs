@@ -185,8 +185,9 @@ namespace Game.Effects
         /// <summary>A painted piece wants to be there.</summary>
         /// <param name="picture">Pieces of one picture lie beside each other, those of two over each other.</param>
         /// <param name="rim">How much of the piece the rims cover, and what light they bring: as Impact counts it, and really.</param>
+        /// <param name="quarters">For the upper left one, the upper right, the lower left and the lower right, how many times as much of it is there as on the whole.</param>
         /// <returns>As for a spark.</returns>
-        public bool Wants(in EffectQuad quad, int picture, in Amount rim, in Amount rest)
+        public bool Wants(in EffectQuad quad, int picture, in Amount rim, in Amount rest, float[] quarters)
         {
             if (_count == _items.Length || _entries.Length - _end < 2 * LightGate.Places) return false;
             Find(quad);
@@ -201,8 +202,8 @@ namespace Game.Effects
                 float a = i % 2 == 0 ? .25f : .75f, d = i < 2 ? .25f : .75f;
                 float x = ((((p.A.X * (1 - a)) + (p.D.X * a)) * (1 - d)) + (((p.B.X * (1 - a)) + (p.C.X * a)) * d)), y = ((((p.A.Y * (1 - a)) + (p.D.Y * a)) * (1 - d)) + (((p.B.Y * (1 - a)) + (p.C.Y * a)) * d));
                 if (PlaceAt(x, y) is not (var at and >= 0)) continue;
-                Add(i, at, share, rim.Cover, rest.Cover, rim.Light, rest.Light);
-                _seen[at] += share * (rim.Cover + rest.Cover) * (p.A.Rim + p.B.Rim + p.C.Rim + p.D.Rim) / 4 * (quad.IsBetween || !IsOnBoss(at) ? 1 : Behind);
+                Add(i, at, share * quarters[i], rim.Cover, rest.Cover, rim.Light, rest.Light);
+                _seen[at] += share * quarters[i] * (rim.Cover + rest.Cover) * (p.A.Rim + p.B.Rim + p.C.Rim + p.D.Rim) / 4 * (quad.IsBetween || !IsOnBoss(at) ? 1 : Behind);
             }
             item.End = _end;
             return true;

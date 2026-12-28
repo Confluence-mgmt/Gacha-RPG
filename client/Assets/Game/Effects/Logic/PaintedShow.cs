@@ -39,6 +39,7 @@ namespace Game.Effects
         private readonly Wanted[] _wanted = new Wanted[MostPieces];
         private const float DarkGoesIn = .4f;
         private readonly EffectLine?[] _core;
+        private readonly float[] _quarters = new float[4]; // of a piece: how much more of the picture is there than in the middle of it
         private readonly bool[] _wasDark; // whoever is struck is a dark shape for a moment
         private double _darkAt = double.NegativeInfinity;
         private int _count, _between, _pictures, _plays;
@@ -479,6 +480,7 @@ namespace Game.Effects
                 for (var column = 0; column < pieces; column++)
                 {
                     float rim = 0, body = 0, rimLight = 0, bodyLight = 0;
+                    Array.Clear(_quarters, 0, _quarters.Length);
                     for (var i = 0; i < step * step; i++)
                     {
                         var at = ((((row * step) + (i / step)) * PaintedBook.Fine) + (column * step) + (i % step)) * 4;
@@ -486,6 +488,7 @@ namespace Game.Effects
                         body += picture.Parts[at + 1];
                         rimLight += picture.Parts[at + 2];
                         bodyLight += picture.Parts[at + 3];
+                        _quarters[(i / step * 2 / step * 2) + (i % step * 2 / step)] += picture.Parts[at] + picture.Parts[at + 1];
                     }
                     if (rim + body < .02f * step * step || _count == MostPieces) continue;
                     ref var wanted = ref _wanted[_count];
@@ -499,6 +502,7 @@ namespace Game.Effects
                     var there = (quad.Painted.A.Body + quad.Painted.B.Body + quad.Painted.C.Body + quad.Painted.D.Body) / 4;
                     if (there <= .004f) continue;
                     var many = (float)(step * step);
+                    for (var i = 0; i < _quarters.Length; i++) _quarters[i] = step == 1 ? 1 : _quarters[i] * 4 / (rim + body);
                     (wanted.Rim, wanted.Body, wanted.RimLight, wanted.BodyLight) = (rim / many, body / many, rimLight / many, bodyLight / many);
                     Measure(ref quad);
                     if (quad.Width < .5f || quad.Height < .5f) continue;
@@ -506,7 +510,7 @@ namespace Game.Effects
                     float hot = CountedLight * wanted.RimLight, rest = CountedLight * wanted.BodyLight;
                     var tint = EffectSheet.Tints[(int)_element];
                     var counted = (tint + ((1 - tint) * .65f)) / Dimmest;
-                    if (_limit.Wants(quad, _pictures, new PaintedLimit.Amount(wanted.Rim, hot * counted, hot), new PaintedLimit.Amount(wanted.Body, rest * counted, rest))) _count++;
+                    if (_limit.Wants(quad, _pictures, new PaintedLimit.Amount(wanted.Rim, hot * counted, hot), new PaintedLimit.Amount(wanted.Body, rest * counted, rest), _quarters)) _count++;
                 }
 
             PaintedCorner Corner(float across, float down)
