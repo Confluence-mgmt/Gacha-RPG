@@ -4,7 +4,7 @@
   python3 -I tools/phone/check_app.py <folder with game.apk and game.aab> <new folder> <test|store> <number of the build>
 
 1. Unpacks them, all of it, and searches for keys: every value of the Unity login in every form that client/ci/redact.py knows, whatever gitleaks
-   finds (tools/hygiene), and files that sign something. The place is said, never the value.
+   finds (tools/hygiene), and files that sign something. The place is said and what the find looks like, never the value.
 2. What Google asks of a new app: 64-bit ARM, API level 36, room for memory pages of 16 KB.
    https://developer.android.com/google/play/requirements/target-sdk  https://developer.android.com/guide/practices/page-sizes
 3. That Gradle took over the manifests of our own libraries, which it can leave out without a word: no backup, and the window for saving a file.
@@ -13,7 +13,7 @@
 One fault in a file, and neither goes to the new folder: they come out of the same commit.
 Needs UNITY_EMAIL, UNITY_PASSWORD and the serial like client/ci/handover.py, and the Android part of Unity (install-android.sh) for Google's own tools.
 """
-import ctypes, io, os, re, shutil, struct, subprocess, sys, tempfile, zipfile
+import bisect, ctypes, hashlib, io, os, re, shutil, struct, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,7 +28,16 @@ DEBUG_KEY = "CN=Android Debug"
 RULES = ("cloud-backup", "device-transfer")  # phone_folder_rules.xml in client/Assets/Plugins/PhoneFolder. A part that is missing means "everything"
 PLACES = {far + near for far in ("", "device_") for near in ("root", "file", "database", "sharedpref")} | {"external"}
 WINDOW = "com.game.handover.HandOverActivity"  # client/Assets/Plugins/HandOver
-TEXT = re.compile(rb"[\t\x20-\x7e]{6,}")
+TEXT, WIDE = re.compile(rb"[\t\x20-\x7e]{6,}"), re.compile(rb"(?:[\x20-\x7e]\0){6,}")  # one byte for a letter, and two
+# All texts and names of our program, as IL2CPP writes them. Unity 6000.3 writes version 39 of it: a head with 31 parts, each with its place, its size and its count.
+# Looked up in two readers of this file, nothing copied: https://github.com/SamboyCoding/Cpp2IL (LibCpp2IL/Metadata, MIT) and https://github.com/LukeFZ/Il2CppInspectorRedux (AGPL).
+PROGRAM, MAGIC, VERSION, PARTS = "global-metadata.dat", 0xFAB11BAF, 39, 31
+APART = b"\n\1\n"  # between two texts. A line alone is not enough: many a rule goes on over the ends of lines. No rule takes this for a value
+# What a find may be told to stand behind: these words and no other. What stands before a value can be a value too, or the name of a person.
+TOLD = {"key", "apikey", "api", "token", "secret", "password", "passwd", "pass", "pwd", "auth", "authorization", "access", "credential", "credentials", "creds", "bearer", "client", "private"}
+# Finds that are there only because two harmless texts of the program lie side by side. {(rule, start of the SHA-256 as the log told it): why it is no key}.
+# One passes only while every text it goes over is public. None is known yet.
+NEIGHBOURS = {}
 
 
 class Fault(Exception): pass
@@ -81,26 +90,174 @@ def contents(name, data):
 
 def words(data):
     """What can be read in it, piece by piece. Text of two bytes for a letter too. Other letters than those of English: keys() looks for the bytes."""
-    return TEXT.findall(data) + [piece[::2] for piece in re.findall(rb"(?:[\x20-\x7e]\0){6,}", data)]
+    return TEXT.findall(data) + wide(data)
 
 
-def keys(files, env, own, shipped=None):
+def wide(data):
+    return [piece[::2] for piece in WIDE.findall(data)]
+
+
+def program(data):
+    """Where the texts of our program lie in global-metadata.dat: ([begin of the first, of the second, ..., end of the last], begin of the names, their end).
+    The texts lie one behind the other with nothing between them, sorted. Read as one line, "...Key:" runs into the next text, and that looks like a key."""
+    try:
+        magic, version = struct.unpack_from("<II", data)
+        if magic != MAGIC: raise Fault(f"{PROGRAM} does not begin as it should")
+        if version != VERSION: raise Fault(f"{PROGRAM} has version {version}, and only {VERSION} is known here")
+        parts, end = [struct.unpack_from("<III", data, 8 + 12 * i) for i in range(PARTS)], 8 + 12 * PARTS
+        if parts[0][0] != end: raise Fault(f"{PROGRAM} has a head of another length")
+        for at, size, _ in parts:
+            if at < end or at + size > len(data): raise Fault(f"{PROGRAM} is cut off, or its parts do not lie one behind the other")
+            end = at + size
+        (table, size, count), (texts, length, _), (names, named, _) = parts[:3]
+        if size != 4 * count: raise Fault(f"{PROGRAM} counts its texts in another way")
+        starts = struct.unpack_from(f"<{count}I", data, table)
+        if not count or starts[0] or any(a > b for a, b in zip(starts, (*starts[1:], length))): raise Fault(f"{PROGRAM} has a table of texts that is not right")
+    except struct.error as error: raise Fault(f"{PROGRAM} cannot be read: {error}")
+    return [texts + start for start in starts] + [texts + length], names, names + named
+
+
+def alone(data):
+    """The pieces of global-metadata.dat: each text, each name, and whatever lies around them. No byte is left out."""
+    cuts, names, end = program(data)
+    yield data[:cuts[0]]
+    for a, b in zip(cuts, cuts[1:]): yield data[a:b]
+    yield data[cuts[-1]:names]
+    yield from data[names:end].split(b"\0")
+    yield data[end:]
+
+
+def across(data, match):
+    """The numbers of the texts over which a find goes that shows only when the file is read as it lies there."""
+    cuts, _, _ = program(data)
+    runs = [(m.start(), 1, m[0]) for m in TEXT.finditer(data)] + [(m.start(), 2, m[0][::2]) for m in WIDE.finditer(data)]
+    line, begins, out = b"\n".join(run for *_, run in runs), [0], set()
+    for *_, run in runs: begins.append(begins[-1] + len(run) + 1)
+    def place(at):
+        i = bisect.bisect_right(begins, at) - 1
+        return runs[i][0] + runs[i][1] * (at - begins[i])
+    match, at = match.strip().encode(), -1
+    while match and (at := line.find(match, at + 1)) >= 0:
+        first, last = place(at), place(at + len(match) - 1)
+        if first <= last < cuts[-1] and first >= cuts[0]: out.update(range(bisect.bisect_right(cuts, first) - 1, bisect.bisect_right(cuts, last)))
+    return [i for i in sorted(out) if cuts[i] < cuts[i + 1]], cuts
+
+
+def texts_of(library):
+    """The texts in a .dll, each as it is written there: a part called #US, and in it a length, the text with two bytes for a letter, one byte more.
+    ECMA-335, II.24.2: https://ecma-international.org/publications-and-standards/standards/ecma-335/"""
+    try:
+        root = library.index(b"BSJB")
+        at = root + 16 + struct.unpack_from("<I", library, root + 12)[0] + 4
+        for _ in range(struct.unpack_from("<H", library, at - 2)[0]):
+            place, size = struct.unpack_from("<II", library, at)
+            end = library.index(b"\0", at + 8)
+            if library[at + 8:end] == b"#US": return library[root + place:root + place + size]
+            at = at + 8 + (end - at - 8) // 4 * 4 + 4
+    except (ValueError, struct.error): pass  # no library of .NET
+    return b""
+
+
+def in_library(heap, text):
+    """Is this one of the texts of that part, a whole one?"""
+    wanted, at = text.encode("utf-16-le"), 1
+    if wanted not in heap: return False
+    while at < len(heap):
+        size, more = heap[at], 1
+        if size >= 192: size, more = int.from_bytes(heap[at:at + 4], "big") & 0x1FFFFFFF, 4
+        elif size >= 128: size, more = int.from_bytes(heap[at:at + 2], "big") & 0x3FFF, 2
+        if size == len(wanted) + 1 and heap[at + more:at + more + size - 1] == wanted: return True
+        at += more + size
+    return False
+
+
+def public(texts, places, own):
+    """{text: where everybody can read it}, for whole texts only. places: {who it comes from: folder}, their .dll and .cs. own: our repo, as its commit has it, not as the build left it."""
+    out, wanted = {}, {}
+    for raw in texts:
+        try: text = raw.decode()
+        except UnicodeDecodeError: continue
+        wanted[raw] = text, '"' + "".join({"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t", "\0": "\\0"}.get(letter, letter) for letter in text) + '"'
+    for raw, (_, quoted) in wanted.items():
+        done = subprocess.run(["git", "-C", str(own), "grep", "-lF", "-e", quoted, "HEAD", "--", "*.cs"], capture_output=True, text=True)
+        if done.returncode == 0: out[raw] = "our own " + done.stdout.split("\n")[0].partition(":")[2]
+    for who, folder in places.items():
+        for file in sorted(folder.rglob("*")):
+            if len(out) == len(wanted): return out
+            if file.suffix not in (".dll", ".cs") or not file.is_file(): continue
+            data = file.read_bytes()
+            heap = texts_of(data) if file.suffix == ".dll" else b""
+            for raw, (text, quoted) in wanted.items():
+                if raw not in out and (in_library(heap, text) if file.suffix == ".dll" else quoted.encode() in data): out[raw] = f"{who} {file.relative_to(folder)}"
+    return out
+
+
+def by_chance(value):
+    """Is a part of it so clearly made by a machine that nobody finds it by trying? Better one too few: it only decides whether a hash is told."""
+    if any(len(set(part)) >= 10 and re.search("[0-9]", part) and re.search("[a-fA-F]", part) for part in re.findall("[0-9a-f]{32,}|[0-9A-F]{32,}", value)): return True
+    kind = lambda letter: letter.isdigit() + 2 * letter.isupper()
+    return any(len({*map(kind, part)}) == 3 and not re.search("[a-z]{5}|[A-Z]{5}", part) and 2 * sum(kind(a) != kind(b) for a, b in zip(part, part[1:])) >= len(part) for part in re.findall("[A-Za-z0-9]{24,}", value))
+
+
+def print_of(find):
+    return hashlib.sha256((find["Secret"] or find["Match"]).encode()).hexdigest()[:12]
+
+
+def about(find, login=False, known=False):
+    """What a find of gitleaks looks like, for a log that everybody can read. The value itself is never in it.
+    login: a value of the login is in the app. known: the whole of the find is public anyway."""
+    value = find["Secret"] or find["Match"]
+    parts = re.findall("[A-Z]?[a-z]+|[A-Z]+(?![a-z])", find["Match"].partition(value)[0])
+    word = next((part.lower() for part in reversed(parts) if part.lower() in TOLD), "")
+    kinds = [kind for kind, letters in (("capitals", "[A-Z]"), ("small letters", "[a-z]"), ("digits", "[0-9]"), ("other signs", "[^A-Za-z0-9]")) if re.search(letters, value)]
+    # The hash of a word that a person made up is as good as the word: whoever tries enough words finds it.
+    guess = login or re.match("password|curl-auth", find["RuleID"]) or not (known or by_chance(value))
+    size = f"{len(value)} long" if len(value) >= 16 else "under 16 long"
+    return f"after {word or 'no word that can be told'}, {size}, {', '.join(kinds)}, " + ("no hash, because it could be guessed" if guess else f"sha256 {print_of(find)}")
+
+
+def keys(files, env, own, shipped=None, look_up=lambda texts: {}):
     """The places with a key in [(name, bytes)]. shipped: the pieces of text that Unity itself puts into a library of this name, for everybody.
-    In its libunity.so gitleaks takes one for a key. The login is looked for in there all the same."""
+    In its libunity.so gitleaks takes one for a key. The login is looked for in there all the same.
+    global-metadata.dat is read twice: each text alone, and as it lies there. A find of the second kind stops too, and look_up(texts) says which of its texts are public."""
     values = redact.known({**env, "UNITY_LICENSE": ""}, own)
     plain = [line.strip().encode(way) for value in [env.get(n, "") for n in redact.NAMES] + own for line in value.splitlines() if len(line.strip()) >= 8 for way in ("utf-8", "utf-16-le")]
-    found = []
+    found, login, programs, seen = [], False, {}, set()
     with tempfile.TemporaryDirectory() as temp:
-        tool, folder = hygiene.get_gitleaks(Path(temp)), Path(temp, "words")
-        pile = hygiene.Pile(folder)
+        tool = hygiene.get_gitleaks(Path(temp))
+        pile, lying = hygiene.Pile(Path(temp, "words")), hygiene.Pile(Path(temp, "lying"))
         for name, data in files:
             if hygiene.SIGNING.search(name): found.append(f"{name}: a file that signs")
             pieces = words(data)
             text = b"\n".join(pieces)
             shown = text.decode("utf-8", "replace")
-            if any(value in data for value in plain) or any(value.search(shown) or value.search(name) for value in values): found.append(f"{name}: a value of the login or the licence")
-            pile.add(name, name, 1, b"\n".join(piece for piece in pieces if piece not in (shipped or {}).get(Path(name).name, ())))
-        return found + [find.strip() for find in pile.scan(tool)]
+            if any(value in data for value in plain) or any(value.search(shown) or value.search(name) for value in values): login = True; found.append(f"{name}: a value of the login or the licence")
+            if Path(name).name == PROGRAM or data[:4] == struct.pack("<I", MAGIC):
+                programs[name] = data
+                lying.add(name, name, 1, text)
+                _, names, end = program(data)
+                text = APART.join(filter(None, [b"\n".join(words(piece)) for piece in alone(data)] + wide(data[names:end])))
+            else: text = b"\n".join(piece for piece in pieces if piece not in (shipped or {}).get(Path(name).name, ()))
+            pile.add(name, name, 1, text)
+
+        def tell(where, find):
+            seen.add((where, find["RuleID"], find["Secret"]))
+            return about(find, login)
+
+        def tell_across(where, find):
+            if (where, find["RuleID"], find["Secret"]) in seen: return None
+            data = programs[where]
+            numbers, cuts = across(data, find["Match"])
+            parts = [data[cuts[i]:cuts[i + 1]] for i in numbers[:20]]
+            places = look_up(parts) if parts else {}
+            known = bool(parts) and len(parts) == len(numbers) and all(part in places for part in parts)
+            if known and not login and (find["RuleID"], print_of(find)) in NEIGHBOURS: return None
+            texts = [f"text {i} ({len(part) if len(part) >= 16 else 'under 16'} long, {'public, ' + places[part] if part in places else 'NOT FOUND in anything public'})" for i, part in zip(numbers, parts)]
+            return f"only across texts: {about(find, login, known)}; " + ("; ".join(texts) or "it lies in no text of the program") + (f"; {len(numbers) - 20} more" if len(numbers) > 20 else "")
+
+        found += pile.scan(tool, tell)
+        if programs: found += lying.scan(tool, tell_across)
+        return [find.strip() for find in found]
 
 
 def libraries(names):
@@ -211,6 +368,8 @@ def main(folder, target, kind, number, env):
     say = lambda text: print("check_app: " + redact.redact(text, env, own), flush=True)
     android = Path(env["UNITY_ROOT"]) / "Editor/Data/PlaybackEngines/AndroidPlayer"
     shipped = {file.name: set(words(file.read_bytes())) for file in (android / "Variations/il2cpp/Release/Libs/arm64-v8a").glob("*.so")}
+    places = {"Unity's": Path(env["UNITY_ROOT"]) / "Editor/Data", "the package": ROOT / "client/Library/PackageCache", "the package of NuGet": ROOT / "client/Assets/Plugins/NuGet"}
+    look_up = lambda texts: public(texts, places, ROOT)
     java, bad, good = android / "OpenJDK/bin/java", False, []
     there = [folder / name for name in FILES if (folder / name).is_file()]
     if not there: sys.exit("check_app: there is neither an .apk nor an .aab")
@@ -218,7 +377,7 @@ def main(folder, target, kind, number, env):
         try:
             files = list(contents(file.name, file.read_bytes()))[1:]
             manifest, signer = (read_apk if file.suffix == ".apk" else read_aab)(file, android, java)
-            faults = list(asked(manifest, files, kind, number)) + read_private(file, android) + keys(files, env, own, shipped)
+            faults = list(asked(manifest, files, kind, number)) + read_private(file, android) + keys(files, env, own, shipped, look_up)
             if (DEBUG_KEY in signer) != (kind == "test"): faults.append(f"it is signed by {signer}")
         except Fault as fault: faults = [str(fault)]
         for fault in faults[:20]: say(f"{file.name}: {fault}")
