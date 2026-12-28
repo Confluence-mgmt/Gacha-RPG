@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T16:03Z | T-202: repair asked
+Heartbeat: 2026-12-28T16:08Z | T-194: one more repair
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
