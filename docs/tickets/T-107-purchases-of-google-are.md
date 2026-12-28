@@ -29,3 +29,5 @@
 **Notes:** Packages pinned in `Directory.Packages.props`, rows in `docs/BORROWED.md`. Selling several pieces in one purchase stays switched off at the store; line 4 is for the case that somebody switches it on. Strict review (R11).
 
 From the closing review of T-105: `GiveMoneyBackAsync` gets only token and product, `orders.refund` needs the order id: ask Google for it by token first; without an order id (Play Games rewards) there is nothing to give back, decide what happens. `PaidAt` is when it became PURCHASED, not when it began to wait. A production server refuses a stand-in store: this ticket builds and tests that. Google's 48 hours for cash are still to be confirmed on its own page.
+
+From the attacker of T-105 (`PurchaseDesk.cs:83-89`, `PurchaseStarts.cs` `WaitsAsync`): two waiting Google purchases with the same start id share one count (needs an altered app, touches only the own limit and deletion). Remember which token the start waits for, and let only that one change or end it. Attack test first.

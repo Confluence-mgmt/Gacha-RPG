@@ -110,7 +110,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | merged |
 | T-103 | The price list for real money | parallel | none | merged |
 | T-104 | Crystals owed after a refund | serial | none | todo |
-| T-105 | The book of purchases | serial | T-103 | review |
+| T-105 | The book of purchases | serial | T-103 | approved fc66d07d9db5e1d5d700323b2952adc90de30aa6 |
 | T-106 | Purchases of Apple are checked | parallel | T-105 | todo |
 | T-107 | Purchases of Google are checked | parallel | T-105 | todo |
 | T-108 | A refund takes back what it gave | serial | T-104, T-105 | todo |
