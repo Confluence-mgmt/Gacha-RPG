@@ -5,16 +5,8 @@ saves for, and up to five rules in their order. No row: as a new unit has it (`c
 
 - **What may be saved** is what a start takes: `Fighters.Allows`, the same question in both places. Behind it is `AutoCheck` of the sim, and the conditions that the config offers.
 - **The app** asks `GetAutoSettings` before a fight, for all units at once, and puts the answers into `StartBattleRequest.Auto`, `SetDefenseRequest.Auto` and their like, as they are.
-- **On the server**, `IUnitAuto.OfAsync(change, units)` gives the same to a feature that has no phone to ask.
+- **A team that comes without `Auto`** has what its player saved: in the Arena for the attack and the defense, and in a raid room (`IUnitAuto`). A stage gets it from the app, which
+  sends Off for every unit when the player takes the tick away. The copy of a defense is fixed when it is saved, as its equipment is: new settings count from the next `SetDefense` on.
+- **Two phones:** a change brings the `Seen` of the look it was made from. An older one is refused with `auto_settings_changed`, or it would undo what the other phone did.
 - **A config that offers less than before** stops no start: what does not fit any more counts as not saved, until it fits again or is saved anew.
 - **A unit that is used up** takes its settings along (`ON DELETE CASCADE`: they have no history and mean nothing alone).
-
-## The hook in the Arena
-
-Not there yet. In `ArenaService.TeamAsync`, with `IUnitAuto autos` in the constructor, so that a team that is sent without settings fights with those of its player:
-
-```csharp
-var each = auto is { Length: > 0 } ? auto : await autos.OfAsync(change, units);
-```
-
-The app sends no `Auto` there then. The copy of a defense is fixed when it is saved, as its equipment is: other settings count from the next `SetDefense` on.

@@ -2,6 +2,7 @@ using Game.Contracts;
 using Game.Server.AutoSettings;
 using Game.Server.Box;
 using Game.Server.Data;
+using Game.Server.Tests.Arena;
 using Game.Server.Tests.Battles;
 using Game.Server.Tests.Box;
 using Game.Sim;
@@ -125,8 +126,15 @@ public sealed class AutoSettingsTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Null(await other.AutoAsync());
         Assert.Equal(0, await ScalarAsync<long>(_database, "SELECT count(*) FROM auto_settings"));
 
+        // Taking back one hero leaves the others as they are.
+        await phone.SaveAsync(auto);
+        await phone.SaveAsync(auto, phone.Mate);
+        await other.SaveAsync(null);
+        Assert.Equal([(phone.Mate, Text(auto))], (await phone.Calls.GetAutoSettings(new())).Units.Select(one => (one.UnitId, Text(one.Auto))));
+        await phone.SaveAsync(null, phone.Mate);
+
         // A repeat is the first answer and changes nothing any more.
-        var once = new SaveAutoSettingsRequest { RequestId = Guid.NewGuid(), UnitId = phone.Unit, Auto = auto };
+        var once = new SaveAutoSettingsRequest { RequestId = Guid.NewGuid(), UnitId = phone.Unit, Auto = auto, Seen = await phone.SeenAsync(phone.Unit) };
         var first = Text((await phone.Calls.SaveAutoSettings(once)).Auto);
         await other.SaveAsync(null);
         Assert.Equal(first, Text((await other.Calls.SaveAutoSettings(once)).Auto));
@@ -146,6 +154,81 @@ public sealed class AutoSettingsTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Empty((await stranger.Calls.GetAutoSettings(new())).Units);
         foreach (var wrong in new long[][] { null!, [phone.Unit, phone.Unit], [.. Enumerable.Range(1, 41).Select(id => (long)id)] })
             await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, async () => await phone.Calls.GetAutoSettings(new() { UnitIds = wrong }));
+    }
+
+    /// <summary>
+    /// A phone that looked before another one changed something sends all that it saw. It is refused, whether it looked at settings or at none, and so are all
+    /// but one of many at the same moment. The answer to a change is as good as a new look.
+    /// </summary>
+    [Fact]
+    public async Task AnOldLookUndoesNothing()
+    {
+        await using var twin = await TestServer.StartAsync(_database, BattleSamples.Content);
+        using var phone = await PhoneAsync();
+        using var other = phone.On(twin);
+        Task<UnitAutoSettings> SendAsync(Phone from, BattleAuto? auto, string seen) =>
+            from.Calls.SaveAutoSettings(new() { RequestId = Guid.NewGuid(), UnitId = phone.Unit, Auto = auto, Seen = seen }).ResponseAsync;
+        var (one, two) = (new BattleAuto { Modes = [Off] }, new BattleAuto { Modes = [Off, Off] });
+
+        var nothing = await phone.SeenAsync(phone.Unit);
+        var first = await SendAsync(other, one, nothing);
+        foreach (var old in new[] { nothing, "", null!, first.Seen + "x" })
+            foreach (var auto in new[] { two, null }) await BoxSamples.RefusedAsync(AutoSettingsErrorCodes.Changed, () => SendAsync(phone, auto, old));
+        Assert.Equal(Text(one), Text(await phone.AutoAsync()));
+        var second = await SendAsync(phone, two, first.Seen);
+        Assert.Equal(second.Seen, await other.SeenAsync(phone.Unit));
+        await BoxSamples.RefusedAsync(AutoSettingsErrorCodes.Changed, () => SendAsync(other, null, first.Seen));
+
+        // The order of the rules and what a rule says are part of the look.
+        var full = Full();
+        var looks = new HashSet<string> { nothing, first.Seen, second.Seen };
+        foreach (var rules in new BattleAutoRule[][] { full.Rules, [.. full.Rules.Reverse()], full.Rules[..4], [] })
+            Assert.True(looks.Add((await phone.SaveAsync(new() { Modes = full.Modes, Arts = full.Arts, Rules = rules })).Seen));
+
+        var seen = await phone.SeenAsync(phone.Unit);
+        var many = await Task.WhenAll(Enumerable.Range(0, 12).Select(async i =>
+        {
+            try
+            {
+                await SendAsync(i % 2 == 0 ? phone : other, new() { Modes = [Off, Off, Off], Rules = [Rule(AutoCondition.WaveIs, i + 1, ActionSlot.Skill)] }, seen);
+                return "";
+            }
+            catch (RpcException refusal)
+            {
+                return refusal.Status.Detail;
+            }
+        }));
+        Assert.Equal(["", .. Enumerable.Repeat(AutoSettingsErrorCodes.Changed, 11)], many.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>The Arena, for the attack and for the defense that is kept, and a raid room: a team that comes without settings has those that its player saved.</summary>
+    [Fact]
+    public async Task WhereThePhoneSendsNone()
+    {
+        await using var arena = await ArenaServer.StartAsync(postgres);
+        using var mine = await arena.NewAsync();
+        using var theirs = await arena.NewAsync();
+        foreach (var (who, arts) in new[] { (mine, 0), (theirs, 1) })
+        {
+            var calls = who.Client.Service<IAutoSettingsService>();
+            var seen = (await calls.GetAutoSettings(new() { UnitIds = who.Ids("u_mate") })).Units.Single().Seen;
+            await calls.SaveAutoSettings(new() { RequestId = Guid.NewGuid(), UnitId = who.Ids("u_mate")[0], Auto = new() { Modes = [On, On, Off, Off, On], Arts = arts }, Seen = seen });
+            await who.OpenAsync();
+            await who.DefendAsync("u_ace", "u_mate");
+        }
+        var defense = await ScalarAsync<string>(arena.Database, "SELECT team::text FROM arena_defenses WHERE player_id = @me ORDER BY copy DESC LIMIT 1", ("me", theirs.Id));
+        Assert.Contains("[1, 1, 2, 2, 1]", defense, StringComparison.Ordinal);
+
+        var start = mine.Start((await mine.FindAsync()).Now.Opponents[0].Id);
+        start.Auto = [];
+        var attack = await mine.Calls.StartArena(start);
+        Assert.Equal(["null", Text(new() { Modes = [On, On, Off, Off, On], Arts = 0 })], attack.Mine.Select(unit => Text(unit.Auto)));
+
+        await using var scope = arena.Server.Services.CreateAsyncScope();
+        var starter = scope.ServiceProvider.GetRequiredService<Game.Server.Rooms.RoomStarter>();
+        var units = mine.Ids("u_mate", "u_ace");
+        Assert.Equal((int)AutoArts.Arts, (await starter.LookAsync(mine.Id, units, [], default)).Auto[units[0]]!.Arts);
+        Assert.Null((await starter.LookAsync(mine.Id, units, [null, null], default)).Auto[units[0]]);
     }
 
     /// <summary>The settings go with their unit, and never keep one from being used up.</summary>
@@ -171,7 +254,7 @@ public sealed class AutoSettingsTests(PostgresFixture postgres) : IAsyncLifetime
         using var fighter = await _server.NewFighterAsync();
         using var client = _server.Connect(fighter.Player.Token);
         var calls = client.Service<IAutoSettingsService>();
-        await calls.SaveAutoSettings(new() { RequestId = Guid.NewGuid(), UnitId = fighter.Mate, Auto = Full() });
+        await calls.SaveAutoSettings(new() { RequestId = Guid.NewGuid(), UnitId = fighter.Mate, Auto = Full(), Seen = (await calls.GetAutoSettings(new() { UnitIds = [fighter.Mate] })).Units.Single().Seen });
 
         var request = fighter.Start();
         var kept = await calls.GetAutoSettings(new() { UnitIds = request.Units });
@@ -240,7 +323,9 @@ public sealed class AutoSettingsTests(PostgresFixture postgres) : IAsyncLifetime
         public Phone On(TestServer server) => this with { Client = server.Connect(Player.Token) };
 
         public async Task<UnitAutoSettings> SaveAsync(BattleAuto? auto, long? unit = null) =>
-            await Calls.SaveAutoSettings(new() { RequestId = Guid.NewGuid(), UnitId = unit ?? Unit, Auto = auto });
+            await Calls.SaveAutoSettings(new() { RequestId = Guid.NewGuid(), UnitId = unit ?? Unit, Auto = auto, Seen = await SeenAsync(unit ?? Unit) });
+
+        public async Task<string> SeenAsync(long unit) => (await Calls.GetAutoSettings(new() { UnitIds = [unit] })).Units.Single().Seen;
 
         public async Task<BattleAuto?> AutoAsync() => (await Calls.GetAutoSettings(new() { UnitIds = [Unit] })).Units.Single().Auto;
 

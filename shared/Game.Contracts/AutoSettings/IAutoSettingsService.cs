@@ -13,7 +13,10 @@ namespace Game.Contracts
         /// <summary>Of some units, in the order asked for, or of all that have any.</summary>
         UnaryResult<GetAutoSettingsReply> GetAutoSettings(GetAutoSettingsRequest request);
 
-        /// <summary>From now on. A fight that has begun goes on as it began. BattleErrorCodes.BadAuto for what no fight would take.</summary>
+        /// <summary>
+        /// From now on. A fight that has begun goes on as it began. AutoSettingsErrorCodes.Changed when another phone was faster, and
+        /// BattleErrorCodes.BadAuto for what no fight would take.
+        /// </summary>
         UnaryResult<UnitAutoSettings> SaveAutoSettings(SaveAutoSettingsRequest request);
     }
 
@@ -42,6 +45,9 @@ namespace Game.Contracts
         /// does not allow any more what was saved.
         /// </summary>
         [Key(1)] public BattleAuto? Auto { get; set; }
+
+        /// <summary>Stands for what is saved now. Send it back with the next change of this unit, as it is.</summary>
+        [Key(2)] public string Seen { get; set; } = "";
     }
 
     [MessagePackObject]
@@ -53,5 +59,15 @@ namespace Game.Contracts
 
         /// <summary>All of it, also what the player did not touch. Null: as a new unit has it.</summary>
         [Key(2)] public BattleAuto? Auto { get; set; }
+
+        /// <summary>UnitAutoSettings.Seen of what the player looked at. The whole of a unit is saved at once, so an old look would undo what another phone did.</summary>
+        [Key(3)] public string Seen { get; set; } = "";
+    }
+
+    /// <summary>Nothing changed after any of these.</summary>
+    public static class AutoSettingsErrorCodes
+    {
+        /// <summary>Another phone changed this unit since the look. Ask again and show how it is.</summary>
+        public const string Changed = "auto_settings_changed";
     }
 }
