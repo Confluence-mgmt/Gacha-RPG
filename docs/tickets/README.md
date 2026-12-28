@@ -76,7 +76,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-068 | Limits for reading and for stuck changes | serial | T-065 | merged |
 | T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067, T-075, T-085, T-087, T-088, T-143 | merged |
 | T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069, T-133 | merged |
-| T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | in flight |
+| T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | merged |
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
 | T-074 | An old app is told to update before a battle | serial | T-050, T-071 | in flight |
@@ -188,19 +188,20 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-180 | What an item says is what it does | serial | T-135 | merged |
 | T-181 | The pictures of the Unity run cost less time | serial | T-115 | merged |
 | T-182 | Small gaps from the reviews are closed | serial | T-133, T-176, T-177 | merged |
-| T-183 | Loose ends of the packs and the limit, before the shop opens | serial | T-109, T-110, T-111, T-112, T-114, T-115 | todo |
-| T-184 | The banner keeps what it promises | serial | T-144, T-146 | in flight |
+| T-183 | Loose ends of the packs and the limit, before the shop opens | serial | T-109, T-110, T-111, T-112, T-114, T-115 | in flight |
+| T-184 | The banner keeps what it promises | serial | T-144, T-146 | merged |
 | T-185 | The power counter counts what the fight does | serial | T-146 | in flight |
-| T-186 | Apple tells us when somebody ends a login | serial | T-109 | todo |
+| T-186 | Apple tells us when somebody ends a login | serial | T-109 | in flight |
 | T-187 | The page of the arena ranking | serial | T-071 | in flight |
 | T-188 | The sentences of items, second look | serial | T-180 | review |
 | T-189 | The first twelve minutes on screen | serial | none | in flight |
 | T-190 | Again and next, by themselves | parallel | none | in flight |
 | T-191 | Play with strangers, and borrow a hero | parallel | none | in flight |
 | T-192 | Auto plays the way I like | parallel | none | in flight |
-| T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198 | todo |
+| T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199 | todo |
 | T-194 | News, and what runs just now | parallel | none | in flight |
 | T-195 | Options that do something, and help | parallel | none | in flight |
 | T-196 | The giants of Water and Dark, and their higher levels | serial | T-134, T-141, T-145 | todo |
 | T-197 | The menus sound | parallel | T-189, T-194, T-195 | todo |
 | T-198 | The Arts Chain is counted loudly | serial | T-188 | todo |
+| T-199 | Every changed rule of the fight is noticed | serial | T-074 | in flight |
