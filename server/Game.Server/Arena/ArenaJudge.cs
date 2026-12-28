@@ -5,6 +5,7 @@ using Game.Server.Configs;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Sim;
+using Game.Sim.FromConfig;
 using Grpc.Core;
 using MessagePack;
 using Npgsql;
@@ -54,6 +55,12 @@ public sealed class ArenaJudge(ConfigArchive configs, ReplayRoom room, ChecksUnd
             await InChangeAsync(fight, ArenaStore.MarkCutShortAsync);
             throw;
         }
+        catch (Exception e) when (fight.SimVersion != SimInfo.Version && e is OtherStartException or ConfigToSimException)
+        {
+            // The update that came in the middle has other rules: expected, and nobody has to look at it.
+            log.LogInformation("Arena fight {Token} is not counted: it began with version {Began} of the sim, and this server has {Ours}. {Why}", fight.Id, fight.SimVersion, SimInfo.Version, e.Message);
+            return new(BattleResult.CannotCheck, null, null);
+        }
         catch (Exception e) when (e is not (OperationCanceledException or RefusedException or NpgsqlException or TimeoutException))
         {
             log.LogError(e, "Arena fight {Token} is not counted: its config or the sim fails", fight.Id);
@@ -80,7 +87,9 @@ public sealed class ArenaJudge(ConfigArchive configs, ReplayRoom room, ChecksUnd
 
     /// <summary>This server would begin another fight than the one the phone was given: another version of it began this one. That is no fault of the player, so the try comes back.</summary>
     private static Beginning TheSame(Beginning beginning, SavedFight fight) =>
-        beginning.Fingerprint == fight.StartHash ? beginning : throw new InvalidOperationException($"It began with {fight.StartHash}, and now it would be {beginning.Fingerprint}");
+        beginning.Fingerprint == fight.StartHash ? beginning : throw new OtherStartException($"It began with {fight.StartHash}, and now it would be {beginning.Fingerprint}");
+
+    private sealed class OtherStartException(string what) : Exception(what);
 
     /// <summary>In a change of its own, before the replay: so it counts whatever becomes of the replay and of the call.</summary>
     private Task<bool> CountAsync(SavedFight fight, int most) => InChangeAsync(fight, (change, id) => ArenaStore.CountReplayAsync(change, id, most));
