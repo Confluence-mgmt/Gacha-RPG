@@ -25,6 +25,8 @@ What a player paid for arrives exactly once. The calls: `shared/Game.Contracts/P
 
 **A deleted account:** the rows of `purchase_starts` and `purchase_payments` stay for ever, without name and login. But `purchase_payments.key` is Apple's transaction id or Google's token, and the store can trace that to the person who paid. So they are not anonymous. Whether and how long we may keep them is a question in `docs/FOR_THE_LAWYER.md`.
 
+**What the player reads** (`GetMyPurchases`, `MyPurchases.cs`): 20 at a time, the newest first. All payments of the player, with what `Refunds/` knows of each, and what was begun: while money can still come for it, and what waited and was not paid. A window that was closed is not among them. The place of the next page is a moment and how many of that moment were shown, so what is bought meanwhile moves nothing. The number at the store never goes out.
+
 **What the numbers in the tables mean:** `PurchaseRows.cs`. They are stored, so never change one.
 
 ## For later
