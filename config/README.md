@@ -51,9 +51,13 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
   `spend_health` is for `self`. `break_damage` is for `hit` or `enemies`. These, without `taunt`, cannot stand on a passive. `break_bar_cut` can stand
   only there, for `enemies`. `break_damage_taken_up` is for `hit` or `enemies`, `break_damage_up` and `healing_up` for the own side. Enemies have none
   of the three for break: units have no bar. The loading refuses the rest, because it would do nothing and nobody would be told.
+- `combat.actions.*.durationTicks` and `hits` say how long an ability of the kind lasts and how many hits it has, if it has any (ruling R92, measured in
+  `docs/MOTION.md`; 30 ticks are a second). Items and enemies have no such spans. `effectsAtTick`: when an ability without hits brings its effects; 12 and 19 are the
+  ticks from before the abilities got longer, so a heal comes as early as then. A kind without this key always hits.
+- What an action brings besides damage, for whoever is hit and for all others, comes **with its last hit**. Whoever falls or is stunned before it brings nothing.
 - `cooldown_cut` is for a skill, Arts or an item, not for a basic attack and not for enemies. **All that the worst team can cut together is at most half of
   the cooldown** of each skill (`tools/validator/CooldownCheck.cs`): four units, each with its skill, one kind of Arts and three items, each once. So no
-  skill comes more than twice as often as written.
+  skill comes more than twice as often as written on average.
 - Target `other_allies`: all allies but the one who acts. `ally` of a `revive` is one who is down.
 - `break_bar_cut`: every enemy with a break bar arrives with a shorter one, **once in a fight for each boss**, whoever brings it: two units
   with it do not add up, the first one in the team counts. Never the last point. When the bar comes back after Broken it is whole. `raidAmountBp` holds in place of `amountBp`
@@ -234,7 +238,7 @@ Abilities of items take 30 to 40 s, the healing one gives 25%.
 | `ba_equipment_01` | always open, half of the 5-star ones are the Breach Spear, one 4-star in 11 is sure. Without the Yoke Hammer, which only the Fire Giant gives |
 | the five `eq_polished_...` | 4-star copies of our own items with 80% (spec 8), so that the chance of 20% for four stars gives something |
 | Cooldown of the spear and the glass | 30 s, the shortest that the spec allows. It was 20 s |
-| `bosses.orbMs` | 3.1 s for the Fire Giant, 2.5 s for the bosses of the story (all had 2.9 s). With the longer cooldowns of the items too many teams lost to the giant, and the bosses of the story never got to a second big attack. Measured with the balance tool: 90% of the giant's fights are won on auto, 95% by hand |
+| `bosses.orbMs` | 3.1 s for the Fire Giant, 2.5 s for the bosses of the story (all had 2.9 s). With the longer cooldowns of the items too many teams lost to the giant, and the bosses of the story never got to a second big attack. Measured with the balance tool: 90% of the giant's fights are won on auto, 95% by hand. Dawn Herald 6.5 s (6.4 s before abilities got longer, T-156: a unit in the middle of its Arts stunned him too late, and 87% by hand were left of 95%) |
 | `eq_worn_mend`, `eq_polished_mend` | 15% and 20%: 60% and 80% of 25% |
 | `fire_giant_advanced` | surely 2 or 4 souls (2.6 on average), a fragment in half of the wins (every tenth of these two), the Yoke Hammer in 3%, surely after 20 clears without it, else stones for enhancing. Luck: gold, a soul, seeds |
 | `unitXp` | 50 and a tenth of the XP that a level takes at the level of the stage |
@@ -288,7 +292,7 @@ five levels and three rules of a raid, 3 full wins and 7 crystals a week, 25% di
 | Crystals of the Arena | 10 to 30 for a season, 20 in the middle (spec 11.3) |
 | `arena.house` | 21 teams of the units and items there are, from level 5 up to the end of growth |
 | Weekly Raid | levels 50, 55, 60, 65 and 70, 20 energy, 2,000 to 5,000 gold and 1 to 3 `enhance_large` with each win, 1 to 3 cores with a full one, a Bond Stone from the fourth level on, 3 crystals with each full win until the 7 of the week |
-| Its bosses | the Dawn Herald (light: takes less damage of light, fewer criticals that hit harder, plates that shine) and the Hollow Mountain (earth: a hard hide, weak to fire, heavy steps). Orbs, breaks and cooldowns are found with the balance tool. `en_hollow_mountain_l50_crust` comes every 13 s and not every 14 like that of the higher levels: with 14 a good player at level 50 needs 140 s, and the 180 s of a raid allow 144 at least |
+| Its bosses | the Dawn Herald (light: takes less damage of light, fewer criticals that hit harder, plates that shine) and the Hollow Mountain (earth: a hard hide, weak to fire, heavy steps). The plates give 2.5% more magic damage: with 5% the big attack took 88% of health, and it should take 85% (seen when the balance tool counted right, T-156). Orbs, breaks and cooldowns are found with the balance tool. `en_hollow_mountain_l50_crust` comes every 13 s and not every 14 like that of the higher levels: with 14 a good player at level 50 needs 140 s, and the 180 s of a raid allow 144 at least |
 | `mostRiseBp`, `mostCutBp` | one change of a rule adds at most 100%, the rules of a week together take at most half off a hit |
 | `weeks` | the two bosses in turn, from 21 December 2026 on. A boss stands in a week, or says in `closed` why not |
 | `matching` | 10, 15 and 25% power with 50, 100 and 150 ms after 0, 5 and 10 s. A borrowed unit is within 25% and from the last 7 days. 5 times leaving and 8 lost connections in 5 minutes are free, then 30 s pause. 10 s to come into the room. One region |

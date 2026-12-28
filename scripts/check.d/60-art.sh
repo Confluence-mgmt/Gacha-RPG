@@ -9,6 +9,8 @@ ran 'Ran [1-9][0-9]* tests' env -u FAL_KEY -u FAL_BILLING_KEY tools/art/jobs/run
 ran '^Ran [1-9][0-9]* tests? in' bash tools/art/post/run.sh --test & post=$!
 # T-155: same pictures twice, and the limits of R87 and R91 are measured.
 ran '^Ran [1-9][0-9]* tests? in' bash tools/motion/run.sh --test & motion=$!
+# T-171: the poses of the mannequin by numbers. Its one test that draws needs Blender and says loudly that it is left out.
+ran '^Ran [1-9][0-9]* tests? in' bash tools/art/mannequin/run.sh --test & mannequin=$!
 code=0
-for one in $jobs $post $motion; do wait "$one" || code=1; done
+for one in $jobs $post $motion $mannequin; do wait "$one" || code=1; done
 exit $code

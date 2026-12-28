@@ -1,0 +1,99 @@
+{
+  "name": "Kaeda",
+  "after": "art-src/units/u01/still/showcase_arts_2",
+  "targets": {
+    "macrodetails/caucasian-female-young": 1.0,
+    "macrodetails/universal-female-young-averagemuscle-averageweight": 0.45,
+    "macrodetails/universal-female-young-averagemuscle-minweight": 0.55,
+    "macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions": 0.45,
+    "macrodetails/proportions/female-young-averagemuscle-minweight-idealproportions": 0.55,
+    "breast/female-young-averagemuscle-averageweight-maxcup-averagefirmness": 0.3,
+    "breast/female-young-averagemuscle-averageweight-averagecup-maxfirmness": 0.4,
+    "torso/measure-waist-circ-decr": 0.35,
+    "hip/hip-scale-horiz-incr": 0.3,
+    "buttocks/buttocks-volume-incr": 0.2,
+    "stomach/stomach-tone-decr": 0.3,
+    "torso/torso-scale-horiz-decr": 0.15,
+    "arms/measure-lowerarm-length-decr": 0.1,
+    "arms/l-lowerarm-muscle-decr": 0.5,
+    "arms/r-lowerarm-muscle-decr": 0.5,
+    "arms/l-upperarm-muscle-decr": 0.4,
+    "arms/r-upperarm-muscle-decr": 0.4,
+    "arms/l-upperarm-shoulder-muscle-decr": 0.3,
+    "arms/r-upperarm-shoulder-muscle-decr": 0.3,
+    "legs/upperlegs-height-incr": 0.3,
+    "legs/lowerlegs-height-incr": 0.3,
+    "neck/neck-scale-horiz-decr": 0.4,
+    "neck/neck-scale-depth-decr": 0.3,
+    "hands/l-hand-fingers-diameter-decr": 0.5,
+    "hands/r-hand-fingers-diameter-decr": 0.5,
+    "hands/l-hand-scale-decr": 0.15,
+    "hands/r-hand-scale-decr": 0.15,
+    "eyes/l-eye-scale-incr": 1.0,
+    "eyes/r-eye-scale-incr": 1.0,
+    "eyes/l-eye-height2-incr": 0.6,
+    "eyes/r-eye-height2-incr": 0.6,
+    "eyes/l-eye-corner2-up": 0.5,
+    "eyes/r-eye-corner2-up": 0.5,
+    "nose/nose-scale-horiz-decr": 0.4,
+    "nose/nose-scale-vert-decr": 0.3,
+    "nose/nose-volume-decr": 0.15,
+    "nose/nose-point-up": 0.2,
+    "nose/nose-hump-decr": 0.4,
+    "mouth/mouth-angles-up": 0.6,
+    "mouth/mouth-scale-horiz-decr": 0.2,
+    "chin/chin-triangle": 0.6,
+    "chin/chin-width-decr": 0.5,
+    "chin/chin-height-decr": 0.2,
+    "head/head-oval": 0.4,
+    "head/head-fat-decr": 0.3,
+    "head/head-age-decr": 0.4,
+    "arms/measure-upperarm-length-incr": 0.15
+  },
+  "dress": {
+    "coat": true,
+    "plate": "L",
+    "hair": {
+      "length": 3.3,
+      "wind": [
+        [
+          0,
+          -1,
+          -0.1
+        ],
+        [
+          0,
+          -1,
+          0
+        ]
+      ],
+      "locks": 240,
+      "lock": 0.21,
+      "wave": 0.15,
+      "curls": 2.4,
+      "parting": 0.3,
+      "lift": 0.55,
+      "spread": 0.4,
+      "wild": 0.3
+    },
+    "weapon": {
+      "grip": [
+        1.1,
+        1.15
+      ],
+      "blade": [
+        1.75,
+        0.42,
+        11.0
+      ],
+      "bands": [
+        0.42,
+        0.68
+      ]
+    }
+  },
+  "larger_eyes": 0.2,
+  "one_side": {
+    "plate": "L"
+  }
+}

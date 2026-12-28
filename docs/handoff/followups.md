@@ -87,3 +87,9 @@ Collected from reviews. Take them along when a ticket touches the place. Nothing
 
 - `ReservedNameTests.Refused`: "Piayerl Bob" does not guard `Closes` (`ReservedNames.cs:68`); try "PiayerlBob" and see it go red with the rule broken.
 - The client test `SheetTests.NoGarbage` counted 6280 bytes once in CI (`08ce4dce`, only config changed) and passed on the next commit. T-156 lets two such tests run alone because collections of other threads were counted: see if the same cures this one.
+
+## From the last review of PR 180 (T-171)
+
+- For the brief of Kaeda's Arts: "rests on the hip"; the fingertips of the mannequin hover slightly over the coat.
+- Whoever poses the next hero looks at the hands: `together` 2 and `cloth` 1.5 in a pose file, a finger 40 degrees sideways and a thumb 70 degrees across the palm still pass.
+- `pose.py`: two weights of the finger search have no test.

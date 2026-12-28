@@ -147,6 +147,15 @@
             "skillCancelsBasic": { "type": "boolean" },
             "healBp": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } },
             "healPerSecondBp": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } },
+            "basic": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["durationTicks", "hits"],
+              "properties": {
+                "durationTicks": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } },
+                "hits": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } }
+              }
+            },
             "skill": {
               "type": "object",
               "additionalProperties": false,
@@ -157,6 +166,9 @@
                 "breakValue"
               ],
               "properties": {
+                "durationTicks": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } },
+                "hits": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } },
+                "effectsAtTick": { "type": "integer", "minimum": 1, "description": "When one without hits brings its effects. Without this key the kind always hits" },
                 "gaugeCost": {
                   "type": "integer",
                   "minimum": 0
@@ -228,6 +240,9 @@
                 "breakValue"
               ],
               "properties": {
+                "durationTicks": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } },
+                "hits": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } },
+                "effectsAtTick": { "type": "integer", "minimum": 1, "description": "When one without hits brings its effects. Without this key the kind always hits" },
                 "gaugeCost": {
                   "type": "integer",
                   "minimum": 0
@@ -279,6 +294,8 @@
                 "breakValue"
               ],
               "properties": {
+                "durationTicks": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } },
+                "hits": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } },
                 "gaugeCost": {
                   "type": "integer",
                   "minimum": 0
@@ -326,6 +343,8 @@
               "additionalProperties": false,
               "required": ["gaugeCost", "powerBp"],
               "properties": {
+                "durationTicks": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } },
+                "hits": { "type": "object", "additionalProperties": false, "required": ["min", "max"], "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } } },
                 "gaugeCost": {
                   "type": "integer",
                   "minimum": 0

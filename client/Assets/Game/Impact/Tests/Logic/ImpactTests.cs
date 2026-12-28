@@ -869,6 +869,8 @@ namespace Game.Impact.Tests
             Assert.IsFalse(stage.Fight.Clock.IsHeld);
         }
 
+        // The counter of bytes also counts what a thread loses when another one makes the runtime collect. So nobody runs beside it.
+        [NonParallelizable]
         [Test]
         public void DrawingMakesNoGarbage()
         {
