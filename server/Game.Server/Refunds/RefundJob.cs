@@ -19,6 +19,9 @@ public sealed class RefundJob(
     /// <summary>With the pauses below that is half an hour. A fault that passes by itself is over by then.</summary>
     private const int CallSomebodyAt = 6;
 
+    /// <summary>More of the money is back than before. A word of the other kind, pieces and not a share, counts as more.</summary>
+    private const string More = "coalesce(excluded.share > r.share, excluded.pieces_left < r.pieces_left, excluded.back_since IS NOT NULL)";
+
     private readonly Channel<bool> wake = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
 
     /// <summary>A purchase was booked, and what the store said before can wait for it. Costs nothing.</summary>
@@ -29,7 +32,7 @@ public sealed class RefundJob(
     {
         var (now, latest) = (clock.GetUtcNow(), await moments.NowAsync(cancel));
         await WriteAsync(
-            """
+            $"""
             INSERT INTO refunds AS r (store, sandbox, key, id, player_id, share, pieces_left, said_at, turn, next_at, back_since)
             VALUES (@store, @sandbox, @key, @id, (SELECT player_id FROM purchase_payments WHERE store = @store AND sandbox = @sandbox AND key = @key), @share, @left, @at, 1, @now,
                 CASE WHEN @share = 0 THEN NULL ELSE @now END)
@@ -39,7 +42,11 @@ public sealed class RefundJob(
                 tries = CASE WHEN (r.share, r.pieces_left) IS DISTINCT FROM (excluded.share, excluded.pieces_left) THEN 0 ELSE r.tries END,
                 next_at = CASE WHEN (r.share, r.pieces_left) IS DISTINCT FROM (excluded.share, excluded.pieces_left) THEN excluded.next_at ELSE r.next_at END,
                 -- The day of the first word stays: the store is asked about each refund again and again, and one that is taken back counts no longer.
-                back_since = CASE WHEN excluded.back_since IS NOT NULL THEN coalesce(r.back_since, excluded.back_since) END
+                -- What excused a part of the money does not excuse more of it: that counts anew, from now on.
+                back_since = CASE WHEN excluded.back_since IS NOT NULL THEN
+                    CASE WHEN {More} AND (r.spared_at IS NOT NULL OR r.asked IS FALSE) THEN excluded.back_since ELSE coalesce(r.back_since, excluded.back_since) END END,
+                spared_at = CASE WHEN {More} THEN NULL ELSE r.spared_at END,
+                asked = CASE WHEN {More} AND r.asked IS FALSE THEN NULL ELSE r.asked END
             -- Of two at the same moment always the same one, whichever comes first.
             WHERE (excluded.said_at, coalesce(excluded.share, 101001 - excluded.pieces_left)) > (r.said_at, coalesce(r.share, 101001 - r.pieces_left))
             """, cancel, write =>

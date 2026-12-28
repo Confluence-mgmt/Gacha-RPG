@@ -117,23 +117,23 @@ public sealed class RefundLoopTests(PostgresFixture postgres)
     }
 
     /// <summary>
-    /// Google says who gave the money back. What the store or we did by ourselves does not count, nor what was not acknowledged in time. What began with the
-    /// player does, a chargeback too. And what nobody said counts until somebody does.
+    /// What we gave back ourselves does not count, and Google's list says so. Until it does, such a refund counts like every other one. Whatever else Google writes
+    /// counts (ruling R109).
     /// </summary>
     [Fact]
     public async Task OnlyAskedRefundsCount()
     {
         await using var shop = await NoticeShop.StartAsync(postgres);
         using var buyer = await shop.Shop.BuyerAsync();
-        await RefundedAsync((1, 0), (2, 5), (2, 0), (2, 8), (0, 8));
+        await RefundedAsync((1, 0), (1, 2), (1, 3), (1, 0));
         await ListAsync();
         await OpenAsync(buyer);
         // The notice alone does not say it: until the list does, it counts.
-        await RefundedAsync((2, 5), (1, 0), (1, 0));
+        await RefundedAsync((1, 0), (1, 2), (1, 3));
         await PausedAsync(buyer);
         await ListAsync();
         await OpenAsync(buyer);
-        await RefundedAsync((0, 1), (0, 4));
+        await RefundedAsync((0, 1), (2, 5));
         await ListAsync();
         await OpenAsync(buyer);
         await RefundedAsync((2, 7));
@@ -172,23 +172,77 @@ public sealed class RefundLoopTests(PostgresFixture postgres)
         Task<string> SinceAsync() => ScalarAsync<string>(shop.Shop.Server.Database, "SELECT string_agg(back_since::text, ' ' ORDER BY id) FROM refunds");
         Task<string> AskedAsync() => ScalarAsync<string>(shop.Shop.Server.Database, "SELECT string_agg(asked::text, ' ' ORDER BY id) FROM refunds");
     }
-    /// <summary>Of Google's two numbers. One that it does not write says nothing.</summary>
+
+    /// <summary>
+    /// The second attack: six rounds of a pull and a large pack that pays its debt, of which Google writes down each refund as its own or as ours. That excuses
+    /// nobody who gets the money back again and again.
+    /// </summary>
     [Theory]
-    [InlineData(0, 0, true)]
-    [InlineData(0, 4, true)]
-    [InlineData(0, null, true)]
-    [InlineData(0, 7, true)]
-    [InlineData(2, 6, true)]
-    [InlineData(2, 7, true)]
-    [InlineData(1, 0, false)]
-    [InlineData(2, 5, false)]
-    [InlineData(2, null, false)]
-    [InlineData(0, 8, false)]
-    [InlineData(null, 8, false)]
-    [InlineData(null, null, null)]
-    [InlineData(null, 1, null)]
-    [InlineData(3, 1, null)]
-    public void WhoGaveItBack(int? source, int? reason, bool? asked) => Assert.Equal(asked, GoogleStore.IsAsked(source, reason));
+    [InlineData(2, 1)]
+    [InlineData(2, 4)]
+    [InlineData(2, 5)]
+    [InlineData(1, 1)]
+    public async Task NoOtherNameForARefundOpensTheLoop(int source, int reason)
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres);
+        using var buyer = await shop.Shop.BuyerAsync();
+        for (var round = 0; round < 6; round++)
+            foreach (var offer in new[] { "pull_11", "crystals_300" })
+            {
+                if ((await buyer.OfferAsync(offer)).Refused != null) continue;
+                var token = await shop.PayGoogleAsync(buyer, offer);
+                await buyer.DeliverAsync(token, PurchaseStore.Google);
+                await shop.Shop.AllToldAsync();
+                shop.Google.Refund(token, shop.Now, source: source, reason: reason);
+                shop.Now += TimeSpan.FromHours(7);
+                await shop.CatchUp.RunOnceAsync(default);
+                await shop.SettleAsync();
+            }
+        Assert.Equal((22L, 3L), (await PullsAsync(buyer), await shop.Shop.CountAsync("refunds")));
+        await PausedAsync(buyer);
+    }
+
+    /// <summary>Every pair of Google's two numbers, with one that is missing and one that is new. Only three excuse.</summary>
+    [Fact]
+    public void WhoGaveItBack()
+    {
+        foreach (var source in new int?[] { null, 0, 1, 2, 3 })
+            foreach (var reason in Enumerable.Range(0, 10).Select(one => (int?)one).Prepend(null))
+                Assert.True(GoogleStore.IsAsked(source, reason) == !(source == 1 && reason is (0 or 2 or 3)), $"source {source}, reason {reason}");
+    }
+
+    /// <summary>
+    /// A thousandth of the money went back, and support or Google's list excused it. When all of it goes back later, that counts, from that day on. The same word
+    /// again, or less, takes no excuse away.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnExcuseIsOnlyForWhatWasBack(bool bySupport)
+    {
+        await using var shop = await PurchaseServer.OwnAsync(postgres);
+        using var buyer = await shop.BuyerAsync();
+        var made = new List<string>();
+        for (var i = 0; i < 3; i++) made.Add(await GotAsync(buyer, "crystals_5"));
+        await AllAsync(100);
+        await PausedAsync(buyer);
+        if (bySupport) await buyer.SparedAsync();
+        else foreach (var proof in made) await JobOf(shop).WhoAskedAsync(shop.Google.Of(proof).Key, false, default);
+        foreach (var share in new[] { 100, 50 })
+        {
+            await AllAsync(share);
+            await OpenAsync(buyer);
+        }
+        shop.Now += TimeSpan.FromDays(60);
+        var from = shop.Now;
+        await AllAsync(100_000);
+        await PausedAsync(buyer, from.AddSeconds(1) + Window);
+
+        async Task AllAsync(int share)
+        {
+            foreach (var proof in made) await shop.RefundAsync(proof, share);
+        }
+    }
 
     /// <summary>Of a purchase that went back in parts one part that was asked for is enough, in whatever order the parts are heard.</summary>
     [Theory]

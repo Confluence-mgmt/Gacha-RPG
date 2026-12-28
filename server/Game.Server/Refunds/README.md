@@ -33,17 +33,17 @@ Buy, use it, ask the money back, and again: each round would be pulls for nothin
 | A purchase of which money is back, all or a part | Once, however many parts and words there are. From the day on which we first heard of it (`refunds.back_since`) |
 | The store took its refund back | No longer |
 | Held or refused, so nothing was given; a test without money | No |
-| Google's list of voided purchases says: the developer or Google did it, or it was not acknowledged in time | No (`refunds.asked` is false) |
-| It says: the user, a chargeback or friendly fraud | Yes |
-| Nobody says who asked: always at Apple, and at Google until `CatchUpJob` has asked for the list, 6 hours at most | Yes, until somebody says otherwise |
+| Google's list of voided purchases says that we gave it back ourselves: the developer, for "other", "not received" or "defective" | No (`refunds.asked` is false), from the next look at the list on, 6 hours at most |
+| Everything else, whoever began it and for whatever reason: the user, Google, the bank, fraud, something new or missing, and all of Apple's (ruling R109) | Yes. Google writes many refunds that a player wanted as its own, and with those excused the loop was open: 66 pulls in six rounds |
 | Support says that it was not the player's doing (`/Purchases`, "Buying is paused") | No (`refunds.spared_at`) |
 
 - **Everything else goes on**: playing, summons with crystals, the days of a card, the own purchases, leaving. What is owed is another matter: it stays when the pause ends.
 - **Money that was begun before** still arrives, a direct pull as its price in crystals (`DirectPulls/README.md`). **Without a start of ours** it is refused, or an app of somebody's own could buy past the pause: Google pays back, Apple's is held and comes when the pause is over, or by support.
-- **What it does not stop:** many purchases side by side before the first refund. All that they gave is owed, and then buying is paused.
+- **What excused a part excuses no more than that part.** When more of the money of that purchase goes back later, it counts anew, from that day.
+- **It limits the loop, it does not make it worth nothing.** Two rounds go through, 22 pulls. And whoever buys everything before the first refund is stopped by nothing: 100 purchases of eleven (`MostStartsPerDay`) gave 1,100 pulls in a day, with 5,000 crystals owed. The account then has the units and a debt that it may never pay, and buying is paused. After the pause it can be done again.
 - **Why these numbers:** a round needs two refunds, one for the pull and one for the pack that paid its debt, so the third ends the second round. Two mistakes in three months change nothing. The person confirms them before T-127.
 
-Read on 28 December 2026: [voidedSource and voidedReason](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.voidedpurchases); Apple's [revocationReason](https://developer.apple.com/documentation/appstoreserverapi/revocationreason) says why a refund was made and not who asked, and the player chooses that reason, so it excuses nobody. Google itself [proposes](https://developer.android.com/google/play/billing/security) limits for whoever has refunds.
+Read on 28 December 2026: [voidedSource and voidedReason](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.voidedpurchases); Apple's [revocationReason](https://developer.apple.com/documentation/appstoreserverapi/revocationreason) says why a refund was made and not who asked, so it excuses nobody. Google itself [proposes](https://developer.android.com/google/play/billing/security) limits for whoever has refunds.
 
 ## For later
 

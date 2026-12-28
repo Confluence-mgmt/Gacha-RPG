@@ -83,13 +83,13 @@ public sealed class GoogleStore : IStore, IDisposable
     /// says nothing that counts: whoever hears it asks about that one.
     /// </summary>
     /// <param name="page">Null: the first one. Afterwards Google does not look at the times any more.</param>
-    /// <returns>Each with a word of its own, which is the same when it is asked again, and whether the player asked for it. Null: Google does not say.</returns>
-    public async Task<(List<(string Token, string Word, DateTimeOffset At, bool? Asked)> Voided, string? Next)> VoidedAsync(DateTimeOffset from, DateTimeOffset to, string? page, CancellationToken cancel)
+    /// <returns>Each with a word of its own, which is the same when it is asked again, and whether it counts for the pause.</returns>
+    public async Task<(List<(string Token, string Word, DateTimeOffset At, bool Asked)> Voided, string? Next)> VoidedAsync(DateTimeOffset from, DateTimeOffset to, string? page, CancellationToken cancel)
     {
         var request = google.Purchases.Voidedpurchases.List(package);
         (request.StartTime, request.EndTime, request.Type, request.Token, request.IncludeQuantityBasedPartialRefund) = (from.ToUnixTimeMilliseconds(), to.ToUnixTimeMilliseconds(), 0, page, true);
         var said = await AskAsync("list", request, cancel);
-        var voided = new List<(string, string, DateTimeOffset, bool?)>();
+        var voided = new List<(string, string, DateTimeOffset, bool)>();
         foreach (var one in said.VoidedPurchases ?? [])
         {
             if (one.PurchaseToken is not { Length: > 0 and <= MostLetters } token || token.Any(letter => letter is < '!' or > '~') || one.VoidedTimeMillis is not (>= 0 and < 253_402_300_800_000 and var at))
@@ -100,17 +100,11 @@ public sealed class GoogleStore : IStore, IDisposable
     }
 
     /// <summary>
-    /// voidedSource: 0 the user, 1 the developer, 2 Google. voidedReason: 6 friendly fraud and 7 a chargeback begin with whoever paid, through the bank
-    /// and not through Google. 8 is a purchase that we did not acknowledge in time, which is our own mistake.
+    /// Whether the refund counts for the pause (ruling R109). Every one does, whoever began it: Google writes many that a player wanted as its own. The one
+    /// exception is what we gave back ourselves: the developer (voidedSource 1), for "other", "not received" or "defective" (voidedReason 0, 2, 3).
+    /// A number that is missing or new excuses nobody.
     /// </summary>
-    internal static bool? IsAsked(int? source, int? reason) => (source, reason) switch
-    {
-        (_, 6 or 7) => true,
-        (_, 8) => false,
-        (0, _) => true,
-        (1 or 2, _) => false,
-        _ => null,
-    };
+    internal static bool IsAsked(int? source, int? reason) => (source, reason) is not (1, 0 or 2 or 3);
 
     /// <summary>
     /// By the token in the order. Whether it was a test does not stand there, and the purchase itself cannot be asked for ever: so both, of which

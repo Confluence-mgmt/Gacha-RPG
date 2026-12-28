@@ -15,7 +15,7 @@
         "startOpenMinutes": { "type": "integer", "minimum": 5, "maximum": 1440, "description": "A start that never became a payment holds its part of the monthly limit so long. Money that comes later is booked all the same" },
         "waitingOpenHours": { "type": "integer", "minimum": 48, "maximum": 168, "description": "The same for one that waits for a parent or for cash. Never below 48: so long Google lets somebody bring the cash, and a parent at Apple has 24. Never longer than paymentWaitDays in regions.json" },
         "closingAlarmHours": { "type": "integer", "minimum": 1, "maximum": 48, "description": "So long after the payment the alarm rings when the store was not told yet. Google gives the money back after 72 hours, so a full day is always left" },
-        "refundPauseCount": { "type": "integer", "minimum": 2, "maximum": 20, "description": "So many refunds in refundPauseDays, and buying pauses. Only those that the player asked for, and a purchase counts once. Never 1: one refund must change nothing. The person confirms it before the shop opens" },
+        "refundPauseCount": { "type": "integer", "minimum": 2, "maximum": 20, "description": "So many refunds in refundPauseDays, and buying pauses. Every refund counts but those that we gave back ourselves, and a purchase counts once. Never 1: one refund must change nothing. The person confirms it before the shop opens" },
         "refundPauseDays": { "type": "integer", "minimum": 1, "maximum": 180, "description": "So long a refund counts, from the day on which we heard of it. Not above 180: so long the stores are asked whether a refund still stands" }
       }
     },

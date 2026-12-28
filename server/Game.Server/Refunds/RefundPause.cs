@@ -11,8 +11,8 @@ namespace Game.Server.Refunds;
 internal static class RefundPause
 {
     /// <summary>
-    /// Whether refund r of payment p counts: something was given, it was no test, money of it is back now, and neither the store, nor we, nor support say
-    /// that the player did not ask for it.
+    /// Whether refund r of payment p counts: something was given, it was no test, money of it is back now, and we did not give it back ourselves, and support
+    /// does not say that it was not the player's doing.
     /// </summary>
     internal const string Counts =
         "(p.step = 1 AND NOT p.sandbox AND r.back_since IS NOT NULL AND (r.share > 0 OR r.pieces_left < p.pieces) AND r.asked IS NOT FALSE AND r.spared_at IS NULL)";

@@ -218,7 +218,7 @@ internal sealed class CatchUpJob(
                 await notices.KeepAsync([.. voided.Select(one => new StoreNotice(PurchaseStore.Google, $"voided:{Short(one.Token)}:{one.Word}", StoreNotice.VoidedList, one.At)
                 {
                     Key = one.Token,
-                    Detail = one.Asked switch { true => StoreNotice.PlayerAsked, false => StoreNotice.NotAsked, null => "" },
+                    Detail = one.Asked ? StoreNotice.PlayerAsked : StoreNotice.NotAsked,
                 })], cancel);
                 await StepAsync(mark, null, null, cancel);
             }

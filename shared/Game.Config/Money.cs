@@ -19,7 +19,7 @@ namespace Game.Config
         public int WaitingOpenHours { get; init; }
         /// <summary>So long after the payment the alarm rings when the store was not told yet.</summary>
         public int ClosingAlarmHours { get; init; }
-        /// <summary>So many refunds that a player asked for within RefundPauseDays, and buying pauses. 0: a config from before this rule, and nothing pauses.</summary>
+        /// <summary>So many refunds within RefundPauseDays, but for those that we gave back ourselves, and buying pauses. 0: a config from before this rule, and nothing pauses.</summary>
         public int RefundPauseCount { get; init; }
         /// <summary>So long a refund counts.</summary>
         public int RefundPauseDays { get; init; }

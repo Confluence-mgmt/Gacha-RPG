@@ -48,7 +48,7 @@ internal sealed class RefundsFeature : IFeature
                 Show("tries", "How often we tried to settle the last of it."),
                 Show("next_at", "When we try again, if it did not work."),
                 Show("back_since", "Since when money of it is back with you."),
-                Show("asked", "Whether you asked for it, as far as the store says. No: the store or we gave it back."),
+                Show("asked", "No: we gave the money back ourselves, so it does not count for the pause after several refunds."),
                 Show("spared_at", "When our support said that it does not count for the pause after several refunds.")),
             PlayerTable.Stays("refund_parts", "The crystals that went back because your money did.", Books, ["player_id"],
                 Show("number", "The number of this entry."),
