@@ -19,7 +19,7 @@
           "required": ["gaugeMilliPerSecond", "standardAttack", "standardDefense", "damagePointBp", "widePoints", "breakPoint", "barCutPointMilli", "partlyBp"],
           "properties": {
             "gaugeMilliPerSecond": { "type": "integer", "minimum": 1, "maximum": 100000 },
-            "standardAttack": { "type": "integer", "minimum": 1, "maximum": 100000, "description": "A point of damage is a share of this attack, not of the hero's own" },
+            "standardAttack": { "type": "integer", "minimum": 1, "maximum": 100000, "description": "A point of damage is a share of what this attack does, not of the hero's own" },
             "standardDefense": { "type": "integer", "minimum": 0, "maximum": 100000, "description": "Of the enemy, for what ignores defense" },
             "damagePointBp": { "type": "integer", "minimum": 1, "maximum": 1000000, "description": "So much of the standard attack a second is one point" },
             "widePoints": { "type": "integer", "minimum": 0, "maximum": 100, "description": "On top, when every button hits all enemies" },
@@ -35,7 +35,7 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["version", "era", "sum", "star4Sum", "star4ColumnBp", "otherColumns", "roles", "yearBp", "kitEffects", "kitEffectsYear", "kitEffectsMost", "buttonEffects", "layers", "topsBp"],
+            "required": ["version", "era", "sum", "star4Sum", "star4ColumnBp", "otherColumns", "leastPrice", "roles", "yearBp", "kitEffects", "kitEffectsYear", "kitEffectsMost", "buttonEffects", "layers", "topsBp"],
             "properties": {
               "version": { "type": "integer", "minimum": 1, "maximum": 1000 },
               "era": { "$ref": "#/definitions/era" },
@@ -43,6 +43,7 @@
               "star4Sum": { "$ref": "#/definitions/range" },
               "star4ColumnBp": { "type": "integer", "minimum": 1, "maximum": 10000 },
               "otherColumns": { "$ref": "#/definitions/most", "description": "The most of every column that a role does not name" },
+              "leastPrice": { "type": "integer", "minimum": -1000, "maximum": 0, "description": "The least of the column price: a drawback pays for strength only so far" },
               "roles": {
                 "type": "array",
                 "minItems": 1,
@@ -96,7 +97,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "role", "points", "releaseEra", "budgetVersion", "best", "poor"],
+        "required": ["id", "role", "points", "releaseEra", "budgetVersion", "best", "poor", "kit"],
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "As in units.json" },
           "role": { "$ref": "#/definitions/role" },
@@ -120,6 +121,11 @@
           "poor": { "$ref": "#/definitions/fight" },
           "raisedAt": { "$ref": "#/definitions/day", "description": "UTC. The last time he was made stronger, up to the line of that year" },
           "replaces": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "The older hero of his role in whose place he mostly stands. Without it: nobody" },
+          "kit": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{12}$",
+            "description": "The fingerprint of the kit for which the columns by hand were written. --power prints the new one after a change, with those columns empty"
+          },
           "over": {
             "type": "array",
             "minItems": 1,
@@ -150,6 +156,7 @@
                     "layers"
                   ]
                 },
+                "row": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "The one row it excuses: of skills.json for a button, of effects.json for layers" },
                 "value": { "type": "integer", "description": "What he has now. Another value needs another look. layers: 100 is without an end" },
                 "era": { "$ref": "#/definitions/era", "description": "From when on he has it" },
                 "reason": { "type": "string", "minLength": 10 }

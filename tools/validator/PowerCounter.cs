@@ -1,77 +1,117 @@
+using System.Collections.Concurrent;
+using Newtonsoft.Json;
+
 namespace Game.Config.Validator;
 
 /// <summary>
-/// Damage and break of a hero in points of docs/POWER_PLAN.md, part 2, from his kit alone. It plays no fight: basic attack, skill and always the
-/// one button that brings most, with a steady gauge. What allies and enemies get from him is in the column support. config/README.md says it for people.
+/// Damage and break of a hero in points of docs/POWER_PLAN.md, part 2, from his kit alone. Damage is counted on a clock (<see cref="PowerClock"/>): basic attack,
+/// skill and always the one kind of Arts that brings most, with a steady gauge. PowerTests.CountedAsFought holds it against the sim. What allies and enemies get from him is in
+/// the column support. config/README.md says it for people.
 /// </summary>
 public sealed class PowerCounter(GameConfig config, BudgetRules rules)
 {
-    private const decimal Whole = 10_000;
+    private const double Whole = 10_000;
 
-    /// <summary>One ability as it is used in a fight: again after so many seconds.</summary>
-    private sealed record Row(Skill Skill, decimal Seconds);
-
-    /// <param name="Size">1 is all of what the bonus is a share of.</param>
-    /// <param name="Share">The part of the time in which it is there. Above 1: so many layers.</param>
-    /// <param name="Only">The one ability it is for. Null: all.</param>
-    private sealed record Bonus(Effect Effect, EffectCondition? OnlyIf, decimal Size, decimal Share, Skill? Only);
+    /// <param name="Left">The effects that neither of the two numbers has in it: whoever writes the other columns looks at these.</param>
+    /// <param name="LeavesHisState">He has a state and does more damage without it.</param>
+    public sealed record Result(int Damage, int Break, IReadOnlyList<(Skill Skill, Effect Effect)> Left, bool LeavesHisState);
 
     private readonly PowerCount count = rules.Count;
-    private readonly MemoryDatabase tables = config.Tables;
 
-    public (int Damage, int Break) Of(Unit unit)
+    /// <summary>A clock takes some 30 ms, and a check asks for the same hero more than once. Under all that the numbers are made from.</summary>
+    private static readonly ConcurrentDictionary<string, Result> Known = [];
+    private const int MostKnown = 1_000;
+    private static readonly JsonSerializerSettings Short = new() { DefaultValueHandling = DefaultValueHandling.Ignore };
+
+    public Result Of(Unit unit)
     {
-        var a = config.Combat.Actions;
-        var basics = Rows(unit.Basic);
-        var skills = Rows(unit.Skill);
-        var arts = Rows(unit.Arts, a.Arts).Concat(Rows(unit.TrueArts, a.TrueArts)).Concat(Rows(unit.SuperArts, a.SuperArts)).DefaultIfEmpty().ToList();
-        var passives = unit.Passives.Select(Find).OfType<Skill>().ToList();
+        var kit = PowerCheck.KitOf(config, unit);
+        var key = JsonConvert.SerializeObject(
+            new
+            {
+                Unit = unit, // which ability is on which button too
+                Rows = kit.Select(skill => skill with { Art = null }),
+                Effects = kit.SelectMany(skill => skill.Effects).Select(a => EffectOf(config, a)),
+                Count = count,
+                config.Combat.Actions,
+                config.Combat.Damage,
+                config.Combat.Gauge,
+            },
+            Short);
+        if (Known.TryGetValue(key, out var known)) return known;
+        if (Known.Count >= MostKnown) Known.Clear();
+        return Known[key] = Counted(unit, kit);
+    }
 
-        decimal damage = 0, breaks = 0;
-        foreach (var basic in basics.DefaultIfEmpty())
-            foreach (var skill in skills.DefaultIfEmpty())
-                foreach (var one in arts)
-                {
-                    var used = new[] { basic, skill, one }.OfType<Row>().ToList();
-                    var bonuses = passives.SelectMany(p => p.Effects.Select(e => Own(unit, p, e, null)))
-                        .Concat(used.SelectMany(row => row.Skill.Effects.Select(e => Own(unit, row.Skill, e, row.Seconds)))).OfType<Bonus>().ToList();
-                    damage = Math.Max(damage, used.Sum(row => DamagePerSecond(unit, row, bonuses)));
-                    breaks = Math.Max(breaks, used.Sum(row => BreakOf(row.Skill) / row.Seconds));
-                }
+    private Result Counted(Unit unit, IReadOnlyList<Skill> kit)
+    {
+        var tries = new PowerClock(config, count, unit).Tries();
+        var best = tries.MaxBy(one => one.Damage)!;
+        var passives = kit.Where(skill => skill.Kind == ActionKind.Passive).ToList();
+        var (breaks, cracks) = Breaks(kit, tries);
 
-        var buttons = new[] { unit.Skill, unit.Arts, unit.TrueArts, unit.SuperArts }.Where(id => id != null).SelectMany(Both).ToList();
+        var buttons = kit.Where(skill => skill.Kind is ActionKind.Skill or ActionKind.Arts or ActionKind.TrueArts or ActionKind.SuperArts).ToList();
         var wide = buttons.Count > 0 && buttons.All(skill => skill.Hits.Count > 0 && skill.Area?.Type == AreaType.All);
         // It counts once for each boss, whoever brings it, and all the time.
-        var cut = passives.SelectMany(p => p.Effects).Select(Known).Where(e => e?.Kind == EffectKind.BreakBarCut).Sum(e => (e!.AmountBp ?? 0) / 100m);
-        return (Points((damage * Whole / count.DamagePointBp) + (wide ? count.WidePoints : 0)), Points((breaks / count.BreakPoint) + (cut * count.BarCutPointMilli / 1000m)));
+        var cut = passives.SelectMany(p => p.Effects).Select(a => EffectOf(config, a)).Where(e => e?.Kind == EffectKind.BreakBarCut).Sum(e => (e!.AmountBp ?? 0) / 100.0);
+        return new(
+            Points((best.Damage * Whole / count.DamagePointBp) + (wide ? count.WidePoints : 0)),
+            Points((breaks / count.BreakPoint) + (cut * count.BarCutPointMilli / 1000)),
+            Left(unit, kit, best, cracks),
+            !best.IsLit && tries.Any(one => one.IsLit));
     }
 
-    /// <summary>In shares of the standard attack, against an enemy with the standard defense.</summary>
-    private decimal DamagePerSecond(Unit unit, Row row, IReadOnlyList<Bonus> bonuses)
+    /// <summary>
+    /// Break a second, and the rows that bring it. As the plan reckons, each button at its own pace: that is how the ten numbers of docs/tickets/first-ten.md came about. With a
+    /// state, or something that makes the skill come sooner, there is no such pace, so the clock says it.
+    /// </summary>
+    private (double, IReadOnlyCollection<Skill>) Breaks(IReadOnlyList<Skill> kit, IReadOnlyList<PowerClock.Played> tries)
     {
-        var (skill, d) = (row.Skill, config.Combat.Damage);
-        if (skill.PowerBp is not > 0 || skill.Hits.Count == 0) return 0;
-        decimal Sum(Func<Effect, bool> which) => Together(bonuses.Where(b => (b.Only == null || b.Only == skill) && which(b.Effect)));
+        var played = tries.MaxBy(one => one.Break)!;
+        if (kit.SelectMany(skill => skill.Effects).Any(a => a.Target == EffectTarget.Self && EffectOf(config, a)?.Kind is EffectKind.Stance or EffectKind.CooldownCut)) return (played.Break, [.. played.Used]);
 
-        var attack = unit.Stats90.Atk * (1 + Sum(e => e.Kind == EffectKind.AtkUp)) / count.StandardAttack;
-        var dealt = 1 + Sum(e => e.Kind == EffectKind.DamageUp)
-            + Sum(e => e.Kind == (skill.DamageType == DamageType.Physical ? EffectKind.PhysicalDamageUp : EffectKind.MagicDamageUp))
-            + Sum(e => e.Kind == EffectKind.ElementDamageUp && e.Element == skill.Element)
-            + Sum(e => e.Kind == EffectKind.Killer)
-            + (IsArts(skill.Kind, d) ? Sum(e => e.Kind == EffectKind.ArtsDamageUp) : 0);
-
-        decimal Through(decimal defense) => d.DefenseHalf / (d.DefenseHalf + defense);
-        var ignoring = Through(count.StandardDefense * (1 - Math.Min(1, Sum(e => e.Kind == EffectKind.IgnoreDef))));
-        var chance = Math.Clamp((unit.CriticalChanceBp / Whole) + Sum(e => e.Kind == EffectKind.CriticalUp), d.CriticalChanceMinBp / Whole, d.CriticalChanceMaxBp / Whole);
-        var more = Sum(e => e.Kind == EffectKind.CriticalDamageUp);
-        decimal Critical(int bp, bool grows) => !grows ? bp / Whole : d.CriticalDamageUpAdds ? (bp / Whole) + more : bp / Whole * (1 + more);
-        var super = Math.Min(1, Sum(e => e.Kind == EffectKind.SuperCritical));
-        var critical = (super * Critical(d.SuperCriticalBp, d.CriticalDamageUpOnSuper ?? true)) + ((1 - super) * Critical(d.CriticalBp, true));
-        var hit = ((1 - chance) * ignoring) + (chance * critical * (d.CriticalIgnoresDefense ? 1 : ignoring));
-        return skill.PowerBp.Value / Whole / row.Seconds * attack * dealt * hit / Through(count.StandardDefense);
+        double Pace(Skill skill)
+        {
+            var a = config.Combat.Actions;
+            var cost = skill.Kind switch { ActionKind.Arts => a.Arts.GaugeCost, ActionKind.TrueArts => a.TrueArts.GaugeCost, ActionKind.SuperArts => a.SuperArts.GaugeCost, _ => 0 };
+            var seconds = cost > 0 ? cost * 1000.0 / count.GaugeMilliPerSecond : skill.CooldownMs / 1000.0;
+            return seconds > 0 ? BreakOf(config, skill) / seconds : 0;
+        }
+        var always = kit.Where(skill => skill.Kind is ActionKind.Basic or ActionKind.Skill).ToList();
+        var arts = kit.Where(skill => skill.Kind is ActionKind.Arts or ActionKind.TrueArts or ActionKind.SuperArts).MaxBy(Pace);
+        return (always.Sum(Pace) + (arts == null ? 0 : Pace(arts)), arts == null ? always : [.. always, arts]);
     }
 
-    private static bool IsArts(ActionKind kind, DamageRules d) => kind switch
+    /// <summary>
+    /// Everything in the kit that has no part in damage or break: for others, on a button that is not pressed, for blows that he does not have, or only once in a
+    /// fight. The last kind has its few seconds in the count, but twenty minutes long that is nothing.
+    /// </summary>
+    private List<(Skill, Effect)> Left(Unit unit, IReadOnlyList<Skill> kit, PowerClock.Played best, IReadOnlyCollection<Skill> cracks)
+    {
+        var blows = best.Used.Where(skill => skill.PowerBp > 0).ToList();
+        bool Counts(Skill skill, AppliedEffect a, Effect e)
+        {
+            var isPassive = skill.Kind == ActionKind.Passive;
+            if (e.Kind == EffectKind.BreakDamage) return cracks.Contains(skill) && a.Target is EffectTarget.Hit or EffectTarget.Enemies;
+            if (e.Kind == EffectKind.BreakBarCut) return isPassive;
+            if (a.Target != EffectTarget.Self || (!isPassive && !best.Used.Contains(skill)) || (a.Stage != null && !best.IsLit)) return false;
+            if ((e.OnlyElement ?? unit.Element) != unit.Element || (e.OnlyRace ?? unit.Race) != unit.Race) return false;
+            if (a.OnlyIf?.Is == ConditionKind.FirstUse || (isPassive && (skill.OncePerFight || (skill.When == null && e.DurationMs != null)))) return false;
+            return e.Kind switch
+            {
+                EffectKind.CooldownCut => !isPassive,
+                EffectKind.Stance or EffectKind.StanceUp => !isPassive && best.IsLit,
+                EffectKind.PhysicalDamageUp => blows.Any(blow => blow.DamageType == DamageType.Physical),
+                EffectKind.MagicDamageUp => blows.Any(blow => blow.DamageType == DamageType.Magic),
+                EffectKind.ElementDamageUp => blows.Any(blow => blow.Element == e.Element),
+                EffectKind.ArtsDamageUp => blows.Any(blow => IsArts(blow.Kind, config.Combat.Damage)),
+                _ => PowerClock.IsBonus(e.Kind),
+            };
+        }
+        return [.. kit.SelectMany(skill => skill.Effects.Where(a => EffectOf(config, a) is { } e && !Counts(skill, a, e)).Select(a => (skill, EffectOf(config, a)!)))];
+    }
+
+    internal static bool IsArts(ActionKind kind, DamageRules d) => kind switch
     {
         ActionKind.Arts => d.ArtsDamageUpOn?.Contains(AutoArts.Arts) ?? true,
         ActionKind.TrueArts => d.ArtsDamageUpOn?.Contains(AutoArts.TrueArts) ?? true,
@@ -79,58 +119,11 @@ public sealed class PowerCounter(GameConfig config, BudgetRules rules)
         _ => false,
     };
 
-    /// <summary>
-    /// Of those that do not stack only the largest counts (ruling R39): the next one in the time that is left. The groups are those of the sim: a row
-    /// that stacks, one that grows, one for a single ability and one with another question each add.
-    /// </summary>
-    private static decimal Together(IEnumerable<Bonus> bonuses)
-    {
-        var all = bonuses.ToList();
-        var sum = all.Where(b => b.Effect.Stacks).Sum(b => b.Size * b.Share);
-        foreach (var group in all.Where(b => !b.Effect.Stacks).GroupBy(b => (b.Effect.Kind, b.OnlyIf, b.Effect.MostAtHealthBp != null, b.Only)))
-        {
-            var left = 1m;
-            foreach (var bonus in group.OrderByDescending(b => b.Size))
-            {
-                var there = Math.Min(left, bonus.Share);
-                sum += bonus.Size * there;
-                left -= there;
-            }
-        }
-        return sum;
-    }
+    /// <summary>One use of it, with what its effects add.</summary>
+    internal static double BreakOf(GameConfig config, Skill skill) => skill.BreakValue + skill.Effects.Where(a => a.Target is EffectTarget.Hit or EffectTarget.Enemies)
+        .Select(a => EffectOf(config, a) is { Kind: EffectKind.BreakDamage } effect ? (effect.BreakValue ?? 0) * a.ChanceBp / Whole : 0).Sum();
 
-    /// <summary>A bonus that the hero has himself. Null: it is none, or it is for others.</summary>
-    /// <param name="seconds">How often it comes. Null: from a passive.</param>
-    private Bonus? Own(Unit unit, Skill from, AppliedEffect applied, decimal? seconds)
-    {
-        if (applied.Target != EffectTarget.Self || Known(applied) is not { } effect) return null;
-        if ((effect.OnlyElement is { } element && element != unit.Element) || (effect.OnlyRace is { } race && race != unit.Race)) return null;
-        var size = effect.Kind == EffectKind.SuperCritical ? 1 : (effect.AmountBp ?? 0) / Whole;
-        if (applied.Stage != null || effect.MostAtHealthBp != null || effect.Kind == EffectKind.Killer) size *= count.PartlyBp / Whole;
-        // Everybody loses health at an even pace. Any other question is counted as if the answer were yes: what it asks for is in the column price.
-        if (applied.OnlyIf is { Is: ConditionKind.EnemyHealthUnder, HealthBp: { } under }) size *= under / Whole;
+    private static Effect? EffectOf(GameConfig config, AppliedEffect applied) => config.Tables.EffectTable.TryFindById(applied.Effect, out var effect) ? effect : null;
 
-        var most = effect.Stacks ? effect.MaxStacks ?? PowerCheck.NoEnd : 1;
-        // Nobody knows how often a moment comes, so it is counted as if it were always there.
-        var share = effect.ThisAction ? 1 : seconds == null ? (from.When == null ? 1 : most) : Math.Min(most, (effect.DurationMs ?? 0) / 1000m / seconds.Value);
-        return new(effect, applied.OnlyIf, size, share * applied.ChanceBp / Whole, effect.ThisAction ? from : null);
-    }
-
-    private decimal BreakOf(Skill skill) => skill.BreakValue + skill.Effects.Where(a => a.Target is EffectTarget.Hit or EffectTarget.Enemies)
-        .Select(a => Known(a) is { Kind: EffectKind.BreakDamage } effect ? (effect.BreakValue ?? 0) * a.ChanceBp / Whole : 0).Sum();
-
-    private List<Row> Rows(string? id) => [.. Both(id).Where(skill => skill.CooldownMs > 0).Select(skill => new Row(skill, skill.CooldownMs / 1000m))];
-
-    private IEnumerable<Row> Rows(string? id, ActionRules action) =>
-        Both(id).Where(_ => action.GaugeCost > 0).Select(skill => new Row(skill, action.GaugeCost * 1000m / count.GaugeMilliPerSecond));
-
-    /// <summary>The ability, and the one that takes its place in the state of the hero.</summary>
-    private IEnumerable<Skill> Both(string? id) => new[] { Find(id), Find(Find(id)?.InStance) }.OfType<Skill>();
-
-    private Skill? Find(string? id) => id != null && tables.SkillTable.TryFindById(id, out var skill) ? skill : null;
-
-    private Effect? Known(AppliedEffect applied) => tables.EffectTable.TryFindById(applied.Effect, out var effect) ? effect : null;
-
-    private static int Points(decimal value) => (int)Math.Min(1000, Math.Round(value, MidpointRounding.AwayFromZero));
+    private static int Points(double value) => (int)Math.Min(1000, Math.Round(value, MidpointRounding.AwayFromZero));
 }
