@@ -12,7 +12,10 @@ namespace Game.Impact.Tests
     [Parallelizable(Fights.AtOnce)]
     public sealed class CameraPictures
     {
-        private static readonly Lazy<Drawings> Hers = new Lazy<Drawings>(() => new Drawings(Read));
+        private static readonly Lazy<Drawings?> Hers = new Lazy<Drawings?>(() => IsFetched ? new Drawings(Read) : null);
+
+        /// <summary>GitHub's check has no pictures from Git LFS, only a few lines of text in their place. There she is the stand-in, as every other figure.</summary>
+        private static bool IsFetched => File.ReadAllBytes(Path.Combine(Fights.Project, "client/Assets/Art/Units/u01/Resources/Motion/u01/motion_drawings_0.png"))[0] == 0x89;
 
         /// <summary>Sixteen moments of each, evenly from its first picture to its last.</summary>
         [Test, Combinatorial]
@@ -31,6 +34,7 @@ namespace Game.Impact.Tests
                 glass.Draw(stage.Show, stage.Effects, bodies: stage.Bodies);
                 glass.Save(Attacks.Picture($"camera/{name}-{action}-{drawn++:00}-{play.Seconds:0.00}.ppm"), false);
             });
+            if (Hers.Value == null) TestContext.Out.WriteLine("her drawings are not fetched (git lfs pull): a stand-in");
             Assert.Greater(drawn, 7);
         }
 
