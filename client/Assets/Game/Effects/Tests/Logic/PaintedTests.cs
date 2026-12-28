@@ -124,6 +124,21 @@ namespace Game.Effects.Tests
             Assert.Greater(most, 5);
         }
 
+        /// <summary>A .meta file here holds only a guid. Whatever this rule does not say Unity chooses itself: a cube map, for a picture, and then no atlas is found.</summary>
+        [TestCase("textureShape = TextureImporterShape.Texture2D")]
+        [TestCase("npotScale = TextureImporterNPOTScale.None")]
+        [TestCase("mipmapEnabled = false")]
+        [TestCase("wrapMode = TextureWrapMode.Clamp")]
+        [TestCase("filterMode = FilterMode.Bilinear")]
+        [TestCase("maxTextureSize = 2048")]
+        [TestCase("format = TextureImporterFormat.ASTC_6x6")]
+        public void TheRuleForTheAtlasesSays(string line)
+        {
+            var rule = File.ReadAllText(PaintedStage.InRepo("client/Assets/Game/Effects/Editor/PaintedTextures.cs"));
+            StringAssert.Contains("importer." + line, rule.Replace("settings.", "importer."));
+            StringAssert.Contains("\"Assets/Art/Effects/Resources/PaintedEffects/\"", rule);
+        }
+
         /// <summary>
         /// Four heroes with sheets who all strike a boss at once: the pieces fit into the two sheets, no picture makes garbage, and the textures are within what
         /// docs/MOTION.md allows for the effects of an element.

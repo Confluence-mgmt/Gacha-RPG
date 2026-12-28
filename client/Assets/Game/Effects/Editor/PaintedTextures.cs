@@ -12,13 +12,14 @@ namespace Game.Effects.Editor
         private static readonly string[] Phones = { "iPhone", "Android" };
 
         /// <summary>One higher after every change here: then Unity imports all atlases again.</summary>
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         private void OnPreprocessTexture()
         {
             if (!assetPath.StartsWith(Folder, System.StringComparison.Ordinal)) return;
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Default;
+            importer.textureShape = TextureImporterShape.Texture2D; // our .meta files hold only a guid, so nothing else says it: Unity makes a cube of it
             importer.sRGBTexture = true;
             importer.alphaIsTransparency = false; // painted.py has put the right colors under the clear pixels already.
             importer.npotScale = TextureImporterNPOTScale.None;
