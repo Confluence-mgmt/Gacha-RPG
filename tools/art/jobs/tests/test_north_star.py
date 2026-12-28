@@ -417,14 +417,16 @@ class Star(World):
                 other = (self.root / self.picture(f"seen_{part}", 200 + n, judged=False)).parent / "asset.json"
                 now = self.look(other, {"legs": "thigh", "one_side": BRIEF["one_side"], "eye_hue": 223}, **seen)
                 self.assertEqual((now["state"], now["nos"]), ("refused", [part]))
-                with self.assertRaisesRegex(Refused, "refused already"): verdict.answer(self.root, other, "gaze", "yes", "2026-12-27")  # Nobody says yes over a no.
+                with self.assertRaisesRegex(Refused, "refused already"): verdict.answer(self.root, other, "1 fine", "good", "2026-12-27")  # Nobody says yes over a no.
         # The person: one part after the other, the whole picture last, and one no is enough.
-        with self.assertRaisesRegex(Refused, "comes last"): verdict.answer(self.root, paper, "whole", "yes", "2026-12-27")
-        with self.assertRaisesRegex(Refused, "there is no question"): verdict.answer(self.root, paper, "all", "yes", "2026-12-27")
+        with self.assertRaisesRegex(Refused, "no sheet"): verdict.answer(self.root, paper, "1 fine", "good", "2026-12-27")
         asked = list(verdict.decide(self.root, paper)["asked"])
         self.assertEqual(asked, ["gaze", "eye_colour", "hand_left", "forearm_left", "hand_right", "forearm_right", "side_plate", "legs", "whole"])
-        for q in asked[:-1]: self.assertEqual(verdict.answer(self.root, paper, q, "yes", "2026-12-27")["state"], "open")
-        self.assertEqual(verdict.answer(self.root, paper, "whole", "yes", "2026-12-27")["state"], "passed")
+        self.assertEqual([n["question"] for n in verdict.sheet(self.root, paper, self.home / "sheet")], asked)
+        for says in ("all fine", "fine", "1 fine 2 fine", " ".join(f"{n} fine" for n in range(1, 9))):
+            with self.assertRaisesRegex(Refused, "a word for every number"): verdict.answer(self.root, paper, says, "good", "2026-12-27")
+        self.assertEqual(verdict.decide(self.root, paper)["person"], {})  # Not one of them was written down.
+        self.assertEqual(verdict.answer(self.root, paper, " ".join(f"{n} fine" for n in range(1, 10)), "good", "2026-12-27")["state"], "passed")
         # It holds for these bytes only.
         (out / about["file"]["name"]).write_bytes((self.root / HERO).read_bytes())
         with self.assertRaisesRegex(Refused, "another picture"): verdict.decide(self.root, paper)

@@ -32,12 +32,15 @@ class Attack(World):
 
 class No(Attack):
     """1: a no stays a no, for these bytes, for ever."""
+    @staticmethod
+    def said(question, kept): return {"question": question, "says": "yes", "said_on": DAY, "picture": kept["picture"], "number": 1, "sheet": "0" * 64, "words": "good"}
+
     def cleaned(self, paper):
         """The same observers' answers, the person all at yes."""
         kept = json.loads((paper.parent / "verdict.json").read_text())
         kept["seen"]["figure"] = figure()
-        kept["person"] = [{"question": q, "says": "yes", "said_on": DAY, "picture": kept["picture"]} for q in verdict.questions({**CARD, "not_drawn": []})]
-        if "cut" in verdict.decide(self.root, paper)["asked"]: kept["person"].insert(-1, {"question": "cut", "says": "yes", "said_on": DAY, "picture": kept["picture"]})
+        kept["person"] = [self.said(q, kept) for q in verdict.questions({**CARD, "not_drawn": []})]
+        if "cut" in verdict.decide(self.root, paper)["asked"]: kept["person"].insert(-1, self.said("cut", kept))
         (paper.parent / "verdict.json").write_text(json.dumps(kept))
 
     def test_a_no_of_the_person_wins_before_any_commit(self):
@@ -219,11 +222,10 @@ class Unclear(Attack):
                 now = verdict.decide(self.root, paper)
                 self.assertIn(part, now["open"])
                 self.assertGreater(len(now["asked"][part]), 15)
-                for q in now["asked"]:
-                    if q not in (part, "whole"): verdict.answer(self.root, paper, q, "yes", DAY)
-                with self.assertRaisesRegex(Refused, "comes last"): verdict.answer(self.root, paper, "whole", "yes", DAY)
-                self.assertEqual(verdict.answer(self.root, paper, part, "yes", DAY)["state"], "open")
-                self.assertEqual(verdict.answer(self.root, paper, "whole", "yes", DAY)["state"], "passed")
+                numbers = {n["question"]: n["number"] for n in verdict.sheet(self.root, paper, self.home / "sheet")}
+                without = " ".join(f"{n} fine" for q, n in numbers.items() if q != part)
+                with self.assertRaisesRegex(Refused, f"missing: {numbers[part]}"): verdict.answer(self.root, paper, without, "good", DAY)
+                self.assertEqual(verdict.answer(self.root, paper, f"{without} {numbers[part]} fine", "good", DAY)["state"], "passed")
 
     def test_a_thing_too(self):
         self.brief("menu", "gate", THING); self.yes("menu", "gate", shows="thing"); self.publish()
@@ -357,10 +359,8 @@ class Small(Attack):
         now = self.look(paper, {**CARD, "legs": "whole"}, {"leg": {"left": [200, 350, 50, 150], "right": [270, 350, 50, 150]}}, leg_left=leg(), leg_right=leg(), figure=figure(sole=[250, 500]))
         self.assertLessEqual({"knee_left", "knee_right", "foot_left", "foot_right"}, set(now["open"]))
         self.no("the person has not answered", references=[path])
-        for q in now["asked"]:
-            if not q.startswith("foot_") and q != "whole": verdict.answer(self.root, paper, q, "yes", DAY)
-        self.no("the person has not answered foot_left, foot_right, whole", references=[path])
-        for q in ("foot_left", "foot_right", "whole"): verdict.answer(self.root, paper, q, "yes", DAY)
+        self.no("the person has not answered .*foot_left.* foot_right", references=[path])
+        self.assertEqual(self.ask(paper)["state"], "passed")
         self.assertEqual(self.run_job(self.job(references=[path]))[1]["references"][0]["path"], path)
 
     def test_a_whole_figure_on_a_card_that_says_thigh(self):
@@ -372,10 +372,8 @@ class Small(Attack):
         paper = (self.root / quiet).parent / "asset.json"
         now = self.look(paper, CARD)
         self.assertIn("cut", now["open"])
-        for q in now["asked"]:
-            if q not in ("cut", "whole"): verdict.answer(self.root, paper, q, "yes", DAY)
-        self.no("the person has not answered cut", references=[quiet])
-        verdict.answer(self.root, paper, "cut", "no", DAY)
+        self.no("the person has not answered .*cut", references=[quiet])
+        self.ask(paper, cut="no")
         self.no("refused for cut", references=[quiet])
 
     def test_a_draft_is_never_repaired(self):

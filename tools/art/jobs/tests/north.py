@@ -23,6 +23,7 @@ HERO = "art-src/units/u01/still/card_a/card_a.png"
 SIZE = 512
 EYES = {"left": {"box": [190, 90, 50, 40], "iris": [215, 110, 14, 14]}, "right": {"box": [270, 90, 50, 40], "iris": [295, 110, 14, 14]}}
 HANDS = {"left": [120, 250, 60, 60], "right": [330, 250, 60, 60]}
+ARMS = {"left": [100, 170, 110, 150], "right": [300, 170, 110, 150]}
 PLATE = {"plate": {"name": "the shoulder plate", "side": "right"}}
 
 
@@ -171,15 +172,16 @@ class World(unittest.TestCase):
         """What the observers saw. Without `seen` nothing is wrong."""
         from artjobs import verdict
         told = {"eyes_left": eye(), "eyes_right": eye(), "hand_left": hand(), "hand_right": hand(), "figure": figure(), **seen}
-        with Image.open(paper.parent / record.read(paper)["file"]["name"]) as img: times = max(1, img.width // SIZE)
-        return verdict.write(self.root, paper, scaled({"eyes": EYES, "hand": HANDS, "thing": {"plate": [330, 180, 60, 60]}, "leg": {}, **(boxes or {})}, times), told, shows)
+        about = record.read(paper)
+        with Image.open(paper.parent / about["file"]["name"]) as img: times = max(1, img.width // SIZE)
+        by_joints = (about.get("mannequin") or {}).get("arms") or {}
+        return verdict.write(self.root, paper, scaled({"eyes": EYES, "hand": HANDS, "arm": {s: b for s, b in ARMS.items() if s not in by_joints}, "thing": {"plate": [330, 180, 60, 60]}, "leg": {}, **(boxes or {})}, times), told, shows)
 
     def ask(self, paper, **no):
         from artjobs import verdict
-        now = verdict.decide(self.root, paper)
-        for q in now["asked"]:
-            if not now["nos"]: now = verdict.answer(self.root, paper, q, no.get(q, "yes"), "2026-12-27")
-        return now
+        """The person looks at the sheet and says one word for every number."""
+        numbers = verdict.sheet(self.root, paper, self.home / "sheet")
+        return verdict.answer(self.root, paper, " ".join(f"{n['number']} {'no' if no.get(n['question']) == 'no' else 'fine'}" for n in numbers), "as I see it", "2026-12-27")
 
     def judge(self, paper, shows=None):
         self.look(paper, shows)
