@@ -9,6 +9,7 @@
         "Game.Boot",
         "Game.Comfort",
         "Game.Config",
+        "Game.Menu",
         "Game.Contracts",
         "Game.Effects",
         "Game.FramePlayer",
