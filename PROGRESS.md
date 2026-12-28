@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T14:13Z | Four more on main, Unity repair, reviews
+Heartbeat: 2026-12-28T14:14Z | R105: the fire of film 7 is measured at a giant of the film
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,9 +24,9 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-160 | PR 211 REFUSED at `efd65395` (fire behind the boss, killing blow without fire): repaired inside T-179, goes to main with it | claude/T-160-painted-effects |
+| T-160 | Second builder (local) after the first stopped at a wrong stand-in: R105 | claude/T-179-film-7-fire |
 | T-109 | PR 224: round 2 APPROVED twice at `2a2add24`; joined by hand as `1c624c4f`, attacker session_018x5PzgutWx38McoKELzBh6 looks at the join | claude/T-109-notices |
-| T-179 | The fire of film 7 as strong as there (R103): local agent addbae99737f86145, worktree `/home/user/Gacha-RPG-T-160` | claude/T-179-film-7-fire |
+| T-179 | Second builder (local) after the first stopped at a wrong stand-in: R105 | claude/T-179-film-7-fire |
 | T-189 | New: the first session has no screens in the app. Builder session_018x5PzdqxYx6STvtN2JJFfv | claude/T-189-first-session |
 | T-190, T-191 | Builders session_018x5PzdBoci13zyvUysCjBd (again and next), session_018x5PzhY58VYnSHZbVD8QJV (strangers) | claude/T-190-by-itself, claude/T-191-strangers |
 | T-192 | Builder session_018x5PzetAHYgkatwURwbAVZ (Auto settings, migration 0047) | claude/T-192-auto-settings |
@@ -37,7 +37,6 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-071 | PR 231 APPROVED at `a389e51d`: in group away-8 | claude/T-071-ranking |
 | T-188 | T-188: PR 243, two repairs asked, builder session_018x5PzhaKKSc7QjJzobFTo1, reviewer session_018x5PzfPPSHyEndKakVb5U7 | claude/T-188-sentences |
 | T-147, T-184, T-185 | T-147 PR 245 builder session_018x5PzeUq5WEWRg5dkJgovd; T-184 PR 240 APPROVED at `abe5affc`: in group away-8; T-185 PR 239 at `46e1abc0`, review session_018x5PzhKPeDUXrH1N846pSf, builder session_018x5Pzg2jzxcfZnLB7kg12g | claude/T-147-reference-heroes, claude/T-184-banner-promises, claude/T-185-power-counts |
-| T-074, T-187 | built since 12:40Z on the branch of T-071; titles "Build T-NNN" | claude/T-074-old-app, claude/T-187-ranking-page |
 | Android build | Phone run 52312079130 waits behind client run 52311207988. A merge pushes it out: then start phone.yml again at once | main |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
