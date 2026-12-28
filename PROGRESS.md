@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T14:14Z | R105: the fire of film 7 is measured at a giant of the film
+Heartbeat: 2026-12-28T14:14Z | T-179 goes on with a second builder
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,9 +24,8 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-160 | Second builder (local) after the first stopped at a wrong stand-in: R105 | claude/T-179-film-7-fire |
 | T-109 | PR 224: round 2 APPROVED twice at `2a2add24`; joined by hand as `1c624c4f`, attacker session_018x5PzgutWx38McoKELzBh6 looks at the join | claude/T-109-notices |
-| T-179 | Second builder (local) after the first stopped at a wrong stand-in: R105 | claude/T-179-film-7-fire |
+| T-160, T-179 | Second builder: local agent a1c4be0348e798a03, worktree `/home/user/Gacha-RPG-T-160`, after the first stopped at a wrong stand-in (R105). PR 211 of T-160 was REFUSED at `efd65395`, its faults are repaired here | claude/T-179-film-7-fire |
 | T-189 | New: the first session has no screens in the app. Builder session_018x5PzdqxYx6STvtN2JJFfv | claude/T-189-first-session |
 | T-190, T-191 | Builders session_018x5PzdBoci13zyvUysCjBd (again and next), session_018x5PzhY58VYnSHZbVD8QJV (strangers) | claude/T-190-by-itself, claude/T-191-strangers |
 | T-192 | Builder session_018x5PzetAHYgkatwURwbAVZ (Auto settings, migration 0047) | claude/T-192-auto-settings |
