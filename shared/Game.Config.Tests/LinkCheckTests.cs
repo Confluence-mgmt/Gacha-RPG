@@ -65,6 +65,11 @@ public class LinkCheckTests
     [InlineData("en_ember_hound_bite", "self", "break_damage_up", "en_ember_hound (en_ember_hound_bite)", "only units and items")]
     [InlineData("en_ember_hound_bite", "enemies", "healing_up", "en_ember_hound (en_ember_hound_bite)", "\"self\", \"ally\", \"allies\" or \"other_allies\"")]
     [InlineData("eq_yoke_hammer_use", "enemies", "healing_up", "eq_yoke_hammer (eq_yoke_hammer_use)", "\"self\", \"ally\", \"allies\" or \"other_allies\"")]
+    [InlineData("u05_skill", "enemies", "heal", "u05 (u05_skill)", "\"self\", \"ally\", \"allies\" or \"other_allies\"")]
+    [InlineData("u01_skill", "hit", "atk_up", "u01 (u01_skill)", "\"self\", \"ally\", \"allies\" or \"other_allies\"")]
+    [InlineData("eq_yoke_hammer_use", "enemies", "atk_up", "eq_yoke_hammer (eq_yoke_hammer_use)", "\"self\", \"ally\", \"allies\" or \"other_allies\"")]
+    [InlineData("en_ember_hound_bite", "hit", "heal", "en_ember_hound (en_ember_hound_bite)", "\"self\", \"ally\", \"allies\" or \"other_allies\"")]
+    [InlineData("en_ember_hound_bite", "enemies", "atk_up", "en_ember_hound (en_ember_hound_bite)", "\"self\", \"ally\", \"allies\" or \"other_allies\"")]
     public void TheWrongSide(string skill, string target, string kind, string who, string allowed)
     {
         var size = kind == "break_damage" ? "\"breakValue\": 100" : "\"amountBp\": 100, \"durationMs\": 5000";
@@ -75,6 +80,8 @@ public class LinkCheckTests
     [InlineData("enemies", "break_damage_taken_up")]
     [InlineData("allies", "break_damage_up")]
     [InlineData("other_allies", "healing_up")]
+    [InlineData("allies", "heal")]
+    [InlineData("self", "atk_up")]
     public void TheRightSide(string target, string kind) =>
         Assert.Empty(Slip("u05_skill", target, $$"""{ "kind": "{{kind}}", "amountBp": 100, "durationMs": 5000 }"""));
 
@@ -107,5 +114,14 @@ public class LinkCheckTests
             }
         }));
         Says(many, "effects", "ef_slip", "It is on u05 (u05_skill), u05 (u05_arts), u05 (u05_true) and 1 more");
+    }
+
+    /// <summary>T-176: the smallest bar of a boss today has 24,000 points. No single effect may take all of it.</summary>
+    [Fact]
+    public void NoEffectBreaksABossAlone()
+    {
+        Assert.Equal(24_000, ConfigLoader.Load(Sample.Shipped).Tables.BossTable.All.Min(boss => boss.BreakBar));
+        Says(Slip("u04_skill", "hit", """{ "kind": "break_damage", "breakValue": 24000 }"""), "effects", "ef_slip", "breakValue 24000", "At most 23999", "u04 (u04_skill)");
+        Assert.Empty(Slip("u04_skill", "hit", """{ "kind": "break_damage", "breakValue": 23999 }"""));
     }
 }
