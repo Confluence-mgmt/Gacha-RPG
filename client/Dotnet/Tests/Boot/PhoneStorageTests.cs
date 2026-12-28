@@ -115,19 +115,26 @@ namespace Game.Client.Tests
                     "read the new one=found:AwQF",
                     "the old one is kept=true",
                     "keys=2",
+                    "a new one that does not open=it cannot be read back",
+                    "the one before is whole=found:AwQF",
+                    "all keys of a phone=null",
+                    "read all=true",
                 }, answers.ToArray());
             }
             finally { Directory.Delete(folder, true); }
         }
 
-        /// <summary>Only its text: there is no Apple compiler here. Deleting stands once, and only behind "replace".</summary>
+        /// <summary>
+        /// Only its text: there is no Apple compiler here. All keys of the phone lie in one item, so it is never deleted, not even to replace it: an app that ends
+        /// between deleting and adding would have lost them (T-119). It is changed in one step, only behind "replace", and added only when there was none.
+        /// </summary>
         [Test]
-        public void TheKeychainPartDeletesOnlyToReplace()
+        public void TheKeychainPartNeverDeletes()
         {
             var ios = File.ReadAllText(Path.Combine(Game, "Net/Plugins/DeviceSecret.mm"));
-            Assert.AreEqual(1, Regex.Matches(ios, "SecItemDelete").Count);
-            StringAssert.DoesNotContain("SecItemUpdate", ios);
-            StringAssert.IsMatch(@"int GameDeviceSecretSave\(.*, int replace\)\n\{\n    @autoreleasepool \{\n        if \(replace\) \{\n[^{}]*SecItemDelete[^{}]*\n        \}\n", ios);
+            StringAssert.DoesNotContain("SecItemDelete", ios);
+            Assert.AreEqual((1, 1), (Regex.Matches(ios, @"SecItemUpdate\(").Count, Regex.Matches(ios, @"SecItemAdd\(").Count));
+            StringAssert.IsMatch(@"int GameDeviceSecretSave\(.*, int replace\)\n\{\n    @autoreleasepool \{\n.*\n        if \(replace\) \{\n.*\n.*SecItemUpdate\(.*\n            if \(changed != errSecItemNotFound\) return \(int\)changed;\n        \}\n", ios);
             StringAssert.IsMatch(@"GameDeviceSecretSave\(secret, secret\.Length, replace \? 1 : 0\)", File.ReadAllText(Path.Combine(Game, "Net/Phone/KeychainSecretStore.cs")));
         }
 

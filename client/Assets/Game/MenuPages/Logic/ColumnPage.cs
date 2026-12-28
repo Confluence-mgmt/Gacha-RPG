@@ -6,8 +6,8 @@ using Game.UiKit;
 namespace Game.MenuPages
 {
     /// <summary>
-    /// One column of wide buttons. Its order is that of the reference. What the server does not have yet, help, moving the account and
-    /// gift codes, has no button, and its room stays free until somebody brings the place.
+    /// One column of wide buttons. Its order is that of the reference. What the server does not have yet, help and gift codes, has no
+    /// button, and its room stays free until somebody brings the place. So does that of a place that this player does not have (MenuPlace.IsThere).
     /// </summary>
     public sealed class ColumnPage : MenuPage
     {
@@ -26,7 +26,7 @@ namespace Game.MenuPages
         {
             for (var i = 0; i < Slots.Length; i++)
             {
-                if (!(MenuPlaces.Find(Slots[i]) is { } place)) continue;
+                if (!(MenuPlaces.Find(Slots[i]) is { } place) || place.IsThere?.Invoke() == false) continue;
                 yield return Make.Part(Row + Slots[i], "second-button", "list", 188, 563 + 190 * i, 704, 166, e =>
                 {
                     (e.Text, e.Role) = (Desk.Words.Text(TextIds.Column + place.Id.ToLowerInvariant()), "title");

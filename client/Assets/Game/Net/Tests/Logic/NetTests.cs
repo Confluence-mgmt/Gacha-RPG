@@ -509,6 +509,104 @@ namespace Game.Net.Tests
         public void WhatTheKeystoreSays(string? answer, SecretState expected) =>
             Assert.AreEqual(expected, NativeAnswers.FromKeystore(answer).State);
 
+        /// <summary>One byte less, one more, one that is another: then these are no keys, and the player is asked. Never half of them.</summary>
+        [Test]
+        public void ABrokenRingIsLost()
+        {
+            var store = new FakeSecretStore { Secret = Secret };
+            var account = Account(store);
+            var next = account.NextForSwitch(Guid.NewGuid(), Guid.NewGuid(), PlayerAgeBand.OldTeen, 7, "Luna")!;
+            Assert.IsTrue(account.Arrive(Guid.NewGuid(), 5));
+            var whole = store.Secret!;
+            Assert.AreEqual(next.Secret, Account(store).Open().Secret);
+            for (var length = 0; length < whole.Length; length++)
+                if (length != 32) Assert.AreEqual(SecretState.Lost, Account(new FakeSecretStore { Secret = whole.Take(length).ToArray() }).Open().State, "length " + length);
+            Assert.AreEqual(SecretState.Lost, Account(new FakeSecretStore { Secret = whole.Append((byte)0).ToArray() }).Open().State);
+            Assert.AreEqual(SecretState.Lost, Account(new FakeSecretStore { Secret = whole.Select((b, i) => i == 0 ? (byte)(b + 1) : b).ToArray() }).Open().State);
+        }
+
+        /// <summary>The phone wrote the switch, but could not read it back at that moment. Whatever is written after that does not go over it with an older picture.</summary>
+        [Test]
+        public void AWriteThatLooksFailedLosesNoKey()
+        {
+            var store = new ShyStore { Secret = Secret };
+            var account = Account(store);
+            var next = account.NextForSwitch(Guid.NewGuid(), Guid.NewGuid(), null, 7, "Luna")!;
+            store.Shy = 1;
+            Assert.IsFalse(account.Arrive(Guid.NewGuid(), 5));
+            account.DropNext();
+            account.Remember(Guid.NewGuid());
+            var after = Account(store);
+            Assert.AreEqual(next.Secret, after.Open().Secret);
+            Assert.AreEqual(7, after.Aside.Single().Tag);
+        }
+
+        private sealed class ShyStore : ISecretStore
+        {
+            public byte[]? Secret { get; set; }
+
+            /// <summary>So many reads after the next write say "later".</summary>
+            public int Shy { get; set; }
+
+            private bool _wrote;
+
+            public SecretRead Read() => _wrote && Shy-- > 0 ? new SecretRead(SecretState.Later) : SecretRead.Found(Secret!);
+
+            public string? Save(byte[] secret, bool replace)
+            {
+                (Secret, _wrote) = (secret, Shy > 0);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Two requests of the first player wait. While the first is on its way another player is signed in: the second one does not go out for that one (T-082).
+        /// </summary>
+        [Test]
+        public async Task WhatWaitsStopsWhenAnotherPlayerCame([Values(false, true)] bool byASwitch)
+        {
+            var phone = await LoggedIn();
+            for (var i = 0; i < 2; i++) await LoseTheAnswer(phone, new OpenDailyRequest { RequestId = Guid.NewGuid() });
+            _server.Offline = false;
+            var gate = new System.Collections.Generic.Queue<TaskCompletionSource<bool>>();
+            _server.Slow = () =>
+            {
+                gate.Enqueue(new TaskCompletionSource<bool>());
+                return gate.Last().Task;
+            };
+            var before = _server.Calls.Count(c => c == "Open");
+            var resend = phone.ResendWaitingAsync();
+            Assert.AreEqual(1, gate.Count);
+            _server.Slow = null;
+            if (byASwitch) phone.Leave();
+            var other = Secret.Select(b => (byte)(b + 1)).ToArray();
+            await phone.LoginAsync(other);
+            gate.Dequeue().SetResult(true);
+            var fault = await Fault(() => resend);
+            Assert.AreEqual(GameConnection.SignedOutCode, ServerFaults.CodeOf(fault), "the caller belongs to the first player too");
+            Assert.AreEqual(before + 1, _server.Calls.Count(c => c == "Open"), "the second one never went out");
+        }
+
+        /// <summary>A login for the player who left is on its way. It signs in nobody, and nobody says that an account is gone.</summary>
+        [Test]
+        public async Task ALoginOfThePlayerWhoLeftCountsForNobody()
+        {
+            var phone = await LoggedIn();
+            var replaced = 0;
+            phone.Replaced += () => replaced++;
+            _server.EndSession();
+            var gate = new TaskCompletionSource<bool>();
+            var hold = false;
+            _server.Slow = () => hold && _server.Calls.Last() == "Login" ? gate.Task : Task.CompletedTask;
+            hold = true;
+            var late = phone.Service<IPlayerService>().GetState().ResponseAsync;
+            phone.Leave();
+            hold = false;
+            gate.SetResult(true);
+            Assert.AreEqual(GameConnection.SignedOutCode, ServerFaults.CodeOf(await Fault(() => late)));
+            Assert.AreEqual((0, Guid.Empty), (replaced, phone.Player));
+        }
+
         private DeviceAccount Account(ISecretStore store) => new DeviceAccount(store, Path.Combine(_folder, "account.txt"), _ => { });
 
         private GameConnection Phone(string version = "1.0") =>

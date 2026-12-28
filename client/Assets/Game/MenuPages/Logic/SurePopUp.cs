@@ -16,19 +16,21 @@ namespace Game.MenuPages
 
         private readonly string _title, _text, _yes;
         private readonly Action _go;
+        private readonly float _more;
         private float _since;
 
-        public SurePopUp(string title, string text, string yes, Action go) => (_title, _text, _yes, _go) = (title, text, yes, go);
+        /// <param name="more">So much higher than usual, for a longer text.</param>
+        public SurePopUp(string title, string text, string yes, Action go, float more = 0) => (_title, _text, _yes, _go, _more) = (title, text, yes, go, more);
 
         public override IEnumerable<Element> Parts()
         {
-            yield return Make.Part("Box", "pop-up", "middle", 60, 740, 960, 780, e => (e.Text, e.Text2) = (_title, _text));
-            yield return Make.Part("Sure", "danger-button", "middle", 110, 1350, 410, 130, e =>
+            yield return Make.Part("Box", "pop-up", "middle", 60, 740 - _more / 2, 960, 780 + _more, e => (e.Text, e.Text2) = (_title, _text));
+            yield return Make.Part("Sure", "danger-button", "middle", 110, 1350 + _more / 2, 410, 130, e =>
             {
                 e.Text = _yes;
                 if (_since < Rest) e.State = State.Disabled;
             });
-            yield return Make.Part("Close", "second-button", "middle", 560, 1350, 410, 130, e => e.Text = Desk.Words.Text(TextIds.No));
+            yield return Make.Part("Close", "second-button", "middle", 560, 1350 + _more / 2, 410, 130, e => e.Text = Desk.Words.Text(TextIds.No));
         }
 
         public override void Tick(float milliseconds)
