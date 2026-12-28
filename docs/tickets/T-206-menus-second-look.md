@@ -8,7 +8,7 @@
 
 **Borrows:** The shared header, the kit and the preview
 
-**Owns:** `client/Assets/Game/Menu/`, `client/Assets/Game/MenuPages/`, `client/Assets/Game/UiKit/`, `client/Assets/Game/AutoSettings/`, `scripts/check.d/50-client.sh`
+**Owns:** `client/Assets/Game/Menu/`, `client/Assets/Game/MenuPages/`, `client/Assets/Game/UiKit/`, `client/Assets/Game/AutoSettings/`, `client/Assets/Game/ArenaScreens/`, `scripts/check.d/50-client.sh`, `scripts/check.d/times.txt`, `scripts/tests/test_check_parts.py`
 
 **Stays out of:** the server, painted art, the Unity picture list
 
@@ -24,7 +24,10 @@
 7. `LargeTextTests` and `ShapeTests` run in a part of the check that has room, with nothing left out → `test_check_parts.py`
 8. Noticed: two lines both keeping the strip they share (`Larger.OneUnderTheOther`), `WordRoom` ignoring the text size
 9. Two fresh blind judges on Options, Help, Licences (list and one text), Auto settings and the ranking: at least 12 of 14, or only painted art missing (R106)
+10. The ranking read anew far down (14 pages and more) leaves nobody out when a player moves meanwhile: today 9 of 100 lists miss somebody → `RankingListTests.NobodyIsLostFarDown`
+11. The seven breaks the review of T-200 found unnoticed have a test (digits while scrolling first)
+12. A test holds the 15 minutes of each part and the read-only rights of the check to their exact values; `client-3` (551 s once) has room, and `times.txt` holds measured seconds of three runs with the new cut → `test_check_parts.py`
 
-**Must-hold:** 1, 2, 9
+**Must-hold:** 1, 2, 9, 10
 
 **Notes:** On 28 December fresh judges gave the largest text 11 and 9, the licences 10 and 7, and blamed layout.
