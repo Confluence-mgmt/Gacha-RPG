@@ -111,6 +111,7 @@ class Hero:
     def draw(self, p):
         """dip: the body sinks over the boots. feet: where each boot goes. All about the place where he stands; x, up: the way of all of him, laid on by the frame."""
         if not p: return self.still.copy()
+        if p.get("lies"): return self.lying(p)
         o, dip, lean = clear(), p.get("dip", 0), p.get("lean", 0)
         for boot, (dx, dy) in zip(self.feet, p.get("feet", ((0, 0), (0, 0)))): put(o, boot, dx, -dy)
         self.weapon(o, p, lean, dip, False)
@@ -120,6 +121,27 @@ class Hero:
         if o[ground:].any():
             last = o[ground - 1]; line = (o[ground:, :, 3] > 0).any(0) & (last[:, 3] > 0); last[line] = (34, 28, 34, 255); o[ground:] = 0
         return o
+
+
+    # ---- on his back: all of him a quarter turned, so every pixel is his own. Who is too broad for that sinks to his knees.
+    on_his_back = True
+
+    def lying(self, p):
+        """His weapon falls beside him, flat on the ground."""
+        o, all_of_him = clear(), clear()
+        for boot in self.feet: put(all_of_him, boot)
+        put(all_of_him, self.body); ys, xs = np.nonzero(all_of_him[..., 3]); y0, x0 = ys.min(), xs.min(); down = np.rot90(all_of_him[y0:ys.max() + 1, x0:xs.max() + 1], -1)
+        top, left = FOOT[1] - down.shape[0], FOOT[0] - down.shape[1] // 2
+        self.lain = lambda x, y: (left + down.shape[1] - 1 - (y - y0), top + x - x0)      # where a pixel of him is now
+        self.beside(o, p["lies"])
+        o[top:top + down.shape[0], left:left + down.shape[1]] = np.where(down[..., 3:] > 0, down, o[top:top + down.shape[0], left:left + down.shape[1]])
+        self.over(o); return o
+
+    def flat_on_the_ground(self, o, what, degrees, aside):
+        a = turned(what, degrees, (FOOT[0], FOOT[1] - 60)); ys, xs = np.nonzero(a[..., 3]); put(o, a, FOOT[0] + aside - (xs.min() + xs.max()) // 2, FOOT[1] - 1 - ys.max())
+
+    def beside(self, o, share): pass
+    def over(self, o): pass
 
 
 class Shaft(Hero):
@@ -147,13 +169,7 @@ class Shaft(Hero):
 
     def weapon(self, on, p, dx, dy, front):
         turn, up = p.get("turn", 0), p.get("raise", 0); hand = self.at(*self.hand)
-        if p.get("dropped") is not None:
-            if front: return
-            o = self.long.copy()
-            if self.lamp is not None: put(o, self.lamp)
-            o = turned(o, self.flat * p["dropped"], hand); low = np.nonzero(o[..., 3].any(1))[0].max()
-            put(on, o, round(self.lies * p["dropped"]), FOOT[1] - 1 - low); return
-        back = self.behind and abs(turn) > 6
+        back = self.behind and 6 < abs(turn) < 60     # behind his head on the way, before his chest in the blow
         if front == back: return self.fists_on(on, dx, dy) if front else None
         o = turned(self.long, turn, hand)
         if self.lamp is not None: put(o, *self.lamps(turn, hand))
@@ -162,6 +178,11 @@ class Shaft(Hero):
         put(on, o, dx + sx, (dy if turn or up else 0) + sy); self.fists_on(on, dx, dy) if front else None
 
     lies, flat = 0, 90          # how it lies: so far aside, and turned so far that both its ends are on the ground
+
+    def beside(self, o, share):
+        a = self.long.copy()
+        if self.lamp is not None: put(a, self.lamp)
+        self.flat_on_the_ground(o, a, self.flat * share, self.lies)
 
     def fists_on(self, on, dx, dy): put(on, self.fists, dx, dy)
 
@@ -216,6 +237,8 @@ class Veska(Hero):
     element, sink = "dark", 11
     boots = (((103, 221, 115, 233),), ((139, 221, 154, 233),))
     head, waist, hem, hold = (104, 125, 170, 163), 192, 218, (132, 192)
+    def beside(self, o, share): self.flat_on_the_ground(o, self.sword, 170 + 10 * share, -40)
+
     keep = ((115, 139, 132, 162), (122, 194, 127, 199), (136, 185, 143, 192))
 
     def cut(self):
@@ -239,22 +262,25 @@ class Veska(Hero):
 
 
 class Rusk(Hero):
+    on_his_back = False
     element, sink = "earth", 15
     boots = (((87, 214, 115, 233),), ((141, 214, 169, 233),))
     head, waist, hem = (90, 92, 161, 146), 186, 212
     keep = ((107, 121, 133, 146), (41, 155, 66, 181), (162, 125, 187, 150))
 
-    def cut(self): self.fist = self.take((40, 154, 80, 189))
+    def cut(self): self.fist = self.take((40, 154, 80, 189)); self.arm = self.copy((80, 168, 97, 189))
 
     def weapon(self, on, p, dx, dy, front):
         """The fist with its bracer goes back over the upper arm, and out again."""
         if not front: return
         out = p.get("fist", 0)
         if out: ys, xs = self.box(80, 166, 80 + out, 190); on[ys.start + dy:ys.stop + dy, xs.start + dx:xs.stop + dx] = 0
+        if out < 0: put(on, self.arm, dx + out, dy)      # the whole arm goes out from under the shoulder plate, what is left of it lies below
         put(on, self.fist, dx + out, dy)
 
 
 class Dorrin(Hero):
+    on_his_back = False
     element, sink = "earth", 16
     boots = (((139, 273, 164, 298), (124, 280, 164, 298)), ((184, 273, 220, 298), (206, 267, 220, 273)))
     head, waist, hem = None, 236, 270      # the braids of his beard lie on his chest: his head does not nod alone
@@ -262,10 +288,14 @@ class Dorrin(Hero):
 
     def cut(self):
         self.shield = self.take((70, 166, 139, 299)); x, y = np.meshgrid(np.arange(70, 139), np.arange(166, 299)); s = self.box(70, 166, 139, 299)
-        toe = (y > 271 + (139 - x) * 26 / 33 + 1) & (x > 107); self.body[s][toe] = self.shield[s][toe]; self.shield[s][toe] = 0
+        toe = (y > 271 + (139 - x) * 26 / 33 + 1) & (x > 107); self.body[s][toe] = self.shield[s][toe]; self.shield[s][toe] = 0; self.under_the_shield()
 
     def weapon(self, on, p, dx, dy, front):
         if front: sx, sy = p.get("shield", (0, 0)); put(on, self.shield, dx + sx, sy)
+
+    def under_the_shield(self):
+        """When he lifts it: his trousers behind it, dark as beside it."""
+        s = self.box(128, 252, 139, 276); y, x = np.mgrid[252:276, 128:139]; self.body[s] = np.where(((x - 126) * 2 > (y - 262))[..., None], np.where((x < 130)[..., None], (30, 26, 30, 255), (38, 34, 38, 255)), self.body[s])
 
 
 class Pell(Hero):
@@ -285,19 +315,25 @@ class Pell(Hero):
         if not front: return
         bx, by = p.get("ball", (0, 0)); a, b = np.array(self.at(*self.hand)) + (dx, dy), np.array(self.at(*self.middle)) + (bx, by)
         if (bx, by) == (0, 0) and max(abs(dx), abs(dy)) < 3: put(on, self.ball); put(on, self.chain); return
-        self.links(on, a, b + (a - b) * 16 / np.hypot(*(a - b))); put(on, self.ball, bx, by)
+        self.links(on, a, b + (a - b) * 15 / np.hypot(*(a - b))); put(on, self.ball, bx, by)
+
+    def beside(self, o, share):
+        self.flat_on_the_ground(o, self.ball, 0, -96)
+
+    def over(self, o):
+        ys, xs = np.nonzero(self.ball[..., 3]); self.links(o, np.array(self.lain(*self.at(*self.hand))), np.array((FOOT[0] - 80, FOOT[1] - 30)))
 
     def links(self, on, a, b):
         """The same links as in the still: a ring seen from the front, one seen from its side, and so on."""
-        far = float(np.hypot(*(b - a))); n = max(1, round(far / 4.5)); ink, dark, light = (30, 27, 30, 255), (74, 74, 78, 255), (128, 128, 132, 255)
+        far = float(np.hypot(*(b - a))); n = max(1, round(far / 5)); ink, dark, light = (30, 27, 30, 255), (74, 74, 78, 255), (128, 128, 132, 255)
         flat = abs(b - a)[0] >= abs(b - a)[1]
         for i in range(n + 1):
             x, y = np.round(a + (b - a) * i / n).astype(int); sag = 0 if far > 44 else round(3 * math.sin(math.pi * i / n)); y += sag
-            wide, high = ((3, 2) if flat else (2, 3)) if i % 2 == 0 else ((2, 1) if flat else (1, 2))
+            wide, high = ((4, 3) if flat else (3, 4)) if i % 2 == 0 else ((3, 1) if flat else (1, 3))
             for v in range(-high, high + 1):
                 for u in range(-wide, wide + 1):
                     if abs(u) == wide and abs(v) == high: continue
-                    rim = abs(u) == wide or abs(v) == high; hole = i % 2 == 0 and u == 0 and v == 0
+                    rim = abs(u) == wide or abs(v) == high; hole = i % 2 == 0 and abs(u) < (2 if flat else 1) and abs(v) < (1 if flat else 2)
                     on[y + v, x + u] = ink if rim or hole else light if v < 0 or u < 0 else dark
 
 
@@ -305,20 +341,21 @@ class Garrick(Hero):
     element, sink, bow = "water", 10, 1      # more, and his chin is behind the shaft
     boots = (((92, 220, 115, 235),), ((145, 220, 163, 235),))
     head, waist, hem = (99, 117, 155, 166), 200, 217
+    def beside(self, o, share): self.flat_on_the_ground(o, self.glaive, -26 * share, -20)
+
     keep = ((110, 144, 133, 162), (99, 180, 108, 188), (162, 150, 170, 158))
 
     def cut(self):
         """The glaive lies on a line that falls one row in two columns, so it slides along itself, through both fists, in whole pixels."""
         fists = self.skin((93, 176, 112, 192), (158, 147, 174, 161)); y, x = np.mgrid[0:HIGH, 0:WIDE]; x, y = x - self.by[0], y - self.by[1]
-        band = (abs(y - (236.5 - .5 * x)) < np.where((x > 109) & (x < 159), 6.6, 7.6)) & (x >= 80) & (fists[..., 3] == 0) & ((x < 97) | (x > 170) | (x > 109) & (x < 162)); head = (x < 83) & (y > 190)
-        self.glaive = np.where((band | head)[..., None], self.body, 0).astype("u1"); self.body[band | head] = 0
-        for i in range(96, 182):                       # what the fists hide of the shaft: the same as further along it
-            if 111 <= i <= 157: continue
-            other = 190 + i % 2; down = (other - i) // 2
-            for row in range(-7, 8):
-                j = round(236.5 - .5 * other) + row; self.glaive[self.at(i, j + down)[::-1]] = self.still[self.at(other, j)[::-1]] if abs(j - (236.5 - .5 * other)) < 6.6 else 0
+        line = 237 - .5 * x; head = (x < 84) & (y > 190)
+        band = (abs(y - line) < np.where((x > 109) & (x < 159), 5.6, 7.6)) & (x >= 84) & (fists[..., 3] == 0) & ((x < 97) | (x > 170) | (x > 109) & (x < 162))
+        self.glaive = np.where((head | (band & (x > 184)))[..., None], self.body, 0).astype("u1"); self.body[band | head] = 0
+        for i in range(84, 185):                       # the shaft as it is where nothing touches it, nine rows, all along the line: so no splinter of him comes along
+            other = 190 + i % 2; down = (other - i) // 2; middle = 142 if other == 190 else 142
+            for j in range(middle - 4, middle + 5): self.glaive[self.at(i, j + down)[::-1]] = self.still[self.at(other, j)[::-1]]
         for i in range(108, 164):                      # what the shaft hides of him: his clothes from above and from below, up to the middle
-            column, at = self.body[:, self.at(i, 0)[0]], [self.at(0, j)[1] for j in range(round(236.5 - .5 * i) - 8, round(236.5 - .5 * i) + 9)]
+            column, at = self.body[:, self.at(i, 0)[0]], [self.at(0, j)[1] for j in range(round(237 - .5 * i) - 7, round(237 - .5 * i) + 9)]
             full = [r for r in at if column[r, 3]]; hole = [r for r in at if not column[r, 3]]
             if not full or not hole or min(full) > min(hole) or max(full) < max(hole): continue
             for r in hole: column[r] = column[min(full, key=lambda f: abs(f - r))]
@@ -348,7 +385,6 @@ def moves(h):
     leap = [(2, {**back, "lean": 2, "dip": 2}, 0, 0), (4, {**back, **deep}, 0, 0), (1, {**up, "lean": 1, "feet": OFF}, -4, 16), (2, {**up, "lean": 2, "feet": OFF}, -8, 28), (7, {**up, "lean": 3, "feet": OFF}, -12, 34),
             (1, {**mid, "lean": -2, "feet": OFF}, -far + 4, 18), (1, {**hit, "lean": -6, "dip": 6, "feet": WIDE_STEP}, -far, 0), (6, {**hit, "lean": -6, "dip": 6, "feet": WIDE_STEP}, -far, 0),
             (3, {**hit, "lean": -4, "dip": 4, "feet": STEP}, -far, 0), (2, {"dip": 3, "lean": -1, "feet": STEP}, -far, 0), (1, {"feet": OFF, "still": 1}, -far // 2, 7), (2, {"dip": 3, "lean": 1}, 0, 0), (1, {"dip": 1}, 0, 0), (3, {}, 0, 0)]
-    fall = w.get("fall", lambda share: {})
     return dict(
         idle=[(14, {}, 0, 0), (4, {"dip": 1}, 0, 0), (18, {"dip": 1, "head": (0, 1)}, 0, 0), (4, {"dip": 1}, 0, 0), (8, {}, 0, 0)],
         move=[(4, {"lean": -2, "dip": 1, "feet": ((-4, 0), (3, 0))}, 0, 0), (4, {"lean": -2, "feet": ONE}, 0, 1), (4, {"lean": -2, "dip": 1, "feet": ((3, 0), (-4, 0))}, 0, 0), (4, {"lean": -2, "feet": OTHER}, 0, 1)],
@@ -362,18 +398,20 @@ def moves(h):
         guard=[(1, {**back, "lean": 2, "dip": 2}, 0, 0), (7, {**back, "lean": 3, "dip": 4}, 0, 0)],
         victory=[(3, {"dip": 3}, 0, 0), (2, {**high, "feet": OFF}, 0, 9), (4, {**high, "feet": OFF}, 0, 14), (2, {**high, "feet": OFF}, 0, 7), (1, {**high, "dip": 4}, 0, 0),
                  (2, {**high, "dip": 2}, 0, 0), (4, {**high}, 0, 0), (6, {**high, "dip": 1}, 0, 0)],
-        ko=[(1, {"lean": 5, "dip": 1, "feet": OFF}, 5, 5), (1, {"lean": 5, "feet": OFF}, 9, 7), (2, {"lean": 4, "dip": 6, **fall(.0)}, 12, 0), (2, {"lean": 2, "dip": round(h.sink * .7), **fall(.45)}, 12, 0),
-            (2, {"dip": h.sink, "head": (0, 2), **fall(.85)}, 12, 0), (2, {"dip": h.sink - 1, "head": (0, 1), **fall(.8)}, 12, 0), (6, {"dip": h.sink, "head": (0, 2), **fall(1)}, 12, 0)],
+        ko=[(1, {"lean": 5, "dip": 1, "feet": OFF}, 5, 5), (1, {"lean": 6, "feet": OFF}, 9, 12), (1, {"lies": .6}, 12, 22), (2, {"lies": .8}, 15, 9), (2, {"lies": 1}, 18, 0), (1, {"lies": 1}, 18, 4), (8, {"lies": 1}, 18, 0)] if h.on_his_back else
+           [(1, {"lean": 5, "dip": 1, "feet": OFF}, 5, 5), (1, {"lean": 5, "feet": OFF}, 9, 7), (2, {"lean": 4, "dip": 6}, 12, 0), (2, {"lean": 2, "dip": round(h.sink * .7)}, 12, 0), (2, {"dip": h.sink, "head": (0, 2)}, 12, 0),
+            (2, {"dip": h.sink - 1, "head": (0, 1)}, 12, 0), (6, {"dip": h.sink, "head": (0, 2)}, 12, 0)],
         dazed=[(12, {"lean": 3, "dip": 4, "head": (0, 1)}, 0, 0), (12, {"lean": 3, "dip": 5, "head": (0, 2)}, 0, 0)])
 
 
-staff = lambda back, hit, up=14: dict(back=dict(turn=-back), up=dict(turn=-back // 2, **{"raise": up}), mid=dict(turn=hit // 3), hit=dict(turn=hit), high={"raise": up, "turn": 0}, fall=lambda share: dict(dropped=share))
-WEAPONS = dict(u02=staff(14, 42), u05=staff(14, 36), u14=staff(12, 36), u15=staff(10, 44),
-               u03=dict(back=dict(turn=-6), up=dict(turn=8), mid=dict(turn=112), hit=dict(turn=180), high=dict(turn=14)),
-               u04=dict(step=10, back=dict(fist=20), up=dict(fist=10), mid=dict(fist=10), hit={}, high={}),
-               u07=dict(step=8, back=dict(shield=(14, 0)), up=dict(shield=(8, 0)), mid=dict(shield=(6, 0)), hit={}, high={}),
+staff = lambda back, hit, up=18: dict(back=dict(turn=-back), up=dict(turn=-back // 2, **{"raise": up}), mid=dict(turn=hit // 3), hit=dict(turn=hit), high={"raise": up, "turn": 0})
+thrust = lambda back, hit, out: {**staff(back, hit), "mid": dict(turn=20), "hit": dict(turn=hit, **{"raise": out})}
+WEAPONS = dict(u02=staff(14, 42), u05=thrust(14, 88, 26), u14=thrust(12, 88, 34), u15=staff(10, 44),
+               u03=dict(back=dict(turn=-6), up=dict(turn=8), mid=dict(turn=180), hit=dict(turn=180), high=dict(turn=14)),
+               u04=dict(step=10, back=dict(fist=20), up=dict(fist=10), mid=dict(fist=4), hit=dict(fist=-9), high=dict(fist=-6)),
+               u07=dict(step=8, back=dict(shield=(12, -12)), up=dict(shield=(6, -12)), mid=dict(shield=(0, -10)), hit={}, high=dict(shield=(4, -12))),
                u08=dict(back=dict(ball=(10, -56)), up=dict(ball=(-6, -70)), mid=dict(ball=(-22, -48)), hit=dict(ball=(-42, -4)), high=dict(ball=(4, -72))),
-               u10=dict(back=dict(slide=12), up=dict(slide=8), mid=dict(slide=4), hit=dict(slide=-3), high=dict(slide=10), fall=lambda share: dict(slide=round(10 * share))))
+               u10=dict(back=dict(slide=12), up=dict(slide=8), mid=dict(slide=4), hit=dict(slide=-3), high=dict(slide=10)))
 LOOPS, HITS = dict(idle=1, move=1, victory=13, dazed=1), dict(basic_1=5, basic_2=5, basic_3=5, skill=9, arts=14, true_arts=18, super_arts=18)
 STANDINS = ROOT / "client/Assets/Art/Effects/Resources/StandInEffects"
 
@@ -395,9 +433,15 @@ def check(h, all_of_it):
         want = {"basic": 12, "skill": 20, "arts": 30, "true": 36, "super": 36, "hit": 6, "ko": 16, "idle": 48, "move": 16, "victory": 24}.get(name if name == "arts" else name.split("_")[0])
         if want and len(rows) != want: raise SystemExit(f"{h.unit} {name}: {len(rows)} pictures, not {want}")
         for i, (a, x, up) in enumerate(rows):
-            if not find(a, *marks[0]): raise SystemExit(f"{h.unit} {name} {i + 1}: the face is another one")
+            lies = name == "ko" and h.on_his_back and i > 1
+            if not (find_lying(a, h, *marks[0]) if lies else find(a, *marks[0])): raise SystemExit(f"{h.unit} {name} {i + 1}: the face is another one")
             before = rows[i - 1] if i else None
             if before and before[2] == up == 0 and before[1] != x: raise SystemExit(f"{h.unit} {name} {i + 1}: he slides from {before[1]} to {x}")
+
+
+def find_lying(a, h, face, box):
+    x, y = h.lain(box[1].start, box[0].stop - 1); f = np.rot90(face, -1); solid = f[..., 3] > 0
+    return (a[y:y + f.shape[0], x:x + f.shape[1]][solid] == f[solid]).all()
 
 
 def find(a, face, box):

@@ -30,7 +30,7 @@ namespace Game.Home.Tests
             menu.Pass(HomePage.FigureStays - 1000 - 100);
             Assert.AreEqual("figure", menu.Part("Figure").Art);
             menu.Pass(200);
-            Assert.AreEqual("fighter", menu.Part("Figure").Art);
+            Assert.AreEqual(Things.Figure("u02"), menu.Part("Figure").Art);
             Assert.AreEqual("figure", menu.Part("Figure/Before").Art);
             Assert.That(menu.Place("Figure").MiddleX, Is.GreaterThan(middle));
             Assert.That(menu.Place("Figure/Before").MiddleX, Is.LessThan(middle));

@@ -649,7 +649,7 @@ namespace Game.ArenaScreens.Tests
             {
                 Ranking.Now[0].Portrait = "u" + hero.ToString("00");
                 Again();
-                Assert.IsTrue(File.Exists(Path.Combine(PaperMenu.Repo, "client/Assets/Art/UiKit/Resources/Looks/Plain/Pictures", Menu.Part("First/0/Face").Art + ".png")), Ranking.Now[0].Portrait);
+                Assert.IsTrue(File.Exists(Path.Combine(PaperMenu.Repo, "client/Assets/Game/Units/Resources/Looks/Plain/Pictures", Menu.Part("First/0/Face").Art + ".png")), Ranking.Now[0].Portrait);
             }
 
             Ranking.Fill(30, 0);
