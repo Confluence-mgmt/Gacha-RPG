@@ -67,6 +67,11 @@ public sealed class AccountChoiceTests(LinkServer world) : IClassFixture<LinkSer
         Assert.NotEqual(left.Tag, right.Tag);
         Assert.Equal((null, null), (left.DeletedAtMs, right.DeletedAtMs));
 
+        // What is owed after a refund stands on the card of whose it is.
+        await CrystalsOwedTests.RefundAsync(other.Client, Guid.NewGuid(), 345);
+        var owes = await mine.Choices().Look(await mine.LookRequestAsync(subject));
+        Assert.Equal((0L, 0L, 5L, 0L), (owes.Other!.CrystalsPaid, owes.Other.CrystalsFree, owes.Other.CrystalsOwed, owes.Mine!.CrystalsOwed));
+
         // A repeat shows how it is now, under the same choice.
         await ExecuteAsync(Database, "UPDATE players SET rank = 18 WHERE id = @me", ("me", other.Id));
         var again = await mine.Choices().Look(request);

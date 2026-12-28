@@ -23,6 +23,12 @@ namespace Game.Contracts
         [Key(1)] public long CrystalsFree { get; set; }
 
         [Key(2)] public ItemCount[] Items { get; set; } = Array.Empty<ItemCount>();
+
+        /// <summary>
+        /// Crystals that were spent before their purchase was refunded. While it is above zero there are no crystals, and every new
+        /// one, earned or bought, pays this first. Nothing else makes a debt. Always there, like the crystals.
+        /// </summary>
+        [Key(3)] public long CrystalsOwed { get; set; }
     }
 
     [MessagePackObject]

@@ -56,7 +56,8 @@ there one row is of several players: the one in `drop_fights`, for which the oth
 | A room starts | The player is the host. `logins` of the guests `FOR KEY SHARE`, `energy`, `energy_payments`, `event_fights`, `room_fights`, `room_fighters`, `guild_wins`. This is the one place that holds rows of others: a guest's account cannot be deleted before the start is through (`AccountEraser` takes the logins first). It waits for no lock on a row of `players`, so nobody waits in a circle. A login of a guest waits for the commit |
 | Linking, signing in on a new phone, signing out | `logins`, `privacy_players`, `account_links`, `link_news`. All of the own player, but one: the unique index of `account_links` lets two accounts that link one login wait for each other. Whoever links writes only that one row, also when it is one of another account that has run out (`kept_until`), and waits for nothing after it. So nobody waits in a circle. The job for them skips rows that are held |
 | Going on with another account | The own account and the other one, both locked. `account_choices` of the own one, then the other one's as when signing in. `ChoicesJob` skips rows that are held. An account that goes locks all rows that name it first, in the order of `login_id` |
-| A purchase is booked | The player whose it is, and the one who brings it, both locked. `purchase_payments` first: of two who bring the same one, the second waits there for the first and then finds it. Then `purchase_starts`, `privacy_purchases`, `wallet`, `purchase_closings`. `ClosingJob` skips rows that are held |
+| Crystals come or are taken back | Wherever `wallet` stands in this table, `crystals_owed` and `crystals_taken_back` come right with it. All of the own player |
+| A purchase is booked | The player whose it is, and the one who brings it, both locked. `purchase_payments` first: of two who bring the same one, the second waits there for the first and then finds it. Then `purchase_starts`, `privacy_purchases`, `wallet`, `crystals_owed` if there is a debt, `purchase_closings`. `ClosingJob` skips rows that are held |
 | A room ends | Nobody's change, for everybody in it: `logins` `FOR KEY SHARE`, `room_fights`, `room_fighters`, `weekly_raid_weeks` in the order of the players. No row of `players`, as at the start |
 
 A lock is waited for 5 seconds at most, a statement runs 10 at most. Then the app gets `try_again`.
@@ -188,7 +189,12 @@ public sealed class SummonService(ChangeHandler changes, PlayerWallet wallet) : 
 - An item is the id of a currency in `shop.json` or a material in `growth.json`. Any other name is a fault of ours: the call fails and nothing changes. `WalletItems` has crystals and gold.
 - Counts are whole numbers. Zero does nothing, below zero is a fault. An empty list of costs is a fault too: something free costs zero.
 - A sum that does not fit is an error and undoes the change: the server is built with `CheckForOverflowUnderflow`. Code that wants to wrap (a hash, a random number) says `unchecked`.
-- The reason is a fixed name, best the name of the call.
+- The reason is a fixed name, best the name of the call. `Wallet.` at its beginning belongs to the wallet itself and is refused.
+
+**Crystals owed.** When money goes back, its crystals go too: bought ones, then free ones, and what is already spent is owed. The debt is a row in `crystals_owed` with a history that only grows, because the wallet never goes below zero. While something is owed the wallet has no crystals, and each new one, from whatever feature, pays first. A feature does nothing for that: `Balances.CrystalsOwed` in the answer says what is left. In the ledger the gain stands whole, and behind it a line `Wallet.DebtPaid`.
+
+- `TakeBackCrystalsAsync` takes, once for each id. `UndoTakeBackAsync` is for a refund that was taken back. Only `Purchases/` and `Refunds/` may call them, a test sees to that.
+- An undo plays the whole history of the player's crystals again without that refund (`Wallet/Crystals.cs`). Adding up is not enough: whoever spent something in between would have spent other crystals. If the history does not give the balance of now, nothing is undone and the call fails: somebody changed it by hand.
 
 How it stays right, and where that comes from:
 
@@ -197,7 +203,7 @@ How it stays right, and where that comes from:
 | Balance beside the ledger, changed in one transaction, each ledger row with the balance after it | One SQL statement writes both | pgledger, `pgledger.sql` (github.com/pgr0ss/pgledger). Ours is simpler: one side only, because nothing moves between players |
 | No crystal is spent twice | The player's lock, see above. `CHECK (amount >= 0)` stands behind it | postgresql.org/docs/16/explicit-locking.html |
 | Ledger rows are only added | A trigger refuses UPDATE, DELETE and TRUNCATE, also for the owner and a superuser, and `ENABLE ALWAYS` also in replica mode | postgresql.org/docs/16/sql-createtrigger.html, sql-altertable.html |
-| Every balance is the sum of its ledger | `LedgerProof` compares all of them each night at `LedgerProofHourUtc` and writes each wrong one to the log as critical. If a few hundred players at once fail or take longer than `LedgerProofBiteSeconds`, it goes one by one, each with `LedgerProofPlayerSeconds`. Whoever is still not proved is a critical line too, the rest goes on, and a last critical line says that the proof is incomplete. It repairs nothing | Spec 17.2 |
+| Every balance is the sum of its ledger, and nobody has crystals beside a debt | `LedgerProof` compares all of them, also what is owed, each night at `LedgerProofHourUtc` and writes each wrong one to the log as critical. If a few hundred players at once fail or take longer than `LedgerProofBiteSeconds`, it goes one by one, each with `LedgerProofPlayerSeconds`. Whoever is still not proved is a critical line too, the rest goes on, and a last critical line says that the proof is incomplete. It repairs nothing | Spec 17.2 |
 
 - The owner of a table can still switch a trigger off or drop the table. A database user without that right closes this, see the last section.
 - **Deleting an account** (`Privacy/AccountEraser.cs`): the logins and everything that says who it was go, in one transaction. The rows of `players`, `wallet` and the histories stay under the id, so the ledger adds up as before. Without a login it leads to nobody, but it is a UUIDv7 and tells when the account was made: `Privacy/README.md` says what that means.
