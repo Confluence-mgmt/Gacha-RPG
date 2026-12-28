@@ -16,9 +16,10 @@ namespace Game.Server.PurchaseDesks;
 /// <param name="IsGone">The account was deleted, before or after it was held.</param>
 /// <param name="IsClosed">A held one that support has put away.</param>
 /// <param name="Pulled">So many pulls were made for it: then it needs no crystals.</param>
+/// <param name="Closed">What the store said when it was put away. Null: it is not, or a server from before 0050 did it and did not write it down.</param>
 internal sealed record SeenPurchase(
     long Place, Guid Id, Guid Player, PurchaseStore Store, bool Sandbox, string Product, string? Offer, int Pieces, long Cents, long Crystals, bool Doubled,
-    PaymentStep Step, WhyHeld? Why, DateTimeOffset PaidAt, bool IsLate, long? PaidBack, string Refund, bool IsGone, bool IsClosed, int Pulled)
+    PaymentStep Step, WhyHeld? Why, DateTimeOffset PaidAt, bool IsLate, long? PaidBack, string Refund, bool IsGone, bool IsClosed, int Pulled, WhyClosed? Closed)
 {
     public string What => Offer ?? Product;
 
@@ -43,7 +44,7 @@ internal sealed record SeenPurchase(
     {
         PaymentStep.Given => "Given",
         PaymentStep.MoneyBack => $"Refused, the money goes back: {Reason}",
-        _ => $"{(IsClosed ? "Closed by support, the money went back. It was held" : "Held")}: {Reason}{(IsGone && Why != WhyHeld.AccountGone ? ". The account was deleted since" : "")}",
+        _ => $"{(!IsClosed ? "Held" : $"Closed by support{Closed switch { WhyClosed.StoreOver => ", the money went back", WhyClosed.StoreForgot => ", the store does not know it any more. Nobody said that money went back", _ => "" }}. It was held")}: {Reason}{(IsGone && Why != WhyHeld.AccountGone ? ". The account was deleted since" : "")}",
     };
 
     private string Reason => Why switch
@@ -55,10 +56,15 @@ internal sealed record SeenPurchase(
         WhyHeld.NoGoods => "nothing gives this kind of offer yet",
         WhyHeld.NotAllowed => "not started in the game, and the player may not buy: age, country or a running deletion",
         WhyHeld.NotKnownYet => "not started in the game, and the player has not said an age or a country yet. It is settled with the answer",
+        WhyHeld.Paused => "not started in the game, while buying is paused after several refunds. It is given when the pause is over, or by support",
         WhyHeld.OnlyOnce => "the player has it already, and nobody can have two",
         _ => "no reason was written down",
     };
 }
+
+/// <summary>Somebody who cannot buy for a while.</summary>
+/// <param name="Refunds">So many count.</param>
+internal sealed record PausedPlayer(Guid Player, long Refunds, DateTimeOffset Until);
 
 internal sealed record LateClosing(DateTimeOffset PaidAt, PurchaseStore Store, bool Sandbox, string Product, Guid Player, bool MoneyBack, int Tries, DateTimeOffset NextAt);
 
@@ -145,6 +151,25 @@ internal sealed class SeenPurchases(NpgsqlDataSource database, GameConfig config
         return open;
     }
 
+    /// <summary>Whose buying is paused now (<see cref="RefundPause"/>), the newest first.</summary>
+    public async Task<IReadOnlyList<PausedPlayer>> PausedAsync(CancellationToken cancel)
+    {
+        if (config.Money is not { RefundPauseCount: > 0 } rules) return [];
+        await using var read = database.CreateCommand(
+            $"""
+            SELECT p.player_id, count(*), (array_agg(r.back_since ORDER BY r.back_since DESC))[@count] FROM refunds r JOIN purchase_payments p USING (store, sandbox, key)
+            WHERE r.back_since > @since AND {RefundPause.Counts} AND NOT EXISTS (SELECT FROM privacy_deletions d WHERE d.player_id = p.player_id AND d.gone_at IS NOT NULL)
+            GROUP BY p.player_id HAVING count(*) >= @count ORDER BY max(r.back_since) DESC, p.player_id LIMIT @most
+            """);
+        read.Parameters.AddWithValue("since", clock.GetUtcNow().AddDays(-rules.RefundPauseDays).ToUniversalTime());
+        read.Parameters.AddWithValue("count", rules.RefundPauseCount);
+        read.Parameters.AddWithValue("most", Most);
+        var paused = new List<PausedPlayer>();
+        await using var row = await read.ExecuteReaderAsync(cancel);
+        while (await row.ReadAsync(cancel)) paused.Add(new(row.GetGuid(0), row.GetInt64(1), row.GetFieldValue<DateTimeOffset>(2).AddDays(rules.RefundPauseDays)));
+        return paused;
+    }
+
     /// <summary>Those with a player stand on the page of that player (StoreNotices/). The newest first.</summary>
     public async Task<IReadOnlyList<StoreQuestion>> QuestionsAsync(CancellationToken cancel)
     {
@@ -172,7 +197,8 @@ internal sealed class SeenPurchases(NpgsqlDataSource database, GameConfig config
                 EXISTS (SELECT FROM purchase_closings c WHERE (c.store, c.sandbox, c.key) = (p.store, p.sandbox, p.key) AND {ClosingJob.Late}),
                 CASE WHEN r.id IS NOT NULL THEN {PaidBack} END, CASE WHEN r.turn > r.done_turn THEN {RefundsFeature.OpenText} ELSE '' END,
                 EXISTS (SELECT FROM privacy_deletions d WHERE d.player_id = p.player_id AND d.gone_at IS NOT NULL), p.closed_at IS NOT NULL,
-                coalesce((SELECT d.pulls FROM direct_pulls d WHERE d.start_id = p.start_id AND d.rolled_at IS NOT NULL), 0)
+                coalesce((SELECT d.pulls FROM direct_pulls d WHERE d.start_id = p.start_id AND d.rolled_at IS NOT NULL), 0),
+                CASE WHEN p.closed_at IS NOT NULL THEN p.closed_why END
             FROM ({which}) p LEFT JOIN refunds r USING (store, sandbox, key) ORDER BY {order}
             """);
         ClosingJob.AddLate(read, Alarm, clock.GetUtcNow());
@@ -183,7 +209,7 @@ internal sealed class SeenPurchases(NpgsqlDataSource database, GameConfig config
             seen.Add(new(row.GetInt64(0), row.GetGuid(1), row.GetGuid(2), (PurchaseStore)row.GetInt16(3), row.GetBoolean(4), row.GetString(5), row.IsDBNull(6) ? null : row.GetString(6),
                 row.GetInt32(7), row.GetInt64(8), row.GetInt64(9), row.GetBoolean(10), (PaymentStep)row.GetInt16(11), row.IsDBNull(12) ? null : (WhyHeld)row.GetInt16(12),
                 row.GetFieldValue<DateTimeOffset>(13), row.GetBoolean(14), row.IsDBNull(15) ? null : row.GetInt64(15), row.GetString(16),
-                row.GetBoolean(17), row.GetBoolean(18), row.GetInt32(19)));
+                row.GetBoolean(17), row.GetBoolean(18), row.GetInt32(19), row.IsDBNull(20) ? null : (WhyClosed)row.GetInt16(20)));
         return seen;
     }
 }

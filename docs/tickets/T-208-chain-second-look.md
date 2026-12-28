@@ -26,3 +26,5 @@
 **Must-hold:** 1, 3, 7
 
 **Notes:** T-198 went in with 9, 11 and 11 of 14: nothing visibly wrong on the panel, but part of what is missing is layout, which R106 does not cover. An exception for that one merge, not a new rule.
+
+**Exception, 28 December, coordinator:** three rounds, last judges 11, 11 and 11 of 14 (bar 12). The review approved `d490256f`: nothing wrong or visibly broken for players. It merges, because the fight without it is worse. What is missing (more air for MAX, larger gems, a sign on the time bar) goes to T-219, which must reach 12 for the whole counter.

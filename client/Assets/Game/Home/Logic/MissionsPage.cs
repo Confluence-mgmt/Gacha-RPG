@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Game.Contracts;
 using Game.Menu;
 using Game.UiKit;
+using GameConfig = Game.Config.GameConfig;
+using MissionCount = Game.Config.MissionCount;
 
 namespace Game.Home
 {
@@ -45,14 +48,15 @@ namespace Game.Home
                     e.Form = "button";
                     e.Tint = m.State == MissionProgress.Ready ? "heal" : "panel";
                     e.Icon = reward == null ? "mission" : Things.Icon(reward.Item);
-                    e.Text = Things.Words(words, TextIds.Mission + ".", m.Id, ("goal", m.Goal)) ?? words.Text(TextIds.Mission);
+                    // Words of its own, or those of what it counts, or of a newer server that knows more than this app.
+                    e.Text = Things.Words(words, TextIds.Mission + ".", m.Id, ("goal", m.Goal)) ?? Things.Words(words, TextIds.Mission + ".", Does(Desk.Config, m.Id), ("goal", m.Goal)) ?? words.Text(TextIds.Mission);
                     e.Text2 = Contents.Of(words, 1, m.Rewards.Select(r => (r.Item, r.Count)).ToArray());
                 });
                 if (m.State != MissionProgress.Claimed)
                     yield return Make.Text("Done/" + id, "list", 780, y + 170, 212, 46, words.Text(TextIds.Done, ("done", m.Done), ("goal", m.Goal)), "label", "center");
                 if (m.State == MissionProgress.Ready)
                     yield return Make.Part(ClaimOne + id, "main-button", "list", 790, y + 24, 200, 142, e => e.Text = words.Text(TextIds.Claim));
-                else if (m.State == MissionProgress.Open && MenuPlaces.ForMission(m.Id) != null)
+                else if (m.State == MissionProgress.Open && MenuPlaces.ForMission(Does(Desk.Config, m.Id)) != null)
                     yield return Make.Part(GoTo + id, "second-button", "list", 800, y + 24, 180, 142, e => (e.Text, e.Tint) = (words.Text(TextIds.Go), "support"));
                 y += 251;
             }
@@ -73,7 +77,7 @@ namespace Game.Home
             else if (id.StartsWith(ClaimOne, StringComparison.Ordinal))
                 _ = Desk.ChangeAsync(new ClaimMissionRequest { RequestId = Guid.NewGuid(), Mission = Mission(id, ClaimOne) }, (s, r) => s.Service<IDailyService>().ClaimMission(r),
                     reply => Got(reply, Row + id.Substring(ClaimOne.Length)));
-            else if (id.StartsWith(GoTo, StringComparison.Ordinal) && MenuPlaces.ForMission(Mission(id, GoTo)) is { } place) Desk.Go(place.Id);
+            else if (id.StartsWith(GoTo, StringComparison.Ordinal) && MenuPlaces.ForMission(Does(Desk.Config, Mission(id, GoTo))) is { } place) Desk.Go(place.Id);
         }
 
         private void Got(DailyReply reply, params string[] from)
@@ -81,6 +85,13 @@ namespace Game.Home
             Desk.Fly(reply.Received, from);
             Desk.Player.Take(reply);
         }
+
+        /// <summary>What is to do for it, as the places call it: "stage_won" for day_stages. One that this app's config does not have: its id.</summary>
+        public static string Does(GameConfig config, string mission) =>
+            config.Daily?.Missions.FirstOrDefault(m => m.Id == mission)?.Counts is { } counts ? WordOf(counts) : mission;
+
+        /// <summary>As the config writes it.</summary>
+        public static string WordOf(MissionCount counts) => Regex.Replace(counts.ToString(), "(?<=.)([A-Z])", "_$1").ToLowerInvariant();
 
         private static string Mission(string id, string prefix) => id.Substring(prefix.Length).Split('#')[0];
     }

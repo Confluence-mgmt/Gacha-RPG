@@ -12,6 +12,7 @@ in the menus. How a purchase runs: `Purchases/README.md`. The limit and the own 
 - **How many summons a pack is** counts single ones on the dearest banner. Eleven at once cost less, so nobody gets fewer.
 - **The ticket**: whom he can choose stands above the numbers, and the server says the Luck and who comes as tokens. All of it is said before he pays, and again before he takes one.
 - **A refunded summon that is still owed** stands at the price of each summon ("First pay what you owe"). A tap opens no store and says why.
+- **A pause after too many refunds** stands above the packs, with its end and the way to support. Every price is dull then, and a tap opens no store.
 - **One table, one size** for its words (`Rows`), and a pile never leaves its picture (`Pile`).
 - **Gone, not dull**: what age, country, config or "only once" closes is not in `MoneyBook.OnSale`, and with nothing left the ways here are not there (`MenuPlace.IsThere`). A switch of
   the operator is something else: then the way is dull and a tap says his words. Whoever has an unused ticket always finds the way.

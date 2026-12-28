@@ -25,7 +25,7 @@ A purchase that was paid at the kiosk arrives although the app is closed, and a 
 |---|---|---|
 | `apple_notices`, `apple_notices_sandbox` | Get Notification History, a day at a time | 180 and 30 days |
 | `apple_refunds` | Get Refund History, once a day for each player with an Apple purchase in 180 days, by the newest one | all |
-| `google_voided` | Voided Purchases, with refunds of single pieces, a day at a time | **30 days** |
+| `google_voided` | Voided Purchases, with refunds of single pieces, a day at a time. Only here Google says who gave the money back, for the pause in `Refunds/` | **30 days** |
 | `open` | Every purchase that waits or is held, for 30 days, and once a day each refund of the last 180 days: Google has no notice for a refund that it took back | |
 
 - **A mark is how far it has asked.** After days without a server it goes on from there, always a day before it. From 7 days on somebody is called each hour. If Google's 30 days are over, a critical line names the days that are lost to us.

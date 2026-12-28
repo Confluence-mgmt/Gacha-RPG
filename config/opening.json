@@ -1,0 +1,14 @@
+{
+  "$schema": "schemas/opening.schema.json",
+  "stage": "fire_giant_advanced",
+  "seed": 1,
+  "heroes": ["u01", "u02", "u04", "u05"],
+  "skill": "u01",
+  "arts": "u01",
+  "break": "u04",
+  "giant": { "health": 900000, "attackBp": 5000, "breakBar": 3400, "orbMs": 2200 },
+  "gaugeGainBp": 15000,
+  "firstLessonMs": 2000,
+  "helpAfterMs": 8000,
+  "endAfterMs": 45000
+}

@@ -10,6 +10,7 @@
         "Game.UiKit.ArtLab",
         "Game.Sim.FromConfig",
         "Game.Sim",
+        "Game.Comfort",
         "Game.Config",
         "Game.BattleView",
         "Game.App",

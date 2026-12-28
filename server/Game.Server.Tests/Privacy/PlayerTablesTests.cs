@@ -123,7 +123,7 @@ public sealed class PlayerTablesTests
             AgeRefused = "a",
             ExportRefused = "e",
         });
-        Is("[1,2,3,4,5,true,6,\"no\",[true,0,0,false,false,[],[]],true]", new DeletionWarningInfo { Choice = DeletionChoice.AfterWait, PaidCrystals = 2, FreeCrystals = 3, CardDays = 4, OpenPayments = 5, LeadsGuild = true, WaitMs = 6, Refused = "no", Running = new() { IsRunning = true }, Ticket = true });
+        Is("[1,2,3,4,5,true,6,\"no\",[true,0,0,false,false,[],[]],true,true]", new DeletionWarningInfo { Choice = DeletionChoice.AfterWait, PaidCrystals = 2, FreeCrystals = 3, CardDays = 4, OpenPayments = 5, LeadsGuild = true, WaitMs = 6, Refused = "no", Running = new() { IsRunning = true }, Ticket = true, KnowsTicket = true });
         Is("[\"00000000-0000-0000-0000-000000000000\",1990,5,\"AQI=\",1]", new AnswerAgeRequest { Year = 1990, Month = 5, Salt = [1, 2], PhoneSays = PlayerAgeBand.YoungTeen });
         Is("[\"00000000-0000-0000-0000-000000000000\",2,null]", new DeleteAccountRequest { Choice = DeletionChoice.Now });
 

@@ -45,7 +45,7 @@
             @if (one.CanBeClosed)
             {
               <form method="post" action="/Purchases?handler=close">
-                <input type="hidden" name="purchase" value="@one.Id"><button>Close it: the money went back</button>
+                <input type="hidden" name="purchase" value="@one.Id"><button>Close it: it is over at the store</button>
                 @Html.AntiForgeryToken()
               </form>
             }
@@ -77,7 +77,7 @@
 }
 
 <h2>Held purchases</h2>
-<p class="quiet">The money was taken and nothing was given. "Give" asks the store once more and then books it like any other purchase, for the account that brought it. Google pays a held one back by itself after three days. Apple does so only when the player asks. "Close" asks the store too, and puts it away only if the store says that it is over. The newest stand first.</p>
+<p class="quiet">The money was taken and nothing was given. "Give" asks the store once more and then books it like any other purchase, for the account that brought it. Google pays a held one back by itself after three days. Apple does so only when the player asks. "Close" asks the store too, and puts it away only if the store says that it is over, or does not know it any more. The newest stand first.</p>
 @if (Model.Held is not { } held)
 {
   <p class="box stop">@Unread</p>
@@ -119,6 +119,33 @@ else
   </table></div>
   More(refunds.Count);
 }
+
+<h2>Buying is paused</h2>
+<p class="quiet">The money for several purchases of these players went back in a short time, so they cannot buy for a while. Playing goes on. Every refund counts, whoever began it, but for those that we gave back ourselves at Google. If the refunds were not the player's doing, let them buy again.</p>
+@if (Model.Paused is not { } paused)
+{
+  <p class="box stop">@Unread</p>
+}
+else if (paused.Count == 0)
+{
+  <p>Nobody.</p>
+}
+else
+{
+  <div class="table"><table>
+    <tr><th>Until (UTC)</th><th>Refunds that count</th><th>Player</th></tr>
+    @foreach (var one in paused)
+    {
+      <tr><td>@AdminWords.Time(one.Until)</td><td>@AdminWords.Number(one.Refunds)</td><td>@{ await Player(one.Player); }</td></tr>
+    }
+  </table></div>
+  More(paused.Count);
+}
+<form method="post" action="/Purchases?handler=spare">
+  <p><label>The player's id or friend code<br><input class="wide" name="typed" maxlength="@PlayerFinder.MostTyped" autocomplete="off" required></label></p>
+  <button>These refunds do not count: let the player buy again</button>
+  @Html.AntiForgeryToken()
+</form>
 
 <h2>Stores that were not told in time</h2>
 <p class="quiet">The booking is done, but the store does not know it yet. The server tries again by itself. Google takes a purchase back after three days without word.</p>
