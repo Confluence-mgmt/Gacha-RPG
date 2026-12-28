@@ -8,7 +8,7 @@
 
 **Borrows:** The cut into parts of T-205 and the way of T-209
 
-**Owns:** `.github/workflows/check.yml`, `scripts/check.d/60-server.sh`, `scripts/check.d/times.txt`, `scripts/tests/test_check_parts.py`, `scripts/setup.sh`
+**Owns:** `.github/workflows/check.yml`, `scripts/check.d/40-server.sh`, `scripts/check.d/times.txt`, `scripts/tests/test_check_parts.py`, `scripts/setup.sh`, `server/install-postgres.sh`, `scripts/check.sh` (its list of parts)
 
 **Stays out of:** every time limit, what a test looks at
 

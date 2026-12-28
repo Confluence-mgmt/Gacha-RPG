@@ -70,6 +70,7 @@ namespace Game.SummonScreens
             for (var i = 0; i < _parts.Length; i++)
             {
                 var part = _pictures.Figure.Parts[i];
+                var times = part.Set.IsPixels ? 2 : 1; // true pixels are as large as in a fight (R75)
                 var sprite = _pictures.SpriteOf(part, _player.Action!.Name, _player.Frame);
                 var s = _parts[i].style;
                 if (sprite == null)
@@ -78,10 +79,10 @@ namespace Game.SummonScreens
                     continue;
                 }
                 s.backgroundImage = new StyleBackground(sprite);
-                s.width = sprite.rect.width;
-                s.height = sprite.rect.height;
-                s.left = (float)part.Place.X - sprite.pivot.x;
-                s.bottom = (float)part.Place.Y - sprite.pivot.y;
+                s.width = sprite.rect.width * times;
+                s.height = sprite.rect.height * times;
+                s.left = ((float)part.Place.X - sprite.pivot.x) * times;
+                s.bottom = ((float)part.Place.Y - sprite.pivot.y) * times;
             }
         }
 
