@@ -13,7 +13,7 @@ How a screen is made and tested: `Menu/README.md`. The rules of a room, and what
 
 - `RoomSession` is the player in a room: the live line, what the server said, the way back after the line broke. It knows no screen. What comes in counts from the next `Tick` on, whatever thread it came on.
 - Both doors connect at once and ask whether the player still sits somewhere. If so, he is back in his room.
-- Two taps after an invitation: the row (or Paste), and Ready. The team chosen last goes along by itself.
+- Two taps after an invitation: the row (or Paste), and Ready. The team chosen last goes along by itself, and first in it what the room lacks (below).
 - The seat is held while the line is away. The page tries again by itself, with growing pauses, and "Try now" does it at once.
 - At a door a tap always counts: without a line it connects first and then goes where it was meant to, for eight seconds, then it says that there is no connection. When the server hangs up because nobody
   went into a room for five minutes, nobody is told, and the next tap connects again. Not before: two phones of one player would take the line from each other for ever.
@@ -26,6 +26,27 @@ How a screen is made and tested: `Menu/README.md`. The rules of a room, and what
 - A fault of ours, such as `bad_request`, is reported and never told as a plain no.
 - Nobody leaves by accident: with others there, in the countdown and in a fight it asks, and says what it costs.
 - An older result asks the server for the balances. Only one that comes at this moment brings its own.
+
+## Who comes along
+
+`RoomOffer` puts first what the room lacks: a healer, one who guards (a defender, else a breaker), a supporter, an attacker. From the team chosen last, else the strongest of the box.
+
+- Each phone decides for its own player, from the units of all seats. Two that bring the same see it at the same moment: the later seat gives way, so they never swap for ever (`PhonesNeverSwapForEver`).
+- It is offered again when somebody comes, goes or chooses. Not to whoever has chosen himself or is ready, and not while somebody still chooses.
+- Alone in his room, a team that has all four stays as he made it.
+- "Nobody heals" stands there while nobody who comes along is a healer. It goes by the role: the server does not say who wears an item that heals.
+- Any healer is better than none, so there is no least level. Two players, new units on auto, 200 fights with the giant each, 28 December 2026, all with the items of `tools/balance`:
+
+| Who comes along | Level 70 | 80 | 90 |
+|---|---|---|---|
+| the first two of the same team twice, as before | 21% | 50% | 65% |
+| one of each, as offered now | 99.5% | 100% | 100% |
+| three and no healer, with a second attacker | 15.5% | 53% | 75% |
+| the healer only at level 20, the others at the level above | - | 89% | 94% |
+
+Without any item: 0, 0 and 2% before, 2.5, 32.5 and 84.5% now.
+
+Not so in "Anyone": all wait with their own team, and the server borrows heroes without a look at what they do (`Matching/Borrowing`).
 
 ## Anyone
 

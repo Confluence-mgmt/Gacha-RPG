@@ -57,6 +57,43 @@ namespace Game.RoomScreens.Tests
             Assert.IsNull(menu.Desk.PopUp);
         }
 
+        /// <summary>T-224: "Nobody heals" lies over nothing, in the lobby and while it counts down, on each glass.</summary>
+        [Test]
+        public void NobodyHealsHasAPlace()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, RoomPlaces.All().Concat(Quests.Tests.ScreenshotTests.Everything().Where(p => p.Id != RoomPlaces.Room && p.Id != RoomPlaces.Join)).ToArray());
+                _ = new QuestCalls(menu.Player, PaperMenu.Config);
+                menu.Player.Energy.Points = 100;
+                menu.Player.Units.RemoveAll(u => u.Unit == "u05");
+                using var rooms = new FakeRooms(menu.Player, PaperMenu.Config);
+                menu.Start();
+                menu.Desk.Go(RoomPlaces.Room, QuestCalls.Giant);
+                menu.Pass(1000);
+                Assert.IsTrue(menu.Tap("Kind/friends"));
+                menu.Pass(1000);
+                var guest = rooms.Mine!.Sit(222_222);
+                guest.Units = new[] { "u06", "u04" }.Select(u => new RoomUnit { Unit = u, Tier = 4, Level = 80 }).ToArray();
+                rooms.Mine.Moved();
+                menu.Pass(1000);
+                Look("lobby");
+                rooms.Mine.Ready(guest, true);
+                menu.Pass(700);
+                Assert.IsTrue(menu.Tap(MenuFrame.Main));
+                menu.Pass(500);
+                Assert.IsTrue(menu.Has("Count"));
+                Look("countdown");
+
+                void Look(string page)
+                {
+                    Assert.IsTrue(menu.Has("NobodyHeals"), page + " on " + name);
+                    menu.WritePieces("Rooms-nobody-heals-" + page, name);
+                    Apart(menu, page + " on " + name);
+                }
+            }
+        }
+
         /// <summary>Holds the places and writes the pieces for the preview, on a tall phone, a small one and a tablet.</summary>
         [Test]
         public void Places()

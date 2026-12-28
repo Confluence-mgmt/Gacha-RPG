@@ -28,7 +28,7 @@ namespace Game.RoomScreens
         private const float First = 5, Step = 271, Wide = 257;
 
         private readonly RoomSession _session;
-        private bool _back, _free, _asks, _sends, _sent, _due, _away;
+        private bool _back, _free, _asks, _sends, _sent, _due, _away, _byHand, _look;
         private string? _drawer;
         private RoomInfo? _was;
         private long[]? _mine;
@@ -105,8 +105,16 @@ namespace Game.RoomScreens
             for (var number = 0; number < Most; number++)
                 foreach (var e in Column(room, number)) yield return e;
             yield return Make.Text("News", "top", 40, 1176, 1000, 52, _news ?? Waits(room), "section", "center");
+            if (IsWithoutHealer(room)) yield return Make.Part("NobodyHeals", "name-plate", "bottom", 490, 1520, 570, 72, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.NobodyHeals), "section", "danger"));
             foreach (var e in Below(room)) yield return e;
         }
+
+        /// <summary>It is only said, and stops nobody. In a room of the search nobody knows whom the server will lend, as long as a place is free.</summary>
+        private bool IsWithoutHealer(RoomInfo room) => (room.Stage == RoomStage.Lobby || room.Stage == RoomStage.Countdown)
+            && (room.Kind != RoomKind.Public || room.Seats.Length == Most) && RoomOffer.NobodyHeals(Desk.Config, Along(room).Values);
+
+        /// <summary>By their seats, the kinds of all units that come along as the room is now.</summary>
+        private Dictionary<int, string[]> Along(RoomInfo room) => room.Seats.ToDictionary(s => s.Number, s => s.Units.Take(Math.Max(1, Brings(room, s))).Select(u => u.Unit).ToArray());
 
         private IEnumerable<Element> Column(RoomInfo room, int number)
         {
@@ -285,11 +293,11 @@ namespace Game.RoomScreens
             {
                 Compare(_was, room);
                 _was = room;
-                fresh = true;
+                _look = fresh = true;
             }
             if (_session.Room is { } now)
             {
-                if (_session.Line == RoomLine.Open && now.Stage == RoomStage.Lobby && !now.Gathers && !_asks && (_due || !_sent && _session.You?.Units.Length == 0) && Desk.Player.Loaded) Bring();
+                if (_session.Line == RoomLine.Open && now.Stage == RoomStage.Lobby && !now.Gathers && !_asks && Desk.Player.Loaded && (_due || !_sent && _session.You?.Units.Length == 0 || LacksOther(now))) Bring();
                 var number = now.Stage == RoomStage.Countdown ? Seconds() : now.Stage == RoomStage.Fighting ? (_session.Fight?.Tick ?? 0) / Game.Sim.SimInfo.TicksPerSecond : -1;
                 if (number != _shown) (_shown, fresh) = (number, true);
             }
@@ -469,21 +477,40 @@ namespace Game.RoomScreens
             if (_session.Room?.Stage == RoomStage.Results) Ask(session => session.AgainAsync());
         }
 
-        /// <summary>The units of the last team come along by themselves. So a guest has nothing to do but to say that he is ready.</summary>
+        /// <summary>
+        /// Units come along by themselves, the ones that the room lacks first. So a guest has nothing to do but to say that he is ready.
+        /// </summary>
         private async void Bring()
         {
-            (_sent, _due) = (true, false);
-            var units = _mine ??= RoomPlaces.Team(Desk, Most);
+            (_sent, _due, _look) = (true, false, false);
+            var units = _mine = _byHand ? _mine! : Offer();
             if (units.Length > 0 && await AskAsync(session => session.ChooseAsync(units)) == null) _due = true; // it did not arrive
         }
 
+        private long[] Offer() => _session.Room is { } room && _session.You is { } you
+            ? RoomOffer.Make(Desk.Config, RoomPlaces.Team(Desk, int.MaxValue).Select(Desk.Player.Unit).Select(u => u!).ToArray(), Along(room), you.Number, Math.Max(1, you.Brings), Most)
+            : RoomPlaces.Team(Desk, Most);
+
+        /// <summary>
+        /// Somebody came, went or chose, and now the room lacks another one of his. Not when he has chosen himself or has said that he is ready,
+        /// and not while somebody still chooses: that one may bring what is missing.
+        /// </summary>
+        private bool LacksOther(RoomInfo room)
+        {
+            if (!_look) return false;
+            _look = false;
+            if (_byHand || !(_session.You is { Ready: false } you) || room.Seats.Any(s => s.Units.Length == 0)) return false;
+            var now = Along(room)[you.Number];
+            return !Offer().Take(now.Length).Select(id => Desk.Player.Unit(id)!.Unit).OrderBy(u => u, StringComparer.Ordinal).SequenceEqual(now.OrderBy(u => u, StringComparer.Ordinal));
+        }
+
         /// <summary>Those that he has just chosen: they go with the next Tick that can send them.</summary>
-        private void Bring(long[] units) => (_mine, _due) = (units, true);
+        private void Bring(long[] units) => (_mine, _due, _byHand) = (units, true, true);
 
         private void Choose()
         {
             if (!(_session.Room is { Stage: RoomStage.Lobby, Gathers: false }) || _session.Line != RoomLine.Open) return;
-            Desk.Open(new UnitsPopUp(_mine ?? RoomPlaces.Team(Desk, Most), Math.Max(1, _session.You?.Brings ?? 1), Most, Bring));
+            Desk.Open(new UnitsPopUp(_mine ?? Offer(), Math.Max(1, _session.You?.Brings ?? 1), Most, Bring));
         }
 
         private void Ask(Func<RoomSession, Task<RoomAnswer?>> ask) => _ = AskAsync(ask);
