@@ -22,10 +22,14 @@ public sealed class NameTerms
         reserved = new(rules.Reserved.Concat(rules.ReservedInside));
         (leastLetters, mostDigits) = (rules.LeastLetters, rules.MostDigits);
         ChangeEvery = TimeSpan.FromDays(rules.ChangeDays);
+        Reports = rules.Reports;
     }
 
     /// <summary>So long after a change until the next one.</summary>
     public TimeSpan ChangeEvery { get; }
+
+    /// <summary>Null: the version is from before the reports, and nobody can report a name.</summary>
+    public NameReportRules? Reports { get; }
 
     /// <returns>Null: the version is from before player_names.json or the words, and nobody can choose a name.</returns>
     /// <exception cref="ArgumentException">The server must not start with these.</exception>
