@@ -5,9 +5,11 @@ using Game.Server.Box;
 using Game.Server.Privacy;
 using Game.Server.Tests.Battles;
 using Game.Server.Tests.Box;
+using Game.Server.Tests.Progress;
 using Game.Server.Tests.Social;
 using Grpc.Core;
 using MessagePack;
+using Microsoft.Extensions.DependencyInjection;
 using static Game.Server.Tests.PostgresFixture;
 
 namespace Game.Server.Tests.Arena;
@@ -33,10 +35,12 @@ public sealed class ArenaCallTests(PostgresFixture postgres) : IAsyncLifetime
     public async Task EveryNumberOfTheScreen()
     {
         using var me = await arena.NewAsync(open: false);
-        await ExecuteAsync(arena.Database, "UPDATE players SET rank = 2 WHERE id = @me", ("me", me.Id));
-        await Refusal.IsAsync(StatusCode.FailedPrecondition, ArenaErrorCodes.Locked, me.OpenAsync);
+        // From which rank on, and that it is asked for real: UnlockTests, and UnlockServiceTests one rank below and exactly at it.
+        var locked = arena.Server.Services.GetRequiredService<ProgressKnobs>().Locked;
+        locked[(me.Id, Game.Server.Progress.Feature.Arena)] = 0;
+        await Refusal.IsAsync(StatusCode.FailedPrecondition, ProgressErrorCodes.FeatureLocked, me.OpenAsync);
         await Refusal.IsAsync(StatusCode.FailedPrecondition, ArenaErrorCodes.NotOpened, me.FindAsync);
-        await ExecuteAsync(arena.Database, "UPDATE players SET rank = 3 WHERE id = @me", ("me", me.Id));
+        locked.Clear();
 
         var now = (await me.OpenAsync()).Now;
         Same(new()
