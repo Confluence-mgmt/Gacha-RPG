@@ -27,3 +27,5 @@
 **Must-hold:** 1, 2, 4
 
 **Notes:** Google suggests push; fetching costs a little more and leaves one door less open. Line 8 follows decision 4. If the PR grows beyond 60 files, the catch-up job (6, 7) becomes a PR of its own. Strict review (R11).
+
+**From the reviews of T-107 (28 December):** two waiting purchases with one start id count twice against the limit of the player, and if one is cancelled the count is 0 and the pack free while the other still waits: no money is lost, only the own limit and the hold on a deletion. Needs a migration. One test that a wrong `IsDevelopment()` in `GoogleFeature.cs` is noticed. README of StoreGoogle: the right for one app is "View financial data"; add payments profile, test track build, `Purchases:Testers`, 200,000 calls a day.

@@ -27,3 +27,5 @@
 **Must-hold:** 1, 2, 4, 5, 6
 
 **Notes:** Rewritten for R79. The table "Clearly best, clearly weak" in `first-ten.md` comes from a trial in a copy, where the effects of T-129 to T-133 were stood in for by the test program: expect it to move by some points. Two parts if it grows: first the five in config today, then the five new ones.
+
+**From the review of T-131:** in the Arena a defender set to Arts or Super Arts never gets the True Arts that light her, an attacker on auto lights first: decide. Kaeda's passive 2 comes to about 90 characters in its box: look at it in Unity.
