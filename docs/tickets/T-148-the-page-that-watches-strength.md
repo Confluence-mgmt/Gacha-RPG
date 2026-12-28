@@ -12,7 +12,7 @@
 
 **Stays out of:** `client/`, `config/`, all other features of the server
 
-**Blocked by:** T-074, T-116, T-143, T-146
+**Blocked by:** T-074, T-116, T-143, T-146, T-193
 
 **Done when:**
 1. Each finished fight adds to sums by day, stage, hero, era, age class, won or lost: time, falls, share of damage, break, healing, gauge. No line names a player → `PowerSumsTests.NoPlayer`

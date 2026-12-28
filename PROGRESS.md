@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T13:42Z | T-189: the first twelve minutes on screen
+Heartbeat: 2026-12-28T13:46Z | Nine tickets for what the app cannot show yet
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
