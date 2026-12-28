@@ -37,6 +37,10 @@ internal static class AdminWords
         ["switch.on"] = "Switched something on again",
         ["name.reset"] = "Took a name away",
         ["name.close"] = "Closed a report: the name is fine",
+        ["purchase.find"] = "Looked for a purchase by its order number",
+        ["purchase.give"] = "Gave a held purchase to its player",
+        ["tester.mark"] = "Marked an account as a tester",
+        ["tester.end"] = "An account is no tester any more",
     };
 
     private static readonly Dictionary<string, string> Reasons = new(StringComparer.Ordinal)
@@ -66,6 +70,21 @@ internal static class AdminWords
         ["other_name"] = "It has another name by now, or it is gone. Look at the list again.",
         ["no_report"] = "This report is not open any more.",
         ["already_on"] = "It is on already.",
+        ["bad_order"] = "That is no order number. It has only letters, digits, dots and hyphens, such as GPA.1234-5678-9012-34567.",
+        ["no_order"] = "The store does not know this order number. Compare it with the receipt letter by letter.",
+        ["order_not_here"] = "The store knows this order, but the app never brought it here. The player should open the game with the account that paid: then it comes by itself.",
+        ["store_away"] = "The store could not be asked just now. Try it again in a few minutes.",
+        ["no_purchase"] = "There is no such purchase.",
+        ["not_held"] = "This purchase is not held any more. Nothing was given twice.",
+        ["held_not_paid"] = "The store says that this is not paid, or that the money went back.",
+        ["held_sandbox"] = "This was a test without money, and the account is no tester.",
+        ["held_product"] = "The game does not know what was bought, so it cannot say what to give.",
+        ["held_no_goods"] = "Nothing in the game gives this kind of offer yet.",
+        ["held_not_allowed"] = "The age or the country of this player does not allow purchases, or the account is being deleted. Support cannot change that. The player can ask the store for the money back.",
+        ["try_again"] = "The server was busy. Try it again.",
+        ["tester_already"] = "This account is a tester already.",
+        ["no_tester"] = "This account is no tester that was marked here.",
+        ["bad_day"] = "Choose a day that is over on the world clock (UTC).",
         ["not_all"] = "Not everybody could be given it: see the gift.",
     };
 

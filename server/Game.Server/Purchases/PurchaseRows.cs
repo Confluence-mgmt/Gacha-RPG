@@ -104,6 +104,13 @@ internal static class PurchaseRows
         return offers;
     }
 
+    /// <summary>Marked on the admin page. Those in the settings are beside it.</summary>
+    public static async Task<bool> IsTesterAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    {
+        await using var look = command("SELECT EXISTS (SELECT FROM purchase_testers WHERE player_id = @me)");
+        return (bool)(await look.ExecuteScalarAsync(cancel))!;
+    }
+
     public static async Task<PaymentRow?> PaymentAsync(Func<string, NpgsqlCommand> command, StoreKey key, CancellationToken cancel)
     {
         await using var read = command(

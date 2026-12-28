@@ -22,6 +22,18 @@ public interface IStore
     /// <returns>Null: forged, altered, unknown to the store, or from another app.</returns>
     Task<StorePurchase?> CheckAsync(string proof, CancellationToken cancel);
 
+    /// <summary>The same question about a purchase that is in the book already, without a phone: support asks before it gives a held one.</summary>
+    /// <returns>Null: the store does not know it any more.</returns>
+    Task<StorePurchase?> CheckKnownAsync(StoreKey purchase, CancellationToken cancel) => throw new NotSupportedException($"{Store} cannot be asked about a known purchase yet");
+
+    /// <summary>
+    /// What belongs to the order number on a player's receipt. It is not the key, so only the store can say it. Apple: Look Up Order ID
+    /// (inApps/v1/lookup/{orderId}), which can name several. Google: orders.get, which has the token.
+    /// </summary>
+    /// <param name="order">Typed by somebody: letters, digits, dots and hyphens.</param>
+    /// <returns>Empty: the store has no such order.</returns>
+    Task<IReadOnlyList<StoreKey>> FindOrderAsync(string order, CancellationToken cancel) => throw new NotSupportedException($"{Store} cannot be asked about an order yet");
+
     /// <summary>Tells the store that the purchase arrived. It can come twice, and "done already" is good.</summary>
     Task CloseAsync(StoreKey purchase, string product, CancellationToken cancel);
 
