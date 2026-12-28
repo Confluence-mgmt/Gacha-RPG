@@ -167,8 +167,10 @@ namespace Game.BattleOverlay
             float left = _place.MiddleX - _wide / 2, y = _place.MiddleY, size = _scale * there;
             float Across(float x) => _place.MiddleX + (x - _place.MiddleX) * size;
 
-            // The number strikes from above: it is larger upward only, for below it is the ring.
-            Lay(_count, _number, new Box(left, y - High / 2, _numberWide, High), Across(left + _numberWide / 2), y - High / 2 * size * Strikes * strikes, size * (1 + Strikes * strikes));
+            // The number strikes from above: it is larger upward and to the left only, for below it is the ring, and at the right are the words.
+            var more = size * Strikes * strikes;
+            var aside = Math.Min(_numberWide / 2 * more, Math.Max(0, Across(left) - _numberWide / 2 * more - _place.X));
+            Lay(_count, _number, new Box(left, y - High / 2, _numberWide, High), Across(left + _numberWide / 2) - aside, y - High / 2 * more, size + more);
             var words = left + _numberWide + Between;
             var isAlone = !_bonusMark.On;
             var middle = Across(words + _wordsWide / 2) + From * (1 - Soft((_since - WordsAfter) / ComesSeconds)) * _scale;

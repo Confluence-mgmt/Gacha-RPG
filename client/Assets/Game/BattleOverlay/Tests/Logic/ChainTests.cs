@@ -35,6 +35,7 @@ namespace Game.BattleOverlay.Tests
                 Assert.AreEqual((links + 1).ToString(), it.Count.Text);
                 Assert.AreEqual("+" + Math.Min(30, links * 10) + "% damage", it.Bonus.Text);
                 Assert.AreEqual("Arts Chain", it.Title.Text);
+                it.LiesApart();
                 var struck = it.High;
                 it.Desk.Rest(.3f);
                 Assert.Greater(struck, it.High * 1.2f, "it strikes: larger at first");
@@ -288,7 +289,6 @@ namespace Game.BattleOverlay.Tests
             foreach (var mark in it.Desk.Group("Chain/Band").Marks) Assert.Less(mark.Box.Width * mark.Box.Height, FlashGuard.Area, "never a large place for itself");
         }
 
-        /// <summary>A number of a hit is the newest news, but the count is never under it for long: they have different places.</summary>
         [Test]
         public void ItLeavesNoGarbage()
         {
