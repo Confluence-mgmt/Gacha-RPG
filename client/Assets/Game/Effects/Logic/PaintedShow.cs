@@ -576,7 +576,7 @@ namespace Game.Effects
                     {
                         var there = Window(age, lasts);
                         // The film changes the picture 15 times a second and mirrors it, and it goes with each breath of her. Here that would be a flicker.
-                        x = (float)Math.Round(x / Breath) * Breath;
+                        x = Still(x);
                         Put(_book.Of("aura")[0], x, ground + 30, wide, .9f, 0, .5f, .93f, there, light, false, Form.Whole, age);
                         Glow(x, ground - (wide * .25f), wide * 1.2f, .25f * there, 0);
                         break;
@@ -601,7 +601,7 @@ namespace Game.Effects
                     break;
                 case "gather":
                     Embers(line, age, x, y);
-                    Glow(x, y, wide * 1.4f * (.25f + (.5f * Ease(part))), .7f * Ease(part), .35f * Ease(part));
+                    Glow(Still(x), Still(y), wide * 1.4f * (.25f + (.5f * Ease(part))), .7f * Ease(part), .35f * Ease(part));
                     break;
                 case "glint":
                     Glint(part, x, y, wide, turn);
@@ -765,6 +765,8 @@ namespace Game.Effects
 
         /// <summary>She moves so much and more while she stands.</summary>
         private const float Breath = 24;
+
+        private static float Still(float at) => (float)Math.Round(at / Breath) * Breath;
 
         private const int MostInARow = 32;
 
