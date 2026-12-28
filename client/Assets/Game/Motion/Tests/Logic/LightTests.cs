@@ -96,8 +96,22 @@ namespace Game.Motion.Tests
             StringAssert.Contains("Blend One OneMinusSrcAlpha", last);
             StringAssert.Contains("float3 film = Mixed(art.rgb / max(art.a, .0001), _Glow.rgb, _Glow.a);", last);
             StringAssert.Contains("art.rgb = _Adds > 0 ? Added(film, here.color.a) * art.a : covers;", last);
+            StringAssert.Contains("float3 covers = (_Glow.a > 0 ? Light(film) * art.a : art.rgb) * here.color.a;", last, "the tint of fire");
             StringAssert.Contains("art.a *= here.color.a * (1 - _Adds);", last);
             StringAssert.Contains("m_ActiveColorSpace: 1", File.ReadAllText(Scene.InRepo("client/ProjectSettings/ProjectSettings.asset")), "1: Linear");
+        }
+
+        /// <summary>What BodyShow says comes to the shader: the after-images add, the body covers and has its tint, and both hang behind. Whether it looks so only Unity can show.</summary>
+        [Test]
+        public void TheLooksTellTheShader()
+        {
+            var looks = Regex.Replace(File.ReadAllText(Scene.InRepo("client/Assets/Game/Motion/Play/MotionLooks.cs")), @"\s+", " ");
+            StringAssert.Contains("var glow = place.IsFire ? FireGlow : Vector4.zero;", looks);
+            StringAssert.IsMatch(@"Paint\(_body, sprite, [^;]*, 0, glow, 0, shot\.Opacity\);", looks);
+            StringAssert.IsMatch(@"Paint\(_ghosts\[i\], sprite, [^;]*, i \+ 1, GhostGlow, 1, alpha \* shot\.Opacity\);", looks);
+            StringAssert.Contains("_block.SetFloat(Sway, place.Sway);", looks);
+            StringAssert.Contains("_block.SetVector(Glow, color);", looks);
+            StringAssert.Contains("_block.SetFloat(Adds, adds);", looks);
         }
 
         private static float[] Numbers(string pattern)

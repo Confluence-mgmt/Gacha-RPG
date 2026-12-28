@@ -213,6 +213,38 @@ namespace Game.BattleView.Tests
             Assert.Greater(hero.ColumnAt(1) - hero.XAt(1), 500);
         }
 
+        /// <summary>Before whom he goes back in a blow: those whom the sim is about to hit with it, and nobody else. One, all around him, or everybody.</summary>
+        [Test]
+        public void ABlowCountsForAllWhomItHits()
+        {
+            foreach (var (shape, struck) in new[] { (AreaShape.Single, 1), (AreaShape.Box, 2), (AreaShape.All, 3) })
+            {
+                var whole = FightOrder.Test(Shipped.Value, 1).Start(Shipped.Value);
+                var (first, kind) = (whole.Setup.Players[0], whole.Setup.Waves[0].Enemies[0]);
+                var blow = first.Unit.ActionIn(ActionSlot.Basic)!;
+                blow = blow with { ReachMilli = 20_000, Area = blow.Area with { Shape = shape, WidthMilli = 3_000 }, Hits = blow.Hits.Select(h => h with { AtTick = 5 }).ToArray() };
+                UnitConfig With(UnitConfig unit, params ActionConfig[] actions) => unit with { MaxHealth = 1_000_000_000, Passives = Array.Empty<EffectConfig>(), Actions = actions };
+                var enemies = new[] { 4_000, 5_000, 12_000 }.Select(x => kind with { Unit = With(kind.Unit), StartX = first.StartX + x }).ToArray();
+                var setup = whole.Setup with { Players = new[] { first with { Unit = With(first.Unit, blow) } }, Waves = new[] { new WaveSetup { Enemies = enemies } } };
+                var fight = new Fight(whole.Rules, setup, 1, new[] { "u01", "en_x", "en_y", "en_z" }, new[] { 1 });
+                var me = fight.Figures[0];
+                var strikes = typeof(Figure).GetMethod("Strikes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                var (before, blows) = (new List<int>(), 0);
+                Play(fight, 90, (_, _) =>
+                {
+                    var hit = Hits(fight).Where(h => h.Source == me).Select(h => h.Target.Unit.Index).OrderBy(i => i).ToArray();
+                    if (hit.Length > 0)
+                    {
+                        CollectionAssert.AreEqual(hit, before, $"{shape}, tick {fight.State.Tick}");
+                        Assert.AreEqual(struck, hit.Length, $"{shape}");
+                        blows++;
+                    }
+                    before = fight.Figures.Where(f => f.IsEnemy && (bool)strikes.Invoke(me, new object[] { f, fight.Figures })!).Select(f => f.Unit.Index).ToList();
+                });
+                Assert.Greater(blows, 1);
+            }
+        }
+
         /// <summary>One hero at the front who does nothing, one enemy, and one in the next battle. With a friend, who strikes the first one down, both are in one battle.</summary>
         private static Fight OneWaits((int X, bool Stands) enemy, (int X, bool Stands) next, bool withFriend = false)
         {
