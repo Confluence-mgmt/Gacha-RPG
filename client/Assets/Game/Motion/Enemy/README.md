@@ -40,7 +40,7 @@ His outline over the field of `BattleStage` (R91, without effects): at worst 75%
 
 ```csharp
 var enemies = frame.GetComponent<MotionScreen>().Enemies;    // after BattleScreen.WhenReady
-if (enemies?.Of(i) is { } shot) { }                          // null: no drawings. Ask anew in each picture. Feet: Fight.Place, plus X, plus Lower downwards
+if (enemies?.Of(i) is { } shot) { }                          // null: no drawings. Ask anew in each picture. Across: Fight.PlaceSeen. His soles are Lower further down
 ```
 
 `dotnet test client/Dotnet/Tests --filter FullyQualifiedName~EnemyTests`

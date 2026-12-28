@@ -301,6 +301,41 @@ namespace Game.Motion.Tests
             Assert.Greater(least, -4);
         }
 
+        /// <summary>Half of these blows miss: only the others throw him, and none throws him as a miss.</summary>
+        [Test]
+        public void AMissDoesNothing()
+        {
+            var fight = Scene.Make(u => Scene.FromAfar(u) with { Passives = new[] { Scene.Ailment(StatusKind.Blind, EffectTarget.Self, SimInfo.Forever) } },
+                rules: r => r with { Status = r.Status with { Effects = r.Status.Effects.Select(s => s.Kind == StatusKind.Blind ? s with { MissBp = 5000 } : s).ToArray() } });
+            var (scene, show) = Of(fight);
+            var (missed, struck) = (false, false);
+            var (misses, blows) = (0, 0);
+            fight.Ticked += () =>
+            {
+                for (var i = 0; i < fight.Events.Count; i++)
+                {
+                    if (fight.Events[i].Type != BattleEventType.Hit) continue;
+                    if ((fight.Events[i].Flags & HitFlags.Missed) != 0) missed = true; else struck = true;
+                }
+            };
+            var before = 0f;
+            for (var i = 0; i < 60 * 40; i++)
+            {
+                if (i % 300 == 0) scene.Tap(InputAction.SuperArts);
+                (missed, struck) = (false, false);
+                fight.Pass(Picture);
+                var now = show.Of(Scene.Enemy)!.Value;
+                Assert.AreEqual(now.X, fight.Figures[Scene.Enemy].Drawn, "numbers hang where he is");
+                var leap = Math.Abs(now.Rot - before);
+                if (missed && !struck) misses++;
+                if (missed && !struck) Assert.Less(leap, 1, "a miss");
+                if (struck && leap > 1) blows++;
+                before = now.Rot;
+            }
+            Assert.Greater(misses, 10);
+            Assert.Greater(blows, 5);
+        }
+
         /// <summary>He gets dark with a blow and light again. Four who strike do not make him flicker, fewer flashes leave him as he is, and when the gate says no he stays as he was.</summary>
         [Test]
         public void DarkensThroughTheGate()
