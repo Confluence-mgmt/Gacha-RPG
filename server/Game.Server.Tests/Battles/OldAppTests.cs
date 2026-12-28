@@ -248,6 +248,10 @@ public sealed class OldAppTests(PostgresFixture postgres)
         using var me = await arena.NewAsync();
         var fight = await me.StartAsync(await me.OfferHouseAsync("soft"));
         await BeganWithAsync(arena.Database, "arena_fights", "guard_arena_fight", fight.Token, began);
+        // Looking into the Arena, or the job, does not take it back while there is still time to win it.
+        Assert.Equal((null, ArenaErrorCodes.FightOpen), (await me.OpenAsync()) is var look ? (look.Expired, look.Now.Refused) : default);
+        Assert.True(await arena.Job().RunOnceAsync(default));
+        Assert.Equal("open", await me.EndOfAsync(fight.Token));
         var end = await me.FinishAsync(ArenaPlay.ToTheEnd(fight));
         Assert.Equal((ArenaResult.Won, 1), (end.Result, end.Now.SeasonWins));
     }
