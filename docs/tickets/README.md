@@ -179,5 +179,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-171 | The mannequin: we pose the body before a model paints | parallel | none | merged |
 | T-172 | The judges of pictures pass an exam | parallel | none | merged |
 | T-173 | The first Android build | serial | none | merged |
-| T-174 | A bad name can be reported | serial | T-164 | approved f5d2b6a9af5678863c5ae91c3de52fcfd5952a57 |
-| T-175 | The button that reports a name | parallel | T-165, T-174 | todo |
+| T-174 | A bad name can be reported | serial | T-164 | merged |
+| T-175 | The button that reports a name | parallel | T-165, T-174 | in flight |
