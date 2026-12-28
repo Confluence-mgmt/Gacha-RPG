@@ -208,7 +208,8 @@ public sealed partial class RealRoomTests(PostgresFixture postgres)
                 await held.CommitAsync();
                 await one.UntilAsync(() => fight.IsOver && two.Session.Reward != null, "the last blow and the reward", two, playing: true);
                 Assert.Equal(end, (fight.State.Tick, fight.Hash));
-                Assert.Equal((before.Info.Fight, RoomOutcome.Won), (two.Session.Result!.Fight, two.Session.Result.Outcome));
+                Assert.NotNull(two.Session.Result);
+                Assert.Equal((before.Info.Fight, RoomOutcome.Won), (two.Session.Result.Fight, two.Session.Result.Outcome));
                 Assert.False(isLedAway); // the view ends by itself
             }
             Assert.Empty(reports);
