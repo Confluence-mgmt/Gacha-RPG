@@ -30,12 +30,17 @@ namespace Game.SummonScreens
         public const string Star5 = "summon.tier.star5";
         public const string Ascended = "summon.tier.ascended";
         public const string TierOther = "summon.tier.other";
+        public const string TierHero = "summon.tier.hero";
+        public const string Star5Others = "summon.tier.star5_others";
         public const string ChanceNow = "summon.chance_now";
         public const string SureAt = "summon.sure_at";
         public const string SureNow = "summon.sure_now";
         public const string FeaturedWithin = "summon.featured_within";
         public const string FeaturedNext = "summon.featured_next";
         public const string FeaturedShare = "summon.featured_share";
+        public const string StandardFrom = "summon.standard_from";
+        public const string StandardNow = "summon.standard_now";
+        public const string NoStronger = "summon.no_stronger";
         public const string SureInMany = "summon.sure_in_many";
         public const string ChoiceAt = "summon.choice_at";
         public const string ChoiceTaken = "summon.choice_taken";

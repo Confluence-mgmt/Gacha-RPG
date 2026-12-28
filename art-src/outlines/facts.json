@@ -1,0 +1,310 @@
+{
+ "normal_hero_pixels": 120,
+ "order": [
+  "u01",
+  "u02",
+  "u03",
+  "u04",
+  "u05",
+  "u06",
+  "u07",
+  "u08",
+  "u09",
+  "u10",
+  "u11",
+  "u12",
+  "u13",
+  "u14",
+  "u15",
+  "u16",
+  "u17",
+  "u18",
+  "u19",
+  "u20",
+  "u21",
+  "u22",
+  "e01"
+ ],
+ "most_alike": [
+  "u05",
+  "u21",
+  0.542
+ ],
+ "units": {
+  "u01": {
+   "approved_figure": true,
+   "pieces": 1,
+   "of_the_approved": 0.982,
+   "beyond_the_approved": 0.013
+  },
+  "u02": {
+   "approved_figure": true,
+   "pieces": 1,
+   "of_the_approved": 0.99,
+   "beyond_the_approved": 0.011
+  },
+  "u03": {
+   "approved_figure": true,
+   "pieces": 1,
+   "of_the_approved": 0.988,
+   "beyond_the_approved": 0.013
+  },
+  "u04": {
+   "approved_figure": true,
+   "pieces": 1,
+   "of_the_approved": 0.992,
+   "beyond_the_approved": 0.009
+  },
+  "u05": {
+   "approved_figure": true,
+   "pieces": 1,
+   "of_the_approved": 0.99,
+   "beyond_the_approved": 0.011
+  },
+  "u06": {
+   "pieces": 1,
+   "parts": {
+    "trunk": 1.0,
+    "right arm": 1.0,
+    "right leg": 1.0,
+    "left arm": 1.0,
+    "left leg": 1.0
+   },
+   "hand_misses": 0.0,
+   "foot_misses": 0.0,
+   "between_the_legs": 37
+  },
+  "u07": {
+   "approved_figure": true,
+   "pieces": 1,
+   "of_the_approved": 0.996,
+   "beyond_the_approved": 0.004
+  },
+  "u08": {
+   "approved_figure": true,
+   "pieces": 1,
+   "of_the_approved": 0.987,
+   "beyond_the_approved": 0.014
+  },
+  "u09": {
+   "pieces": 1,
+   "parts": {
+    "trunk": 1.0,
+    "right arm": 1.0,
+    "right leg": 1.0,
+    "left arm": 1.0,
+    "left leg": 1.0
+   },
+   "hand_misses": 2.6,
+   "foot_misses": 0.07,
+   "between_the_legs": 21
+  },
+  "u10": {
+   "approved_figure": true,
+   "pieces": 1,
+   "of_the_approved": 0.987,
+   "beyond_the_approved": 0.013
+  },
+  "u11": {
+   "pieces": 1,
+   "parts": {
+    "trunk": 1.0,
+    "right arm": 1.0,
+    "right leg": 1.0,
+    "left arm": 1.0,
+    "left leg": 1.0
+   },
+   "hand_misses": 0.2,
+   "foot_misses": 0.15,
+   "between_the_legs": 31
+  },
+  "u12": {
+   "pieces": 1,
+   "parts": {
+    "trunk": 1.0,
+    "right arm": 1.0,
+    "right leg": 1.0,
+    "left arm": 1.0,
+    "left leg": 1.0
+   },
+   "hand_misses": 0.0,
+   "foot_misses": 0.0,
+   "between_the_legs": 17
+  },
+  "u13": {
+   "pieces": 1,
+   "parts": {
+    "trunk": 1.0,
+    "right arm": 1.0,
+    "right leg": 1.0,
+    "left arm": 1.0,
+    "left leg": 1.0
+   },
+   "hand_misses": 0.9,
+   "foot_misses": 0.13,
+   "between_the_legs": 37
+  },
+  "u14": {
+   "approved_figure": true,
+   "pieces": 1,
+   "of_the_approved": 0.99,
+   "beyond_the_approved": 0.011
+  },
+  "u15": {
+   "approved_figure": true,
+   "pieces": 1,
+   "of_the_approved": 0.991,
+   "beyond_the_approved": 0.009
+  },
+  "u16": {
+   "pieces": 1,
+   "parts": {
+    "trunk": 1.0,
+    "right arm": 1.0,
+    "right leg": 1.0,
+    "left arm": 1.0,
+    "left leg": 1.0
+   },
+   "hand_misses": 0.0,
+   "foot_misses": 0.0,
+   "between_the_legs": 36
+  },
+  "u17": {
+   "pieces": 1,
+   "parts": {
+    "trunk": 1.0,
+    "right arm": 1.0,
+    "right leg": 1.0,
+    "left arm": 1.0,
+    "left leg": 1.0
+   },
+   "hand_misses": 0.2,
+   "foot_misses": 0.16,
+   "between_the_legs": 22
+  },
+  "u18": {
+   "pieces": 1,
+   "parts": {
+    "trunk": 1.0,
+    "right arm": 1.0,
+    "right leg": 1.0,
+    "left arm": 1.0,
+    "left leg": 1.0
+   },
+   "hand_misses": 0.3,
+   "foot_misses": 0.17,
+   "between_the_legs": 38
+  },
+  "u19": {
+   "pieces": 1,
+   "parts": {
+    "trunk": 1.0,
+    "right arm": 1.0,
+    "right leg": 1.0,
+    "left arm": 1.0,
+    "left leg": 1.0
+   },
+   "hand_misses": 0.0,
+   "foot_misses": 0.0,
+   "between_the_legs": 38
+  },
+  "u20": {
+   "pieces": 1,
+   "parts": {
+    "trunk": 1.0,
+    "right arm": 1.0,
+    "right leg": 1.0,
+    "left arm": 1.0,
+    "left leg": 1.0
+   },
+   "hand_misses": 2.0,
+   "foot_misses": 0.21,
+   "between_the_legs": 18
+  },
+  "u21": {
+   "pieces": 1,
+   "parts": {
+    "trunk": 1.0,
+    "right arm": 1.0,
+    "right leg": 1.0,
+    "left arm": 1.0,
+    "left leg": 1.0
+   },
+   "hand_misses": 0.0,
+   "foot_misses": 0.18,
+   "between_the_legs": 37
+  },
+  "u22": {
+   "pieces": 1,
+   "parts": {
+    "trunk": 1.0,
+    "right arm": 1.0,
+    "right leg": 1.0,
+    "left arm": 1.0,
+    "left leg": 1.0
+   },
+   "hand_misses": 2.9,
+   "foot_misses": 0.19,
+   "between_the_legs": 30
+  },
+  "e01": {
+   "pieces": 1,
+   "parts": {
+    "trunk": 1.0,
+    "right arm": 1.0,
+    "right leg": 1.0,
+    "left arm": 1.0,
+    "left leg": 1.0
+   },
+   "hand_misses": 0.0,
+   "foot_misses": 0.2,
+   "between_the_legs": 32
+  }
+ },
+ "made_of": {
+  "draw.py": "243e4ad306e4343b2fe9fcf454bd4d18017fadd0b5777b54cac949cedb416b6d",
+  "figure.py": "aa654a6d2e1db61183d7f2cd6bc93ac1031c990801f3be64580b2bb1332e8d41",
+  "roster.json": "5f6a290853eda9942a449033b4bf4592f5ba7bbb40f7dea77b957ffa7eeb7e46",
+  "shapes.json": "ed5b4d8176b9fd0c737aa3c80445b5e86c8bdd580402b49f4951ca720938ce2c",
+  "units.py": "d06e2f1c7bbe9be3a6972c01af1414d2706b2541959be8e7fe42eb82747efabc"
+ },
+ "approved": {
+  "u01": "636d76b46b14a3393266f8652e8bb4e7930888d6a33af278bc69208061955f5d",
+  "u02": "7afd7f120522a4a7baf5626501cebecbb1c5948bf6d95c9af60d38d0fb460da6",
+  "u03": "7bbbd85bd8d9639bcbfa9c93a3f4d613f09b07914a2aaade043c7d142f2d2eb9",
+  "u04": "67f7b44092051dd4fde5794857161ad60bea4b32d2f09c0dbc92f1629d053d98",
+  "u05": "2e41bce40e2cbfe48841739658b0327f3fba0d8cd453fc98c109f0a04514981e",
+  "u07": "8aa7c564b1c45c8270dfe09ecbe17cd11b691fe0b39e3d1f05dafb8b4c2dc465",
+  "u08": "4fb0672444e7f57b5bc6797e6b940a45f7cac653799297205d39ffe8066f5eb2",
+  "u10": "fb8ae094405f4dae4fd0c9e3845662e85fe47e878f371284ba8e082362b5a9b3",
+  "u14": "cae3f349968a451bb8f33f43bd9c61cc1ba2e40947f8991dc777b663bcc3d7d9",
+  "u15": "b82cc7703f4830976ad46bf079813a552edbcbe1e69a7c271cd7e0f719a3eb86"
+ },
+ "pictures": {
+  "row.png": "9c57643240813fa7466b4ea006ea97f39563ff30eeae24ff43430751997fcba4",
+  "sheet.png": "02c6d3e22e01ffca01ef904d6a8c0abe12f55e6e6ab1920cdc212dfc5ec81243",
+  "shapes/u01.png": "28cb6bd517ec0585a6bc0bf8d9a64cb8b86d09134df1e5b21713f7fcf9bb6aa3",
+  "shapes/u02.png": "3f822326f65d232e0bb514e939168ca5d89d8e80b991f24bc43b7f9c9947cac4",
+  "shapes/u03.png": "b0a78f07576cfbab7ec957e6d0f9c8a9760ca550fdbbaebc0b7a8935fd3d94f0",
+  "shapes/u04.png": "f4e47a71ee2bbaf01fc6e95ffaf36af19715af93723aafbf063a540d6b52c45f",
+  "shapes/u05.png": "5ea404e8961645443bbe703dfe3a6dcbce473d644a608c550833a4ea27952eaa",
+  "shapes/u06.png": "84faa992dce8c3570e2e801481a9b2745e382d921f800297d3959b31959d34a2",
+  "shapes/u07.png": "3eda837cbe8bc11920567ac78abe904575d344300c9c6ea6a786e38181e2beaf",
+  "shapes/u08.png": "0bdd90820e55533a67db14b7f5c7ea414e28ab046a0710c2acad87a8923bf908",
+  "shapes/u09.png": "2ab43654b96daecde35396be27617a72784e30da2536edf5db58852f50e1b172",
+  "shapes/u10.png": "e76115631d93004d32be93eb1eb8426dbdda06c0d2322641dd90cf315e79fee6",
+  "shapes/u11.png": "fff2e4359cbf625a974749c7e4d2289869b0ef0c57f221d05a724787782c7f08",
+  "shapes/u12.png": "e19c8e2ee2446b6164428a41b262949b7fa70133ef3737e06372665f096a76a6",
+  "shapes/u13.png": "91078f5b6d6ddca7c8262495b6e5dd94e4020531d819bbef9733a79352215946",
+  "shapes/u14.png": "df6503d01bd8c1b4c043274755800500375ea1cacb3a6545db0fe6423292792e",
+  "shapes/u15.png": "54c4f543e129b99f7e88f53a6952e56a0bd0a7786d10efe31848f882c045c22c",
+  "shapes/u16.png": "1af1aed7bfcd1709e101af512b2ea83881eeedd64fcc6ce2a35f2aab458ba502",
+  "shapes/u17.png": "e6ab2cea6320309be47002c11fa247830c75b23f9d5a8b4fc70d2ec71f44d84e",
+  "shapes/u18.png": "7f80ad0f55948a806d22ee08ecf6cf3abc22ac7c7926fa1fc0538a35358aa7cf",
+  "shapes/u19.png": "c0d1a2ebacec78d14f14fc61d7d7fe2ad66b688d555526d7ef047d0f0ebf39e0",
+  "shapes/u20.png": "5d6c9cf3328088654acf9bf4c96b6a3a40e593949e7c1bf3e18cd40ef0a04363",
+  "shapes/u21.png": "57c7d83dd98823aa9204922fa7ac3df14508f33b40db5a6a36f119be7d6581b2",
+  "shapes/u22.png": "3d2f29d08f70a14900ff01eec89e8cea9999344b27fa2c927881bc406e74dc21",
+  "shapes/e01.png": "ba0dff76fbf85d28c311f4f20cee9de7612671d7e92ec31559fd9f5351ff0b91"
+ }
+}

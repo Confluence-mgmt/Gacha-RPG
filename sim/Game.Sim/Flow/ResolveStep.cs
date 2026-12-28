@@ -1,15 +1,25 @@
+using System;
+
 namespace Game.Sim
 {
     /// <summary>Step 6. Takes each hit of the tick through the modules, one after the other, in the order of step 5.</summary>
     public sealed class ResolveStep : IDamageStep
     {
+        /// <summary>Of one hit, for what comes back: far above all health there is, and hundreds of them can still be added up.</summary>
+        private const long MostCounted = 1_000_000_000_000;
+
         /// <summary>Effects that wait for the last hit of the tick.</summary>
         private readonly RefList<Late> _late = new RefList<Late>(8);
+
+        /// <summary>What comes back to those who strike, one entry for each.</summary>
+        private readonly RefList<Back> _back = new RefList<Back>(8);
 
         public void ResolveHits(BattleContext ctx)
         {
             _late.Clear();
+            _back.Clear();
             for (int i = 0; i < ctx.PendingHits.Count; i++) Resolve(ctx, ctx.PendingHits[i]);
+            for (int i = 0; i < _back.Count; i++) ctx.Modules.Status.HealByDamage(ctx, ctx.State.Units[_back[i].Unit], _back[i].ShareBp);
             for (int i = 0; i < _late.Count; i++) ctx.Modules.Effects.Apply(ctx, _late[i].Source, _late[i].HitTarget, _late[i].Effect, _late[i].Ally);
             MomentFlow.AfterHits(ctx);
         }
@@ -56,9 +66,11 @@ namespace Game.Sim
                 if (modules.Break.AllowsDamage(ctx, target, pending.Action.DamageType))
                 {
                     DamageResult damage = modules.Damage.Calculate(ctx, source, target, pending.Action, hit);
+                    long backBp = ctx.Config.Status.HealByDamageMaxBp > 0 ? new StatsAgainst(source, target, pending.Action)[StatKind.HealByDamage] : 0;
                     if ((damage.Flags & HitFlags.Critical) != 0) ConditionFlow.NoteCritical(source, pending.Action);
                     long through = modules.Status.AbsorbWithBarrier(ctx, target, damage.Amount);
                     target.LoseHealth(through);
+                    if (backBp > 0) GiveBack(source, through, backBp);
                     EmitHit(ctx, pending, target, through, damage.Amount, flags | damage.Flags);
                     ctx.LandedHits.Add(new LandedHit(source.Index, target.Index, pending.ActionSerial, hit.RateBp, wasBroken));
                 }
@@ -70,6 +82,20 @@ namespace Game.Sim
 
             if (hit.BreakDamage > 0) modules.Break.AddBreakDamage(ctx, source, target, hit.BreakDamage);
             foreach (EffectConfig effect in hit.Effects) Apply(ctx, source, target, effect, ally);
+        }
+
+        /// <summary>What went through the barriers counts, as the number on the screen says it. Never more than all of it comes back.</summary>
+        private void GiveBack(UnitState source, long through, long bp)
+        {
+            long share = Math.Min(through, MostCounted) * Math.Min(bp, SimInfo.FullBp);
+            for (int i = 0; i < _back.Count; i++)
+            {
+                if (_back[i].Unit != source.Index) continue;
+                _back[i].ShareBp += share;
+                return;
+            }
+
+            _back.Add(new Back { Unit = source.Index, ShareBp = share });
         }
 
         private void Apply(BattleContext ctx, UnitState source, UnitState hitTarget, EffectConfig effect, UnitState? ally)
@@ -89,6 +115,12 @@ namespace Game.Sim
                 Extra = full,
                 Flags = flags,
             });
+
+        private struct Back
+        {
+            public int Unit;
+            public long ShareBp;
+        }
 
         private readonly struct Late
         {

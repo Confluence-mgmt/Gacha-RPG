@@ -92,6 +92,18 @@ namespace Game.FramePlayer.Tests
             Assert.IsFalse(UnitFolder.IsDrawings(path.Replace("drawings", "effects")));
         }
 
+        /// <summary>A painting is packed as an atlas is, or it would take 9 MB and not 1.</summary>
+        [Test]
+        public void ThePaintingsOfAHeroAreMeantToo()
+        {
+            const string path = "Assets/Art/Units/u01/Resources/Showcase/u01/showcase_arts_figure.png";
+            Assert.IsTrue(File.Exists(Path.Combine(DrawnUnits.Project, path)));
+            Assert.IsTrue(UnitFolder.IsShowcase(path));
+            Assert.IsFalse(UnitFolder.IsAtlas(path) || UnitFolder.IsDrawings(path));
+            Assert.IsNull(UnitFolder.UnitOf(path));
+            Assert.IsFalse(UnitFolder.IsShowcase(path.Replace("Resources/", "")));
+        }
+
         [Test]
         public void MemoryBudget()
         {

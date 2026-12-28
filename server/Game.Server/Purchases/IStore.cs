@@ -11,6 +11,9 @@ public interface IStore
 {
     PurchaseStore Store { get; }
 
+    /// <summary>Whether this server has what it needs to ask it. Else it is as if the store were not there.</summary>
+    bool IsOn => true;
+
     /// <summary>Whether we can give money back by ourselves. Else such a purchase is held for support.</summary>
     bool GivesMoneyBack { get; }
 

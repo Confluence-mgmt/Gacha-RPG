@@ -124,8 +124,23 @@ namespace Game.Net
         /// </summary>
         public event Action? DeletionMoved;
 
+        /// <summary>Who is signed in. Empty: nobody.</summary>
+        public Guid Player => _player;
+
         /// <summary>While IsSignedOut: whose account it was.</summary>
         public Guid DeletedPlayer { get; private set; }
+
+        /// <summary>
+        /// The player goes on with another account of this phone. What is under way for the one of now ends with SignedOutCode, and nothing of it goes out for the
+        /// other one. LoginAsync comes next.
+        /// </summary>
+        /// <returns>False: something still waits on the phone. DropWaiting again before anybody signs in.</returns>
+        public bool Leave()
+        {
+            (_token, _secret, _login, _player, _deletionOpen, AccountEndsAtMs) = (null, null, null, Guid.Empty, 0, null);
+            _round++;
+            return _waiting.Drop();
+        }
 
         /// <summary>The calls of one service. To give up waiting: WithCancellationToken. Other options are not used.</summary>
         public T Service<T>() where T : IService<T> =>
@@ -176,12 +191,15 @@ namespace Game.Net
         /// </summary>
         public async Task ResendWaitingAsync(CancellationToken stop = default)
         {
+            var round = _round;
             foreach (var request in _waiting.For(_player))
             {
                 try { await SendAsync(request.Call, request.Bytes, request, stop); }
                 catch (RpcException e) when (!stop.IsCancellationRequested && ServerFaults.Of(e) == ServerFault.Refused
                     && (IsLastWord(request.Call, e) || ServerFaults.CodeOf(e) == PrivacyErrorCodes.Closed))
                 { }
+                // Another player is signed in meanwhile, or nobody: the rest is not theirs, and whoever asked has to begin anew.
+                if (round != _round) throw SignedOut();
             }
         }
 
@@ -193,19 +211,32 @@ namespace Game.Net
             if (request is AnswerAgeRequest age) age.PhoneSays ??= PhoneBand?.Invoke();
             var bytes = MessageBytes.Write(method.RequestMarshaller, request);
             WaitingRequest? kept = null;
-            if (request is IChangeRequest change)
+            if (request is IChangeRequest change && !IsBeforeALogin(method.FullName))
             {
                 if (_token == null) throw new InvalidOperationException("Log in first.");
                 // The first answer counts, so no other date goes out while one waits.
                 kept = method.FullName == WaitingRequests.AgeCall ? _waiting.Age : null;
-                kept ??= _waiting.Keep(change.RequestId, _player, method.FullName, bytes, MayLieOnThePhone(change));
+                if (IsKept(change)) kept ??= _waiting.Keep(change.RequestId, _player, method.FullName, bytes, MayLieOnThePhone(change));
             }
             var answer = ReadAsync(SendAsync(method.FullName, kept?.Bytes ?? bytes, kept, options.CancellationToken), method.ResponseMarshaller);
             return new AsyncUnaryCall<TResponse>(answer, Task.FromResult(new Metadata()), () => StatusOf(answer), () => new Metadata(), () => { });
         }
 
-        /// <summary>Not a deletion at once: no later start of the app may send that again by itself (DeletionMoved).</summary>
-        private static bool MayLieOnThePhone(IChangeRequest request) => !(request is DeleteAccountRequest { Choice: DeletionChoice.Now });
+        /// <summary>
+        /// Not a deletion at once: no later start of the app may send that again by itself (DeletionMoved). Nor the code or the token of a sign-in, nor the
+        /// key of a phone: MoveAccountTests.NoSecretLiesInAFile finds whoever forgets one.
+        /// </summary>
+        private static bool MayLieOnThePhone(IChangeRequest request) => !(request is DeleteAccountRequest { Choice: DeletionChoice.Now } || request is EndLoginRequest
+            || request is LinkRequest || request is UnlinkRequest || request is ChoiceLookRequest || request is ChoiceGoOnRequest);
+
+        /// <summary>The sign-in of a new phone. It needs no session, and there is no player yet to whom a waiting request could belong.</summary>
+        private static bool IsBeforeALogin(string call) => call.StartsWith("/ISignInService/", StringComparison.Ordinal);
+
+        /// <summary>
+        /// Not what Game.Purchases sends. The proof of a purchase and the country of the store account may lie in no file. A start that goes out again later opens no
+        /// window, and ends a newer one of the same pack. That feature repeats all of them by itself, and says the waiting from a note of its own.
+        /// </summary>
+        private static bool IsKept(IChangeRequest request) => !(request is DeliverPurchaseRequest || request is SayCountryRequest || request is StartPurchaseRequest || request is SayPurchaseWaitsRequest);
 
         /// <summary>An answer to the age question waits. Nobody is asked for another one meanwhile.</summary>
         public bool IsAgeWaiting => _waiting.Age != null;
@@ -297,6 +328,7 @@ namespace Game.Net
             await _oneLogin.WaitAsync(stop);
             try
             {
+                if (round != _round) throw SignedOut(); // who changed it has said so already
                 if (_token != oldToken || _secret == null) return;
                 await LoginInTurnAsync(_secret, stop);
             }
@@ -361,7 +393,7 @@ namespace Game.Net
                 if (deletes) Deletion(++_deletionTries);
                 try
                 {
-                    var answer = await TryAsync(call, bytes, call == LoginCall ? null : token, stop);
+                    var answer = await TryAsync(call, bytes, call == LoginCall || IsBeforeALogin(call) ? null : token, stop);
                     if (kept != null) _waiting.Done(kept);
                     // Begun under another account: nobody may take it for his own. Only who deleted the account hears that it is done, as long as nobody new is there.
                     if (round != _round) return deletes && IsSignedOut ? answer : throw SignedOut();

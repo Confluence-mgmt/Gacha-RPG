@@ -65,6 +65,8 @@ public sealed class PurchaseDesk(
         {
             log.LogCritical("A purchase at {Store} was paid and gives nothing: {Why}. Product {Product}, account {Player}. Somebody has to look at it", purchase.Key.Store, payment.Why, purchase.Product, owner);
         }
+        // It never becomes anything, so it holds no part of the limit.
+        if (payment.Why == WhyHeld.OnlyOnce && start is { IsHeld: true }) await starts.EndAsync(change, start);
         if (payment.Step != PaymentStep.Held) await PurchaseRows.TellLaterAsync(change.Command, payment, now, change.Cancel);
         return Receipt(payment, mine.PlayerId);
     }
@@ -105,7 +107,7 @@ public sealed class PurchaseDesk(
         var why = await WhyNotAsync(change, isHere, purchase, start, paid, offer);
         var cents = checked((paid?.Cents ?? offer?.UsCents ?? 0) * purchase.Pieces);
         var none = new PaymentRow(purchase.Key, change.PlayerId, null, null, purchase.Product, offer?.Id, purchase.Pieces, PaymentStep.Held, why, cents, 0, false, purchase.PaidAt);
-        if (why is WhyHeld.NotAllowed or WhyHeld.AccountGone && stores.Find(purchase.Key.Store) is { GivesMoneyBack: true }) return none with { Step = PaymentStep.MoneyBack };
+        if (why is WhyHeld.NotAllowed or WhyHeld.AccountGone or WhyHeld.OnlyOnce && stores.Find(purchase.Key.Store) is { GivesMoneyBack: true }) return none with { Step = PaymentStep.MoneyBack };
         if (why != null) return none;
 
         var isDouble = offer!.FirstDouble && !(await PurchaseRows.DoubledAsync(change.Command, change.Cancel)).Contains(offer.Id);
@@ -126,7 +128,8 @@ public sealed class PurchaseDesk(
         if (who.Deletion.IsDone) return WhyHeld.AccountGone;
         if (offer == null) return WhyHeld.UnknownProduct;
         if (paid != null && paid.Offer != offer.Id) return WhyHeld.OtherProduct; // a start that was used says only whose it is
-        if (GoodsOf(offer) == null) return WhyHeld.NoGoods;
+        if (GoodsOf(offer) is not { } kind) return WhyHeld.NoGoods;
+        if (await kind.IsOneTooManyAsync(change.Command, purchase.Pieces, change.Cancel)) return WhyHeld.OnlyOnce;
         if (paid != null) return null; // whoever was let in before the store took the money gets it, whatever changed since
         var feature = offer.Random ? Feature.PaidPull : Feature.Purchase;
         // The connection is that of whoever brings it, and says nothing about where somebody else is. It must not be written down there either.

@@ -18,9 +18,25 @@ public sealed class PlayerNameDesk(NameStore store, NameTermsNow terms, TimeProv
     public string By => "name, with the number behind it when several have the same one";
 
     /// <summary>One line for each name, however many reported it. Who they are is on the page of the player.</summary>
-    public async Task<IReadOnlyList<NameReport>> OpenAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel) =>
-        [.. (await NameReports.OpenAsync(command, most, cancel)).Select(open => new NameReport(open.First, open.About, open.Mark, open.Name,
+    public Task<IReadOnlyList<NameReport>> OpenAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel) => FromAsync(command, 0, most, cancel);
+
+    public async Task<IReadOnlyList<NameReport>> FromAsync(Func<string, NpgsqlCommand> command, int skip, int most, CancellationToken cancel) =>
+        [.. (await NameReports.OpenAsync(command, skip, most, cancel)).Select(open => new NameReport(open.First, open.About, open.Mark, open.Name,
             $"seen in: {string.Join(", ", open.From.Select(NameReports.Words))}", open.At) { Reporters = open.Reporters, IsOld = open.IsOld })];
+
+    public async Task<long?> CountAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel) => await NameReports.CountOpenAsync(command, cancel);
+
+    public async Task<IReadOnlyList<NameReport>> FineAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel) =>
+        [.. (await NameReports.FineAsync(command, most, cancel)).Select(one => new NameReport(one.First, one.About, one.Mark, one.Name, "", one.At) { Reporters = one.Reporters })];
+
+    /// <summary>With it come all the others about the same name.</summary>
+    public async Task<bool?> ReopenAsync(Func<string, NpgsqlCommand> command, Guid report, CancellationToken cancel)
+    {
+        if (await NameReports.FindAsync(command, report, cancel) is not { } found) return null;
+        await NameDesks.HoldAsync(command, found.About, cancel);
+        // Another name has come, or this one was taken away after all: then there is nothing to decide any more.
+        return await MarkAsync(command, found.About, cancel) == found.Mark && await NameReports.ReopenAsync(command, found.About, found.Mark, cancel);
+    }
 
     /// <summary>With the lock of the player, so that no other supporter does something in between.</summary>
     public async Task<bool?> IsOpenAsync(Func<string, NpgsqlCommand> command, Guid report, CancellationToken cancel)
@@ -39,12 +55,12 @@ public sealed class PlayerNameDesk(NameStore store, NameTermsNow terms, TimeProv
         return new(true, isThere ? about : null);
     }
 
-    /// <summary>With it go all the others about the same name.</summary>
+    /// <summary>With it go all the others about the same name. Of a name that is gone nobody says that it was fine.</summary>
     public async Task<bool?> CloseAsync(Func<string, NpgsqlCommand> command, Guid report, CancellationToken cancel)
     {
         if (await NameReports.FindAsync(command, report, cancel) is not { } found) return null;
         await NameDesks.HoldAsync(command, found.About, cancel);
-        return await NameReports.CloseAsync(command, found.About, found.Mark, NameReports.Fine, clock.GetUtcNow(), cancel);
+        return await NameReports.CloseAsync(command, found.About, found.Mark, await MarkAsync(command, found.About, cancel) == found.Mark ? NameReports.Fine : NameReports.Changed, clock.GetUtcNow(), cancel);
     }
 
     public async Task<Guid?> FindAsync(string typed, CancellationToken cancel)

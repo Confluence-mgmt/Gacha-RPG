@@ -12,6 +12,7 @@ a whole fight with taps, texts, cut-ins and another speed, and compares every ti
 | How far, how fast, how long a finger does what | `Gestures`: the constants at the top |
 | What a finger means, what is refused, what waits for a busy unit | `Hands` |
 | Which item, skill or Arts could be used now | `Readiness`, a mirror of the sim's own check, for the screen only. `GestureTests.TheSimAgrees` holds them together |
+| What works on a unit: which sign, its number and what is left | `Signs`. `KindOf` says which kind has which sign, the enum `SignKind` says the order |
 | Eight numbers, 0.3 seconds, three rows at a target | `Numbers` |
 | Rules and marks of a boss | `BossFacts`, from the config: its Break rules, its element, and `OwnHealthUnder` in its Auto rules |
 | From the last blow to the results | `EndFlow` |
@@ -26,6 +27,10 @@ a whole fight with taps, texts, cut-ins and another speed, and compares every ti
 - Whatever flashes asks `Fight.Flashes` first (`BigWord`, the light when all are healed). If it says no, the word comes without light. The black before LAST BATTLE and the dark on the way go through `Fight.Gate` too (`Covers`): draw what it let through.
 - The emblem of a ready card (`CardPanel.Blaze`) burns as long as the player waits, so it is no flash and asks nobody: no place gets brighter twice in a second, and with
   "Less flashes" it stands still (`OverlayTests.TheBlazeNeverFlashes`). Make it quicker, and it has to ask `Fight.Flashes` too.
+- **Signs.** One sign for each kind of thing, however often it is there; the first five of `SignKind` are shown and "+n" counts the rest. The number: the level of a wound, the stage of the
+  state, the layers of the resistance that has the most, else how many when there are two or more. The bar under a sign: what a barrier can still take, or the time of the state. No sign for what a unit
+  has for the whole fight, but one for an ailment that stays until it is healed. What does nothing now has no sign and no line in the text of the card (`Signs.IsNews`, used by both).
+- **A new effect in the sim** needs a sign or a place in the list "over at once" (`OverlayTests.NoKindForgotten`), and a text (`EveryEffectSaysWhatItDoes`). The pictures of new signs: `Art/UiKit/Paint~/signs.py`.
 - A number goes by growing small, never under three quarters solid: under that its dark rim no longer holds it on a white effect (`OverlayTests.ANumberKeepsItsRimToTheEnd`).
 - A new look needs nothing here: colors, letters and pictures come from the parts and tokens of `UiKit`.
 

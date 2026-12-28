@@ -16,6 +16,7 @@ What a player paid for arrives exactly once. The calls: `shared/Game.Contracts/P
 | Paid, started with us | The player of the start gets it, whoever brings it and whatever changed since |
 | Paid, without an id, or the second one with it, also for another pack | Age, country and a running deletion of whoever gets it decide, never the monthly limit. The country of the connection counts only if that player brings it. No: Google pays back and the app must not finish it, Apple's is held |
 | Paid for an account that is gone | The same, and nothing is given |
+| Paid, and the player may have no more of it (the Starter Pack, once), whatever was started | Google pays back, Apple's is held with a critical line. Its start ends |
 | An id that we never gave, another product than the one started and not yet paid, a product or kind that nothing gives | Held, with a critical line |
 
 **Held** is no end: the app must not finish it (`Finish` is false), and each delivery judges it anew. Google pays a held one back by itself after three days.
@@ -24,12 +25,14 @@ What a player paid for arrives exactly once. The calls: `shared/Game.Contracts/P
 
 **A deleted account:** the rows of `purchase_starts` and `purchase_payments` stay for ever, without name and login. But `purchase_payments.key` is Apple's transaction id or Google's token, and the store can trace that to the person who paid. So they are not anonymous. Whether and how long we may keep them is a question in `docs/FOR_THE_LAWYER.md`.
 
+**What the player reads** (`GetMyPurchases`, `MyPurchases.cs`): 20 at a time, the newest first. All payments of the player, with what `Refunds/` knows of each, and what was begun: while money can still come for it, and what waited and was not paid. A window that was closed is not among them. The place of the next page is a moment and how many of that moment were shown, so what is bought meanwhile moves nothing. The number at the store never goes out.
+
 **What the numbers in the tables mean:** `PurchaseRows.cs`. They are stored, so never change one.
 
 ## For later
 
 - **A store** (T-106, T-107): implement `IStore`, register it with `AddSingleton<IStore, ...>`. Throw whatever you like when it does not answer: that is "later". Return null only for what is no purchase of ours. `PaidAt` starts the clock of the alarm. Our id comes back as text: a text that is no id of ours is `Guid.Empty`, not null.
-- **Another kind of offer** (T-110, T-111): implement `IOfferGoods`, register it with `AddScoped<IOfferGoods, ...>`. Until then it cannot be started. `GiveAsync` gets the key of the payment and the start that it paid: write the key beside what was given, and a refund finds it. `RefundAsync` says what a refund takes.
+- **Another kind of offer** (T-110, T-111): implement `IOfferGoods`, register it with `AddScoped<IOfferGoods, ...>`. Until then it cannot be started. `GiveAsync` gets the key of the payment and the start that it paid: write the key beside what was given, and a refund finds it. `RefundAsync` says what a refund takes. `IsOneTooManyAsync` is for what a player cannot have twice. The card and the starter pack: `Packs/README.md`.
 - **Refunds**: `Refunds/README.md`. A refunded payment stays as it was booked, so its size is not doubled again.
 - **Notices** (T-109): the same `PurchaseDesk.BookAsync`, with the change of the player from `OwnerAsync`. A player who is gone can have no change of their own (`refuse_gone_player`), so a payment for one that comes without a phone needs a way of its own.
 - **Support** sees what is held on the admin page and can give it: `PurchaseDesk/README.md`. For that each store also answers `CheckKnownAsync` and `FindOrderAsync`.

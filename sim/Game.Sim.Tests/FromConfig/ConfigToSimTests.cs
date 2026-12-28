@@ -27,8 +27,8 @@ namespace Game.Sim.Tests
             ["status"] = Array.Empty<string>(),
             ["effects"] = Array.Empty<string>(),
             ["skills"] = new[] { "kind", "art", "healthShareBp" }, // decides which slot a row may stand in, and the validator watches that; the picture; for the balance tool
-            ["equipment"] = new[] { "stars", "type", "stats", "smallerOf", "ownPower", "unearnable" }, // already in the numbers of PlayerUnit
-            ["units"] = new[] { "stars", "damageType", "role", "stats90", "slots", "gauge", "starter", "farmed", "fragment", "unearnable" },
+            ["equipment"] = new[] { "stars", "stats", "smallerOf", "ownPower", "unearnable" }, // already in the numbers of PlayerUnit
+            ["units"] = new[] { "stars", "damageType", "role", "stats90", "slots", "gauge", "starter", "farmed", "fragment", "unearnable", "standardFrom" },
             ["enemies"] = new[] { "kind", "level" }, // which targets it is measured with. One kind counts, and has a test of its own: OtherShareInARaid
             ["stages"] = new[] { "energy", "drops", "level", "unitXp", "luckTable", "mainItem", "story", "daily" }, // what it costs and gives, and when it is open
         };
@@ -83,7 +83,8 @@ namespace Game.Sim.Tests
                 + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.Copies)) + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.State))
                 + ConfigKit.Text(SetupFromConfig.Make(ConfigLoader.Load(WithoutHits(files)), "s_one", ConfigKit.Words))
                 + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.Words)) + ConfigKit.Text(SetupFromConfig.Make(config, "s_raid", ConfigKit.Words))
-                + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.Asks));
+                + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.Asks))
+                + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.Grows));
         }
 
         /// <summary>One skill has none, so that the moment for such a skill is read too.</summary>
@@ -282,6 +283,63 @@ namespace Game.Sim.Tests
             Assert.Equal((1, 2_480L), events.Where(e => e.Type == BattleEventType.UnitRevived).Select(e => (e.Target, e.Amount)).Single());
         }
 
+        /// <summary>T-132: how fast, for which items and at most how fast, and the item knows its own type.</summary>
+        [Fact]
+        public void FasterItemsArrive()
+        {
+            GameConfig config = ConfigLoader.Load(ConfigKit.Full);
+            PlayerUnit[] party = { ConfigKit.Words[0] with { Equipment = new[] { "eq_potion", "eq_knife" } }, ConfigKit.Words[1] with { Equipment = new[] { "eq_potion", "eq_knife" } } };
+            BattleConfig rules = RulesFromConfig.Make(config);
+            Assert.Equal(10_000, rules.Flow.ItemSpeedUpMaxBp);
+            Battle battle = Battle.Create(rules, SetupFromConfig.Make(config, "s_hard", party), 3);
+            UnitState hero = battle.State.Units[0], friend = battle.State.Units[1];
+            Assert.Equal((ItemType.Heal, ItemType.Physical), (hero.Config.ActionIn(ActionSlot.Equip1)!.ItemType, hero.Config.ActionIn(ActionSlot.Equip2)!.ItemType));
+            long Of(UnitState unit, ActionSlot slot) => ItemClock.FasterBp(rules.Flow, unit, slot);
+            Assert.Equal((3_501L, 3_501L, 0L, 0L), (Of(hero, ActionSlot.Equip1), Of(hero, ActionSlot.Equip2), Of(friend, ActionSlot.Equip1), Of(friend, ActionSlot.Equip2)));
+
+            // His Arts: healing items of both 20.03% faster, and his own ready again.
+            battle.Play(15, new BattleInput(1, 0, 0, InputAction.Equip1));
+            Assert.True(hero.Action.ReadyAt(ActionSlot.Equip1) > 600);
+            hero.Gauge.Milli = 100_000;
+            List<BattleEvent> events = battle.Play(40, new BattleInput(16, 0, 0, InputAction.Arts));
+            Assert.Equal((int)ActionSlot.Equip1, Assert.Single(events, e => e.Type == BattleEventType.CooldownReady && e.Source == 0).Kind);
+            Assert.Equal((5_504L, 3_501L, 2_003L, 0L), (Of(hero, ActionSlot.Equip1), Of(hero, ActionSlot.Equip2), Of(friend, ActionSlot.Equip1), Of(friend, ActionSlot.Equip2)));
+        }
+
+        /// <summary>Every type of the config is the same one in the fight, and the bonus for it is for it alone.</summary>
+        [Fact]
+        public void EveryTypeOfItem()
+        {
+            foreach (SlotType type in Enum.GetValues<SlotType>())
+            {
+                string word = type.ToString().ToLowerInvariant();
+                ConfigFiles files = ConfigKit.Changed(ConfigKit.Changed(ConfigKit.Full, "equipment", root => root["equipment"]![1]!["type"] = word),
+                    "effects", root => root["effects"]!.Single(row => (string?)row["id"] == "w_fast")["equipmentType"] = word);
+                UnitConfig hero = SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", new[] { ConfigKit.Words[0] with { Equipment = new[] { "eq_potion" } } }).Players[0].Unit;
+                ItemType item = hero.ActionIn(ActionSlot.Equip1)!.ItemType;
+                Assert.Equal(word, item.ToString().ToLowerInvariant());
+                Assert.Equal(item + "ItemSpeedUp", Assert.Single(hero.Passives, effect => effect.RateBp == 3_501).StatKind.ToString());
+                Assert.Equal(StatKinds.ItemSpeedUp(item), hero.Passives.Single(effect => effect.RateBp == 3_501).StatKind);
+            }
+        }
+
+        /// <summary>A config that makes no item faster gives the very fight that it gave before there was a word for it, with the same start number.</summary>
+        [Fact]
+        public void WithoutFasterItemsNothingIsNew()
+        {
+            ConfigFiles without = ConfigKit.Changed(ConfigKit.Changed(ConfigKit.Full, "effects", root =>
+            {
+                foreach (JToken row in root["effects"]!.Where(row => (string?)row["id"] is "w_fast" or "w_fast_heal" or "w_items").ToArray()) row.Remove();
+            }), "skills", root =>
+            {
+                foreach (JToken given in root["skills"]!.SelectMany(row => row["effects"] ?? new JArray()).Where(given => (string?)given["effect"] is "w_fast" or "w_fast_heal" or "w_items").ToArray()) given.Remove();
+            });
+            Assert.Equal(0, ConfigKit.Rules(without).Flow.ItemSpeedUpMaxBp);
+            Assert.All(ConfigKit.Setup(without).Players.SelectMany(unit => unit.Unit.Actions), action => Assert.Equal(ItemType.None, action.ItemType));
+            ConfigFiles withoutKey = ConfigKit.Changed(without, "combat", root => ((JObject)root["rules"]!["actions"]!).Remove("equipmentSpeedUpMaxBp"));
+            Assert.Equal(BattleFingerprint.Of(ConfigKit.Rules(withoutKey), ConfigKit.Setup(withoutKey), 1), BattleFingerprint.Of(ConfigKit.Rules(without), ConfigKit.Setup(without), 1));
+        }
+
         /// <summary>A tick pays every second, also a share that would be too small at once, with the bonus of the healer.</summary>
         [Fact]
         public void HealEachSecond()
@@ -334,6 +392,12 @@ namespace Game.Sim.Tests
         [InlineData("w_passive", 0, "w_cut", "start of the fight")]
         [InlineData("w_passive", 0, "w_break", "start of the fight")]
         [InlineData("w_skill", 3, "w_bar", "only a passive")]
+        [InlineData("w_passive", 4, "enemies", "it would help an enemy")]
+        [InlineData("w_arts", 3, "enemies", "it would help an enemy")]
+        [InlineData("w_arts", 4, "allies", "only its own items")]
+        [InlineData("w_arts", 4, "enemies", "only its own items")]
+        [InlineData("w_passive", 4, "w_items", "start of the fight")]
+        [InlineData("w_arts", 3, "w_fast", "durationMs")]
         public void AWordInTheWrongPlace(string skill, int place, string other, string reason)
         {
             // An effect, or for whom it is, or both.
@@ -350,7 +414,7 @@ namespace Game.Sim.Tests
         public void AMomentArrives()
         {
             UnitConfig hero = SetupFromConfig.Make(ConfigLoader.Load(ConfigKit.Full), "s_hard", ConfigKit.Words).Players[0].Unit;
-            Assert.Equal(4, hero.Passives.Length);
+            Assert.Equal(5, hero.Passives.Length);
             MomentConfig moment = Assert.Single(hero.Moments);
             Assert.Equal((Moment.WasHit, true), (moment.When, moment.OncePerFight));
             EffectConfig gift = Assert.Single(moment.Effects);
@@ -414,6 +478,131 @@ namespace Game.Sim.Tests
             battle.State.Units[0].Health = 1;
             battle.Step();
             Assert.Equal(new[] { 0L, 0 }, battle.State.Units.Take(2).Select(unit => unit.Stats[StatKind.MagicResistUp]));
+        }
+
+        /// <summary>T-133: what grows, what is paid each second, layers, this action only and what heals by damage, out of the config and in a fight.</summary>
+        [Fact]
+        public void WhatGrowsArrives()
+        {
+            // His blow is physical, and the dragon takes only magic.
+            GameConfig config = ConfigLoader.Load(ConfigKit.Changed(ConfigKit.Full, "bosses", root => ((JObject)root["bosses"]![0]!).Remove("damageOnlyFrom")));
+            BattleSetup setup = SetupFromConfig.Make(config, "s_hard", ConfigKit.Grows);
+            UnitConfig hero = setup.Players[0].Unit;
+            Assert.Equal(new[] { (StatKind.AttackUp, 6_001L, 3_001), (StatKind.HealByDamage, 101L, 0) }, hero.Passives.Select(effect => (effect.StatKind, effect.RateBp, effect.MostAtHealthBp)));
+            ActionConfig skill = hero.ActionIn(ActionSlot.Skill)!;
+            EffectConfig drain = Assert.Single(skill.Effects), layers = Assert.Single(skill.Hits[^1].Effects), sure = Assert.Single(skill.Bonuses);
+            Assert.Equal((EffectKind.Drain, 203L, AmountBasis.TargetMaxHealth, 750), (drain.Kind, drain.RateBp, drain.Basis, drain.DurationTicks));
+            Assert.Equal((StatKind.PhysicalResistDown, 2, true), (layers.StatKind, layers.MaxStacks, layers.CanStack));
+            Assert.Equal((StatKind.CriticalRate, 10_001L, ConditionKind.EnemyHealthUnder), (sure.StatKind, sure.RateBp, sure.OnlyIf!.Kind));
+            BattleConfig rules = RulesFromConfig.Make(config);
+            Assert.Equal(500, rules.Status.HealByDamageMaxBp);
+
+            Battle battle = Battle.Create(rules, setup, 3);
+            UnitState me = battle.State.Units[0], boss = battle.State.Units[2];
+            me.Health = 5_000;
+            battle.Step();
+            // 4,444 of 6,999: 44.44% of the health is missing.
+            Assert.Equal(6_001 * 4_444 / 6_999, me.Stats[StatKind.AttackUp]);
+            boss.Health = boss.MaxHealth / 2;
+            battle.Give(FightKit.Ailment(9, StatusKind.Bleed, 100_000) with { Level = 2 }, 2, 0, rules);
+            var events = battle.Play(8, new BattleInput(2, 0, 0, InputAction.Skill));
+            BattleEvent blow = Assert.Single(events, e => e.Type == BattleEventType.Hit && e.Source == 0 && e.ActionId == skill.Id);
+            Assert.NotEqual(HitFlags.None, blow.Flags & HitFlags.Critical);
+            Assert.Equal(blow.Amount * 101 / 10_000, events.Where(e => e.Type == BattleEventType.Healed && e.Source == 0).Sum(e => e.Extra));
+            Assert.Equal(1_501, boss.Stats[StatKind.PhysicalResistDown]);
+            Assert.Contains(battle.Play(battle.State.Tick + 30), e => e.Type == BattleEventType.HealthSpent && e.Source == 0 && e.Amount == 182);
+        }
+
+        /// <summary>A config in which nothing heals by damage gives the very rules that it gave before there was a word for it.</summary>
+        [Fact]
+        public void WithoutHealByDamageNothingIsNew()
+        {
+            Assert.Equal(0, ConfigKit.Rules(ConfigKit.Shipped).Status.HealByDamageMaxBp);
+            ConfigFiles without = ConfigKit.Changed(ConfigKit.Full, "combat", root => ((JObject)root["rules"]!["actions"]!).Remove("healByDamageMaxBp"));
+            Assert.Contains("effect y_back heals by damage", Assert.Throws<ConfigToSimException>(() => ConfigKit.Rules(without)).Message);
+            ConfigFiles old = ConfigKit.Changed(ConfigKit.Shipped, "combat", root => ((JObject)root["rules"]!["actions"]!).Remove("healByDamageMaxBp"));
+            Assert.Equal(ConfigKit.Text(ConfigKit.Rules(ConfigKit.Shipped)), ConfigKit.Text(ConfigKit.Rules(old)));
+        }
+
+        /// <summary>A weaker copy of an item: what it gives is smaller, what one pays is not, and neither the line nor the number of layers changes.</summary>
+        [Fact]
+        public void OnAnItem()
+        {
+            ConfigFiles files = ConfigKit.Changed(ConfigKit.Full, "skills", root =>
+            {
+                var knife = (JObject)root["skills"]!.Single(one => (string?)one["id"] == "q_knife");
+                (knife["element"], knife["damageType"], knife["powerBp"], knife["area"], knife["hits"]) = ("fire", "physical", 1_000, JObject.Parse("{ type: 'all' }"), JArray.Parse("[{ atTick: 4, shareBp: 10000 }]"));
+                knife["effects"] = new JArray(new[] { "y_sure:self", "y_drain:self", "y_layers:hit" }.Select(one => new JObject { ["effect"] = one.Split(':')[0], ["target"] = one.Split(':')[1], ["chanceBp"] = 10_000 }));
+            });
+            PlayerUnit wearer = ConfigKit.Words[0] with { Equipment = new[] { "eq_knife" }, Worn = new[] { new ItemPower(6_000, 600, 20_000) } };
+            ActionConfig knife = SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", new[] { wearer }).Players[0].Unit.ActionIn(ActionSlot.Equip1)!;
+            Assert.Equal((6_000L, 203L, 900L, 2), (Assert.Single(knife.Bonuses).RateBp, Assert.Single(knife.Effects).RateBp, knife.Hits[0].Effects.Single().RateBp, knife.Hits[0].Effects.Single().MaxStacks));
+        }
+
+        /// <summary>What would do nothing, or something else than it says. "p" is a passive that is always there, "m" one with a moment, "f" its last breath, "e" an enemy, "n" an action without damage.</summary>
+        [Theory]
+        [InlineData("s", "self", "kind: 'atk_up', amountBp: 5, durationMs: 5000, mostAtHealthBp: 3000", null)]
+        [InlineData("p", "allies", "kind: 'heal_by_damage', amountBp: 5, mostAtHealthBp: 3000", null)]
+        [InlineData("m", "allies", "kind: 'atk_up', amountBp: 5, durationMs: 5000, mostAtHealthBp: 3000", null)]
+        [InlineData("f", "allies", "kind: 'atk_up', amountBp: 5, durationMs: 5000, mostAtHealthBp: 3000", "for who fell nothing grows")]
+        [InlineData("s", "self", "kind: 'heal', amountBp: 5, mostAtHealthBp: 3000", "is for a bonus")]
+        [InlineData("s", "self", "kind: 'super_critical', durationMs: 5000, mostAtHealthBp: 3000", "is for a bonus")]
+        [InlineData("s", "hit", "kind: 'def_down', amountBp: 5, stacks: true, maxStacks: 2, durationMs: 5000", null)]
+        [InlineData("s", "allies", "kind: 'barrier', amountBp: 5, stacks: true, maxStacks: 2, durationMs: 5000", null)]
+        [InlineData("s", "allies", "kind: 'heal', amountBp: 5, stacks: true, maxStacks: 2, durationMs: 5000", null)]
+        [InlineData("p", "allies", "kind: 'heal', amountBp: 5, stacks: true, maxStacks: 2", null)]
+        [InlineData("s", "self", "kind: 'spend_health', amountBp: 5, stacks: true, maxStacks: 2, durationMs: 5000", null)]
+        [InlineData("s", "self", "kind: 'spend_health', amountBp: 5, stacks: true, maxStacks: 2", "has no layers")]
+        [InlineData("s", "allies", "kind: 'heal', amountBp: 5, stacks: true, maxStacks: 2", "comes at once")]
+        [InlineData("s", "hit", "kind: 'def_down', amountBp: 5, maxStacks: 2, durationMs: 5000", "needs \"stacks\"")]
+        [InlineData("s", "hit", "kind: 'status', status: 'burn', stacks: true, maxStacks: 2", "has no layers")]
+        [InlineData("s", "self", "kind: 'gauge_per_second', category: 'a', gaugeMilliPerSecond: 5, durationMs: 5000, stacks: true, maxStacks: 2", "has no layers")]
+        [InlineData("s", "self", "kind: 'super_critical', durationMs: 5000, stacks: true, maxStacks: 2", "has no layers")]
+        [InlineData("s", "self", "kind: 'super_critical', thisAction: true", null)]
+        [InlineData("s", "self", "kind: 'heal_by_damage', amountBp: 5, thisAction: true", null)]
+        [InlineData("e", "self", "kind: 'critical_up', amountBp: 5, thisAction: true", null)]
+        [InlineData("s", "allies", "kind: 'critical_up', amountBp: 5, thisAction: true", "is for whoever strikes")]
+        [InlineData("s", "hit", "kind: 'critical_up', amountBp: 5, thisAction: true", "is for whoever strikes")]
+        [InlineData("s", "self:5000", "kind: 'critical_up', amountBp: 5, thisAction: true", "is there or not")]
+        [InlineData("p", "self", "kind: 'critical_up', amountBp: 5, thisAction: true", "a passive has no action")]
+        [InlineData("m", "self", "kind: 'critical_up', amountBp: 5, thisAction: true", "a passive has no action")]
+        [InlineData("n", "self", "kind: 'critical_up', amountBp: 5, thisAction: true", "this one does none")]
+        [InlineData("s", "self", "kind: 'def_up', amountBp: 5, thisAction: true", "makes hits stronger")]
+        [InlineData("s", "self", "kind: 'heal', amountBp: 5, thisAction: true", "makes hits stronger")]
+        [InlineData("s", "self", "kind: 'critical_up', amountBp: 5, thisAction: true, durationMs: 5000", "lasts as long as the action")]
+        [InlineData("s", "self", "kind: 'critical_up', amountBp: 5, thisAction: true, mostAtHealthBp: 3000", "neither grows")]
+        [InlineData("s", "self", "kind: 'critical_up', amountBp: 5, thisAction: true, stacks: true, maxStacks: 2", "neither grows")]
+        [InlineData("s", "self?own_health_under", "kind: 'critical_up', amountBp: 5, thisAction: true", "about the enemy only")]
+        [InlineData("s", "self?enemy_health_under", "kind: 'critical_up', amountBp: 5, thisAction: true", null)]
+        [InlineData("s", "hit", "kind: 'heal_by_damage', amountBp: 5, durationMs: 5000", "would help an enemy")]
+        [InlineData("p", "enemies", "kind: 'heal_by_damage', amountBp: 5", "would help an enemy")]
+        [InlineData("s", "self", "kind: 'heal_by_damage', amountBp: 10001, durationMs: 5000", "no more than all of the damage")]
+        [InlineData("s", "self", "kind: 'spend_health', amountBp: 5, durationMs: 900", "never paid")]
+        [InlineData("s", "hit", "kind: 'spend_health', amountBp: 5, durationMs: 5000", "its own health only")]
+        [InlineData("p", "self", "kind: 'spend_health', amountBp: 5, durationMs: 5000", "of no use")]
+        [InlineData("m", "self", "kind: 'spend_health', amountBp: 5, durationMs: 5000", null)]
+        [InlineData("p", "enemies", "kind: 'atk_down', amountBp: 5", null)]
+        public void WhatMayGrow(string where, string who, string effect, string? reason)
+        {
+            ConfigFiles files = ConfigKit.Changed(ConfigKit.Full, "effects", root =>
+            {
+                var row = JObject.Parse("{ id: 'z_new', " + effect + " }");
+                row["stacks"] ??= false;
+                ((JArray)root["effects"]!).Add(row);
+            });
+            files = ConfigKit.Changed(files, "skills", root =>
+            {
+                var row = (JObject)root["skills"]!.Single(one => (string?)one["id"] == where switch { "s" => "y_skill", "e" => "n_basic", "n" => "h_arts", _ => "y_passive" });
+                string[] asks = who.Split('?'), rolls = asks[0].Split(':');
+                var given = new JObject { ["effect"] = "z_new", ["target"] = rolls[0], ["chanceBp"] = rolls.Length > 1 ? int.Parse(rolls[1], null) : 10_000 };
+                if (asks.Length > 1) given["onlyIf"] = new JObject { ["is"] = asks[1], ["healthBp"] = 5_000 };
+                row["effects"] = new JArray(given);
+                if (where is "m" or "f") (row["when"], row["oncePerFight"]) = (where == "m" ? "ally_fell" : "self_fell", true);
+                if (where == "n") (row["hits"], row["powerBp"]) = (new JArray(), 0);
+            });
+            Exception? refused = Record.Exception(() => SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", ConfigKit.Grows));
+            if (reason == null) Assert.Null(refused);
+            else Assert.Contains(reason, Assert.IsType<ConfigToSimException>(refused).Message);
         }
 
         /// <summary>What could never hold, or would be asked when it means nothing, is refused and not left out in silence.</summary>
@@ -676,11 +865,14 @@ namespace Game.Sim.Tests
         [InlineData("w_heal_up", "hit", true)]
         [InlineData("w_heal_up", "self", false)]
         [InlineData("w_taunt", "self", false)]
+        [InlineData("w_fast", "self", true)]
+        [InlineData("w_fast_heal", "allies", true)]
+        [InlineData("w_items", "self", true)]
         public void AWordOfAnEnemy(string effect, string target, bool isRefused)
         {
             ConfigFiles files = ConfigKit.Changed(ConfigKit.Changed(ConfigKit.Full, "effects", root =>
             {
-                foreach (JToken row in root["effects"]!.Where(row => (string?)row["id"] is "w_break_up" or "w_heal_up")) row["durationMs"] = 5_000;
+                foreach (JToken row in root["effects"]!.Where(row => (string?)row["id"] is "w_break_up" or "w_heal_up" or "w_fast")) row["durationMs"] = 5_000;
             }), "skills", root =>
             {
                 var skill = (JObject)root["skills"]!.Single(row => (string?)row["id"] == "n_basic");

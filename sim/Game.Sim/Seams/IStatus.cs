@@ -24,5 +24,12 @@ namespace Game.Sim
 
         /// <summary>Lets the barriers take what they can. Returns the damage that goes through.</summary>
         long AbsorbWithBarrier(BattleContext ctx, UnitState target, long amount);
+
+        /// <summary>
+        /// Heals the unit for what its hits of this tick have done, all together, up to StatusRules.HealByDamageMaxBp for the whole action. Once for a unit in a
+        /// tick, when all hits have landed: who is at 0 health by then gets nothing.
+        /// </summary>
+        /// <param name="shareBp">The share of the damage that comes back, in 1/10,000 of a point.</param>
+        void HealByDamage(BattleContext ctx, UnitState unit, long shareBp);
     }
 }

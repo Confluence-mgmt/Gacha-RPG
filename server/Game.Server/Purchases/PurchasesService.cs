@@ -11,9 +11,9 @@ using Npgsql;
 
 namespace Game.Server.Purchases;
 
-[AsksNobody("a look, and the end of a start", nameof(GetPurchases), nameof(CancelPurchase), nameof(SayPurchaseWaits))]
+[AsksNobody("a look, and the end of a start", nameof(GetPurchases), nameof(GetMyPurchases), nameof(CancelPurchase), nameof(SayPurchaseWaits))]
 public sealed class PurchasesService(
-    NpgsqlDataSource database, ChangeHandler changes, Stores stores, PurchaseStarts starts, PurchaseDesk desk, PurchaseTries tries, ClosingJob closings, RefundJob refunds, TimeProvider clock, ILogger<PurchasesService> log)
+    NpgsqlDataSource database, ChangeHandler changes, Stores stores, PurchaseStarts starts, PurchaseDesk desk, PurchaseTries tries, MyPurchases mine, ClosingJob closings, RefundJob refunds, TimeProvider clock, ILogger<PurchasesService> log)
     : PlayerServiceBase<IPurchasesService>(changes), IPurchasesService
 {
     /// <summary>Apple's signed transaction with its certificates is a few thousand letters long, Google's token far less.</summary>
@@ -25,6 +25,14 @@ public sealed class PurchasesService(
         await using var connection = await database.OpenConnectionAsync(Cancel);
         await using var view = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, Cancel);
         return await starts.PageAsync(sql => new(sql, connection, view) { Parameters = { new("me", PlayerId) } }, PlayerId, request.Store, Cancel);
+    }
+
+    /// <summary>Open to everybody, whatever age, country or a deletion that runs say: it is about money that was paid.</summary>
+    public async UnaryResult<MyPurchasesInfo> GetMyPurchases(GetMyPurchasesRequest request)
+    {
+        if (request is null || !MyPurchases.IsPlace(request.After)) throw RefusedException.BadRequest();
+        await using var connection = await database.OpenConnectionAsync(Cancel);
+        return await mine.PageAsync(sql => new(sql, connection) { Parameters = { new("me", PlayerId) } }, request.After, Cancel);
     }
 
     [Switch]

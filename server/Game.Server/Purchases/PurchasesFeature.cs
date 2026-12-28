@@ -17,6 +17,7 @@ internal sealed class PurchasesFeature : IFeature
         services.AddSingleton<PurchaseTries>();
         services.AddScoped<IOfferGoods, CrystalPacks>();
         services.AddScoped<PurchaseStarts>();
+        services.AddScoped<MyPurchases>();
         services.AddScoped<PurchaseDesk>();
         services.AddSingleton<ClosingJob>();
         services.AddHostedService(s => s.GetRequiredService<ClosingJob>());

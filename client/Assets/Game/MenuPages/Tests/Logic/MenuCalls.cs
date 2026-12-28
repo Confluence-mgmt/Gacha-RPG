@@ -47,6 +47,15 @@ namespace Game.MenuPages.Tests
         public DoorReason Friends { get; set; }
         public DoorReason Guild { get; set; }
         public DeletionInfo Deletion { get; set; } = new DeletionInfo();
+
+        /// <summary>DeletionInfo.LiveLinks and EndsWithCode. Null: nothing is linked.</summary>
+        public Func<(LoginProvider[] Live, LoginProvider[] WithCode)>? Links { get; set; }
+
+        private DeletionInfo Linked(DeletionInfo deletion)
+        {
+            if (Links != null) (deletion.LiveLinks, deletion.EndsWithCode) = Links();
+            return deletion;
+        }
         public ExportInfo? Export { get; set; }
         public AutoSell Auto { get; private set; } = new AutoSell();
         public LoginInfo Login => _player.Login;
@@ -61,7 +70,7 @@ namespace Game.MenuPages.Tests
             NowMs = _player.Server.TimeMs,
             AgeAnswered = AgeAnswered,
             Doors = new[] { Door(PrivacyDoor.Friends, Friends), Door(PrivacyDoor.Guild, Guild) },
-            Deletion = Deletion,
+            Deletion = Linked(Deletion),
             Export = Export,
             ExportRefused = Export == null ? null : PrivacyErrorCodes.ExportTooSoon,
         };
@@ -88,7 +97,7 @@ namespace Game.MenuPages.Tests
             CardDays = CardDays,
             OpenPayments = OpenPayments,
             WaitMs = choice == DeletionChoice.AfterWait ? 7 * Day : 0,
-            Running = Deletion,
+            Running = Linked(Deletion),
             Refused = Deletion.IsRunning ? PrivacyErrorCodes.DeletionRuns : null,
         };
 
@@ -103,7 +112,7 @@ namespace Game.MenuPages.Tests
                 return new DeletionInfo { IsDone = true };
             }
             var ends = _player.Server.TimeMs + 7 * Day;
-            return Deletion = new DeletionInfo { IsRunning = true, CanTakeBack = true, EndsAtMs = ends, LatestAtMs = ends + 3 * Day };
+            return Linked(Deletion = new DeletionInfo { IsRunning = true, CanTakeBack = true, EndsAtMs = ends, LatestAtMs = ends + 3 * Day });
         }
 
         private DailyReply ClaimLogin(ClaimLoginRequest _)

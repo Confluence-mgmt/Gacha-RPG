@@ -3,7 +3,7 @@ using System;
 namespace Game.Sim
 {
     /// <summary>
-    /// Step 2. For each unit of the players: first its rules from the top, then the slots without a rule, as soon as they are
+    /// Step 2. For each unit of a player, on either side: first its rules from the top, then the slots without a rule, as soon as they are
     /// ready. At most one action comes of it, because a unit that acts is busy. A tap of the same tick came in step 1 and is
     /// therefore stronger. Nothing here is random or remembered, so a replay needs only the setup and the inputs.
     /// </summary>
@@ -13,12 +13,12 @@ namespace Game.Sim
 
         public override void OnBattleStart(BattleContext ctx)
         {
-            for (int u = 0; u < ctx.State.PlayerCount; u++)
+            foreach (UnitState unit in ctx.State.Units)
             {
-                UnitState unit = ctx.State.Units[u];
+                if (!unit.IsOfTeam) continue;
                 AutoSetup setup = unit.Setup.Auto;
                 AutoProblem problem = AutoCheck.Find(ctx.Config.Auto, setup);
-                if (problem != AutoProblem.None) throw new ArgumentException(FormattableString.Invariant($"Auto settings of unit {u}: {problem}."));
+                if (problem != AutoProblem.None) throw new ArgumentException(FormattableString.Invariant($"Auto settings of unit {unit.Index}: {problem}."));
                 for (int i = 0; i < AutoState.Slots; i++)
                     unit.Auto[(AutoSlot)i] = i < setup.Modes.Length ? setup.Modes[i] : ctx.Config.Auto.NewUnitMode;
                 unit.Auto.Arts = setup.Arts ?? ctx.Config.Auto.NewUnitArts;
@@ -28,11 +28,13 @@ namespace Game.Sim
 
         public void ApplyAutoRules(BattleContext ctx)
         {
-            UnitState? boss = AutoConditions.FirstBoss(ctx);
-            for (int u = 0; u < ctx.State.PlayerCount; u++)
+            UnitState? boss = AutoConditions.FirstBoss(ctx, Side.Players);
+            Side side = Side.Players;
+            foreach (UnitState unit in ctx.State.Units)
             {
-                UnitState unit = ctx.State.Units[u];
-                if (unit.CanAct && !ActsByRule(ctx, unit, boss)) ActsWhenReady(ctx, unit, boss);
+                if (!unit.IsOfTeam || !unit.CanAct) continue;
+                if (unit.Side != side) boss = AutoConditions.FirstBoss(ctx, side = unit.Side);
+                if (!ActsByRule(ctx, unit, boss)) ActsWhenReady(ctx, unit, boss);
             }
         }
 
@@ -73,8 +75,9 @@ namespace Game.Sim
         private static ActionRefusal Start(BattleContext ctx, UnitState unit, ActionSlot action, UnitState? target) =>
             ctx.Modules.Actions.TryStart(ctx, unit, action, target);
 
+        // The wait first: that is a look at one number, it is the answer in most ticks, and the action would be refused for it anyway.
         private static bool IsReady(BattleContext ctx, UnitState unit, ActionSlot action, UnitState? boss) =>
-            IsFree(unit, SlotOf(action), boss) && !IsForNobody(ctx, unit, action);
+            ctx.Tick >= unit.Action.ReadyAt(action) && IsFree(unit, SlotOf(action), boss) && !IsForNobody(ctx, unit, action);
 
         // It keeps its gauge and its cooldown until somebody falls.
         private static bool IsForNobody(BattleContext ctx, UnitState unit, ActionSlot action) =>

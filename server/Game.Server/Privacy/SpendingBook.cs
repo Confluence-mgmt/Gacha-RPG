@@ -28,10 +28,11 @@ public sealed record SpendingState(long? Limit, LimitRaise? Raise, IReadOnlyList
     public static SpendingState None { get; } = new(null, null, []);
 }
 
+/// <param name="Waiting">The part of what is used that is not paid yet.</param>
 /// <param name="Left">Null: no limit. Never below 0.</param>
 /// <param name="Raise">Null: none is waiting.</param>
 /// <param name="NextMonthAt">Then the count starts again.</param>
-public sealed record SpendingNow(long? Limit, long Used, long? Left, LimitRaise? Raise, DateTimeOffset NextMonthAt);
+public sealed record SpendingNow(long? Limit, long Used, long Waiting, long? Left, LimitRaise? Raise, DateTimeOffset NextMonthAt);
 
 /// <summary>
 /// The monthly limit that players set for themselves. Lower holds at once, higher only after a wait, however short ago it was
@@ -63,7 +64,7 @@ public sealed class SpendingBook
         var settled = Settle(state, now);
         var month = MonthOf(state, now);
         var used = Used(state, month);
-        return new(settled.Limit, used, settled.Limit is { } limit ? Math.Max(0, limit - used) : null, settled.Raise, calendar.StartOf(month.AddMonths(1)));
+        return new(settled.Limit, used, Used(state, month, PurchaseStep.Open), settled.Limit is { } limit ? Math.Max(0, limit - used) : null, settled.Raise, calendar.StartOf(month.AddMonths(1)));
     }
 
     /// <param name="wanted">Null: no limit.</param>
@@ -168,8 +169,9 @@ public sealed class SpendingBook
     private static SpendingState Put(SpendingState state, CountedPurchase changed) =>
         state with { Purchases = [.. state.Purchases.Select(purchase => purchase.Id == changed.Id ? changed : purchase)] };
 
-    private static long Used(SpendingState state, DateOnly month) => state.Purchases
-        .Where(purchase => purchase.Month == month && purchase.Step is PurchaseStep.Open or PurchaseStep.Paid).Sum(purchase => purchase.Cents);
+    /// <param name="only">Null: all that counts.</param>
+    private static long Used(SpendingState state, DateOnly month, PurchaseStep? only = null) => state.Purchases
+        .Where(purchase => purchase.Month == month && purchase.Step is PurchaseStep.Open or PurchaseStep.Paid && (only == null || purchase.Step == only)).Sum(purchase => purchase.Cents);
 
     /// <summary>Never a month before the last purchase, or a clock that goes back would open that month again.</summary>
     private DateOnly MonthOf(SpendingState state, DateTimeOffset now)

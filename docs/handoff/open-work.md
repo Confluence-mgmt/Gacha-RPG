@@ -4,7 +4,7 @@ State of 27 December 2026, 18:30 UTC. The agents are gone; each branch is taken 
 
 ## PR 168, T-167: the check is short again
 
-- Eight parts instead of seven (`server-4`), the longest measured about 490 seconds; 540 is red.
+- Ten parts instead of seven (`server-4`), the longest measured about 490 seconds; 540 is red.
 - The first reviewer had not reported when it stopped. From its files [seen]: 13 of 14 breaks were noticed, normal runs green (23 and 41 tests). **One break nobody notices:** a test put behind a compiler word that nobody sets disappears silently, and the guard `UnityJobTests.WhatUnityLeavesOutRunsHere` stays green. Close it or write down why not.
 - Still to look at: no part and no test falls out unnoticed; `60-art.sh` joins the old 36 and 61; no limit was raised.
 - Overlaps with PR 170 in `LightBudgetTests.cs` and `Glass.cs`. Whoever comes second joins main and reads both.
