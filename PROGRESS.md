@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T03:08Z | T-171: the hand is repaired, review 3
+Heartbeat: 2026-12-28T03:09Z | T-105: completeness approved, hints into the tickets
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,7 +28,7 @@ Running: builder of T-170 (repair), builder of T-159 (repair), builder of T-171 
 | T-170 | PR 185: all findings of the attacker repaired at `7ac4ff83`; one decision being built (a reference is judged by its own card and may show more of the body); then attacker again and a second reviewer (strict). No yes to any sum exists | claude/T-170-the-tool-refuses |
 | T-171 | PR 180: hand on the hip shows all five digits, with a check for it, at `d5b523a8`; review 3 runs, then merge | claude/T-171-mannequin |
 | T-156 | PR 183: abilities with the length and blows of film 7, nine drawing tests cured, at `f65f2f4e`; review 1 runs, also on which blow the great light belongs | claude/T-156-ability-times |
-| T-105 | PR 179: repaired at `fc66d07d` (call "this purchase waits" for a parent's approval, closed offers tested, small ones); both strict reviewers take the closing look, then merge | claude/T-105-purchases |
+| T-105 | PR 179: completeness APPROVED `fc66d07d`; the attacker takes the closing look, then merge (strict) | claude/T-105-purchases |
 | T-164 | PR 176 at `38c07996`: both strict reviewers read the last small diff (word list, tests, README), then merge | claude/T-164-player-names |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
