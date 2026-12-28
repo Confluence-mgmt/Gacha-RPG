@@ -242,6 +242,18 @@ public sealed class HeroTests
         }
     }
 
+    /// <summary>A plan that is quicker and loses half of its fights is no good one. And the numbers come from fights that the search has never seen.</summary>
+    [Fact]
+    public void WhatAPlanCosts()
+    {
+        Assert.Equal(200, Pace.Cost([new(true, 100, 0), new(false, 100, 0.5)]));
+        Assert.True(Pace.Cost([new(true, 150, 0), new(true, 150, 0)]) < Pace.Cost([new(true, 100, 0), new(false, 100, 0.5)]));
+        // Without a win whoever came further is better, and any win is better than that.
+        Assert.True(Pace.Cost([new(false, 900, 0.1)]) < Pace.Cost([new(false, 100, 0.2)]));
+        Assert.True(Pace.Cost([new(true, 18_000, 0), new(false, 18_000, 1)]) < Pace.Cost([new(false, 1, 0.01)]));
+        Assert.True(Pace.FirstSeed + Math.Max(Search.Usual.Few, Search.Usual.More) <= Pace.FirstMeasured);
+    }
+
     [Fact]
     public void SameTwice()
     {
