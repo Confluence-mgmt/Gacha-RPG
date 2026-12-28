@@ -72,12 +72,21 @@ internal sealed partial class LinkCheck
         {
             if (b.RatesBp.Ascended > 0) Bad("banners", b.Id, "promises Ascended. No banner sells a stronger class: every hero comes with 5 stars and is grown");
             if (b.Kind == BannerKind.Limited && b.RatesBp.Hero == 0) Bad("banners", b.Id, "a limited banner of units needs ratesBp.hero, or somebody gets another best one than the one on the banner");
+            // Nothing here may turn bad because a day goes by: the server asks all of this at every start.
+            var isOver = Moment.TryRead(b.EndsAt ?? "", out var end) && end <= now;
+            if (b.Closed == null && b.Kind == BannerKind.Limited && !HasStandard(b)) Bad("banners", b.Id, "needs a standard banner that is open from its first day on and has no end: that is where its hero goes");
             if (b.Closed != null || b.RatesBp.Hero == 0 || b.Featured == null || !tables.UnitTable.TryFindById(b.Featured, out var hero)) continue;
             if (hero.Tier != Tier.Awakened) Bad("banners", b.Id, $"features {hero.Id}, which is {hero.Tier}. The hero of a banner has 5 stars and awakens like all others");
             if (config.Banners is not { } rules) Bad("banners", "rules", "is missing, and with an open limited banner it has to say when its hero comes to the standard banner");
             else if (hero.StandardFrom == null) Bad("banners", b.Id, $"features {hero.Id}, which has no standardFrom. Players are told when it comes to the standard banner");
-            else if (Moment.TryRead(hero.StandardFrom, out var from) && Moment.TryRead(b.EndsAt ?? "", out var end))
+            else if (b.PromisedFrom == null) Bad("banners", b.Id, $"has no promisedFrom. The standardFrom of {hero.Id}, {hero.StandardFrom}, stands there too and stays when the banner is over, so that it never moves later");
+            else if (!Moment.TryRead(b.PromisedFrom, out var promised)) Bad("banners", b.Id, $"promisedFrom {b.PromisedFrom} is no date");
+            else if (Moment.TryRead(hero.StandardFrom, out var from) && b.EndsAt != null)
             {
+                if (from > promised) Bad("banners", b.Id, $"features {hero.Id}, whose standardFrom {hero.StandardFrom} is later than the {b.PromisedFrom} that players were told");
+                // The rules may change after it is over. What it promised does not.
+                if (isOver) continue;
+                if (from < promised) Bad("banners", b.Id, $"features {hero.Id}, whose standardFrom {hero.StandardFrom} is earlier than its promisedFrom. As long as it is open, players are told the first one, so both are the same");
                 var (starts, last) = (Moment.TryRead(b.StartsAt ?? "", out var start) ? start : DateTimeOffset.MinValue, end.AddDays(rules.StandardAfterDays));
                 // One that comes back is in the standard banner already. Nor does a banner that ends later than planned take the day back.
                 if (from > last) Bad("banners", b.Id, $"features {hero.Id}, whose standardFrom is later than {rules.StandardAfterDays} days after the end, {last:yyyy-MM-dd'T'HH:mm:ss'Z'}");
@@ -90,6 +99,13 @@ internal sealed partial class LinkCheck
             .Concat(tables.UnitTable.All.Where(unit => Moment.TryRead(unit.StandardFrom ?? "", out var from) && from <= now).Select(unit => unit.Id)).ToHashSet(StringComparer.Ordinal);
         foreach (var id in config.Story.FirstSession.FreeSummon.Pool.Where(id => !standard.Contains(id) && tables.UnitTable.TryFindById(id, out _)))
             Bad("stages", "rules.firstSession.freeSummon", $"{id} is in the pool, but in no standard banner");
+    }
+
+    /// <summary>Is there one to which the hero of this limited banner can go? For one that has begun it has to be open now, whichever was there before.</summary>
+    private bool HasStandard(Banner limited)
+    {
+        var first = Moment.TryRead(limited.StartsAt ?? "", out var start) && start > now ? start : now;
+        return OpenBanners.Any(b => b is { Kind: BannerKind.Standard, EndsAt: null } && (b.StartsAt == null || Moment.TryRead(b.StartsAt, out var from) && from <= first));
     }
 
     /// <summary>Beside CheckBanner. What a closed one lacks is the reason why it is closed.</summary>
@@ -117,7 +133,8 @@ internal sealed partial class LinkCheck
             if (b.EndsAt == null) Bad("banners", b.Id, "a limited banner needs endsAt. If it is meant to wait, say why in \"closed\"");
             if (!isHero && pool.All(id => TierOf(kind, id) != best)) Bad("banners", b.Id, $"a limited banner needs other {best} units in the pool, for whoever does not get the featured one");
         }
-        var there = pool.Select(id => TierOf(kind, id)).Concat(!isHero && b.Featured != null && b.FeaturedShareBp == Whole && Exists(kind, b.Featured) ? [TierOf(kind, b.Featured)] : []).ToHashSet();
+        // Without those who join by a date: the banner has to have somebody on every day before, and the server makes it without them too.
+        var there = pool.Where(id => b.Pool.Contains(id, StringComparer.Ordinal)).Select(id => TierOf(kind, id)).Concat(!isHero && b.Featured != null && b.FeaturedShareBp == Whole && Exists(kind, b.Featured) ? [TierOf(kind, b.Featured)] : []).ToHashSet();
         foreach (var (tier, rate) in rates.Where(line => line.Value > 0 && !there.Contains(line.Key))) Bad("banners", b.Id, $"{tier} has a chance of {rate}, but nothing in the pool");
     }
 

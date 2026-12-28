@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T13:54Z | T-071 is approved
+Heartbeat: 2026-12-28T14:34Z | T-071 and T-184 on main, reviews read, T-199
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,21 +24,19 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-160 | PR 211 REFUSED at `efd65395` (fire behind the boss, killing blow without fire): repaired inside T-179, goes to main with it | claude/T-160-painted-effects |
-| T-111 | PR 217 APPROVED at `c9387bae` (holds T-112 too): in group away-7 with 235 and 234 | claude/T-111-direct-pulls |
-| T-112 | PR 220 is inside PR 217 | claude/T-112-purchase-desk |
-| T-109 | PR 224 repaired at `2a2add24`: round 2 by attacker session_018x5PzgutWx38McoKELzBh6 and completeness session_018x5PzdfVG8EpN9oxh86ZyS; builder session_018x5PzgKWJNbE669xddW5hH | claude/T-109-notices |
-| T-114 | PR 234 APPROVED at `e2089192`: in group away-7; follow-ups of its look in the review of session_018x5PzdcxCjjHmGa6k2YJXu | claude/T-114-money-shop |
-| T-179 | The fire of film 7 as strong as there (R103): local agent addbae99737f86145, worktree `/home/user/Gacha-RPG-T-160` | claude/T-179-film-7-fire |
+| T-109 | PR 224 at `1c624c4f`: APPROVED, join looked at; goes in with T-074 | claude/T-109-notices |
+| T-160, T-179 | Second builder: local agent a1c4be0348e798a03, worktree `/home/user/Gacha-RPG-T-160`, after the first stopped at a wrong stand-in (R105). PR 211 of T-160 was REFUSED at `efd65395`, its faults are repaired here | claude/T-179-film-7-fire |
 | T-189 | New: the first session has no screens in the app. Builder session_018x5PzdqxYx6STvtN2JJFfv | claude/T-189-first-session |
 | T-190, T-191 | Builders session_018x5PzdBoci13zyvUysCjBd (again and next), session_018x5PzhY58VYnSHZbVD8QJV (strangers) | claude/T-190-by-itself, claude/T-191-strangers |
 | T-192 | Builder session_018x5PzetAHYgkatwURwbAVZ (Auto settings, migration 0047) | claude/T-192-auto-settings |
 | T-194, T-195 | Builders session_018x5PzfbescjC3QvxaQyfgu (news), session_018x5PzfLEw6rsRbcKRt6XiQ (options, help) | claude/T-194-news, claude/T-195-options |
-| T-071 | PR 231 APPROVED at `a389e51d`: next group away-8. T-187 and T-074 are built on it | claude/T-071-ranking |
-| T-180, T-188 | PR 235 APPROVED at `8814ba41`: in group away-7. T-188: PR 243 at `18b38b6a`, review session_018x5PzfPPSHyEndKakVb5U7 | claude/T-180-item-sentences |
-| T-147, T-184, T-185 | built since 12:37Z by session_018x5PzeUq5WEWRg5dkJgovd, session_018x5PzgcgusFCoc9FpRBjut and T-146's builder session_018x5Pzg2jzxcfZnLB7kg12g | claude/T-147-reference-heroes, claude/T-184-banner-promises, claude/T-185-power-counts |
-| T-074, T-187 | built since 12:40Z on the branch of T-071; titles "Build T-NNN" | claude/T-074-old-app, claude/T-187-ranking-page |
-| Android build | Phone run 52304286256 waits behind client run 52299310318. Merge nothing that touches client/ before it has begun | main |
+| Unity is red | Run 52299310318: Boot, BuildInfo, one overlay test, Impact over 240 s. Builder session_018x5PzfnK5mf2Ty3FX7stwF | claude/unity-green-1 |
+| T-183, T-186, T-199 | Builders since 14:34 from `426f05cf`: session_018x5PzhbtLBmc18LSrii1jm (strict), session_018x5Pzgb5gaSXCna2omJHNy, session_018x5Pzd6CnFVKrQxmGyet8t | claude/T-183-loose-ends, claude/T-186-apple-ends, claude/T-199-rules-noticed |
+| T-074 | PR 241: APPROVED twice at `6fe8ce84`; joined by hand with T-109 as `426f05cf`, attacker session_018x5PzgxuMCAfvWTCCqyh5L looks at the join | claude/T-074-old-app |
+| T-187 | PR 242: look 10 of 14 and five tests, repair asked at 14:30, builder session_018x5Pzh3mnxB1ecu4YKEmiv, reviewer session_018x5Pzgfxry3dBhfsR34HKj | claude/T-187-ranking-page |
+| T-188 | PR 243 repaired at `375f5169`: last look by session_018x5PzfPPSHyEndKakVb5U7, builder session_018x5PzhaKKSc7QjJzobFTo1 | claude/T-188-sentences |
+| T-147, T-185 | T-147 PR 245 at `8db903a3`, green, review session_018x5Pzgtja7yTRuMQ2gjMvY, builder session_018x5PzeUq5WEWRg5dkJgovd; T-185 PR 239: four repairs asked at 14:30, builder session_018x5Pzg2jzxcfZnLB7kg12g, reviewer session_018x5PzhKPeDUXrH1N846pSf | claude/T-147-reference-heroes, claude/T-185-power-counts |
+| Android build | Phone run 52314971113 waits behind client run 52311207988. A merge pushes it out: then start phone.yml again at once | main |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
@@ -52,9 +50,9 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-189 |
-| Ruling | R105 |
-| Migration | 0046 (0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
+| Ticket | T-200 |
+| Ruling | R106 |
+| Migration | 0049 (0048 T-191, 0047 T-192, 0046 T-074, 0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting
 
@@ -67,7 +65,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 146 | Three red things in Unity (handoff, part 4) |
+| 153 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 

@@ -38,6 +38,9 @@ namespace Game.Contracts
 
         /// <summary>The ranking of the Weekly Raid, this week or the last one. No EntryId.</summary>
         WeeklyRaid = 5,
+
+        /// <summary>The ranking of the Arena, this season or the last one: IArenaRankingService. No EntryId.</summary>
+        ArenaRanking = 6,
     }
 
     [MessagePackObject]

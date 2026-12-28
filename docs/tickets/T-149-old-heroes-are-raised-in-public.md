@@ -23,3 +23,5 @@
 **Must-hold:** 2, 3, 5
 
 **Notes:** Needed for month 4 after the launch, not for the launch.
+
+**From the review of T-184:** `MoneyCheck` line 79 and `LinkCheck` lines 456 and 495 count banners that are long over (their rows stay for ever now): a former limited hero could never be in a choice ticket, and a hero nobody can get any more goes unnoticed. The check should compare `banners.json` with main, so that a dropped row is red before a server refuses it. `config/README.md`: a finished row's price still follows `money.json`; a new standard banner opens before the old one gets an end.
