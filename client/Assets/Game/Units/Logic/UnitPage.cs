@@ -105,7 +105,7 @@ namespace Game.Units
                 var y = 1187 + 100 * i;
                 yield return Make.Part("Passive/" + i, "name-plate", "bottom", 0, y, 700, 88);
                 yield return Make.Part("Passive/" + i + "/Icon", "art", "bottom", 24, y + 12, 64, 64, e => (e.Art, e.Tint) = ("icon_star", "ready"));
-                yield return Make.Text("Passive/" + i + "/Words", "bottom", 108, y + 4, 570, 80, string.Join(" ", KitWords.Lines(words, Desk.Config, passives[i])), "small", "left", true);
+                yield return Make.Text("Passive/" + i + "/Words", "bottom", 108, y + 4, 570, 80, KitWords.Sentences(words, KitWords.Lines(words, Desk.Config, passives[i])), "small", "left", true);
             }
             yield return Make.Part("Worn", "panel", "bottom", 20, 1492, 735, 204);
             for (var i = 0; i < 3; i++)
@@ -189,7 +189,7 @@ namespace Game.Units
             yield return Make.Part(id + "/Kind", "name-plate", "bottom", 18, y, 250, 56, e => (e.Text, e.Role, e.Tint) = (kind, "label", id == "Arts" ? "physical" : "title"));
             if (skill == null) yield break;
             yield return Make.Text(id + "/Head", "bottom", 560, y + 18, 440, 44, KitWords.Head(Desk.Words, Desk.Config, skill), "label", "right");
-            var lines = string.Join(" ", KitWords.Lines(Desk.Words, Desk.Config, skill));
+            var lines = KitWords.Sentences(Desk.Words, KitWords.Lines(Desk.Words, Desk.Config, skill));
             yield return Make.Text(id + "/Words", "bottom", 64, y + 62, 884, 124, closed == null ? lines : closed + " " + lines, closed == null ? "small" : "quiet", "left", true);
         }
 

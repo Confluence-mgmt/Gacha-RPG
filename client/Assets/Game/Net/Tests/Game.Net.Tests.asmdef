@@ -2,6 +2,8 @@
     "name": "Game.Net.Tests",
     "rootNamespace": "Game.Net.Tests",
     "references": [
+        "Game.App",
+        "Game.Strings",
         "Game.Net",
         "Game.Contracts",
         "UnityEngine.TestRunner",

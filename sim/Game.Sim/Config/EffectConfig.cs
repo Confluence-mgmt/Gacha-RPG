@@ -60,6 +60,9 @@ namespace Game.Sim
         public Element? OnlyElement { get; init; }
         public Race? OnlyRace { get; init; }
 
+        /// <summary>It comes, or counts, only if this holds. Null: always. Not for a Revive, a Stance or a StanceUp: auto play could not tell whether it is of use.</summary>
+        public EffectCondition? OnlyIf { get; init; }
+
         /// <summary>
         /// It comes only while the unit that gives it is in its state, at this stage or above. 0: always. One of UnitConfig.Passives comes when
         /// the stage is reached, and one without an end of its own goes with the state.

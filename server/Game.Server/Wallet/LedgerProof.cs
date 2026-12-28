@@ -7,7 +7,10 @@ namespace Game.Server.Wallet;
 /// <summary>A balance that is not the sum of its ledger.</summary>
 public sealed record WrongBalance(Guid Player, string Item, long Balance, decimal Ledger);
 
-/// <summary>Proves every night that each balance equals the sum of its ledger (spec 17.2). It only reads and repairs nothing.</summary>
+/// <summary>
+/// Proves every night that each balance equals the sum of its ledger (spec 17.2), what is owed after a refund too, and that nobody
+/// has crystals beside a debt. It only reads and repairs nothing.
+/// </summary>
 public sealed class LedgerProof(
     NpgsqlDataSource database, IOptions<ServerSettings> settings, ILogger<LedgerProof> log, TimeProvider clock) : BackgroundService
 {
@@ -152,6 +155,18 @@ public sealed class LedgerProof(
                 SELECT player_id, item, sum(change) AS total FROM wallet_ledger WHERE player_id = ANY(@players) GROUP BY player_id, item
             ) l USING (player_id, item)
             WHERE coalesce(w.amount, 0) <> coalesce(l.total, 0)
+            UNION ALL
+            SELECT player_id, 'crystals_owed', coalesce(o.amount, 0), coalesce(l.total, 0)
+            FROM (SELECT * FROM crystals_owed WHERE player_id = ANY(@players)) o
+            FULL JOIN (
+                SELECT player_id, sum(change) AS total FROM crystals_owed_ledger WHERE player_id = ANY(@players) GROUP BY player_id
+            ) l USING (player_id)
+            WHERE coalesce(o.amount, 0) <> coalesce(l.total, 0)
+            UNION ALL
+            SELECT player_id, 'crystals_beside_a_debt', max(w.amount), 0
+            FROM wallet w JOIN crystals_owed o USING (player_id)
+            WHERE player_id = ANY(@players) AND w.item IN ('crystals_paid', 'crystals_free') AND w.amount > 0 AND o.amount > 0
+            GROUP BY player_id
             """, connection, transaction);
         compare.CommandTimeout = seconds + 10; // the database ends it first
         compare.Parameters.AddWithValue("players", players);

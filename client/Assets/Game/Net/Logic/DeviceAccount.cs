@@ -14,7 +14,7 @@ namespace Game.Net
         /// <summary>It cannot be read now, for example because the phone is locked. It is not gone.</summary>
         Later,
 
-        /// <summary>It was there and cannot be read ever again: the system has lost its key, or an old phone's files came without it.</summary>
+        /// <summary>It was there and cannot be read ever again: the system has lost its key, or the files of an older version came out of a backup without it.</summary>
         Lost,
     }
 
@@ -61,8 +61,8 @@ namespace Game.Net
         private readonly Action<string> _report;
 
         /// <param name="noteFile">
-        /// Holds the player's id: no secret, but the proof that there was an account. It lies with the ordinary files, which the
-        /// phone's backup takes to a new phone. The secret does not go along, and that is how a new phone notices.
+        /// Holds the player's id: no secret, but the proof that there was an account on this phone, should the phone lose its key. It lies with the other
+        /// files of the app (Game.App.PhoneFolder), which are in no backup: a new phone starts clean, as a new guest.
         /// </param>
         public DeviceAccount(ISecretStore store, string noteFile, Action<string> report)
         {

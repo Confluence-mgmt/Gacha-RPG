@@ -55,6 +55,11 @@ namespace Game.Sim
             return isForIt;
         }
 
+        /// <summary>A light while the unit is in its state, or a lift without one or at the last stage. Any other effect: no.</summary>
+        public static bool IsForNothing(UnitState unit, EffectConfig effect) =>
+            effect.Kind == EffectKind.Stance ? unit.Stance.Stage > 0
+            : effect.Kind == EffectKind.StanceUp && (unit.Stance.Stage <= 0 || unit.Stance.Stage >= StanceState.Most);
+
         /// <summary>Would it bring the unit into its state now?</summary>
         public static bool Lights(UnitState unit, ActionConfig action)
         {

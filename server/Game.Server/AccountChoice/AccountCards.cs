@@ -23,7 +23,7 @@ public sealed class AccountCards(GameConfig config, Fighters fighters, PlayersWh
     {
         var (rank, played) = await PlayerAsync(command, cancel);
         Balances wallet;
-        await using (var read = command("SELECT item, amount FROM wallet WHERE player_id = @me")) wallet = PlayerWallet.ToReply(await PlayerWallet.ReadAsync(read, cancel));
+        await using (var read = command(PlayerWallet.AllRows)) wallet = PlayerWallet.ToReply(await PlayerWallet.ReadAsync(read, cancel));
         // The same question that the warning before a deletion asks: whatever a feature sells answers it already.
         var open = (await PrivacyStore.SpendingAsync(command, cancel)).Purchases.Count(purchase => purchase.Step == PurchaseStep.Open);
         var bought = new Losses(wallet.CrystalsPaid, wallet.CrystalsFree, 0, open, false);
@@ -36,6 +36,7 @@ public sealed class AccountCards(GameConfig config, Fighters fighters, PlayersWh
             Units = await StrongestAsync(command, cancel),
             CrystalsPaid = bought.PaidCrystals,
             CrystalsFree = bought.FreeCrystals,
+            CrystalsOwed = wallet.CrystalsOwed,
             CardDays = bought.CardDays,
             OpenPayments = bought.OpenPayments,
             HasBought = bought is not { PaidCrystals: 0, CardDays: 0, OpenPayments: 0 },
