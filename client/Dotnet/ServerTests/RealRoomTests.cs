@@ -6,6 +6,7 @@ using Game.BattleView;
 using Game.Contracts;
 using Game.Net;
 using Game.RoomScreens;
+using Game.Server.Rooms;
 using Game.Server.Tests;
 using Game.Server.Tests.Battles;
 using Game.Server.Tests.Rooms;
@@ -13,6 +14,7 @@ using Game.Sim;
 using Game.Sim.FromConfig;
 using Grpc.Core;
 using Grpc.Net.Client;
+using Npgsql;
 
 namespace Game.Client.ServerTests;
 
@@ -65,11 +67,7 @@ public sealed partial class RealRoomTests(PostgresFixture postgres)
 
             // The line breaks. The fight goes on, and he finds his seat and the whole fight from its beginning.
             await one.UntilAsync(() => two.Session.Fight!.Tick > 30, "the first second", two, playing: true);
-            var fight = two.Session.Fight!;
-            two.Session.HangUp();
-            Assert.Equal(RoomLine.Lost, two.Session.Line);
-            await one.UntilAsync(() => two.Session.Line == RoomLine.Open && two.Session.Fight is { } now && now != fight, "back in the fight", two, playing: true);
-            Assert.Equal(fight.Info.Fight, two.Session.Fight!.Info.Fight);
+            await AwayAndBackAsync(one, two);
 
             RoomFight? last = null;
             await one.UntilAsync(() =>
@@ -123,7 +121,7 @@ public sealed partial class RealRoomTests(PostgresFixture postgres)
             fight.Press(BattleInput.SetAuto(0, me, 0, AutoSlot.Skill, AutoMode.Off));
             await one.UntilAsync(() => fight.Inputs.Any(i => i.Action == InputAction.SetAuto && i.PlayerSlot == me), "the tap", two, playing: true);
 
-            two.Session.HangUp();
+            await AwayAndBackAsync(one, two);
             var last = two.Session.Fight!;
             await one.UntilAsync(() =>
             {
@@ -136,6 +134,84 @@ public sealed partial class RealRoomTests(PostgresFixture postgres)
             Assert.Equal((last.Hash!.Value.Tick, last.Hash.Value.Hash), (fight.State.Tick, fight.Hash));
             Assert.Equal(BattleOutcome.Victory, fight.State.Outcome);
             await one.UntilAsync(() => two.Session.Reward != null, "his reward", two, playing: true);
+        });
+    }
+
+    /// <summary>
+    /// He comes back when the last blow has fallen. Before the end is saved he gets the whole fight, and no hash with it: he sees it to its end,
+    /// and hears the rest. After that nobody tells him the fight again: the view leads back to the room, and the server says what he got.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WhoComesBackAfterTheLastBlowMissesNothing(bool isSaved)
+    {
+        await using var server = await RoomServer.StartAsync(postgres);
+        var (ann, bob) = (await server.PlayerAsync(connected: false), await server.PlayerAsync(connected: false));
+        var reports = new List<Exception>();
+        await OneThread.RunAsync(async () =>
+        {
+            await using var one = await App.StartAsync(server, ann);
+            await using var two = await App.StartAsync(server, bob);
+            await one.Session.OpenAsync();
+            await two.Session.OpenAsync();
+            await one.DoAsync(s => s.CreateAsync("r_rats", RoomKind.Code));
+            await one.UntilAsync(() => one.Session.Room != null, "the room");
+            await two.DoAsync(s => s.JoinAsync(one.Session.Room!.Code));
+            await one.UntilAsync(() => one.Session.Room!.Seats.Length == 2 && two.Session.Room != null, "both sit there", two);
+            await one.DoAsync(s => s.ChooseAsync(ann.Units));
+            await two.DoAsync(s => s.ChooseAsync(bob.Units));
+            await ReadyAsync(one, two);
+            await ReadyAsync(two, one);
+            await one.UntilAsync(() => one.Session.Fight != null && two.Session.Fight != null, "the fight", two, playing: true);
+
+            var config = BattleSamples.Load(server.Played);
+            var (order, source) = RoomFights.Order(two.Session, config, reports.Add)!.Value;
+            var isLedAway = false;
+            source.Over += () => isLedAway = true;
+            var fight = two.Shows = order.Start(config);
+
+            await using var database = new NpgsqlConnection(server.Server.Database);
+            await database.OpenAsync();
+            await using var held = await database.BeginTransactionAsync();
+            if (!isSaved)
+            {
+                // Whoever saves the end has to wait for this one.
+                await using var hold = new NpgsqlCommand("SELECT 1 FROM room_fights FOR UPDATE", database, held);
+                Assert.Equal(1, await hold.ExecuteScalarAsync());
+            }
+            var before = two.Session.Fight!;
+            two.Session.HangUp();
+            var room = server.Room(ann)!;
+            // No picture of his meanwhile, so he does not come back sooner.
+            await one.UntilAsync(() =>
+            {
+                lock (room.Gate) return room.Fight is not { IsOver: false };
+            }, "the last blow at the server", playing: true);
+            if (isSaved) await one.UntilAsync(() => one.Session.Reward != null, "it is saved");
+            await one.UntilAsync(() => two.Session.Line == RoomLine.Open && (isSaved ? two.Session.Room!.Stage == RoomStage.Results : two.Session.Fight != before), "he is back", two);
+
+            var end = one.Session.Fight!.Hash!.Value;
+            if (isSaved)
+            {
+                await one.UntilAsync(() => isLedAway, "the way to the room", two);
+                Assert.Null(two.Session.Result);
+                LastRoomFight? last = null;
+                await one.UntilAsync(() => last is { RewardComes: false }, "what he got", two, ask: async () => last = (await two.Connection.Service<IRoomService>().GetLastRoomFight()).Last);
+                Assert.Equal((before.Info.Fight, RoomOutcome.Won), (last!.Fight, last.Outcome));
+                Assert.Contains(last.Reward!.Loot!.Own, drop => drop.Id == "ma_tooth");
+            }
+            else
+            {
+                Assert.Equal((before.Info.Fight, end.Tick, null), (two.Session.Fight!.Info.Fight, two.Session.Fight.Tick, two.Session.Fight.Hash));
+                Assert.Null(two.Session.Result);
+                await held.CommitAsync();
+                await one.UntilAsync(() => fight.IsOver && two.Session.Reward != null, "the last blow and the reward", two, playing: true);
+                Assert.Equal(end, (fight.State.Tick, fight.Hash));
+                Assert.Equal((before.Info.Fight, RoomOutcome.Won), (two.Session.Result!.Fight, two.Session.Result.Outcome));
+                Assert.False(isLedAway); // the view ends by itself
+            }
+            Assert.Empty(reports);
         });
     }
 
@@ -273,6 +349,22 @@ public sealed partial class RealRoomTests(PostgresFixture postgres)
         }
     }
 
+    /// <summary>
+    /// His line breaks, the fight goes on for a second without him, and he comes back into the middle of it. The way back takes real time, so the
+    /// clock of the rooms stands meanwhile: else the fight could be over first (WhoComesBackAfterTheLastBlowMissesNothing).
+    /// </summary>
+    private static async Task AwayAndBackAsync(App one, App two)
+    {
+        var before = two.Session.Fight!;
+        two.Session.HangUp();
+        Assert.Equal(RoomLine.Lost, two.Session.Line);
+        await one.UntilAsync(() => one.Session.Fight!.Tick > before.Tick + 30, "a second without him", playing: true);
+        await one.UntilAsync(() => two.Session.Line == RoomLine.Open && two.Session.Fight != before, "back in the fight", two);
+        Assert.Equal(before.Info.Fight, two.Session.Fight!.Info.Fight);
+        Assert.True(two.Session.Fight.Info.Tick > before.Tick + 30);
+        Assert.Null(one.Session.Result);
+    }
+
     private static async Task ReadyAsync(App app, App other)
     {
         // Who has not seen the newest room is asked again, as a player would be.
@@ -298,14 +390,15 @@ public sealed partial class RealRoomTests(PostgresFixture postgres)
     private sealed class App : IAsyncDisposable
     {
         private readonly RoomServer _server;
+        private readonly RoomPlayer _player;
         private readonly GrpcChannel _channel;
         private readonly GameConnection _connection;
         private readonly string _folder = Path.Combine(Path.GetTempPath(), "game-rooms-" + Guid.NewGuid().ToString("N"));
         private long _ticked = Stopwatch.GetTimestamp();
 
-        private App(RoomServer server, string address, bool pings)
+        private App(RoomServer server, RoomPlayer player, string address, bool pings)
         {
-            _server = server;
+            (_server, _player) = (server, player);
             var handler = new SocketsHttpHandler { UseProxy = false };
             if (pings) (handler.KeepAlivePingDelay, handler.KeepAlivePingTimeout) = (NetTimes.Ping, NetTimes.PingAnswer); // as GameNet does it
             _channel = GrpcChannel.ForAddress(address, new() { HttpHandler = handler, DisposeHttpClient = true });
@@ -323,7 +416,7 @@ public sealed partial class RealRoomTests(PostgresFixture postgres)
 
         public static async Task<App> StartAsync(RoomServer server, RoomPlayer player, string? address = null, bool pings = false)
         {
-            var app = new App(server, address ?? server.Address, pings);
+            var app = new App(server, player, address ?? server.Address, pings);
             await app._connection.LoginAsync(player.Account.Secret);
             return app;
         }
@@ -344,18 +437,35 @@ public sealed partial class RealRoomTests(PostgresFixture postgres)
         }
 
         /// <summary>The pictures of the app go on, and the clock of the rooms if something is to be played.</summary>
-        public async Task UntilAsync(Func<bool> done, string what, App? other = null, bool playing = false)
+        /// <param name="ask">Each time anew, before it looks.</param>
+        public async Task UntilAsync(Func<bool> done, string what, App? other = null, bool playing = false, Func<Task>? ask = null)
         {
             var began = Stopwatch.GetTimestamp();
             while (true)
             {
                 Picture();
                 other?.Picture();
+                if (ask != null) await ask();
                 if (done()) return;
                 if (Stopwatch.GetElapsedTime(began) > TimeSpan.FromSeconds(60)) Assert.Fail($"It never came: {what}. Line {Session.Line} {Session.Closed}, room {Session.Room?.Stage}");
-                if (playing) await _server.PassAsync(99);
+                if (playing && !HoldsTheClock() && other?.HoldsTheClock() != true) await _server.PassAsync(99);
                 else _server.Knobs.Loop.Tick();
                 await Task.Delay(2);
+            }
+        }
+
+        /// <summary>
+        /// As RoomServer.PassAsync and UntilAsync do it: the clock waits until whoever has a line has heard the newest ticks, and stands when the
+        /// end is saved. How fast this machine is must not decide how far the fight is, nor whose seat runs out.
+        /// </summary>
+        private bool HoldsTheClock()
+        {
+            if (Session.Line != RoomLine.Open || _server.Room(_player) is not { } room) return false;
+            lock (room.Gate)
+            {
+                if (room.Phase == RoomPhase.Results) return true;
+                if (room.Phase != RoomPhase.Fighting || room.Fight is not { IsOver: false } fight) return false;
+                return !(Session.Fight is { } mine && mine.Info.Fight == room.Order!.FightId && mine.Tick >= fight.Tick - 2); // the server may keep two for the next message
             }
         }
 
