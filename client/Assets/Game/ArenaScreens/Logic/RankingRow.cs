@@ -44,8 +44,9 @@ namespace Game.ArenaScreens
         public static IEnumerable<Element> Winner(MenuDesk desk, string id, ArenaRankingPlace p, Box b)
         {
             var name = Name(desk, p);
-            // It goes on below the dark foot of the card. Its height is such that the chin ends above that foot, and the place stands in the rays above the head.
-            yield return Make.Part(id + "/Face", "art", "list", b.X + Rim, b.Y + Rim, b.Width - 2 * Rim, Math.Min(b.Width - 2 * Rim, b.Height * 1.16f - 119), e => (e.Art, e.Form) = (p.Portrait == "" ? Face(p) : Menu.Things.Face(p.Portrait), "cover"));
+            // Its height is such that the chin ends above the name, on a high card and on a low one. The place stands in the rays above the head.
+            yield return Ground(id, b);
+            yield return Make.Part(id + "/Face", "art", "list", b.X + Rim, b.Y + Rim, b.Width - 2 * Rim, b.Height * 1.4f - 213, e => (e.Art, e.Form) = (p.Portrait == "" ? Face(p) : Menu.Things.Face(p.Portrait).Replace("face", "bust"), "cover"));
             foreach (var e in Card(id, p.Place, b, CanLook(p))) yield return e;
             // The longest names go on in a second line. Smaller letters nobody could read. The digits stand in the window that a tap opens.
             var role = PlayerNames.Role(desk.Look, name, b.Width - 36, "numberBig", "number", "label");
@@ -58,7 +59,7 @@ namespace Game.ArenaScreens
         /// <summary>One of the first three cards while nobody stands on it.</summary>
         public static IEnumerable<Element> Free(MenuDesk desk, string id, int place, Box b)
         {
-            yield return Make.Part(id + "/Ground", "art", "list", b.X + Rim, b.Y + Rim, b.Width - 2 * Rim, b.Height - 2 * Rim, e => (e.Art, e.Tint) = ("pill", "title"));
+            yield return Ground(id, b);
             foreach (var e in Card(id, place, b, false)) yield return e;
             // What whoever stands here at the end of the season gets.
             var gives = desk.Config.Arena?.Places.FirstOrDefault(p => p.UpTo == null || p.UpTo >= place);
@@ -68,6 +69,8 @@ namespace Game.ArenaScreens
         /// <summary>How wide the metal at the edge of a card is.</summary>
         private const float Rim = 12;
 
+        private static Element Ground(string id, Box b) => Make.Part(id + "/Ground", "art", "list", b.X + Rim, b.Y + Rim, b.Width - 2 * Rim, b.Height - 2 * Rim, e => (e.Art, e.Tint) = ("pill", "title"));
+
         /// <summary>The metal, and the place in the middle of its upper edge: the first one on the crest of the Masters, the others on a medal.</summary>
         private static IEnumerable<Element> Card(string id, int place, Box b, bool taps)
         {
@@ -75,13 +78,14 @@ namespace Game.ArenaScreens
             var first = place == 1;
             yield return Make.Part(id, "art", "list", b.X, b.Y, b.Width, b.Height, e =>
             {
-                (e.Art, e.Tint) = ("card_ready", first ? "chosen" : metal);
+                (e.Art, e.Tint) = ("card_podium", first ? "chosen" : metal);
                 if (taps) e.HitNumbers = new[] { b.X, b.Y, b.Width, b.Height };
             });
-            var size = first ? b.Height * .37f : 100;
-            var y = b.Y - (first ? 8 : 18);
-            yield return Make.Part(id + "/Medal", "art", "list", b.MiddleX - size / 2, y, size, size, e => (e.Art, e.Tint) = first ? ("icon_" + NoPlaceSign, null) : ("disc", metal));
-            yield return Make.Text(id + "/Place", "list", b.MiddleX - 45, y + size * (first ? .56f : .5f) - 32, 90, 64, Written.Number(place), "numberBig", "center");
+            // Both carry the crystal of our world. The middle of the ring is at 56 and 52 of 100 of its picture, that of the shield at 50 and 57.
+            var (size, high) = first ? (b.Height * .38f, b.Height * .38f) : (126, 119);
+            var (x, y) = (b.MiddleX - size * (first ? .5f : .56f), b.Y - (first ? 8 : 30));
+            yield return Make.Part(id + "/Medal", "art", "list", x, y, size, high, e => (e.Art, e.Tint) = first ? ("icon_" + NoPlaceSign, null) : ("medal", metal));
+            yield return Make.Text(id + "/Place", "list", b.MiddleX - 45, y + high * (first ? .57f : .52f) - 32, 90, 64, Written.Number(place), "numberBig", "center");
         }
 
         /// <summary>What is missing, on a plate between the player and whoever stands above: words of gold and the sign for up.</summary>

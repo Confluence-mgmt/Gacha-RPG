@@ -643,6 +643,14 @@ namespace Game.ArenaScreens.Tests
             foreach (var id in new[] { "First/1/Face", "Face/1", "Near/2/Face" }) Assert.AreEqual("icon_" + RankingRow.HiddenSign, Menu.Part(id).Art, id);
             Assert.AreNotEqual("icon_" + RankingRow.HiddenSign, Menu.Part("Face/0").Art);
             Assert.IsFalse(Shown().Overlaps(Taken), "with everybody there");
+            // Every hero has the picture for one of the first three cards.
+            foreach (var i in new[] { 0, 2, 3 }) Ranking.Now[i].Rating = 3000 - i;
+            for (var hero = 1; hero <= 15; hero++)
+            {
+                Ranking.Now[0].Portrait = "u" + hero.ToString("00");
+                Again();
+                Assert.IsTrue(File.Exists(Path.Combine(PaperMenu.Repo, "client/Assets/Art/UiKit/Resources/Looks/Plain/Pictures", Menu.Part("First/0/Face").Art + ".png")), Ranking.Now[0].Portrait);
+            }
 
             Ranking.Fill(30, 0);
             Again();

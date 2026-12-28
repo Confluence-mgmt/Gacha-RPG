@@ -1,6 +1,7 @@
-# The two signs of the ranking (T-200): who may not be shown, and a place that nobody has yet.
-#   python3 ranking.py        writes icon_hooded and icon_masters into Resources/Looks/Plain/Pictures. Needs pillow and numpy, and the painted sheet (git lfs pull)
+# The pictures of the ranking (T-200): signs for who may not be shown and for a place that nobody has yet, and the portraits of the first three.
+#   python3 ranking.py        writes icon_hooded, icon_masters, medal, card_podium and bust to bust5 into Resources/Looks/Plain/Pictures. Needs pillow and numpy, and the painted sheet (git lfs pull)
 # icon_masters is cut out of our own painted badge emblem_hero (record beside it in art-src). icon_hooded is drawn here, in the shape of heads.py. No model, nothing fetched.
+# bust is cut out of the portraits of look.py, which have the middle of the head at 49 of 100 from the top and make it 34 high. Run this after it.
 import os
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
@@ -19,7 +20,37 @@ k = SIZE / max(crest.size)
 crest = crest.convert('RGBa').resize((round(crest.width * k), round(crest.height * k)), Image.LANCZOS).convert('RGBA')
 out = Image.new('RGBA', (SIZE, SIZE))
 out.alpha_composite(crest, ((SIZE - crest.width) // 2, (SIZE - crest.height) // 2))
+# The sword of the badge gives way to the split crystal, the sign of our world: dark iron over the sword, and the crystal of the portal on it.
+iron = Image.new('L', (SIZE * 4, SIZE * 4)); ImageDraw.Draw(iron).polygon([(v[0] * SIZE * 4, v[1] * SIZE * 4) for v in ((.38, .335), (.62, .335), (.625, .56), (.585, .69), (.5, .80), (.415, .69), (.375, .56))], fill=255)
+iron = iron.resize((SIZE, SIZE), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3))
+out.paste(Image.new('RGBA', out.size, '#1B1430'), mask=ImageChops.multiply(iron, out.getchannel('A')))
+key = Image.open(os.path.join(HERE, '../../../Game/SummonScreens/Resources/Looks/Plain/Pictures/portal_key.png')).convert('RGBA').rotate(180)  # fire above, as at the top of every page
+key = key.convert('RGBa').resize((round(SIZE * .46 * key.width / key.height), round(SIZE * .46)), Image.LANCZOS).convert('RGBA')
+out.alpha_composite(key, ((SIZE - key.width) // 2, round(SIZE * .33)))
 out.save(P + 'icon_masters.png')
+
+# ---- The medal of the others: the same crystal in its ring, as at the top of every page, in gray for the metals to tint, and dark in the middle for a number.
+ring = Image.open(P + 'icon_arena-skill.png').convert('RGBA'); w, h = ring.size
+v = np.asarray(ring).astype('f4'); y, x = np.mgrid[:h, :w]
+lum = v[..., :3].max(-1) * .5 + v[..., :3].mean(-1) * .5
+lum = np.clip(255 * (lum / 255) ** .62 * 1.1, 0, 255)
+near = np.clip((.27 - np.hypot(x / w - .56, (y / h - .52) * h / w)) / .03, 0, 1)
+lum = lum * (1 - near) + (26 + lum * .16) * near
+full = np.maximum(v[..., 3], near * 255)
+Image.fromarray(np.dstack([lum, lum, lum, full]).clip(0, 255).astype('u1')).save(P + 'medal.png', optimize=True)
+
+# ---- The card of the first three: the one of a fight, but its dark foot begins softly, so that shoulders show behind the name.
+card = Image.open(P + 'card_ready.png').convert('RGBA'); w, h = card.size
+box = (23, 32, w - 23, h - 23); bw, bh = box[2] - box[0], box[3] - box[1]
+glow = card.crop((box[0], box[1], box[2], 300)).resize((bw, bh), Image.LANCZOS)
+t = np.linspace(box[1] / h, box[3] / h, bh); dark = np.interp(t, [0, .5, .72, .8, 1], [0, 0, .9, .94, .86])
+foot = np.zeros((bh, bw, 4), 'f4'); foot[..., 3] = dark[:, None] * 255; foot[..., :3] = np.interp(t, [.75, 1], [12, 96])[:, None, None]
+inside = Image.fromarray(foot.astype('u1')); g = np.asarray(glow).copy(); g[..., 3] = (g[..., 3] * np.interp(t, [0, .6, .85], [1, .9, .25])[:, None]).astype('u1')
+inside.alpha_composite(Image.fromarray(g))
+keep = Image.new('L', card.size, 255); ImageDraw.Draw(keep).polygon([(box[0] + 14, box[1]), (box[2] - 14, box[1]), (box[2], box[1] + 14), (box[2], box[3] - 14), (box[2] - 14, box[3]), (box[0] + 14, box[3]), (box[0], box[3] - 14), (box[0], box[1] + 14)], fill=0)
+new = Image.new('RGBA', card.size); new.paste(inside, box[:2])
+new.paste(card, mask=keep)
+new.save(P + 'card_podium.png', optimize=True)
 
 # ---- Somebody under a hood, before the rays that all portraits have.
 S = SIZE * 4
@@ -56,3 +87,8 @@ for x in (43, 57):  # two calm eyes in the dark
 c = S * .11
 im.putalpha(shape([(c, 0), (S - c, 0), (S, c), (S, S - c), (S - c, S), (c, S), (0, S - c), (0, c)]))
 im.resize((SIZE, SIZE), Image.LANCZOS).save(P + 'icon_hooded.png')
+
+# ---- The first three: closer than a portrait, and with room above the head, where the place stands. The chin is at 72 of 100.
+for n in ('', '2', '3', '4', '5'):
+    im = Image.open(P + 'face' + n + '.png').convert('RGB')
+    im.crop([round(im.width * v) for v in (.1, .084, .9, .884)]).save(P + 'bust' + n + '.png', optimize=True)
