@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -86,6 +87,87 @@ namespace Game.Client.Tests
             Assert.IsNotEmpty(unload, "in a player nobody frees the atlases");
             Assert.IsEmpty(unload.Where(u => u.EndsWith(" UNITY_EDITOR", StringComparison.Ordinal)));
         }
+
+        /// <summary>
+        /// The parts of Unity and the libraries that an .asmdef has to name before its files may use them. NewsSceneTests.cs used [UnityTest] and nothing here saw that
+        /// Game.News.Tests.asmdef did not name the test runner, so nothing compiled in Unity (run 52352698018).
+        /// https://docs.unity3d.com/Packages/com.unity.test-framework@1.6/manual/workflow-create-test-assembly.html
+        /// </summary>
+        private static readonly (string Space, string[] Needs)[] Behind =
+        {
+            ("UnityEngine.TestTools", new[] { "UnityEngine.TestRunner", "UnityEditor.TestRunner" }),
+            ("UnityEngine.TestRunner", new[] { "UnityEngine.TestRunner", "UnityEditor.TestRunner" }),
+            ("UnityEditor.TestTools", new[] { "UnityEngine.TestRunner", "UnityEditor.TestRunner" }),
+            ("UnityEngine.UI", new[] { "UnityEngine.UI" }),
+            ("UnityEngine.EventSystems", new[] { "UnityEngine.UI" }),
+            ("TMPro", new[] { "Unity.TextMeshPro" }),
+            ("UnityEngine.InputSystem", new[] { "Unity.InputSystem" }),
+            ("UnityEngine.Rendering.Universal", new[] { "Unity.RenderPipelines.Universal.Runtime" }),
+            ("NUnit.Framework", new[] { "nunit.framework.dll" }),
+            ("Newtonsoft.Json", new[] { "Newtonsoft.Json.dll" }),
+            ("MessagePack", new[] { "MessagePack.dll" }),
+            ("Grpc.Core", new[] { "Grpc.Core.Api.dll" }),
+            ("MagicOnion", new[] { "MagicOnion.Abstractions.dll" }),
+        };
+
+        [Test]
+        public void SceneTestsNameTheRunner()
+        {
+            var (looked, faults) = NotNamed(Path.Combine(ClientFolder.Path, "Assets"));
+            Assert.Greater(looked, 60, "assemblies");
+            Assert.IsEmpty(faults, "Unity will not compile this:\n" + string.Join("\n", faults));
+        }
+
+        [TestCase("using UnityEngine.TestTools;", "\"UnityEngine.TestRunner\", \"UnityEditor.TestRunner\"", null)]
+        [TestCase("using UnityEngine.TestTools;", "\"UnityEditor.TestRunner\"", "add \"UnityEngine.TestRunner\"")]
+        [TestCase("using UnityEngine.TestTools;", "\"UnityEngine.TestRunner\"", "add \"UnityEditor.TestRunner\"")]
+        [TestCase("class A { [UnityEngine.TestTools.UnityTest] object B() => null; }", "", "add \"UnityEngine.TestRunner\"")]
+        [TestCase("using Test = UnityEngine.TestTools.UnityTestAttribute;", "", "add \"UnityEngine.TestRunner\"")]
+        [TestCase("using TMPro;", "", "add \"Unity.TextMeshPro\"")]
+        [TestCase("using UnityEngine.UIElements;", "", null)]
+        [TestCase("using Newtonsoft.Json.Linq;", "", "add \"Newtonsoft.Json.dll\"")]
+        [TestCase("// using UnityEngine.TestTools;", "", null)]
+        public void WhoDoesNotNameItIsRed(string code, string references, string? says)
+        {
+            var folder = Directory.CreateTempSubdirectory("named-").FullName;
+            try
+            {
+                Directory.CreateDirectory(folder + "/Tests/Deep");
+                // The one that holds the folder names all of it, and that does not help the one within.
+                File.WriteAllText(folder + "/Game.One.asmdef", "{ \"name\": \"Game.One\", \"references\": [\"UnityEngine.TestRunner\", \"UnityEditor.TestRunner\", \"Unity.TextMeshPro\"] }");
+                File.WriteAllText(folder + "/Tests/Game.One.Tests.asmdef", "{ \"name\": \"Game.One.Tests\", \"references\": [" + references + "], \"overrideReferences\": true, \"precompiledReferences\": [] }");
+                File.WriteAllText(folder + "/Tests/Deep/A.cs", code);
+                var (looked, faults) = NotNamed(folder);
+                Assert.AreEqual(1, looked);
+                if (says == null) Assert.IsEmpty(faults);
+                else StringAssert.Contains(says, string.Join("\n", faults));
+            }
+            finally { Directory.Delete(folder, true); }
+        }
+
+        private static (int Assemblies, string[] Faults) NotNamed(string assets)
+        {
+            var definitions = Directory.GetFiles(assets, "*.asmdef", SearchOption.AllDirectories).OrderByDescending(f => Path.GetDirectoryName(f)!.Length).ToArray();
+            var files = Directory.GetFiles(assets, "*.cs", SearchOption.AllDirectories)
+                .Select(f => (File: f, Of: definitions.FirstOrDefault(d => f.StartsWith(Path.GetDirectoryName(d) + Path.DirectorySeparatorChar, StringComparison.Ordinal))))
+                .Where(f => f.Of != null).ToLookup(f => f.Of!, f => f.File);
+            var faults = files.SelectMany(own =>
+            {
+                using var definition = JsonDocument.Parse(File.ReadAllText(own.Key));
+                string[] List(string name) => definition.RootElement.TryGetProperty(name, out var list) ? list.EnumerateArray().Select(e => e.GetString()!).ToArray() : Array.Empty<string>();
+                var named = List("references").Concat(List("precompiledReferences")).ToArray();
+                // Without overrideReferences Unity gives every library by itself.
+                var takesAll = !definition.RootElement.TryGetProperty("overrideReferences", out var only) || !only.GetBoolean();
+                return own.SelectMany(file => Spaces(file).SelectMany(space => Behind.Where(b => space == b.Space || space.StartsWith(b.Space + ".", StringComparison.Ordinal)))
+                    .SelectMany(b => b.Needs).Distinct().Where(n => !named.Contains(n) && !(takesAll && n.EndsWith(".dll", StringComparison.Ordinal) && n != "nunit.framework.dll"))
+                    .Select(n => $"{Path.GetRelativePath(assets, file)}: add \"{n}\" to {Path.GetFileName(own.Key)}"));
+            }).OrderBy(f => f, StringComparer.Ordinal).ToArray();
+            return (files.Count, faults);
+        }
+
+        /// <summary>Whatever could be a namespace: behind a using, and every whole name in the code.</summary>
+        private static IEnumerable<string> Spaces(string file) => CSharpSyntaxTree.ParseText(File.ReadAllText(file), new CSharpParseOptions(LanguageVersion.CSharp9, preprocessorSymbols: Symbols.Append("UNITY_EDITOR")))
+            .GetRoot().DescendantNodes().Where(n => n is QualifiedNameSyntax || n is MemberAccessExpressionSyntax || n.Parent is UsingDirectiveSyntax && n is NameSyntax).Select(n => n.ToString()).Distinct();
 
         private static (string, string)[] Assignments(params string[] names) => Trees()
             .SelectMany(t => t.GetRoot().DescendantNodes().OfType<AssignmentExpressionSyntax>())
