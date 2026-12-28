@@ -40,7 +40,7 @@ namespace Game.Effects
         private const float Behind = .25f;
 
         /// <summary>So little of a place's own is nothing that could be made less.</summary>
-        private const float HardlyAny = .1f;
+        private const float HardlyAny = .005f;
 
         /// <summary>A place where nothing may be takes no more than this from those beside it in one round, or they all go out with it.</summary>
         private const float MostAtOnce = .85f;
