@@ -1,6 +1,6 @@
 namespace Game.BattleOverlay
 {
-    /// <summary>Every text of the overlay, by its id in strings/text.en.json. A test looks up all of them.</summary>
+    /// <summary>Every text of the overlay, by its id in strings/text.en.json and strings/text/battle.en.json. A test looks up all of them.</summary>
     public static class TextIds
     {
         public const string Speed = "battle.speed_short";
@@ -35,7 +35,6 @@ namespace Game.BattleOverlay
         public const string HitsMany = "battle.item.hits_many";
         public const string ItemBreak = "battle.item.break";
         public const string For = "battle.item.for";
-        public const string ForTime = "battle.item.for_time";
         public const string Chance = "battle.item.chance";
         public const string TimeLeft = "battle.item.time_left";
         public const string Physical = "battle.type.physical";
@@ -74,11 +73,63 @@ namespace Game.BattleOverlay
         public const string BasisTargetHealth = "battle.basis.target_health";
         public const string BasisOwnHealth = "battle.basis.own_health";
 
+        // Of strings/text/battle.en.json: how a sentence about an effect is put together (EffectWords).
+        public const string HitsLine = "battle.item.hits_line";
+        public const string HitsAll = "battle.item.hits_all";
+        public const string Ground = "battle.item.ground";
+        public const string To = "battle.item.to";
+        public const string From = "battle.item.from";
+        public const string InThisBlow = "battle.item.in_this_blow";
+        public const string Time = "battle.item.time";
+        public const string UntilHealed = "battle.item.until_healed";
+        public const string Asks = "battle.item.asks";
+        public const string Only = "battle.item.only";
+        public const string On = "battle.item.on";
+        public const string OnOnce = "battle.item.on_once";
+        public const string WhoHitMany = "battle.who.hit_many";
+        public const string WhoFallen = "battle.who.ally_fallen";
+        public const string WhoAllFallen = "battle.who.allies_fallen";
+        public const string WhoWeakest = "battle.who.ally_weakest";
+        public const string CoverFor = "battle.what.cover_for";
+        public const string EachSecond = "battle.what.each_second";
+        public const string More = "battle.what.more";
+        public const string ShareOf = "battle.what.share_of";
+        public const string Health = "battle.what.health";
+        public const string HowMuch = "battle.how.percent";
+        public const string UpTo = "battle.how.up_to";
+        public const string ByDamage = "battle.how.by_damage";
+        public const string AddsUp = "battle.how.adds_up";
+        public const string AddsUpTo = "battle.how.adds_up_to";
+        public const string WhileYou = "battle.if.while_you";
+        public const string WhileThey = "battle.if.while_they";
+        public const string IfYou = "battle.if.you";
+        public const string IfTarget = "battle.if.target";
+        public const string IfThey = "battle.if.they";
+        public const string Against = "battle.if.against";
+        public const string IfCritical = "battle.if.critical";
+        public const string IfFirstUse = "battle.if.first_use";
+        public const string IfIgnited = "battle.if.ignited";
+        public const string IfIgnitedMore = "battle.if.ignited_more";
+        public const string IsAtLeast = "battle.is.at_least";
+        public const string IsAbove = "battle.is.above";
+        public const string IsAtMost = "battle.is.at_most";
+        public const string IsUnder = "battle.is.under";
+        public const string IsWell = "battle.is.no_ailment";
+        public const string IsBroken = "battle.is.broken";
+        public const string IsAiling = "battle.is.ailing";
+        public const string IsAilingFrom = "battle.is.ailing_from";
+
         /// <summary>Of strings/text/arena.en.json: how the place is called everywhere else too.</summary>
         public const string Arena = "arena.title";
 
         /// <summary>With the name of a Game.Sim.StatusKind or StatKind behind it.</summary>
         public const string StateOf = "battle.state.";
         public const string StatOf = "battle.stat.";
+
+        /// <summary>With the name of a Game.Sim.Moment behind it.</summary>
+        public const string WhenOf = "battle.when.";
+
+        /// <summary>Of strings/text/units.en.json, with a race behind it: they are called the same everywhere.</summary>
+        public const string RaceOf = "units.race.";
     }
 }

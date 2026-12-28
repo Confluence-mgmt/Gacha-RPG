@@ -76,7 +76,7 @@ namespace Game.BattleOverlay
             Part("Break bar");
             _breakFill = _strip["/Break bar/Fill"];
             var signs = of("Boss/Signs").Box;
-            _signs = new SignRow(_strip, Enumerable.Range(0, Signs.Most).Select(i => (signs.X + i * (SignRow.Wide + 2), signs.Y)).ToArray(), new Box(signs.Right - 46, signs.Y, 46, SignRow.Wide), figure.Unit, all);
+            _signs = new SignRow(_strip, Enumerable.Range(0, Signs.Most).Select(i => (signs.X + i * (SignRow.Wide + 2), signs.Y)).ToArray(), new Box(signs.Right - 46, signs.Y, 46, SignRow.Wide), figure.Unit, all, rules);
 
             _lines = sheet.Add("Rules" + suffix, of("Rules/1").Box);
             // One line stands at the lower place, right over the strip.

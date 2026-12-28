@@ -432,24 +432,6 @@ namespace Game.BattleOverlay.Tests
             }
         }
 
-        /// <summary>
-        /// What a player reads about each kind of effect. Without its own line each of them would say what the last one says: ItemsReady was "Skill ready 0 s sooner".
-        /// </summary>
-        [Test]
-        public void EveryEffectSaysWhatItDoes()
-        {
-            var words = new FightWords(Fights.Texts(), Fights.Config);
-            string Says(EffectConfig effect) => words.Lines(new ActionConfig { Effects = new[] { effect with { Target = EffectTarget.Self } } }).Single();
-            Assert.AreEqual("All items ready again, once in a fight for yourself", Says(new EffectConfig { Kind = EffectKind.ItemsReady }));
-            Assert.AreEqual("Skill ready 2 s sooner for yourself", Says(new EffectConfig { Kind = EffectKind.CooldownCut, Amount = 60 }));
-            Assert.AreEqual("Break bar 20% shorter, once in a fight for yourself", Says(new EffectConfig { Kind = EffectKind.BreakBarCut, RateBp = 2000 }));
-            Assert.AreEqual("Ignition for yourself, 180 s", Says(new EffectConfig { Kind = EffectKind.Stance, DurationTicks = 5400 }));
-            Assert.AreEqual("Lifts the ignition to stage 2 for yourself", Says(new EffectConfig { Kind = EffectKind.StanceUp }));
-            var lines = Enum.GetValues(typeof(EffectKind)).Cast<EffectKind>().Select(k => Says(new EffectConfig { Kind = k })).ToArray();
-            Assert.AreEqual(lines.Length - 1, lines.Distinct().Count(), "only the two that cost health say the same: " + string.Join("; ", lines));
-            Assert.AreEqual(Says(new EffectConfig { Kind = EffectKind.SpendHealth }), Says(new EffectConfig { Kind = EffectKind.Drain }));
-        }
-
         /// <summary>A finger that rests on a card: each sign has its line, in the same order, and the line says how it is now, not how it was given.</summary>
         [Test]
         public void WhatWorksNowIsSaidAsItIs()

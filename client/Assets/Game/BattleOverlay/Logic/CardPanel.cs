@@ -34,7 +34,7 @@ namespace Game.BattleOverlay
         private float _shown = -1;
         private bool _flares;
 
-        internal CardPanel(Sheet sheet, Element element, Box box, Figure figure, FightWords words, IReadOnlyList<UnitState> all)
+        internal CardPanel(Sheet sheet, Element element, Box box, Figure figure, FightWords words, IReadOnlyList<UnitState> all, BattleConfig rules)
         {
             _figure = figure;
             _words = words;
@@ -58,7 +58,7 @@ namespace Game.BattleOverlay
             _gauge = Group.Picture("/Gauge/Fill", line.Grown(-2), "bar_fill", "ready");
             // Two and two at the left, the fifth and after it "+n" at the right: between them the collar stays free.
             float low = face.Bottom - SignRow.High - 1, high = low - SignRow.High - 1, second = face.X + SignRow.Wide + .5f, fifth = face.Right - 2 * SignRow.Wide - .5f;
-            _signs = new SignRow(Group, new[] { (face.X, high), (second, high), (face.X, low), (second, low), (fifth, low) }, new Box(face.Right - 38, low, 38, SignRow.Wide), figure.Unit, all);
+            _signs = new SignRow(Group, new[] { (face.X, high), (second, high), (face.X, low), (second, low), (fifth, low) }, new Box(face.Right - 38, low, 38, SignRow.Wide), figure.Unit, all, rules);
             _alarm = Group.Picture("/Alarm", new Box(box.Right - 58, high, 48, 48), "icon_heart", "low", "box");
             _element = Group["/Element"];
             _element.On = kind != Sim.Element.Neutral;

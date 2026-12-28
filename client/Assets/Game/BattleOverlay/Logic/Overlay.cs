@@ -162,7 +162,7 @@ namespace Game.BattleOverlay
             _auto = Put(sheet, "Auto");
             _autoSign = _auto.Picture("/On", new Box(_auto.Box.Right - 32, _auto.Box.Y - 24, 44, 44), "icon_tick", "chosen", "mark");
             sheet.NextLayer();
-            _cards = _mine.Select((f, i) => new CardPanel(sheet, At("Card " + (i + 1)).Element, At("Card " + (i + 1)).Box, f, Words, Fight.State.Units)).ToArray();
+            _cards = _mine.Select((f, i) => new CardPanel(sheet, At("Card " + (i + 1)).Element, At("Card " + (i + 1)).Box, f, Words, Fight.State.Units, Fight.Rules)).ToArray();
             sheet.NextLayer();
             _items = new ItemPanel?[_mine.Length * Hands.Items];
             for (var i = 0; i < _items.Length; i++)
@@ -545,8 +545,8 @@ namespace Game.BattleOverlay
             var e = element.Copy();
             var figure = _mine[place.Column];
             var lines = place.Kind == PlaceKind.Item
-                ? Words.Lines(figure.Unit.Config.ActionIn(Hands.SlotOf(place))!).ToArray()
-                : Words.Running(figure.Unit, Fight.State.Tick, Fight.State.Units).ToArray();
+                ? Words.Lines(figure.Unit.Config.ActionIn(Hands.SlotOf(place))!, Fight.Rules).ToArray()
+                : Words.Running(figure.Unit, Fight.State.Tick, Fight.State.Units, Fight.Rules).ToArray();
             e.Text = place.Kind == PlaceKind.Item ? _items[place.Row * _mine.Length + place.Column]!.Facts.Name : Words.NameOf(figure.Id);
             e.Text2 = lines.Length == 0 ? Words[TextIds.NoEffects] : string.Join("\n", lines.Take(MostLines));
             _reading = Sheet.Add(e, box);
