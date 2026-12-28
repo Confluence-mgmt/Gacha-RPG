@@ -1,0 +1,40 @@
+# The test team: how we find what a player would find
+
+The person's order of 28 December 2026: "create an internal test flow where u can TEST all the in game systems yourself with a team of testing agents". Finish line: ruling R110. One round after the other until a whole round finds nothing above "small".
+
+## The testers
+
+| Tester | Plays or looks at | Where |
+|---|---|---|
+| Growth | Units, levels, evolving, awakening, limit break, equipment, summoning | cloud, real server on 127.0.0.1 |
+| Fights | Story, giants, raids, rooms for two to four, Arena, results, a break in the middle | cloud, real server |
+| Days | A new player's first seven days: missions, gifts, energy, shop with crystals, calendar, events; where nothing is left to do | cloud, real server with its own clock |
+| Look | Every page beside the recording: same place, same size, same first glance; empty, plain or unfinished spots | here only, because the recording stays on this machine |
+| Feel | How things move and answer: tap, change of page, list, reward, cut-in, hit, win; against the times in `docs/REFERENCE_TOUR.md` | here only |
+| Fresh eyes | Blind judges who know nothing: what is this page for, what would you tap, what looks unfinished | anywhere, only our own pictures |
+
+## One round
+
+1. All testers get the same commit. They change nothing and only report.
+2. Each find has: page or system, steps, what happens, what a player expects, how bad (**blocks**, **annoys**, **small**), and the smallest repair. No find without steps or a picture.
+3. Each system gets a grade from 0 to 10: **works** (no fault), **clear** (understood without help), **feel** (as good as the recording), **look** (as good as the recording). Below 9 is not done.
+4. The orchestrator checks each find that blocks, throws out doubles, and makes tickets, worst first. What needs money or the person goes to `QUESTIONS.md`.
+5. Repairs go the usual way: test first, independent review, group. Then the same tester looks again, and a fresh one beside it.
+6. When the person plays in BlueStacks, their words come first, before every find of the team.
+
+## Rounds
+
+| Round | Commit | State | Finds: blocks, annoys, small | Tickets |
+|---|---|---|---|---|
+| 1 | `5c842b94` on, pictures of run 52335204487 | running since 28 December, 19:00 | | |
+
+## What the orchestrator saw first, on 20 pages beside the recording
+
+- Same already: which pages there are, where things stand, the way from page to page, the colors' meaning.
+- The fight: plain figures on a grey field (T-212 brings the heroes; enemies and places are missing).
+- The town: four icons on the common backdrop, where the recording shows a painted town with houses to tap.
+- Chapters, events, missions, raid: one and the same picture in every banner.
+- Home: no changing banners, no event card, no round buttons at the left; the figure stands still.
+- One backdrop behind nearly every page makes lists restless; the recording keeps the ground dark and quiet behind lists.
+- Missions: "Claim all" and "Back" lie over the last row.
+- A stage list or shop with few entries leaves half the page empty.
