@@ -118,7 +118,11 @@ public sealed class StoryBalanceTests
     {
         static string Worn(SlotType type) => type switch
         {
-            SlotType.Physical => "eq_worn_clapper_spear", SlotType.Magic => "eq_worn_storm_glass", SlotType.Defense => "eq_worn_warding_bell", SlotType.Heal => "eq_worn_mending_chime", _ => "eq_worn_tuning_fork",
+            SlotType.Physical => "eq_worn_clapper_spear",
+            SlotType.Magic => "eq_worn_storm_glass",
+            SlotType.Defense => "eq_worn_warding_bell",
+            SlotType.Heal => "eq_worn_mending_chime",
+            _ => "eq_worn_tuning_fork",
         };
         var pool = Kit.Config.Story!.FirstSession.FreeSummon.Pool;
         List<(string Team, double Wins)> teams = [];
