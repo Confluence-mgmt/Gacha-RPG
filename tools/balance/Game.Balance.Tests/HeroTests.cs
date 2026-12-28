@@ -76,16 +76,22 @@ public sealed class HeroTests
         // Whoever changes the file changes what every hero of every year is measured with. It is copied once more on launch day, and then never again.
         var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ruler.json")).Replace("\r\n", "\n");
         Assert.Equal("2026-12-28", Ruler.Shipped.Date);
-        Assert.Equal("abd575c9afba221a94000972ee756b6ead403e217ffdd6e0b5f771678d3ac84b", Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text))));
+        Assert.Equal("4ccfcd466dc3250bd3f384375fe8d60a5ce0bd9c2e022c112c9400f3db162dc6", Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text))));
         Assert.Equal(text, Ruler.Shipped.Written());
 
-        // Every kit, item and enemy of the live config is three times as strong. The four do not notice.
+        // Every kit, item, boss and enemy of the live config is three times as strong. The four do not notice.
         var changed = With(
             ("units", r => { foreach (var unit in r["units"]!) unit["stats90"]!["atk"] = 3 * (int)unit["stats90"]!["atk"]!; }
         ),
             ("skills", r => { foreach (var skill in r["skills"]!.Where(s => s["powerBp"] != null)) skill["powerBp"] = 3 * (int)skill["powerBp"]!; }
         ),
             ("effects", r => { foreach (var effect in r["effects"]!.Where(e => (string?)e["kind"] == "heal")) effect["amountBp"] = 1; }
+        ),
+            ("equipment", r => { foreach (var item in r["equipment"]!) item["stats"]!["atk"] = 3 * (int)item["stats"]!["atk"]!; }
+        ),
+            ("enemies", r => { foreach (var enemy in r["enemies"]!) (enemy["stats"]!["hp"], enemy["stats"]!["atk"]) = (3 * (int)enemy["stats"]!["hp"]!, 3 * (int)enemy["stats"]!["atk"]!); }
+        ),
+            ("bosses", r => { foreach (var boss in r["bosses"]!) (boss["breakBar"], boss["orbMs"]) = (3 * (int)boss["breakBar"]!, 3 * (int)boss["orbMs"]!); }
         ));
         HeroFight Four(ConfigFiles files) => Bench(files, 20).Reference(Ruler.Shipped.Fights[0], 0);
         Assert.Equal(Four(Kit.Shipped).Fights.Select(f => f.Ticks), Four(changed).Fights.Select(f => f.Ticks));
@@ -108,6 +114,10 @@ public sealed class HeroTests
         Assert.Contains("The ruler of 2026-12-28 stays", Assert.Throws<InvalidOperationException>(() => Ruler.Shipped.Copied(launched, "2027-03-01")).Message);
     }
 
+    /// <summary>T-134: whoever makes the copy of the day once more gets the same file. Two plans that are equally good took turns before, and each copy was another one.</summary>
+    [Fact]
+    public void ACopyIsMadeOnce() => Assert.Equal(Ruler.Shipped.Written(), Pace.Fitted(Ruler.Shipped, Kit.Shipped, ["fight_short", "fight_waves"]).Written());
+
     /// <summary>A kit in which one thing pays, and the player has to find it: one button, or two together.</summary>
     [Theory]
     [InlineData(InputAction.Arts)]
@@ -125,7 +135,7 @@ public sealed class HeroTests
             }
         }
         ));
-        var plan = Measure(files, "u06", "fight_usual", 10).Fights[0].Plans[1];
+        var plan = Measure(files, "u06", "fight_usual", 10, new(4, 12)).Fights[0].Plans[1];
         Assert.Equal((pays, pays), (plan.First, plan.Then));
     }
 
@@ -160,21 +170,23 @@ public sealed class HeroTests
     [Fact]
     public void BestMoment()
     {
-        Assert.True(Measure(Kit.Shipped, "u01", "fight_only_broken", 10).Fights[0].Plans[0].ForBroken);
+        Assert.True(Measure(Kit.Shipped, "u01", "fight_only_broken", 10, new(4, 12)).Fights[0].Plans[0].ForBroken);
 
+        // On somebody who has no state of his own: u01 has one.
         ConfigFiles State(int amountBp) => With(
             ("effects", r =>
             {
-                Add(r, "effects", """{ "id": "u01_test_state", "kind": "stance", "stacks": false, "durationMs": 180000 }""");
-                Add(r, "effects", $$"""{ "id": "u01_test_heat", "kind": "damage_up", "stacks": false, "amountBp": {{amountBp}} }""");
+                Add(r, "effects", """{ "id": "u06_test_state", "kind": "stance", "stacks": false, "durationMs": 180000 }""");
+                Add(r, "effects", $$"""{ "id": "u06_test_heat", "kind": "damage_up", "stacks": false, "amountBp": {{amountBp}} }""");
             }
         ),
             ("skills", r =>
             {
-                Gives(r, "u01_arts", "u01_test_state", "self");
-                Kit.Row(r, "skills", "u01_arts")["powerBp"] = 1;
-                Gives(r, "u01_p3", "u01_test_heat", "self");
-                Kit.Row(r, "skills", "u01_p3")["effects"]!.Last!["stage"] = 1;
+                Kit.Row(r, "skills", "u06_arts")["effects"] = new JArray();
+                Gives(r, "u06_arts", "u06_test_state", "self");
+                Kit.Row(r, "skills", "u06_arts")["powerBp"] = 1;
+                Gives(r, "u06_p3", "u06_test_heat", "self");
+                Kit.Row(r, "skills", "u06_p3")["effects"]!.Last!["stage"] = 1;
             }
         ));
         Assert.Contains(Lit(State(30_000)), new[] { true });
@@ -182,7 +194,7 @@ public sealed class HeroTests
 
         static bool[] Lit(ConfigFiles files)
         {
-            var plan = Measure(files, "u01", "fight_usual", 10).Fights[0].Plans[0];
+            var plan = Measure(files, "u06", "fight_usual", 10, new(4, 12)).Fights[0].Plans[1];
             return [plan.Lights || plan.First == InputAction.Arts || plan.Then == InputAction.Arts];
         }
     }
@@ -266,6 +278,33 @@ public sealed class HeroTests
         Assert.Equal(Again(), Again());
     }
 
+    /// <summary>"±" is about two averages, that of the hero and that of the four, so it is more than either alone.</summary>
+    [Fact]
+    public void BothMayBeOff()
+    {
+        static HeroFight Played(params int[] seconds) => new(Ruler.Shipped.Fights[0], [], [.. seconds.Select(s => new FightLog { Won = true, Ticks = s * 30, WaveTicks = [s * 30] })]);
+        var (hero, four) = (Played(90, 100, 110), Played(80, 100, 120));
+        var report = new HeroReport("x", "y", 0, [hero], [four]);
+        Assert.Equal(100, report.PaceOf(0)!.Value, 9);
+        Assert.Equal(100 * Math.Sqrt((hero.Off * hero.Off) + (four.Off * four.Off)), report.OffOf(0), 9);
+        Assert.True(report.OffOf(0) > 100 * Math.Max(hero.Off, four.Off) && hero.Off > 0);
+        // Whoever loses half of his fights plays twice as long for each win.
+        Assert.Equal((100, 200), (hero.SecondsForAWin, (hero with { Fights = [.. hero.Fights, .. hero.Fights.Select(f => new FightLog { Ticks = f.Ticks, WaveTicks = [f.Ticks] })] }).SecondsForAWin));
+        Assert.Equal(double.PositiveInfinity, new HeroFight(Ruler.Shipped.Fights[0], [], [new FightLog { Ticks = 1, WaveTicks = [1] }]).SecondsForAWin);
+    }
+
+    /// <summary>One hero finds his button, and then the other three look again. Here they stand with the worst one, and nobody keeps it.</summary>
+    [Fact]
+    public void TheOthersLookAgain()
+    {
+        var pace = new Pace(ConfigLoader.Load(Ruler.Shipped.Into(Kit.Shipped)), Ruler.Shipped.Party(From), Ruler.Shipped.Level, new(4, 12));
+        var setup = pace.Setup(Ruler.Mark + "fight_usual");
+        Plan[] idle = [.. Enumerable.Repeat(Plan.One(InputAction.Arts) with { ForBroken = true }, 4)];
+        var found = pace.Beside(setup, idle, 0);
+        Assert.True(found.Skip(1).Count(plan => plan != idle[1]) >= 2, string.Join(" | ", found.Select(plan => plan.ToString())));
+        Assert.True(Pace.Cost(pace.Play(setup, found, 40, Pace.FirstMeasured)) < Pace.Cost(pace.Play(setup, [found[0], .. idle.Skip(1)], 40, Pace.FirstMeasured)));
+    }
+
     [Fact]
     public void WhatCannotBeMeasured()
     {
@@ -274,13 +313,92 @@ public sealed class HeroTests
         Assert.Contains("power.json, u06", Assert.Throws<InvalidOperationException>(() => bench.Measure(bench.Live.Single(unit => unit.Id == "u06"))).Message);
     }
 
+    /// <summary>
+    /// T-134, done when 3, with what power.json names as the best and the poor kind of fight of each. Two ways to say "clearly weak": a hero in the place of a reference hero has at most 90% of his
+    /// pace. The four themselves have 100 by definition, so for them somebody else of the ten in their place is so much quicker that they have at most 90% of his. What counts is the time played for
+    /// each win, or a hero who is quick and loses would be good. The search of the tool itself: with half of it (4 and 12 fights for a plan) a hero often got a poor button and came out ten points lower. `--heroes --fights 2000` before somebody is refused over two points.
+    /// </summary>
+    [Fact]
+    public void TheFirstTen()
+    {
+        const int Fights = 120;
+        var bench = Bench(Kit.Shipped, Fights, new(8, 12));
+        var heroes = Kit.Config.Tables.HeroPowerTable.All.Where(hero => hero.Id != "u06").ToList();
+        Assert.Equal(["u01", "u02", "u03", "u04", "u05", "u07", "u08", "u10", "u14", "u15"], heroes.Select(hero => hero.Id));
+        Unit UnitOf(string id) => bench.Live.Single(unit => unit.Id == id);
+        var four = Ruler.Shipped.Heroes.Select(hero => hero.Unit).ToArray();
+        Dictionary<(string, int, string), double> known = [];
+        // The share of the pace of the reference hero in this place, in one fight.
+        double Share(string id, int place, string fight)
+        {
+            if (four[place] == id) return 100;
+            if (known.TryGetValue((id, place, fight), out var share)) return share;
+            var report = bench.MeasureAt(UnitOf(id), place, [fight]);
+            return known[(id, place, fight)] = 100 * report.Reference[0].SecondsForAWin / report.Fights[0].SecondsForAWin;
+        }
+
+        List<string> wrong = [];
+        void Must(bool holds, string sentence) { if (!holds) wrong.Add(sentence); }
+        foreach (var hero in heroes)
+        {
+            var place = Ruler.Shipped.PlaceOf(hero.Role);
+            var usual = Share(hero.Id, place, "fight_usual");
+            Must(usual is >= 75 and <= 105, $"{hero.Id}: {usual:0} against the usual boss, and 75 to 105 is right");
+
+            var rivals = heroes.Where(other => other.Role == hero.Role && other != hero).ToList();
+            if (FightOf(hero.Best) is { } best)
+            {
+                var mine = Share(hero.Id, place, best);
+                Must(mine <= (hero.Best == FightKind.Waves ? 125 : 120) || !Single(hero.Best), $"{hero.Id}: {mine:0} in {best} is more than one kind of fight may bring");
+                foreach (var rival in rivals) Must(Share(rival.Id, place, best) < mine, $"{hero.Id}: is best in {best} with {mine:0}, but {rival.Id} has {Share(rival.Id, place, best):0}");
+            }
+
+            var poor = FightOf(hero.Poor) ?? throw new InvalidOperationException($"{hero.Id}: {hero.Poor} is no fight of the ruler");
+            if (four[place] != hero.Id) Must(Share(hero.Id, place, poor) <= 90, $"{hero.Id}: is poor in {poor}, but has {Share(hero.Id, place, poor):0}");
+            else Must(OtherIn[hero.Id] is var other && 100 / Share(other, place, poor) <= .9, $"{hero.Id}: is poor in {poor}, but {OtherIn[hero.Id]} in the same place has only {Share(OtherIn[hero.Id], place, poor):0}");
+        }
+
+        // Three are at their best in a team and not in a fight: whoever comes nearest in that place is slower. The others are further behind (README.md).
+        double Beside(string stage, string who, params string[] others) => bench.Team(stage, [.. others.Select(id => UnitOf(id == "?" ? who : id))]).SecondsForAWin;
+        void BestBeside(string who, FightKind kind, string stage, string[] team, params string[] instead)
+        {
+            Assert.Equal(kind, heroes.Single(hero => hero.Id == who).Best);
+            var mine = Beside(stage, who, team);
+            foreach (var other in instead) Must(Beside(stage, other, team) is var theirs && theirs > mine, $"{who}: {mine:0.0} s for a win beside {string.Join(", ", team)} in {stage}, and {other} needs only {Beside(stage, other, team):0.0}");
+        }
+        BestBeside("u08", FightKind.OneElement, "fight_usual", ["u01", "u02", "?", "u05"], "u10");
+        BestBeside("u14", FightKind.OneDamageType, "fight_usual", ["u15", "u02", "?", "u05"], "u10");
+        BestBeside("u07", FightKind.NoHealer, "fight_wall", ["u01", "u02", "u04", "?"], "u14");
+
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+
+        static bool Single(FightKind kind) => FightOf(kind) != null;
+        static string? FightOf(FightKind kind) => kind switch
+        {
+            FightKind.Short => "fight_short",
+            FightKind.Long => "fight_long",
+            FightKind.Waves => "fight_waves",
+            FightKind.NoBreakBar => "fight_no_bar",
+            FightKind.OnlyWhileBroken => "fight_only_broken",
+            FightKind.HardHits => "fight_hard_hits",
+            FightKind.Wall => "fight_wall",
+            _ => null,
+        };
+    }
+
+    /// <summary>Who is the quicker one where a reference hero is poor.</summary>
+    private static readonly Dictionary<string, string> OtherIn = new() { ["u01"] = "u03", ["u02"] = "u15", ["u04"] = "u15", ["u05"] = "u14" };
+
     /// <summary>As in tools/economy: what is known is printed, one more is red, and so is one that is gone.</summary>
     [Fact]
     public void NothingNewIsWrong()
     {
-        var known = new KnownProblems("", [new("s1: too", "T-1"), new("s2, auto: too", "T-2")]);
+        var known = new KnownProblems("", [new("s1: too", "T-1"), new("s2, auto: too", "T-2"), new("s3: stunned", "T-3", 53)]);
         var played = new HashSet<string> { "s1" };
         Assert.Empty(known.Surprises(["s1: too slow"], played));
+        // The same thing, but more of it than was known.
+        Assert.Empty(known.Surprises(["s1: too slow", "s3: stunned 53% of the time, and 40% is the most"], new HashSet<string> { "s1", "s3" }));
+        Assert.Equal(["s3: stunned 53.1% of the time"], known.Surprises(["s1: too slow", "s3: stunned 53.1% of the time"], new HashSet<string> { "s1", "s3" }));
         Assert.Equal(["s1: other", "repaired: \"s1: too\". Take it out of known-problems.json."], known.Surprises(["s1: other"], played));
         Assert.All(KnownProblems.Shipped.Findings, finding => Assert.True(finding.Repair.Contains("T-") && Kit.Config.Tables.StageTable.TryFindById(finding.Problem.Split(',', ':')[0], out _)));
     }

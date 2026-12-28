@@ -691,13 +691,13 @@ namespace Game.Motion.Tests
             static string Said(Func<ActionConfig, ActionConfig> change) => new Scene(Scene.Make(u => Scene.With(u, ActionSlot.Skill, change)), WithGift).Said.Single();
         }
 
-        /// <summary>u01 with Arts that strike nobody, as u02 and u05 have them: one thing for somebody, 19 ticks after the start.</summary>
+        /// <summary>u01 with Arts that strike nobody, as another hero has them: one thing for somebody, 19 ticks after the start.</summary>
         private static GameConfig PureArts(string target) => Scene.WithHits(row =>
         {
             if ((string)row["id"]! != "u01_arts") return;
             foreach (var name in new[] { "element", "damageType", "powerBp", "breakValue", "area", "hits" }) row.Remove(name);
             row["durationTicks"] = 38;
-            row["effects"] = new JArray(new JObject { ["effect"] = target == "hit" ? "u01_crack" : "u02_tide", ["chanceBp"] = 10000, ["target"] = target });
+            row["effects"] = new JArray(new JObject { ["effect"] = target == "hit" ? "u04_crack" : "u06_bonfire", ["chanceBp"] = 10000, ["target"] = target });
         });
 
         /// <summary>The sheet for it: an aura that shows the gift and begins .05 s before it, and dust that waits for nothing.</summary>

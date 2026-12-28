@@ -139,7 +139,9 @@ namespace Game.Sim.Tests
         [Fact]
         public void TheShippedRulesAreThoseOfTheTests()
         {
-            Assert.Equal(ConfigKit.Text(Kit.Config), ConfigKit.Text(ConfigKit.Rules(ConfigKit.Shipped)));
+            // The one thing that comes with the heroes: somebody of them lets items be ready sooner.
+            BattleConfig tests = Kit.Config with { Flow = Kit.Config.Flow with { ItemSpeedUpMaxBp = SimInfo.FullBp } };
+            Assert.Equal(ConfigKit.Text(tests), ConfigKit.Text(ConfigKit.Rules(ConfigKit.Shipped)));
         }
 
         /// <summary>The two enums are cast by number, so the words must stand at the same places.</summary>
@@ -219,7 +221,7 @@ namespace Game.Sim.Tests
             }
 
             const AutoMode On = AutoMode.On, Boss = AutoMode.BossOnly, Off = AutoMode.Off;
-            Assert.Equal(new[] { On, Boss, On, On, On }, Modes(_ => { }));
+            Assert.Equal(new[] { On, On, On, On, On }, Modes(_ => { }));
             Assert.Equal(new[] { Boss, Off, On, On, On }, Modes(auto => auto["newUnitSlots"] = JObject.Parse("{ \"skill\": \"boss_only\", \"arts\": \"off\", \"equipment\": \"on\" }")));
             Assert.Equal(new[] { Off, On, Off, On, On }, Modes(_ => { }, Off, On, Off));
             // A battle from before the key: one setting for all.

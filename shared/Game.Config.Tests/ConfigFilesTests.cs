@@ -7,6 +7,43 @@ public class ConfigFilesTests
 {
     private static readonly string Shipped = Path.Combine(Sample.Root, "config");
 
+    /// <summary>
+    /// T-134, done when 9. On every day from the first one on a limited and the standard banner are open, one hero of the three after the other, and each of the ten can be had: as a starter, from the
+    /// standard banner, or from the banner of its own and later from the standard one too. What players are told keeps the promises of T-184.
+    /// </summary>
+    [Fact]
+    public void AHeroCanBePulled()
+    {
+        var config = ConfigLoader.Load(Sample.Shipped);
+        var banners = config.Tables.BannerTable.All.Where(banner => banner.Kind != BannerKind.Equipment).ToList();
+        Assert.All(banners, banner => Assert.Null(banner.Closed));
+        var standard = Assert.Single(banners, banner => banner.Kind == BannerKind.Standard);
+        Assert.Equal((null, null), (standard.StartsAt, standard.EndsAt));
+        var limited = banners.Where(banner => banner.Kind == BannerKind.Limited).ToList();
+        Assert.Equal(["u01", "u03", "u02"], limited.Select(banner => banner.Featured)); // ruling R83
+        Assert.Equal(limited.Skip(1).Select(banner => banner.StartsAt), limited.SkipLast(1).Select(banner => banner.EndsAt));
+        foreach (var banner in limited)
+        {
+            var (from, to, joins) = (Moment.Read(banner.StartsAt!), Moment.Read(banner.EndsAt!), Moment.Read(banner.PromisedFrom!));
+            Assert.Equal(TimeSpan.FromDays(28), to - from);
+            Assert.Equal(TimeSpan.FromDays(config.Banners!.StandardAfterDays), joins - to);
+            Assert.Equal(banner.PromisedFrom, config.Tables.UnitTable.FindById(banner.Featured!).StandardFrom);
+            Assert.DoesNotContain(banner.Featured, standard.Pool);
+            // On its first and its last day, and when its hero has joined, the whole config is right.
+            foreach (var day in new[] { from, to.AddSeconds(-1), to, joins }) Assert.Empty(new ConfigValidator(clock: new At(day)).Check(Sample.Shipped));
+        }
+        var all = limited.Select(banner => banner.Featured!).Concat(standard.Pool).Order(StringComparer.Ordinal);
+        Assert.Equal(["u01", "u02", "u03", "u04", "u05", "u07", "u08", "u10", "u14", "u15"], all);
+        Assert.Equal(standard.Pool, config.Story!.FirstSession.FreeSummon.Pool);
+        // Number eleven waits for his budget.
+        Assert.NotNull(config.Tables.UnitTable.FindById("u06").Unearnable);
+    }
+
+    private sealed class At(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
     [Fact]
     public void ANewFileNeedsNoList()
     {

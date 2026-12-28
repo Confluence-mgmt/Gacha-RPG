@@ -228,8 +228,8 @@ namespace Game.MoneyShop.Tests
             StringAssert.DoesNotContain("Luck", none.Says("Words"));
             using var foreign = new MoneyShopMenu(m => m.Packs.AsTokens = new[] { new TicketTokens { Unit = "u01", Count = 10 } }).Go().Tap(Starter);
             StringAssert.DoesNotContain("tokens", foreign.Says("Words"));
-            using var two = new MoneyShopMenu(m => m.Packs.AsTokens = new[] { new TicketTokens { Unit = "u05", Count = 10 }, new TicketTokens { Unit = "u02", Count = 25 }, new TicketTokens { Unit = "u04", Count = 10 } }).Go().Tap(Starter);
-            var names = new[] { "u05", "u02", "u04" }.Select(unit => Things.Name(PaperMenu.Words, unit)).ToArray();
+            using var two = new MoneyShopMenu(m => m.Packs.AsTokens = new[] { new TicketTokens { Unit = "u05", Count = 10 }, new TicketTokens { Unit = "u07", Count = 25 }, new TicketTokens { Unit = "u04", Count = 10 } }).Go().Tap(Starter);
+            var names = new[] { "u05", "u07", "u04" }.Select(unit => Things.Name(PaperMenu.Words, unit)).ToArray();
             StringAssert.Contains($"every limit break of {names[0]}, {names[2]}. One more comes as tokens instead (Echo Token:\u00A010).", two.Says("Words"));
             StringAssert.Contains($"every limit break of {names[1]}. One more comes as tokens instead (Echo Token:\u00A025).", two.Says("Words"));
         }

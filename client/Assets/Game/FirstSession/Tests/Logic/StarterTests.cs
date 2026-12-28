@@ -15,18 +15,18 @@ namespace Game.FirstSession.Tests
             using var all = new SessionCalls(SessionStep.Starter);
             all.Menu.Start();
             var menu = all.Menu;
-            CollectionAssert.AreEqual(new[] { "Hero/u01", "Hero/u02", "Hero/u04" }, menu.Ids.Where(i => i.StartsWith("Hero/")));
-            foreach (var (unit, element) in new[] { ("u04", "earth"), ("u02", "water"), ("u01", "fire") })
+            CollectionAssert.AreEqual(new[] { "Hero/u07", "Hero/u08", "Hero/u10" }, menu.Ids.Where(i => i.StartsWith("Hero/")));
+            foreach (var (unit, element) in new[] { ("u10", "water"), ("u08", "fire"), ("u07", "earth") })
             {
                 all.Tap("Hero/" + unit);
-                Assert.AreEqual("hero_" + unit, menu.Part("Figure").Art);
+                Assert.AreEqual(Things.Figure(unit), menu.Part("Figure").Art);
                 Assert.AreEqual(element, menu.Part("Element").Icon);
                 Assert.AreEqual(Things.Name(PaperMenu.Words, unit), menu.Part("Name").Text);
                 Assert.AreEqual(PaperMenu.Words.Text(TextIds.Hero + unit), menu.Part("About/Line").Text);
             }
             menu.Swipe("Figure", 1);
             menu.Pass(1000);
-            Assert.AreEqual("hero_u02", menu.Part("Figure").Art, "a finger over the figure turns to the next one");
+            Assert.AreEqual(Things.Figure("u08"), menu.Part("Figure").Art, "a finger over the figure turns to the next one");
         }
 
         /// <summary>For ever: so there is a question before it, and one way back.</summary>
@@ -35,17 +35,17 @@ namespace Game.FirstSession.Tests
         {
             using var all = new SessionCalls(SessionStep.Starter);
             all.Menu.Start();
-            all.Tap("Hero/u02");
+            all.Tap("Hero/u08");
             all.Tap("Go");
-            StringAssert.Contains(Things.Name(PaperMenu.Words, "u02"), all.Menu.Part("Box").Text);
+            StringAssert.Contains(Things.Name(PaperMenu.Words, "u08"), all.Menu.Part("Box").Text);
             Assert.IsNull(all.Info.Starter);
             all.Tap("Close");
             Assert.AreEqual(SessionStep.Starter, all.Step);
             Assert.IsNull(all.Menu.Desk.PopUp);
             all.Tap("Go");
             all.Tap("Yes", 100);
-            Assert.AreEqual("u02", all.Info.Starter);
-            Assert.AreEqual(Things.Name(PaperMenu.Words, "u02") + " joins you", all.Menu.Part("Head").Text, "a moment for it");
+            Assert.AreEqual("u08", all.Info.Starter);
+            Assert.AreEqual(Things.Name(PaperMenu.Words, "u08") + " joins you", all.Menu.Part("Head").Text, "a moment for it");
             Assert.IsFalse(all.Menu.Has("Go"));
             all.Menu.Pass(3000);
             Assert.AreEqual(PaperMenu.Words.Text(TextIds.FreeTitle), all.Menu.Part("Head").Text);

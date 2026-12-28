@@ -59,7 +59,7 @@ public class ProgressConfigTests
     {
         var session = Shipped.Story!.FirstSession;
         Assert.Equal((["s1_1"], ["s1_2", "s1_3"]), (session.FirstStages, session.LaterStages), new Lists());
-        Assert.Equal(3, Shipped.Tables.UnitTable.All.Count(unit => unit.Starter));
+        Assert.Equal(["u07", "u08", "u10"], Shipped.Tables.UnitTable.All.Where(unit => unit.Starter).Select(unit => unit.Id)); // ruling R83
         Assert.Equal((11, 10, Tier.Star5), (session.FreeSummon.MultiCount, session.FreeSummon.Redraws, session.FreeSummon.MultiFloor));
     }
 
@@ -194,7 +194,7 @@ public class ProgressConfigTests
     }
 
     /// <summary>The rows between those of section 6.10: health and attack on its curve, the damage on the straight line between its neighbours.
-    /// From 60 on the damage is measured instead (T-147): BalanceTests.PaceOfTheAwakened holds it.</summary>
+    /// From 50 on the damage is measured instead (T-147, T-134): BalanceTests.PaceOfTheAwakened holds it.</summary>
     [Fact]
     public void LevelsBetweenThoseOfTheSpec()
     {
@@ -210,10 +210,8 @@ public class ProgressConfigTests
             Assert.InRange(point.UnitAtk, At(2_900) - 1, At(2_900) + 1);
             Assert.InRange(point.UnitHp, At(6_400) - 1, At(6_400) + 1);
             Assert.Equal(below.Gauge, point.Gauge);
-            if (point.Level >= 60) continue;
-            // The spec has 7,570 at level 60, and 50 and 55 are still between that and 45.
-            var next = above.Level == 60 ? 7_570 : above.PartyDamagePerSecond;
-            var line = below.PartyDamagePerSecond + (double)(next - below.PartyDamagePerSecond) * (point.Level - below.Level) / (above.Level - below.Level);
+            if (point.Level >= 50) continue;
+            var line = below.PartyDamagePerSecond + (double)(above.PartyDamagePerSecond - below.PartyDamagePerSecond) * (point.Level - below.Level) / (above.Level - below.Level);
             Assert.InRange(point.PartyDamagePerSecond, line - 5, line + 5);
         }
     }
@@ -303,18 +301,18 @@ public class ProgressConfigTests
         ["a first stage that is closed"] = Rule("rules.firstSession", "s1_3 is not open when it is its turn", r => r["firstSession"]!["laterStages"] = new JArray("s1_3")),
         ["a first stage of nowhere"] = Rule("rules.firstSession", "d_xp_1", r => r["firstSession"]!["laterStages"] = new JArray("d_xp_1")),
         ["a first stage twice"] = Rule("rules.firstSession", "names s1_1 twice", r => r["firstSession"]!["laterStages"] = new JArray("s1_1")),
-        ["no choice"] = ("units", "rules.firstSession", "a choice needs two", r => { foreach (var unit in r["units"]!.Where(u => (string?)u["id"] != "u01")) ((JObject)unit).Remove("starter"); }
+        ["no choice"] = ("units", "rules.firstSession", "a choice needs two", r => { foreach (var unit in r["units"]!.Where(u => (string?)u["id"] != "u07")) ((JObject)unit).Remove("starter"); }
         ),
         ["nothing to grow with"] = Of("s1_1", "", s => ((JArray)s["drops"]!).RemoveAt(0)) with { Item2 = "rules.firstSession", Item3 = "gives an XP item for sure" },
         ["perhaps nothing to grow with"] = ("drops", "rules.firstSession", "gives an XP item for sure", r => r["drops"]!.Single(d => (string?)d["id"] == "dr_l01_xp")["entries"]![2]!["reward"]!["id"] = "enhance_small"),
-        ["nothing to wear"] = ("units", "rules.firstSession", "what the starter u02 can wear", r => r["units"]!.Single(u => (string?)u["id"] == "u02")["slots"]![0]!["start"] = 1),
+        ["nothing to wear"] = ("units", "rules.firstSession", "what the starter u10 can wear", r => r["units"]!.Single(u => (string?)u["id"] == "u10")["slots"]![0]!["start"] = 1),
         ["odds of the free draw"] = Free("rates add up to 9999", r => r["ratesBp"]!["star5"] = 9_999),
         ["more than all of the free draw"] = Free("rates add up to 10001", r => r["ratesBp"]!["star3"] = 1),
         ["one draw that is called many"] = Free("rules.firstSession.freeSummon.multiCount", r => r["multiCount"] = 1) with { Item2 = "-" },
         ["a promise nobody can keep"] = Free("promises Star5, which has no chance", r => r["ratesBp"] = JObject.Parse("""{ "ascended": 0, "star5": 0, "star4": 10000, "star3": 0 }""")),
         ["a free unit of nowhere"] = Free("u99", r => ((JArray)r["pool"]!).Add("u99")),
         ["a banner with the id of the free draw"] = ("banners", "rules.firstSession.freeSummon", "has the id of the banner free_first_summon", r => ((JArray)r["banners"]!).Add(Banner)),
-        ["a free unit twice"] = Free("u01", r => ((JArray)r["pool"]!).Add("u01")),
+        ["a free unit twice"] = Free("u04", r => ((JArray)r["pool"]!).Add("u04")),
         ["a free unit without a chance"] = Free("is in the pool, but Star5 has no chance", r => r["ratesBp"] = JObject.Parse("""{ "ascended": 0, "star5": 0, "star4": 10000, "star3": 0 }""")),
         ["a chance without a unit"] = Free("Star4 has a chance of 100, but no unit in the pool", r => r["ratesBp"] = JObject.Parse("""{ "ascended": 0, "star5": 9900, "star4": 100, "star3": 0 }""")),
         ["an element without a day"] = ("stages", "d_evolve_fire_1", "no day of rules.week has Fire", r => { foreach (var day in r["rules"]!["week"]!) foreach (var fire in day.First!.Where(e => (string?)e == "fire").ToList()) fire.Remove(); }
