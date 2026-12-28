@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T01:03Z | T-164: close the class of pretending names
+Heartbeat: 2026-12-28T01:15Z | T-159 is built, in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,11 +20,11 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: builder of T-164 (last repair), two strict reviews of PR 179, builders of T-156 (drawing), T-159, T-170 and T-171 (repair). Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: attackers of PR 179 and PR 185, review of PR 184, builders of T-156 (drawing), T-164 and T-171 (last repairs). Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-159 | Kaeda moves in the real app; the first big thing to show | claude/T-159-body-on-its-path |
+| T-159 | PR 184: Kaeda moves by the sheet of film 7, built at `47712d65`, both flaws of T-137 repaired, review 1 runs; no Unity has seen it yet; effects T-160, camera and darkness T-161, her long abilities need T-156 | claude/T-159-body-on-its-path |
 | T-170 | PR 185: built at `2fb4c71f` (strict); the attacker runs, then a second reviewer. T-171 writes the fields it reads. No yes to any sum exists | claude/T-170-the-tool-refuses |
 | T-171 | PR 180: review 1 repaired at `61a1d8fe`; True Arts is knight 1, close cut, chosen by the person; in Super Arts the arm now covers the chin, it goes back to the free face the person liked; then a blind judge for the shapes and review 2 | claude/T-171-mannequin |
 | T-156 | PR 183: config, sim and balance done at `e50491d5`; a fresh builder cures the eight client tests on the same branch, no limit loosened; then review 1 | claude/T-156-ability-times |
