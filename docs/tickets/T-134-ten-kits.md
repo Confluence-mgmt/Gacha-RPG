@@ -8,7 +8,7 @@
 
 **Borrows:** The function of ten kits of the reference game. Never its names, its texts or its wording
 
-**Owns:** `config/units.json`, `config/skills.json`, `config/effects.json`, `config/power.json`, `config/banners.json`, `config/stages.json`, `config/enemies.json`, `config/arena.json`, `config/words/`, `strings/names/`, `strings/names.en.json`, `strings/text.en.json`, `strings/text/units.en.json`, `tools/balance/party.json`, `tools/balance/README.md`
+**Owns:** `config/units.json`, `config/skills.json`, `config/effects.json`, `config/power.json`, `config/banners.json`, `config/stages.json`, `config/enemies.json`, `config/arena.json`, `config/words/`, `strings/names/`, `strings/names.en.json`, `strings/text.en.json`, `strings/text/units.en.json`, `tools/balance/`, `tools/economy/open-findings.json`, `config/combat.json`
 
 **Stays out of:** `sim/`, `server/`, `client/`
 
@@ -45,3 +45,5 @@
 **From the review of T-185:** Maren counts 56 against 40 planned and a cap of 50: her numbers must come down.
 
 **From the builder of T-147:** the ruler holds the kits of 28 December: after the new ones run `--freeze <day>`, `--rows`, `--write` and change the sum in `RulerIsFrozen`. 200 fights leave 3 to 5 points in boss fights: use `--fights 2000` before a hero is refused over two points. To be cured here or in T-141, not only listed: free daily players who meet the fire giant for the first time are not awakened and win 34% by hand (50% is the least), and they need its drops to awaken; saving for Super Arts ends the giant in 49 of 83 s and the raids in 116 and 128 of 180 s; the last boss of Hard chapter 3 falls in 6 s and is stunned 53% of the time (40% is the most).
+
+**From the review of T-147:** repeat `--freeze` until nothing changes any more (with today's kits it still moved "short" by 10% and "only while Broken" by 5% in health). "Wall" counts only fights that were won. `known-problems.json` compares only the start of a sentence: 53% stunned could become 99% and nobody would see it, so it must hold the number too. `RulerIsFrozen` changes no items, bosses or health of enemies: add them, with the four breaks nobody noticed (rows 30% off, the line "not awakened yet" played awakened, "±" without the four, the other three do not look again beside a hero). An easier giant for those who come for their first awakening belongs to this ticket.

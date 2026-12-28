@@ -68,6 +68,10 @@ namespace Game.RoomScreens.Tests
         public FakeRoom? Mine => Rooms.FirstOrDefault(r => r.Seats.Any(s => s.IsPlayer));
 
         public string Clipboard { get; set; } = "";
+
+        /// <summary>As in QuestCalls.</summary>
+        public int SimVersion { get; set; } = Sim.SimInfo.Version;
+
         public bool Offline { get; set; }
         public int Connects { get; private set; }
         public bool InGuild { get; set; }
@@ -269,6 +273,7 @@ namespace Game.RoomScreens.Tests
         private string? Create(CreateRoomRequest request)
         {
             if (request.Version != RoomsVersion.Current) return RoomsErrorCodes.WrongVersion;
+            if (request.SimVersion != SimVersion) return ErrorCodes.UpdateNeeded;
             if (request.ConfigHash != new string('a', 64)) return RoomsErrorCodes.WrongConfig;
             if (Mine != null) return RoomsErrorCodes.InAnotherRoom;
             if (request.Kind == RoomKind.Public || request.Kind == RoomKind.Guild && !InGuild) return RoomsErrorCodes.KindClosed;
@@ -281,6 +286,7 @@ namespace Game.RoomScreens.Tests
 
         private string? Join(JoinRoomRequest request)
         {
+            if (request.SimVersion != SimVersion) return ErrorCodes.UpdateNeeded;
             var empty = request.Code == "" && request.Friend == null;
             if (Mine is { } mine) return empty || mine.Code == request.Code ? mine.ComeBack() : RoomsErrorCodes.InAnotherRoom;
             if (empty) return RoomsErrorCodes.NoRoom;

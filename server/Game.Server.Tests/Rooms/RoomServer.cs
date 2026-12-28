@@ -526,11 +526,12 @@ internal sealed class RoomPlayer(RoomServer server, TestPlayer account, long[] u
         RequestId = Guid.NewGuid(),
         Version = RoomsVersion.Current,
         ConfigHash = server.Hash,
+        SimVersion = Sim.SimInfo.Version,
         Raid = raid,
         Kind = kind,
     };
 
-    public JoinRoomRequest Code(string code) => new() { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = server.Hash, Code = code };
+    public JoinRoomRequest Code(string code) => new() { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = server.Hash, SimVersion = Sim.SimInfo.Version, Code = code };
 
     public static RoomRequest Plain => new() { RequestId = Guid.NewGuid() };
 

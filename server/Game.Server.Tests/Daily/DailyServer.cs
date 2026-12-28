@@ -30,6 +30,12 @@ public sealed class DailyKnobs : TimeProvider
     public override DateTimeOffset GetUtcNow() => (Now ?? base.GetUtcNow()) + Off;
 }
 
+/// <summary>The database has one clock for all servers, so a server that is wrong (Off) does not make this one wrong.</summary>
+internal sealed class KnobMoments(Npgsql.NpgsqlDataSource database, DailyKnobs knobs) : Game.Server.Refunds.StoreMoments(database)
+{
+    public override async Task<DateTimeOffset> NowAsync(CancellationToken cancel) => await base.NowAsync(cancel) is var real && knobs.Now is { } now ? now : real;
+}
+
 internal sealed class DailyKnobsFeature : IFeature
 {
     public void AddServices(IServiceCollection services)
@@ -42,6 +48,7 @@ internal sealed class DailyKnobsFeature : IFeature
                 : null,
         });
         services.AddSingleton<TimeProvider>(s => s.GetRequiredService<DailyKnobs>());
+        services.AddSingleton<Game.Server.Refunds.StoreMoments, KnobMoments>();
         services.AddScoped(s => s.GetRequiredService<DailyKnobs>().Rules ?? DailyRules.From(s.GetRequiredService<GameConfig>()));
     }
 }

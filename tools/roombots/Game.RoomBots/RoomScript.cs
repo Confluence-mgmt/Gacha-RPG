@@ -123,7 +123,7 @@ public sealed class RoomScript(RoomPlan plan, BotRaid raid, Account[] people, Wo
     {
         for (var began = Stopwatch.GetTimestamp(); ;)
         {
-            var no = await phone.AskAsync(hub => hub.Create(new() { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = world.Rules.Hash, Raid = raid.Id, Kind = RoomKind.Code }));
+            var no = await phone.AskAsync(hub => hub.Create(new() { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = world.Rules.Hash, SimVersion = Sim.SimInfo.Version, Raid = raid.Id, Kind = RoomKind.Code }));
             if (no != RoomsErrorCodes.ServerFull || Stopwatch.GetElapsedTime(began) > FullPatience) return no;
             _facts.Full++;
             await Task.Delay(FullPause);
@@ -334,7 +334,7 @@ public sealed class RoomScript(RoomPlan plan, BotRaid raid, Account[] people, Wo
         }
     }
 
-    private JoinRoomRequest Join(string code) => new() { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = world.Rules.Hash, Code = code };
+    private JoinRoomRequest Join(string code) => new() { RequestId = Guid.NewGuid(), Version = RoomsVersion.Current, ConfigHash = world.Rules.Hash, SimVersion = Sim.SimInfo.Version, Code = code };
 
     private static RoomRequest Plain => new() { RequestId = Guid.NewGuid() };
 
