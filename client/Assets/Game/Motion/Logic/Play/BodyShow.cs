@@ -454,8 +454,9 @@ namespace Game.Motion
             }
             order = Math.Max(order, line is { Behind: true } ? order : BeforeTheBoss(seat));
             return new BodyShot(picture, footX, footY, FieldLayout.OnPixels(0, ground, _perUnit).Y, (line?.Mirror ?? false) != (seat.Away < 0), line?.Rot ?? 0, rows, columns, sway,
-                line?.Look == BodyLook.Fire, isBare || ReducedFlashes || picture == null || BlowNeedsTheLight(seat) ? 0 : ghosts, fromX, ground - fromUp,
-                BodyShot.ShadowWide * shade, BodyShot.ShadowStrong * (1 - Part(seat.Up / (.6f * Width))), order, FieldLayout.OnPixels(seat.Home.X, 0, _perUnit).X);
+                line?.Look == BodyLook.Fire, isBare || ReducedFlashes || picture == null ? 0 : ghosts, fromX, ground - fromUp,
+                BodyShot.ShadowWide * shade, BodyShot.ShadowStrong * (1 - Part(seat.Up / (.6f * Width))), order, FieldLayout.OnPixels(seat.Home.X, 0, _perUnit).X,
+                BlowNeedsTheLight(seat) ? Faint : 1);
         }
 
         /// <summary>A hit-stop holds him in the drawing of the blow and not in the one before it: the film stops so long after the hit (T-179).</summary>
@@ -470,8 +471,8 @@ namespace Game.Motion
         }
 
         /// <summary>
-        /// After-images are light. The painted fire of a blow needs all the changes of the light that a second may have (ruling R85, R107), and a place that the after-images crossed
-        /// before it has fewer left. So there are none in the second before a painted blow, nor in a row of blows.
+        /// After-images are light. The painted fire of a blow needs all the turns of the light that a second may have (rulings R85 and R107), and a place that they crossed before it has fewer
+        /// left. So in the second before a painted blow, and in a row of blows, they are so faint that they are no turn.
         /// </summary>
         private static bool BlowNeedsTheLight(Seat seat)
         {
@@ -487,6 +488,7 @@ namespace Game.Motion
 
         private const int ARow = 4;
         private const double ASecond = 1.05; // as LightGate
+        private const float Faint = .35f;
 
         /// <summary>A boss is so wide that whoever fights him at arm's length would vanish behind him, as soon as his own row lies further back.</summary>
         private int BeforeTheBoss(Seat seat)

@@ -100,13 +100,14 @@ namespace Game.Effects
             }
             _stoodNow = _count;
             _plays = 0;
-            bool isSaving = false, isABlow = false;
+            bool isSaving = false, isABlow = false, isOver = true;
             for (var i = 0; i < _heroes; i++) _plays += _motion.Leaving(i) != null || _motion.Of(i) != null ? 1 : 0;
             for (var i = 0; i < _heroes; i++)
             {
                 if (_motion.Leaving(i) is { } before) Draw(before, i);
                 if (_motion.Of(i) is not { } play) continue;
                 Draw(play, i);
+                isOver &= play.Seconds < SoonAfter || play.Sheet.Effects.Length == 0;
                 var hits = play.Sheet.Hits;
                 foreach (var hit in hits) (isSaving, isABlow) = (isSaving | hit - play.Seconds is > .02 and < 1.06, isABlow | play.Seconds - hit is >= 0 and < New);
             }
@@ -114,7 +115,7 @@ namespace Game.Effects
             if (_between != int.MaxValue) Between = _between;
             LeaveHim();
             for (var i = _stoodNow; i < _count; i++) if (_wanted[i].IsDrawn) Grow(i);
-            (_limit.IsSaving, _limit.IsABlow) = (isSaving, isABlow);
+            (_limit.IsSaving, _limit.IsABlow, _limit.IsGoingOut) = (isSaving, isABlow, isOver);
             _limit.Solve(isCalm);
             _coming = 0;
             int roomUnder = EffectShow.MostUnder - under.Count, roomOver = EffectShow.MostOver - over.Count;
@@ -225,6 +226,9 @@ namespace Game.Effects
 
         /// <summary>A row has at most so many glows, for the order in which they are laid.</summary>
         private const int Glows = 4;
+
+        /// <summary>So long after it began a new sheet has nothing that burns, and what burns is of the one before.</summary>
+        private const double SoonAfter = .7;
 
         /// <summary>So long after its hit a blow is new.</summary>
         private const double New = .35;
@@ -406,7 +410,7 @@ namespace Game.Effects
         private float _giantX, _giantY, _giantWide, _giantHigh;
         private readonly bool[] _isHe = new bool[LooksAtHim * LooksAtHim];
         private readonly float[] _before = new float[LooksAtHim * LooksAtHim], _always = new float[LooksAtHim * LooksAtHim], _leaves = new float[LooksAtHim * LooksAtHim];
-        private readonly (int At, float Hides, float Deep)[] _onHim = new (int, float, float)[LooksAtHim * LooksAtHim * 60];
+        private readonly (int At, float Hides, Depth Deep)[] _onHim = new (int, float, Depth)[LooksAtHim * LooksAtHim * 60];
         private int _manyOnHim;
         private float _shareOnHim = 1;
 
@@ -482,6 +486,19 @@ namespace Game.Effects
         /// </summary>
         private static float Leaves(float share, float deep) => share <= .5f ? share : .5f + (.5f * Part(1 + ((deep - ((1 - share) * 2 * (1 + (1 / Inwards)))) * Inwards)));
 
+        /// <summary>The same between three corners, as the piece is drawn.</summary>
+        private static float Leaves(float share, in Depth deep)
+        {
+            var a = Leaves(share, deep.A);
+            return a + ((Leaves(share, deep.B) - a) * deep.S) + ((Leaves(share, deep.C) - a) * deep.T);
+        }
+
+        /// <summary>How deep three corners lie, and where between them somebody looks.</summary>
+        private struct Depth
+        {
+            public float A, B, C, S, T;
+        }
+
         /// <summary>How sharp the border is between what stays closed and what gets thin.</summary>
         private const float Inwards = 6;
 
@@ -546,7 +563,7 @@ namespace Game.Effects
                 {
                     var at = (row * LooksAtHim) + column;
                     if (!_isHe[at]) continue;
-                    var (hides, body, deep) = quad.Painted.Page == 0 ? (OfALine(quad, LookX(column), LookY(row)), 0, 0) : OfAPiece(piece, LookX(column), LookY(row));
+                    var (hides, body, deep) = quad.Painted.Page == 0 ? (OfALine(quad, LookX(column), LookY(row)), 0, default(Depth)) : OfAPiece(piece, LookX(column), LookY(row));
                     if (hides + body <= 0) continue;
                     if (isListed && _manyOnHim < _onHim.Length) _onHim[_manyOnHim++] = (at, hides + body, deep);
                     else leaves[at] *= 1 - Math.Min(quad.Painted.Page == 0 ? EffectSheet.HidesAtMost : EffectSheet.PaintedHidesAtMost, hides + body);
@@ -566,25 +583,25 @@ namespace Game.Effects
             return quad.Cover * EffectAtlas.CoarseOf(quad.Cell)[(((int)(v * EffectAtlas.Fine) * EffectAtlas.Fine) + (int)(u * EffectAtlas.Fine)) * 2];
         }
 
-        private static (float Rim, float Body, float Deep) OfAPiece(in Wanted piece, float x, float y)
+        private static (float Rim, float Body, Depth Deep) OfAPiece(in Wanted piece, float x, float y)
         {
             var p = piece.Quad.Painted;
             var hides = In(p.A, p.B, p.C, false, piece.Picture);
             if (hides.Rim < 0) hides = In(p.A, p.C, p.D, true, piece.Picture);
-            return hides.Rim < 0 ? (0, 0, 0) : hides;
+            return hides.Rim < 0 ? (0, 0, default) : hides;
 
-            (float Rim, float Body, float Deep) In(in PaintedCorner a, in PaintedCorner b, in PaintedCorner c, bool isSecond, PaintedPicture picture)
+            (float Rim, float Body, Depth Deep) In(in PaintedCorner a, in PaintedCorner b, in PaintedCorner c, bool isSecond, PaintedPicture picture)
             {
                 var all = ((b.X - a.X) * (c.Y - a.Y)) - ((c.X - a.X) * (b.Y - a.Y));
-                if (Math.Abs(all) < 1e-3f) return (-1, 0, 0);
+                if (Math.Abs(all) < 1e-3f) return (-1, 0, default);
                 float s = (((x - a.X) * (c.Y - a.Y)) - ((c.X - a.X) * (y - a.Y))) / all, t = (((b.X - a.X) * (y - a.Y)) - ((x - a.X) * (b.Y - a.Y))) / all;
-                if (s < 0 || t < 0 || s + t >= 1 || (isSecond && s <= 0)) return (-1, 0, 0);
+                if (s < 0 || t < 0 || s + t >= 1 || (isSecond && s <= 0)) return (-1, 0, default);
                 const int fine = PaintedBook.Fine;
                 var column = Math.Min(fine - 1, Math.Max(0, (int)((a.U + ((b.U - a.U) * s) + ((c.U - a.U) * t) - picture.U0) / (picture.U1 - picture.U0) * fine)));
                 var row = Math.Min(fine - 1, Math.Max(0, (int)((a.V + ((b.V - a.V) * s) + ((c.V - a.V) * t) - picture.V0) / (picture.V1 - picture.V0) * fine)));
                 var part = ((row * fine) + column) * 4;
                 return (Math.Min(1, a.Rim + ((b.Rim - a.Rim) * s) + ((c.Rim - a.Rim) * t)) * picture.Parts[part], Math.Min(1, a.Body + ((b.Body - a.Body) * s) + ((c.Body - a.Body) * t)) * picture.Parts[part + 1],
-                    DeepAt(picture, a) + ((DeepAt(picture, b) - DeepAt(picture, a)) * s) + ((DeepAt(picture, c) - DeepAt(picture, a)) * t));
+                    new Depth { A = DeepAt(picture, a), B = DeepAt(picture, b), C = DeepAt(picture, c), S = s, T = t });
             }
         }
 
@@ -922,7 +939,7 @@ namespace Game.Effects
                         for (var x1 = firstX; x1 <= lastX; x1++) Lay(Cut(x1, y1), x1, y1);
                 }
 
-            int Parts(float size) => Math.Min(MostInARow, Math.Max(1, (int)Math.Ceiling(size / grid.Wide)));
+            int Parts(float size) => Math.Min(MostInARow, Math.Max(1, (int)Math.Ceiling(size / grid.Wide / (_plays >= Crowd ? 1.25f : 1))));
 
             Point At(float across, float down)
             {
@@ -1012,7 +1029,8 @@ namespace Game.Effects
                 if (form == Form.Cone)
                 {
                     float up = Part((.95f - shareY) / .93f), aside = Math.Max(-1, Math.Min(1, (shareX - .5f) / .42f));
-                    strong *= Part((up - .02f) / .08f);
+                    // The column is wider than the cone: it goes out at the two sides and is not cut off there.
+                    strong *= Part((up - .02f) / .08f) * Part((1 - Math.Abs(aside)) / .25f);
                     (pixelX, pixelY) = (720 * (1 - up), 310 + (aside * (26 + (284 * (float)Math.Pow(up, .8)))));
                 }
                 float moveX = (pixelX - (pointX * frameWide)) * one * mirror, moveY = (pixelY - (pointY * frameHigh)) * one * tall;
