@@ -80,6 +80,15 @@ Only an effect that asks for a critical hit waits until all hits of the tick hav
 **Ties:** go through `State.Units` from front to back. That order is players first, then slot. Never sort by anything else
 without falling back to `Index`.
 
+## What a tick costs
+
+`ReplayCostTests` counts it. Most of it is asked again in every tick, so what is asked there has to be cheap (T-178):
+
+- **The state hash is a third to a half of it.** Several numbers at once go through `StateHasher.AddEach`, which gives the same as `Add` for each. Never put a number elsewhere: the order is the hash.
+- **Actions** come from `UnitState.ActionIn` or `UnitState.Actions.In`, which look in a table. `UnitConfig.ActionIn` searches.
+- **Ask first what is one look and mostly the answer:** is it busy (`ActionState.StopsAll`), is the wait over, is there enough gauge. Only then the rest. That is allowed because a refusal changes nothing.
+- **A loop over a `RefList`** that adds and removes nothing goes over `Items` up to `Count`.
+
 ## Who reads whose state
 
 Each part of a unit is written by one module. Everybody may read all of it.

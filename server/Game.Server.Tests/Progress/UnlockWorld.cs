@@ -266,7 +266,8 @@ internal sealed class UnlockPlayer(RoomServer world, TestPlayer account) : IDisp
         var tables = await ScalarAsync<string[]>(world.Server.Database,
             "SELECT array_agg(table_name::text ORDER BY table_name) FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'player_id' AND table_name NOT IN ('logins', 'sessions')");
         var parts = tables.Select(table => $"(SELECT '{table}: ' || string_agg(t::text, ' ' ORDER BY t::text) FROM {table} t WHERE player_id = @me)");
-        return await ScalarAsync<string>(world.Server.Database, $"SELECT concat_ws(E'\\n', (SELECT p::text FROM players p WHERE id = @me), {string.Join(", ", parts)})", ("me", Id));
+        // Not concat_ws: Postgres takes 100 arguments and no more, and each new table is one. Both leave out a null, a table without a row of his, and keep an empty text.
+        return await ScalarAsync<string>(world.Server.Database, $"SELECT array_to_string(ARRAY[(SELECT p::text FROM players p WHERE id = @me), {string.Join(", ", parts)}], E'\\n')", ("me", Id));
     }
 
     public void Dispose() => phone.Dispose();

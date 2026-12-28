@@ -1,4 +1,5 @@
 using Game.Config;
+using Game.Config.Validator;
 using Newtonsoft.Json.Linq;
 
 namespace Game.Server.Tests;
@@ -49,7 +50,10 @@ public static class TestConfig
     /// /config, and for its own goods a kind, a limit and marks. What it says itself stays, and a file in which nothing is missing
     /// stays as it is to the letter. Items without rules get one level only, so that they have the numbers that the test wrote.
     /// </summary>
-    public static ConfigFiles Complete(ConfigFiles files) => WithArena(WithRules(WithoutOffers(files)));
+    public static ConfigFiles Complete(ConfigFiles files) => WithPower(WithArena(WithRules(WithoutOffers(files))));
+
+    /// <summary>A test that brings heroes of its own is not about their budget (T-146): each gets a line that fits.</summary>
+    public static ConfigFiles WithPower(ConfigFiles files) => PowerLines.Fitting(files, "a test wrote this kit");
 
     /// <summary>What is sold for money is made of units, goods and banners of /config. A test with its own ones sells nothing, unless it brings its own money.json.</summary>
     private static ConfigFiles WithoutOffers(ConfigFiles files)

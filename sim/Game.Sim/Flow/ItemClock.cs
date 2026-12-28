@@ -11,7 +11,7 @@ namespace Game.Sim
         /// <summary>How much faster this item cools down now, in basis points: what holds for all items and what holds for its kind, up to the most.</summary>
         public static long FasterBp(FlowRules rules, UnitState unit, ActionSlot slot)
         {
-            if (rules.ItemSpeedUpMaxBp <= 0 || !(unit.Config.ActionIn(slot) is { } item)) return 0;
+            if (rules.ItemSpeedUpMaxBp <= 0 || !(unit.Actions.In(slot) is { } item)) return 0;
             long sum = unit.Stats[StatKind.ItemSpeedUp];
             if (item.ItemType != ItemType.None) sum += unit.Stats[StatKinds.ItemSpeedUp(item.ItemType)];
             return Math.Clamp(sum, 0, rules.ItemSpeedUpMaxBp);

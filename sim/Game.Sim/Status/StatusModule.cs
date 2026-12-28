@@ -267,21 +267,30 @@ namespace Game.Sim
             foreach (UnitState unit in ctx.State.Units)
             {
                 RefList<RunningEffect> list = unit.Status.Running;
-                bool ends = false;
+                bool ends = false, stands = unit.Targetable;
+                int count = list.Count;
+                RunningEffect[] running = list.Items; // paying adds and removes nothing
                 // Who is at 0 health falls in step 10, and OnDeath ends what has to end.
-                for (int i = 0; i < list.Count && unit.Targetable; i++)
+                for (int i = 0; i < count && stands; i++)
                 {
-                    ref RunningEffect run = ref list[i];
+                    ref RunningEffect run = ref running[i];
                     EffectConfig effect = run.Effect;
-                    if (effect.OnlyIf != null || effect.MostAtHealthBp > 0) asks |= Bit(unit);
-                    ends |= run.Until <= tick || effect.Stage > 0 || IsUsedUp(run);
-                    if (effect.Kind == EffectKind.StatBuff || run.Waits || !Ticks.PaysSecond(tick, run.StartTick, run.Until)) continue;
+                    EffectKind kind = effect.Kind;
+                    ends |= run.Until <= tick || effect.Stage > 0 || (kind == EffectKind.Barrier && run.Left <= 0);
+                    if (kind == EffectKind.StatBuff)
+                    {
+                        if (CanChange(effect)) asks |= Bit(unit);
+                        continue;
+                    }
+
+                    if (run.Waits || !Ticks.PaysSecond(tick, run.StartTick, run.Until)) continue;
                     // It may use up a barrier that stands before it in the list.
                     Pay(ctx, unit, run);
                     ends = true;
+                    stands = unit.Targetable;
                 }
 
-                if (!unit.Targetable) asks |= Bit(unit);
+                if (!stands) asks |= Bit(unit);
                 else if (ends && EndAll(ctx, unit, EndReason.Over)) Refresh(ctx, unit);
             }
 
@@ -289,6 +298,9 @@ namespace Game.Sim
             foreach (UnitState unit in ctx.State.Units)
                 if (unit.Present && (asks & Bit(unit)) != 0) AskAgain(ctx, unit);
         }
+
+        /// <summary>Only these can be another one after a tick: a buff that asks about its giver, and one that grows. A question about the enemy is asked at the hit.</summary>
+        private static bool CanChange(EffectConfig effect) => effect.MostAtHealthBp > 0 || (effect.OnlyIf != null && ConditionFlow.IsWhile(effect));
 
         /// <summary>Two units that are 64 apart share one. That costs a look and changes nothing.</summary>
         private static long Bit(UnitState unit) => 1L << unit.Index;
@@ -301,11 +313,13 @@ namespace Game.Sim
         {
             RefList<RunningEffect> list = unit.Status.Running;
             bool changed = false;
-            for (int i = 0; i < list.Count; i++)
+            int count = list.Count;
+            RunningEffect[] running = list.Items;
+            for (int i = 0; i < count; i++)
             {
-                ref RunningEffect run = ref list[i];
+                ref RunningEffect run = ref running[i];
+                if (!CanChange(run.Effect)) continue;
                 bool grows = Grows(run.Effect);
-                if (run.Effect.OnlyIf == null && !grows) continue;
                 UnitState giver = ctx.State.Units[run.Source];
                 bool off = IsOff(giver, run.Effect);
                 long amount = grows ? ConditionFlow.Grown(giver, run.Effect) : run.Amount;

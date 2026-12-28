@@ -36,8 +36,7 @@ namespace Game.MoneyPages.Tests
         }
 
         /// <summary>
-        /// Both are in the menu and stand there. No pictures from Unity: their time is used up (UnityTestsScriptTests.NoPictureIsLeftOut). MoneyPictureTests
-        /// measures the pages and makes the pieces for the preview.
+        /// Both are in the menu and stand there. MoneyPictureTests measures the pages in every state and makes the pieces for the preview.
         /// </summary>
         [UnityTest]
         public IEnumerator BothPagesOpen()
@@ -47,6 +46,12 @@ namespace Game.MoneyPages.Tests
             yield return Open("Purchase/0", "Tabs/Menu", "Column/Purchases");
             Assert.AreEqual("+26", Finger.Part("Purchase/1")!.Text3);
         }
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator LimitPicture() => Captures.Of("spending-limit", () => Open("Change", "Tabs/Menu", "Column/SpendingLimit"));
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator PurchasesPicture() => Captures.Of("my-purchases", () => Open("Purchase/0", "Tabs/Menu", "Column/Purchases"));
 
         /// <summary>Signed in and at Home, then through these buttons, and there when the last one is.</summary>
         private static IEnumerator Open(string there, params string[] taps)
