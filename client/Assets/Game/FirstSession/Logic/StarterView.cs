@@ -68,11 +68,11 @@ namespace Game.FirstSession
 
         private float Hop(float since) => _joined is { } joined ? Joy(joined - 150) : _since < 420 && !SessionPage.IsStill ? 50 * (float)Math.Sin(_since / 420 * Math.PI) : Calm(since);
 
-        /// <summary>A soft light of his element behind him.</summary>
+        /// <summary>A soft light behind the hero. It says nothing about the element: that has its badge.</summary>
         private Element Aura(float since)
         {
             var size = 1240 + (SessionPage.IsStill ? 0 : 60 * (float)Math.Sin(since * Math.PI * 2 / 3200));
-            return Picture("Aura", "rune", "field", 540, 800, size, size, "element_" + Things.ElementOf(Desk.Config, Shown));
+            return Picture("Aura", "rune", "field", 540, 800, size, size, "ready");
         }
 
         /// <summary>The light as he steps to the player's side. Beside the glass while there is none.</summary>

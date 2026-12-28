@@ -15,8 +15,8 @@ namespace Game.FirstSession.Tests
     /// <summary>Every page of the session on three kinds of glass: for the preview without Unity (UiKit/README.md), and nothing that can be tapped or read lies over another or off the glass.</summary>
     public sealed class ScreenshotTests
     {
-        [Test]
-        public void Places([Values(0, 1, 2)] int size)
+        [Test, TestCase(0), TestCase(1), TestCase(2)]
+        public void Places(int size)
         {
             var (name, glass) = PaperMenu.Glasses[size];
             void Look(SessionCalls all, string page)
@@ -88,8 +88,8 @@ namespace Game.FirstSession.Tests
         }
 
         /// <summary>The three lessons over a fight, as CoachScreen shows them. The field itself is drawn by Unity only: here stand the pictures of the look in its places.</summary>
-        [Test]
-        public void Lessons([Values(0, 1, 2)] int size)
+        [Test, TestCase(0), TestCase(1), TestCase(2)]
+        public void Lessons(int size)
         {
             var (name, glass) = PaperMenu.Glasses[size];
             var desk = new OpeningDesk(size);
