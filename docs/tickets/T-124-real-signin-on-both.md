@@ -23,3 +23,5 @@
 **Must-hold:** 1, 2, 4
 
 **Notes:** The name of the game must be fixed before Google checks the brand. Strict review (R11).
+
+**From the review of T-118:** ending a link at Google needs an access or refresh token, sign-in gives only an ID token: another flow, or by hand. For subscriptions Apple wants an "at once" option beside a later date; "at once" through support (R94) has no button yet.

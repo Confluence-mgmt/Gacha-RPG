@@ -74,7 +74,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-066 | Arts Chain in the fight | serial | T-018 | merged |
 | T-067 | A battle uses everything the player has | serial | T-045, T-047, T-052, T-055, T-058, T-060 | merged |
 | T-068 | Limits for reading and for stuck changes | serial | T-065 | merged |
-| T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067, T-075, T-085, T-087, T-088, T-143 | review |
+| T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067, T-075, T-085, T-087, T-088, T-143 | approved 885f13d3 |
 | T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069, T-133 | todo |
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | todo |
 | T-072 | The check runs in parts | serial | none | merged |
@@ -112,18 +112,18 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-104 | Crystals owed after a refund | serial | none | review |
 | T-105 | The book of purchases | serial | T-103 | merged |
 | T-106 | Purchases of Apple are checked | parallel | T-105 | review |
-| T-107 | Purchases of Google are checked | parallel | T-105 | review |
-| T-108 | A refund takes back what it gave | serial | T-104, T-105 | todo |
+| T-107 | Purchases of Google are checked | parallel | T-105 | approved c04e935c |
+| T-108 | A refund takes back what it gave | serial | T-104, T-105 | in flight |
 | T-109 | The stores' notices reach us | serial | T-106, T-107, T-108 | todo |
 | T-110 | Monthly Card and Starter Pack | parallel | T-105, T-108 | todo |
 | T-111 | A pull bought directly with money | parallel | T-105, T-108 | todo |
 | T-112 | Purchases on the admin page | parallel | T-105, T-108 | todo |
-| T-113 | The app's side of a purchase | parallel | T-105 | review |
+| T-113 | The app's side of a purchase | parallel | T-105 | in flight |
 | T-114 | The shop for real money on screen | parallel | T-110, T-111, T-113 | todo |
 | T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | todo |
 | T-116 | Link an account and get it back on a new phone: server | serial | none | merged |
 | T-117 | Two accounts, one login: server | serial | T-116 | merged |
-| T-118 | Deleting a linked account: server | parallel | T-116, T-150 | review |
+| T-118 | Deleting a linked account: server | parallel | T-116, T-150 | in flight |
 | T-119 | "Move the account" and "I already have an account" | serial | T-098, T-100, T-116, T-117, T-118 | todo |
 | T-120 | Native sign-in with Apple and Google | parallel | T-116 | review |
 | T-121 | Unity's purchasing package behind our interface | serial | T-113 | todo |
@@ -173,7 +173,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-165 | Choosing a name: screen | serial | T-164, T-136 | merged |
 | T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153 | todo |
 | T-167 | The check is short again | serial | T-029 | merged |
-| T-168 | Support ends a login on the admin page | parallel | T-150 | review |
+| T-168 | Support ends a login on the admin page | parallel | T-150 | in flight |
 | T-169 | The summon runs from the tab to the result in Unity | serial | T-167 | merged |
 | T-170 | The picture tool refuses what the north star forbids | serial | T-158 | merged |
 | T-171 | The mannequin: we pose the body before a model paints | parallel | none | merged |

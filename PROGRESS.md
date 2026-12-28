@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T07:46Z | T-098 is on main
+Heartbeat: 2026-12-28T08:02Z | T-069 and T-107 approved, repairs of T-118, T-113, T-168, T-108 started
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -32,16 +32,17 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-163 | PR 202: review session_018x5PzfnpqwKCfERmnJpTTr; builder session_018x5PzhhgaYB89qtCBpecih. Merges after T-159 | claude/T-163-enemy |
 | T-161 | PR 205: review session_018x5PzeTB7zURkCcZ4TDrBT; builder session_018x5Pzhds9BtAKjuaDvSwZF. Merges after T-159 | claude/T-161-camera-darkness |
 | T-041 | PR 203: review 1 wants the approved figures and seven better drawings; builder session_018x5PzfusVyWJurwk79VzFp, then reviewer session_018x5Pzgv1iUMvYTeGFn3bUe | claude/T-041-outlines |
-| T-104 | PR 193 at `efeba422`: attacker session_018x5Pzg5FZNwuY1XSZVKkpx, completeness session_018x5Pzgbv2fSaywbPZ7XTwS; builder session_018x5PzfvZv9kVkWzBQtxoKK | claude/T-104-crystals-owed |
-| T-118 | PR 197: attacker session_018x5PzdcqGZdFShRSHpwH8k, completeness session_018x5Pzh8rd4YGXb8vZXU7je; builder session_018x5Pzg5FoePWLaGwG1FVr9 | claude/T-118-link-ending |
-| T-069 | PR 196: review session_018x5PzgG2TEy72F3kWcQZqJ; builder session_018x5PzfVp9UbmmUuWW5LvXy | claude/T-069-locked-refuse |
+| T-104 | PR 193 at `0beb2cc0`: completeness APPROVED; attacker session_018x5Pzg5FZNwuY1XSZVKkpx nearly done; builder session_018x5PzfvZv9kVkWzBQtxoKK | claude/T-104-crystals-owed |
+| T-118 | PR 197: completeness APPROVED; attacker (session_018x5PzdcqGZdFShRSHpwH8k) found a way for a thief to delete too early; repair in session_018x5Pzg5FoePWLaGwG1FVr9. Merges before T-168 | claude/T-118-link-ending |
+| T-069 | PR 196 APPROVED at `885f13d3`, in the merge queue | claude/T-069-locked-refuse |
 | T-100 | PR 194 APPROVED at `b2edf8d1`; builder session_018x5PzhBS9hq8KZorDVL8Jb joins T-098 with five repairs, then reviewer session_018x5PzgnSZ1sibYYB37SoPN looks at the join | claude/T-100-private-files |
-| T-113 | PR 201: attacker session_018x5PzfNUNuFfXYUEHJfExb, completeness session_018x5PzfzxqVUnjYDtsKd2mj; builder session_018x5PzedYTFkhKtfYiJZrdq | claude/T-113-app-purchase |
-| T-107 | PR 200 at `c04e935c`: completeness APPROVED, attacker session_018x5Pzej27doVaLuntxHxgP at work; builder session_018x5PzgGZTNm8EL4KBiM3oD | claude/T-107-google |
+| T-113 | PR 201: both reviewers found one tap that never ends; repair in session_018x5PzedYTFkhKtfYiJZrdq, then attacker session_018x5PzfNUNuFfXYUEHJfExb and completeness session_018x5PzfzxqVUnjYDtsKd2mj | claude/T-113-app-purchase |
+| T-107 | PR 200 APPROVED twice at `c04e935c`, in the merge queue | claude/T-107-google |
 | T-106 | PR 199 at `39331ae9`: attacker session_018x5PzdQ4p8twBVMz8skABN, completeness session_018x5Pzfn4CnZ5oc1WQoWHmx (waits for a machine); builder session_018x5PzdkCXnBRf9rsojXpL7 | claude/T-106-apple |
 | T-120 | PR 204: review session_018x5PzhGQYYgoWvj1amDFgj (waits for a free machine); builder session_018x5PzgG5RefehpoRECruef. Merge waits for the word of the person on the terms of Google's sign-in library | claude/T-120-sign-in |
 | T-132 | Faster items: builder session_018x5Pzg66fNh5vD5amnLrP5 | claude/T-132-faster-items |
-| T-168 | PR 195: completeness asks for changes (page too wide on a phone; `SupportLogins.Opens` must follow T-118); attacker session_018x5PzdQnUkF3kxAgLBC6GC still at work. Merges after T-118. Builder session_018x5PzdASmVCq39DV96S64N | claude/T-168-login-desk |
+| T-108 | A refund takes back, strict: builder on a cloud machine ("Build T-108 refund takes back"), on T-104 | claude/T-108-refund |
+| T-168 | PR 195: attacker APPROVED; small repairs and the join with T-118 in session_018x5PzdASmVCq39DV96S64N, then completeness session_018x5PzhaF7C5froSF6P6qUy | claude/T-168-login-desk |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
@@ -77,6 +78,7 @@ Only the orchestrator hands these out.
 - Their words on Kaeda: "The latest animations and Film 7 stuff look great"; the bare right side of the film puzzled them. Next film: only with effects, side by side.
 - Android: PR 189 is merged. When `client` is green on a main that holds PR 184 too, start phone.yml once (terms: R101), read the result, repair, and have the file ready with short steps.
 - Question for them: Google's sign-in library (T-120) stands under Google's own terms, like the SDK. May we use it? Until then T-120 is not merged.
+- Found by attackers before any player: a thief could have deleted an account 12 days too early (T-118); a paid tap could have locked the shop until a restart (T-113); the old age answer (T-098).
 - Main compiles in Unity again since 07:20 (client run 52241016114).
 - Not without them: any purchase (True Arts picture: plan ready, at most 1.00 dollar), T-009, sharing, their computer.
 - They want far more than three things done in these ten hours: "20 or 30 more tickets" as a rough size. Next to start: T-162 (after T-161).
