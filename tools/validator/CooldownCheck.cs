@@ -27,9 +27,11 @@ internal sealed partial class LinkCheck
         {
             if (Find(unit.Skill) is not { } skill) continue;
             var (self, mine) = Bring(unit, items, own: true);
+            // The shorter one of the two on this button.
+            var cooldown = Find(skill.InStance) is { } other ? Math.Min(skill.CooldownMs, other.CooldownMs) : skill.CooldownMs;
             var all = self + ((config.Combat.Battle.UnitsPerParty - 1) * fromOne);
-            if (2 * all > skill.CooldownMs && all > 0)
-                Bad("units", unit.Id, $"in the worst team {all} ms come off the {skill.CooldownMs} ms of its skill, more than half of it: from {string.Join(", ", mine.Concat(others).Distinct())}");
+            if (2 * all > cooldown && all > 0)
+                Bad("units", unit.Id, $"in the worst team {all} ms come off the {cooldown} ms of its skill, more than half of it: from {string.Join(", ", mine.Concat(others).Distinct())}");
         }
     }
 
@@ -37,8 +39,10 @@ internal sealed partial class LinkCheck
     private (long Cut, IReadOnlyList<string> From) Bring(Unit unit, IReadOnlyList<Skill> items, bool own)
     {
         long One(Skill? s) => s == null ? 0 : Cut(s, own);
-        var skill = Find(unit.Skill);
-        var arts = new[] { unit.Arts, unit.TrueArts, unit.SuperArts }.Select(Find).MaxBy(One);
+        // In its state another one may be on the same button.
+        IEnumerable<Skill?> Both(string? id) => [Find(id), Find(Find(id)?.InStance)];
+        var skill = Both(unit.Skill).MaxBy(One);
+        var arts = new[] { unit.Arts, unit.TrueArts, unit.SuperArts }.SelectMany(Both).MaxBy(One);
         var item = items.MaxBy(One);
         return (One(skill) + One(arts) + (ItemsOfAUnit * One(item)), [.. new[] { skill, arts, item }.Where(s => One(s) > 0).Select(s => s!.Id)]);
     }
