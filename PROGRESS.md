@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T07:44Z | Verdicts of T-131, T-100, T-107, T-168, T-041; T-132 started
+Heartbeat: 2026-12-28T07:46Z | T-098 is on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the order of work, the reasons and everything the old chat knew.
-- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 114 of 175 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
+- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 115 of 175 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
 - R102: up to 15 pull requests, builders on cloud machines. What is approved goes into main first.
 - The shaky arena test is cured (PR 177). Unity on main: the run of `6528a0f1` has two red tests left and no picture fault (99 of 99). One is cured by T-167, which that run did not have yet; the other is T-169, and there the app itself works. T-169 is being built (branch `claude/T-169-portal-sound`).
 - Pictures: 15.66 of 39 dollars spent, all of it on main. Only one branch buys at a time. The other nine heroes wait for the person's yes.
@@ -25,7 +25,6 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-159 | PR 184: last look of `6cd70655` found numbers standing beside her; repair with the builder here, then session_018x5PzhYPjPLgULunrGPNvM looks at it | claude/T-159-body-on-its-path |
-| T-098 | PR 191 APPROVED at `155ec327`, merging | claude/T-098-first-start |
 | T-131 | PR 192 APPROVED at `1ac2c6f1`, merges behind 191 | claude/T-131-burning-state |
 | T-160 | Painted effects of film 7 in the app: builder starts now (R100) | claude/T-160-painted-effects |
 | T-175 | The report button: builder on a cloud machine ("Build T-175 report button") | claude/T-175-report-button |
@@ -71,7 +70,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 114 | Three red things in Unity (handoff, part 4) |
+| 115 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report (away since 28 December, 06:42 UTC, for about 10 hours: no pings, one report when they are back)
 

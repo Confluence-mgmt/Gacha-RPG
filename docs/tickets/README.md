@@ -103,7 +103,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-095 | Enough crystals for a free player, every month | parallel | T-049, T-085 | merged |
 | T-096 | Word lists: what the last review left over | parallel | T-091, T-093 | merged |
 | T-097 | The Unity licence always comes back | parallel | T-073 | merged |
-| T-098 | First start: what the last review left over | parallel | T-089, T-029 | approved 155ec327 |
+| T-098 | First start: what the last review left over | parallel | T-089, T-029 | merged |
 | T-099 | The full test of the app is green | parallel | T-079, T-097 | merged |
 | T-100 | What the app keeps on the phone is private | serial | T-090, T-092 | in flight |
 | T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | merged |
