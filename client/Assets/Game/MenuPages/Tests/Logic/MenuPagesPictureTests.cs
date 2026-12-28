@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using Game.Comfort;
-using Game.Impact;
 using Game.Contracts;
 using Game.Menu;
 using Game.Menu.Tests;
@@ -24,7 +23,7 @@ namespace Game.MenuPages.Tests
             // The page shows what it is drawn with.
             (settings.TextSize, settings.ElementShapes) = (KitFiles.LetterScale > 1 ? TextSize.VeryLarge : TextSize.Normal, KitFiles.ElementShapes);
             (_before, OptionsPage.Settings) = (OptionsPage.Settings, () => settings);
-            (OptionsPage.CutIns, LicencesPage.Read) = (() => new SeenCutIns(null, _ => { }), LicenceFiles.Read);
+            (OptionsPage.CutIns, LicencesPage.Read) = (new PaperCutIns(), LicenceFiles.Read);
         }
 
         [TearDown]

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Game.Comfort;
+using Game.CutInOptions;
 using Game.Impact;
 using Game.Impact.Tests;
 using Game.Menu.Tests;
@@ -21,7 +22,7 @@ namespace Game.Client.Tests
         private string _folder = "";
         private ComfortSettings _comfort = null!;
         private SeenCutIns _seen = null!;
-        private (Func<ComfortSettings>?, Func<SeenCutIns>?) _before;
+        private (Func<ComfortSettings>?, ICutInChoice?) _before;
 
         [SetUp]
         public void OwnPhone()
@@ -30,7 +31,7 @@ namespace Game.Client.Tests
             _comfort = new ComfortSettings(Path.Combine(_folder, "comfort.json"), Assert.Fail);
             _seen = new SeenCutIns(Path.Combine(_folder, "cut-ins.json"), Assert.Fail);
             _before = (OptionsPage.Settings, OptionsPage.CutIns);
-            (OptionsPage.Settings, OptionsPage.CutIns) = (() => _comfort, () => _seen);
+            (OptionsPage.Settings, OptionsPage.CutIns) = (() => _comfort, new CutInChoice(() => _seen));
         }
 
         [TearDown]
@@ -45,8 +46,8 @@ namespace Game.Client.Tests
         public void CutIns()
         {
             using var menu = Open();
-            Assert.AreEqual(State.Selected, menu.Part("CutIn/Full").State, "as they were made");
-            foreach (var (tap, mode, seconds) in new[] { ("Short", CutInMode.Short, .5f), ("Off", CutInMode.Off, 0f), ("Full", CutInMode.Full, 1f) })
+            Assert.AreEqual(State.Selected, menu.Part("CutIn/Long").State, "as they were made");
+            foreach (var (tap, mode, seconds) in new[] { ("Short", CutInMode.Short, .5f), ("Off", CutInMode.Off, 0f), ("Long", CutInMode.Full, 1f) })
             {
                 Assert.IsTrue(menu.Tap("CutIn/" + tap), tap);
                 menu.Pass(100);

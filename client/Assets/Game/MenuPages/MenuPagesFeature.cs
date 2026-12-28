@@ -1,9 +1,9 @@
 using Game.App;
 using Game.Comfort;
 using Game.HandOver;
-using Game.Impact;
 using Game.Menu;
 using Game.Net;
+using Game.UiKit;
 using UnityEngine;
 
 namespace Game.MenuPages
@@ -24,7 +24,7 @@ namespace Game.MenuPages
         {
             foreach (var place in MenuPagesPlaces.All()) MenuPlaces.Add(place);
             OptionsPage.Settings = () => GameComfort.Settings;
-            OptionsPage.CutIns = () => ImpactFeature.CutIns;
+            (KitScreen.LetterScale, KitScreen.ElementShapes) = (() => GameComfort.Settings.TextScale, () => GameComfort.Settings.ElementShapes);
             LicencesPage.Read = path => (Resources.Load<TextAsset>(path) ?? throw new System.InvalidOperationException("there is no text " + path)).text;
             SupportPage.Copy = words => GUIUtility.systemCopyBuffer = words;
             PersonalDataPage.HandOver = () => HandOverFeature.Files;

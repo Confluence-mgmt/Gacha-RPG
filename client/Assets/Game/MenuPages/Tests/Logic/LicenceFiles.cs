@@ -10,4 +10,10 @@ namespace Game.MenuPages.Tests
         public static string Read(string path) => File.ReadAllText(Directory.GetDirectories(KitFiles.Assets, "Resources", SearchOption.AllDirectories)
             .SelectMany(d => new[] { ".txt", ".md", ".json" }.Select(end => Path.Combine(d, path + end))).Single(File.Exists));
     }
+
+    /// <summary>The cut-ins of no fight. The real ones: OptionsTests in client/Dotnet/Tests.</summary>
+    public sealed class PaperCutIns : ICutInChoice
+    {
+        public CutInLength Length { get; set; }
+    }
 }

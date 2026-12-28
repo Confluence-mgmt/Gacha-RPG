@@ -1,12 +1,19 @@
 using System;
 using System.Collections.Generic;
 using Game.Comfort;
-using Game.Impact;
 using Game.Menu;
 using Game.UiKit;
 
 namespace Game.MenuPages
 {
+    public enum CutInLength { Long, Short, Off }
+
+    /// <summary>How long the player wants the cut-ins. Setting it counts for the next one, and is kept.</summary>
+    public interface ICutInChoice
+    {
+        CutInLength Length { get; set; }
+    }
+
     /// <summary>
     /// How large words are, how long cut-ins, how loud it is, and what helps eyes and battery. All of it belongs to this phone, so nothing goes to
     /// the server, and each counts at once: the page itself is the first to show larger words, and the next cut-in is the first to be shorter.
@@ -18,10 +25,10 @@ namespace Game.MenuPages
         /// <summary>Those of this phone. Set in MenuPagesFeature, by a test in the test.</summary>
         public static Func<ComfortSettings>? Settings { get; set; }
 
-        /// <summary>How this player wants the cut-ins: the same object that the fights ask. Set in MenuPagesFeature, by a test in the test.</summary>
-        public static Func<SeenCutIns>? CutIns { get; set; }
+        /// <summary>The cut-ins of the fights. CutInOptions brings them: fights know nothing of menus, and menus nothing of fights.</summary>
+        public static ICutInChoice? CutIns { get; set; }
 
-        private static SeenCutIns Seen => (CutIns ?? throw new InvalidOperationException("nobody said where the cut-ins are"))();
+        private static ICutInChoice Seen => CutIns ?? throw new InvalidOperationException("nobody said where the cut-ins are");
 
         private static readonly (string Id, Func<ComfortSettings, int> Get, Action<ComfortSettings, int> Set)[] Volumes =
         {
@@ -47,8 +54,7 @@ namespace Game.MenuPages
             var words = Desk.Words;
             var now = Now;
             foreach (var e in Choice("LetterSize", 563, 52, words.Text(TextIds.LetterSize), words.Text(TextIds.LetterSizeAbout), Letters, TextIds.LetterSizes, now.TextSize)) yield return e;
-            var often = Desk.Config.Impact?.CutIns.HalfAfter ?? 0;
-            foreach (var e in Choice("CutIns", 911, 100, words.Text(TextIds.CutIns), words.Text(TextIds.CutInsAbout, ("count", often)), CutIn, TextIds.CutInModes, Seen.Mode)) yield return e;
+            foreach (var e in Choice("CutIns", 911, 100, words.Text(TextIds.CutIns), words.Text(TextIds.CutInsAbout, ("count", Desk.Config.Impact?.CutIns.HalfAfter ?? 0)), CutIn, TextIds.CutInModes, Seen.Length)) yield return e;
             yield return Make.Part("Sound", "panel", "list", 60, 1307, 960, 530, e => e.Text = words.Text(TextIds.Sound));
             for (var i = 0; i < Volumes.Length; i++)
             {
@@ -97,11 +103,7 @@ namespace Game.MenuPages
             foreach (var (name, get, set) in Switches)
                 if (id == Switch + name) set(Now, !get(Now));
             if (Chosen<TextSize>(id, Letters) is { } size) Now.TextSize = size;
-            if (Chosen<CutInMode>(id, CutIn) is { } mode)
-            {
-                Seen.Mode = mode;
-                Seen.Save(); // no fight runs here
-            }
+            if (Chosen<CutInLength>(id, CutIn) is { } length) Seen.Length = length;
             Show();
         }
 

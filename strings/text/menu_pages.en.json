@@ -182,7 +182,7 @@
   "menu_pages.letter_size.normal": "Normal",
   "menu_pages.letter_size.large": "Large",
   "menu_pages.letter_size.verylarge": "Very large",
-  "menu_pages.cut_ins.full": "Long",
+  "menu_pages.cut_ins.long": "Long",
   "menu_pages.cut_ins.short": "Short",
   "menu_pages.cut_ins.off": "Off",
   "menu_pages.help_title.fight": "What do I do in a fight?",

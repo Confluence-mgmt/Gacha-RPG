@@ -1,7 +1,9 @@
 using System;
 using System.Collections;
+using System.IO;
 using Game.App;
 using Game.Boot.Tests;
+using Game.Comfort;
 using Game.Contracts;
 using Game.UiKit.Tests;
 using NUnit.Framework;
@@ -15,10 +17,12 @@ namespace Game.MenuPages.Tests
     public sealed class MenuPagesSceneTests
     {
         private TestPhone _phone = null!;
+        private string _comfort = "";
 
         [SetUp]
         public void NewPhone()
         {
+            _comfort = Path.Combine(Application.temporaryCachePath, "comfort-" + Guid.NewGuid().ToString("N") + ".json");
             _phone = new TestPhone();
             _phone.Player.WithMenuPages();
             _phone.Player.WithSocial();
@@ -29,6 +33,8 @@ namespace Game.MenuPages.Tests
         public void RealPhoneAgain()
         {
             _phone.Dispose();
+            GameComfort.Use(null);
+            if (File.Exists(_comfort)) File.Delete(_comfort);
         }
 
         [UnityTest, Category(Captures.Category)]
@@ -36,6 +42,20 @@ namespace Game.MenuPages.Tests
 
         [UnityTest, Category(Captures.Category)]
         public IEnumerator OptionsPicture() => Captures.Of("options", () => Open("Volume/music", "Tabs/Menu", "Column/Options"));
+
+        /// <summary>The same page with the largest words and the shapes of the elements, as the player has set them on it.</summary>
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator LargeOptionsPicture()
+        {
+            GameComfort.Use(new ComfortSettings(_comfort, Debug.LogWarning) { TextSize = TextSize.VeryLarge, ElementShapes = true });
+            return Captures.Of("options-large", () => Open("Volume/music", "Tabs/Menu", "Column/Options"));
+        }
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator HelpPicture() => Captures.Of("help", () => Open("Words/elements", "Tabs/Menu", "Column/Help"));
+
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator LicencesPicture() => Captures.Of("licences", () => Open("Text/0/0", "Tabs/Menu", "Column/Licences", "Licence/0"));
 
         [UnityTest, Category(Captures.Category)]
         public IEnumerator LoginRewardsPicture() => Captures.Of("login-rewards", () => Open("Day/login_new/0", "Tabs/Menu", "Column/LoginRewards"));

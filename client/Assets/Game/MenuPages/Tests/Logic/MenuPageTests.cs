@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Game.App;
 using Game.Boot;
 using Game.Comfort;
-using Game.Impact;
 using Game.Contracts;
 using Game.Menu;
 using Game.Menu.Tests;
@@ -35,7 +34,7 @@ namespace Game.MenuPages.Tests
             _settings = new ComfortSettings(Path.Combine(_folder, "comfort.json"), _ => { });
             _before = OptionsPage.Settings;
             OptionsPage.Settings = () => _settings;
-            (OptionsPage.CutIns, LicencesPage.Read) = (() => new SeenCutIns(null, _ => { }), LicenceFiles.Read);
+            (OptionsPage.CutIns, LicencesPage.Read) = (new PaperCutIns(), LicenceFiles.Read);
         }
 
         [TearDown]

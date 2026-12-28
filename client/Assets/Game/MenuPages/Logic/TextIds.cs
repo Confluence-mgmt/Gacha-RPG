@@ -182,7 +182,7 @@ namespace Game.MenuPages
         /// <summary>A TextSize in small letters.</summary>
         public const string LetterSizes = "menu_pages.letter_size.";
 
-        /// <summary>A CutInMode in small letters.</summary>
+        /// <summary>A CutInLength in small letters.</summary>
         public const string CutInModes = "menu_pages.cut_ins.";
 
         /// <summary>The question over an answer: HelpPage.Questions. The answer itself is Help, a dot and the same id.</summary>

@@ -1,6 +1,5 @@
 using System;
 using Game.App;
-using Game.Comfort;
 using UnityEngine;
 
 namespace Game.UiKit
@@ -22,6 +21,13 @@ namespace Game.UiKit
         private KitArt _art = null!;
         private IKitSurface _surface = null!;
         private (float Width, float Height, float Left, float Top, float SafeWidth, float SafeHeight) _glass;
+
+        /// <summary>
+        /// How large this player wants all words (Look.LetterScale), and whether the shape of an element stands beside its color. Asked with every
+        /// picture, so a screen changes while it stands there. MenuPages says where it is set: the kit knows no settings.
+        /// </summary>
+        public static Func<float> LetterScale { get; set; } = () => 1;
+        public static Func<bool> ElementShapes { get; set; } = () => false;
 
         /// <summary>The id of the part that was tapped.</summary>
         public event Action<string>? Tapped;
@@ -120,7 +126,7 @@ namespace Game.UiKit
             var glass = Measure();
             if (glass.Width <= 0 || glass.Height <= 0) return; // the canvas has no size before its first frame
             // The player can change these while this screen stands there.
-            var comfort = (GameComfort.Settings.TextScale, GameComfort.Settings.ElementShapes);
+            var comfort = (LetterScale(), ElementShapes());
             if (!_live.Built || glass != _glass || comfort != _comfort)
             {
                 (_glass, _comfort) = (glass, comfort);
