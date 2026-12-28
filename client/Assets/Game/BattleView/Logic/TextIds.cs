@@ -3,7 +3,6 @@ namespace Game.BattleView
     /// <summary>Every text of this screen, by its id in strings/text.en.json. A test looks up all of them.</summary>
     public static class TextIds
     {
-        public const string TestFight = "battle.test_fight";
         public const string Loading = "battle.loading";
         public const string CannotStart = "battle.cannot_start";
         public const string Wave = "battle.wave";

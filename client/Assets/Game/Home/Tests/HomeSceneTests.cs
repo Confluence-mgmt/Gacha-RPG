@@ -4,6 +4,7 @@ using System.Linq;
 using Game.App;
 using Game.Boot.Tests;
 using Game.Menu;
+using Game.TestBuild;
 using Game.UiKit;
 using Game.UiKit.Tests;
 using NUnit.Framework;
@@ -28,6 +29,7 @@ namespace Game.Home.Tests
         {
             _places?.Dispose();
             _places = null;
+            TestBuildFeature.IsOn = false;
             _phone.Dispose();
         }
 
@@ -61,6 +63,19 @@ namespace Game.Home.Tests
 
         [UnityTest, Category(Captures.Category)]
         public IEnumerator MissionsPicture() => Captures.Of("missions", () => Open("Missions", "Main"));
+
+        /// <summary>What somebody sees first in a test build. It stands here because a test assembly of its own would cost one more start of Unity.</summary>
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator TestBuildPicture() => Captures.Of("test-build-start", OpenTestBuild);
+
+        private IEnumerator OpenTestBuild()
+        {
+            _phone.Server.Offline = true;
+            _phone.CloseTheApp();
+            TestBuildFeature.IsOn = true;
+            yield return SceneManager.LoadSceneAsync(SceneNames.Boot, LoadSceneMode.Single);
+            yield return Until(() => Finger.Part("box")?.Text == "No connection" && Finger.Part(OfferLayout.Fight) != null);
+        }
 
         /// <summary>Signed in, and what the server says has arrived.</summary>
         private static IEnumerator OpenHome()
