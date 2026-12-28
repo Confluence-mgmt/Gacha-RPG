@@ -81,9 +81,12 @@ public sealed class HeroTests
 
         // Every kit, item and enemy of the live config is three times as strong. The four do not notice.
         var changed = With(
-            ("units", r => { foreach (var unit in r["units"]!) unit["stats90"]!["atk"] = 3 * (int)unit["stats90"]!["atk"]!; }),
-            ("skills", r => { foreach (var skill in r["skills"]!.Where(s => s["powerBp"] != null)) skill["powerBp"] = 3 * (int)skill["powerBp"]!; }),
-            ("effects", r => { foreach (var effect in r["effects"]!.Where(e => (string?)e["kind"] == "heal")) effect["amountBp"] = 1; }));
+            ("units", r => { foreach (var unit in r["units"]!) unit["stats90"]!["atk"] = 3 * (int)unit["stats90"]!["atk"]!; }
+        ),
+            ("skills", r => { foreach (var skill in r["skills"]!.Where(s => s["powerBp"] != null)) skill["powerBp"] = 3 * (int)skill["powerBp"]!; }
+        ),
+            ("effects", r => { foreach (var effect in r["effects"]!.Where(e => (string?)e["kind"] == "heal")) effect["amountBp"] = 1; }
+        ));
         HeroFight Four(ConfigFiles files) => Bench(files, 20).Reference(Ruler.Shipped.Fights[0], 0);
         Assert.Equal(Four(Kit.Shipped).Fights.Select(f => f.Ticks), Four(changed).Fights.Select(f => f.Ticks));
         Assert.True(Measure(changed, "u01", "fight_usual", 20).PaceOf(0) > 130);
@@ -120,7 +123,8 @@ public sealed class HeroTests
                 Kit.Row(r, "skills", id)["powerBp"] = button == pays ? 18_000_000 : 1;
                 Kit.Row(r, "skills", id)["effects"] = new JArray();
             }
-        }));
+        }
+        ));
         var plan = Measure(files, "u06", "fight_usual", 10).Fights[0].Plans[1];
         Assert.Equal((pays, pays), (plan.First, plan.Then));
     }
@@ -137,7 +141,8 @@ public sealed class HeroTests
                 Kit.Row(r, "skills", "u06_true")["powerBp"] = 1;
                 Kit.Row(r, "skills", "u06_super")["powerBp"] = 1;
                 Gives(r, "u06_true", "u06_test_up", "self");
-            }));
+            }
+        ));
         var report = Measure(files, "u06", "fight_usual", 40);
         var plan = report.Fights[0].Plans[1];
         Assert.Equal([InputAction.Arts, InputAction.TrueArts], new[] { plan.First, plan.Then }.Order());
@@ -162,14 +167,16 @@ public sealed class HeroTests
             {
                 Add(r, "effects", """{ "id": "u01_test_state", "kind": "stance", "stacks": false, "durationMs": 180000 }""");
                 Add(r, "effects", $$"""{ "id": "u01_test_heat", "kind": "damage_up", "stacks": false, "amountBp": {{amountBp}} }""");
-            }),
+            }
+        ),
             ("skills", r =>
             {
                 Gives(r, "u01_arts", "u01_test_state", "self");
                 Kit.Row(r, "skills", "u01_arts")["powerBp"] = 1;
                 Gives(r, "u01_p3", "u01_test_heat", "self");
                 Kit.Row(r, "skills", "u01_p3")["effects"]!.Last!["stage"] = 1;
-            }));
+            }
+        ));
         Assert.Contains(Lit(State(30_000)), new[] { true });
         Assert.DoesNotContain(Lit(State(1)), new[] { true });
 
