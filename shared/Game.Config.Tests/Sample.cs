@@ -21,14 +21,13 @@ internal static class Sample
     public static ConfigFiles Ascension(ConfigFiles files)
     {
         files = Change(files, "units", r => r["units"]!.Single(row => (string?)row["id"] == "u01")["tier"] = "ascended");
-        // No banner sells a stronger class (ruling R83), and the free draw has only what the standard banner has.
-        static void Without(JToken pool) => pool.Single(id => (string?)id == "u01").Remove();
-        files = Change(files, "banners", r => Without(r["banners"]!.Single(row => (string?)row["id"] == "ba_standard_01")["pool"]!));
+        // No banner sells a stronger class (ruling R83).
+        files = Change(files, "banners", r => r["banners"]!.Single(row => (string?)row["id"] == "ba_standard_01")["pool"]!.Single(id => (string?)id == "u01").Remove());
         files = Change(files, "growth", r => ((JObject)r["materials"]!.Single(row => (string?)row["id"] == "raid_core")).Remove("unspendable"));
         return Change(files, "stages", r =>
         {
             ((JObject)r["rules"]!["unlocks"]!.Single(row => (string?)row["feature"] == "ascension")).Remove("closed");
-            Without(r["rules"]!["firstSession"]!["freeSummon"]!["pool"]!);
+            r["rules"]!["firstSession"]!["freeSummon"]!["ratesBp"] = JObject.Parse("""{ "ascended": 2000, "star5": 8000, "star4": 0, "star3": 0 }""");
         });
     }
 

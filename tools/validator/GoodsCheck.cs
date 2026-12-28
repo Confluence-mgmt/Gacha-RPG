@@ -84,7 +84,8 @@ internal sealed partial class LinkCheck
                 else if (from > starts && from < end) Bad("banners", b.Id, $"features {hero.Id}, which comes to the standard banner while this one is still open");
             }
         }
-        // The free draw shows what the standard banner has, not whom a limited one sells.
+        // The free draw shows what the standard banner has, not whom a limited one sells. Whoever opens the Ascended tier decides anew what it gives.
+        if (!AscensionIsClosed || tables.BannerTable.All.All(b => b.Kind != BannerKind.Standard)) return;
         var standard = tables.BannerTable.All.Where(b => b.Kind == BannerKind.Standard).SelectMany(b => b.Pool)
             .Concat(tables.UnitTable.All.Where(unit => Moment.TryRead(unit.StandardFrom ?? "", out var from) && from <= now).Select(unit => unit.Id)).ToHashSet(StringComparer.Ordinal);
         foreach (var id in config.Story.FirstSession.FreeSummon.Pool.Where(id => !standard.Contains(id) && tables.UnitTable.TryFindById(id, out _)))
