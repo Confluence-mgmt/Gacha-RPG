@@ -48,6 +48,12 @@ if (motion.Bodies?.Of(i) is { } shot)              // null: no drawings. Ask ane
 
 - **T-160 (effects)**: `play.Shows(line, out age)` for what and when, `BodyShow.Width` for a length of the sheet, `shot.X` and `shot.Y` for whatever clings to him. In front of him: his order (`Fight.Place(...).Order + shot.Order`) and one more.
 - **T-161 (camera, darkness)**: the bodies stand in the space of the camera like every figure, so zoom and shake take them along. Shadows are at order 0.
+- **The run-up.** In the sim he stands at arm's length, where film 7 has him strike. So `BodyShow` writes `Figure.RunUp` (units of the canvas, only for the picture; the sim never hears of it), and while an enemy lives he waits
+  where the film has him: .28 of the field from the edge of a boss, .7 of that from somebody of a hero's size. He is there between the blows already, because `skill` and `basic` begin when the film is on its way: a hop back would have no time. When
+  an enemy comes suddenly he hops back in .18 s (longer for a longer way), as at the end of a blow. `Fight.Place` has it in it, so bar, shadow, numbers and light go along: **do not add it again**.
+  - Less of it, but never under `LeastOfRunUp` (.6): at the edge of the glass, where another hero would hide him, and before somebody who runs up himself (arena: half each). A boss who presses the party to the edge is struck deeper inside for it.
+  - He turns round only when the enemy is behind him and the glass has no room on this side.
+  - The place of a blow is where both stood when it began. `WayTests` measures all of it in every stage and raid and in the arena.
 - **Where the app has to differ from the film**: the edge is that of the enemy who is meant, however wide. He keeps the place of his blow until `tail`, then the rest of the sheet leads him to where the sim has him by now, also when the sheet gave way to
   walking. Where the sheet knows no way he slides there in .12 s. **The last blow of a battle is seen to its end** like every other; only a sheet with a blow still to come lets him walk along to the next battle. In the rows at the back
   **a leap in which he hangs in the air is lower**, so that his head stays on the glass, and the way out at the top ends at the edge of the glass when it does in the film: there he is gone for .23 s, here for .22 to .24 s on every glass and in every row.
@@ -72,7 +78,7 @@ Boss of the test fight, canvas 1080 x 1920, back half of the field. "Up" in unit
 | `super_arts`, 3.30 s, the blade is pressed in | `press`, freed | 256 x 256 | 0 | 0 |
 | `super_arts`, 5.25 s, stands free | `free`, freed | 256 x 256 | 0 | 0, already on his way home |
 
-What the film has and this has not: effects, numbers of the hit, stop and leaning of the enemy (T-160), camera, darkness and color behind them (T-161), the art of an enemy, and .28 of the field to run: in the sim he stands at arm's length already.
+What the film has and this has not: effects, numbers of the hit, stop and leaning of the enemy (T-160), camera, darkness and color behind them (T-161), and the art of an enemy. The first .06 to .16 s of the run in `basic` and `skill` lie before `start`: here he covers them in the bridge of .12 s. Hit-stop is caught up again, so he is home .1 to .3 s earlier.
 
 ## How the time runs
 

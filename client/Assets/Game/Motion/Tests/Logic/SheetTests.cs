@@ -1104,6 +1104,7 @@ namespace Game.Motion.Tests
             }
             var mode = GCSettings.LatencyMode;
             GCSettings.LatencyMode = GCLatencyMode.Batch;
+            GC.Collect(); // waits for one that an earlier test began. Else it ends in here: 120 of 400 runs then counted 4 to 7 KB, with this none
             try { LookingAndFollowing(); }
             finally { GCSettings.LatencyMode = mode; }
         }

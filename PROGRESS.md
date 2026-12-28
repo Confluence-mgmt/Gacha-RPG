@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T05:37Z | PR 187 is on main
+Heartbeat: 2026-12-28T05:58Z | T-173: review 1, and main is red in Unity
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,15 +20,15 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: builder of T-170 (repair), builder of T-159 (run-up), review of PR 187, builder of T-160; both reviewers of PR 186; reviewer of PR 188; on extra cloud machines (the person said yes on 28 December): T-173, T-098, T-130. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: last look of both reviewers at PR 185, builder of T-159 (run-up), builder of T-160; both reviewers of PR 186; reviewer of PR 188; on extra cloud machines (the person said yes on 28 December): T-173, T-098, T-130. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-159 | PR 184: review 2 of `8c82a325`: old findings settled, one real fault, seen by the person: she stands too near to the boss, half of her dashes go backwards and the ways are 10 to 80 instead of 330; repair runs (run-up as in film 7), then only that repair is reviewed and merged | claude/T-159-body-on-its-path |
-| T-170 | PR 185: all points repaired at `7b0d1130`; last look of both reviewers, only at the repair (R100) | claude/T-170-the-tool-refuses |
-| T-173 | First Android build, with one fight that needs no server (R100): builder on a cloud machine of its own | claude/T-173-android-build |
+| T-170 | PR 185: all points repaired at `7b0d1130`; last look at the repair (R100): completeness APPROVED, attacker still at work | claude/T-170-the-tool-refuses |
+| T-173 | PR 189 `d3b879a3`: review 1 found two small blockers: a scene test waits for a button that is gone, and MAIN DOES NOT COMPILE IN UNITY (`NonParallelizable` in EffectsTests, ImpactTests; run 52233034601); repair of both and a guard run in session_018x5PzfPhJRRdpHHpWjkdLF. Before phone.yml: a green `client` run and the person's yes to Google's terms for the Android SDK and NDK. PR 184 should be in it, else Kaeda is a plain shape | claude/T-173-android-build |
 | T-098 | What the first start left over; blocks T-161 (camera of film 7): builder on a cloud machine of its own | claude/T-098-first-start |
-| T-130 | Things that happen by themselves, first step to the kits of the ten heroes: builder on a cloud machine of its own | claude/T-130-by-themselves |
+| T-130 | PR 190 at `03f1d5b6`: built on a cloud machine; review 1 in session_018x5Pzh8Qqc7PDsXr1hijSy | claude/T-130-by-themselves |
 | T-160 | Painted effects of film 7 in the app: builder starts now (R100) | claude/T-160-painted-effects |
 | T-165 | PR 188: built at `784a8f56`, review 1 runs |
 | T-174 | PR 186: built at `f5d2b6a9`, strict: attacker and completeness review run |
