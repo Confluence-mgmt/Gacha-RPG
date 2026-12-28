@@ -10,7 +10,7 @@ using Game.UiKit;
 namespace Game.MoneyPages
 {
     /// <summary>How money, times and packs are written on these pages.</summary>
-    internal static class Said
+    public static class Said
     {
         /// <summary>US dollars, for the limit only. No price: that is the store's.</summary>
         public static string Dollars(long cents) => "$" + (cents / 100m).ToString("N2", CultureInfo.InvariantCulture);

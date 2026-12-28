@@ -41,6 +41,7 @@ namespace Game.MoneyPages.Tests
         public PaperKeyboard Keys { get; } = new PaperKeyboard();
         public List<string> Opened { get; } = new List<string>();
 
+        public DoorInfo[] Doors { get; set; } = Array.Empty<DoorInfo>();
         public long? Limit { get; set; } = 5000;
         public long Used { get; set; } = 1998;
         public long Waiting { get; set; } = 499;
@@ -59,6 +60,7 @@ namespace Game.MoneyPages.Tests
             {
                 NowMs = _server.TimeMs,
                 AgeAnswered = true,
+                Doors = Doors,
                 Spending = new SpendingInfo
                 {
                     LimitCents = Limit,

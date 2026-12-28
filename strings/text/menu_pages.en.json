@@ -67,6 +67,7 @@
   "menu_pages.lost_crystals": "Your crystals: {paid} bought and {free} free. We do not pay back what you bought. Refunds are a matter of the store.",
   "menu_pages.lost_friends": "Friends, requests and your code end right now. They do not come back, also if you keep the account later.",
   "menu_pages.lost_card": "{days} days of your card that are still to come.",
+  "menu_pages.lost_ticket": "Your choice ticket, which you have not used yet.",
   "menu_pages.lost_guild": "You lead a guild. Somebody else will lead it, or it closes.",
   "menu_pages.open_payments": "Payments under way: {count}. The account waits for them for a while.",
   "menu_pages.stays": "This stays with us",

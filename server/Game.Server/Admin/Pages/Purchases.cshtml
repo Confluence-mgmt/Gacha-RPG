@@ -1,0 +1,195 @@
+@page
+@using Game.Server.PurchaseDesks
+@model PurchasesModel
+@{ ViewData["Title"] = "Purchases"; }
+@functions {
+  private const string Unread = "This part could not be read just now. The rest of the page is right.";
+}
+@{
+  async Task Player(Guid player)
+  {
+    <form method="post" action="/Player">
+      <input type="hidden" name="typed" value="@player"><button>@player</button>
+      @Html.AntiForgeryToken()
+    </form>
+  }
+  void More(int count)
+  {
+    if (count == SeenPurchases.Most)
+    {
+      <p>There may be more. They come up when some of these are done.</p>
+    }
+  }
+  async Task Table(IReadOnlyList<SeenPurchase> purchases)
+  {
+    <div class="table"><table>
+      <tr><th>Paid (UTC)</th><th>Store</th><th>What</th><th>Price</th><th>How it stands</th><th>Money back</th><th>Player</th><th></th></tr>
+      @foreach (var one in purchases)
+      {
+        <tr>
+          <td>@AdminWords.Time(one.PaidAt)</td>
+          <td>@SeenPurchases.Store(one.Store, one.Sandbox)</td>
+          <td>@(one.Pieces > 1 ? $"{AdminWords.Number(one.Pieces)} x " : "")@one.What</td>
+          <td>@SeenPurchases.Dollars(one.Cents)</td>
+          <td>@one.Stands@(one.Crystals > 0 ? $", {AdminWords.Number(one.Crystals)} crystals" : "")</td>
+          <td>@(one.PaidBack is { } back ? SeenPurchases.Dollars(back) : "") @one.Refund</td>
+          <td>@{ await Player(one.Player); }</td>
+          <td>
+            @if (one.CanBeGiven)
+            {
+              <form method="post" action="/Purchases?handler=give">
+                <input type="hidden" name="purchase" value="@one.Id"><button>Give it to this player</button>
+                @Html.AntiForgeryToken()
+              </form>
+            }
+          </td>
+        </tr>
+      }
+    </table></div>
+  }
+}
+@if (Model.Problem != null)
+{
+  <p class="box stop" role="alert">@Model.Problem</p>
+}
+@if (Model.Done != null)
+{
+  <p class="box" role="status">@Model.Done</p>
+}
+<p>All money here is our own price list in US dollars. It is not what the stores pay out: they keep their share, and taxes go off too. What one player bought is on the page of that player.</p>
+
+<h2>Find a purchase</h2>
+<form method="post" action="/Purchases?handler=find">
+  <p><label>The order number on the receipt of Apple or Google<br><input class="wide" name="order" maxlength="@SupportPurchases.LongestOrder" autocomplete="off" required></label></p>
+  <button>Find</button>
+  @Html.AntiForgeryToken()
+</form>
+@if (Model.Found.Count > 0)
+{
+  await Table(Model.Found);
+}
+
+<h2>Held purchases</h2>
+<p class="quiet">The money was taken and nothing was given. "Give" asks the store once more and then books it like any other purchase, for the account that brought it. Google pays a held one back by itself after three days. Apple does so only when the player asks.</p>
+@if (Model.Held is not { } held)
+{
+  <p class="box stop">@Unread</p>
+}
+else if (held.Count == 0)
+{
+  <p>None.</p>
+}
+else
+{
+  await Table(held);
+  More(held.Count);
+}
+
+<h2>Refunds that are not settled</h2>
+<p class="quiet">The store gave money back, and the crystals did not follow yet. The server tries again by itself. One with many tries needs a look into the server's log.</p>
+@if (Model.Refunds is not { } refunds)
+{
+  <p class="box stop">@Unread</p>
+}
+else if (refunds.Count == 0)
+{
+  <p>None.</p>
+}
+else
+{
+  <div class="table"><table>
+    <tr><th>The store said so (UTC)</th><th>Store</th><th>What</th><th>How it stands</th><th>Player</th></tr>
+    @foreach (var one in refunds)
+    {
+      <tr>
+        <td>@AdminWords.Time(one.SaidAt)</td><td>@SeenPurchases.Store(one.Store, one.Sandbox)</td><td>@one.What</td><td>@one.Stands</td>
+        <td>@if (one.Player is { } player) { await Player(player); }</td>
+      </tr>
+    }
+  </table></div>
+  More(refunds.Count);
+}
+
+<h2>Stores that were not told in time</h2>
+<p class="quiet">The booking is done, but the store does not know it yet. The server tries again by itself. Google takes a purchase back after three days without word.</p>
+@if (Model.Late is not { } late)
+{
+  <p class="box stop">@Unread</p>
+}
+else if (late.Count == 0)
+{
+  <p>None.</p>
+}
+else
+{
+  <div class="table"><table>
+    <tr><th>Paid (UTC)</th><th>Store</th><th>What</th><th>What it should hear</th><th>Tries</th><th>Next try (UTC)</th><th>Player</th></tr>
+    @foreach (var one in late)
+    {
+      <tr>
+        <td>@AdminWords.Time(one.PaidAt)</td><td>@SeenPurchases.Store(one.Store, one.Sandbox)</td><td>@one.Product</td><td>@(one.MoneyBack ? "Give the money back" : "It arrived")</td>
+        <td>@one.Tries</td><td>@AdminWords.Time(one.NextAt)</td><td>@{ await Player(one.Player); }</td>
+      </tr>
+    }
+  </table></div>
+  More(late.Count);
+}
+
+<h2>Bought crystals that nobody has spent</h2>
+<p class="quiet">At the end of a day that is over, from the ledger. For the books, and for Japan, which asks for 31 March and 30 September.</p>
+<form method="post" action="/Purchases?handler=paid">
+  <p><label>Day<br><input type="date" name="day" value="@Model.Day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" required></label></p>
+  <button>Show</button>
+  @Html.AntiForgeryToken()
+</form>
+@if (Model.Balances.Count > 0)
+{
+  <div class="table"><table>
+    <tr><th>End of the day in</th><th>That is (UTC)</th><th>All</th><th>In deleted accounts</th><th>In accounts that tested</th><th>All others</th><th>Accounts</th></tr>
+    @foreach (var (where, balance) in Model.Balances)
+    {
+      <tr>
+        <td>@where</td><td>@AdminWords.Time(balance.Until)</td><td>@AdminWords.Number(balance.All)</td><td>@AdminWords.Number(balance.OfGone)</td>
+        <td>@AdminWords.Number(balance.OfTesters)</td><td>@AdminWords.Number(balance.OfPlayers)</td><td>@AdminWords.Number(balance.Holders)</td>
+      </tr>
+    }
+  </table></div>
+}
+
+<h2>Testers</h2>
+<p class="quiet">What these accounts buy in the test shop of a store counts, without money. Only our own people and the reviewers of Apple belong here.</p>
+@if (Model.Testers is not { } testers)
+{
+  <p class="box stop">@Unread</p>
+}
+else if (testers.Count == 0)
+{
+  <p>None was marked here.</p>
+}
+else
+{
+  <div class="table"><table>
+    <tr><th>Since (UTC)</th><th>Player</th><th></th></tr>
+    @foreach (var (player, since) in testers)
+    {
+      <tr>
+        <td>@AdminWords.Time(since)</td><td>@{ await Player(player); }</td>
+        <td>
+          <form method="post" action="/Purchases?handler=end">
+            <input type="hidden" name="player" value="@player"><button>No tester any more</button>
+            @Html.AntiForgeryToken()
+          </form>
+        </td>
+      </tr>
+    }
+  </table></div>
+}
+@if (Model.FixedTesters.Count > 0)
+{
+  <p>Also testers, from the settings of the server: @string.Join(", ", Model.FixedTesters).</p>
+}
+<form method="post" action="/Purchases?handler=mark">
+  <p><label>The player's id or friend code<br><input class="wide" name="typed" maxlength="@PlayerFinder.MostTyped" autocomplete="off" required></label></p>
+  <button>Mark as a tester</button>
+  @Html.AntiForgeryToken()
+</form>

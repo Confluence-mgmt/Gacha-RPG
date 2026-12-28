@@ -10,6 +10,18 @@ using Grpc.Core;
 
 namespace Game.SummonScreens
 {
+    /// <summary>What another feature puts at the free place above the two buttons for crystals: the same pulls for money.</summary>
+    public interface IBesideThePulls
+    {
+        /// <summary>At the bottom, from 30 to 530 and from 1600 to 1724. Nothing, when there is nothing for this player.</summary>
+        IEnumerable<Element> Parts(MenuDesk desk, BannerPage page);
+
+        /// <summary>The page was asked for anew. It draws itself again when this knows more.</summary>
+        void Loaded(MenuDesk desk, BannerPage page);
+
+        void Tapped(MenuDesk desk, BannerPage page, string id);
+    }
+
     /// <summary>
     /// One banner: a stage that shows by itself what is new, and below it the crystals, the counter and the prices. Measures:
     /// docs/REFERENCE_TOUR.md, "Summon"; README.md has the seconds of the recording. The try-out, the pull for bought crystals only and
@@ -24,6 +36,9 @@ namespace Game.SummonScreens
         private const float Wide = 1440, Top = 523, Bottom = 1506;
 
         private const string New = "Stage/", Old = "Before/", Swipe = "Stage";
+
+        /// <summary>Set by the feature that brings it, by a test in the test. Null: the place stays free.</summary>
+        public static IBesideThePulls? Beside { get; set; }
 
         private readonly PullMemory _memory;
         private readonly SummonMoves _moves = new SummonMoves();
@@ -85,6 +100,8 @@ namespace Game.SummonScreens
             yield return Make.Text("Paid", "bottom", 800, 1606, 250, 50, words.Text(TextIds.Paid, ("count", Written.Number(player.CrystalsPaid))), "label", "right");
             yield return Make.Text("Free", "bottom", 800, 1662, 250, 50, words.Text(TextIds.Free, ("count", Written.Number(player.CrystalsFree))), "label", "right");
 
+            if (Ready && Beside is { } beside)
+                foreach (var e in beside.Parts(Desk, _page!)) yield return e;
             yield return Buy("Single", 30, words.Text(TextIds.PullOne), _info.PriceSingle);
             yield return Buy("Multi", 575, words.Text(TextIds.PullMany, ("count", _info.MultiCount)), _info.PriceMulti);
 
@@ -121,6 +138,7 @@ namespace Game.SummonScreens
             // What was opened out of this page says the same as the page.
             if (Desk.PopUp is DetailsPopUp details) details.Renew(_page);
             if (Desk.PopUp is ChoosePopUp choose) choose.Renew(_page);
+            Beside?.Loaded(Desk, _page);
             if (await PullsBefore.ShowAsync(this, Desk, _memory)) _later = true;
         }
 
@@ -146,6 +164,9 @@ namespace Game.SummonScreens
                     break;
                 case "Multi":
                     Ask(true);
+                    break;
+                default:
+                    if (Ready) Beside?.Tapped(Desk, _page!, id);
                     break;
             }
         }
@@ -239,8 +260,9 @@ namespace Game.SummonScreens
             if (price > Desk.Player.Crystals)
             {
                 var text = words.Text(TextIds.NotEnough, ("price", Written.Number(price)), ("count", Written.Number(Desk.Player.Crystals)));
-                var shop = MenuPlaces.Find("Shop") != null && _paid!.IsOpen;
-                Desk.Open(shop ? new MessagePopUp(words.Text(TextIds.NotEnoughTitle), text, close, words.Text(TextIds.Shop), () => Desk.Go("Shop")) : new MessagePopUp(words.Text(TextIds.NotEnoughTitle), text, close));
+                var place = MenuPlaces.FindThere("Crystals")?.Id ?? "Shop";
+                var shop = MenuPlaces.Find(place) != null && _paid!.IsOpen;
+                Desk.Open(shop ? new MessagePopUp(words.Text(TextIds.NotEnoughTitle), text, close, words.Text(TextIds.Shop), () => Desk.Go(place)) : new MessagePopUp(words.Text(TextIds.NotEnoughTitle), text, close));
                 return;
             }
             if (Shut(price))

@@ -4,6 +4,7 @@ using System.Text.Json;
 using Game.Config;
 using Game.Contracts;
 using Game.Server.Box;
+using Game.Server.DirectPulls;
 using Game.Server.Hosting;
 using Game.Server.Wallet;
 using Grpc.Core;
@@ -17,6 +18,9 @@ namespace Game.Server.Summon;
 /// </param>
 public sealed record OpenBanner(Banner Row, BannerTerms Terms, SummonBanner Rules, string Version)
 {
+    /// <summary>What sells its pulls for money, the smallest first.</summary>
+    public IReadOnlyList<MoneyOffer> Direct { get; init; } = [];
+
     /// <summary>From when on the featured unit of a limited banner is in the standard banner too. Players are shown it.</summary>
     public DateTimeOffset? StandardFrom { get; init; }
 
@@ -118,7 +122,8 @@ public sealed class SummonBook(GameConfig config, SummonTerms terms, ILogger<Sum
             MultiFloor = Pulled(row.MultiFloor) ?? throw new ArgumentException($"{row.Id}: promises {row.MultiFloor}, which is grown and not pulled"),
             ChoiceAfter = its.ChoiceAfter,
         };
-        return new(row, its, new(rules), VersionOf(row, its, rules, standardFrom)) { StandardFrom = standardFrom };
+        var direct = DirectOffers.Of(config, row);
+        return new(row, its, new(rules), VersionOf(row, its, rules, standardFrom, direct)) { StandardFrom = standardFrom, Direct = direct };
 
         void Need([DoesNotReturnIf(false)] bool good, string problem)
         {
@@ -126,7 +131,7 @@ public sealed class SummonBook(GameConfig config, SummonTerms terms, ILogger<Sum
         }
     }
 
-    private static string VersionOf(Banner row, BannerTerms its, SummonRules rules, DateTimeOffset? standardFrom)
+    private static string VersionOf(Banner row, BannerTerms its, SummonRules rules, DateTimeOffset? standardFrom, IEnumerable<MoneyOffer> direct)
     {
         var shown = JsonSerializer.SerializeToUtf8Bytes(new
         {
@@ -135,6 +140,7 @@ public sealed class SummonBook(GameConfig config, SummonTerms terms, ILogger<Sum
             row.CarryGroup,
             row.CrystalsSingle,
             row.CrystalsMulti,
+            Direct = direct.Select(offer => new { offer.Id, offer.UsCents }),
             Starts = its.StartsAt?.ToUnixTimeMilliseconds(),
             Ends = its.EndsAt?.ToUnixTimeMilliseconds(),
             Standard = standardFrom?.ToUnixTimeMilliseconds(),

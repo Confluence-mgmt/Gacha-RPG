@@ -15,8 +15,22 @@ public interface IOfferGoods
 {
     OfferKind Kind { get; }
 
+    /// <summary>Before anything of a start is written. It refuses by throwing, for what only this kind knows, such as a banner that is over.</summary>
+    Task MayStartAsync(Change change, StartPurchaseRequest request, MoneyOffer offer) => Task.CompletedTask;
+
+    /// <summary>The start is written. What the player was shown is kept here, for when the money comes.</summary>
+    Task StartedAsync(Change change, StartPurchaseRequest request, Guid start, MoneyOffer offer) => Task.CompletedTask;
+
     /// <summary>How many crystals GiveAsync will make. It is written down with the payment, for a refund.</summary>
     long CrystalsOf(MoneyOffer offer, int pieces, bool isDouble);
+
+    /// <summary>
+    /// The same where it depends on more than the offer. This is what the desk asks and writes down, in the change of GiveAsync and before it.
+    /// It only looks.
+    /// </summary>
+    /// <param name="start">As in GiveAsync.</param>
+    /// <param name="paidAt">Says the store, never later than now.</param>
+    Task<long> CrystalsAsync(Change change, MoneyOffer offer, int pieces, bool isDouble, Guid? start, DateTimeOffset paidAt) => Task.FromResult(CrystalsOf(offer, pieces, isDouble));
 
     /// <summary>
     /// The player @me may have no more of it. Then a start is refused before the store is asked, and money that comes all the same is given
