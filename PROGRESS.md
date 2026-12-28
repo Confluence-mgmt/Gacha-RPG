@@ -28,6 +28,8 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Merge | T-134 is on main. Next name away-29 | main |
 | Unity | game-for-windows is ready (playtest run 52396251798, `15390878`, kept until 4 Jan). Phone run 52396248157 on the same commit runs. Client run 52387181264: green | main |
 | Android build | Built once (105 MB), stopped by the last check, which names things since T-202. Started again 19:15, waits behind run 52366093248 | main |
+| T-213 | The robot that plays the first days: builder session_018x5PzfvmL9WPKf1f8r24XG, sends its first finds early | claude/T-213-first-days |
+| T-134, second PR | The tool's by-hand player and the wall at 1-10: builder session_018x5PzeVrMQe48WBWyCCw5X, review session_018x5PzfWt9RpwS8rYUY53VZ | claude/T-134-by-hand |
 | T-219, T-230 | T-219: PR 296 at `dece7896`, review session_018x5PzfcD7dyr9DEsq4WKZt. T-230: builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-219-loot-and-way |
 | T-197, T-216 | T-197: PR 287 approved at `5ca81fcb`, but red together with newer main (EveryPage.Reaches finds nearly every test): builder session_018x5Pzh7KbhocXoHAqUbCH1, then session_018x5PzfcqKgHsRhNnQ1Lsy5. T-216: PR 293, blocker (next event shown too early), builder session_018x5PzdSeqFCYsEwBrgQ1bn, then session_018x5PzfTzG7JyXQBTVbbG4j | claude/T-197-sound, claude/T-216-banners |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226. T-224 (blocker): builder session_018x5PzhjFadnizqVVeePDHz | claude/T-224-giant-alone |
