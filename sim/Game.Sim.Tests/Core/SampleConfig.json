@@ -192,7 +192,7 @@
       "rules": {
         "movement": {"walkMilliPerSecond": 29, "dashMilliPerSecond": 24029},
         "gauge": {"max": 101, "maxAwakened": 299, "maxAscended": 307, "hp50ThresholdBp": 4999},
-        "damage": {"contentBp": 10001}
+        "damage": {"contentBp": 10007}
       }
     },
     "skills": {

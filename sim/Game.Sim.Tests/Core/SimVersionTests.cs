@@ -40,7 +40,7 @@ namespace Game.Sim.Tests
                     (541455913042189788UL, 15666405424208410626UL), // the skill is ready in the first tick of a wave
                     (1999343553432744945UL, 14927626378250412469UL), // the skill of a wave before is not ready
                 },
-                Sample = 14792218040752191374UL,
+                Sample = 11246737050968671949UL,
                 Made = new ulong[]
                 {
                     17128725722089587438UL, // a stage
@@ -58,10 +58,10 @@ namespace Game.Sim.Tests
                     10307240146442484899UL, // the Weekly Raid with a rule
                     17835977113002528757UL, // the Arena
                     7679100145574024846UL, // the Arena from before T-070
-                    4920495421693299606UL, // odd numbers, and walkers who hardly move
-                    12213844427555896579UL, // abilities that only revive, and some that nearly do
-                    16694836198640128696UL, // the Arena with odd numbers
-                    12567757088967641855UL, // the Arena from before T-070 with three items and dear Arts
+                    5479142519432406501UL, // odd numbers, and walkers who hardly move
+                    10801362000772145056UL, // abilities that only revive, and some that nearly do
+                    1629819438458546745UL, // the Arena with odd numbers
+                    14805908547799795434UL, // the Arena from before T-070 with three items and dear Arts
                 },
             },
         };

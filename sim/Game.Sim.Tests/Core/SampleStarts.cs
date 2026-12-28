@@ -42,7 +42,7 @@ namespace Game.Sim.Tests
                 Remove(rules["auto"]!, "newUnitSlots", "newUnitArts");
                 foreach (JToken row in files["effects"]!["effects"]!.Where(row => (string?)row["kind"] is "equipment_speed_up" or "heal_by_damage").ToArray()) row.Remove();
             });
-            // The same with "odd" in it: numbers that are no two alike and round to nothing, and rows that ask for what no row above has. What stands above keeps its starts (T-201).
+            // The same with "odd" in it: numbers that differ from each other and leave a rest when they are divided, and rows that ask for what no row above has. What stands above keeps its starts (T-201).
             GameConfig odd = Load(files => ((JObject)files).Merge(Sample["odd"]!));
             BattleSetup raid = SetupFromConfig.Make(config, "s_raid", Party("words"));
             PlayerUnit[] defenders = Party("rules");
