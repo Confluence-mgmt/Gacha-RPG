@@ -210,3 +210,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-202 | The last check of the app names what it finds | parallel | T-173 | in flight |
 | T-203 | Room for new pictures in the Unity run | parallel | T-181 | in flight |
 | T-204 | Refunds again and again, before the shop opens | serial | T-183 | todo |
+| T-205 | The server's check has room again | parallel | none | in flight |

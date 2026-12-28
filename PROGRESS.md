@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T16:24Z | T-204: refunds again and again
+Heartbeat: 2026-12-28T16:32Z | T-205: the server's check has room again
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
