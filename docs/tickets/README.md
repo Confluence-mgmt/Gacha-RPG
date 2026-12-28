@@ -139,7 +139,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-131 | The burning state | serial | T-130, T-156 | merged |
 | T-132 | Faster items | serial | T-131, T-098, T-156 | merged |
 | T-133 | Strength that grows | serial | T-132, T-156, T-176 | merged |
-| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165, T-175, T-180, T-185 | todo |
+| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165, T-175, T-180, T-185, T-188 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | merged |
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | merged |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | merged |
@@ -185,7 +185,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-177 | A bad name cannot hide | parallel | T-174, T-175 | merged |
 | T-178 | A tick costs a fifth less | serial | T-070, T-133 | merged |
 | T-179 | The fire of film 7, as strong as there | serial | T-160, T-162, T-163 | in flight |
-| T-180 | What an item says is what it does | serial | T-135 | in flight |
+| T-180 | What an item says is what it does | serial | T-135 | approved c475fcac |
 | T-181 | The pictures of the Unity run cost less time | serial | T-115 | merged |
 | T-182 | Small gaps from the reviews are closed | serial | T-133, T-176, T-177 | merged |
 | T-183 | Loose ends of the packs and the limit, before the shop opens | serial | T-109, T-110, T-111, T-112, T-114, T-115 | todo |
@@ -193,3 +193,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-185 | The power counter counts what the fight does | serial | T-146 | in flight |
 | T-186 | Apple tells us when somebody ends a login | serial | T-109 | todo |
 | T-187 | The page of the arena ranking | serial | T-071 | in flight |
+| T-188 | The sentences of items, second look | serial | T-180 | approved c475fcac |
