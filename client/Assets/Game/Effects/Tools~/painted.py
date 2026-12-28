@@ -68,6 +68,11 @@ def order(p):
         far = np.sqrt(np.maximum(blur((light - mean) ** 2 * there, wide) / n, 1e-6))
         near, at = (light - mean) / far, there > .02
         rank = np.zeros_like(a); rank[at] = near[at].argsort().argsort() / max(1, at.sum() - 1)  # evenly between 0 and 1
+        # And evenly round about each pixel too: a third of the pixels there have the first third of the numbers, so a third of the fire is a third everywhere.
+        marks = np.linspace(0, 1, 33)
+        less = np.stack([blur(there * (rank <= m), wide) / n for m in marks])
+        k = np.clip((rank * 32).astype(int), 0, 31); part = rank * 32 - k
+        rank = np.clip(np.take_along_axis(less, k[None], 0)[0] * (1 - part) + np.take_along_axis(less, k[None] + 1, 0)[0] * part, 0, 1)
         first += band * rank
     return np.dstack([p[..., :3], np.ceil((np.clip(a * 2, 0, 1) * .25 + first * a * .75) * 255 - .001).astype("u1")])
 
