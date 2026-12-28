@@ -34,17 +34,20 @@ namespace Game.Audio
                 case Cue.Coin: return Of(.42f).Tongue(0, B5, .8f, 16).Tongue(.045f, D6, 1, 12).Wood(0, E5, .3f, 70).Room(.25f).Done(-27);
                 case Cue.Chest: return Of(.2f).Wood(0, E4 * .75f, 1, 32, .45f).Wood(.018f, B3 * 1.5f, .35f, 55).Breath(0, .05f, .5f, 900, 300).Done(-28);
                 case Cue.Claim: return Of(.85f).Tongue(0, D5, .8f, 8).Tongue(.07f, Fis5, .85f, 7.5f).Tongue(.14f, A5, 1, 6.5f).Wood(0, D4, .4f).Room(.35f).Done(-24);
-                case Cue.ChestOpen: return Of(1.1f).Rope(0, .13f, .3f).Wood(.13f, A3 * 1.5f, .8f, 34).Breath(.13f, .45f, .45f, 900, 4200)
+                case Cue.ChestOpen:
+                    return Of(1.1f).Rope(0, .13f, .3f).Wood(.13f, A3 * 1.5f, .8f, 34).Breath(.13f, .45f, .45f, 900, 4200)
                     .Tongue(.2f, A4, .6f, 7).Tongue(.26f, D5, .7f, 6.5f).Tongue(.32f, Fis5, .75f, 6).Tongue(.38f, D6, .7f, 6).Room(.4f).Done(-23);
                 case Cue.Heal: return Of(.95f).Swells(0, .8f, .6f, A4, A4, .35f).Swells(.12f, .75f, .55f, E5, E5, .4f).Tongue(.16f, A5, .4f, 7).Breath(0, .6f, .12f, 1500, 3500).Room(.4f).Done(-26);
-                case Cue.Strengthen: return Of(.75f).Wood(0, D4, .8f, 26).Tongue(.01f, D4, .6f, 9).Wood(.09f, A4, .8f, 28).Tongue(.1f, A4, .7f, 9).Tongue(.18f, E5, .9f, 7)
+                case Cue.Strengthen:
+                    return Of(.75f).Wood(0, D4, .8f, 26).Tongue(.01f, D4, .6f, 9).Wood(.09f, A4, .8f, 28).Tongue(.1f, A4, .7f, 9).Tongue(.18f, E5, .9f, 7)
                     .Swells(0, .4f, .3f, D4, A4, .7f).Room(.3f).Done(-25);
                 case Cue.Grow: return Grow(Of(1.05f)).Room(.35f).Done(-26);
                 case Cue.Flash: return Of(.8f).Breath(0, .5f, 1, 1900, 400).Wood(0, B3 * .75f, 1, 14, .25f).Swells(0, .6f, .3f, D5, A5, .2f).Room(.35f).Done(-23);
                 case Cue.GrowWord: return Of(1.5f).Wood(0, D4, .7f, 22).Tongue(0, D4, .9f, 3.6f).Tongue(.012f, A4, .8f, 3.8f).Tongue(.024f, Fis5, .8f, 4).Tongue(.05f, E5 * 2, .35f, 5).Room(.45f).Done(-22);
                 case Cue.LevelUp: return Of(.8f).Tongue(0, A4, .7f, 9).Tongue(.08f, D5, 1, 6).Tongue(.085f, A5, .45f, 7).Wood(.08f, D4, .4f, 30).Room(.35f).Done(-23);
                 case Cue.Defeat: return Of(1.9f).Wood(0, A3, .7f, 16).Tongue(0, D5, .8f, 4).Tongue(.32f, B4, .8f, 3.6f).Tongue(.68f, Fis4, 1, 2.8f).Tongue(.7f, B3, .8f, 2.6f).Room(.5f).Done(-24);
-                case Cue.Warning: return Of(1.15f).Swells(0, .5f, 1, D4, D4 * 1.06f, .75f).Swells(0, .5f, .7f, D4 * 1.5f, D4 * 1.62f, .75f).Wood(0, B3, 1, 16, .5f)
+                case Cue.Warning:
+                    return Of(1.15f).Swells(0, .5f, 1, D4, D4 * 1.06f, .75f).Swells(0, .5f, .7f, D4 * 1.5f, D4 * 1.62f, .75f).Wood(0, B3, 1, 16, .5f)
                     .Swells(.5f, .55f, 1, D4 * 1.06f, D4 * 1.19f, .6f).Swells(.5f, .55f, .7f, D4 * 1.62f, D4 * 1.8f, .6f).Wood(.5f, B3 * 1.1f, 1, 16, .5f).Room(.25f).Done(-19);
                 default: throw new ArgumentOutOfRangeException(nameof(cue));
             }

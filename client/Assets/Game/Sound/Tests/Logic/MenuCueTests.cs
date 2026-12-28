@@ -48,6 +48,10 @@ namespace Game.Audio.Tests
             menu.Pass(100);
             CollectionAssert.AreEqual(new[] { Cue.Refused }, After("Tabs/Shop"));
             Assert.IsNotNull(menu.Desk.PopUp);
+            menu.Desk.Close(menu.Desk.PopUp!);
+            ear.Hear(menu.Pass, 1000);
+            menu.Desk.Say("nobody_knows_this");
+            CollectionAssert.AreEqual(new[] { Cue.Refused }, ear.Hear(menu.Pass, 1000), "also when the no comes later, from the server");
         }
 
         /// <summary>A finger that slips off, a part that is locked and the dark behind a box are no taps.</summary>

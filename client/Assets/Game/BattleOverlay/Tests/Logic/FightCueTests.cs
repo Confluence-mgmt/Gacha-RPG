@@ -56,16 +56,20 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(won ? 0 : 1, heard.Count(c => c == Cue.Defeat), "a victory has its own, with the last blow");
         }
 
-        [Test]
-        public void ADraughtIsHeardAndALittleHealthIsNot()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ADraughtIsHeardAndALittleHealthIsNot(bool isHurt)
         {
             var fight = Fights.Start(1, s => Fights.WithADraughtForOne(Fights.WithoutAuto(s)));
             using var ear = new Ear();
             new FightCues(fight, Words, null).Begin();
             var hero = fight.Figures.First(f => !f.IsEnemy).Unit;
-            hero.Health = hero.MaxHealth / 10;
+            hero.Health = isHurt ? hero.MaxHealth / 10 : hero.MaxHealth - 1;
             fight.Press(new BattleInput(0, hero.Setup.PlayerSlot, hero.Setup.UnitSlot, InputAction.Equip1, hero.Index));
-            CollectionAssert.Contains(ear.Hear(ms => fight.Pass(ms / 1000), 3000), Cue.Heal);
+            var healed = 0;
+            fight.Ticked += () => healed += Enumerable.Range(0, fight.Events.Count).Count(i => fight.Events[i].Type == BattleEventType.Healed && fight.Events[i].Amount > 0);
+            Assert.AreEqual(isHurt, ear.Hear(ms => fight.Pass(ms / 1000), 1500).Contains(Cue.Heal));
+            Assert.Greater(healed, 0);
         }
 
         /// <summary>The strongest cue of each picture, as SoundBoard takes it. It is not used here: that would lead every test of a fight to all of the menus.</summary>
