@@ -101,7 +101,7 @@ public sealed class ServerConfigTests(PostgresFixture postgres)
         var first = await StartAndAsk(database);
         Assert.Equal(1, first.Version);
         // So a published version can be found from the version a battle carries.
-        Assert.StartsWith(TestConfig.Quiet.Version, first.ContentHash);
+        Assert.StartsWith(TestConfig.Quiet.OfFights().Version, first.ContentHash);
         Assert.Equal(64, first.ContentHash.Length);
 
         Assert.Equal(first, await StartAndAsk(database)); // a restart is no new version
@@ -109,6 +109,22 @@ public sealed class ServerConfigTests(PostgresFixture postgres)
         Assert.Equal(2, second.Version);
         Assert.NotEqual(first.ContentHash, second.ContentHash);
         Assert.Equal((3, first.ContentHash), await StartAndAsk(database)); // going back is one, so the number only ever goes up
+    }
+
+    /// <summary>News change no fight. With a new hash for them every unit that is lent out would drop out until its owner plays again.</summary>
+    [Fact]
+    public async Task NewsMakeNoOtherVersion()
+    {
+        var database = await postgres.NewDatabaseAsync();
+        var first = await StartAndAsk(database);
+        var news = ("Game:ConfigFolder", TestConfig.Write(TestConfig.Quiet.With("news", """{ "news": [] }""")));
+        Assert.Equal(first, await StartAndAsk(database, news));
+        await using var server = await TestServer.StartAsync(database, news);
+        var live = server.Services.GetRequiredService<ServerConfig>();
+        Assert.Empty(live.Live.Tables.NewsItemTable.All);
+        Assert.Same(live.Live, await server.Services.GetRequiredService<ConfigArchive>().GetAsync(live.LiveHash, default));
+        Assert.DoesNotContain("news", ServerConfig.FilesOf(await ScalarAsync<byte[]>(database, "SELECT content FROM config_contents")).Present);
+        Assert.NotEqual(first, await StartAndAsk(database, ("Game:ConfigFolder", TestConfig.Folder))); // all else still does
     }
 
     /// <summary>/config as it is, nothing replaced: the server starts with the real fight.</summary>

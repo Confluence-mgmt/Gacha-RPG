@@ -29,6 +29,9 @@ namespace Game.Menu
     {
         Look Look { get; }
 
+        /// <summary>In the measures of the parts: 1080 on a phone, more on a tablet.</summary>
+        float Width { get; }
+
         /// <summary>How high the part of the glass is that is ours, in units of the canvas. 0: not known before the first picture.</summary>
         float High { get; }
 

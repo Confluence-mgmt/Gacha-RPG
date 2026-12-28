@@ -48,14 +48,20 @@ internal static class PrivacyReplies
         CardDays = warning.Loses.CardDays,
         OpenPayments = warning.Loses.OpenPayments,
         LeadsGuild = warning.Loses.LeadsGuild,
+        Ticket = warning.Loses.Ticket,
+        KnowsTicket = true,
         WaitMs = refused == PrivacyErrorCodes.Closed ? 0 : (long)warning.Wait.TotalMilliseconds, // the config has none
         Refused = refused,
         Running = Deletion(running),
     };
 
     /// <summary>What the phone says it has shown. It is only compared, so nonsense is simply another warning.</summary>
-    public static DeletionWarning? Seen(DeletionWarningInfo? seen) => seen == null ? null : new(
-        (DeletionWay)seen.Choice, new(seen.PaidCrystals, seen.FreeCrystals, seen.CardDays, seen.OpenPayments, seen.LeadsGuild),
+    /// <param name="now">
+    /// What would be lost. An app from before the ticket sends the warning back without it, and it would be another one for ever. To delete an account must
+    /// always be possible, on an old phone too, and that app says that everything is lost.
+    /// </param>
+    public static DeletionWarning? Seen(DeletionWarningInfo? seen, Losses now) => seen == null ? null : new(
+        (DeletionWay)seen.Choice, new(seen.PaidCrystals, seen.FreeCrystals, seen.CardDays, seen.OpenPayments, seen.LeadsGuild, seen.KnowsTicket ? seen.Ticket : now.Ticket),
         Math.Abs((double)seen.WaitMs) < TimeSpan.MaxValue.TotalMilliseconds / 2 ? TimeSpan.FromMilliseconds(seen.WaitMs) : TimeSpan.MinValue);
 
     public static ExportInfo Export(StoredExport export, TimeSpan every) => new()

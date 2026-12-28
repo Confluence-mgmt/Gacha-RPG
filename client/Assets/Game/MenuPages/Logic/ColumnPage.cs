@@ -7,15 +7,15 @@ using Game.UiKit;
 namespace Game.MenuPages
 {
     /// <summary>
-    /// One column of wide buttons. Its order is that of the reference. What the server does not have yet, help and gift codes, has no
+    /// One column of wide buttons. Its order is that of the reference. What the server does not have yet, such as gift codes, has no
     /// button, and its room stays free until somebody brings the place. So does that of a place that this player does not have (MenuPlace.IsThere).
     /// </summary>
     public sealed class ColumnPage : MenuPage
     {
         public static readonly string[] Slots =
         {
-            MenuPagesPlaces.Player, MenuPagesPlaces.Friends, "Help", MenuPagesPlaces.Options, MenuPagesPlaces.AutoSell, MenuPagesPlaces.LoginRewards, "Linking", "GiftCode",
-            MenuPagesPlaces.Support, MenuPagesPlaces.PersonalData, "Purchases", "SpendingLimit",
+            MenuPagesPlaces.Player, MenuPagesPlaces.Friends, MenuPagesPlaces.Help, MenuPagesPlaces.Options, MenuPagesPlaces.AutoSell, MenuPagesPlaces.LoginRewards, "Linking", "GiftCode",
+            MenuPagesPlaces.Support, MenuPagesPlaces.PersonalData, "Purchases", "SpendingLimit", MenuPagesPlaces.Licences,
         };
 
         private const string Row = "Column/";

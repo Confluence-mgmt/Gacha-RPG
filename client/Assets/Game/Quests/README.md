@@ -18,7 +18,21 @@ How a screen is made and tested: `Menu/README.md`. Places and times: `docs/REFER
   and the lists tell him as soon as he is back (`QuestFight.TellOfTheOld`). It is kept as long as the app runs, not on the phone.
 - While the Battle scene loads `LeavingPopUp` takes every tap.
 - `QuestFight.Now` is the open fight of this player. `Results/` sends its end with the `Token`. A fight that was left stays open, and the next Battle asks: go on or give up.
-- Auto ticked: no settings go along, and each unit fights as a new one does (the server keeps none of the player yet). Not ticked: all modes are Off for this fight.
+- Auto ticked: `QuestFight.Settings` says how each unit plays (`IAutoSettings`: set it once in a `Register`; `LoadAsync` runs when a page with Battle comes up, `Of(unit)` when a
+  fight begins, null is "as a new unit"). Nobody sets it: no settings go along, and each unit fights as a new one does. Not ticked: all modes are Off for this fight.
+
+## Again and next, by themselves
+
+"Keep going" on Prepare, after a win and on the sum opens `ByItselfPopUp`: this stage again or on to the next ones, 3, 5, 10 or no limit, and what that costs. Auto is always on then.
+
+- `ByItselfRun` is one such run: team, stages, what came in, and why it ended. `ByItself` begins it, says after each win whether it goes on (`WhyStop`), and has the sentence. `Results/` begins the next fight.
+- **Never a price that the player was not told**: a run that began in the free week ends a minute before the week does, one whose config changed ends too, and the sheet says a new price before Start takes it.
+- The server knows nothing of it. Each fight is begun and ended like any other, with one request id of its own.
+- The token ties a run to its fight. So another fight, or the same one after "Go on", never goes on by itself.
+- `ByItselfKeeper` keeps it in the folder of the results. **After a start of the app it is over**: nobody expects fights, and energy that is spent, from an app that he has just opened. What came in is still told.
+- Scenes are never shown in between, because no list and no Prepare comes up. They can be read later.
+- Not in the first session (`ByItself.IsOffered`): there each page has one thing to do.
+- "Next" is the next stage of the same chapter, a Hard one after a Hard one. A stage of the day, a giant and an event have none.
 
 ## Places of others
 
@@ -46,6 +60,7 @@ run the tests (`--filter FullyQualifiedName~Quests`), then `node client/Assets/G
 | `Quests-mode` | 133 to 135, 143 | two tall cards beside each other, words and energy below | two ways, not three: no room of strangers yet |
 | `Quests-energy` | 139 | dark sheet, two lines, rows with what is held and Use, Cancel, afterwards the same page | only the refill: we have no energy items. It costs crystals, so it asks first |
 | `Quests-prepare` | 146 to 150 | plate with stars, magnifier, four cards, arrows and dots, round Equipment, band with the cost, Back, Battle, Auto | no food, no items: that room in the band is free. "Teams" leads to T-079 |
+| `Quests-keep`, `Quests-keep-next` | none | - | ours: many fights by themselves. No picture from Unity: their time is used up (`NoPictureIsLeftOut`). Its button stands in the free room of the band of Prepare |
 | `Quests-open` | none | - | ours: the server keeps a fight that was not finished |
 
 `ScreenshotTests.Places` holds the places on three kinds of glass without Unity. Eight pictures (`stages`, `stage-details`, `chapter`,

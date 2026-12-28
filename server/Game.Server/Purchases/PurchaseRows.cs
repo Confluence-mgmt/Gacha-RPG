@@ -41,6 +41,17 @@ internal enum WhyHeld
     OnlyOnce = 7,
     /// <summary>The same, but only because the player has not said an age or a country yet.</summary>
     NotKnownYet = 8,
+    /// <summary>Not started with us, while buying is paused after too many refunds. It is given when that is over.</summary>
+    Paused = 9,
+}
+
+/// <summary>What the store said when support put a held one away. Stored: never change a number.</summary>
+internal enum WhyClosed
+{
+    /// <summary>The money went back.</summary>
+    StoreOver = 1,
+    /// <summary>It does not know the purchase any more. Nobody has said that money went back.</summary>
+    StoreForgot = 2,
 }
 
 public sealed record StartRow(Guid Id, Guid Player, string Offer, long Cents, StartStep Step, DateTimeOffset StartedAt, DateTimeOffset? WaitsSince)
@@ -50,7 +61,14 @@ public sealed record StartRow(Guid Id, Guid Player, string Offer, long Cents, St
 
 internal sealed record PaymentRow(
     StoreKey Key, Guid Player, Guid? Start, Guid? CountId, string Product, string? Offer, int Pieces, PaymentStep Step, WhyHeld? Why,
-    long Cents, long Crystals, bool Doubled, DateTimeOffset PaidAt);
+    long Cents, long Crystals, bool Doubled, DateTimeOffset PaidAt)
+{
+    /// <summary>The start whose id came with it, whatever became of the payment. <see cref="Start"/> is only the one that it paid.</summary>
+    public Guid? NamedStart { get; init; }
+
+    /// <summary>Support put it away: the store says that the money went back, or does not know it any more. If it is paid after all it is judged anew.</summary>
+    public bool IsClosed { get; init; }
+}
 
 /// <summary>A purchase that waits for its money, as the store told it.</summary>
 /// <param name="CountId">Its number in the monthly count. Two that wait for one start have one each.</param>
@@ -124,7 +142,7 @@ internal static class PurchaseRows
     {
         await using var read = command(
             """
-            SELECT player_id, start_id, count_id, product, offer, pieces, step, reason, cents, crystals, doubled, paid_at
+            SELECT player_id, start_id, count_id, product, offer, pieces, step, reason, cents, crystals, doubled, paid_at, named_start, closed_at IS NOT NULL
             FROM purchase_payments WHERE store = @store AND sandbox = @sandbox AND key = @key
             """);
         AddKey(read, key);
@@ -132,7 +150,8 @@ internal static class PurchaseRows
         if (!await row.ReadAsync(cancel)) return null;
         return new(key, row.GetGuid(0), row.IsDBNull(1) ? null : row.GetGuid(1), row.IsDBNull(2) ? null : row.GetGuid(2), row.GetString(3),
             row.IsDBNull(4) ? null : row.GetString(4), row.GetInt32(5), (PaymentStep)row.GetInt16(6), row.IsDBNull(7) ? null : (WhyHeld)row.GetInt16(7),
-            row.GetInt64(8), row.GetInt64(9), row.GetBoolean(10), row.GetFieldValue<DateTimeOffset>(11));
+            row.GetInt64(8), row.GetInt64(9), row.GetBoolean(10), row.GetFieldValue<DateTimeOffset>(11))
+        { NamedStart = row.IsDBNull(12) ? null : row.GetGuid(12), IsClosed = row.GetBoolean(13) };
     }
 
     /// <summary>
@@ -145,16 +164,18 @@ internal static class PurchaseRows
     {
         await using var write = command(
             """
-            INSERT INTO purchase_payments AS p (store, sandbox, key, player_id, start_id, count_id, product, offer, pieces, step, reason, cents, crystals, doubled, paid_at, booked_at)
-            VALUES (@store, @sandbox, @key, @me, @start, @count, @product, @offer, @pieces, @step, @reason, @cents, @crystals, @doubled, @paid, @now)
+            INSERT INTO purchase_payments AS p (store, sandbox, key, player_id, start_id, count_id, product, offer, pieces, step, reason, cents, crystals, doubled, paid_at, booked_at, named_start)
+            VALUES (@store, @sandbox, @key, @me, @start, @count, @product, @offer, @pieces, @step, @reason, @cents, @crystals, @doubled, @paid, @now, @named)
             ON CONFLICT (store, sandbox, key) DO UPDATE SET
                 start_id = excluded.start_id, count_id = excluded.count_id, offer = excluded.offer, pieces = excluded.pieces, step = excluded.step, reason = excluded.reason,
-                cents = excluded.cents, crystals = excluded.crystals, doubled = excluded.doubled, booked_at = excluded.booked_at
+                cents = excluded.cents, crystals = excluded.crystals, doubled = excluded.doubled, booked_at = excluded.booked_at,
+                named_start = coalesce(excluded.named_start, p.named_start), closed_at = NULL, closed_why = NULL
             WHERE p.step = 2 AND p.player_id = excluded.player_id
             """);
         AddKey(write, payment.Key);
         write.Parameters.AddWithValue("start", (object?)payment.Start ?? DBNull.Value);
         write.Parameters.AddWithValue("count", (object?)payment.CountId ?? DBNull.Value);
+        write.Parameters.AddWithValue("named", (object?)payment.NamedStart ?? DBNull.Value);
         write.Parameters.AddWithValue("product", payment.Product);
         write.Parameters.AddWithValue("offer", (object?)payment.Offer ?? DBNull.Value);
         write.Parameters.AddWithValue("pieces", payment.Pieces);

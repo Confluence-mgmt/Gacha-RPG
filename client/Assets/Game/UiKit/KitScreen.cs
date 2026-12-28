@@ -17,9 +17,17 @@ namespace Game.UiKit
         private int _layer;
         private string _look = Look.Plain;
         private string? _worn;
+        private (float Letters, bool Shapes) _comfort = (1, false);
         private KitArt _art = null!;
         private IKitSurface _surface = null!;
         private (float Width, float Height, float Left, float Top, float SafeWidth, float SafeHeight) _glass;
+
+        /// <summary>
+        /// How large this player wants all words (Look.LetterScale), and whether the shape of an element stands beside its color. Asked with every
+        /// picture, so a screen changes while it stands there. MenuPages says where it is set: the kit knows no settings.
+        /// </summary>
+        public static Func<float> LetterScale { get; set; } = () => 1;
+        public static Func<bool> ElementShapes { get; set; } = () => false;
 
         /// <summary>The id of the part that was tapped.</summary>
         public event Action<string>? Tapped;
@@ -104,8 +112,8 @@ namespace Game.UiKit
 
         public bool Ready => _live.Built;
 
-        /// <summary>layout.json of what stands on the screen now. The two pictures are null when nothing could draw them.</summary>
-        internal string Describe(byte[]? picture, byte[]? bare) => CaptureFile.Write(_live.Pieces, _art.Look, Glass(), _surface.InkOf, picture, bare);
+        /// <summary>layout.json of what stands on the screen now. Only the sums of its two pictures are missing: CaptureFile.Sums.</summary>
+        internal string Describe() => CaptureFile.Write(_live.Pieces, _art.Look, Glass(), _surface.InkOf, null, null);
 
         private void LateUpdate()
         {
@@ -117,9 +125,11 @@ namespace Game.UiKit
             }
             var glass = Measure();
             if (glass.Width <= 0 || glass.Height <= 0) return; // the canvas has no size before its first frame
-            if (!_live.Built || glass != _glass)
+            // The player can change these while this screen stands there.
+            var comfort = (LetterScale(), ElementShapes());
+            if (!_live.Built || glass != _glass || comfort != _comfort)
             {
-                _glass = glass;
+                (_glass, _comfort) = (glass, comfort);
                 Build();
             }
             if (!Frozen) Now += Time.unscaledDeltaTime * 1000;
@@ -139,7 +149,8 @@ namespace Game.UiKit
             _surface = _system == KitSystem.Menu
                 ? new ToolkitSurface(_frame.Menu, _glass.Left, _glass.Top, _glass.Width, _glass.Height, _art, _layer)
                 : (IKitSurface)new CanvasSurface(_frame.Safe, (RectTransform)_frame.Safe.parent, _art);
-            _live.Build(_surface, _art.Look, Glass());
+            var look = _comfort.Letters > 1 ? _art.Look.WithLetters(_comfort.Letters, _art.Width) : _art.Look;
+            _live.Build(_surface, _comfort.Shapes ? look.WithShapes() : look, Glass());
             if (before != null) KitArt.All.Return(before); // after the new one is there: the same look is not made again
         }
 

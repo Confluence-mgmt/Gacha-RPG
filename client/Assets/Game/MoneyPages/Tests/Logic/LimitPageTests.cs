@@ -63,6 +63,53 @@ namespace Game.MoneyPages.Tests
             Assert.AreEqual("$100.00", Numbers(on)[0]);
         }
 
+        /// <summary>The keyboard of the phone brings the digits of its language: Arab, Persian, Devanagari, Bengali, wide ones, and those of Adlam, of which each is two signs.</summary>
+        [TestCase("25")]
+        [TestCase("\u0662\u0665")]
+        [TestCase("\u06F2\u06F5")]
+        [TestCase("\u0968\u096B")]
+        [TestCase("\u09E8\u09EB")]
+        [TestCase("\uFF12\uFF15")]
+        [TestCase("\U0001E952\U0001E955")]
+        [TestCase("2\u0665")]
+        public void OtherDigits(string typed)
+        {
+            using var on = new MoneyMenu(MoneyPlaces.Limit);
+            on.Tap("Change");
+            on.Tap("Amount");
+            on.Money.Keys.Type(typed);
+            on.Menu.Pass(100);
+            Assert.AreEqual("$25.00", on.Menu.Part("Amount").Text, "he reads what it was taken for");
+            on.Tap("Set");
+            on.Tap("Yes");
+            Assert.AreEqual(2500, on.Money.Limit);
+        }
+
+        /// <summary>As much as before in any digits, and nothing that only looks like a number.</summary>
+        [TestCase("99999", 99_999L)]
+        [TestCase("\U0001E959\U0001E959\U0001E959\U0001E959\U0001E959", 99_999L)]
+        [TestCase("0", 0L)]
+        [TestCase("\u0660\u0660\u0667", 7L)]
+        [TestCase("100000", null)]
+        [TestCase("\u00B2\u00B5", null)] // small raised ones
+        [TestCase("\u00BD", null)]
+        [TestCase("\u2167", null)] // a Roman eight
+        [TestCase("\u4E94", null)] // a Chinese five is a word
+        [TestCase("\u0665\u066B\u0665", null)] // with the Arab sign for a fraction
+        [TestCase("half a sign", null)]
+        [TestCase("", null)]
+        public void WhatIsANumber(string typed, long? dollars)
+        {
+            if (typed == "half a sign") typed = "2" + (char)0xD83A; // not in the name of a case: no file could hold it
+            using var on = new MoneyMenu(MoneyPlaces.Limit, m => m.Limit = null);
+            on.Tap("Change");
+            on.Tap("Amount");
+            on.Money.Keys.Type(typed);
+            on.Menu.Pass(100);
+            Assert.AreEqual(dollars == null, on.Menu.Part("Set").Tint != null);
+            if (dollars is { } known) Assert.AreEqual(Said.Dollars(known * 100), on.Menu.Part("Amount").Text);
+        }
+
         /// <summary>The yes lies where the button before it lay. A second quick tap there says nothing.</summary>
         [Test]
         public void TwoQuickTapsAreNoYes()
@@ -175,9 +222,19 @@ namespace Game.MoneyPages.Tests
             Assert.AreEqual((0, 0), (on.Money.Phone.Front.Windows, on.Money.Shop.Starts.Count));
             StringAssert.Contains("The store was not opened and nothing was paid.", on.Says("Words"));
             StringAssert.Contains("(13 crystals) counts $4.99. You have $2.00 left of $50.00.", on.Says("Words"));
+            StringAssert.Contains("$4.99 of your limit is what you began or what waits for the payment. If nothing is paid, it is free again.", on.Says("Words"));
             Assert.IsEmpty(on.Money.Phone.Flow.News, "it is told, and nobody tells it again");
             on.Tap(MoneyPlaces.Limit);
             Assert.AreEqual("Monthly limit", on.Menu.Part("Title").Text);
+
+            // Nothing is begun and nothing waits: then nothing is said of it.
+            on.Money.Waiting = 0;
+            _ = LimitStop.BuyAsync(on.Menu.Desk, on.Money.Phone.Flow, "crystals_13");
+            on.Menu.Pass(1000);
+            StringAssert.Contains("You have $2.00 left", on.Says("Words"));
+            StringAssert.DoesNotContain("$0.00", on.Says("Words"));
+            StringAssert.DoesNotContain("waits for the payment", on.Says("Words"));
+            on.Tap("Close");
 
             // The limit is higher by now: no number that does not fit is said.
             foreach (var limit in new long?[] { 50_000, null })

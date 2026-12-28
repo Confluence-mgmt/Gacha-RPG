@@ -73,6 +73,9 @@ namespace Game.Units
         public const string SlotEmpty = "units.slot_empty";
         public const string OpensWith = "units.opens_with";
 
+        /// <summary>In the words of AutoSettings, which brings the page behind it.</summary>
+        public const string AutoPlay = "auto.button";
+
         // Growing.
         public const string Wait = "units.wait";
         public const string Max = "units.max";

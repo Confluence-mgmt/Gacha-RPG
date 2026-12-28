@@ -16,9 +16,10 @@ namespace Game.Units
         private static readonly Role[][] Places = { new[] { Role.Attacker, Role.SubAttacker }, new[] { Role.Supporter }, new[] { Role.Healer }, new[] { Role.Breaker, Role.Defender } };
 
         /// <summary>Four ids, 0 where the box has nobody left. The one who hits leads.</summary>
-        public static long[] Of(MenuDesk desk)
+        /// <param name="surely">This unit stands in it for what it does, also when another one is stronger. Null: the strongest of all.</param>
+        public static long[] Of(MenuDesk desk, string? surely = null)
         {
-            var units = UnitCards.Strongest(desk.Player.Units).ToArray();
+            var units = UnitCards.Strongest(desk.Player.Units).OrderByDescending(u => u.Unit == surely).ToArray();
             var team = new UnitInfo?[Places.Length];
             // No unit twice, also not as another copy: the server would not take it.
             UnitInfo? Best(Func<UnitInfo, bool> fits) => units.FirstOrDefault(u => team.All(t => t?.Unit != u.Unit) && fits(u));

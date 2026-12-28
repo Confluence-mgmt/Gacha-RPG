@@ -77,6 +77,10 @@
   "money_shop.r_limit_note": "Your own monthly limit counts our prices in US dollars.",
   "money_shop.card_missed": "Days on which you do not play are not lost.",
   "money_shop.starter_choose": "You choose one of these:",
+  "money_shop.starter_luck": "A unit you choose comes with Luck {luck}. Nothing in this pack is left to chance.",
+  "money_shop.starter_tokens": "You already have every limit break of {name}. One more comes as tokens instead ({token}:\u00A0{count}).",
+  "money_shop.ticket_tokens": "You already have every limit break of {name}, so tokens come instead ({token}:\u00A0{count}). The ticket is used up then. Go on?",
+  "money_shop.owes_pull": "First pay what you owe",
   "money_shop.r_sure": "{name} guaranteed within",
   "money_shop.r_best": "The rarest kind guaranteed within",
   "money_shop.r_sure_in": "{count} summons",
@@ -89,6 +93,10 @@
   "money_shop.month": "Left of your limit: {left} of {limit}",
   "money_shop.row_measure_many": "1 summon: {one} crystals, {times} summons: {many} crystals",
   "money_shop.row_later": "Per summon, later packs: {later}",
+  "money_shop.paused_title": "Buying is paused",
+  "money_shop.paused": "The money for several of your purchases went back to you in a short time. So you cannot buy anything until {time}. Everything else in the game goes on. Do you think this is wrong? Write to support.",
+  "money_shop.paused_short": "Paused for now",
+  "money_shop.support": "Support",
   "money_shop.r_went": "Went to your debt",
   "money_shop.r_have": "Crystals you have"
 }

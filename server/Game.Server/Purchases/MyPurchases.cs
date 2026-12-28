@@ -27,18 +27,24 @@ public sealed class MyPurchases(PurchaseStarts starts, TimeProvider clock)
         var (open, waits) = starts.OverBefore(now);
         await using var read = command(
             """
-            SELECT at, offer, pieces, store, sandbox, paid, begun, waits_since, crystals, doubled, share, pieces_left, unsettled,
+            SELECT at, offer, pieces, store, sandbox, paid, begun, waits_since, crystals, doubled, share, pieces_left, unsettled, forgotten,
                 (SELECT coalesce(sum(t.crystals), 0)::bigint FROM refund_parts t WHERE (t.store, t.sandbox, t.key) = (a.store, a.sandbox, a.key) AND t.undone_at IS NULL)
             FROM (
                 SELECT p.paid_at AS at, p.offer, p.pieces, p.store, p.sandbox, p.key, p.step AS paid, NULL::smallint AS begun, NULL::timestamptz AS waits_since,
-                    p.crystals, p.doubled, r.share, r.pieces_left, coalesce(r.turn > r.done_turn, false) AS unsettled, p.key AS last
+                    p.crystals, p.doubled, r.share, r.pieces_left, coalesce(r.turn > r.done_turn, false) AS unsettled,
+                    p.closed_at IS NOT NULL AND p.closed_why IS NOT DISTINCT FROM @forgot AS forgotten, p.key AS last
                 FROM purchase_payments p LEFT JOIN refunds r USING (store, sandbox, key) WHERE p.player_id = @me
                 UNION ALL
-                SELECT s.started_at, s.offer, 1, NULL, false, NULL, NULL, s.step, s.waits_since, 0, false, NULL, NULL, false, s.id::text
+                SELECT s.started_at, s.offer, 1, NULL, false, NULL, NULL, s.step, s.waits_since, 0, false, NULL, NULL, false, false, s.id::text
                 FROM purchase_starts s WHERE s.player_id = @me AND (s.step = 1 AND s.started_at > @open OR s.step IN (2, 3) AND s.waits_since IS NOT NULL)
+                    -- One that a payment names is that payment, also when it is held or goes back, unless another purchase still waits for the same start.
+                    AND (NOT EXISTS (SELECT FROM purchase_payments n WHERE n.player_id = @me AND n.named_start = s.id)
+                        OR EXISTS (SELECT FROM purchase_waits w WHERE w.player_id = @me AND w.start_id = s.id
+                            AND NOT EXISTS (SELECT FROM purchase_payments o WHERE (o.store, o.sandbox, o.key) = (w.store, w.sandbox, w.key))))
             ) a
             WHERE at <= @at ORDER BY at DESC, last COLLATE "C" LIMIT @most OFFSET @skip
             """);
+        read.Parameters.AddWithValue("forgot", (short)WhyClosed.StoreForgot);
         read.Parameters.AddWithValue("open", open.ToUniversalTime());
         read.Parameters.AddWithValue("at", after is null ? DateTime.MaxValue.ToUniversalTime() : DateTimeOffset.UnixEpoch.AddTicks(after.AtMicroseconds * TimeSpan.TicksPerMicrosecond).UtcDateTime);
         read.Parameters.AddWithValue("skip", after?.Skip ?? 0);
@@ -79,14 +85,16 @@ public sealed class MyPurchases(PurchaseStarts starts, TimeProvider clock)
         {
             PaymentStep.Given => MyPurchaseState.Given,
             PaymentStep.MoneyBack => MyPurchaseState.MoneyBack,
-            _ => MyPurchaseState.Held,
+            _ => row.GetBoolean(13) ? MyPurchaseState.Forgotten : MyPurchaseState.Held,
         };
         (info.Crystals, info.WasDouble) = (row.GetInt64(8), row.GetBoolean(9));
         int? share = row.IsDBNull(10) ? null : row.GetInt32(10), left = row.IsDBNull(11) ? null : row.GetInt32(11);
         if (share == null && left == null) return info;
         var refunded = RefundedShare.From(share, left, info.Pieces);
         info.Refund = refunded.IsNone ? MyRefund.None : refunded.IsAll ? MyRefund.All : MyRefund.Part;
-        info.RefundedCrystals = row.GetInt64(13);
+        // Then the store did say it, before it forgot the purchase.
+        if (info.State == MyPurchaseState.Forgotten && refunded.IsAll) info.State = MyPurchaseState.Held;
+        info.RefundedCrystals = row.GetInt64(14);
         info.RefundSettles = info.State == MyPurchaseState.Given && row.GetBoolean(12); // of what gave nothing nothing goes back
         return info;
     }

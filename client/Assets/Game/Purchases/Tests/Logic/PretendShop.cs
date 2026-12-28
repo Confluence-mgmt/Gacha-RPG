@@ -122,13 +122,20 @@ namespace Game.Purchases.Tests
             if (Name == PurchaseStore.Google) paper.Finished++;
         }
 
+        /// <summary>Money went back for too many purchases.</summary>
+        public long? PausedUntilMs { get; set; }
+
         public PurchasesInfo Page() => new PurchasesInfo
         {
             NowMs = Server.TimeMs,
-            Offers = Sells.Select(o => new PurchaseOfferInfo { Id = o, IsDouble = IsPack(o) && !_doubled.Contains(Player + o), Waits = IsWaiting(o), UsCents = Phone.Config.Value.Tables.MoneyOfferTable.FindById(o).UsCents, Refused = Gate ?? (Refuses.TryGetValue(o, out var no) ? no : null) ?? (IsWaiting(o) ? PurchasesErrorCodes.Waits : null) }).ToArray(),
+            PausedUntilMs = PausedUntilMs,
+            Offers = Sells.Select(o => new PurchaseOfferInfo { Id = o, IsDouble = IsPack(o) && !_doubled.Contains(Player + o), Waits = IsWaiting(o), UsCents = Phone.Config.Value.Tables.MoneyOfferTable.FindById(o).UsCents, Refused = Gate ?? (PausedUntilMs != null ? PurchasesErrorCodes.Paused : null) ?? (Refuses.TryGetValue(o, out var no) ? no : null) ?? (IsWaiting(o) ? PurchasesErrorCodes.Waits : null) }).ToArray(),
         };
 
         private static bool IsPack(string offer) => offer.StartsWith("crystals_", StringComparison.Ordinal);
+
+        /// <summary>So many starts of this player hold a part of the limit.</summary>
+        public int Held => Starts.Count(s => s.Player == Player && s.Step != "over" && s.Step != "paid");
 
         private bool IsWaiting(string offer) => Starts.Any(s => s.Player == Player && s.Offer == offer && s.Step == "waits" && Server.TimeMs < s.At + 72 * Hour);
 
@@ -138,9 +145,10 @@ namespace Game.Purchases.Tests
         {
             if (Closed != null) throw FakeServer.Refused(SwitchesErrorCodes.Off, SwitchedOff.Trailer, Closed);
             if (Gate != null) throw No(Gate);
+            if (PausedUntilMs != null) throw No(PurchasesErrorCodes.Paused);
             if (Refuses.TryGetValue(r.Offer, out var no)) throw No(no);
             if (IsWaiting(r.Offer)) throw No(PurchasesErrorCodes.Waits);
-            foreach (var old in Starts.Where(s => s.Player == Player && s.Offer == r.Offer && s.Step == "open")) old.Step = "over";
+            foreach (var old in Starts.Where(s => s.Player == Player && s.Step == "open" && Server.TimeMs >= s.At + Hour)) old.Step = "over";
             var start = new OneStart { Id = Guid.NewGuid(), Player = Player, Offer = r.Offer, At = Server.TimeMs, Asked = r };
             Starts.Add(start);
             Happened.Add("started");

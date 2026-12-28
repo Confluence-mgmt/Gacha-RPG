@@ -3,6 +3,7 @@ using Game.Contracts;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Privacy;
+using Game.Server.Refunds;
 using Grpc.Core;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -37,6 +38,7 @@ public sealed class PurchaseDesk(
 
         var start = purchase.PurchaseId is { } id ? await PurchaseRows.StartAsync(mine.Command, id, mine.Cancel) : null;
         var owner = known?.Player ?? start?.Player ?? mine.PlayerId;
+        var named = start?.Id;
         if (bySupport && (start == null || start.Offer != OfferOf(purchase)?.Id)) (purchase, start) = (purchase with { PurchaseId = null }, null);
         // Held for somebody since we looked: the next try finds that player.
         var change = owner == mine.PlayerId ? mine : other?.PlayerId == owner ? other : throw new RefusedException(StatusCode.Unavailable, ErrorCodes.TryAgain);
@@ -50,7 +52,7 @@ public sealed class PurchaseDesk(
         var now = clock.GetUtcNow();
         if (purchase.PaidAt > now) purchase = purchase with { PaidAt = now };
 
-        var payment = await JudgeAsync(change, isHere && !bySupport && change == mine, purchase, start);
+        var payment = (await JudgeAsync(change, isHere && !bySupport && change == mine, bySupport, purchase, start)) with { NamedStart = named };
         // First of all, so that of two who bring it at once only one goes on.
         if (!await PurchaseRows.ClaimAsync(change.Command, payment, now, change.Cancel))
             return Receipt(await PurchaseRows.PaymentAsync(change.Command, purchase.Key, change.Cancel) ?? throw new InvalidOperationException("A payment that is there is gone"), mine.PlayerId);
@@ -64,10 +66,10 @@ public sealed class PurchaseDesk(
             await spending.PaidAsync(change, payment.CountId!.Value.ToString(), payment.Cents);
             await GoodsOf(offer)!.GiveAsync(change, request, payment.Key, payment.Start, offer, payment.Pieces, payment.Doubled);
         }
-        else if (payment.Step == PaymentStep.Held && known?.Why != payment.Why)
+        else if (payment.Step == PaymentStep.Held && (known?.Why != payment.Why || known is { IsClosed: true }))
         {
-            // The answer of the player settles that one, and nobody of ours has to look.
-            log.Log(payment.Why == WhyHeld.NotKnownYet ? LogLevel.Warning : LogLevel.Critical,
+            // The answer of the player, or the end of the pause, settles that one, and nobody of ours has to look.
+            log.Log(payment.Why is WhyHeld.NotKnownYet or WhyHeld.Paused ? LogLevel.Warning : LogLevel.Critical,
                 "A purchase at {Store} was paid and gives nothing: {Why}. Product {Product}, account {Player}. Somebody has to look at it", purchase.Key.Store, payment.Why, purchase.Product, owner);
         }
         // It never becomes anything, so it holds no part of the limit.
@@ -123,15 +125,18 @@ public sealed class PurchaseDesk(
 
     /// <summary>What happens with money that was taken. It is never dropped without a row.</summary>
     /// <param name="isHere">The player who gets it is the one who brings it.</param>
-    private async Task<PaymentRow> JudgeAsync(Change change, bool isHere, StorePurchase purchase, StartRow? start)
+    /// <param name="bySupport">Somebody has looked at it, and gives it also during a pause.</param>
+    private async Task<PaymentRow> JudgeAsync(Change change, bool isHere, bool bySupport, StorePurchase purchase, StartRow? start)
     {
         var offer = OfferOf(purchase);
         // One start is good for one payment. A second one with the same id counts as one that nobody started.
         var paid = start is { Step: not StartStep.Paid } ? start : null;
         var why = await WhyNotAsync(change, isHere, purchase, start, paid, offer);
+        // What was started with us was let in before the pause. Else an app of somebody's own could buy past it, without a start.
+        if (why == null && paid == null && !bySupport && await RefundPause.UntilAsync(change.Command, config.Money, clock.GetUtcNow(), change.Cancel) != null) why = WhyHeld.Paused;
         var cents = checked((paid?.Cents ?? offer?.UsCents ?? 0) * purchase.Pieces);
         var none = new PaymentRow(purchase.Key, change.PlayerId, null, null, purchase.Product, offer?.Id, purchase.Pieces, PaymentStep.Held, why, cents, 0, false, purchase.PaidAt);
-        if (why is WhyHeld.NotAllowed or WhyHeld.AccountGone or WhyHeld.OnlyOnce && stores.Find(purchase.Key.Store) is { GivesMoneyBack: true }) return none with { Step = PaymentStep.MoneyBack };
+        if (why is WhyHeld.NotAllowed or WhyHeld.AccountGone or WhyHeld.OnlyOnce or WhyHeld.Paused && stores.Find(purchase.Key.Store) is { GivesMoneyBack: true }) return none with { Step = PaymentStep.MoneyBack };
         if (why != null) return none;
 
         var isDouble = offer!.FirstDouble && !(await PurchaseRows.DoubledAsync(change.Command, change.Cancel)).Contains(offer.Id);

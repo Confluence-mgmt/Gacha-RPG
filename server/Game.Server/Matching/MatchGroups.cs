@@ -31,7 +31,7 @@ public sealed class MatchGroups(
         return order with
         {
             Fighters = [.. order.Fighters.Select(fighter => fighter with { Units = [.. fighter.Units.Take(units[NumberOf(fighter.Player)])] })],
-            Borrowed = [.. crew.Borrowed.Zip(free, (one, seat) => new BorrowedFighter(seat, TagOf(one.ShownName), Copy(JsonSerializer.Deserialize<BattleUnit>(one.Unit)!, seat), one.ShownName[TagLetters..]))],
+            Borrowed = [.. crew.Borrowed.Zip(free, (one, seat) => new BorrowedFighter(seat, TagOf(one.ShownName), Copy(JsonSerializer.Deserialize<BattleUnit>(one.Unit)!, seat), one.ShownName[(TagLetters + OwnerLetters)..], Guid.ParseExact(one.ShownName.AsSpan(TagLetters, OwnerLetters), "N")))],
         };
     }
 
@@ -61,7 +61,7 @@ public sealed class MatchGroups(
         if (failed.Count > 0) throw new AggregateException($"{failed.Count} units of fight {fight.Order.FightId} are not there to borrow", failed);
     }
 
-    private const int TagLetters = 6;
+    private const int TagLetters = 6, OwnerLetters = 32;
 
     private static int TagOf(string shownName) => int.Parse(shownName.AsSpan(0, TagLetters), CultureInfo.InvariantCulture);
 
@@ -81,9 +81,9 @@ public sealed class MatchGroups(
         var named = await names.ReadAsync(Command, open.Select(one => one.Player), cancel);
         return
         [
-            // The rules carry one text for whose it is: the six digits, and right behind them the name.
+            // The rules carry one text for whose it is: the six digits, the owner for the server alone, and behind them the name.
             .. open
-                .Select(one => new RecentPlayer(NumberOf(one.Player), FriendReplies.Tag(one.Player).ToString(CultureInfo.InvariantCulture) + named.GetValueOrDefault(one.Player, NameBook.None), AgeBand.Older, one.Power, one.SavedAt, new HashSet<long>(), one.Unit)),
+                .Select(one => new RecentPlayer(NumberOf(one.Player), FriendReplies.Tag(one.Player).ToString(CultureInfo.InvariantCulture) + one.Player.ToString("N") + named.GetValueOrDefault(one.Player, NameBook.None), AgeBand.Older, one.Power, one.SavedAt, new HashSet<long>(), one.Unit)),
         ];
     }
 

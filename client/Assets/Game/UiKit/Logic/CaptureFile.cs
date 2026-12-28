@@ -14,12 +14,15 @@ namespace Game.UiKit
         public static string Write(IEnumerable<Piece> pieces, Look look, Glass glass, Func<Piece, IReadOnlyList<Box>> ink, byte[]? picture, byte[]? bare)
         {
             var file = new JObject { ["version"] = 1 };
-            if (picture != null && bare != null) file["sha256"] = new JObject { ["picture.png"] = Sha(picture), ["bare.png"] = Sha(bare) };
+            if (picture != null && bare != null) file["sha256"] = Sums(picture, bare);
             file["canvas"] = new JArray(Short(glass.Width), Short(glass.Height));
             file["safe"] = Numbers(glass.Safe);
             file["elements"] = new JArray(pieces.Where(p => p.Box.Width > 0).Select(p => Describe(p, look, ink)));
             return file.ToString(Formatting.Indented);
         }
+
+        /// <summary>For "sha256" in layout.json: these are the two pictures that it was measured from. Any thread may work it out.</summary>
+        public static JObject Sums(byte[] picture, byte[] bare) => new JObject { ["picture.png"] = Sha(picture), ["bare.png"] = Sha(bare) };
 
         private static JObject Describe(Piece p, Look look, Func<Piece, IReadOnlyList<Box>> ink)
         {
@@ -36,7 +39,7 @@ namespace Game.UiKit
                 if (p.Counts == "box" || p.Counts == "mark") o["painted"] = true;
                 return o;
             }
-            var role = look.Role(p.Role);
+            var role = look.Role(p);
             var color = p.WordColor == "" ? role.Color : p.WordColor;
             o["text"] = p.Text;
             o["size"] = role.Size;
@@ -54,7 +57,7 @@ namespace Game.UiKit
         private static Box Room(Piece p, Look look)
         {
             if (p.Text == "") return p.Box;
-            var size = look.Role(p.Role).Size;
+            var size = look.Role(p).Size;
             var left = "Jj".IndexOf(p.Text[0]) >= 0 ? .065f * size : 0;
             var right = p.Text[p.Text.Length - 1] == 'f' ? .06f * size : 0;
             return new Box(p.Box.X - left, p.Box.Y, p.Box.Width + left + right, p.Box.Height);

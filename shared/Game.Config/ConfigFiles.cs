@@ -36,6 +36,12 @@ namespace Game.Config
         }
 
         /// <summary>
+        /// What a fight can notice: everything but the news. Else each new one would make all fights other ones, and every unit that is lent out would
+        /// drop out until its owner plays again.
+        /// </summary>
+        public ConfigFiles OfFights() => With("news", null);
+
+        /// <summary>
         /// The names of all files, without ".json", in one fixed order. Each schema in "schemas" is one: there is no other list. A phone has no
         /// folder to look in, so its build writes them down: ConfigIntoTheBuild.
         /// </summary>

@@ -20,6 +20,7 @@ Apple behind the book of purchases (`Purchases/IStore.cs`). A phone brings Apple
 - **429:** that question is left alone until the moment in `Retry-After` (Apple writes milliseconds since 1970), ten minutes at most, a minute if there is none.
 - **Finish** is any answer of success. Apple does not promise that a second one is harmless (T-122). If it were an error, `ClosingJob` would go on trying and ring the alarm, and no player would notice.
 - **Revoked certificates are not looked up** (OCSP; in Apple's library a choice). Whoever stole a key of Apple would still have to name a purchase that Apple itself confirms, over a connection of its own.
+- **An order number** (`AppleApi.OrderAsync`, Look Up Order ID) is for support. Status 1: Apple knows no such order in our app. Status 0 without a list, or another status, is no answer. Only at the address of the real purchases: Apple's page says that the sandbox does not have it, so it cannot be tried before the first real purchase (T-122).
 - **Notices, and the histories of Apple** (`AppleApi.NoticesAsync`, `RefundsAsync`): `StoreNotices/README.md`. They have the same signature: `AppleSignature.Read`.
 
 ## Settings
@@ -40,7 +41,7 @@ All empty, as today: Apple is off, nothing can be started there. Some but not al
 Read on 28 December 2026, under `developer.apple.com/documentation/appstoreserverapi/`:
 
 - `jwstransaction`, `jwsdecodedheader`, `x5c`: ES256, the three certificates and the mark of the middle one. `jwstransactiondecodedpayload` and the pages of its fields: "tolerate unknown fields".
-- `get-transaction-info`, `finish-transaction`, `error-codes`, `transactionidnotfounderror`, `identifying-rate-limits`. `app-store-server-api-changelog`: 1.26, and the host names since 5 May 2026.
+- `get-transaction-info`, `finish-transaction`, `error-codes`, `transactionidnotfounderror`, `identifying-rate-limits`, `look-up-order-id`, `orderlookupresponse`, `orderlookupstatus`. `app-store-server-api-changelog`: 1.26, and the host names since 5 May 2026.
 - `generating-json-web-tokens-for-api-requests`: the token.
 - The order of the checks and the mark of the signer (`1.2.840.113635.100.6.11.1`): Apple's own library for Python, 4.0.0, `signed_data_verifier.py`, MIT. Read, not copied.
 - `AppleRootCA-G3.cer`: `https://www.apple.com/certificateauthority/AppleRootCA-G3.cer`, linked from Apple PKI. SHA-256 `63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179`, good until 30 April 2039. If Apple ever changes its root, every purchase is "not signed by Apple" in the log until the new one is here.

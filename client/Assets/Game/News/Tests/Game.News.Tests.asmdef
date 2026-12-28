@@ -1,0 +1,52 @@
+{
+    "name": "Game.News.Tests",
+    "rootNamespace": "Game.News.Tests",
+    "references": [
+        "Game.News",
+        "Game.Home",
+        "Game.App",
+        "Game.Boot.Tests",
+        "Game.Menu",
+        "Game.Menu.Tests",
+        "Game.Net",
+        "Game.Net.Tests",
+        "Game.Quests",
+        "Game.SummonScreens",
+        "Game.SummonScreens.Tests",
+        "Game.UiKit",
+        "Game.UiKit.Tests",
+        "Game.Config",
+        "Game.Contracts",
+        "Game.Strings",
+        "Game.BattleOverlay",
+        "Game.BattleView",
+        "Game.Comfort",
+        "Game.Effects",
+        "Game.FramePlayer",
+        "Game.FramePlayer.ArtLab",
+        "Game.FramePlayer.Tests",
+        "Game.Impact",
+        "Game.Motion",
+        "Game.Sim",
+        "Game.Sim.FromConfig",
+        "Game.UiKit.ArtLab",
+        "UnityEngine.UI",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "MasterMemory.dll",
+        "nunit.framework.dll",
+        "MessagePack.dll",
+        "MessagePack.Annotations.dll",
+        "MagicOnion.Abstractions.dll",
+        "MagicOnion.Client.dll",
+        "Grpc.Core.Api.dll",
+        "Newtonsoft.Json.dll"
+    ]
+}

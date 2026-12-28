@@ -1,6 +1,8 @@
 // The kit in a browser, for a machine without Unity. Needs only a Chromium with Playwright, fetches nothing.
 //   node preview.mjs pictures                     draws every picture of the plain look (pictures.mjs) as a PNG file
-//   node preview.mjs shots <new folder> [look]    draws what Build/pieces holds (the test PiecesForThePreview writes it) and the captures
+//   node preview.mjs shots <new folder> [look] [which]
+//                                                 which: only screens whose name fits this expression. look: Plain, Tiny, or Largest for the largest
+//                                                 words (LargeTextTests writes those). Draws what Build/pieces holds (the test PiecesForThePreview writes it) and the captures
 //                                                 for tools/ui: one folder for each screen
 import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {createRequire} from 'node:module';import {fileURLToPath} from 'node:url';import {execSync} from 'node:child_process';
 const HERE=path.dirname(fileURLToPath(import.meta.url)),ASSETS=path.join(HERE,'../../..'),PLAIN=path.join(ASSETS,'Art/UiKit/Resources/Looks/Plain');
@@ -14,11 +16,13 @@ if(cmd==='pictures'){const {ALL,TINY}=await import('./pictures.mjs');const p=awa
     console.log(Object.keys(all).length+' pictures');}}
 if(cmd==='shots'){const out=path.resolve(arg[0]),look=arg[1]||'Plain',from=path.join(ASSETS,'../Build/pieces',look),own=look==='Tiny'?TINY_LOOK:PLAIN;
   const data=(f,t)=>`data:${t};base64,${fs.readFileSync(f).toString('base64')}`;
-  const find=(...n)=>[own,PLAIN].map(d=>path.join(d,...n)).find(f=>fs.existsSync(f))||(()=>{throw new Error('no '+n.join('/'));})();
+  // A feature may bring pictures of its own to the plain look.
+  const features=fs.readdirSync(path.join(ASSETS,'Game')).map(f=>path.join(ASSETS,'Game',f,'Resources/Looks/Plain')).filter(d=>fs.existsSync(d));
+  const find=(...n)=>[own,PLAIN,...features].map(d=>path.join(d,...n)).find(f=>fs.existsSync(f))||(()=>{throw new Error('no '+n.join('/'));})();
   const p=await browser.newPage();p.on('pageerror',e=>{console.error(e.message);process.exitCode=1;});
   await p.setContent('<style>*{margin:0;padding:0}body{background:#000}</style><canvas></canvas>');
   await p.evaluate(async fonts=>{for(const [n,d] of fonts){const f=new FontFace(n,`url(${d})`);await f.load();document.fonts.add(f);}},fs.readdirSync(PLAIN).filter(f=>f.endsWith('.ttf')).map(f=>[f.slice(0,-4),data(path.join(PLAIN,f),'font/ttf')]));
-  const names=new Set();const jobs=fs.readdirSync(from).flatMap(s=>fs.readdirSync(path.join(from,s)).map(z=>{const d=JSON.parse(fs.readFileSync(path.join(from,s,z)));d.pieces.forEach(q=>q.picture&&names.add(q.picture));return [s,z.slice(0,-5),d];}));
+  const names=new Set();const jobs=fs.readdirSync(from).filter(s=>new RegExp(arg[2]||'').test(s)).flatMap(s=>fs.readdirSync(path.join(from,s)).map(z=>{const d=JSON.parse(fs.readFileSync(path.join(from,s,z)));d.pieces.forEach(q=>q.picture&&names.add(q.picture));return [s,z.slice(0,-5),d];}));
   await p.evaluate(async list=>{window.pics={};for(const [n,d] of list){const i=new Image();i.src=d;await i.decode();window.pics[n]=i;}},[...names].map(n=>[n,data(find('Pictures',n+'.png'),'image/png')]));
   await p.addScriptTag({path:path.join(HERE,'paint.js')});
   for(const [screen,glass,d] of jobs){const [w,h]=d.layout.canvas;await p.setViewportSize({width:w,height:h});const dir=path.join(out,screen,glass+'-normal');fs.mkdirSync(dir,{recursive:true});

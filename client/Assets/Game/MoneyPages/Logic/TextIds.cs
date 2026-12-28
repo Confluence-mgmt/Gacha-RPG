@@ -44,6 +44,7 @@ namespace Game.MoneyPages
         public const string StopTitle = "money_pages.stop_title";
         public const string Stop = "money_pages.stop";
         public const string StopNumbers = "money_pages.stop_numbers";
+        public const string StopWaits = "money_pages.stop_waits";
         public const string StopGo = "money_pages.stop_go";
         public const string PackCrystals = "money_pages.pack_crystals";
         public const string PackPull = "money_pages.pack_pull";
@@ -74,12 +75,14 @@ namespace Game.MoneyPages
         public const string ShortRefunded = "money_pages.short.refunded";
         public const string ShortHeld = "money_pages.short.held";
         public const string ShortMoneyBack = "money_pages.short.money_back";
+        public const string ShortForgotten = "money_pages.short.forgotten";
         public const string ShortUnknown = "money_pages.short.unknown";
         public const string SaysTest = "money_pages.says.test";
         public const string SaysBegun = "money_pages.says.begun";
         public const string SaysWaiting = "money_pages.says.waiting";
         public const string SaysNotPaid = "money_pages.says.not_paid";
         public const string SaysMoneyBack = "money_pages.says.money_back";
+        public const string SaysForgotten = "money_pages.says.forgotten";
         public const string SaysHeld = "money_pages.says.held";
         public const string SaysHeldRefunded = "money_pages.says.held_refunded";
         public const string SaysGiven = "money_pages.says.given";

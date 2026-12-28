@@ -11,7 +11,7 @@ using Microsoft.Extensions.Options;
 namespace Game.Server.StoreApple;
 
 /// <summary>
-/// The App Store Server API: four questions of it. Whatever is not the good answer is an error and means "later". No error holds the key, the
+/// The App Store Server API: five questions of it. Whatever is not the good answer is an error and means "later". No error holds the key, the
 /// token, the number of a purchase or what Apple wrote, because errors go into the log.
 /// </summary>
 internal sealed class AppleApi : IDisposable
@@ -78,6 +78,27 @@ internal sealed class AppleApi : IDisposable
         PageAsync(purchase.Sandbox, Question.Refunds, $"/inApps/v2/refund/lookup/{Uri.EscapeDataString(purchase.Key)}{(page == null ? "" : $"?revision={Uri.EscapeDataString(page)}")}",
             null, "signedTransactions", one => one, "revision", cancel);
 
+    /// <summary>Look Up Order ID: the purchases in our app that stand on one receipt. Apple has it for real ones only, not in the sandbox.</summary>
+    /// <returns>The signed texts. Empty: Apple says that it is no order with something of our app. They still have to be checked.</returns>
+    public async Task<List<string>> OrderAsync(string order, CancellationToken cancel)
+    {
+        using var answer = await SendAsync(sandbox: false, Question.Order, $"/inApps/v1/lookup/{Uri.EscapeDataString(order)}", null, cancel);
+        try
+        {
+            using var read = JsonDocument.Parse(await answer.Content.ReadAsByteArrayAsync(cancel));
+            switch (read.RootElement.GetProperty("status").GetInt32())
+            {
+                case 1: return [];
+                case 0 when read.RootElement.GetProperty("signedTransactions").EnumerateArray().Select(one => one.GetString() ?? "").ToList() is { Count: > 0 } texts: return texts;
+            }
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
+        {
+            // Said below, without what was in it.
+        }
+        throw new StrangeAnswerException("no list of the purchases of an order");
+    }
+
     public void Dispose()
     {
         http.Dispose();
@@ -115,7 +136,7 @@ internal sealed class AppleApi : IDisposable
         using var question = new HttpRequestMessage(what is Question.Finish or Question.Notices ? HttpMethod.Post : HttpMethod.Get, new Uri(settings.AddressOf(sandbox), path));
         if (body != null) question.Content = new ByteArrayContent(JsonSerializer.SerializeToUtf8Bytes(body)) { Headers = { ContentType = new("application/json") } };
         question.Headers.Authorization = new("Bearer", Token());
-        var answer = await (what is Question.Notices or Question.Refunds ? pages : http).SendAsync(question, cancel);
+        var answer = await (what is Question.Notices or Question.Refunds or Question.Order ? pages : http).SendAsync(question, cancel);
         if (answer.IsSuccessStatusCode) return answer;
         using (answer)
         {
@@ -163,7 +184,7 @@ internal sealed class AppleApi : IDisposable
         return $"{text}.{Base64Url.EncodeToString(key.SignData(Encoding.ASCII.GetBytes(text), HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation))}";
     }
 
-    private enum Question { Get, Finish, Notices, Refunds }
+    private enum Question { Get, Finish, Notices, Refunds, Order }
 
     private static string Part<T>(T content) => Base64Url.EncodeToString(JsonSerializer.SerializeToUtf8Bytes(content));
 }

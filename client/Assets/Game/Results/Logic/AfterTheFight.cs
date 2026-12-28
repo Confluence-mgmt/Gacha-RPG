@@ -46,8 +46,12 @@ namespace Game.Results
         public static MenuPage? First(MenuDesk desk)
         {
             var kept = Keeper.Of(SignIn.Player);
-            while (desk.Way.Now is EndPage page && (kept != null || page.Over)) desk.Way.Pop();
-            return kept == null ? null : new ResultPage(kept);
+            var run = ByItself.Now;
+            while (desk.Way.Now is AfterPage page && (kept != null || run != null || page.Over)) desk.Way.Pop();
+            if (kept != null) return new ResultPage(kept);
+            // The menus are here and no end of its fight is: he left it, or the app was closed. No other one begins by itself then.
+            ByItself.Drop(run, Quests.TextIds.StopLeft);
+            return ByItself.Now is { } over ? new SumPage(over) : null;
         }
 
         /// <summary>For QuestFight.Result.</summary>

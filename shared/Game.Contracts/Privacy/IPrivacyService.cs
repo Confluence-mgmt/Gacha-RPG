@@ -306,6 +306,12 @@ namespace Game.Contracts
         /// A deletion that runs already, with its own time. WaitMs is what a new one would have. What is promised never moves later.
         /// </summary>
         [Key(8)] public DeletionInfo Running { get; set; } = new DeletionInfo();
+
+        /// <summary>The ticket of a Starter Pack that was paid for and not used. It ends with the account.</summary>
+        [Key(9)] public bool Ticket { get; set; }
+
+        /// <summary>Always true from the server. It comes back as false from an app that does not know Ticket, and only then nobody holds it against the player.</summary>
+        [Key(10)] public bool KnowsTicket { get; set; }
     }
 
     /// <summary>

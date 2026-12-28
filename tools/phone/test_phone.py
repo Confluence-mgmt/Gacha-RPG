@@ -1,5 +1,5 @@
 """The scripts that make the files for phones (T-173), on made-up ones. The real files are looked through in the job: .github/workflows/phone.yml."""
-import base64, ctypes, gzip, hashlib, io, os, re, struct, subprocess, sys, tempfile, unittest, zipfile, zlib
+import base64, ctypes, gzip, hashlib, io, os, re, struct, subprocess, sys, tempfile, unittest, unittest.mock, zipfile, zlib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -11,6 +11,7 @@ import check_app, unpack_pkg
 SERIAL = "F4-" + "-".join(["AB12", "CD34", "EF56", "GH78", "JK90"])
 LOGIN = {"UNITY_EMAIL": "some.body" + "@" + "example.com", "UNITY_PASSWORD": "-".join(["wörd", "of", "nobody"]), "UNITY_SERIAL": SERIAL, "UNITY_LICENSE": ""}
 KEY = b"ghp" + b"_" + hashlib.sha256(b"made up").hexdigest()[:36].encode()
+made = lambda what: hashlib.sha256(f"made up {what}".encode()).hexdigest()
 FINE = ("dev.gacharpg.test", 12, 29, 36, False)
 
 
@@ -73,13 +74,47 @@ def archive(data, how=2, at_end=False):
     return head + (body + small if at_end else small + body)
 
 
+def metadata(literals, names=(b"<Module>", b"Awake"), more=b"", version=39, gap=b"", last=True, head=0, wide=b"", spare=b""):
+    """global-metadata.dat as Unity 6000.3 writes it: the head with 31 parts, the literals sorted and with nothing between them, the names with a zero after each, the rest.
+    gap: something between the literals and the names. last: whether the table ends with the end of the last one. head: so many bytes too many in it. spare: something in the part of the table that its count leaves out. wide: something behind the names, in their part."""
+    literals = sorted(literals)
+    starts = [sum(map(len, literals[:i])) for i in range(len(literals) + bool(last))]
+    parts = [struct.pack(f"<{len(starts)}I", *starts) + spare, b"".join(literals), b"\0".join(names) + b"\0" + wide, more] + [b""] * 27
+    top, body = struct.pack("<II", 0xFAB11BAF, version), b""
+    for i, (part, count) in enumerate(zip(parts, [len(starts), len(literals), len(names)] + [0] * 28)):
+        top += struct.pack("<III", 380 + head + len(body), len(part), count)
+        body += part + bytes(-len(part) % 4) + (gap if i == 1 else b"")
+    return top + bytes(head) + body
+
+
+def library_of_net(*texts):
+    """As much of a .dll as is needed to read its texts: "BSJB", the list of its parts, the part #US with each text behind its length."""
+    heap = b"\0"
+    for text in texts:
+        raw = text.encode("utf-16-le") + b"\0"
+        heap += (bytes([len(raw)]) if len(raw) < 128 else (len(raw) | 0x8000).to_bytes(2, "big") if len(raw) < 0x4000 else (len(raw) | 0xC0000000).to_bytes(4, "big")) + raw
+    head = b"BSJB" + struct.pack("<HHII", 1, 1, 0, 12) + b"v4.0.30319\0\0" + struct.pack("<HH", 0, 2)
+    at = len(head) + 8 + 4 + 8 + 4
+    return b"MZ" + bytes(50) + head + struct.pack("<II", 0, 0) + b"#~\0\0" + struct.pack("<II", at, len(heap)) + b"#US\0" + heap
+
+
+META = "assets/bin/Data/Managed/Metadata/global-metadata.dat"
+
+
 def app(**more):
     return {"lib/arm64-v8a/libunity.so": library(), "assets/bin/Data/x.dat": b"\0TestBuildFeature\0", **more}
 
 
 class Phone(unittest.TestCase):
-    def look(self, files, env=LOGIN, own=(), shipped=None):
-        return check_app.keys(list(check_app.contents("game.apk", packed(files)))[1:], env, list(own), shipped)
+    @classmethod
+    def setUpClass(cls):
+        # Unpacked and proved once for all tests here. Those that start check_app.py as a whole unpack it themselves.
+        temp = tempfile.TemporaryDirectory(); cls.addClassCleanup(temp.cleanup)
+        tool = check_app.hygiene.get_gitleaks(Path(temp.name))
+        kept = unittest.mock.patch.object(check_app.hygiene, "get_gitleaks", lambda folder: tool); kept.start(); cls.addClassCleanup(kept.stop)
+
+    def look(self, files, env=LOGIN, own=(), shipped=None, **more):
+        return check_app.keys(list(check_app.contents("game.apk", packed(files)))[1:], env, list(own), shipped, **more)
 
     def test_finished_files_hold_no_key(self):
         self.assertEqual([], self.look(app(**{"assets/bin/Data/data.unity3d": archive(b"nothing in here " * 50)})))
@@ -108,6 +143,119 @@ class Phone(unittest.TestCase):
         self.assertEqual([], self.look(both, shipped={"libunity.so": {KEY}}))
         self.assertTrue(self.look({"lib/arm64-v8a/other.so": KEY}, shipped={"libunity.so": {KEY}}), "in another file it is one")
         self.assertTrue(self.look({"lib/arm64-v8a/libunity.so": SERIAL.encode()}, shipped={"libunity.so": {SERIAL.encode()}}), "the login never is")
+
+    def test_the_texts_of_the_program_are_read_one_by_one(self):
+        """IL2CPP writes them one behind the other without a sign between them."""
+        two = [b"Key was already exists. Key:", b"Look here"]
+        value = made("too")[:30].encode()
+        block = b"-----BEGIN " + b"PRIVATE KEY-----\n" + b"\n".join([base64.b64encode(hashlib.sha512(bytes([i])).digest())[:64] for i in range(6)]) + b"\n-----END " + b"PRIVATE KEY-----"
+        harmless = {"two texts": metadata(two), "names": metadata([b"text"], [b"apiKey", b"L2DFalloffDistance2"])}
+        keys = {
+            "one text": metadata([*two, KEY]), "right behind another": metadata([b"gho", KEY, b"ghq"]), "with its word": metadata([*two, b"my apiKey = " + value]), "over many lines": metadata([*two, block]),
+            "the last text": metadata([*two, KEY], last=False), "a name": metadata(two, [b"Awake", KEY, b"Start"]), "neither of them": metadata(two, more=b"\1\2" + KEY + b"\3"), "behind the last part": metadata(two) + b"\0" + KEY,
+            "between texts and names": metadata(two, gap=b"\0" + KEY + b"\0"), "two bytes, a text": metadata([*two, KEY.decode().encode("utf-16-le")]), "two bytes, among the names": metadata(two, wide=KEY.decode().encode("utf-16-le")),
+            "two bytes, the rest": metadata(two, more=KEY.decode().encode("utf-16-le")),
+        }
+        login = {"a text": metadata([*two, SERIAL.encode()]), "a name": metadata(two, [LOGIN["UNITY_PASSWORD"].encode()]), "the rest": metadata(two, more=LOGIN["UNITY_EMAIL"].encode("utf-16-le"))}
+        # All in one app, each in a folder of its own.
+        found = self.look({f"{kind}/{where}/global-metadata.dat": data for kind, all_of in (("harmless", harmless), ("keys", keys), ("login", login)) for where, data in all_of.items()} | {"plain/two bytes": b"\1" + KEY.decode().encode("utf-16-le")})
+        self.assertEqual([], [line for line in found if "harmless/" in line])
+        self.assertEqual(1, sum("plain/two bytes" in line for line in found))
+        for where in keys:
+            # Not only by the second reading: that one is there for what lies across.
+            with self.subTest(where): self.assertEqual(1, sum(f"keys/{where}/" in line and "only across" not in line for line in found), "found, and once")
+        self.assertEqual(1, sum("keys/one text/" in line for line in found), "what one text holds is not told again as a find across")
+        for where in login:
+            with self.subTest(login=where): self.assertTrue(any(f"login/{where}/" in line and "a value of the login" in line for line in found))
+
+    def test_what_lies_across_texts_stops_too(self):
+        """A key whose word stands in one text and whose value in the next. Or two harmless texts: only who knows where they come from can tell."""
+        value = next(made(i)[:32] for i in range(99) if made(i)[0] == "e")
+        line, = self.look({META: metadata([b"8 apiKey:", value.encode(), b"other words"])})
+        for part in ("generic-api-key", "only across texts", "after key", "text 0 (under 16 long, NOT FOUND", "text 1 (32 long, NOT FOUND"): self.assertIn(part, line)
+        self.assertNotIn(value[:6], line)
+        line, = self.look({META: metadata([b"8 apiKey:", value.encode(), b"other words"])}, look_up=lambda texts: {b"8 apiKey:": "Unity's a.dll"})
+        self.assertIn("text 0 (under 16 long, public, Unity's a.dll); text 1 (32 long, NOT FOUND", line)
+        # MessagePack's own message and a name of Unity.
+        two = [b"Key was already exists. Key:", b"L2DFalloffDistance2"]
+        app, both = {META: metadata(two)}, lambda texts: {text: "Unity's a.dll" for text in texts}
+        line, = self.look(app)
+        self.assertNotIn("sha256", line)
+        line, = self.look(app, look_up=both)
+        mark = hashlib.sha256(two[1]).hexdigest()[:12]
+        self.assertIn("sha256 " + mark, line); self.assertNotIn("NOT FOUND", line)
+        # One entry lets through this one, in this place, and only as long as all of it is public.
+        with unittest.mock.patch.object(check_app, "NEIGHBOURS", {("generic-api-key", mark): "a test"}):
+            self.assertEqual([], self.look(app, look_up=both))
+            for why, files, places in (("not public", app, lambda texts: {}), ("half of it", app, lambda texts: {two[0]: "a"}), ("in one text", {META: metadata([b"".join(two)])}, both), ("elsewhere", {"assets/a": b"".join(two)}, both)):
+                with self.subTest(why): self.assertEqual(1, len(self.look(files, look_up=places)))
+            self.assertEqual(1, sum("only across" in line for line in self.look({**app, "assets/a": SERIAL.encode()}, look_up=both)), "with the login in the app nothing passes")
+
+    def test_a_find_across_is_followed_to_its_texts(self):
+        data = metadata([b"aaaaaaa", b"b:", b"ccccccc\nddddddd", b"eeeeeee"], [b"eeeeeeee"])
+        for match, numbers in (("aaaab:ccc", [0, 1, 2]), ("ccc\nddd", [2]), ("dddeee", [2, 3]), ("  eeeeeee", [3]), ("eeeeeeee", []), ("not there", []), ("", [])):
+            with self.subTest(match): self.assertEqual(numbers, check_app.across(data, match)[0])
+
+    def test_what_is_public_is_found_by_whole_texts(self):
+        long, longer = "a long one " * 20, "x" * 9000
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for name, data in {"repo/a.cs": b'x = "ours \\"\\n";', "repo/b.txt": b'"no code"', "unity/deep/u.dll": library_of_net("first", "of Unity", long, longer, "\u00fc"), "unity/no.dll": b"MZ nothing", "pack/p.cs": b'y("of a package")'}.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True); (root / name).write_bytes(data)
+            git = lambda *args: subprocess.run(["git", "-C", temp + "/repo", "-c", "user.name=a", "-c", "user.email=a", "-c", "commit.gpgsign=false", *args], check=True, capture_output=True)
+            git("init"); git("add", "."); git("commit", "-m", "a")
+            (root / "repo/a.cs").write_bytes(b'x = "ours \\"\\n"; y = "put in by the build";')
+            texts = [text.encode() for text in ('ours "\n', "of Unity", long, longer, "\u00fc", "of a package", "no code", "put in by the build", "Unity", "of", "of Unity ", "nowhere")] + [b"\xff\xfe"]
+            found = check_app.public(texts, {"Unity's": root / "unity", "the package": root / "pack", "gone": root / "gone"}, root / "repo")
+        self.assertEqual({texts[0]: "our own a.cs", **{text: "Unity's deep/u.dll" for text in texts[1:5]}, texts[5]: "the package p.cs"}, found)
+
+    def test_no_byte_of_the_program_file_is_left_out(self):
+        data = metadata([b"one", b"two", b"three"], more=b"more", gap=b"between!") + b"the end"
+        self.assertEqual(data.replace(b"\0", b""), b"".join(check_app.alone(data)).replace(b"\0", b""))
+
+    def test_a_program_file_that_nobody_understands_is_a_fault(self):
+        good, starts = metadata([b"one text", b"two texts"]), 380
+        check_app.program(good)
+        for why, data in {
+            "another version": metadata([b"one text"], version=106), "an older one": metadata([b"one text"], version=31), "no head": b"\0" + good[1:], "empty": b"", "only a head": good[:380], "half a head": good[:100],
+            "cut in the texts": good[:400], "cut in the names": good[:-12], "a part begins in the head": good[:8] + struct.pack("<I", 300) + good[12:], "parts that overlap": good[:20] + struct.pack("<I", 380) + good[24:],
+            "a table that counts wrong": good[:16] + struct.pack("<I", 9) + good[20:], "starts that go back": good[:starts] + struct.pack("<III", 0, 9, 8) + good[starts + 12:], "a start behind the end": good[:starts + 8] + struct.pack("<I", 99) + good[starts + 12:],
+            "a longer head": metadata([b"one text", b"two texts"], head=12), "a table longer than it says": metadata([b"one text", b"two texts"], spare=b"\0" * 4),
+            "a first text that is left out": good[:starts] + struct.pack("<I", 1) + good[starts + 4:],
+        }.items():
+            with self.subTest(why), self.assertRaises(check_app.Fault): check_app.program(data)
+        # In the search itself: by the name in both kinds of files, and by how it begins under any other name.
+        for name, data in ((META, good[:400]), ("base/" + META, b""), ("assets/other.name", metadata([b"one text"], version=40))):
+            with self.subTest(name), self.assertRaises(check_app.Fault): self.look({name: data})
+
+    def test_a_find_is_described_and_not_shown(self):
+        value, key = made("as well")[:32], b"my apiKey = "
+        chance, word, short = "q8Zt5Lw2Rk9Vb4NxT7pJ3mHd", "Tr0ub4dor" + "-and-3-horses", "q8Zt5Lw2Rk9V"
+        def says(text, env=LOGIN, **more):
+            line, = [line for line in self.look({"assets/a": text, **more}, env) if "assets/a" in line and "a value of the login" not in line]
+            for secret in (value, chance, word, short, LOGIN["UNITY_PASSWORD"]):
+                self.assertNotIn(secret[:6], line)
+                if "no hash" in line: self.assertNotIn(hashlib.sha256(secret.encode()).hexdigest()[:12], line)
+            return line
+        line = says(key + value.encode())
+        for part in ("generic-api-key", "after key", "32 long", "small letters, digits", "sha256 " + hashlib.sha256(value.encode()).hexdigest()[:12]): self.assertIn(part, line)
+        self.assertIn("sha256", says(key + chance.encode()))
+        # Whoever has the hash of a word that a person made up finds the word. Each of the three reasons for no hash alone.
+        self.assertIn("no hash", says(key + value.encode(), **{"assets/b": LOGIN["UNITY_EMAIL"].encode()}), "the login is in the app")
+        self.assertIn("no hash", says(b"pass" + b"word=" + value.encode() + b";"), "the rule is one for passwords")
+        self.assertIn("password-in-address", said := says(b"postgres://" + b"keymaster:" + value.encode() + b"@host/a")); self.assertIn("no hash", said); self.assertNotIn("keymaster", said)
+        self.assertIn("curl-auth-user", said := says(b"curl -u " + b"mister:" + value.encode() + b" https://host.example/a")); self.assertIn("no hash", said); self.assertNotIn("mister", said)
+        self.assertIn("no hash", says(key + word.encode()), "it is not made by chance")
+        # And two at once, as they were found in the review.
+        self.assertIn("no hash", says(b"my secret = " + word.encode(), env={**LOGIN, "UNITY_PASSWORD": word}))
+        line = says(key + short.encode())
+        self.assertIn("under 16 long", line); self.assertNotIn("12 long", line); self.assertIn("no hash", line)
+
+    def test_what_is_made_by_chance(self):
+        for value in (made(1)[:32], made(1).upper()[:40], KEY.decode(), "q8Zt5Lw2Rk9Vb4NxT7pJ3mHd"):
+            with self.subTest(value): self.assertTrue(check_app.by_chance(value))
+        for value in ("0" * 40, "1234567890" * 4, "abcdef" * 6, "Sun-Moon-4711-and-more", "CorrectHorseBatteryStaple2024", "q8Zt5Lw2Rk9V", "L2DFalloffDistanceL2DFalloffIntensity", "summerholidays2024inthemountains"):
+            with self.subTest(value): self.assertFalse(check_app.by_chance(value))
 
     def test_the_kind_for_google_play_is_read_the_same_way(self):
         """In an .aab the same things lie in other folders, and the rules are named instead of numbered."""

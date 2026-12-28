@@ -21,6 +21,7 @@
 4. The level cap of awakened heroes is 75 at launch and rises with each chapter (table in part 1 of the plan); a free daily player has four heroes at the cap between day 45 and day 90 → `EconomyTests.FourAtTheCap`
 5. The middle free daily player has four fully awakened heroes (cap, 5 breaks, three 5-star items) not before day 150 and not after day 330: the gate of the first big update → `EconomyTests.TheGate`
 6. The findings that are repaired leave `open-findings.json`; the report is written again → `tools/economy/REPORT.md`
+7. Shards, prisms and heartstones have a use: every hero starts at 5 stars today, so the 15 shrine stages pay for steps nobody can take. Another drop or an exchange, and `EconomyCheck.cs` counts a step only if some hero can stand on it (tester Growth, find 1)
 
 **Must-hold:** 2, 3, 4
 

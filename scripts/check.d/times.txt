@@ -1,14 +1,23 @@
 # How long each part of the check took on GitHub, in seconds, in the last three runs that somebody has measured: the whole job, with its set-up.
-# scripts/tests/test_check_parts.py wants 9 minutes at most. When a part grew, measure again, and move a folder to another part if it has to be.
+# scripts/tests/test_check_parts.py wants 9 minutes at most, and 8 for the server and the app. When a part grew, measure again, and move a folder to another part if it has to be.
 # For one run: gh api "repos/{owner}/{repo}/actions/runs/<run>/jobs" --jq '.jobs[] | [.name, (.completed_at|fromdate) - (.started_at|fromdate)] | @tsv'
-# 28 December 2026, runs 52273013596, 52275265623, 52269746307: worked out from the times of their steps and classes, because what is in which part has changed since. Measure again when three runs have ended.
+# rules, tools, art: 28 December 2026, runs 52273013596, 52275265623, 52269746307, worked out from the times of their steps and classes.
+# client: 28 December 2026. Run 52356892940 is measured with this cut. The others, 52348055722 and 52345633122, are worked out in the same way, and there
+# LargeTextTests still took 156 and 158 s in client-3: now it takes 45 (T-209). The slowest machine seen (job 161912319825) needs 1.3 times as long.
+# server: 28 December 2026, runs 52338759507, 52341393911, 52334811476, worked out in the same way, because folders have moved since (T-205).
+# In the first of them GitHub needed 333 s to fetch the code for server-1. That is no time of a test and is left out here.
+# Measure again when three runs have ended with this cut.
 rules 222 252 290
 tools 399 484 340
 art 453 465 394
-client-1 391 401 472
-client-2 430 440 400
-client-3 340 360 338
-server-1 461 422 443
-server-2 463 466 470
-server-3 495 473 418
-server-4 503 392 450
+client-1 364 379 365
+client-2 226 226 172
+client-3 242 341 342
+client-4 290 370 372
+client-5 298 280 240
+server-1 456 402 419
+server-2 314 350 465
+server-3 356 422 384
+server-4 460 431 378
+server-5 432 439 348
+server-6 463 458 419

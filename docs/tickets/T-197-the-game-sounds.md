@@ -19,6 +19,7 @@
 2. The sliders for music, effects and voice work everywhere, and a muted phone stays mute → `SoundTests.Sliders`
 3. Places for the 12 tracks with a soft change between them; without a file it is silent and nothing breaks → `MusicTests.WithoutAFile`
 4. Not more than so much memory and work on the phone as the budget allows → report
+5. Also sounds for: counting up, a coin arriving, a chest opening, the flash and the word of growing, healing and strengthening, the warning of a boss. One event, one sound; volume zero is silent. The recordings we have carry no sound: nothing can be compared, so say in the report which sounds the person should hear first
 
 **Must-hold:** none
 

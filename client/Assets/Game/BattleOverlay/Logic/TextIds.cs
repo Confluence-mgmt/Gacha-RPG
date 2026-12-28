@@ -146,6 +146,10 @@ namespace Game.BattleOverlay
         /// <summary>The same who, as the ones who do it. With what stands behind battle.who.</summary>
         public const string SubjectOf = "battle.subject.";
 
+        public const string Chain = "battle.chain";
+        public const string ChainBonus = "battle.chain_bonus";
+        public const string ChainMost = "battle.chain_most";
+
         /// <summary>Of strings/text/arena.en.json: how the place is called everywhere else too.</summary>
         public const string Arena = "arena.title";
 

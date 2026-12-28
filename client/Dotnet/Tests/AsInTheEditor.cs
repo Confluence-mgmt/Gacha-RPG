@@ -1,7 +1,34 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
+using Game.App;
+using Game.ArenaScreens;
+using Game.AutoSettings;
+using Game.Comfort;
 using Game.Contracts;
+using Game.CutInOptions;
+using Game.FirstSession;
+using Game.Home;
+using Game.Impact;
+using Game.Menu;
+using Game.Menu.Tests;
+using Game.MenuPages;
+using Game.MenuPages.Tests;
+using Game.MoneyShop;
 using Game.Net;
+using Game.Net.Tests;
+using Game.Quests;
+using Game.Results;
+using Game.Resume;
+using Game.RoomScreens;
+using Game.Story;
+using Game.SummonScreens;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using NUnit.Framework;
 using NUnit.Framework.Interfaces;
 
@@ -10,18 +37,78 @@ using NUnit.Framework.Interfaces;
 namespace Game.Client.Tests
 {
     /// <summary>
-    /// Before each test the windows of Apple and Google are there, as in Unity's editor: there MoveAccountFeature.Register brings them before the first test, and in plain dotnet nobody calls it. So
-    /// a test that starts the app has to say which windows its phone has. Without this, thirty tests were green here and red in Unity (run 52299310318).
+    /// In Unity every Register of our features has run before the first test, and in plain dotnet nobody calls them: they stand beside what needs Unity.
+    /// So before each test the same is set here. Without it thirty tests were green here and red in Unity for the windows of Apple and Google (run
+    /// 52299310318), and two hundred for the settings of Auto, which asked the stand-in server something it could not answer (run 52345394674).
     /// </summary>
     [AttributeUsage(AttributeTargets.Assembly)]
     public sealed class AsInTheEditorAttribute : Attribute, ITestAction
     {
+        private static readonly List<Exception> Reports = new List<Exception>();
+        private string _folder = "";
+
         public ActionTargets Targets => ActionTargets.Test;
 
-        /// <summary>It comes before SetUp: AsInTheEditorTests.</summary>
-        public void BeforeTest(ITest test) => LoginWindows.Use(new Windows());
+        /// <summary>It comes before SetUp: AsInTheEditorTests. A feature that registers something new belongs here too, or into NeedsUnity below.</summary>
+        public void BeforeTest(ITest test)
+        {
+            Unanswered();
+            Reports.Clear();
+            _folder = Path.Combine(Path.GetTempPath(), "as-in-the-editor-" + Guid.NewGuid().ToString("N"));
+            string In(string name) => Path.Combine(_folder, name);
+            void Ignore(string problem) { }
 
-        public void AfterTest(ITest test) { }
+            LoginWindows.Use(new Windows());
+            QuestFight.Settings = new KeptAutos();
+            AfterTheFight.Keeper = new ResultKeeper(In("result"), Ignore);
+            ByItself.Keeper = new ByItselfKeeper(In("result"), Ignore);
+            (AfterTheFight.AppVersion, ArenaFights.AppVersion) = ("1.0", "1.0");
+            SignIn.Changed -= ByItself.PlayerChanged;
+            SignIn.Changed += ByItself.PlayerChanged;
+            QuestFight.Result = AfterTheFight.Waiting;
+            var fights = new OpenFights(new SavedFights(In("taps"), Ignore), "1.0");
+            QuestFight.GoOn = fights.GoOnAsync;
+            QuestFight.Over = fights.Over;
+            ArenaFights.Files = new SavedFights(In("arena-taps"), Ignore);
+            ArenaPlaces.Notes = new ArenaNotes(In("arena-taps"), Ignore);
+            MenuPlaces.First = ArenaFights.FirstAfter(AfterTheFight.First);
+            // Unity reads the file of the scenes over several pictures, and a test without Unity's loop never sees it come.
+            var scenes = new StageScenes(() => new TaskCompletionSource<string>().Task, new StoryMemory(In("story"), () => SignIn.Player, Ignore), _ => true, Reports.Add);
+            (QuestPlaces.Scenes, QuestPlaces.ReadAgain) = (scenes.Tick, scenes.ReadAgain);
+            BannerView.Beside = new DirectDoor();
+            SessionPlaces.Memory = new SessionMemory(In("first-session"), () => SignIn.Player, Ignore);
+            HomePage.Session = SessionPlaces.Runs;
+            Opening.Read = () => File.ReadAllTextAsync(Path.Combine(PaperMenu.Repo, OpeningFile.Path));
+            Opening.Report = Reports.Add;
+            RoomPlaces.ShowFight = RoomFights.Show;
+            RoomPlaces.Report = Reports.Add;
+            ArenaFights.Report = Reports.Add;
+            var comfort = new ComfortSettings(In("comfort.json"), Ignore);
+            var cutIns = new SeenCutIns(null, Ignore);
+            OptionsPage.Settings = () => comfort;
+            OptionsPage.CutIns = new CutInChoice(() => cutIns);
+            LicencesPage.Read = LicenceFiles.Read;
+            RevealPopUp.Still = SessionPage.Still = HomePage.Still = () => comfort.ReducedShake;
+            RevealPopUp.Calm = () => comfort.ReducedFlashes;
+        }
+
+        /// <summary>A question that no stand-in knows, and a fault that Unity writes into its log, which makes a test red there.</summary>
+        public void AfterTest(ITest test)
+        {
+            if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
+            Assert.IsEmpty(Reports, "Unity would log these");
+            Assert.IsEmpty(Unanswered(), "the app asks this in Unity, and the stand-in server has no answer. Give it the one of the real server: FakeServer.Answer, FakePlayer, or the calls of the feature");
+        }
+
+        internal static string[] Unanswered()
+        {
+            lock (FakeServer.Unanswered)
+            {
+                var calls = FakeServer.Unanswered.Distinct().ToArray();
+                FakeServer.Unanswered.Clear();
+                return calls;
+            }
+        }
 
         /// <summary>As EditorOnlySignIn: both are there. A test that opens one has forgotten to bring its own.</summary>
         private sealed class Windows : ILoginWindows
@@ -34,12 +121,90 @@ namespace Game.Client.Tests
 
     public sealed class AsInTheEditorTests
     {
+        /// <summary>What a Register sets and nobody can set here, and why no test misses it.</summary>
+        private static readonly Dictionary<string, string> NeedsUnity = new Dictionary<string, string>
+        {
+            ["QuestFight.Open"] = "loads the Battle scene; a test that begins a fight brings its own",
+            ["Opening.Open"] = "loads the Battle scene; a test that begins the first fight brings its own",
+            ["RoomFights.Leave"] = "leaves the Battle scene, and does nothing without one",
+            ["ByItself.Awake"] = "keeps the glass of the phone lit",
+            ["MoneyPlaces.Flow"] = "null in Unity too, until a scene has somebody signed in",
+            ["MoneyPlaces.OpenAddress"] = "the browser",
+            ["PersonalDataPage.HandOver"] = "the window of the phone that hands files over",
+            ["Typing.Start"] = "the keyboard of the phone",
+            ["SupportPage.Copy"] = "the clipboard",
+            ["RoomPlaces.Copy"] = "the clipboard",
+            ["RoomPlaces.Paste"] = "the clipboard",
+            ["RevealPopUp.Opened"] = "a sound",
+            ["StageFigures.Of"] = "a figure of Unity's; the page has a picture without one",
+            ["StageFigures.Free"] = "the memory of those figures",
+        };
+
         private bool _wasThere;
 
         [SetUp]
-        public void Look() => _wasThere = LoginWindows.Now.Has(LoginProvider.Apple) && LoginWindows.Now.Has(LoginProvider.Google);
+        public void Look() => _wasThere = LoginWindows.Now.Has(LoginProvider.Apple) && LoginWindows.Now.Has(LoginProvider.Google) && QuestFight.Settings is KeptAutos;
 
         [Test]
-        public void TheWindowsAreThereBeforeSetUp() => Assert.IsTrue(_wasThere);
+        public void AllIsThereBeforeSetUp() => Assert.IsTrue(_wasThere);
+
+        /// <summary>Also when the app stays quiet about it. What a test lets go wrong on purpose is no hole.</summary>
+        [Test]
+        public void AQuestionThatTheStandInDoesNotKnowIsSeen()
+        {
+            using var menu = new PaperMenu();
+            menu.Start();
+            menu.Server.Accidents.Enqueue(FakeServer.Accident.UnknownCall);
+            Assert.IsTrue(menu.Desk.Server.Service<INewsService>().GetNews().ResponseAsync.IsFaulted);
+            Assert.IsEmpty(AsInTheEditorAttribute.Unanswered());
+            Assert.IsTrue(menu.Desk.Server.Service<INewsService>().GetNews().ResponseAsync.IsFaulted);
+            CollectionAssert.AreEqual(new[] { "/INewsService/GetNews" }, AsInTheEditorAttribute.Unanswered());
+        }
+
+        /// <summary>
+        /// Every place in our plain C# that a feature fills when Unity starts is filled here as well, or stands above with a reason. It reads the methods that Unity
+        /// calls by itself, and what they call in their own class.
+        /// </summary>
+        [Test]
+        public void WhatUnityRegistersIsRegisteredHere()
+        {
+            var game = Path.Combine(ClientFolder.Path, "Assets", "Game") + Path.DirectorySeparatorChar;
+            var classes = Directory.GetFiles(game, "*.cs", SearchOption.AllDirectories)
+                .Where(f => !f.Substring(game.Length).Split(Path.DirectorySeparatorChar).Any(d => d == "Logic" || d == "Tests" || d == "Editor"))
+                .SelectMany(f => Parse(f).DescendantNodes().OfType<TypeDeclarationSyntax>()).ToArray();
+            var unity = classes.SelectMany(SetAtTheStart).Distinct().ToArray();
+            CollectionAssert.Contains(unity, "QuestFight.Settings", "the methods are not found any more");
+            var here = Parse(Path.Combine(ClientFolder.Path, "Dotnet", "Tests", "AsInTheEditor.cs")).DescendantNodes().OfType<MethodDeclarationSyntax>()
+                .Where(m => m.Identifier.ValueText == nameof(AsInTheEditorAttribute.BeforeTest)).SelectMany(Set).ToArray();
+            Assert.IsEmpty(unity.Except(here).Except(NeedsUnity.Keys).OrderBy(n => n), "a Register sets these in Unity: set them in AsInTheEditorAttribute.BeforeTest too, or say in NeedsUnity why that cannot be");
+            Assert.IsEmpty(here.Concat(NeedsUnity.Keys).Except(unity).OrderBy(n => n), "no Register sets these any more");
+            Assert.IsEmpty(here.Intersect(NeedsUnity.Keys));
+        }
+
+        private static SyntaxNode Parse(string file) => CSharpSyntaxTree.ParseText(File.ReadAllText(file), new CSharpParseOptions(preprocessorSymbols: new[] { "UNITY_5_3_OR_NEWER", "UNITY_EDITOR" }), file).GetRoot();
+
+        private static IEnumerable<string> SetAtTheStart(TypeDeclarationSyntax type)
+        {
+            var methods = type.Members.OfType<MethodDeclarationSyntax>().ToArray();
+            var called = new HashSet<MethodDeclarationSyntax>();
+            var next = new Stack<MethodDeclarationSyntax>(methods.Where(m => m.AttributeLists.SelectMany(l => l.Attributes).Any(a => a.Name.ToString() == "RuntimeInitializeOnLoadMethod")));
+            while (next.Count > 0)
+            {
+                var method = next.Pop();
+                if (!called.Add(method)) continue;
+                var names = method.DescendantNodes().OfType<InvocationExpressionSyntax>().Select(c => c.Expression).OfType<IdentifierNameSyntax>().Select(n => n.Identifier.ValueText).ToArray();
+                foreach (var other in methods.Where(m => names.Contains(m.Identifier.ValueText))) next.Push(other);
+            }
+            return called.SelectMany(Set);
+        }
+
+        /// <summary>Such as "QuestFight.Settings", also out of (a, b) = (c, d). Only what our plain C# has: the rest is Unity's own.</summary>
+        private static IEnumerable<string> Set(MethodDeclarationSyntax method) => method.DescendantNodes().OfType<AssignmentExpressionSyntax>()
+            .SelectMany(a => a.Left is TupleExpressionSyntax many ? many.Arguments.Select(x => x.Expression) : new[] { a.Left })
+            .OfType<MemberAccessExpressionSyntax>().Select(m => (Type: m.Expression.ToString().Split('.').Last(), Name: m.Name.Identifier.ValueText))
+            .Where(m => Plain.Contains(m)).Select(m => m.Type + "." + m.Name).Distinct();
+
+        private static readonly HashSet<(string, string)> Plain = new HashSet<(string, string)>(typeof(QuestFight).Assembly.GetTypes()
+            .SelectMany(t => t.GetMembers(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly).Where(m => m is PropertyInfo || m is System.Reflection.EventInfo || m is FieldInfo).Select(m => (t.Name, m.Name))));
     }
 }

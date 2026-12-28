@@ -182,6 +182,8 @@ internal sealed class NoticeJob(
         // Before the booking, as in PurchasesService.
         if (!await refunds.HearAsync(said, asked, StoreNotice.IsAboutMoneyBack(next.Kind) || said.State == StoreState.Over, cancel))
             throw new StoreAwayException("Another server asked about this purchase meanwhile, and its word counts. The store is asked once more");
+        // Before it is done, or a crash would lose it. With all that are done here, also when another one of them was the one to be handled.
+        if (await WhoAskedAsync(open, cancel) is { } player) await refunds.WhoAskedAsync(said.Key, player, cancel);
         await BookAsync(next, said, desk, cancel);
         await DoneAsync(open, cancel);
     }
@@ -221,9 +223,9 @@ internal sealed class NoticeJob(
             if (receipt.Finish || receipt.Outcome == PurchaseOutcome.MoneyBack) closings.Wake();
             if (receipt.Finish) refunds.Wake();
         }
-        catch (RefusedException e) when (e.Status == StatusCode.FailedPrecondition)
+        catch (RefusedException e) when (e.Message == PurchasesErrorCodes.NotGood)
         {
-            // In the sandbox, and not by a tester. The desk has said so in the log.
+            // In the sandbox, and not by a tester. The desk has said so in the log. Any other no is ours, and it is tried again.
         }
     }
 
@@ -281,6 +283,17 @@ internal sealed class NoticeJob(
         return [.. open];
     }
 
+    /// <returns>Null: none of them is out of the list of Google, or it does not say it.</returns>
+    private async Task<bool?> WhoAskedAsync(long[] numbers, CancellationToken cancel)
+    {
+        await using var read = database.CreateCommand("SELECT bool_or(detail = @asked) FROM store_notices WHERE number = ANY(@numbers) AND kind = @list AND detail IN (@asked, @not)");
+        read.Parameters.AddWithValue("numbers", numbers);
+        read.Parameters.AddWithValue("list", StoreNotice.VoidedList);
+        read.Parameters.AddWithValue("asked", StoreNotice.PlayerAsked);
+        read.Parameters.AddWithValue("not", StoreNotice.NotAsked);
+        return await read.ExecuteScalarAsync(cancel) as bool?;
+    }
+
     private async Task<bool> IsBookedAsync(Notice next, CancellationToken cancel)
     {
         await using var read = database.CreateCommand("SELECT EXISTS (SELECT FROM purchase_payments WHERE store = @store AND key = @key AND step = 1)");
@@ -306,8 +319,10 @@ internal sealed class NoticeJob(
         await WriteAsync(
             $"""
             UPDATE store_notices one SET player_id = known.player_id
-            FROM (SELECT number, {Owner} AS player_id FROM store_notices n WHERE player_id IS NULL AND done_at IS NOT NULL AND key IS NOT NULL FOR UPDATE OF n SKIP LOCKED) known
-            WHERE one.number = known.number AND known.player_id IS NOT NULL
+            FROM (
+                SELECT number, {Owner} AS player_id FROM store_notices n -- only these are locked, not each one of which nobody knows the player
+                WHERE player_id IS NULL AND done_at IS NOT NULL AND key IS NOT NULL AND {Owner} IS NOT NULL FOR UPDATE OF n SKIP LOCKED) known
+            WHERE one.number = known.number
             """, cancel);
         var now = clock.GetUtcNow();
         if (now - tidied < TidyAgain && now >= tidied) return;

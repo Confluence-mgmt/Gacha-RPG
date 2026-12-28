@@ -215,7 +215,11 @@ internal sealed class CatchUpJob(
             {
                 (var voided, page) = await WithTimeAsync(limit => Google!.VoidedAsync(from, to, page, limit), cancel);
                 if (!IsNew(pages, page)) throw new GoogleTroubleException("lists voided purchases without an end");
-                await notices.KeepAsync([.. voided.Select(one => new StoreNotice(PurchaseStore.Google, $"voided:{Short(one.Token)}:{one.Word}", "VOIDED_LIST", one.At) { Key = one.Token })], cancel);
+                await notices.KeepAsync([.. voided.Select(one => new StoreNotice(PurchaseStore.Google, $"voided:{Short(one.Token)}:{one.Word}", StoreNotice.VoidedList, one.At)
+                {
+                    Key = one.Token,
+                    Detail = one.Asked ? StoreNotice.PlayerAsked : StoreNotice.NotAsked,
+                })], cancel);
                 await StepAsync(mark, null, null, cancel);
             }
             while (page != null);
