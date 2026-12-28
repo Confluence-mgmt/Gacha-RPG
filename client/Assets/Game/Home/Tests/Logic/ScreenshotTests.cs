@@ -11,6 +11,15 @@ namespace Game.Home.Tests
     /// <summary>Where Home stands on the glass, against the table in docs/REFERENCE_TOUR.md. The same in Unity: HomeSceneTests.cs.</summary>
     public sealed class ScreenshotTests
     {
+        private LoginNotes? _notes;
+
+        /// <summary>In Unity these are the notes of this machine: a test must neither read nor write them.</summary>
+        [SetUp]
+        public void WithoutNotes() => (_notes, LoginPopUp.Notes) = (LoginPopUp.Notes, null);
+
+        [TearDown]
+        public void NotesAgain() => LoginPopUp.Notes = _notes;
+
         /// <summary>Left, right, top, bottom on a glass 1871 high without a rim. "Home".</summary>
         internal static readonly (string Id, float Left, float Right, float Top, float Bottom, bool AtFoot)[] Table =
         {

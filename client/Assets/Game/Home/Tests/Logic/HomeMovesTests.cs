@@ -14,6 +14,15 @@ namespace Game.Home.Tests
     /// <summary>T-216: what moves on Home by itself, and what comes up there.</summary>
     public sealed class HomeMovesTests
     {
+        private LoginNotes? _notes;
+
+        /// <summary>In Unity these are the notes of this machine: a test must neither read nor write them.</summary>
+        [SetUp]
+        public void WithoutNotes() => (_notes, LoginPopUp.Notes) = (LoginPopUp.Notes, null);
+
+        [TearDown]
+        public void NotesAgain() => LoginPopUp.Notes = _notes;
+
         private const float Frame = 10;
 
         private static readonly MenuPlace Calendar = new MenuPlace(LoginPopUp.AllDays, () => new ItemsPage());
