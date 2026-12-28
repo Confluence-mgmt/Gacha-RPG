@@ -220,9 +220,11 @@ and the list of steps says whether it is only the pictures.
 - **After T-203** Unity no longer stands still while files are packed and written: that goes on beside the next size, and each test still waits for its own files and turns red
   with them (`Tests/Logic/Beside.cs` of the UiKit).
   Not taken: one opening of the gallery for all sizes saves two loads of a small scene, 3 s at most, and would come within 7 s of the three minutes that Unity gives a test.
-- **What a next screen costs:** the prices stand at `NoPictureIsLeftOut`, which adds them up before the merge and says how many more pages
-  there is room for. Each run prints the same four as measured, in its lines `pictures: measured`, also the first screen of a call, the way to a page and each size. **The page was measured dearer (9.5 and 9.8) than its price (9)**, before PR 253 made it
-  cheaper: the first run with both changes says what it is, and that number belongs into the test.
+- **With PR 253** (run 52335204487, green, 342 pictures): **634 s**. X server 9, five starts 77, gallery 98 (45, 27, 26), 13 fights 54 (4.2 each), 66 pages 395 (6.0 each). Within these: opening pages 128,
+  until they stand 194, drawing 108, standing still for packed files 38, writing 35. **Part of that is the machine:** its settings step, the same work each time, took 103 s and not 144 as in
+  run 52299310318. On such a slow machine a page would cost 8.4 s, a fight 5.8 and the gallery 137. The first page of a call still takes longer (9.3 s, the others 5.7).
+- **What a next screen costs:** the prices stand at `NoPictureIsLeftOut`: those of run 52335204487, as they would be on a slow machine. It adds them up before the merge and says how many more pages
+  there is room for. Each run prints its own, in its lines `pictures: measured`, also the first screen of a call, the way to a page and each size. What T-203 saves is in none of them yet.
 - **No picture gets lost:** `ci/screens.txt` names every screen. A test compares it with what the tests ask for, and `ci/pictures.py` with what the run drew.
 - **A look at the download:** `index.html` shows every screen in three sizes with its faults above it, `check.txt` has all faults as text. Beside each
   `picture.png` lies `bare.png`, the same without words, and `layout.json`, what should be where. For how it is meant: the preview of the same page

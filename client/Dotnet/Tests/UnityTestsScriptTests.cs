@@ -405,9 +405,8 @@ namespace Game.Client.Tests
 
         /// <summary>
         /// Counted before the run and not found out by it: all pictures that the project has today begin in time, and so would forty screens more in two
-        /// calls more. Below (10, 1) the pictures have to get cheaper or the time longer. What each costs is that of the slowest run so far,
-        /// 52250674340 of 28 December 2026 (client/README.md, "What a picture costs"). There each screen was still opened once for each size, so the 9 s of a page
-        /// are worked out: a third of its opening, and three times the drawing. The first run after it says how much it really is, in its line "pictures: a screen".
+        /// calls more. Below (10, 1) the pictures have to get cheaper or the time longer. What each costs is that of a slow machine: measured, with the run named beside
+        /// it (client/README.md, "What a picture costs"). Each run prints its own prices, in its lines "pictures: measured".
         /// </summary>
         [TestCase(0, 0)]
         [TestCase(40, 2)]
@@ -417,7 +416,7 @@ namespace Game.Client.Tests
             Assert.GreaterOrEqual(fights + pages, 78, "the test does not find them any more");
             var calls = Calls(Run("none", Good, 0, assets: true, screen: "").Calls);
             var pictures = Server + calls.Sum(Cost) + Start * moreCalls + Page * moreScreens;
-            if (moreScreens == 0) TestContext.Out.WriteLine($"{fights} fights, {pages} pages and {calls.Length} calls take {pictures} s of {1617 * 2 / 3}: room for {(1617 * 2 / 3 - pictures) / Page} pages more in these calls");
+            if (moreScreens == 0) TestContext.Out.WriteLine($"{fights} fights, {pages} pages and {calls.Length} calls take {pictures:0} s of {1617 * 2 / 3}: room for {(int)((1617 * 2 / 3 - pictures) / Page)} pages more in these calls");
             Assert.LessOrEqual(pictures, Number(Script, Latest));
             // T-181: it was 1617 with two screens less.
             if (moreScreens == 0) Assert.LessOrEqual(pictures, 1617 * 2 / 3);
@@ -429,9 +428,13 @@ namespace Game.Client.Tests
             Assert.LessOrEqual(136 + (1116 - 345) + pictures + 145, 55 * 60, "the whole job");
         }
 
-        private const int Server = 23, Start = 19, Page = 9, Fight = 13, Gallery = 180;
+        // Measured in run 52335204487 of 28 December 2026, the first with PR 253: 66 pages 395 s, 13 fights 54, the gallery 98. Its machine was quick. The
+        // settings before the tests are the same work in each run: 103 s there and 144 in run 52299310318, the slowest that is known. So each is made slower by that.
+        private const double Slower = 144 / 103.0, Page = 5.98 * Slower, Fight = 4.15 * Slower, Gallery = 97.9 * Slower;
+        // Measured on slow machines: the X server in run 52250674340, five starts of Unity in 52299310318, 100 s together.
+        private const int Server = 23, Start = 20;
 
-        private static int Cost(string[] call)
+        private static double Cost(string[] call)
         {
             var (fights, pages) = Screens(assembly => call.Contains(assembly));
             return Start + fights * Fight + pages * Page + (call.Contains("Game.UiKit.Tests") ? Gallery : 0);
