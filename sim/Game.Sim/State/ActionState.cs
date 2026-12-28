@@ -61,6 +61,18 @@ namespace Game.Sim
             _aheadBp[(int)slot] = aheadBp;
         }
 
+        /// <summary>Does any wait end in this very tick, but for that of the basic attack? In most ticks none does.</summary>
+        internal bool IsAnyReadyIn(int tick)
+        {
+            int[] readyAt = _readyAt;
+            for (int slot = (int)ActionSlot.Skill; slot < readyAt.Length; slot++)
+                if (readyAt[slot] == tick) return true;
+            return false;
+        }
+
+        /// <summary>It is busy with something that no other action takes the place of: whatever is asked now, the answer is ActionRefusal.Busy or another no.</summary>
+        internal bool StopsAll => Phase != ActionPhase.None && Slot != ActionSlot.Basic;
+
         /// <summary>The part of a tick, in basis points, that a faster cooldown is ahead of ReadyAt. A whole tick is taken off ReadyAt.</summary>
         public int AheadBp(ActionSlot slot) => _aheadBp[(int)slot];
 
@@ -72,20 +84,18 @@ namespace Game.Sim
 
         public void AddTo(ref StateHasher hash)
         {
-            hash.Add((int)Phase);
-            hash.Add((int)Slot);
-            hash.Add(Target);
-            hash.Add(Ally);
+            hash.AddEach((int)Phase, (int)Slot, Target, Ally);
             hash.Add(StartTick, WasCritical ? 1 : 0);
             hash.Add(Serial);
             hash.Add(NextHit, ArtsChainBp);
             hash.Add(EffectsDone ? 1 : 0, InStance ? 1 : 0);
-            foreach (int tick in _readyAt) hash.Add(tick);
+            hash.AddEach(_readyAt);
             // Only where it says something, so that every fight from before it was there keeps its hash.
-            for (int slot = 0; slot < _firstUse.Length; slot++)
-                if (_firstUse[slot] != 0) hash.Add(slot, _firstUse[slot]);
-            for (int slot = 0; slot < Slots; slot++)
-                if (_aheadBp[slot] != 0) hash.Add(_firstUse.Length + slot, _aheadBp[slot]);
+            int[] firstUse = _firstUse, aheadBp = _aheadBp;
+            for (int slot = 0; slot < firstUse.Length; slot++)
+                if (firstUse[slot] != 0) hash.Add(slot, firstUse[slot]);
+            for (int slot = 0; slot < aheadBp.Length; slot++)
+                if (aheadBp[slot] != 0) hash.Add(firstUse.Length + slot, aheadBp[slot]);
             if (ItemsWereReadied) hash.Add(ItemsWereReadied);
             // Under 0, as nothing else here is.
             if (HealedByDamageBp != 0) hash.Add(~HealedByDamageBp);

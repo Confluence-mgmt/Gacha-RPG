@@ -33,8 +33,8 @@ namespace Game.Sim
             {
                 LandedHit hit = ctx.LandedHits[i];
                 UnitState source = ctx.State.Units[hit.Source];
-                // Orbs are for the players. An enemy's hit drops none, so a player gains nothing from being hit either.
-                if (source.Side != Side.Players) continue;
+                // Orbs are for teams of players, for the side that strikes. The hit of an enemy of a stage drops none, so nobody gains anything from being hit.
+                if (!source.IsOfTeam) continue;
                 if (hit.TargetWasBroken && !rules.BrokenTargetsDrop) continue;
                 CountPower(ctx, rules, source.Gauge, hit);
             }
@@ -63,7 +63,7 @@ namespace Game.Sim
 
         private static void DropOrb(BattleContext ctx, GaugeRules rules, in LandedHit hit)
         {
-            UnitState? ally = RandomPlayerUnit(ctx);
+            UnitState? ally = RandomUnitOf(ctx, ctx.State.Units[hit.Source].Side);
             if (ally == null) return;
             long amount = WithBonus(ally, rules.OrbMilli);
             Change(ally, amount);
@@ -74,14 +74,15 @@ namespace Game.Sim
             });
         }
 
-        private static UnitState? RandomPlayerUnit(BattleContext ctx)
+        private static UnitState? RandomUnitOf(BattleContext ctx, Side side)
         {
+            var (from, end) = ctx.State.PlacesOf(side);
             int count = 0;
-            for (int i = 0; i < ctx.State.PlayerCount; i++)
+            for (int i = from; i < end; i++)
                 if (ctx.State.Units[i].Targetable) count++;
             if (count == 0) return null;
             int left = ctx.Rng.Ether.NextBelow(count);
-            for (int i = 0; ; i++)
+            for (int i = from; ; i++)
                 if (ctx.State.Units[i].Targetable && left-- == 0) return ctx.State.Units[i];
         }
 
@@ -148,6 +149,8 @@ namespace Game.Sim
                 // Who is at 0 health falls in the next step, and OnDeath ends what has to end.
                 if (!unit.Targetable) continue;
                 RefList<Generator> list = unit.Gauge.Generators;
+                if (list.Count == 0) continue; // whoever took the last one out has shown the 0
+
                 for (int i = 0; i < list.Count; i++)
                 {
                     ref Generator generator = ref list[i];

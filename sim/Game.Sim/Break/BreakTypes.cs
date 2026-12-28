@@ -64,10 +64,7 @@ namespace Game.Sim
 
         public void AddTo(ref StateHasher hash)
         {
-            hash.Add(Bar);
-            hash.Add(BarMax);
-            hash.Add(IsBroken);
-            hash.Add(BrokenUntil);
+            hash.AddEach(Bar, BarMax, IsBroken ? 1 : 0, BrokenUntil);
             hash.Add(Orbs);
             hash.Add(NextOrbTick);
             hash.Add(GaugeStopped);
