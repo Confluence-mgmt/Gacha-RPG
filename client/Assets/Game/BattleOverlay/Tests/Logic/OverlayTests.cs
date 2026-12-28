@@ -351,8 +351,14 @@ namespace Game.BattleOverlay.Tests
             units[2].Status.Running[1].Amount = 1500;
             Assert.AreEqual("cover up", SignsOf(desk, desk.Overlay.Cards[2].Group));
 
+            // One that waits for a larger one does nothing yet.
+            units[3].Status.Running[1].Waits = true;
+            Assert.AreEqual("item_speed up", SignsOf(desk, desk.Overlay.Cards[3].Group));
+
             // Whoever has fallen covers nobody.
+            Assert.Greater(Signs.CoversUntil(units[0], units), 0);
             units[0].Health = 0;
+            Assert.AreEqual(0, Signs.CoversUntil(units[0], units));
             Assert.AreEqual("up", SignsOf(desk, desk.Overlay.Cards[2].Group));
         }
 
@@ -687,6 +693,8 @@ namespace Game.BattleOverlay.Tests
                     for (var k = 0; k < i; k++) Assert.IsNull(signs[i].Within(signs[k].Grown(-.5f)), i + " on " + k);
                 }
                 Assert.IsTrue(signs.Take(5).All(s => s.Width >= 40 && s.Height == s.Width), "no smaller than they were made");
+                for (var i = 1; i <= 5; i++)
+                    for (var k = 0; k < 5; k++) Assert.IsNull(g["/Rest " + i].Box.Within(signs[k].Grown(-.5f)), "what is left of " + i + " on sign " + (k + 1));
                 for (var i = 1; i <= 5; i++)
                     foreach (var part in new[] { g["/Number " + i].Box, g["/Rest " + i].Box })
                     {
