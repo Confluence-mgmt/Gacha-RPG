@@ -84,7 +84,7 @@ class CheckParts(unittest.TestCase):
         self.assertEqual(every, sorted(steps("all")))
         self.assertEqual(set(every), {step for part in self.parts for step in steps(part)})
 
-    cut = {"40-server": ["server-1", "server-2", "server-3", "server-4"], "50-client": ["client-1", "client-2"]}
+    cut = {"40-server": ["server-1", "server-2", "server-3", "server-4"], "50-client": ["client-1", "client-2", "client-3"]}
 
     def filters(self, step, part):
         """The filter that a part really hands to "dotnet test": the lines above the call, run by bash."""
@@ -142,7 +142,8 @@ class CheckParts(unittest.TestCase):
             self.assertLessEqual(slowest * 1.5, limit, f"{part}: a slow machine would be cut off")
 
     folders = {"server-1": ["server/Game.Server.Tests"], "server-2": ["server/Game.Server.Tests"], "server-3": ["server/Game.Server.Tests"],
-               "server-4": ["server/Game.Server.Tests"], "client-1": ["client/Dotnet/ServerTests", "client/Dotnet/Tests"], "client-2": ["client/Dotnet/Tests"]}
+               "server-4": ["server/Game.Server.Tests"], "client-1": ["client/Dotnet/ServerTests", "client/Dotnet/Tests"], "client-2": ["client/Dotnet/Tests"],
+               "client-3": ["client/Dotnet/Tests"]}
 
     def test_a_red_run_makes_the_part_red(self):
         for part in self.parts:
