@@ -29,7 +29,7 @@ namespace Game.Impact.Tests
 
         /// <param name="ids">Who fights. u01 has the shipped sheets.</param>
         /// <param name="isTogether">Each belongs to another player. This phone is the first one's.</param>
-        public SheetStage(string ids = "u01", int phone = 0, bool isTogether = false, CutInMode mode = CutInMode.Off, bool hasBoss = true, bool hasSheets = true, bool isAwake = false, Game.Config.ImpactRules? rules = null)
+        public SheetStage(string ids = "u01", int phone = 0, bool isTogether = false, CutInMode mode = CutInMode.Off, bool hasBoss = true, bool hasSheets = true, bool isAwake = false, Game.Config.ImpactRules? rules = null, MotionSheets? sheets = null)
         {
             var whole = Fights.Start(2);
             var party = ids.Split(' ');
@@ -51,8 +51,9 @@ namespace Game.Impact.Tests
             var setup = whole.Setup with { Players = players, Waves = new[] { new WaveSetup { Enemies = enemies } } };
             Fight = new Fight(whole.Rules, setup, 1, party.Concat(enemies.Select((_, i) => whole.Figures[before + i].Id)).ToArray(), Fights.Config.Combat.Auto.SoloSpeeds);
             Layout = LayoutOf(phone);
-            Motion = new MotionShow(Fight, Fights.Config, id => hasSheets ? SheetsOf(id) : null, text => throw new InvalidOperationException(text));
-            Bodies = new BodyShow(Fight, Motion, id => hasSheets ? SheetsOf(id) : null);
+            MotionSheets? Of(string id) => !hasSheets || id != "u01" ? null : sheets ?? Hers.Value;
+            Motion = new MotionShow(Fight, Fights.Config, Of, text => throw new InvalidOperationException(text));
+            Bodies = new BodyShow(Fight, Motion, Of);
             Bodies.Fit(Layout, 1);
             Effects = Attacks.Of(Fight);
             Show = new ImpactShow(Fight, rules ?? Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = mode }, effects: Effects);
@@ -71,6 +72,14 @@ namespace Game.Impact.Tests
 
         /// <summary>The dark behind the figures, as it is laid on the glass.</summary>
         public Piece Dark => Show.Field[0];
+
+        /// <summary>Her sheets with another camera in one ability.</summary>
+        public static MotionSheets WithCamera(string action, params (double At, double Zoom, double X, double Y)[] lines)
+        {
+            var all = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(Path.Combine(Fights.Project, "client/Assets/Art/Units/u01/Resources/Motion/u01/motion.json")));
+            all["actions"]![action]!["camera"] = new Newtonsoft.Json.Linq.JArray(lines.Select(l => new Newtonsoft.Json.Linq.JObject { ["at"] = l.At, ["zoom"] = l.Zoom, ["from"] = "enemy", ["x"] = l.X, ["y"] = l.Y, ["go"] = .1, ["for"] = 1.5, ["back"] = .1 }));
+            return MotionSheets.Read(all.ToString(), "u01");
+        }
 
         public static MotionSheets? SheetsOf(string id) => id == "u01" ? Hers.Value : null;
 

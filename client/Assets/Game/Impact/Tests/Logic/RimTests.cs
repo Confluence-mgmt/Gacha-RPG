@@ -91,6 +91,73 @@ namespace Game.Impact.Tests
             }
         }
 
+        /// <summary>While the field is dark every enemy has a weak rim, or he would vanish in it. It goes as the dark goes, and not in one picture when the ability is over.</summary>
+        [Test]
+        public void InTheDarkEveryEnemyHasARim([Values(1, 2, 3)] int ability)
+        {
+            var stage = new SheetStage("u01");
+            var enemy = stage.Enemy.Unit.Index;
+            stage.Rest(.5f);
+            stage.Tap(0, SheetStage.Abilities[ability].Tap);
+            var (seen, before) = (0, 0f);
+            for (var i = 0; i < 60 * 9; i++)
+            {
+                stage.Next();
+                var look = stage.Show.LookOf(enemy);
+                if (stage.Dark.Alpha > .5f)
+                {
+                    seen++;
+                    Assert.Greater(look.Rim, .2f, "picture " + i);
+                }
+                Assert.Less(before - look.Rim, .15f, $"picture {i}: it goes bit by bit");
+                before = look.Rim;
+            }
+            Assert.Greater(seen, 60);
+            Assert.AreEqual(0, before);
+        }
+
+        /// <summary>A light blow after the heaviest one does not end his dark sooner, and a hero of ours never gets dark, whoever strikes him.</summary>
+        [Test]
+        public void TheHeaviestBlowCounts()
+        {
+            var stage = new SheetStage("u01");
+            var enemy = stage.Enemy.Unit.Index;
+            var show = new StruckShow(stage.Fight, stage.Motion);
+            show.Strike(0, true);
+            show.Strike(enemy, true);
+            show.Strike(enemy, false);
+            for (var t = 0f; t < .25f; t += SheetStage.Picture)
+            {
+                stage.Next();
+                show.Draw(SheetStage.Picture, 0, false);
+                Assert.Greater(show.Of(enemy).Dark, .7f, $"{t:0.00}");
+                Assert.IsTrue(show.Of(0).IsNothing);
+            }
+            Assert.IsFalse(stage.Fight.Figures[0].IsDark);
+        }
+
+        /// <summary>Whoever is gone leaves no shape and no rim behind.</summary>
+        [Test]
+        public void TheDeadHaveNone()
+        {
+            var stage = new SheetStage("u01", hasBoss: false);
+            stage.Rest(.5f);
+            stage.Tap(0, InputAction.SuperArts);
+            stage.Until(() => stage.Fight.Figures.Any(f => f.IsDark));
+            var one = stage.Fight.Figures.First(f => f.IsDark);
+            var (index, last) = (one.Unit.Index, 0f);
+            one.Unit.Health = 1;
+            stage.Until(() =>
+            {
+                last = stage.Show.LookOf(index).Rim;
+                return !one.Unit.Alive && one.OpacityAt(stage.Fight.Clock.Time - one.Late) <= 0;
+            });
+            stage.Next();
+            Assert.IsTrue(stage.Show.LookOf(index).IsNothing);
+            Assert.IsFalse(one.IsDark);
+            Assert.Less(last, .2f, "it went with him");
+        }
+
         /// <summary>Of the fire behind him the part near him is darker, as long as it burns there.</summary>
         [Test]
         public void WhatBurnsBehindHimIsDarker()

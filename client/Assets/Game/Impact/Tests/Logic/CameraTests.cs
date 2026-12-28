@@ -237,6 +237,141 @@ namespace Game.Impact.Tests
             Assert.AreEqual(0, stage.Dark.Alpha);
         }
 
+        /// <summary>And a pause holds the way back too.</summary>
+        [Test]
+        public void ThePauseHoldsTheWayBack()
+        {
+            var stage = new SheetStage("u01 u02");
+            stage.Rest(.5f);
+            stage.Tap(0, InputAction.Arts);
+            stage.Until(() => stage.Motion.Of(0)?.Seconds > .7);
+            stage.Fight.Figures[0].Unit.Health = 0;
+            stage.Until(() => stage.Motion.Of(0)?.Action != MotionAction.Arts);
+            stage.Rest(.05f);
+            var view = stage.Fight.Gate.View;
+            Assert.That(view.More, Is.InRange(.02f, .17f), "on its way");
+            stage.Fight.Clock.Set(Hold.Player, true);
+            for (var i = 0; i < 30; i++)
+            {
+                stage.Next();
+                Assert.IsTrue(view.Is(stage.Fight.Gate.View));
+            }
+            stage.Fight.Clock.Set(Hold.Player, false);
+            stage.Rest(.3f);
+            Assert.AreEqual(1, stage.Show.Zoom);
+        }
+
+        /// <summary>A sheet that wants to be far too near, and around places far beside the glass: 1.35 is the most, and no edge comes into sight.</summary>
+        [Test]
+        public void NoSheetLeadsOutOfTheField([Values(-3, 3)] int x, [Values(-3, 3)] int y)
+        {
+            var stage = new SheetStage("u01", sheets: SheetStage.WithCamera("arts", (0, 1.9, x, y), (1.6, 1.9, x, y)));
+            stage.Rest(.5f);
+            var most = 0f;
+            stage.Perform(0, InputAction.Arts, MotionAction.Arts, _ =>
+            {
+                var view = stage.Fight.Gate.View;
+                most = Math.Max(most, view.More);
+                var ((left, top), (right, bottom)) = (view.InField(0, 0), view.InField(stage.Layout.Width, stage.Layout.FieldHeight));
+                Assert.That(Math.Min(left, top), Is.GreaterThanOrEqualTo(-Clear));
+                Assert.That(right, Is.LessThanOrEqualTo(stage.Layout.Width + Clear));
+                Assert.That(bottom, Is.LessThanOrEqualTo(stage.Layout.FieldHeight + Clear));
+            });
+            Assert.AreEqual(.35f, most, .001f);
+        }
+
+        /// <summary>The heaviest blow throws the camera at the enemy, in two pictures, and it falls back by itself. The light blows before it do not.</summary>
+        [Test]
+        public void TheHeaviestBlowThrowsTheCamera()
+        {
+            var stage = new SheetStage("u01", sheets: SheetStage.WithCamera("arts"));
+            var (blows, light, heavy, since) = (0, 0f, 0f, 0);
+            stage.Fight.Ticked += () => blows += Enumerable.Range(0, stage.Fight.Events.Count).Count(i => stage.Fight.Events[i].Type == BattleEventType.Hit && stage.Fight.Events[i].Source == 0);
+            stage.Rest(.5f);
+            stage.Perform(0, InputAction.Arts, MotionAction.Arts, _ =>
+            {
+                if (blows < 7) light = Math.Max(light, stage.Show.Zoom - 1);
+                else if (since++ < 6)
+                {
+                    heavy = Math.Max(heavy, stage.Show.Zoom - 1);
+                    if (since == 5) Assert.AreEqual(stage.Fight.Place(stage.Layout, stage.Enemy).X, stage.Show.FocusX, 5);
+                }
+                else if (since == 60) Assert.Less(stage.Show.Zoom - 1, .01f);
+            });
+            Assert.AreEqual(7, blows);
+            Assert.LessOrEqual(light, Critical);
+            Assert.That(heavy, Is.InRange(.1f, .13f + Critical));
+        }
+
+        /// <summary>With fewer flashes two darks of a sheet are one and the same half dark, so the second one takes no room from anybody.</summary>
+        [Test]
+        public void ACalmDarkIsPlannedOnce()
+        {
+            var stage = new SheetStage("u01");
+            stage.Show.ReducedFlashes = true;
+            stage.Rest(1.5f);
+            stage.Tap(0, InputAction.TrueArts);
+            stage.Until(() => stage.Motion.Of(0) is { Action: MotionAction.TrueArts } play && play.Seconds > .8);
+            Assert.AreEqual(.5f, stage.Dark.Alpha, .001f);
+            Assert.IsTrue(stage.Fight.Flashes.HasRoom(3), "of the four changes within a second it took one");
+        }
+
+        /// <summary>Four large changes within a second were there already: the guard has no room, and the dark waits for it.</summary>
+        [Test]
+        public void TheDarkAsksTheGuard()
+        {
+            var stage = new SheetStage("u01");
+            stage.Rest(.5f);
+            stage.Tap(0, InputAction.Arts);
+            stage.Until(() => stage.Fight.Figures[0].Unit.Action.Phase != ActionPhase.None);
+            for (var i = 0; i < 4; i++) stage.Fight.Flashes.Change(.1f);
+            stage.Until(() => stage.Motion.Of(0)?.Action == MotionAction.Arts);
+            for (var i = 0; i < 30; i++)
+            {
+                Assert.AreEqual(0, stage.Dark.Alpha, "picture " + i);
+                stage.Next();
+            }
+            stage.Rest(.8f);
+            Assert.Greater(stage.Dark.Alpha, .9f);
+        }
+
+        /// <summary>Two times passed and nobody drew: all is cleared away, and the camera too.</summary>
+        [Test]
+        public void AJumpLeavesNoView([Values(true, false)] bool isEnd)
+        {
+            var stage = new SheetStage("u01");
+            stage.Rest(.5f);
+            stage.Tap(0, InputAction.Arts);
+            stage.Until(() => stage.Motion.Of(0)?.Seconds > .7);
+            Assert.Greater(stage.Fight.Gate.View.More, .1f);
+            if (isEnd) stage.Show.Stop();
+            else
+            {
+                stage.Fight.Pass(SheetStage.Picture);
+                stage.Next();
+            }
+            Assert.AreEqual(0, stage.Fight.Gate.View.More);
+            Assert.AreEqual(0, stage.Dark.Alpha);
+        }
+
+        /// <summary>The name of an item stands over the head of whoever uses it, also when the camera is near.</summary>
+        [Test]
+        public void PlatesGoAlong()
+        {
+            var desk = new Desk(Fights.Start(1));
+            desk.Rest(1);
+            var hero = desk.Fight.Figures[1];
+            desk.Fight.Press(new BattleInput(0, 0, 1, InputAction.Equip1));
+            var plate = desk.Group("Used 2.1");
+            desk.Until(() => plate.On);
+            desk.Fight.Gate.View = FieldView.Around(0, 0, .3f);
+            desk.Overlay.Draw(0);
+            var place = desk.Fight.PlaceSeen(desk.Field, hero);
+            var middle = Math.Min(desk.Field.Width - 8 - (plate.Box.Width / 2), place.X * 1.3f);
+            Assert.AreEqual(middle, plate.X + (plate.Box.Width / 2), .1f);
+            Assert.AreEqual((place.HeadY * 1.3f) - 62, plate.Y, .1f);
+        }
+
         /// <summary>The phone is unfolded in the middle of it.</summary>
         [Test]
         public void AnotherGlass()
@@ -308,8 +443,9 @@ namespace Game.Impact.Tests
         /// A light in the field has to stay as it was, for one change more would be too many. A step of the camera would make it larger all the same. So the camera stands still for each such picture,
         /// and then catches up without a jump.
         /// </summary>
+        /// <param name="isCut">The show stops while the camera waits: then it is gone, or the names of whoever stays would hang where nothing is.</param>
         [Test]
-        public void TheCameraWaitsForALightThatHasToStay()
+        public void TheCameraWaitsForALightThatHasToStay([Values(false, true)] bool isCut)
         {
             var shipped = Fights.Config.Impact!;
             var stage = new SheetStage("u01", rules: shipped with { Strikes = shipped.Strikes with { Break = shipped.Strikes.Break with { ScreenBp = 0, EdgeBp = 0, FlashSize = 1000, FlashMs = 250, SparksMin = 0, SparksMax = 0, ShakeSize = 0, ShakeMs = 1200, ZoomBp = 3000, FreezeMs = 0 } } });
@@ -332,6 +468,12 @@ namespace Game.Impact.Tests
             }
             int Kept() => stage.Show.Kept[(int)LightSheet.Target] + stage.Show.Kept[(int)LightSheet.Element] + stage.Show.Kept[(int)LightSheet.Flash] + stage.Show.Kept[(int)LightSheet.Struck];
             stage.Until(() => stage.Show.Zoom < 1.29f || Kept() > 0);
+            if (isCut)
+            {
+                stage.Show.Stop();
+                Assert.AreEqual(0, gate.View.More);
+                return;
+            }
             var (waited, moved, jump) = (0, 0, 0f);
             for (var i = 0; i < 90; i++)
             {
