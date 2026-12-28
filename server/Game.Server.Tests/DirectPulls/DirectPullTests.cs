@@ -272,6 +272,19 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
         Assert.Empty(await LedgerProofTests.ProofAsync(shop.Server));
     }
 
+    /// <summary>The clock of the store is behind ours, so the payment seems older than its start, and older than the banner. Nobody can have paid before he was shown it.</summary>
+    [Fact]
+    public async Task APaymentBeforeItsStartIsOneAtItsStart()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(_postgres);
+        shop.Server.Knobs().Terms[Banner] = new(shop.Now, null, null); // it opens at this moment
+        using var buyer = await shop.BuyerAsync();
+        var proof = await buyer.PayAsync("pull_1");
+        shop.Google.Now(proof, one => one with { PaidAt = shop.Now.AddMinutes(-3) });
+        Assert.Equal(0, (await buyer.DeliverAsync(proof)).Crystals);
+        Assert.Equal((1L, 1), (await CountAsync(buyer, "pulls"), (await WaitingAsync(buyer)).Length));
+    }
+
     /// <summary>The two offers change places while somebody pays. What was bought is 11 pulls for 50 crystals, and stays so.</summary>
     [Fact]
     public async Task TheOfferSellsSomethingElseByNow()

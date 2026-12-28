@@ -97,7 +97,7 @@ public sealed class MigrationTests(PostgresFixture postgres)
         await DoAsync(reader, "BEGIN; SELECT count(*) FROM purchase_payments");
         await using var source = Database.OpenForMigrations(database);
         var log = new LogCatcher();
-        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => Task.Run(() => Migrator.Run(source, log, tries: 3)));
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => Task.Run(() => Migrator.Run(source, log, tries: 3)).WaitAsync(TimeSpan.FromSeconds(30)));
         Assert.Contains("0049_loose_ends.sql failed. Nothing was changed", e.Message, StringComparison.Ordinal);
         Assert.Equal(PostgresErrorCodes.LockNotAvailable, Assert.IsType<PostgresException>(e.InnerException).SqlState);
         Assert.Equal(2, log.Lines.Count(line => line.Contains("gave way", StringComparison.Ordinal)));

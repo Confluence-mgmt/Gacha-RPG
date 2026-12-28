@@ -34,6 +34,9 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
     /// <summary>Runs when the answer of a look is on its way: what happens now is not in it any more.</summary>
     public Func<Task>? OnTheWay { get; set; }
 
+    /// <summary>What support is told instead of what this knows.</summary>
+    public Func<StorePurchase, StorePurchase>? Mistakes { get; set; }
+
     /// <summary>Of which it never answers when it is asked by the number.</summary>
     public Func<string, bool>? Fails { get; set; }
 
@@ -79,7 +82,8 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
     public async Task<StorePurchase?> CheckKnownAsync(StoreKey purchase, CancellationToken cancel)
     {
         await CallAsync("check", purchase.Key, cancel);
-        return sold.Values.SingleOrDefault(one => one.Key == purchase);
+        var known = sold.Values.SingleOrDefault(one => one.Key == purchase);
+        return known != null && Mistakes is { } wrong ? wrong(known) : known;
     }
 
     /// <summary>The number on the receipt, which nothing else knows: several purchases can have the same one at Apple.</summary>
