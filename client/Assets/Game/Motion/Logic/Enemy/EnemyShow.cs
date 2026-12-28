@@ -86,8 +86,6 @@ namespace Game.Motion
         {
             _fight.Ticked -= Tick;
             _fight.Passed -= Pass;
-            foreach (var seat in _seats)
-                if (seat != null) seat.Figure.Drawn = 0;
             _fight.Gate.Drop(LightSheet.Enemies);
         }
 
@@ -137,11 +135,7 @@ namespace Game.Motion
                 if (seat != null) Move(seat);
             Darken();
             foreach (var seat in _seats)
-                if (seat != null)
-                {
-                    seat.Shot = Draw(seat);
-                    seat.Figure.Drawn = seat.Shot.X; // numbers and light hang where he is seen
-                }
+                if (seat != null) seat.Shot = Draw(seat);
         }
 
         private void Move(Seat seat)

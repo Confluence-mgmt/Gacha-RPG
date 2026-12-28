@@ -28,6 +28,7 @@ No list names them. `<id>` is the row of `config/enemies.json`, or the row witho
 - **Without a sheet** (nine of ten heroes today) a blow that is at least 40% of its ability has him reel for .6 s and lean. A plain attack only throws him.
 - **Leaning** is the widest of all lines, never their sum. The throw of a blow comes on top, and so does `Figure.AsideX` of Impact.
 - **Hit-stop** holds him: everything runs on `Clock.Time - Figure.Late`.
+- **`Figure.Drawn` stays 0**: light that follows each jolt moves over the places of the last gate, and that refused it in 93 pictures of 40 s instead of 13. He is so wide that what hangs at his place is on him anyway.
 - **On the glass**: he stands up to 160 units lower than his row when his tallest drawing would lose its head at the top, and winds up further to the right when the edge would cut off his fist.
 
 ## Dark at a blow
@@ -40,7 +41,7 @@ His outline over the field of `BattleStage` (R91, without effects): at worst 75%
 
 ```csharp
 var enemies = frame.GetComponent<MotionScreen>().Enemies;    // after BattleScreen.WhenReady
-if (enemies?.Of(i) is { } shot) { }                          // null: no drawings. Ask anew in each picture. Across: Fight.PlaceSeen. His soles are Lower further down
+if (enemies?.Of(i) is { } shot) { }                          // null: no drawings. Ask anew in each picture. His soles: Fight.Place, X to the right and Lower further down
 ```
 
 `dotnet test client/Dotnet/Tests --filter FullyQualifiedName~EnemyTests`

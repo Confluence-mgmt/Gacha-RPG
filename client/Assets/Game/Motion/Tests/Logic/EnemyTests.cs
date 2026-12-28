@@ -325,7 +325,7 @@ namespace Game.Motion.Tests
                 (missed, struck) = (false, false);
                 fight.Pass(Picture);
                 var now = show.Of(Scene.Enemy)!.Value;
-                Assert.AreEqual(now.X, fight.Figures[Scene.Enemy].Drawn, "numbers hang where he is");
+                Assert.AreEqual(0, fight.Figures[Scene.Enemy].Drawn, "light does not jolt with him: README");
                 var leap = Math.Abs(now.Rot - before);
                 if (missed && !struck) misses++;
                 if (missed && !struck) Assert.Less(leap, 1, "a miss");
