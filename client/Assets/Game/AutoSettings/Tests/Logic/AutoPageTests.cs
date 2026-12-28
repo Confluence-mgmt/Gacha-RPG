@@ -59,10 +59,10 @@ namespace Game.AutoSettings.Tests
 
         /// <summary>What stands in the row of a place: the name, the choice that is on, and the sentence.</summary>
         private static string Row(PaperMenu menu, string row) => menu.Part(row + "/Name").Text + " | " +
-            string.Join("+", new[] { "On", "Boss", "Off" }.Where(c => menu.Part(row + "/" + c).State == State.Selected).Select(c => menu.Part(row + "/" + c).Text)) + " | " + menu.Part(row + "/Says").Text;
+            string.Join("+", new[] { "On", "Boss", "Off" }.Where(c => menu.Has(row + "/" + c) && menu.Part(row + "/" + c).State == State.Selected).Select(c => menu.Part(row + "/" + c).Text)) + " | " + menu.Part(row + "/Says").Text;
 
         /// <summary>A rule as a player reads it, from the left to the right.</summary>
-        private static string Sentence(PaperMenu menu, int rule) => string.Join(" ", new[] { "When", "If", "Value", "Level", "Use", "Do" }.Select(p => "Rule/" + rule + "/" + p).Where(menu.Has).Select(id => menu.Part(id).Text));
+        private static string Sentence(PaperMenu menu, int rule) => string.Join(" ", new[] { "When", "If", "Value", "Level", "Use", "Do" }.Select(p => "Rule/" + rule + "/" + p).Where(menu.Has).Select(id => menu.Part(menu.Has(id + "/Word") ? id + "/Word" : id).Text));
 
         private static string[] Choices(PaperMenu menu) => menu.Ids.Where(id => id.StartsWith("Choice/", StringComparison.Ordinal)).Select(id => menu.Part(id).Text!).ToArray();
 
@@ -75,16 +75,16 @@ namespace Game.AutoSettings.Tests
             menu.Pass(1000);
             Tap(menu, UnitPlaces.Auto);
             menu.Pass(1000);
-            Assert.AreEqual("Auto: Kaeda Voss", menu.Part("Plate").Text);
-            StringAssert.Contains("from the start", menu.Part("About").Text!);
+            Assert.AreEqual("Kaeda Voss", menu.Part("Speech").Text);
+            Assert.AreEqual("I know what to do. Change only what you like.", menu.Part("Speech").Text2);
             CollectionAssert.AreEqual(new[]
             {
-                "Skill | On | As soon as it is ready.", "Arts | Boss only | It waits for a boss.", "Breach Spear | On | As soon as it is ready.", "Powder Horn | On | As soon as it is ready.",
-                "Item 3: empty | On | Counts once an item is here.",
+                "Skill | On | As soon as it is ready.", "Arts | Boss only | Kept for a boss.", "Breach Spear | On | As soon as it is ready.", "Powder Horn | On | As soon as it is ready.",
+                "Item 3: empty |  | Give this hero an item, then Auto can use it.",
             }, Rows.Select(r => Row(menu, r)).ToArray());
             Assert.AreEqual((State.Normal, State.Selected, State.Normal), (menu.Part("Kind/0").State, menu.Part("Kind/1").State, menu.Part("Kind/2").State), "True Arts, as the config says");
             Assert.IsFalse(menu.Has("Rule/0/If"));
-            StringAssert.StartsWith("No rule yet, and none is needed.", menu.Part("Rules/Says").Text!);
+            StringAssert.StartsWith("None is needed.", menu.Part("Rules/Says").Text!);
             Assert.IsFalse(menu.Has("Reset"), "there is nothing to take back");
             Assert.IsEmpty(_saved, "looking changes nothing");
             // What the page says is what a fight does with a hero of whom the server has nothing.
@@ -109,13 +109,12 @@ namespace Game.AutoSettings.Tests
                 menu.Hold = false;
                 menu.Pass(300);
                 Assert.AreEqual("Skill | Off | Only when you tap it.", Row(menu, "Skill"));
-                Tap(menu, "Arts/On", "Kind/2", "Equip2/Boss", "Equip3/Off");
-                Assert.AreEqual("Item 3: empty | Off | Counts once an item is here.", Row(menu, "Equip3"));
-                StringAssert.Contains("your way", menu.Part("About").Text!);
-                CollectionAssert.AreEqual(new[] { (int)AutoMode.Off, (int)AutoMode.On, (int)AutoMode.On, (int)AutoMode.BossOnly, (int)AutoMode.Off }, _saved[101].Modes);
+                Tap(menu, "Arts/On", "Kind/2", "Equip2/Boss");
+                StringAssert.Contains("your way", menu.Part("Speech").Text2!);
+                CollectionAssert.AreEqual(new[] { (int)AutoMode.Off, (int)AutoMode.On, (int)AutoMode.On, (int)AutoMode.BossOnly, (int)AutoMode.On }, _saved[101].Modes);
                 Assert.AreEqual((int)AutoArts.SuperArts, _saved[101].Arts);
                 var calls = menu.Server.Calls.Count(c => c == "SaveAutoSettings");
-                Assert.AreEqual(5, calls);
+                Assert.AreEqual(4, calls);
                 Tap(menu, "Arts/On", "Kind/2");
                 Assert.AreEqual(calls, menu.Server.Calls.Count(c => c == "SaveAutoSettings"), "it is so already");
             }
@@ -125,7 +124,7 @@ namespace Game.AutoSettings.Tests
             Assert.AreEqual(1, _saved.Count, "nobody else was changed");
 
             // Changed one after the other until all is as in the beginning: then the server has nothing any more.
-            Tap(again, "Skill/On", "Arts/Boss", "Kind/1", "Equip2/On", "Equip3/On");
+            Tap(again, "Skill/On", "Arts/Boss", "Kind/1", "Equip2/On");
             Assert.IsEmpty(_saved);
             Assert.IsFalse(again.Has("Reset"));
         }
@@ -145,23 +144,24 @@ namespace Game.AutoSettings.Tests
             CollectionAssert.AreEqual(new[] { "Skill", "Arts", "True Arts", "Super Arts", "Breach Spear", "Powder Horn" }, Choices(menu), "only what the hero has now");
             Assert.IsEmpty(_saved, "half a rule is none");
             Tap(menu, "Choice/5");
-            Assert.AreEqual("When anyone in the team is under 50% health then use Powder Horn", Sentence(menu, 0));
-            Assert.AreEqual("Powder Horn | On | It waits for its rule below.", Row(menu, "Equip2"));
+            Assert.AreEqual("When anyone is under 50% health then use Powder Horn", Sentence(menu, 0));
+            Assert.AreEqual("Powder Horn | By your rule | It waits for its rule.", Row(menu, "Equip2"));
             Assert.AreEqual("1 of 5", menu.Part("Rules/Count").Text);
+            StringAssert.StartsWith("Your rules come first.", menu.Part("Speech").Text2!);
 
             // Each word for itself.
             Tap(menu, "Rule/0/Value");
             CollectionAssert.AreEqual(Enumerable.Range(1, 9).Select(i => i * 10 + "% health").ToArray(), Choices(menu));
             Tap(menu, "Choice/2", "Rule/0/Do", "Choice/0");
-            Assert.AreEqual("When anyone in the team is under 30% health then use Skill", Sentence(menu, 0));
+            Assert.AreEqual("When anyone is under 30% health then use Skill", Sentence(menu, 0));
             Tap(menu, "Rule/0/If", "Choice/2");
             Assert.AreEqual("When this hero is under 30% health then use Skill", Sentence(menu, 0), "the same kind of number stays");
 
             // Every condition there is, as the sim gets it and as the player reads it.
             foreach (var (choice, text, value) in new[]
             {
-                (0, "When an enemy is Broken then use Skill", 0L), (1, "When the boss has at least 5 orbs then use Skill", 5), (4, "When this hero has at least 100 gauge then use Skill", 100_000), (5, "When the fight is at wave 3 then use Skill", 3),
-                (6, "When there are at least 2 enemies then use Skill", 2), (7, "When this hero has at least 80% health then use Skill", 8000), (8, "When an enemy has Paralysis then use Skill", Game.Sim.AutoRule.StatusValue(Game.Sim.StatusKind.Paralysis, 1)),
+                (0, "When an enemy is Broken then use Skill", 0L), (1, "When the boss has 5+ orbs then use Skill", 5), (4, "When this hero has 100+ gauge then use Skill", 100_000), (5, "When the fight is at wave 3 then use Skill", 3),
+                (6, "When there are 2+ enemies then use Skill", 2), (7, "When this hero has 80%+ health then use Skill", 8000), (8, "When an enemy has Paralysis then use Skill", Game.Sim.AutoRule.StatusValue(Game.Sim.StatusKind.Paralysis, 1)),
             })
             {
                 Tap(menu, "Rule/0/If", "Choice/" + choice);
@@ -169,7 +169,7 @@ namespace Game.AutoSettings.Tests
                 Assert.AreEqual(((int)Conditions()[choice], value, (int)ActionSlot.Skill), (_saved[101].Rules[0].Condition, _saved[101].Rules[0].Value, _saved[101].Rules[0].Action));
             }
             Tap(menu, "Rule/0/If", "Choice/1", "Rule/0/Value", "Choice/0");
-            Assert.AreEqual("When the boss has at least 1 orb then use Skill", Sentence(menu, 0));
+            Assert.AreEqual("When the boss has 1+ orbs then use Skill", Sentence(menu, 0));
             Tap(menu, "Rule/0/If", "Choice/0");
             Assert.IsFalse(menu.Has("Rule/0/Value"), "there is nothing to choose");
 
@@ -183,6 +183,27 @@ namespace Game.AutoSettings.Tests
 
         private static string Said(BattleAuto auto) => string.Join(",", auto.Modes) + " " + auto.Arts + " " + string.Join(";", auto.Rules.Select(r => r.Condition + ":" + r.Value + ":" + r.Action));
 
+        /// <summary>With a rule, On and Boss only are the same in the fight. So one button stands for both, and it keeps what was set before.</summary>
+        [Test]
+        public void ARuleBeatsTheSwitch()
+        {
+            using var menu = Open();
+            Tap(menu, "Add", "Choice/0", "Choice/3");
+            Assert.AreEqual("Arts | By your rule | It waits for its rule.", Row(menu, "Arts"));
+            Assert.IsFalse(menu.Has("Arts/Boss") || menu.Has("Kind/0"));
+            var calls = menu.Server.Calls.Count();
+            Tap(menu, "Arts/On");
+            Assert.AreEqual((calls, (int)AutoMode.BossOnly), (menu.Server.Calls.Count(), _saved[101].Modes[1]), "nothing to change");
+            Tap(menu, "Arts/Off");
+            Assert.AreEqual("Arts | Off | Its rule rests too.", Row(menu, "Arts"));
+            Assert.AreEqual("It rests: this is Off above.", menu.Part("Rule/0/Rests").Text);
+            Tap(menu, "Arts/On", "Rule/0/Drop");
+            Assert.AreEqual("Arts | On | As soon as it is ready.", Row(menu, "Arts"));
+
+            Tap(menu, "Skill/Off", "Arts/Off", "Equip1/Off", "Equip2/Off");
+            Assert.AreEqual("Then I wait for your taps.", menu.Part("Speech").Text2);
+        }
+
         /// <summary>The top rule wins, so the order is the player's. Five is the end, and the page says so.</summary>
         [Test]
         public void TheOrderIsMine()
@@ -191,7 +212,7 @@ namespace Game.AutoSettings.Tests
             foreach (var (condition, action) in new[] { (0, 3), (3, 0), (4, 2), (2, 5), (5, 4) }) Tap(menu, "Add", "Choice/" + condition, "Choice/" + action);
             var rules = new[]
             {
-                "When an enemy is Broken then use Super Arts", "When anyone in the team is under 50% health then use Skill", "When this hero has at least 100 gauge then use True Arts",
+                "When an enemy is Broken then use Super Arts", "When anyone is under 50% health then use Skill", "When this hero has 100+ gauge then use True Arts",
                 "When this hero is under 50% health then use Powder Horn", "When the fight is at wave 3 then use Breach Spear",
             };
             CollectionAssert.AreEqual(rules, Enumerable.Range(0, 5).Select(i => Sentence(menu, i)).ToArray());
@@ -200,7 +221,7 @@ namespace Game.AutoSettings.Tests
             StringAssert.Contains("5 rules", ((MessagePopUp)menu.Desk.PopUp!).Says);
             Tap(menu, "Close");
 
-            Assert.IsFalse(menu.Has("Rule/0/Up"), "it is at the top");
+            Assert.AreEqual("off", menu.Part("Rule/0/Up").Tint, "it is at the top");
             Tap(menu, "Rule/4/Up", "Rule/3/Up", "Rule/1/Drop");
             CollectionAssert.AreEqual(new[] { rules[0], rules[4], rules[2], rules[3] }, Enumerable.Range(0, 4).Select(i => Sentence(menu, i)).ToArray());
             Assert.IsFalse(menu.Has("Rule/4/If"));
@@ -226,18 +247,20 @@ namespace Game.AutoSettings.Tests
             };
             using var menu = Open(105); // no star of awakening yet, and nothing worn
             Assert.AreEqual("It rests: this is Off above.", menu.Part("Rule/0/Rests").Text);
-            Assert.AreEqual("Skill | Off | Only when you tap it. Its rule rests too.", Row(menu, "Skill"));
+            Assert.AreEqual("Skill | Off | Its rule rests too.", Row(menu, "Skill"));
             Assert.AreEqual("It rests: this hero does not have these Arts yet.", menu.Part("Rule/1/Rests").Text);
             Assert.AreEqual("When this hero is under 37% health then use Super Arts", Sentence(menu, 1), "also a number that is not in our list");
             Assert.AreEqual("It rests: no item is there.", menu.Part("Rule/2/Rests").Text);
-            Assert.AreEqual("When an enemy has Bleed at level 2+ then use Arts", Sentence(menu, 3));
+            Assert.AreEqual("When an enemy has Bleed 2+ then use Arts", Sentence(menu, 3));
             Assert.IsFalse(menu.Has("Rule/3/Rests"));
-            Assert.AreEqual("Arts | On | It waits for its rule below.", Row(menu, "Arts"));
+            Assert.AreEqual("Arts | By your rule | It waits for its rule.", Row(menu, "Arts"));
             Assert.IsFalse(menu.Has("Kind/0"), "it has one kind of Arts, so there is no choice");
             Tap(menu, "Rule/1/Value");
             Assert.IsTrue(Enumerable.Range(0, 9).All(i => menu.Part("Choice/" + i).State != State.Selected));
             Tap(menu, "Close", "Rule/0/Do");
             CollectionAssert.AreEqual(new[] { "Skill", "Arts" }, Choices(menu));
+            Tap(menu, "Close", "Rule/3/Drop");
+            Assert.AreEqual("Arts | On | As soon as it is ready.", Row(menu, "Arts"), "a rule that rests holds nothing back");
         }
 
         /// <summary>Other heroes have less to choose from, and what is chosen for them follows the rule of the fight.</summary>
@@ -368,6 +391,8 @@ namespace Game.AutoSettings.Tests
                 var line = new[] { "When", "If", "Value" }.Select(p => "Rule/0/" + p).Where(menu.Has).Select(menu.Place).ToArray();
                 for (var i = 1; i < line.Length; i++) Assert.LessOrEqual(line[i - 1].Right, line[i].X, choice + ": side by side");
                 Assert.LessOrEqual(line.Last().Right, menu.Place("Rule/0/Drop").X, choice + ": clear of the buttons");
+                foreach (var word in new[] { "If", "Value", "Do" }.Select(p => "Rule/0/" + p + "/Word").Where(menu.Has))
+                    Assert.LessOrEqual(PlayerNames.Wide(menu.Part(word).Text!) * menu.Look.Role(menu.Part(word).Role!).Size, menu.Place(word).Width, menu.Part(word).Text);
                 Tap(menu, "Rule/0/Drop");
             }
         }

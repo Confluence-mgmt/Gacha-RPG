@@ -23,7 +23,10 @@ namespace Game.AutoSettings
         /// <summary>Where the buttons of a rule begin, at its right end.</summary>
         private const float RuleButtons = 912;
 
-        private static readonly (AutoMode Mode, string Id, string Word)[] Modes = { (AutoMode.On, "On", TextIds.On), (AutoMode.BossOnly, "Boss", TextIds.Boss), (AutoMode.Off, "Off", TextIds.Off) };
+        private static readonly (AutoMode Mode, string Id, string Word, float X, float Wide)[] Modes =
+        {
+            (AutoMode.On, "On", TextIds.On, 542, 130), (AutoMode.BossOnly, "Boss", TextIds.Boss, 688, 190), (AutoMode.Off, "Off", TextIds.Off, 894, 130),
+        };
 
         private AutoPlan? _plan;
         private AutoBook? _book;
@@ -64,40 +67,43 @@ namespace Game.AutoSettings
             _book = new AutoBook(Desk.Config, UnitCards.Row(Desk, unit.Unit), unit.Tier, _slots?.Slots.Select(s => s.Item?.Item.Item).ToArray() ?? Array.Empty<string?>());
             var plan = _plan;
             var isNew = plan?.IsBeginning(Desk.Config) != false;
-            var face = UnitCards.Small(Desk, unit);
-            (face.Id, face.At, face.Numbers) = ("Face", "top", new float[] { Side, 160, 168, 168 });
-            yield return face;
-            yield return Make.Part("Plate", "title-plate", "top", 214, 166, 760, 84, e => e.Text = words.Text(TextIds.Title, ("name", UnitCards.Name(Desk, unit))));
-            yield return Make.Text("About", "top", 226, 258, 820, 80, words.Text(isNew ? TextIds.Beginning : TextIds.Changed), "small", "left", true);
-            if (!isNew) yield return Make.Part("Reset", "second-button", "bottom", 700, 2114, 364, 124, e => e.Text = words.Text(TextIds.Reset));
+            // The hero answers to what is set, so one reads at once what it comes to.
+            // It stands behind the list, which begins at its chest: "tall" takes no room from it.
+            yield return Make.Part("Figure", "art", "tall", -190, 130, 860, 1500, e => (e.Art, e.Form) = (Things.Figure(unit.Unit), "cover"));
+            yield return Make.Part("Plate", "title-plate", "top", 470, 170, 600, 84, e => e.Text = words.Text(TextIds.Title));
+            yield return Make.Part("Speech", "speech-box", "top", 470, 280, 586, 218, e => (e.Text, e.Text2) = (UnitCards.Name(Desk, unit), plan == null ? null : words.Text(Answer(plan))));
+            if (!isNew) yield return Make.Part("Reset", "danger-button", "bottom", 780, 2114, 284, 124, e => e.Text = words.Text(TextIds.Reset));
 
-            var y = 372f;
+            var y = 530f;
             yield return Head("Uses", y, words.Text(TextIds.Uses));
             y += 66;
             foreach (AutoSlot slot in Enum.GetValues(typeof(AutoSlot)))
             {
-                var kinds = slot == AutoSlot.Arts && plan != null && _book.Arts.Count > 1 && !_book.HasRule(plan, slot); // what has a rule does not save for anything else
-                var high = kinds ? 288 : 146;
+                // What has a rule saves for nothing else, and what is Off for nothing at all.
+                var kinds = slot == AutoSlot.Arts && plan != null && _book.Arts.Count > 1 && !_book.HasRule(plan, slot) && plan.Modes[(int)slot] != AutoMode.Off;
+                var high = kinds ? 304 : plan != null && IsEmpty(slot) ? 112 : 160;
                 foreach (var e in Row(slot, plan, y, high)) yield return e;
                 if (kinds)
-                    foreach (var e in Kinds(plan!, y + 150)) yield return e;
-                y += high + 8;
+                    foreach (var e in Kinds(plan!, y + 160)) yield return e;
+                y += high + 10;
             }
 
-            y += 24;
+            y += 22;
             yield return Head("Rules", y, words.Text(TextIds.Rules));
             if (plan == null) yield break;
-            yield return Make.Text("Rules/Count", "list", 690, y + 4, 346, 52, words.Text(TextIds.RulesCount, ("now", plan.Rules.Count), ("most", _book.MostRules)), "label", "right");
             y += 66;
-            yield return Make.Text("Rules/Says", "list", Side + 20, y, Wide - 40, 80, words.Text(plan.Rules.Count == 0 ? TextIds.RulesNone : TextIds.RulesSay), "small", "left", true);
-            y += plan.Rules.Count == 0 ? 92 : 56; // two lines or one
+            var none = plan.Rules.Count == 0;
+            yield return Make.Part("Rules/Panel", "panel", "list", Side, y, Wide, none ? 118 : 78);
+            yield return Make.Text("Rules/Says", "list", Side + 26, y + 20, none ? Wide - 52 : 800, none ? 80 : 40, words.Text(none ? TextIds.RulesNone : TextIds.RulesSay), "small", "left", true);
+            if (!none) yield return Make.Text("Rules/Count", "list", 860, y + 14, 162, 50, words.Text(TextIds.RulesCount, ("now", plan.Rules.Count), ("most", _book.MostRules)), "label", "right");
+            y += none ? 130 : 90;
             for (var i = 0; i < plan.Rules.Count; i++)
             {
                 var rests = Rests(plan, plan.Rules[i]);
                 foreach (var e in Rule(i, plan.Rules[i], rests, y)) yield return e;
-                y += rests == null ? 302 : 346;
+                y += rests == null ? 300 : 344;
             }
-            yield return Make.Part("Add", "second-button", "list", Side, y, Wide, 124, e =>
+            yield return Make.Part("Add", "second-button", "list", 270, y, 540, 124, e =>
             {
                 e.Text = words.Text(TextIds.Add);
                 if (plan.Rules.Count < _book.MostRules) return;
@@ -116,7 +122,7 @@ namespace Game.AutoSettings
             else if (step[0] == "Kind") Change(p => p.Arts = (AutoArts)int.Parse(step[1], CultureInfo.InvariantCulture), plan.Arts != (AutoArts)int.Parse(step[1], CultureInfo.InvariantCulture));
             else if (step[0] == "Rule" && step.Length == 3 && int.Parse(step[1], CultureInfo.InvariantCulture) is var at && at < plan.Rules.Count) TappedRule(plan, book, at, step[2]);
             else if (step.Length == 2 && Enum.TryParse<AutoSlot>(step[0], out var slot) && Modes.FirstOrDefault(m => m.Id == step[1]) is { Id: { } } mode)
-                Change(p => p.Modes[(int)slot] = mode.Mode, plan.Modes[(int)slot] != mode.Mode);
+                Change(p => p.Modes[(int)slot] = mode.Mode, plan.Modes[(int)slot] != mode.Mode && !(mode.Mode == AutoMode.On && book.HasRule(plan, slot) && plan.Modes[(int)slot] != AutoMode.Off));
         }
 
         // ---- What the taps do
@@ -155,7 +161,7 @@ namespace Game.AutoSettings
                 ChooseCondition(book, null, condition => ChooseAction(book, null, action => Change(p => p.Rules.Add(new AutoRule { Condition = condition, Value = book.FirstValue(condition), Action = action }))));
         }
 
-        private void Reset() => Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.ResetTitle), Desk.Words.Text(TextIds.ResetAsk, ("name", UnitCards.Name(Desk, Unit!))),
+        private void Reset() => Desk.Open(new MessagePopUp(Desk.Words.Text(TextIds.Reset), Desk.Words.Text(TextIds.ResetAsk, ("name", UnitCards.Name(Desk, Unit!))),
             Desk.Words.Text(TextIds.ResetNo), Desk.Words.Text(TextIds.Reset), () => Send(null)));
 
         private void ChooseCondition(AutoBook book, AutoCondition? now, Action<AutoCondition> chosen)
@@ -196,54 +202,67 @@ namespace Game.AutoSettings
             yield return Make.Part(id, "panel", "list", Side, y, Wide, high, e => e.State = plan == null ? State.Loading : State.Normal);
             if (plan == null) yield break;
             var (icon, tint, name) = Looks(slot);
-            yield return Make.Part(id + "/Icon", "art", "list", Side + 22, y + 39, 68, 68, e => (e.Art, e.Tint) = ("icon_" + icon, tint));
-            yield return Make.Text(id + "/Name", "list", Side + 106, y + 20, 392, 46, name, "label");
-            yield return Make.Text(id + "/Says", "list", Side + 106, y + 64, 392, 76, Desk.Words.Text(SaysOf(slot, plan)), "smallQuiet", "left", true);
-            for (var i = 0; i < Modes.Length; i++)
+            var empty = IsEmpty(slot);
+            var middle = y + (empty ? 56 : 80);
+            yield return Make.Part(id + "/Icon", "art", "list", Side + 22, middle - 34, 68, 68, e => (e.Art, e.Tint) = ("icon_" + icon, tint));
+            yield return Make.Text(id + "/Name", "list", Side + 106, middle - 41, empty ? 860 : 390, 46, name, empty ? "quiet" : "label");
+            yield return Make.Text(id + "/Says", "list", Side + 106, middle + 3, empty ? 860 : 390, 42, Desk.Words.Text(SaysOf(slot, plan)), "smallQuiet");
+            // Nothing is there that could be used, so there is nothing to choose. What was set before stays for the next item.
+            if (empty) yield break;
+            // A rule makes On and Boss only the same, so there one button stands for both.
+            if (_book!.HasRule(plan, slot))
             {
-                var (mode, word, text) = Modes[i];
-                yield return Make.Part(id + "/" + word, "tab", "list", 540 + 166 * i, y + 11, 160, 124, e => (e.Text, e.Role, e.State) = (Desk.Words.Text(text), "label", plan.Modes[(int)slot] == mode ? State.Selected : State.Normal));
+                yield return Choice(id + "/On", 542, 336, y, TextIds.ByRule, plan.Modes[(int)slot] != AutoMode.Off);
+                yield return Choice(id + "/Off", 894, 130, y, TextIds.Off, plan.Modes[(int)slot] == AutoMode.Off);
+                yield break;
             }
+            foreach (var (mode, word, text, x, wide) in Modes) yield return Choice(id + "/" + word, x, wide, y, text, plan.Modes[(int)slot] == mode);
         }
+
+        private Element Choice(string id, float x, float wide, float y, string text, bool on) =>
+            Make.Part(id, "tab", "list", x, y + 18, wide, 124, e => (e.Text, e.Role, e.State) = (Desk.Words.Text(text), "label", on ? State.Selected : State.Normal));
 
         private IEnumerable<Element> Kinds(AutoPlan plan, float y)
         {
-            yield return Make.Text("Kinds", "list", Side + 106, y + 34, 240, 56, Desk.Words.Text(TextIds.SavesFor), "smallQuiet");
+            yield return Make.Text("Kinds", "list", Side + 106, y + 36, 200, 52, Desk.Words.Text(TextIds.SavesFor), "label");
             var now = _book!.ArtsNow(plan.Arts);
             for (var i = 0; i < _book.Arts.Count; i++)
             {
                 var kind = _book.Arts[i];
-                yield return Make.Part("Kind/" + (int)kind, "tab", "list", 372 + 222 * i, y, 216, 124, e => (e.Text, e.State) = (ActionWords(ActionSlot.Arts + (int)kind), kind == now ? State.Selected : State.Normal));
+                yield return Make.Part("Kind/" + (int)kind, "tab", "list", 346 + 230 * i, y, 218, 124, e => (e.Text, e.Role, e.State) = (ActionWords(ActionSlot.Arts + (int)kind), "label", kind == now ? State.Selected : State.Normal));
             }
         }
 
+        /// <summary>Two lines with the same edges. Every word that is a choice has the arrow of a list that opens.</summary>
         private IEnumerable<Element> Rule(int at, AutoRule rule, string? rests, float y)
         {
+            const float from = Side + 196, wide = 672, first = 384;
             var id = "Rule/" + at;
             var words = Desk.Words;
             yield return Make.Part(id, "panel", "list", Side, y, Wide, rests == null ? 290 : 334);
-            yield return Make.Text(id + "/When", "list", Side + 26, y + 51, 102, 52, words.Text(TextIds.When), "label");
-            float x = Side + 130;
-            foreach (var (part, text) in Chips(rule))
-            {
-                var wide = Math.Max(124, (int)(PlayerNames.Wide(text) * Desk.Look.Role("label").Size) + 44);
-                yield return Make.Part(id + "/" + part, "second-button", "list", x, y + 15, wide, 124, e => (e.Text, e.Role) = (text, "label"));
-                x += wide + 6;
-            }
-            yield return Make.Text(id + "/Use", "list", Side + 26, y + 187, 180, 52, words.Text(TextIds.Use), "label");
-            yield return Make.Part(id + "/Do", "second-button", "list", Side + 202, y + 151, 560, 124, e => (e.Text, e.Role) = (ActionWords(rule.Action), "label"));
+            yield return Make.Text(id + "/When", "list", Side + 26, y + 51, 166, 52, words.Text(TextIds.When), "label");
+            var single = rule.Condition == AutoCondition.EnemyBroken; // it has no number, so there is no choice for one
+            foreach (var e in Opens(id + "/If", from, y + 15, single ? wide : first, words.Text(TextIds.If + KitWords.Key(rule.Condition)))) yield return e;
+            if (!single)
+                foreach (var e in Opens(id + "/Value", from + first + 12, y + 15, wide - first - 12, ValueWords(rule.Condition, rule.Value))) yield return e;
+            yield return Make.Text(id + "/Use", "list", Side + 26, y + 187, 166, 52, words.Text(TextIds.Use), "label");
+            foreach (var e in Opens(id + "/Do", from, y + 151, wide, ActionWords(rule.Action))) yield return e;
             yield return Make.Part(id + "/Drop", "icon-button", "list", RuleButtons, y + 15, 124, 124, e => e.Icon = "close");
-            if (at > 0) yield return Make.Part(id + "/Up", "icon-button", "list", RuleButtons, y + 151, 124, 124, e => e.Icon = "up");
+            // At the top there is no way up, but the button keeps its place.
+            yield return Make.Part(id + "/Up", "second-button", "list", RuleButtons, y + 151, 124, 124, e => e.Tint = at == 0 ? "off" : null);
+            yield return Arrow(id + "/Up/Sign", RuleButtons + 35, y + 181, 54, 63, -90, at == 0 ? "off" : "sign");
             if (rests != null) yield return Make.Text(id + "/Rests", "list", Side + 26, y + 280, Wide - 52, 42, words.Text(rests), "smallQuiet");
         }
 
-        /// <summary>The words of the condition that can be tapped. One with a single number has no choice for it.</summary>
-        private IEnumerable<(string Part, string Text)> Chips(AutoRule rule)
+        private IEnumerable<Element> Opens(string id, float x, float y, float wide, string text)
         {
-            yield return ("If", Desk.Words.Text(TextIds.If + KitWords.Key(rule.Condition)));
-            if (rule.Condition == AutoCondition.EnemyBroken) yield break;
-            yield return ("Value", ValueWords(rule.Condition, rule.Value));
+            yield return Make.Part(id, "second-button", "list", x, y, wide, 124);
+            yield return Make.Text(id + "/Word", "list", x + 26, y + 36, wide - 92, 52, text, PlayerNames.Role(Desk.Look, text, wide - 92, "label", "small"));
+            yield return Arrow(id + "/Sign", x + wide - 58, y + 44, 32, 37, 90, "ready");
         }
+
+        private static Element Arrow(string id, float x, float y, float wide, float high, float turn, string tint) =>
+            Make.Part(id, "art", "list", x, y, wide, high, e => (e.Art, e.Tint, e.Turn) = ("icon_next", tint, turn));
 
         private string ValueWords(AutoCondition condition, long value)
         {
@@ -253,14 +272,17 @@ namespace Game.AutoSettings
                 case AutoCondition.OwnGaugeAtLeast: return words.Text(TextIds.Gauge, ("count", value / SimInfo.Milli));
                 case AutoCondition.WaveIs: return words.Text(TextIds.Wave, ("number", value));
                 case AutoCondition.EnemiesAtLeast: return words.Text(TextIds.Enemies, ("count", value));
-                case AutoCondition.BossOrbsAtLeast: return value == 1 ? words.Text(TextIds.Orb) : words.Text(TextIds.Orbs, ("count", value));
+                case AutoCondition.BossOrbsAtLeast: return words.Text(TextIds.Orbs, ("count", value));
+                case AutoCondition.OwnHealthAtLeast: return words.Text(TextIds.HealthLeast, ("percent", Percent(value)));
                 case AutoCondition.EnemyHasStatus:
                     var (kind, level) = ((StatusKind)(value / 100), value % 100);
                     var name = words.Text(Units.TextIds.Status + KitWords.Key(kind));
                     return level > 1 ? name + " " + words.Text(TextIds.Level, ("level", level)) : name;
-                default: return words.Text(TextIds.Health, ("percent", (value / 100m).ToString("0.##", CultureInfo.InvariantCulture)));
+                default: return words.Text(TextIds.Health, ("percent", Percent(value)));
             }
         }
+
+        private static string Percent(long bp) => (bp / 100m).ToString("0.##", CultureInfo.InvariantCulture);
 
         private string ActionWords(ActionSlot action) => action switch
         {
@@ -282,9 +304,18 @@ namespace Game.AutoSettings
             return (UnitPage.ItemIcon(type), type.ToString().ToLowerInvariant(), ItemWords(at));
         }
 
+        private bool IsEmpty(AutoSlot slot) => slot >= AutoSlot.Equip1 && _book!.Item(slot - AutoSlot.Equip1) == null;
+
+        /// <summary>What the hero says to all of it together.</summary>
+        private string Answer(AutoPlan plan) =>
+            plan.IsBeginning(Desk.Config) ? TextIds.AnswerNew
+            : plan.Rules.Any(r => Rests(plan, r) == null) ? TextIds.AnswerRules
+            : Enum.GetValues(typeof(AutoSlot)).Cast<AutoSlot>().Where(s => !IsEmpty(s)).All(s => plan.Modes[(int)s] == AutoMode.Off) ? TextIds.AnswerOff
+            : TextIds.AnswerChanged;
+
         private string SaysOf(AutoSlot slot, AutoPlan plan)
         {
-            if (slot >= AutoSlot.Equip1 && _book!.Item(slot - AutoSlot.Equip1) == null) return TextIds.EmptySays;
+            if (IsEmpty(slot)) return TextIds.EmptySays;
             var ruled = _book!.HasRule(plan, slot);
             return plan.Modes[(int)slot] switch
             {

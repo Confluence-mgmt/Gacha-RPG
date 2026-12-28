@@ -4,8 +4,6 @@ namespace Game.AutoSettings
     public static class TextIds
     {
         public const string Title = "auto.title";
-        public const string Beginning = "auto.beginning";
-        public const string Changed = "auto.changed";
         public const string Gone = "auto.gone";
         public const string GoneMore = "auto.gone_more";
         public const string Back = "auto.back";
@@ -36,7 +34,6 @@ namespace Game.AutoSettings
         public const string RestsOff = "auto.rests_off";
         public const string RestsTier = "auto.rests_tier";
         public const string Reset = "auto.reset";
-        public const string ResetTitle = "auto.reset_title";
         public const string ResetAsk = "auto.reset_ask";
         public const string ResetNo = "auto.reset_no";
         public const string Ok = "auto.ok";
@@ -46,10 +43,15 @@ namespace Game.AutoSettings
         public const string Health = "auto.health";
         public const string Gauge = "auto.gauge";
         public const string Wave = "auto.wave";
-        public const string Orb = "auto.orb";
         public const string Orbs = "auto.orbs";
         public const string Enemies = "auto.enemies";
         public const string Level = "auto.level";
+        public const string AnswerNew = "auto.answer_new";
+        public const string AnswerChanged = "auto.answer_changed";
+        public const string AnswerRules = "auto.answer_rules";
+        public const string AnswerOff = "auto.answer_off";
+        public const string ByRule = "auto.by_rule";
+        public const string HealthLeast = "auto.health_least";
 
         /// <summary>With the name of a condition of the sim, as KitWords.Key writes it: in a sentence, and in the list to choose from.</summary>
         public const string If = "auto.if.";
