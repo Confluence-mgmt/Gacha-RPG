@@ -95,8 +95,13 @@ namespace Game.MoneyPages.Tests
             var isPaid = state >= MyPurchaseState.Given;
             var one = new MyPurchaseInfo
             {
-                AtMs = _server.TimeMs - Mine.Count * Day, Offer = offer, Pieces = 1, State = state, Store = isPaid ? PurchaseStore.Google : PurchaseStore.None,
-                Crystals = state == MyPurchaseState.Given ? 13 : 0, UntilMs = state == MyPurchaseState.Begun || state == MyPurchaseState.Waiting ? _server.TimeMs + 2 * Day : (long?)null,
+                AtMs = _server.TimeMs - Mine.Count * Day,
+                Offer = offer,
+                Pieces = 1,
+                State = state,
+                Store = isPaid ? PurchaseStore.Google : PurchaseStore.None,
+                Crystals = state == MyPurchaseState.Given ? 13 : 0,
+                UntilMs = state == MyPurchaseState.Begun || state == MyPurchaseState.Waiting ? _server.TimeMs + 2 * Day : (long?)null,
             };
             more?.Invoke(one);
             Mine.Add(one);
