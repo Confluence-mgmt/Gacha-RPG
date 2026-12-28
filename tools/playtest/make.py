@@ -117,7 +117,8 @@ def packages(program, cache, licences):
 
 # Google's library for signing in reads files with keys, so it holds the two lines that stand around one, and a sentence about them, with no key between. The search takes that for a key.
 # Looked at on 28 December 2026. Only these texts, whole and alone, and only in this one library.
-AROUND_A_KEY = {"Google.Apis.Auth.dll": {b"-----%s PRIVATE KEY-----" % word for word in (b"BEGIN", b"END")} | {b"PKCS8 data must be contained within '-----BEGIN PRIVATE KEY-----' and '-----END PRIVATE KEY-----'."}}
+BEGIN, END = (b"-----%s PRIVATE KEY-----" % word for word in (b"BEGIN", b"END"))  # in parts, so that no text in the repo looks like a key
+AROUND_A_KEY = {"Google.Apis.Auth.dll": {BEGIN, END, b"PKCS8 data must be contained within '%s' and '%s'." % (BEGIN, END)}}
 
 
 def search(folder):
