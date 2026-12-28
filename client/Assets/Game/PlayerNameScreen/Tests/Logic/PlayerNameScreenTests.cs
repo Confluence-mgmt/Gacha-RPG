@@ -230,6 +230,96 @@ namespace Game.PlayerNameScreen.Tests
             Assert.AreEqual("Luna", menu.Part("Top/Name").Text);
         }
 
+        /// <summary>Closed while the name was on its way: a no is told all the same, over the page.</summary>
+        [Test]
+        public void ARefusalAfterTheWindowIsTold()
+        {
+            using var keys = new PaperKeyboard();
+            using var menu = Open(out var names);
+            menu.Desk.Go("Player");
+            menu.Pass(1000);
+            Tap(menu, Button);
+            Write(menu, keys, "Admin");
+            names.Refuses = PlayerNamesErrorCodes.NotPossible;
+            menu.Hold = true;
+            Assert.IsTrue(menu.Tap("Save"));
+            Assert.IsTrue(menu.Tap("Close"));
+            menu.Pass(300);
+            menu.Hold = false;
+            menu.Pass(1000);
+            Assert.IsInstanceOf<MessagePopUp>(menu.Desk.PopUp);
+            Assert.AreEqual(Words("refused." + PlayerNamesErrorCodes.NotPossible), menu.Part("Box").Text2);
+        }
+
+        /// <summary>The day stands there as the server counts it, in UTC, wherever the phone is.</summary>
+        [Test]
+        public void TheDayIsThatOfTheServer()
+        {
+            var before = Environment.GetEnvironmentVariable("TZ");
+            try
+            {
+                foreach (var zone in new[] { "Asia/Tokyo", "America/Los_Angeles" })
+                {
+                    Environment.SetEnvironmentVariable("TZ", zone); // what .NET goes by on Linux, where this runs without Unity
+                    TimeZoneInfo.ClearCachedData();
+                    foreach (var (time, day) in new[] { ("2027-01-31T23:30:00Z", "31 " + Words("menu_pages.month.1")), ("2027-02-01T00:30:00Z", "1 " + Words("menu_pages.month.2")) })
+                    {
+                        using var menu = Open(out _, null, Named("Luna", PlayerNamesErrorCodes.TooSoon, DateTimeOffset.Parse(time, System.Globalization.CultureInfo.InvariantCulture).ToUnixTimeMilliseconds()));
+                        menu.Desk.Go("Player");
+                        menu.Pass(1000);
+                        StringAssert.EndsWith("Next change on " + day + " 2027.", menu.Part("Name/Rule").Text, zone);
+                    }
+                }
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("TZ", before);
+                TimeZoneInfo.ClearCachedData();
+            }
+        }
+
+        /// <summary>Two can have one name: the digits stand in the line below it, but not twice below a "Player 004242".</summary>
+        [Test]
+        public void TheDigitsStandInTheSecondLine()
+        {
+            Assert.AreEqual("Rank 9   #004242", PlayerNames.Line(PaperMenu.Words, "Rank 9", "Luna", 4242));
+            Assert.AreEqual("Rank 9", PlayerNames.Line(PaperMenu.Words, "Rank 9", "", 4242));
+            var seen = 0;
+            Everywhere(PaperMenu.Glasses[0].Glass, "Luna", (page, menu) =>
+            {
+                foreach (var line in new[] { "Person/1", "Person/0", "Row/0" }.Where(menu.Has).Select(id => menu.Part(id)).Where(e => e.Text == "Luna"))
+                {
+                    seen++;
+                    StringAssert.IsMatch(@"   #\d{6}$", line.Text2, page);
+                }
+                if (page == "arena-team") StringAssert.EndsWith("   #111111", menu.Part("Theirs/Power").Text);
+            });
+            Assert.Greater(seen, 6);
+        }
+
+        /// <summary>A name with all that steers, on every page there is: only its plain signs come out.</summary>
+        [Test]
+        public void ASteeringNameIsOnlyTextEverywhere()
+        {
+            const string Bad = "<b>\u202EA\u200B</b>";
+            Everywhere(PaperMenu.Glasses[0].Glass, Bad, (page, menu) =>
+            {
+                var words = menu.Pieces.Where(p => p.Kind == PieceKind.Word).Select(p => p.Text).ToArray();
+                Assert.IsTrue(words.Any(w => w.Replace("\n", "").Contains("<b>?A?</b>")), page);
+                Assert.IsFalse(words.Any(w => w.IndexOfAny(new[] { '\u202E', '\u200B' }) >= 0), page);
+            });
+        }
+
+        /// <summary>Broken into two lines between a letter and its accent, or in the middle of a sign, it would be another name.</summary>
+        [Test]
+        public void ALongNameBreaksBetweenSigns()
+        {
+            using var menu = new PaperMenu();
+            Assert.AreEqual("ABCDE\u0301\nFGHIJ", PlayerNames.Broken(menu.Look, "ABCDE\u0301FGHIJ", 1, "small"));
+            Assert.AreEqual("AAAA?", PlayerNames.Plain("AAAA\uD83D\uDE00"), "one sign, one question mark");
+            Assert.AreEqual("AAAA?", PlayerNames.Plain("AAAA\uD83D\uDE00".Substring(0, 5)), "half a sign");
+        }
+
         /// <summary>Another phone changed it a moment ago: the window says the day, and the words stay.</summary>
         [Test]
         public void AnotherPhoneWasFaster()

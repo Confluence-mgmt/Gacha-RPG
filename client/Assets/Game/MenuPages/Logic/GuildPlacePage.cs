@@ -126,7 +126,7 @@ namespace Game.MenuPages
                 case "invited":
                     var invited = mine.Invited[index];
                     var until = words.Text(TextIds.SentUntil, ("time", Desk.Left(invited.EndsAtMs)));
-                    e.Form = "button";
+                    if (invited.Name == "") e.Form = "button"; // nothing to do with it
                     if (invited.Code == "") Called(invited.Name, invited.Tag, until);
                     else (e.Text, e.Text2) = (Said.Code(invited.Code), until);
                     break;
@@ -239,12 +239,13 @@ namespace Game.MenuPages
             if (Open == "asking")
             {
                 var asks = mine.Asking[index];
-                Desk.Open(new ChoicesPopUp(PlayerNames.Full(words, asks.Name, asks.Tag), words.Text(TextIds.AsksGuild),
+                Choose(PlayerNames.Full(words, asks.Name, asks.Tag), words.Text(TextIds.AsksGuild), ReportOf(asks.Id, asks.Name, asks.Tag),
                     ("Accept", words.Text(TextIds.Accept), "main-button", () => Entry(asks.Id, (s, r) => s.Service<IGuildService>().AcceptMember(r))),
-                    ("Decline", words.Text(TextIds.Decline), "second-button", () => Entry(asks.Id, (s, r) => s.Service<IGuildService>().DeclineMember(r))))
-                { OfAPlayer = true });
+                    ("Decline", words.Text(TextIds.Decline), "second-button", () => Entry(asks.Id, (s, r) => s.Service<IGuildService>().DeclineMember(r))));
                 return;
             }
+            if (Open == "invited" && mine.Invited[index] is { Name: { Length: > 0 } } invited)
+                ReportOf(invited.Id, invited.Name, invited.Tag).Open(words.Text(TextIds.SentUntil, ("time", Desk.Left(invited.EndsAtMs))));
             if (Open != "members") return;
             var member = mine.Members[index];
             if (member.IsMe) return;
@@ -257,8 +258,12 @@ namespace Game.MenuPages
                 choices.Add(("HandOver", words.Text(TextIds.HandOver), "danger-button", () => Sure(TextIds.HandOver, TextIds.HandOverAsk, player, () => Entry(member.Id, (s, r) => s.Service<IGuildService>().HandOverGuild(r)))));
             }
             if (Helps && member.Role < mine.MyRole) choices.Add(("Remove", words.Text(TextIds.Remove), "danger-button", () => Sure(TextIds.Remove, TextIds.RemoveAsk, player, () => Entry(member.Id, (s, r) => s.Service<IGuildService>().RemoveMember(r)))));
-            Desk.Open(new ChoicesPopUp(player, words.Text(TextIds.MemberLine, ("role", words.Text(TextIds.Role + member.Role.ToString().ToLowerInvariant())), ("rank", member.Rank), ("wins", Written.Number(member.Wins))), choices.ToArray()) { OfAPlayer = true });
+            Choose(player, words.Text(TextIds.MemberLine, ("role", words.Text(TextIds.Role + member.Role.ToString().ToLowerInvariant())), ("rank", member.Rank), ("wins", Written.Number(member.Wins))), ReportOf(member.Id, member.Name, member.Tag), choices.ToArray());
         }
+
+        private void Choose(string title, string text, NameReport report, params (string, string, string, Action)[] choices) => Desk.Open(new ChoicesPopUp(title, text, choices.Concat(report.Choice()).ToArray()) { OfAPlayer = true });
+
+        private NameReport ReportOf(Guid entry, string name, int tag) => new NameReport(Desk, NamePlace.Guild, entry, name, tag, () => Desk.Load(this));
 
         /// <summary>What it means depends on who leaves: a leader hands the guild on, and the last one closes it for good.</summary>
         private void Leave(Game.Contracts.GuildPage mine)
