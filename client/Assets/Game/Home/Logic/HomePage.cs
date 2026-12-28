@@ -20,6 +20,25 @@ namespace Game.Home
         /// <summary>So far to the side nobody sees a figure any more, also on a tablet.</summary>
         private const float Out = 1500;
 
+        /// <summary>
+        /// Whether the first session of the player still runs. True: Home leads there by itself. Null: neither the phone nor the server has said it yet, and
+        /// until then Home shows nothing, so that a new player never sees it for a moment. The feature FirstSession sets it.
+        /// </summary>
+        public static Func<MenuDesk, bool?>? Session { get; set; }
+
+        /// <summary>Where Home leads then.</summary>
+        public const string SessionPlace = "FirstSession";
+
+        /// <summary>Unity says it: this player wants less movement, so the light of the button stands still.</summary>
+        public static Func<bool>? Still { get; set; }
+
+        /// <summary>The one button that glows: what the server says is next. A breath of its light in milliseconds.</summary>
+        private const string Next = "Continue", Glow = Next + "/Glow";
+        private const float Breath = 1400;
+
+        private const string AskAgain = "Go";
+        private readonly Patience _patience = new Patience();
+
         private const string Figure = "Figure", Gone = "Figure/Before", Banner = "Banner";
 
         private static readonly Spot[] Spots =
@@ -33,6 +52,7 @@ namespace Game.Home
             new Spot("Pass", "icon-button", "crystal", "bottom", 38, 1271, 156, 156, "round"),
             new Spot("Missions", "second-button", "check", "bottom", 0, 1465, 290, 126, "", "heal"),
             new Spot("Event", "banner-card", null, "bottom", 772, 1347, 277, 283),
+            new Spot(Next, "main-button", null, "bottom", 310, 1338, 440, 128),
             new Spot("Raid", "danger-button", null, "bottom", 305, 1474, 446, 143, "arch"),
             new Spot("Quests", "main-button", "map", "bottom", 357, 1617, 346, 346, "round"),
             new Spot("Arena", "second-button", "arena", "bottom", 0, 1644, 353, 160, "", "physical"),
@@ -42,7 +62,7 @@ namespace Game.Home
         };
 
         private int _figure, _before, _banner, _way = 1;
-        private float _stands, _bannerStands;
+        private float _stands, _bannerStands, _breath;
 
         /// <summary>How long the band with the values is there. Null: it is not.</summary>
         private float? _band;
@@ -55,13 +75,22 @@ namespace Game.Home
         public static IEnumerable<string> Places => Spots.Select(s => s.Id);
 
         public override bool HasBack => false;
+        public override bool HasTopBar => !IsQuiet;
+        public override MenuFoot Foot => IsQuiet ? MenuFoot.Nothing : MenuFoot.Tabs;
         public override Way Way => Way.Fade;
 
+        private bool IsQuiet => Session != null && Session(Desk) != false;
         private IReadOnlyList<UnitInfo> Team => Desk.Player.Team;
         private MenuBanner[] Banners => MenuPlaces.Banners(Desk).Where(b => b.UntilMs == null || b.UntilMs > Desk.Now.ToUnixTimeMilliseconds()).ToArray();
 
         public override IEnumerable<Element> Parts()
         {
+            if (IsQuiet)
+            {
+                // Nobody knows yet whether he is new. When the server cannot say it, he can ask again.
+                if (_patience.IsOver) yield return Make.Part(AskAgain, "main-button", "bottom", 220, 1886, 640, 156, e => (e.Text, e.Role) = (Desk.Words.Text(TextIds.GoOn), "title"));
+                yield break;
+            }
             foreach (var e in Figures()) yield return e;
             var banners = Banners;
             if (banners.Length > 0)
@@ -76,14 +105,23 @@ namespace Game.Home
             }
             foreach (var spot in Spots)
                 if (MenuPlaces.Find(spot.Id) is { } place)
+                {
+                    if (spot.Id == Next) yield return Light();
                     yield return Button(spot, place);
+                }
             if (_band == null || Team.Count == 0) yield break;
             foreach (var e in Band(Team[_figure % Team.Count])) yield return e;
         }
 
         public override void Tapped(string id)
         {
-            if (id == Figure) ShowBand();
+            if (id == AskAgain)
+            {
+                _patience.Again();
+                Show();
+                Desk.Refresh();
+            }
+            else if (id == Figure) ShowBand();
             else if (id != Banner) Desk.Go(id);
             else if (Banners is { Length: > 0 } banners) Desk.Go(banners[_banner % banners.Length].Place, banners[_banner % banners.Length].With);
         }
@@ -96,6 +134,14 @@ namespace Game.Home
 
         public override void Tick(float milliseconds)
         {
+            if (IsQuiet)
+            {
+                if (Desk.PopUp == null && Session!(Desk) == true) Desk.Go(SessionPlace);
+                else if (_patience.Tick(Desk, milliseconds)) Show();
+                return;
+            }
+            _breath += milliseconds;
+            if (MenuPlaces.Find(Next) != null) Change(Light());
             _bannerStands += milliseconds;
             if (_bannerStands >= BannerStays) TurnBanner(1);
             if (_walks != null)
@@ -118,6 +164,15 @@ namespace Game.Home
             if (_stands >= FigureStays) TurnFigure(1);
         }
 
+        /// <summary>glow.png has its edge 90 of 640 and of 300 inside.</summary>
+        private Element Light()
+        {
+            var spot = Spots.First(s => s.Id == Next);
+            var more = Still?.Invoke() == true ? 0 : 12 * (1 - (float)Math.Cos(_breath * Math.PI * 2 / Breath));
+            float wide = spot.Width * 640 / 460 + more, high = spot.Height * 300 / 120 + more;
+            return Make.Part(Glow, "art", spot.At, spot.X + spot.Width / 2 - wide / 2, spot.Y + spot.Height / 2 - high / 2, wide, high, e => (e.Art, e.Tint) = ("glow", "skill"));
+        }
+
         private Element Button(Spot spot, MenuPlace place) => Make.Part(spot.Id, spot.Part, spot.At, spot.X, spot.Y, spot.Width, spot.Height, e =>
         {
             (e.Form, e.Icon, e.Tint) = (spot.Form, spot.Icon, spot.Tint);
@@ -138,7 +193,8 @@ namespace Game.Home
         }
 
         private static Element Standing(string id, UnitInfo unit, float aside, Action<Element>? more = null) =>
-            Make.Part(id, "art", "between", 165 + aside, 390, 750, 1210, e =>
+            // Over the glowing button there is a little less room: its feet stand on the edge of it.
+            Make.Part(id, "art", "between", (MenuPlaces.Find(Next) != null ? 235 : 165) + aside, MenuPlaces.Find(Next) != null ? 350 : 390, MenuPlaces.Find(Next) != null ? 610 : 750, MenuPlaces.Find(Next) != null ? 984 : 1210, e =>
             {
                 e.Art = Things.Figure(unit.Unit);
                 more?.Invoke(e);

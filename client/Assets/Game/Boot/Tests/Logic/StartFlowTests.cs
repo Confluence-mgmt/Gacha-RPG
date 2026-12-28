@@ -251,6 +251,7 @@ namespace Game.Boot.Tests
                 "ArenaScreensFeature.cs: arena-taps", // the account: the taps of an open fight of the Arena. It says so to AccountPlaces
                 "BootFeature.cs: ", // the folder itself, for the notes of the start and for what follows
                 "EditorOnlyWindow.cs: export", // the account: only in the editor. On a phone the folder comes from the native part: HandOverTests.NobodyElseReads. It says so to AccountPlaces
+                "FirstSessionFeature.cs: first-session", // the account: which free draw was seen, and that the first fight is over. It says so to AccountPlaces
                 "GameComfort.cs: comfort.json", // the phone: sound and size of letters
                 "GameNet.cs: account.txt", // the account: DeviceAccount.Forget
                 "GameNet.cs: waiting", // the account, also the month of birth until it is answered: WaitingRequests.Drop
@@ -273,6 +274,7 @@ namespace Game.Boot.Tests
             StringAssert.Contains("AccountPlaces.All()", boot);
             StringAssert.Contains(".Concat(PhoneFolder.OldOfTheAccount())", boot);
             StringAssert.Contains("AccountPlaces.Add(\"ArenaScreens\", () => Folder)", File.ReadAllText(Path.Combine(game, "ArenaScreens/ArenaScreensFeature.cs")));
+            StringAssert.Contains("AccountPlaces.Add(\"FirstSession\", () => Folder)", File.ReadAllText(Path.Combine(game, "FirstSession/FirstSessionFeature.cs")));
             StringAssert.Contains("AccountPlaces.Add(\"HandOver\", () => Folder)", File.ReadAllText(Path.Combine(game, "HandOver/HandOverFeature.cs")));
             StringAssert.Contains("AccountPlaces.Add(\"MoveAccount\", () => Folder)", File.ReadAllText(Path.Combine(game, "MoveAccount/MoveAccountFeature.cs")));
             StringAssert.Contains("AccountPlaces.Add(\"Purchases\", () => Folder)", File.ReadAllText(Path.Combine(game, "Purchases/PurchasesFeature.cs")));
