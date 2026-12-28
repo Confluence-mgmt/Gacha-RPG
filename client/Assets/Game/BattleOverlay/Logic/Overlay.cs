@@ -87,6 +87,7 @@ namespace Game.BattleOverlay
             };
             // It can tick before the first Fit: a fight of the server waits for no picture. So whatever Read writes to exists by now.
             fight.Ticked += Read;
+            fight.Skipped += Miss;
         }
 
         public Fight Fight { get; }
@@ -134,6 +135,7 @@ namespace Game.BattleOverlay
         public void Stop()
         {
             Fight.Ticked -= Read;
+            Fight.Skipped -= Miss;
             Tally.Stop();
         }
 
@@ -232,8 +234,8 @@ namespace Game.BattleOverlay
             DrawMoment(time);
             var clear = 1 - Math.Max(dark, _opening.On ? _opening.Alpha : 0); // the names of the enemies come after the name of the stage
             foreach (var tag in _tags) tag.Draw(Fight, _field, time, clear);
-            Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, _tags, Fight.Flashes, Calm);
-            Numbers.Draw(_field, time);
+            Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, _tags, Fight.Flashes, Fight.Gate, Calm);
+            Numbers.Draw(_field, time, Chain.Taken);
             foreach (var boss in _bosses) boss.Draw(seconds, _now, tick, time, Fight.Moment.Kind == MomentKind.None || time - Fight.Moment.Since > BossFrom, !_way.On);
             // The recording counts through cut-ins. Only what the player stops himself stops it.
             var burns = (Fight.Clock.Holds & (Hold.Player | Hold.Reading)) != 0 ? 0 : seconds;
@@ -299,6 +301,9 @@ namespace Game.BattleOverlay
         private (Element Element, Box Box) At(string id) => _places[id];
 
         private Group Put(Sheet sheet, string id) => sheet.Add(At(id).Element, At(id).Box);
+
+        /// <summary>A tick that nobody sees, after the line was gone for a while. The chain goes on in it, and what stood there is old.</summary>
+        private void Miss() => Chain.Miss(Fight.Events, Fight.State.Units);
 
         private void Read()
         {
@@ -445,6 +450,7 @@ namespace Game.BattleOverlay
                 group.Y = Math.Max(8, place.HeadY - 62); // not out of the glass when the camera is near
                 group.Alpha = Math.Min(1, (PlateSeconds - since) / .2f);
                 group.Scale = 1 + .2f * Math.Max(0, 1 - since / .12f);
+                if (Chain.Taken is { } taken) Numbers.StayBelow(group, taken);
             }
         }
 

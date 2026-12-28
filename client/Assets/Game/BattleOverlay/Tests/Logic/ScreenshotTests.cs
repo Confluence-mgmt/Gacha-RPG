@@ -198,6 +198,7 @@ namespace Game.BattleOverlay.Tests
                 }, lasts: true);
                 Write("fight-signs", i, Signs, fight: Fights.WithAState());
                 for (var links = 1; links <= 3; links += 2) Write("fight-chain-" + (links + 1), i, d => Chain(d, links), fight: ChainTests.Together(players: 2, health: 6000), player: 1);
+                Write("fight-chain-crowd", i, d => Chain(d, 2), fight: ChainTests.Together(isWhole: true, hitsAt: new[] { 5, 5, 5, 5 }), player: 1);
                 Write("fight-drag", i, d =>
                 {
                     d.Rest(1);
@@ -421,14 +422,14 @@ namespace Game.BattleOverlay.Tests
             var folder = Path.Combine(Fights.InRepo("client"), "Build/film/chain", Desk.Glasses[glass].Name);
             if (isWritten) Directory.CreateDirectory(folder);
             var size = it.Desk.Glass;
-            for (var i = 0; i < 30 * 9; i++)
+            for (var i = 0; i < 30 * 13; i++)
             {
-                if (i >= 20 && i % 32 == 20 && i < 20 + 32 * 5) it.Taps(new[] { 0, 1, 2, 3, 0 }[i / 32]);
+                if (i >= 20 && i % 32 == 20 && i < 20 + 32 * 8) it.Taps(new[] { 0, 1, 2, 3, 0, 1, 2, 3 }[i / 32]);
                 it.Desk.Picture();
                 it.Desk.Picture();
                 if (isWritten) File.WriteAllText(Path.Combine(folder, i.ToString("000") + ".json"), new JObject { ["pieces"] = Painted(it.Desk), ["layout"] = new JObject { ["canvas"] = new JArray(size.Width, size.Height) } }.ToString(Formatting.None));
             }
-            Assert.IsTrue(it.Begun.Count == 4 && !it.IsOn, "five Arts, each in time, and it is gone at the end");
+            Assert.IsTrue(it.Begun.Count == 7 && !it.IsOn, "eight Arts, each in time, and it is gone at the end");
         }
 
         private static JObject Json(Piece p, float alpha, float dark, float scale = 1)
