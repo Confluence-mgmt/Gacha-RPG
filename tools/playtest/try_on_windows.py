@@ -158,8 +158,58 @@ class Computer:
         return "".join(f"\n--- {name}\n" + "\n".join((self.world().parent / name).read_text(encoding="utf-8", errors="replace").splitlines()[-40:]) for name in ("database.log", "server.log") if (self.world().parent / name).exists())
 
 
-def force(pid, tree=True):
-    subprocess.run(["taskkill", "/F", *(["/T"] if tree else []), "/PID", str(pid)], check=True, stdout=subprocess.DEVNULL)
+def processes():
+    """{number: (number of its parent, when it began)} of everything that runs. Windows gives a number again, so the time belongs to it."""
+    said = subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process | ForEach-Object { \"$($_.ProcessId) $($_.ParentProcessId) $(if ($_.CreationDate) { $_.CreationDate.Ticks } else { 0 })\" }"],
+                          capture_output=True, text=True, check=True).stdout
+    return {int(own): (int(parent), int(began)) for own, parent, began in map(str.split, filter(str.strip, said.splitlines()))}
+
+
+def family(all_of_them, known):
+    """{(number, when it began)}: those of known that still run, and all their children. A child is younger than its parent: else its parent had the number of one that is long gone."""
+    began = dict(known)
+    out = {(pid, began[pid]) for pid in began if pid in all_of_them and all_of_them[pid][1] == began[pid]}
+    more = True
+    while more:
+        found = {(pid, at) for pid, (parent, at) in all_of_them.items() if parent in began and at >= began[parent] and pid not in began}
+        began.update(found)
+        out |= found
+        more = bool(found)
+    return out
+
+
+def kill(pid):
+    """What it says is not asked: a child of the database that ends by itself in between makes taskkill say 128, and that is no fault."""
+    subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def force(pid, kill=kill, look=processes, seconds=30):
+    """Ends a process and its children. What counts is that none of them is there afterwards."""
+    pid, now = int(pid), look()
+    need(pid in now, f"process {pid} was gone before anybody ended it")
+    known = family(now, {(pid, now[pid][1])})
+    kill(pid)
+    end = time.monotonic() + seconds
+    while left := family(look(), known):
+        need(time.monotonic() < end, f"these processes live on: {sorted(number for number, _ in left)}")
+        time.sleep(0.5)
+
+
+def force_sees_who_lives_on():
+    """Without this a force that ends nobody would look like one that worked. With a real process that has a child."""
+    one = subprocess.Popen([sys.executable, "-I", "-c", "import subprocess,sys; subprocess.run([sys.executable, '-I', '-c', 'import time; time.sleep(120)'])"])
+    end = time.monotonic() + 20
+    while len(both := family(now := processes(), {(one.pid, now[one.pid][1])})) < 2: need(time.monotonic() < end, "the process for the counter test has no child")
+    try: force(one.pid, kill=lambda pid: None, seconds=2)
+    except SystemExit as red: need("live on" in str(red), str(red))
+    else: need(False, "nobody ended the process, and it was not noticed")
+    child = next(pid for pid, _ in both if pid != one.pid)
+    # Only the parent: its child lives on.
+    try: force(one.pid, kill=lambda pid: one.kill(), seconds=2)
+    except SystemExit as red: need(f"[{child}]" in str(red), str(red))
+    else: need(False, "the child lives on, and it was not noticed")
+    force(child)
+    say("whoever lives on is noticed")
 
 
 def main(game, robot):
@@ -175,6 +225,7 @@ def main(game, robot):
     like_an_emulator(pc.at, port)
     say(f"the player calls {pc.at}:{port}, as the app does by itself")
 
+    force_sees_who_lives_on()
     pc.does("Gifts", "Double click Start", code=1)
     window = pc.start()
     said = subprocess.run(["netstat", "-an", "-p", "TCP"], capture_output=True, text=True, check=True).stdout

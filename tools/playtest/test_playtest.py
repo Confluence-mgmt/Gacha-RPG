@@ -82,6 +82,23 @@ class Clicks(unittest.TestCase):
         with self.assertRaises(OSError): try_on_windows.hears("127.0.0.1", 1)
         with self.assertRaises(OSError): try_on_windows.hears("127.0.0.1", 1, try_on_windows.OUTSIDE)
 
+    def test_ended_by_force_means_gone(self):
+        """Not what taskkill says counts, but who is there afterwards: a database (10) with two children, and others that have nothing to do with it."""
+        before = {1: (0, 0), 10: (1, 50), 11: (10, 60), 12: (10, 61), 13: (12, 70), 20: (1, 55), 21: (10, 40)}  # 21 is older than 10: another one had that number
+        self.assertEqual({(10, 50), (11, 60), (12, 61), (13, 70)}, try_on_windows.family(before, {(10, 50)}))
+
+        def force(*later):
+            looks = iter([before, *later])
+            try_on_windows.force("10", kill=lambda pid: self.assertEqual(10, pid), look=lambda: next(looks, later[-1]), seconds=0.1)
+        rest = {1: (0, 0), 20: (1, 55), 21: (10, 40)}
+        force(rest)
+        force({**rest, 12: (10, 61)}, rest)  # a moment later
+        force({**rest, 11: (1, 99)})  # its number was given to a new one
+        for lives, left in (("10", {10: (1, 50)}), ("11", {11: (10, 60)}), ("13", {13: (12, 70)}), ("30", {30: (10, 80)})):  # 30 began after the first look
+            with self.assertRaises(SystemExit) as red: force({**rest, **left})
+            self.assertIn(f"live on: [{lives}]", str(red.exception))
+        with self.assertRaises(SystemExit): try_on_windows.force(10, kill=self.fail, look=lambda: rest)
+
     def test_who_listens(self):
         said = "  TCP    127.0.0.1:28211   0.0.0.0:0   LISTENING\n  TCP    10.1.0.4:28211   0.0.0.0:0  LISTENING\n  TCP  127.0.0.1:28211  127.0.0.1:5 ESTABLISHED\n  TCP    0.0.0.0:445   0.0.0.0:0  LISTENING\n"
         self.assertEqual(["127.0.0.1", "10.1.0.4"], try_on_windows.listening(said, 28211))
