@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.App;
 using Game.UiKit;
 
 namespace Game.Menu
@@ -55,6 +56,7 @@ namespace Game.Menu
             if (_since >= _time)
             {
                 End();
+                Cues.Say(Cue.Coin);
                 return;
             }
             var done = _way.At(_since / _time);

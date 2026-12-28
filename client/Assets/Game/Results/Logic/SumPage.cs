@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Game.App;
 using Game.Menu;
 using Game.Quests;
 using Game.UiKit;
@@ -67,6 +68,7 @@ namespace Game.Results
         {
             if (_ran >= RunMs) return;
             _ran += milliseconds;
+            Cues.Say(Cue.Count);
             Show();
         }
 

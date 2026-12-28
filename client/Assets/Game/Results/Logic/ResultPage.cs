@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Game.App;
 using Game.Contracts;
 using Game.Menu;
 using Game.Net;
@@ -75,8 +76,8 @@ namespace Game.Results
         {
             if (Runs)
             {
-                _ran += milliseconds;
-                Show();
+                Cues.Say(Cue.Count);
+                RunTo(_ran + milliseconds);
             }
             if (!IsWaiting)
             {
@@ -98,14 +99,21 @@ namespace Game.Results
             else if (id != Anywhere) base.Tapped(id);
             else if (Runs)
             {
-                _ran = Long;
-                Show();
+                RunTo(Long);
             }
             else if (Won)
             {
                 Desk.Way.Pop(); // nothing leads back here: Back on the next page goes to where the fight was chosen
                 Desk.Go(new DropsPage(Fight, _reply!));
             }
+        }
+
+        private void RunTo(float ran)
+        {
+            // The bar is full and begins again with the next rank.
+            if (_ran < Long / 2 && ran >= Long / 2 && _reply!.Rank is { } rank && rank.After.Rank > rank.Before.Rank) Cues.Say(Cue.LevelUp);
+            _ran = ran;
+            Show();
         }
 
         /// <summary>The gesture does what a tap on the page does.</summary>

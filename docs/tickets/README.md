@@ -202,7 +202,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-194 | News, and what runs just now | parallel | none | merged |
 | T-195 | Options that do something, and help | parallel | none | merged |
 | T-196 | The giants of Water and Dark, and their higher levels | serial | T-134, T-141, T-145 | todo |
-| T-197 | The menus sound | parallel | T-189, T-194, T-195 | in flight |
+| T-197 | The menus sound | parallel | T-189, T-194, T-195 | merged |
 | T-198 | The Arts Chain is counted loudly | serial | T-188 | merged |
 | T-199 | Every changed rule of the fight is noticed | serial | T-074 | merged |
 | T-200 | The ranking page looks like ours | parallel | T-187 | merged |
@@ -218,7 +218,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-210 | Unity is green again, and says no sooner than we do | parallel | T-192, T-194 | merged |
 | T-211 | The whole game in BlueStacks | serial | T-202, T-210 | merged |
 | T-212 | The ten heroes stand in the app as they are | parallel | none | merged |
-| T-213 | A robot plays the first days before a person does | serial | T-134, T-189, T-210, T-228 | todo |
+| T-213 | A robot plays the first days before a person does | serial | T-134, T-189, T-210, T-228 | in flight |
 | T-214 | A place in every fight | parallel | none | merged |
 | T-215 | The painted heroes in the menus | parallel | none | merged |
 | T-216 | Each place has its own banner | serial | T-189, T-210 | in flight |
