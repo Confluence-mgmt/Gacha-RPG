@@ -3,14 +3,19 @@
 set -euo pipefail
 . scripts/check.d/lib.sh
 ran '^prepare: ok' bash client/ci/prepare.sh
-# CHECK_PART is client-1 to client-3, or anything else for all. The last part is "in none of the others", so no test is left out.
-first= second= rest=
-# About a third of the time each, see the list of the slowest classes at the end of a run. Move a class when a part takes too long.
+# CHECK_PART is client-1 to client-4, or anything else for all. The last part is "in none of the others", so no test is left out.
+first= second= third= rest=
+# See the list of the slowest classes at the end of a run. Move a class when a part takes too long.
+# LargeTextTests and ShapeTests share the pages that they walk through: keep them in one part. A class that nobody names runs in the last part.
+# Never a whole "Game.Client.Tests.": NUnit holds a filter against the name of the .dll too, so it would mean every test.
 for class in LicenceTests PublicLogTests UnityTestsScriptTests; do # they wait for programs
   first+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
 done
 for class in CameraPictures EffectsTests ImpactTests LightLimitsTests ScreenshotTests; do # they play whole fights
   second+="|FullyQualifiedName~Game.Impact.Tests.$class." rest+="&FullyQualifiedName!~Game.Impact.Tests.$class."
 done
-case ${CHECK_PART:-all} in client-1) only=(--filter "${first:1}") ;; client-2) only=(--filter "${second:1}") ;; client-3) only=(--filter "${rest:1}") ;; *) only=() ;; esac
+for class in AssemblyWallsTests HandoverTests LargeTextTests PicturesTests ShapeTests UnityCodeTests UnityJobTests; do # every page once more, and the project's rules
+  third+="|FullyQualifiedName~Game.Client.Tests.$class." rest+="&FullyQualifiedName!~Game.Client.Tests.$class."
+done
+case ${CHECK_PART:-all} in client-1) only=(--filter "${first:1}") ;; client-2) only=(--filter "${second:1}") ;; client-3) only=(--filter "${third:1}") ;; client-4) only=(--filter "${rest:1}") ;; *) only=() ;; esac
 timed dotnet test client/Dotnet/Tests "${only[@]}"

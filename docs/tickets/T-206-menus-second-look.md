@@ -12,7 +12,7 @@
 
 **Stays out of:** the server, painted art, the Unity picture list
 
-**Blocked by:** T-189, T-192, T-195, T-200, T-205
+**Blocked by:** T-189, T-192, T-195, T-200, T-205, T-215
 
 **Done when:**
 1. The gold line of the shared header runs through no word on any phone or tablet (`Menu/Logic/TopBar.cs`, part `Top`: "roof" to "top", first checked on glasses with more than 140 above the safe area) → `TopBarTests.NoLineThroughWords`
@@ -26,7 +26,10 @@
 9. Two fresh blind judges on Options, Help, Licences (list and one text), Auto settings and the ranking: at least 12 of 14, or only painted art missing (R106)
 10. The ranking read anew far down (14 pages and more) leaves nobody out when a player moves meanwhile: today 9 of 100 lists miss somebody → `RankingListTests.NobodyIsLostFarDown`
 11. The seven breaks the review of T-200 found unnoticed have a test (digits while scrolling first), and the two of its second look: the ground behind a card growing with it, `PaperMenu` scrolling a taller list by its own height
+12. A quiet ground behind lists, growing pages, results and the shop, made by code from the same picture (dark, soft, about a quarter of its light, a faint ring); the bright one stays for Home, the portal and rooms. Files: `MenuPage.cs`, `MenuFrame.cs`, `AfterPage.cs`
+13. Back and the main button never lie on a row: unit list, items, raid, login rewards, and rows are not cut through their words
+14. A new page comes from the right as one block in about .17 s after the old one has left to the right (film 326.8), rows stay one after another, and the ring of a tap starts at the press, not at the release
 
-**Must-hold:** 1, 2, 9, 10
+**Must-hold:** 1, 2, 9, 10, 12
 
 **Notes:** On 28 December fresh judges gave the largest text 11 and 9, the licences 10 and 7, and blamed layout.

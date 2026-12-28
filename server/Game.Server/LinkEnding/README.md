@@ -46,7 +46,7 @@ They come in at `/apple/logins`, at the same web door as those about purchases (
 | 200 | Apple's: done, or nothing to do, also when it is too old |
 | 400 | Not signed by Apple for one of our `Linking:Apple:ClientIds`, or no such notice. Nobody hears what was wrong. A line in the log, ten a minute at most |
 | 404 | Another path, or logins of Apple are off: then nobody can make us ask Apple for its keys |
-| 429 | Too many: `AppleNoticesPerSecond` together with the purchases, and eight at one moment here. The purchases have eight of their own |
+| 429 | Too many: `AppleNoticesPerSecond` in a second and eight at one moment. The purchases have as many of their own |
 | 503 | Apple's keys or our database cannot be had. Nothing was done |
 
 - **Apple's page does not say that it sends one again** (read on 28 December 2026). What it does if we answer 503 is to be seen in T-124. If one is lost, nobody loses an account: the login goes on opening it, and `LiveLinks` goes on naming the link.

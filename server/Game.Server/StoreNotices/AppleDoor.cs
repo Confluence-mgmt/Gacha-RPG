@@ -138,32 +138,36 @@ internal sealed class AppleDoor(
             kestrel.Limits.KeepAliveTimeout = TimeSpan.FromSeconds(10);
             kestrel.Listen(IPAddress.Parse(options.Value.AppleAddress), port, listen => listen.Protocols = HttpProtocols.Http1);
         });
-        // Not for each address: behind the program in front all have the same one. Whoever floods it only delays Apple, which sends again, and the
-        // job hears of it anyway. The container ends it with the application.
-        builder.Services.AddSingleton<RateLimiter>(_ => new FixedWindowRateLimiter(new() { PermitLimit = options.Value.AppleNoticesPerSecond, Window = TimeSpan.FromSeconds(1) }));
-        // Places of their own: a login may wait for Apple's keys, and no purchase waits for that.
-        foreach (var path in new[] { Path, LoginPath }) builder.Services.AddKeyedSingleton(path, (_, _) => new ConcurrencyLimiter(new() { PermitLimit = AtOnce }));
+        // For each path its own, so that junk about logins holds up no purchase. A login may also wait for Apple's keys, and no purchase waits for that.
+        // Not for each caller: behind the program in front all have the same address. Whoever floods a path only delays Apple there, and about purchases
+        // it sends again and the job asks too. The container ends them with the application.
+        foreach (var path in new[] { Path, LoginPath })
+        {
+            builder.Services.AddKeyedSingleton(path, (_, _) => new FixedWindowRateLimiter(new() { PermitLimit = options.Value.AppleNoticesPerSecond, Window = TimeSpan.FromSeconds(1) }));
+            builder.Services.AddKeyedSingleton(path, (_, _) => new ConcurrencyLimiter(new() { PermitLimit = AtOnce }));
+        }
         var made = builder.Build();
-        var often = made.Services.GetRequiredService<RateLimiter>();
-        var (purchases, logins) = (made.Services.GetRequiredKeyedService<ConcurrencyLimiter>(Path), made.Services.GetRequiredKeyedService<ConcurrencyLimiter>(LoginPath));
+        var (purchases, logins) = (LimitsOf(Path), LimitsOf(LoginPath));
         made.Run(async http => http.Response.StatusCode = http.Request.Path == LoginPath && linking.Value.Apple.IsOn
-            ? await HearAsync(http, often, logins, "payload", aboutLogins, TakeLoginAsync)
-            : http.Request.Path == Path ? await HearAsync(http, often, purchases, "signedPayload", aboutPurchases, KeepAsync) : StatusCodes.Status404NotFound);
+            ? await HearAsync(http, logins, "payload", aboutLogins, TakeLoginAsync)
+            : http.Request.Path == Path ? await HearAsync(http, purchases, "signedPayload", aboutPurchases, KeepAsync) : StatusCodes.Status404NotFound);
         return made;
+
+        Limits LimitsOf(string path) => new(made.Services.GetRequiredKeyedService<FixedWindowRateLimiter>(path), made.Services.GetRequiredKeyedService<ConcurrencyLimiter>(path));
     }
 
     /// <returns>Only a number, ever. Apple takes 200 for "heard", and sends again after 400 and 500.</returns>
-    private async Task<int> HearAsync(HttpContext http, RateLimiter often, ConcurrencyLimiter places, string field, FewLines few, Func<string, CancellationToken, Task> take)
+    private async Task<int> HearAsync(HttpContext http, Limits limits, string field, FewLines few, Func<string, CancellationToken, Task> take)
     {
         if (http.Request.QueryString.HasValue) return StatusCodes.Status404NotFound;
         if (!HttpMethods.IsPost(http.Request.Method)) return StatusCodes.Status405MethodNotAllowed;
-        using var turn = often.AttemptAcquire();
+        using var turn = limits.Often.AttemptAcquire();
         if (!turn.IsAcquired) return StatusCodes.Status429TooManyRequests;
         try
         {
             var text = await TextAsync(http, field);
             // Only now: whoever sends slowly takes no place from anybody.
-            using var place = places.AttemptAcquire();
+            using var place = limits.Places.AttemptAcquire();
             if (!place.IsAcquired) return StatusCodes.Status429TooManyRequests;
             using var most = new CancellationTokenSource(MostToKeep, clock);
             await take(text, most.Token); // not with the token of the call: whoever hangs up was heard all the same
@@ -219,6 +223,10 @@ internal sealed class AppleDoor(
         }
         throw new NotFromAppleException("there is no signed text in it");
     }
+
+    /// <param name="Often">How many in a second.</param>
+    /// <param name="Places">How many at one moment.</param>
+    private sealed record Limits(RateLimiter Often, ConcurrencyLimiter Places);
 
     /// <summary>If honest ones are refused because Apple changed something, the log is where it shows. The first ones of each minute, and how many there were in the last.</summary>
     private sealed class FewLines(TimeProvider clock)
