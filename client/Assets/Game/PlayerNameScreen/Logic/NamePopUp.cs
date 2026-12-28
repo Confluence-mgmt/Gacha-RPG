@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Game.App;
 using Game.Contracts;
 using Game.Menu;
 using Game.MenuPages;
@@ -57,7 +58,7 @@ namespace Game.PlayerNameScreen
             yield return Make.Part("Save", "main-button", "middle", 560, 1370, 410, 130, e =>
             {
                 e.Text = words.Text(TextIds.Save);
-                if (typed.Trim() == "") e.Tint = "off"; // a tap leads to the field
+                if (typed.Trim() == "") (e.Tint, e.Leads) = ("off", true); // to the field
             });
         }
 
@@ -95,6 +96,7 @@ namespace Game.PlayerNameScreen
             if (code == PrivacyErrorCodes.NotForThisAccount) Desk.Close(this); // the account is a child's since the page came up
             if (code == null || !code.StartsWith("player_names_", StringComparison.Ordinal) || !Desk.Words.HasText(Menu.TextIds.Refused + code)) return false;
             _wrong = Desk.Words.Text(Menu.TextIds.Refused + code);
+            Cues.Say(Cue.Refused);
             Show();
             if (code == PlayerNamesErrorCodes.TooSoon) _ = LookAgainAsync();
             return true;
