@@ -625,7 +625,8 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(look.Role(it.Count.Role).FontFile, look.Role(most.Role).FontFile);
             var stamp = it.Pieces().Single(p => p.Id == "Chain/Words/Stamp");
             Assert.AreEqual(("pill-chosen", "sign"), (stamp.Picture, stamp.Tint), "on gold");
-            Assert.GreaterOrEqual(it.Pieces().Single(p => p.Id == "Chain/Words/Stamp").Box.X - it.Pieces().Single(p => p.Id == "Chain/Words/Bonus").Box.Right, 40, "with air beside the bonus");
+            foreach (var other in it.Pieces().Where(p => !p.Id.StartsWith("Chain/Band/", StringComparison.Ordinal) && !p.Id.EndsWith("/Most", StringComparison.Ordinal) && p.Id != stamp.Id && !p.Id.EndsWith("/Bonus", StringComparison.Ordinal))) Assert.IsNull(stamp.Box.Grown(9).Within(other.Box), "air between MAX and {0}", other.Id);
+            Assert.IsTrue(it.Plate.Box.Y + 12 < stamp.Box.Y, "and it is off the frame");
             foreach (var piece in it.Pieces())
                 foreach (var red in new[] { "danger", "alarm", "low", "physical" })
                 {
@@ -649,19 +650,20 @@ namespace Game.BattleOverlay.Tests
             for (var i = 0; i < 600 && it.IsOn; i++)
             {
                 it.LinksLieOnThePlate();
-                Assert.AreEqual(it.JointsHold ? "ooo" : "xxx", it.Chain);
+                Assert.AreEqual(it.JointsHold ? "ooo" : "-x-", it.Chain);
                 if (!it.JointsHold)
                 {
                     it.HasNoColor();
                     var halves = it.Pieces().Where(p => p.Id.StartsWith("Chain/Links/Half", StringComparison.Ordinal)).ToArray();
-                    Assert.AreEqual(6, halves.Length);
+                    Assert.AreEqual(2, halves.Length);
+                    Assert.Greater(halves[1].Box.X - halves[0].Box.Right, 8, "a gap that is seen from its first picture on");
                     if (broke++ == 0) first = halves.Max(h => h.Box.Y);
                     lowest = Math.Max(lowest, halves.Max(h => h.Box.Y));
                 }
                 it.Desk.Picture();
             }
             Assert.Greater(broke, 15);
-            Assert.Greater(lowest, first + 10, "they fall");
+            Assert.Greater(lowest, first + 8, "they fall");
         }
 
         /// <summary>The frame is of the family of the Menu button beside it: all four corners of the kit's metal, and it stands on the same line.</summary>
@@ -1047,7 +1049,10 @@ namespace Game.BattleOverlay.Tests
             public Mark Bonus => Desk.Group("Chain/Words")["/Bonus"];
 
             /// <summary>From the left: a hollow link, a gold one.</summary>
-            public string Chain => string.Concat(Enumerable.Range(1, 5).Select(i => Mark("Half", 2 * i - 1).On && Mark("Half", 2 * i).On ? "x" : !Mark("Link", i).On ? "" : Mark("Link", i).Picture == "chain_link" ? "o" : "."));
+            public string Chain => string.Concat(Enumerable.Range(1, 5).Select(i => Mark("Link", i).On ? Mark("Link", i).Picture is "chain_link" or "chain_link_most" ? "o" : Mark("Link", i).Picture == "chain_link_off" ? "." : "-" : Snapped == i ? "x" : ""));
+
+            /// <summary>The place whose link is in two halves now. 0: none.</summary>
+            private int Snapped => !Mark("Half", 1).On || !Mark("Half", 2).On ? 0 : Enumerable.Range(1, 5).First(i => !Mark("Link", i).On);
             public int Links => Chain.Length;
             public int Lit => Chain.Count(c => c != '.');
             public bool JointsHold => Mark("Joint", 1).On;
@@ -1083,8 +1088,9 @@ namespace Game.BattleOverlay.Tests
             public void HasNoColor()
             {
                 Assert.IsFalse(Pieces().Any(p => p.Id == "Chain/Band/Glow"), "no light");
-                foreach (var piece in Pieces().Where(p => !p.Id.StartsWith("Chain/Links/", StringComparison.Ordinal))) Assert.AreEqual("off", piece.Kind == PieceKind.Word ? piece.WordColor : piece.Tint, piece.Id);
-                Assert.IsFalse(Pieces().Any(p => p.Picture == "chain_link" || p.Picture == "chain_joint"), "no gold link");
+                foreach (var piece in Pieces().Where(p => !p.Id.StartsWith("Chain/Links/", StringComparison.Ordinal))) Assert.AreEqual(piece.Kind == PieceKind.Word ? "offText" : "off", piece.Kind == PieceKind.Word ? piece.WordColor : piece.Tint, piece.Id);
+                Assert.IsFalse(Pieces().Any(p => p.Picture is "chain_link" or "chain_link_most" or "chain_joint"), "no gold link");
+                CollectionAssert.AreEquivalent(new[] { "Chain broken", Count.Text }, Words().Select(w => w.Text), "it says that it is over, and no bonus that is not given any more");
             }
 
             public void LinksLieOnThePlate()
