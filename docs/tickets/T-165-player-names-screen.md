@@ -27,3 +27,5 @@
 **Notes:** The first opening of the game must not be held up by this: the name is offered on the player page and never asked for before the first fight.
 
 **From the last strict review of T-164:** the mail after support took a name away has the reason `Admin.NameReset` and shows as "A gift from us" (`Menu/Logic/Things.cs:46`): it needs a text of its own, `home.gift.admin_namereset`, for guilds too. Names belong also on the account card and on the pages of a room; the old comments "no names yet" go.
+
+New refusal of T-164 that needs a text: `player_names_too_many_digits` (at most 5 digits in a name, so that nobody spreads a telephone number).
