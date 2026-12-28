@@ -35,6 +35,9 @@ internal sealed class ArenaLeaves(ArenaDoor door, ArenaKeeper keeper, TimeProvid
             Show("offers_at", "When your last list of opponents was made."),
             Hide("met", "Whom you fought in the last day. They are other people.").KeptByOthers(), // for a day, or they would be offered again
             Show("seen_at", "When you last did something in the Arena."),
+            Show("ranked", "Whether you stand in the ranking of the masters."),
+            Show("week_at", "The start of the week in which your points changed last."),
+            Show("week_rating", "With how many points that week began, if you were in the ranking."),
             Hide("shuffle", "A random number, so that lists can be drawn.")),
         PlayerTable.Removed("arena_defenses", "Your saved defense teams, as others fight them.", ["player_id"],
             Show("copy", "Your own count of them."),
@@ -76,6 +79,8 @@ internal sealed class ArenaLeaves(ArenaDoor door, ArenaKeeper keeper, TimeProvid
             Show("rating_moved", "The points that you won or lost."),
             Show("end_request", "The random number of the call that ended it.")),
         PlayerTable.NotAboutPlayers("arena_seasons", "Which seasons are over, and how many masters each had."),
+        PlayerTable.NotAboutPlayers("arena_weeks", "How many masters had how many points when a week began."),
+        PlayerTable.NotAboutPlayers("arena_ranking_key", "One random number of the game, for the marks between two pages of the ranking."),
         PlayerTable.Removed("arena_tables", "Your places among the masters.", ["player_id"], // the others keep the place that they have
             Show("season", "In which season, counted as above."),
             Show("place", "Your place."),
@@ -112,7 +117,7 @@ internal sealed class ArenaLeaves(ArenaDoor door, ArenaKeeper keeper, TimeProvid
         // While the Arena is closed nobody knows the rules by which points move. Such a fight ends without any, as for all others.
         if (rival is { } one && door.Terms is not null && await ArenaStore.LoadAsync(arena) is { State: { Fight: { } fight } state }
             && keeper.Book.Finish(state, fight.Id, won: false, await ArenaStore.LoadRivalAsync(arena, one), clock.GetUtcNow()).Change?.Rival is { } after)
-            await ArenaStore.SaveRivalAsync(arena, after);
+            await ArenaStore.SaveRivalAsync(arena, after, keeper.Book.MarkOf(after, clock.GetUtcNow()));
         await ArenaStore.NoNewOffersAsync(arena);
     }
 }
