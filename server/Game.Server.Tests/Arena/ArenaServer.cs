@@ -32,6 +32,9 @@ internal sealed class ArenaPlans : IFeature
         return (Setting, name);
     }
 
+    /// <summary>For the same servers, from now on: a new config.</summary>
+    public static void Change((string Name, string Value) used, ArenaTerms terms) => All[used.Value] = new(terms, []);
+
     /// <summary>With it the lists ask the real age and deletion of players, and not what a test says of them.</summary>
     public static readonly (string Name, string Value) RealPeople = ("Test:ArenaRealPeople", "yes");
 
@@ -81,6 +84,7 @@ public sealed class ArenaServer : IAsyncDisposable
         RanksLostPerSeason = 1,
         RatingKeptBp = 3_000,
         DayStartsAtUtcHour = 21,
+        WeekStartsOn = DayOfWeek.Wednesday,
     };
 
     /// <summary>"soft" and "hard" are about as strong on paper as u_ace with u_mate, but the first falls at once and the second never.</summary>
@@ -216,6 +220,7 @@ internal sealed class ArenaPhone(ArenaServer arena, TestServer server, TestPlaye
             Units = units,
             Auto = [.. units.Select(_ => new BattleAuto { Modes = [Off, Off, Off, Off, Off] })],
             ConfigHash = ConfigHash,
+            SimVersion = Sim.SimInfo.Version,
         };
     }
 

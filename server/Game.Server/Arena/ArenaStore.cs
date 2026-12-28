@@ -2,6 +2,7 @@ using System.Text.Json;
 using Game.Contracts;
 using Game.Server.Configs;
 using Game.Server.Data;
+using Game.Sim;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -22,7 +23,11 @@ public sealed record DefenseCopy(long Power, BattleUnit[] Team);
 /// <param name="Against">The line of the list, as the phone gets it. Its id is empty: that line is gone.</param>
 public sealed record SavedFight(
     Guid Player, Guid Id, ContentHash Config, int DamageBp, int HealingBp, ulong Seed, ulong StartHash, BattleUnit[] Mine, BattleUnit[] Theirs,
-    ArenaOpponent Against, DateTimeOffset Deadline, bool Ended);
+    ArenaOpponent Against, DateTimeOffset Deadline, bool Ended)
+{
+    /// <summary>The SimInfo.Version of the server that began it.</summary>
+    public int SimVersion { get; init; } = SimInfo.Version;
+}
 
 /// <summary>The connection of a change, or of the transaction that deletes an account: that one is no change.</summary>
 /// <param name="Command">With @me.</param>
@@ -52,6 +57,17 @@ public sealed class ArenaStore(NpgsqlDataSource database)
         player_id, season, class, wins, rank, badges, rating, ranks_paid, season_fights, season_wins, tries, tries_at, tries_ms, tries_cap,
         defense::text, defense_copy, lost_count, lost_at, offers_at, met::text, power, seen_at
         """;
+
+    /// <summary>
+    /// The first change of a week keeps what the week began with, with @week and @season as they are after it. So nobody has to write
+    /// down half a million places when a week begins: whoever did not change since has the old rating still. A server whose clock is
+    /// a little behind changes nothing about a week that has begun for another one.
+    /// </summary>
+    internal const string KeepWeek =
+        $"week_rating = CASE WHEN @week::timestamptz IS NULL THEN week_rating ELSE {WeekRating} END, week_at = greatest(week_at, @week)";
+
+    /// <summary>The rating of a player at @week. Null: was not in the ranking of @season then.</summary>
+    internal const string WeekRating = "CASE WHEN week_at >= @week THEN week_rating WHEN ranked AND season = @season THEN rating END";
 
     /// <summary>
     /// The locks of these players in the Arena, in one order. Whoever changes a row of arena_players has called this once, with
@@ -99,10 +115,13 @@ public sealed class ArenaStore(NpgsqlDataSource database)
             while (await row.ReadAsync(change.Cancel))
                 offers.Add(new(row.GetGuid(0), new(RivalOf(row, 1), row.GetInt64(4), Int(row, 5), Int(row, 3), row.GetBoolean(6)), row.GetFieldValue<string[]>(7)));
         OpenFight? fight = null;
-        await using (var read = change.Command("SELECT id, rival_id, house, season, deadline, rating, against_rating, copy, too_weak FROM arena_fights WHERE player_id = @me AND ended_at IS NULL"))
+        await using (var read = change.Command("SELECT id, rival_id, house, season, deadline, rating, against_rating, copy, too_weak, sim_version FROM arena_fights WHERE player_id = @me AND ended_at IS NULL"))
         await using (var row = await read.ExecuteReaderAsync(change.Cancel))
             if (await row.ReadAsync(change.Cancel))
-                fight = new(row.GetGuid(0), RivalOf(row, 1), row.GetInt32(3), row.GetFieldValue<DateTimeOffset>(4), Int(row, 5), Int(row, 6), Int(row, 7), row.GetBoolean(8));
+                fight = new(row.GetGuid(0), RivalOf(row, 1), row.GetInt32(3), row.GetFieldValue<DateTimeOffset>(4), Int(row, 5), Int(row, 6), Int(row, 7), row.GetBoolean(8))
+                {
+                    IsOfAnotherSim = row.GetInt32(9) != SimInfo.Version,
+                };
         return new(state with { Offers = [.. offers.Select(offer => offer.Offer)], Fight = fight }, offers, power);
     }
 
@@ -123,25 +142,31 @@ public sealed class ArenaStore(NpgsqlDataSource database)
     }
 
     /// <summary>Writes the state, but not the list and the fight: those have calls of their own.</summary>
+    /// <param name="mark">Of this state, now.</param>
     /// <param name="seen">When the player did this. Null: a job did.</param>
-    public static async Task SaveAsync(Change change, ArenaRow row, DateTimeOffset? seen)
+    public static async Task SaveAsync(Change change, ArenaRow row, RankMark mark, DateTimeOffset? seen)
     {
         await using var save = Fill(change.Command(
-            """
-            UPDATE arena_players SET season = @season, class = @class, wins = @wins, rank = @rank, badges = @badges, rating = @rating, ranks_paid = @paid,
+            $"""
+            UPDATE arena_players SET {KeepWeek}, ranked = @ranked, season = @season, class = @class, wins = @wins, rank = @rank, badges = @badges, rating = @rating, ranks_paid = @paid,
                 season_fights = @fights, season_wins = @won, tries = @tries, tries_at = @tries_at, tries_ms = @tries_ms, tries_cap = @tries_cap, defense = @defense::jsonb,
                 defense_copy = @copy, power = @power, lost_count = @lost, lost_at = @lost_at, offers_at = @offers_at, met = @met::jsonb, seen_at = coalesce(@seen, seen_at)
             WHERE player_id = @me
             """), row.State, row.Power);
+        save.Parameters.AddWithValue("ranked", mark.Ranked);
+        save.Parameters.Add(Nullable("week", NpgsqlDbType.TimestampTz, mark.Week?.ToUniversalTime()));
         save.Parameters.Add(Nullable("seen", NpgsqlDbType.TimestampTz, seen?.ToUniversalTime()));
         if (await save.ExecuteNonQueryAsync(change.Cancel) != 1) throw new InvalidOperationException($"{change.PlayerId} is not in the Arena");
     }
 
     /// <summary>What a fight of somebody else can change, and nothing more.</summary>
-    public static async Task SaveRivalAsync(ArenaSql change, ArenaState rival)
+    /// <param name="mark">Of this state, now.</param>
+    public static async Task SaveRivalAsync(ArenaSql change, ArenaState rival, RankMark mark)
     {
-        await using var save = change.Command("UPDATE arena_players SET rating = @rating, lost_count = @lost, lost_at = @lost_at WHERE player_id = @rival");
+        await using var save = change.Command($"UPDATE arena_players SET {KeepWeek}, rating = @rating, lost_count = @lost, lost_at = @lost_at WHERE player_id = @rival");
         save.Parameters.AddWithValue("rival", rival.Player);
+        save.Parameters.AddWithValue("season", rival.Season);
+        save.Parameters.Add(Nullable("week", NpgsqlDbType.TimestampTz, mark.Week?.ToUniversalTime()));
         save.Parameters.Add(Nullable("rating", NpgsqlDbType.Integer, rival.Rating));
         FillLost(save, rival.Lost);
         await save.ExecuteNonQueryAsync(change.Cancel);
@@ -219,8 +244,8 @@ public sealed class ArenaStore(NpgsqlDataSource database)
         await using var begin = change.Command(
             """
             INSERT INTO arena_fights (player_id, id, season, rival_id, house, copy, too_weak, rating, against_rating, against_power, config_hash, damage_bp, healing_bp,
-                seed, start_hash, mine, theirs, started_at, deadline)
-            VALUES (@me, @id, @season, @rival, @house, @copy, @weak, @rating, @theirs_rating, @power, @config, @damage, @healing, @seed, @hash, @mine::jsonb, @theirs::jsonb, @now, @deadline)
+                seed, start_hash, mine, theirs, started_at, deadline, sim_version)
+            VALUES (@me, @id, @season, @rival, @house, @copy, @weak, @rating, @theirs_rating, @power, @config, @damage, @healing, @seed, @hash, @mine::jsonb, @theirs::jsonb, @now, @deadline, @sim)
             """);
         begin.Parameters.AddWithValue("id", fight.Id);
         begin.Parameters.AddWithValue("season", fight.Season);
@@ -239,6 +264,7 @@ public sealed class ArenaStore(NpgsqlDataSource database)
         begin.Parameters.AddWithValue("mine", JsonSerializer.Serialize(saved.Mine));
         begin.Parameters.AddWithValue("theirs", JsonSerializer.Serialize(saved.Theirs));
         begin.Parameters.AddWithValue("now", now.ToUniversalTime());
+        begin.Parameters.AddWithValue("sim", SimInfo.Version);
         begin.Parameters.AddWithValue("deadline", fight.Deadline.ToUniversalTime());
         await begin.ExecuteNonQueryAsync(change.Cancel);
     }
@@ -287,7 +313,7 @@ public sealed class ArenaStore(NpgsqlDataSource database)
     {
         await using var read = database.CreateCommand(
             $"""
-            SELECT id, config_hash, damage_bp, healing_bp, seed, start_hash, mine::text, theirs::text, house, against_power, against_rating, too_weak, deadline, ended_at IS NOT NULL
+            SELECT id, config_hash, damage_bp, healing_bp, seed, start_hash, mine::text, theirs::text, house, against_power, against_rating, too_weak, deadline, ended_at IS NOT NULL, sim_version
             FROM arena_fights WHERE player_id = @me AND {(fight is null ? "ended_at IS NULL" : "id = @id")}
             """);
         read.Parameters.AddWithValue("me", player);
@@ -299,7 +325,10 @@ public sealed class ArenaStore(NpgsqlDataSource database)
             player, row.GetGuid(0), new(row.GetFieldValue<byte[]>(1)), row.GetInt32(2), row.GetInt32(3), unchecked((ulong)row.GetInt64(4)), unchecked((ulong)row.GetInt64(5)),
             Units(row.GetString(6)), theirs,
             new() { House = row.IsDBNull(8) ? null : row.GetString(8), Power = row.GetInt64(9), Rating = Int(row, 10), TooWeak = row.GetBoolean(11), Units = [.. theirs.Select(unit => unit.Unit)] },
-            row.GetFieldValue<DateTimeOffset>(12), row.GetBoolean(13));
+            row.GetFieldValue<DateTimeOffset>(12), row.GetBoolean(13))
+        {
+            SimVersion = row.GetInt32(14),
+        };
     }
 
     /// <summary>What the kept table says about this player.</summary>

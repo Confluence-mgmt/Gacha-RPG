@@ -206,6 +206,8 @@ tokens, 3 slots, 10 breaks of 3%, 10 levels, 60% and 80%. From ruling R42: slots
   stage, a first session in which a player would stand without XP, without an item for each starter, or before a closed stage.
 - `regions.ages`: the first year of each band. Never below 13, 16 and 18 (spec 18.4).
 - `combat.difficulty.points`: between the rows of section 6.10 stand rows of ours, on the same curve (unit) and on the straight line between two of them (damage).
+  **From level 60 on the damage is measured** (T-147, `tools/balance --rows`), because the spec counted without `super_arts`: 8,000, 8,280, 16,000, 17,000 and 17,900
+  for 7,570, 8,460, 9,360, 11,200 and 13,700. The step at 70 is the awakening. The story of level 70 got a `contentBp` of 12,100 for 7,100, so its fights are as long as before.
 
 **From the spec** (5.1, 5.2, 12, 18.4 and `docs/DESIGN_ADDON.md`): 3 chapters of 10 stages, Normal and Hard, three
 goals of one crystal, what opens when, a choice of three, a free 10+1 that can be drawn again 10 times,
@@ -253,6 +255,11 @@ Left out on purpose, because they only compare with another game: 1.3 for a Brok
   that promises Ascended, open or closed. Whoever opens a limited banner gives it `startsAt`, `endsAt`, 4-star units in the pool, and its hero a `standardFrom`.
 - `units.standardFrom`: from that moment on every standard banner has the unit, without a new config. At most `banners.rules.standardAfterDays` (182) after
   the end of its limited banner. Players see the day, so it never moves later. The free draw of the first session has only units of the standard banner.
+- `banners.promisedFrom`: the same day once more in the row of the limited banner, as players were told it. As long as the banner is open both are the same.
+  **When it is over, the row stays in the file for ever as it is**, never marked `closed`, never used again for another run (that gets a row of its own):
+  the hero may then come earlier, never later. The validator compares the two days, and the server refuses a config that changes or drops both.
+- An open limited banner needs a standard banner that is open from its first day on and has no end. For each chance above 0 a standard banner has somebody
+  in its own `pool`: whoever joins by a date does not count, because nobody could be pulled before that day.
 - `banners.hardAt`: without it nothing is guaranteed (the standard banner). `choiceAfter`: after so many pulls one of the pool by choice.
 - `shop.shops`: `lines` in the order of the screen, `gives` and `price` with one or more things each. `stock` is for each player, new each `day`,
   `week` or `month`, once for the `event`, or once for `ever`. `unit_places` and `item_places` have no id: they are space in the box.
@@ -381,21 +388,29 @@ A report stays `keepDays` after support closed it, because until then support is
 from the plan once more in `ConfigValidatorTests.PowerFile`.
 
 **A kit was changed or a hero is new?** `dotnet run --project tools/validator -- config --power` prints all lines with the counted numbers, and with an entry in `over` for each
-limit that is passed. Copy the line. The rest is written by hand: the four columns that are not counted, `best`, `poor`, and a reason for each entry. An empty reason is refused.
+limit that is passed. Copy the line. What only a person can say is empty in it, and the check refuses an empty place: the reason of a new entry or of a new value, and, when the kit is not the one that
+`kit` stands for, the four columns that are not counted. Beneath each line stand the old values and every effect that is in neither of the two counted columns.
 
-**How damage and break are counted** (`tools/validator/PowerCounter.cs`). Nothing is played. The hero uses his basic attack, his skill as soon as it is ready, and always the one
-button that brings most, with 3 gauge a second (`count.gaugeMilliPerSecond`).
+**How damage and break are counted** (`tools/validator/PowerCounter.cs`, `PowerClock.cs`). Damage is counted on a clock: one hero alone against a wall for twenty minutes, tick by tick in the order of the
+sim, 3 gauge a second (`count.gaugeMilliPerSecond`), no orbs, no items, and a critical hit counts for as much as it brings on average. He does what auto play does: his skill as soon as it is ready, always the
+one kind of Arts that brings most, and his basic attack when nothing else runs. `PowerTests.CountedAsFought` holds it against the sim itself. **Allowed distance: 1 point and 2%.**
 
-- **Damage:** one point is 33% of the **standard attack** (3,000) a second, not of the hero's own: else a tank with a weak attack would count as much as a fighter. With 3,000 and the
-  basic attack the counter comes to the column "Damage" in `docs/tickets/first-ten.md` for whoever has no great bonus (Maren 40 and 40, Halden 37 and 38, Dorrin 24 and 25).
+- **Damage:** one point is 33% of what the **standard attack** does in a second, for all heroes the same. Attack counts along the curve of the damage formula, a / (a + `attackHalf`): 100% more attack is 36% more
+  damage. The standard is 3,400, **ours**: with it the counter comes near to the column "Damage" in `docs/tickets/first-ten.md`, although the plan reckoned without the curve.
 - Only bonuses for `self` count. What allies get, and what makes the enemy weaker, is in the column support.
-- A bonus with a time counts for the part of the time in which it is there. Of those that do not stack only the largest counts, as in a fight.
-- A bonus counts half (`count.partlyBp`, **ours**) if it asks for a state, is against one race, or grows with lost health. `enemy_health_under` counts for that share of the time. Any other question counts in
-  full; what it costs to get the answer yes is in the column price.
+- A bonus counts for the hits that come while it is there. What an ability brings for the hero himself comes with its last hit, and that hit has it already.
+- Of those that do not stack one counts, as in a fight (R39): with an end the newest, also a weaker one; of two passives without an end the later one; of one with and one without an end the larger one.
+- **A state** costs what lights it, and counts for the time in which it is there. Whoever does more without it is counted without it, and `--power` says so: Kaeda as she stands in `first-ten.md` comes to 68 that way,
+  not to 79. Her light takes 200 gauge every 180 s and does no damage.
+- `cooldown_cut` for `self` makes the skill come sooner, on whichever ability it stands.
+- A bonus counts half (`count.partlyBp`, **ours**) if it is against one race or grows with lost health. `enemy_health_under` counts for that share of the time. `first_use` and `critical` are asked as in a fight.
+  Any other question counts in full; what it costs to get the answer yes is in the column price. A passive with a moment counts as if the moment came all the time.
+- What comes only **once in a fight** (a first use, a passive with `durationMs` or `oncePerFight`) is worth nearly nothing in twenty minutes. `--power` names it: it belongs in the columns by hand.
+- **Real fights last 45 to 180 s and bring less damage a second than the count:** the gauge begins empty, so the first `super_arts` comes after 100 s. The points compare heroes, they do not foretell a fight.
 - Critical hits and `ignore_def` are counted with the numbers of `combat.damage` against an enemy with 1,000 defense (`count.standardDefense`).
 - 8 more if every button hits all enemies.
 - **Break:** one point is 10 a second, from the skill and the best button for the bar, plus what `break_damage` adds; and 0.45 for each percent of `break_bar_cut`. It meets all ten numbers in `first-ten.md`.
-  `break_damage_up` has no point there: it belongs in support.
+  `break_damage_up` has no point there: it belongs in support. With a state or a `cooldown_cut` the clock counts the break too.
 - **Not seen:** two kinds of Arts in turn, such as a long bonus from `true_arts` before `super_arts`, ailments, and faster items. The fights of T-147 see them.
 
 **How effects are counted:** every line of `skills.effects` in the kit, also in the rows of a state. `stance_up` belongs to its `stance`, and `status_resistance_up` against several ailments in one place is one.
@@ -406,7 +421,10 @@ button that brings most, with 3 gauge a second (`count.gaugeMilliPerSecond`).
   The tops of the spans do not rise by themselves.
 - `best`: no other hero of the role may have the same less than a year before or after.
 - `replaces`: the older hero of his role in whose place he mostly stands. One at most: a hero who does what two old ones do is how old ones die.
-- `over`: a limit that is passed on purpose, with the value of today, the era and the reason. Another value needs another look, and an entry that is not needed is refused.
+- `over`: a limit that is passed on purpose, with the value of today, the era and the reason. It excuses the one `row` it names: an ability for effects and power of a button, an effect for layers. Without
+  `row` it is for the whole hero: sum, columns, effects of the kit. Another value needs another look, and an entry that is not needed is refused.
+- `kit`: the fingerprint of the kit that the columns by hand were written for. Pictures, hits and lengths are not in it.
+- `leastPrice`: -15, **ours**. The most that the plan gives is -13. Without an end any strength would fit under the sum.
 - A generator of the kind `independent` adds up with itself. It may stand only on a passive that is always there (or once in a fight). `maxStacks` would be the other way, but the sim has no
   layers for gauge yet and refuses it.
 

@@ -16,7 +16,7 @@ namespace Game.Results
     /// The first page after a fight: stage, time, goals, gold, XP, rank. It tells the server how the fight ended and shows what he
     /// answers. As long as there is no answer the fight stays kept, and the player may leave: it is asked again at the next start.
     /// </summary>
-    public sealed class ResultPage : EndPage
+    public sealed partial class ResultPage : EndPage
     {
         /// <summary>So long the numbers run up.</summary>
         public const float RunMs = 2200;
@@ -30,13 +30,13 @@ namespace Game.Results
         private int _tries, _repeat = -1;
         private float _ran, _waited;
 
-        public ResultPage(FightResult fight) : base(fight) { }
+        public ResultPage(FightResult fight) : base(fight) => _run = ByItself.Of(fight.End.Token);
 
         protected override bool IsSeen => !IsWaiting;
 
         private bool IsWaiting => _reply == null && _over == null;
         private bool Won => _reply?.Result == BattleResult.Won;
-        private bool Runs => Won && _ran < RunMs;
+        private bool Runs => Won && _ran < Long;
 
         /// <summary>Asks for the result, and after it for everything that is new about the player: his goals, his energy.</summary>
         public override async Task LoadAsync()
@@ -46,12 +46,20 @@ namespace Game.Results
                 if (!(Desk.PopUp is MessagePopUp)) Send(); // its Retry sends the same one
                 return;
             }
-            await Task.WhenAll(LoadConfigAsync(), Won && !_known ? Desk.Player.LoadAsync() : Task.CompletedTask);
+            try { await Task.WhenAll(LoadConfigAsync(), Won && !_known ? Desk.Player.LoadAsync() : Task.CompletedTask); }
+            catch (Exception)
+            {
+                if (_run != null) ByItself.Stop(_run, Quests.TextIds.StopNoLine);
+                throw;
+            }
+            if (!_known) Decide();
             _known = true;
             Show();
         }
 
-        public override IEnumerable<Element> Parts()
+        public override IEnumerable<Element> Parts() => _run == null ? Alone() : Between(_run);
+
+        private IEnumerable<Element> Alone()
         {
             var words = Desk.Words;
             yield return Place(Won);
@@ -70,7 +78,11 @@ namespace Game.Results
                 _ran += milliseconds;
                 Show();
             }
-            if (!IsWaiting) return;
+            if (!IsWaiting)
+            {
+                if (_run != null) Follow(_run, milliseconds);
+                return;
+            }
             _waited += milliseconds;
             var idle = _waited >= Quiet && !Desk.Busy;
             if (idle == _idle) return;
@@ -82,10 +94,11 @@ namespace Game.Results
         {
             if (id == "Send") Send();
             else if (id == "Later") Later();
+            else if (_run != null) TappedBetween(_run, id);
             else if (id != Anywhere) base.Tapped(id);
             else if (Runs)
             {
-                _ran = RunMs;
+                _ran = Long;
                 Show();
             }
             else if (Won)
@@ -99,6 +112,7 @@ namespace Game.Results
         public override bool GoesBack()
         {
             if (IsWaiting) Later();
+            else if (_run != null) TappedBetween(_run, Stop);
             else if (Won) Tapped(Anywhere);
             else return base.GoesBack();
             return true;
@@ -114,7 +128,7 @@ namespace Game.Results
         private UnaryResult<FinishBattleReply> Ask(GameConnection server, FinishBattleRequest request)
         {
             _tries++;
-            return server.Service<IBattleService>().FinishBattle(request);
+            return _run == null ? server.Service<IBattleService>().FinishBattle(request) : AskBetween(_run, server, request);
         }
 
         /// <summary>
@@ -139,6 +153,7 @@ namespace Game.Results
         {
             if (!IsWaiting) return; // it was asked twice, and has the same answer twice
             _reply = reply;
+            if (_run?.Add(Fight.End.Token, reply) == true) ByItself.Keep(_run);
             var player = Desk.Player;
             if (Won)
             {
@@ -161,13 +176,13 @@ namespace Game.Results
             {
                 case BattleErrorCodes.Over:
                 case ErrorCodes.NotFound: // so long ago that the server has forgotten it
-                    Finish(TextIds.Over, TextIds.OverBody);
+                    Finish(TextIds.Over, TextIds.OverBody, Quests.TextIds.StopOver);
                     return true;
                 case BattleErrorCodes.TooLate:
-                    Finish(TextIds.NotCounted, TextIds.TooLateBody);
+                    Finish(TextIds.NotCounted, TextIds.TooLateBody, Quests.TextIds.StopLate);
                     return true;
                 case BattleErrorCodes.BadLog:
-                    Finish(TextIds.NotCounted, TextIds.BadBody);
+                    Finish(TextIds.NotCounted, TextIds.BadBody, Quests.TextIds.StopNotCounted);
                     return true;
                 default:
                     return false;
@@ -175,10 +190,11 @@ namespace Game.Results
         }
 
         /// <summary>No try will ever bring more.</summary>
-        private void Finish(string title, string text)
+        private void Finish(string title, string text, string why)
         {
             if (!IsWaiting) return;
             _over = (title, text);
+            if (_run?.Lose(Fight.End.Token, why) == true) ByItself.Keep(_run);
             AfterTheFight.Keeper.Forget(Fight);
             Done();
         }
@@ -213,7 +229,7 @@ namespace Game.Results
         private IEnumerable<Element> Gains(FinishBattleReply reply)
         {
             var words = Desk.Words;
-            var share = Math.Min(1, _ran / RunMs);
+            var share = Math.Min(1, _ran / Long);
             foreach (var e in Goals()) yield return e;
             var gold = reply.Received.Lines.Where(l => l.As == ReceivedAs.Goods && l.Id == PlayerStore.Gold).Sum(l => l.Count);
             foreach (var e in Sum("Gold", 1310, TextIds.Gold, gold, share)) yield return e;
@@ -264,12 +280,12 @@ namespace Game.Results
         }
 
         /// <summary>From where the rank was to where it is now. With a new rank the bar fills first and then begins again.</summary>
-        private Element Rank(RankEarned rank, float share)
+        private Element Rank(RankEarned rank, float share, float y = 1510)
         {
             var isNew = rank.After.Rank > rank.Before.Rank;
             var (now, from, to) = !isNew ? (rank.After, Part(rank.Before), Part(rank.After)) : share < .5f ? (rank.Before, Part(rank.Before), 1) : (rank.After, 0f, Part(rank.After));
             var way = !isNew ? share : share < .5f ? share * 2 : share * 2 - 1;
-            return Make.Part("Rank", "progress-bar", "top", 216, 1510, 648, 78, e =>
+            return Make.Part("Rank", "progress-bar", "top", 216, y, 648, 78, e =>
             {
                 e.Text = Desk.Words.Text(TextIds.Rank, ("rank", now.Rank));
                 e.Text2 = now.Need > 0 ? Desk.Words.Text(TextIds.RankNext, ("xp", Written.Number(Math.Max(0, now.Need - now.Xp)))) : null;

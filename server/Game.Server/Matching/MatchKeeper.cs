@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Threading.RateLimiting;
 using Game.Contracts;
+using Game.Server.Battles;
 using Game.Server.Configs;
 using Game.Server.Rooms;
 using Microsoft.Extensions.Options;
@@ -105,6 +106,7 @@ public sealed class MatchKeeper(
         if (!phone.Line.MayAsk(clock.Now(), WeightOfJoin)) return No(ErrorCodes.TooManyRequests);
         if (_maker is null) return No(MatchingErrorCodes.Closed);
         if (request.Version != RoomsVersion.Current) return No(MatchingErrorCodes.WrongVersion);
+        if (SimDoor.WhyNot(request.SimVersion) is { } old) return No(old);
         if (request.ConfigHash != server.LiveHash.ToString()) return No(MatchingErrorCodes.WrongConfig);
         var (raid, units, sent) = (request.Raid ?? "", request.Units ?? [], request.Delays ?? []);
         if (units.Length != plan.Terms!.Rules.Seats) return No(MatchingErrorCodes.ChooseUnits);

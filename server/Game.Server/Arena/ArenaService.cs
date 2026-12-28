@@ -33,7 +33,7 @@ public sealed class ArenaService(
             {
                 (held, var expired) = await keeper.SettleAsync(change, request, held, held.Now);
                 var here = held.Mine with { State = keeper.Book.ComeBack(held.State) };
-                await ArenaStore.SaveAsync(change, here, held.Now);
+                await keeper.SaveAsync(change, here, held.Now);
                 return new ArenaReply { Now = await InfoAsync(change, here, held.Now), Expired = expired };
             }
             var now = clock.GetUtcNow();
@@ -54,7 +54,7 @@ public sealed class ArenaService(
             var copy = new DefenseCopy(door.Enter().Power.Of(team), team);
             await ArenaStore.SaveCopyAsync(change, after.DefenseCopy, copy, held.Now);
             var mine = held.Mine with { State = after, Power = copy.Power };
-            await ArenaStore.SaveAsync(change, mine, held.Now);
+            await keeper.SaveAsync(change, mine, held.Now);
             return new ArenaReply { Now = await InfoAsync(change, mine, held.Now) };
         }), Cancel);
 
@@ -71,7 +71,7 @@ public sealed class ArenaService(
                 held.State, power, drawn, terms.House.Select(team => new HouseTeam(team.Id, terms.Power.Of(team.Units))), held.Now, RandomNumberGenerator.GetInt32)).After;
             var offers = await ArenaStore.SaveOffersAsync(change, after.Offers, id => [.. terms.House.First(team => team.Id == id).Units.Select(unit => unit.Unit)]);
             var mine = held.Mine with { State = after, Offers = offers };
-            await ArenaStore.SaveAsync(change, mine, held.Now);
+            await keeper.SaveAsync(change, mine, held.Now);
             return new ArenaReply { Now = await InfoAsync(change, mine, held.Now) };
         }), Cancel);
 
@@ -80,6 +80,7 @@ public sealed class ArenaService(
         await names.AddAsync(PlayerId, await InArenaAsync("Arena.Start", request, async (change, held) =>
         {
             var terms = door.Enter();
+            SimDoor.Check(request.SimVersion);
             if (request.ConfigHash != server.LiveHash.ToString()) throw Refused(BattleErrorCodes.OtherConfig);
             // What the screen said comes before what is wrong with the line: the start before took the whole list away.
             if (keeper.Book.WhyNoStart(held.State, held.Now) is { } always) throw Refused(ArenaReplies.CodeOf(always));
@@ -108,7 +109,7 @@ public sealed class ArenaService(
             await ArenaStore.SaveOffersAsync(change, [], _ => []);
             await ArenaStore.BeginFightAsync(change, after.Fight, saved, held.Now);
             var row = held.Mine with { State = after, Offers = [] };
-            await ArenaStore.SaveAsync(change, row, held.Now);
+            await keeper.SaveAsync(change, row, held.Now);
             var info = ArenaReplies.Fight(saved, held.Now);
             info.Now = await InfoAsync(change, row, held.Now);
             return info;
@@ -142,13 +143,12 @@ public sealed class ArenaService(
     /// <param name="verdict">One of <see cref="FightEnds"/>. Null: nobody looked, because the fight had ended or its time was over.</param>
     private async Task<ArenaFightReply> EndAsync(Change change, IChangeRequest request, Held held, Guid token, string? verdict)
     {
+        // The server was updated in the middle: no way to end it but a win is the player's doing.
+        if (held.State.Fight is { IsOfAnotherSim: true } cut && cut.Id == token && (verdict != FightEnds.Won || held.Now >= cut.Deadline)) verdict = FightEnds.NotCounted;
         if (verdict == FightEnds.NotCounted)
         {
-            var back = Must(keeper.Book.TakeBack(held.State, token, held.Now)).After;
-            await ArenaStore.EndFightAsync(change, request, token, verdict, 0, held.Now);
-            var row = held.Mine with { State = back };
-            await ArenaStore.SaveAsync(change, row, held.Now);
-            return new() { Result = ArenaResult.NotCounted, Now = await InfoAsync(change, row, held.Now) };
+            var back = await keeper.TakeBackAsync(change, request, held, Must(keeper.Book.TakeBack(held.State, token, held.Now)), held.Now);
+            return new() { Result = ArenaResult.NotCounted, Now = await InfoAsync(change, back.Mine, held.Now) };
         }
         var end = Must(keeper.Book.Finish(held.State, token, verdict == FightEnds.Won, held.Rival, held.Now));
         if (end.Outcome == FightOutcome.TooLate) verdict = FightEnds.TooLate;

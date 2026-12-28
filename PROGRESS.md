@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T14:14Z | R105: the fire of film 7 is measured at a giant of the film
+Heartbeat: 2026-12-28T16:53Z | away-14 was red, away-15 next
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -24,20 +24,19 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-160 | Second builder (local) after the first stopped at a wrong stand-in: R105 | claude/T-179-film-7-fire |
-| T-109 | PR 224: round 2 APPROVED twice at `2a2add24`; joined by hand as `1c624c4f`, attacker session_018x5PzgutWx38McoKELzBh6 looks at the join | claude/T-109-notices |
-| T-179 | Second builder (local) after the first stopped at a wrong stand-in: R105 | claude/T-179-film-7-fire |
-| T-189 | New: the first session has no screens in the app. Builder session_018x5PzdqxYx6STvtN2JJFfv | claude/T-189-first-session |
-| T-190, T-191 | Builders session_018x5PzdBoci13zyvUysCjBd (again and next), session_018x5PzhY58VYnSHZbVD8QJV (strangers) | claude/T-190-by-itself, claude/T-191-strangers |
-| T-192 | Builder session_018x5PzetAHYgkatwURwbAVZ (Auto settings, migration 0047) | claude/T-192-auto-settings |
-| T-194, T-195 | Builders session_018x5PzfbescjC3QvxaQyfgu (news), session_018x5PzfLEw6rsRbcKRt6XiQ (options, help) | claude/T-194-news, claude/T-195-options |
-| Unity is red | Run 52299310318: Boot, BuildInfo, one overlay test, Impact over 240 s. Builder session_018x5PzfnK5mf2Ty3FX7stwF | claude/unity-green-1 |
-| T-074 | PR 241 at `6fe8ce84`: attacker session_018x5PzgxuMCAfvWTCCqyh5L, completeness session_018x5PzhUJv5TJs7mt7isVSY, builder session_018x5PzenRzfYVcdSjx9sThG | claude/T-074-old-app |
-| T-187 | PR 242 at `feec2625` (look 10 of 14): review session_018x5Pzgfxry3dBhfsR34HKj, builder session_018x5Pzh3mnxB1ecu4YKEmiv | claude/T-187-ranking-page |
-| T-071 | PR 231 APPROVED at `a389e51d`: in group away-8 | claude/T-071-ranking |
-| T-188 | T-188: PR 243, two repairs asked, builder session_018x5PzhaKKSc7QjJzobFTo1, reviewer session_018x5PzfPPSHyEndKakVb5U7 | claude/T-188-sentences |
-| T-147, T-184, T-185 | T-147 PR 245 builder session_018x5PzeUq5WEWRg5dkJgovd; T-184 PR 240 APPROVED at `abe5affc`: in group away-8; T-185 PR 239 at `46e1abc0`, review session_018x5PzhKPeDUXrH1N846pSf, builder session_018x5Pzg2jzxcfZnLB7kg12g | claude/T-147-reference-heroes, claude/T-184-banner-promises, claude/T-185-power-counts |
-| Android build | Phone run 52312079130 waits behind client run 52311207988. A merge pushes it out: then start phone.yml again at once | main |
+| T-160, T-179 | Second builder: local agent a1c4be0348e798a03, worktree `/home/user/Gacha-RPG-T-160`, after the first stopped at a wrong stand-in (R105). PR 211 of T-160 was REFUSED at `efd65395`, its faults are repaired here | claude/T-179-film-7-fire |
+| T-191, T-192 | PR 252 APPROVED at `499a20cf`, PR 251 APPROVED at `0748f498`: group away-15. Builders session_018x5PzhY58VYnSHZbVD8QJV, session_018x5PzetAHYgkatwURwbAVZ | claude/T-191-strangers, claude/T-192-auto-settings |
+| T-189 | PR 248 APPROVED at `4ae72c85`; group away-14 was red (a test class lacks IMenuGlass.Width of T-192); builder session_018x5PzdqxYx6STvtN2JJFfv adds it, then a look at only that by session_018x5PzhCJ19tw7P5RxB5gkw | claude/T-189-first-session |
+| T-194, T-195 | PR 249 at `558bdbaa`, check running, builder session_018x5PzfbescjC3QvxaQyfgu; then a short look by session_018x5Pze4NAnSQfLjhQaYMX4. PR 256 at `065591c4`, green: last look by session_018x5PzeN1pQbGeEeBf1HTmD, builder session_018x5PzfLEw6rsRbcKRt6XiQ | claude/T-194-news, claude/T-195-options |
+| Merge | Group away-13 runs since 15:59: PR 239 at `7400700b`, PR 250 at `af0c4801`, both approved. Next name away-14 | main |
+| Unity | PR 253 is on main since away-12: the next client run must prove it | main |
+| T-183 | Strict. PR 258: attacker approved `509c284c`, completeness (session_018x5PzdQCzaHq5N38jdpTwB) asks for three repairs; builder session_018x5PzhbtLBmc18LSrii1jm at it since 16:40 | claude/T-183-loose-ends |
+| T-198 | PR 260: repair asked 16:40 (numbers over the panel, the boss never seen with a chain, look); then last look by session_018x5PzgjDaTbCfDHk1PSDYA, builder session_018x5PzefX2axZRcoA1YMrTy | claude/T-198-chain-counted |
+| T-134 | Builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-kits |
+| T-200 | Builder session_018x5PzgTgw7zTqDjXJQdUX3 | claude/T-200-ranking-look |
+| T-205 | Builder session_018x5PzhDvDyCyWtyKZ1Dmtj; urgent, other merges wait for it | claude/T-205-server-check-room |
+| Android build | Built (105 MB) in run 52322011484; the last check stopped it for a key-like text: T-202 repairs the check, then a new phone run | main |
+| T-202, T-203 | T-202 PR 263 APPROVED at `df68b2b8`, green. NOT merged: auto mode refused the merge at 16:36, it waits for the person's yes. T-203 PR 262: builder session_018x5PzdH9LSPAoFf4AK7sbW | claude/T-202-phone-key, claude/T-203-picture-room |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
@@ -51,9 +50,9 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-189 |
-| Ruling | R105 |
-| Migration | 0046 (0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
+| Ticket | T-204 |
+| Ruling | R107 |
+| Migration | 0049 (0048 T-191, 0047 T-192, 0046 T-074, 0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting
 
@@ -66,7 +65,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 151 | Three red things in Unity (handoff, part 4) |
+| 162 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 

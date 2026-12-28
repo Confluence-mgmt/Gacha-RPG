@@ -430,8 +430,16 @@ namespace Game.Impact.Tests
             }
         }
 
-        private static float WhiteOf(Glass glass) =>
-            Enumerable.Range(0, glass.Width * glass.Height).Count(i => glass.Gray(i % glass.Width, i / glass.Width) >= LightLimits.NearlyWhite) / (float)(glass.Width * glass.Height);
+        private static float WhiteOf(Glass glass)
+        {
+            // Green has the largest share of it. Where even red and blue at their brightest would not do, there is nothing to work out.
+            const float least = LightLimits.NearlyWhite - .2849f;
+            var white = 0;
+            for (var y = 0; y < glass.Height; y++)
+                for (var x = 0; x < glass.Width; x++)
+                    if (glass.Light[(((y * glass.Width) + x) * 3) + 1] * .7152f >= least && glass.Gray(x, y) >= LightLimits.NearlyWhite) white++;
+            return white / (float)(glass.Width * glass.Height);
+        }
 
         /// <summary>The shader has it as a plain number.</summary>
         [Test]

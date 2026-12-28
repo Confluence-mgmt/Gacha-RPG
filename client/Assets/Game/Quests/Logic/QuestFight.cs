@@ -11,6 +11,7 @@ using Game.Menu;
 using Game.Net;
 using Game.Sim;
 using Game.Sim.FromConfig;
+using Grpc.Core;
 using MagicOnion;
 using GameConfig = Game.Config.GameConfig;
 
@@ -39,6 +40,9 @@ namespace Game.Quests
 
         /// <summary>The server has heard how the fight with this token ended. What the phone kept of it can go. Resume sets it.</summary>
         public static Action<Guid>? Over { get; set; }
+
+        /// <summary>How the units of the player play on Auto. Whoever keeps that sets it (README.md). Null: each unit fights as a new one does.</summary>
+        public static IAutoSettings? Settings { get; set; }
 
         private static BattleInfo? _now;
         private static Guid _whose;
@@ -76,30 +80,59 @@ namespace Game.Quests
         private static (string Title, string Text) AboutTheOld(MenuDesk desk, ClosedBattle old) => (desk.Words.Text(TextIds.ClosedTitle),
             desk.Words.Text(old.CostBack > 0 ? TextIds.ClosedOldBack : TextIds.ClosedOld, ("stage", Stages.Name(desk, old.Stage)), ("energy", old.CostBack)));
 
-        /// <param name="auto">False: nothing happens by itself. True: each unit as a new one is. The server keeps no settings of the player yet.</param>
-        /// <param name="otherConfig">The server plays with another config by now than the one that was named.</param>
-        public static void Start(MenuDesk desk, string stage, long[] units, bool auto, string configHash, Action otherConfig)
+        /// <summary>All that has to be there before a fight can begin, for LoadAsync of the page with the button. The answer: the config that the server plays with, for Start.</summary>
+        public static async Task<string> BeforeAsync(MenuDesk desk)
         {
+            var version = desk.Server.Service<IPlayerService>().GetConfigVersion().ResponseAsync;
+            await Task.WhenAll(version, Settings?.LoadAsync(desk) ?? Task.CompletedTask);
+            return version.Result.ContentHash;
+        }
+
+        /// <param name="auto">False: nothing happens by itself. True: each unit as Settings says, else as a new one is.</param>
+        /// <param name="otherConfig">The server plays with another config by now than the one that was named.</param>
+        /// <param name="run">The fight is one of many that follow by themselves (ByItself). Null: it stands alone.</param>
+        public static void Start(MenuDesk desk, string stage, long[] units, bool auto, string configHash, Action otherConfig, ByItselfRun? run = null)
+        {
+            // One that never came to a fight, as when the first one was refused after another page had come.
+            if (run == null && ByItself.Now is { Fights: 0 } empty) ByItself.Forget(empty);
+            // The later ones of a run have a page of their own for how it ended, so no window opens over it.
+            var later = run?.Fights > 0;
             var request = new StartBattleRequest
             {
                 RequestId = Guid.NewGuid(),
                 Stage = stage,
                 Units = units,
-                Auto = auto ? Array.Empty<BattleAuto?>() : units.Select(_ => (BattleAuto?)Off()).ToArray(),
+                Auto = !auto ? units.Select(_ => (BattleAuto?)Off()).ToArray() : Settings is { } his ? units.Select(his.Of).ToArray() : Array.Empty<BattleAuto?>(),
                 ConfigHash = configHash,
+                SimVersion = SimInfo.Version,
             };
             var (from, news) = (desk.Page!, News.GetOrCreateValue(desk.Way));
             // Kept as soon as it is here: when another scene came meanwhile, nobody below hears of the answer.
             async UnaryResult<BattleInfo> Call(GameConnection server, StartBattleRequest r)
             {
-                var battle = await server.Service<IBattleService>().StartBattle(r);
+                BattleInfo battle;
+                try { battle = await server.Service<IBattleService>().StartBattle(r); }
+                catch (RpcException fault)
+                {
+                    ByItself.NotBegun(run, fault);
+                    throw;
+                }
                 if (battle.Closed != null) news.Closed.Add(battle.Closed);
+                if (run != null)
+                {
+                    run.Began(battle);
+                    ByItself.Keep(run);
+                }
                 return battle;
             }
             _ = desk.ChangeAsync(request, Call, battle =>
             {
                 TakeEnergy(desk, battle.Energy);
-                if (!desk.Stands(from)) return; // he has gone on: it stays open, and the next tap on Battle asks about it
+                if (!desk.Stands(from)) // he has gone on: it stays open, and the next tap on Battle asks about it
+                {
+                    ByItself.Drop(run, TextIds.StopLeft);
+                    return;
+                }
                 var until = desk.Now.ToUnixTimeMilliseconds() + battle.FinishWithinMs;
                 if (battle.Closed == null) Enter(desk, battle, until);
                 else
@@ -113,14 +146,17 @@ namespace Game.Quests
                 }
             }, refusal =>
             {
+                if (!later) ByItself.Drop(run, TextIds.StopNotBegun);
                 if (!desk.Stands(from)) return false;
                 switch (ServerFaults.CodeOf(refusal))
                 {
+                    case BattleErrorCodes.StillOpen when later:
+                        return true;
                     case BattleErrorCodes.StillOpen:
                         desk.Open(new OpenBattlePopUp());
                         return true;
                     case DailyErrorCodes.NotEnoughEnergy:
-                        desk.Open(new EnergyPopUp(stage, desk.Player.Daily.Energy));
+                        if (!later) desk.Open(new EnergyPopUp(stage, desk.Player.Daily.Energy));
                         desk.Refresh(); // the server counts another number than was shown
                         return true;
                     case BattleErrorCodes.OtherConfig:
@@ -129,7 +165,7 @@ namespace Game.Quests
                     default:
                         return false;
                 }
-            });
+            }, () => ByItself.Drop(run, TextIds.StopNotBegun));
         }
 
         /// <summary>Also a fight that was begun before and is still open.</summary>
@@ -143,12 +179,17 @@ namespace Game.Quests
             var same = IsTheSame(desk.Config, order, battle.StartHash);
             if (!same && goOn == null)
             {
+                ByItself.Drop(ByItself.Of(battle.Token), TextIds.StopNotBegun);
                 GiveUp(desk, battle, true);
                 return;
             }
             // First the sheet that takes the taps. Where none can come up the menus are gone, or another fight is loading.
             var leaving = new LeavingPopUp();
-            if (!desk.Open(leaving)) return;
+            if (!desk.Open(leaving))
+            {
+                ByItself.Drop(ByItself.Of(battle.Token), TextIds.StopNotBegun);
+                return;
+            }
             if (goOn == null) Begin(desk, battle, untilMs, order, leaving);
             else _ = GoOnAsync(desk, battle, untilMs, goOn(desk, battle, same ? order : null), leaving);
         }
@@ -156,7 +197,11 @@ namespace Game.Quests
         private static void Begin(MenuDesk desk, BattleInfo battle, long untilMs, FightOrder order, LeavingPopUp leaving)
         {
             if (Open(order)) (Now, UntilMs) = (battle, untilMs);
-            else desk.Close(leaving);
+            else
+            {
+                ByItself.Drop(ByItself.Of(battle.Token), TextIds.StopNotBegun);
+                desk.Close(leaving);
+            }
         }
 
         private static async Task GoOnAsync(MenuDesk desk, BattleInfo battle, long untilMs, Task<(FightOrder? Order, MenuPopUp? Instead)> asked, LeavingPopUp leaving)

@@ -1,5 +1,5 @@
 {
-  "growAwakenedFrom": 80,
+  "growAwakenedFrom": 70,
   "units": [
     { "unit": "u01", "equipment": ["eq_clapper_spear", "eq_cracked_mirror", "eq_warding_bell"] },
     { "unit": "u02", "equipment": ["eq_storm_glass", "eq_tuning_fork", "eq_warding_bell"] },

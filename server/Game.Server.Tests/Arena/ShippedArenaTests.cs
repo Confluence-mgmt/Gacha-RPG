@@ -29,6 +29,7 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
         stages["rules"]!["unlocks"]!.Single(row => (string?)row["feature"] == "arena")["rank"] = 77;
         var missions = ConfigLoader.Parse(TestConfig.Shipped, "missions");
         missions["rules"]!["dayStartsAtUtcHour"] = 9;
+        missions["rules"]!["weekStartsOn"] = "thursday";
         var arena = JObject.Parse("""
             { "rules": { "teamSize": 11, "storedTries": 12, "tryRegenMs": 13, "fightMs": 14, "beginnerWins": 15, "damageBp": 16, "healingBp": 17, "startRating": 18, "lowestRating": 19, "ratingStep": 20, "listSize": 21,
                 "listRestMs": 22, "sameOpponentRestMs": 5000000023, "mostIdleDays": 24, "mostLostDefenses": 25, "lostDefenseRestMs": 26, "lowestPowerBp": 27, "highestPowerBp": 28, "ratingRange": 29, "seasonMinWins": 30,
@@ -46,6 +47,7 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
         {
             UnlockRank = 77,
             DayStartsAtUtcHour = 9,
+            WeekStartsOn = DayOfWeek.Thursday,
             TeamSize = 11,
             StoredTries = 12,
             TryRegenMs = 13,
@@ -276,7 +278,7 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
         var weakest = list.MinBy(one => one.Power)!;
         // The dice of a fair fight can fall either way. This is about what a win does, so the player is far stronger by now.
         await PostgresFixture.ExecuteAsync(server.Database, "UPDATE units SET tier = 4, level = 120, breaks = 7 WHERE player_id = @me", ("me", player.Id));
-        var fight = await arena.StartArena(new() { RequestId = Guid.NewGuid(), OpponentId = weakest.Id, Units = [.. units.Values], ConfigHash = server.Services.GetRequiredService<Game.Server.Configs.ServerConfig>().LiveHash.ToString() });
+        var fight = await arena.StartArena(new() { RequestId = Guid.NewGuid(), OpponentId = weakest.Id, Units = [.. units.Values], SimVersion = Sim.SimInfo.Version, ConfigHash = server.Services.GetRequiredService<Game.Server.Configs.ServerConfig>().LiveHash.ToString() });
         var done = await arena.FinishArena(ArenaPlay.ToTheEnd(fight, ("", TestConfig.QuietFolder)));
         Assert.Equal(ArenaResult.Won, done.Result);
         Assert.Equal(4L, await PostgresFixture.ScalarAsync<long>(server.Database, "SELECT amount FROM wallet WHERE player_id = @me AND item = 'arena_medal'", ("me", player.Id)));

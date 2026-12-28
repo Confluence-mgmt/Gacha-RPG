@@ -37,8 +37,8 @@ namespace Game.Net.Tests
                 .Read("IPlayerNameService/GetMyName", () => Name)
                 .Read("IRanksService/GetRank", () => new RankInfo { Now = Rank, LastRank = 100 })
                 .Read("ISwitchesService/GetSwitches", () => new GetSwitchesReply { NowMs = server.TimeMs, Maintenance = Maintenance, Off = Off.ToArray() })
-                .Read("IPlayerService/GetConfigVersion", () => new GetConfigVersionReply { Version = 1, ContentHash = new string('a', 64) })
-                .Read("IBoxService/GetBox", () => new GetBoxReply { Units = Units.ToArray(), Items = Items.ToArray(), Teams = Teams.ToArray(), UnitPlaces = 1000, ItemPlaces = 1000, MailWaiting = Mail.Count })
+                .Read("IPlayerService/GetConfigVersion", () => new GetConfigVersionReply { Version = 1, ContentHash = ConfigHash })
+                .Read("IBoxService/GetBox", () => new GetBoxReply { Units = Units.ToArray(), Items = Items.ToArray(), Teams = Teams.ToArray(), UnitPlaces = UnitPlaces, ItemPlaces = ItemPlaces, MailWaiting = Mail.Count })
                 .Read<GetMailRequest, GetMailReply>("IBoxService/GetMail", MailFrom)
                 .Change<ClaimMailRequest, ClaimMailReply>("IBoxService/ClaimMail", ClaimMail)
                 .Read("IProgressService/GetProgress", () => Progress)
@@ -51,6 +51,13 @@ namespace Game.Net.Tests
         }
 
         public FakeServer Server { get; }
+
+        /// <summary>The config that the server plays with.</summary>
+        public string ConfigHash { get; set; } = new string('a', 64);
+
+        /// <summary>So many fit into the box.</summary>
+        public int UnitPlaces { get; set; } = 1000;
+        public int ItemPlaces { get; set; } = 1000;
 
         /// <summary>Crystals are 1000 free ones and the rest paid.</summary>
         public Dictionary<string, long> Wallet { get; } = new Dictionary<string, long>

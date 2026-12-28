@@ -55,8 +55,14 @@ namespace Game.Quests.Tests
 
         public List<StartBattleRequest> Started { get; } = new List<StartBattleRequest>();
 
+        /// <summary>The rules of the fight that the server has. Another number: it was updated, and this app was not.</summary>
+        public int SimVersion { get; set; } = Sim.SimInfo.Version;
+
         /// <summary>An older one that the next start finds and ends.</summary>
         public ClosedBattle? Old { get; set; }
+
+        /// <summary>A code: StartBattle says no.</summary>
+        public string? Refuses { get; set; }
 
         /// <summary>What giving up brings back. Null: what the battle cost.</summary>
         public int? Back { get; set; }
@@ -108,12 +114,16 @@ namespace Game.Quests.Tests
         private BattleInfo Start(StartBattleRequest request)
         {
             Started.Add(request);
+            if (Refuses != null) throw FakeServer.Refused(Refuses);
+            if (request.SimVersion != SimVersion) throw FakeServer.Refused(ErrorCodes.UpdateNeeded);
             if (Battle != null) throw FakeServer.Refused(BattleErrorCodes.StillOpen);
             if (request.ConfigHash != Config) throw FakeServer.Refused(BattleErrorCodes.OtherConfig);
             var stage = _config.Tables.StageTable.FindById(request.Stage);
-            if (_player.Energy.Points < stage.Energy) throw FakeServer.Refused(DailyErrorCodes.NotEnoughEnergy);
-            _player.Energy.Points -= stage.Energy;
-            Battle = Make(_config, request, _player.Units, stage.Energy, Health);
+            // In the first week of a player the story takes nothing.
+            var cost = stage.Story != null && _player.Energy.StoryFreeUntilMs > _player.Server.TimeMs ? 0 : stage.Energy;
+            if (_player.Energy.Points < cost) throw FakeServer.Refused(DailyErrorCodes.NotEnoughEnergy);
+            _player.Energy.Points -= cost;
+            Battle = Make(_config, request, _player.Units, cost, Health);
             Battle.StartHash += Off;
             Battle.Energy = _player.Energy;
             (Battle.Closed, Old) = (Old, null);

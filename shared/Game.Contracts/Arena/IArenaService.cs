@@ -80,6 +80,9 @@ namespace Game.Contracts
 
         /// <summary>The config that the app will play with: GetConfigVersionReply.ContentHash.</summary>
         [Key(4)] public string ConfigHash { get; set; } = "";
+
+        /// <summary>As in StartBattleRequest.</summary>
+        [Key(5)] public int SimVersion { get; set; }
     }
 
     [MessagePackObject]
@@ -298,7 +301,7 @@ namespace Game.Contracts
         Differs,
         /// <summary>Its time was over. It counts as lost.</summary>
         TooLate,
-        /// <summary>A fault of ours: the server cannot play this fight, or is too slow for it. Nothing moved, and the try is back.</summary>
+        /// <summary>A fault of ours: the server cannot play this fight, or is too slow for it, or was updated in the middle of it. Nothing moved, and the try is back.</summary>
         NotCounted,
     }
 
@@ -379,5 +382,8 @@ namespace Game.Contracts
 
         /// <summary>No unit, or too many.</summary>
         public const string BadTeam = "arena_bad_team";
+
+        /// <summary>The month of this ranking has ended while the player turned its pages. Begin again with page 0.</summary>
+        public const string RankingOver = "arena_ranking_over";
     }
 }

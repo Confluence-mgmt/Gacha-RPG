@@ -49,7 +49,7 @@ run() {
   local name=$1 limit=${UNITY_LIMIT:-$2} code=0 hung= pid; shift 2
   "$UNITY_ROOT/Editor/Unity" -batchmode "${draw[@]}" -projectPath "$PWD" -logFile "$log/$name" "$@" > "$log/$name.out" 2>&1 & pid=$!
   running=$pid
-  local end=$((SECONDS + limit)) first=
+  local began=$SECONDS end=$((SECONDS + limit)) first=
   early=
   [[ " $* " != *" -runTests "* ]] || first=$((SECONDS + ${UNITY_FIRST:-120}))
   while kill -0 "$pid" 2> /dev/null; do
@@ -73,6 +73,11 @@ run() {
   wait "$pid" 2> /dev/null || code=$?
   running=
   [ -z "$hung" ] || code=124
+  # A group that grows meets its limit one day on a slow machine, and that looks like a test that hangs (run 52299310318: 232 s of 240 on a quick one before).
+  # GitHub shows this line on the page of the run, also of a green one.
+  if [ -z "$hung" ] && [[ " $* " = *" -runTests "* ]] && [ $(((SECONDS - began) * 4)) -gt $((limit * 3)) ]; then
+    echo "::warning::$name took $((SECONDS - began)) s of the $limit s that it may. Make its work smaller, before it is cut off"
+  fi
   python3 -I ci/redact.py < "$log/$name" > "$log/$name.shown" || { echo "unity: no log of $name, or the filter failed"; code=1; }
   grep -vxE "$noise" "$log/$name.shown" | grep -E 'error|Exception|warning CS|project setup|Could not create texture|[Ff]ailed to import|Import Error' | sort -u | head -n 60 || true
   if [ "$code" = 124 ] || [ "$code" = 137 ]; then

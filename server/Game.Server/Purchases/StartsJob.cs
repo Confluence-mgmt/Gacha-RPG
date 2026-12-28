@@ -45,8 +45,8 @@ internal sealed class StartsJob(
             {
                 try
                 {
-                    // Named after the start: a player can have another one on the same day.
-                    freed += await changes.RunForJobAsync($"Purchases.Free.{start}", DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime), player, (change, _) => starts.FreeOldAsync(change), cancel);
+                    // Named after the start and the minute: a player can have another one on the same day, and two can wait for one start.
+                    freed += await changes.RunForJobAsync($"Purchases.Free.{start}.{clock.GetUtcNow():HHmm}", DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime), player, (change, _) => starts.FreeOldAsync(change), cancel);
                 }
                 catch (Exception e) when (!cancel.IsCancellationRequested)
                 {
@@ -63,8 +63,10 @@ internal sealed class StartsJob(
     {
         await using var read = database.CreateCommand(
             """
-            SELECT DISTINCT ON (player_id) player_id, id FROM purchase_starts s
-            WHERE step IN (1, 2) AND CASE step WHEN 1 THEN started_at <= @open ELSE waits_since <= @waits END AND player_id > @after
+            SELECT DISTINCT ON (player_id) player_id, id FROM (
+                SELECT player_id, id FROM purchase_starts WHERE step IN (1, 2) AND CASE step WHEN 1 THEN started_at <= @open ELSE waits_since <= @waits END
+                UNION ALL SELECT player_id, start_id FROM purchase_waits WHERE counts AND since <= @waits) s
+            WHERE player_id > @after
                 AND NOT EXISTS (SELECT FROM privacy_deletions d WHERE d.player_id = s.player_id AND d.gone_at IS NOT NULL)
             ORDER BY player_id, id LIMIT @bite
             """);

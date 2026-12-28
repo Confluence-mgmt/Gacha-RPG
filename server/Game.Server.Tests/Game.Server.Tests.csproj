@@ -19,8 +19,9 @@
     <Using Include="Xunit" />
     <!-- client/Dotnet/ServerTests borrows the test servers. -->
     <InternalsVisibleTo Include="Game.Client.ServerTests" />
-    <!-- The player who plays by hand and well, for the Arena. One file without a need for the rest of the tool. -->
+    <!-- The player who plays by hand and well, for the Arena. Two files without a need for the rest of the tool. -->
     <Compile Include="../../tools/balance/Game.Balance/Players.cs" Link="Arena/Players.cs" />
+    <Compile Include="../../tools/balance/Game.Balance/Plan.cs" Link="Arena/Plan.cs" />
     <None Include="temp-postgres.sh" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

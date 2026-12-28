@@ -146,6 +146,7 @@ internal sealed class Seeking(RoomServer server, RoomPlayer player) : IMatchHubR
         RequestId = Guid.NewGuid(),
         Version = RoomsVersion.Current,
         ConfigHash = server.Hash,
+        SimVersion = Sim.SimInfo.Version,
         Raid = raid,
         Units = player.Units,
         Delays = [new() { Region = "eu", Ms = 20 }],

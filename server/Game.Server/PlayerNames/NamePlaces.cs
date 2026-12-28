@@ -1,5 +1,6 @@
 using Game.Config;
 using Game.Contracts;
+using Game.Server.Arena;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Rooms;
@@ -15,7 +16,7 @@ namespace Game.Server.PlayerNames;
 /// that was changed. So the call tells nothing that the list does not show.
 /// </summary>
 public sealed class NamePlaces(
-    NameBook names, NameTermsNow terms, FriendStore store, SocialPeople people, GuildTerms guilds, GuildStore guild, ArenaNames arena,
+    NameBook names, NameTermsNow terms, FriendStore store, SocialPeople people, GuildTerms guilds, GuildStore guild, ArenaNames arena, ArenaRankings masters,
     RaidRanking ranking, RaidBooks raids, RoomKeeper rooms, GameConfig config, TimeProvider clock)
 {
     /// <param name="mine">The change of the player who looks.</param>
@@ -29,6 +30,7 @@ public sealed class NamePlaces(
             NamePlace.Room => await RoomAsync(mine, seen),
             NamePlace.Arena => [.. (await arena.ShownAsync(mine.Command, mine.PlayerId, [seen.EntryId], mine.Cancel)).Values],
             NamePlace.WeeklyRaid => await RaidAsync(mine, seen.Tag),
+            NamePlace.ArenaRanking => await masters.ShownAsync(mine.Command, mine.PlayerId, seen.Tag, mine.Cancel),
             _ => throw RefusedException.BadRequest(),
         };
         var named = await names.ReadAsync(mine.Command, there.Where(one => FriendReplies.Tag(one) == seen.Tag), mine.Cancel);

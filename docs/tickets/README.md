@@ -13,7 +13,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-005 | Strings: names and text | parallel | none | merged |
 | T-006 | Unity project and four scenes | serial | T-003, T-004, T-064 | merged |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | merged |
-| T-008 | Phone builds: TestFlight and Android | serial | T-007, T-173 | todo |
+| T-008 | Phone builds: TestFlight and Android | serial | T-007, T-173, T-202 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
 | T-010 | Agent test A: build info panel | parallel | T-007 | merged |
 | T-011 | Agent test B: comfort settings | parallel | T-007 | merged |
@@ -76,10 +76,10 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-068 | Limits for reading and for stuck changes | serial | T-065 | merged |
 | T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067, T-075, T-085, T-087, T-088, T-143 | merged |
 | T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069, T-133 | merged |
-| T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | in flight |
+| T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | merged |
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
-| T-074 | An old app is told to update before a battle | serial | T-050, T-071 | in flight |
+| T-074 | An old app is told to update before a battle | serial | T-050, T-071 | merged |
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
 | T-076 | The look, second round, with real art | serial | T-021, T-040 | merged |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | merged |
@@ -114,7 +114,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-106 | Purchases of Apple are checked | parallel | T-105 | merged |
 | T-107 | Purchases of Google are checked | parallel | T-105 | merged |
 | T-108 | A refund takes back what it gave | serial | T-104, T-105 | merged |
-| T-109 | The stores' notices reach us | serial | T-106, T-107, T-108 | review |
+| T-109 | The stores' notices reach us | serial | T-106, T-107, T-108 | merged |
 | T-110 | Monthly Card and Starter Pack | parallel | T-105, T-108 | merged |
 | T-111 | A pull bought directly with money | parallel | T-105, T-108 | merged |
 | T-112 | Purchases on the admin page | parallel | T-105, T-108 | merged |
@@ -132,14 +132,14 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-124 | Real sign-in on both platforms | serial | T-008, T-009, T-118, T-119, T-120, T-150, T-168 | todo |
 | T-125 | The web page for deleting an account | serial | T-009, T-118, T-124 | todo |
 | T-126 | Age signals of the stores | serial | T-109, T-122, T-123 | todo |
-| T-127 | Open the shop | serial | T-183, T-184, T-112, T-115, T-122, T-123, T-124, T-125, T-126 | todo |
+| T-127 | Open the shop | serial | T-183, T-184, T-112, T-115, T-122, T-123, T-124, T-125, T-126, T-204 | todo |
 | T-128 | Words for effects that the fight already knows | serial | T-143 | merged |
 | T-129 | Effects with a condition | serial | T-128, T-156 | merged |
 | T-130 | Things that happen by themselves | serial | T-129 | merged |
 | T-131 | The burning state | serial | T-130, T-156 | merged |
 | T-132 | Faster items | serial | T-131, T-098, T-156 | merged |
 | T-133 | Strength that grows | serial | T-132, T-156, T-176 | merged |
-| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165, T-175, T-180, T-185, T-188 | todo |
+| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165, T-175, T-180, T-185, T-188 | in flight |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | merged |
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | merged |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | merged |
@@ -152,7 +152,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-144 | The banner of one hero | serial | T-133, T-136, T-143, T-169 | merged |
 | T-145 | Growth that lasts until the next step | serial | T-134, T-144 | todo |
 | T-146 | The power budget is a file and a check | serial | T-144 | merged |
-| T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | in flight |
+| T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | merged |
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146, T-193 | todo |
 | T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147, T-182, T-184, T-192 | todo |
 | T-150 | A way back after a link was taken off | serial | T-116 | merged |
@@ -188,19 +188,26 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-180 | What an item says is what it does | serial | T-135 | merged |
 | T-181 | The pictures of the Unity run cost less time | serial | T-115 | merged |
 | T-182 | Small gaps from the reviews are closed | serial | T-133, T-176, T-177 | merged |
-| T-183 | Loose ends of the packs and the limit, before the shop opens | serial | T-109, T-110, T-111, T-112, T-114, T-115 | todo |
-| T-184 | The banner keeps what it promises | serial | T-144, T-146 | in flight |
-| T-185 | The power counter counts what the fight does | serial | T-146 | in flight |
-| T-186 | Apple tells us when somebody ends a login | serial | T-109 | todo |
-| T-187 | The page of the arena ranking | serial | T-071 | in flight |
-| T-188 | The sentences of items, second look | serial | T-180 | review |
+| T-183 | Loose ends of the packs and the limit, before the shop opens | serial | T-109, T-110, T-111, T-112, T-114, T-115 | in flight |
+| T-184 | The banner keeps what it promises | serial | T-144, T-146 | merged |
+| T-185 | The power counter counts what the fight does | serial | T-146 | merged |
+| T-186 | Apple tells us when somebody ends a login | serial | T-109 | merged |
+| T-187 | The page of the arena ranking | serial | T-071 | merged |
+| T-188 | The sentences of items, second look | serial | T-180 | merged |
 | T-189 | The first twelve minutes on screen | serial | none | in flight |
-| T-190 | Again and next, by themselves | parallel | none | in flight |
+| T-190 | Again and next, by themselves | parallel | none | merged |
 | T-191 | Play with strangers, and borrow a hero | parallel | none | in flight |
 | T-192 | Auto plays the way I like | parallel | none | in flight |
-| T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198 | todo |
+| T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199, T-201 | todo |
 | T-194 | News, and what runs just now | parallel | none | in flight |
 | T-195 | Options that do something, and help | parallel | none | in flight |
 | T-196 | The giants of Water and Dark, and their higher levels | serial | T-134, T-141, T-145 | todo |
 | T-197 | The menus sound | parallel | T-189, T-194, T-195 | todo |
-| T-198 | The Arts Chain is counted loudly | serial | T-188 | todo |
+| T-198 | The Arts Chain is counted loudly | serial | T-188 | in flight |
+| T-199 | Every changed rule of the fight is noticed | serial | T-074 | merged |
+| T-200 | The ranking page looks like ours | parallel | T-187 | in flight |
+| T-201 | Loose ends from the reviews of T-186 and T-199 | serial | T-183, T-186, T-199 | todo |
+| T-202 | The last check of the app names what it finds | parallel | T-173 | in flight |
+| T-203 | Room for new pictures in the Unity run | parallel | T-181 | in flight |
+| T-204 | Refunds again and again, before the shop opens | serial | T-183 | todo |
+| T-205 | The server's check has room again | parallel | none | in flight |

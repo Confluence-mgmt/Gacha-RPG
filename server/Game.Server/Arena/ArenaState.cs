@@ -44,7 +44,11 @@ public sealed record Offer(Rival Against, long Power, int? Rating, int? Copy, bo
 /// <param name="AgainstRating">Null: this fight moves no rating.</param>
 /// <param name="Copy">The defense team to fight, from the <see cref="Offer"/>.</param>
 /// <param name="TooWeak">From the <see cref="Offer"/>.</param>
-public sealed record OpenFight(Guid Id, Rival Against, int Season, DateTimeOffset Deadline, int? Rating, int? AgainstRating, int? Copy, bool TooWeak);
+public sealed record OpenFight(Guid Id, Rival Against, int Season, DateTimeOffset Deadline, int? Rating, int? AgainstRating, int? Copy, bool TooWeak)
+{
+    /// <summary>A server with another SimInfo.Version began it. Then only a win counts, and all else takes it back: Battles/README.md, "An app that is too old".</summary>
+    public bool IsOfAnotherSim { get; init; }
+}
 
 /// <param name="Kind">The same for all copies of a unit, whatever tier they have.</param>
 public sealed record TeamUnit(long Id, string Kind);
@@ -114,6 +118,11 @@ public sealed record ArenaState(
 public sealed record Candidate(Guid Player, ArenaClass Class, int Season, long Power, int? Rating, DateTimeOffset LastSeen, int Copy, LostDefenses? Lost);
 
 public sealed record HouseTeam(string Id, long Power);
+
+/// <summary>What the ranking needs of a player: ArenaBook.MarkOf.</summary>
+/// <param name="Ranked">In the ranking, and in the table if the season ended now.</param>
+/// <param name="Week">The start of this week, for the places that it began with. Null: nothing to compare with.</param>
+public readonly record struct RankMark(bool Ranked, DateTimeOffset? Week);
 
 public enum ArenaRefusal
 {
