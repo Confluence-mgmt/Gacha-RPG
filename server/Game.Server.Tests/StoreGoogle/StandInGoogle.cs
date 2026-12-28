@@ -50,8 +50,12 @@ internal sealed class StandInGoogle : IAsyncDisposable
 
     public JsonObject KeyFile => new()
     {
-        ["type"] = "service_account", ["project_id"] = "example", ["private_key_id"] = "key-1", ["private_key"] = PrivateKey,
-        ["client_email"] = Account, ["token_uri"] = "https://oauth2.googleapis.com/token",
+        ["type"] = "service_account",
+        ["project_id"] = "example",
+        ["private_key_id"] = "key-1",
+        ["private_key"] = PrivateKey,
+        ["client_email"] = Account,
+        ["token_uri"] = "https://oauth2.googleapis.com/token",
     };
 
     public (string Name, string Value)[] Settings =>
