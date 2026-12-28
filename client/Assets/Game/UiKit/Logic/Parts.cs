@@ -130,7 +130,7 @@ namespace Game.UiKit
             var label = p.E.Text != null;
             var size = Math.Min(b.Width, b.Height - (label ? 34 : 0)) - 28;
             if (!painted) p.Icon("/Icon", b.Part((b.Width - size) / 2, label ? 10 : (b.Height - size) / 2, size, size), p.E.Icon ?? "menu", "buttonIcon");
-            if (label) p.Word("/Label", b.Part(4, b.Height - 46, b.Width - 8, 38), p.E.Text, "small");
+            if (label) p.Word("/Label", b.Part(4, b.Height - 53, b.Width - 8, 38), p.E.Text, "small");
         }
 
         /// <summary>A box to tick, with its word below.</summary>

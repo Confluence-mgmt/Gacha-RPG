@@ -54,6 +54,15 @@ namespace Game.Impact
         /// <summary>For the test of one that fails in the middle of a fight.</summary>
         internal Action? Stepping { get; set; }
 
+        private static Task<(byte[][] Pictures, float[][] Waves, byte[] Atlas)>? _made;
+
+        /// <summary>
+        /// The shapes and the sounds, worked out beside the main thread. They are the same in every fight and take a second of a processor, so they are made for the first one and kept, a few MB.
+        /// Nobody writes into them.
+        /// </summary>
+        private static Task<(byte[][] Pictures, float[][] Waves, byte[] Atlas)> MakeAsync() =>
+            _made == null || _made.IsFaulted ? _made = Task.Run(() => (ImpactPictures.PaintAll(), Speaker.MakeAll(), EffectAtlas.Paint())) : _made;
+
         internal async void Begin(SceneFrame frame)
         {
             try
@@ -62,7 +71,7 @@ namespace Game.Impact
                 _screen = frame.GetComponent<BattleScreen>();
                 _step = Step;
                 _beside = new Beside(Say, StopShow, DropPainters, DropPictures, PlainAgain);
-                var making = Task.Run(() => (Pictures: ImpactPictures.PaintAll(), Waves: Speaker.MakeAll(), Atlas: EffectAtlas.Paint()));
+                var making = MakeAsync();
                 var texts = await GameTexts.LoadAsync();
                 var config = await GameConfigText.LoadAsync();
                 var made = await making;

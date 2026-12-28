@@ -32,6 +32,9 @@ namespace Game.Menu
         /// <summary>In the measures of the parts: 1080 on a phone, more on a tablet.</summary>
         float Width { get; }
 
+        /// <summary>How high the part of the glass is that is ours, in units of the canvas. 0: not known before the first picture.</summary>
+        float High { get; }
+
         /// <summary>A higher layer lies over a lower one.</summary>
         IMenuScreen Open(ScreenLayout layout, Way way, int layer);
     }

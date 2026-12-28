@@ -33,6 +33,7 @@ namespace Game.AutoSettings
         /// <summary>Where the buttons of a rule begin, at its right end.</summary>
         private float RuleButtons => End - 148;
         private string _seen = "";
+        private float _more;
 
         private AutoPlan? _plan;
         private AutoBook? _book;
@@ -64,6 +65,7 @@ namespace Game.AutoSettings
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
+            _more = More;
             var back = Make.Part("Back", "second-button", "bottom", 16 - More / 2, 2120, 212, 112, e => (e.Text, e.Form) = (words.Text(TextIds.Back), "back"));
             if (!(Unit is { } unit))
             {
@@ -132,7 +134,9 @@ namespace Game.AutoSettings
 
         public override void Tick(float milliseconds)
         {
-            if (_plan != null && Unit != null) Change(EdgeTop());
+            // Before the first picture nobody knows how wide the glass is.
+            if (More != _more) Show();
+            else if (_plan != null && Unit != null) Change(EdgeTop());
         }
 
         public override void Tapped(string id)

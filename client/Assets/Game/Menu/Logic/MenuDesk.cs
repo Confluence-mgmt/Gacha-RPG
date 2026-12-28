@@ -107,6 +107,9 @@ namespace Game.Menu
         /// <summary>How wide the glass is, in the measures of the parts: 1080 on a phone. A page that has a use for more goes left of 0 and right of 1080 by the same.</summary>
         public float GlassWidth => _glass.Width;
 
+        /// <summary>A small phone or a tablet, where a page may leave something out. It can change while a page stands, so ask in Tick too.</summary>
+        public bool IsLow => _glass.High > 0 && _glass.High < 2000;
+
         /// <summary>The page that stands there, or is about to come.</summary>
         public MenuPage? Page => Way.Now;
 
