@@ -3,6 +3,7 @@ using Game.BattleView;
 using Game.Motion;
 using Game.Sim;
 using static Game.Impact.ImpactRows;
+using ActionSlot = Game.Sim.ActionSlot;
 
 namespace Game.Impact
 {
@@ -21,7 +22,7 @@ namespace Game.Impact
         /// <summary>So many seconds from one ability to the next, or back when one is cut off.</summary>
         public const float Changes = .2f;
 
-        /// <summary>The flood of the film is made of rushing lines. Lines that fast flicker in each place, so here it is their mean color.</summary>
+        /// <summary>The flood of the film is made of rushing lines. Lines that fast flicker in each place, so here they stand (ImpactPicture.Rush), and this is their mean color.</summary>
         public const float FloodRed = .88f, FloodGreen = .45f, FloodBlue = .13f;
 
         /// <summary>
@@ -40,6 +41,7 @@ namespace Game.Impact
         private readonly double[] _ticks;
         private (float X, float Y)[] _places = new (float, float)[16];
         private bool[] _isPlaced = new bool[16];
+        private SheetPlay? _shades; // whose dark lies over the field
         private int _leader = -1, _punched = -1;
         private double _punchAt = double.NegativeInfinity;
         private FieldView _lag;
@@ -69,7 +71,8 @@ namespace Game.Impact
         {
             var isOther = Choose();
             var play = _leader < 0 ? null : _motion.Of(_leader);
-            IsDarkening = play != null && _fight.Moment.Kind != MomentKind.Between && (!play.IsFinished || HasVeil(play));
+            _shades = play != null && (!play.IsFinished || HasVeil(play)) ? play : Skill();
+            IsDarkening = _shades != null && _fight.Moment.Kind != MomentKind.Between;
             if (isStill)
             {
                 (View, _lag, _lagAge) = (default, default, Changes);
@@ -134,8 +137,7 @@ namespace Game.Impact
         public (float Stays, float Red, float Green, float Blue) Veil(bool isWhole)
         {
             var all = (Stays: 1f, Red: 0f, Green: 0f, Blue: 0f);
-            var play = _leader < 0 ? null : _motion.Of(_leader);
-            if (play == null) return all;
+            if (!(_shades is { } play)) return all;
             foreach (var line in play.Sheet.Dark) Lay(line, 1, 1, 1, 1);
             foreach (var line in play.Sheet.Flood) Lay(line, LightLimits.OverTheField, FloodRed, FloodGreen, FloodBlue);
             return all;
@@ -148,6 +150,34 @@ namespace Game.Impact
                 all = (all.Stays * (1 - much), (all.Red * (1 - much)) + (FilmColor.PartOf(color, 0) * red * much), (all.Green * (1 - much)) + (FilmColor.PartOf(color, 1) * green * much),
                     (all.Blue * (1 - much)) + (FilmColor.PartOf(color, 2) * blue * much));
             }
+        }
+
+        /// <summary>The field rushes past behind whoever leads: a flood is there.</summary>
+        public bool IsRushing
+        {
+            get
+            {
+                if (_leader < 0 || !(_motion.Of(_leader) is { } play)) return false;
+                foreach (var line in play.Sheet.Flood)
+                    if (play.Shows(line, out _)) return true;
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// The dark of a Skill that strikes a giant, as in the film (T-179). It has no camera, so nobody has to wait for it, and it gives way to whatever else darkens the field.
+        /// </summary>
+        private SheetPlay? Skill()
+        {
+            SheetPlay? skill = null;
+            for (var i = 0; i < _known.Length; i++)
+            {
+                var unit = _fight.Figures[i].Unit;
+                if (_fight.Figures[i].IsEnemy) continue;
+                if (unit.Action.Phase != ActionPhase.None && unit.Action.Slot >= ActionSlot.Arts && unit.Action.Slot <= ActionSlot.SuperArts) return null;
+                if (skill == null && unit.Setup.PlayerSlot == _player && _motion.Of(i) is { Action: MotionAction.Skill, Target: >= 0 } play && _fight.Figures[play.Target].IsGiant && HasVeil(play)) skill = play;
+            }
+            return skill;
         }
 
         private static bool HasVeil(SheetPlay play)

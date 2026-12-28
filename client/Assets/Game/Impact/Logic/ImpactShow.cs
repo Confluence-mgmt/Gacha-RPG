@@ -719,7 +719,14 @@ namespace Game.Impact
             var layout = _layout!;
             HitShow.Put(ref _field[0], ImpactPicture.Square, layout.Width / 2, (layout.FieldHeight + FieldLayout.GoesOnBelow - FieldLayout.GoesOnAbove) / 2, layout.Width + (2 * FieldLayout.GoesOnBeside),
                 layout.FieldHeight + FieldLayout.GoesOnBelow + FieldLayout.GoesOnAbove, 0, _dark, Night);
-            if (_red >= 0) _field[0].Shade = FilmColor.ShadeOf(_red, _green, _blue);
+            if (_red >= 0)
+            {
+                _field[0].Shade = FilmColor.ShadeOf(_red, _green, _blue);
+                if (_camera is { IsRushing: true } && !ReducedFlashes) (_field[0].Picture, _field[0].Shade) = (ImpactPicture.Rush, FilmColor.ShadeOf(Lines(_red), Lines(_green), Lines(_blue)));
+            }
+
+            // The same light on the whole: the lines are darker than a plain field, so their color is brighter.
+            static float Lines(float film) => BodyLight.Film(Part(BodyLight.Light(film) / Painter.RushMean));
 
             // The limit itself, whatever stands above: the cut-in first, then the dark, then light.
             var room = _rules.Flashes.ScreenLayers - (IsOnTheWay ? DarkOfTheWay : 0) - CutInShow.Covering(_over);

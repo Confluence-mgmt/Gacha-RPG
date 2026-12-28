@@ -79,7 +79,7 @@ namespace Game.Impact
 
         private static float[] Coarse(ImpactPicture picture)
         {
-            const int looks = 4;
+            var looks = picture == ImpactPicture.Rush ? 32 : 4; // each of its lines
             var parts = new float[Fine * Fine * 2];
             for (var row = 0; row < Fine; row++)
                 for (var column = 0; column < Fine; column++)

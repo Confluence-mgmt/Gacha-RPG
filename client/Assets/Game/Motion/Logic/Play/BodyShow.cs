@@ -292,7 +292,7 @@ namespace Game.Motion
             var isOther = false;
             if (play != null)
             {
-                var seconds = play.SecondsAt(figure.Late);
+                var seconds = Math.Max(play.SecondsAt(figure.Late), HeldAt(play));
                 isOther = before != play.Sheet || seat.Serial != play.Serial || seat.GoesHome || seconds < seat.Seconds - .1;
                 // Whoever has struck keeps his place until the tail, although he walks home already in the sim.
                 if (isOther || !play.IsFinished)
@@ -456,6 +456,17 @@ namespace Game.Motion
             return new BodyShot(picture, footX, footY, FieldLayout.OnPixels(0, ground, _perUnit).Y, (line?.Mirror ?? false) != (seat.Away < 0), line?.Rot ?? 0, rows, columns, sway,
                 line?.Look == BodyLook.Fire, isBare || ReducedFlashes || picture == null || BlowNeedsTheLight(seat) ? 0 : ghosts, fromX, ground - fromUp,
                 BodyShot.ShadowWide * shade, BodyShot.ShadowStrong * (1 - Part(seat.Up / (.6f * Width))), order, FieldLayout.OnPixels(seat.Home.X, 0, _perUnit).X);
+        }
+
+        /// <summary>A hit-stop holds him in the drawing of the blow and not in the one before it: the film stops so long after the hit (T-179).</summary>
+        private const double Struck = .02;
+
+        private static double HeldAt(SheetPlay play)
+        {
+            var at = 0d;
+            foreach (var hit in play.Sheet.Hits)
+                if (hit <= play.Seconds) at = Math.Min(play.Seconds, hit + Struck);
+            return at;
         }
 
         /// <summary>

@@ -35,7 +35,7 @@ namespace Game.Effects
         /// The gate lets so many places have a fourth flash, all together no larger than <see cref="FlashGuard.Area"/>. <see cref="Others"/> of them the fire leaves alone:
         /// Impact lays other things there too. When there are fewer than that whatever the fire does it can take from those, but <see cref="Spare"/> always stay free.
         /// </summary>
-        private const int Others = 5, Spare = 3;
+        private static readonly int Others = (int)PaintedShow.T("OTHERS", 5), Spare = (int)PaintedShow.T("SPARE", 3);
 
         /// <summary>Of each piece the place of its middle is counted: on the glass it can be so much more.</summary>
         private const float Unseen = .02f;

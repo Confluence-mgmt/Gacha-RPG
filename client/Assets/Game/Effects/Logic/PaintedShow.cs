@@ -190,6 +190,8 @@ namespace Game.Effects
             _way = him.IsEnemy ? -1 : 1;
             // What burns already stays before what comes: else each blow of a row would darken the one before it, and that is a flash more.
             // Only a great blow lies over the cuts before it.
+            foreach (var line in effects)
+                if (line.Layer == Layer.Back && !IsAFlash(line)) Lay(line, Layer.Back);
             for (var layer = Layer.Back; layer <= Layer.Over; layer++)
                 for (var glow = 0; glow < Glows; glow++)
                     for (var i = effects.Length - 1; i >= 0; i--)
@@ -197,7 +199,7 @@ namespace Game.Effects
             for (var layer = Layer.Back; layer <= Layer.Over; layer++)
                 for (var i = effects.Length - 1; i >= 0; i--)
                     if (IsAFlash(effects[i]) && !IsACut(effects[i])) Lay(effects[i], layer);
-            for (var layer = Layer.Back; layer <= Layer.Over; layer++)
+            for (var layer = Layer.Back + 1; layer <= Layer.Over; layer++)
                 foreach (var line in effects)
                     if (!IsAFlash(line)) Lay(line, layer);
 
@@ -206,10 +208,10 @@ namespace Game.Effects
                 if (line.Layer != layer) return;
                 var stays = (float)StaysFor(effects, line);
                 _isInARow = IsInARow(effects, line);
-// As long as a hit-stop holds him back his fire stands too, closed as it is, and then goes on where he does.
-                var late = (float)(play.Seconds - play.SecondsAt(him.Late));
+                // As long as a hit-stop holds him back his fire stands too, closed as it is, and then goes on where he does. As in the film: "freezes stop everything".
+                var late = line.Hit < 0 || line.What == "cut" ? 0 : (float)(play.Seconds - play.SecondsAt(him.Late));
                 if (!play.Shows(line, out var age, late + (line.What == "embers" ? .4f * (float)line.Lasts : stays))) return;
-                if (IsAFlash(line)) age = Math.Max(Math.Min(age, Drawn), age - late);
+                age = Math.Max(Math.Min(age, IsAFlash(line) ? Drawn : Struck), age - late);
                 _glow = GlowOf(line, age, stays);
                 Draw(play, him, line, AgeOf(line, age, stays));
                 _glow = 1;
@@ -230,6 +232,9 @@ namespace Game.Effects
 
         /// <summary>After so long a stroke is drawn whole, and only then a hit-stop can hold it.</summary>
         private const float Drawn = .06f;
+
+        /// <summary>The film holds everything so long after a hit.</summary>
+        private const float Struck = .02f;
 
         public static float T(string n, float d) => float.TryParse(Environment.GetEnvironmentVariable("ZZ_" + n), out var v) ? v : d;
         private static readonly float Cool = T("COOL", 1), CoolIn = T("COOLIN", .12f), InAGlow = T("TOG", 2), Tail = T("TAIL", .75f), TailIn = T("TAILIN", 1), Held = T("HELD", 3);
