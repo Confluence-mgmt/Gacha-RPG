@@ -237,6 +237,14 @@ namespace Game.BattleOverlay.Tests
             desk.Overlay.Draw(0);
             Assert.AreEqual((5, true, "+3"), (SignCount(), g["/More"].On, g["/More"].Text));
             CollectionAssert.AreEqual(new[] { "icon_stun", "icon_burn", "icon_down", "icon_guard", "icon_guard" }, Enumerable.Range(1, 5).Select(i => g["/Sign " + i].Picture));
+
+            // T-129: a bonus that asks something and gets a "no" does nothing now, so nothing says that it works.
+            var lines = desk.Words.Running(unit, tick).Count();
+            for (var i = 0; i < unit.Status.Running.Count; i++) unit.Status.Running[i].Off = unit.Status.Running[i].Effect.StatKind == StatKind.FireDamageUp;
+            desk.Overlay.Draw(0);
+            Assert.AreEqual(("+2", lines - 1), (g["/More"].Text, desk.Words.Running(unit, tick).Count()));
+            for (var i = 0; i < unit.Status.Running.Count; i++) unit.Status.Running[i].Off = false;
+            desk.Overlay.Draw(0);
             var face = g["/Face"].Box;
             for (var i = 1; i <= 5; i++) Assert.IsTrue(face.Holds(g["/Sign " + i].Box.X, g["/Sign " + i].Box.Y) && face.Holds(g["/Sign " + i].Box.Right, g["/Sign " + i].Box.Bottom), "over the foot of the face");
 

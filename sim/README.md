@@ -66,8 +66,7 @@ for all other modules. Set the rest by writing state: `boss.Break.IsBroken = tru
 | 5 | Actions reach their hit tick | `ActionStep` → `IMovement.InReach`, `CollectTargets`; writes `ctx.PendingHits`, applies nothing |
 | 6 | Damage and break | `ResolveStep`, see below; writes `ctx.LandedHits`. Then the moment `WasHit` |
 | 7 | Ether orbs | `IGauge.DropEther`, reads `ctx.LandedHits` |
-| 8 | Timers | `TimerStep`: `IStatus.AdvanceStatusTimers` (last in it: bonuses that ask about their giver go on or off), then `IBreak.AdvanceBreakTimers`, then cooldown events |
-| 8 | Timers | `TimerStep`: the states of the units, `IStatus.AdvanceStatusTimers`, then `IBreak.AdvanceBreakTimers`, then cooldown events |
+| 8 | Timers | `TimerStep`: the states of the units, `IStatus.AdvanceStatusTimers` (last in it: bonuses that ask about their giver go on or off), then `IBreak.AdvanceBreakTimers`, then cooldown events |
 | 9 | Gauge per second | `IGauge.GainPerSecond` |
 | 10 | Deaths, revives | `DeathStep` → `OnDeath`, `OnRevive`. Then the moments `SelfFell` and `AllyFell` |
 | 11 | Wave or battle end | `WaveStep` → `OnWaveStart`. Last of all `ItemClock`: what the next tick is worth to the cooldown of an item |
@@ -177,7 +176,7 @@ what a unit gains by itself, without an effect.
 `EffectConfig.OnlyIf` is one question (`ConditionKind`). It is no `Moment`: a moment says when a passive comes, a question whether an effect counts.
 
 - **Own** is the unit whose ability it is, never whoever gets the effect. **Enemy** is each one who gets it; for an effect on the own side it is the one the action is aimed
-  at. Who has fallen gets "no" to every question about himself.
+  at. Who has fallen gets "no" to the questions about his health and ailments; whether his hit was critical is asked all the same, because hits of one tick are simultaneous.
 - **Asked once, when it comes:** everything but the bonuses below. The effects of an action come before the hits of their tick, those of a hit after the damage of that hit. A "no" rolls no chance
   and does not spend a `OncePerFight`.
 - **A stat buff that asks about its giver** (own health, no ailment) counts while the answer is yes. `RunningEffect.Off` changes only at the end of the status timers in step 8, for all units

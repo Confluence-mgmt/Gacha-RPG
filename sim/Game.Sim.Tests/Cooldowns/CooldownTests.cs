@@ -157,6 +157,22 @@ namespace Game.Sim.Tests
             Assert.Equal(ticks == SimInfo.Forever ? 190 + ((alone - 190 + 1) / 2) : 1 + 900 - faster, ReadyIn(events, ActionSlot.Equip1).Single());
         }
 
+        /// <summary>With a question of T-129 it is faster only while the answer is yes.</summary>
+        [Fact]
+        public void OnlyWhileHealthy()
+        {
+            EffectConfig healthy = Faster(10_000) with { OnlyIf = new EffectCondition { Kind = ConditionKind.OwnHealthAtLeast, ShareBp = 5_000 } };
+            Battle battle = Start(Hero(900) with { Passives = new[] { healthy } });
+            UnitState hero = battle.State.Units[0];
+            battle.Play(100, Tap(1, InputAction.Equip1));
+            hero.Health = 1;
+            battle.Play(300);
+            hero.Health = hero.MaxHealth;
+            // It switches in step 8, and the end of that tick already counts: 100 ticks are two each, 200 one, and the last 250 two again.
+            int[] ready = ReadyIn(battle.Play(1_000), ActionSlot.Equip1);
+            Assert.Equal(new[] { 1 + 100 + 200 + 250 }, ready);
+        }
+
         /// <summary>An action that never began gives its item back, ahead or not.</summary>
         [Fact]
         public void GivenBackIsReady()
