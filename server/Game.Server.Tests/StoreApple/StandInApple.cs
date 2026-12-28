@@ -167,7 +167,12 @@ internal sealed class StandInApple : IAsyncDisposable
 
     public AppleSettings Settings => new()
     {
-        BundleId = App, IssuerId = Issuer, KeyId = KeyId, PrivateKey = PrivateKey, Address = Address(false), SandboxAddress = Address(true),
+        BundleId = App,
+        IssuerId = Issuer,
+        KeyId = KeyId,
+        PrivateKey = PrivateKey,
+        Address = Address(false),
+        SandboxAddress = Address(true),
         Root = Convert.ToBase64String(Chain.Root.RawData),
     };
 
@@ -185,11 +190,23 @@ internal sealed class StandInApple : IAsyncDisposable
         var number = $"2000000{Interlocked.Increment(ref last):D8}";
         var says = new JsonObject
         {
-            ["transactionId"] = number, ["originalTransactionId"] = number, ["bundleId"] = App, ["productId"] = product,
-            ["purchaseDate"] = Now.AddMinutes(-2).ToUnixTimeMilliseconds(), ["originalPurchaseDate"] = Now.AddMinutes(-2).ToUnixTimeMilliseconds(),
-            ["quantity"] = 1, ["type"] = "Consumable", ["inAppOwnershipType"] = "PURCHASED", ["signedDate"] = Now.AddMinutes(-1).ToUnixTimeMilliseconds(),
-            ["environment"] = sandbox ? "Sandbox" : "Production", ["transactionReason"] = "PURCHASE", ["storefront"] = "DEU", ["storefrontId"] = "143443",
-            ["price"] = 4990, ["currency"] = "EUR", ["appTransactionId"] = "704000000000000001",
+            ["transactionId"] = number,
+            ["originalTransactionId"] = number,
+            ["bundleId"] = App,
+            ["productId"] = product,
+            ["purchaseDate"] = Now.AddMinutes(-2).ToUnixTimeMilliseconds(),
+            ["originalPurchaseDate"] = Now.AddMinutes(-2).ToUnixTimeMilliseconds(),
+            ["quantity"] = 1,
+            ["type"] = "Consumable",
+            ["inAppOwnershipType"] = "PURCHASED",
+            ["signedDate"] = Now.AddMinutes(-1).ToUnixTimeMilliseconds(),
+            ["environment"] = sandbox ? "Sandbox" : "Production",
+            ["transactionReason"] = "PURCHASE",
+            ["storefront"] = "DEU",
+            ["storefrontId"] = "143443",
+            ["price"] = 4990,
+            ["currency"] = "EUR",
+            ["appTransactionId"] = "704000000000000001",
         };
         if (id is { } ours) says["appAccountToken"] = ours.ToString();
         return sold[(sandbox, number)] = says;
