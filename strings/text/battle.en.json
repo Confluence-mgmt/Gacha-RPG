@@ -101,5 +101,6 @@
   "battle.when.WasHit": "When you are hit",
   "battle.chain": "Arts Chain",
   "battle.chain_bonus": "+{percent}% damage",
-  "battle.chain_most": "MAX"
+  "battle.chain_most": "MAX",
+  "battle.chain_over": "Chain broken"
 }
