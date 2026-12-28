@@ -67,6 +67,7 @@ namespace Game.Menu.Tests
             Desk = MakeDesk(new MenuWay());
         }
 
+        public float Width => _glass.Width;
         public FakeServer Server { get; }
         public FakePlayer Player { get; }
         public MenuDesk Desk { get; private set; }
@@ -74,7 +75,7 @@ namespace Game.Menu.Tests
         /// <summary>A test may make it another glass while a page stands, as the pictures of Unity do.</summary>
         public float High { get; set; }
 
-        public Look Look { get; } = Look.Parse(Look.Plain, File.ReadAllText(Path.Combine(Repo, "client/Assets/Art/UiKit/Resources/Looks/Plain/look.json")));
+        public Look Look { get; } = KitFiles.Plain();
 
         /// <summary>What a page told as a fault. A test that expects one empties it.</summary>
         public List<Exception> Faults { get; } = new List<Exception>();
@@ -173,12 +174,12 @@ namespace Game.Menu.Tests
         /// <summary>What a part says now, as the player sees it.</summary>
         public Element Part(string id) => (Find(id) ?? throw new AssertionException("there is no " + id + " but " + string.Join(", ", Ids))).Live.Part(id);
 
-        /// <summary>Its place on the glass, with everything that moves it now.</summary>
+        /// <summary>Its place on the glass, with everything that moves it now. As drawn, also with the largest words: those are held against the reference, and Pieces says where all is.</summary>
         public Box Place(string id)
         {
             var screen = Find(id)!;
             var pose = screen.Paint.Poses[id];
-            var box = screen.Placing.Rect(screen.Live.Part(id));
+            var box = screen.Placing.With(1).Rect(screen.Live.Part(id));
             return new Box(box.X + pose.Side, box.Y + pose.Move, box.Width, box.Height);
         }
 
@@ -201,7 +202,7 @@ namespace Game.Menu.Tests
                 {
                     var pose = screen.Paint.Poses[e.Id];
                     if (pose.Alpha <= 0) continue;
-                    var up = e.At == Placing.List ? screen.Live.ListAt : 0;
+                    var up = e.At == Placing.List ? screen.Live.ListAt * screen.Placing.ListTaller : 0;
                     foreach (var p in screen.Live.Pieces.Where(p => Owner(screen.Layout, p) == e.Id))
                         yield return new Piece(p.Id, p.Kind, new Box(p.Box.X + pose.Side, p.Box.Y + pose.Move - up, p.Box.Width, p.Box.Height))
                         {
@@ -211,6 +212,7 @@ namespace Game.Menu.Tests
                             Share = p.Share,
                             Turn = p.Turn,
                             Text = p.Text,
+                            Scale = p.Scale,
                             Role = p.Role,
                             WordColor = p.WordColor,
                             Align = p.Align,
@@ -294,7 +296,7 @@ namespace Game.Menu.Tests
             public PaperScreen(ScreenLayout layout, Way way, int layer, Look look, Glass glass)
             {
                 (Layout, Layer, _look, _glass) = (layout, layer, look, glass);
-                Placing = new Placing(glass, layout);
+                Placing = new Placing(glass, layout, look.LetterScale);
                 Live = new LiveScreen(layout, way);
                 Live.Tapped += id => Tapped?.Invoke(id);
                 Live.Slid += (id, value) => Slid?.Invoke(id, value);

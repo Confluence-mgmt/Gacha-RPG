@@ -21,7 +21,10 @@ namespace Game.UiKit
             }
         }
 
-        public static IEnumerable<Piece> Pieces(ScreenLayout layout, Placing placing, Look look) =>
-            Order(layout.Elements).SelectMany(e => Parts.Build(e, placing.Rect(e), look, e.At == Placing.List ? placing.Window : (Box?)null));
+        public static IEnumerable<Piece> Pieces(ScreenLayout layout, Placing drawn, Look look)
+        {
+            var placing = drawn.With(look.LetterScale);
+            return Order(layout.Elements).SelectMany(e => Parts.Build(e, placing.Rect(e), look, e.At == Placing.List ? placing.Window : (Box?)null, placing.Taller(e), placing.RoomFor(e)));
+        }
     }
 }

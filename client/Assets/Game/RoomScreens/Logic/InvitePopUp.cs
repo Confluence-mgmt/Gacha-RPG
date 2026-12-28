@@ -21,7 +21,6 @@ namespace Game.RoomScreens
             {
                 RoomKind.Friends => TextIds.InviteFriends,
                 RoomKind.Guild => TextIds.InviteGuild,
-                RoomKind.Public => TextIds.InvitePublic,
                 _ => TextIds.InviteCode,
             };
             yield return Make.Part("Box", "pop-up", "middle", 60, 740, 960, 780, e => (e.Text, e.Text2) = (words.Text(TextIds.Invite), words.Text(about)));

@@ -22,7 +22,7 @@
 5. The limit can be typed on a keyboard with other digits → `LimitPageTests.OtherDigits`
 6. The mail of a refund says that days of the card or the ticket are gone, also for a part refund → `RefundMailTests`
 7. Migrations that lock busy tables wait shortly and try again instead of standing in a deadlock → `MigrationTests.ShortWaits`
-8. Every break the reviewers of PR 217, PR 220, PR 221 and PR 225 found unnoticed has a test
+8. Every break the reviewers of PR 217, PR 220, PR 221 and PR 225 found unnoticed has a test. Only partly proven: the ten that could still be found have tests, the rest of those lists is lost (28 December)
 9. Support can look up and give a held purchase of Apple too: `CheckKnownAsync` and `FindOrderAsync` in `AppleStore` → `AppleDeskTests`
 10. The list of held purchases shows the newest first in pages, and one the store calls over can be closed, with the reason in the log → `HeldListTests`
 11. The words of support fit: a deleted account, a crash, a held purchase whose refund was known before → `DeskWordsTests`

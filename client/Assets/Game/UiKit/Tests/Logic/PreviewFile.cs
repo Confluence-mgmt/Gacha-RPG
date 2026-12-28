@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -7,9 +8,12 @@ using NUnit.Framework;
 
 namespace Game.UiKit.Tests
 {
-    /// <summary>What Preview~/preview.mjs draws, on a machine without Unity: client/Build/pieces/(look)/(screen)/(glass).json, which is not in the repo.</summary>
+    /// <summary>What Preview~/preview.mjs draws, on a machine without Unity: client/Build/pieces/(look)/(screen)/(glass).json, which is not in the repo. With the largest words the look is called Largest: LargeTextTests writes it.</summary>
     public static class PreviewFile
     {
+        /// <summary>Whoever wants to look at every page of the game, as LargeTextTests does.</summary>
+        public static Action<string, string, IReadOnlyList<Piece>, Look, Glass>? Reader { get; set; }
+
         /// <param name="build">client/Build</param>
         public static void Write(string build, string screen, string glassName, IReadOnlyList<Piece> pieces, Look look, Glass glass)
         {
@@ -18,7 +22,8 @@ namespace Game.UiKit.Tests
             var gone = pieces.Where(p => p.Kind == PieceKind.Picture && (p.Picture.StartsWith("icon_", System.StringComparison.Ordinal) || p.Picture.StartsWith("element_", System.StringComparison.Ordinal)))
                 .Where(p => !File.Exists(Path.Combine(signs, p.Picture + ".png"))).Select(p => p.Id + ": " + p.Picture).ToArray();
             CollectionAssert.IsEmpty(gone, screen + " asks for a sign that is not there");
-            var file = Path.Combine(build, "pieces", look.Name, screen, glassName + ".json");
+            Reader?.Invoke(screen, glassName, pieces, look, glass);
+            var file = Path.Combine(build, "pieces", look.LetterScale > 1 ? "Largest" : look.Name, screen, glassName + ".json");
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             File.WriteAllText(file, new JObject
             {
@@ -39,7 +44,7 @@ namespace Game.UiKit.Tests
                     ["wrap"] = p.Lines,
                     ["window"] = p.Window is { } w ? new JArray(w.X, w.Y, w.Width, w.Height) : null,
                     ["slice"] = new JArray(look.SliceDown(p.Picture), look.Slice(p.Picture)),
-                    ["role"] = p.Kind == PieceKind.Word ? Role(look, look.Role(p.Role)) : null,
+                    ["role"] = p.Kind == PieceKind.Word ? Role(look, look.Role(p)) : null,
                 })),
                 ["layout"] = JObject.Parse(CaptureFile.Write(pieces, look, glass, _ => new Box[0], null, null)),
             }.ToString(Formatting.None));

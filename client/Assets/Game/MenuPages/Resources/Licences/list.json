@@ -1,0 +1,181 @@
+[
+  {
+    "name": "Barlow Semi Condensed",
+    "by": "The Barlow Project Authors",
+    "licence": "SIL Open Font License 1.1",
+    "covers": [
+      "font:BarlowSemiCondensed-600.ttf",
+      "font:BarlowSemiCondensed-700.ttf"
+    ],
+    "texts": [
+      "Looks/Plain/BarlowSemiCondensed-OFL"
+    ]
+  },
+  {
+    "name": "Grenze",
+    "by": "The Grenze Project Authors",
+    "licence": "SIL Open Font License 1.1",
+    "covers": [
+      "font:Grenze-800.ttf"
+    ],
+    "texts": [
+      "Looks/Plain/Grenze-OFL"
+    ]
+  },
+  {
+    "name": "Unity packages",
+    "by": "Unity Technologies",
+    "licence": "Unity Companion License",
+    "covers": [
+      "unity:com.unity.inputsystem@1.20.2",
+      "unity:com.unity.collections@2.7.1",
+      "unity:com.unity.mathematics@1.3.3",
+      "unity:com.unity.render-pipelines.core@17.3.0",
+      "unity:com.unity.render-pipelines.universal@17.3.0",
+      "unity:com.unity.render-pipelines.universal-config@17.0.3",
+      "unity:com.unity.ugui@2.0.0"
+    ],
+    "texts": [
+      "Licences/unity-packages"
+    ]
+  },
+  {
+    "name": "Burst",
+    "by": "Unity Technologies",
+    "licence": "Unity Companion License",
+    "covers": [
+      "unity:com.unity.burst@1.8.31"
+    ],
+    "texts": [
+      "Licences/burst",
+      "Licences/burst-parts"
+    ]
+  },
+  {
+    "name": "TextMesh Pro",
+    "by": "Unity Technologies",
+    "licence": "Unity Companion License",
+    "covers": [
+      "file:client/Assets/Art/UiKit/Resources/TextMeshPro/"
+    ],
+    "texts": [
+      "TextMeshPro/LICENSE"
+    ]
+  },
+  {
+    "name": "Newtonsoft.Json",
+    "by": "James Newton-King, Unity",
+    "licence": "MIT License",
+    "covers": [
+      "unity:com.unity.nuget.newtonsoft-json@3.2.2"
+    ],
+    "texts": [
+      "Licences/newtonsoft"
+    ]
+  },
+  {
+    "name": "YetAnotherHttpHandler",
+    "by": "Cysharp and others",
+    "licence": "MIT License and others",
+    "covers": [
+      "unity:com.cysharp.yetanotherhttphandler@c386c1cc48d2e56711c15286cf2769353fdccf07"
+    ],
+    "texts": [
+      "Licences/yetanotherhttphandler",
+      "Licences/yetanotherhttphandler-parts"
+    ]
+  },
+  {
+    "name": "MagicOnion",
+    "by": "Yoshifumi Kawai, Cysharp",
+    "licence": "MIT License",
+    "covers": [
+      "nuget:MagicOnion.Abstractions@7.12.0",
+      "nuget:MagicOnion.Client@7.12.0",
+      "nuget:MagicOnion.Serialization.MessagePack@7.12.0",
+      "nuget:MagicOnion.Shared@7.12.0"
+    ],
+    "texts": [
+      "Licences/magiconion"
+    ]
+  },
+  {
+    "name": "MasterMemory",
+    "by": "Yoshifumi Kawai, Cysharp",
+    "licence": "MIT License",
+    "covers": [
+      "nuget:MasterMemory@3.0.4",
+      "nuget:MasterMemory.Annotations@3.0.4"
+    ],
+    "texts": [
+      "Licences/mastermemory"
+    ]
+  },
+  {
+    "name": "MessagePack for C#",
+    "by": "Yoshifumi Kawai and others",
+    "licence": "MIT License and others",
+    "covers": [
+      "nuget:MessagePack@3.1.12",
+      "nuget:MessagePack.Annotations@3.1.12"
+    ],
+    "texts": [
+      "Licences/messagepack"
+    ]
+  },
+  {
+    "name": "gRPC for .NET",
+    "by": "The gRPC Authors",
+    "licence": "Apache License 2.0",
+    "covers": [
+      "nuget:Grpc.Core.Api@2.57.0",
+      "nuget:Grpc.Net.Client@2.57.0",
+      "nuget:Grpc.Net.Common@2.57.0"
+    ],
+    "texts": [
+      "Licences/grpc"
+    ]
+  },
+  {
+    "name": ".NET libraries",
+    "by": ".NET Foundation",
+    "licence": "MIT License and others",
+    "covers": [
+      "nuget:Microsoft.Bcl.AsyncInterfaces@8.0.0",
+      "nuget:Microsoft.Bcl.TimeProvider@8.0.1",
+      "nuget:Microsoft.Extensions.Logging.Abstractions@6.0.0",
+      "nuget:System.Collections.Immutable@8.0.0",
+      "nuget:System.Diagnostics.DiagnosticSource@8.0.0",
+      "nuget:System.IO.Pipelines@8.0.0",
+      "nuget:System.Runtime.CompilerServices.Unsafe@6.0.0",
+      "nuget:System.Threading.Channels@8.0.0"
+    ],
+    "texts": [
+      "Licences/dotnet",
+      "Licences/dotnet-parts"
+    ]
+  },
+  {
+    "name": "StringTools",
+    "by": ".NET Foundation",
+    "licence": "MIT License and others",
+    "covers": [
+      "nuget:Microsoft.NET.StringTools@17.11.4"
+    ],
+    "texts": [
+      "Licences/stringtools",
+      "Licences/stringtools-parts"
+    ]
+  },
+  {
+    "name": "PCG random numbers",
+    "by": "Melissa O'Neill",
+    "licence": "Apache License 2.0",
+    "covers": [
+      "file:sim/Game.Sim/Core/Pcg32.cs"
+    ],
+    "texts": [
+      "Licences/pcg32"
+    ]
+  }
+]

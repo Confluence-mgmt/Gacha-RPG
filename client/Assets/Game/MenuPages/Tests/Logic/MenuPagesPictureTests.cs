@@ -6,6 +6,7 @@ using Game.Menu;
 using Game.Menu.Tests;
 using Game.ShopScreens.Tests;
 using Game.UiKit;
+using Game.UiKit.Tests;
 using NUnit.Framework;
 
 namespace Game.MenuPages.Tests
@@ -19,17 +20,21 @@ namespace Game.MenuPages.Tests
         public void OwnSettings()
         {
             var settings = new ComfortSettings(System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N"), "comfort.json"), _ => { });
+            // The page shows what it is drawn with.
+            (settings.TextSize, settings.ElementShapes) = (KitFiles.LetterScale > 1 ? TextSize.VeryLarge : TextSize.Normal, KitFiles.ElementShapes);
             (_before, OptionsPage.Settings) = (OptionsPage.Settings, () => settings);
+            (OptionsPage.CutIns, LicencesPage.Read) = (new PaperCutIns(), LicenceFiles.Read);
         }
 
         [TearDown]
-        public void RealSettings() => OptionsPage.Settings = _before;
+        public void RealSettings() => (OptionsPage.Settings, OptionsPage.CutIns, LicencesPage.Read) = (_before, null, null);
 
         /// <summary>Left, right, top, bottom on a glass 1871 high without a rim.</summary>
         internal static readonly (string Id, float Left, float Right, float Top, float Bottom)[] Table =
         {
             ("Column/Player", 188, 892, 423, 589),
             ("Column/Friends", 188, 892, 613, 779),
+            ("Column/Help", 188, 892, 803, 969),
             ("Column/Options", 188, 892, 993, 1159),
             ("Column/AutoSell", 188, 892, 1183, 1349),
             ("Column/LoginRewards", 188, 892, 1373, 1539),
@@ -108,6 +113,7 @@ namespace Game.MenuPages.Tests
                 }
                 social.Found[0].About = string.Concat(Enumerable.Repeat("We play in the evening together ", 7)).Substring(0, 200);
                 foreach (var place in MenuPagesPlaces.All().Select(p => p.Id)) Show(place);
+                Show("Licences", "Licence", "Licence/0");
                 Show("Guild", "GuildAsk", "Guild/0");
                 Show("Friends", "Friend", "Person/0");
                 Show("Friends", "AddFriend", "Main");

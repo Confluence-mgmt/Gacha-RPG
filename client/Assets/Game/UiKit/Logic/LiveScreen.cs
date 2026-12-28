@@ -53,14 +53,14 @@ namespace Game.UiKit
             }
         }
 
-        /// <summary>How far a finger has pushed the list up. A screen that is opened again starts where it was left.</summary>
+        /// <summary>How far a finger has pushed the list up. A screen that is opened again starts where it was left. In units as drawn: with larger words the list is taller, and a page need not know.</summary>
         public float ListAt
         {
-            get => _surface?.ListAt ?? _listAt;
+            get => _surface == null ? _listAt : _surface.ListAt / _placing.ListTaller;
             set
             {
                 _listAt = value;
-                if (_surface != null) _surface.ListAt = Math.Min(value, _placing.ListWay);
+                if (_surface != null) _surface.ListAt = Math.Min(value * _placing.ListTaller, _placing.ListWay);
             }
         }
 
@@ -121,7 +121,7 @@ namespace Game.UiKit
             _look = look;
             _drawn.Clear();
             _shown.Clear();
-            _placing = new Placing(glass, _layout);
+            _placing = new Placing(glass, _layout, look.LetterScale);
             _motion = new Motion(look);
             _stage = new Stage(_motion, _layout.Elements.Select(e => _elements[e.Id]).ToArray(), _now, _way, glass.Width);
             if (again) _stage.Settle(); // it opened once already
@@ -138,7 +138,7 @@ namespace Game.UiKit
                 Put(e);
                 if (Parts.CanBeTouched(e) || e.Swipe != null) surface.Touch(id, _drawn[id][0].Hit ?? _placing.Rect(e), HandFor(e));
             }
-            if (list) surface.ListAt = Math.Min(_listAt, _placing.ListWay);
+            if (list) surface.ListAt = Math.Min(_listAt * _placing.ListTaller, _placing.ListWay);
             Show();
         }
 
@@ -197,7 +197,7 @@ namespace Game.UiKit
         private void Put(Element e)
         {
             var box = _placing.Rect(e);
-            var pieces = Parts.Build(e, box, _look, e.At == Placing.List ? _placing.Window : (Box?)null).ToArray();
+            var pieces = Parts.Build(e, box, _look, e.At == Placing.List ? _placing.Window : (Box?)null, _placing.Taller(e), _placing.RoomFor(e)).ToArray();
             float x = 0, y = 0;
             if (_drawn.TryGetValue(e.Id, out var old) && e.At == Placing.List && !_at[e.Id].Equals(box))
             {

@@ -1,0 +1,4 @@
+<!-- IL2CPP removes code that nobody calls by name. Resources/Licences/list.json is read by Newtonsoft.Json through reflection. -->
+<linker>
+  <assembly fullname="Game.MenuPages"><type fullname="Game.MenuPages.Licence" preserve="all" /></assembly>
+</linker>
