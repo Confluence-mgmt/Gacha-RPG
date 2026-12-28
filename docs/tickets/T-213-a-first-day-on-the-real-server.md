@@ -12,7 +12,7 @@
 
 **Stays out of:** the stand-in server, any repair larger than a few lines (each find becomes a point of a list for the orchestrator)
 
-**Blocked by:** T-134, T-189, T-210
+**Blocked by:** T-134, T-189, T-210, T-228
 
 **Done when:**
 1. The app's own logic plays against the real server from the first start: the first twelve minutes, the first world, every page of the menus once, a pull on each banner, levelling, evolving, equipment, missions, mail, shop with crystals, the Arena, a raid alone, a fight for two, one restart in a fight → one test for each stretch, in the check
