@@ -33,6 +33,42 @@ show.Stop();                                                 // when the screen 
 | Keep a `SheetPlay`? | No. It is used again for the next action. Lines, sheets and drawings may be kept |
 | Garbage? | Reading makes some, once. Asking makes none, nor does following the fight |
 
+## The bodies (`Logic/Play`, `Play`)
+
+`BodyShow` turns the line that counts into a place on the glass: where the feet are, how high, which drawing, how stretched, how many after-images, how strong the shadow. `Play/` only draws that.
+Rules and numbers are those of the film (`tools/motion/play.py`: `body`, `draw_body`, `pose`): change both. `MotionFeature` sets `BattleLooks.Art`; whoever has no `Resources/Motion/<unit>/` stays a plain shape and moves as ever.
+
+```csharp
+var motion = frame.GetComponent<MotionScreen>();   // after BattleScreen.WhenReady. Show: the sheets. Bodies: this
+if (motion.Bodies?.Of(i) is { } shot)              // null: no drawings. Ask anew in each picture
+{
+    // shot.X, shot.Y the soles, shot.Ground the floor under them, units of the canvas. shot.Picture is null while he is out of the glass
+}
+```
+
+- **T-160 (effects)**: `play.Shows(line, out age)` for what and when, `BodyShow.Width` for a length of the sheet, `shot.X` and `shot.Y` for whatever clings to him. In front of him: his order (`Fight.Place(...).Order + shot.Order`) and one more.
+- **T-161 (camera, darkness)**: the bodies stand in the space of the camera like every figure, so zoom and shake take them along. Shadows are at order 0.
+- **Where the app has to differ from the film**: the edge is that of the enemy who is meant, however wide. He keeps the place of his blow until `tail`, then the rest of the sheet leads him to where the sim has him by now, also when the sheet gave way to
+  walking. Where the sheet knows no way he slides there in .12 s. While the party walks to the next battle he stands on his feet. In the rows at the back **a leap in which he hangs in the air is lower**, so that his head stays on the glass.
+  Before a boss he is always in front.
+- **After-images are light** and ask the last gate (`LightSheet.Bodies`). "Fewer flashes": none.
+- **Whole pixels**: `BodyPixels` doubles or leaves out whole rows and columns, and moves hair and coat by whole pixels. `Resources/MotionBody.shader` does the same, `BodyTests.TheShaderReadsTheSame` compares the two texts.
+- **Memory**: 4.5 MB for a hero, without loss. ASTC 6x6 would take .5 MB and gives 23 of 100 pixels another color, ASTC 4x4 1.1 MB and 3 of 100. Freed with the scene.
+
+### Five moments, film and app
+
+Boss of the test fight, canvas 1080 x 1920, back half of the field, config of T-156. "Up" in units of the canvas. The pictures side by side are with the ticket and not here: the film shows art that is not in this repo.
+
+| Moment | Drawing in both | Rows x columns in both | Up: film | Up: app |
+|---|---|---|---|---|
+| Skill, 1.40 s, second swing | `sm_over` | 273 x 248 | 52 | 52 |
+| Arts, 1.07 s, first dash has struck | `hit` | 264 x 252 | 0 | 0 |
+| True Arts, 1.62 s, the dive begins | `fall`, tint of fire, 4 after-images | 272 x 248 | 453 | 341, lower because of the row |
+| Super Arts, 3.30 s, the blade is pressed in | `press`, freed | 256 x 256 | 0 | 0 |
+| Super Arts, 5.25 s, stands free | `free`, freed | 256 x 256 | 0 | 0, already on his way home |
+
+What the film has and this has not: effects, numbers of the hit, stop and leaning of the enemy (T-160), camera, darkness and color behind them (T-161), the art of an enemy, and .28 of the field to run: in the sim he stands at arm's length already.
+
 ## How the time runs
 
 - **The start and each hit lie on their tick of the sim**, and all between two of them is stretched evenly. The moment is that of `fight.Ticked`, so the blow is
@@ -70,7 +106,7 @@ No ability of the config is among the last row today.
 
 `sheets.FaultsAgainst(config)` compares each ability with the config, as the sim gets it: another ability (`for`), another number of hits, a `gives` that nobody could tell, or a sheet that would run faster than 1.6 or slower than .6 times. Empty: all
 of it fits. In a fight `MotionShow` asks the very same, `say` hears it, and only that action has no sheet.
-**Until T-156 is merged the shipped config has one hit for each ability**, so `skill`, `arts`, `true_arts` and `super_arts` of u01 have no sheet in a real fight yet. The tests here bring a config of their own.
+Checked against the config of T-156 too: no fault. **Until T-156 is merged the shipped config has one hit for each ability**, so `skill`, `arts`, `true_arts` and `super_arts` of u01 have no sheet in a real fight yet. The tests here bring a config of their own.
 
 ## Tests
 

@@ -107,7 +107,7 @@ The sim gives each ability one hit and little time. The film, and the abilities 
 
 ### The data of an ability
 
-`client/Assets/Art/Units/<unit>/motion.json`, beside `animation.json`. `tools/art/post/run.sh motion u01 --out <folder>` writes it out of the very sheets the film plays (`tools/motion/scores/u01`), and refuses, in words and before it writes anything, a sheet with an unknown field, word or drawing (`score.py`) and every file the reader of the app would refuse (`reader.py`: the same rules a second time, so whoever changes one changes both). At most 12 hits (R92), 150 lines of a kind and 256 KB. The present one of Kaeda: `tools/motion/app/u01/motion.json`; a test holds it against the sheets.
+`client/Assets/Art/Units/<unit>/Resources/Motion/<unit>/motion.json`, with `motion_parts.json` and the drawings of the hero beside it (`--drawings`), so that every build has them: 4.5 MB for a hero, packed without loss. `tools/art/post/run.sh motion u01 --out <folder>` writes it out of the very sheets the film plays (`tools/motion/scores/u01`), and refuses, in words and before it writes anything, a sheet with an unknown field, word or drawing (`score.py`) and every file the reader of the app would refuse (`reader.py`: the same rules a second time, so whoever changes one changes both). At most 12 hits (R92), 150 lines of a kind and 256 KB. The present one of Kaeda: `tools/motion/app/u01/motion.json`; a test holds it against the sheets.
 
 ```json
 { "unit": "u01", "pixel": 2,
