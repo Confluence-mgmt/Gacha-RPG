@@ -1,0 +1,155 @@
+"""The scripts that make the files for phones (T-173), on made-up ones. The real files are looked through in the job: .github/workflows/phone.yml."""
+import base64, ctypes, gzip, hashlib, io, os, re, struct, subprocess, sys, tempfile, unittest, zipfile, zlib
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import check_app, unpack_pkg
+
+# Put together here, so that no text in the repo looks like a login or a key.
+SERIAL = "F4-" + "-".join(["AB12", "CD34", "EF56", "GH78", "JK90"])
+LOGIN = {"UNITY_EMAIL": "some.body" + "@" + "example.com", "UNITY_PASSWORD": "wörd-of-nobody", "UNITY_SERIAL": SERIAL, "UNITY_LICENSE": ""}
+KEY = b"ghp" + b"_" + hashlib.sha256(b"made up").hexdigest()[:36].encode()
+FINE = ("dev.gacharpg.test", 12, 29, 36, False)
+
+
+def packed(files):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as made:
+        for name, data in files.items(): made.writestr(name, data)
+    return out.getvalue()
+
+
+def library(page=16384, bits=2):
+    """The head of an ELF file with one part that is loaded and one that is not."""
+    head = b"\x7fELF" + bytes([bits, 1, 1]) + bytes(9) + struct.pack("<HHIQQQIHHH", 3, 183, 1, 0, 64, 0, 0, 64, 56, 2)
+    return head.ljust(64, b"\0") + struct.pack("<IIQQQQQQ", 1, 5, 0, 0, 0, 9, 9, page) + struct.pack("<IIQQQQQQ", 4, 4, 0, 0, 0, 9, 9, 4)
+
+
+def archive(data, how=2, at_end=False):
+    """A UnityFS archive with its one block packed by LZ4, or not at all (how=0)."""
+    def lz4(raw):
+        out = ctypes.create_string_buffer(len(raw) + 1000)
+        size = ctypes.CDLL("liblz4.so.1").LZ4_compress_default(raw, out, len(raw), len(out))
+        return out.raw[:size]
+    body = lz4(data) if how in (2, 3) else data
+    table = bytes(16) + struct.pack(">I", 1) + struct.pack(">IIH", len(data), len(body), how) + struct.pack(">I", 0)
+    flags = 3 | 64 | (128 if at_end else 0)
+    small = lz4(table)
+    head = b"UnityFS\0" + struct.pack(">I", 8) + b"5.x.x\0" + b"6000.3.31f1\0" + struct.pack(">QIII", 0, len(small), len(table), flags)
+    head = head.ljust(-(-len(head) // 16) * 16, b"\0")
+    return head + (body + small if at_end else small + body)
+
+
+def app(**more):
+    return {"lib/arm64-v8a/libunity.so": library(), "assets/bin/Data/x.dat": b"\0TestBuildFeature\0", **more}
+
+
+class Phone(unittest.TestCase):
+    def look(self, files, env=LOGIN, own=(), shipped=None):
+        return check_app.keys(list(check_app.contents("game.apk", packed(files)))[1:], env, list(own), shipped)
+
+    def test_finished_files_hold_no_key(self):
+        self.assertEqual([], self.look(app(**{"assets/bin/Data/data.unity3d": archive(b"nothing in here " * 50)})))
+        mail, word = LOGIN["UNITY_EMAIL"].encode(), LOGIN["UNITY_PASSWORD"]
+        hidden = {
+            "the serial": SERIAL.encode(), "without dashes": SERIAL.replace("-", "").encode(), "the address": b"\0\1" + mail + b"\0", "two bytes each": SERIAL.encode("utf-16-le"),
+            "with an umlaut": word.encode(), "with an umlaut, two bytes": word.encode("utf-16-le"), "base64": base64.b64encode(mail), "a key": b"\0\0" + KEY + b"\0",
+        }
+        places = {
+            "a file": lambda data: data, "a library": lambda data: library() + data, "an archive in it": lambda data: packed({"b": data}),
+            "the archive of Unity": lambda data: archive(b"abcabcabc" * 40 + data), "its table at the end": lambda data: archive(b"abcabcabc" * 40 + data, at_end=True),
+            "not packed": lambda data: archive(b"abcabcabc" * 40 + data, how=0),
+        }
+        # All in one app, each in a file of its own. Every one has to be found.
+        files = {f"assets/{what}, {place}": put(data) for what, data in hidden.items() for place, put in places.items()}
+        found = self.look(app(**files))
+        for name in files:
+            with self.subTest(name): self.assertTrue(any(line.startswith("game.apk/" + name) for line in found))
+        for value in (*(LOGIN[name] for name in ("UNITY_EMAIL", "UNITY_PASSWORD", "UNITY_SERIAL")), KEY.decode()): self.assertNotIn(value, " ".join(found))
+        self.assertTrue(self.look(app(**{"assets/a.keystore": b"x"})), "a file that signs")
+        self.assertTrue(self.look(app(**{"assets/a": b"0123456789machine"}), own=["0123456789machine"]), "what the licence file says of the machine")
+
+    def test_what_unity_ships_to_everybody_is_no_key(self):
+        both = {"lib/arm64-v8a/libunity.so": library() + b"\0" + KEY + b"\0"}
+        self.assertTrue(self.look(both))
+        self.assertEqual([], self.look(both, shipped={"libunity.so": {KEY}}))
+        self.assertTrue(self.look({"lib/arm64-v8a/other.so": KEY}, shipped={"libunity.so": {KEY}}), "in another file it is one")
+        self.assertTrue(self.look({"lib/arm64-v8a/libunity.so": SERIAL.encode()}, shipped={"libunity.so": {SERIAL.encode()}}), "the login never is")
+
+    def test_what_cannot_be_read_is_a_fault(self):
+        good = archive(b"abc" * 100)
+        for data in (b"\x1f\x8b" + bytes(20), good[:-9], good[:30], archive(b"abc" * 100, how=1), b"PK\3\4 and no archive"):
+            with self.subTest(data=data[:12]), self.assertRaises(check_app.Fault): list(check_app.contents("a", data))
+
+    def test_what_google_asks(self):
+        says = lambda manifest=FINE, kind="test", number=12, **more: " / ".join(check_app.asked(manifest, list(app(**more).items()), kind, number))
+        self.assertEqual("", says())
+        self.assertIn("API level 35", says(("dev.gacharpg.test", 12, 29, 35, False)))
+        self.assertEqual("", says(("dev.gacharpg.test", 12, 29, 37, False)))
+        self.assertIn("API level 30", says(("dev.gacharpg.test", 12, 30, 36, False)))
+        self.assertIn("debugged", says(("dev.gacharpg.test", 12, 29, 36, True)))
+        self.assertIn("number 12", says(number=13))
+        self.assertIn("armeabi-v7a", says(**{"lib/armeabi-v7a/libunity.so": library()}))
+        self.assertIn("16 KB", says(**{"lib/arm64-v8a/old.so": library(page=4096)}))
+        with self.assertRaises(check_app.Fault): says(**{"lib/arm64-v8a/old.so": library(bits=1)})
+        self.assertIn("nothing", " ".join(check_app.asked(FINE, [("a", b"TestBuildFeature")], "test", 12)), "no library at all")
+        self.assertEqual({"arm64-v8a"}, check_app.libraries(["base/lib/arm64-v8a/libunity.so", "assets/lib/readme.txt"]), "in an .aab too")
+
+    def test_the_store_gets_no_test_build(self):
+        real = ("com.example.game", 12, 29, 36, False)
+        files = [("lib/arm64-v8a/libunity.so", library())]
+        self.assertEqual([], list(check_app.asked(real, files, "store", 12)))
+        self.assertIn("the fight without a server is in it", list(check_app.asked(real, list(app().items()), "store", 12)))
+        self.assertIn("the fight without a server is missing", list(check_app.asked(FINE, files, "test", 12)))
+        self.assertEqual(1, len(list(check_app.asked(FINE, files, "store", 12))), "the id of a test build")
+        self.assertEqual(1, len(list(check_app.asked(real, list(app().items()), "test", 12))), "the id of the store")
+
+    def test_unpacks_what_unity_packs_for_a_mac(self):
+        def entry(name, mode, data=b""): return b"070707" + b"0" * 12 + b"%06o" % mode + b"0" * 35 + b"%06o%011o" % (len(name) + 1, len(data)) + name.encode() + b"\0" + data
+        def pkg(cpio):
+            payload = gzip.compress(cpio)
+            table = zlib.compress(b"<xar><toc><file><name>a</name><file><name>Payload</name><data><offset>5</offset><length>%d</length></data></file></file></toc></xar>" % len(payload))
+            return struct.pack(">4sHHQQI", b"xar!", 28, 1, len(table), 0, 1) + table + b"xxxxx" + payload
+        end = entry("TRAILER!!!", 0)
+        with tempfile.TemporaryDirectory() as temp:
+            def unpack(cpio, name):
+                Path(temp, "a.pkg").write_bytes(pkg(cpio))
+                return subprocess.run([sys.executable, "-I", str(HERE / "unpack_pkg.py"), temp + "/a.pkg", f"{temp}/{name}"], capture_output=True, text=True)
+            good = unpack(entry("./Tools", 0o040755) + entry("./Tools/run", 0o100755, b"hello") + end, "good")
+            self.assertEqual((0, "unpack_pkg: ok, 1 files\n"), (good.returncode, good.stdout), good.stderr)
+            self.assertEqual(b"hello", Path(temp, "good/Tools/run").read_bytes())
+            self.assertTrue(os.access(temp + "/good/Tools/run", os.X_OK))
+            for number, bad in enumerate((entry("../out", 0o100644, b"x") + end, entry("/tmp/out", 0o100644, b"x") + end, entry("a", 0o100644, b"hello")[:-2], entry("a", 0o100644), b"no cpio" * 20)):
+                self.assertNotEqual(0, unpack(bad, f"bad{number}").returncode)
+
+    def test_a_wrong_download_is_not_installed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "a.zip").write_bytes(packed({"old/x": "1"})); (root / "b.zip").write_bytes(packed({"y": "2"}))
+            sums = [hashlib.sha256((root / name).read_bytes()).hexdigest() for name in ("a.zip", "b.zip")]
+            def install(name, *lines):
+                (root / "list").write_text("# a comment\n" + "".join(line + "\n" for line in lines))
+                done = subprocess.run(["bash", str(HERE / "install-android.sh"), str(root / "list")], capture_output=True, text=True, env={**os.environ, "UNITY_ROOT": f"{temp}/{name}", "RUNNER_TEMP": temp})
+                return done.returncode, done.stdout + done.stderr, root / name / "Editor/Data/PlaybackEngines/AndroidPlayer"
+            a, b = f"{sums[0]} file://{temp}/a.zip SDK/tools old>new", f"{sums[1]} file://{temp}/b.zip ."
+            code, said, into = install("good", a, b)
+            self.assertEqual(0, code, said)
+            self.assertEqual(("1", "2"), ((into / "SDK/tools/new/x").read_text(), (into / "y").read_text()))
+            for name, lines, why in (("wrong", (a, b.replace(sums[1], sums[0])), "wrong checksum"), ("gone", (a, b.replace("b.zip", "c.zip")), "could not fetch"), ("twice", (b, b), "two parts bring")):
+                code, said, into = install(name, *lines)
+                self.assertEqual(1, code, said); self.assertIn(why, said)
+
+    def test_the_list_is_whole(self):
+        """The parts belong to the Unity that the job installs, each has its checksum, and Google's tools are where check_app.py looks for them."""
+        lines = [line.split() for line in (HERE / "android-parts.txt").read_text().splitlines() if not line.startswith("#")]
+        versions = (HERE.parents[1] / "client/ci/versions.sh").read_text()
+        unity, base = re.search(r"UNITY_VERSION=(\S+)", versions)[1], re.search(r"UNITY_BASE=(\S+)", versions)[1]
+        self.assertEqual(1, sum(url == f"{base}/MacEditorTargetInstaller/UnitySetup-Android-Support-for-Editor-{unity}.pkg" for _, url, *_ in lines))
+        for want, url, folder, *rename in lines:
+            self.assertRegex(want, "^[0-9a-f]{64}$"); self.assertRegex(url, r"^https://(download\.unity3d\.com|dl\.google\.com)/")
+            self.assertFalse(folder.startswith("/") or ".." in folder); self.assertLessEqual(len(rename), 1)
+        self.assertIn(["SDK/build-tools", "android-16>36.0.0"], [line[2:] for line in lines])
+
+
+if __name__ == "__main__": unittest.main()
