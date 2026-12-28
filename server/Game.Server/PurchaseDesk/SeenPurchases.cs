@@ -48,6 +48,9 @@ internal sealed record LateClosing(DateTimeOffset PaidAt, PurchaseStore Store, b
 /// <param name="Player">Null: nobody has brought the purchase.</param>
 internal sealed record OpenRefund(DateTimeOffset SaidAt, PurchaseStore Store, bool Sandbox, string? What, Guid? Player, string Stands);
 
+/// <summary>Something that a store asked and that names no player whom we know.</summary>
+internal sealed record StoreQuestion(DateTimeOffset SaidAt, PurchaseStore Store, bool Sandbox, string Kind, string Detail);
+
 /// <summary>Reads the book of purchases for the admin page. It changes nothing.</summary>
 internal sealed class SeenPurchases(NpgsqlDataSource database, GameConfig config, TimeProvider clock)
 {
@@ -115,6 +118,18 @@ internal sealed class SeenPurchases(NpgsqlDataSource database, GameConfig config
         while (await row.ReadAsync(cancel))
             open.Add(new(row.GetFieldValue<DateTimeOffset>(0), (PurchaseStore)row.GetInt16(1), row.GetBoolean(2), row.IsDBNull(3) ? null : row.GetString(3), row.IsDBNull(4) ? null : row.GetGuid(4), row.GetString(5)));
         return open;
+    }
+
+    /// <summary>Those with a player stand on the page of that player (StoreNotices/). The newest first.</summary>
+    public async Task<IReadOnlyList<StoreQuestion>> QuestionsAsync(CancellationToken cancel)
+    {
+        await using var read = database.CreateCommand(
+            "SELECT said_at, store, coalesce(sandbox, false), kind, detail FROM store_notices WHERE is_question AND player_id IS NULL ORDER BY number DESC LIMIT @most");
+        read.Parameters.AddWithValue("most", Most);
+        var questions = new List<StoreQuestion>();
+        await using var row = await read.ExecuteReaderAsync(cancel);
+        while (await row.ReadAsync(cancel)) questions.Add(new(row.GetFieldValue<DateTimeOffset>(0), (PurchaseStore)row.GetInt16(1), row.GetBoolean(2), row.GetString(3), row.GetString(4)));
+        return questions;
     }
 
     public static string Store(PurchaseStore store, bool sandbox) => sandbox ? $"{store}, test" : store.ToString();

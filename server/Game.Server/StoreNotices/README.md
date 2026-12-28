@@ -13,7 +13,7 @@ A purchase that was paid at the kiosk arrives although the app is closed, and a 
 |---|---|
 | Not signed by Apple, for another app, too long, no notice | 400 and nothing else, whatever was wrong. A line in the log says which check failed. Nothing is written and Apple is not asked |
 | A kind that we do not know | Kept, answered with 200. If it names a purchase, the store is asked about it |
-| Apple asks how much the player has used (`CONSUMPTION_REQUEST`), a parent takes a permission back (`RESCIND_CONSENT`), Google wants a chargeback reviewed (`refund_review`) | Kept for the admin page, "Questions of the stores". **Never answered** (decision 4 of the plan). No data about the play leaves. What `RESCIND_CONSENT` asks of us is a question for the lawyer |
+| Apple asks how much the player has used (`CONSUMPTION_REQUEST`), a parent takes a permission back (`RESCIND_CONSENT`), Google wants a chargeback reviewed (`refund_review`) | Kept for the admin page: "Questions of the stores" on the page of the player, and on `/Purchases` what names no player, as `RESCIND_CONSENT` does. **Never answered** (decision 4 of the plan). No data about the play leaves. What `RESCIND_CONSENT` asks of us is a question in `docs/FOR_THE_LAWYER.md` |
 | A purchase without our id | Only the app can say whose it is, so it waits for the app. Google pays it back after three days |
 | A purchase for an account that is gone | Written into the book. Google's money goes back, Apple's is held for support |
 | The sandbox | As in the book: only for `Purchases:Testers` |
@@ -52,10 +52,10 @@ A purchase that was paid at the kiosk arrives although the app is closed, and a 
 **At Apple** (T-122): App Store Connect, the app, App Information, App Store Server Notifications: `https://<our name>/apple/notices`, version 2, for production and for the sandbox. The door needs a certificate of a known authority in front of it (TLS 1.2 or newer).
 
 **At Google** (T-123):
-1. In the Cloud project of the service account switch on the Pub/Sub API and make a topic. Let `google-play-developer-notifications@system.gserviceaccount.com` publish to it.
+1. In the Cloud project of the service account switch on the Pub/Sub API and make a topic. Give `google-play-developer-notifications@system.gserviceaccount.com` the role "Pub/Sub Publisher" on it.
 2. Make a **pull** subscription. Set it to **never expire**: else it is gone after 31 days in which no server asked. Retention 7 days or more, ack deadline 60 seconds.
 3. Let the service account of the server subscribe to this one subscription, and nothing else (the role is "Pub/Sub Subscriber", to be checked there).
-4. Play Console, Monetization setup: the topic, and "Subscriptions, voided purchases, **and all one-time products**". Then "Send test notification": a row with `testNotification` comes into `store_notices`.
+4. Play Console, Monetization setup: tick "Enable real-time notifications", then the topic, and "Subscriptions, voided purchases, **and all one-time products**". Then "Send test notification": a row with `testNotification` comes into `store_notices`.
 
 ## For later
 

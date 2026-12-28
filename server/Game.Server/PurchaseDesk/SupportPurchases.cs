@@ -150,7 +150,8 @@ internal sealed class SupportPurchases(
     {
         WhyHeld.AccountGone => "no_player",
         WhyHeld.NoGoods => "held_no_goods",
-        WhyHeld.NotAllowed or WhyHeld.NotKnownYet => "held_not_allowed",
+        WhyHeld.NotAllowed => "held_not_allowed",
+        WhyHeld.NotKnownYet => "held_not_known",
         WhyHeld.OnlyOnce => "held_only_once",
         _ => "held_product",
     };

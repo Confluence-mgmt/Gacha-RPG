@@ -556,6 +556,34 @@ public sealed class NoticeTests(PostgresFixture postgres)
 
     private static StoreNotice About(string key, string id, string kind, PurchaseServer shop) => new(PurchaseStore.Apple, id, kind, shop.Now) { Key = key, Sandbox = false };
 
+    /// <summary>A parent took a permission back. Apple names no purchase, so nobody is known for it: support reads it on the page of all purchases.</summary>
+    [Fact]
+    public async Task AQuestionWithoutAPlayerIsSeenToo()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres, ("Admin:Secret", Admin.AdminServer.Secret), ("Admin:Port", "0"));
+        await shop.KnockAsync(shop.Apple.Notice("RESCIND_CONSENT", null, says =>
+        {
+            says.Remove("data");
+            says["appData"] = new JsonObject { ["bundleId"] = StandInApple.App, ["environment"] = "Production" };
+        }));
+        await shop.SettleAsync();
+        Assert.Equal(1, await shop.CountAsync("is_question AND player_id IS NULL AND kind = 'RESCIND_CONSENT'"));
+        using var browser = await Admin.AdminSteps.LoggedInAsync(shop.Shop.Server);
+        var page = await browser.GetAsync("/Purchases");
+        Assert.Contains("<td>RESCIND_CONSENT</td>", page.Text, StringComparison.Ordinal);
+    }
+
+    /// <summary>A server without the settings of the stores takes no notice from the one that has them. What is about no purchase it can do.</summary>
+    [Fact]
+    public async Task AServerWithoutTheStoreTakesNothing()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(postgres, null, (StandInStoresFeature.On.Name, null!), ("Purchases:LookEverySeconds", "3600"));
+        await JobOf(shop).KeepAsync([About("1", "purchase", "REFUND", shop), new(PurchaseStore.Apple, "test", "TEST", shop.Now)], default);
+        await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM store_notices WHERE done_at IS NOT NULL") == 1, "the test");
+        await JobOf(shop).RunOnceAsync(default);
+        Assert.Equal("purchase 0", await ScalarAsync<string>(shop.Server.Database, "SELECT id || ' ' || tries FROM store_notices WHERE done_at IS NULL"));
+    }
+
     /// <summary>What was handled goes after Apple's own history has forgotten it. What is open stays, however old.</summary>
     [Fact]
     public async Task OldOnesGo()

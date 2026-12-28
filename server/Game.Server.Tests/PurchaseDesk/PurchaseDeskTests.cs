@@ -263,6 +263,7 @@ public sealed partial class PurchaseDeskTests(DeskServer desk, PostgresFixture p
         await RefusedAsync(_shop, browser, second, "held_only_once");
         await RefusedAsync(_shop, browser, await HeldAsync(_shop, buyer, product: Once), "held_only_once");
         Assert.Equal(had, await buyer.CrystalsAsync());
+        Assert.NotEqual("held_not_known", Game.Server.Admin.AdminWords.Reason("held_not_known"));
         Assert.NotEqual("held_only_once", Game.Server.Admin.AdminWords.Reason("held_only_once")); // a sentence and not the word
     }
 

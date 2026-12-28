@@ -97,6 +97,7 @@ internal static class AdminWords
         ["held_product"] = "The game does not know what was bought, so it cannot say what to give.",
         ["held_no_goods"] = "Nothing in the game gives this kind of offer yet.",
         ["held_only_once"] = "The player has this already, and nobody can have two. Whoever paid can ask the store for the money back.",
+        ["held_not_known"] = "This player has not said an age or a country yet, or no phone was there that could. Nobody has to do anything: with the answer it is given, or the money goes back.",
         ["held_not_allowed"] = "The age or the country of this player does not allow purchases, or the account is being deleted. Support cannot change that. The player can ask the store for the money back.",
         ["try_again"] = "The server was busy. Try it again.",
         ["tester_already"] = "This account is a tester already.",

@@ -134,6 +134,60 @@ public sealed class AppleDoorTests(PostgresFixture postgres)
         await Data.Waits.UntilAsync(async () => await shop.KnockAsync(body) == HttpStatusCode.OK, "Apple's next try");
     }
 
+    /// <summary>Eight are written down at one moment. The ninth hears "later", and the game keeps its connections.</summary>
+    [Fact]
+    public async Task OnlySoManyAtOnce()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres);
+        await using var other = new Npgsql.NpgsqlConnection(shop.Shop.Server.Database + ";Pooling=false");
+        await other.OpenAsync();
+        await using (var hold = new Npgsql.NpgsqlCommand("BEGIN; LOCK TABLE store_notices IN SHARE MODE", other)) await hold.ExecuteNonQueryAsync();
+        var eight = Enumerable.Range(0, 8).Select(_ => shop.KnockAsync(shop.Apple.Notice("TEST", null))).ToArray();
+        await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(shop.Shop.Server.Database,
+            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%INSERT INTO store_notices%'") == 8, "eight wait");
+        Assert.Equal(HttpStatusCode.TooManyRequests, await shop.KnockAsync(shop.Apple.Notice("TEST", null)));
+        await using (var free = new Npgsql.NpgsqlCommand("ROLLBACK", other)) await free.ExecuteNonQueryAsync();
+        Assert.All(await Task.WhenAll(eight), answer => Assert.Equal(HttpStatusCode.OK, answer));
+    }
+
+    /// <summary>Whoever sends for ever, and never too slowly for the web server, is cut off after ten seconds.</summary>
+    [Fact]
+    public async Task ASlowSenderIsCutOff()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres);
+        using var client = new TcpClient();
+        await client.ConnectAsync(shop.Door.Host, shop.Door.Port);
+        await using var stream = client.GetStream();
+        await stream.WriteAsync(Encoding.ASCII.GetBytes($"POST {AppleDoor.Path} HTTP/1.1\r\nHost: x\r\nContent-Length: 120000\r\n\r\n"));
+        var (bytes, clock) = (new byte[100], System.Diagnostics.Stopwatch.StartNew());
+        var answer = stream.ReadAsync(bytes).AsTask();
+        while (!answer.IsCompleted && clock.Elapsed < TimeSpan.FromSeconds(25))
+        {
+            try
+            {
+                await stream.WriteAsync(Encoding.ASCII.GetBytes(new string(' ', 1000)));
+            }
+            catch (IOException)
+            {
+                break; // it hung up
+            }
+            await Task.WhenAny(answer, Task.Delay(500));
+        }
+        Assert.InRange(clock.Elapsed.TotalSeconds, 8, 20);
+        Assert.StartsWith("HTTP/1.1 503", Encoding.ASCII.GetString(bytes, 0, await answer), StringComparison.Ordinal);
+    }
+
+    /// <summary>On the port of the game the door would open the game to the internet, or shut it.</summary>
+    [Fact]
+    public async Task ItNeedsAPortOfItsOwn()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres);
+        var services = shop.Shop.Server.Services;
+        var game = new Uri(services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Single()).Port;
+        var door = ActivatorUtilities.CreateInstance<AppleDoor>(services, Options.Create(new NoticeSettings { ApplePort = game }));
+        Assert.Contains("the port of the game", (await Assert.ThrowsAsync<InvalidOperationException>(() => door.StartedAsync(default))).Message, StringComparison.Ordinal);
+    }
+
     /// <summary>A flood fills no log either. The next minute says how many there were.</summary>
     [Fact]
     public async Task AFloodDoesNotFillTheLog()
