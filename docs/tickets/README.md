@@ -170,7 +170,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-162 | Three showcases, each a step above the last | serial | T-161 | todo |
 | T-163 | The enemy takes part | parallel | T-159 | todo |
 | T-164 | A player has a name: server | serial | T-117 | merged |
-| T-165 | Choosing a name: screen | serial | T-164, T-136 | in flight |
+| T-165 | Choosing a name: screen | serial | T-164, T-136 | review |
 | T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153 | todo |
 | T-167 | The check is short again | serial | T-029 | merged |
 | T-168 | Support ends a login on the admin page | parallel | T-150 | todo |

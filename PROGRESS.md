@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T05:25Z | T-170: last look; how cloud builders report
+Heartbeat: 2026-12-28T05:25Z | T-165: built, in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,7 +20,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: builder of T-170 (repair), builder of T-159 (run-up), review of PR 187, builders of T-160, T-165, T-174; on extra cloud machines (the person said yes on 28 December): T-173, T-098, T-130. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: builder of T-170 (repair), builder of T-159 (run-up), review of PR 187, builders of T-160, T-174; reviewer of PR 188; on extra cloud machines (the person said yes on 28 December): T-173, T-098, T-130. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
@@ -30,7 +30,7 @@ Running: builder of T-170 (repair), builder of T-159 (run-up), review of PR 187,
 | T-098 | What the first start left over; blocks T-161 (camera of film 7): builder on a cloud machine of its own | claude/T-098-first-start |
 | T-130 | Things that happen by themselves, first step to the kits of the ten heroes: builder on a cloud machine of its own | claude/T-130-by-themselves |
 | T-160 | Painted effects of film 7 in the app: builder starts now (R100) | claude/T-160-painted-effects |
-| T-165 | Name screen: builder starts from main with T-164; client only |
+| T-165 | PR 188: built at `784a8f56`, review 1 runs |
 | T-174 | Report a bad name: builder starts, strict (R11), migration 0031 |
 | T-156, behind it | PR 187 at `c9125ab9`: the great light falls on the heaviest blow as in film 7, missing tests, boss outline for seeds 1 to 8; review 1 runs | claude/T-156-heaviest-blow |
 
