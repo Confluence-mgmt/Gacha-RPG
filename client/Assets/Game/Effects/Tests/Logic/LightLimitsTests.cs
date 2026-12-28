@@ -140,11 +140,7 @@ namespace Game.Effects.Tests
                 White = Math.Max(White, eye.Light.Count(l => l > FireLimits.NearlyWhite + Hair));
                 // What lies before him. What burns behind him hides nothing of him.
                 var boss = _stage.Fight.PlaceOnGlass(_stage.Layout, _stage.Enemy);
-                OnBoss = Math.Max(OnBoss, Enumerable.Range(0, LightGate.Places).Where(i =>
-                {
-                    float x = ((i % LightGate.Columns) + .5f) * _stage.Layout.Width / LightGate.Columns, y = ((i / LightGate.Columns) + .5f) * _stage.Layout.FieldHeight / LightGate.Rows;
-                    return Math.Abs(x - boss.X) < boss.Width / 2 && y < boss.FeetY && y > boss.FeetY - boss.Height;
-                }).Select(i => eye.CoverBefore[i]).DefaultIfEmpty(0).Average());
+                OnBoss = Math.Max(OnBoss, eye.Hides(boss.X, boss.FeetY - (boss.Height / 2), boss.Width * .84f, boss.Height * .92f, _stage.Layout));
                 LightMap behind = _stage.Show.Behind, before = _stage.Show.Before;
                 var often = 0;
                 for (var i = 0; i < LightGate.Places; i++)

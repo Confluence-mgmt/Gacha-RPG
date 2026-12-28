@@ -34,7 +34,7 @@ namespace Game.Effects
         /// The gate lets so many places have a fourth flash, all together no larger than <see cref="FlashGuard.Area"/>. <see cref="Kept"/> of them the fire does not
         /// give away by itself, for what turns whatever it does. And <see cref="Others"/> are never used: Impact lays other things there too.
         /// </summary>
-        private const int Kept = 7, Others = 5;
+        private const int Kept = 7, Others = 5, OfACrowd = 11;
 
         /// <summary>A place that would lose less than this needs none of them.</summary>
         private const float WorthOne = .3f;
@@ -63,6 +63,7 @@ namespace Game.Effects
         private readonly (int At, float There, float Hot)[] _found = new (int, float, float)[LightGate.Places];
         private int _finds, _count, _end, _most;
         private double _now;
+        private float _ofACut = 1;
         private float _wide = 60, _high = 60, _left, _top;
 
         public PaintedLimit(int most)
@@ -87,6 +88,9 @@ namespace Game.Effects
         public bool IsSaving { get; set; }
 
         private const int Saved = 1;
+
+        /// <summary>More than one paints. A piece is counted in one place, and a little of it lies over the next: with many over each other that can be one more flash, so more places are left out.</summary>
+        public bool IsCrowd { get; set; }
 
         /// <summary>A new picture. The clock is a real one.</summary>
         /// <param name="view">The places are those of the glass, as for the gate: when the camera is near, less of the field lies in each.</param>
@@ -140,6 +144,7 @@ namespace Game.Effects
         /// <summary>All of it is there: from here on <see cref="Share"/> says how much of it may be shown.</summary>
         public void Solve(bool isCalm)
         {
+            _ofACut = isCalm ? Calm : 1;
             Fill(_share, 1);
             Array.Clear(_isHeld, 0, _isHeld.Length);
             Array.Clear(_isSharp, 0, _isSharp.Length);
@@ -252,7 +257,7 @@ namespace Game.Effects
                 _isWrong[i] = isFull && !_isFree[i];
             }
             // Better a few more than nothing new at all. What was looked at is what comes: nothing changes after this.
-            if (round >= 2 && full <= (round > Patience + 5 ? _most : _most - Others)) return false;
+            if (round >= 2 && full <= _most - (IsCrowd ? OfACrowd : round > Patience + 5 ? 0 : Others)) return false;
             for (var i = 0; i < LightGate.Places; i++)
             {
                 float has = _map.Light[i] + 1 - _map.Stays[i], all = _all.Light[i] + 1 - _all.Stays[i], should = _isHeld[i] ? _held.Light[i] + 1 - _held.Stays[i] : all * _may[i];
@@ -408,7 +413,7 @@ namespace Game.Effects
 
         private static (float, float)[] Bend()
         {
-            const float most = .56f;
+            const float most = .36f;
             var nodes = new (float, float)[Nodes * (LightGate.Rows + 1)];
             for (var i = 0; i < nodes.Length; i++)
             {
@@ -496,6 +501,18 @@ namespace Game.Effects
             float One(int at) => isThin ? Math.Min(1, nodes[at]) : nodes[at];
         }
 
+        /// <summary>How much of what is behind a light is hidden by it, in one of the places that it lies on.</summary>
+        public void Hide(int item, float[] leaves)
+        {
+            for (var k = _items[item].First; k < _items[item].End; k++) leaves[_entries[k].At] *= 1 - Math.Min(EffectSheet.HidesAtMost, _entries[k].Cover);
+        }
+
+        /// <summary>In which place a painted piece lies.</summary>
+        public int PlaceOf(int item) => _entries[_items[item].First].At;
+
+        /// <summary>A painted piece wants less than it said.</summary>
+        public void Thin(int item, float share) => (_items[item].Own, _items[item].IsWhole) = (_items[item].Own * share, false);
+
         /// <summary>How much of a painted piece comes to the glass, on the whole.</summary>
         private float Part(in Item item)
         {
@@ -522,7 +539,7 @@ namespace Game.Effects
         // ---- Lights
 
         /// <summary>The cut of a blow is there or not: a pale one would be a stain.</summary>
-        private float Of(in Item item, in Spot spot) => item.IsCut ? 1 : item.IsKept ? !item.IsSmall ? _isHeld[Nearest(spot)] ? 1 : 0 : _isHeld[Nearest(item.Middle)] ? 1 : _isSharp[Nearest(item.Middle)] ? 0 : HeldIn(spot) : item.IsSmall ? New(item.Middle, spot) : Of(spot);
+        private float Of(in Item item, in Spot spot) => item.IsCut ? _ofACut : item.IsKept ? !item.IsSmall ? _isHeld[Nearest(spot)] ? 1 : 0 : _isHeld[Nearest(item.Middle)] ? 1 : _isSharp[Nearest(item.Middle)] ? 0 : HeldIn(spot) : item.IsSmall ? New(item.Middle, spot) : Of(spot);
 
         private float New(in Spot middle, in Spot spot) => _isSharp[Nearest(middle)] ? Of(middle) : Math.Min(Of(middle), Of(spot));
 

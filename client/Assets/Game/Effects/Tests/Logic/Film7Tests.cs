@@ -84,10 +84,11 @@ namespace Game.Effects.Tests
         public void HerPlace(InputAction? tap, MotionAction action)
         {
             var stage = Stage(tap);
-            var looked = 0;
+            var (looked, began) = (0, 0d);
             stage.Perform(tap, action, play =>
             {
-                if (play.Seconds < .25 || play.Seconds > play.Sheet.Hits[play.Sheet.Hits.Length - 1]) return;
+                if (began == 0) began = play.Seconds;
+                if (play.Seconds < began + .25 || play.Seconds > play.Sheet.Hits[play.Sheet.Hits.Length - 1]) return;
                 var shot = stage.Bodies.Of(0)!.Value;
                 var giant = stage.Fight.PlaceSeen(stage.Layout, stage.Enemy);
                 looked++;

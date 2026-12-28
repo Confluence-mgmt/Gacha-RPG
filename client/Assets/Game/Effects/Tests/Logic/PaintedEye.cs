@@ -16,7 +16,7 @@ namespace Game.Effects.Tests
 
         private static readonly float[] NoColors = new float[18];
         private readonly EffectCorner[] _corners = new EffectCorner[EffectShow.MostOver * 4];
-        private readonly float[] _adds = new float[Side * Side], _stays = new float[Side * Side];
+        private readonly float[] _adds = new float[Side * Side], _stays = new float[Side * Side], _before = new float[Side * Side];
         private readonly List<PaintedPicture>[] _pictures;
         private readonly float[][] _shapes;
         private FieldView _view;
@@ -33,17 +33,28 @@ namespace Game.Effects.Tests
         public float[] Cover { get; } = new float[LightGate.Places];
         public float[] Light { get; } = new float[LightGate.Places];
 
-        /// <summary>The same as Cover, only of what lies before the enemy.</summary>
-        public float[] CoverBefore { get; } = new float[LightGate.Places];
+        /// <summary>How much of an egg on the glass, that is as large as whoever stands there, is hidden by what lies before the enemy. Where fire is half there every second pixel is hidden: the shader makes holes.</summary>
+        public float Hides(float x, float y, float wide, float high, FieldLayout layout)
+        {
+            float all = 0, hidden = 0;
+            for (var i = 0; i < _before.Length; i++)
+            {
+                float right = ((((i % Side) + .5f) / Side * layout.Width) - x) / wide * 2, down = ((((i / Side) + .5f) / Side * layout.FieldHeight) - y) / high * 2;
+                if ((right * right) + (down * down) >= 1) continue;
+                all++;
+                hidden += 1 - _before[i];
+            }
+            return all == 0 ? 0 : hidden / all;
+        }
 
         /// <param name="view">How the camera shows the field.</param>
         public void Look(EffectShow show, FieldLayout layout, in FieldView view)
         {
             _view = view;
             Lay(show, layout, false);
-            Read(CoverBefore, Light);
+            Array.Copy(_stays, _before, _stays.Length);
             Lay(show, layout, true);
-            Read(Cover, Light);
+            Read();
         }
 
         private void Lay(EffectShow show, FieldLayout layout, bool isAll)
@@ -57,7 +68,7 @@ namespace Game.Effects.Tests
             }
         }
 
-        private void Read(float[] covers, float[] lights)
+        private void Read()
         {
             for (var i = 0; i < LightGate.Places; i++)
             {
@@ -68,7 +79,7 @@ namespace Game.Effects.Tests
                     cover += 1 - _stays[at];
                     light += Math.Min(1, _adds[at]);
                 }
-                (covers[i], lights[i]) = (cover / Looks / Looks, light / Looks / Looks);
+                (Cover[i], Light[i]) = (cover / Looks / Looks, light / Looks / Looks);
             }
         }
 

@@ -61,9 +61,13 @@ namespace Game.Effects.Tests
                 if (!play.Shows(burst, out var age) || age < .1f || age > .2f) return;
                 looked++;
                 var place = stage.Fight.Place(stage.Layout, stage.Enemy);
-                var pieces = stage.Effects.Under.Quads.Take(stage.Effects.Under.Count).Where(q => q.Painted.Page > 0 && q.Y < place.FeetY - 60).ToArray();
-                Assert.AreEqual(place.X + (burst.X * BodyShow.Width), (pieces.Min(p => p.X) + pieces.Max(p => p.X)) / 2, 90);
-                Assert.Greater(pieces.Max(p => p.X) - pieces.Min(p => p.X), 600, "as large as in the film");
+                // Only what is on the glass is laid, so its ends say nothing. Each corner knows its point of the picture: two of them say where its middle is.
+                var corners = stage.Quads.Where(q => q.Painted.Page > 0).SelectMany(q => new[] { q.Painted.A, q.Painted.B, q.Painted.C, q.Painted.D }.Select(c => (q.Painted.Page, Corner: c)));
+                var found = PaintedStage.Book.Of("burst").Select(p => (Picture: p, Corners: corners.Where(c => c.Page == p.Page && c.Corner.U >= p.U0 && c.Corner.U <= p.U1 && c.Corner.V <= p.V0 && c.Corner.V >= p.V1).Select(c => (c.Corner.X, Pixel: p.Left + ((c.Corner.U - p.U0) / (p.U1 - p.U0) * (p.Right - p.Left)))).ToArray())).OrderByDescending(f => f.Corners.Length).First();
+                var (first, last) = (found.Corners.OrderBy(c => c.Pixel).First(), found.Corners.OrderBy(c => c.Pixel).Last());
+                var one = (last.X - first.X) / (last.Pixel - first.Pixel);
+                Assert.AreEqual(place.X + (burst.X * BodyShow.Width), first.X + (((found.Picture.Wide / 2) - first.Pixel) * one), 25);
+                Assert.AreEqual((burst.Width ?? .6f) * BodyShow.Width, Math.Abs(one) * found.Picture.Wide, .15f * BodyShow.Width, "as large as in the film");
             });
             Assert.Greater(looked, 3);
         }
@@ -83,7 +87,7 @@ namespace Game.Effects.Tests
                 var shot = stage.Bodies.Of(0)!.Value;
                 looked++;
                 most = Math.Max(most, Math.Abs(((pieces.Min(p => p.X) + pieces.Max(p => p.X)) / 2) - shot.X - (aura.X * BodyShow.Width)));
-                Assert.Less(pieces.Max(p => p.Y), shot.Ground + 60, "and on the ground");
+                Assert.Less(pieces.Max(p => p.Y), shot.Ground + 70, "and on the ground"); // the lowest pieces are smaller since T-179, so their middle is lower
             });
             TestContext.Out.WriteLine($"{looked} pictures, at most {most:0} beside her");
             Assert.Greater(looked, 20);
@@ -104,7 +108,8 @@ namespace Game.Effects.Tests
                 var pieces = stage.Quads.Count(q => q.Painted.Page > 0);
                 var plays = stage.Motion.Of(0)?.Action == MotionAction.Skill || stage.Motion.Leaving(0)?.Action == MotionAction.Skill;
                 if (plays) after += pieces > 0 ? 1 : 0;
-                else (over, left) = (over + 1, left + pieces);
+                // Where it would be a fourth flash the last gate (R85) holds it for a moment more.
+                else if (++over > 18) left += pieces;
                 var place = stage.Fight.PlaceSeen(stage.Layout, stage.Enemy);
                 Assert.IsTrue(stage.Quads.All(q => q.Painted.Page == 0 || q.Y < place.FeetY + (BodyShow.Width / 2)));
             }

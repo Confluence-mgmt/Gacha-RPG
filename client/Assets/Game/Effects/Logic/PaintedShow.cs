@@ -86,7 +86,7 @@ namespace Game.Effects
         /// <param name="behind">What lies behind the fire, <paramref name="on"/> the same place as it, and <paramref name="over"/> it.</param>
         internal void Draw(double now, bool isCalm, FieldLayout layout, EffectSheet under, EffectSheet over, LightMap behind, LightMap on, LightMap above)
         {
-            (_count, _layout, _between) = (0, layout, int.MaxValue);
+            (_count, _layout, _between, _giantWide) = (0, layout, int.MaxValue, 0);
             Shine(behind);
             _limit.Begin(now, layout, _fight.Gate.View, behind, on, above);
             for (var i = 0; i < _stood; i++)
@@ -97,6 +97,7 @@ namespace Game.Effects
                 if (!(piece.Quad.Painted.Page == 0 ? _limit.Sparks(piece.Quad, true) : _limit.Wants(piece.Quad, piece.Rim + (piece.Body * piece.Hot), LightOf(piece), piece.There, false, true))) break;
                 _wanted[_count++] = piece;
             }
+            _stoodNow = _count;
             _viewOfShown = _fight.Gate.View;
             _plays = 0;
             var isSaving = false;
@@ -111,7 +112,8 @@ namespace Game.Effects
             }
             // Else it stays: the last gate can hold a picture for longer than its fire lasts.
             if (_between != int.MaxValue) Between = _between;
-            _limit.IsSaving = isSaving;
+            LeaveHim();
+            (_limit.IsSaving, _limit.IsCrowd) = (isSaving, _plays > 1);
             _limit.Solve(isCalm);
             _coming = 0;
             int roomUnder = EffectShow.MostUnder - under.Count, roomOver = EffectShow.MostOver - over.Count;
@@ -153,7 +155,7 @@ namespace Game.Effects
 
         // The fire of the picture before, as it was on the glass: where a new one would be a flash too many it stays.
         private Wanted[] _shown = new Wanted[MostPieces], _next = new Wanted[MostPieces];
-        private int _stood, _coming;
+        private int _stood, _stoodNow, _coming;
         private bool _isShown;
 
         /// <summary>The last gate held it back.</summary>
@@ -257,6 +259,61 @@ namespace Game.Effects
             var his = _fight.PlaceSeen(_layout, _fight.Figures[target]);
             var high = his.Height * GiantHigh;
             (_hisX, _hisY, _hsizeX, _hisHigh) = (his.X, his.FeetY - (high / 2), his.Width * HisWidth, high * HisHeight);
+            (_giantX, _giantY, _giantWide, _giantHigh) = (_hisX, _hisY, _hsizeX, _hisHigh);
+        }
+
+        /// <summary>At most so much of a giant is hidden (ruling R91), by all that burns before him together, and a little less.</summary>
+        private const float HidesOfHim = .27f;
+
+        private float _giantX, _giantY, _giantWide, _giantHigh;
+        private readonly float[] _leaves = new float[LightGate.Places];
+
+        /// <summary>
+        /// In the film only one strikes, and the giant is large. Here up to four do, and some are smaller: then all of them hide too much of him, and everything that lies
+        /// on him gets thinner, by the same share, so that no piece of a slash is another one than the rest.
+        /// </summary>
+        private void LeaveHim()
+        {
+            if (_giantWide <= 0) return;
+            var grid = _limit.Grid;
+            for (var round = 0; round < 3; round++)
+            {
+                for (var i = 0; i < _leaves.Length; i++) _leaves[i] = 1;
+                for (var i = _stoodNow; i < _count; i++)
+                {
+                    ref var piece = ref _wanted[i];
+                    if (!piece.Quad.IsBetween) continue;
+                    if (piece.Quad.Painted.Page == 0)
+                    {
+                        if (piece.Quad.Cover > 0) _limit.Hide(i, _leaves);
+                        continue;
+                    }
+                    var place = _limit.PlaceOf(i);
+                    _leaves[place] *= 1 - Math.Min(EffectSheet.PaintedHidesAtMost, (piece.Rim + (piece.Body * piece.Hot)) * piece.There * piece.Quad.Width * piece.Quad.Height / (grid.Wide * grid.High));
+                }
+                float hides = 0, all = 0;
+                for (var i = 0; i < _leaves.Length; i++)
+                {
+                    if (!IsOnTheGiant(grid.Left + ((i % LightGate.Columns + .5f) * grid.Wide), grid.Top + ((i / LightGate.Columns + .5f) * grid.High))) continue;
+                    (hides, all) = (hides + 1 - _leaves[i], all + 1);
+                }
+                if (hides <= HidesOfHim * all) return;
+                var share = HidesOfHim * all / hides;
+                for (var i = _stoodNow; i < _count; i++)
+                {
+                    ref var piece = ref _wanted[i];
+                    if (!piece.Quad.IsBetween || piece.Quad.Painted.Page == 0 || !IsOnTheGiant(piece.Quad.X, piece.Quad.Y)) continue;
+                    piece.Quad.Painted.Dim(share);
+                    (piece.There, piece.IsWhole) = (piece.There * share, false);
+                    _limit.Thin(i, share);
+                }
+            }
+        }
+
+        private bool IsOnTheGiant(float x, float y)
+        {
+            float right = (x - _giantX) / _giantWide, down = (y - _giantY) / _giantHigh;
+            return (right * right) + (down * down) < 1.1f; // and a little round him
         }
 
         /// <summary>1: it lies on him, 0: beside him.</summary>
