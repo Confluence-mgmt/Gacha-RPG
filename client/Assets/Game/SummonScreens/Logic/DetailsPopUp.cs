@@ -112,7 +112,7 @@ namespace Game.SummonScreens
             var words = Desk.Words;
             var info = _page.Info;
             var best = Say.Best(info);
-            var tier = best == null ? "" : Say.Tier(Desk, best.Tier);
+            var tier = best == null ? "" : Say.Best(Desk, info, best);
             var name = info.Featured == null ? "" : Things.Name(words, info.Featured);
 
             yield return (words.Text(TextIds.NextOne, ("count", info.Next.Pull)), null, "body");
@@ -130,7 +130,12 @@ namespace Game.SummonScreens
 
             yield return ("", null, "body");
             foreach (var promise in Say.Promises(Desk, info).Skip(1)) yield return (promise, null, "label");
-            if (info.Featured != null && info.FeaturedSharePercent != "") yield return (words.Text(TextIds.FeaturedShare, ("tier", tier), ("percent", info.FeaturedSharePercent), ("name", name)), null, "quiet");
+            if (best?.OfBanner == true)
+            {
+                if (Say.Standard(Desk, info) is { } standard) yield return (standard, null, "label");
+                yield return (words.Text(TextIds.NoStronger, ("name", name)), null, "label");
+            }
+            else if (info.Featured != null && info.FeaturedSharePercent != "") yield return (words.Text(TextIds.FeaturedShare, ("tier", tier), ("percent", info.FeaturedSharePercent), ("name", name)), null, "quiet");
             if (info.Choice.After > 0) yield return (info.Choice.Taken ? words.Text(TextIds.ChoiceTaken) : words.Text(TextIds.ChoiceAt, ("count", info.Choice.After)), null, "quiet");
             if (info.SureAt > 0) yield return (words.Text(TextIds.CarriesOn), null, "quiet");
 
@@ -155,7 +160,7 @@ namespace Game.SummonScreens
         {
             foreach (var tier in tiers)
             {
-                yield return (Say.Tier(Desk, tier.Tier), Say.Percent(Desk, tier.Percent), "label");
+                yield return (Say.Line(Desk, tier, tiers), Say.Percent(Desk, tier.Percent), "label");
                 foreach (var item in tier.Items) yield return ("     " + Things.Name(Desk.Words, item.Id), Say.Percent(Desk, item.Percent), "quiet");
             }
         }

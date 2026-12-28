@@ -9,9 +9,12 @@ namespace Game.MenuPages
     {
         public const string Player = "Player", Friends = "Friends", Options = "Options", AutoSell = "AutoSell", LoginRewards = "LoginRewards", Support = "Support", PersonalData = "PersonalData", Guild = "Guild";
 
+        /// <summary>The feature MoveAccount brings them: the page "Move the account", and the one that ends the links after a deletion.</summary>
+        public const string Linking = "Linking", EndLinks = "EndLinks";
+
         public static IReadOnlyList<MenuPlace> All() => new[]
         {
-            new MenuPlace("Menu", () => new ColumnPage()) { Mark = LoginWaits },
+            new MenuPlace("Menu", () => new ColumnPage()) { Mark = p => LoginWaits(p) ?? MenuPlaces.Find(Linking)?.Mark?.Invoke(p) },
             new MenuPlace(Player, () => new PlayerPage()),
             new MenuPlace(Friends, () => new FriendsPage()) { Feature = "Social", Needs = Unlock.Friends },
             new MenuPlace(Options, () => new OptionsPage()),

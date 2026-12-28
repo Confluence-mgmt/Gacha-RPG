@@ -466,7 +466,7 @@ namespace Game.Boot.Tests
                 Assert.AreEqual(page.Title == null, parts.ContainsKey("status"), step.ToString());
                 Assert.AreEqual(page.Title != null, parts.ContainsKey("box"), step.ToString());
                 if (step == StartStep.AgeQuestion) continue; // its pages: StartFlowTests.EveryPageOfTheQuestionStandsOnThreeGlasses
-                var buttons = new[] { ("start", page.Start), ("keep", page.Keep), ("go-on", page.GoOn), ("update", page.Update), ("retry", page.Retry), ("start-new", page.StartNew), ("give-up", page.GiveUp) };
+                var buttons = new[] { ("start", page.Start), ("new-game", page.NewGame), ("have-account", page.HaveAccount), ("keep", page.Keep), ("go-on", page.GoOn), ("update", page.Update), ("retry", page.Retry), ("start-new", page.StartNew), ("give-up", page.GiveUp) };
                 foreach (var (id, words) in buttons) Assert.AreEqual(words, parts.TryGetValue(id, out var b) ? b.Text : null, step + " " + id);
                 var places = buttons.Where(b => b.Item2 != null).Select(b => parts[b.Item1].Rect).ToArray();
                 for (var i = 0; i < places.Length; i++)
@@ -509,7 +509,7 @@ namespace Game.Boot.Tests
                 Assert.IsNotEmpty(page.Title, step.ToString());
                 Assert.IsNotEmpty(page.Body, step.ToString());
                 // After a deletion and before a message is read, Retry would lead round what the player has to say or to read.
-                Assert.IsNotNull(step == StartStep.AccountGone || step == StartStep.AccountUnsure ? page.Start : step > StartStep.SecretLost ? page.GoOn : page.Retry, step.ToString());
+                Assert.IsNotNull(step == StartStep.AccountGone || step == StartStep.AccountUnsure ? page.Start : step >= StartStep.FirstStart ? page.NewGame : step > StartStep.SecretLost ? page.GoOn : page.Retry, step.ToString());
                 Assert.AreEqual(step == StartStep.SecretLost, page.StartNew != null, step.ToString());
             }
         }

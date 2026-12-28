@@ -19,6 +19,7 @@ namespace Game.Config
             Equipment = tables.EquipmentRulesTable.TryFindById(EquipmentRules.OnlyId, out var equipment) ? equipment : null;
             Story = tables.StoryRulesTable.TryFindById(StoryRules.OnlyId, out var story) ? story : null;
             Drops = tables.DropRulesTable.TryFindById(DropRules.OnlyId, out var drops) ? drops : null;
+            Banners = tables.BannerRulesTable.TryFindById(BannerRules.OnlyId, out var banners) ? banners : null;
             Shops = tables.ShopNumbersTable.TryFindById(ShopNumbers.OnlyId, out var shops) ? shops : null;
             Events = tables.EventNumbersTable.TryFindById(EventNumbers.OnlyId, out var events) ? events : null;
             Daily = tables.DailyContentTable.TryFindById(DailyContent.OnlyId, out var daily) ? daily : null;
@@ -63,6 +64,9 @@ namespace Game.Config
         public MoneyNumbers? Money { get; }
         public DropRules? Drops { get; }
         public ShopNumbers? Shops { get; }
+
+        /// <summary>Null in versions from before it. The validator wants it as soon as a limited banner of units is open.</summary>
+        public BannerRules? Banners { get; }
         public EventNumbers? Events { get; }
 
         /// <summary>Everything that has rows: Tables.UnitTable.TryFindById("u01", out var unit).</summary>
