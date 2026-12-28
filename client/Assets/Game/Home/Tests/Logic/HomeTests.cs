@@ -395,6 +395,21 @@ namespace Game.Home.Tests
             foreach (var id in new[] { 11, 12, 13, 14 }) Assert.That(Letters.Width(menu.Part("Name/" + id).Text!, KitFiles.Plain().Role("body")), Is.LessThan(2 * 540 - 170));
         }
 
+        /// <summary>T-111: why crystals came and no pull stands in the big line, whole.</summary>
+        [Test]
+        public void ALatePullSaysWhatCameInstead()
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            var letter = menu.Player.Letter(11, "DirectPulls.Late", ("gold", 1));
+            letter.Facts = new[] { new MailFact { Name = "crystals", Count = 50 } };
+            menu.Player.Mail.Add(letter);
+            menu.Start();
+            menu.Tap("Gifts");
+            menu.Pass(500);
+            Assert.AreEqual("The banner had changed. Your paid summon became 50 crystals", menu.Part("Name/11").Text);
+            Assert.That(Letters.Width(menu.Part("Name/11").Text!, KitFiles.Plain().Role("body")), Is.LessThan(2 * 540 - 170));
+        }
+
         /// <summary>The time left goes on by itself, and after the end of the day everything of the new one is asked for, once.</summary>
         [Test]
         public void ANewDayComesByItself()

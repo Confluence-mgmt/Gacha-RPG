@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
-using Game.Config;
 using Game.Contracts;
-using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Purchases;
 using Microsoft.Extensions.Configuration;
@@ -40,6 +38,9 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
         return $"proof-{key}";
     }
 
+    /// <summary>Another server asks the same store.</summary>
+    public void Knows(string proof, StorePurchase purchase) => sold[proof] = purchase;
+
     public void Now(string proof, Func<StorePurchase, StorePurchase> change) => sold[proof] = change(sold[proof]);
 
     public async Task<StorePurchase?> CheckAsync(string proof, CancellationToken cancel)
@@ -66,25 +67,6 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
     }
 }
 
-/// <summary>What a test can see of the direct pulls, which T-111 will give: they are random, so another gate asks.</summary>
-internal sealed class TestPulls : IOfferGoods
-{
-    public OfferKind Kind => OfferKind.DirectPull;
-
-    public long CrystalsOf(MoneyOffer offer, int pieces, bool isDouble) => 0;
-
-    public static ConcurrentQueue<(Guid Player, StoreKey Payment, Guid? Start)> Given { get; } = new();
-
-    public Task GiveAsync(Change change, IChangeRequest request, StoreKey payment, Guid? start, MoneyOffer offer, int pieces, bool isDouble)
-    {
-        Given.Enqueue((change.PlayerId, payment, start));
-        return Task.CompletedTask;
-    }
-
-    /// <summary>The price of the pull, as T-111 will have it.</summary>
-    public Task<long> RefundAsync(Change change, RefundedPurchase purchase) => Task.FromResult((long)purchase.Offer.Pull!.WorthCrystals * purchase.Pieces);
-}
-
 /// <summary>Only a server that a test starts with this setting works with a store.</summary>
 internal sealed class StandInStoresFeature : IFeature
 {
@@ -97,7 +79,6 @@ internal sealed class StandInStoresFeature : IFeature
         services.AddSingleton(s => s.GetRequiredService<IConfiguration>()[On.Name] is null
             ? new Stores([], s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>())
             : new Stores([Of(s, PurchaseStore.Apple), Of(s, PurchaseStore.Google)], s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>()));
-        services.AddScoped<IOfferGoods, TestPulls>();
     }
 
     public static StandInStore Of(IServiceProvider services, PurchaseStore store) => services.GetRequiredKeyedService<StandInStore>(store);

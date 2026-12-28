@@ -110,7 +110,7 @@ public sealed class PurchaseDesk(
             Start = paid?.Id,
             CountId = paid?.Id ?? Guid.NewGuid(),
             Doubled = isDouble,
-            Crystals = GoodsOf(offer)!.CrystalsOf(offer, purchase.Pieces, isDouble),
+            Crystals = await GoodsOf(offer)!.CrystalsAsync(change, offer, purchase.Pieces, isDouble, paid?.Id, purchase.PaidAt),
         };
     }
 

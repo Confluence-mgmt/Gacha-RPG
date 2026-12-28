@@ -24,6 +24,13 @@ internal static class SummonStore
         UNION ALL SELECT -1::smallint, '', 0, false, 0 FROM summon_choices WHERE player_id = @me
         """;
 
+    /// <summary>Under the player's lock: nobody pulls in between.</summary>
+    public static async Task<SummonState> StateAsync(Change change)
+    {
+        await using var read = change.Command(ReadState);
+        return await StateAsync(read, change.Cancel);
+    }
+
     public static async Task<SummonState> StateAsync(NpgsqlCommand readState, CancellationToken cancel)
     {
         var (all, taken) = (new Dictionary<(BannerKind, string), SummonCounters>(), false);

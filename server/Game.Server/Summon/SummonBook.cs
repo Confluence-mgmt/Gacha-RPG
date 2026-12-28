@@ -4,6 +4,7 @@ using System.Text.Json;
 using Game.Config;
 using Game.Contracts;
 using Game.Server.Box;
+using Game.Server.DirectPulls;
 using Game.Server.Hosting;
 using Game.Server.Wallet;
 using Grpc.Core;
@@ -17,6 +18,9 @@ namespace Game.Server.Summon;
 /// </param>
 public sealed record OpenBanner(Banner Row, BannerTerms Terms, SummonBanner Rules, string Version)
 {
+    /// <summary>What sells its pulls for money, the smallest first.</summary>
+    public IReadOnlyList<MoneyOffer> Direct { get; init; } = [];
+
     /// <summary>
     /// Null when players may pull at this moment. One that has not started is refused like one that does not exist, so that
     /// nobody finds out by guessing what is coming.
@@ -104,7 +108,8 @@ public sealed class SummonBook(GameConfig config, SummonTerms terms, ILogger<Sum
             MultiFloor = Pulled(row.MultiFloor) ?? throw new ArgumentException($"{row.Id}: promises {row.MultiFloor}, which is grown and not pulled"),
             ChoiceAfter = its.ChoiceAfter,
         };
-        return new(row, its, new(rules), VersionOf(row, its, rules));
+        var direct = DirectOffers.Of(config, row);
+        return new(row, its, new(rules), VersionOf(row, its, rules, direct)) { Direct = direct };
 
         void Need([DoesNotReturnIf(false)] bool good, string problem)
         {
@@ -112,7 +117,7 @@ public sealed class SummonBook(GameConfig config, SummonTerms terms, ILogger<Sum
         }
     }
 
-    private static string VersionOf(Banner row, BannerTerms its, SummonRules rules)
+    private static string VersionOf(Banner row, BannerTerms its, SummonRules rules, IEnumerable<MoneyOffer> direct)
     {
         var shown = JsonSerializer.SerializeToUtf8Bytes(new
         {
@@ -121,6 +126,7 @@ public sealed class SummonBook(GameConfig config, SummonTerms terms, ILogger<Sum
             row.CarryGroup,
             row.CrystalsSingle,
             row.CrystalsMulti,
+            Direct = direct.Select(offer => new { offer.Id, offer.UsCents }),
             Starts = its.StartsAt?.ToUnixTimeMilliseconds(),
             Ends = its.EndsAt?.ToUnixTimeMilliseconds(),
         });

@@ -79,6 +79,8 @@ internal static class AdminWords
         ["Daily.ClaimLogin"] = "Login reward",
         ["Daily.ClaimMission"] = "Mission reward",
         ["Daily.ClaimAllMissions"] = "Mission rewards",
+        ["DirectPulls.Late"] = "Paid for a pull whose banner was over or had changed: its price in crystals",
+        ["DirectPulls.Roll"] = "Summoned, bought with money",
         ["Equipment.Craft"] = "Crafted equipment",
         ["Equipment.Enhance"] = "Enhanced equipment",
         ["Equipment.LimitBreakItem"] = "Limit break of equipment",

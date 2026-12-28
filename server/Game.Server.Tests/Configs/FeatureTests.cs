@@ -86,7 +86,7 @@ public sealed partial class FeatureTests(PostgresFixture postgres)
     public void OnlyTheWalletWritesTheWallet()
     {
         Assert.Equal(["PlayerWallet.cs"], Sources().Where(f => WritesTheWallet(File.ReadAllText(f))).Select(Path.GetFileName));
-        Assert.Equal(["IOfferGoods.cs", "PlayerWallet.cs"], Sources() // paid crystals: only the purchases of Phase 7, which add their file here
+        Assert.Equal(["DirectPulls.cs", "IOfferGoods.cs", "PlayerWallet.cs"], Sources() // paid crystals: only the purchases of Phase 7, which add their file here
             .Where(f => File.ReadAllText(f).Contains("GivePaidCrystalsAsync", StringComparison.Ordinal)).Select(Path.GetFileName).Order(StringComparer.Ordinal));
 
         // Takes any request id, so a repeat might not be known. Signing in again with an old one brings nothing: its number lived ten minutes.
