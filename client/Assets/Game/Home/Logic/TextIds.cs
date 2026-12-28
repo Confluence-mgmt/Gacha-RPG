@@ -38,6 +38,12 @@ namespace Game.Home
 
         public const string GoOn = "home.go_on";
         public const string Missions = "home.missions";
+        public const string Starter = "home.starter";
+        public const string StarterAbout = "home.starter_about";
+        public const string Login = "home.login";
+        public const string LoginDay = "home.login_day";
+        public const string LoginAll = "home.login_all";
+        public const string Later = "home.later";
         public const string MissionsToday = "home.missions_today";
         public const string MissionsNone = "home.missions_none";
         public const string MissionsNoneClaimed = "home.missions_none_claimed";
