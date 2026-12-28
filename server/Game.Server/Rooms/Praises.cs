@@ -25,7 +25,8 @@ public static class Praises
             for (var kind = 0; kind < Kinds; kind++) whole[kind] += one[kind];
 
         // The clearest one first. Of two that are as clear: the kind that stands first, then the seat, so it is the same on every server.
-        var best = (from seat in seats from kind in Enumerable.Range(1, Kinds - 1)
+        var best = (from seat in seats
+                    from kind in Enumerable.Range(1, Kinds - 1)
                     where did[seat][kind] > 0
                     orderby (Int128)did[seat][kind] * Whole / whole[kind] descending, kind, seat
                     select (Seat: seat, Kind: (RoomPraiseKind)kind)).ToArray();
