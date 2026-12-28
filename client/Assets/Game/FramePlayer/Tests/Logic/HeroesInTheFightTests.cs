@@ -128,7 +128,7 @@ namespace Game.FramePlayer.Tests
                 fight.Pass(1f / 30);
             }
             Assert.Greater(struck, 40, "the strike was seen with a hit");
-            foreach (var name in new[] { "idle", "move", "basic_1", "basic_2", "basic_3", "skill" }) CollectionAssert.Contains(seen, name);
+            foreach (var name in new[] { "idle", "move", "basic_1", "basic_2", "basic_3", "skill", FighterFrames.Cast }) CollectionAssert.Contains(seen, name);
         }
 
         /// <summary>He has fallen, stands dazed, brings something without a blow: each has its own picture. And whoever has no such pictures shows others, never none.</summary>
