@@ -114,16 +114,16 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-106 | Purchases of Apple are checked | parallel | T-105 | approved 39331ae9 |
 | T-107 | Purchases of Google are checked | parallel | T-105 | approved c04e935c |
 | T-108 | A refund takes back what it gave | serial | T-104, T-105 | review |
-| T-109 | The stores' notices reach us | serial | T-106, T-107, T-108 | todo |
+| T-109 | The stores' notices reach us | serial | T-106, T-107, T-108 | in flight |
 | T-110 | Monthly Card and Starter Pack | parallel | T-105, T-108 | in flight |
 | T-111 | A pull bought directly with money | parallel | T-105, T-108 | in flight |
 | T-112 | Purchases on the admin page | parallel | T-105, T-108 | in flight |
 | T-113 | The app's side of a purchase | parallel | T-105 | approved 7e20d4ae |
 | T-114 | The shop for real money on screen | parallel | T-110, T-111, T-113 | todo |
-| T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | todo |
+| T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | in flight |
 | T-116 | Link an account and get it back on a new phone: server | serial | none | merged |
 | T-117 | Two accounts, one login: server | serial | T-116 | merged |
-| T-118 | Deleting a linked account: server | parallel | T-116, T-150 | review |
+| T-118 | Deleting a linked account: server | parallel | T-116, T-150 | approved f4430fa2 |
 | T-119 | "Move the account" and "I already have an account" | serial | T-098, T-100, T-116, T-117, T-118 | review |
 | T-120 | Native sign-in with Apple and Google | parallel | T-116 | approved e546cd65 |
 | T-121 | Unity's purchasing package behind our interface | serial | T-113 | todo |
@@ -182,4 +182,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-174 | A bad name can be reported | serial | T-164 | merged |
 | T-175 | The button that reports a name | parallel | T-165, T-174 | approved fd5d3a18 |
 | T-176 | No hero can break the game by a line in the config | serial | T-131, T-132 | approved c8e27b98 |
-| T-177 | A bad name cannot hide | parallel | T-174, T-175 | in flight |
+| T-177 | A bad name cannot hide | parallel | T-174, T-175 | review |

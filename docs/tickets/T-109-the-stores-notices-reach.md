@@ -35,3 +35,5 @@
 **From the last review of T-113:** decide whether a purchase of Apple that ends as `NotPaid` is ever finished; today it stays in the store's list.
 
 **From the review of T-108:** call only `RefundJob.SayAsync`, with the moment before the store was asked. Who runs support cannot undo a refund; only `SayAsync` with share 0 does.
+
+**From the repair of T-108:** if Google takes back the refund of a piece that was paid back before the booking, the player has paid for that piece and does not get it: solve it, or multi-quantity stays off at Google.
