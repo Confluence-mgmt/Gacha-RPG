@@ -17,8 +17,8 @@ What a deletion does to a login at Apple or Google. Rulings R93 and R94, `docs/P
 The deletion never asks a provider and never waits for one. The app first asks for the deletion, then opens the window of each provider in `DeletionInfo.EndsWithCode` and sends the code with `ILinkEndingService.EndLogin`.
 
 1. A look, and its connection goes back: is a deletion running, and which logins are there? A repeat of an answered request ends here.
-2. The provider trades the code, always, also when the link had ended: whoever has a code has just opened the window there, and so it lives again. Whose login is it? If nobody knows, all of that provider count as alive.
-3. The provider ends it. `LinkEnding:PartnerSeconds` (5) for each of the two questions.
+2. The provider trades the code, always, also when the link had ended: whoever has a code has just opened the window there, and so it lives again. Whose login is it? If nobody knows, all of that provider count as alive, but for one whose account Apple said is going: a code that is worth nothing does not undo that word.
+3. The provider ends it. `LinkEnding:PartnerSeconds` (4) for each of the two questions, so that the app, which waits 10, hears the end of it.
 4. A change that notes `account_links.provider_ended_at`, unless anything happened to that row since step 2, such as a sign-in. Not the code, not the token. The store of requests keeps a check sum of the request, as for every call.
 
 | What goes wrong | What the player gets |

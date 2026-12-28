@@ -187,7 +187,7 @@ public sealed class LinkDesk(PrivacyRules rules, PlayersWho players, LoginProofs
     /// Somebody signed in with it, so it lives at the provider again, unless what ended it there came later. Whose account it opens does not
     /// matter. The row is written in any case: <see cref="EndedThereAsync"/> then knows that something happened to it.
     /// </summary>
-    /// <param name="isNow">It happened just now for certain: whoever has a new code has just been in the window there. So no clock is asked.</param>
+    /// <param name="isNow">It happened just now for certain: the provider has taken a new code of it. So no clock is asked.</param>
     /// <returns>The version of the row that this wrote. Null: it opens no account here.</returns>
     internal static async Task<string?> LivesThereAsync(Func<string, NpgsqlCommand> command, ProvenLogin login, bool isNow, CancellationToken cancel)
     {
@@ -201,6 +201,22 @@ public sealed class LinkDesk(PrivacyRules rules, PlayersWho players, LoginProofs
         live.Parameters.AddWithValue("at", login.SignedInAt.ToUniversalTime());
         live.Parameters.AddWithValue("now", isNow);
         return await live.ExecuteScalarAsync(cancel) as string;
+    }
+
+    /// <summary>
+    /// Somebody brought a code, and the provider did not say whose it is. Whoever has one has perhaps just been in the window there, so what had
+    /// ended may live again. But that the account there goes was the provider's own word, and a code that is worth nothing does not undo it.
+    /// </summary>
+    internal static async Task MayLiveThereAsync(Func<string, NpgsqlCommand> command, ProvenLogin login, DateTimeOffset now, CancellationToken cancel)
+    {
+        await using var live = command(
+            """
+            UPDATE account_links SET signed_in_at = greatest(signed_in_at, @now), provider_ended_at = NULL
+            WHERE provider = @provider AND subject = @subject AND NOT provider_gone
+            """);
+        Name(live, login);
+        live.Parameters.AddWithValue("now", now.ToUniversalTime());
+        await live.ExecuteNonQueryAsync(cancel);
     }
 
     /// <summary>

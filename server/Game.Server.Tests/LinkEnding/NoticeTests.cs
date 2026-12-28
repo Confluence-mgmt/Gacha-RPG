@@ -142,6 +142,34 @@ public sealed partial class LinkEndingTests
         }
     }
 
+    /// <summary>
+    /// A code that is worth nothing, or for which Apple is away, does not undo Apple's word that the account there goes. Else the login would keep
+    /// every new one out once the deletion is taken back.
+    /// </summary>
+    [Fact]
+    public async Task AWorthlessCodeUndoesNothing()
+    {
+        var apple = PretendPartner.Of(Server);
+        var (first, subject) = await world.LinkedAsync();
+        using var phone = first;
+        Assert.Equal(NoticeEnd.TakenOff, await TakeAsync(Says(Deleted, subject)));
+        await DeleteAsync(phone);
+        await LinkRefusal.IsAsync(LinkingErrorCodes.NotProven, () => EndAsync(phone, "worthless"));
+        apple.AtTrade = () => throw new HttpRequestException();
+        try
+        {
+            await LinkRefusal.IsAsync(LinkingErrorCodes.ProviderAway, () => EndAsync(phone, apple.NewCode(subject)));
+        }
+        finally
+        {
+            apple.AtTrade = null;
+        }
+        Assert.Equal("; ", Left(await LookAsync(phone)));
+        await Privacy(phone).KeepAccount(new() { RequestId = Guid.NewGuid() });
+        Assert.Null((await phone.LookAsync()).LinkWaitsUntilMs);
+        Assert.True((await phone.LinkAsync(Apple, LinkServer.NewSubject())).Providers.Single(one => one.Provider == Apple).IsLinked);
+    }
+
     /// <summary>The player ends it in the settings, and some days later asks Apple to delete the whole account. The second one frees the place.</summary>
     [Fact]
     public async Task FirstRevokedThenDeleted()

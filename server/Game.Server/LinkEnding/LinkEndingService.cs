@@ -39,7 +39,7 @@ public sealed class LinkEndingService(NpgsqlDataSource database, ChangeHandler c
             finally
             {
                 if (traded == null)
-                    foreach (var one in mine) await numbers.LivesThereAsync(one with { SignedInAt = clock.GetUtcNow() }, isNow: true, CancellationToken.None); // nobody knows which one
+                    foreach (var one in mine) await numbers.MayLiveThereAsync(one, clock.GetUtcNow(), CancellationToken.None); // nobody knows which one
             }
             if (traded == null) throw TokenCheck.NotProven();
             // Another one is not touched: it may open another account.
