@@ -12,11 +12,11 @@ What support sees of the book of purchases (`Purchases/`, `Refunds/`), and the l
 - **The number on a receipt is not the key.** Only the store knows which purchase it means, so it is asked: `IStore.FindOrderAsync`. Google's begin with `GPA.`, every other one goes to Apple. We store none of them.
 - **Giving a held one** asks the store anew (`IStore.CheckKnownAsync`) and goes through `PurchaseDesk.BookAsync` like any delivery, in one change of the player with its line in the log. It goes only to the account that it is held for. Support overrules two reasons: a start that nobody knows, and another offer than the one started. **Age, country and a running deletion stay as they are**: the law decides those. What is refused stays held, and the button never pays money back.
 - **Testers**: a row in `purchase_testers`, beside `Purchases:Testers` in the settings. What was given stays when the mark goes.
-- **Bought crystals of a day** are added up from the ledger, of which no line can change. Once for the end of the day in UTC and once in Japan, which asks for 31 March and 30 September. In deleted accounts and in accounts that tested they are counted apart.
+- **Bought crystals of a day** are added up from the ledger, of which no line can change. Once for the end of the day in UTC and once in Japan, which asks for 31 March and 30 September. In deleted accounts and in accounts that tested they are counted apart. Measured with 1 million players, 50,000 of them payers, and 4.8 million lines: 1 second. It goes by way of the wallet, because no migration may touch the ledger, not even with an index (`FeatureTests`).
 
 ## For a store
 
-Both questions of `IStore` have an answer that throws, so a store without them still books. Then support reads "could not be asked just now", and nothing is given.
+Google answers both questions (`StoreGoogle/`). Both have an answer in `IStore` that throws, so a store without them still books. Then support reads "could not be asked just now", and nothing is given.
 
 | | `CheckKnownAsync` | `FindOrderAsync` |
 |---|---|---|

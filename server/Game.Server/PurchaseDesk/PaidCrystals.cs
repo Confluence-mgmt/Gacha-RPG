@@ -30,7 +30,10 @@ internal sealed class PaidCrystals(NpgsqlDataSource database, TimeProvider clock
         var until = EndOf(day, zone);
         await using var read = database.CreateCommand(
             """
-            WITH had AS (SELECT player_id, sum(change) AS held FROM wallet_ledger WHERE item = 'crystals_paid' AND created_at < @until GROUP BY player_id HAVING sum(change) <> 0),
+            -- By way of the wallet, which keeps a line for whoever ever had some. The ledger of everybody has no index by time and would take too long.
+            WITH had AS (SELECT w.player_id, l.held FROM wallet w CROSS JOIN LATERAL (
+                SELECT sum(change) AS held FROM wallet_ledger WHERE player_id = w.player_id AND item = 'crystals_paid' AND created_at < @until) l
+                WHERE w.item = 'crystals_paid' AND l.held <> 0),
             whose AS (SELECT held,
                 EXISTS (SELECT FROM privacy_deletions d WHERE d.player_id = had.player_id AND d.gone_at < @until) AS gone,
                 EXISTS (SELECT FROM purchase_payments p WHERE p.player_id = had.player_id AND p.sandbox AND p.step = 1) AS tests FROM had)

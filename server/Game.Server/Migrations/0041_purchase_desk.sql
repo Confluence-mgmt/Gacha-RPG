@@ -11,6 +11,3 @@ CREATE TABLE purchase_testers (
     player_id uuid PRIMARY KEY REFERENCES players (id),
     marked_at timestamptz NOT NULL DEFAULT now()
 );
-
--- All bought crystals on a date, without reading the ledger of everybody. Only who paid has such lines.
-CREATE INDEX wallet_ledger_paid ON wallet_ledger (created_at) INCLUDE (player_id, change) WHERE item = 'crystals_paid';

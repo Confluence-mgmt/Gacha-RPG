@@ -167,7 +167,9 @@ public sealed class PurchaseNumbersTests(PostgresFixture postgres)
         Task WroteAsync(Buyer who, long change, string at, string item = "crystals_paid") => ExecuteAsync(shop.Server.Database,
             """
             INSERT INTO wallet_ledger (player_id, item, change, balance_after, reason, request_id, created_at)
-            VALUES (@me, @item, @change, @change + (SELECT coalesce(sum(change), 0) FROM wallet_ledger WHERE player_id = @me AND item = @item), 'Test', gen_random_uuid(), @at::timestamptz)
+            VALUES (@me, @item, @change, @change + (SELECT coalesce(sum(change), 0) FROM wallet_ledger WHERE player_id = @me AND item = @item), 'Test', gen_random_uuid(), @at::timestamptz);
+            INSERT INTO wallet (player_id, item, amount) SELECT player_id, item, sum(change) FROM wallet_ledger WHERE player_id = @me AND item = @item GROUP BY 1, 2
+            ON CONFLICT (player_id, item) DO UPDATE SET amount = excluded.amount
             """, ("me", who.Id), ("item", item), ("change", change), ("at", at));
     }
 
