@@ -15,7 +15,7 @@ from artjobs.job import KINDS, JobFailed, Studio, load
 from artjobs.pretend import PretendFal
 from artjobs.provider import ProviderError
 
-from .north import BRIEF, FAST, HANDS, HERO, NANO, SUN, TEXT, THING, Painter, World, checks, drawn, eye, figure, git, hand, pages
+from .north import BRIEF, FAST, HANDS, HERO, NANO, SUN, TEXT, THING, Painter, World, checks, drawn, eye, figure, git, hand, leg, pages
 
 
 class Star(World):
@@ -250,9 +250,12 @@ class Star(World):
 
     def test_every_step_of_a_hero_can_be_bought(self):
         """Also the two whose names are names of abilities, and each of their pictures may go along to another step."""
+        whole = self.picture("card_w", 77, judged=False)  # An older picture goes along only to a step that is cut like it.
+        self.look((self.root / whole).parent / "asset.json", {"legs": "whole", "one_side": BRIEF["one_side"], "eye_hue": 223}, {"leg": {"left": [200, 350, 50, 150], "right": [270, 350, 50, 150]}}, leg_left=leg(), leg_right=leg())
+        self.ask((self.root / whole).parent / "asset.json")
         for n, step in enumerate(("true_arts", "super_arts", "key_art", "portrait", "banner")):
             self.brief(step=step, **({"transformed": {"hair": "white flames"}} if step == "super_arts" else {"legs": "whole"} if step == "key_art" else {})); self.body(step=step, seed=60 + n); self.yes(step=step); self.publish()
-            out, about = self.run_job(self.job(step=step))
+            out, about = self.run_job(self.job(step=step, **({"references": [whole]} if step == "key_art" else {})))
             self.assertEqual((about["step"], about["idea"] != "", len(about["references"])), (step, True, 1))
             if step == "true_arts":
                 self.look(out / "asset.json"); self.ask(out / "asset.json")
@@ -408,10 +411,10 @@ class Star(World):
         with self.assertRaisesRegex(Refused, "not approved by hand"): record.review(paper, "approved", "founder", "good")
         with self.assertRaisesRegex(Refused, "judged once"): self.look(paper)
         # Each thing that can be seen, and what follows.
-        for seen, part in (({"eyes_left": eye(20)}, "gaze"), ({"hand_left": hand(6)}, "hand_left"), ({"hand_right": hand(3)}, "hand_right"), ({"figure": figure(hand_to=[130, 500])}, "hand_size"), ({"figure": figure(legs_cross=True)}, "legs"), ({"figure": figure(at_you=["left foot"])}, "at_you"),
-                           ({"figure": figure(underside=True)}, "underside"), ({"figure": figure(idle_open_hands=1)}, "open_hands"), ({"figure": figure(sole=[250, 500])}, "cut"), ({"figure": figure(things={"plate": "left"})}, "side_plate")):
+        for n, (seen, part) in enumerate((({"eyes_left": eye(20)}, "gaze"), ({"hand_left": hand(6)}, "hand_left"), ({"hand_right": hand(3)}, "hand_right"), ({"figure": figure(hand_to=[130, 500])}, "hand_size"), ({"figure": figure(legs_cross=True)}, "legs"), ({"figure": figure(at_you=["left foot"])}, "at_you"),
+                           ({"figure": figure(underside=True)}, "underside"), ({"figure": figure(idle_open_hands=1)}, "open_hands"), ({"figure": figure(sole=[250, 500])}, "cut"), ({"figure": figure(things={"plate": "left"})}, "side_plate"))):
             with self.subTest(part):
-                other = (self.root / self.picture(f"seen_{part}", 200 + len(part) * 7 + ord(part[-1]), judged=False)).parent / "asset.json"
+                other = (self.root / self.picture(f"seen_{part}", 200 + n, judged=False)).parent / "asset.json"
                 now = self.look(other, {"legs": "thigh", "one_side": BRIEF["one_side"], "eye_hue": 223}, **seen)
                 self.assertEqual((now["state"], now["nos"]), ("refused", [part]))
                 with self.assertRaisesRegex(Refused, "refused already"): verdict.answer(self.root, other, "gaze", "yes", "2026-12-27")  # Nobody says yes over a no.

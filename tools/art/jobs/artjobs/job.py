@@ -488,7 +488,9 @@ class Studio:
             raise
         try:
             self._write_down(out, about)
-            if not self.pretend: reviewed.keep_papers(self.root, about["unit"], out)
+            if not self.pretend:
+                try: reviewed.keep_papers(self.root, about["unit"], out)
+                except OSError as e: print(f"the job is done, but the second copy of its files could not be written ({type(e).__name__}). Commit them now", file=sys.stderr)
             self._ask_bills(about["unit"])
             about = record.read(out / "asset.json")
         except (OSError, Refused) as e:

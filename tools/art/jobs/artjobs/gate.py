@@ -30,12 +30,14 @@ class Way:
     shape: str = "auto"
 
 
+look = verdict.look
+
+
 def key(text): return "".join(guard.words(text))
 
 
 def looks(img):
     """As it is, and mirrored."""
-    look = verdict.look
     return look(img), look(img.transpose(Image.Transpose.FLIP_LEFT_RIGHT))
 
 
@@ -72,7 +74,7 @@ def not_refused(root, path, sha, where, refused=(), bought_here=False):
     for bad in NORTH["never"]:
         if _alike(signs, [_signs(bad["look"])]): raise Refused(f"{where}: {path} is {bad['name']} once more, only saved in another way. It was refused ({bad['why']})")
     for bad in refused:
-        if sha == bad["picture"]: raise Refused(f"{where}: {path} was refused for {', '.join(bad['nos'])}, as {bad['name']}. A fault is handed on, whatever the file is called")
+        if sha == bad["picture"]: raise Refused(f"{where}: {path} was refused and has not passed: refused for {', '.join(bad['nos'])}, as {bad['name']}. A fault is handed on, whatever the file is called")
         if not bought_here and sha not in bad["made_from"] and _alike(signs, [_signs(bad["look"])]): raise Refused(f"{where}: {path} is {bad['name']} once more, only saved in another way. That one was refused for {', '.join(bad['nos'])}")
     return signs
 
@@ -124,11 +126,12 @@ def check(studio, job):
     else: said = reviewed.yes_files(root, studio.main())
     usd, seen_by_the_person = yes.to(said, unit, step, shows, limits["usd"])
     if body and body["sha256"] not in seen_by_the_person: raise Refused(f"mannequin of {unit} {step}: the person has not seen this one. Their yes was for another (north star, step 3)")
-    refused = refused_ones(studio, unit)
-    if body: not_refused(root, body["picture"], body["sha256"], "mannequin", refused); _nobody_elses(studio, unit, step, body["sha256"])
+    if body: not_refused(root, body["picture"], body["sha256"], "mannequin"); _nobody_elses(studio, unit, step, body["sha256"])
 
     before = bought(studio, unit, step)
     judged = _judged(studio, unit, step, before, files)
+    refused = refused_ones(studio, unit)
+    if body: not_refused(root, body["picture"], body["sha256"], "mannequin", refused)
     _enough(before, stage, idea, limits, f"{unit} {step}")
     if stage != "repair": _twice(judged, idea, f"{unit} {step}")
     if stage == "repair": pictures, extra, prompt = _repair(studio, job, before, judged, words, files)
@@ -176,13 +179,26 @@ def _judged(studio, unit, step, before, files):
         if line["status"] != "done": continue
         paper = line["paper"]
         if not paper.is_file(): raise Refused(f"{unit} {step}: {paper.parent.relative_to(studio.home).as_posix()} was bought and is not in this folder, so nobody knows how it was judged. Bring it here first: run.sh restore {unit}")
-        now = judged[number] = verdict.decide(studio.root, paper)
+        about = _as_bought(record.read(paper), line, paper.parent.relative_to(studio.home).as_posix())
+        now = judged[number] = dict(LOST) if line.get("wrongFile") or line.get("sha256") not in (None, (about.get("file") or {}).get("sha256")) else verdict.decide(studio.root, paper)
         files += [p.relative_to(studio.root).as_posix() for p in (paper, *([] if now["nos"] == ["file"] else [paper.parent / "verdict.json"]), paper.parent / record.read(paper)["file"]["name"])]
         if {"figure", "no_people"} & set(now["nos"]): raise Refused(f"{unit} {step}: a figure was seen in a picture of a thing. This step is closed. A figure needs its hero, a mannequin and the brief of a figure")
         if now["state"] == "passed" and line["stage"] != "draft": raise Refused(f"{unit} {step} has its picture already: the person said yes to {paper.parent.relative_to(studio.home).as_posix()}")
         for no in set(now["nos"]) - {"file"}: faults.setdefault((line["idea"], no), []).append(number)
     judged["faults"] = faults
     return judged
+
+
+# What came and is no longer the file that came, or never was what was ordered. It counts, it is no fault of the brief, and it never passes.
+LOST = {"state": "refused", "rules": {}, "person": {}, "open": [], "nos": ["file"], "mend": [], "asked": {}}
+
+
+def _as_bought(about, line, name):
+    """The record tells the same story as the ledger. The brief is in the fingerprint of the idea."""
+    body = (about.get("mannequin") or {}).get("sha256")
+    if any(about.get(k) != line.get(k) for k in ("kind", "step", "stage", "idea") if k in line) or about.get("kind") != "paint" or line.get("mannequin") != body and "reservedUsd" in line or brief.idea(about["brief"], body) != about["idea"]:
+        raise Refused(f"{name}: its record says something else than the ledger. Bring the record back from the git history")
+    return about
 
 
 def _enough(before, stage, idea, limits, what):
@@ -207,16 +223,19 @@ def _references(studio, job, before, shows, words, files, refused):
         name = path = _real(root, name, "reference")
         about = own(studio, name) or guard.check_picture(root, name, "reference")
         sha = about["file"]["sha256"]
+        if about.get("kind") == "paint": _as_bought(about, studio.lines(unit).get(about.get("reservation")) or {"kind": "nothing that was bought"}, name)
         if about.get("pretend") and not studio.pretend: raise Refused(f"reference: {name} is a pretend picture, no money is spent on it")
         if about.get("kind") not in ("still", "paint"): raise Refused(f"reference: {name} is recorded as a {about.get('kind')}, not as a painted picture")
         whose = re.search(r"(?:^|_)(u\d\d)", path.split("/")[-3] if about.get("reservation") else path.split("/")[-2])
         if shows == "figure" and (about.get("unit") != unit or whose and whose[1] != unit): raise Refused(f"reference: {name} shows {whose[1] if whose and about.get('unit') == unit else about.get('unit')}, the job is for {unit}")
         if shows == "thing" and any(brief.shows(u) == "figure" for u in _units_behind(root, about)): raise Refused(f"reference: {name} comes from a picture of a figure. A thing is not painted after one")
+        paper = (root / name).parent / "asset.json"
+        if shows == "figure" and about.get("kind") != "paint" and (paper.parent / "verdict.json").is_file(): verdict.same_card(paper, words, name)
         lines = studio.lines(unit)
         bought_here = lambda a: a.get("kind") == "paint" and (line := lines.get(a.get("reservation"))) and line["status"] == "done" and line.get("sha256") == a["file"]["sha256"]
-        signs = not_refused(root, path, sha, "reference", refused, bought_here(about))
+        signs = not_refused(root, path, sha, "reference")
         copies = list(_copied_from(root, about))
-        for source, its_sha in copies: not_refused(root, source, its_sha, f"reference, cut out of another picture ({name})", refused, bought_here(record.read((root / source).parent / "asset.json")))
+        for source, its_sha in copies: not_refused(root, source, its_sha, f"reference, cut out of another picture ({name})")
         if any((signs[0] == s[0]).all() for s in seen): raise Refused(f"reference: {name} goes along twice")
         seen.append(signs)
         files += [path, *(f"{path.rsplit('/', 1)[0]}/{n}" for n in ("asset.json", "verdict.json"))]
@@ -227,8 +246,9 @@ def _references(studio, job, before, shows, words, files, refused):
             sources = [(path, about), *((p, record.read((root / p).parent / "asset.json")) for p, _ in copies)]
             if sha in finals or _alike(signs, final_signs) or any(step_of(p, a) == step for p, a in sources): raise Refused(f"reference: {name} is a finished picture of {step}. A finished picture is never painted again as a whole (north star, step 6). Start from the mannequin and the hero's other pictures")
             heroes.append((path, sha))
-        now = verdict.decide(root, (root / name).parent / "asset.json")
-        if shows == "figure" and about.get("kind") != "paint": verdict.same_card((root / name).parent / "asset.json", words, name)
+        not_refused(root, path, sha, "reference", refused, bought_here(about))
+        for source, its_sha in copies: not_refused(root, source, its_sha, f"reference, cut out of another picture ({name})", refused, bought_here(record.read((root / source).parent / "asset.json")))
+        now = verdict.decide(root, paper)
         if now["state"] != "passed": raise Refused(f"reference: {name} has not passed: {'refused for ' + ', '.join(now['nos']) if now['nos'] else 'the person has not answered ' + ', '.join(now['open'])}. No picture with a fault goes along (north star, step 2)")
     low, high = NORTH["pictures_of_the_hero"]
     if shows == "figure" and not low <= len(heroes) <= high: raise Refused(f"references: {low} to {high} pictures of the hero go along, this job names {len(heroes)}")

@@ -37,6 +37,9 @@ def figure(**more):
             "legs_cross": False, "at_you": [], "underside": False, "idle_open_hands": 0, "things": {"plate": "right"}, **more}
 
 
+def leg(): return {"knee_is": "seen", "knee_by": "a kneecap"}
+
+
 def scaled(value, times):
     """Boxes are written for a picture of 512 pixels. A bought one is larger."""
     if isinstance(value, dict): return {k: v if k == "name" else scaled(v, times) for k, v in value.items()}

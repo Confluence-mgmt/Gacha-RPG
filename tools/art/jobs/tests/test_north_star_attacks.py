@@ -89,6 +89,28 @@ class No(Attack):
         self.assertEqual(self.fal.sent, [])
 
 
+    def test_a_refused_picture_that_was_saved_again_is_no_new_one(self):
+        """Bought, refused, one pixel changed, judged anew: the bytes are new, the picture is not what the seller gave us."""
+        out, about = self.buy(seen={"figure": figure(legs_cross=True)})
+        file = out / about["file"]["name"]
+        with Image.open(file) as img: other = img.convert("RGB")
+        other.putpixel((0, 0), (1, 2, 3)); other.save(file)
+        with self.assertRaisesRegex(Refused, "only by a repair"): record.change(out / "asset.json", "a pixel", "agent")
+        record.write(out, {**about, "file": record.file_of(file)})
+        (out / "verdict.json").unlink()
+        self.judge(out / "asset.json")
+        self.no("no draft of this brief", stage="final")
+
+    def test_a_record_that_tells_another_story(self):
+        out, about = self.buy()
+        for name, change in {"another brief": {"brief": {**about["brief"], "legs": "hip"}}, "a still": {"kind": "still"}, "another stage": {"stage": "final"}, "another step": {"step": "banner"}}.items():
+            with self.subTest(name):
+                record.write(out, {**about, **change})
+                self.no("its record says something else than the ledger")
+        record.write(out, about)
+        self.buy()
+
+
 class Books(Attack):
     """2: the ledger is what the tool wrote, line by line."""
     def test_every_changed_missing_or_added_line_is_seen(self):

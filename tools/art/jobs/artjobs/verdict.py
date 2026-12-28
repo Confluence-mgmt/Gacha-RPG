@@ -229,6 +229,8 @@ def _whole(kept, about, pic):
 def decide(root, paper):
     """{state: refused, open or passed; rules; person; open: the questions that wait; nos: what said no; mend: the parts that may be repaired once}."""
     about = record.read(paper)
+    file = paper.parent / ((about.get("file") or {}).get("name") or "-")
+    if file.is_file() and guard.sha256(file) != about["file"]["sha256"]: raise Refused(f"{paper.parent.name}: another picture lies there than the one of its record")
     if wrong := not_ordered(paper, about): return {"state": "refused", "rules": {"file": ("no", wrong)}, "person": {}, "open": [], "nos": ["file"], "mend": [], "asked": {}}
     kept = _read(paper)
     pic = _picture(root, paper, about, kept["picture"])
@@ -259,7 +261,7 @@ def not_ordered(paper, about):
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError): return None  # In Git LFS, or broken: _picture() says it.
     if kind != "PNG": return f"a {kind} came, a PNG was ordered"
     if repair:
-        if came == file: return "the painted spot has another form than what was sent, nothing was pasted"
+        if guard.sha256(came) == guard.sha256(file): return "the painted spot has another form than what was sent, nothing was pasted"
         return None
     asked = about.get("settings") or {}
     side, (left, right) = rule["sides"].get(asked.get("resolution")), map(int, (asked.get("shape") or "0:1").split(":"))

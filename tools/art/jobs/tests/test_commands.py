@@ -84,6 +84,7 @@ class Commands(test_jobs.Case):
             with Image.open(picture) as img: self.assertGreaterEqual(max(img.size), 320, part)
             said = self.type("answer", paper, "--question", part, "--says", "yes", "--on", "2026-12-27")
         self.assertTrue(said.startswith("passed"))
+        self.assertEqual(self.type("restore", "u01").strip(), "")  # Nothing was bought here. What it brings back: test_north_star_attacks.py
         self.assertIn("done: ", self.type("demo", self.root / "demo"))
         self.assertIn("11 poses in 3 ways", self.type("demo", self.root / "poses", "--poses"))
         # A new command needs its line here.

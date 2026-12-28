@@ -107,6 +107,7 @@ def change(paper, what, by):
     if by not in WHO: raise Refused(f"by is one of {', '.join(WHO)}. No names of people, the project is public")
 
     def work(record):
+        if record.get("kind") == "paint": raise Refused("a painted picture is changed only by a repair (north star, step 6)")
         file = _its_file(paper, record)
         if not file.is_file(): raise Refused("the file of this record is gone")
         after = file_of(file)

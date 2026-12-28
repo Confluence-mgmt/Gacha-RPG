@@ -29,21 +29,31 @@ hero, and for a final also one draft that passed. A repair has `picture` and `pa
 
 | Before anything is sent | Where it comes from |
 |---|---|
-| The tool, its lists, the rules of the judges and `docs/RULINGS.md` are exactly those of `main` | `git fetch`, then the fingerprint of every file. `origin` has to be our project |
+| The tool, its lists, the rules of the judges and `docs/RULINGS.md` are exactly those of `main` | `git fetch`, then the fingerprint of every file. `origin` has to be our project at github.com, GitHub's API (`gh`) has to name the same commit, and the clone has to be whole, not shallow |
 | **The yes** of the person to a sum, for this unit and step, not used up | `art-src/yes/`, read from `main` only |
 | **The brief**, filled in | `art-src/units/<unit>/brief/<step>.json` |
 | **The mannequin**, sound, and seen by the person | `art-src/units/<unit>/mannequin/<step>.json` |
 | **The limits**: 2 ideas, 8 drafts, 4 finals, 1 repair, 1 dollar | The ledger, counted by unit and step |
 | Every earlier picture of this step was judged. None is on its way, none has passed | `verdict.json` beside each |
-| Every reference has passed, is of this hero, is no finished picture of this step and none of the refused ones | `verdict.json`, and the list in `north_star.json` |
+| Every reference has passed, is of this hero, is no finished picture of this step and none that was ever refused. The mannequin neither | `verdict.json`, `refused.jsonl`, and the list in `north_star.json` |
 | All of it is committed as it is here | `git` |
 
 **An idea** is one brief on one mannequin. Whatever changes in either makes another one; case, spaces and signs do not. The same fault twice with one idea: back to the brief.
 A final needs a draft of the same idea that no judge refused.
 
-**Counted** is what this ledger, `main`, the last commit, the other work folders of this machine and a second copy in the folder of git (`.git/art-jobs/`) know together. A
-line that was erased or changed is found there. Two starts at once stand in line.
-**Not seen:** purchases of another machine that are not on `main` yet. So: one machine at a time, and its ledger is pushed and merged soon.
+**Counted** is what this ledger, `main`, the other work folders of this machine, every commit this clone knows and the tool's own copy in the folder of git (`.git/art-jobs/`) know together. The tool
+writes each line there first. A line of the ledger that neither the copy nor `main` knows, or one that is missing, stops every paid run. Two starts at once stand in line.
+What is only missing, also after a work folder is gone, comes back with `run.sh restore <unit>`: lines, pictures, papers, verdicts.
+
+**What came is looked at first:** PNG, the size and the shape that were ordered. Anything else is kept and paid, counts as a try, and can never pass, go along or be repaired (`wrong_file`).
+
+**What this tool cannot see:**
+- Purchases of another machine that are not on `main` yet. So: one machine at a time, and its ledger is pushed and merged soon.
+- Somebody on this machine who changes `.git/art-jobs/` **and** the file, or takes away both before the first commit; who puts another program in the place of `git`, `gh` or Python; or who pays without this tool.
+- A crop. "The same picture" means the same bytes or the same 16 x 16 signs of light and dark, also mirrored, smaller, grey or a little brighter. Cut at its rim it is soon a stranger:
+  measured on 14 of ours, a cut of 1% was known in 27 of 28 tries, of 2% in 19, of 5% in 7. Turned or drawn over: not at all. It is a new picture then: it needs papers, observers and the person's answers of its own.
+- Whether an observer really looked, or whether the person really said it. Both are committed word for word, so a review sees them.
+- A meaning in free words of a brief that is on no list. The brief is read in the review.
 
 ### The yes
 
@@ -68,15 +78,15 @@ word: the brief is read by a person in the review, and the mannequin says the po
 
 ### The mannequin
 
-Exactly this is read, whatever else is in the file (written for T-171, whose files do not have the lines marked + yet):
+Exactly this is read, whatever else is in the file. `tools/art/mannequin/run.sh draw` writes it (T-171): put its `.json`, `.png` and `.pose.json` here, the `.json` under the name of the step.
 
 | In `mannequin/<step>.json` | Must be |
 |---|---|
-| `hero` +, `step` + | The unit of the job, and its step: `True Arts` or `true_arts` |
-| `picture` +, `pose` + | `{"name", "sha256"}` of a file in the same folder, with that fingerprint. The picture is grey |
+| `hero`, `step` | The unit of the job, and its step: `True Arts` or `true_arts` |
+| `picture`, `pose` | `{"name", "sha256"}` of a file in the same folder, with that fingerprint. The picture is grey |
 | `sound` | `true` |
 | `checks` | A list of `{"check", "who", "value", "from", "to", "sound"}`. Each value lies in its own limits **and** in those of `north_star.json`, and all that are named there are present, on both sides |
-| `arms` +, may be left out | For `left` and `right` of the picture: shoulder, elbow, wrist, each `[x, y]` in the picture. With them the judges' rule for the arm counts; without, only the person is asked |
+| `arms`, left out when they cross, as in Super Arts | For `left` and `right` of the picture: shoulder, elbow, wrist, each `[x, y]` in the picture. With them the judges' rule for the arm counts; without, the person alone answers for each forearm |
 
 Its picture has to be one the person saw (`mannequins` in the yes), and serves one unit and one step only.
 
@@ -84,18 +94,19 @@ Its picture has to be one the person saw (`mannequins` in the yes), and serves o
 
 1. `run.sh verdict <asset.json> --seen seen.json`. The file holds `boxes` and `seen`: the raw answers of the observers, in the words of `tools/art/judge/questions.md`, one for each of
    `eyes_left`, `eyes_right`, `hand_left`, `hand_right`, `figure`, `leg_left` and `leg_right` (whole legs) and `arm_left` and `arm_right` (two answers each, only with `arms`). `boxes` is as in
-   `../judge/README.md`. A picture without a brief of its own also needs `shows`: `{"legs", "one_side", "eye_hue"}`, as on the hero's card. Each picture is judged once.
-2. The rules of `tools/art/judge` work out what follows, anew each time somebody asks. **A verdict is never written down**: a file that holds one is not read. A "no" refuses. "Fine" releases nothing.
+   `../judge/README.md`. A picture without a brief of its own also needs `shows`: `{"legs", "one_side", "eye_hue"}`, as on the hero's card; to go along, `legs` has to be that of the new brief. Each picture is judged once, whatever folder it lies in.
+2. The rules of `tools/art/judge` work out what follows, anew each time somebody asks. **A verdict is never written down**: a file that holds one is not read. A "no" refuses, for these bytes and for ever: every version of a verdict in any commit and in the tool's copy counts. "Fine" releases nothing.
+   What the rules cannot tell ("unclear", "look") becomes a question of its own to the person, one for each point.
 3. `run.sh ask <asset.json> --into <folder>` cuts out each part, enlarged. The person is asked one thing at a time, and each answer is kept by itself:
    `run.sh answer <asset.json> --question hand_left --says yes --on 2026-12-31`. The whole picture comes last. Only with every answer at yes has it **passed**.
 4. `run.sh review --verdict approved` does not count for a painted picture.
 
-The tool cannot know whether an observer really looked, or whether the person really said it. Both are committed word for word, so a review sees them, and they cannot be changed afterwards.
+A picture that was refused, by a rule, the person, a review or on arrival, is written into `art-src/units/<unit>/refused.jsonl` with its look. Commit it; when two branches both wrote there, keep the lines of both.
 
 ### The repair
 
 One hand, one eye or one ornament that was the only "no" of a final. The spot is the box that was marked when the picture was judged, at most 8% of the picture. It is cut out with its surroundings, enlarged to 1024 pixels or
-more, sent with a mask, scaled back and pasted by `mend.py`. Every pixel outside is the old one; `verdict` looks at that again. `painted-patch.png` is what the seller sent.
+more, sent with a mask, scaled back and pasted by `mend.py`. Every pixel outside is the old one; `verdict` looks at that again. `painted-patch.png` is what the seller sent. Colour profile and transparency stay.
 
 ### A picture without a figure
 
@@ -168,6 +179,7 @@ generations, not in dollars: then the held amount stays.
 | makes every picture look alike, the name of an artist | Design add-on 9.1. The lists are in `sameness_words.json`. Only for words we send, not for records of old pictures |
 | has no asset.json, not in art-src, not the file its record describes | Law 7. No script can recognise a copied drawing, so only pictures with papers are let in |
 | this tool is not the one on main | A changed limit or list is first reviewed, then used |
+| was changed, added or taken out by hand | `run.sh restore <unit>` brings back what is missing. A line that nobody knows has to go, or has to be on `main` first |
 | is not committed as it is here | Brief, mannequin, pictures and verdicts that decide about money are seen in the review |
 | budget | `settings.json`: 40 USD a unit, 120 for all, 39 for all paid jobs (`usd_trial`, ruling R89). Files on their way and stills count. A lost ledger frees nothing |
 | simplify the action | Three tries are used. Write a simpler `motion` and set `"level": 1`. After three more: the fallbacks in 15.7 |
