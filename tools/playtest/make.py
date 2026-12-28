@@ -26,6 +26,12 @@ SHARE = re.compile(r"pgsql/share/([^/]+\.(sample|bki|sql|txt)|(timezone|timezone
 LIBRARIES = re.compile(r"pgsql/lib/(plpgsql|dict_snowball|\w+_and_\w+)\.dll$")
 POSTGRES_LICENCES = ("pgsql/server_license.txt", "pgsql/commandlinetools_3rd_party_licenses.txt")
 
+# Two of its libraries are under the LGPL, which asks for its text, that of the GPL and the way to the source. They lie there as files of their own, so everybody can put others in their place.
+# The versions are what the files say of themselves. The texts are those that every Debian and Ubuntu has.
+LGPL = {"libintl-9.dll": ("libintl, a part of GNU gettext 0.19.8", "https://ftp.gnu.org/gnu/gettext/gettext-0.19.8.tar.gz"),
+        "libiconv-2.dll": ("GNU libiconv 1.15", "https://ftp.gnu.org/gnu/libiconv/libiconv-1.15.tar.gz")}
+GNU_TEXTS = {"LGPL-3": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118", "GPL-3": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"}
+
 GOOD = {"MIT", "Apache-2.0", "PostgreSQL", "BSD-3-Clause", "BSD-2-Clause"}
 # Packages that name no licence by its short name, looked up by hand: {id: (licence, where)}
 BY_HAND = {name: ("MIT", "https://github.com/Cysharp/MasterMemory/blob/3.0.4/LICENSE") for name in ("MasterMemory", "MasterMemory.Annotations")}
@@ -86,6 +92,15 @@ def write(file, data):
     file.write_bytes(data)
 
 
+def gnu(licences, texts=Path("/usr/share/common-licenses")):
+    """Puts the two texts beside the others and says what they are for."""
+    for name, known in GNU_TEXTS.items():
+        text = (texts / name).read_bytes() if (texts / name).is_file() else b""
+        if hashlib.sha256(text).hexdigest() != known: raise Fault(f"the text of the {name} is not on this machine, or it is another one")
+        write(licences / "postgres" / f"{name}.txt", text)
+    return "".join(f"{file}: {what}, unchanged. GNU Lesser General Public License, version 3 (postgres/LGPL-3.txt and postgres/GPL-3.txt). Its source: {source}\n" for file, (what, source) in LGPL.items())
+
+
 def licence_of(nuspec):
     """(short name or None, address, whose it is) as the package says it itself."""
     data = {one.tag.rpartition("}")[2]: one for one in ET.fromstring(nuspec).iter()}
@@ -139,9 +154,10 @@ def main(target):
         publish("Game.Playtest", game / "program")
         publish("Game.Playtest.Robot", Path(temp, "robot"))
         unpack(fetch(Path(temp)), game / "program/postgres", licences)
+        lesser = gnu(licences)
         about = packages(game / "program", cache, licences)
         write(licences / "READ ME.txt", ("What lies in the folder \"program\" beside our own game, and under which licence.\n\nPostgreSQL 16.16 for Windows, unchanged, a part of the package of EDB: PostgreSQL License. Its text, and those of the "
-              f"libraries that come with it, are in the folder postgres.\n{POSTGRES}\n\nThe libraries of our server. Their texts are in the folder packages, where the package brings one.\n\n" + "\n".join(about) + "\n\n" + MIT).replace("\n", "\r\n").encode())
+              f"libraries that come with it, are in the folder postgres.\n{POSTGRES}\n\nTwo of these libraries are under the LGPL. You may put another version of them in the place of the file:\n{lesser}\nThe libraries of our server. Their texts are in the folder packages, where the package brings one.\n\n" + "\n".join(about) + "\n\n" + MIT).replace("\n", "\r\n").encode())
         for file in sorted((HERE / "windows").glob("*.cmd")): write(game / file.name, re.sub(rb"\r?\n", b"\r\n", file.read_bytes()))
         write(game / "READ ME.txt", re.sub(rb"\r?\n", b"\r\n", (HERE / "README.md").read_bytes().partition(b"\n---\n")[0]))
         finds, count = search(game)

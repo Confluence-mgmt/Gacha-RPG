@@ -1,5 +1,5 @@
 """The folder for Windows (T-211), as far as it can be proved without Windows. The real one is made and tried in .github/workflows/playtest.yml, the program in Game.Playtest.Tests."""
-import base64, hashlib, re, sys, unittest, unittest.mock
+import base64, hashlib, re, sys, tempfile, unittest, unittest.mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -27,6 +27,19 @@ class Package(unittest.TestCase):
         self.assertIsNone(make.licence_of(nuspec(""))[0])
         self.assertNotIn(None, make.GOOD)
         self.assertFalse([name for name in make.GOOD if "GPL" in name])
+
+    def test_the_lgpl_gets_what_it_asks_for(self):
+        """The name, both texts and the way to the source of each library. A machine with other texts makes nothing."""
+        with tempfile.TemporaryDirectory() as temp:
+            said = make.gnu(Path(temp))
+            for file, (what, source) in make.LGPL.items():
+                self.assertIn(file, make.PROGRAMS)
+                self.assertIn(f"{file}: {what}", said)
+                self.assertRegex(source, r"^https://ftp\.gnu\.org/.+\.tar\.gz$")
+                self.assertIn(source, said)
+                self.assertIn(source, read("docs/BORROWED.md"))
+            for name, head in (("LGPL-3", "GNU LESSER GENERAL PUBLIC LICENSE"), ("GPL-3", "GNU GENERAL PUBLIC LICENSE")): self.assertIn(head, Path(temp, "postgres", name + ".txt").read_text(encoding="utf-8")[:200])
+            with self.assertRaises(make.Fault): make.gnu(Path(temp), Path(temp))
 
     def test_a_key_stops_it(self):
         """Only the very file that somebody has looked into passes: neither another file of its name nor its texts in another file."""
@@ -73,12 +86,23 @@ class Workflow(unittest.TestCase):
         text = code(read(".github/workflows/playtest.yml"))
         self.assertIn("permissions:\n  contents: read\nconcurrency:", text)
         self.assertEqual(1, text.count("permissions:"))
-        self.assertNotRegex(text, r"(?i)secrets|environment:|unity|github\.token|pull_request_target|continue-on-error|github\.event")
+        self.assertNotRegex(text, r"(?i)secrets|environment:|unity|github\.token|pull_request_target|continue-on-error|github\.event\.")
         self.assertRegex(text, r"\non:\n  workflow_dispatch:\n  pull_request:\n    paths:\n      - tools/playtest/\*\*\n      - \.github/workflows/playtest\.yml\npermissions")
         self.assertEqual([], [line for line in text.splitlines() if "run:" in line and "${{" in line])
         for action in re.findall(r"uses: (.+)", text): self.assertRegex(action, r"^actions/(checkout|upload-artifact|download-artifact)@[0-9a-f]{40}$")
         self.assertTrue(all(int(minutes) < 15 for minutes in re.findall(r"timeout-minutes: (\d+)", text)))
         self.assertEqual(text.count("runs-on:"), text.count("timeout-minutes:"))
+
+    def test_only_main_by_hand_is_handed_over(self):
+        """Whoever plays takes the newest one, so nothing may lie there that nobody has looked at."""
+        steps = re.split(r"\n(?=      - )", code(read(".github/workflows/playtest.yml")))
+        over = [step for step in steps if "upload-artifact@" in step]
+        self.assertEqual(["not-tried-yet", "game-for-windows"], [re.search(r"\n          name: (.+)", step)[1] for step in over])
+        self.assertIn("\n        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'\n", over[1])
+        self.assertEqual(1, sum("if: " in step for step in steps), "the try itself runs always")
+        self.assertIn("retention-days: 1", over[0])
+        page = read("tools/playtest/README.md").partition("\n---\n")[0]
+        self.assertEqual(2, page.count("branch **main**"), "for both files")
 
     def test_handed_over_after_the_search_and_the_try(self):
         steps = re.findall(r"(make\.py|try_on_windows\.py|name: not-tried-yet|name: game-for-windows)", code(read(".github/workflows/playtest.yml")))

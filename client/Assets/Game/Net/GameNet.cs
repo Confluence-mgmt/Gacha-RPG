@@ -25,22 +25,16 @@ namespace Game.Net
         public static AppSettings Settings => _settings ??= AppSettings.Read(Resources.Load<TextAsset>("app-settings").text);
 
 #if UNITY_EDITOR || GAME_TEST_BUILD
-        private static string? _chosen;
+        private static ServerChoice? _choice;
 
-        /// <summary>Of the phone and not of the account: a new player at home still has the same computer.</summary>
-        private static string Chosen => Path.Combine(PhoneFolder.Path, "house-server.txt");
+        /// <summary>The note is of the phone and not of the account: a new player at home still has the same computer.</summary>
+        private static ServerChoice Choice => _choice ??= new ServerChoice(Path.Combine(PhoneFolder.Path, "house-server.txt"), Settings.Server, () => Use(null, null), Report);
 
         /// <summary>The one that the tester has chosen, or the one of the build.</summary>
-        public static string Address => _chosen ??= HouseServer.Kept(Chosen, Report) ?? Settings.Server;
+        public static string Address => Choice.Address;
 
         /// <summary>From now on another one. Whoever calls it starts the app from its first scene again: everything that was asked of the old server is no longer true.</summary>
-        public static void Choose(string address)
-        {
-            HouseServer.Keep(Chosen, address, Report);
-            HearsTheCommit.Forget();
-            Use(null, null);
-            _chosen = address;
-        }
+        public static void Choose(string address) => Choice.Choose(address);
 #else
         private static string Address => Settings.Server;
 #endif
@@ -95,7 +89,7 @@ namespace Game.Net
             Use(null, null);
             _settings = null;
 #if UNITY_EDITOR || GAME_TEST_BUILD
-            _chosen = null;
+            _choice = null;
             HearsTheCommit.Forget();
 #endif
         }

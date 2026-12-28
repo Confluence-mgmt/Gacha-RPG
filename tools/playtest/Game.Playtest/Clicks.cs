@@ -45,6 +45,7 @@ internal static class Clicks
         {
             await using var database = await Postgres.StartAsync(home);
             if (ending.IsCancellationRequested) return 0;
+            await database.RefuseANewerWorldAsync();
             PlaytestServer server;
             try { server = await PlaytestServer.StartAsync(database.Connection, home.Log); }
             catch (Exception e) when (e is not PlainException)
@@ -55,7 +56,14 @@ internal static class Clicks
             await using (server)
             {
                 Welcome(server);
-                await Door.ServeAsync(home.DoorName, word => AnswerAsync(word, server, ending), ending.Token);
+                var open = Door.ServeAsync(home.DoorName, word => AnswerAsync(word, server, ending), ending.Token);
+                if (await Task.WhenAny(open, database.EndedAsync(ending.Token)) != open && !ending.IsCancellationRequested)
+                {
+                    await ending.CancelAsync();
+                    await open;
+                    throw new PlainException($"The database has ended by itself, so the game cannot go on. What you had won before is saved.\nDouble click Start again. If it happens again: what the database said stands in {home.DatabaseLog}");
+                }
+                await open;
                 Console.WriteLine("The game server ends. Everything is saved.");
             }
         }

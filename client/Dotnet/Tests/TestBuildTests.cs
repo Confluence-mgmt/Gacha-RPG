@@ -21,7 +21,7 @@ namespace Game.Client.Tests
             Assert.IsEmpty(Uses(Phone), "a build for the store");
             Assert.IsEmpty(Uses(Phone.Append("DEVELOPMENT_BUILD").ToArray()), "nor one for developers: only the word makes it a test build");
             var test = Uses(Phone.Append("GAME_TEST_BUILD").ToArray());
-            foreach (var name in new[] { "TestBuildFeature", "FightOffer", "OfferLayout", "OpenTest", "FightOrder.Test", "HouseServer", "HearsTheCommit", "ServerPage", "OtherBuild" }) CollectionAssert.Contains(test, name);
+            foreach (var name in new[] { "TestBuildFeature", "FightOffer", "OfferLayout", "OpenTest", "FightOrder.Test", "HouseServer", "ServerChoice", "HearsTheCommit", "ServerPage", "OtherBuild" }) CollectionAssert.Contains(test, name);
         }
 
         /// <summary>
@@ -42,6 +42,21 @@ namespace Game.Client.Tests
             foreach (var address in new[] { "http://10.0.2.2:28211", "http://192.168.1.20:28211", "http://127.0.0.1:5000", "http://localhost:5000" }) Assert.AreEqual(takesHttp ? address : null, Server(address), address);
             foreach (var address in new[] { "http://play.example.com", "http://8.8.8.8", "http://localhost.example.com" }) Assert.IsNull(Server(address), address);
             Assert.AreEqual("https://play.example.com", Server("https://play.example.com"));
+        }
+
+        /// <summary>What only Unity can do after a choice: the connection to the old server goes, and the start with its sign-in begins anew, in this order. What is chosen: HouseServerTests.</summary>
+        [Test]
+        public void AnotherServerMeansANewStart()
+        {
+            string[] Lines(string file, string method) => CSharpSyntaxTree.ParseText(ClientFolder.Read(file), new CSharpParseOptions(LanguageVersion.CSharp9, preprocessorSymbols: Phone.Append("GAME_TEST_BUILD"))).GetRoot()
+                .DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax>().Single(m => m.Identifier.ValueText == method)
+                is var found && found.Body != null ? found.Body.Statements.Select(s => s.ToString()).ToArray() : new[] { found.ExpressionBody!.Expression.ToString() };
+            Assert.AreEqual(new[] { "Close();", "if (address == null) return;", "GameNet.Choose(address);", "BootFeature.Forget();", "SceneManager.LoadSceneAsync(SceneNames.Boot, LoadSceneMode.Single);" },
+                Lines("Assets/Game/TestBuild/TestBuildFeature.cs", "Leave"));
+            Assert.AreEqual(new[] { "Choice.Choose(address)" }, Lines("Assets/Game/Net/GameNet.cs", "Choose"));
+            StringAssert.Contains("Settings.Server, () => Use(null, null), Report);", ClientFolder.Read("Assets/Game/Net/GameNet.cs"));
+            Assert.AreEqual(new[] { "_server = server;", "_account = account;" }, Lines("Assets/Game/Net/GameNet.cs", "Use"));
+            Assert.AreEqual("var address = Address;", Lines("Assets/Game/Net/GameNet.cs", "Connect")[0]);
         }
 
         private static Type Compiled(string[] symbols)
@@ -75,7 +90,7 @@ namespace Game.Client.Tests
             {
                 var words = CSharpSyntaxTree.ParseText(File.ReadAllText(file), new CSharpParseOptions(LanguageVersion.CSharp9, preprocessorSymbols: symbols)).GetRoot()
                     .DescendantTokens().Where(t => t.IsKind(SyntaxKind.IdentifierToken)).Select(t => t.ValueText).ToArray();
-                var names = words.Where(w => w is "TestBuildFeature" or "FightOffer" or "OfferLayout" or "OpenTest" or "HouseServer" or "HearsTheCommit" or "ServerPage" or "OtherBuild").ToList();
+                var names = words.Where(w => w is "TestBuildFeature" or "FightOffer" or "OfferLayout" or "OpenTest" or "HouseServer" or "ServerChoice" or "HearsTheCommit" or "ServerPage" or "OtherBuild").ToList();
                 // The method itself, and whoever calls it.
                 if ((Path.GetFileName(file) == "FightOrder.cs" && words.Contains("Test")) || words.Zip(words.Skip(1)).Contains(("FightOrder", "Test"))) names.Add("FightOrder.Test");
                 return names;

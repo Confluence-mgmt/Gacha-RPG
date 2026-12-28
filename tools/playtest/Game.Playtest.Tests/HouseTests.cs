@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using Game.Server.Hosting;
+using Microsoft.AspNetCore.Connections;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Game.Playtest.Tests;
 
@@ -29,6 +31,33 @@ public sealed class HouseTests
     /// <summary>So nothing listens on 0.0.0.0, nor on an address that the internet knows.</summary>
     [Fact]
     public void ListensInTheHouseOnly() => Assert.All(House.Addresses(), address => Assert.True(House.Is(address) && !IPAddress.IsLoopback(address)));
+
+    /// <summary>A router that passes the port on, for example: the line is cut before a word is read. On the real thing: try_on_windows.py.</summary>
+    [Theory]
+    [InlineData("192.168.1.20", true)]
+    [InlineData("8.8.8.8", false)]
+    [InlineData(null, false)]
+    public async Task CallersFromElsewhereAreHungUpOn(string? caller, bool isServed)
+    {
+        var served = false;
+        var lines = new ConnectionBuilder(new ServiceCollection().BuildServiceProvider());
+        PlaytestServer.OnlyTheHouse(lines);
+        lines.Run(_ =>
+        {
+            served = true;
+            return Task.CompletedTask;
+        });
+        await using var line = new Line { RemoteEndPoint = caller == null ? null : new IPEndPoint(IPAddress.Parse(caller), 50_000) };
+        await lines.Build()(line);
+        Assert.Equal((isServed, !isServed), (served, line.IsCut));
+    }
+
+    private sealed class Line : DefaultConnectionContext
+    {
+        public bool IsCut { get; private set; }
+
+        public override void Abort(ConnectionAbortedException why) => IsCut = true;
+    }
 
     [Fact]
     public void ATakenPortIsPassedOver()

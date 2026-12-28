@@ -68,6 +68,23 @@ namespace Game.Net.Tests
             Assert.AreEqual(1, reported, "a phone that cannot keep it says so and goes on");
         }
 
+        /// <summary>What a tester typed counts at once and at the next start of the app, and nothing of the old server stays.</summary>
+        [Test]
+        public async Task AChoiceIsKeptAndTheOldServerIsDropped()
+        {
+            using var app = new HttpClient(new HearsTheCommit(new PaperServer { Commit = "0123456789abcdef0123456789abcdef01234567" }));
+            await app.GetAsync("http://10.0.2.2/");
+            var dropped = new System.Collections.Generic.List<string>();
+            ServerChoice choice = null!;
+            choice = new ServerChoice(Note, HouseServer.Usual, () => dropped.Add(choice.Address), Assert.Fail);
+            Assert.AreEqual(HouseServer.Usual, choice.Address);
+            choice.Choose("http://192.168.1.20:28212");
+            Assert.AreEqual("http://192.168.1.20:28212", choice.Address);
+            CollectionAssert.AreEqual(new[] { "http://192.168.1.20:28212" }, dropped, "once, and the new one counts by then");
+            Assert.IsNull(HearsTheCommit.Heard, "that was the old server");
+            Assert.AreEqual("http://192.168.1.20:28212", new ServerChoice(Note, HouseServer.Usual, Assert.Fail, Assert.Fail).Address, "the app is started again");
+        }
+
         [Test]
         public async Task TheServerSaysItsCommit()
         {

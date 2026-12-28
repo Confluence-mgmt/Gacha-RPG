@@ -1,6 +1,7 @@
 # The whole game for a Windows computer, to be played in BlueStacks: one folder with our server, its config and Postgres (T-211). tools/playtest/README.md
 # It knows no login and no key, signs in to nothing, and has nothing to do with Unity and its queue. The app itself comes from phone.yml: start both on the same commit of main.
 # The repo is public: everybody with a GitHub account can download what this hands over.
+# A pull request only tries it. What it passes from one job to the other is called not-tried-yet, is gone after a day, and is for nobody.
 name: playtest
 on:
   workflow_dispatch:
@@ -48,7 +49,9 @@ jobs:
       - name: Try it on Windows
         shell: bash
         run: python -I tools/playtest/try_on_windows.py "$RUNNER_TEMP/playtest/game" "$RUNNER_TEMP/playtest/robot"
+      # Only what is on main, and only by hand: a pull request brings code that nobody has looked at, and this file runs on the computer of a person.
       - name: Hand it over
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: game-for-windows

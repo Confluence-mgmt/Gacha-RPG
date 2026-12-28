@@ -2,6 +2,7 @@ using System.Net;
 using System.Reflection;
 using Game.Server.Hosting;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -68,13 +69,15 @@ public sealed class PlaytestServer : IAsyncDisposable
     private static void Listen(ListenOptions listen)
     {
         listen.Protocols = HttpProtocols.Http2;
-        listen.Use(next => line =>
-        {
-            if (House.Is((line.RemoteEndPoint as IPEndPoint)?.Address)) return next(line);
-            line.Abort();
-            return Task.CompletedTask;
-        });
+        OnlyTheHouse(listen);
     }
+
+    internal static void OnlyTheHouse(IConnectionBuilder lines) => lines.Use(next => line =>
+    {
+        if (House.Is((line.RemoteEndPoint as IPEndPoint)?.Address)) return next(line);
+        line.Abort();
+        return Task.CompletedTask;
+    });
 
     public async ValueTask DisposeAsync()
     {

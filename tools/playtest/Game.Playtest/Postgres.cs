@@ -49,9 +49,12 @@ public sealed class Postgres : IAsyncDisposable
                 var connection = new NpgsqlConnectionStringBuilder { Host = "127.0.0.1", Port = port, Username = User, Password = key, Database = Name, MaxPoolSize = Pool, Options = "-c client_connection_check_interval=0" }.ConnectionString;
                 var ready = new Postgres(programs, home, connection);
                 try { await ready.MakeDatabaseAsync(); }
-                catch
+                catch (Exception e)
                 {
                     await ready.DisposeAsync();
+                    if (e is PostgresException { SqlState: PostgresErrorCodes.InvalidPassword })
+                        throw new PlainException($"The file {home.KeyFile} was changed, and without the right key the saved game cannot be opened. Nothing was changed in it.\n"
+                            + "Put the old file back if you have it, or double click \"Start over\" to begin a new game.", e);
                     throw;
                 }
                 return ready;
@@ -66,6 +69,33 @@ public sealed class Postgres : IAsyncDisposable
     public static void EndLeftOver(Home home)
     {
         if (Directory.Exists(home.World)) new Postgres(Home.ForPostgres(FindPrograms()), home, "").StopIfRunning();
+    }
+
+    /// <summary>Ends when the database does, whoever ended it: a virus scanner, a full disk, somebody in the Task Manager. The first line of this file is the number of its process.</summary>
+    public async Task EndedAsync(CancellationToken stop)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(int.Parse(File.ReadLines(Path.Combine(_home.World, "postmaster.pid")).First(), System.Globalization.CultureInfo.InvariantCulture));
+            await process.WaitForExitAsync(stop);
+        }
+        catch (Exception e) when (e is ArgumentException or IOException) { } // it has ended already
+    }
+
+    /// <summary>
+    /// A saved game that a newer zip has made has tables that this server does not know. It could go wrong slowly, so nothing of it is touched.
+    /// </summary>
+    /// <exception cref="PlainException">It is a newer one.</exception>
+    public async Task RefuseANewerWorldAsync()
+    {
+        var ours = typeof(Game.Server.Hosting.ServerApp).Assembly.GetManifestResourceNames().Where(name => name.EndsWith(".sql", StringComparison.Ordinal)).ToArray();
+        await using var source = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(Connection) { Pooling = false });
+        await using var isThere = source.CreateCommand("SELECT to_regclass('public.schemaversions') IS NOT NULL");
+        if (await isThere.ExecuteScalarAsync() is not true) return; // a new world
+        await using var look = source.CreateCommand("SELECT EXISTS (SELECT FROM schemaversions WHERE scriptname <> ALL (@ours))");
+        look.Parameters.AddWithValue("ours", ours);
+        if (await look.ExecuteScalarAsync() is true)
+            throw new PlainException("Your saved game is from a newer version than these files. Nothing was changed in it.\nTake the newest game-for-windows and double click Start there. To begin a new game with these files, double click \"Start over\".");
     }
 
     public ValueTask DisposeAsync()

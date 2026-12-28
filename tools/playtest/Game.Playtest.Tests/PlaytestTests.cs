@@ -23,6 +23,7 @@ public sealed class PlaytestTests : IDisposable
         var start = await _computer.StartAsync();
         string secret;
         Note evening;
+        using (var older = new Player(Usual, Computer.Config)) await older.LookAsync(); // somebody was there before: the gifts are for whoever came last
         using (var phone = new Player(Usual, Computer.Config))
         {
             await phone.PlayAsync();
@@ -33,6 +34,8 @@ public sealed class PlaytestTests : IDisposable
             await gifts.EndsWithAsync(0);
             var heroes = Computer.Config.Tables.UnitTable.All.Count;
             Assert.Contains($"all {heroes} heroes", gifts.Text, StringComparison.Ordinal);
+            Assert.Equal(1L, await _computer.ScalarAsync($"SELECT count(*) FROM admin_gifts WHERE player_id = '{phone.Id}'"));
+            Assert.Equal(1L, await _computer.ScalarAsync("SELECT count(*) FROM admin_gifts"));
             Assert.InRange((await phone.LookAsync()).Energy, played.Energy + 500, played.Energy + 501);
             Assert.Equal(played.Units, (await phone.LookAsync()).Units); // it lies in the mail until somebody takes it
             Assert.InRange(await phone.TakeGiftsAsync(), 1, 50);
@@ -122,6 +125,69 @@ public sealed class PlaytestTests : IDisposable
         var lost = _computer.Do("start");
         await lost.EndsWithAsync(1);
         Assert.Contains("Start over", lost.Text, StringComparison.Ordinal);
+    }
+
+    /// <summary>Everything that ends the game says why, and never READY over a server that is gone. Nothing of it changes the saved game.</summary>
+    [Fact]
+    public async Task ItSaysWhyItEnds()
+    {
+        var start = await _computer.StartAsync();
+        _computer.KillDatabase();
+        await start.EndsWithAsync(1);
+        Assert.Contains("The database has ended by itself", start.Text, StringComparison.Ordinal);
+
+        // A newer zip was here, and somebody starts the old one again.
+        start = await _computer.StartAsync();
+        await _computer.ScalarAsync("INSERT INTO schemaversions (scriptname, applied) VALUES ('Game.Server.Migrations.9999_later.sql', now()) RETURNING 1");
+        const string Sum = "SELECT (SELECT count(*) FROM schemaversions) * 1000 + (SELECT count(*) FROM config_versions)";
+        var before = await _computer.ScalarAsync(Sum);
+        await _computer.Do("stop").EndsWithAsync(0);
+        await start.EndsWithAsync(0);
+        var older = _computer.Do("start");
+        await older.EndsWithAsync(1);
+        Assert.Contains("from a newer version", older.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("   at ", older.Text, StringComparison.Ordinal);
+        Assert.Equal(before, await _computer.WithDatabaseAsync(() => _computer.ScalarAsync(Sum)));
+
+        var key = File.ReadAllText(_computer.Home.KeyFile);
+        File.WriteAllText(_computer.Home.KeyFile, new string('A', 64));
+        var wrong = _computer.Do("start");
+        await wrong.EndsWithAsync(1);
+        Assert.Contains("was changed", wrong.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("   at ", wrong.Text, StringComparison.Ordinal);
+        File.WriteAllText(_computer.Home.KeyFile, key);
+        Assert.False(File.Exists(Path.Combine(_computer.Home.World, "postmaster.pid")));
+        await _computer.WithDatabaseAsync(async () =>
+        {
+            Assert.Equal(before, await _computer.ScalarAsync(Sum));
+            // It was left over, as after a hard end. "Start over" ends it before it touches its files.
+            var over = _computer.Do("start-over", "yes");
+            await over.EndsWithAsync(0);
+            var old = Assert.Single(Directory.GetDirectories(_computer.Home.Folder, "world-until-*"));
+            Assert.False(File.Exists(Path.Combine(old, "postmaster.pid")), "the database of the old game still runs");
+            return 0;
+        });
+    }
+
+    /// <summary>Another user of the same computer, and a program without the word for it, get nothing out of the door.</summary>
+    [Fact]
+    public async Task TheDoorIsForTheSameUserOnly()
+    {
+        var asked = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        using var stop = new CancellationTokenSource();
+        var name = "game-playtest-test-" + Guid.NewGuid().ToString("N");
+        var open = Door.ServeAsync(name, word =>
+        {
+            asked.Enqueue(word);
+            return Task.FromResult((true, "yes"));
+        }, stop.Token);
+        Assert.Equal((true, "yes"), await Door.AskAsync(name, "me"));
+        Computer.AsAnotherUser("python3", "-I", "-c", "import socket,sys\ns=socket.socket(socket.AF_UNIX)\ns.connect(sys.argv[1])\ns.sendall(b'other\\n')\ns.settimeout(5)\nprint(s.recv(99))",
+            Path.Combine(Path.GetTempPath(), "CoreFxPipe_" + name));
+        Assert.Equal((true, "yes"), await Door.AskAsync(name, "me again"));
+        await stop.CancelAsync();
+        await open;
+        Assert.Equal(["me", "me again"], asked);
     }
 
     private static async Task<Note> LookAsync(string secret)

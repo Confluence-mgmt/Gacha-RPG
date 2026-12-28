@@ -66,6 +66,33 @@ namespace Game.Net
         }
     }
 
+    /// <summary>The server that a tester has chosen, from the note on the phone at first.</summary>
+    public sealed class ServerChoice
+    {
+        private readonly string _file;
+        private readonly Action _drop;
+        private readonly Action<string> _report;
+
+        /// <param name="file">Where the phone keeps it.</param>
+        /// <param name="given">The server of the build, as long as nobody has chosen another one.</param>
+        /// <param name="drop">Lets go of the connection to the old one.</param>
+        public ServerChoice(string file, string given, Action drop, Action<string> report)
+        {
+            (_file, _drop, _report) = (file, drop, report);
+            Address = HouseServer.Kept(file, report) ?? given;
+        }
+
+        public string Address { get; private set; }
+
+        public void Choose(string address)
+        {
+            HouseServer.Keep(_file, address, _report);
+            Address = address; // before the drop: whoever connects next asks for it
+            HearsTheCommit.Forget();
+            _drop();
+        }
+    }
+
     /// <summary>The server of tools/playtest says in every answer from which commit it is. App and server of one commit fit together, others may not.</summary>
     public sealed class HearsTheCommit : DelegatingHandler
     {

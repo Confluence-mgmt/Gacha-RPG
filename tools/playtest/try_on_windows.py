@@ -43,6 +43,18 @@ def like_an_emulator(address, port):
     subprocess.run(["netsh", "interface", "portproxy", "add", "v4tov4", f"listenaddress={address}", f"listenport={port}", "connectaddress=127.0.0.1", f"connectport={port}"], check=True)
 
 
+def hears(to, port, caller=None):
+    """Does the server say anything to somebody who begins as every HTTP/2 client does? caller: the address that the call comes from."""
+    with socket.socket() as line:
+        line.settimeout(10)
+        if caller: line.bind((caller, 0))
+        line.connect((to, port))
+        try:
+            line.sendall(b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n" + b"\0\0\0\4\0\0\0\0\0")
+            return bool(line.recv(9))
+        except ConnectionError: return False
+
+
 def unzip(game, temp, place):
     """With what Windows has for it."""
     packed = shutil.make_archive(str(temp / "game-for-windows"), "zip", game)
@@ -134,6 +146,13 @@ def main(game, robot):
     game_at, base_at = listening(said, PORT), listening(said, pc.database()[3])
     say(f"the game listens on {game_at}, the database on {base_at}")
     need("127.0.0.1" in game_at and all(map(private, game_at)) and base_at == ["127.0.0.1"], "somebody outside could reach it")
+    # An address for examples (RFC 5737), as if a router passed a call from the internet on.
+    subprocess.run(["netsh", "interface", "ipv4", "add", "address", "Loopback Pseudo-Interface 1", "203.0.113.7", "255.255.255.255"], check=True)
+    time.sleep(4)  # Windows looks first whether somebody else has it
+    inside = next(address for address in game_at if address not in ("127.0.0.1", pc.at))
+    need(hears(inside, PORT), "the server does not answer a caller in the house")
+    need(not hears(inside, PORT, "203.0.113.7"), "the server talks to a caller from outside")
+    say("a caller from 203.0.113.7 is hung up on")
     pc.play("play")
     pc.does("Gifts", "Sent to the newest player")
     pc.play("pull")
@@ -147,6 +166,13 @@ def main(game, robot):
     pc.play("check")
     say("the program is ended by force, and the database lives on")
     force(window[0].pid)
+    window = pc.start()
+    pc.play("check")
+    say("somebody ends the database, and the window says so")
+    force(pc.database()[0])
+    try: ended = window[0].wait(60)
+    except subprocess.TimeoutExpired: ended = "nothing"
+    need(ended == 1 and "The database has ended by itself" in pc.text(window[1]), f"it ended with {ended}:\n{pc.text(window[1])}")
     window = pc.start()
     pc.play("check")
     say("the computer is switched off")
