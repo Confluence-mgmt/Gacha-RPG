@@ -57,6 +57,18 @@ public sealed class NameStore(NpgsqlDataSource database)
         return await take.ExecuteNonQueryAsync(cancel) == 1;
     }
 
+    /// <summary>Everybody whose name looks like this one, with this number behind it.</summary>
+    public static async Task<IReadOnlyList<Guid>> WithAsync(Func<string, NpgsqlCommand> command, string key, int tag, CancellationToken cancel)
+    {
+        await using var find = command("SELECT player_id FROM player_names WHERE key = @key AND tag = @tag");
+        find.Parameters.AddWithValue("key", key);
+        find.Parameters.AddWithValue("tag", tag);
+        var found = new List<Guid>();
+        await using var row = await find.ExecuteReaderAsync(cancel);
+        while (await row.ReadAsync(cancel)) found.Add(row.GetGuid(0));
+        return found;
+    }
+
     /// <param name="tag">The six digits. Null: then only a name that a single player has.</param>
     public async Task<Guid?> FindAsync(string key, int? tag, CancellationToken cancel)
     {

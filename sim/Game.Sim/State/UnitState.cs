@@ -26,6 +26,7 @@ namespace Game.Sim
             Status = new StatusState();
             Auto = new AutoState();
             Moments = new MomentState();
+            Stance = new StanceState();
         }
 
         // Fixed for the whole battle.
@@ -67,6 +68,15 @@ namespace Game.Sim
         // Written by the flow (steps 6 and 10).
         public MomentState Moments { get; }
 
+        // Written by the flow (steps 6, 8 and 10).
+        public StanceState Stance { get; }
+
+        /// <summary>What this slot does now. In its state a unit may have another action in it.</summary>
+        public ActionConfig? ActionIn(ActionSlot slot) => (Stance.Stage > 0 ? Config.ActionIn(slot, true) : null) ?? Config.ActionIn(slot);
+
+        /// <summary>The action that Action speaks of. It stays what it was when it began, also when the state begins or ends in the middle of it.</summary>
+        public ActionConfig? RunningAction => Config.ActionIn(Action.Slot, Action.InStance);
+
         /// <summary>Here, alive and above 0 health: can be hit, healed, chosen, and counts as a living ally.</summary>
         public bool Targetable => Present && Alive && Health > 0;
 
@@ -101,6 +111,7 @@ namespace Game.Sim
             Status.AddTo(ref hash);
             Auto.AddTo(ref hash);
             Moments.AddTo(ref hash);
+            Stance.AddTo(ref hash);
         }
     }
 }
