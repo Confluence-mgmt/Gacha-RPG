@@ -94,9 +94,9 @@ public sealed class ArenaService(
             var theirs = against.Player is { } owner
                 ? (await ArenaStore.CopyAsync(change, owner, chosen.Offer.Copy!.Value))?.Team
                 : terms.House.FirstOrDefault(team => team.Id == against.House)?.Units;
-            // The account can have been deleted a moment ago, and a newer config can have lost a house team, or a unit of an old copy.
+            // The account can have been deleted a moment ago, and a newer config can have lost a house team, or a unit of an old copy, or allow less in its auto rules.
             if (theirs is null || !theirs.All(IsKnown)) throw Refused(ArenaErrorCodes.OpponentGone);
-            var shown = ArenaFight.Shown(theirs);
+            var shown = ArenaFight.Shown(config, theirs);
 
             var seed = BinaryPrimitives.ReadUInt64LittleEndian(RandomNumberGenerator.GetBytes(sizeof(ulong)));
             var beginning = ArenaFight.Begin(config, mine, shown, terms.DamageBp, terms.HealingBp, seed);
@@ -199,7 +199,7 @@ public sealed class ArenaService(
     }
 
     private bool IsKnown(BattleUnit unit) =>
-        config.Tables.UnitTable.TryFindById(unit.Unit, out var known) && known.Slots.Count == unit.Items.Length
+        Fighters.Allows(config, unit.Auto) && config.Tables.UnitTable.TryFindById(unit.Unit, out var known) && known.Slots.Count == unit.Items.Length
         && unit.Items.All(item => item is null || config.Tables.EquipmentTable.TryFindById(item, out _));
 
     private async Task<ArenaInfo> InfoAsync(Change change, ArenaRow row, DateTimeOffset now) =>
