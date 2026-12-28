@@ -45,14 +45,15 @@ namespace Game.MoneyShop
                 yield return Make.Text(id + "/What", "middle", 120, y + 4, 420, 66, DirectDoor.Name(Desk, offer), "section");
                 var over = spending?.LeftCents is { } left && info.UsCents > left;
                 var owes = info.Refused == PurchasesErrorCodes.OwesPull;
-                var worth = owes ? words.Text(TextIds.OwesPull) : over ? words.Text(TextIds.Above) : Worth(offer);
-                yield return Make.Text(id + "/Worth", "middle", 120, y + 72, 436, 48, worth, over || owes ? "low" : PlayerNames.Role(Desk.Look, worth, 436, "quiet", "smallQuiet"));
+                var paused = info.Refused == PurchasesErrorCodes.Paused;
+                var worth = paused ? words.Text(TextIds.PausedShort) : owes ? words.Text(TextIds.OwesPull) : over ? words.Text(TextIds.Above) : Worth(offer);
+                yield return Make.Text(id + "/Worth", "middle", 120, y + 72, 436, 48, worth, over || owes || paused ? "low" : PlayerNames.Role(Desk.Look, worth, 436, "quiet", "smallQuiet"));
                 var waits = MoneyBook.Flow?.IsWaiting(offer.Id, out _) == true;
                 yield return Make.Part(id, "main-button", "middle", 560, y, 410, 130, e =>
                 {
                     e.Text = waits ? words.Text(TextIds.WaitsShort) : price.Text;
                     e.Role = PackWords.PriceRole(Desk, e.Text, 382);
-                    if (_buying || waits || owes) e.Tint = "off"; // a tap says why
+                    if (_buying || waits || owes || paused) e.Tint = "off"; // a tap says why
                 });
                 y += 150;
             }

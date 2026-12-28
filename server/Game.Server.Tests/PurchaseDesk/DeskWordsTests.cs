@@ -4,6 +4,7 @@ using Game.Server.Admin;
 using Game.Server.Purchases;
 using Game.Server.Refunds;
 using Game.Server.Tests.Admin;
+using Game.Server.Tests.Packs;
 using Game.Server.Tests.Purchases;
 using Microsoft.Extensions.DependencyInjection;
 using static Game.Server.Tests.PostgresFixture;
@@ -160,6 +161,50 @@ public sealed class DeskWordsTests(DeskServer desk, PostgresFixture postgres) : 
         }
         else await buyer.DeliverAsync(proof);
         Assert.Equal(50_000, await ScalarAsync<int>(shop.Server.Database, "SELECT share FROM refunds"));
+    }
+
+    /// <summary>
+    /// The store forgot it. That is no refund: neither support nor the player reads of one, the row says so for ever, and one that a server from before 0050 has
+    /// closed says only what is known. If the store told of the refund before it forgot, that word stands.
+    /// </summary>
+    [Fact]
+    public async Task ForgottenIsNotRefunded()
+    {
+        await using var shop = await DeskServer.OwnAsync(postgres);
+        using var browser = await shop.Server.LoggedInAsync();
+        using var buyer = await shop.BuyerAsync();
+        var (id, proof) = await HeldAsync(shop, buyer);
+        var forgotten = shop.Google.Forget(proof);
+        var done = (await CloseAsync(id)).Text;
+        Assert.Contains("It was closed. Nothing was given. The store does not know this purchase any more, and nobody has said that money went back", done);
+        Assert.DoesNotContain("the store has paid the money back", done);
+        var page = (await browser.FindAsync(buyer.Id.ToString())).Text;
+        Assert.Contains("Closed by support, the store does not know it any more. Nobody said that money went back. It was held: it names a start that we never gave", page);
+        Assert.DoesNotContain("the money went back. It was held", page);
+        Assert.Equal((MyPurchaseState.Forgotten, MyRefund.None), await MineAsync());
+        Assert.Equal(0, await shop.CountAsync("refunds"));
+
+        // The store remembers it: held again, and nothing of the old word is left.
+        shop.Google.Knows(proof, forgotten);
+        Assert.Equal(PurchaseOutcome.Held, (await buyer.DeliverAsync(proof)).Outcome);
+        Assert.Equal((MyPurchaseState.Held, MyRefund.None), await MineAsync());
+        Assert.Equal(1, await shop.CountAsync("purchase_payments WHERE closed_at IS NULL AND closed_why IS NULL"));
+
+        // Closed by an old server.
+        await ExecuteAsync(shop.Server.Database, "UPDATE purchase_payments SET closed_at = now()");
+        page = (await browser.FindAsync(buyer.Id.ToString())).Text;
+        Assert.Contains("Closed by support. It was held", page);
+        Assert.Equal(MyPurchaseState.Held, (await MineAsync()).State);
+        await ExecuteAsync(shop.Server.Database, "UPDATE purchase_payments SET closed_at = NULL");
+
+        // Refunded first, and then forgotten.
+        await shop.RefundAsync(proof, 100_000);
+        shop.Google.Forget(proof);
+        await CloseAsync(id);
+        Assert.Equal((MyPurchaseState.Held, MyRefund.All), await MineAsync());
+
+        Task<AdminAnswer> CloseAsync(Guid which) => browser.PostAsync("/Purchases", "/Purchases?handler=close", ("purchase", which.ToString()));
+        async Task<(MyPurchaseState State, MyRefund Refund)> MineAsync() => Assert.Single((await buyer.Purchases.GetMyPurchases(new())).Purchases) is var mine ? (mine.State, mine.Refund) : default;
     }
 
     private static string RowOf(string page, Buyer buyer) => page.Split("<h2>Held purchases</h2>")[1].Split("<h2>")[0].Split("<tr>").Single(row => row.Contains(buyer.Id.ToString(), StringComparison.Ordinal));

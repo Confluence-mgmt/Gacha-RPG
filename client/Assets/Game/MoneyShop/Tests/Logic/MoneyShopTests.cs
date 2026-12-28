@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Game.Contracts;
+using Game.Menu;
 using Game.Menu.Tests;
 using Game.MoneyPages;
 using Game.Purchases;
@@ -217,6 +218,46 @@ namespace Game.MoneyShop.Tests
             on.Tap("Close").Tap("Unit/u04").Tap("Take");
             StringAssert.DoesNotContain("instead", on.Menu.Part("Box").Text2);
             Assert.IsNull(on.Packs.Chosen);
+        }
+
+        /// <summary>T-204: without a Luck there is no line about it, a unit that this pack does not offer is not named, and two numbers of tokens are two sentences.</summary>
+        [Test]
+        public void TheTicketSaysOnlyWhatIsSo()
+        {
+            using var none = new MoneyShopMenu(m => m.Packs.Luck = 0).Go().Tap(Starter);
+            StringAssert.DoesNotContain("Luck", none.Says("Words"));
+            using var foreign = new MoneyShopMenu(m => m.Packs.AsTokens = new[] { new TicketTokens { Unit = "u01", Count = 10 } }).Go().Tap(Starter);
+            StringAssert.DoesNotContain("tokens", foreign.Says("Words"));
+            using var two = new MoneyShopMenu(m => m.Packs.AsTokens = new[] { new TicketTokens { Unit = "u05", Count = 10 }, new TicketTokens { Unit = "u02", Count = 25 }, new TicketTokens { Unit = "u04", Count = 10 } }).Go().Tap(Starter);
+            var names = new[] { "u05", "u02", "u04" }.Select(unit => Things.Name(PaperMenu.Words, unit)).ToArray();
+            StringAssert.Contains($"every limit break of {names[0]}, {names[2]}. One more comes as tokens instead (Echo Token:\u00A010).", two.Says("Words"));
+            StringAssert.Contains($"every limit break of {names[1]}. One more comes as tokens instead (Echo Token:\u00A025).", two.Says("Words"));
+        }
+
+        /// <summary>
+        /// T-204: after too many refunds the shop says at once that buying is paused, until when, and where to write. Every price is dull, a tap opens no store and
+        /// says why, and what is owed is still said.
+        /// </summary>
+        [Test]
+        public void APauseIsSaidBeforeATap()
+        {
+            using var on = new MoneyShopMenu(Paused).Go();
+            StringAssert.Contains(Said.Time(on.Money.Shop.PausedUntilMs!.Value), on.Menu.Part("Paused/Words").Text);
+            StringAssert.Contains("Everything else in the game goes on", on.Menu.Part("Paused/Words").Text);
+            Assert.AreEqual(("Paused for now", "off"), (on.Menu.Part(Small + "/Against").Text, on.Menu.Part(Small).Tint));
+            StringAssert.Contains("New crystals pay for what is owed first", on.Menu.Part("Purse/Why").Text);
+            on.Tap(Small).Tap("Buy", 2000);
+            Assert.AreEqual(0, on.Money.Phone.Front.Windows);
+            StringAssert.Contains("you cannot buy anything for a while", on.All);
+            on.Tap("Close").Tap("Support");
+            Assert.AreEqual(PaperMenu.Words.Text("menu_pages.support"), on.Menu.Desk.Page!.Title);
+
+            using var direct = new MoneyShopMenu(Paused).Banner().Tap("Direct");
+            foreach (var id in new[] { "Buy/pull_1", "Buy/pull_11" })
+                Assert.AreEqual(("Paused for now", "low", "off"), (direct.Menu.Part(id + "/Worth").Text, direct.Menu.Part(id + "/Worth").Role, direct.Menu.Part(id).Tint));
+
+            using var open = new MoneyShopMenu().Go();
+            Assert.IsFalse(open.Menu.Has("Paused"));
         }
 
         /// <summary>All words of one table have one size, on every glass and with the longest numbers.</summary>
@@ -540,7 +581,7 @@ namespace Game.MoneyShop.Tests
             }
         }
 
-        private static readonly (string, object?)[] Everything = new[] { "count", "price", "left", "now", "each", "days", "limit", "name", "once", "things", "owed", "pays", "rest", "dollars", "what", "one", "many", "later", "after", "times", "total", "luck", "token" }.Select(k => (k, (object?)"7")).ToArray();
+        private static readonly (string, object?)[] Everything = new[] { "count", "price", "left", "now", "each", "days", "limit", "name", "once", "things", "owed", "pays", "rest", "dollars", "what", "one", "many", "later", "after", "times", "total", "luck", "token", "time" }.Select(k => (k, (object?)"7")).ToArray();
 
         private static IEnumerable<string> Ids() => typeof(TextIds).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (string)f.GetValue(null)!);
 
@@ -785,9 +826,17 @@ namespace Game.MoneyShop.Tests
             full.Money.Phone.Front.Next = InTheWindow.Cancels;
             yield return ("buy-starter-full", full.Tap("Buy"));
             yield return ("ticket-tokens", Open(m => (m.Packs.Ticket, m.Packs.AsTokens) = (TicketState.Ready, tokens)).Go().Tap("Ticket/Choose").Tap("Unit/u05"));
+            yield return ("shop-paused", Open(Paused).Go());
+            yield return ("direct-paused", Open(Paused).Banner().Tap("Direct"));
             yield return ("direct-owed", Open(Owing).Banner().Tap("Direct"));
             yield return ("ticket", Open(m => m.Packs.Ticket = TicketState.Ready).Go().Tap("Ticket/Choose").Tap("Unit/u05"));
             yield return ("shops", Open().Go("Shop"));
+        }
+
+        private static void Paused(MoneyShopMenu m)
+        {
+            m.Money.Shop.PausedUntilMs = m.Menu.Server.TimeMs + 80L * 86_400_000;
+            m.Owe(100);
         }
 
         private static void Owing(MoneyShopMenu m)

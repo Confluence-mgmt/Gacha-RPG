@@ -24,6 +24,7 @@ namespace Game.MoneyPages
             MyPurchaseState.Given => one.Refund == MyRefund.All ? TextIds.ShortRefunded : one.Refund == MyRefund.Part ? TextIds.ShortPart : TextIds.ShortGiven,
             MyPurchaseState.Held => one.Refund == MyRefund.All ? TextIds.ShortRefunded : TextIds.ShortHeld,
             MyPurchaseState.MoneyBack => TextIds.ShortMoneyBack,
+            MyPurchaseState.Forgotten => TextIds.ShortForgotten,
             _ => TextIds.ShortUnknown,
         };
 
@@ -48,11 +49,11 @@ namespace Game.MoneyPages
                 y += about + 314;
             }
             if (MenuPlaces.Find(MenuPages.MenuPagesPlaces.Support) != null)
-                yield return Make.Part("Support", _one.State == MyPurchaseState.Held && _one.Refund != MyRefund.All ? "main-button" : "second-button", "list", 188, y, 704, 130, e => e.Text = words.Text(TextIds.Support));
+                yield return Make.Part("Support", (_one.State == MyPurchaseState.Held && _one.Refund != MyRefund.All) || _one.State == MyPurchaseState.Forgotten ? "main-button" : "second-button", "list", 188, y, 704, 130, e => e.Text = words.Text(TextIds.Support));
         }
 
         /// <summary>Somebody paid, and not all of it went back or is on its way.</summary>
-        private bool CanBeRefunded => !_one.IsTest && _one.Refund != MyRefund.All && (_one.State == MyPurchaseState.Given || _one.State == MyPurchaseState.Held) && MoneyPlaces.RefundsAt(_one.Store) != null;
+        private bool CanBeRefunded => !_one.IsTest && _one.Refund != MyRefund.All && (_one.State == MyPurchaseState.Given || _one.State == MyPurchaseState.Held || _one.State == MyPurchaseState.Forgotten) && MoneyPlaces.RefundsAt(_one.Store) != null;
 
         private IEnumerable<string> Story()
         {
@@ -65,6 +66,10 @@ namespace Game.MoneyPages
                 case MyPurchaseState.Waiting: yield return words.Text(TextIds.SaysWaiting, until); break;
                 case MyPurchaseState.NotPaid: yield return words.Text(TextIds.SaysNotPaid); break;
                 case MyPurchaseState.MoneyBack: yield return words.Text(TextIds.SaysMoneyBack); break;
+                case MyPurchaseState.Forgotten:
+                    yield return words.Text(TextIds.SaysForgotten);
+                    if (_one.Refund == MyRefund.Part) yield return words.Text(TextIds.SaysPart);
+                    break;
                 case MyPurchaseState.Held:
                     yield return words.Text(_one.Refund == MyRefund.All ? TextIds.SaysHeldRefunded : TextIds.SaysHeld);
                     if (_one.Refund == MyRefund.Part) yield return words.Text(TextIds.SaysPart);
