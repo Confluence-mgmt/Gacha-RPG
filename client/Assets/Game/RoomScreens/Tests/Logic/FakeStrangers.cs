@@ -41,6 +41,9 @@ namespace Game.RoomScreens.Tests
         public Func<long> Clock { get; set; } = () => 0;
         public int Connects { get; private set; }
 
+        /// <summary>The phone, as its newest line hears it.</summary>
+        public IMatchHubReceiver Phone => _line!.Phone;
+
         /// <summary>What the player waits with. Null: he is not in the line.</summary>
         public JoinMatchRequest? Waits { get; private set; }
         public float WaitedMs { get; private set; }
@@ -160,6 +163,7 @@ namespace Game.RoomScreens.Tests
 
             public Line(FakeStrangers of, IMatchHubReceiver phone) => (_of, _phone) = (of, phone);
 
+            public IMatchHubReceiver Phone => _phone;
             public void Say(Action<IMatchHubReceiver> what) => what(_phone);
             public void End() => _gone.TrySetResult(true);
 

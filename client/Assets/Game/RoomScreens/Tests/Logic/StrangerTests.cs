@@ -356,6 +356,22 @@ namespace Game.RoomScreens.Tests
             NothingPaid();
         }
 
+        /// <summary>The line broke and he waits on a new one. What the old one still had to say is not about this wait.</summary>
+        [Test]
+        public void ALateWordOfTheOldLineSaysNothing()
+        {
+            Search();
+            var old = Line.Phone;
+            Line.Cut();
+            Pass(1500);
+            Assert.AreEqual(2, Line.Connects);
+            old.OnEnded(new MatchEnded { Code = MatchingErrorCodes.ServerStops, Ends = true });
+            old.OnFound(new MatchFound { Players = 4 });
+            Pass(300);
+            Assert.AreEqual("Looking for players", Text("Says"));
+            Assert.IsNotNull(Line.Waits);
+        }
+
         /// <summary>Another hero, without losing the place. The rest of the team comes along in any case.</summary>
         [Test]
         public void AnotherHeroKeepsThePlace()
