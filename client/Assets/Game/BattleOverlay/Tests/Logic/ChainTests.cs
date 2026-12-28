@@ -302,7 +302,7 @@ namespace Game.BattleOverlay.Tests
             it.Desk.Picture();
             long made = 0;
             var pictures = 0;
-            for (; it.IsOn; pictures++)
+            for (; it.IsOn && pictures < 600; pictures++) // no longer: one that never goes shall be red, not run for ever
             {
                 it.Fight.Pass(Fights.Picture);
                 var before = GC.GetAllocatedBytesForCurrentThread();
