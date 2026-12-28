@@ -38,6 +38,22 @@ namespace Game.BattleOverlay.Tests
             return fight;
         }
 
+        /// <summary>Nobody uses anything by himself, the battle of the boss is the only one, and the second hero has a state of 20 seconds.</summary>
+        public static Fight WithAState()
+        {
+            var lights = new EffectConfig { Id = 902, Kind = EffectKind.Stance, Target = EffectTarget.Self, DurationTicks = 600 };
+            var order = Start(1);
+            var last = order.Setup.Waves[^1];
+            var setup = WithUnit(WithoutAuto(order.Setup) with { Waves = new[] { last } }, 1, u => u with
+            {
+                Actions = u.Actions.Select(a => a.Slot == ActionSlot.TrueArts ? a with { Hits = Array.Empty<HitConfig>(), Effects = new[] { lights } } : a).ToArray(),
+            });
+            var ids = order.Figures.Take(setup.Players.Length).Concat(order.Figures.Skip(order.Figures.Count - last.Enemies.Length)).Select(f => f.Id).ToArray();
+            var fight = new Fight(order.Rules, setup, 1, ids, Config.Combat.Auto.SoloSpeeds);
+            fight.SkipMoment();
+            return fight;
+        }
+
         /// <summary>The first unit's first item heals one ally, whom the player may choose.</summary>
         public static BattleSetup WithADraughtForOne(BattleSetup setup) => WithUnit(setup, 0, unit => unit with
         {
