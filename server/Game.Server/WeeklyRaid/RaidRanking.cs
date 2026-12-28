@@ -66,6 +66,24 @@ public sealed class RaidRanking(NpgsqlDataSource database, PlayerFriends friends
         };
     }
 
+    /// <summary>
+    /// Those with this number whom the player may recognise in the rankings of these weeks: for a report of a name, which has nothing else
+    /// from there. The player and the friends are always asked about.
+    /// </summary>
+    /// <param name="command">Makes a command for the connection in use.</param>
+    public async Task<IReadOnlyCollection<Guid>> ShownAsync(Func<string, NpgsqlCommand> command, Guid me, RaidWeek[] weeks, int tag, CancellationToken cancel)
+    {
+        var top = new HashSet<Guid>();
+        foreach (var week in weeks)
+            foreach (var by in Enum.GetValues<WeeklyRaidRankingBy>())
+                top.UnionWith((await RaidStore.BestAsync(command, by, week.Week, First, cancel)).Select(one => one.Player));
+        var mates = (await friends.FriendsAsync(command, me, cancel)).Values.ToHashSet();
+        var others = top.Where(one => one != me && !mates.Contains(one) && FriendReplies.Tag(one) == tag).ToArray();
+        // Nobody can tell by the time whether somebody with this number stands there without it.
+        var shown = await ShownAsync(command, me, mates, others.Length > 0 ? others : [Guid.NewGuid()], cancel);
+        return [.. shown.Where(one => FriendReplies.Tag(one) == tag)];
+    }
+
     /// <summary>The player, the friends, and of the others those who could come together with this player in a room of strangers now.</summary>
     private async Task<HashSet<Guid>> ShownAsync(Func<string, NpgsqlCommand> command, Guid me, HashSet<Guid> mates, Guid[] others, CancellationToken cancel)
     {
