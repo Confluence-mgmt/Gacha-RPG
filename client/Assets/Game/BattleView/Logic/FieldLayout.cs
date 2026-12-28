@@ -63,10 +63,11 @@ namespace Game.BattleView
         public const float ControlsHeight = 1871 - 1085, BossStripHeight = 1085 - 960;
 
         /// <summary>
-        /// The place goes on beyond the field, so that nobody sees its end: a shake moves it, and the camera of the painted fire shows a giant where the film has him, with up to 210 units
-        /// above the field and beside it 47 on a phone, 137 on a tablet (ruling R105). Everything that covers the whole field goes as far.
+        /// The place goes on beyond the field, so that nobody sees its end: a shake moves it, and the camera of the painted fire shows a giant where the film has him, wherever in the band he stands
+        /// (Impact, SheetCamera; ruling R105). From the last row that is 450 above the field, and from the far side half the glass beside it: 351 and 293 were seen in fights on a phone. Everything
+        /// that covers the whole field goes as far, or the end of the dark would flicker in the picture.
         /// </summary>
-        public const float GoesOnAbove = 320, GoesOnBeside = 240, GoesOnBelow = 90;
+        public const float GoesOnAbove = 560, GoesOnBeside = 900, GoesOnBelow = 90;
 
         // Design add-on 6.2. The sizes of the figures there gave way to rulings R75 and R77.
         public const float BandHeight = 480;

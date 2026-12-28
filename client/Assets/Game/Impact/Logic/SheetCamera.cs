@@ -85,6 +85,10 @@ namespace Game.Impact
             View = _lagAge < Changes ? wanted + _lag.Times(1 - Smooth(_lagAge / Changes)) : wanted;
         }
 
+        /// <summary>So far aside and down the field is shown when the giant stands here.</summary>
+        public static (float Aside, float Down) WayOf(in FigurePlace giant, FieldLayout layout) =>
+            ((layout.Width / 2) + GiantFromTheMiddle - giant.X, Math.Max(0, layout.FieldHeight - GiantAboveTheFoot - giant.FeetY));
+
         private void LookAtTheGiant(float seconds, FieldLayout layout)
         {
             var isWanted = false;
@@ -94,7 +98,7 @@ namespace Game.Impact
                 if (unit.IsEnemy || unit.Unit.Setup.PlayerSlot != _player || !(_motion.Of(i) is { Action: >= MotionAction.Skill and <= MotionAction.SuperArts, Target: >= 0 } play)) continue;
                 if (!_fight.Figures[play.Target].IsGiant) continue;
                 var giant = _fight.Place(layout, _fight.Figures[play.Target]);
-                (_aside, _down) = ((layout.Width / 2) + GiantFromTheMiddle - giant.X, Math.Max(0, layout.FieldHeight - GiantAboveTheFoot - giant.FeetY));
+                (_aside, _down) = WayOf(giant, layout);
                 isWanted = true;
             }
             _framedBefore = _framed;

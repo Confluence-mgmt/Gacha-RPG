@@ -156,6 +156,19 @@ namespace Game.Impact.Tests
             Assert.That(Math.Max(-left, right - layout.Width), Is.LessThanOrEqualTo(isGiant ? 140 : Clear));
         }
 
+        /// <summary>Wherever in the band the giant stands, on every phone, and with the hardest shake: the place goes on as far as the camera looks.</summary>
+        [Test]
+        public void ThePlaceGoesOnWhereverTheGiantStands([Values(0, 1, 2)] int phone, [Values(0f, .5f, 1f)] float across, [Values(0f, .5f, 1f)] float row)
+        {
+            var stage = new SheetStage("u01", phone);
+            var rules = stage.Fight.Rules.Movement;
+            var giant = stage.Layout.Place(across * rules.FieldWidthMilli, row * rules.FieldDepthMilli, true, stage.Enemy.Body, 1);
+            var (aside, down) = SheetCamera.WayOf(giant, stage.Layout);
+            Assert.That(down, Is.GreaterThanOrEqualTo(0), "never below the field: there the cards begin");
+            Assert.That(down + 90, Is.LessThanOrEqualTo(FieldLayout.GoesOnAbove));
+            Assert.That(Math.Abs(aside) + 90, Is.LessThanOrEqualTo(FieldLayout.GoesOnBeside));
+        }
+
         /// <summary>
         /// On every phone, in every ability: nothing beside the field comes into sight, whatever shakes; the enemy who is struck stays in sight; and nobody loses his orientation, for between two pictures
         /// the field never jumps.
