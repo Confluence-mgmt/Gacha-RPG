@@ -24,7 +24,7 @@ namespace Game.Server.Tests.DirectPulls;
 [Collection(ServerTests.Name)]
 public sealed class DirectPullTests : IClassFixture<PurchaseServer>
 {
-    private const string Banner = "ba_equipment_01"; // the only one that is open in /config: 5 crystals, 50 for 11
+    private const string Banner = "ba_equipment_01"; // it has no end: 5 crystals, 50 for 11
     private readonly PurchaseServer _shop;
     private readonly PostgresFixture _postgres;
 
@@ -164,8 +164,7 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
         await RefusedAsync(SummonErrorCodes.BannerChanged, r => r.BannerVersion = "old");
         await RefusedAsync(SummonErrorCodes.CountersMoved, r => r.SeenPulls = 1);
         await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, () => StartAsync(r => r.Banner = ""));
-        foreach (var banner in new[] { "nothing", "ba_limited_01" }) // closed in /config
-            await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => StartAsync(r => r.Banner = banner));
+        await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => StartAsync(r => r.Banner = "nothing"));
 
         var seen = await buyer.RequestAsync("pull_1");
         _shop.Server.Knobs().Terms[Banner] = new(null, _shop.Now, null);
@@ -707,7 +706,7 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
         };
         Assert.Equal(80, page.FeaturedWithin);
         Assert.Equivalent(said, page.Direct, strict: true);
-        Assert.Equivalent(said, Assert.Single((await summon.GetBanners()).Banners).Direct, strict: true);
+        Assert.Equivalent(said, (await summon.GetBanners()).Banners.Single(open => open.Id == Banner).Direct, strict: true);
 
         // Of each kind of banner: without a featured one the best tier counts, without a guarantee there is no worst case, and what costs other
         // crystals than the offer is worth is not sold directly.

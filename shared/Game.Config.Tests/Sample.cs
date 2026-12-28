@@ -15,21 +15,49 @@ internal static class Sample
     public static readonly (string Unit, string Banner) SpecExamples = ReadSpecExamples();
     public static readonly ConfigFiles Full = BuildFull();
 
+    /// <summary>
+    /// The config with four heroes as they were before T-134 (KitsBefore.json). For tests that work a number out by hand on a kit: they are about the code that counts, so they must not
+    /// move whenever a hero is balanced.
+    /// </summary>
+    public static readonly ConfigFiles Before = WithOldKits(Shipped);
+
+    private static ConfigFiles WithOldKits(ConfigFiles files)
+    {
+        var old = JObject.Parse(File.ReadAllText(Path.Combine(Root, "shared", "Game.Config.Tests", "KitsBefore.json")));
+        var ids = old["units"]!.Select(row => (string)row["id"]!).ToArray();
+        foreach (var (file, list, from) in new[] { ("units", "units", "units"), ("skills", "skills", "skills"), ("effects", "effects", "effects"), ("power", "heroes", "heroes") })
+            files = Only(files, file, root =>
+            {
+                var rows = (JArray)root[list]!;
+                var before = rows.ToList();
+                // What a hero is worth to a player is not his kit: when he comes to the standard banner, and who begins with him.
+                if (file == "units")
+                    foreach (var row in old[from]!.OfType<JObject>())
+                        foreach (var key in new[] { "standardFrom", "starter" })
+                            if (before.Single(live => (string?)live["id"] == (string?)row["id"])[key] is { } now) row[key] = now.DeepClone(); else row.Remove(key);
+                bool IsOld(JToken row) => ids.Any(id => (string?)row["id"] == id || ((string?)row["id"])?.StartsWith(id + "_", StringComparison.Ordinal) == true);
+                rows.ReplaceAll(old[from]!.Concat(before.Where(row => !IsOld(row))).OrderBy(row => file is "units" or "power" ? (string?)row["id"] : null, StringComparer.Ordinal));
+            });
+        return files;
+    }
+
     /// <summary>The full sample with one file changed.</summary>
     public static ConfigFiles Changed(string file, Action<JObject> change) => Change(Full, file, change);
 
-    /// <summary>The config of the launch with the Ascended tier open, as it may be one day: u01 goes there.</summary>
+    /// <summary>The config of the launch with the Ascended tier open, as it may be one day: u01 goes there, and players begin with her, because neither a banner nor the free draw gives a stronger class.</summary>
     public static ConfigFiles Ascension(ConfigFiles files)
     {
-        files = Change(files, "units", r => r["units"]!.Single(row => (string?)row["id"] == "u01")["tier"] = "ascended");
-        // No banner sells a stronger class (ruling R83).
-        files = Change(files, "banners", r => r["banners"]!.Single(row => (string?)row["id"] == "ba_standard_01")["pool"]!.Single(id => (string?)id == "u01").Remove());
-        files = Change(files, "growth", r => ((JObject)r["materials"]!.Single(row => (string?)row["id"] == "raid_core")).Remove("unspendable"));
-        return Change(files, "stages", r =>
+        files = Change(files, "units", r =>
         {
-            ((JObject)r["rules"]!["unlocks"]!.Single(row => (string?)row["feature"] == "ascension")).Remove("closed");
-            r["rules"]!["firstSession"]!["freeSummon"]!["ratesBp"] = JObject.Parse("""{ "ascended": 2000, "star5": 8000, "star4": 0, "star3": 0 }""");
+            var hero = (JObject)r["units"]!.Single(row => (string?)row["id"] == "u01");
+            hero["tier"] = "ascended";
+            hero.Remove("standardFrom");
+            hero["starter"] = true;
         });
+        // No banner sells a stronger class (ruling R83).
+        files = Change(files, "banners", r => r["banners"]!.Single(row => (string?)row["id"] == "ba_limited_01").Remove());
+        files = Change(files, "growth", r => ((JObject)r["materials"]!.Single(row => (string?)row["id"] == "raid_core")).Remove("unspendable"));
+        return Change(files, "stages", r => ((JObject)r["rules"]!["unlocks"]!.Single(row => (string?)row["feature"] == "ascension")).Remove("closed"));
     }
 
     /// <summary>One file changed. When that is a kit, the lines of the heroes in power.json go with it: only PowerTests is about those.</summary>

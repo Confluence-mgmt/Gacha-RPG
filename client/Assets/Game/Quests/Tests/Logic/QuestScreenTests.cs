@@ -118,7 +118,7 @@ namespace Game.Quests.Tests
             Go("Exploring");
             CollectionAssert.AreEqual(new[] { "Pages/events", "Pages/giants", "Pages/material", "Pages/training" }, Ids("Pages/"));
             // The open raids are giants too, the bosses of the Weekly Raid are not.
-            CollectionAssert.AreEqual(new[] { QuestCalls.Giant }, Stages.Giants(_menu.Desk).Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { QuestCalls.Giant, "fire_giant_first" }, Stages.Giants(_menu.Desk).Select(s => s.Id));
             CollectionAssert.AreEqual(new[] { "Event/ev_market_01", "Event/ev_test" }, Ids("Event/"));
             Tap("Pages/material");
             CollectionAssert.AreEquivalent(new[] { "Daily/d_gear", "Daily/d_evolve_fire" }, Ids("Daily/"));
@@ -198,7 +198,7 @@ namespace Game.Quests.Tests
             // How much there is and how long it stays.
             Go("Exploring");
             Assert.AreEqual("2", _menu.Part("Pages/events").Mark);
-            Assert.AreEqual("1", _menu.Part("Pages/giants").Mark);
+            Assert.AreEqual("2", _menu.Part("Pages/giants").Mark);
             Assert.AreEqual("2", _menu.Part("Pages/material").Mark);
             Assert.AreEqual("13 d left", _menu.Part("Event/ev_market_01").Text2);
             Tap("Pages/material");

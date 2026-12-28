@@ -4,7 +4,7 @@
     dotnet run -c Release --project tools/balance/Game.Balance -- config --write    first fills in health, attack and power of the enemies
 
     dotnet run -c Release --project tools/balance/Game.Balance -- --heroes     every hero against the ruler, 5 to 9 minutes for ten on four cores
-    dotnet run -c Release --project tools/balance/Game.Balance -- --rows       measures the damage a second of combat.difficulty from level 60 on
+    dotnet run -c Release --project tools/balance/Game.Balance -- --rows       measures the damage a second of combat.difficulty from level 50 on
 
 More: `--fights 200` for a quick look (1,000 without it), `--only raid_dawn` for the stages whose id begins like that, `--settings` for the table of new units below, `--uses` for what becomes of each ability. It is also a step of `scripts/check.sh`. The same config gives the same table on
 every machine: the seeds are 1, 2, 3 and so on, and nothing in it reads a clock.
@@ -35,11 +35,13 @@ Arts only, two passives. From 70 on it is, with True Arts, Super Arts and 300 ga
 | saves for Super Arts * | From level 70 on. The best button in nearly every fight, and too quick for the limits: see below. A fourth of the fights |
 | not awakened yet * | The same level 70, with the team that still needs the giant's fragments to awaken |
 
+**"Plays well" is too weak for teams with Dorrin or Pell before awakening:** he keeps every Arts that also protects or stuns for the moment of need, and theirs are their main attacks. So he wins less than auto there. The next pull request of T-134 repairs him.
+
 Nobody has such items in the first levels. `newTeams` in `party.json` play there: at level 1 with nothing on, up to level 15 with one worn item each.
 
 ## Every hero against the ruler (`--heroes`)
 
-`ruler.json` holds four heroes with their items and eight fights, copied on 28 December 2026. Each hero of the config takes the place of the one of his role (tank: Oriel's, debuffer: Kaeda's)
+`ruler.json` holds four heroes with their items and eight fights, copied on 28 December 2026 after the kits of T-134 were ready. Each hero of the config takes the place of the one of his role (tank: Oriel's, debuffer: Kaeda's)
 and the tool compares the time. 100 is as quick as the four, more is quicker. **Pace counts won fights only, so read it with the wins beside it**: 120 with 4% wins is a hero who loses.
 
 - **What is frozen:** the kits, stats and items of the four, all 5-star items, the enemies. Their rows go into the live config under ids of their own (`ref_`), so both play in one real
@@ -59,42 +61,91 @@ and the tool compares the time. 100 is as quick as the four, more is quicker. **
 | short, long | 30, 180 s | only its health | 100% |
 | waves | 60 s | five times three small ones | 100% |
 | no break bar | 90 s | | 100% |
-| only while Broken | 150 s | bar 10,000, blows of 7% and 45% | 100% |
-| hard hits | 90 s | 13% and 80% | 92% |
-| wall | 90 s | 19% and 105% | 63% |
+| only while Broken | 150 s | bar 10,000, blows of 7% and 45% | 95% |
+| hard hits | 90 s | 13% and 80% | 100% |
+| wall | 90 s | 19% and 105% | 90% |
 
 28 December 2026, 200 fights for each number, seeds 100,001 to 100,200:
 
 | | usual | short | long | waves | no bar | only Broken | hard hits | wall |
 |---|---|---|---|---|---|---|---|---|
-| u01, u02, u04, u05 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| u06 for Maren | 78 ±3 | 97 ±5 | 79 ±3 (79% won) | 97 ±1 | 87 ±3 | 89 ±1 | 86 ±5 (48%) | 120 ±16 (4%) |
+| the four themselves | 100 | 100 | 100 | 100 | 100 | 100 (95%) | 100 | 100 (90%) |
+| Veska for Kaeda | 92 | 116 | 84 | 93 | 85 | 103 | 96 | 103 (88%) |
+| Tamsin for Maren | 93 | 97 | 83 (90%) | 94 | 88 (78%) | 100 (88%) | 82 (92%) | 94 (41%) |
+| Dorrin for Oriel | 95 | 114 | 91 | 111 | 102 | 84 (15%) | 88 | 103 (88%) |
+| Pell for Kaeda | 92 | 100 | 86 | 86 | 89 | 108 | 93 (94%) | 104 |
+| Garrick for Kaeda | 89 | 97 | 87 | 87 | 91 | 111 | 91 | 102 |
+| Halden for Maren | 90 | 98 | 85 | 90 | 88 | 104 | 89 | 88 (78%) |
+| Sable for Maren | 95 | 96 | 92 | 116 | 86 | 83 (86%) | 85 | 92 (76%) |
 
-**A new copy** (`--freeze 2027-01-31`, two minutes) takes the kits of the day and finds the health of the enemies again. It is meant **once more**: after T-134, when the ten are what they are on launch day. Then
-`--rows`, `--write`, and the sum in `HeroTests.RulerIsFrozen`. With `launchedAt` in `power.json` the tool refuses it.
+In brackets the share of fights won, where it is under 95%. "±" is 1 in the waves, 2 to 4 in most fights, 6 while only the Broken boss is hurt and at the wall.
 
-## The damage of level 60 to 90 (`--rows`)
+**A new copy** (`--freeze 2027-01-31`, two minutes) takes the kits of the day and finds the health of the enemies again. **It was done after T-134 and is not meant again**: the ten are what they are on launch day. One copy
+is not enough: the health of the enemies follows the plans of the four, and those follow the health, so it was repeated until nothing moved. A new plan has to be 2% quicker before the four change to it (`Pace.Fitted`), or two that are equally good went round
+in circles. If a kit of the four still has to change before launch: copy until nothing moves, then `--rows`, `--write`, and the sum in `HeroTests.RulerIsFrozen`. With `launchedAt` in `power.json` the tool refuses it.
+
+## The ten heroes of the launch (T-134)
+
+The points of `power.json`. Damage and break are counted from the kit; the others are reckoned by hand, in this way:
+
+- **Gauge:** 1 a second for himself is 3 points, for all four 12. A gift of 25 at the start for all is 4.
+- **Support:** 1 point for each 1.5% more damage of the team, with the share of the time for which it is there in the real fights of this tool. Half of it when only one element or one kind of damage has it.
+- **Survival:** a hero who heals the team as much as an enemy of the usual fight takes from it has 48. Dorrin has 50 for less damage taken by all, his own health and his cover.
+- **Price:** Kaeda has to light her state before she has all of it, Veska pays with her own health.
+
+| | Role | Damage | Break | Gauge | Support | Survival | Price | **Sum** | Best | Poor |
+|---|---|---|---|---|---|---|---|---|---|---|
+| u01 Kaeda | fighter | 70 | 10 | 4 | 12 | 0 | -3 | **93** | long | short |
+| u02 Maren | supporter | 33 | 9 | 30 | 16 | 2 | 0 | **90** | long | waves |
+| u03 Veska | fighter | 77 | 9 | 8 | 6 | 5 | -9 | **96** | short | long |
+| u04 Rusk | breaker | 36 | 33 | 5 | 13 | 3 | 0 | **90** | only while Broken | waves |
+| u05 Oriel | healer | 27 | 4 | 15 | 0 | 48 | 0 | **94** | hard hits | waves |
+| u07 Dorrin | tank | 27 | 24 | 0 | 2 | 50 | 0 | **103** | no healer | only while Broken |
+| u08 Pell | debuffer | 49 | 12 | 12 | 24 | 2 | 0 | **99** | one element | waves |
+| u10 Garrick | fighter | 54 | 12 | 5 | 10 | 9 | 0 | **90** | only while Broken | waves |
+| u14 Halden | supporter | 38 | 8 | 20 | 22 | 3 | 0 | **91** | one damage type | long |
+| u15 Sable | supporter | 50 | 8 | 20 | 8 | 4 | 0 | **90** | waves | no break bar |
+
+The hand columns are an opinion, the fights are not: `HeroTests.TheFirstTen` holds the last two columns against them. Best and poor of the four who are the ruler are seen from the other side: Kaeda is poor in short fights because Veska
+in her place needs only 86% of the time.
+
+Three are best in a team and not in a fight. Seconds for each win, whoever stands in the one free place:
+
+| Team | In the free place |
+|---|---|
+| fire: Kaeda, Maren, ?, Oriel against the usual boss | **Pell 80**, Garrick 88, Rusk 90, Halden 93, Sable 100, Veska 121 |
+| magic: Sable, Maren, ?, Oriel against the usual boss | **Halden 78**, Veska 86, Garrick 86, Rusk 93, Pell 109 |
+| no healer: Kaeda, Maren, Rusk, ? against the wall | **Dorrin 105 (82% won)**, Halden 123 (43%), Pell 279 (15%), Sable (2%), Garrick (none) |
+
+- **Dorrin makes a team without a healer possible.** Not quicker: against the wall nobody else in Oriel's place wins half of the fights.
+- **What the numbers do not show:** `KitWords` of the app cannot say yet "if", "up to", "each second", "at most two layers", a resistance against one kind of damage or a gauge effect with a condition. So no kit has any of it, and
+  some are simpler than `docs/tickets/first-ten.md` wants them: Pell and Garrick have no layers, Halden and Sable no conditions.
+- **Tamsin (u06)** was not touched and has 73 points. She is number eleven and in no banner.
+- In the Arena Dorrin is too strong and Kaeda too weak (`ShippedArenaTests.KnownAsOdd`).
+
+## The damage of level 50 to 90 (`--rows`)
 
 The table of the spec is from before heroes had Super Arts. So these rows are measured: the four, at that level and awakened from 70 on, against the usual boss of the ruler with so much health that
 he lasts 90 s. 1,000 fights for each number, seeds from 100,001, 95 of 100 times off by at most 1.2%.
 
-| Level | Spec | **Written** | By hand, True Arts | On auto | By hand, Super Arts |
+| Level | Before | **Written** | By hand | On auto | Saves for Super Arts |
 |---|---|---|---|---|---|
-| 60 | 7,570 | **8,000** | 8,000 | 6,880 | not awakened |
-| 65 | 8,460 | **8,280** | 8,283 | 7,140 | not awakened |
-| 70 | 9,360 | **16,000** | 16,007 | 14,344 | 24,450 |
-| 80 | 11,200 | **17,000** | 16,980 | 15,219 | 25,899 |
-| 90 | 13,700 | **17,900** | 17,872 | 16,000 | 27,219 |
+| 50 | 6,190 | **14,900** | 14,779 | 15,097 | not awakened |
+| 55 | 6,880 | **15,500** | 15,459 | 15,794 | not awakened |
+| 60 | 7,570 | **16,200** | 16,106 | 16,422 | not awakened |
+| 65 | 8,460 | **16,800** | 16,717 | 17,045 | not awakened |
+| 70 | 9,360 | **26,500** | 26,036 | 26,593 | 26,956 |
+| 80 | 11,200 | **28,100** | 27,694 | 28,283 | 28,631 |
+| 90 | 13,700 | **29,600** | 29,178 | 29,814 | 30,149 |
 
-That the way of measuring is right shows at 60 and 65: there it gives the numbers of the spec within 6%. Without the hard shell of a boss the four do 40,000 at 90.
+That the way of measuring is right was seen before the new kits: at 60 and 65 it gave the numbers of the spec within 6%. Now the four do twice as much as the spec counted with, and the enemies have the health for it. Levels 50 and 55 are measured since
+T-134, or the enemies would be twice as strong from one chapter to the next. Up to 45 the rows are those of the spec, and `contentBp` makes the difference.
 
 **What does not fit, and no row can cure:**
 
-- **The best button is too good.** Whoever saves for Super Arts does half as much again as who uses True Arts, and ends the giant in 49 s of 83 and the raids in 116 and 128 s of 180. A row that
-  fits him is too much for auto play: 20,000 made the giant 112 s on auto. The kits of T-134 have to bring the two nearer.
-- **The giant is two fights in one.** With the health for an awakened team, one that is not awakened yet needs 138 s by hand and wins 84% (auto 181 s, 49%), and free daily players who come for the first time win 34%
-  (tools/economy). They come for what awakens their heroes. It needs an easier giant of its own.
-- `known-problems.json` has what the tool itself finds and nobody can repair yet: the last boss of Hard chapter 3 falls in 6 s. The tool prints it, and turns red when more comes up or when one is gone.
+- **The strong giant is for awakened teams.** Free daily players used to come to it for what awakens their heroes and won 34% by hand. For them there is `fire_giant_first`: the same fight at level 60 for 14 energy, without the Yoke Hammer. By hand 100% and on
+  auto 98% with the team of `party.json`; 40 teams of `tools/economy` win 98% of their first visits by hand. Many go on to the strong one before anybody is awakened and win 59% there. It cannot be easier for them: ten levels lower already wins 58% of at most 70%.
+- `known-problems.json` is for what the tool itself finds and nobody can repair yet. At the moment it is empty. The tool prints what stands there, and turns red when more comes up or when one is gone.
 
 ## The story and the daily stages
 
@@ -124,15 +175,15 @@ the binomial numbers). All its other limits are at least 13 standard deviations 
 
 ## What a new unit does on auto (ruling R48)
 
-The first of the four that wins at least 70% of 1,000 fights at the level of the stage is the one in `combat.auto.newUnitSlots`: **c**.
-Players change it for each unit as before. 2026-12-28, with an awakened team at level 70 (T-147), `--settings`:
+The first of the four that wins at least 70% of 1,000 fights at the level of the stage is the one in `combat.auto.newUnitSlots`: **d**. Until T-134 it was c. With the new kits c wins only
+half of the fights and needs twice the target time, because the Arts wait through two waves and the bar of the boss is larger. The test also wants the time to be right.
+Players change it for each unit as before. 2026-12-28, with an awakened team at level 70 and the kits of T-134, `--settings --fights 200`:
 
-    stage and setting of a new unit                                      wins  real time  lost in wave 1  in wave 2  in wave 3
-    ------------------------------------------------------------------  -----  ---------  --------------  ---------  ---------
-    fire_giant_advanced, a: everything for the boss only                   0%          -            1000          0          0
-    fire_giant_advanced, b: skill On, the rest for the boss only         8.5%      174 s               0        719        196
-    fire_giant_advanced, c: skill and items On, Arts for the boss only  96.6%       86 s               0          0         34
-    fire_giant_advanced, d: everything On                               97.8%       66 s               0          0         22
+    stage and setting of a new unit                                         wins  real time  lost in wave 1  in wave 2  in wave 3
+    fire_giant_advanced, a: everything for the boss only                      0%          -             200          0          0
+    fire_giant_advanced, b: skill On, the rest for the boss only              0%          -               0        200          0
+    fire_giant_advanced, c: skill and items On, Arts for the boss only       53%      177 s               0          1         93
+    fire_giant_advanced, d: everything On                                    99%       69 s               0          0          2
 
 In a and b the items wait for the boss, and with them all the healing. After a change of the fight, look at this table again;
 `ANewUnitHasTheFirstSettingThatWins` holds the choice.
@@ -180,11 +231,11 @@ What had to give way, one thing at a time, each the smallest step that keeps the
 
 ## The three waves
 
-Arts are kept for the boss, so waves 1 and 2 have to fall to skills and items alone, and the boss gets everything at once. So that it still
+A player who keeps his Arts for the boss has everything at once there. So that it still
 takes about a minute, the giant hardens its crust: 60% less damage for 11 of every 14 seconds. That is a skill of its own
 (`en_fire_giant_crust`), not more health.
 
 ## What it does not know
 
-Two ideas of section 21 need an effect with a condition, and the sim has none: Kaeda gets stronger the longer the boss is Broken (she has a
-bonus that grows with each skill instead), and Rusk's break value doubles at 4 orbs (he has the highest break value instead).
+Two ideas of section 21 need an effect with a condition, and the words of the app cannot say one yet (T-166): Kaeda gets stronger the longer the boss is Broken (she has her state instead), and Rusk's break value doubles at 4 orbs (he makes the target take more
+break damage instead).

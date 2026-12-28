@@ -89,7 +89,7 @@ public class MoneyConfigTests
         "pull_1 | pull_1 | pull_1 | DirectPull: 1 pulls worth 5, random",
         "pull_11 | pull_11 | pull_11 | DirectPull: 11 pulls worth 50, random",
         "monthly_card | monthly_card | monthly_card | MonthlyCard: 10 crystals, 2 a day for 30",
-        "starter_pack | starter_pack | starter_pack | StarterPack: 30 crystals, 10 xp_big, 20 enhance_small, one of u02 u04 u05 u06",
+        "starter_pack | starter_pack | starter_pack | StarterPack: 30 crystals, 10 xp_big, 20 enhance_small, one of u04 u05 u07 u08 u10 u14 u15",
     ];
 
     private static string Meaning(MoneyOffer o)
@@ -172,7 +172,7 @@ public class MoneyConfigTests
         ["a second starter pack"] = new("starter_pack_b", "is the second starter pack for sale", r => Copy(r, "starter_pack", "starter_pack_b", _ => { })),
         ["a second card"] = new("monthly_card_b", "is the second monthly card for sale", r => Copy(r, "monthly_card", "monthly_card_b", _ => { })),
         ["the unit of a limited banner"] = Offer("starter_pack", "u01 is the featured unit of ba_limited_01", o => ((JArray)o["choiceOf"]!).Add("u01")),
-        ["a unit that is no 5-star"] = new("starter_pack", "u02 is Ascended, the ticket is for 5-star units", r => r["units"]!.Single(u => (string?)u["id"] == "u02")["tier"] = "ascended", "units"),
+        ["a unit that is no 5-star"] = new("starter_pack", "u04 is Ascended, the ticket is for 5-star units", r => r["units"]!.Single(u => (string?)u["id"] == "u04")["tier"] = "ascended", "units"),
         ["an alarm too late for Google"] = Rule("closingAlarmHours", 72, "rules.closingAlarmHours"),
         ["a pause after the first refund"] = Rule("refundPauseCount", 1, "rules.refundPauseCount"),
         ["a refund that counts longer than the stores are asked about it"] = Rule("refundPauseDays", 181, "rules.refundPauseDays"),
