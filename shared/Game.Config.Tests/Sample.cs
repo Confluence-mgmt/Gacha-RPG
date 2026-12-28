@@ -15,6 +15,27 @@ internal static class Sample
     public static readonly (string Unit, string Banner) SpecExamples = ReadSpecExamples();
     public static readonly ConfigFiles Full = BuildFull();
 
+    /// <summary>
+    /// The config with four heroes as they were before T-134 (KitsBefore.json). For tests that work a number out by hand on a kit: they are about the code that counts, so they must not
+    /// move whenever a hero is balanced.
+    /// </summary>
+    public static readonly ConfigFiles Before = WithOldKits(Shipped);
+
+    private static ConfigFiles WithOldKits(ConfigFiles files)
+    {
+        var old = JObject.Parse(File.ReadAllText(Path.Combine(Root, "shared", "Game.Config.Tests", "KitsBefore.json")));
+        var ids = old["units"]!.Select(row => (string)row["id"]!).ToArray();
+        foreach (var (file, list, from) in new[] { ("units", "units", "units"), ("skills", "skills", "skills"), ("effects", "effects", "effects"), ("power", "heroes", "heroes") })
+            files = Only(files, file, root =>
+            {
+                var rows = (JArray)root[list]!;
+                var before = rows.ToList();
+                bool IsOld(JToken row) => ids.Any(id => (string?)row["id"] == id || ((string?)row["id"])?.StartsWith(id + "_", StringComparison.Ordinal) == true);
+                rows.ReplaceAll(old[from]!.Concat(before.Where(row => !IsOld(row))).OrderBy(row => file is "units" or "power" ? (string?)row["id"] : null, StringComparer.Ordinal));
+            });
+        return files;
+    }
+
     /// <summary>The full sample with one file changed.</summary>
     public static ConfigFiles Changed(string file, Action<JObject> change) => Change(Full, file, change);
 

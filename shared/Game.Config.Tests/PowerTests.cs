@@ -8,11 +8,11 @@ public class PowerTests
 {
     private static IReadOnlyList<ConfigProblem> Check(ConfigFiles files) => new ConfigValidator().Check(files);
 
-    private static ConfigFiles Power(Action<JObject> change, ConfigFiles? files = null) => Sample.Only(files ?? Sample.Shipped, "power", change);
+    private static ConfigFiles Power(Action<JObject> change, ConfigFiles? files = null) => Sample.Only(files ?? Sample.Before, "power", change);
 
     private static ConfigFiles Line(string id, Action<JObject> change, ConfigFiles? files = null) => Power(r => change(Row(r["heroes"]!, id)), files);
 
-    private static ConfigFiles Kit(string file, string id, Action<JObject> change, ConfigFiles? files = null) => Sample.Only(files ?? Sample.Shipped, file, r => change(Row(r[file]!, id)));
+    private static ConfigFiles Kit(string file, string id, Action<JObject> change, ConfigFiles? files = null) => Sample.Only(files ?? Sample.Before, file, r => change(Row(r[file]!, id)));
 
     private static JObject Row(JToken rows, string id) => (JObject)rows.Single(row => (string?)row["id"] == id);
 
@@ -25,7 +25,7 @@ public class PowerTests
         row["id"] = "ef_new";
         row["stacks"] ??= false;
         var on = JObject.Parse($$"""{ "effect": "ef_new", "chanceBp": 10000, "target": "{{target}}"{{more}} }""");
-        return Kit("skills", skill, s => ((JArray)(s["effects"] ??= new JArray())).Add(on), Sample.Only(files ?? Sample.Shipped, "effects", r => ((JArray)r["effects"]!).Add(row)));
+        return Kit("skills", skill, s => ((JArray)(s["effects"] ??= new JArray())).Add(on), Sample.Only(files ?? Sample.Before, "effects", r => ((JArray)r["effects"]!).Add(row)));
     }
 
     private static void Says(ConfigFiles files, string id, params string[] words)
@@ -62,7 +62,7 @@ public class PowerTests
         // Skill 900 every 13 s, and Arts, 1,500 every 33.3 s: better for the bar than super_arts, 3,000 every 100 s.
         const double Broken = ((900 / 13.0) + (1500 / (100 / 3.0))) / 10;
         Assert.InRange(Broken, 11.4, 11.5);
-        Assert.Equal((63, 11), Count(Sample.Shipped));
+        Assert.Equal((63, 11), Count(Sample.Before));
 
         // Typed is refused, one too much and one too little, and so is a kit that was changed without its line.
         foreach (var (key, right) in new[] { ("damage", 63), ("break", 11) })
@@ -117,7 +117,7 @@ public class PowerTests
     {
         // Every button on all enemies is 8 more, three of four are none.
         static void Wide(JObject r) { foreach (var id in new[] { "u01_skill", "u01_arts", "u01_true", "u01_super" }) Row(r["skills"]!, id)["area"] = new JObject { ["type"] = "all" }; }
-        var wide = Sample.Only(Sample.Shipped, "skills", Wide);
+        var wide = Sample.Only(Sample.Before, "skills", Wide);
         Assert.Equal((71, 11), Count(wide));
         Assert.Equal((63, 11), Count(Kit("skills", "u01_true", s => s["area"]!["type"] = "single", wide)));
 
@@ -142,13 +142,13 @@ public class PowerTests
             AsFought(files, "u01");
         }
         // The second stage: without a state there is nothing to lift, so the first skill lights it and only the next one lifts it.
-        var second = Many(Sample.Shipped, "u01_skill", """{ "kind": "stance_up" }""", "u01_skill", """{ "kind": "stance", "durationMs": 130000 }""", "u01_p1", """{ "kind": "atk_up", "amountBp": 10000, "stage": 2 }""");
+        var second = Many(Sample.Before, "u01_skill", """{ "kind": "stance_up" }""", "u01_skill", """{ "kind": "stance", "durationMs": 130000 }""", "u01_p1", """{ "kind": "atk_up", "amountBp": 10000, "stage": 2 }""");
         Assert.InRange(Count(second).Damage, 80, 85);
         AsFought(second, "u01");
         // A kit that points at nothing is refused with a word, and does not stop the check.
         foreach (var key in new[] { "basic", "skill", "arts", "trueArts", "superArts" })
             Assert.Contains(Check(Kit("units", "u01", u => u[key] = "u01_gone")), p => p is { File: "units", Id: "u01" } && p.Reason.Contains("u01_gone", StringComparison.Ordinal));
-        Assert.Contains(Check(Sample.Only(Sample.Shipped, "combat", r => r["rules"]!["damage"]!["criticalChanceMinBp"] = 10_001)), p => p.File == "combat");
+        Assert.Contains(Check(Sample.Only(Sample.Before, "combat", r => r["rules"]!["damage"]!["criticalChanceMinBp"] = 10_001)), p => p.File == "combat");
         // Nothing ever lights it, so neither the row nor the bonus is ever there.
         Assert.Equal(63, Count(With("u01_p1", "self", """{ "kind": "atk_up", "amountBp": 2000 }""", """, "stage": 1""", Lit(15_000_000))).Damage);
     }
@@ -189,7 +189,7 @@ public class PowerTests
         Says(More("u05_p3", Room + 1), "u05", "KitEffects is 15, above the 14 of a kit of year 0");
 
         // A hero with 4 stars: 75 to 85 in all, and eight tenths of each column.
-        var four = Sample.Only(Sample.Shipped, "units", r => (Row(r["units"]!, "u05")["stars"], Row(r["units"]!, "u05")["tier"]) = (4, "star4"));
+        var four = Sample.Only(Sample.Before, "units", r => (Row(r["units"]!, "u05")["stars"], Row(r["units"]!, "u05")["tier"]) = (4, "star4"));
         // Without room for 300 gauge he has only his Arts, and those heal.
         Says(four, "u05", "Sum is 71, below the 75 of a Healer of year 0 with 4 stars");
         Says(four, "u05", "Survival is 52, above the 44 of");
@@ -222,7 +222,7 @@ public class PowerTests
         // u02 and u06 are supporters. Without a day both are of the launch.
         Says(Line("u06", h => h["best"] = "long"), "u06", "is a Supporter and best at Long, as u02");
         // Another role may be best at the same: u01 is, as a fighter.
-        Assert.Equal(("long", "long"), ((string?)Row(ConfigLoader.Parse(Sample.Shipped, "power")["heroes"]!, "u01")["best"], (string?)Row(ConfigLoader.Parse(Sample.Shipped, "power")["heroes"]!, "u02")["best"]));
+        Assert.Equal(("long", "long"), ((string?)Row(ConfigLoader.Parse(Sample.Before, "power")["heroes"]!, "u01")["best"], (string?)Row(ConfigLoader.Parse(Sample.Before, "power")["heroes"]!, "u02")["best"]));
 
         static ConfigFiles Days(string? one, string? other) => Power(r =>
         {
@@ -333,7 +333,7 @@ public class PowerTests
     [Fact]
     public void WhatIsOneEffect()
     {
-        Assert.Equal(14 - Room, CountOf(Sample.Shipped));
+        Assert.Equal(14 - Room, CountOf(Sample.Before));
         // u05_p2 has one against Burn already.
         Assert.Equal(14 - Room, CountOf(With("u05_p2", "allies", """{ "kind": "status_resistance_up", "status": "poison", "amountBp": 3000 }""")));
         Assert.Equal(15 - Room, CountOf(With("u05_p3", "allies", """{ "kind": "status_resistance_up", "status": "poison", "amountBp": 3000 }""")));
@@ -385,8 +385,8 @@ public class PowerTests
         ConfigFiles Excused(string what, string? row, int value, ConfigFiles files) => Line("u01", h => ((JArray)h["over"]!).Add(Entry(what, row, value)), files);
         Assert.DoesNotContain(Check(Excused("layers", "ef_new", 100, endless)), p => p.Reason.Contains("Layers", StringComparison.Ordinal));
         Says(Excused("layers", null, 100, endless), "u01", "Layers is 100", "ef_new");
-        Says(Excused("layers", "u01_edge", 100, Sample.Shipped), "u01", "over Layers of u01_edge is not needed");
-        Says(Excused("layers", "u01_ember", 100, Sample.Shipped), "u01", "over names Layers of u01_ember 2 times");
+        Says(Excused("layers", "u01_edge", 100, Sample.Before), "u01", "over Layers of u01_edge is not needed");
+        Says(Excused("layers", "u01_ember", 100, Sample.Before), "u01", "over names Layers of u01_ember 2 times");
 
         // The two of one button, usual and in the state, each stand for themselves, the weaker one too.
         var lit = Lit(15_000_002);
@@ -399,7 +399,7 @@ public class PowerTests
     }
 
     /// <summary>u01 with another super_arts in a state.</summary>
-    private static ConfigFiles Lit(int powerBp) => Sample.Only(Sample.Shipped, "skills", r =>
+    private static ConfigFiles Lit(int powerBp) => Sample.Only(Sample.Before, "skills", r =>
     {
         var lit = (JObject)Row(r["skills"]!, "u01_super").DeepClone();
         (lit["id"], lit["powerBp"]) = ("u01_super_lit", powerBp);
@@ -457,7 +457,7 @@ public class PowerTests
     [InlineData(64, "u01_super", """{ "kind": "cooldown_cut", "cooldownMs": 6000 }""")]
     public void WhatStacks(int damage, params string[] pairs)
     {
-        var files = Many(Sample.Shipped, pairs);
+        var files = Many(Sample.Before, pairs);
         Assert.Equal(damage, Count(files).Damage);
         AsFought(files, "u01");
     }
@@ -495,13 +495,13 @@ public class PowerTests
     // The basic attack takes time off the skill, and a skill never comes before the one before it is over.
     [InlineData("u01_basic", """{ "kind": "cooldown_cut", "cooldownMs": 12000 }""")]
     [InlineData("u01_skill", """{ "kind": "cooldown_cut", "cooldownMs": 13000 }""")]
-    public void OnAClock(params string[] pairs) => AsFought(Many(Sample.Shipped, pairs), "u01");
+    public void OnAClock(params string[] pairs) => AsFought(Many(Sample.Before, pairs), "u01");
 
     /// <summary>Kaeda as docs/tickets/first-ten.md wants her, as far as it is about her own damage: true_arts lights her for 180 s and does nothing else.</summary>
     /// <param name="price">What the state is worth in place of the numbers there, so that lighting it pays: attack in basis points.</param>
     private static ConfigFiles Kaeda(int price = 2_500)
     {
-        var files = Sample.Only(Sample.Shipped, "skills", r =>
+        var files = Sample.Only(Sample.Before, "skills", r =>
         {
             var (skill, arts, light, super) = (Row(r["skills"]!, "u01_skill"), Row(r["skills"]!, "u01_arts"), Row(r["skills"]!, "u01_true"), Row(r["skills"]!, "u01_super"));
             foreach (var id in new[] { "u01_skill", "u01_arts", "u01_true", "u01_super", "u01_p1", "u01_p2", "u01_p3" }) Row(r["skills"]!, id)["effects"] = new JArray();
@@ -575,7 +575,7 @@ public class PowerTests
         {
             foreach (var (text, word) in new[] { (null, "missing"), ("{ \"", "not readable as JSON"), ("{}", "is missing") })
             {
-                var (good, said) = Print(Sample.Shipped.With(file, text));
+                var (good, said) = Print(Sample.Before.With(file, text));
                 Assert.False(good);
                 Assert.True(said is [var only] && only.StartsWith($"config: FAILED, {file}.json: ", StringComparison.Ordinal) && only.Contains(word, StringComparison.Ordinal), string.Join('\n', said));
             }
@@ -583,8 +583,8 @@ public class PowerTests
         Assert.False(Print(Power(r => r["rules"]!["budgets"] = new JArray())).Good);
 
         // As it stands: the lines of the file, word for word, and what is in neither number beneath each.
-        var (_, today) = Print(Sample.Shipped);
-        var lines = ConfigLoader.Parse(Sample.Shipped, "power")["heroes"]!;
+        var (_, today) = Print(Sample.Before);
+        var lines = ConfigLoader.Parse(Sample.Before, "power")["heroes"]!;
         Assert.True(JToken.DeepEquals(lines, new JArray(today.Where(line => line.StartsWith('{')).Select(JObject.Parse))), string.Join('\n', today));
         Assert.Contains("  not counted: u01_crack (def_down, u01_arts), u01_split (def_down, u01_true), u01_split (def_down, u01_super)", today);
         Assert.DoesNotContain(today, line => line.Contains("Before:", StringComparison.Ordinal));
@@ -614,7 +614,7 @@ public class PowerTests
     [Fact]
     public void TheLinesFit()
     {
-        Assert.Same(Sample.Shipped, PowerLines.Fitting(Sample.Shipped, "none"));
+        Assert.Same(Sample.Before, PowerLines.Fitting(Sample.Before, "none"));
         var stronger = PowerLines.Fitting(Kit("skills", "u05_super", s => s["powerBp"] = 13_000_000), "a test wrote this kit");
         var hero = ConfigLoader.Load(stronger).Tables.HeroPowerTable.FindById("u05");
         Assert.Equal((35, 52, FightKind.HardHits), (hero.Points.Damage, hero.Points.Survival, hero.Best));
@@ -627,7 +627,7 @@ public class PowerTests
     [Fact]
     public void WhatNobodyNoticed()
     {
-        static ConfigFiles Combat(Action<JObject> damage, ConfigFiles? files = null) => Sample.Only(files ?? Sample.Shipped, "combat", r => damage((JObject)r["rules"]!["damage"]!));
+        static ConfigFiles Combat(Action<JObject> damage, ConfigFiles? files = null) => Sample.Only(files ?? Sample.Before, "combat", r => damage((JObject)r["rules"]!["damage"]!));
         static ConfigFiles Chance(ConfigFiles files, string skill) => Kit("skills", skill, s => s["effects"]!.Last!["chanceBp"] = 5_000, files);
 
         // The chance of a bonus: 10% are 4 points, half of the uses are 2. That of break_damage: half of 1,300 every 13 s is 5 points.
@@ -663,7 +663,7 @@ public class PowerTests
         Assert.Equal((123, 101, 123), (Count(super).Damage, Count(Combat(d => d["criticalDamageUpOnSuper"] = false, super)).Damage, Count(Combat(d => d.Remove("criticalDamageUpOnSuper"), super)).Damage));
 
         // A bonus that grows with lost health stands beside one that does not: 10% and half of 20% are 20%, and not the larger of the two.
-        Assert.Equal(70, Count(Many(Sample.Shipped, "u01_p1", """{ "kind": "atk_up", "amountBp": 1000 }""", "u01_p1", """{ "kind": "atk_up", "amountBp": 2000, "mostAtHealthBp": 3000 }""")).Damage);
+        Assert.Equal(70, Count(Many(Sample.Before, "u01_p1", """{ "kind": "atk_up", "amountBp": 1000 }""", "u01_p1", """{ "kind": "atk_up", "amountBp": 2000, "mostAtHealthBp": 3000 }""")).Damage);
 
         // Time off the skill: named where it is in neither number, for others and on a button that is not pressed, and only there.
         static IEnumerable<string> Named(ConfigFiles files)
@@ -685,13 +685,13 @@ public class PowerTests
         Assert.Equal((1000, 1000), Count(Kit("skills", "u01_skill", s => (s["powerBp"], s["breakValue"]) = (900_000_000, 90_000), With("u01_skill", "hit", """{ "kind": "break_damage", "breakValue": 100000 }"""))));
 
         // What stands only in the row of a state belongs to the kit.
-        Assert.Equal(CountOf(Sample.Shipped, "u01") + 2, CountOf(Lit(15_000_000), "u01"));
+        Assert.Equal(CountOf(Sample.Before, "u01") + 2, CountOf(Lit(15_000_000), "u01"));
 
         // Something without an amount has no layers, such as gauge.
         Assert.DoesNotContain(Check(With("u05_skill", "allies", """{ "kind": "gauge_gift", "gauge": 5, "stacks": true }""")), p => p.Reason.Contains("Layers", StringComparison.Ordinal));
 
         // An entry from before the hero was there. He is of the second era, and that one is open.
-        var later = Sample.Only(Sample.Ascension(Sample.Shipped), "power", r =>
+        var later = Sample.Only(Sample.Ascension(Sample.Before), "power", r =>
         {
             var second = (JObject)Budget(r).DeepClone();
             (second["version"], second["era"]) = (2, "ascended");
@@ -708,9 +708,9 @@ public class PowerTests
     [Fact]
     public void AnOldVersionIsReadable()
     {
-        var old = ConfigLoader.Load(Sample.Shipped.With("power", null));
+        var old = ConfigLoader.Load(Sample.Before.With("power", null));
         Assert.Null(old.Power);
         Assert.Empty(old.Tables.HeroPowerTable.All);
-        Assert.Contains(Check(Sample.Shipped.With("power", null)), p => p.File == "power" && p.Reason.Contains("missing", StringComparison.Ordinal));
+        Assert.Contains(Check(Sample.Before.With("power", null)), p => p.File == "power" && p.Reason.Contains("missing", StringComparison.Ordinal));
     }
 }

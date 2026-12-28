@@ -274,6 +274,82 @@ public sealed class HeroTests
         Assert.Contains("power.json, u06", Assert.Throws<InvalidOperationException>(() => bench.Measure(bench.Live.Single(unit => unit.Id == "u06"))).Message);
     }
 
+    /// <summary>
+    /// T-134, done when 3, with what power.json names as the best and the poor kind of fight of each. Two ways to say "clearly weak": a hero in the place of a reference hero has at most 90% of his
+    /// pace. The four themselves have 100 by definition, so for them somebody else of the ten in their place is so much quicker that they have at most 90% of his. What counts is the time played for
+    /// each win, or a hero who is quick and loses would be good. A small search and few fights: `--heroes --fights 2000` before somebody is refused over two points.
+    /// </summary>
+    [Fact]
+    public void TheFirstTen()
+    {
+        const int Fights = 120;
+        var bench = Bench(Kit.Shipped, Fights, new(4, 12));
+        var heroes = Kit.Config.Tables.HeroPowerTable.All.Where(hero => hero.Id != "u06").ToList();
+        Assert.Equal(["u01", "u02", "u03", "u04", "u05", "u07", "u08", "u10", "u14", "u15"], heroes.Select(hero => hero.Id));
+        Unit UnitOf(string id) => bench.Live.Single(unit => unit.Id == id);
+        var four = Ruler.Shipped.Heroes.Select(hero => hero.Unit).ToArray();
+        Dictionary<(string, int, string), double> known = [];
+        // The share of the pace of the reference hero in this place, in one fight.
+        double Share(string id, int place, string fight)
+        {
+            if (four[place] == id) return 100;
+            if (known.TryGetValue((id, place, fight), out var share)) return share;
+            var report = bench.MeasureAt(UnitOf(id), place, [fight]);
+            return known[(id, place, fight)] = 100 * report.Reference[0].SecondsForAWin / report.Fights[0].SecondsForAWin;
+        }
+
+        List<string> wrong = [];
+        void Must(bool holds, string sentence) { if (!holds) wrong.Add(sentence); }
+        foreach (var hero in heroes)
+        {
+            var place = Ruler.Shipped.PlaceOf(hero.Role);
+            var usual = Share(hero.Id, place, "fight_usual");
+            Must(usual is >= 75 and <= 105, $"{hero.Id}: {usual:0} against the usual boss, and 75 to 105 is right");
+
+            var rivals = heroes.Where(other => other.Role == hero.Role && other != hero).ToList();
+            if (FightOf(hero.Best) is { } best)
+            {
+                var mine = Share(hero.Id, place, best);
+                Must(mine <= (hero.Best == FightKind.Waves ? 125 : 120) || !Single(hero.Best), $"{hero.Id}: {mine:0} in {best} is more than one kind of fight may bring");
+                foreach (var rival in rivals) Must(Share(rival.Id, place, best) < mine, $"{hero.Id}: is best in {best} with {mine:0}, but {rival.Id} has {Share(rival.Id, place, best):0}");
+            }
+
+            var poor = FightOf(hero.Poor) ?? throw new InvalidOperationException($"{hero.Id}: {hero.Poor} is no fight of the ruler");
+            if (four[place] != hero.Id) Must(Share(hero.Id, place, poor) <= 90, $"{hero.Id}: is poor in {poor}, but has {Share(hero.Id, place, poor):0}");
+            else Must(OtherIn[hero.Id] is var other && 100 / Share(other, place, poor) <= .9, $"{hero.Id}: is poor in {poor}, but {OtherIn[hero.Id]} in the same place has only {Share(OtherIn[hero.Id], place, poor):0}");
+        }
+
+        // Three are at their best in a team and not in a fight: everybody else who could stand there is slower.
+        double Beside(string stage, string who, params string[] others) => bench.Team(stage, [.. others.Select(id => UnitOf(id == "?" ? who : id))]).SecondsForAWin;
+        void BestBeside(string who, FightKind kind, string stage, string[] team, params string[] instead)
+        {
+            Assert.Equal(kind, heroes.Single(hero => hero.Id == who).Best);
+            var mine = Beside(stage, who, team);
+            foreach (var other in instead) Must(Beside(stage, other, team) is var theirs && theirs > mine, $"{who}: {mine:0.0} s for a win beside {string.Join(", ", team)} in {stage}, and {other} needs only {Beside(stage, other, team):0.0}");
+        }
+        BestBeside("u08", FightKind.OneElement, "fight_usual", ["u01", "u02", "?", "u05"], "u04", "u14", "u15");
+        BestBeside("u14", FightKind.OneDamageType, "fight_usual", ["u15", "u02", "?", "u05"], "u04", "u03", "u10");
+        BestBeside("u07", FightKind.NoHealer, "fight_hard_hits", ["u01", "u02", "u04", "?"], "u03", "u08", "u10", "u14", "u15");
+
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+
+        static bool Single(FightKind kind) => FightOf(kind) != null;
+        static string? FightOf(FightKind kind) => kind switch
+        {
+            FightKind.Short => "fight_short",
+            FightKind.Long => "fight_long",
+            FightKind.Waves => "fight_waves",
+            FightKind.NoBreakBar => "fight_no_bar",
+            FightKind.OnlyWhileBroken => "fight_only_broken",
+            FightKind.HardHits => "fight_hard_hits",
+            FightKind.Wall => "fight_wall",
+            _ => null,
+        };
+    }
+
+    /// <summary>Who is the quicker one where a reference hero is poor.</summary>
+    private static readonly Dictionary<string, string> OtherIn = new() { ["u01"] = "u03", ["u02"] = "u15", ["u04"] = "u15", ["u05"] = "u14" };
+
     /// <summary>As in tools/economy: what is known is printed, one more is red, and so is one that is gone.</summary>
     [Fact]
     public void NothingNewIsWrong()

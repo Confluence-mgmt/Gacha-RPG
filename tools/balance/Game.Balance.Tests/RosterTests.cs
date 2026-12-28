@@ -25,12 +25,12 @@ public sealed class RosterTests
         var units = tables.UnitTable.All.ToList();
         Assert.NotEmpty(items);
         Assert.Contains(units, u => Stuns(u.TrueArts));
+        Assert.True(units.Count >= 11);
 
-        var shares = new List<double>();
-        foreach (var team in Teams(units))
-            foreach (var arts in new[] { Sim.AutoArts.Arts, Sim.AutoArts.TrueArts, Sim.AutoArts.SuperArts })
-                shares.Add(Share(team, items, arts));
-        Assert.Equal(15, shares.Count);
+        var shares = (from team in Teams(units) from arts in new[] { Sim.AutoArts.Arts, Sim.AutoArts.TrueArts, Sim.AutoArts.SuperArts } select (team, arts)).AsParallel().Select(one => Share(one.team, items, one.arts)).ToList();
+        // Every four of so many, three ways each.
+        var n = units.Count;
+        Assert.Equal(3 * n * (n - 1) * (n - 2) * (n - 3) / 24, shares.Count);
         Assert.True(shares.Max() < 0.4, $"a team holds the boss {shares.Max():P0} of the time");
         // They did stun it, or this would prove nothing.
         Assert.True(shares.Max() > 0.05, $"only {shares.Max():P0}");
