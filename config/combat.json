@@ -142,7 +142,9 @@
         "any_ally_health_under",
         "own_gauge_at_least",
         "wave_number",
-        "enemy_count"
+        "enemy_count",
+        "own_health_at_least",
+        "enemy_has_status"
       ],
       "soloSpeeds": [1, 2],
       "coopSpeeds": [1]

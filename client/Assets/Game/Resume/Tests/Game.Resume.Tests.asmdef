@@ -12,6 +12,7 @@
         "Game.BattleOverlay",
         "Game.UiKit.ArtLab",
         "Game.Sim.FromConfig",
+        "Game.Motion",
         "Game.Sim",
         "Game.Config",
         "Game.BattleView",
