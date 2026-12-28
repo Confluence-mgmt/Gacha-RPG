@@ -41,6 +41,6 @@ namespace Game.Equip
 
         /// <summary>Its ability with what level and breaks make of it.</summary>
         public static string Ability(MenuDesk desk, ItemLook look) =>
-            Row(desk, look.Item.Item) is { } row ? string.Join(" ", KitWords.Lines(desk.Words, desk.Config, row.Skill, look.Numbers.PowerBp, look.Numbers.StrengthBp)) : "";
+            Row(desk, look.Item.Item) is { } row ? KitWords.Sentences(desk.Words, KitWords.Lines(desk.Words, desk.Config, row.Skill, look.Numbers.PowerBp, look.Numbers.StrengthBp)) : "";
     }
 }
