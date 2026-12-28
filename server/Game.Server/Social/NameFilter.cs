@@ -130,7 +130,7 @@ public sealed class NameFilter
     private static NameAnswer Refuse(NameRefusal reason) => new(reason, null, null);
 
     /// <summary>A to Z, also with accents, and the few others of <see cref="Latin"/>.</summary>
-    private static bool IsLetter(char sign) => char.IsLetter(sign) && (char.IsAsciiLetter(Base(sign)) || Latin.ContainsKey(char.ToLowerInvariant(Base(sign))));
+    internal static bool IsLetter(char sign) => char.IsLetter(sign) && (char.IsAsciiLetter(Base(sign)) || Latin.ContainsKey(char.ToLowerInvariant(Base(sign))));
 
     /// <summary>Without its accents. A letter of ours has one base letter, the rest are accents.</summary>
     private static char Base(char sign) => char.IsSurrogate(sign) ? sign : sign.ToString().Normalize(NormalizationForm.FormD)[0];

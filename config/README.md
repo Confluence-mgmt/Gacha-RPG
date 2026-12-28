@@ -319,6 +319,15 @@ server says it at each start.
 | 50 | 152 days | 607,995 | 29,605 |
 | 100 | 548 days | 2,193,745 | 33,430 |
 
+## Names of players
+
+`player_names.json`: a name has 2 to 12 letters. The first one is free, and so is one after support took a name away. After each change it takes `changeDays`
+until the next one. `reserved` are words that no name can have in it as a whole word, also not with digits or letters that look like its own ("Pl4yer 12", "Piayer 1",
+"Playerlll", "Playerl2E4S"): a player without a name is shown as "Player" and the number, and nobody shall pass for us. "Players" and "Observer" are fine. Those in
+`reservedInside` are refused inside a longer word too ("gameadmin", "Moderators"), but for the ordinary words in `harmless`, such as "Ecosystem" and "MadMind".
+Put a good name there when it is refused for one of these. A name has
+at least `leastLetters` real letters and at most `mostDigits` digits in all, so a telephone number is none: "Kai2015" is fine, "0171 2345678" is not. The words that are refused are those for guilds (`words/`, and `social.badWords` beside them).
+
 ## Impact: hits and cut-ins on the screen
 
 `impact.json` says how a hit and a cut-in look and sound. No fight reads it and the server does not either, so nothing in it can change a result.

@@ -29,7 +29,7 @@ public async UnaryResult<PullReply> Pull(PullRequest request) => await ChangeAsy
 - **A new version of the app is not the guard, the server is.** `IPrivacyService.GetPrivacy` tells the app which doors to show.
 - Whoever asks the table directly uses `answer.Allows(feature)`. Only the table can make an answer that says yes.
 - A new feature gets a name in `Feature`. It is closed until the config has a row for it, and counts as between two players until it is named in `ForOneAlone`.
-- The player who is refused because of the other one gets the same answer as for somebody who does not exist or who blocks. No answer, list or name may show who is a child, so everybody starts with a made-up name.
+- The player who is refused because of the other one gets the same answer as for somebody who does not exist or who blocks. No answer, list or name may show who is a child. So nobody begins with a name: without one everybody is "Player" and six digits, whether they are a child, never chose one, or had it taken away (`PlayerNames/`).
 
 ## The values, in `regions.json`
 

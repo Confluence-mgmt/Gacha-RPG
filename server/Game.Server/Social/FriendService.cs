@@ -2,6 +2,7 @@ using System.Data;
 using Game.Contracts;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.PlayerNames;
 using Game.Server.Privacy;
 using Grpc.Core;
 using MagicOnion;
@@ -9,7 +10,7 @@ using Npgsql;
 
 namespace Game.Server.Social;
 
-public sealed class FriendService(NpgsqlDataSource database, ChangeHandler changes, FriendTerms terms, FriendStore store, FriendPlaces places, SocialPeople people)
+public sealed class FriendService(NpgsqlDataSource database, ChangeHandler changes, FriendTerms terms, FriendStore store, FriendPlaces places, SocialPeople people, NameBook names, EntryNames entries)
     : PlayerServiceBase<IFriendService>(changes), IFriendService
 {
     private readonly FriendBook book = new(terms.Friends);
@@ -44,17 +45,19 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
         if (known.Closed(me) is { } closed) throw Refused(closed);
 
         var friends = rows.Friends.Where(row => known.Open(me, row.Other(me))).ToArray();
+        var named = await names.ReadAsync(Command, [.. rows.Everybody(), .. met.Select(row => row.Other)], Cancel);
+        string Name(Guid other) => named.GetValueOrDefault(other, NameBook.None);
         // The oldest first, with those that were taken back.
         var counting = rows.Asks.Where(ask => ask.From == me).ToArray();
         return new()
         {
             Code = await FriendStore.CodeAsync(Command, Cancel),
             MostFriends = terms.Friends.MostFriends,
-            Friends = [.. friends.Select(row => FriendReplies.Friend(row.Id, row.Other(me), row.Since, known))],
-            Waiting = [.. rows.WaitingFor(me).Where(ask => known.Open(me, ask.From)).Select(ask => new WaitingInfo { Id = ask.Id, Tag = FriendReplies.Tag(ask.From), Rank = known.Rank(ask.From) })],
-            Sent = [.. rows.SentBy(me).Select(ask => FriendReplies.Sent(ask.Id, ask.To, ask.Code, ask.At, terms.Friends.RequestDays))],
-            Blocked = [.. rows.Blocks.Select(row => FriendReplies.Blocked(row.Id, row.Other, row.At))],
-            Met = [.. met.Select(row => FriendReplies.Met(row, friends.Any(friend => friend.Other(me) == row.Other)))],
+            Friends = [.. friends.Select(row => FriendReplies.Friend(row.Id, row.Other(me), row.Since, known, Name(row.Other(me))))],
+            Waiting = [.. rows.WaitingFor(me).Where(ask => known.Open(me, ask.From)).Select(ask => new WaitingInfo { Id = ask.Id, Tag = FriendReplies.Tag(ask.From), Rank = known.Rank(ask.From), Name = Name(ask.From) })],
+            Sent = [.. rows.SentBy(me).Select(ask => FriendReplies.Sent(ask.Id, ask.To, ask.Code, ask.At, terms.Friends.RequestDays, ask.To is { } to ? Name(to) : NameBook.None))],
+            Blocked = [.. rows.Blocks.Select(row => FriendReplies.Blocked(row.Id, row.Other, row.At, Name(row.Other)))],
+            Met = [.. met.Select(row => FriendReplies.Met(row, friends.Any(friend => friend.Other(me) == row.Other), Name(row.Other)))],
             NowMs = now.ToUnixTimeMilliseconds(),
             SentCount = counting.Length,
             MostSent = terms.Friends.MostSent,
@@ -65,7 +68,7 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
     }
 
     [Asks(Feature.Friends)]
-    public async UnaryResult<AskFriendReply> AskFriend(AskFriendRequest request) => await ChangeAsync("Social.AskFriend", request, async change =>
+    public async UnaryResult<AskFriendReply> AskFriend(AskFriendRequest request) => await entries.AddAsync(PlayerId, await ChangeAsync("Social.AskFriend", request, async change =>
     {
         if (string.IsNullOrEmpty(request.Code) == (request.MetId == Guid.Empty)) throw RefusedException.BadRequest();
         var code = request.MetId == Guid.Empty ? FriendCode.Read(request.Code) ?? throw Refused(SocialErrorCodes.CodeWrong) : null;
@@ -91,7 +94,7 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
             // That the other one is full can change during the wait. Everything else is the player's own.
             return answer.Refused is null or FriendRefusal.OtherFull ? (between, answer) : throw Reason(answer.Refused.Value);
         }
-    });
+    }), Cancel);
 
     /// <summary>Only the player's own lock, so nothing here depends on the other one.</summary>
     [Asks(Feature.Friends)]
@@ -105,11 +108,11 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
     });
 
     [Asks(Feature.Friends)]
-    public async UnaryResult<FriendInfo> AcceptFriend(FriendEntryRequest request) => await ChangeAsync("Social.AcceptFriend", request, async change =>
+    public async UnaryResult<FriendInfo> AcceptFriend(FriendEntryRequest request) => await entries.AddAsync(PlayerId, await ChangeAsync("Social.AcceptFriend", request, async change =>
     {
         var (made, other, now, known) = await EntryAsync(change, _ => FriendStore.WaitingAsync(change, request.EntryId), book.Accept);
         return FriendReplies.Friend(made!.Value, other, now, known);
-    });
+    }), Cancel);
 
     [Asks(Feature.Friends)]
     public async UnaryResult<FriendDoneReply> DeclineFriend(FriendEntryRequest request) => await ChangeAsync("Social.DeclineFriend", request, async change =>
@@ -127,11 +130,11 @@ public sealed class FriendService(NpgsqlDataSource database, ChangeHandler chang
 
     [Asks(Feature.Friends)]
     [Switch(StaysOpen = "nobody waits until they may keep a person away")]
-    public async UnaryResult<BlockedInfo> Block(FriendEntryRequest request) => await ChangeAsync("Social.Block", request, async change =>
+    public async UnaryResult<BlockedInfo> Block(FriendEntryRequest request) => await entries.AddAsync(PlayerId, await ChangeAsync("Social.Block", request, async change =>
     {
         var (made, other, now, _) = await EntryAsync(change, at => store.AnybodyAsync(change, request.EntryId, at), book.Block, at => store.MetAsync(change, request.EntryId, at));
         return FriendReplies.Blocked(made!.Value, other, now);
-    });
+    }), Cancel);
 
     [Asks(Feature.Friends)]
     [Switch(StaysOpen = "nobody waits until they may keep a person away")]

@@ -2,7 +2,7 @@ using Game.Contracts;
 
 namespace Game.Server.Arena;
 
-/// <summary>From the state to what the phone gets. Nothing about another player goes through here but a line of the list.</summary>
+/// <summary>From the state to what the phone gets. Nothing about another player goes through here but a line of the list, and who that is comes in later: ArenaNames.</summary>
 internal static class ArenaReplies
 {
     private const int MonthsOfAYear = 12;

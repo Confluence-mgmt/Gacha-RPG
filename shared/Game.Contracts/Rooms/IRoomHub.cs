@@ -278,7 +278,7 @@ namespace Game.Contracts
         /// <summary>From 0, and BattleUnit.PlayerSlot in the fight. The same as long as the player is in the room.</summary>
         [Key(0)] public int Number { get; set; }
 
-        /// <summary>Six digits to tell people apart, as in FriendInfo.Tag, until players have names.</summary>
+        /// <summary>Six digits to tell people apart, as in FriendInfo.Tag. Names can be the same.</summary>
         [Key(1)] public int Tag { get; set; }
 
         /// <summary>False: auto fights for this player. The others are not told why.</summary>
@@ -290,6 +290,9 @@ namespace Game.Contracts
         [Key(4)] public int Brings { get; set; }
 
         [Key(5)] public RoomUnit[] Units { get; set; } = Array.Empty<RoomUnit>();
+
+        /// <summary>As FriendInfo.Name. It can change while the Version stays the same: show the newest RoomInfo.</summary>
+        [Key(6)] public string Name { get; set; } = "";
     }
 
     [MessagePackObject]
@@ -352,6 +355,9 @@ namespace Game.Contracts
 
         /// <summary>Of the owner, as in RoomSeat.Tag.</summary>
         [Key(1)] public int Tag { get; set; }
+
+        /// <summary>Of the owner, as RoomSeat.Name. As it was when the fight began.</summary>
+        [Key(2)] public string Name { get; set; } = "";
     }
 
     /// <summary>As in Game.Sim.FlowRules.</summary>

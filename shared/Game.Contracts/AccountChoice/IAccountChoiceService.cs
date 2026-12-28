@@ -94,7 +94,7 @@ namespace Game.Contracts
     [MessagePackObject]
     public sealed class AccountCard
     {
-        /// <summary>Six digits, as in FriendInfo.Tag, until players have names.</summary>
+        /// <summary>Six digits, as in FriendInfo.Tag.</summary>
         [Key(0)] public int Tag { get; set; }
 
         [Key(1)] public int Rank { get; set; }
@@ -126,6 +126,9 @@ namespace Game.Contracts
 
         /// <summary>It is about to be deleted at this time. Null: it is not. The way to take that back is inside the account.</summary>
         [Key(11)] public long? DeletedAtMs { get; set; }
+
+        /// <summary>The name of this account. Empty: it has none.</summary>
+        [Key(12)] public string Name { get; set; } = "";
     }
 
     [MessagePackObject]

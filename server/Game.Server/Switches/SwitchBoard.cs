@@ -37,6 +37,7 @@ internal sealed class SwitchBoard(ShopsOfConfig shops, SummonBook banners)
         ["Guilds"] = "Guilds",
         ["Linking"] = "Linking an account to Apple or Google. Signing in on a new phone and locking out a lost one stay open",
         ["Matching"] = "Raids with strangers: the line for them",
+        ["PlayerNames"] = "Names of players: choosing and changing one",
         ["Progress"] = "The first session and what it gives",
         ["Rooms"] = "Raid rooms: new rooms and new fights",
         ["Selling"] = "Selling equipment, also by itself after a win",
