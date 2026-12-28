@@ -161,6 +161,15 @@ namespace Game.Units.Tests
             for (var tier = 0; tier <= (int)Tier.Ascended; tier++) Assert.IsTrue(words.HasText(TextIds.Tier + tier));
         }
 
+        /// <summary>What a reader could not know: Bleed adds up (R37), and a gift of a passive comes once.</summary>
+        [Test]
+        public void SaysWhatAReaderCannotKnow()
+        {
+            StringAssert.Contains("Inflicts Bleed on the target, which adds up", string.Join(" ", KitWords.Lines(PaperMenu.Words, PaperMenu.Config, "u10_arts")));
+            Assert.AreEqual("Arts gauge of all allies +25 at the start", KitWords.Lines(PaperMenu.Words, PaperMenu.Config, "u14_p3").Single());
+            StringAssert.DoesNotContain("at the start", string.Join(" ", KitWords.Lines(PaperMenu.Words, PaperMenu.Config, "u10_skill")), "a gift of a skill comes each time");
+        }
+
         /// <summary>T-131 and what T-130 left: the page says when a passive comes, how often, and what the burning state changes.</summary>
         [Test]
         public void WhenItComes()
@@ -191,7 +200,7 @@ namespace Game.Units.Tests
             CollectionAssert.AreEqual(new[]
             {
                 "Ignites this unit for 180s",
-                "While ignited, instead: 60,000% Fire damage (Physical), all enemies. Raises the flame of this unit to stage 2. Break 2000.",
+                "While ignited, instead: 60,000% Fire damage (Physical), all enemies. If lit, raises the flame of this unit to stage 2. Break 2000.",
             }, Says("x_true"));
         }
 

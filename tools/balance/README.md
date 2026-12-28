@@ -35,7 +35,7 @@ Arts only, two passives. From 70 on it is, with True Arts, Super Arts and 300 ga
 | saves for Super Arts * | From level 70 on. The best button in nearly every fight, and too quick for the limits: see below. A fourth of the fights |
 | not awakened yet * | The same level 70, with the team that still needs the giant's fragments to awaken |
 
-**"Plays well" is too weak for teams with Dorrin or Pell before awakening:** he keeps every Arts that also protects or stuns for the moment of need, and theirs are their main attacks. So he wins less than auto there. The next pull request of T-134 repairs him.
+**"Plays well" before awakening** uses Arts that also protect or stun as the attacks that they are, and heals under 80% of health. He still wins a little less than auto there, because he looks three times a second and auto looks in every tick.
 
 Nobody has such items in the first levels. `newTeams` in `party.json` play there: at level 1 with nothing on, up to level 15 with one worn item each.
 
@@ -119,7 +119,7 @@ Three are best in a team and not in a fight. Seconds for each win, whoever stand
 
 - **Dorrin makes a team without a healer possible.** Not quicker: against the wall nobody else in Oriel's place wins half of the fights.
 - **What the numbers do not show:** `KitWords` of the app cannot say yet "if", "up to", "each second", "at most two layers", a resistance against one kind of damage or a gauge effect with a condition. So no kit has any of it, and
-  some are simpler than `docs/tickets/first-ten.md` wants them: Pell and Garrick have no layers, Halden and Sable no conditions.
+  some are simpler than `docs/tickets/first-ten.md` wants them: Pell and Garrick have no layers, Halden and Sable no conditions. Veska hits no harder the less health she has, and Garrick no harder against a target with wounds.
 - **Tamsin (u06)** was not touched and has 73 points. She is number eleven and in no banner.
 - In the Arena Dorrin is too strong and Kaeda too weak (`ShippedArenaTests.KnownAsOdd`).
 
@@ -144,7 +144,7 @@ T-134, or the enemies would be twice as strong from one chapter to the next. Up 
 **What does not fit, and no row can cure:**
 
 - **The strong giant is for awakened teams.** Free daily players used to come to it for what awakens their heroes and won 34% by hand. For them there is `fire_giant_first`: the same fight at level 60 for 14 energy, without the Yoke Hammer. By hand 100% and on
-  auto 98% with the team of `party.json`; 40 teams of `tools/economy` win 98% of their first visits by hand. Many go on to the strong one before anybody is awakened and win 59% there. It cannot be easier for them: ten levels lower already wins 58% of at most 70%.
+  auto 98% with the team of `party.json`; 40 teams of `tools/economy` win 98% of their first visits by hand. Many go on to the strong one before anybody is awakened and win 63% there. It cannot be easier for them: ten levels lower already wins 58% of at most 70%.
 - `known-problems.json` is for what the tool itself finds and nobody can repair yet. At the moment it is empty. The tool prints what stands there, and turns red when more comes up or when one is gone.
 
 ## The story and the daily stages
