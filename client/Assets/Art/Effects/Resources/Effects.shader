@@ -87,7 +87,7 @@ Shader "Game/Effects"
                 half3 cooler = half3(color.r, green, blue);
                 color.rgb = lerp(cooler * all / max(dot(cooler, seen), .0001), color.rgb, step(.999, here.tint.a));
                 half there = min(.97, lerp(here.painted.w, here.painted.z, rim));
-                return half4(color.rgb * (there * (1.6 - .6 * there)), there) * soft;
+                return half4(color.rgb * (there * (1.8 - .8 * there)), there) * soft;
             }
 
             // .85: EffectSheet.HidesAtMost. Above, .97: EffectSheet.PaintedHidesAtMost. A test compares them.

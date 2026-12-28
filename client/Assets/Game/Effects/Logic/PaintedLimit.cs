@@ -35,7 +35,7 @@ namespace Game.Effects
         /// The gate lets so many places have a fourth flash, all together no larger than <see cref="FlashGuard.Area"/>. <see cref="Others"/> of them the fire leaves alone:
         /// Impact lays other things there too. When there are fewer than that whatever the fire does it can take from those, but <see cref="Spare"/> always stay free.
         /// </summary>
-        private static readonly int Others = (int)PaintedShow.T("OTHERS", 5), Spare = (int)PaintedShow.T("SPARE", 3);
+        private const int Others = 5, Spare = 3;
 
         /// <summary>Of each piece the place of its middle is counted: on the glass it can be so much more.</summary>
         private const float Unseen = .02f;
@@ -158,18 +158,19 @@ namespace Game.Effects
             (_glow, _share, _stays) = (1, 1, false);
             Fill(_sparks, 1);
             Lay(_map, true);
-            var most = Math.Min(isCalm ? OfTheCalm() : 1, OfTheField());
-            _ofALight = most;
+            // What is too bright gets darker and stays closed: thinner it would be a pale mist.
+            float most = isCalm ? OfTheCalm() : 1, brightest = OfTheField();
+            _ofALight = Math.Min(most, brightest);
             if (!_isNew) (_glowWas, _shareWas) = (1, 1);
             // It comes back slowly, and that goes on with what came before: it is no turn.
-            var more = IsABlow ? FireRecovers : PaintedShow.T("RECOVER", .04f);
-            float glow = Math.Min(1, _glowWas + more), share = Math.Min(most, _shareWas + more);
+            var more = IsABlow ? FireRecovers : .04f;
+            float glow = Math.Min(brightest, _glowWas + more), share = Math.Min(most, _shareWas + more);
             if (IsWell(glow, share, _most - Others)) return;
             (_glow, _share, _stays) = (_glowWas, _shareWas, true);
             Lay(_fire, false);
             // Places that are full whatever the fire does count for the gate also when all of it stands still. So to stand still because of them helps nobody.
             var stays = FullForTheGate(_fire);
-            var allowed = Math.Max(_most - Others, Math.Min(_most - Spare, stays + (int)PaintedShow.T("MORE", 2)));
+            var allowed = Math.Max(_most - Others, Math.Min(_most - Spare, stays + 2));
             _stays = false;
             // It cools before it gets thin: a closed body that is red is fire still, and a pale one that one can look through is mist.
             foreach (var less in Less)

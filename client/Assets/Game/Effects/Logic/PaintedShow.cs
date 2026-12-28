@@ -217,7 +217,7 @@ namespace Game.Effects
                 var late = line.Hit < 0 || line.What == "cut" ? 0 : (float)(play.Seconds - play.SecondsAt(him.Late));
                 if (!play.Shows(line, out var age, late + (line.What == "embers" ? .4f * (float)line.Lasts : stays))) return;
                 if (late > 0) age = Math.Max(Math.Min(age, Math.Max(IsACut(line) ? Drawn : 0, (float)(play.Sheet.Hits[line.Hit] - line.At) + Struck)), age - late);
-                _glow = GlowOf(line, age, stays);
+                _glow = line.What == "comet" ? 1 - (CometCools * Part((age - (float)line.Lasts) / Fades * 2)) : 1;
                 Draw(play, him, line, AgeOf(line, age, stays));
                 _glow = 1;
             }
@@ -230,7 +230,10 @@ namespace Game.Effects
         private const double New = .35;
 
         /// <summary>So long a comet takes to go out when its line is over: gone at once it would be a turn of the light in every place it crossed.</summary>
-        private static readonly float Fades = T("FADES", .1f);
+        private const float Fades = .1f;
+
+        /// <summary>So much of its light is gone when it goes out: it gets red, and not only thin.</summary>
+        private const float CometCools = .6f;
 
         /// <summary>Fire that comes so soon after another one belongs to its row, and after a row of more than so many still a little later.</summary>
         private const double Soon = .34, AtOnce = .06;
@@ -241,26 +244,30 @@ namespace Game.Effects
         /// <summary>The film holds everything so long after a hit.</summary>
         private const float Struck = .02f;
 
-        public static float T(string n, float d) => float.TryParse(Environment.GetEnvironmentVariable("ZZ_" + n), out var v) ? v : d;
-        private static readonly float Cool = T("COOL", 1), CoolIn = T("COOLIN", .12f), InAGlow = T("TOG", 2), Tail = T("TAIL", 1), TailIn = T("TAILIN", 1), Held = T("HELD", 3);
+        /// <summary>So many blows of a row are one glow. With more of them too many lie before the giant, and each one alone would be a flash more.</summary>
+        private const int InAGlow = 2;
+
+        /// <summary>The last drawing in which a sickle is closed, and the last one of the other fires.</summary>
+        private const int ClosedCut = 3, ClosedFire = 4;
 
         /// <summary>At this age it is the last drawing that is closed. There it waits for the next one.</summary>
         private const float Bright = .09f;
 
         private int DrawingOf(EffectLine line, float age)
         {
-            if (_isInARow && IsACut(line)) return Math.Max((int)Held, Math.Min(12, (int)(Math.Pow(Math.Min(1, age / Math.Max(.01f, (float)line.Lasts)), .8) * 13)));
+            if (_isInARow && IsACut(line)) return Math.Max(ClosedCut, Math.Min(12, (int)(Math.Pow(Math.Min(1, age / Math.Max(.01f, (float)line.Lasts)), .8) * 13)));
             var part = Math.Min(1, age / Math.Max(.01f, (float)line.Lasts));
             var isNew = age < (line.Hot ?? 0);
             if (line.What == "cone") return isNew ? 4 : Math.Min(12, 4 + (int)(Math.Pow(part, .9) * 9));
-            var at = Math.Min(12, Math.Max((int)T("FIRST", 0), (int)(Math.Pow(part, .8) * 13) + (IsACut(line) ? 0 : 3)));
-            if (IsDark(line) && line.What == "burst") at = Math.Max(at, 4);
+            var at = Math.Min(12, (int)(Math.Pow(part, .8) * 13) + (IsACut(line) ? 0 : 3));
+            // Its first drawings are nearly black. The film lays a red light over them, and here nothing shines through the fire: so it begins with the first one that is red.
+            if (IsDark(line) && line.What == "burst") at = Math.Max(at, ClosedFire);
             return isNew ? Math.Min(at, line.What switch { "burst" => 4, "pillar" => 3, _ => 1 }) : at;
         }
 
         private float BrightFor(EffectLine line)
         {
-            var closed = IsACut(line) ? (int)Held : line.What == "pillar" ? 4 : 4;
+            var closed = IsACut(line) ? ClosedCut : ClosedFire;
             var at = Math.Max(Bright, line.Hot ?? 0);
             while (at > .005f && DrawingOf(line, at) > closed) at -= .005f;
             return at;
@@ -313,14 +320,6 @@ namespace Game.Effects
                 }
                 first = next;
             }
-        }
-
-        private float GlowOf(EffectLine line, float age, float stays)
-        {
-            if (line.What == "comet") return 1 - (T("COMET", .6f) * Part((age - (float)line.Lasts) / Fades * 2));
-            if (!IsAFlash(line)) return 1;
-            float bright = BrightFor(line), left = Math.Max(.05f, (float)line.Lasts - bright);
-            return (stays <= 0 ? 1 : 1 - ((1 - Cool) * Part((age - bright) / CoolIn))) * (1 - ((1 - Tail) * Part((age - stays - bright) / left / TailIn)));
         }
 
         private float AgeOf(EffectLine line, float age, float stays)
@@ -407,13 +406,13 @@ namespace Game.Effects
         private float _giantX, _giantY, _giantWide, _giantHigh;
         private readonly bool[] _isHe = new bool[LooksAtHim * LooksAtHim];
         private readonly float[] _before = new float[LooksAtHim * LooksAtHim], _always = new float[LooksAtHim * LooksAtHim], _leaves = new float[LooksAtHim * LooksAtHim];
-        private readonly (int At, float Hides)[] _onHim = new (int, float)[LooksAtHim * LooksAtHim * 60];
+        private readonly (int At, float Hides, float Deep)[] _onHim = new (int, float, float)[LooksAtHim * LooksAtHim * 60];
         private int _manyOnHim;
         private float _shareOnHim = 1;
 
         /// <summary>
         /// In the film only one strikes, and the giant is large. Here up to four do, and some are smaller: then all of them hide too much of him, and everything that lies
-        /// on him gets thinner, by the same share, so that no piece of a slash is another one than the rest.
+        /// on him gets thinner: from its edges inwards, so that the heart of a sickle stays closed as in the film, and only when that is not enough all of it.
         /// </summary>
         private void LeaveHim()
         {
@@ -439,12 +438,12 @@ namespace Game.Effects
             if (Hidden(_shareOnHim) > most) _shareOnHim = Math.Min(_shareOnHim, 1 - Half(0, 1, at => Hidden(1 - at) <= most));
             if (_shareOnHim == 1) return;
             for (var i = _stoodNow; i < _count; i++)
-                if (CanBeThin(_wanted[i])) Thin(i, _shareOnHim);
+                if (CanBeThin(_wanted[i])) Thin(i, _shareOnHim, true);
 
             // The least of what is enough.
             static float Half(float from, float to, Func<float, bool> isEnough)
             {
-                for (var step = 0; step < 6; step++)
+                for (var step = 0; step < 7; step++)
                 {
                     var half = (from + to) / 2;
                     if (isEnough(half)) to = half;
@@ -457,13 +456,14 @@ namespace Game.Effects
         }
 
         /// <summary>
-        /// Thinner on him, by the same share for all of it, and round him softly less so: each corner has its own, and two pieces that meet have the same one there. So nobody sees where a piece
+        /// Thinner on him, and round him softly less so: each corner has its own, and two pieces that meet have the same one there. So nobody sees where a piece
         /// ends (ruling R107).
         /// </summary>
-        private void Thin(int i, float share)
+        private void Thin(int i, float share, bool isFromTheEdge = false)
         {
             ref var piece = ref _wanted[i];
             ref var p = ref piece.Quad.Painted;
+            var picture = piece.Picture;
             float a = At(p.A), b = At(p.B), c = At(p.C), d = At(p.D), all = (a + b + c + d) / 4;
             if (all >= 1) return;
             Dim(ref p.A, a);
@@ -473,9 +473,19 @@ namespace Game.Effects
             piece.There *= all;
             _limit.Thin(i, piece.There);
 
-            float At(in PaintedCorner corner) => 1 - ((1 - share) * NearHim(corner.X, corner.Y));
+            float At(in PaintedCorner corner) => 1 - ((1 - (isFromTheEdge ? Leaves(share, DeepAt(picture, corner)) : share)) * NearHim(corner.X, corner.Y));
             static void Dim(ref PaintedCorner corner, float with) => (corner.Rim, corner.Body) = (corner.Rim * with, corner.Body * with);
         }
+
+        /// <summary>
+        /// How much of a place stays that lies so deep in the body. Down to a half the edge goes first, to less than what counts as hidden, and then what lies deeper. From there on all of it gets thinner.
+        /// </summary>
+        private static float Leaves(float share, float deep) => share <= .5f ? share : .5f + (.5f * Part(1 + ((deep - ((1 - share) * 2 * (1 + (1 / Inwards)))) * Inwards)));
+
+        /// <summary>How sharp the border is between what stays closed and what gets thin.</summary>
+        private const float Inwards = 6;
+
+        private static float DeepAt(PaintedPicture picture, in PaintedCorner corner) => picture.DeepAt((corner.U - picture.U0) / (picture.U1 - picture.U0), (corner.V - picture.V0) / (picture.V1 - picture.V0));
 
         /// <summary>A stroke is drawn along its way. How thin it is before the giant was asked for all of it, or it would get darker while it grows.</summary>
         private void Grow(int i)
@@ -517,7 +527,7 @@ namespace Game.Effects
         private float Hidden(float share)
         {
             Array.Copy(_always, _leaves, _leaves.Length);
-            for (var i = 0; i < _manyOnHim; i++) _leaves[_onHim[i].At] *= 1 - Math.Min(EffectSheet.PaintedHidesAtMost, share * _onHim[i].Hides);
+            for (var i = 0; i < _manyOnHim; i++) _leaves[_onHim[i].At] *= 1 - Math.Min(EffectSheet.PaintedHidesAtMost, Leaves(share, _onHim[i].Deep) * _onHim[i].Hides);
             var many = 0;
             for (var i = 0; i < _leaves.Length; i++)
                 if (_isHe[i] && 1 - Math.Min(_leaves[i], _before[i]) > IsHidden) many++;
@@ -536,9 +546,9 @@ namespace Game.Effects
                 {
                     var at = (row * LooksAtHim) + column;
                     if (!_isHe[at]) continue;
-                    var (hides, body) = quad.Painted.Page == 0 ? (OfALine(quad, LookX(column), LookY(row)), 0) : OfAPiece(piece, LookX(column), LookY(row));
+                    var (hides, body, deep) = quad.Painted.Page == 0 ? (OfALine(quad, LookX(column), LookY(row)), 0, 0) : OfAPiece(piece, LookX(column), LookY(row));
                     if (hides + body <= 0) continue;
-                    if (isListed && _manyOnHim < _onHim.Length) _onHim[_manyOnHim++] = (at, hides + body);
+                    if (isListed && _manyOnHim < _onHim.Length) _onHim[_manyOnHim++] = (at, hides + body, deep);
                     else leaves[at] *= 1 - Math.Min(quad.Painted.Page == 0 ? EffectSheet.HidesAtMost : EffectSheet.PaintedHidesAtMost, hides + body);
                 }
 
@@ -556,24 +566,25 @@ namespace Game.Effects
             return quad.Cover * EffectAtlas.CoarseOf(quad.Cell)[(((int)(v * EffectAtlas.Fine) * EffectAtlas.Fine) + (int)(u * EffectAtlas.Fine)) * 2];
         }
 
-        private static (float Rim, float Body) OfAPiece(in Wanted piece, float x, float y)
+        private static (float Rim, float Body, float Deep) OfAPiece(in Wanted piece, float x, float y)
         {
             var p = piece.Quad.Painted;
             var hides = In(p.A, p.B, p.C, false, piece.Picture);
             if (hides.Rim < 0) hides = In(p.A, p.C, p.D, true, piece.Picture);
-            return hides.Rim < 0 ? (0, 0) : hides;
+            return hides.Rim < 0 ? (0, 0, 0) : hides;
 
-            (float Rim, float Body) In(in PaintedCorner a, in PaintedCorner b, in PaintedCorner c, bool isSecond, PaintedPicture picture)
+            (float Rim, float Body, float Deep) In(in PaintedCorner a, in PaintedCorner b, in PaintedCorner c, bool isSecond, PaintedPicture picture)
             {
                 var all = ((b.X - a.X) * (c.Y - a.Y)) - ((c.X - a.X) * (b.Y - a.Y));
-                if (Math.Abs(all) < 1e-3f) return (-1, 0);
+                if (Math.Abs(all) < 1e-3f) return (-1, 0, 0);
                 float s = (((x - a.X) * (c.Y - a.Y)) - ((c.X - a.X) * (y - a.Y))) / all, t = (((b.X - a.X) * (y - a.Y)) - ((x - a.X) * (b.Y - a.Y))) / all;
-                if (s < 0 || t < 0 || s + t >= 1 || (isSecond && s <= 0)) return (-1, 0);
+                if (s < 0 || t < 0 || s + t >= 1 || (isSecond && s <= 0)) return (-1, 0, 0);
                 const int fine = PaintedBook.Fine;
                 var column = Math.Min(fine - 1, Math.Max(0, (int)((a.U + ((b.U - a.U) * s) + ((c.U - a.U) * t) - picture.U0) / (picture.U1 - picture.U0) * fine)));
                 var row = Math.Min(fine - 1, Math.Max(0, (int)((a.V + ((b.V - a.V) * s) + ((c.V - a.V) * t) - picture.V0) / (picture.V1 - picture.V0) * fine)));
                 var part = ((row * fine) + column) * 4;
-                return (Math.Min(1, a.Rim + ((b.Rim - a.Rim) * s) + ((c.Rim - a.Rim) * t)) * picture.Parts[part], Math.Min(1, a.Body + ((b.Body - a.Body) * s) + ((c.Body - a.Body) * t)) * picture.Parts[part + 1]);
+                return (Math.Min(1, a.Rim + ((b.Rim - a.Rim) * s) + ((c.Rim - a.Rim) * t)) * picture.Parts[part], Math.Min(1, a.Body + ((b.Body - a.Body) * s) + ((c.Body - a.Body) * t)) * picture.Parts[part + 1],
+                    DeepAt(picture, a) + ((DeepAt(picture, b) - DeepAt(picture, a)) * s) + ((DeepAt(picture, c) - DeepAt(picture, a)) * t));
             }
         }
 
@@ -618,7 +629,7 @@ namespace Game.Effects
             var tall = line.Tall ?? 1;
             var light = PaintedBook.LightOf(_element, line.Tone);
             var thin = line.What switch { "slash_a" or "slash_b" => line.Thin ?? .58f, "comet" => .3f, "burst" or "pillar" or "cone" => line.Thin ?? .75f, _ => 0 };
-            (_rest, _heart) = thin > 0 ? (1 - Math.Min(1, thin + .22f), line.What[0] == 's' ? 1 - (thin * T("HEART", .25f)) : 1 - (thin / 4)) : (1, 1);
+            (_rest, _heart) = thin > 0 ? (1 - Math.Min(1, thin + .22f), line.What[0] == 's' ? 1 - (thin * .25f) : 1 - (thin / 4)) : (1, 1);
             switch (line.What)
             {
                 case "slash_a":
@@ -632,7 +643,7 @@ namespace Game.Effects
                         Put(_book.Of(line.What)[i], x, y, size, tall, turn, .5f, line.What == "pillar" ? .955f : .5f, line.Alpha ?? 1, light, line.Flip,
                             isSlash && age < .055f ? line.What == "slash_a" ? Form.SlashA : Form.SlashB : Form.Whole, age);
                         var lum = (1 - part) * (1 - part) * (line.Tone == "storm" ? .35f : 1);
-                        Glow(x, y - (line.What == "pillar" ? wide * .4f : 0), wide * T("GWIDE", 1.2f), .10f * lum * (line.Tone == "storm" ? T("GLOWS", 1) : 1), 0);
+                        Glow(x, y - (line.What == "pillar" ? wide * .4f : 0), wide * 1.2f, .10f * lum, 0);
                         break;
                     }
                 case "cone":
@@ -720,14 +731,17 @@ namespace Game.Effects
         /// <summary>How high above their foot the eleven towers carry their fire: as they are drawn, tools/motion/towers.py.</summary>
         private static readonly int[] Tops = { 150, 230, 110, 200, 60, 170, 90, 215, 130, 190, 100 };
 
+        /// <summary>How bright the edge of a crater is.</summary>
+        private const float CraterRim = 1.2f;
+
         private void Crater(float age, float part, float x, float y, float wide)
         {
             var there = Ease(age / .08f) * (part < .7f ? 1 : 1 - ((part - .7f) / .3f));
             Add(EffectCell.Shine, x, y, wide * 1.15f * Ease(age / .1f), wide * 1.15f * Ease(age / .1f), 0, .24f, 0, 0, .5f * there);
             // Its edge glows, and a little of its inside: as long as it is there.
             var burns = there * (part < .5f ? 1 : (1 - part) * 2);
-            Circle(x, y, wide * .5f * Ease(age / .1f), .24f, wide * .1f, T("RIM", 1.2f) * burns, 0);
-            Circle(x, y, wide * .31f * Ease(age / .1f), .24f, wide * .09f, T("RIM", 1.2f) * .4f * burns, 0);
+            Circle(x, y, wide * .5f * Ease(age / .1f), .24f, wide * .1f, CraterRim * burns, 0);
+            Circle(x, y, wide * .31f * Ease(age / .1f), .24f, wide * .09f, CraterRim * .4f * burns, 0);
             var stones = _book.Of("stones");
             for (var i = 0; i < 13; i++)
             {

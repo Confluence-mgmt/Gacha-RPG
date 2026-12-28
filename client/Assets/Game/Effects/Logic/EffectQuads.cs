@@ -104,7 +104,7 @@ namespace Game.Effects
         /// Thin fire still shines: of a painted piece that hides the share t of what is behind it t(1 + this - this t) of its light comes. With only t of it a pale body before a dark giant
         /// would be grey mist. The shader (Effects.shader, Painted) has the same number.
         /// </summary>
-        public static readonly float StillShines = PaintedShow.T("SHINE", .8f);
+        public const float StillShines = .8f;
 
         /// <summary>How bright the color of each element is, linear, in the order of Element. ImpactRows.LightOf has the same, and a test compares them.</summary>
         public static IReadOnlyList<float> Tints { get; } = new[] { 1, .22f, .26f, .30f, .44f, .20f };

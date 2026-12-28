@@ -19,6 +19,36 @@ namespace Game.Effects
             var parts = Convert.FromBase64String((string)row["parts"]!);
             if (parts.Length != PaintedBook.Fine * PaintedBook.Fine * 4) throw new FormatException($"'parts' has {parts.Length} bytes");
             Parts = Array.ConvertAll(parts, b => b * 2 / 255f);
+            _deep = Deep(Parts);
+        }
+
+        private readonly float[] _deep;
+
+        /// <summary>How much of the body of the fire lies round each part, of the most there is in this picture. At its edge and in what is torn it is little.</summary>
+        private static float[] Deep(float[] parts)
+        {
+            const int fine = PaintedBook.Fine;
+            var deep = new float[fine * fine];
+            for (var i = 0; i < deep.Length; i++)
+                for (var k = 0; k < 9; k++)
+                {
+                    int row = (i / fine) + (k / 3) - 1, column = (i % fine) + (k % 3) - 1;
+                    if (row >= 0 && row < fine && column >= 0 && column < fine) deep[i] += parts[(((row * fine) + column) * 4) + 1] / 9;
+                }
+            var most = Math.Max(.001f, deep.Max());
+            return Array.ConvertAll(deep, d => d / most);
+        }
+
+        /// <summary>1 in the middle of its body, 0 where there is none.</summary>
+        /// <param name="across">From its left, like <paramref name="down"/> from its top: 0 to 1.</param>
+        internal float DeepAt(float across, float down)
+        {
+            const int fine = PaintedBook.Fine;
+            float x = Math.Min(fine - 1, Math.Max(0, (across * fine) - .5f)), y = Math.Min(fine - 1, Math.Max(0, (down * fine) - .5f));
+            int left = Math.Min(fine - 2, (int)x), top = Math.Min(fine - 2, (int)y);
+            float right = x - left, below = y - top;
+            float At(int row, int column) => _deep[(row * fine) + column];
+            return (((At(top, left) * (1 - right)) + (At(top, left + 1) * right)) * (1 - below)) + (((At(top + 1, left) * (1 - right)) + (At(top + 1, left + 1) * right)) * below);
         }
 
         /// <summary>From 1.</summary>
