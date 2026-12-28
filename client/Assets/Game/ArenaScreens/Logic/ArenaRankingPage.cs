@@ -225,7 +225,7 @@ namespace Game.ArenaScreens
             if (first.Me == null)
             {
                 if (first.NotReady) yield break;
-                yield return Make.Part("Me", "list-row", "bottom", Side, End - mine, Width, mine, e => (e.Form, e.Icon, e.Text, e.Text2) = ("still", "arena", words.Text(TextIds.RankingNotYou), WhyNot(first)));
+                yield return Make.Part("Me", "list-row", "bottom", Side, End - mine, Width, mine, e => (e.Form, e.Icon, e.Text, e.Text2) = ("still", "arena", words.Text(_last ? TextIds.RankingNotThen : TextIds.RankingNotYou), _last ? null : WhyNot(first)));
                 yield break;
             }
             var near = RankingRow.Around(first, 1);
@@ -255,7 +255,6 @@ namespace Game.ArenaScreens
         private string WhyNot(ArenaRanking first)
         {
             var words = Desk.Words;
-            if (_last) return words.Text(TextIds.RankingNotThen);
             if (!(ArenaPlaces.Info is { } info)) return words.Text(TextIds.RankingEmptyAbout, ("wins", first.WinsNeeded));
             if (info.League != ArenaLeague.Master) return words.Text(TextIds.RankingNoMaster, ("league", ArenaPlaces.League(Desk, info.League, info.Rank)), ("way", info.League == ArenaLeague.Fighter ? words.Text(TextIds.Badges, ("count", info.Badges), ("most", info.BadgesNeeded)) : words.Text(TextIds.Wins, ("count", info.Wins), ("most", info.WinsNeeded))));
             return words.Text(TextIds.RankingWins, ("wins", Math.Max(1, first.WinsNeeded - info.SeasonWins)));

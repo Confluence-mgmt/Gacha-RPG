@@ -453,7 +453,7 @@ namespace Game.ArenaScreens.Tests
             Ranking.Last.Clear();
             Again();
             Assert.AreEqual(Words("arena.ranking.nobody"), Menu.Part("None").Text);
-            Assert.AreEqual(Words("arena.ranking.not_then"), Menu.Part("Me").Text2);
+            Assert.AreEqual(Words("arena.ranking.not_then"), Menu.Part("Me").Text);
             _app.Tap("Season/to-now");
             Assert.AreEqual(State.Selected, Menu.Part("Season/now").State);
 
@@ -596,6 +596,9 @@ namespace Game.ArenaScreens.Tests
                     Look("Ranking-loading");
                     Menu.Hold = false;
                     Menu.Pass(1000);
+                    Ranking.Last.Clear();
+                    Again();
+                    Look("Ranking-last-empty");
                     Menu.Desk.Go(MenuFrame.Home);
                     Menu.Pass(1000);
                     Ranking.Refuses = ArenaErrorCodes.Closed;
