@@ -76,7 +76,7 @@ namespace Game.Home.Tests
             foreach (var (name, glass) in PaperMenu.Glasses)
             {
                 using var menu = new PaperMenu(glass, Everything());
-                MenuPlaces.AddBanners("Shop", _ => new[] { new MenuBanner("Items", "The War Market") { UntilMs = menu.Server.TimeMs + 200_000_000, Art = BannerArt.OfEvent("ev_market_01") }, new MenuBanner("Items", "Lamps") });
+                MenuPlaces.AddBanners("Shop", _ => new[] { new MenuBanner("Items", "Siege Ropes") { UntilMs = menu.Server.TimeMs + 13 * 86_400_000L + 60_000, Art = BannerArt.OfEvent("ev_rope_01") }, new MenuBanner("Items", "Lamps") });
                 menu.Start();
                 menu.WritePieces("Home", name);
                 menu.Tap("Figure");
@@ -107,6 +107,18 @@ namespace Game.Home.Tests
                 menu.Hold = false;
                 menu.Pass(350);
                 menu.WritePieces("Rewards", name);
+            }
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                // The missions of the config, as the real server sends them.
+                using var menu = new PaperMenu(glass, Everything().Append(new MenuPlace("World", _ => { }) { Missions = new[] { "stage_won" } }).ToArray());
+                menu.Player.Missions.Clear();
+                foreach (var m in PaperMenu.Config.Daily!.Missions.OrderBy(m => m.Id.StartsWith("first") ? 1 : 0))
+                    menu.Player.Missions.Add(new Contracts.MissionInfo { Id = m.Id, Goal = m.Goal ?? 1, Done = Math.Max(1, (m.Goal ?? 1) / 2), State = m.Goal > 1 ? Contracts.MissionProgress.Open : Contracts.MissionProgress.Ready, Rewards = m.Rewards.Select(r => new Contracts.ItemCount { Item = r.Id!, Count = r.Count }).ToArray() });
+                menu.Start();
+                menu.Tap("Missions");
+                menu.Pass(1000);
+                menu.WritePieces("Missions-real", name);
             }
             foreach (var (name, glass) in PaperMenu.Glasses)
             {

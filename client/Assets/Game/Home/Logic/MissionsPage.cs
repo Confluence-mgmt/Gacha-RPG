@@ -37,7 +37,7 @@ namespace Game.Home
             yield return Make.Part("Turn", "second-button", "top", 718, 375, 290, 104, e => (e.Text, e.Icon) = (words.Text(_claimed ? TextIds.ToOpen : TextIds.ToClaimed), _claimed ? "mission" : "tick"));
             yield return Make.Part("Today", "banner-card", "top", 8, 518, 1064, 300, e =>
             {
-                (e.Form, e.Role, e.Text, e.Art) = ("place", "name_earth", words.Text(_starter ? TextIds.StarterAbout : TextIds.MissionsToday), BannerArt.Missions);
+                (e.Form, e.Role, e.Text, e.Art) = ("place", "title", words.Text(_starter ? TextIds.StarterAbout : TextIds.MissionsToday), BannerArt.Missions);
                 if (Desk.Player.Loaded && !_starter) e.Text2 = Desk.Left(Desk.Player.Daily.DayEndsAtMs);
             });
             // The rows end over Back and Claim all, and never lie under them.

@@ -31,19 +31,22 @@ namespace Game.Town
         /// <summary>The middles of the house and of its name as in the reference, measured from the top of its picture. The sizes are those of our pictures.</summary>
         private static readonly House[] Houses =
         {
-            new House(TownPlaces.Forge, TextIds.Forge, "town_forge", 0, 491, 755, 394, 386, 491, 928),
-            new House(TownPlaces.Alchemist, TextIds.Alchemist, "town_alchemist", 0, 174, 1020, 470, 418, 174, 1236),
-            new House("Arena", TextIds.Arena, "town_arena", 0, 900, 715, 307, 214, 897, 817),
-            new House("Guild", TextIds.GuildHouse, "town_guild", 0, 661, 1233, 410, 400, 674, 1417),
-            new House(TownPlaces.Shrine, TextIds.Shrine, "town_shrine", 1, 905, 477, 474, 464, 915, 684),
+            new House(TownPlaces.Forge, TextIds.Forge, "town_forge", 0, 491, 755, 442, 378, 491, 928),
+            new House(TownPlaces.Alchemist, TextIds.Alchemist, "town_alchemist", 0, 174, 1020, 448, 355, 174, 1236),
+            new House("Arena", TextIds.Arena, "town_arena", 0, 900, 715, 317, 214, 897, 817),
+            new House("Guild", TextIds.GuildHouse, "town_guild", 0, 661, 1233, 475, 400, 674, 1417),
+            new House(TownPlaces.Shrine, TextIds.Shrine, "town_shrine", 1, 903, 477, 392, 300, 915, 684),
         };
 
-        /// <summary>The islands hang a little higher than the middle of a house of the reference, so that no rock touches the name below.</summary>
+        /// <summary>The islands hang a little higher than the middle of a house of the reference, so that the name stands clear of the house itself.</summary>
         private const float Lifted = 26;
+
+        /// <summary>So much more of the picture, the tip of its rock, hangs out below, behind the name. As a share of the height of a house.</summary>
+        private const float Hangs = .28f;
 
         /// <summary>How long an island takes up and down, how far, and how long a puff of smoke rises. Milliseconds and units.</summary>
         private const float Swing = 5200, Far = 4, Rises = 4200;
-        private const int Puffs = 4;
+        private const int Puffs = 5;
         private float _time;
 
         /// <summary>The picture of the reference ends where its tabs begin. Ours is higher, and the houses keep their share of it.</summary>
@@ -102,7 +105,7 @@ namespace Game.Town
             var swing = IsCalm ? 0 : Far * (float)Math.Sin((_time / Swing + house.X / 700) * 2 * Math.PI);
             return Make.Part("House/" + house.Place, "icon-button", "field", house.X - wide / 2 + aside, At(house.Y) - Lifted * Share - high / 2 + swing, wide, high, e =>
             {
-                (e.Form, e.Art, e.Swipe, e.Still) = ("picture", house.Art, Side, walks);
+                (e.Form, e.Art, e.Value, e.Swipe, e.Still) = ("picture", house.Art, Hangs, Side, walks);
                 // The light round it takes no tap.
                 e.HitNumbers = new[] { e.Numbers[0] + wide * .16f, e.Numbers[1] + high * .2f, wide * .68f, high * .8f };
                 Desk.Sign(e, place);
@@ -113,10 +116,10 @@ namespace Game.Town
         private Element Puff(int i, House house, float aside, bool walks)
         {
             var way = IsCalm ? .25f * (i + 1) : (_time / Rises + (float)i / Puffs) % 1;
-            var size = 170 * (float)Math.Sin(Math.PI * Math.Min(1, way * .9f + .1f)) + 1;
+            var size = 190 * (float)Math.Sin(Math.PI * Math.Min(1, way * .9f + .1f)) + 1;
             // A picture alone gets smaller and moves towards the middle on a low glass (Placing, "field"). The houses do not move, so this goes against it.
-            var middle = 540 + (house.X + Share * (40 + 50 * way) + aside - 540) / Share;
-            return Make.Part(Smoke + i, "art", "field", middle - size / 2, At(house.Y) - Lifted - 130 - 210 * way - size / 2, size, size, e => (e.Art, e.Still) = ("town_smoke", walks));
+            var middle = 540 + (house.X + Share * (76 + 50 * way) + aside - 540) / Share;
+            return Make.Part(Smoke + i, "art", "field", middle - size / 2, At(house.Y) - Lifted - 170 - 200 * way - size / 2, size, size, e => (e.Art, e.Still) = ("town_smoke", walks));
         }
 
         public override void Tapped(string id)

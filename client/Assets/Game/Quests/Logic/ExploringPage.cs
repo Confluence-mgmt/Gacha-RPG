@@ -71,7 +71,7 @@ namespace Game.Quests
                 yield return Make.Part(b.Id, "banner-card", "list", 57, First + Step * i, 971, 234, e =>
                 {
                     (e.Form, e.Text, e.Tag, e.Art) = ("place", b.Name, words.Text(b.Kind), art);
-                    (e.Role, e.Icon) = (BannerArt.NameIn(b.Element), b.Hero);
+                    (e.Role, e.Icon, e.Text3) = (BannerArt.NameIn(b.Element), b.Hero, b.Line);
                     if (b.UntilMs > 0) e.Text2 = words.Text(TextIds.Left, ("time", Desk.Left(b.UntilMs)));
                     if (b.IsShut) (e.Tint, e.Tag) = ("off", words.Text(TextIds.Closed)); // a tap says why
                 });
@@ -106,12 +106,18 @@ namespace Game.Quests
         private List<Banner>? Banners(string tab)
         {
             if (!Desk.Player.Loaded) return null;
-            if (tab == Events) return _events?.Select(e => new Banner(EventPrefix + e.Id, NameOf(Desk, e), TextIds.KindEvent, e.Earning ? e.EndsAtMs : e.ShopClosesAtMs, OffOf(e) != null, BannerArt.OfEvent(e.Id), ElementOf(e.Unit), BannerArt.Hero(e.Unit))).ToList();
-            if (tab == Giants) return Stages.Giants(Desk).Select(s => new Banner(GiantPrefix + s.Id, Stages.Name(Desk, s.Id), TextIds.KindGiant, 0, Stages.WhyNot(Desk, s) != null, BannerArt.OfGiant(Stages.ElementOfGiant(Desk, s)), Stages.ElementOfGiant(Desk, s), null)).ToList();
+            if (tab == Events) return _events?.Select(e => new Banner(EventPrefix + e.Id, NameOf(Desk, e), TextIds.KindEvent, e.Earning ? e.EndsAtMs : e.ShopClosesAtMs, OffOf(e) != null, BannerArt.OfEvent(e.Id), ElementOf(e.Unit), BannerArt.Hero(e.Unit), Earns(e))).ToList();
+            if (tab == Giants) return Stages.Giants(Desk).Select(s => new Banner(GiantPrefix + s.Id, Stages.Name(Desk, s.Id), TextIds.KindGiant, 0, Stages.WhyNot(Desk, s) != null, BannerArt.OfGiant(Stages.ElementOfGiant(Desk, s)), Stages.ElementOfGiant(Desk, s), null, Gives("giant"))).ToList();
             var progress = Desk.Player.Progress;
             return progress.Daily.Where(d => IsTraining(d) == (tab == Training)).GroupBy(d => Stages.KindOf(d.Id))
-                .Select(g => new Banner(DailyPrefix + g.Key, Stages.KindName(Desk, g.Key, g.First().Id), TextIds.KindDaily, g.First().Element == null ? 0 : progress.DailyEndsAtMs, false, BannerArt.OfDaily(g.Key), BannerArt.ElementIn(g.Key), BannerArt.HeroOf(BannerArt.ElementIn(g.Key)))).ToList();
+                .Select(g => new Banner(DailyPrefix + g.Key, Stages.KindName(Desk, g.Key, g.First().Id), TextIds.KindDaily, g.First().Element == null ? 0 : progress.DailyEndsAtMs, false, BannerArt.OfDaily(g.Key), BannerArt.ElementIn(g.Key), BannerArt.HeroOfDaily(g.Key), Gives(g.Key))).ToList();
         }
+
+        /// <summary>What a stage is fought for, by its id or its kind. Null: nobody has words for it.</summary>
+        private string? Gives(string kind) => Things.Words(Desk.Words, TextIds.Gives, kind);
+
+        /// <summary>Null when this app has no name for it yet, or when only its shop is still open.</summary>
+        private string? Earns(EventInfo it) => it.Earning && it.CurrencyPerEnergy > 0 && Desk.Words.HasName("item." + it.Currency) ? Desk.Words.Text(TextIds.EarnShort, ("thing", Things.Name(Desk.Words, it.Currency))) : null;
 
         private string? ElementOf(string? unit) => string.IsNullOrEmpty(unit) ? null : Things.ElementOf(Desk.Config, unit!);
 
@@ -128,8 +134,8 @@ namespace Game.Quests
 
         private readonly struct Banner
         {
-            public Banner(string id, string name, string kind, long untilMs, bool isShut, string art, string? element, string? hero) =>
-                (Id, Name, Kind, UntilMs, IsShut, Art, Element, Hero) = (id, name, kind, untilMs, isShut, art, element, hero);
+            public Banner(string id, string name, string kind, long untilMs, bool isShut, string art, string? element, string? hero, string? line) =>
+                (Id, Name, Kind, UntilMs, IsShut, Art, Element, Hero, Line) = (id, name, kind, untilMs, isShut, art, element, hero, line);
 
             public string Id { get; }
             public string Name { get; }
@@ -139,6 +145,7 @@ namespace Game.Quests
             public string Art { get; }
             public string? Element { get; }
             public string? Hero { get; }
+            public string? Line { get; }
         }
     }
 }

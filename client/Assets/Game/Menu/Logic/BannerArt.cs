@@ -65,6 +65,9 @@ namespace Game.Menu
         /// <summary>The hero of an element, cut out for the right end of a banner. Null: nobody.</summary>
         public static string? HeroOf(string? element) => element != null && Heroes.TryGetValue(element, out var unit) ? Hero(unit) : null;
 
+        /// <summary>Who stands before a daily stage: the hero of its element, and one who trains in the yard. Null: nobody.</summary>
+        public static string? HeroOfDaily(string kind) => ElementIn(kind) is { } element ? HeroOf(element) : OfDaily(kind) == Arena ? Hero("u03") : null;
+
         /// <summary>A hero cut out for the right end of a banner. Null: he is not painted yet, and nobody stands in for him.</summary>
         public static string? Hero(string? unit) => unit != null && CutOut.Contains(unit) ? "banner_" + unit : null;
 

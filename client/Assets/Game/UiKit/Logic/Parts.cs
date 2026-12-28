@@ -53,7 +53,7 @@ namespace Game.UiKit
             ["art"] = Art,
         };
 
-        private const string ElementColor = "element_";
+        private const string ElementColor = "element_", NameColor = "name_";
 
         /// <summary>
         /// The element that this part would tell by its color alone: a thing in a place for things, or the sign of one that stands by itself.
@@ -142,8 +142,8 @@ namespace Game.UiKit
             var b = p.Box;
             if (p.E.Form == "picture")
             {
-                // Nothing but a picture: a house of the town. Gray while it is not open.
-                p.Picture("", b, p.E.Art ?? "place", p.E.Tint ?? "", "art");
+                // Nothing but a picture: a house of the town. Gray while it is not open. value: so much of its height hangs out below, as the rock behind the name.
+                p.Picture("", new Box(b.X, b.Y, b.Width, b.Height * (1 + p.E.Value)), p.E.Art ?? "place", p.E.Tint ?? "", "art");
                 return;
             }
             if (p.E.Form == "round")
@@ -440,12 +440,21 @@ namespace Game.UiKit
                 p.Picture("/Hero", hero, p.E.Icon, "", "art");
                 room = hero.X - b.X + 40; // the hair and the sleeve reach less far than the picture
             }
+            // From below: a line that says what is there, over it the name, and before the name the sign of its element. The color alone would say it to nobody.
             var line = b.Height < 200 ? 74 : 92;
-            p.Word("/Title", b.Part(32, b.Height - line - 14, room - 32, line), p.E.Text, p.E.Role ?? "title", "left");
+            var from = 32f;
+            var foot = b.Height - 14 - (p.E.Text3 == null ? 0 : 42);
+            if (p.E.Role?.StartsWith(NameColor, StringComparison.Ordinal) == true)
+            {
+                p.Icon("/Element", b.Part(26, foot - line + 14, 64, 64), ElementColor + p.E.Role.Substring(NameColor.Length), "", "mark");
+                from = 98;
+            }
+            p.Word("/Title", b.Part(from, foot - line, room - from, line), p.E.Text, p.E.Role ?? "title", "left");
+            p.Word("/Line", b.Part(34, b.Height - 60, room - 34, 44), p.E.Text3, "label", "left");
             if (p.E.Tag != null)
             {
-                p.Picture("/Kind", b.Part(24, 36, 220, 48), "band_points", "support", "box");
-                p.Word("/Kind/Word", b.Part(48, 36, 172, 48), p.E.Tag, "small");
+                p.Picture("/Kind", b.Part(24, 28, 220, 48), "band_points", "support", "box");
+                p.Word("/Kind/Word", b.Part(48, 28, 172, 48), p.E.Tag, "small");
             }
             if (p.E.Text2 == null) return;
             var left = b.Part(b.Width - 274, 14, 260, 56);

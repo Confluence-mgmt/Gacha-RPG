@@ -35,6 +35,14 @@ namespace Game.Quests
         /// <summary>Beside its stars before the fight.</summary>
         public const string StageLevel = "quests.stage_level";
 
+        /// <summary>What it is fought for: this and the kind, such as d_evolve or giant.</summary>
+        public const string Gives = "quests.gives.";
+        public const string EarnShort = "quests.earn_short";
+
+        /// <summary>Which stages lie at a place, and how many of their goals are done.</summary>
+        public const string PlaceStages = "quests.place_stages";
+        public const string PlaceGoals = "quests.place_goals";
+
         /// <summary>For an event and a stage that this app has no name for.</summary>
         public const string EventUnknown = "quests.event_unknown", StageUnknown = "quests.stage_unknown";
 
