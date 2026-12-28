@@ -221,7 +221,7 @@ and the list of steps says whether it is only the pictures.
   with them (`Tests/Logic/Beside.cs` of the UiKit). A call is filled by what its pictures cost and not by their number, which saves one of five starts.
   Not taken: one opening of the gallery for all sizes saves two loads of a small scene, 3 s at most, and would come within 7 s of the three minutes that Unity gives a test.
 - **What a next screen costs:** the prices stand once, in `ci/unity-tests.sh` above its list of calls. `NoPictureIsLeftOut` adds them up before the merge and says how many more pages
-  there is room for. Each run prints the same four as measured, in its lines `pictures: measured`. **The page was measured dearer (9.5 and 9.8) than its price (9)**, before PR 253 made it
+  there is room for. Each run prints the same four as measured, in its lines `pictures: measured`, also the first screen of a call, the way to a page and each size. **The page was measured dearer (9.5 and 9.8) than its price (9)**, before PR 253 made it
   cheaper: the first run with both changes says what it is, and that number belongs into the script.
 - **No picture gets lost:** `ci/screens.txt` names every screen. A test compares it with what the tests ask for, and `ci/pictures.py` with what the run drew.
 - **A look at the download:** `index.html` shows every screen in three sizes with its faults above it, `check.txt` has all faults as text. Beside each

@@ -50,20 +50,25 @@ namespace Game.UiKit.Tests
             Stopwatch clock = Stopwatch.StartNew(), all = Stopwatch.StartNew();
             var files = new Beside();
             var opened = false;
+            var way = 0.0;
+            var sizes = "";
             foreach (var glass in TestGlass.All)
             {
                 TestGlass.Phone(glass);
                 clock.Restart();
                 if (eachAnew || !opened) yield return open();
                 opened = true;
+                way += clock.Elapsed.TotalSeconds;
                 TestGlass.Count(clock, TestGlass.Part.Opening);
                 var paper = new TestGlass(UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single(), glass);
                 yield return Save(paper, name, glass.Name, state, exceptions, asleep, files);
                 if (eachAnew) Wake(asleep);
                 paper.End(); // and the next one takes its place in the same frame: the page never goes back to the window
+                sizes += FormattableString.Invariant($", {glass.Name} {clock.Elapsed.TotalSeconds:0.00}");
             }
             Finish(files); // before the test ends: a picture that could not be written is a fault of this one
-            Debug.Log(FormattableString.Invariant($"pictures price: {(eachAnew ? "fight" : "page")} {all.Elapsed.TotalSeconds:0.00} s, {name}"));
+            // client/ci/unity-tests.sh adds these up. way: all openings together.
+            Debug.Log(FormattableString.Invariant($"pictures price: {(eachAnew ? "fight" : "page")} {all.Elapsed.TotalSeconds:0.00} s, {name}, way {way:0.00}") + sizes);
         }
 
         /// <summary>Writes what stands in the scene: into Build/captures with its pictures, or into Build/layouts when nothing can draw.</summary>

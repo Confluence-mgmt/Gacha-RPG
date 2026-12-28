@@ -481,7 +481,7 @@ namespace Game.Client.Tests
             Assert.IsTrue(said.Success, run.Text);
             Assert.AreEqual("1", said.Groups[1].Value);
             // The prices that the script has at its top, each as this run has it. This start took less than its tests say.
-            StringAssert.Contains("pictures: measured, a page 7.5 s (2 of them)\npictures: measured, a fight 12.5 s (1 of them)\npictures: measured, a start -1", run.Text);
+            StringAssert.Contains("pictures: measured, a page 7.5 s (2 of them): way 4.5, tall 1.5, small 0.5, tablet 1.0\npictures: measured, a fight 12.5 s (1 of them): way 9.0, tall 1.5, small 1.0, tablet 1.0\npictures: measured, the first screen of a call 7.0 s\npictures: measured, the gallery 90 s\npictures: measured, a start -1", run.Text);
             // The script says its seconds a moment later: by then one more can have passed. A quick machine needs less than one for all.
             var made = int.Parse(System.Text.RegularExpressions.Regex.Match(run.Text, "pictures: 0 made in ([0-9]+) s").Groups[1].Value);
             Assert.That(int.Parse(said.Groups[2].Value), Is.EqualTo((1000 - made) / 10).Or.EqualTo((1000 - Math.Max(0, made - 1)) / 10));
@@ -611,7 +611,7 @@ echo ""$name"" >> {temp}/starts
 # It hangs before any test, the first times that this assembly starts.
 if [ $mode = PlayMode ] && [ $name = {mode} ] && [ $(grep -cxF ""$name"" {temp}/starts) -le {early} ]; then echo on the way > ""$log""; exec sleep 300; fi
 cat {temp}/log > ""$log""
-[ ""$way"" = -nographics ] || printf '%s\n' '    Renderer: pretend llvmpipe' 'pictures time: 1 s drawing' 'pictures time: 2 s drawing' 'pictures price: page 7.00 s, home' 'pictures price: page 8.00 s, shop' 'pictures price: fight 12.50 s, impact-arts' >> ""$log""
+[ ""$way"" = -nographics ] || printf '%s\n' '    Renderer: pretend llvmpipe' 'pictures time: 1 s drawing' 'pictures time: 2 s drawing' 'pictures price: page 7.00 s, home, way 4.00, tall 1.50, small 0.50, tablet 1.00' 'pictures price: page 8.00 s, shop, way 5.00, tall 1.50, small 0.50, tablet 1.00' 'pictures price: fight 12.50 s, impact-arts, way 9.00, tall 1.50, small 1.00, tablet 1.00' >> ""$log""
 if [ ""$name"" = ""{red}"" ]; then cat {temp}/bad.xml > ""$xml""; exit 2; fi
 if [ $name != {mode} ] && [ $mode != {mode} ]; then [ $mode = settings ] || cat {temp}/good.xml > ""$xml""; exit 0; fi
 [ {slow} = 0 ] || [ $mode = settings ] || {{ echo ""test begins: Game.A.Slow"" >> ""$log""; sleep {slow}; }}
