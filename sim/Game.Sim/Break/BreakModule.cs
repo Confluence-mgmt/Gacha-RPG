@@ -134,7 +134,7 @@ namespace Game.Sim
         }
 
         private static bool HasGauge(BattleContext ctx, UnitState unit) =>
-            unit.Config.IsBoss && ctx.Config.Break.OrbsToCast > 0 && unit.Config.ActionIn(ActionSlot.BossAttack) != null;
+            unit.Config.IsBoss && ctx.Config.Break.OrbsToCast > 0 && unit.Actions.In(ActionSlot.BossAttack) != null;
 
         private static int OrbTicks(BattleContext ctx, UnitState unit) =>
             unit.Config.Break.OrbTicks > 0 ? unit.Config.Break.OrbTicks : ctx.Config.Break.OrbTicks;
@@ -143,6 +143,7 @@ namespace Game.Sim
         {
             BreakRules rules = ctx.Config.Break;
             if (rules.BrokenCancelsCast && unit.Break.IsBroken) return true;
+            if (!unit.Status.HasAilment) return false;
             foreach (StatusKind kind in rules.CastCancelledBy)
                 if (unit.Status.Has(kind)) return true;
             return false;

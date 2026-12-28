@@ -2,7 +2,7 @@
 # A false alarm? Add the narrowest possible [[allowlists]] entry with "regexes" and the reason beside it. "paths" do
 # nothing here: tools/hygiene/hygiene.py hides the file names, so that no folder and no kind of file is let through.
 # A real key is never allowed here. It is public by then: withdraw the key first.
-title = "Gacha RPG secret scan"
+title = "Fragments of Infinity secret scan"
 
 [extend]
 useDefault = true

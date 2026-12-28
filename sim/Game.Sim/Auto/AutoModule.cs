@@ -28,12 +28,19 @@ namespace Game.Sim
 
         public void ApplyAutoRules(BattleContext ctx)
         {
-            UnitState? boss = AutoConditions.FirstBoss(ctx, Side.Players);
-            Side side = Side.Players;
+            // Looked for once for each side, and only when somebody of it may act. Nothing in this step fells or wounds anybody.
+            UnitState? boss = null;
+            Side? side = null;
             foreach (UnitState unit in ctx.State.Units)
             {
-                if (!unit.IsOfTeam || !unit.CanAct) continue;
-                if (unit.Side != side) boss = AutoConditions.FirstBoss(ctx, side = unit.Side);
+                // Most are busy, and the check of an action would refuse them all, one after the other.
+                if (!unit.IsOfTeam || unit.Action.StopsAll || !unit.CanAct) continue;
+                if (unit.Side != side)
+                {
+                    side = unit.Side;
+                    boss = AutoConditions.FirstBoss(ctx, unit.Side);
+                }
+
                 if (!ActsByRule(ctx, unit, boss)) ActsWhenReady(ctx, unit, boss);
             }
         }
@@ -47,6 +54,8 @@ namespace Game.Sim
             bool savesGauge = false;
             foreach (AutoRule rule in unit.Setup.Auto.Rules)
             {
+                // Refused for its wait, whatever the condition says. Only the lack of gauge would hold other rules back.
+                if (ctx.Tick < unit.Action.ReadyAt(rule.Action)) continue;
                 AutoSlot slot = SlotOf(rule.Action);
                 if (unit.Auto[slot] == AutoMode.Off || (savesGauge && slot == AutoSlot.Arts) || !CanEver(unit, rule.Action) || IsForNobody(ctx, unit, rule.Action)) continue;
                 if (!AutoConditions.Holds(ctx, unit, rule, out UnitState? target)) continue;
@@ -75,9 +84,10 @@ namespace Game.Sim
         private static ActionRefusal Start(BattleContext ctx, UnitState unit, ActionSlot action, UnitState? target) =>
             ctx.Modules.Actions.TryStart(ctx, unit, action, target);
 
-        // The wait first: that is a look at one number, it is the answer in most ticks, and the action would be refused for it anyway.
+        // The wait and the gauge first: that is a look at two numbers, it is the answer in most ticks, and the action would be refused for it anyway.
         private static bool IsReady(BattleContext ctx, UnitState unit, ActionSlot action, UnitState? boss) =>
-            ctx.Tick >= unit.Action.ReadyAt(action) && IsFree(unit, SlotOf(action), boss) && !IsForNobody(ctx, unit, action);
+            ctx.Tick >= unit.Action.ReadyAt(action) && unit.ActionIn(action) is { } config && unit.Gauge.Milli >= config.GaugeCostMilli
+            && IsFree(unit, SlotOf(action), boss) && !EffectFlow.IsForNobody(ctx, unit, config);
 
         // It keeps its gauge and its cooldown until somebody falls.
         private static bool IsForNobody(BattleContext ctx, UnitState unit, ActionSlot action) =>
@@ -101,6 +111,7 @@ namespace Game.Sim
         /// <summary>The skill or the cheapest Arts that would bring the unit into its state now. Null: it is in it, or has none.</summary>
         private static ActionSlot? LightOf(UnitState unit)
         {
+            if (!unit.Actions.CanLight || unit.Stance.Stage > 0) return null;
             for (ActionSlot slot = ActionSlot.Skill; slot <= ActionSlot.SuperArts; slot++)
                 if (CanEver(unit, slot) && StanceFlow.Lights(unit, unit.ActionIn(slot)!)) return slot;
             return null;
@@ -119,7 +130,7 @@ namespace Game.Sim
 
         // Saving for Arts that cost more than the unit can hold would last for ever.
         private static bool CanEver(UnitState unit, ActionSlot action) =>
-            unit.Config.ActionIn(action) is { } config && config.GaugeCostMilli <= unit.Gauge.MaxMilli;
+            unit.Actions.In(action) is { } config && config.GaugeCostMilli <= unit.Gauge.MaxMilli;
 
         private static ulong HashOf(AutoRule[] rules)
         {
