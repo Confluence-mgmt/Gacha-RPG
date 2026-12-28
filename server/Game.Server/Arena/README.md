@@ -5,6 +5,7 @@
 - `ArenaService`: the calls. `ArenaKeeper`: what ends, a fight or a season, for the calls and for the job alike. `ArenaStore`: the SQL of `0011_arena.sql`.
 - `ArenaRivals`, `ArenaTeams`: who could be fought, and with what. `ArenaFight`: a fight for the sim. `ArenaJudge`: the replay, with what Battles/ has.
 - `ArenaSeasonJob`: every five minutes, on every server.
+- `ArenaRankings`: the ranking of the Masters as one player sees it. `RankingCounts` and `RankingRoom`: what keeps it cheap. The SQL of `0045_arena_ranking.sql`.
 
 ## Without its numbers
 
@@ -58,6 +59,31 @@ Whoever kills the job, runs it ten days late or on five servers changes nothing:
 
 The job keeps the connection that has this lock while each player's change opens one of its own. Everywhere else that is forbidden (server/README.md, "One connection at a time"). Here it stops nobody: a server runs this job once at a time, so it is never more than one connection that waits, and none of those it waits for waits for a further one. All it needs is a pool of two. `ArenaPoolTests` runs a whole season with that.
 
+## The ranking
+
+`IArenaRankingService` gives 50 places a page, up to place 1,000, and with the first page the own place with five neighbours on each side, wherever it is. For this season and the last one.
+
+- **Who is in it:** a Master with enough wins for the table (`seasonMinWins`), so it always says what the table would say now. `arena_players.ranked` holds that, because no index can ask the config. Every save writes it (`ArenaBook.MarkOf`). When a config asks for another number of wins, the job puts it right with its next run.
+- **Last season** comes from `arena_tables`. Until that is there the answer is `NotReady`. Whoever deletes the account leaves a gap, and nobody else moves: those places were paid.
+- **Names.** Number, name and portrait only of somebody who may have a public name by age, whom this player could meet in a room of strangers now, and none blocked the other. Everybody else has a place and a rating and nothing more, whatever the reason. It is asked anew for each answer, and nothing about people is kept. The portrait is the first unit of the defense team: players have no picture of their own. A name can be reported from here (`NamePlace.ArenaRanking`).
+- **One moment.** Everything in an answer is read in one snapshot (`REPEATABLE READ`), so no page is half of a season. From the second page on the app sends the `Season` of the first, and gets `arena_ranking_over` when the month has ended since.
+- **Places.** Equal ratings share the better one, as in the table. Up to place 1,000 they are counted anew each time. Behind it they come from how many have which rating, which a server counts once in `Arena:RankingFreshSeconds`: one more than there are with a higher rating. The rating itself is always the one of now.
+- **How the places changed since the week began,** without writing down half a million places each week: the first change of a player in a week keeps the rating from before (`ArenaStore.KeepWeek`), and the job writes one row with how many had which rating. Out of these two comes the place of then, exact also when the job was days late. Nothing is compared in the week in which a season begins.
+- **Fights go first.** At most `Arena:RankingsAtOnce` read it at the same time on a server. The others wait, and after `Arena:RankingWaitSeconds` they hear "try again". It takes no lock.
+- **Old tables.** `arena_tables` and `arena_paid` go `Arena:TablesKeepDays` after the end of their season, 400 by default. A line stays as long as its player still stands in that season, so has not been paid. The row in `arena_seasons` stays for ever: without it a Master who comes back would wait for a table.
+
+`RankingSizeTests` with `RANKING_MASTERS=500000`, server, database and readers on one machine with 4 cores (2026-12-28):
+
+| What, with 500,000 Masters | Time |
+|---|---|
+| The first page, for the first one and for one in the middle | half within 4 and 6 ms, the slowest of 40 11 ms |
+| The last page | half within 4 ms |
+| The same three of last season | half within 3 to 5 ms, the slowest 10 ms |
+| A fight begun and given up, with nobody looking | half within 12 ms |
+| The same while 64 phones ask for pages without a pause | half within 27 ms, the slowest of 20 131 ms. They share the 4 cores |
+| How a week began | 0.6 s, once a week |
+| The table at the end of the season | 8 s |
+
 ## What a phone never learns
 
 - Who the other one is, beyond the name and the digits of somebody whom this player may meet. A line of the list has a random id of its own, the power, the rating between Masters, and the units. The fight has their numbers and their auto settings, without the ids of the units or luck. The phone plays the other team, so it needs the settings: whoever reads the answer of the server knows the rules by which it will fight. No screen shows them.
@@ -103,6 +129,5 @@ What is left, and accepted: two friends can meet by luck, and see it by the team
 
 ## Not here
 
-- A call for the table of the Masters. It is kept in `arena_tables` for the day the screen has one. Showing it needs names, and those the age check.
 - The shop for medals: T-060.
-- `arena_paid` and `arena_tables` are never cleaned up: one row for each player and month.
+- The screen of the ranking. Everything it needs is in `IArenaRankingService`: the gold, silver and bronze plates are the places 1 to 3, which can be shared.

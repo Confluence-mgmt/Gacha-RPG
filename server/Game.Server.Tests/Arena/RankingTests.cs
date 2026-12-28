@@ -10,6 +10,7 @@ using Npgsql;
 using static Game.Server.Tests.PlayerNames.NameSteps;
 using static Game.Server.Tests.PostgresFixture;
 using AgeBand = Game.Server.Privacy.AgeBand;
+using Feature = Game.Server.Privacy.Feature;
 
 namespace Game.Server.Tests.Arena;
 
@@ -147,6 +148,21 @@ public sealed class RankingTests(PostgresFixture postgres)
         Assert.Equal(page.Places.Select(Who), (await me.RankingAsync(last: true)).Near.Select(Who));
         Assert.Equal([0, 0, TagOf(child.Id), 0, 0, 0], (await child.RankingAsync(last: true)).Places.Select(line => line.Tag));
 
+        // Old enough to meet others, but not for a name: that one shows neither number nor portrait. Nor does anybody while names are closed.
+        await ExecuteAsync(arena.Database, "UPDATE privacy_players SET band = @band WHERE player_id = @me", ("me", other.Id), ("band", (short)AgeBand.YoungTeen));
+        var rows = PrivacyServer.Odd.Rows.Where(row => row.Feature != Feature.NameChoice).ToArray();
+        foreach (var (terms, tags) in new[]
+        {
+            (PrivacyServer.Odd with { Rows = [.. rows, new(Feature.NameChoice, AgeBand.OldTeen)] }, new[] { 0, 0, 0, TagOf(nameless.Id), 0, TagOf(me.Id) }),
+            (PrivacyServer.Odd with { Rows = rows }, [0, 0, 0, 0, 0, TagOf(me.Id)]),
+        })
+        {
+            arena.Server.Services.GetRequiredService<PrivacyKnobs>().Terms = terms;
+            var strict = (await me.RankingAsync(last: true)).Places;
+            Assert.Equal(tags, strict.Select(line => line.Tag));
+            Assert.Equal(tags.Select(tag => tag != 0), strict.Select(line => line.Portrait != ""));
+        }
+
         // Nothing in the answer leads to a player but the six digits.
         var sent = Convert.ToHexString(MessagePackSerializer.Serialize(page));
         foreach (var id in new[] { me.Id, other.Id, child.Id })
@@ -225,19 +241,29 @@ public sealed class RankingTests(PostgresFixture postgres)
         foreach (var one in new[] { far, child }) await NotFoundAsync(() => ReportAsync(one));
         await NotFoundAsync(() => me.Client.ReportAsync(NamePlace.ArenaRanking, Guid.Empty, TagOf(first.Id), "Cidonia"));
         await Refusal.IsAsync(StatusCode.FailedPrecondition, NameReportsErrorCodes.Self, () => ReportAsync(me));
+        await ExecuteAsync(arena.Database, "INSERT INTO friend_blocks (player_id, other_id, blocked_at) VALUES (@who, @whom, now()); DELETE FROM name_reports", ("who", first.Id), ("whom", me.Id));
+        await NotFoundAsync(() => ReportAsync(first));
+        await ExecuteAsync(arena.Database, "DELETE FROM friend_blocks; UPDATE privacy_players SET band = 0 WHERE player_id = @me", ("me", me.Id));
+        await NotFoundAsync(() => ReportAsync(first));
+        await ExecuteAsync(arena.Database, "UPDATE privacy_players SET band = @band WHERE player_id = @me", ("me", me.Id), ("band", (short)AgeBand.Adult));
 
         await TakeNameAwayAsync(arena, first.Id);
         Assert.Equal("", (await me.RankingAsync()).Places[0].Name);
         await NotFoundAsync(() => ReportAsync(first));
 
-        // Next month they are in the table of the last one, and nowhere else.
+        // Next month they are in the table of the last one, and nowhere else: the first one, far from this player, and a neighbour.
         await ExecuteAsync(arena.Database, "DELETE FROM name_reports");
+        await first.Client.NameAsync("Bertrand");
         arena.Now = ArenaSamples.T("2026-04-01 22:00");
-        await ExecuteAsync(arena.Database, $"INSERT INTO arena_seasons VALUES ({March}, now(), 5); INSERT INTO arena_tables SELECT season, player_id, 1, rating FROM arena_players WHERE player_id = ANY(@who); UPDATE arena_players SET season = season + 1, ranked = false",
-            ("who", (Guid[])[me.Id, beside.Id]));
-        await ReportAsync(beside);
+        await ExecuteAsync(arena.Database,
+            $"""
+            INSERT INTO arena_seasons VALUES ({March}, now(), 5);
+            INSERT INTO arena_tables SELECT season, player_id, rank() OVER (ORDER BY rating DESC), rating FROM arena_players;
+            UPDATE arena_players SET season = season + 1, ranked = false
+            """);
+        foreach (var one in new[] { first, beside }) await ReportAsync(one);
         await ExecuteAsync(arena.Database, "DELETE FROM arena_tables; DELETE FROM name_reports");
-        await NotFoundAsync(() => ReportAsync(beside));
+        foreach (var one in new[] { first, beside }) await NotFoundAsync(() => ReportAsync(one));
 
         async Task ReportAsync(ArenaPhone one) => await me.Client.ReportAsync(NamePlace.ArenaRanking, Guid.Empty, TagOf(one.Id), await ScalarAsync<string>(arena.Database, "SELECT coalesce((SELECT name FROM player_names WHERE player_id = @me), 'Bobinson')", ("me", one.Id)));
         static Task NotFoundAsync(Func<Task> call) => Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, call);
@@ -387,6 +413,32 @@ public sealed class RankingTests(PostgresFixture postgres)
         Assert.True(await run);
         Assert.True(ready >= 8);
         Assert.Empty(arena.Faults);
+    }
+
+    /// <summary>All of an answer is from one moment: what is committed between two of its questions is not in it, but in the next one.</summary>
+    [Fact]
+    public async Task OneMoment()
+    {
+        await using var arena = await StartAsync();
+        using var me = await MasterAsync(arena, 1_300);
+        using var other = await MasterAsync(arena, 1_400);
+        arena.Now = ArenaSamples.T("2026-04-02 12:00");
+        await arena.Job().RunOnceAsync(default);
+        await using var source = NpgsqlDataSource.Create(arena.Database);
+        await using var connection = await source.OpenConnectionAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await using (var hold = new NpgsqlCommand("LOCK TABLE arena_tables; DELETE FROM arena_tables WHERE player_id = @me", connection, transaction))
+        {
+            hold.Parameters.AddWithValue("me", other.Id);
+            await hold.ExecuteNonQueryAsync();
+        }
+        // It has asked whether there is a table, and waits for the lines.
+        var asked = me.RankingAsync(last: true);
+        for (var i = 0; i < 400 && !await ScalarAsync<bool>(arena.Database, "SELECT EXISTS (SELECT FROM pg_locks WHERE NOT granted AND pg_blocking_pids(pid) @> ARRAY[@pid])", ("pid", connection.ProcessID)); i++) await Task.Delay(10);
+        Assert.False(asked.IsCompleted);
+        await transaction.CommitAsync();
+        Assert.Equal((2, 2), (await asked is var page ? page.Places.Length : 0, page.Me!.Place));
+        Assert.Single((await me.RankingAsync(last: true)).Places);
     }
 
     /// <summary>Tables of long ago go. Never one that somebody still has to be paid by, and never the last two seasons.</summary>
