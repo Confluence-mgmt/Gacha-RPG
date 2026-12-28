@@ -17,7 +17,7 @@ if(cmd==='pictures'){const {ALL,TINY}=await import('./pictures.mjs');const p=awa
 if(cmd==='shots'){const out=path.resolve(arg[0]),look=arg[1]||'Plain',from=path.join(ASSETS,'../Build/pieces',look),own=look==='Tiny'?TINY_LOOK:PLAIN;
   const data=(f,t)=>`data:${t};base64,${fs.readFileSync(f).toString('base64')}`;
   // A feature may bring pictures of its own to the plain look.
-  const features=fs.readdirSync(path.join(ASSETS,'Game')).map(f=>path.join(ASSETS,'Game',f,'Resources/Looks/Plain')).filter(d=>fs.existsSync(d));
+  const features=fs.readdirSync(path.join(ASSETS,'Game')).map(f=>path.join(ASSETS,'Game',f,'Resources/Looks/Plain')).concat(fs.readdirSync(path.join(ASSETS,'Art')).map(f=>path.join(ASSETS,'Art',f,'Resources/Looks/Plain'))).filter(d=>fs.existsSync(d));
   const find=(...n)=>[own,PLAIN,...features].map(d=>path.join(d,...n)).find(f=>fs.existsSync(f))||(()=>{throw new Error('no '+n.join('/'));})();
   const p=await browser.newPage();p.on('pageerror',e=>{console.error(e.message);process.exitCode=1;});
   await p.setContent('<style>*{margin:0;padding:0}body{background:#000}</style><canvas></canvas>');

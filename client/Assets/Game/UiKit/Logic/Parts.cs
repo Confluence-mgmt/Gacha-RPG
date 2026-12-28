@@ -140,6 +140,12 @@ namespace Game.UiKit
         private static void IconButton(Pen p)
         {
             var b = p.Box;
+            if (p.E.Form == "picture")
+            {
+                // Nothing but a picture: a house of the town. Gray while it is not open.
+                p.Picture("", b, p.E.Art ?? "place", p.E.Tint ?? "", "art");
+                return;
+            }
             if (p.E.Form == "round")
             {
                 // The word lies over the foot of the picture, as wide as the button.
@@ -395,6 +401,11 @@ namespace Game.UiKit
         private static void BannerCard(Pen p)
         {
             var b = p.Box;
+            if (p.E.Form == "place")
+            {
+                PlaceBanner(p);
+                return;
+            }
             p.Plate("card", p.E.Tint ?? "edge");
             p.Picture("/Art", b.Grown(-10), p.ForBanner(p.E.Art ?? "place"), "", "art", true);
             p.Picture("/Band", b.Part(10, b.Height - 74, b.Width - 20, 64), "band", "shade", "box");
@@ -404,6 +415,37 @@ namespace Game.UiKit
             {
                 p.Picture("/Kind", b.Part(24, 46, Math.Min(b.Width * .36f, 260), 48), "band_points", "support", "box");
                 p.Word("/Kind/Word", b.Part(48, 46, Math.Min(b.Width * .36f, 260) - 48, 48), p.E.Tag, "small");
+            }
+            if (p.E.Text2 == null) return;
+            var left = b.Part(b.Width - 274, 14, 260, 56);
+            p.Picture("/Left", left, "band_points", "danger", "box");
+            p.Word("/Left/Time", left.Grown(-4), p.E.Text2, "small");
+        }
+
+        /// <summary>
+        /// A place to go to: its picture is dark at the left, and there its name stands large, in the color of its element (role). icon: the picture of a hero cut
+        /// out, who stands before it, a little higher than the frame.
+        /// </summary>
+        private static void PlaceBanner(Pen p)
+        {
+            var b = p.Box;
+            p.Plate("card", p.E.Tint ?? "edge");
+            p.Picture("/Art", b.Grown(-10), p.E.Art ?? "place", "", "art", true);
+            if (p.E.Tint == "off") p.Picture("/Dull", b.Grown(-10), "ground", "scrim", "art"); // not open yet
+            var room = b.Width * (b.Width < 700 ? .94f : .64f);
+            if (p.E.Icon != null && p.State != State.Loading)
+            {
+                var high = b.Height + 8;
+                var hero = b.Part(b.Width - high * 1.1f - (p.E.Text2 == null ? 40 : 200), b.Height - 10 - high, high * 1.1f, high);
+                p.Picture("/Hero", hero, p.E.Icon, "", "art");
+                room = hero.X - b.X + 40; // the hair and the sleeve reach less far than the picture
+            }
+            var line = b.Height < 200 ? 74 : 92;
+            p.Word("/Title", b.Part(32, b.Height - line - 14, room - 32, line), p.E.Text, p.E.Role ?? "title", "left");
+            if (p.E.Tag != null)
+            {
+                p.Picture("/Kind", b.Part(24, 36, 220, 48), "band_points", "support", "box");
+                p.Word("/Kind/Word", b.Part(48, 36, 172, 48), p.E.Tag, "small");
             }
             if (p.E.Text2 == null) return;
             var left = b.Part(b.Width - 274, 14, 260, 56);

@@ -23,8 +23,19 @@ namespace Game.UiKit.Editor
             importer.filterMode = FilterMode.Bilinear;
             importer.maxTextureSize = 2048;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
+            if (!assetPath.Contains("/Art/Banners/")) return;
+            // Large paintings without thin lines of a sign: packed on phones, or the banners would make the app 90 MB larger and not 12.
+            foreach (var phone in new[] { "iPhone", "Android" })
+            {
+                var settings = importer.GetPlatformTextureSettings(phone);
+                settings.overridden = true;
+                settings.maxTextureSize = 2560;
+                settings.format = TextureImporterFormat.ASTC_6x6;
+                settings.compressionQuality = 100;
+                importer.SetPlatformTextureSettings(settings);
+            }
         }
 
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
     }
 }
