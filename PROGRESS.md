@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T01:31Z | T-170: attacker refused, repair runs
+Heartbeat: 2026-12-28T01:32Z | T-164: closing look of both reviewers
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -29,7 +29,7 @@ Running: builder of T-170 (repair), review of PR 184, review 2 of PR 180, builde
 | T-171 | PR 180: repaired at `722fcad0`, face free in all three poses with a check for it, writes the fields the buying tool reads; review 2 runs; the blind judge read Arts and Super Arts right, the knight's sword is not seen in the bare shape: condition for the brief, in the ticket | claude/T-171-mannequin |
 | T-156 | PR 183: config, sim and balance done at `e50491d5`; a fresh builder cures the eight client tests on the same branch, no limit loosened; then review 1 | claude/T-156-ability-times |
 | T-105 | PR 179: the fresh attacker approved `66ea2465`, completeness refused; last repair runs (a parent's approval on iPhone, tests for closed offers, small ones), then both look once more (strict) | claude/T-105-purchases |
-| T-164 | PR 176: attacker at `641afb1d`: numbers and rewards settled, mixed look-alikes ("Pl4yerlll") and staff words ("Gamemaster") still pass; one comparison for all of them is being built; other languages are left to T-174 | claude/T-164-player-names |
+| T-164 | PR 176: one comparison for all disguises, a test makes 11,708 of them, at `da64012f`; both strict reviewers take the closing look, then merge | claude/T-164-player-names |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
