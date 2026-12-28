@@ -152,6 +152,14 @@ namespace Game.Units
         /// <summary>What an effect does, by its kind.</summary>
         public const string Effect = "units.fx.";
 
+        // When it comes: with a moment, or while the unit is in its state.
+        public const string When = "units.when.";
+        public const string On = "units.on";
+        public const string OnOnce = "units.on_once";
+        public const string Ignited = "units.ignited";
+        public const string IgnitedMore = "units.ignited_more";
+        public const string Instead = "units.instead";
+
         /// <summary>Whom it reaches.</summary>
         public const string Who = "units.who.";
 

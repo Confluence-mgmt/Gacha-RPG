@@ -55,5 +55,6 @@ namespace Game.Config
         DamageTakenUp, ResistanceDown, ResistanceUp, Mitigation,
         CriticalUp, CriticalResistanceUp, CriticalDamageUp, SuperCritical, StatusResistanceUp,
         Revive, SpendHealth, CooldownCut, Taunt, BreakDamage, BreakDamageUp, BreakDamageTakenUp, BreakBarCut, HealingUp,
+        Stance, StanceUp,
     }
 }

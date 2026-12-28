@@ -1,10 +1,12 @@
 namespace Game.Sim
 {
-    /// <summary>Step 8. Status first, because the end of a stun and a new one both matter to the boss gauge.</summary>
+    /// <summary>Step 8. The states of the units, because passives go with them. Then status, because the end of a stun and a new one both matter to the boss gauge.</summary>
     public sealed class TimerStep : ITimerStep
     {
         public void AdvanceTimers(BattleContext ctx)
         {
+            foreach (UnitState unit in ctx.State.Units)
+                if (unit.Present) StanceFlow.AdvanceTimer(ctx, unit);
             ctx.Modules.Status.AdvanceStatusTimers(ctx);
             ctx.Modules.Break.AdvanceBreakTimers(ctx);
             foreach (UnitState unit in ctx.State.Units)
@@ -17,6 +19,6 @@ namespace Game.Sim
         }
 
         // Arts cost gauge and are ready again in the tick they start. That is no end of a cooldown.
-        private static bool HasCooldown(UnitState unit, ActionSlot slot) => unit.Config.ActionIn(slot) is { CooldownTicks: > 0 };
+        private static bool HasCooldown(UnitState unit, ActionSlot slot) => unit.ActionIn(slot) is { CooldownTicks: > 0 };
     }
 }
