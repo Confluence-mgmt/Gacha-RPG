@@ -188,7 +188,7 @@ namespace Game.Results.Tests
             menu.WritePieces("Results-sum", name);
             Assert.IsTrue(menu.Desk.Page is SumPage);
             Assert.IsTrue(menu.Has("Thing/8") && menu.Has("Sold"));
-            Assert.Less(menu.Place("Page").Bottom, menu.Place("Ok").Y, "ten kinds find room on " + name);
+            Assert.Less(menu.Place("Page").Bottom + 24, menu.Place("Ok").Y, "ten kinds find room on " + name);
         }
 
         private static Piece[] Pieces(ScreenLayout layout, Look look, Glass glass)

@@ -22,7 +22,8 @@ namespace Game.Results
         public SumPage(ByItselfRun run, FightResult? last = null)
         {
             (_run, _last) = (run, last);
-            _things = run.Things.Where(t => t.Key != PlayerStore.Gold).ToArray();
+            // What is rare first: crystals, then units and equipment.
+            _things = run.Things.Where(t => t.Key != PlayerStore.Gold).OrderBy(t => t.Key == "crystals" ? 0 : Things.IsUnit(t.Key) ? 1 : t.Key.StartsWith("eq_", System.StringComparison.Ordinal) ? 2 : 3).ToArray();
         }
 
         internal override bool Over => ByItself.Now != _run;
@@ -41,23 +42,23 @@ namespace Game.Results
             yield return Place(false);
             yield return Make.Part("Head", "name-plate", "top", 284, 400, 512, 84, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.SumTitle), "title", "title"));
             var lines = Lines().ToArray();
-            var list = 850 + 70 * lines.Length;
-            yield return Make.Part("Page", "panel", "top", 40, 500, 1000, list - 500 + 84 + HighOf(_things.Length));
+            var list = 818 + 68 * lines.Length;
+            yield return Make.Part("Page", "panel", "top", 40, 500, 1000, list - 500 + 78 + HighOf(_things.Length));
             foreach (var e in Why(_run, "top", 512, 104)) yield return e;
             var team = _run.Team.Select(Desk.Player.Unit).Where(u => u != null).ToArray();
             for (var i = 0; i < team.Length; i++)
             {
                 var unit = team[i]!;
-                yield return Make.Part("Member/" + i, "unit-card", "top", 540 - 105 * team.Length + 210 * i + 13, 630, 184, 184, e =>
+                yield return Make.Part("Member/" + i, "unit-card", "top", 540 - 105 * team.Length + 210 * i + 21, 624, 168, 168, e =>
                     (e.Form, e.Art, e.Icon, e.Text) = ("list", Things.Face(unit.Unit), Things.ElementOf(Desk.Config, unit.Unit), words.Text(Quests.TextIds.UnitLevel, ("level", unit.Level))));
             }
             for (var i = 0; i < lines.Length; i++)
-                foreach (var e in Line(lines[i].Id, 842 + 70 * i, lines[i].Text, lines[i].Number)) yield return e;
+                foreach (var e in Line(lines[i].Id, 812 + 68 * i, lines[i].Text, lines[i].Number)) yield return e;
             yield return Make.Text("Things", "top", 90, list, 900, 64, words.Text(TextIds.SumThings), "section", "center");
             if (_things.Length == 0) yield return Make.Text("Things/None", "top", 90, list + 84, 900, 60, words.Text(TextIds.SumNothing), "quiet", "center");
             foreach (var e in Landed("Thing", list + 70, _things, _ran)) yield return e;
-            if (_run.InMail) yield return Make.Text("Notes", "bottom", 60, 2040, 960, 48, words.Text(TextIds.InMail), "label", "center");
-            if (_run.Won > 0 && Desk.Player.Loaded && ByItself.IsOffered(Desk)) yield return Make.Part("Keep", "second-button", "bottom", 44, 2103, 320, 104, e => e.Text = words.Text(Quests.TextIds.KeepGoing));
+            if (_run.InMail) yield return Make.Text("Notes", "bottom", 60, 2056, 960, 44, words.Text(TextIds.InMail), "label", "center");
+            if (_run.Won > 0 && Desk.Player.Loaded && ByItself.IsOffered(Desk)) yield return Make.Part("Keep", "second-button", "bottom", 44, 2103, 286, 104, e => e.Text = words.Text(Quests.TextIds.KeepGoing));
             yield return Make.Part("Ok", "main-button", "bottom", 400, 2103, 286, 104, e => e.Text = words.Text(TextIds.Ok));
             if (_last != null) yield return Make.Part("Details", "second-button", "bottom", 750, 2103, 286, 104, e => e.Text = words.Text(TextIds.Details));
         }

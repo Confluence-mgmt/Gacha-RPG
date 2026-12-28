@@ -425,7 +425,7 @@ namespace Game.Results.Tests
             Assert.Greater(run.Count("crystals"), 0);
             Assert.AreEqual("300", _menu.Part("Sold").Text);
             Assert.AreEqual(run.Things.Count - 1, Enumerable.Range(0, 15).Count(i => _menu.Has("Thing/" + i)), "gold has a row of its own");
-            Assert.AreEqual(PaperMenu.Words.Name("item.xp_big"), _menu.Part("Thing/0/Name").Text);
+            Assert.AreEqual("Crystals", _menu.Part("Thing/0/Name").Text, "what is rare comes first");
             Tap("Details");
             Assert.IsTrue(_menu.Desk.PopUp is DetailsPopUp);
             Tap("Close");
