@@ -38,6 +38,8 @@ internal sealed class AppleStore(AppleSignature signature, AppleApi api, IOption
         return (await AskAsync(purchase, cancel)).ToPurchase();
     }
 
+    public async Task<StorePurchase?> LookAsync(string key, bool sandbox, CancellationToken cancel) => (await AskAsync(new(PurchaseStore.Apple, sandbox, key), cancel)).ToPurchase();
+
     /// <summary>What Apple says about a purchase now, with what it took back. Also for whoever has only its number.</summary>
     /// <exception cref="Exception">Any: Apple does not answer, does not know it, or not in the way that it describes. Ask again later.</exception>
     public async Task<AppleTransaction> AskAsync(StoreKey purchase, CancellationToken cancel)
