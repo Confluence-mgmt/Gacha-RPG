@@ -50,7 +50,10 @@ namespace Game.MoneyShop
         {
             try { await MoneyBook.Now.LoadAsync(desk); }
             catch (RpcException) { }
-            catch (Exception e) { desk.Trouble(e); }
+            catch (Exception e)
+            {
+                if (desk.Page is { } page && desk.Stands(page)) desk.Trouble(e);
+            }
             desk.Redraw();
         }
 

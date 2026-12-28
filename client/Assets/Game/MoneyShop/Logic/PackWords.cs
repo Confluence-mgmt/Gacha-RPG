@@ -25,16 +25,30 @@ namespace Game.MoneyShop
         public static long OnePull(MenuDesk desk) => desk.Config.Tables.BannerTable.All.Where(b => b.Closed == null).Select(b => (long)b.CrystalsSingle).DefaultIfEmpty(0).Max();
 
         /// <summary>The same in two short lines, for a row: how many, and what one costs. Null: nobody can say it.</summary>
-        public static (string? Count, string? Each) Lines(MenuDesk desk, MoneyOffer offer, bool isDouble, StorePrice? price)
+        public static (string? Count, string? Each) Lines(MenuDesk desk, MoneyOffer offer, bool isDouble, StorePrice? price, float wide)
         {
             var one = OnePull(desk);
             var all = All(offer, isDouble);
             if (one <= 0 || all <= 0) return (null, null);
-            var count = MenuWords.Number(all / one);
-            var each = price == null ? null : StoreMoney.Times(price, one, all);
-            return (all % one == 0 ? desk.Words.Text(TextIds.RowPulls, ("count", count)) : desk.Words.Text(TextIds.RowPullsLeft, ("count", count), ("left", all % one)),
-                each == null ? null : desk.Words.Text(TextIds.RowEach, ("price", each)));
+            if (desk.Player.CrystalsOwed > 0)
+            {
+                // No price for one: he pays the whole, and a part of it is for what he had before.
+                var left = all - desk.Player.CrystalsOwed;
+                return left <= 0 ? (desk.Words.Text(TextIds.RowDebt), null) : (desk.Words.Text(TextIds.RowDebtLeft, ("left", MenuWords.Number(left))), desk.Words.Text(TextIds.RowPulls, ("count", MenuWords.Number(left / one))));
+            }
+            var count = all % one == 0 ? desk.Words.Text(TextIds.RowPulls, ("count", MenuWords.Number(all / one))) : desk.Words.Text(TextIds.RowPullsLeft, ("count", MenuWords.Number(all / one)), ("left", all % one));
+            if (price == null || StoreMoney.Times(price, one, all) is not { } each) return (count, null);
+            if (isDouble && StoreMoney.Times(price, one, All(offer, false)) is { } later)
+            {
+                var both = desk.Words.Text(TextIds.RowEachLater, ("price", each), ("later", later));
+                if (PlayerNames.Wide(both) * desk.Look.Role("small").Size <= wide) return (count, both); // else the window says it
+            }
+            return (count, desk.Words.Text(TextIds.RowEach, ("price", each)));
         }
+
+        /// <summary>That the next pack of this size costs twice as much for a summon. Null: it does not, or nobody can say it.</summary>
+        public static string? Later(MenuDesk desk, MoneyOffer offer, bool isDouble, StorePrice? price) =>
+            isDouble && price != null && desk.Player.CrystalsOwed <= 0 && StoreMoney.Times(price, OnePull(desk), All(offer, false)) is { } later ? desk.Words.Text(TextIds.LaterCosts, ("price", Said.Whole(later))) : null;
 
         /// <summary>How many summons, and what one costs in the money of the player. Null: there is no banner, or a debt takes all of it.</summary>
         /// <param name="debt">So many of the crystals never reach him.</param>
@@ -44,7 +58,7 @@ namespace Game.MoneyShop
             var all = All(offer, isDouble) - debt;
             if (one <= 0 || all <= 0) return null;
             var (count, left) = (MenuWords.Number(all / one), all % one);
-            var each = price == null ? null : StoreMoney.Times(price, one, all);
+            var each = price == null || debt > 0 ? null : StoreMoney.Times(price, one, all); // with a debt a part of the price is for what he had before
             return each == null
                 ? left == 0 ? desk.Words.Text(TextIds.PullsOnly, ("one", one), ("count", count)) : desk.Words.Text(TextIds.PullsOnlyLeft, ("one", one), ("count", count), ("left", left))
                 : left == 0 ? desk.Words.Text(TextIds.Pulls, ("one", one), ("count", count), ("price", Said.Whole(each))) : desk.Words.Text(TextIds.PullsLeft, ("one", one), ("count", count), ("left", left), ("price", Said.Whole(each)));
@@ -78,7 +92,9 @@ namespace Game.MoneyShop
 
         /// <summary>What it counts for the own limit. Null: there is none.</summary>
         public static string? Counts(MenuDesk desk, SpendingInfo? spending, long cents) =>
-            spending?.LeftCents is { } left ? desk.Words.Text(TextIds.Counts, ("dollars", Said.Dollars(cents)), ("left", Said.Dollars(left))) : null;
+            spending?.LeftCents is not { } left ? null
+            : cents > left ? desk.Words.Text(TextIds.CountsOver, ("dollars", Said.Dollars(cents)), ("left", Said.Dollars(left)))
+            : desk.Words.Text(TextIds.Counts, ("dollars", Said.Dollars(cents)), ("left", Said.Dollars(left)), ("after", Said.Dollars(left - cents)));
 
         public static string Paragraphs(params string?[] parts) => string.Join(Said.Gap, parts.Where(p => !string.IsNullOrEmpty(p)));
 

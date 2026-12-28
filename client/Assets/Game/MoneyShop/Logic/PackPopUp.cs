@@ -35,7 +35,7 @@ namespace Game.MoneyShop
             if (MoneyBook.Flow is { } flow && flow.IsWaiting(_offer, out var until)) waits = new PurchaseNews(PurchaseEnd.Waits, _offer) { UntilMs = until }.Text(words);
             var what = _buying ? words.Text(TextIds.Opens) : PackWords.What(Desk, offer, info.IsDouble);
             var rest = _buying ? "" : waits ?? PackWords.Paragraphs(offer.Kind == Config.OfferKind.StarterPack ? words.Text(TextIds.OnlyOnce) : null, PackWords.Debt(Desk, PackWords.Now(offer, info.IsDouble)),
-                PackWords.Pulls(Desk, offer, info.IsDouble, price, Desk.Player.CrystalsOwed), PackWords.Counts(Desk, Book.Spending, info.UsCents), _note);
+                PackWords.Pulls(Desk, offer, info.IsDouble, price, Desk.Player.CrystalsOwed), PackWords.Later(Desk, offer, info.IsDouble, price), PackWords.Counts(Desk, Book.Spending, info.UsCents), _note);
             float whatHigh = Said.High(Desk, what, 840), unitsHigh = units.Length > 0 ? 230 : 0, restHigh = rest.Length > 0 ? Said.High(Desk, rest, 840) + 28 : 0;
             var high = 316 + whatHigh + unitsHigh + restHigh + 212;
             var top = 1140 - high / 2;

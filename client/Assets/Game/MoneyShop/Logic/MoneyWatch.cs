@@ -46,7 +46,7 @@ namespace Game.MoneyShop
                 _isNew = false;
                 desk.Redraw();
             }
-            if (desk.PopUp == null && !desk.Busy && desk.Page != null) ShowNext(desk);
+            if (desk.PopUp == null && !desk.Busy && desk.Page is { } page && desk.Stands(page)) ShowNext(desk);
         }
 
         /// <summary>The player is another one, or a test is over.</summary>
@@ -165,7 +165,7 @@ namespace Game.MoneyShop
             catch (Exception e)
             {
                 _wait = Later;
-                desk.Trouble(e);
+                if (desk.Page is { } page && desk.Stands(page)) desk.Trouble(e);
             }
         }
     }

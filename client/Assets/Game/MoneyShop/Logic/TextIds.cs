@@ -14,6 +14,12 @@ namespace Game.MoneyShop
         public const string RowPulls = "money_shop.row_pulls";
         public const string RowPullsLeft = "money_shop.row_pulls_left";
         public const string RowEach = "money_shop.row_each";
+        public const string RowEachLater = "money_shop.row_each_later";
+        public const string RowDebt = "money_shop.row_debt";
+        public const string RowDebtLeft = "money_shop.row_debt_left";
+        public const string LaterCosts = "money_shop.later";
+        public const string CountsOver = "money_shop.counts_over";
+        public const string DirectWorthEach = "money_shop.direct_worth_each";
         public const string CardAbout = "money_shop.card_about";
         public const string StarterAbout = "money_shop.starter_about";
         public const string Bought = "money_shop.bought";

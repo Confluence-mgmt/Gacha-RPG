@@ -41,7 +41,7 @@ namespace Game.MoneyShop
             {
                 var id = Buy + offer.Id;
                 yield return Make.Text(id + "/What", "middle", 120, y + 4, 420, 66, DirectDoor.Name(Desk, offer), "section");
-                yield return Make.Text(id + "/Worth", "middle", 120, y + 72, 420, 48, words.Text(TextIds.DirectWorth, ("count", Written.Number(offer.Pulls == 1 ? _page.Info.PriceSingle : _page.Info.PriceMulti))), "quiet");
+                yield return Make.Text(id + "/Worth", "middle", 120, y + 72, 436, 48, Worth(offer, price), PlayerNames.Role(Desk.Look, Worth(offer, price), 436, "quiet", "smallQuiet"));
                 var waits = MoneyBook.Flow?.IsWaiting(offer.Id, out _) == true;
                 yield return Make.Part(id, "main-button", "middle", 560, y, 410, 130, e =>
                 {
@@ -55,6 +55,14 @@ namespace Game.MoneyShop
                 foreach (var e in Said.Paragraphs(Desk, "Worst", "middle", y + 10, 840, worst, "center")) yield return e;
             yield return Make.Part("Close", "second-button", "middle", 110, top + high - 176, 410, 130, e => e.Text = words.Text(Menu.TextIds.Close));
             yield return Make.Part("Chances", "second-button", "middle", 560, top + high - 176, 410, 130, e => e.Text = words.Text(TextIds.DirectChances));
+        }
+
+        /// <summary>The same in crystals, and what one of many costs.</summary>
+        private string Worth(DirectPullOffer offer, StorePrice price)
+        {
+            var count = Written.Number(offer.Pulls == 1 ? _page.Info.PriceSingle : _page.Info.PriceMulti);
+            var each = offer.Pulls > 1 && StoreMoney.Times(price, 1, offer.Pulls) is { } one ? Desk.Words.Text(TextIds.DirectWorthEach, ("count", count), ("price", one)) : null;
+            return each != null && PlayerNames.Wide(each) * Desk.Look.Role("smallQuiet").Size <= 436 ? each : Desk.Words.Text(TextIds.DirectWorth, ("count", count));
         }
 
         /// <summary>In summons as the server says it, and in the money of the player for each way to buy them. Of eleven at once the last ones are paid for whole.</summary>

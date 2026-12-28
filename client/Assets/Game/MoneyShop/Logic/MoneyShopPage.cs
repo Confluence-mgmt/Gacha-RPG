@@ -39,7 +39,7 @@ namespace Game.MoneyShop
                 yield return Make.Part("Ticket/Sign", "art", "list", 84, y + 38, 100, 100, e => (e.Art, e.Tint) = ("icon_units", "sign"));
                 yield return Make.Text("Ticket/Title", "list", 210, y + 24, 450, 64, words.Text(TextIds.Ticket), "body");
                 yield return Make.Text("Ticket/About", "list", 210, y + 90, 450, 50, words.Text(TextIds.TicketAbout), "quiet");
-                yield return Make.Part("Ticket/Choose", "main-button", "list", 676, y + 26, 320, 124, e => e.Text = words.Text(TextIds.TicketChoose));
+                yield return Make.Part("Ticket/Choose", "second-button", "list", 676, y + 26, 320, 124, e => e.Text = words.Text(TextIds.TicketChoose));
                 y += 196;
             }
 
@@ -146,7 +146,7 @@ namespace Game.MoneyShop
             if (info.IsDouble) yield return Make.Part(id + "/First", "name-plate", "list", 224, y + 82, 400, 46, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.First, ("once", Written.Number(PackWords.Now(offer, false)))), "small", "title"));
             if (About(offer) is { } about) yield return Make.Text(id + "/About", "list", 224, y + 82, Wide, Said.High(Desk, about, Wide, "quiet"), about, "quiet", "left", true);
             var top = y + LinesAt(offer, info);
-            var (count, each) = PackWords.Lines(Desk, offer, info.IsDouble, price);
+            var (count, each) = PackWords.Lines(Desk, offer, info.IsDouble, price, Wide);
             yield return Make.Text(id + "/Pulls", "list", 224, top, Wide, Line, count, "quiet");
             yield return Make.Text(id + "/Each", "list", 224, top + Line, Wide, Line, each, PlayerNames.Role(Desk.Look, each ?? "", Wide, "label", "small"));
             yield return Make.Part(id, waits ? "second-button" : "main-button", "list", 676, y + high / 2 - 62, 320, 124, e =>

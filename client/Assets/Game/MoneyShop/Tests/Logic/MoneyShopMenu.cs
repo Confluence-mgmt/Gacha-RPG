@@ -128,7 +128,7 @@ namespace Game.MoneyShop.Tests
         public void At(SessionStep step) => Menu.Player.Progress.Session.Step = step;
 
         /// <summary>After a refund: nothing is there and so much is missing.</summary>
-        public void Owe(long crystals) => (Menu.Player.CrystalsOwed, Menu.Player.Wallet["crystals"]) = (crystals, 0);
+        public void Owe(long crystals) => (Menu.Player.CrystalsOwed, Menu.Player.Wallet["crystals"], Menu.Player.MostFree) = (crystals, 0, 0);
 
         /// <summary>The app was closed and is started again. The page is the same, to be shorter.</summary>
         public void StartAgain()
