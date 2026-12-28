@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T15:58Z | Group away-13 runs
+Heartbeat: 2026-12-28T16:00Z | No old check picture is swapped for a new one
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -35,7 +35,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-198 | PR 260 at `32479240`: review session_018x5PzgjDaTbCfDHk1PSDYA, builder session_018x5PzefX2axZRcoA1YMrTy | claude/T-198-chain-counted |
 | T-185, T-134 | PR 239 APPROVED at `7400700b`: group away-13. T-134: builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-185-power-counts, claude/T-134-kits |
 | Android build | Built (105 MB) in run 52322011484; the last check stopped it for a key-like text: T-202 repairs the check, then a new phone run | main |
-| T-202, T-203 | T-202: builder session_018x5Pzf7e9Uar3LCyau6mCF. T-203: builder session_018x5PzdH9LSPAoFf4AK7sbW | claude/T-202-phone-key, claude/T-203-picture-room |
+| T-202, T-203 | T-202 PR 263 at `6e8f7dd7`: review session_018x5PzftLV83bakcERbvjmi, builder session_018x5Pzf7e9Uar3LCyau6mCF. T-203 PR 262: builder session_018x5PzdH9LSPAoFf4AK7sbW | claude/T-202-phone-key, claude/T-203-picture-room |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
