@@ -40,10 +40,10 @@ The deletion never asks a provider and never waits for one. The app first asks f
 | Notice | What happens |
 |---|---|
 | `consent-revoked` | The login is taken off and kept for the days, as by any other hand (R93: no exception). With an open phone a thief can end it at Apple as well, and the owner can still sign in with it. TN3194 also says that Apple sends one after our own call: if we have noted the end already, nothing changes |
-| `account-deleted` | The login goes at once, without days: nobody can ever sign in with it again, so keeping it would only stand in the way of a new one |
+| `account-deleted` | The same. Apple sends it when the player asks for that, and they can still change their mind there, so it is not final at once here either. But most likely nobody can prove this login again, so it does not stand in the way of a new one, which needs no `Confirm` for it |
 | others | Nothing. They are about mail addresses, and we have none |
 
-The account of the game is never deleted by a notice. The phones get `LinkNewsKind.EndedByProvider`, and `LinksInfo.OnlyThisPhone` says when to link another login. A notice counts once: its number is the name of a job (`RunForJobAsync`). One that is older than the store of requests remembers is not used, and is an error line.
+The account of the game is never deleted by a notice. The phones get `LinkNewsKind.EndedByProvider`, and `LinksInfo.OnlyThisPhone` says when to link another login. A notice counts once: its number is the name of a job (`RunForJobAsync`). One that is older than the store of requests remembers is not used, and is an error line. If one arrives late and the player has signed in anew since, it takes off a link that lives: we keep no time of linking that would show it. The phones hear it, and the next sign-in within the days puts it right.
 
 ## The real partners
 

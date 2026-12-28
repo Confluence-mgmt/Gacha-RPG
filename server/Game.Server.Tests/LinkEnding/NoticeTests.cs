@@ -42,16 +42,25 @@ public sealed partial class LinkEndingTests
         Assert.True((await back.LookAsync()).Logins.Single().IsLinked);
         Assert.Equal([Apple], (await LookAsync(back)).LiveLinks);
 
-        // The account at Apple is gone: nobody can sign in with it again, so nothing is kept and nothing stands in the way of a new login.
+        // The account at Apple goes. Most likely nobody can prove this login again, so it keeps no new one out. But it is not final at once either.
         await SeenAsync(two, back);
         await back.SignOutOthersAsync();
         Assert.Equal(NoticeEnd.TakenOff, await TakeAsync(Says(Deleted, subject, asObject: asObject)));
         var now = await back.LookAsync();
         Assert.Equal((LinkNewsKind.EndedByProvider, Apple), Of(Assert.Single(now.News)));
-        Assert.Equal((0, true, null), (now.Logins.Length, now.OnlyThisPhone, now.LinkWaitsUntilMs));
+        Assert.Equal((false, true, null), (Assert.Single(now.Logins).IsLinked, now.OnlyThisPhone, now.LinkWaitsUntilMs));
+        Assert.Equal(PrivacyErrorCodes.HasLogin, (await WarningAsync(back, DeletionChoice.Now)).Refused);
+        Assert.Equal(NoticeEnd.Nothing, await TakeAsync(Says(Deleted, subject)));
+        Assert.Equal(NoticeEnd.Nothing, await TakeAsync(Says(Revoked, subject)));
         await back.IsInAsync();
         Assert.Empty((await LookAsync(back)).LiveLinks);
-        Assert.False((await back.LinkAsync(Apple, LinkServer.NewSubject())).OnlyThisPhone);
+        var newer = LinkServer.NewSubject();
+        Assert.False((await back.LinkAsync(Apple, newer)).OnlyThisPhone);
+        // They thought better of it at Apple, and signed in: linked again, and the rules for a kept login count again too.
+        using var again = await world.SignInAsync(Apple, subject);
+        Assert.Equal(one.Id, again.Id);
+        Assert.NotNull((await again.LookAsync()).LinkWaitsUntilMs);
+        await LinkRefusal.IsAsync(LinkingErrorCodes.KeptLogin, () => again.LinkAsync(Google, LinkServer.NewSubject()));
     }
 
     /// <summary>Apple sends one after our own call too. It must not take off what the player may need to take the deletion back.</summary>

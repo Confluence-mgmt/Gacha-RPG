@@ -71,6 +71,8 @@ public sealed class LinkDesk(PrivacyRules rules, PlayersWho players, LoginProofs
         if (all.Any(one => one.Login == login) && await ComeBackAsync(change, phone, login)) return;
         // Before anything about the other account: whoever only holds the phone hears nothing more. While a login is kept, only that one is a
         // proof (ruling R93): it may be a hidden one of a thief, and then the player would lay a new one over it in good faith.
+        // One whose account at the provider is gone can be proven by nobody, so it does not count.
+        all = [.. all.Where(one => !one.IsGone)];
         var kept = all.Where(one => one.KeptUntil != null).ToList();
         if (kept.Count > 1 || kept.Any(one => one.Login != confirm)) throw Refused(LinkingErrorCodes.KeptLogin);
         if (kept.Count == 0 && all.Count > 0 && all.All(one => one.Login != confirm)) throw Refused(LinkingErrorCodes.NeedsConfirm);
@@ -197,42 +199,37 @@ public sealed class LinkDesk(PrivacyRules rules, PlayersWho players, LoginProofs
     /// <summary>Somebody signed in with it just now, so it lives at the provider again. Whose account it opens does not matter.</summary>
     internal static async Task LivesThereAsync(Func<string, NpgsqlCommand> command, ProvenLogin login, CancellationToken cancel)
     {
-        await using var live = command("UPDATE account_links SET provider_ended = false WHERE provider = @provider AND subject = @subject AND provider_ended");
+        await using var live = command("UPDATE account_links SET provider_ended = false, provider_gone = false WHERE provider = @provider AND subject = @subject AND provider_ended");
         Name(live, login);
         await live.ExecuteNonQueryAsync(cancel);
     }
 
     /// <summary>
-    /// The provider says by itself that the player ended the link there, or that the account there is gone. All phones hear of it.
+    /// The provider says by itself that the player ended the link there, or that the account there goes. The login is taken off like by any
+    /// other hand, and so kept (ruling R93): a thief with the open phone can end it at Apple too, and the owner can still sign in with it.
+    /// All phones hear of it.
     /// </summary>
-    /// <param name="isGone">
-    /// The account there is gone, so nobody can ever sign in with it again: the login goes at once. Else it is taken off like any other, and
-    /// so kept (ruling R93): a thief with the open phone can end it at Apple too, and the owner can still sign in with it.
-    /// </param>
+    /// <param name="isGone">The account there goes. Most likely nobody signs in with it again, so it keeps no new login out.</param>
     /// <returns>False: nothing changed. It opens nothing here, or that it ended is known, as after our own call.</returns>
     internal async Task<bool> EndedByProviderAsync(Change change, ProvenLogin login, bool isGone)
     {
         long id;
-        bool linked, known;
-        await using (var find = change.Command($"SELECT id, kept_until IS NULL, provider_ended FROM account_links WHERE player_id = @me AND provider = @provider AND subject = @subject AND {Opens} FOR UPDATE"))
+        bool linked, ended, gone;
+        await using (var find = change.Command($"SELECT id, kept_until IS NULL, provider_ended, provider_gone FROM account_links WHERE player_id = @me AND provider = @provider AND subject = @subject AND {Opens} FOR UPDATE"))
         {
             Name(find, login);
             await using var row = await find.ExecuteReaderAsync(change.Cancel);
             if (!await row.ReadAsync(change.Cancel)) return false;
-            (id, linked, known) = (row.GetInt64(0), row.GetBoolean(1), row.GetBoolean(2));
+            (id, linked, ended, gone) = (row.GetInt64(0), row.GetBoolean(1), row.GetBoolean(2), row.GetBoolean(3));
         }
-        if (isGone)
+        if (isGone ? gone : ended) return false;
+        await using (var end = change.Command("UPDATE account_links SET provider_ended = true, provider_gone = @gone WHERE player_id = @me AND id = @id"))
         {
-            await using var end = change.Command("DELETE FROM account_links WHERE player_id = @me AND id = @id");
             end.Parameters.AddWithValue("id", id);
+            end.Parameters.AddWithValue("gone", isGone);
             await end.ExecuteNonQueryAsync(change.Cancel);
         }
-        else
-        {
-            if (known) return false;
-            await EndedThereAsync(change, login);
-            if (linked && rules.Terms.LinkWayBack != null) await KeepAsync(change, id);
-        }
+        if (linked && rules.Terms.LinkWayBack != null) await KeepAsync(change, id);
         await TellOthersAsync(change, null, LinkNewsKind.EndedByProvider, login.Provider);
         return true;
     }
@@ -417,7 +414,7 @@ public sealed class LinkDesk(PrivacyRules rules, PlayersWho players, LoginProofs
         var answer = rules.Access.Ask(Feature.Linking, who, clock.GetUtcNow());
         var wouldEnd = rules.Terms.LinkWayBack is { } days ? (clock.GetUtcNow() + days).ToUnixTimeMilliseconds() : (long?)null;
         // One can be proven beside a new login, several cannot. So with several it is the moment at which all but one have run out.
-        var ends = logins.Select(one => one.KeptUntil).OfType<long>().OrderDescending().ToArray();
+        var ends = logins.Where(one => !one.IsGone).Select(one => one.KeptUntil).OfType<long>().OrderDescending().ToArray();
         var others = await OthersAsync(command, phone, cancel);
         return new()
         {
@@ -452,17 +449,18 @@ public sealed class LinkDesk(PrivacyRules rules, PlayersWho players, LoginProofs
         await using var read = command(
             $"""
             SELECT id, provider, subject, CASE WHEN kept_until IS NOT NULL THEN
-                greatest(kept_until, (SELECT latest_at FROM privacy_deletions WHERE player_id = @me AND gone_at IS NULL)) END
+                greatest(kept_until, (SELECT latest_at FROM privacy_deletions WHERE player_id = @me AND gone_at IS NULL)) END, provider_gone
             FROM account_links WHERE player_id = @me AND {Opens} ORDER BY id
             """);
         await using var row = await read.ExecuteReaderAsync(cancel);
         var logins = new List<OwnLogin>();
-        while (await row.ReadAsync(cancel)) logins.Add(new(row.GetInt64(0), new(row.GetString(1), row.GetString(2)), row.IsDBNull(3) ? null : At(row, 3)));
+        while (await row.ReadAsync(cancel)) logins.Add(new(row.GetInt64(0), new(row.GetString(1), row.GetString(2)), row.IsDBNull(3) ? null : At(row, 3), row.GetBoolean(4)));
         return logins;
     }
 
     /// <param name="KeptUntil">It was taken off. Milliseconds since 1970. Null: it is linked.</param>
-    private sealed record OwnLogin(long Id, ProvenLogin Login, long? KeptUntil);
+    /// <param name="IsGone">The provider says that the account there goes.</param>
+    private sealed record OwnLogin(long Id, ProvenLogin Login, long? KeptUntil, bool IsGone);
 
     private async Task<OtherPhone[]> OthersAsync(Func<string, NpgsqlCommand> command, long phone, CancellationToken cancel)
     {
