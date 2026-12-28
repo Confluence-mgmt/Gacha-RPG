@@ -172,7 +172,7 @@ namespace Game.UiKit
             var painted = p.Plate(on ? "tab_on" : "tab", on ? "chosen" : p.E.Tint ?? "tab");
             var size = Math.Min(b.Width - 40, b.Height - 74);
             if (p.E.Icon != null && !painted) p.Icon("/Icon", b.Part((b.Width - size) / 2, 12, size, size), p.E.Icon, on ? "onChosen" : "buttonIcon");
-            p.Word("/Label", p.E.Icon != null ? b.Part(4, b.Height - 58, b.Width - 8, 44) : b.Part(8, 8, b.Width - 16, b.Height - 16), p.E.Text, p.E.Role ?? (on ? "tabOn" : "tab"));
+            p.Word("/Label", p.E.Icon != null ? b.Part(4, b.Height - 58 - p.Raised, b.Width - 8, 44) : b.Part(8, 8, b.Width - 16, b.Height - 16), p.E.Text, p.E.Role ?? (on ? "tabOn" : "tab"));
         }
 
         private static void Panel(Pen p)
@@ -571,6 +571,9 @@ namespace Game.UiKit
             /// <summary>It cannot be done now, but a tap still says why.</summary>
             public bool Dull => E.Tint == "off" && E.Part.EndsWith("-button", StringComparison.Ordinal);
             public IReadOnlyList<Piece> Pieces => _pieces;
+
+            /// <summary>How much higher a word over the foot of a picture stands when it is larger, so that it does not lie on the frame.</summary>
+            public float Raised => 40 * (_look.LetterScale - 1);
 
             public bool HasShapes => _look.ElementShapes;
 

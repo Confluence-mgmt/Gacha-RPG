@@ -36,7 +36,7 @@
   "menu_pages.letter_size": "Text size",
   "menu_pages.letter_size_about": "Words grow wherever there is room.",
   "menu_pages.cut_ins": "Cut-ins",
-  "menu_pages.cut_ins_about": "The big picture of a hero before Arts. One that you have seen {count} times gets shorter by itself.",
+  "menu_pages.cut_ins_about": "The big picture of a hero before Arts. After you have seen one {count} times, it gets shorter.",
   "menu_pages.help": "Help",
   "menu_pages.help_beats": "beats",
   "menu_pages.licences": "Licences",

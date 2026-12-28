@@ -46,13 +46,10 @@ namespace Game.MenuPages
             for (var i = 0; i < _all.Length; i++)
             {
                 var one = _all[i];
-                yield return Make.Part(Row + i, "list-row", "list", 60, Top + About + 20 + 166 * i, 960, 150, e => (e.Icon, e.Text, e.Text2) = (SignOf(one), one.Name, one.By + ", " + one.Kind));
+                yield return Make.Part(Row + i, "list-row", "list", 60, Top + About + 20 + 166 * i, 960, 150, e => (e.Text, e.Text2) = (one.Name, one.By + ", " + one.Kind));
             }
             foreach (var e in EndOfList()) yield return e;
         }
-
-        /// <summary>Letters to read, or a part of the machine.</summary>
-        private static string SignOf(Licence one) => one.Covers[0].StartsWith("font:", StringComparison.Ordinal) ? "book" : "chest";
 
         public override void Tapped(string id)
         {
