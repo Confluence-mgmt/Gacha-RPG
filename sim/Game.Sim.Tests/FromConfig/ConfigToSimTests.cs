@@ -80,9 +80,10 @@ namespace Game.Sim.Tests
             GameConfig config = ConfigLoader.Load(files);
             return ConfigKit.Text(RulesFromConfig.Make(config))
                 + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.PartyWithRules)) + ConfigKit.Text(SetupFromConfig.Make(config, "s_hard", ConfigKit.Party))
-                + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.Copies))
+                + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.Copies)) + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.State))
                 + ConfigKit.Text(SetupFromConfig.Make(ConfigLoader.Load(WithoutHits(files)), "s_one", ConfigKit.Words))
-                + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.Words)) + ConfigKit.Text(SetupFromConfig.Make(config, "s_raid", ConfigKit.Words));
+                + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.Words)) + ConfigKit.Text(SetupFromConfig.Make(config, "s_raid", ConfigKit.Words))
+                + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.Asks));
         }
 
         /// <summary>One skill has none, so that the moment for such a skill is read too.</summary>
@@ -129,7 +130,7 @@ namespace Game.Sim.Tests
             if (value.Type == JTokenType.Null) return new JToken[] { 1_000 };
             // One word out of every enum there is.
             return new[] { "atk", "off", "super_arts", "dark", "water", "demon", "magic", "physical", "ranged", "self", "enemies", "curse", "skill", "freeze", "star4", "independent", "single", "passive", "cleanse", "healer", "support", "enemy_count",
-                "paralysis", "arts", "heal", "equipment", "ascended", "wave_number", "melee", "human", "ghost", "allies", "ally_fell",
+                "paralysis", "arts", "heal", "equipment", "ascended", "wave_number", "melee", "human", "ghost", "allies", "ally_fell", "own_health_under",
             }
                 .Where(word => word != (string)value!).Select(word => (JToken)word);
         }
@@ -155,6 +156,7 @@ namespace Game.Sim.Tests
             Same<Config.DamageBucket, DamageBucket>();
             Same<Config.AutoArts, AutoArts>();
             Same<Config.PassiveMoment, Moment>();
+            Same<Config.ConditionKind, ConditionKind>();
         }
 
         [Fact]
@@ -391,6 +393,82 @@ namespace Game.Sim.Tests
             else Assert.Contains(reason, Assert.IsType<ConfigToSimException>(refused).Message);
         }
 
+        /// <summary>T-129: what the kits of the first ten ask for, out of the config and in a fight.</summary>
+        [Fact]
+        public void AQuestionArrives()
+        {
+            GameConfig config = ConfigLoader.Load(ConfigKit.Full);
+            BattleSetup setup = SetupFromConfig.Make(config, "s_hard", ConfigKit.Asks);
+            EffectCondition Is(ConditionKind kind, int share = 0, StatusKind status = default, int level = 0) => new EffectCondition { Kind = kind, ShareBp = share, StatusKind = status, Level = level };
+            UnitConfig hero = setup.Players[0].Unit;
+            Assert.Equal(new[] { Is(ConditionKind.EnemyHealthUnder, 5_001), Is(ConditionKind.EnemyHasStatus, 0, StatusKind.Bleed, 2), Is(ConditionKind.OwnHealthAtLeast, 8_001) }, hero.Passives.Select(effect => effect.OnlyIf));
+            ActionConfig skill = hero.ActionIn(ActionSlot.Skill)!;
+            Assert.Equal(new[] { Is(ConditionKind.EnemyBroken), Is(ConditionKind.FirstUse) }, skill.Effects.Select(effect => effect.OnlyIf));
+            Assert.Equal(Is(ConditionKind.Critical), skill.Hits[^1].Effects.Single().OnlyIf);
+            Assert.All(ConfigKit.Setup(ConfigKit.Full).Players.SelectMany(unit => unit.Unit.Passives), effect => Assert.Null(effect.OnlyIf));
+
+            Battle battle = Battle.Create(RulesFromConfig.Make(config), setup, 3);
+            Assert.Equal(new[] { (1_004L, true, 3), (1_004L, true, 2) }, battle.State.Units.Take(2).Select(unit => (unit.Stats[StatKind.MagicResistUp], unit.Status.Against != 0, unit.Status.Running.Count)));
+            battle.Play(9, new BattleInput(1, 0, 0, InputAction.Skill));
+            Assert.All(battle.State.Units.Take(2), unit => Assert.True(unit.Status.Barrier > 0));
+            battle.State.Units[0].Health = 1;
+            battle.Step();
+            Assert.Equal(new[] { 0L, 0 }, battle.State.Units.Take(2).Select(unit => unit.Stats[StatKind.MagicResistUp]));
+        }
+
+        /// <summary>What could never hold, or would be asked when it means nothing, is refused and not left out in silence.</summary>
+        [Theory]
+        [InlineData("x_skill", "gift:self", "{ is: 'own_health_under', healthBp: 10000 }", null)]
+        [InlineData("x_skill", "gift:self", "{ is: 'own_health_under' }", "about health")]
+        [InlineData("x_skill", "gift:self", "{ is: 'enemy_broken', healthBp: 5000 }", "about health")]
+        [InlineData("x_skill", "gift:self", "{ is: 'enemy_has_status', status: 'poison' }", null)]
+        [InlineData("x_skill", "gift:self", "{ is: 'enemy_has_status' }", "belong to")]
+        [InlineData("x_skill", "gift:self", "{ is: 'no_ailment', status: 'poison' }", "belong to")]
+        [InlineData("x_skill", "gift:self", "{ is: 'no_ailment', level: 1 }", "belong to")]
+        [InlineData("x_skill", "gift:self", "{ is: 'enemy_has_status', status: 'poison', level: 2 }", "never gets to level 2")]
+        [InlineData("x_skill", "gift:self", "{ is: 'enemy_has_status', status: 'bleed', level: 3 }", null)]
+        [InlineData("x_skill", "gift:self", "{ is: 'enemy_has_status', status: 'bleed', level: 4 }", "never gets to level 4")]
+        [InlineData("x_skill", "taken_up:hit", "{ is: 'enemy_broken' }", null)]
+        [InlineData("x_skill", "taken_up:enemies", "{ is: 'enemy_broken' }", null)]
+        [InlineData("x_skill", "arts_up:allies", "{ is: 'enemy_broken' }", null)]
+        [InlineData("x_skill", "w_heal_time:self", "{ is: 'enemy_broken' }", "makes hits stronger")]
+        [InlineData("x_arts", "gift:self", "{ is: 'critical' }", "never critical")]
+        [InlineData("x_arts", "gift:self", "{ is: 'first_use' }", null)]
+        [InlineData("x_arts", "w_revive:other_allies", "{ is: 'first_use' }", "calls back asks nothing")]
+        [InlineData("x_passive", "x_team:self", "{ is: 'no_ailment' }", null)]
+        [InlineData("x_passive", "x_team:self", "{ is: 'critical' }", "only an action")]
+        [InlineData("x_passive", "x_team:self", "{ is: 'first_use' }", "only an action")]
+        [InlineData("x_passive", "w_magic_up:self", "{ is: 'enemy_broken' }", "makes hits stronger")]
+        [InlineData("x_passive", "gauge_a:self", "{ is: 'no_ailment' }", "only a bonus")]
+        [InlineData("x_passive", "atk_down:enemies", "{ is: 'enemy_broken' }", "at the start of the fight")]
+        [InlineData("x_passive", "atk_down:enemies", "{ is: 'no_ailment' }", null)]
+        [InlineData("x_moment", "gift:self", "{ is: 'own_health_under', healthBp: 5000 }", null)]
+        [InlineData("x_moment", "gift:self", "{ is: 'enemy_broken' }", "aimed at no enemy")]
+        [InlineData("x_moment", "gift:self", "{ is: 'first_use' }", "only an action")]
+        [InlineData("x_breath", "gift:other_allies", "{ is: 'own_health_under', healthBp: 5000 }", "who fell")]
+        [InlineData("x_breath", "gift:other_allies", "{ is: 'no_ailment' }", "who fell")]
+        [InlineData("x_breath", "atk_down:enemies", "{ is: 'enemy_broken' }", null)]
+        [InlineData("x_moment", "arts_up:self", "{ is: 'enemy_broken' }", null)]
+        [InlineData("x_moment", "atk_down:enemies", "{ is: 'enemy_broken' }", null)]
+        [InlineData("x_moment", "w_revive:ally", "{ is: 'no_ailment' }", "calls back asks nothing")]
+        public void WhatAQuestionMayBe(string where, string effect, string onlyIf, string? reason)
+        {
+            ConfigFiles files = ConfigKit.Changed(ConfigKit.Full, "skills", root =>
+            {
+                JObject Row(string id) => (JObject)root["skills"]!.Single(one => (string?)one["id"] == id);
+                string[] parts = effect.Split(':');
+                var effects = new JArray(new JObject { ["effect"] = parts[0], ["chanceBp"] = 10_000, ["target"] = parts[1], ["onlyIf"] = JObject.Parse(onlyIf) });
+                JObject row = Row(where is "x_moment" or "x_breath" ? "x_passive" : where == "x_arts" ? "h_arts" : where);
+                row["effects"] = effects;
+                if (where is "x_moment" or "x_breath") (row["when"], row["oncePerFight"]) = (where == "x_moment" ? "ally_fell" : "self_fell", true);
+                if (where == "x_arts") (row["hits"], row["powerBp"]) = (new JArray(), 0);
+            });
+            files = ConfigKit.Changed(files, "effects", root => ((JArray)root["effects"]!).Add(JObject.Parse("{ id: 'w_heal_time', kind: 'healing_up', stacks: false, amountBp: 100, durationMs: 5000 }")));
+            Exception? refused = Record.Exception(() => SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", ConfigKit.Asks));
+            if (reason == null) Assert.Null(refused);
+            else Assert.Contains(reason, Assert.IsType<ConfigToSimException>(refused).Message);
+        }
+
         [Theory]
         [InlineData("when", "\"was_hit\"")]
         [InlineData("oncePerFight", "true")]
@@ -398,6 +476,155 @@ namespace Game.Sim.Tests
         {
             ConfigFiles files = ConfigKit.Changed(ConfigKit.Full, "skills", root => root["skills"]!.Single(one => (string?)one["id"] == "w_skill")[key] = JToken.Parse(value));
             Assert.Contains("only a passive has a moment", Assert.Throws<ConfigToSimException>(() => SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", ConfigKit.Words)).Message);
+        }
+
+        /// <summary>The fight has room for 64 on one unit. More would load and then throw at its first fight.</summary>
+        [Fact]
+        public void TooManyMoments()
+        {
+            UnitConfig Hero(int count) => SetupFromConfig.Make(
+                ConfigLoader.Load(ConfigKit.Changed(ConfigKit.Full, "units", root =>
+                {
+                    // Only an awakened one has more than the first of its passives.
+                    (root["units"]![2]!["tier"], root["units"]![2]!["passives"]) = ("awakened", new JArray(Enumerable.Repeat("w_moment", count)));
+                })), "s_one", ConfigKit.Words).Players[0].Unit;
+            Assert.Equal(MomentState.Most, Hero(MomentState.Most).Moments.Length);
+            ConfigToSimException refused = Assert.Throws<ConfigToSimException>(() => Hero(MomentState.Most + 1));
+            Assert.Equal("unit u_words", refused.Where);
+        }
+
+        /// <summary>T-131: both actions of one button, the asked stages, and a fight in which they do what the config says.</summary>
+        [Fact]
+        public void AStateArrives()
+        {
+            GameConfig config = ConfigLoader.Load(ConfigKit.Full);
+            UnitConfig hero = SetupFromConfig.Make(config, "s_hard", ConfigKit.State).Players[0].Unit;
+            ActionConfig[] both = hero.Actions.Where(action => action.Slot == ActionSlot.TrueArts).ToArray();
+            Assert.Equal(new[] { false, true }, both.Select(action => action.InStance));
+            Assert.Equal(both[0].GaugeCostMilli, both[1].GaugeCostMilli);
+            EffectConfig light = Assert.Single(both[0].Effects);
+            Assert.Equal((EffectKind.Stance, EffectTarget.Self, 180 * FightKit.Second, 0), (light.Kind, light.Target, light.DurationTicks, light.Stage));
+            Assert.Equal(new[] { (EffectKind.StanceUp, 0), (EffectKind.Barrier, 2) }, hero.ActionIn(ActionSlot.Arts)!.Effects.Select(effect => (effect.Kind, effect.Stage)));
+            Assert.Equal(new[] { 1, 2 }, hero.Passives.Select(effect => effect.Stage));
+
+            Battle battle = FightKit.Start(SetupFromConfig.Make(config, "s_hard", ConfigKit.State), config: ConfigKit.Rules(ConfigKit.Full));
+            UnitState her = battle.State.Units[0];
+            List<BattleEvent> Use(InputAction action)
+            {
+                her.Gauge.Milli = 300_000;
+                return battle.Play(battle.State.Tick + 15, new BattleInput(battle.State.Tick + 1, 0, 0, action));
+            }
+
+            Assert.DoesNotContain(Use(InputAction.TrueArts), e => e.Type == BattleEventType.Hit);
+            Assert.Equal((1, 1_800, 0), (her.Stance.Stage, her.Stats[StatKind.DamageUp], her.Stats[StatKind.PhysicalDamageUp]));
+            Assert.Contains(Use(InputAction.TrueArts), e => e.Type == BattleEventType.Hit && e.ActionId == both[1].Id);
+            Assert.Contains(Use(InputAction.Arts), e => e.Type == BattleEventType.BarrierStarted);
+            Assert.Equal((2, 1_800, 2_600), (her.Stance.Stage, her.Stats[StatKind.DamageUp], her.Stats[StatKind.PhysicalDamageUp]));
+        }
+
+        /// <summary>What would do nothing is refused, and it says why.</summary>
+        [Theory]
+        [InlineData("skills", "v_light.effects[0].target", "\"allies\"", "only itself")]
+        [InlineData("skills", "v_light.effects[0].stage", "1", "nothing brings it there")]
+        [InlineData("skills", "v_light.effects[0].effect", "\"gift\"", "nothing brings it there")]
+        [InlineData("skills", "v_arts.effects[0].effect", "\"gift\"", "nothing lifts it there")]
+        [InlineData("skills", "v_blow.inStance", "\"v_blow\"", "would never come")]
+        [InlineData("skills", "v_light.inStance", "\"v_none\"", "no such row")]
+        [InlineData("skills", "v_passive.effects[0].target", "\"allies\"", "is for \"self\"")]
+        [InlineData("skills", "v_passive.effects[0].stage", "3", "no such stage")]
+        [InlineData("skills", "v_passive.effects[0].stage", "0", "no such stage")]
+        [InlineData("skills", "v_passive.effects[0].effect", "\"v_light\"", "not with the fight")]
+        [InlineData("skills", "v_passive.inStance", "\"v_blow\"", "only an ability of a unit")]
+        [InlineData("skills", "w_moment.inStance", "\"v_blow\"", "only an ability of a unit")]
+        [InlineData("skills", "q_potion.inStance", "\"v_blow\"", "only an ability of a unit")]
+        [InlineData("skills", "q_potion.effects[0].stage", "1", "only a unit has a state")]
+        [InlineData("skills", "q_knife.effects[0].effect", "\"v_light\"", "only a unit has a state")]
+        [InlineData("skills", "n_one.inStance", "\"n_two\"", "only an ability of a unit")]
+        [InlineData("skills", "n_big.effects[0].stage", "1", "only a unit has a state")]
+        [InlineData("skills", "h_super.effects[0].stage", "1", "unit u_hero")]
+        [InlineData("skills", "h_arts.inStance", "\"v_arts\"", "unit u_hero")]
+        [InlineData("effects", "v_light.durationMs", null, "durationMs")]
+        [InlineData("effects", "v_light.durationMs", "30", "nothing brings it there")]
+        [InlineData("effects", "v_light.onlyElement", "\"water\"", "nothing brings it there")]
+        [InlineData("effects", "v_light.onlyRace", "\"god\"", "nothing brings it there")]
+        [InlineData("skills", "v_light.effects[0].chanceBp", "0", "nothing brings it there")]
+        [InlineData("effects", "v_lift.onlyElement", "\"water\"", "nothing lifts it there")]
+        [InlineData("skills", "v_arts.effects[0].chanceBp", "0", "nothing lifts it there")]
+        [InlineData("skills", "v_arts.effects[0].stage", "2", "nothing above the second stage")]
+        [InlineData("skills", "v_light.effects[0].onlyIf", "{ \"is\": \"no_ailment\" }", "a state asks nothing")]
+        [InlineData("skills", "v_arts.effects[0].onlyIf", "{ \"is\": \"critical\" }", "a state asks nothing")]
+        public void AStateThatDoesNothing(string file, string path, string? value, string reason)
+        {
+            ConfigFiles files = ConfigKit.Changed(ConfigKit.Full, file, root =>
+            {
+                string[] parts = path.Split('.', 2);
+                var row = (JObject)root[file]!.Single(one => (string?)one["id"] == parts[0]);
+                int last = parts[1].LastIndexOf('.');
+                var owner = (JObject)(last < 0 ? row : row.SelectToken(parts[1][..last])!);
+                if (value == null) owner.Remove(parts[1][(last + 1)..]);
+                else owner[parts[1][(last + 1)..]] = JToken.Parse(value);
+            });
+            string[] problems = SetupFromConfig.Refusals(ConfigLoader.Load(files)).Select(one => one.Problem.Message).ToArray();
+            Assert.Contains(problems, problem => problem.Contains(reason, StringComparison.Ordinal));
+        }
+
+        /// <summary>Whoever falls loses the state before his last breath, so nothing in it can ask for one.</summary>
+        [Fact]
+        public void ALastBreathIsInNoState()
+        {
+            ConfigFiles With(string when) => ConfigKit.Changed(ConfigKit.Full, "skills", root =>
+            {
+                var row = (JObject)root["skills"]!.Single(one => (string?)one["id"] == "v_passive");
+                (row["when"], row["effects"]) = (when, JArray.Parse("[{ 'effect': 'gift', 'chanceBp': 10000, 'target': 'other_allies', 'stage': 1 }]"));
+            });
+            string[] Problems(string when) => SetupFromConfig.Refusals(ConfigLoader.Load(With(when))).Select(one => one.Problem.Message).ToArray();
+            Assert.Empty(Problems("ally_fell"));
+            Assert.Contains(Problems("self_fell"), problem => problem.Contains("who fell is in no state", StringComparison.Ordinal));
+        }
+
+        /// <summary>One that has not grown to its true_arts has no state yet, and its passive waits.</summary>
+        [Fact]
+        public void BeforeAwakeningThereIsNoState()
+        {
+            BattleSetup setup = SetupFromConfig.Make(ConfigLoader.Load(ConfigKit.Full), "s_hard", new[] { ConfigKit.State[0] with { Tier = Config.Tier.Star5 } });
+            Battle battle = FightKit.Start(setup, config: ConfigKit.Rules(ConfigKit.Full));
+            battle.State.Units[0].Gauge.Milli = 100_000;
+            battle.Play(15, new BattleInput(1, 0, 0, InputAction.Arts));
+            Assert.Equal((0, 0L), (battle.State.Units[0].Stance.Stage, battle.State.Units[0].Stats[StatKind.DamageUp]));
+        }
+
+        /// <summary>A defender has his true_arts in another slot, and there too it is first the light and then the blow.</summary>
+        [Fact]
+        public void ADefenderHasItToo()
+        {
+            (UnitConfig hero, List<int> began) = Defend(ConfigKit.Full);
+            Assert.Equal(new[] { (ActionSlot.EnemySkill2, false), (ActionSlot.EnemySkill2, true) }, hero.Actions.Where(action => action.Slot >= ActionSlot.EnemySkill2).Select(action => (action.Slot, action.InStance)));
+            Assert.True(began.Count > 2);
+            Assert.Equal(began.Skip(1).Select(_ => hero.ActionIn(ActionSlot.EnemySkill2, true)!.Id).Prepend(hero.ActionIn(ActionSlot.EnemySkill2)!.Id), began);
+
+            // Without a blow in its place he keeps his gauge while he burns.
+            Assert.Single(Defend(ConfigKit.Changed(ConfigKit.Full, "skills", root => ((JObject)root["skills"]!.Single(row => (string?)row["id"] == "v_light")).Remove("inStance"))).Began);
+        }
+
+        /// <summary>Ten seconds of a fight, and which Arts the defender began. Nobody falls, and his gauge is always full.</summary>
+        private static (UnitConfig Hero, List<int> Began) Defend(ConfigFiles files)
+        {
+            GameConfig config = ConfigLoader.Load(files);
+            PlayerUnit[] team = { ConfigKit.State[0] with { MaxHealth = 1_000_000_000, Auto = new AutoSetup { Arts = AutoArts.TrueArts } } };
+            (BattleConfig rules, BattleSetup setup) = ArenaSetup.Make(config, team, team, SimInfo.FullBp, SimInfo.FullBp);
+            UnitConfig hero = setup.Waves[0].Enemies[0].Unit;
+            Battle battle = Battle.Create(rules, setup, 1);
+            UnitState her = battle.State.Units[1];
+            var began = new List<int>();
+            for (int i = 0; i < 300; i++)
+            {
+                her.Gauge.Milli = 200_000;
+                (battle.State.Units[0].Health, her.Health) = (battle.State.Units[0].MaxHealth, her.MaxHealth);
+                battle.Step();
+                began.AddRange(battle.Events.All(BattleEventType.ActionStarted).Where(e => e.Source == 1 && e.Kind == (int)ActionSlot.EnemySkill2).Select(e => e.ActionId));
+            }
+
+            return (hero, began);
         }
 
         [Fact]

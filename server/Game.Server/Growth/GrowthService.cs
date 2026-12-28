@@ -4,6 +4,7 @@ using Game.Server.Box;
 using Game.Server.Daily;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.Progress;
 using Game.Server.Wallet;
 using Grpc.Core;
 using MagicOnion;
@@ -12,7 +13,7 @@ using Npgsql;
 
 namespace Game.Server.Growth;
 
-public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler changes, GrowthBook book, PlayerBox box, IMissionReports missions)
+public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler changes, GrowthBook book, PlayerBox box, IMissionReports missions, IPlayerUnlocks unlocks)
     : PlayerServiceBase<IGrowthService>(changes), IGrowthService
 {
     /// <summary>Stands in box_history of every player, and the first session looks for it there. Never another value.</summary>
@@ -24,7 +25,7 @@ public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler chang
 
     public async UnaryResult<GrowthInfo> GetGrowth(GetGrowthRequest request)
     {
-        var (units, goods) = await LookAsync((request ?? throw RefusedException.BadRequest()).UnitId);
+        var (units, goods, _) = await LookAsync(null, (request ?? throw RefusedException.BadRequest()).UnitId);
         return book.Show(units[0], Held(goods));
     }
 
@@ -54,10 +55,10 @@ public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler chang
         new("Growth.Evolve", request ?? throw RefusedException.BadRequest(), (unit, held, _) => Rules.Evolve(unit, held, request.Way));
 
     private Step<AwakenRequest> Of(AwakenRequest? request) =>
-        new("Growth.Awaken", request ?? throw RefusedException.BadRequest(), (unit, held, _) => Rules.Awaken(unit, held, request.Way));
+        new("Growth.Awaken", request ?? throw RefusedException.BadRequest(), (unit, held, _) => Rules.Awaken(unit, held, request.Way)) { Needs = Feature.Awakening };
 
     private Step<AscendRequest> Of(AscendRequest? request) =>
-        new("Growth.Ascend", request ?? throw RefusedException.BadRequest(), (unit, held, _) => Rules.Ascend(unit, held, request.Way));
+        new("Growth.Ascend", request ?? throw RefusedException.BadRequest(), (unit, held, _) => Rules.Ascend(unit, held, request.Way)) { Needs = Feature.Ascension };
 
     private Step<LimitBreakRequest> Of(LimitBreakRequest? request)
     {
@@ -94,16 +95,27 @@ public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler chang
                 throw Refused(GrowthErrorCodes.Changed, []);
             }
             if (request.Seen != Mark(unit, others)) throw Refused(GrowthErrorCodes.Changed, []);
+            try
+            {
+                if (step.Needs is { } feature) await unlocks.NeedAsync(change, feature);
+            }
+            catch (RefusedException e) when (e.Status == StatusCode.FailedPrecondition)
+            {
+                throw Refused(e.Message, []);
+            }
             var answer = step.Ask(book, unit, held, others);
             if (answer.Change is not { } done) throw Refused(CodeOf(answer.Refused!.Value), Counts(answer.Missing));
 
             await missions.ReportAsync(change, MissionKinds.UnitGrown, done.Steps(unit.State));
+            // One that is used up can have reached its cap in a battle, and nobody has written down yet what that opens.
+            if (done.AllUsed.Count > 0) await unlocks.SettleAsync(change);
             if (done.AllUsed.Count > 0) await box.UseUpAsync(change, request, call, [.. done.AllUsed.Select(used => Thing.Unit(used.Id))]);
             Gift[] gives = [.. done.Gives.Select(give => Gift.Goods(give.Item, give.Count))];
             var received = done.Costs.Count > 0
                 ? await box.ExchangeAsync(change, request, call, Amounts(done.Costs), gives)
                 : await box.GiveAsync(change, request, call, gives);
             if (done.After != unit.State) await box.SaveAsync(change, request, call, unit.Id, done.After);
+            await unlocks.SettleAsync(change);
             return Reply(unit, others, done, await box.HeldAsync(change), received);
 
             RefusedException Refused(string code, ItemCount[] missing)
@@ -117,8 +129,9 @@ public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler chang
     /// <summary>What StepAsync would answer now. Asks the same rule and the same wallet rules, but writes nothing and takes no lock.</summary>
     private async Task<GrowthPreview> PreviewAsync<TRequest>(Step<TRequest> step) where TRequest : IGrowthRequest
     {
-        var (units, goods) = await LookAsync([step.Request.UnitId, .. step.Duplicates]);
+        var (units, goods, locked) = await LookAsync(step.Needs, [step.Request.UnitId, .. step.Duplicates]);
         var (unit, others, held) = (units[0], units[1..], Held(goods));
+        if (locked is not null) return new() { Seen = Mark(unit, others), Now = book.Show(unit, held), Refused = locked };
         var answer = step.Ask(book, unit, held, others);
         return new()
         {
@@ -145,18 +158,21 @@ public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler chang
         }
     }
 
-    /// <summary>These units, in this order, and all goods by their rows in the wallet. "not_found" if a unit is not there or not of this player.</summary>
-    private async Task<(BoxUnit[] Units, Dictionary<string, long> Goods)> LookAsync(params long[] ids)
+    /// <summary>These units, in this order, all goods by their rows in the wallet, and why this feature is locked. "not_found" if a unit is not there or not of this player.</summary>
+    private async Task<(BoxUnit[] Units, Dictionary<string, long> Goods, string? Locked)> LookAsync(Feature? feature, params long[] ids)
     {
         await using var connection = await database.OpenConnectionAsync(Cancel);
-        // One view for both reads, or the unit could be from before a step and the goods from after it.
+        // One view for all reads, or the unit could be from before a step and the goods from after it.
         await using var view = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, Cancel);
         var units = new List<BoxUnit>();
         await using (var read = new NpgsqlCommand(Rows.Units + " AND id = ANY(@ids)", connection, view) { Parameters = { new("me", PlayerId), new("ids", ids) } })
         await using (var row = await read.ExecuteReaderAsync(Cancel))
             while (await row.ReadAsync(Cancel)) units.Add(Rows.Unit(row));
-        await using var goods = new NpgsqlCommand("SELECT item, amount FROM wallet WHERE player_id = @me", connection, view) { Parameters = { new("me", PlayerId) } };
-        return ([.. ids.Select(id => units.Find(unit => unit.Id == id) ?? throw RefusedException.NotFound())], await PlayerWallet.ReadAsync(goods, Cancel));
+        await using var goods = Command("SELECT item, amount FROM wallet WHERE player_id = @me");
+        return ([.. ids.Select(id => units.Find(unit => unit.Id == id) ?? throw RefusedException.NotFound())], await PlayerWallet.ReadAsync(goods, Cancel),
+            feature is { } its ? await unlocks.WhyClosedAsync(Command, its, Cancel) : null);
+
+        NpgsqlCommand Command(string sql) => new(sql, connection, view) { Parameters = { new("me", PlayerId) } };
     }
 
     private static Func<string, long> Held(Dictionary<string, long> goods) => item => item == WalletItems.Crystals
@@ -213,6 +229,9 @@ public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler chang
     private sealed record Step<TRequest>(string Call, TRequest Request, Rule Rule) where TRequest : IGrowthRequest
     {
         public Step(string call, TRequest request, Rule rule, long[] duplicates) : this(call, request, rule) => Duplicates = duplicates;
+
+        /// <summary>Null: a step that is never locked.</summary>
+        public Feature? Needs { get; init; }
 
         /// <summary>The units that it uses up.</summary>
         public long[] Duplicates { get; } = [];

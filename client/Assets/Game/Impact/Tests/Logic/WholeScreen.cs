@@ -34,6 +34,8 @@ namespace Game.Impact.Tests
         private readonly List<(Piece Mark, float Alpha, bool IsOver)> _laid = new List<(Piece, float, bool)>();
         private readonly List<(int Place, int Way, double At)>[] _turns; // on every ground
         private readonly float[] _black, _part, _blackBefore, _partBefore;
+        private readonly float[] _x, _y; // where in the field each place looks, while the camera is near
+        private bool _isOver;
         private readonly int _rows;
         private float _wasHit, _wasWord;
         private bool _shone;
@@ -60,6 +62,7 @@ namespace Game.Impact.Tests
                 for (var y = Cell / 2; y < _layout.FieldHeight; y += Cell) _places.Add(grounds.Select(_ => new Place(x, y)).ToArray());
             _rows = _places.Count(p => p[0].X == _places[0][0].X);
             (_black, _part) = (new float[_places.Count], new float[_places.Count]);
+            (_x, _y) = (new float[_places.Count], new float[_places.Count]);
             (_blackBefore, _partBefore) = (Enumerable.Repeat(-1f, _places.Count).ToArray(), new float[_places.Count]);
         }
 
@@ -143,12 +146,13 @@ namespace Game.Impact.Tests
             for (var i = 0; i < _places.Count; i++)
             {
                 // The same light as in the picture before cannot turn.
-                if (_black[i] == _blackBefore[i] && _part[i] == _partBefore[i]) continue;
+                if (_black[i] == _blackBefore[i] && _part[i] == _partBefore[i] && Fight.Gate.View.Is(_viewBefore)) continue;
                 (_blackBefore[i], _partBefore[i]) = (_black[i], _part[i]);
                 for (var g = 0; g < _grounds.Length; g++)
-                    if (_places[i][g].Turn(_black[i] + (_part[i] * (_grounds[g] ?? Placeholder(_places[i][g].Y)))) is var way && way != 0) _turns[g].Add((i, way, Now));
+                    if (_places[i][g].Turn(_black[i] + (_part[i] * (_grounds[g] ?? Placeholder(Fight.Gate.View.InField(0, _places[i][g].Y).Y)))) is var way && way != 0) _turns[g].Add((i, way, Now));
             }
 
+            _viewBefore = Fight.Gate.View;
             float hit = 0, word = 0, screen = Effects.HasScreen ? 1 : 0;
             foreach (var piece in Show.Field)
             {
@@ -175,6 +179,35 @@ namespace Game.Impact.Tests
             if (_began.Count > MostBegan) (MostBegan, WhichBegan) = (_began.Count, string.Join(" ", _began.Select(b => $"{b.Who} {b.At:0.00}")));
         }
 
+        private FieldView _viewBefore;
+
+        /// <summary>The enemy himself, for whoever is struck gets dark, and what is laid round him: with his real shape, as Glass has it. A figure alone does not count here: it moves.</summary>
+        private void Struck()
+        {
+            foreach (var figure in Fight.Figures)
+            {
+                var look = Show.LookOf(figure.Unit.Index);
+                if (look.IsNothing) continue;
+                var place = Fight.PlaceSeen(_layout, figure);
+                float middle = place.FeetY - (place.Height / 2), size = StruckShow.HaloLarge;
+                if (look.Halo > 0) Lay(new Piece { Picture = ImpactPicture.Glow, X = place.X, Y = middle, Width = place.Width * size, Height = place.Height * size, Alpha = look.Halo, Shade = StruckShow.HaloShade, Tint = "night" });
+                var shape = figure.IsGiant ? .75f : 1; // his frame is wider than he is
+                Lay(new Piece { Picture = ImpactPicture.Square, X = place.X, Y = middle, Width = place.Width * shape, Height = place.Height, Alpha = look.Dark, Shade = StruckShow.DarkShade, Tint = "night" });
+            }
+        }
+
+        /// <summary>Heroes with score sheets play them here, as in the game.</summary>
+        public WholeScreen WithSheets()
+        {
+            var motion = new Game.Motion.MotionShow(Fight, Fights.Config, SheetStage.SheetsOf, text => throw new InvalidOperationException(text));
+            Bodies = new Game.Motion.BodyShow(Fight, motion, SheetStage.SheetsOf) { ReducedFlashes = Show.ReducedFlashes };
+            Bodies.Fit(_layout, 1);
+            Show.Follow(motion, Bodies);
+            return this;
+        }
+
+        public Game.Motion.BodyShow? Bodies { get; private set; }
+
         private bool IsLight(in Piece p) => p.Alpha > 0 && !p.IsGhost && p.Tint != "night" && (p.Picture is ImpactPicture.Burst or ImpactPicture.Edge or ImpactPicture.Disc
             || (p.Width * p.Height > _layout.Width * _layout.FieldHeight / 2 && p.Picture is ImpactPicture.Square or ImpactPicture.Panel));
 
@@ -183,7 +216,12 @@ namespace Game.Impact.Tests
         /// <summary>For each place what is there on a black ground, and how much of a brighter one comes through. Each piece only where it reaches.</summary>
         private void Look()
         {
-            for (var i = 0; i < _places.Count; i++) (_black[i], _part[i]) = (0, 1);
+            var view = Fight.Gate.View;
+            for (var i = 0; i < _places.Count; i++)
+            {
+                (_black[i], _part[i]) = (0, 1);
+                (_x[i], _y[i]) = view.InField(_places[i][0].X, _places[i][0].Y);
+            }
             for (var i = 0; i < Show.Field.Length; i++)
             {
                 if (i == ImpactShow.UnderTheFigures)
@@ -193,10 +231,14 @@ namespace Game.Impact.Tests
                 }
                 if (Show.Field[i].Alpha > 0) Lay(Show.Field[i]);
             }
+            Struck();
             var stays = 1 - Fight.WayDark; // as BattleStage draws it
             for (var i = 0; i < _places.Count; i++) (_black[i], _part[i]) = (_black[i] * stays, _part[i] * stays);
             foreach (var (mark, alpha, isOver) in _laid) if (!isOver) LayMark(mark, alpha);
+            for (var i = 0; i < _places.Count; i++) (_x[i], _y[i]) = (_places[i][0].X, _places[i][0].Y); // these lie over the field
+            _isOver = true;
             foreach (var piece in _over) Lay(piece);
+            _isOver = false;
             foreach (var (mark, alpha, isOver) in _laid) if (isOver) LayMark(mark, alpha);
         }
 
@@ -219,6 +261,7 @@ namespace Game.Impact.Tests
         /// <summary>The columns and rows of places that something of this size can reach.</summary>
         private (int Left, int Right, int Top, int Bottom) Reach(float x, float y, float width, float height)
         {
+            if (!_isOver) ((x, y), width, height) = (Fight.Gate.View.OnGlass(x, y), width * Fight.Gate.View.Zoom, height * Fight.Gate.View.Zoom);
             // The middle of a place is half a cell away from its edge. A little more, for what floats round off.
             var far = ((float)Math.Sqrt((width * width) + (height * height)) / 2) + .01f;
             return (Math.Max(0, (int)Math.Ceiling(((x - far) / Cell) - .5f)), Math.Min((_places.Count / _rows) - 1, (int)Math.Floor(((x + far) / Cell) - .5f)),
@@ -231,14 +274,14 @@ namespace Game.Impact.Tests
             if (left > right || top > bottom) return; // a spark between the places
             var picture = Pictures.GetOrAdd(piece.Picture, one => Painter.Paint(one));
             var (width, height) = Painter.SizeOf(piece.Picture);
-            var tint = Of(piece.Tint);
+            var tint = piece.Shade == 0 ? Of(piece.Tint) : ImpactRows.LightOf(piece.Shade);
             var turn = -piece.Turn * Math.PI / 180;
             double cos = Math.Cos(turn), sin = Math.Sin(turn);
             for (var c = left; c <= right; c++)
                 for (var r = top; r <= bottom; r++)
                 {
                     var i = (c * _rows) + r;
-                    float along = _places[i][0].X - piece.X, up = piece.Y - _places[i][0].Y;
+                    float along = _x[i] - piece.X, up = piece.Y - _y[i];
                     float u = ((float)((along * cos) - (up * sin)) / piece.Width) + .5f, v = ((float)((along * sin) + (up * cos)) / piece.Height) + .5f;
                     if (!(u >= 0) || u >= 1 || !(v >= 0) || v >= 1) continue;
                     var at = (((int)(v * height) * width) + (int)(u * width)) * 4;
@@ -261,7 +304,7 @@ namespace Game.Impact.Tests
                     for (var r = top; r <= bottom; r++)
                     {
                         var i = (c * _rows) + r;
-                        var (there, hot) = Attacks.At(quad, _places[i][0].X - quad.X, (quad.Y - _places[i][0].Y) / quad.Flat, cos, sin);
+                        var (there, hot) = Attacks.At(quad, _x[i] - quad.X, (quad.Y - _y[i]) / quad.Flat, cos, sin);
                         if (there <= 0 && hot <= 0) continue;
                         var stays = 1 - Math.Min(EffectSheet.HidesAtMost, there * quad.Cover);
                         _black[i] = (_black[i] * stays) + (tint * quad.Light * there) + ((tint + ((1 - tint) * .65f)) * quad.Core * hot);

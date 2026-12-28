@@ -100,15 +100,23 @@ def at_least(name, p, px):
     return smaller(p, px / max(p.shape[:2]))
 
 
-def collect(doc, home):
-    """Everything motion.json names, as pictures. What is not there is refused."""
-    parts = Parts(home)
+def drawn(doc, parts):
+    """The drawings of the hero that motion.json names."""
     need = [n for d in doc["drawings"].values() for k in ("pictures", "breaking", "freed") for n in d.get(k, [])]
     lost = sorted(set(need) - set(parts.poses))
     if lost: raise InputError(f"the sheets name drawings of the hero that are not there: {', '.join(lost)}")
     for n in sorted(set(need)):
         if parts.poses[n].shape != FIGURE or parts.poses[n].dtype != np.uint8: raise InputError(f"the drawing {n} is {parts.poses[n].shape[1]} x {parts.poses[n].shape[0]}. A hero is drawn on 256 x 256 true pixels, 8 bits (R75)")
     hero = {n: [parts.poses[n][..., [2, 1, 0, 3]]] for n in sorted(set(need))}
+    empty = [n for n, (f,) in hero.items() if not f[..., 3].any()]
+    if empty: raise InputError(f"a picture of {empty[0]} (drawings) is empty")
+    return hero
+
+
+def collect(doc, home):
+    """Everything motion.json names, as pictures. What is not there is refused."""
+    parts = Parts(home)
+    hero = drawn(doc, parts)
 
     names = {e["what"] for a in doc["actions"].values() for e in a["effects"]}
     lost = sorted(names - set(SERIES) - set(STONES) - {TOWERS} - set(BY_CODE))
@@ -128,8 +136,8 @@ def collect(doc, home):
         effects[TOWERS] = [straight(smaller(towers_drawing(), BUDGET["towers_px"] / 1500))]
 
     enemy = {}
-    drawn = {e["pose"] for a in doc["actions"].values() for e in a.get("enemy", [])}
-    if drawn - set(ENEMY): raise InputError(f"the sheets name drawings of the enemy nobody knows: {', '.join(sorted(drawn - set(ENEMY)))}")
+    named = {e["pose"] for a in doc["actions"].values() for e in a.get("enemy", [])}
+    if named - set(ENEMY): raise InputError(f"the sheets name drawings of the enemy nobody knows: {', '.join(sorted(named - set(ENEMY)))}")
     for n in ENEMY:  # all of them: he strikes by his own sheet
         enemy[n] = [straight(smaller(parts.picture(ENEMY[n]), links.ENEMY))]
 
@@ -139,7 +147,7 @@ def collect(doc, home):
         for l in a.get("showcase", {}).get("layers", []):
             f = parts.picture(f"{kind}_{l}" if kind == "arts" else f"{kind}_layer_{l}")
             layers[f"{kind}_{l}"] = straight(at_least(f"the layer {l} of the showcase {kind}", f, BUDGET["layer_px"]))
-    for name, group in (("drawings", hero), ("effects", effects), ("enemy", enemy), ("showcase", {n: [p] for n, p in layers.items()})):
+    for name, group in (("effects", effects), ("enemy", enemy), ("showcase", {n: [p] for n, p in layers.items()})):
         for n, frames in group.items():
             if any(not f[..., 3].any() for f in frames): raise InputError(f"a picture of {n} ({name}) is empty")
     return hero, effects, enemy, layers
@@ -181,6 +189,19 @@ def write(unit, out, home, scores=None, points=None):
     save(out / "enemy", foe, {"enemy_parts.json": line(him)})
     save(out, files, {"motion_parts.json": line(doc), "motion.json": text})
     return doc["mb"] | {"enemy": him["mb"]}
+
+
+def write_drawings(unit, out, home, scores=None, points=None):
+    """Only the hero himself: his score sheets and his drawings, with the size and the parts file they have in the whole pack."""
+    out = Path(out)
+    own(out)
+    text = motion.write(unit, scores, points)
+    made, rows = table("motion_drawings", drawn(json.loads(text), Parts(home)))
+    mb = {"drawings": fits("drawings", made.values())}
+    line = "{\n" + ",\n".join(f' {json.dumps(k)}: {json.dumps(v)}' for k, v in (("unit", unit), ("atlases", {n: [p.shape[1], p.shape[0]] for n, p in made.items()}), ("mb", mb)))
+    line += ',\n "drawings": {\n' + ",\n".join(f"  {json.dumps(n)}: {json.dumps(v)}" for n, v in rows.items()) + "\n }\n}\n"
+    save(out, made, {"motion_parts.json": line, "motion.json": text})
+    return mb
 
 
 def own(folder):

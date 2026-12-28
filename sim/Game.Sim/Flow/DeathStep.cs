@@ -15,6 +15,7 @@ namespace Game.Sim
                 if (!unit.Present || !unit.Alive || unit.Health > 0) continue;
                 unit.Alive = false;
                 ctx.Modules.Actions.Cancel(ctx, unit, CancelReason.Down);
+                StanceFlow.End(ctx, unit);
                 ctx.Modules.OnDeath(ctx, unit);
                 ctx.Emit(new BattleEvent(BattleEventType.UnitDied, BattleEvent.NoUnit, unit.Index));
                 _fallen.Add(unit.Index);

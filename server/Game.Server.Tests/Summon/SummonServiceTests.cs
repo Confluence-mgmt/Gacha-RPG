@@ -568,9 +568,9 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
         Wire($"[12,{infoText},[[60,{Tiers},[]]]]", new BannerPage { NowMs = 12, Info = info, Rows = [new() { FromPull = 60, Each = tiers }] });
         Wire("""["b"]""", new GetBannerRequest { BannerId = "b" });
         Wire($"""["{id}","b","v",true,17]""", new PullRequest { RequestId = id, BannerId = "b", Version = "v", Multi = true, SeenPulls = 17 });
-        Wire("""[[["ua",4,true]],[[],[0,0,[]]],[3,true,9]]""", new PullReply { Pulls = [new() { Id = "ua", Tier = SummonTier.Ascended, Featured = true }], Counters = counters });
+        Wire("""[[["ua",4,true]],[[],[0,0,[],0]],[3,true,9]]""", new PullReply { Pulls = [new() { Id = "ua", Tier = SummonTier.Ascended, Featured = true }], Counters = counters });
         Wire($"""["{id}","b","u5"]""", new ChooseRequest { RequestId = id, BannerId = "b", Id = "u5" });
-        Wire("[[[],[0,0,[]]]]", new ChooseReply());
+        Wire("[[[],[0,0,[],0]]]", new ChooseReply());
         Wire("[13]", new GetPullsRequest { Before = 13 });
         Wire("""[[[14,15,"b","v",["u5",2,false],3,true,1]],true]""", new GetPullsReply
         {

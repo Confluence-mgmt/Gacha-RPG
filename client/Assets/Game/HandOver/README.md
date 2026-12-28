@@ -57,7 +57,7 @@ Looked up on 2026-12-26.
 | Apple's window. It moves, and "Don't copy the document if you can avoid it" | https://developer.apple.com/documentation/uikit/uidocumentpickerviewcontroller |
 | Its answers, which come once the file is at its new place | https://developer.apple.com/documentation/uikit/uidocumentpickerdelegate |
 | `Library/Caches` is in no backup, `Documents` is | https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html |
-| A folder `.androidlib`, with its own manifest and without a `build.gradle` | https://docs.unity3d.com/6000.3/Documentation/Manual/android-library-plugin-create.html |
+| A folder `.androidlib`, with its own manifest in `src/main` and its own `build.gradle`: `client/README.md`, A library for Android | https://docs.unity3d.com/6000.3/Documentation/Manual/android-library-plugin-create.html |
 | Unity looks for no plug-ins inside of it. The `.meta` files in there are only for our own check | https://docs.unity3d.com/6000.3/Documentation/Manual/plug-in-inspector.html |
 | `persistentDataPath` is public on Android | https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Application-persistentDataPath.html |
 

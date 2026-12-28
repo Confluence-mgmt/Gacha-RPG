@@ -1,6 +1,7 @@
 using Game.Contracts;
 using Game.Server.Box;
 using Game.Server.Hosting;
+using Game.Server.Progress;
 using Game.Server.Wallet;
 using Grpc.Core;
 using Npgsql;
@@ -13,7 +14,7 @@ namespace Game.Server.Equipment;
 public sealed record Source(Func<string, NpgsqlCommand> Command, CancellationToken Cancel);
 
 /// <summary>Reads what a step touches and asks for its plan, the same way for the preview and for the step.</summary>
-public sealed class EquipmentReader(EquipmentBook book, BoxRules boxRules, IChaptersWon chapters, TimeProvider clock)
+public sealed class EquipmentReader(EquipmentBook book, BoxRules boxRules, IChaptersWon chapters, IPlayerUnlocks unlocks, TimeProvider clock)
 {
     public async Task<Plan<EquipStep, WearChange>> PlanAsync(Source source, EquipRequest request)
     {
@@ -23,16 +24,20 @@ public sealed class EquipmentReader(EquipmentBook book, BoxRules boxRules, IChap
         return book.Wear(unit, request.Slot, request.ItemId, item, wearer, items, request.TakeFromOther);
     }
 
-    public async Task<Plan<ItemStep, ItemChange>> PlanAsync(Source source, EnhanceRequest request) =>
-        book.Enhance((await ItemsAsync(source, [request.ItemId]))[0] ?? throw RefusedException.NotFound(), request.ToLevel, await HeldAsync(source));
+    public async Task<Plan<ItemStep, ItemChange>> PlanAsync(Source source, EnhanceRequest request) => await OrLockedAsync(source,
+        book.Enhance((await ItemsAsync(source, [request.ItemId]))[0] ?? throw RefusedException.NotFound(), request.ToLevel, await HeldAsync(source)));
 
     public async Task<Plan<ItemStep, ItemChange>> PlanAsync(Source source, LimitBreakItemRequest request)
     {
         if (request.Copies is not { Length: <= GetItemReply.MostCopies } ids || ids.Length == 0 == (request.Breaks == 0)) throw RefusedException.BadRequest();
         var item = (await ItemsAsync(source, [request.ItemId]))[0] ?? throw RefusedException.NotFound();
         var held = await HeldAsync(source);
-        return ids.Length == 0 ? book.LimitBreak(item, request.Breaks, held) : book.LimitBreak(item, ids, await ItemsAsync(source, ids), held);
+        return await OrLockedAsync(source, ids.Length == 0 ? book.LimitBreak(item, request.Breaks, held) : book.LimitBreak(item, ids, await ItemsAsync(source, ids), held));
     }
+
+    /// <summary>The preview and the step both come through here. The step also writes down that it is open.</summary>
+    private async Task<Plan<ItemStep, ItemChange>> OrLockedAsync(Source source, Plan<ItemStep, ItemChange> plan) =>
+        await unlocks.WhyClosedAsync(source.Command, Feature.EquipmentUpgrade, source.Cancel) is { } locked ? new(plan.Seen, locked, null, null) : plan;
 
     public async Task<Plan<CraftStep, CraftChange>> PlanAsync(Source source, CraftRequest request)
     {

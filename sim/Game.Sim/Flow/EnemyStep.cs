@@ -38,12 +38,12 @@ namespace Game.Sim
             if (count == 0) return null;
             int left = count == 1 ? 0 : ctx.Rng.Enemy.NextBelow(count);
             foreach (ActionSlot slot in Skills)
-                if (IsReady(ctx, enemy, slot) && left-- == 0) return enemy.Config.ActionIn(slot);
+                if (IsReady(ctx, enemy, slot) && left-- == 0) return enemy.ActionIn(slot);
             return null;
         }
 
         private static bool IsReady(BattleContext ctx, UnitState enemy, ActionSlot slot) =>
-            ctx.Modules.Actions.Check(ctx, enemy, slot) == ActionRefusal.None;
+            ctx.Modules.Actions.Check(ctx, enemy, slot) == ActionRefusal.None && !(enemy.ActionIn(slot) is { } skill && StanceFlow.IsWasted(enemy, skill));
 
         private static bool AnyTaunts(BattleContext ctx)
         {

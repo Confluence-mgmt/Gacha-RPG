@@ -92,7 +92,7 @@ def sheet_of(name, s, unit, points):
         if b.get("look") in ("tense", "fire"): line["look"] = b["look"]
         if b["pose"].startswith("sm_"): line["smear"] = True
         if b.get("go") and b.get("look") != "plain": line["ghosts"] = 4
-        for ours, theirs in (("right", "mirror"), ("stiff", "stiff"), ("behind", "behind")):
+        for ours, theirs in (("right", "mirror"), ("stiff", "stiff"), ("flash", "swings"), ("behind", "behind")):
             if b.get(ours): line[theirs] = True
         out["body"].append(line | {k: b[k] for k in ("ease", "rot", "punch", "shade") if k in b})
     out["effects"] = []
