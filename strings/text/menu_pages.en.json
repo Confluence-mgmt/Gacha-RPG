@@ -187,7 +187,7 @@
   "menu_pages.cut_ins.short": "Short",
   "menu_pages.cut_ins.off": "Off",
   "menu_pages.help_title.fight": "What do I do in a fight?",
-  "menu_pages.help.fight": "Your heroes strike by themselves. Tap a card to use the skill of that hero. Tap an item below the card to use the item. After that, both need a while.\nRest your finger on a card or an item to read what it does.",
+  "menu_pages.help.fight": "Your heroes strike by themselves. Tap a card to use the skill of that hero. Tap an item below the card to use the item. After that, both must recharge.\nRest a finger on either one to read about it.",
   "menu_pages.help_title.elements": "Which element is stronger?",
   "menu_pages.help.elements": "An attack of the stronger element does {more}% more damage. One of the weaker element does {less}% less.",
   "menu_pages.help_title.arts": "What are Arts?",

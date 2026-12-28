@@ -477,7 +477,7 @@ namespace Game.UiKit
         {
             var b = p.Box;
             p.Bar("", new Box(b.X, b.MiddleY - 16, b.Width, 32), p.E.Value, "progress", 0, "box");
-            p.Picture("/Knob", new Box(b.X + (b.Width - Knob) * p.E.Value, b.MiddleY - Knob / 2, Knob, Knob), "knob", "knob", "art");
+            p.Picture("/Knob", new Box(b.X + (b.Width - Knob) * p.E.Value, b.MiddleY - Knob / 2, Knob, Knob), "knob", "gold", "art");
         }
 
         private static void Switch(Pen p)

@@ -82,6 +82,20 @@ namespace Game.UiKit.Tests
             Assert.AreEqual(1f, Scale("Name", name, Text("Flash", 100, 660, "UP", "center")));
         }
 
+        /// <summary>How many wait there is as clear as before: the word of the button ends before the red sign.</summary>
+        [Test]
+        public void NoWordGrowsUnderASign()
+        {
+            float Scale(string? mark)
+            {
+                var button = E("X", "second-button", "top", 0, 0, 260, 70, "Material");
+                button.Mark = mark;
+                return Parts.Build(button, new Box(0, 0, 260, 70), Large).First(p => p.Text == "Material").Scale;
+            }
+            Assert.Greater(Scale(null), Scale("2"));
+            Assert.GreaterOrEqual(Scale("2"), 1);
+        }
+
         /// <summary>A number that counts gets longer: its letters get smaller without anything being built.</summary>
         [Test]
         public void ANumberThatCountsIsNotBuiltAnew()

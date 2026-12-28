@@ -50,11 +50,11 @@ namespace Game.MenuPages
         private IEnumerable<UiKit.Element> Row(ElementPair beats, float y)
         {
             var row = "Beats/" + Id(beats.Attacker);
-            yield return Make.Part(row + "/A", "element-badge", "list", 100, y + 8, 80, 80, e => e.Icon = Id(beats.Attacker));
-            yield return Make.Text(row + "/NameA", "list", 196, y + 18, 180, 60, Desk.Words.Name("element." + Id(beats.Attacker)), "number");
-            yield return Make.Text(row + "/Word", "list", 376, y + 18, 150, 60, Desk.Words.Text(TextIds.HelpBeats), "body", "center");
-            yield return Make.Part(row + "/B", "element-badge", "list", 560, y + 8, 80, 80, e => e.Icon = Id(beats.Target));
-            yield return Make.Text(row + "/NameB", "list", 656, y + 18, 180, 60, Desk.Words.Name("element." + Id(beats.Target)), "number");
+            yield return Make.Part(row + "/A", "element-badge", "list", 190, y + 8, 80, 80, e => e.Icon = Id(beats.Attacker));
+            yield return Make.Text(row + "/NameA", "list", 286, y + 18, 180, 60, Desk.Words.Name("element." + Id(beats.Attacker)), "number");
+            yield return Make.Text(row + "/Word", "list", 466, y + 18, 150, 60, Desk.Words.Text(TextIds.HelpBeats), "body", "center");
+            yield return Make.Part(row + "/B", "element-badge", "list", 650, y + 8, 80, 80, e => e.Icon = Id(beats.Target));
+            yield return Make.Text(row + "/NameB", "list", 746, y + 18, 180, 60, Desk.Words.Name("element." + Id(beats.Target)), "number");
         }
 
         private static string Id(CombatElement element) => element.ToString().ToLowerInvariant();

@@ -87,7 +87,7 @@ namespace Game.UiKit
         private static void Narrow(Element e, Box to, Dictionary<string, Box> rooms) =>
             rooms[e.Id] = rooms.TryGetValue(e.Id, out var had) ? had.Within(to) ?? new Box(to.X, to.Y, 0, 0) : to;
 
-        private const float Beside = 10, Over = .3f;
+        private const float Beside = 10, Over = .3f, Frame = 10;
 
         /// <summary>From as high as drawn to taller. Plates, lines and the places of words stretch, signs and faces keep their shape.</summary>
         internal static void Stretch(IReadOnlyList<Piece> pieces, float top, float taller, Look look)
@@ -111,7 +111,8 @@ namespace Game.UiKit
             var signs = pieces.Where(p => p.Counts == "mark" && p.Box.Width > 0 && p.Kind == PieceKind.Picture).ToArray();
             if (words.Count == 0) return;
             // Of the part. A word that stands alone has only its room: right under it another one may begin.
-            var whole = pieces[0].Box;
+            // Tabs and title plates are painted with a thick frame, and letters may not lie on that.
+            var whole = pieces[0].Part is "tab" or "title-plate" ? pieces[0].Box.Grown(-Frame) : pieces[0].Box;
             var steps = (int)Math.Round((look.LetterScale - 1) / Step);
             for (var step = 1; step <= steps; step++)
                 for (var i = words.Count - 1; i >= 0; i--)

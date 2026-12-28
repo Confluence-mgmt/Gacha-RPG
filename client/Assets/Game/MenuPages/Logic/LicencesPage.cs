@@ -22,6 +22,8 @@ namespace Game.MenuPages
         /// <summary>Nothing that is read or tapped lies under Back, and a line shows where the list ends.</summary>
         internal static IEnumerable<Element> EndOfList()
         {
+            // Darker step by step, so that a row cut in two looks like one that goes on.
+            for (var i = 0; i < 5; i++) yield return Make.Part("Fade/" + i, "art", "over", 60, AboveBack - 45 + 9 * i, 960, 45 - 9 * i, e => (e.Art, e.Tint) = ("bone", "scrim"));
             yield return Make.Part("Above", "art", "bottom", 60, AboveBack, 960, 4, e => (e.Art, e.Tint) = ("line", "edge"));
         }
 
@@ -49,8 +51,8 @@ namespace Game.MenuPages
             foreach (var e in EndOfList()) yield return e;
         }
 
-        /// <summary>Letters, the engine, a library, or a piece of code.</summary>
-        private static string SignOf(Licence one) => one.Covers[0].Split(':')[0] switch { "font" => "book", "unity" => "settings", "nuget" => "chest", _ => "star" };
+        /// <summary>Letters to read, or a part of the machine.</summary>
+        private static string SignOf(Licence one) => one.Covers[0].StartsWith("font:", StringComparison.Ordinal) ? "book" : "chest";
 
         public override void Tapped(string id)
         {
