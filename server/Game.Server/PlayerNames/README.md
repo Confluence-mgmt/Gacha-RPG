@@ -5,7 +5,8 @@ The name that a player gives themselves (T-164). Two can have the same one; the 
 - `PlayerNameService`: the calls. `NameTerms`: what `player_names.json` says, with the filter and the words of guilds. `NameStore`: the SQL of `0029_player_names.sql`.
 - `NameBook`: **the one place that says who has a name to show.** Not a child, nor somebody whose account goes. Ask it for every answer with another player in it.
 - `EntryNames`, `ArenaNames`: put names into an answer after its change was stored.
-- `PlayerNameDesk`: support finds a player by the name and takes it away.
+- `PlayerNameDesk`: support finds a player by the name, sees the reports, and takes the name away or leaves it.
+- `NameReportService`: a player reports the name of another one (T-174). `NamePlaces` finds whose it is, `NameReports` is the SQL of `0031_name_reports.sql`, `NameReportJob` deletes closed ones.
 
 ## What must hold
 
@@ -24,6 +25,24 @@ The name that a player gives themselves (T-164). Two can have the same one; the 
 
 - In an open room a name follows with the next round of `RoomJob`. The owner of a borrowed unit keeps the name of the start on the screen until that fight ends.
 
+## Reports
+
+The app sends what the answer with the name carried: from which place, the entry, the number and the name (`INameReportService`). A new answer that shows a name of somebody else needs a `NamePlace` of its own, and a line in
+`NamePlaces.FindAsync` that finds whoever that answer shows, **and nobody else**. Names of guilds have their own call and table (`IGuildService.ReportGuild`, `Social/`).
+
+| What goes wrong | What holds |
+|---|---|
+| Somebody asks with a report who is a child, who blocked whom, or whether an account is still there | Not found, in every case in which this player does not see this very name there now. The checks are those of the page itself. Only a request without a name is refused before anybody looks |
+| Somebody wants to know who reported, or whether anybody did | No answer, no log line and no mail says it. The file of the one who was reported does not mention reports about them, and says in general that it leaves them out. Only the page of the player in the admin page has who it was |
+| One player reports a name very often | Once for each name (`mark`), which costs nothing the second time. At most `reports.perDay` names in 24 hours, counted under the player's own lock |
+| Very many accounts report one player | Nothing happens by itself. It is one line on the page, with the number of players |
+| They go on after support found the name fine | A report of this same name is then closed from the start, and the answer is the same as ever. When all closed ones have run out (`reports.keepDays`), or with another name, it comes up again |
+| The player changes the name after the report | The report has the name of then. The page says that it is another one by now, and has no button that takes one away |
+| Two at once: a report with a new name, with a deletion, with the button of support | A report takes the locks of both players and looks once more under them. Support takes that of the player who was reported |
+| One found the name fine, another one has the old page open | The button "Take it away" carries the report. If that is closed, nothing happens. On the page of the player there is no report behind the button, so support can still decide anew |
+
+A room lives in the memory of one server, so a report from a room must come to that server, like everything else about rooms (`Rooms/README.md`).
+
 ## Good names that are refused
 
 Between a good name and one that looks like us, the safe side wins. These are known. For one with a word of `reservedInside` in it, add the good word to `harmless`.
@@ -36,4 +55,4 @@ Between a good name and one that looks like us, the safe side wins. These are kn
 ## What this does not find
 
 Our words in another language ("Spieler", "Soporte"), a telephone number in words, and whatever only a person sees. "GMI", "GMl" and "Modl" look like "GM1" and "Mod1", but one letter behind a short word
-is let through for names like "Modi" and "Modo". Reports are for these (T-174).
+is let through for names like "Modi" and "Modo". Players can report these.
