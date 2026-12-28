@@ -200,12 +200,12 @@ namespace Game.MoneyShop.Tests
         {
             using var on = new MoneyShopMenu(m => m.Packs.AsTokens = new[] { new TicketTokens { Unit = "u05", Count = 10 } }).Go().Tap(Starter);
             StringAssert.Contains("comes with Luck 5", on.Says("Words"));
-            StringAssert.Contains("You already have every limit break of Oriel Dawnmere. One more comes as tokens instead (Echo Token: 10).", on.Says("Words"));
+            StringAssert.Contains("You already have every limit break of Oriel Dawnmere. One more comes as tokens instead (Echo Token:\u00A010).", on.Says("Words"));
             Assert.Less(on.Menu.Place("Unit/0").Y, on.Menu.Place("Row/0").Y, "whom he can choose stands above the numbers");
             on.Tap("Buy", 2000).Tap("Close").Go(MoneyPlaces.Limit).Go().Tap("Ticket/Choose");
             StringAssert.Contains("comes with Luck 5", on.Says("Words"));
             on.Tap("Unit/u05").Tap("Take");
-            StringAssert.Contains("so tokens come instead (Echo Token: 10)", on.Menu.Part("Box").Text2);
+            StringAssert.Contains("so tokens come instead (Echo Token:\u00A010)", on.Menu.Part("Box").Text2);
             on.Tap("Close").Tap("Unit/u04").Tap("Take");
             StringAssert.DoesNotContain("instead", on.Menu.Part("Box").Text2);
             Assert.IsNull(on.Packs.Chosen);
@@ -248,6 +248,18 @@ namespace Game.MoneyShop.Tests
                     return signs.Length;
                 }
             }
+        }
+
+        /// <summary>The plus sits on the edge of the chip and leaves every number whole.</summary>
+        [Test]
+        public void ThePlusHangsOnItsChip()
+        {
+            using var on = new MoneyShopMenu(m => m.Menu.Player.Wallet["crystals"] = 999_999).Go();
+            var (chip, disc, plus) = (on.Menu.Place("Top/Crystals"), on.Menu.Place("Top/More/Ground"), on.Menu.Place("Top/More"));
+            Assert.IsTrue(disc.Bottom > chip.Y && disc.Y < chip.Y && disc.X < chip.Right, "it touches the chip");
+            Assert.IsTrue(plus.X > disc.X && plus.Right < disc.Right && plus.Y > disc.Y && plus.Bottom < disc.Bottom, "the plus is on the disc");
+            foreach (var number in on.Menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Id.StartsWith("Top/Crystals", StringComparison.Ordinal)))
+                Assert.GreaterOrEqual(number.Box.Y + (number.Box.Bottom - number.Box.Y) / 2 - on.Menu.Look.Role(number.Role).Size * .4f, disc.Bottom, "no digit under it");
         }
 
         [Test]

@@ -19,6 +19,14 @@ One pull or one multi pull, bought without crystals in between (spec 11.4, `docs
 | The same purchase again, from anywhere | The payment is found, and nothing is rolled. Behind it: one row for each start, which the database lets be rolled once |
 | The money goes back | Everything stays, and the price **at the time of the start** is owed. If crystals came instead, those go |
 
+## Whoever owes a pull
+
+A debt takes only crystals, and a pull for money needs none. So "buy, pull, ask the money back" could go on for ever, with a debt that nobody pays. **While the price of a refunded pull is owed, no other pull can be begun directly** (`WhyNotNowAsync`, `purchases_owes_pull`). The page says so before the tap.
+
+- Only a pull that was rolled and refunded, whose price was not there in crystals. A debt from a pack closes nothing: a pack pays that debt first, so nobody gains by going round.
+- It is open again as soon as the player owed nothing at any moment since, or the refund was taken back. 5 crystals for one pull, 50 for eleven; by playing a player gets 200 to 240 a month, so that is less than a day, or a week. Any pack pays it at once.
+- Money for a start from before the debt is booked. In the hour in which its window may be open it is rolled. Later its price comes in crystals and pays the debt, else a store of old starts would be the way round.
+
 `CrystalsAsync` decides, and the number goes into `purchase_payments.crystals`. `GiveAsync` only reads it, so the two can never disagree.
 
 **The worst case in dollars** is counted from nothing to the featured one, in the dearest mix of the offers: 79 single ones, and then a multi pull that is paid for whole.
