@@ -59,7 +59,7 @@ namespace Game.Motion.Tests
                     var word = Words[kind];
                     var body = (JArray)File["actions"]![word]!["body"]!;
                     var begins = scene.Now!.Seconds;
-                    // Only True Arts hangs in the air, .4 of the field high. With little room above his row the whole leap is lower: HeHangsWhereHeIsSeen.
+                    // Only in true_arts he hangs in the air, .4 of the field high. With little room above his row the whole leap is lower: HeHangsWhereHeIsSeen.
                     var low = kind == MotionAction.TrueArts ? Math.Min(1, (home.FeetY - home.Height - 64) / (.4 * 1080)) : 1;
                     for (; scene.Now?.Action == kind; scene.Fight.Pass(Picture))
                     {

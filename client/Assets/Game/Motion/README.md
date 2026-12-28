@@ -61,11 +61,11 @@ Boss of the test fight, canvas 1080 x 1920, back half of the field, config of T-
 
 | Moment | Drawing in both | Rows x columns in both | Up: film | Up: app |
 |---|---|---|---|---|
-| Skill, 1.40 s, second swing | `sm_over` | 273 x 248 | 52 | 52 |
-| Arts, 1.07 s, first dash has struck | `hit` | 264 x 252 | 0 | 0 |
-| True Arts, 1.62 s, the dive begins | `fall`, tint of fire, 4 after-images | 272 x 248 | 453 | 341, lower because of the row |
-| Super Arts, 3.30 s, the blade is pressed in | `press`, freed | 256 x 256 | 0 | 0 |
-| Super Arts, 5.25 s, stands free | `free`, freed | 256 x 256 | 0 | 0, already on his way home |
+| `skill`, 1.40 s, second swing | `sm_over` | 273 x 248 | 52 | 52 |
+| `arts`, 1.07 s, first dash has struck | `hit` | 264 x 252 | 0 | 0 |
+| `true_arts`, 1.62 s, the dive begins | `fall`, tint of fire, 4 after-images | 272 x 248 | 453 | 341, lower because of the row |
+| `super_arts`, 3.30 s, the blade is pressed in | `press`, freed | 256 x 256 | 0 | 0 |
+| `super_arts`, 5.25 s, stands free | `free`, freed | 256 x 256 | 0 | 0, already on his way home |
 
 What the film has and this has not: effects, numbers of the hit, stop and leaning of the enemy (T-160), camera, darkness and color behind them (T-161), the art of an enemy, and .28 of the field to run: in the sim he stands at arm's length already.
 
