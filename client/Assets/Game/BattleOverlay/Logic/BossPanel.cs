@@ -197,7 +197,7 @@ namespace Game.BattleOverlay
             Group.On = Group.Alpha > 0;
             if (!Group.On) return;
             _fill.Fill(Figure.HealthShare);
-            var place = fight.Place(layout, Figure);
+            var place = fight.PlaceSeen(layout, Figure);
             Group.X = Math.Min(layout.Width - Wide, Math.Max(0, place.X - (Sign + BarWide) / 2)); // the bar over the head, the name as long as it is
             Group.Y = place.HeadY - High - Over;
         }

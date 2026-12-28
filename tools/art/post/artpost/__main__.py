@@ -46,6 +46,7 @@ c = sub.add_parser("motion", help="the score sheets of the film as motion.json f
 c.add_argument("unit", help="such as u01: a folder in tools/motion/scores")
 c.add_argument("--out", type=Path, required=True, help="the folder for motion.json")
 c.add_argument("--parts", type=Path, help="also pack every picture it names: the home folder of tools/motion with the prepared parts")
+c.add_argument("--drawings", action="store_true", help="with --parts: only the drawings of the hero, without effects, showcases and enemy")
 a = p.parse_args()
 
 
@@ -84,9 +85,10 @@ def do_run():
 
 
 def do_motion():
+    if a.drawings and not a.parts: raise InputError("--drawings needs --parts: the drawings lie there")
     for said in motion.warnings(a.unit): print(f"  look here: {said}", file=sys.stderr)
     if a.parts:
-        mb = parts.write(a.unit, a.out, a.parts)
+        mb = (parts.write_drawings if a.drawings else parts.write)(a.unit, a.out, a.parts)
         print(f"{a.out}: " + ", ".join(f"{n} {v} MB" for n, v in mb.items()) + " on the phone")
         return
     text = motion.write(a.unit)
