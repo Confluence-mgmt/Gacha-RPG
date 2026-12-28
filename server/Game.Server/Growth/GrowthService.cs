@@ -135,7 +135,7 @@ public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler chang
             // The rule has just found that there is enough.
             foreach (var line in (Amount[])[.. WalletRules.Take(goods, costs)!, .. WalletRules.Give(gives)])
                 goods[line.Item] = goods.GetValueOrDefault(line.Item) + line.Count;
-            string[] moved = [.. costs.Concat(gives).Select(line => line.Item), WalletItems.CrystalsPaid, WalletItems.CrystalsFree];
+            string[] moved = [.. costs.Concat(gives).Select(line => line.Item), WalletItems.CrystalsPaid, WalletItems.CrystalsFree, WalletItems.CrystalsOwed];
             return Reply(unit, others, done, Held(goods), new()
             {
                 // Only goods, which always fit.
@@ -155,7 +155,7 @@ public sealed class GrowthService(NpgsqlDataSource database, ChangeHandler chang
         await using (var read = new NpgsqlCommand(Rows.Units + " AND id = ANY(@ids)", connection, view) { Parameters = { new("me", PlayerId), new("ids", ids) } })
         await using (var row = await read.ExecuteReaderAsync(Cancel))
             while (await row.ReadAsync(Cancel)) units.Add(Rows.Unit(row));
-        await using var goods = new NpgsqlCommand("SELECT item, amount FROM wallet WHERE player_id = @me", connection, view) { Parameters = { new("me", PlayerId) } };
+        await using var goods = new NpgsqlCommand(PlayerWallet.AllRows, connection, view) { Parameters = { new("me", PlayerId) } };
         return ([.. ids.Select(id => units.Find(unit => unit.Id == id) ?? throw RefusedException.NotFound())], await PlayerWallet.ReadAsync(goods, Cancel));
     }
 

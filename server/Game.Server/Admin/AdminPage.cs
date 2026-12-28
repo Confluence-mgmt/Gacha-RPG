@@ -82,11 +82,19 @@ internal static class AdminWords
         ["Equipment.Craft"] = "Crafted equipment",
         ["Equipment.Enhance"] = "Enhanced equipment",
         ["Equipment.LimitBreakItem"] = "Limit break of equipment",
+        ["Purchases.CrystalPack"] = "Bought crystals",
+        ["Refunds.Back"] = "A refund was taken back",
+        ["Refunds.Owed"] = "Told what a refund took and what is owed",
+        ["Refunds.StillOwed"] = "Told that a refund was taken back and what is still owed",
+        ["Refunds.Taken"] = "The money was paid back",
         ["Selling.Auto"] = "Sold equipment by itself after a win",
         ["Selling.Sell"] = "Sold equipment",
         ["Social.FirstBattle"] = "First battle with a new friend",
         ["Summon.Pull"] = "Summoned",
         ["Summon.Choose"] = "Free choice of a unit",
+        ["Wallet.ComesBack"] = "Came back, because a refund was taken back",
+        ["Wallet.DebtPaid"] = "Paid what was owed",
+        ["Wallet.TakenBack"] = "Taken back after a refund",
     };
 
     public static string Cause(string word) => Causes.GetValueOrDefault(word, word);

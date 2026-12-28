@@ -369,6 +369,29 @@ namespace Game.Home.Tests
             Assert.AreEqual("Gold x5,000 and 2 more", menu.Part("Mission/boss_won_daily").Text2);
         }
 
+        /// <summary>T-108: what a refund took and what is owed stands in the big line, whole and before the button.</summary>
+        [Test]
+        public void ARefundSaysWhatWentAndWhatIsOwed()
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            var reasons = new[] { "Refunds.Taken", "Refunds.Owed", "Refunds.Back", "Refunds.StillOwed" };
+            for (var i = 0; i < reasons.Length; i++)
+            {
+                var letter = menu.Player.Letter(11 + i, reasons[i], ("gold", 1));
+                letter.Facts = new[] { new MailFact { Name = "crystals", Count = 1_300 }, new MailFact { Name = "taken", Count = 6 }, new MailFact { Name = "owed", Count = 1_294 } };
+                menu.Player.Mail.Add(letter);
+            }
+            menu.Start();
+            menu.Tap("Gifts");
+            menu.Pass(500);
+            Assert.AreEqual("Refund: 1,300 crystals went back", menu.Part("Name/11").Text);
+            Assert.AreEqual("Refund: 1,300 crystals went back. You owe 1,294", menu.Part("Name/12").Text);
+            Assert.AreEqual("Refund undone: 1,300 crystals are back", menu.Part("Name/13").Text);
+            Assert.AreEqual("Refund undone: 1,300 crystals are back. You owe 1,294", menu.Part("Name/14").Text);
+            Assert.AreEqual("Gold x1", menu.Part("Reason/12").Text);
+            Assert.That(menu.Place("Name/12").Right, Is.LessThan(menu.Place("Claim/12").X));
+        }
+
         /// <summary>The time left goes on by itself, and after the end of the day everything of the new one is asked for, once.</summary>
         [Test]
         public void ANewDayComesByItself()

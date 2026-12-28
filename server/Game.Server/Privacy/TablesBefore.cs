@@ -73,6 +73,7 @@ internal static class TablesBefore
             Show("id", "The number of this mail."),
             Show("contents", "What is in it."),
             Show("reason", "The part of the game that sent it."),
+            Show("facts", "The numbers in its text."),
             Show("request_id", RequestId),
             Show("created_at", "When it came."),
             Show("claimed_at", "When you took what is in it."),

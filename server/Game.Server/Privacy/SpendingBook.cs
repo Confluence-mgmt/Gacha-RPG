@@ -143,11 +143,14 @@ public sealed class SpendingBook
     }
 
     /// <summary>The money went back. It counts no longer in the month of the purchase, and never makes room in a later one.</summary>
-    public PrivacyAnswer<SpendingState> Refund(SpendingState state, string id)
+    /// <param name="left">So many cents of it did not go back, and still count. As many as were paid: the refund was taken back.</param>
+    public PrivacyAnswer<SpendingState> Refund(SpendingState state, string id, long left = 0)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(left);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(left, HighestCents);
         Check(state);
         return Find(state, id) is { } known
-            ? PrivacyAnswer<SpendingState>.Yes(Put(state, known with { Step = PurchaseStep.Refunded }))
+            ? PrivacyAnswer<SpendingState>.Yes(Put(state, left == 0 ? known with { Step = PurchaseStep.Refunded } : known with { Cents = left, Step = PurchaseStep.Paid }))
             : PrivacyAnswer<SpendingState>.No(PrivacyRefusal.UnknownPurchase);
     }
 

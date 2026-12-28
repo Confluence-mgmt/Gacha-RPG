@@ -3,6 +3,7 @@ using Game.Contracts;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Privacy;
+using Game.Server.Refunds;
 using Grpc.Core;
 using MagicOnion;
 using MessagePack;
@@ -12,7 +13,7 @@ namespace Game.Server.Purchases;
 
 [AsksNobody("a look, and the end of a start", nameof(GetPurchases), nameof(CancelPurchase), nameof(SayPurchaseWaits))]
 public sealed class PurchasesService(
-    NpgsqlDataSource database, ChangeHandler changes, Stores stores, PurchaseStarts starts, PurchaseDesk desk, PurchaseTries tries, ClosingJob closings, ILogger<PurchasesService> log)
+    NpgsqlDataSource database, ChangeHandler changes, Stores stores, PurchaseStarts starts, PurchaseDesk desk, PurchaseTries tries, ClosingJob closings, RefundJob refunds, ILogger<PurchasesService> log)
     : PlayerServiceBase<IPurchasesService>(changes), IPurchasesService
 {
     /// <summary>Apple's signed transaction with its certificates is a few thousand letters long, Google's token far less.</summary>
@@ -58,6 +59,7 @@ public sealed class PurchasesService(
             change => PurchaseDesk.OwnerAsync(change.Command, purchase, change.Cancel),
             (mine, other) => desk.BookAsync(mine, other, request, purchase));
         if (receipt.Finish || receipt.Outcome == PurchaseOutcome.MoneyBack) closings.Wake();
+        if (receipt.Finish) refunds.Wake(); // the store may have told of a refund before the app brought the purchase
         return receipt;
     }
 
