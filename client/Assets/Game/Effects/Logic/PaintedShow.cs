@@ -185,9 +185,22 @@ namespace Game.Effects
             _element = him.Unit.Config.Element;
             // The film shows a hero, who looks to the left.
             _way = him.IsEnemy ? -1 : 1;
+            // What burns already stays before what comes: else each blow of a row would darken the one before it, and that is a flash more.
+            // Only a great blow lies over the cuts before it.
+            for (var layer = Layer.Back; layer <= Layer.Over; layer++)
+                for (var i = effects.Length - 1; i >= 0; i--)
+                    if (IsACut(effects[i])) Lay(effects[i], layer);
+            for (var layer = Layer.Back; layer <= Layer.Over; layer++)
+                for (var i = effects.Length - 1; i >= 0; i--)
+                    if (IsAFlash(effects[i]) && !IsACut(effects[i])) Lay(effects[i], layer);
             for (var layer = Layer.Back; layer <= Layer.Over; layer++)
                 foreach (var line in effects)
+                    if (!IsAFlash(line)) Lay(line, layer);
+
+            void Lay(EffectLine line, Layer layer)
+            {
                     if (line.Layer == layer && play.Shows(line, out var age, line.What == "embers" ? .4f * (float)line.Lasts : (float)StaysFor(effects, line))) Draw(play, him, line, AgeOf(line, age, (float)StaysFor(effects, line)));
+            }
         }
 
         /// <summary>So long after its hit a blow is new.</summary>
@@ -212,7 +225,8 @@ namespace Game.Effects
 
         private const double BurnsFaster = 1.8;
 
-        private static bool IsAFlash(EffectLine line) => line.What is "slash_a" or "slash_b" or "burst" or "pillar" or "cone";
+        private static bool IsACut(EffectLine line) => line.What is "slash_a" or "slash_b";
+        private static bool IsAFlash(EffectLine line) => IsACut(line) || line.What is "burst" or "pillar" or "cone";
 
         /// <summary>
         /// Film 7 lets each fire of a row of blows fall before the next one rises, and that is more than three flashes in a second. Here the whole row is one longer glow (ruling R107):

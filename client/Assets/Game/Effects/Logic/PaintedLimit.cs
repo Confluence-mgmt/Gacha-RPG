@@ -166,30 +166,29 @@ namespace Game.Effects
             if (!_isNew) _shareWas = 1;
             // It comes back slowly, and that goes on with what came before: it is no turn.
             var full = Math.Min(most, _shareWas + FireRecovers);
-            foreach (var less in Less)
-                if (IsWell(full * less)) return;
+            if (IsWell(full, _most - Others)) return;
             (_share, _stays) = (_shareWas, true);
             Lay(_fire, false);
-            var stays = FullForTheGate(_fire);
             // Places that are full whatever the fire does count for the gate also when all of it stands still. So to stand still because of them helps nobody.
+            var stays = FullForTheGate(_fire);
             var allowed = Math.Max(_most - Others, Math.Min(_most - Spare, stays));
-            if (IsABlow || stays > allowed)
-            {
-                _stays = false;
-                foreach (var less in LessOfABlow)
-                    if (IsWell(full * less)) return;
-                (_share, _stays) = (_shareWas, true);
-            }
+            _stays = false;
+            foreach (var less in Less)
+                if (IsWell(full * less, allowed)) return;
+            foreach (var less in LessOfABlow)
+                if ((IsABlow || stays > allowed) && IsWell(full * less, allowed)) return;
+            (_share, _stays) = (_shareWas, true);
+            Lay(_fire, false);
             Stood++;
             LetTheSparksWait();
 
-            bool IsWell(float share)
+            bool IsWell(float share, int allowed)
             {
                 _share = share;
                 Lay(_fire, false);
-                if (FullForTheGate(_fire) > _most - Others) return false;
+                if (FullForTheGate(_fire) > allowed) return false;
                 LetTheSparksWait();
-                return FullForTheGate(_map) <= _most - Others;
+                return FullForTheGate(_map) <= allowed;
             }
         }
 
