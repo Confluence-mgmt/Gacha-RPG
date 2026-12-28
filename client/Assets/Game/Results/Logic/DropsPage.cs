@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Game.App;
 using Game.Contracts;
 using Game.Menu;
 using Game.UiKit;
@@ -31,6 +32,9 @@ namespace Game.Results
 
         private float OpensAt => FirstMs + (_chests - 1) * EachMs + FallMs + StandMs;
 
+        /// <summary>So many chests stand on the ground, of the longer row.</summary>
+        private int Fallen => Math.Max(0, Math.Min(_chests, 1 + (int)Math.Floor((_time - FirstMs - FallMs) / EachMs)));
+
         public override Task LoadAsync() => LoadConfigAsync();
 
         public override IEnumerable<Element> Parts()
@@ -52,8 +56,11 @@ namespace Game.Results
         public override void Tick(float milliseconds)
         {
             if (_open) return;
+            var down = Fallen;
             _time += milliseconds;
+            if (Fallen > down) Cues.Say(Cue.Chest);
             _open = _time >= OpensAt;
+            if (_open) Cues.Say(Cue.ChestOpen);
             Show();
         }
 
@@ -62,6 +69,7 @@ namespace Game.Results
             if (id == Anywhere + "/Up")
             {
                 _open = true;
+                Cues.Say(Cue.ChestOpen);
                 Show();
             }
             else if (id == "Keep") AskToKeepGoing(Fight.Stage, Fight.Team);

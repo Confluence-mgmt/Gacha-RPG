@@ -76,6 +76,9 @@ namespace Game.BattleOverlay
         /// <summary>As large as the field. A boss of a story is a boss as small as its people.</summary>
         public bool IsGiant(string figure) => _config.Tables.EnemyTable.All.FirstOrDefault(e => e.Id == figure) is { } enemy && enemy.Kind >= Game.Config.EnemyKind.GiantBossAdvanced;
 
+        /// <summary>The one that a whole guild fights for a week.</summary>
+        public bool IsRaidBoss(string figure) => _config.Tables.EnemyTable.All.FirstOrDefault(e => e.Id == figure)?.Kind == Game.Config.EnemyKind.WeeklyRaid;
+
         /// <summary>As the map says it. A stage that is not on the map, such as that of a raid, has no name of its own there: it is called by whom the party meets last.</summary>
         public string NameOfStage(string stage)
         {
