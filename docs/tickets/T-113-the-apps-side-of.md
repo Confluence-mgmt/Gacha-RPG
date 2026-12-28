@@ -29,3 +29,5 @@
 **Notes:** Plain C# behind an interface for the store, with a stand-in that plays all cases. The stand-in is not in a release build. Google forbids keeping the country it reports: line 7 needs a look at what the server stores (three days today), noted for T-123. Strict review (R11).
 
 From the strict review of T-105: Apple says `.pending` without a transaction; the app then calls "this start waits" (added in T-105), so that the start is held as long as a parent may take.
+
+If a parent declines on Apple, Apple tells the server nothing: the pack and its part of the monthly limit stay blocked until the 72 hours of T-105 end. The app says so in plain words ("waiting for a parent, until <time>") and offers the other packs.

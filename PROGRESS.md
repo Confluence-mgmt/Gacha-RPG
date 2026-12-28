@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T01:57Z | T-159: review 1, repair runs, PR 183 goes first
+Heartbeat: 2026-12-28T02:19Z | T-105: closing look of both reviewers
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,7 +20,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: builder of T-170 (repair), builder of T-159 (repair), builder of T-171 (hand), review 1 of PR 183, both reviewers of PR 176, builder of T-105 (last repair). Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: builder of T-170 (repair), builder of T-159 (repair), builder of T-171 (hand), review 1 of PR 183, both reviewers of PR 176, both reviewers of PR 179. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
@@ -28,7 +28,7 @@ Running: builder of T-170 (repair), builder of T-159 (repair), builder of T-171 
 | T-170 | PR 185: attacker refused `2fb4c71f` (a "no" could become a "yes", edited ledger lines, "unclear" not asked, refused pictures under new names); repair runs, then attacker again and a second reviewer (strict). No yes to any sum exists | claude/T-170-the-tool-refuses |
 | T-171 | PR 180: review 2 at `722fcad0`: in Arts the little finger is folded away (hand reads as four digits), two tests missing; repair runs. Blind judge done, condition for the brief in the ticket | claude/T-171-mannequin |
 | T-156 | PR 183: abilities with the length and blows of film 7, nine drawing tests cured, at `f65f2f4e`; review 1 runs, also on which blow the great light belongs | claude/T-156-ability-times |
-| T-105 | PR 179: the fresh attacker approved `66ea2465`, completeness refused; last repair runs (a parent's approval on iPhone, tests for closed offers, small ones), then both look once more (strict) | claude/T-105-purchases |
+| T-105 | PR 179: repaired at `fc66d07d` (call "this purchase waits" for a parent's approval, closed offers tested, small ones); both strict reviewers take the closing look, then merge | claude/T-105-purchases |
 | T-164 | PR 176: one comparison for all disguises, a test makes 11,708 of them, at `da64012f`; both strict reviewers take the closing look, then merge | claude/T-164-player-names |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
