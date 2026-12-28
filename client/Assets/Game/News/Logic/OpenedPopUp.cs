@@ -50,7 +50,7 @@ namespace Game.News
             var words = Desk.Words;
             var high = 150 + Step * _opened.Count + 170;
             var top = 1240 - high / 2;
-            yield return Make.Part("Herald", "art", "middle", 540 - Tall * 913 / 1240 / 2, top - Tall + 24, Tall * 913 / 1240, Tall, e => e.Art = "story_u01");
+            yield return Make.Part("Herald", "art", "middle", 540 - Tall * 913 / 1240 / 2, top - Tall + 4, Tall * 913 / 1240, Tall, e => e.Art = "story_u01");
             yield return Make.Part("Box", "pop-up", "middle", 60, top, 960, high, e => e.Text = words.Text(TextIds.OpenedTitle));
             for (var i = 0; i < _opened.Count; i++)
             {
