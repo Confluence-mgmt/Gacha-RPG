@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Game.BattleView;
@@ -47,7 +48,103 @@ namespace Game.Effects.Tests
             TestContext.Out.WriteLine($"{action}: {seenUnder} pictures with something behind, {seenBetween} with something before, {late} of them without it; said {string.Join("; ", stage.Said)}");
             Assert.Greater(seenUnder + seenBetween, 5);
             if (action != MotionAction.Skill) Assert.Greater(seenUnder, 5);
-            Assert.AreEqual(0, late);
+            // Until R107 it was none. Since then the whole fire has one answer from the limits, and a blow for which there is no fourth flash comes a little later: at most a tenth of a second
+            // after the .05 s that were always left out.
+            Assert.LessOrEqual(late, 6);
+        }
+
+        /// <summary>
+        /// Each painted picture is laid in pieces, one for each place of the last gate. Where two of them meet they are equally strong, and none is left out where the picture goes on: else one
+        /// sees squares, as when each place had its own answer from the limits (ruling R107).
+        /// </summary>
+        [TestCase(InputAction.Arts, MotionAction.Arts)]
+        [TestCase(InputAction.TrueArts, MotionAction.TrueArts)]
+        [TestCase(InputAction.SuperArts, MotionAction.SuperArts)]
+        public void NoSquares(InputAction tap, MotionAction action)
+        {
+            const float visible = .1f, missing = .2f, near = 3, sliver = 12, narrow = 15; // a place is 60 wide, and what is painted beyond a side is known only from the coarse look into the picture
+            var stage = new PaintedStage(new[] { Element.Fire });
+            stage.Painted.Giant = PaintedStage.GiantOfTheFilm;
+            var pictures = new[] { "slash_a", "slash_b", "burst", "pillar", "comet", "crack", "aura", "stones", "towers" }.SelectMany(s => PaintedStage.Book.Of(s)).ToArray();
+            var (met, worst, faults) = (0, 0f, new List<string>());
+            stage.Perform(tap, action, play =>
+            {
+                var sides = stage.Quads.Where(q => q.Painted.Page > 0).SelectMany(q => SidesOf(q.Painted)).ToList();
+                // Twice, for the two can fall on both sides of a rounding.
+                foreach (var side in Alone(Alone(sides, 0), .5f)) Note(Beyond(side), missing, side, ", nothing beside it");
+
+                List<Side> Alone(List<Side> all, float shift)
+                {
+                    var alone = new List<Side>();
+                    foreach (var same in all.GroupBy(s => (s.Page, (int)((s.U * 500) + shift), (int)((s.V * 500) + shift))))
+                    {
+                        var left = same.ToList();
+                        while (left.Count > 0)
+                        {
+                            var side = left[0];
+                            left.RemoveAt(0);
+                            // The other side: the same line of the picture in the same place. A picture can be there twice, and then it is the one that fits.
+                            var others = left.Where(o => Math.Abs(o.X - side.X) + Math.Abs(o.Y - side.Y) < near && Math.Abs(o.U - side.U) + Math.Abs(o.V - side.V) < .0005f).OrderBy(o => Step(o, side)).ToArray();
+                            if (others.Length == 0)
+                            {
+                                alone.Add(side);
+                                continue;
+                            }
+                            met++;
+                            left.Remove(others[0]);
+                            Note(Step(others[0], side), visible, side, "");
+                        }
+                    }
+                    return alone;
+                }
+
+                void Note(float step, float most, Side side, string more)
+                {
+                    worst = Math.Max(worst, step);
+                    if (step > most) faults.Add($"{play.Seconds:0.00}: {step:0.00} at {side.X:0}, {side.Y:0}{more}");
+                }
+            });
+            TestContext.Out.WriteLine($"{action}: {met} times two pieces met, the largest step {worst:0.000}, {faults.Count} visible");
+            Assert.Greater(met, 1000);
+            Assert.IsEmpty(faults.Take(5));
+
+            static IEnumerable<Side> SidesOf(PaintedQuad p)
+            {
+                float u = (p.A.U + p.B.U + p.C.U) / 3, v = (p.A.V + p.B.V + p.C.V) / 3, x = (p.A.X + p.B.X + p.C.X) / 3, y = (p.A.Y + p.B.Y + p.C.Y) / 3;
+                foreach (var (a, b) in new[] { (p.A, p.B), (p.B, p.C), (p.C, p.D), (p.D, p.A) })
+                    if (Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) > near)
+                        yield return new Side { Page = p.Page, X = (a.X + b.X) / 2, Y = (a.Y + b.Y) / 2, U = (a.U + b.U) / 2, V = (a.V + b.V) / 2, FromU = u, FromV = v, Far = Math.Abs(((a.X + b.X) / 2) - x) + Math.Abs(((a.Y + b.Y) / 2) - y), Long = Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y), Rim = Math.Min(1, (a.Rim + b.Rim) / 2), Body = Math.Min(1, (a.Body + b.Body) / 2) };
+            }
+
+            static bool Holds(PaintedCorner a, PaintedCorner b, PaintedCorner c, float u, float v)
+            {
+                float one = Turn(a, b), two = Turn(b, c), three = Turn(c, a);
+                return (one != 0 || two != 0 || three != 0) && ((one >= 0 && two >= 0 && three >= 0) || (one <= 0 && two <= 0 && three <= 0));
+                float Turn(PaintedCorner from, PaintedCorner to) => ((to.U - from.U) * (v - from.V)) - ((to.V - from.V) * (u - from.U));
+            }
+
+            static float Step(Side one, Side two) => Math.Max(Math.Abs(one.Rim - two.Rim), Math.Abs(one.Body - two.Body));
+
+            // Nothing is on the other side: then nothing is painted there, or the picture or the glass ends. Or only a sliver is left out, narrower than anybody sees: then it goes on behind it.
+            float Beyond(Side side)
+            {
+                var (x, y) = stage.Fight.Gate.View.OnGlass(side.X, side.Y);
+                if (Math.Min(side.Long, side.Far * 1.5f) < narrow || x < near || y < near || x > stage.Layout.Width - near || y > stage.Layout.FieldHeight - near) return 0;
+                var picture = pictures.First(one => one.Page == side.Page && Has(one, side.FromU, side.FromV));
+                float further = sliver / Math.Max(1, side.Far), u = side.U + ((side.U - side.FromU) * further), v = side.V + ((side.V - side.FromV) * further);
+                if (!Has(picture, u, v) || stage.Quads.Any(q => q.Painted.Page == side.Page && (Holds(q.Painted.A, q.Painted.B, q.Painted.C, u, v) || Holds(q.Painted.A, q.Painted.C, q.Painted.D, u, v)))) return 0;
+                int column = (int)((u - picture.U0) / (picture.U1 - picture.U0) * PaintedBook.Fine), row = (int)((v - picture.V0) / (picture.V1 - picture.V0) * PaintedBook.Fine), at = ((row * PaintedBook.Fine) + column) * 4;
+                return (picture.Parts[at] * side.Rim) + (picture.Parts[at + 1] * side.Body);
+            }
+
+            static bool Has(PaintedPicture picture, float u, float v) => (u - picture.U0) / (picture.U1 - picture.U0) is >= 0 and < 1 && (v - picture.V0) / (picture.V1 - picture.V0) is >= 0 and < 1;
+        }
+
+        /// <summary>One side of a painted piece: its middle on the field and in the picture, and how strong the piece is there.</summary>
+        private struct Side
+        {
+            public int Page;
+            public float X, Y, U, V, FromU, FromV, Far, Long, Rim, Body;
         }
 
         /// <summary>The fire of a blow is where the sheet has it, seen from the one who is struck, also when he stands somewhere else than in the film.</summary>
@@ -178,14 +275,19 @@ namespace Game.Effects.Tests
         {
             var stage = new PaintedStage(new[] { Element.Fire, Element.Water, Element.Light, Element.Dark });
             for (var i = 0; i < 30; i++) stage.Next();
-            var corners = new EffectCorner[EffectShow.MostOver * 4];
+            var corners = new EffectCorner[Math.Max(EffectShow.MostOver, EffectShow.MostUnder) * 4];
+            var all = new System.Diagnostics.Stopwatch();
             var (pieces, under, over, bytes, colors) = (0, 0, 0, 0L, new float[18]);
             var clock = new System.Diagnostics.Stopwatch();
             for (var picture = 0; picture < 60 * 12; picture++)
             {
                 if (picture % 20 == 0) for (var hero = 0; hero < 4; hero++) stage.Tap(hero, (picture / 120 % 3) switch { 0 => InputAction.SuperArts, 1 => InputAction.TrueArts, _ => InputAction.Arts });
                 stage.Fight.Pass(PaintedStage.Picture);
+                all.Start();
                 stage.Show.Draw(PaintedStage.Picture);
+                all.Stop();
+                pieces = Math.Max(pieces, stage.Quads.Count(q => q.Painted.Page > 0)); // the painted ones are laid by the show, and not once more below
+                (under, over) = (Math.Max(under, stage.Effects.Under.Count), Math.Max(over, stage.Effects.Over.Count));
                 while (stage.Show.TakeSound(out _)) { }
                 var before = GC.GetAllocatedBytesForCurrentThread();
                 clock.Start();
@@ -195,12 +297,13 @@ namespace Game.Effects.Tests
                 stage.Effects.Over.Write(corners, colors, stage.Layout, true);
                 stage.Effects.Over.Write(corners, colors, stage.Layout, false);
                 if (picture > 60 * 6) bytes += GC.GetAllocatedBytesForCurrentThread() - before;
-                (pieces, under, over) = (Math.Max(pieces, stage.Quads.Count(q => q.Painted.Page > 0)), Math.Max(under, stage.Effects.Under.Count), Math.Max(over, stage.Effects.Over.Count));
+                (under, over) = (Math.Max(under, stage.Effects.Under.Count), Math.Max(over, stage.Effects.Over.Count));
             }
             var book = PaintedStage.Book;
             var pages = Directory.GetFiles(PaintedStage.Folder, "*.png").Length;
             var megabytes = book.PageSizes.Sum(p => (p.Wide + 5) / 6 * ((p.High + 5) / 6) * 16) / 1e6;
-            TestContext.Out.WriteLine($"at most {pieces} painted pieces, {under} quads under and {over} over the enemy; {bytes} bytes of garbage in 6 s; {clock.Elapsed.TotalMilliseconds / 720:0.00} ms for a picture here; {megabytes:0.00} MB in {pages} atlases");
+            TestContext.Out.WriteLine($"at most {pieces} painted pieces, {under} quads under and {over} over the enemy; {bytes} bytes of garbage in 6 s; {clock.Elapsed.TotalMilliseconds / 720:0.00} ms for a picture here, {all.Elapsed.TotalMilliseconds / 720:0.00} with all that is worked out; {megabytes:0.00} MB in {pages} atlases");
+            Assert.Greater(pieces, 100, "there was something to look at");
             Assert.Less(pieces, PaintedShow.MostPieces);
             Assert.Less(under, EffectShow.MostUnder);
             Assert.Less(over, EffectShow.MostOver);

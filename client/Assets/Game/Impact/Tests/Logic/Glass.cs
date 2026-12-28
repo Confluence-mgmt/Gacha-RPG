@@ -30,7 +30,7 @@ namespace Game.Impact.Tests
         private readonly FieldLayout _layout;
         private readonly float _scale;
         private readonly float[] _middles; // of each column, in units of the canvas
-        private readonly EffectCorner[] _corners = new EffectCorner[EffectShow.MostOver * 4];
+        private readonly EffectCorner[] _corners = new EffectCorner[Math.Max(EffectShow.MostOver, EffectShow.MostUnder) * 4];
 
         /// <param name="scale">Pixels for one unit of the canvas.</param>
         public Glass(Fight fight, FieldLayout layout, float scale)

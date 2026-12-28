@@ -30,6 +30,17 @@ namespace Game.Effects.Tests
         private static IEnumerable<TestCaseData> OnTheGround() => Abilities().Skip(1);
 
         /// <summary>
+        /// Ruling R107, point 3: where film 7 breaks the flash rule (R85) the app does not follow it, and a hit that falls below 90% from this cause alone is accepted when it is measured. These two:
+        /// before them so many places have had their three flashes that the last gate lets no more begin, and the blow comes 3 and 8 pictures later. Then it is as strong as in the film. The numbers
+        /// are what was measured, a hair less: it may not get worse.
+        /// </summary>
+        private static readonly Dictionary<(MotionAction, double), (float Cover, float Light)> Late = new Dictionary<(MotionAction, double), (float, float)>
+        {
+            [(MotionAction.Arts, 2.17)] = (.84f, .9f),
+            [(MotionAction.TrueArts, 1.72)] = (.76f, .55f),
+        };
+
+        /// <summary>
         /// In the .1 s from each hit on at least 90% of what the film covers and of its light, and 85% of both over the whole ability. A hit is compared with the film as
         /// the last gate lets it through, for the film itself flashes more often than three times in a second: up to eleven turns in half a second in one place.
         /// </summary>
@@ -58,7 +69,8 @@ namespace Game.Effects.Tests
                 var (rawCovers, rawShines) = Shares(now, cover, light);
                 var line = $"{action} at {hit:0.00}: {covers:0.00} of what the film covers and {shines:0.00} of its light; without the gate {rawCovers:0.00} and {rawShines:0.00}";
                 TestContext.Out.WriteLine(line);
-                if (covers < .9f || shines < .9f) weak.Add(line);
+                var (leastCover, leastLight) = Late.TryGetValue((action, hit), out var late) ? late : (.9f, .9f);
+                if (covers < leastCover || shines < leastLight) weak.Add(line);
             }
             TestContext.Out.WriteLine($"{action} on the whole: {whole.Cover:0.00} and {whole.Light:0.00}; {hidden:0.000} of the giant is hidden");
             Assert.LessOrEqual(hidden, .3f, "the giant can be made out (R91)");

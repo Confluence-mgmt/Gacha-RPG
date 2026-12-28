@@ -15,7 +15,7 @@ namespace Game.Effects.Tests
         public const int Looks = 12, Side = LightGate.Columns * Looks;
 
         private static readonly float[] NoColors = new float[18];
-        private readonly EffectCorner[] _corners = new EffectCorner[EffectShow.MostOver * 4];
+        private readonly EffectCorner[] _corners = new EffectCorner[Math.Max(EffectShow.MostOver, EffectShow.MostUnder) * 4];
         private readonly float[] _adds = new float[Side * Side], _stays = new float[Side * Side], _before = new float[Side * Side];
         private readonly List<PaintedPicture>[] _pictures;
         private readonly float[][] _shapes;

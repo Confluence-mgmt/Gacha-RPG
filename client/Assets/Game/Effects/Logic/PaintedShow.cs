@@ -14,7 +14,7 @@ namespace Game.Effects
     public sealed class PaintedShow
     {
         /// <summary>The most pieces of painted pictures, sparks and lines in one picture of the fight.</summary>
-        public const int MostPieces = 6000;
+        public const int MostPieces = 13000;
 
         private const float Width = BodyShow.Width, FilmBoss = .335f;
 
@@ -849,11 +849,15 @@ namespace Game.Effects
                     (middleAcross, middleDown) = (middleAcross + (at.Across / corners), middleDown + (at.Down / corners));
                 }
                 const int fine = PaintedBook.Fine;
+                var isEmpty = true; // a piece can have only the edge of what is painted in it, and without that edge one would see where it ends
                 for (var i = (int)(fromDown * fine); i < Math.Min(fine, (toDown * fine) + 1); i++)
                     for (var k = (int)(fromAcross * fine); k < Math.Min(fine, (toAcross * fine) + 1); k++)
+                    {
+                        isEmpty &= picture.Parts[((i * fine) + k) * 4] + picture.Parts[(((i * fine) + k) * 4) + 1] < .02f;
                         if (IsWithin(corners, (k + .5f) / fine, (i + .5f) / fine)) Look(i, k);
+                    }
                 if (many == 0) Look(Math.Min(fine - 1, (int)(middleDown * fine)), Math.Min(fine - 1, (int)(middleAcross * fine)));
-                if (rim + body < .02f * many) return;
+                if (isEmpty) return;
                 for (var i = 1; i + 1 < corners && _count < _wanted.Length; i += 2)
                 {
                     ref var wanted = ref _wanted[_count];
@@ -933,7 +937,7 @@ namespace Game.Effects
         }
 
         /// <summary>In shares of a place: what is less is not laid.</summary>
-        private const float SmallestPiece = .01f;
+        private const float SmallestPiece = .002f;
 
         private readonly Point[] _whole = new Point[4];
         private Point[] _cut = new Point[12], _spare = new Point[12];

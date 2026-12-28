@@ -16,7 +16,7 @@ namespace Game.Effects
         public const float ScreenSeconds = .42f;
 
         /// <summary>The most quads in one picture, for the buffers.</summary>
-        public const int MostUnder = 4200, MostOver = 4200;
+        public const int MostUnder = 13000, MostOver = 5000;
 
         /// <summary>
         /// How much of the glass changes by a tenth or more when an effect of size 1 is on somebody of full height, in square units, measured on
