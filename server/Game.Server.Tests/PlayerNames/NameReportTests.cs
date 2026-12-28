@@ -558,12 +558,12 @@ public sealed class NameReportTests(PostgresFixture postgres)
         Assert.DoesNotContain(Rude, first);
         Assert.Contains("1 to 100 of 101 names", first);
         Assert.DoesNotContain("Before these", first);
-        var next = first.Split("<a href=\"").Skip(1).Select(link => link.Split('"')[0].Replace("&amp;", "&", StringComparison.Ordinal)).Single();
+        var next = Links(first).Single();
         var second = await world.DeskAsync(next);
         Assert.Equal((Rude, "1"), (Rows(second).Single()[1], Rows(second).Single()[4]));
         Assert.Contains("101 to 101 of 101 names", second);
         Assert.DoesNotContain("After these", second);
-        Assert.Equal(1, second.Split("<a href=\"").Length - 1);
+        Assert.Equal(["/Names?kind=Players&from=0"], Links(second));
 
         // With more pages than two: each name once, and the page of players turns alone.
         await world.CrowdAsync(150, one);
@@ -576,14 +576,29 @@ public sealed class NameReportTests(PostgresFixture postgres)
         Assert.Contains("1 to 100 of 251 names", await world.DeskAsync("/Names?kind=Players&from=-100"));
         Assert.Contains("101 to 200 of 251 names", await world.DeskAsync("/Names?kind=Players&from=199"));
 
+        Assert.Equal(["/Names?kind=Players&from=0", "/Names?kind=Players&from=200"], Links(await world.DeskAsync("/Names?kind=Players&from=100")));
+        Assert.Equal(["/Names?kind=Players&from=100"], Links(await world.DeskAsync("/Names?kind=Players&from=200")));
+
+        // After a button support is on the same page of the list, also when somebody else was faster.
+        var third = await world.DeskAsync("/Names?kind=Players&from=200");
+        var closed = await world.PressAsync(Rows(third)[^1][1], "close", "/Names?kind=Players&from=200");
+        Assert.Equal((HttpStatusCode.Redirect, "/Names?kind=Players&from=200"), (closed.Status, closed.Location));
+        Assert.Contains("201 to 250 of 250 names", await world.DeskAsync(closed.Location!));
+        var late = await world.Browser.PostAsync("/Names", "/Names?handler=close&from=200", ("kind", "Players"), ("report", Guid.NewGuid().ToString()));
+        Assert.Equal(HttpStatusCode.Conflict, late.Status);
+        Assert.Contains("201 to 250 of 250 names", late.Text);
+
         // The button on a later page does its work. When the page is empty after that, the one before it comes.
         await ExecuteAsync(world.Database, "DELETE FROM name_reports WHERE name LIKE 'Kind %' AND about_id NOT IN (SELECT about_id FROM name_reports WHERE by_id = @two)", ("two", two.Id));
         Assert.Equal(HttpStatusCode.Redirect, (await world.PressAsync(Rude, "reset", next)).Status);
         Assert.Equal(NameBook.None, (await bert.Phone.MyNameAsync()).Name);
         var left = await world.DeskAsync(next);
         Assert.Equal(100, Rows(left).Length);
-        Assert.DoesNotContain("of 100 names", left);
-        Assert.DoesNotContain("<a href", left);
+        Assert.DoesNotContain("These are", left);
+        Assert.Empty(Links(left));
+        Assert.Equal("/Names", (await world.PressAsync("Kind 1", "close")).Location);
+
+        static string[] Links(string page) => [.. page.Split("<a href=\"").Skip(1).Select(link => link.Split('"')[0].Replace("&amp;", "&", StringComparison.Ordinal))];
     }
 
     /// <summary>Taken away, found fine, or another name by then. Fine and wrong comes back to the desk with all its reports, and only that.</summary>
@@ -924,7 +939,7 @@ public sealed class NameReportTests(PostgresFixture postgres)
         {
             var form = Form(await DeskAsync(page), name).Split("<form").Single(one => one.Contains($"handler={handler}", StringComparison.Ordinal)).Split("</form>")[0];
             var fields = form.Split("<input ").Skip(1).Select(field => (Name: field.Split("name=\"")[1].Split('"')[0], Value: (string?)field.Split("value=\"")[1].Split('"')[0])).ToArray();
-            return await browser.SubmitAsync($"/Names?handler={handler}", fields.Single(field => field.Name == "__RequestVerificationToken").Value, [.. fields.Where(field => field.Name != "__RequestVerificationToken")]);
+            return await browser.SubmitAsync(form.Split("action=\"")[1].Split('"')[0].Replace("&amp;", "&", StringComparison.Ordinal), fields.Single(field => field.Name == "__RequestVerificationToken").Value, [.. fields.Where(field => field.Name != "__RequestVerificationToken")]);
         }
 
         public async ValueTask DisposeAsync()

@@ -415,7 +415,7 @@ namespace Game.PlayerNameScreen.Tests
             Assert.IsNull(stand.Menu.Desk.PopUp);
         }
 
-        /// <summary>Without a defense team the window about somebody has the way to one as well. A team of ours leads there at once, as before.</summary>
+        /// <summary>Without a defense team the window about somebody has the way to one as well. Somebody without a name, and a team of ours, lead there at once, as before.</summary>
         [Test]
         public void WithoutADefenseBothCanBeDone()
         {
@@ -424,6 +424,10 @@ namespace Game.PlayerNameScreen.Tests
             Assert.AreEqual(Words("refused." + ArenaErrorCodes.NoDefense), stand.Menu.Part("Words").Text);
             stand.Tap("Defend");
             Assert.IsInstanceOf<UnitsPopUp>(stand.Menu.Desk.PopUp);
+
+            using var nameless = Arena(PaperMenu.Glasses[0].Glass, "", ArenaErrorCodes.NoDefense);
+            nameless.Tap(nameless.Person);
+            Assert.IsInstanceOf<UnitsPopUp>(nameless.Menu.Desk.PopUp);
         }
 
         // ---- 2

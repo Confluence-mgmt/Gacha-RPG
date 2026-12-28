@@ -38,13 +38,13 @@
           }
           else
           {
-            <form method="post" action="/Names?handler=reset">
+            <form method="post" action="/Names?handler=reset&amp;from=@skipped">
               <input type="hidden" name="kind" value="@kind"><input type="hidden" name="about" value="@report.About"><input type="hidden" name="mark" value="@report.Mark"><input type="hidden" name="report" value="@report.Id">
               <button>Take it away</button>
               @Html.AntiForgeryToken()
             </form>
           }
-          <form method="post" action="/Names?handler=close">
+          <form method="post" action="/Names?handler=close&amp;from=@skipped">
             <input type="hidden" name="kind" value="@kind"><input type="hidden" name="report" value="@report.Id">
             <button>@(report.IsOld ? "Close the report" : "It is fine")</button>
             @Html.AntiForgeryToken()
@@ -86,7 +86,7 @@
           <td>@one.Reporters</td>
           <td>@one.About</td>
           <td>
-            <form method="post" action="/Names?handler=reopen">
+            <form method="post" action="/Names?handler=reopen&amp;from=@skipped">
               <input type="hidden" name="kind" value="@kind"><input type="hidden" name="report" value="@one.Id">
               <button>Put it back</button>
               @Html.AntiForgeryToken()

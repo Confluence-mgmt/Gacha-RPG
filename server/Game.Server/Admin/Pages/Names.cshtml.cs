@@ -24,24 +24,25 @@ public sealed class NamesModel : AdminPage
     /// <param name="from">So many are on the pages before it.</param>
     public Task OnGetAsync(string? kind, int from) => ReadAsync(kind, from);
 
-    public async Task<IActionResult> OnPostResetAsync(string? kind, Guid about, Guid mark, Guid? report) => await DoneAsync(await NameDesks.ResetAsync(Job, Who, Desk(kind), about, mark, report));
+    public async Task<IActionResult> OnPostResetAsync(string? kind, Guid about, Guid mark, Guid? report, int from) => await DoneAsync(kind, from, await NameDesks.ResetAsync(Job, Who, Desk(kind), about, mark, report));
 
-    public async Task<IActionResult> OnPostCloseAsync(string? kind, Guid report) => await DoneAsync(await NameDesks.CloseAsync(Job, Who, Desk(kind), report));
+    public async Task<IActionResult> OnPostCloseAsync(string? kind, Guid report, int from) => await DoneAsync(kind, from, await NameDesks.CloseAsync(Job, Who, Desk(kind), report));
 
-    public async Task<IActionResult> OnPostReopenAsync(string? kind, Guid report) => await DoneAsync(await NameDesks.ReopenAsync(Job, Who, Desk(kind), report));
+    public async Task<IActionResult> OnPostReopenAsync(string? kind, Guid report, int from) => await DoneAsync(kind, from, await NameDesks.ReopenAsync(Job, Who, Desk(kind), report));
 
     private INameDesk? Desk(string? kind) => Game.Get<IEnumerable<INameDesk>>().FirstOrDefault(desk => desk.Kind == kind);
 
-    private async Task<IActionResult> DoneAsync(string? refused)
+    /// <summary>Back to the same page of the list.</summary>
+    private async Task<IActionResult> DoneAsync(string? kind, int from, string? refused)
     {
-        if (refused == null) return Redirect("/Names");
+        if (refused == null) return Redirect(from > 0 && Desk(kind) is { } desk ? $"/Names?kind={desk.Kind}&from={from}" : "/Names");
         Problem = AdminWords.Reason(refused);
         Response.StatusCode = StatusCodes.Status409Conflict;
-        await ReadAsync();
+        await ReadAsync(kind, from);
         return Page();
     }
 
-    private async Task ReadAsync(string? kind = null, int from = 0)
+    private async Task ReadAsync(string? kind, int from)
     {
         var database = Game.Get<NpgsqlDataSource>();
         var desks = new List<OneDesk>();

@@ -7,10 +7,10 @@
     "leastLetters": 1,
     "mostDigits": 5,
     "reserved": ["Player", "Mod", "Mods", "Modteam", "Themod", "Themods", "Gamemod", "Gamemods", "GM", "GMs", "GMteam", "TheGM", "Devteam", "Developer", "Developers", "Official", "Server", "Devs", "Thedev", "Thedevs", "Gamedev", "Gamedevs", "Headdev", "Headdevs", "Teamdev", "Teamdevs", "Headmod", "Headmods", "Supermod", "Supermods", "Chatmod", "Chatmods", "Teammod", "Teammods", "Helpmod", "Helpmods", "Livemod", "Livemods", "Globalmod", "Globalmods", "Helpdesk", "Helpteam", "Gameteam", "Chatteam",
-      "Jugador", "Asistencia", "Moderacion", "Sistema", "Equipoayuda",
-      "Joueur", "Assistance", "Moderatrice", "Developpeur", "Officiel", "Officielle", "Equipeaide", "Maitredujeu",
-      "Spieler", "Kundendienst", "Kundenhilfe", "Moderation", "Spielleiter", "Spielleitung", "Entwickler", "Mitarbeiter", "Offiziell", "Verwaltung", "Hilfeteam", "Teamhilfe",
-      "Jogador", "Assistencia", "Atendimento", "Moderacao", "Equipeajuda", "Equipaajuda", "Mestredojogo"],
+      "Jugador", "Asistencia", "Moderacion", "Sistema", "Equipoayuda", "Asistencias", "Equipojuego",
+      "Joueur", "Assistance", "Moderatrice", "Developpeur", "Officiel", "Officielle", "Equipeaide", "Maitredujeu", "Moderatrices", "Developpeurs", "Officiels", "Equipejeu",
+      "Spieler", "Kundendienst", "Kundenhilfe", "Moderation", "Spielleiter", "Spielleitung", "Entwickler", "Entwicklerin", "Mitarbeiter", "Offiziell", "Verwaltung", "Hilfeteam", "Teamhilfe", "Spielteam",
+      "Jogador", "Assistencia", "Atendimento", "Moderacao", "Equipeajuda", "Equipaajuda", "Equipejogo", "Mestredojogo"],
     "reservedInside": ["Admin", "Support", "Moderator", "System", "Gamemaster", "Staff", "Soporte", "Moderador", "Moderateur", "Suporte"],
     "harmless": ["BadMind", "Badminton", "BroadMind", "DeadMind", "DeadMiner", "Dreadminer", "Ecosystem", "Falstaff", "Flagstaff", "HeadMind", "LeadMiner", "MadMind", "MadMiner", "MadMinnie", "Quarterstaff", "RoadMiner", "Staffel", "Stafford", "Subsystem", "Supported", "Supporter", "Supporting", "Supportive", "Systematic", "Systemic", "Systemize", "Systems"]
   }

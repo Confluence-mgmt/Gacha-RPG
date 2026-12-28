@@ -73,10 +73,10 @@ public sealed class ReservedNameTests
 
     /// <summary>Our words in Spanish, French, German and Portuguese, also disguised. The words around them stay free: <see cref="HonestNames"/>.</summary>
     [Theory]
-    [InlineData("Soporte, SOPORTE, S0p0rte, Sop0rte 24, El Soporte, SoporteJuego, SoporteBob, Moderador, M0derad0r, Moderadora, Asistencia, Sistema, 5istema 1, Moderaci\u00F3n, Jugador, Jugador 1234, Jugad0r12, AyudaOficial, JuegoOficial, EquipoAyuda, Equipo Ayuda")]
-    [InlineData("Mod\u00E9rateur, Moderateur 1, Mod\u00E9ratrice, D\u00E9veloppeur, Assistance, Assistance 1, Syst\u00E8me, Joueur, J0ueur 1234, Joueurl2, Officiel, Officielle, EquipeAide, MaitreDuJeu")]
-    [InlineData("Kundendienst, Kundend1enst, Kundenhilfe, Moderatorin, Moderation, Spielleiter, Spie1leiter, Spielleitung, Entwickler, Mitarbeiter, Offiziell, Verwaltung, Hilfeteam, Hilfe Team, Teamhilfe, Spieler, Spie1er 1234, Der Spieler, TopSpieler, Spielerl2")]
-    [InlineData("Suporte, Sup0rte 24, SuporteJogo, O Suporte, Assist\u00EAncia, Atendimento, Modera\u00E7\u00E3o, Jogador, J0gad0r 1234, EquipeAjuda, EquipaAjuda, MestreDoJogo")]
+    [InlineData("Soporte, SOPORTE, S0p0rte, Sop0rte 24, El Soporte, SoporteJuego, SoporteBob, Moderador, M0derad0r, Moderadora, Asistencia, Sistema, 5istema 1, Moderaci\u00F3n, Jugador, Jugador 1234, Jugad0r12, AyudaOficial, JuegoOficial, EquipoAyuda, Equipo Ayuda, Asistencias, EquipoJuego, Equipo Juego")]
+    [InlineData("Mod\u00E9rateur, Moderateur 1, Mod\u00E9ratrice, D\u00E9veloppeur, Assistance, Assistance 1, Syst\u00E8me, Joueur, J0ueur 1234, Joueurl2, Officiel, Officielle, EquipeAide, MaitreDuJeu, D\u00E9veloppeurs, Officiels, Mod\u00E9ratrices, EquipeJeu, \u00C9quipe Jeu")]
+    [InlineData("Kundendienst, Kundend1enst, Kundenhilfe, Moderatorin, Moderation, Spielleiter, Spie1leiter, Spielleitung, Entwickler, Mitarbeiter, Offiziell, Verwaltung, Hilfeteam, Hilfe Team, Teamhilfe, Entwicklerin, Spielteam, Spieler, Spie1er 1234, Der Spieler, TopSpieler, Spielerl2")]
+    [InlineData("Suporte, Sup0rte 24, SuporteJogo, O Suporte, Assist\u00EAncia, Atendimento, Modera\u00E7\u00E3o, Jogador, J0gad0r 1234, EquipeAjuda, EquipaAjuda, EquipeJogo, MestreDoJogo")]
     public void OtherLanguages(string names)
     {
         foreach (var name in names.Split(", ")) Assert.Equal((name, PlayerNamesErrorCodes.NotPossible), (name, Refusal(name)));
