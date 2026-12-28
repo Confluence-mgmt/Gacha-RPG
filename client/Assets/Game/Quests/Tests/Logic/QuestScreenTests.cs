@@ -515,6 +515,10 @@ namespace Game.Quests.Tests
             Apart("Place/", 5);
             Assert.AreEqual("name_water", _menu.Part("Place/1").Role);
             Assert.AreEqual("banner_c2_2", _menu.Part("Place/2").Art);
+            Assert.AreEqual("Stages 2-3 to 2-4   Goals 3 of 6", _menu.Part("Place/2").Text3);
+            Assert.AreEqual("Stages 2-5 to 2-6", _menu.Part("Place/3").Text3, "closed: nothing to count yet");
+            Assert.AreEqual("banner_u01", _menu.Part("Place/2").Icon, "the leader stands where it goes on");
+            foreach (var id in Ids("Place/").Where(id => id != "Place/2")) Assert.IsNull(_menu.Part(id).Icon, id);
             Tap("Place/2");
             Assert.AreEqual("banner_c2_2", _menu.Part("Picture").Art, "the list of a place shows it too");
 

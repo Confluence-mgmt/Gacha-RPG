@@ -124,10 +124,6 @@
       "from": "art-src/units/u01/still/key_u10/level-0-1/generated.png",
       "sha256": "a0b5be99f4846130adcfb542e6738ca6ef90b7305191b1ebd4ab174068728c88"
     },
-    "u14": {
-      "from": "art-src/units/u01/still/key_u14/level-0-1/generated.png",
-      "sha256": "b37068508f24b56add827e6ebe0280af35158a789425632ec356c23355f912dd"
-    },
     "u15": {
       "from": "art-src/units/u01/still/key_u15c/level-0-1/generated.png",
       "sha256": "e55afd3d69b0f7f4c4c2a45525738b0901e10767babcb472671fc3ac8e812772"

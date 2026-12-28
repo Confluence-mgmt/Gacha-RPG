@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Game.BattleView;
+using Game.Menu;
 using Game.Sim;
 using Game.UiKit;
 using Element = Game.UiKit.Element;
@@ -138,7 +139,7 @@ namespace Game.BattleOverlay
             switch (e.Id.Substring(e.Id.IndexOf('/') + 1))
             {
                 case "Face":
-                    e.Art = "face" + (column == 0 ? "" : (column + 1).ToString(CultureInfo.InvariantCulture));
+                    e.Art = Things.Face(figure.Id);
                     break;
                 case "Element":
                     e.Icon = figure.Unit.Config.Element.ToString().ToLowerInvariant();

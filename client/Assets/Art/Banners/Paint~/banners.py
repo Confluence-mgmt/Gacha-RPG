@@ -98,8 +98,8 @@ def all_():
     )
     for n in sys.argv[1:] or make: finish(n, *make[n]()); print(n)
 
-# Head to waist of each painted hero of ../../Heroes (T-215): left, top and width in its figure shown 400 wide.
-HEROES = dict(u01=(95, 125, 245), u02=(80, 70, 310), u03=(70, 60, 320), u04=(10, 110, 330), u05=(25, 112, 285), u07=(90, 150, 300), u08=(60, 135, 300), u10=(50, 60, 300), u14=(60, 90, 320), u15=(60, 95, 320))
+# Head to waist of each painted hero of ../../Heroes (T-215): left, top and width in its figure shown 400 wide. u14 stands in a frame there, so nothing can be cut out.
+HEROES = dict(u01=(86, 69, 265), u02=(77, 77, 316), u03=(68, 66, 326), u04=(6, 116, 337), u05=(15, 60, 302), u07=(82, 217, 318), u08=(54, 94, 312), u10=(29, 136, 342), u15=(51, 57, 339))
 def heroes(where):
     for u, (x, y, w) in HEROES.items():
         i = Image.open(f'{where}/figure_{u}.png').convert('RGBA'); k = i.width / 400; i = i.crop(tuple(round(v * k) for v in (x, y, x + w, y + w / 1.1)))

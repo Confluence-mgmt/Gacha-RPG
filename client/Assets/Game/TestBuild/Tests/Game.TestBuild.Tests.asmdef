@@ -6,6 +6,7 @@
         "Game.BuildInfo",
         "Game.Comfort",
         "Game.Config",
+        "Game.Menu",
         "Game.Contracts",
         "Game.Net",
         "Game.Sim.FromConfig",

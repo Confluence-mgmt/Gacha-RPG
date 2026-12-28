@@ -21,17 +21,17 @@ namespace Game.Home.Tests
             using var menu = new PaperMenu(HomePlaces.All());
             menu.Start();
             var middle = 540f;
-            Assert.AreEqual("figure", menu.Part("Figure").Art, "the first one of the first team");
+            Assert.AreEqual("figure_u01", menu.Part("Figure").Art, "the first one of the first team");
             Assert.AreEqual(middle, menu.Place("Figure").MiddleX, 1);
             Assert.AreEqual(0, menu.Ids.ToList().IndexOf("Figure") - menu.Ids.ToList().IndexOf("Figure/Before") - 1, "nothing between the two");
             Assert.That(menu.Ids.ToList().IndexOf("Gifts"), Is.GreaterThan(menu.Ids.ToList().IndexOf("Figure")), "it stands behind the buttons");
 
             // By itself after a while: one goes, one comes, and nothing else moves.
             menu.Pass(HomePage.FigureStays - 1000 - 100);
-            Assert.AreEqual("figure", menu.Part("Figure").Art);
+            Assert.AreEqual("figure_u01", menu.Part("Figure").Art);
             menu.Pass(200);
-            Assert.AreEqual("hero_u02", menu.Part("Figure").Art);
-            Assert.AreEqual("figure", menu.Part("Figure/Before").Art);
+            Assert.AreEqual("figure_u02", menu.Part("Figure").Art);
+            Assert.AreEqual("figure_u01", menu.Part("Figure/Before").Art);
             Assert.That(menu.Place("Figure").MiddleX, Is.GreaterThan(middle));
             Assert.That(menu.Place("Figure/Before").MiddleX, Is.LessThan(middle));
             Assert.AreEqual(1, menu.Pose("Gifts").Alpha);
@@ -44,13 +44,13 @@ namespace Game.Home.Tests
             // By a finger, both ways, and round the end. A place in the team that is empty is no figure.
             menu.Swipe("Figure", -1);
             menu.Pass(HomePage.FigureTurns + 50);
-            Assert.AreEqual("figure", menu.Part("Figure").Art);
+            Assert.AreEqual("figure_u01", menu.Part("Figure").Art);
             menu.Swipe("Figure", -1);
             menu.Pass(HomePage.FigureTurns + 50);
-            Assert.AreEqual("hero_u04", menu.Part("Figure").Art, "the last of the three, u04");
+            Assert.AreEqual("figure_u04", menu.Part("Figure").Art, "the last of the three, u04");
             menu.Swipe("Figure", 1);
             menu.Pass(HomePage.FigureTurns + 50);
-            Assert.AreEqual("figure", menu.Part("Figure").Art);
+            Assert.AreEqual("figure_u01", menu.Part("Figure").Art);
         }
 
         [Test]
@@ -73,7 +73,7 @@ namespace Game.Home.Tests
             Assert.AreEqual("2,300", menu.Part(TextIds.Def + "/Value").Text);
             menu.Pass(1900);
             Assert.IsTrue(menu.Has("Band"));
-            Assert.AreEqual("figure", menu.Part("Figure").Art, "nobody goes while one reads about him");
+            Assert.AreEqual("figure_u01", menu.Part("Figure").Art, "nobody goes while one reads about him");
             menu.Pass(600);
             Assert.IsFalse(menu.Has("Band"));
 
@@ -107,7 +107,7 @@ namespace Game.Home.Tests
             menu.Player.Teams.Clear();
             menu.Start();
             menu.Pass(12_000);
-            Assert.AreEqual("figure", menu.Part("Figure").Art);
+            Assert.AreEqual("figure_u01", menu.Part("Figure").Art);
             Assert.IsFalse(menu.Has("Figure/Before"));
         }
 
