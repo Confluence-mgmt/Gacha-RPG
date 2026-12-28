@@ -645,7 +645,7 @@ printf 200 > ""$said""; cat unity.tar.xz");
                     "CameraPictures.OfEachAbility", "ScreenshotTests.CrowdedFight", "ScreenshotTests.CrowdedFightOfAllElements", "ScreenshotTests.EachElementInGray",
                 }.Select(t => "Game.Impact.Tests." + t).Concat(new[] { "SidesTests.TheHoundStaysBeforeTheHeroItBites", "SidesTests.NoHitChangesSides", "SidesTests.NobodyIsDrawnFasterThanHeWalks", "SidesTests.TheSimNeverHearsOfIt",
                         "SidesTests.WhoeverStrikesKeepsHisGround", "SidesTests.NobodyWalksBackwardsIntoAFight", "SidesTests.AnEnemyWhoComesSendsHimBackOnHisFeet", "SidesTests.TheDeadAndThoseWhoWaitDoNotCount", "SidesTests.ABlowCountsForAllWhomItHits",
-                        "FieldTests.NobodyIsCutOff", "FieldTests.TwoTeamsFaceEachOther" }.Select(t => "Game.BattleView.Tests." + t)).Concat(new[] { "BodyTests.EverybodyComesHome", "BodyTests.AfterImagesAskTheGate", "WayTests.NoDashGoesBackwards", "HungTests.ItHangsWhereSheIsSeen" }.Select(t => "Game.Motion.Tests." + t))
+                        "FieldTests.NobodyIsCutOff", "FieldTests.TwoTeamsFaceEachOther" }.Select(t => "Game.BattleView.Tests." + t)).Concat(new[] { "BodyTests.EverybodyComesHome", "BodyTests.AfterImagesAskTheGate", "WayTests.NoDashGoesBackwards", "EnemyTests.StrikesInRealFights", "EnemyTests.NeverJumpsAside", "HungTests.ItHangsWhereSheIsSeen" }.Select(t => "Game.Motion.Tests." + t))
                     // These need javac and clang, which are here and not surely beside Unity.
                     .Concat(new[] { "SignInBuildTests.EveryEndOfTheJavaPart", "SignInBuildTests.TheApplePartIsGoodForClang" }.Select(t => "Game.PhoneSignIn.Tests." + t)), left);
             foreach (var test in left)
