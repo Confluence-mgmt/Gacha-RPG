@@ -18,7 +18,7 @@ namespace Game.Effects.Tests
 
         /// <summary>
         /// Each line of a sheet that names a painted series is there as long as the sheet says: on the floor and behind all, or before the enemy and behind
-        /// the one who strikes. And none of the small shapes that stood there before.
+        /// the one who strikes. And none of the small shapes that stood there before. At the giant of the film (ruling R105).
         /// </summary>
         [TestCase(InputAction.Skill, MotionAction.Skill)]
         [TestCase(InputAction.Arts, MotionAction.Arts)]
@@ -27,6 +27,7 @@ namespace Game.Effects.Tests
         public void Layers(InputAction tap, MotionAction action)
         {
             var stage = new PaintedStage(new[] { Element.Fire });
+            stage.Painted.Giant = PaintedStage.GiantOfTheFilm;
             var (seenUnder, seenBetween, late) = (0, 0, 0);
             var hero = stage.Fight.Figures[0];
             stage.Perform(tap, action, play =>

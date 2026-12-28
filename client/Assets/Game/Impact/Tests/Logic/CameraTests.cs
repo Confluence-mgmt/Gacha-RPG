@@ -140,7 +140,7 @@ namespace Game.Impact.Tests
         /// <summary>
         /// The place that is drawn goes on beyond the field, and no shake ever shows its end. Before somebody small the camera shows nothing beyond the field at all; before a giant it does, for he
         /// stands where the film has him (ruling R105), and never below the field: there the cards begin. Beside it
-        /// 47 on two of the phones, 52 on the widest.
+        /// 47 on a phone and 137 on a tablet, where the giant has more way to go.
         /// </summary>
         private static void NothingBesideThePlace(SheetStage stage, FieldView view, bool isGiant)
         {
@@ -153,7 +153,7 @@ namespace Game.Impact.Tests
             Assert.That(bottom + shakeY, Is.LessThanOrEqualTo(layout.FieldHeight + FieldLayout.GoesOnBelow));
             Assert.That(bottom, Is.LessThanOrEqualTo(layout.FieldHeight + Clear));
             Assert.That(-top, Is.LessThanOrEqualTo(isGiant ? 211 : Clear));
-            Assert.That(Math.Max(-left, right - layout.Width), Is.LessThanOrEqualTo(isGiant ? 55 : Clear));
+            Assert.That(Math.Max(-left, right - layout.Width), Is.LessThanOrEqualTo(isGiant ? 140 : Clear));
         }
 
         /// <summary>
