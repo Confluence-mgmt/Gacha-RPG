@@ -33,6 +33,12 @@ namespace Game.UiKit
 
         public Look Look { get; }
 
+        /// <summary>
+        /// A color that belongs to a painted move and not to a look: the dark, the flood and the rim that a score sheet and its film say (Impact). Never for a part of a screen, those have names.
+        /// </summary>
+        /// <param name="rgb">0xRRGGBB, as written in a picture. What stands above it does not count.</param>
+        public static Color OfASheet(int rgb, float alpha) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, alpha);
+
         public Color Color(string token)
         {
             if (token == "") return UnityEngine.Color.white;
