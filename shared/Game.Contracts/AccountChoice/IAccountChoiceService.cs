@@ -115,7 +115,7 @@ namespace Game.Contracts
         /// <summary>Purchases that the store has not ended yet. What they bring comes to this account.</summary>
         [Key(7)] public int OpenPayments { get; set; }
 
-        /// <summary>Bought crystals, a running card or an open payment: warn before it is set aside.</summary>
+        /// <summary>Bought crystals, a running card, an unused ticket or an open payment: warn before it is set aside.</summary>
         [Key(8)] public bool HasBought { get; set; }
 
         /// <summary>When a phone of this account last showed a sign of life. Null: not known.</summary>
@@ -129,6 +129,9 @@ namespace Game.Contracts
 
         /// <summary>The name of this account. Empty: it has none.</summary>
         [Key(12)] public string Name { get; set; } = "";
+
+        /// <summary>The ticket of a Starter Pack that was not used yet.</summary>
+        [Key(13)] public bool Ticket { get; set; }
     }
 
     [MessagePackObject]

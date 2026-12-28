@@ -62,11 +62,11 @@ public sealed class PurchaseStartTests : IClassFixture<PurchaseServer>
         Assert.Equal(started.PurchaseId, (await buyer.Purchases.StartPurchase(request)).PurchaseId); // the same call again
         Assert.Equal(499, await buyer.UsedAsync());
 
-        // Once more, because the window of the store was closed without a word: another one, and it counts once.
+        // Once more: another one. The window of the first may still be open and can be paid too, so both count (T-183).
         Assert.NotEqual(started.PurchaseId, await buyer.StartAsync());
-        Assert.Equal(499, await buyer.UsedAsync());
+        Assert.Equal(2 * 499, await buyer.UsedAsync());
         await buyer.StartAsync("crystals_5");
-        Assert.Equal(499 + 199, await buyer.UsedAsync());
+        Assert.Equal((2 * 499) + 199, await buyer.UsedAsync());
 
         async Task<(string?, bool, bool)> OfferAsync() => await buyer.OfferAsync() is var offer ? (offer.Refused, offer.IsDouble, offer.Waits) : default;
     }

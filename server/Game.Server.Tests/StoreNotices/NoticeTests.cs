@@ -282,6 +282,41 @@ public sealed class NoticeTests(PostgresFixture postgres)
         Assert.Contains(shop.Apple.Calls, call => call.StartsWith("get sandbox", StringComparison.Ordinal));
     }
 
+    /// <summary>Only "this proves nothing" ends a notice. Any other no is a fault of ours or of the moment: the money was taken, so it is tried again.</summary>
+    [Fact]
+    public async Task AnotherNoDoesNotEndIt()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres, RefusingPulls.On);
+        using var buyer = await shop.Shop.BuyerAsync();
+        // What it gives refuses with the same status as the desk does for what proves nothing.
+        var paid = await shop.PayAppleAsync(buyer, "pull_1");
+        Assert.Equal(HttpStatusCode.OK, await shop.KnockAsync(shop.Apple.Notice("ONE_TIME_CHARGE", paid)));
+        await shop.Notices.RunOnceAsync(default);
+        await Data.Waits.UntilAsync(() => Task.FromResult(shop.Shop.Log.Lines.Any(line => line.Contains("could not be handled, try 1", StringComparison.Ordinal))), "the first try");
+        Assert.Equal((1, 0), (await shop.OpenAsync(), await shop.Shop.CountAsync("purchase_payments")));
+    }
+
+    /// <summary>A notice of which nobody knows the player stays free: the look at them locks only those of which it is known by now.</summary>
+    [Fact]
+    public async Task NobodysNoticesAreNotLocked()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres);
+        using var buyer = await shop.Shop.BuyerAsync();
+        var (nobodys, known) = (shop.Google.Sell("crystals_13", null, shop.Now, order: false), shop.Google.Sell("crystals_5", null, shop.Now, order: false));
+        foreach (var token in new[] { nobodys, known }) shop.Google.Tell(StandInGoogle.Bought(token, 1, shop.Now));
+        await shop.Fetch.RunOnceAsync(default);
+        await shop.SettleAsync();
+        await buyer.DeliverAsync(known, PurchaseStore.Google);
+        // Whoever was locked or written anew shows it in the row: xmax is the transaction that locked it, and ctid is its place in the table.
+        const string Row = "SELECT ctid::text || ' ' || xmax::text FROM store_notices ORDER BY number LIMIT 1", Known = "SELECT string_agg((player_id IS NOT NULL)::text, ', ' ORDER BY number) FROM store_notices";
+        await ExecuteAsync(shop.Shop.Server.Database, "CREATE TABLE copied AS SELECT * FROM store_notices; DELETE FROM store_notices; INSERT INTO store_notices OVERRIDING SYSTEM VALUE SELECT * FROM copied; UPDATE store_notices SET player_id = NULL; DROP TABLE copied");
+        await ExecuteAsync(shop.Shop.Server.Database, "VACUUM FULL store_notices");
+        var before = await ScalarAsync<string>(shop.Shop.Server.Database, Row);
+        Assert.Equal("false, false", await ScalarAsync<string>(shop.Shop.Server.Database, Known));
+        await shop.Notices.RunOnceAsync(default);
+        Assert.Equal(("false, true", before), (await ScalarAsync<string>(shop.Shop.Server.Database, Known), await ScalarAsync<string>(shop.Shop.Server.Database, Row)));
+    }
+
     /// <summary>Without our id only the app can say whose it is. Until then nothing is given and nothing goes back.</summary>
     [Fact]
     public async Task WithoutOurIdItWaitsForTheApp()

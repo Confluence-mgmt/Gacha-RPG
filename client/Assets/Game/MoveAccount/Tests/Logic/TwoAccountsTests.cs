@@ -172,17 +172,28 @@ namespace Game.MoveAccount.Tests
         public void WhatStaysBehindIsNamed()
         {
             using var run = Start();
-            run.Links.Mine = new AccountCard { Tag = 5, Rank = 1, HasBought = true, CardDays = 12, OpenPayments = 1, CrystalsOwed = 30, Linked = new[] { LoginProvider.Google }, Name = "Moonwalker77" };
+            run.Links.Mine = new AccountCard { Tag = 5, Rank = 1, HasBought = true, CardDays = 12, Ticket = true, OpenPayments = 1, CrystalsOwed = 30, Linked = new[] { LoginProvider.Google }, Name = "Moonwalker77" };
             run.Links.Other.DeletedAtMs = run.Menu.Server.TimeMs + 86_400_000;
             run.Links.Younger = true;
             LookAtBoth(run);
             var mine = string.Join("|", run.Menu.Ids.Where(i => i.StartsWith("Mine/Line/", StringComparison.Ordinal)).Select(i => run.Menu.Part(i).Text));
-            foreach (var part in new[] { "Crystals owed: 30", "12 days left", "way: 1" }) StringAssert.Contains(part, mine);
+            foreach (var part in new[] { "Crystals owed: 30", "12 days left", "Unused choice ticket", "way: 1" }) StringAssert.Contains(part, mine);
+            StringAssert.DoesNotContain("choice ticket", string.Join("|", run.Menu.Ids.Where(i => i.StartsWith("Other/Line/", StringComparison.Ordinal)).Select(i => run.Menu.Part(i).Text)), "the other one has none");
             StringAssert.Contains("To be deleted: 2026-12-26", string.Join("|", run.Menu.Ids.Where(i => i.StartsWith("Other/Line/", StringComparison.Ordinal)).Select(i => run.Menu.Part(i).Text)));
             Tap(run.Menu, "Other/Do");
             var text = run.Menu.Part("Box").Text2!;
-            foreach (var part in new[] { Words(TextIds.SureDays, ("days", 12)), Words(TextIds.SurePayments, ("count", 1)), Words(TextIds.SureYounger), Words(TextIds.SureAside) }) StringAssert.Contains(part, text);
+            foreach (var part in new[] { Words(TextIds.SureDays, ("days", 12)), Words(TextIds.SureTicket), Words(TextIds.SurePayments, ("count", 1)), Words(TextIds.SureYounger), Words(TextIds.SureAside) }) StringAssert.Contains(part, text);
             StringAssert.DoesNotContain(Words(TextIds.SureOnly), text);
+
+            // Without a ticket nobody speaks of one, neither beside the account nor in the question.
+            NewPhone();
+            using var none = Start();
+            none.Links.Mine = new AccountCard { Tag = 5, Rank = 1, HasBought = true, CardDays = 12, Linked = new[] { LoginProvider.Google } };
+            LookAtBoth(none);
+            StringAssert.DoesNotContain("choice ticket", string.Join("|", none.Menu.Ids.Where(i => i.Contains("/Line/")).Select(i => none.Menu.Part(i).Text)));
+            Tap(none.Menu, "Other/Do");
+            StringAssert.Contains(Words(TextIds.SureDays, ("days", 12)), none.Menu.Part("Box").Text2!);
+            StringAssert.DoesNotContain(Words(TextIds.SureTicket), none.Menu.Part("Box").Text2!);
         }
 
         /// <summary>A login that was taken off still opens the account of now for some days. Then "only this phone" would not be true.</summary>
@@ -626,6 +637,7 @@ namespace Game.MoveAccount.Tests
                 Tap(run.Menu, "Yes");
                 run.Menu.WritePieces("Move-Two", name);
                 run.Links.Younger = true;
+                run.Links.Mine.Ticket = run.Links.Other.Ticket = true;
                 (run.Links.Other.CrystalsOwed, run.Links.Other.CardDays, run.Links.Other.OpenPayments, run.Links.Other.DeletedAtMs) = (12_345, 365, 12, run.Menu.Server.TimeMs);
                 Tap(run.Menu, "Mine/Do", "Login/Apple/Do", "Yes");
                 run.Menu.WritePieces("Move-TwoFull", name);

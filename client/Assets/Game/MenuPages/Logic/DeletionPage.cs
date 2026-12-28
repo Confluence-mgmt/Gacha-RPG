@@ -17,7 +17,6 @@ namespace Game.MenuPages
     public sealed class DeletionPage : MenuPage
     {
         private DeletionWarningInfo? _wait, _now;
-        private bool _ticket;
 
         public override string? Title => Desk.Words.Text(TextIds.Delete);
 
@@ -36,7 +35,7 @@ namespace Game.MenuPages
                 words.Text(TextIds.LostFriends),
             };
             if (now.CardDays > 0) lost.Add(words.Text(TextIds.LostCard, ("days", now.CardDays)));
-            if (_ticket) lost.Add(words.Text(TextIds.LostTicket));
+            if (now.Ticket) lost.Add(words.Text(TextIds.LostTicket));
             if (now.LeadsGuild) lost.Add(words.Text(TextIds.LostGuild));
             if (now.OpenPayments > 0) lost.Add(words.Text(TextIds.OpenPayments, ("count", now.OpenPayments)));
             var stays = new List<string> { words.Text(TextIds.StaysHistory), words.Text(TextIds.StaysAge) };
@@ -67,9 +66,6 @@ namespace Game.MenuPages
         {
             var server = Desk.Server.Service<IPrivacyService>();
             var wait = await server.GetDeletionWarning(new GetDeletionWarningRequest { Choice = DeletionChoice.AfterWait });
-            // The server's warning does not name it. Whoever wants to go is not held up when nobody can say it.
-            try { _ticket = (await Desk.Server.Service<IPacksService>().GetPacks()).Ticket.State == TicketState.Ready; }
-            catch (RpcException) { _ticket = false; }
             (_now, _wait) = (await server.GetDeletionWarning(new GetDeletionWarningRequest { Choice = DeletionChoice.Now }), wait);
             Show();
         }

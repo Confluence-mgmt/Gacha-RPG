@@ -44,6 +44,7 @@ namespace Game.MoneyPages
         public const string StopTitle = "money_pages.stop_title";
         public const string Stop = "money_pages.stop";
         public const string StopNumbers = "money_pages.stop_numbers";
+        public const string StopWaits = "money_pages.stop_waits";
         public const string StopGo = "money_pages.stop_go";
         public const string PackCrystals = "money_pages.pack_crystals";
         public const string PackPull = "money_pages.pack_pull";

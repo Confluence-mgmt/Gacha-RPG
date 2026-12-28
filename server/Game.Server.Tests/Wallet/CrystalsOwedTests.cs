@@ -52,6 +52,26 @@ public sealed partial class CrystalsOwedTests(PostgresFixture postgres)
         Assert.Equal(before, await RowsAsync(_server.Database, player.Id));
     }
 
+    /// <summary>A step in the middle fails, and the caller swallows it. Half a refund must not stay: the whole change is undone all the same.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NobodyCanSwallowHalfARefund(bool undo)
+    {
+        var database = await postgres.NewDatabaseAsync();
+        await using var server = await TestServer.StartAsync(database);
+        var player = await server.NewPlayerAsync();
+        using var phone = server.Connect(player.Token);
+        await TradeAsync(phone, buy: 10);
+        var id = Guid.NewGuid();
+        if (undo) await RefundAsync(phone, id, 15);
+        // The crystals have moved, and the debt cannot be written. Not in Postgres, or that alone would undo everything: the row is only left out.
+        await ExecuteAsync(database, "CREATE FUNCTION skip() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$; CREATE TRIGGER skip BEFORE INSERT OR UPDATE ON crystals_owed FOR EACH ROW EXECUTE FUNCTION skip()");
+        var before = await RowsAsync(database, player.Id);
+        await Refusal.IsAsync(StatusCode.Internal, ErrorCodes.Internal, () => RefundAsync(phone, new() { Id = id, Count = undo ? 0 : 15, Swallows = true }));
+        Assert.Equal(before, await RowsAsync(database, player.Id));
+    }
+
     [Fact]
     public async Task TheSameRefundTakesOnce()
     {
