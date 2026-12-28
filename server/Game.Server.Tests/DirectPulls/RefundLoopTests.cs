@@ -264,11 +264,11 @@ public sealed class RefundLoopTests(PostgresFixture postgres)
         foreach (var proof in made) await shop.RefundAsync(proof, 100_000);
         await PausedAsync(buyer);
 
-        Assert.Equal(0, (await buyer.DeliverAsync(paid)).Crystals);
-        Assert.Equal(11, await PullsAsync(buyer));
         var receipt = await buyer.DeliverAsync(shop.Google.Sell("pull_11", late, shop.Now)); // its window is still open
         Assert.Equal((PurchaseOutcome.Given, 50L, true), (receipt.Outcome, receipt.Crystals, receipt.Finish));
         Assert.Contains(await buyer.Player.Phone.MailAsync(), mail => mail.Reason == "DirectPulls.Late");
+        Assert.Equal(0, await PullsAsync(buyer)); // so the counter is as it was shown, and only the pause can be the reason
+        Assert.Equal(0, (await buyer.DeliverAsync(paid)).Crystals);
         Assert.Equal((11L, 5L), (await PullsAsync(buyer), (await buyer.DeliverAsync(shop.Google.Sell("crystals_5", pack, shop.Now))).Crystals));
     }
 
