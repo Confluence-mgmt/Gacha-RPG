@@ -34,9 +34,6 @@ namespace Game.ArenaScreens.Tests
         [UnityTest, Category(Captures.Category)]
         public IEnumerator RankingPicture() => Captures.Of("arena-ranking", () => Open("Arena", "Ranking", "First/0"));
 
-        [UnityTest, Category(Captures.Category)]
-        public IEnumerator NeighboursPicture() => Captures.Of("arena-ranking-near", () => Open("Arena", "Ranking", "Near/Open", "Around/5/Row"));
-
         /// <summary>Boot takes away what stands there when the account is deleted.</summary>
         [Test]
         public void TheTapsGoWithTheAccount() => CollectionAssert.Contains(AccountPlaces.All(), System.IO.Path.Combine(PhoneFolder.Path, "arena-taps"));

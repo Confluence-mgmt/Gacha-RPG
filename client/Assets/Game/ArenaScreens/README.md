@@ -52,4 +52,4 @@
 
 ## Pictures
 
-`node client/Assets/Game/UiKit/Preview~/preview.mjs shots [folder]` after the tests: `Arena-page`, `Arena-teams`, `Arena-entrance`, `Arena-won`, `Arena-rewards`, `Arena-open`, and `Ranking-…` for each state of the ranking, with the longest names too. Unity draws `arena`, `arena-teams`, `arena-ranking` and `arena-ranking-near`.
+`node client/Assets/Game/UiKit/Preview~/preview.mjs shots [folder]` after the tests: `Arena-page`, `Arena-teams`, `Arena-entrance`, `Arena-won`, `Arena-rewards`, `Arena-open`, and `Ranking-…` for each state of the ranking, with the longest names too. Unity draws `arena`, `arena-teams` and `arena-ranking`. The window "Around you" has only the preview: the time for Unity's pictures is nearly used up (`NoPictureIsLeftOut`).
