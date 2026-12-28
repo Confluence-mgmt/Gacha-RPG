@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Menu;
+using Game.MenuPages;
 using Game.Net;
 using Game.UiKit;
 using Grpc.Core;
@@ -79,14 +80,14 @@ namespace Game.RoomScreens
             for (var i = 0; i < people.Length; i++)
             {
                 var (met, top) = (people[i], 1376f + 112 * i);
-                yield return Make.Part("Met/" + i, "list-row", "middle", 80, top, 920, 102, e => (e.Form, e.Icon, e.Text) = ("button", "friend", met.Name == "" ? PlayerNames.Short(words, "", met.Tag) : null));
+                yield return Make.Part("Met/" + i, "list-row", "middle", 80, top, 920, 102, e => (e.Form, e.Icon, e.Text) = (met.Name == "" ? "button" : "", "friend", met.Name == "" ? PlayerNames.Short(words, "", met.Tag) : null));
                 if (met.Name != "") // two lines of a row need more height than there is
                 {
-                    yield return Make.Text("Met/" + i + "/Name", "middle", 186, top + 13, 426, 42, PlayerNames.Plain(met.Name), "label");
-                    yield return Make.Text("Met/" + i + "/Digits", "middle", 186, top + 55, 426, 36, "#" + PlayerNames.Digits(met.Tag), "small");
+                    yield return Make.Text("Met/" + i + "/Name", "middle", 186, top + 13, 386, 42, PlayerNames.Plain(met.Name), "label");
+                    yield return Make.Text("Met/" + i + "/Digits", "middle", 186, top + 55, 386, 36, "#" + PlayerNames.Digits(met.Tag), "small");
                 }
-                if (met.IsFriend || _asked.Contains(met.Id)) yield return Make.Text("Met/" + i + "/Is", "middle", 600, top + 22, 370, 58, words.Text(met.IsFriend ? TextIds.IsFriend : TextIds.Asked), "label", "right");
-                else yield return Make.Part("Ask/" + i, "second-button", "middle", 620, top + 7, 366, 88, e => e.Text = words.Text(TextIds.Ask));
+                if (met.IsFriend || _asked.Contains(met.Id)) yield return Make.Text("Met/" + i + "/Is", "middle", 600, top + 22, 326, 58, words.Text(met.IsFriend ? TextIds.IsFriend : TextIds.Asked), "label", "right");
+                else yield return Make.Part("Ask/" + i, "second-button", "middle", 580, top + 7, 352, 88, e => e.Text = words.Text(TextIds.Ask));
             }
             var both = _again != null;
             yield return Make.Part("Close", "second-button", "middle", both ? 110 : 330, 1740, both ? 410 : 420, 130, e => e.Text = words.Text(TextIds.Done));
@@ -152,6 +153,19 @@ namespace Game.RoomScreens
             finally { _asks = false; }
         }
 
+        /// <summary>Somebody has another name by now, or none.</summary>
+        private async Task LookAgainAsync()
+        {
+            try
+            {
+                var last = (await Desk.Server.Service<IRoomService>().GetLastRoomFight()).Last;
+                if (last == null || last.Fight != _fight || last.Reward == null || _reward == null) return;
+                _reward.First.People = last.Reward.First.People;
+                Show();
+            }
+            catch (RpcException) { } // the names of before stay, and the player was told
+        }
+
         /// <param name="live">It comes at this moment. An older one says how much there was then, so the server is asked how much there is now.</param>
         private void Take(RoomReward reward, bool live)
         {
@@ -185,6 +199,11 @@ namespace Game.RoomScreens
             {
                 var (thing, count) = Things(_reward!)[int.Parse(id.Substring(5))];
                 Desk.Open(new MessagePopUp(Game.Menu.Things.Name(Desk.Words, thing), Desk.Words.Text(TextIds.Count, ("count", Written.Number(count))), Desk.Words.Text(Menu.TextIds.Close)));
+            }
+            else if (id.StartsWith("Met/", StringComparison.Ordinal))
+            {
+                var met = People()[int.Parse(id.Substring(4))];
+                new NameReport(Desk, NamePlace.Friends, met.Id, met.Name, met.Tag, () => _ = LookAgainAsync()).Open(Desk.Words.Text(MenuPages.TextIds.MetInBattle));
             }
             else if (id.StartsWith("Ask/", StringComparison.Ordinal))
             {

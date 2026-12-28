@@ -9,3 +9,9 @@
 - Names stand in the fonts for words. The font of the headings lacks most accents.
 
 `PlayerNameScreenTests` opens every page with a name on it and measures the widest ones. A new page with names on it belongs into its `Everywhere`.
+
+## Reporting the name of somebody else
+
+`MenuPages/Logic/NameReport.cs` is the one way, for every page: a button, one question (`SurePopUp`), one thank you. A page gives it what the server's answer had: the place (`NamePlace`), the entry, the raw name and the
+number, and how to load its list again when the server does not find that name there any more. A page with a window about a player adds `Choice()`, one without calls `Open(line)`. Without a name there is no button.
+Texts: `strings/text/report.en.json`. A new page with names belongs into `Places` of `NameReportScreenTests`, which also draws the pictures.
