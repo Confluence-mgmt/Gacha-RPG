@@ -39,7 +39,8 @@ namespace Game.MoneyShop
         public const string RowPulls = "money_shop.row_pulls";
         public const string RowPullsLeft = "money_shop.row_pulls_left";
         public const string RowEach = "money_shop.row_each";
-        public const string RowEachLater = "money_shop.row_each_later";
+        public const string RowLater = "money_shop.row_later";
+        public const string RowMeasureMany = "money_shop.row_measure_many";
         public const string RowDebt = "money_shop.row_debt";
         public const string RowDebtLeft = "money_shop.row_debt_left";
         public const string DirectWorthEach = "money_shop.direct_worth_each";

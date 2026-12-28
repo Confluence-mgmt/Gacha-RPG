@@ -29,25 +29,37 @@ namespace Game.MoneyShop
         /// <summary>The whole price for the summons that can really be made with it: what is left over is paid for too. Null: not one.</summary>
         private static string? Each(StorePrice price, long one, long crystals) => one <= 0 || crystals < one ? null : StoreMoney.Times(price, 1, crystals / one);
 
-        /// <summary>The same in two short lines, for a row: how many, and what one costs. Null: nobody can say it.</summary>
-        public static (string? Count, string? Each) Lines(MenuDesk desk, MoneyOffer offer, bool isDouble, StorePrice? price, float wide)
+        /// <summary>The lines of a row: what comes besides, how many summons that is, and in the strong one what one costs. No price for one with a debt or without a price.</summary>
+        internal static IReadOnlyList<(string Text, bool Strong)> Lines(MenuDesk desk, MoneyOffer offer, bool isDouble, StorePrice? price)
         {
+            var words = desk.Words;
+            var lines = About(desk, offer).Select(line => (line, false)).ToList();
+            if (isDouble) lines.Add((words.Text(TextIds.First, ("once", MenuWords.Number(Now(offer, false)))), false));
             var one = OnePull(desk);
             var all = All(offer, isDouble);
-            if (one <= 0 || all <= 0) return (null, null);
+            if (one <= 0 || all <= 0) return lines;
             if (desk.Player.CrystalsOwed > 0)
             {
+                // The window says what one costs then.
                 var left = all - desk.Player.CrystalsOwed;
-                return left <= 0 ? (desk.Words.Text(TextIds.RowDebt), null) : (desk.Words.Text(TextIds.RowDebtLeft, ("left", MenuWords.Number(left))), desk.Words.Text(TextIds.RowPulls, ("count", MenuWords.Number(left / one))));
+                if (left > 0) lines.Add((words.Text(TextIds.RowDebtLeft, ("left", MenuWords.Number(left))), false));
+                lines.Add(left > 0 ? (words.Text(TextIds.RowPulls, ("count", MenuWords.Number(left / one))), true) : (words.Text(TextIds.RowDebt), true));
+                return lines;
             }
-            var count = all % one == 0 ? desk.Words.Text(TextIds.RowPulls, ("count", MenuWords.Number(all / one))) : desk.Words.Text(TextIds.RowPullsLeft, ("count", MenuWords.Number(all / one)), ("left", all % one));
-            if (price == null || Each(price, one, all) is not { } each) return (count, null);
-            if (isDouble && Each(price, one, All(offer, false)) is { } later)
-            {
-                var both = desk.Words.Text(TextIds.RowEachLater, ("price", each), ("later", later));
-                if (later != each && PlayerNames.Wide(both) * desk.Look.Role("small").Size <= wide) return (count, both); // else the window says it
-            }
-            return (count, desk.Words.Text(TextIds.RowEach, ("price", each)));
+            lines.Add((all % one == 0 ? words.Text(TextIds.RowPulls, ("count", MenuWords.Number(all / one))) : words.Text(TextIds.RowPullsLeft, ("count", MenuWords.Number(all / one)), ("left", all % one)), false));
+            if (price == null || Each(price, one, all) is not { } each) return lines;
+            lines.Add((words.Text(TextIds.RowEach, ("price", each)), true));
+            if (isDouble && Each(price, one, All(offer, false)) is { } later && later != each) lines.Add((words.Text(TextIds.RowLater, ("later", later)), false));
+            return lines;
+        }
+
+        /// <summary>One alone and many at once, on the banner that is the measure.</summary>
+        public static string? Measure(MenuDesk desk)
+        {
+            var one = OnePull(desk);
+            if (one <= 0) return null;
+            var many = desk.Config.Tables.BannerTable.All.Where(b => b.Closed == null && b.CrystalsSingle == one && b.MultiCount > 1).OrderByDescending(b => b.CrystalsMulti).FirstOrDefault();
+            return many == null ? desk.Words.Text(TextIds.RowMeasure, ("one", one)) : desk.Words.Text(TextIds.RowMeasureMany, ("one", one), ("times", many.MultiCount), ("many", many.CrystalsMulti));
         }
 
         /// <summary>What it always gives. What comes the first time stands beside it.</summary>
@@ -91,7 +103,11 @@ namespace Game.MoneyShop
             else
             {
                 rows.Add(words.Text(TextIds.RCrystals), Number(Now(offer, false)));
-                if (isDouble) rows.Add(words.Text(TextIds.RFirst), "+" + Number(Now(offer, false)));
+                if (isDouble)
+                {
+                    rows.Add(words.Text(TextIds.RFirst), "+" + Number(Now(offer, false)));
+                    rows.Add(words.Text(TextIds.RAll), Number(Now(offer, true)));
+                }
                 foreach (var g in offer.Gives.Where(g => g.Id != Crystals)) rows.Add(Named(desk, g.Id ?? "", g.Count), Number(g.Count));
             }
             var all = All(offer, isDouble);
@@ -120,8 +136,8 @@ namespace Game.MoneyShop
             {
                 rows.Cut();
                 rows.Add(words.Text(TextIds.RLeft), Said.Dollars(left));
+                rows.Add(words.Text(TextIds.RCounts), Said.Dollars(cents), cents > left);
                 if (cents <= left) rows.Add(words.Text(TextIds.RAfter), Said.Dollars(left - cents));
-                else rows.Add(words.Text(TextIds.RCounts) + ". " + words.Text(TextIds.Above), Said.Dollars(cents), true);
             }
             return rows;
         }
