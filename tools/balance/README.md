@@ -35,6 +35,8 @@ Arts only, two passives. From 70 on it is, with True Arts, Super Arts and 300 ga
 | saves for Super Arts * | From level 70 on. The best button in nearly every fight, and too quick for the limits: see below. A fourth of the fights |
 | not awakened yet * | The same level 70, with the team that still needs the giant's fragments to awaken |
 
+**"Plays well" is too weak for teams with Dorrin or Pell before awakening:** he keeps every Arts that also protects or stuns for the moment of need, and theirs are their main attacks. So he wins less than auto there. The next pull request of T-134 repairs him.
+
 Nobody has such items in the first levels. `newTeams` in `party.json` play there: at level 1 with nothing on, up to level 15 with one worn item each.
 
 ## Every hero against the ruler (`--heroes`)
