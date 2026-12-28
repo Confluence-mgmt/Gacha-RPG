@@ -74,6 +74,14 @@ public sealed record FriendTerms
     internal void Check(GameConfig config)
     {
         _ = new SocialGates(Gates);
+        // The screen shows the whole row, and Social/ reads one part of it.
+        foreach (var row in config.Story?.Unlocks ?? [])
+        {
+            if (row.Feature == UnlockFeature.Friends)
+                Need(row is { Stage: { } stage, Chapter: null, Rank: null, Unit: null, Closed: null } && stage == Gates.FriendsStage, "friends open with another stage than the unlocks say, or the unlocks ask for more than a stage");
+            if (row.Feature == UnlockFeature.Guilds)
+                Need(row is { Rank: { } rank, Stage: null, Chapter: null, Unit: null, Closed: null } && rank == Gates.GuildRank, "guilds open at another rank than the unlocks say, or the unlocks ask for more than a rank");
+        }
         _ = new FriendBook(Friends);
         _ = new FirstBattles(FirstBattle);
         _ = new AgeBook(Ages);
