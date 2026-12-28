@@ -156,6 +156,7 @@ public sealed class GoogleCallsTests : IClassFixture<GoogleShop>
         await shop.LaterAsync();
         await shop.ToldAsync(buyer);
         Assert.Equal(((26, 0), true), (await buyer.CrystalsAsync(), google.Of(token).Consumed));
+        Assert.DoesNotContain(google.Calls, call => call.Contains("elsewhere", StringComparison.Ordinal)); // our pass goes to nobody else
         SecretsStayOut(shop, token);
 
         async Task<bool> Trouble(string call, HttpContext http)
@@ -184,6 +185,34 @@ public sealed class GoogleCallsTests : IClassFixture<GoogleShop>
                 default: throw new InvalidOperationException(what);
             }
         }
+    }
+
+    /// <summary>All questions wait for one pass. A sign-in that hangs must not hold up those that come after it.</summary>
+    [Fact]
+    public async Task ALoginThatHangsEnds()
+    {
+        await using var shop = await GoogleShop.OwnAsync(_shop.Postgres, ("Purchases:StoreSeconds", "1"));
+        using var buyer = await shop.Shop.BuyerAsync();
+        var token = await shop.PayAsync(buyer);
+        shop.Google.Before = async (call, http) =>
+        {
+            if (call == "login") await Task.Delay(Timeout.Infinite, http.RequestAborted).ContinueWith(_ => { }, TaskScheduler.Default);
+            return call == "login";
+        };
+        await GoogleShop.AwayAsync(buyer, token);
+        shop.Google.Before = null;
+        await Data.Waits.UntilAsync(async () =>
+        {
+            try
+            {
+                return (await GoogleShop.DeliverAsync(buyer, token)).Outcome == PurchaseOutcome.Given;
+            }
+            catch (Grpc.Core.RpcException e) when (e.Status.Detail == PurchasesErrorCodes.StoreAway)
+            {
+                return false; // the one that hung may still be on its last moment
+            }
+        }, "a new sign-in");
+        Assert.Equal((26, 0), await buyer.CrystalsAsync());
     }
 
     /// <summary>Google says that both are answered with an empty body. A page from something in between is no yes.</summary>
