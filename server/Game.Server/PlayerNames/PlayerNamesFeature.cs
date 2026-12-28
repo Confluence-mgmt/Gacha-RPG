@@ -63,7 +63,8 @@ internal sealed class PlayerNamesFeature : IFeature
                 Show("place", "Where you saw the name: 1 friends, 2 guild, 3 raid room, 4 Arena, 5 ranking of the Weekly Raid."),
                 Show("reported_at", "When you reported it."),
                 Hide("done_at", "When somebody looked at it. It is about the other person."),
-                Hide("result", "What we did. It is about the other person.")) with { AlsoRemovedBy = ["about_id"] });
+                Hide("result", "What we did. It is about the other person.")) with
+            { AlsoRemovedBy = ["about_id"] });
     }
 
     /// <summary>The server does not start with rules that make no sense.</summary>
