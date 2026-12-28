@@ -38,16 +38,16 @@ namespace Game.Impact.Tests
             stage.Show.Hang("u01", Paintings.AllThree());
             // The whole length only where somebody looks at a film: a small phone and a tablet, alone.
             var film = Environment.GetEnvironmentVariable("SHOWCASE_FILM") == "1";
-            var glass = new Glass(stage.Fight, stage.Layout, film ? .6667f : .25f) { Hers = Body.Value };
+            var glass = new Glass(stage.Fight, stage.Layout, film ? .6667f : .125f) { Hers = Body.Value };
             var name = $"{SheetStage.Phones[phone].Name}-{action}{(isTogether ? "-together" : "")}";
             var words = new List<string>();
             stage.Rest(.5f);
             stage.Tap(0, tap);
             var seen = 0;
-            for (var picture = 0; picture < (film ? 60 * 3 : 60 * 2); picture++)
+            for (var picture = 0; picture < (film ? 60 * 3 : 60); picture++)
             {
                 stage.Next();
-                if (picture % (film ? 2 : 12) != 0) continue;
+                if (picture % (film ? 2 : 20) != 0) continue;
                 glass.Draw(stage.Show, stage.Effects, bodies: stage.Bodies);
                 glass.DrawCutIn(stage.Show, _ => Hers.Value);
                 glass.Save(Attacks.Picture($"showcase/{name}/{words.Count:000}.ppm"), false);

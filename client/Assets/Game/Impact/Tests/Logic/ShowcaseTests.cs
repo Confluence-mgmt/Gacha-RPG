@@ -439,9 +439,8 @@ namespace Game.Impact.Tests
 
         /// <summary>One after the other, as fast as a finger can, on every ground: never too many flashes on a large part of the glass (WCAG 2.3.1).</summary>
         [Test]
-        public void NoFlashLimitIsBroken([Values] CutInMode mode, [Values(1, 2, 3, 4)] int seed)
+        public void NoFlashLimitIsBroken([Values(CutInMode.Full, CutInMode.Short)] CutInMode mode, [Values(1, 2, 3, 4)] int seed)
         {
-            if (mode == CutInMode.Off) mode = CutInMode.Full;
             var grounds = new float?[] { null, .2f, .5f, 1 };
             var fight = Fights.Start((ulong)seed);
             var screen = new WholeScreen(fight, false, grounds, new SeenCutIns(null, _ => { }) { Mode = mode }).WithSheets().WithPaintings();
