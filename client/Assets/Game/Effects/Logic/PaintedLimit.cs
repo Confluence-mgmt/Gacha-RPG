@@ -134,6 +134,7 @@ namespace Game.Effects
             item.Real = _end;
             var shape = EffectAtlas.CoarseOf(quad.Cell);
             var share = quad.Width * quad.Height * quad.Flat / (_wide * _high);
+            for (var i = item.Counted; i < item.Real; i++) _seen[_entries[i].At] += _entries[i].RimCover;
             if (share >= 1 && quad.Width > _wide)
             {
                 for (var i = item.Counted; i < item.Real; i++) _entries[_end++] = _entries[i];
@@ -195,7 +196,7 @@ namespace Game.Effects
             _counted.Keep();
             _real.Keep();
             // From the picture before a little more, so that a fire is no other one in each picture. When a great one begins it is all, to begin with.
-            for (var i = 0; i < _share.Length; i++) _share[i] = _now < _newUntil ? 1 : Math.Min(1, (_share[i] * 1.2f) + .02f);
+            for (var i = 0; i < _share.Length; i++) _share[i] = _now < _newUntil || (_lightWas[i] < .01f && _coverWas[i] < .01f) ? 1 : Math.Min(1, (_share[i] * 1.2f) + .02f);
             Limit(isCalm);
             for (var look = 0; look < Looks; look++)
             {
@@ -223,7 +224,7 @@ namespace Game.Effects
             {
                 ref var item = ref _items[i];
                 float rim, rest = 0;
-                if (item.IsSpark) rim = RimOf(Of(item.A));
+                if (item.IsSpark) rim = SparksOf(Of(item.A));
                 else
                 {
                     Corner(0, item.Strong.A, item.A);
@@ -248,7 +249,8 @@ namespace Game.Effects
             _real.Close();
         }
 
-        /// <summary>The burning rims come first, then the rest.</summary>
+        /// <summary>Blades, lines and sparks are small and tell most: they come before the fire. Then its burning rims, then the rest.</summary>
+        private static float SparksOf(float share) => Math.Min(1, share * 4);
         private static float RimOf(float share) => Math.Min(1, share * 2);
         private static float RestOf(float share) => Math.Max(0, (share * 2) - 1);
 
@@ -376,7 +378,7 @@ namespace Game.Effects
         public (float Rim, float Body, float Sparks) At(float x, float y)
         {
             var share = Of(SpotAt(x, y));
-            return (RimOf(share), RestOf(share), RimOf(share));
+            return (RimOf(share), RestOf(share), SparksOf(share));
         }
 
         private Spot SpotAt(float x, float y)

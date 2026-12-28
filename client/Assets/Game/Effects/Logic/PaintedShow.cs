@@ -268,11 +268,11 @@ namespace Game.Effects
                     break;
                 case "cut":
                 {
-                    // The blade was faster than the eye: a thin line that is nearly white.
-                    var there = part < .75f ? 1 : 1 - ((part - .75f) / .25f);
-                    var long_ = wide * Ease(age / .05f) * 1.25f;
-                    Streak(x, y, long_, 34 * there + 2, -turn, .55f * there, 0);
-                    Streak(x, y, long_, 12 * there + 2, -turn, .9f * there, .9f * there);
+                    // The blade was faster than the eye: a slender leaf, nearly white, with an orange edge. The film draws it last of all (play.py, "the only white").
+                    float gone = Part((age - .05f) / .07f), there = 1 - (gone * gone * (3 - (2 * gone))), thick = wide * .028f * there;
+                    if (there < .03f) break;
+                    Leaf(x, y, wide / 2 * (.45f + (.55f * Ease(age / .04f))), (thick * 5.2f) + 4, turn, there, 0);
+                    Leaf(x, y, wide / 2 * (.45f + (.55f * Ease(age / .04f))) * .9f, thick * 2, turn, .4f * there, there);
                     break;
                 }
                 case "rays":
@@ -382,6 +382,21 @@ namespace Game.Effects
         {
             var degrees = turn * 180 / (float)Math.PI;
             if (light > .01f || hot > .01f) Add(EffectCell.Ember, x, y, thick, length, degrees - 90, 1, light, hot, 0);
+        }
+
+        /// <summary>A leaf that bends a little, pointed at both ends: two embers head to head. It hides what is behind it.</summary>
+        /// <param name="half">From its middle to an end.</param>
+        /// <param name="turn">With the clock.</param>
+        private void Leaf(float x, float y, float half, float thick, float turn, float light, float hot)
+        {
+            // An ember is as thick as .3 of its picture, and from its head to its point it is .625 of it long.
+            const float fills = .3f, reaches = .625f, bends = .1f;
+            float cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn);
+            for (var side = -1; side <= 1; side += 2)
+            {
+                float right = half * ((side * cos) - (bends * sin)), down = half * ((side * sin) + (bends * cos)), length = (float)Math.Sqrt((right * right) + (down * down)) / reaches;
+                Add(EffectCell.Ember, x + (right * .2f / reaches), y + (down * .2f / reaches), thick / fills, length, ((float)Math.Atan2(down, -right) * 180 / (float)Math.PI) - 90, 1, light, hot, EffectSheet.HidesAtMost * Math.Max(light, hot));
+            }
         }
 
         private void Add(EffectCell cell, float x, float y, float wide, float high, float degrees, float flat, float light, float core, float cover)
@@ -498,6 +513,9 @@ namespace Game.Effects
         /// <summary>The pictures are measured in fire. Another light can be brighter.</summary>
         private float CountedLight => _element == Element.Fire ? 1 : 1.6f;
 
+        /// <summary>Thinner than this a line would be none.</summary>
+        private const float Thinnest = .3f;
+
         /// <summary>As much of it as may be.</summary>
         private bool Has(in Wanted wanted, out EffectQuad quad)
         {
@@ -505,8 +523,15 @@ namespace Game.Effects
             if (quad.Painted.Page == 0)
             {
                 var share = _limit.At(quad.X, quad.Y).Sparks;
+                // A line gets thinner, not paler.
+                if (quad.Cell == EffectCell.Ember)
+                {
+                    var thin = Math.Max(Thinnest, share);
+                    quad.Width *= thin;
+                    share /= thin;
+                }
                 (quad.Light, quad.Core, quad.Cover) = (quad.Light * share, quad.Core * share, quad.Cover * share);
-                return share > .004f;
+                return _limit.At(quad.X, quad.Y).Sparks > .004f;
             }
             float rim = 0, body = 0;
             Weaken(ref quad.Painted.A);
