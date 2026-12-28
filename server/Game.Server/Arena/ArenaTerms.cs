@@ -88,6 +88,7 @@ public sealed record ArenaTerms
                 RanksLostPerSeason = rules.RanksLostPerSeason,
                 RatingKeptBp = rules.RatingKeptBp,
                 DayStartsAtUtcHour = config.Daily!.Rules.DayStartsAtUtcHour,
+                WeekStartsOn = Enum.Parse<DayOfWeek>(config.Daily.Rules.WeekStartsOn.ToString()),
             },
             Power = new(rules.Power.HpBp, rules.Power.AtkBp, rules.Power.DefBp),
             House = [.. arena.House.Select(team => new HouseRow(team.Id, [.. team.Units.Select((unit, slot) => Fighter(config, unit, slot))]))],

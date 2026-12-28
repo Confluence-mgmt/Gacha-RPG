@@ -50,6 +50,7 @@ internal static class ArenaSamples
         RanksLostPerSeason = 0,
         RatingKeptBp = 5_000,
         DayStartsAtUtcHour = 4,
+        WeekStartsOn = DayOfWeek.Monday,
     };
 
     public static ArenaRules Odd { get; } = new()
@@ -86,6 +87,7 @@ internal static class ArenaSamples
         RanksLostPerSeason = 1,
         RatingKeptBp = 3_000,
         DayStartsAtUtcHour = 21,
+        WeekStartsOn = DayOfWeek.Friday,
     };
 
     public static ArenaBook SpecBook { get; } = new(Spec);

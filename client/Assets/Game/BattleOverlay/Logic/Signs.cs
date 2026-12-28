@@ -59,14 +59,17 @@ namespace Game.BattleOverlay
 
         private readonly UnitState _unit;
         private readonly IReadOnlyList<UnitState> _all;
+        private readonly BattleConfig _rules;
         private readonly int _stateTicks;
+        private long _barriers;
         private readonly int[] _effects = new int[Kinds];
 
         /// <param name="all">Everybody in the fight, by UnitState.Index: a cover is written on who is covered.</param>
-        public Signs(UnitState unit, IReadOnlyList<UnitState> all)
+        public Signs(UnitState unit, IReadOnlyList<UnitState> all, BattleConfig rules)
         {
             _unit = unit;
             _all = all;
+            _rules = rules;
             foreach (var action in unit.Config.Actions)
             {
                 foreach (var effect in action.Effects) _stateTicks = Math.Max(_stateTicks, TicksOfState(effect));
@@ -80,37 +83,81 @@ namespace Game.BattleOverlay
         public static (string Icon, string Tint) Look(SignKind kind) => Known[(int)kind];
 
         /// <summary>
-        /// Does it work now, and is that news? What a unit has for the whole fight stands in its book. But an ailment that stays until it is healed came in this fight, and a barrier without an end
-        /// has something left or not.
+        /// Does it give something now, and is that news? What a unit has for the whole fight stands in its book. But an ailment that stays until it is healed came in this fight, and a barrier without
+        /// an end has something left or not. A unit at full health or with a full gauge keeps its signs: they would come and go with each blow.
         /// </summary>
-        public static bool IsNews(in RunningEffect running)
+        /// <param name="index">Its place in UnitState.Status.Running.</param>
+        /// <param name="all">Null: nobody knows who stands before whom, and against whom a bonus counts.</param>
+        public static bool IsNews(UnitState unit, int index, IReadOnlyList<UnitState>? all, BattleConfig rules)
         {
-            if (running.Effect is not { } effect || running.Waits || running.Off || (effect.MostAtHealthBp > 0 && running.BonusBp == 0)) return false;
+            ref var running = ref unit.Status.Running[index];
+            if (!(running.Effect is { } effect) || running.Waits || running.Off || (effect.MostAtHealthBp > 0 && running.BonusBp == 0)) return false;
             if (effect.Kind == EffectKind.Barrier) return running.Left > 0;
-            return !running.IsForever || effect.Kind == EffectKind.Ailment;
+            if (running.IsForever && effect.Kind != EffectKind.Ailment) return false;
+            if (effect.Kind == EffectKind.Cover) return all == null || CoverOf(unit, all) == index;
+            return effect.Kind != EffectKind.StatBuff || (Counts(effect.StatKind, rules) && (all == null || !IsAgainst(effect) || CountsAgainstSomebody(effect.OnlyIf!, unit, all)));
         }
 
-        /// <summary>The same for what fills the gauge: one that loses to another of its category gives nothing.</summary>
-        public static bool IsNews(in Generator generator) =>
-            generator.Counts && generator.Effect is { } effect && effect.DurationTicks > 0 && effect.DurationTicks != SimInfo.Forever;
+        /// <summary>The same for what fills the gauge: one that loses to another of its category gives nothing, nor one that asks for health or for no ailment and gets a no.</summary>
+        public static bool IsNews(UnitState unit, in Generator generator, BattleConfig rules)
+        {
+            if (!generator.Counts || !(generator.Effect is { } effect) || effect.DurationTicks <= 0 || effect.DurationTicks == SimInfo.Forever) return false;
+            if (effect.GaugeCategory == GaugeCategory.NoAilment) return !unit.Status.HasAilment;
+            return effect.GaugeCategory != GaugeCategory.Hp50 || !IsUnder(unit, rules.Gauge.Hp50ThresholdBp);
+        }
 
-        /// <summary>Until when somebody else is behind this unit, or 0.</summary>
+        /// <summary>Nobody can resist some ailments, whatever stands on the unit.</summary>
+        internal static bool Counts(StatKind stat, BattleConfig rules) =>
+            stat < StatKind.PoisonResist || stat > StatKind.BleedResist || rules.Status.Of((StatusKind)(stat - StatKind.PoisonResist)).UnitsCanResist;
+
+        /// <summary>A bonus for the own side that counts only against some enemies. The words of Game.Sim's ConditionFlow, which nobody outside the sim can ask.</summary>
+        internal static bool IsAgainst(EffectConfig effect) => effect.Kind == EffectKind.StatBuff && effect.OnlyIf is { } condition && AsksAboutEnemy(condition)
+            && effect.Target != EffectTarget.HitTarget && effect.Target != EffectTarget.AllEnemies;
+
+        internal static bool AsksAboutEnemy(EffectCondition condition) =>
+            condition.Kind == ConditionKind.EnemyBroken || condition.Kind == ConditionKind.EnemyHealthUnder || condition.Kind == ConditionKind.EnemyHasStatus;
+
+        private static bool CountsAgainstSomebody(EffectCondition condition, UnitState unit, IReadOnlyList<UnitState> all)
+        {
+            for (var i = 0; i < all.Count; i++)
+                if (all[i].Side != unit.Side && all[i].Targetable && Holds(condition, all[i])) return true;
+            return false;
+        }
+
+        private static bool Holds(EffectCondition condition, UnitState enemy)
+        {
+            if (condition.Kind == ConditionKind.EnemyBroken) return enemy.Break.IsBroken;
+            if (condition.Kind == ConditionKind.EnemyHealthUnder) return IsUnder(enemy, condition.ShareBp);
+            if (!enemy.Status.Has(condition.StatusKind) || condition.Level <= 1) return enemy.Status.Has(condition.StatusKind);
+            var list = enemy.Status.Running;
+            for (var i = 0; i < list.Count; i++)
+                if (list[i].Effect.Kind == EffectKind.Ailment && list[i].Effect.StatusKind == condition.StatusKind && list[i].Level >= condition.Level) return true;
+            return false;
+        }
+
+        private static bool IsUnder(UnitState unit, long shareBp) => unit.Health * SimInfo.FullBp < shareBp * unit.MaxHealth;
+
+        /// <summary>Until when somebody else is behind this unit, or 0. With several of them: until the last one is not.</summary>
         public static int CoversUntil(UnitState unit, IReadOnlyList<UnitState> all)
         {
             var until = 0;
-            if (!unit.Targetable) return until;
             for (var i = 0; i < all.Count; i++)
             {
-                var list = all[i].Status.Running;
-                if (!all[i].Targetable) continue;
-                for (var k = 0; k < list.Count; k++)
-                    if (list[k].Effect?.Kind == EffectKind.Cover && list[k].Source == unit.Index && IsNews(list[k])) until = Math.Max(until, list[k].Until);
+                if (!all[i].Targetable || !(CoverOf(all[i], all) is var at && at >= 0)) continue;
+                ref var cover = ref all[i].Status.Running[at];
+                if (cover.Source == unit.Index && !cover.IsForever) until = Math.Max(until, cover.Until);
             }
             return until;
         }
 
-        /// <summary>He who covers can still take a hit.</summary>
-        public static bool IsCovered(in RunningEffect cover, IReadOnlyList<UnitState> all) => all[cover.Source].Targetable;
+        /// <summary>The one cover that takes the hits, by its place in the list, or -1: the newest one whose giver still stands. The others give nothing as long as it is there.</summary>
+        private static int CoverOf(UnitState unit, IReadOnlyList<UnitState> all)
+        {
+            var list = unit.Status.Running;
+            for (var i = list.Count - 1; i >= 0; i--)
+                if (list[i].Effect?.Kind == EffectKind.Cover && all[list[i].Source].Targetable) return i;
+            return -1;
+        }
 
         /// <summary>Fills places with the most important signs, and says how many. more: how many more things work on the unit.</summary>
         public int Read(float tick, Sign[] places, out int more)
@@ -123,20 +170,23 @@ namespace Game.BattleOverlay
             for (var i = 0; i < list.Count; i++)
             {
                 ref var running = ref list[i];
-                if (!IsNews(running)) continue;
+                // One that waits is what the unit has when the first one is used up, so it is in the bar too.
+                if (running.Effect.Kind == EffectKind.Barrier && running.Left > 0) (left, whole) = (left + running.Left, whole + running.Amount);
+                if (!IsNews(_unit, i, _all, _rules)) continue;
                 var kind = KindOf(running.Effect);
-                if (kind == SignKind.None || (kind == SignKind.Cover && !IsCovered(running, _all))) continue;
+                if (kind == SignKind.None) continue;
                 _effects[(int)kind]++;
                 if (kind == SignKind.Wound) wounds = Math.Max(wounds, running.Level);
-                if (kind == SignKind.Barrier) (left, whole) = (left + running.Left, whole + running.Amount);
                 if (kind != SignKind.ResistDown) continue;
                 var same = 0;
                 for (var k = 0; k <= i; k++)
-                    if (IsNews(list[k]) && list[k].Effect.Kind == EffectKind.StatBuff && list[k].Effect.StatKind == running.Effect.StatKind) same++;
+                    if (IsNews(_unit, k, _all, _rules) && list[k].Effect.Kind == EffectKind.StatBuff && list[k].Effect.StatKind == running.Effect.StatKind) same++;
                 layers = Math.Max(layers, same);
             }
             for (var i = 0; i < _unit.Gauge.Generators.Count; i++)
-                if (IsNews(_unit.Gauge.Generators[i])) _effects[(int)SignKind.Gauge]++;
+                if (IsNews(_unit, _unit.Gauge.Generators[i], _rules)) _effects[(int)SignKind.Gauge]++;
+            // What was used up counts on, or the bar would jump up when only the full one is left.
+            _barriers = left > 0 ? Math.Max(_barriers, whole) : 0;
             if (CoversUntil(_unit, _all) > 0) _effects[(int)SignKind.TakesHits]++;
             var stage = _unit.Stance.Stage;
             if (stage > 0) _effects[(int)SignKind.State]++;
@@ -156,7 +206,7 @@ namespace Game.BattleOverlay
                     SignKind.Wound => new Sign(SignKind.Wound, wounds, -1),
                     SignKind.ResistDown => new Sign(SignKind.ResistDown, layers, -1),
                     SignKind.State => new Sign(SignKind.State, stage, _stateTicks <= 0 ? -1 : Share(_unit.Stance.Until - tick, _stateTicks)),
-                    SignKind.Barrier => new Sign(SignKind.Barrier, 0, Share(left, whole)),
+                    SignKind.Barrier => new Sign(SignKind.Barrier, 0, Share(left, _barriers)),
                     // Twice taking the hits is no more than once, and twice covered neither.
                     SignKind.TakesHits => new Sign(SignKind.TakesHits, 0, -1),
                     SignKind.Cover => new Sign(SignKind.Cover, 0, -1),
@@ -292,12 +342,14 @@ namespace Game.BattleOverlay
         private readonly Mark[] _signs = new Mark[Signs.Most], _numbers = new Mark[Signs.Most], _bars = new Mark[Signs.Most], _rests = new Mark[Signs.Most];
         private readonly Sign[] _found = new Sign[Signs.Most];
         private readonly Mark _more;
+        private readonly Box _wide;
         private readonly Signs _of;
 
         /// <param name="places">The upper left corner of each.</param>
-        public SignRow(Group group, (float X, float Y)[] places, Box more, UnitState unit, IReadOnlyList<UnitState> all)
+        /// <param name="beyond">So far "+n" may go beyond the right end of its place when n has two digits.</param>
+        public SignRow(Group group, (float X, float Y)[] places, Box more, float beyond, UnitState unit, IReadOnlyList<UnitState> all, BattleConfig rules)
         {
-            _of = new Signs(unit, all);
+            _of = new Signs(unit, all, rules);
             for (var i = 0; i < Signs.Most; i++)
             {
                 var (x, y) = places[i];
@@ -312,12 +364,14 @@ namespace Game.BattleOverlay
                 _rests[i] = group.Picture("/Rest " + (i + 1) + "/Fill", bar.Grown(-2), "ground", "sign");
             }
             _more = group.Word("/More", more, "small", "right");
+            _wide = new Box(more.X, more.Y, more.Width + beyond, more.Height);
         }
 
         public void Draw(float tick, bool isShown)
         {
-            var more = 0;
-            var all = isShown ? _of.Read(tick, _found, out more) : 0;
+            // Read also when nothing is shown: whoever stands up again begins with a whole barrier.
+            var all = _of.Read(tick, _found, out var more);
+            if (!isShown) all = more = 0;
             for (var i = 0; i < Signs.Most; i++)
             {
                 var isOn = _signs[i].On = i < all;
@@ -330,7 +384,9 @@ namespace Game.BattleOverlay
                 if (_bars[i].On) _rests[i].Fill(_found[i].Rest);
             }
             _more.On = more > 0;
-            if (_more.On) _more.Say(more, "+");
+            if (!_more.On) return;
+            _more.Say(more, "+");
+            _more.Box = more > 9 ? _wide : _more.Drawn;
         }
     }
 }

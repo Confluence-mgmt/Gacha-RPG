@@ -33,3 +33,5 @@
 **Notes:** Nothing of this can happen while buying is closed in `config/regions.json`. Strict (R11). The lawyer list gets: card days and ticket end with the account, no second Starter Pack after a refund.
 
 **From the review of T-119:** a test for a key that becomes readable again just before "Start a new account" (`DeviceAccount.StartAnew`).
+
+**From the reviews of T-109, T-111 and T-114:** tests for a wrong clock in `PurchasesService` and `SupportPurchases` and for the words of `NotKnownYet`; `NoticeJob.BookAsync` closes a notice on every `FailedPrecondition`, it should only do so for `NotGood`; `WatchAsync` locks every notice without a player at each look; Apple's `CheckKnownAsync` is done already, only `FindOrderAsync` is left; for a pull that was rolled the desk says "given, with 0 crystals"; in the shop: labels of one table in different sizes, "You choose one of these" belongs higher, the pile of 300 spills over its edge, the plus floats loose.

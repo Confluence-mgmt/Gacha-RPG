@@ -562,8 +562,9 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
             FeaturedSharePercent = "50.00",
             Choice = new() { After = 10, Taken = true },
             StandardFromMs = 18,
+            Direct = new() { Offers = [new() { Id = "p", Pulls = 1, UsCents = 199 }], WorstCasePulls = 16, WorstCaseCents = 3184 },
         };
-        var infoText = $$"""["b","v",2,"ua",1,2,5,6,7,[3,true,9],[4,true,false,{{Tiers}},[]],8,16,"50.00",[10,true,false],18]""";
+        var infoText = $$"""["b","v",2,"ua",1,2,5,6,7,[3,true,9],[4,true,false,{{Tiers}},[]],8,16,"50.00",[10,true,false],18,[[["p",1,199]],16,3184]]""";
         Wire(infoText, info);
         Wire($"[11,[{infoText}]]", new GetBannersReply { NowMs = 11, Banners = [info] });
         Wire($"[12,{infoText},[[60,{Tiers},[]]]]", new BannerPage { NowMs = 12, Info = info, Rows = [new() { FromPull = 60, Each = tiers }] });

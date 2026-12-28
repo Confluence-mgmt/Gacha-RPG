@@ -29,6 +29,7 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
         stages["rules"]!["unlocks"]!.Single(row => (string?)row["feature"] == "arena")["rank"] = 77;
         var missions = ConfigLoader.Parse(TestConfig.Shipped, "missions");
         missions["rules"]!["dayStartsAtUtcHour"] = 9;
+        missions["rules"]!["weekStartsOn"] = "thursday";
         var arena = JObject.Parse("""
             { "rules": { "teamSize": 11, "storedTries": 12, "tryRegenMs": 13, "fightMs": 14, "beginnerWins": 15, "damageBp": 16, "healingBp": 17, "startRating": 18, "lowestRating": 19, "ratingStep": 20, "listSize": 21,
                 "listRestMs": 22, "sameOpponentRestMs": 5000000023, "mostIdleDays": 24, "mostLostDefenses": 25, "lostDefenseRestMs": 26, "lowestPowerBp": 27, "highestPowerBp": 28, "ratingRange": 29, "seasonMinWins": 30,
@@ -46,6 +47,7 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
         {
             UnlockRank = 77,
             DayStartsAtUtcHour = 9,
+            WeekStartsOn = DayOfWeek.Thursday,
             TeamSize = 11,
             StoredTries = 12,
             TryRegenMs = 13,

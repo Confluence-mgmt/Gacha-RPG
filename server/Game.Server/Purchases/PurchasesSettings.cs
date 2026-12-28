@@ -8,7 +8,7 @@ public sealed class PurchasesSettings
 {
     /// <summary>
     /// The numbers of the accounts for which a purchase in the sandbox counts, with ; between them. Such a purchase costs nothing, so
-    /// only our own testers and the one account of Apple's reviewers belong here.
+    /// only our own testers and the one account of Apple's reviewers belong here. The admin page can mark more (purchase_testers).
     /// </summary>
     public string Testers { get; set; } = "";
 
@@ -24,7 +24,9 @@ public sealed class PurchasesSettings
     /// <summary>How often the server looks for starts that are over and for stores that have to be told something.</summary>
     [Range(1, 3600)] public int LookEverySeconds { get; set; } = 60;
 
-    internal bool IsTester(Guid player) => Ids(Testers).Any(id => Guid.TryParse(id, out var tester) && tester == player);
+    internal bool IsTester(Guid player) => TesterIds.Contains(player);
+
+    internal IReadOnlyList<Guid> TesterIds => [.. Ids(Testers).Select(id => Guid.TryParse(id, out var tester) ? tester : Guid.Empty).Where(id => id != Guid.Empty)];
 
     private static string[] Ids(string list) => list.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
