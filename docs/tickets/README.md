@@ -198,7 +198,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-190 | Again and next, by themselves | parallel | none | merged |
 | T-191 | Play with strangers, and borrow a hero | parallel | none | merged |
 | T-192 | Auto plays the way I like | parallel | none | merged |
-| T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199, T-201 | todo |
+| T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199, T-201, T-208 | todo |
 | T-194 | News, and what runs just now | parallel | none | merged |
 | T-195 | Options that do something, and help | parallel | none | merged |
 | T-196 | The giants of Water and Dark, and their higher levels | serial | T-134, T-141, T-145 | todo |
@@ -213,3 +213,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-205 | The server's check has room again | parallel | none | in flight |
 | T-206 | The menus, second look | serial | T-189, T-192, T-195, T-200, T-205 | todo |
 | T-207 | Two players fight together, and the test is sure of it | parallel | T-191 | in flight |
+| T-208 | The Arts Chain, second look | serial | T-198 | todo |

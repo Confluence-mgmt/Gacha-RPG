@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T17:32Z | T-203 in review, now in the table
+Heartbeat: 2026-12-28T17:41Z | T-198 approved, T-208 written
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -30,7 +30,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Merge | Group away-13 runs since 15:59: PR 239 at `7400700b`, PR 250 at `af0c4801`, both approved. Next name away-14 | main |
 | Unity | PR 253 is on main since away-12: the next client run must prove it | main |
 | T-183 | Strict. PR 258 APPROVED at `e0a019f3`, green: group away-18 (running). Builder session_018x5PzhbtLBmc18LSrii1jm | claude/T-183-loose-ends |
-| T-198 | PR 260 at `82963432`, green: last look by session_018x5PzgjDaTbCfDHk1PSDYA, builder session_018x5PzefX2axZRcoA1YMrTy | claude/T-198-chain-counted |
+| T-198 | PR 260 APPROVED at `82963432`, green: next group with T-189. Layout goes to T-208 (exception to R106, see there). Builder session_018x5PzefX2axZRcoA1YMrTy | claude/T-198-chain-counted |
 | T-134 | Builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-kits |
 | T-200 | PR 266 APPROVED at `c310c33d`, clashes with main in one test file: builder session_018x5PzgTgw7zTqDjXJQdUX3 joins by hand, then a look at only that | claude/T-200-ranking-look |
 | T-205 | PR 268 APPROVED at `13cdb60e`, green: group away-18 (running). Builder session_018x5PzhDvDyCyWtyKZ1Dmtj | claude/T-205-server-check-room |
