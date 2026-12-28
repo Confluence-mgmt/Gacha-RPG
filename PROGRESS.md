@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T12:56Z | T-180 is approved, T-188 holds its follow-ups
+Heartbeat: 2026-12-28T13:25Z | The Android build waits in line, T-111 and T-112 are joined
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,16 +25,16 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160 | PR 211 REFUSED at `efd65395` (fire behind the boss, killing blow without fire): repaired inside T-179, goes to main with it | claude/T-160-painted-effects |
-| T-111 | PR 217 repaired at `bbc6ef2a`: last look by session_018x5PzfR2uXP97hhBfUWzBy and session_018x5Pzh8W3FYZVuRTtbE6us; builder session_018x5PzeBpttWr38Fed5jq66 | claude/T-111-direct-pulls |
-| T-112 | PR 220 at `ca6785b4`: session_018x5PzezRK1og7trEEBbXxN gives its verdict now that T-070 and T-178 are on main | claude/T-112-purchase-desk |
+| T-111 | PR 217 at `c9387bae`: joined by hand with T-112 and main; session_018x5PzfR2uXP97hhBfUWzBy looks at the join. Merging it brings T-112 too | claude/T-111-direct-pulls |
+| T-112 | PR 220 APPROVED at `ca6785b4`: is inside PR 217 now | claude/T-112-purchase-desk |
 | T-109 | PR 224: both reviews ask for repairs; builder session_018x5PzgKWJNbE669xddW5hH; attacker session_018x5PzgutWx38McoKELzBh6, completeness session_018x5PzdfVG8EpN9oxh86ZyS | claude/T-109-notices |
-| T-114 | PR 234: repairs asked (hidden result of a paid summon, second card, look 10 of 14); builder session_018x5Pzfwv2qgE9Z9m1VudHy, reviewer session_018x5PzdcxCjjHmGa6k2YJXu | claude/T-114-money-shop |
+| T-114 | PR 234 repaired at `e2089192` (look 10 of 14, the rest needs bought art): round 2 by session_018x5PzdcxCjjHmGa6k2YJXu; builder session_018x5Pzfwv2qgE9Z9m1VudHy; needs T-111 on main first | claude/T-114-money-shop |
 | T-179 | The fire of film 7 as strong as there (R103): local agent addbae99737f86145, worktree `/home/user/Gacha-RPG-T-160` | claude/T-179-film-7-fire |
-| T-071 | PR 231 built at `46b21f6e`: review session_018x5PzhXpVzCKNtRs8NJv1r; builder session_018x5Pzd5qCUPKyvy3JxPMqb | claude/T-071-ranking |
-| T-180, T-188 | PR 235 APPROVED at `c475fcac`; its builder session_018x5PzhaKKSc7QjJzobFTo1 joins main (one word in `SignsTests.cs`), session_018x5PzhGRJSmhGsGrrru7u6 looks at the join; then T-188 on claude/T-188-sentences | claude/T-180-item-sentences |
+| T-071 | PR 231: one repair asked (last season in the first month), builder session_018x5Pzd5qCUPKyvy3JxPMqb; reviewer session_018x5PzhXpVzCKNtRs8NJv1r | claude/T-071-ranking |
+| T-180, T-188 | PR 235 APPROVED at `8814ba41`: goes in with PR 217 once the Android build runs. T-188 on claude/T-188-sentences by session_018x5PzhaKKSc7QjJzobFTo1 | claude/T-180-item-sentences |
 | T-147, T-184, T-185 | built since 12:37Z by session_018x5PzeUq5WEWRg5dkJgovd, session_018x5PzgcgusFCoc9FpRBjut and T-146's builder session_018x5Pzg2jzxcfZnLB7kg12g | claude/T-147-reference-heroes, claude/T-184-banner-promises, claude/T-185-power-counts |
 | T-074, T-187 | built since 12:40Z on the branch of T-071; titles "Build T-NNN" | claude/T-074-old-app, claude/T-187-ranking-page |
-| T-161 | PR 237 APPROVED at `f45ac77e` (a Unity test that raced; the only red one of run 52286125400): next group | claude/T-161-held-look |
+| Android build | Phone run 52304286256 waits behind client run 52299310318. Merge nothing that touches client/ before it has begun | main |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
