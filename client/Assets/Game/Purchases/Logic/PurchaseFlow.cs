@@ -139,6 +139,53 @@ namespace Game.Purchases
             }
         }
 
+        /// <summary>The prices of the store by the ids of money.json, as the store writes them. One that it does not say is missing, and nobody may put another one in its place.</summary>
+        public async Task<IReadOnlyDictionary<string, string>> PricesAsync()
+        {
+            var prices = new Dictionary<string, string>();
+            if (_store == null) return prices;
+            try
+            {
+                var config = await _config();
+                var products = config.Tables.MoneyOfferTable.All.Where(o => o.Closed == null).ToDictionary(o => o.Id, o => ProductOf(config, o.Id)!);
+                var said = await SoonAsync(_store.PricesAsync(products.Values));
+                foreach (var offer in products)
+                    if (said.TryGetValue(offer.Value, out var price) && !string.IsNullOrWhiteSpace(price)) prices[offer.Key] = price;
+            }
+            catch (Exception e) { Report("the prices", e); }
+            return prices;
+        }
+
+        /// <summary>
+        /// The player asks for everything that the store has unfinished, also as the way to restore that Apple asks for. It ends when our server has said
+        /// something about each, or cannot be reached. With it comes what arrived by itself and was not read yet.
+        /// </summary>
+        public async Task<StoreLook> DeliverAgainAsync()
+        {
+            if (_store == null) return new StoreLook(StoreAnswer.NoStore);
+            var player = _player;
+            _countrySaid = false; // the account at the store can be another one by now
+            var offers = new Dictionary<string, string>(); // by the product of this store
+            try
+            {
+                var config = await _config();
+                foreach (var one in config.Tables.MoneyOfferTable.All) offers[ProductOf(config, one.Id)!] = one.Id;
+            }
+            catch (Exception e) { Report("the names", e); }
+            var unfinished = await UnfinishedAsync();
+            if (unfinished == null || !_isIn || player != _player)
+            {
+                _lookDue = true;
+                TryLater();
+                return new StoreLook(StoreAnswer.Silent);
+            }
+            var heard = await Task.WhenAll(unfinished.Select(one => HeardAsync(one, null)).ToArray());
+            if (player != _player) return new StoreLook(StoreAnswer.Silent); // that was told to somebody else
+            var found = heard.Select((news, i) => (news, news.Offer.Length > 0 ? news.Offer : offers.TryGetValue(unfinished[i].Product, out var offer) ? offer : "")).ToList();
+            found.AddRange(_news.Where(n => n.IsOfAPurchase && !heard.Contains(n)).Select(n => (n, n.Offer)));
+            return new StoreLook(StoreAnswer.Looked, found);
+        }
+
         /// <summary>The tap on "buy". It always ends in one thing to tell, which is in News as well, but for Busy.</summary>
         public async Task<PurchaseNews> BuyAsync(string offer)
         {

@@ -95,6 +95,9 @@ namespace Game.Contracts
 
         /// <summary>The code with which StartPurchase would refuse it now. Null: it can be bought.</summary>
         [Key(3)] public string? Refused { get; set; }
+
+        /// <summary>So much it counts for the monthly limit, whatever money the store takes. It is no price: that comes from the store.</summary>
+        [Key(4)] public long UsCents { get; set; }
     }
 
     [MessagePackObject]
