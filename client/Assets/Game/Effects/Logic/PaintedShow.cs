@@ -24,8 +24,6 @@ namespace Game.Effects
         /// <summary>So many who paint at once get fewer sparks each and larger pieces: together they still are more than one alone.</summary>
         private const int Crowd = 3;
 
-        /// <summary>So many pictures a second of the fire round a hero who gathers strength.</summary>
-
         private readonly Fight _fight;
         private readonly MotionShow _motion;
         private readonly BodyShow _bodies;
@@ -94,15 +92,14 @@ namespace Game.Effects
             for (var i = 0; i < _stood; i++)
             {
                 var piece = _shown[i];
-                if (piece.Quad.Cell == EffectCell.Leaf) continue; // it goes at once: one that stood still beside the next would be a cross
                 if (!_viewOfShown.Is(_fight.Gate.View)) piece.There *= EffectQuad.AHairLess;
                 piece.Quad.StayOnTheGlass(_viewOfShown, _fight.Gate.View); // the camera moves on, and what stays does not go with it: else it would be somewhere else
-                if (!(piece.Quad.Painted.Page == 0 ? _limit.Sparks(piece.Quad, true) : _limit.Wants(piece.Quad, piece.Rim + (piece.Body * piece.Hot), LightOf(piece), piece.There, false, true, piece.IsWorn))) break;
+                if (!_limit.Wants(piece.Quad, piece.Rim + (piece.Body * piece.Hot), LightOf(piece), piece.There, true)) break;
                 _wanted[_count++] = piece;
             }
             _stoodNow = _count;
             _plays = 0;
-            var isSaving = false;
+            bool isSaving = false, isABlow = false;
             for (var i = 0; i < _heroes; i++) _plays += _motion.Leaving(i) != null || _motion.Of(i) != null ? 1 : 0;
             for (var i = 0; i < _heroes; i++)
             {
@@ -110,12 +107,12 @@ namespace Game.Effects
                 if (_motion.Of(i) is not { } play) continue;
                 Draw(play, i);
                 var hits = play.Sheet.Hits;
-                foreach (var hit in hits) isSaving |= hit - play.Seconds is > .02 and < 1.06;
+                foreach (var hit in hits) (isSaving, isABlow) = (isSaving | hit - play.Seconds is > .02 and < 1.06, isABlow | play.Seconds - hit is >= 0 and < New);
             }
             // Else it stays: the last gate can hold a picture for longer than its fire lasts.
             if (_between != int.MaxValue) Between = _between;
             LeaveHim();
-            (_limit.IsSaving, _limit.IsCrowd) = (isSaving, _plays > 1);
+            (_limit.IsSaving, _limit.IsABlow) = (isSaving, isABlow);
             _limit.Solve(isCalm);
             _coming = 0;
             int roomUnder = EffectShow.MostUnder - under.Count, roomOver = EffectShow.MostOver - over.Count;
@@ -124,12 +121,10 @@ namespace Game.Effects
                 if (!Has(i, out var quad)) continue;
                 if ((quad.IsBetween ? roomOver-- : roomUnder--) <= 0 || _coming == MostPieces) continue;
                 (quad.IsBetween ? over : under).Add(quad);
+                if (quad.Painted.Page == 0) continue; // sparks never stay
                 ref var next = ref _next[_coming++];
                 (next, next.Quad) = (_wanted[i], quad);
-                if (quad.Painted.Page == 0) continue;
-                ref var was = ref _wanted[i].Quad.Painted;
-                next.IsWorn = i < _stoodNow && (next.IsWorn || _limit.Part(i) < 1 || IsLess(quad.Painted.A, was.A) || IsLess(quad.Painted.B, was.B) || IsLess(quad.Painted.C, was.C) || IsLess(quad.Painted.D, was.D));
-                next.There *= _limit.Part(i);
+                next.There *= _limit.Share(i);
             }
             (_isShown, _viewOfNext) = (true, _fight.Gate.View);
         }
@@ -142,9 +137,7 @@ namespace Game.Effects
             if (_isShown) (_shown, _next, _stood, _viewOfShown, _isShown) = (_next, _shown, _coming, _viewOfNext, false);
         }
 
-        private static bool IsLess(in PaintedCorner corner, in PaintedCorner was) => corner.Rim < was.Rim || corner.Body < was.Body;
-
-        // The fire of the picture before, as it was on the glass: where a new one would be a flash too many it stays.
+        // The fire of the picture before, as it was on the glass: when the new one would be a flash too many all of it stays.
         private Wanted[] _shown = new Wanted[MostPieces], _next = new Wanted[MostPieces];
         private int _stood, _stoodNow, _coming;
         private bool _isShown;
@@ -196,6 +189,9 @@ namespace Game.Effects
                 foreach (var line in effects)
                     if (line.Layer == layer && play.Shows(line, out var age, line.What == "embers" ? .4f * (float)line.Lasts : (float)StaysFor(effects, line))) Draw(play, him, line, AgeOf(line, age, (float)StaysFor(effects, line)));
         }
+
+        /// <summary>So long after its hit a blow is new.</summary>
+        private const double New = .2;
 
         /// <summary>Fire that comes so soon after another one belongs to it.</summary>
         private const double Soon = .34, SoonAfterMany = .6;
@@ -376,7 +372,7 @@ namespace Game.Effects
                 if (rim >= 1 && body >= 1) continue;
                 float covered = piece.Rim + (piece.Body * piece.Hot), shone = LightOf(piece);
                 piece.Quad.Painted.Dim(rim, body);
-                (piece.There, piece.Hot, piece.IsWhole) = (piece.There * rim, piece.Hot * body / rim, false);
+                (piece.There, piece.Hot) = (piece.There * rim, piece.Hot * body / rim);
                 _limit.Thin(i, piece.There, (piece.Rim + (piece.Body * piece.Hot)) / Math.Max(1e-4f, covered), LightOf(piece) / Math.Max(1e-4f, shone));
             }
 
@@ -798,7 +794,7 @@ namespace Game.Effects
                     _whole[3] = At(right, top);
                     float fromX = _whole[0].X, toX = fromX, fromY = _whole[0].Y, toY = fromY;
                     for (var i = 1; i < 4; i++) (fromX, toX, fromY, toY) = (Math.Min(fromX, _whole[i].X), Math.Max(toX, _whole[i].X), Math.Min(fromY, _whole[i].Y), Math.Max(toY, _whole[i].Y));
-                    int firstX = Math.Max(0, (int)(fromX - .3f)), lastX = Math.Min(LightGate.Columns - 1, (int)(toX + .3f)), firstY = Math.Max(0, (int)(fromY - .3f)), lastY = Math.Min(LightGate.Rows - 1, (int)(toY + .3f));
+                    int firstX = Math.Max(0, (int)fromX), lastX = Math.Min(LightGate.Columns - 1, (int)toX), firstY = Math.Max(0, (int)fromY), lastY = Math.Min(LightGate.Rows - 1, (int)toY);
                     if (toX < 0 || toY < 0) continue;
                     for (var y1 = firstY; y1 <= lastY; y1++)
                         for (var x1 = firstX; x1 <= lastX; x1++) Lay(Cut(x1, y1), x1, y1);
@@ -816,10 +812,9 @@ namespace Game.Effects
             void Lay(int corners, int inColumn, int inRow)
             {
                 if (corners < 3) return;
-                float place = 0, all = 0, rim = 0, body = 0, rimLight = 0, bodyLight = 0, many = 0;
+                float all = 0, rim = 0, body = 0, rimLight = 0, bodyLight = 0, many = 0;
                 for (var i = 2; i < corners; i++) all += AreaOf(_cut[0], _cut[i - 1], _cut[i]);
                 if (all < SmallestPiece) return;
-                for (var i = 2; i < 4; i++) place += AreaOf(CornerOf(0), CornerOf(i - 1), CornerOf(i));
                 float fromAcross = 1, toAcross = 0, fromDown = 1, toDown = 0, middleAcross = 0, middleDown = 0;
                 for (var i = 0; i < corners; i++)
                 {
@@ -848,7 +843,7 @@ namespace Game.Effects
                     wanted.Hot = (p.A.Body + p.B.Body + p.C.Body + p.D.Body) / 4 / wanted.There;
                     (wanted.Rim, wanted.Body, wanted.RimLight, wanted.BodyLight) = (rim / many, body / many, PaintedBook.LightIn(light, rim, rimLight) / many, PaintedBook.LightIn(light, body, bodyLight) / many);
                     // For the limits of light: a box of the same share of a place, round its middle.
-                    float first = AreaOf(_cut[0], _cut[i], _cut[i + 1]), second = AreaOf(_cut[0], _cut[i + 1], last), size = (float)Math.Sqrt(Math.Min(.999f, (first + second) / place));
+                    float first = AreaOf(_cut[0], _cut[i], _cut[i + 1]), second = AreaOf(_cut[0], _cut[i + 1], last), size = (float)Math.Sqrt(Math.Min(.999f, first + second));
                     if (first + second < SmallestPiece / 4) continue;
                     var share = first / (first + second);
                     quad.X = grid.Left + (grid.Wide * InPlace((_cut[0].X + _cut[i + 1].X + (_cut[i].X * share) + (last.X * (1 - share))) / 3, inColumn));
@@ -856,14 +851,7 @@ namespace Game.Effects
                     (quad.Width, quad.Height, quad.Turn, quad.Flat, quad.IsMirrored) = (grid.Wide * size, grid.High * size, 0, 1, false);
                     (quad.Cell, quad.Element, quad.Layer, quad.IsBetween, quad.IsGold) = (EffectAtlas.Whole, _element, EffectLayer.Impact, _isBetween, false);
                     (quad.Light, quad.Core, quad.Cover) = (0, 0, 0);
-                    wanted.IsWhole = IsAll(p.A) && IsAll(p.B) && IsAll(p.C) && IsAll(p.D);
-                    if (_limit.Wants(quad, wanted.Rim + (wanted.Body * wanted.Hot), LightOf(wanted), wanted.There, wanted.IsWhole)) _count++;
-                }
-
-                Point CornerOf(int i)
-                {
-                    var (x, y) = PaintedLimit.CornerOf(inColumn, inRow, i);
-                    return new Point { X = x, Y = y };
+                    if (_limit.Wants(quad, wanted.Rim + (wanted.Body * wanted.Hot), LightOf(wanted), wanted.There)) _count++;
                 }
 
                 void Look(int down, int across)
@@ -879,8 +867,6 @@ namespace Game.Effects
 
             // The gate asks for the middle.
             static float InPlace(float at, int place) => Math.Min(place + .95f, Math.Max(place + .05f, at));
-
-            static bool IsAll(in PaintedCorner corner) => corner.Rim >= .9f && corner.Body >= .9f;
 
             float Left(float covers, float light) => _rest + ((_heart - _rest) * Part(((light / Math.Max(1e-4f, covers)) - HotFrom) / (HotAll - HotFrom)));
 
@@ -937,7 +923,7 @@ namespace Game.Effects
             for (var side = 0; side < 4 && many > 2; side++)
             {
                 var now = 0;
-                var (a, b) = (PaintedLimit.CornerOf(column, row, side), PaintedLimit.CornerOf(column, row, (side + 1) % 4));
+                var (a, b) = (CornerOf(column, row, side), CornerOf(column, row, (side + 1) % 4));
                 for (var i = 0; i < many; i++)
                 {
                     ref var from = ref _cut[i];
@@ -954,6 +940,9 @@ namespace Game.Effects
             }
             return many;
         }
+
+        /// <summary>The corners of a place, one after the other round it, from the upper left down.</summary>
+        private static (float X, float Y) CornerOf(int column, int row, int corner) => (column + (corner >= 2 ? 1 : 0), row + (corner is 1 or 2 ? 1 : 0));
 
         private static float AreaOf(in Point a, in Point b, in Point c) => Math.Abs(((b.X - a.X) * (c.Y - a.Y)) - ((c.X - a.X) * (b.Y - a.Y))) / 2;
 
@@ -988,7 +977,7 @@ namespace Game.Effects
             quad = wanted.Quad;
             if (quad.Painted.Page == 0)
             {
-                var share = _limit.Share(item, quad.X, quad.Y);
+                var share = _limit.Share(item);
                 if (share == 1) return true;
                 if (share <= .004f) return false;
                 // A line gets thinner, not paler. But one that crosses several places does get paler: the gate looks at the middle of each, and there a thin line is as bright as a wide one.
@@ -1001,7 +990,8 @@ namespace Game.Effects
                 (quad.Light, quad.Core, quad.Cover) = (quad.Light * share, quad.Core * share, quad.Cover * share);
                 return true;
             }
-            var part = wanted.There * _limit.Part(item);
+            var fire = _limit.Share(item);
+            var part = wanted.There * fire;
             if (part <= .003f) return false;
             Weaken(ref quad.Painted.A);
             Weaken(ref quad.Painted.B);
@@ -1011,11 +1001,7 @@ namespace Game.Effects
             (quad.Core, quad.Light) = (LightOf(wanted) * part / LightOfCore(quad.Element), 0);
             return true;
 
-            void Weaken(ref PaintedCorner corner)
-            {
-                var share = _limit.PartAt(item, corner.X, corner.Y);
-                (corner.Rim, corner.Body) = (corner.Rim * share, corner.Body * share);
-            }
+            void Weaken(ref PaintedCorner corner) => (corner.Rim, corner.Body) = (corner.Rim * fire, corner.Body * fire);
         }
 
         private static float Dice(EffectLine line, uint at) => EffectShapes.Noise((uint)(line.Seed ?? 5) + 1000, at);
@@ -1054,7 +1040,6 @@ namespace Game.Effects
 
             /// <summary>How much of the burning rim is there, on the whole, and how much there is of the rest for each part of that.</summary>
             public float There, Hot;
-            public bool IsWhole, IsWorn;
         }
     }
 }
