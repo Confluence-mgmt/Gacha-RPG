@@ -1133,9 +1133,20 @@ namespace Game.Boot.Tests
             await App().RunAsync();
             Assert.AreEqual(new[] { "account.txt", "pulls/3.pull", "start/age-band.txt" }, Files());
             Assert.AreEqual((StartStep.Ready, player), (_now.Step, SignIn.Player));
+        }
 
-            // The next deletion begins to count anew.
-            _held.Add("pulls/3.pull");
+        /// <summary>Three tries for each deletion, also when the app was never closed in between.</summary>
+        [Test]
+        public async Task TheNextDeletionCountsItsOwnTries()
+        {
+            await App().RunAsync();
+            Put("pulls/1.pull");
+            _held.Add("pulls/1.pull");
+            _notesReport = _ => { };
+            await DeleteAsync();
+            for (var tries = 0; tries < 3; tries++) await _now.StartAsync();
+            await AnswerAsync(_now, 5, 1998);
+            Assert.AreEqual(StartStep.Ready, _now.Step);
             await DeleteAsync();
             await _now.StartAsync();
             Assert.AreEqual((StartStep.AccountGone, 0), (_now.Step, _server.Players));
