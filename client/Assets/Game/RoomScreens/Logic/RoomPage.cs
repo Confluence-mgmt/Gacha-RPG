@@ -229,6 +229,9 @@ namespace Game.RoomScreens
                 : Desk.Words.Text(TextIds.WaitsFor, ("seats", string.Join(", ", waits.Where(s => s.Number != room.You).Select(s => RoomPlaces.Seat(Desk, s.Number)))));
         }
 
+        /// <summary>Everybody shall see it, and the host may stop it: no window about a player opens over it.</summary>
+        private bool CountsDown => _session.Room?.Stage == RoomStage.Countdown;
+
         private static bool IsFight(RoomInfo room) => room.Stage == RoomStage.Fighting || room.Stage == RoomStage.Starting;
         private int Seconds() => Math.Max(1, (int)Math.Ceiling(_session.StartsInMs / 1000));
         private string Clock() => Written.Clock(TimeSpan.FromSeconds((_session.Fight?.Tick ?? 0) / Game.Sim.SimInfo.TicksPerSecond));
@@ -355,7 +358,16 @@ namespace Game.RoomScreens
         /// <param name="people">Also the windows about another player. They are right in any stage, but nothing may lie over the countdown.</param>
         private void CloseOld(bool people)
         {
-            if (Desk.PopUp is UnitsPopUp || Desk.PopUp is InvitePopUp || Desk.PopUp is SurePopUp { OfAReport: var report } && (people || !report) || people && Desk.PopUp is ChoicesPopUp) Desk.Close(Desk.PopUp);
+            if (Desk.PopUp is UnitsPopUp || Desk.PopUp is InvitePopUp || Desk.PopUp is SurePopUp { OfAReport: var report } && (people || !report) || people && (Desk.PopUp is ChoicesPopUp || Desk.PopUp is MessagePopUp { OfAReport: true })) Desk.Close(Desk.PopUp);
+        }
+
+        /// <summary>The answer to a report that comes only during the countdown.</summary>
+        private bool InTheLine(string brief)
+        {
+            if (!CountsDown) return false;
+            Tell(brief);
+            Show();
+            return true;
         }
 
         private void Tell(string news) => (_news, _newsLeft) = (news, NewsMs);
@@ -376,8 +388,8 @@ namespace Game.RoomScreens
             else if (id.StartsWith("Unit/", StringComparison.Ordinal))
             {
                 // Somebody else. Without a name there is nothing to say about him that does not stand here.
-                if (_session.Room?.Seats.FirstOrDefault(s => id == "Unit/" + s.Number) is { Name: { Length: > 0 } } seat)
-                    new NameReport(Desk, NamePlace.Room, Guid.Empty, seat.Name, seat.Tag).Open(Desk.Words.Text(MenuPages.TextIds.ReportSeat, ("seat", seat.Number + 1)));
+                if (!CountsDown && _session.Room?.Seats.FirstOrDefault(s => id == "Unit/" + s.Number) is { Name: { Length: > 0 } } seat)
+                    new NameReport(Desk, NamePlace.Room, Guid.Empty, seat.Name, seat.Tag, null, InTheLine).Open(Desk.Words.Text(MenuPages.TextIds.ReportSeat, ("seat", seat.Number + 1)));
             }
             else if (id.StartsWith("Say/", StringComparison.Ordinal))
             {

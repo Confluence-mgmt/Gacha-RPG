@@ -12,28 +12,31 @@ namespace Game.Sim
                 case AutoCondition.EnemyBroken:
                 case AutoCondition.BossOrbsAtLeast:
                 case AutoCondition.EnemyHasStatus:
-                    target = FirstEnemy(ctx, rule);
+                    target = FirstEnemy(ctx, unit, rule);
                     return target != null;
                 case AutoCondition.OwnHealthUnder: return ConditionFlow.IsUnder(unit, rule.Value);
                 case AutoCondition.OwnHealthAtLeast: return !ConditionFlow.IsUnder(unit, rule.Value);
-                case AutoCondition.AnyAllyHealthUnder: return AnyAllyUnder(ctx, rule.Value);
+                case AutoCondition.AnyAllyHealthUnder: return AnyAllyUnder(ctx, unit, rule.Value);
                 case AutoCondition.OwnGaugeAtLeast: return unit.Gauge.Milli >= rule.Value;
                 case AutoCondition.WaveIs: return ctx.State.Wave + 1 == rule.Value;
-                case AutoCondition.EnemiesAtLeast: return CountEnemies(ctx) >= rule.Value;
+                case AutoCondition.EnemiesAtLeast: return CountEnemies(ctx, unit) >= rule.Value;
                 default: return false;
             }
         }
 
-        public static UnitState? FirstBoss(BattleContext ctx)
+        /// <summary>The first one that this side fights against.</summary>
+        public static UnitState? FirstBoss(BattleContext ctx, Side side)
         {
-            for (int i = ctx.State.PlayerCount; i < ctx.State.Units.Length; i++)
+            var (from, end) = ctx.State.PlacesOf(BattleState.Other(side));
+            for (int i = from; i < end; i++)
                 if (ctx.State.Units[i].Targetable && ctx.State.Units[i].Config.IsBoss) return ctx.State.Units[i];
             return null;
         }
 
-        private static UnitState? FirstEnemy(BattleContext ctx, AutoRule rule)
+        private static UnitState? FirstEnemy(BattleContext ctx, UnitState unit, AutoRule rule)
         {
-            for (int i = ctx.State.PlayerCount; i < ctx.State.Units.Length; i++)
+            var (from, end) = ctx.State.PlacesOf(BattleState.Other(unit.Side));
+            for (int i = from; i < end; i++)
             {
                 UnitState enemy = ctx.State.Units[i];
                 if (!enemy.Targetable) continue;
@@ -49,17 +52,19 @@ namespace Game.Sim
             return null;
         }
 
-        private static bool AnyAllyUnder(BattleContext ctx, long shareBp)
+        private static bool AnyAllyUnder(BattleContext ctx, UnitState unit, long shareBp)
         {
-            for (int i = 0; i < ctx.State.PlayerCount; i++)
+            var (from, end) = ctx.State.PlacesOf(unit.Side);
+            for (int i = from; i < end; i++)
                 if (ctx.State.Units[i].Targetable && ConditionFlow.IsUnder(ctx.State.Units[i], shareBp)) return true;
             return false;
         }
 
-        private static int CountEnemies(BattleContext ctx)
+        private static int CountEnemies(BattleContext ctx, UnitState unit)
         {
+            var (from, end) = ctx.State.PlacesOf(BattleState.Other(unit.Side));
             int count = 0;
-            for (int i = ctx.State.PlayerCount; i < ctx.State.Units.Length; i++)
+            for (int i = from; i < end; i++)
                 if (ctx.State.Units[i].Targetable) count++;
             return count;
         }

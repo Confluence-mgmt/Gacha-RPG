@@ -28,6 +28,7 @@ namespace Game.MoneyShop.Tests
         [TestCase("٥٫٩٩", "5.99")]
         [TestCase("5,99 €", "0")] // the store gave no number
         [TestCase("2 for 5,99 €", "5.99")]
+        [TestCase("2 for 5,99 €", "25.99")]
         public void InDoubtNothing(string text, string amount) => Assert.IsNull(StoreMoney.Times(new StorePrice(text, decimal.Parse(amount, CultureInfo.InvariantCulture)), 1, 2));
 
         [Test]

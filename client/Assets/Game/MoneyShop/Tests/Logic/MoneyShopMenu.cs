@@ -95,7 +95,7 @@ namespace Game.MoneyShop.Tests
                 {
                     Offers = new[] { new DirectPullOffer { Id = "pull_1", Pulls = 1, UsCents = 199 }, new DirectPullOffer { Id = "pull_11", Pulls = 11, UsCents = 1999 } },
                     WorstCasePulls = page.Info.FeaturedWithin,
-                    WorstCaseCents = page.Info.Featured == null ? 0 : 29054,
+                    WorstCaseCents = page.Info.Featured == null ? 0 : 30854,
                 };
             Packs = new FakePacks(Menu.Player);
             var shop = Money.Shop;

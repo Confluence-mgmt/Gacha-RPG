@@ -66,21 +66,31 @@ namespace Game.MoneyShop
             return each != null && PlayerNames.Wide(each) * Desk.Look.Role("smallQuiet").Size <= 436 ? each : Desk.Words.Text(TextIds.DirectWorth, ("count", count));
         }
 
-        /// <summary>In summons as the server says it, and in the money of the player for each way to buy them. Of eleven at once the last ones are paid for whole.</summary>
+        /// <summary>In summons as the server says it, and in the money of the player, however he buys them.</summary>
         private string Worst((DirectPullOffer Offer, PurchaseOfferInfo Info, StorePrice Price)[] offers)
         {
             var words = Desk.Words;
             var within = _page.Info.Direct?.WorstCasePulls ?? 0;
             if (within <= 0) return words.Text(TextIds.DirectNever);
             var text = _page.Info.Featured is { } id ? words.Text(TextIds.DirectWithin, ("name", Things.Name(words, id)), ("count", Written.Number(within))) : words.Text(TextIds.DirectBest, ("count", Written.Number(within)));
+            if (offers.Length > 0 && StoreMoney.Write(offers[0].Price, Dearest(offers.Select(o => (o.Offer.Pulls, o.Price.Amount)).ToArray(), within)) is { } most && offers.All(o => o.Price.Amount > 0))
+                return text + Said.Gap + words.Text(TextIds.DirectMost, ("total", Said.Whole(most)));
+            // When the words of the store cannot be read, the sums are left to be seen as what they are.
             foreach (var (offer, _, price) in offers)
-            {
-                var times = (within + offer.Pulls - 1) / Math.Max(1, offer.Pulls);
-                // When the words of the store cannot be read, the sum is left to be seen as what it is.
-                var total = StoreMoney.Times(price, times) ?? Written.Number(times) + " × " + price.Text;
-                text += Said.Gap + words.Text(TextIds.DirectWorst, ("times", Written.Number(times)), ("what", DirectDoor.Name(Desk, offer)), ("total", Said.Whole(total)));
-            }
+                text += Said.Gap + words.Text(TextIds.DirectWorst, ("times", Written.Number((within + offer.Pulls - 1) / Math.Max(1, offer.Pulls))), ("what", DirectDoor.Name(Desk, offer)), ("total", Said.Whole(price.Text)));
             return text;
+        }
+
+        /// <summary>
+        /// The most that somebody can pay who buys until so many are made, in any mix, as the server counts it in dollars (DirectOffers.DearestWay):
+        /// the dearest way to come short of them by at least one, and then the dearest offer.
+        /// </summary>
+        public static decimal Dearest((int Pulls, decimal Price)[] offers, long within)
+        {
+            var most = new decimal[within];
+            for (var n = 1; n < within; n++)
+                most[n] = offers.Where(o => o.Pulls > 0 && o.Pulls <= n).Select(o => most[n - o.Pulls] + o.Price).Append(most[n - 1]).Max();
+            return most[within - 1] + offers.Max(o => o.Price);
         }
 
         public override void Tick(float milliseconds)

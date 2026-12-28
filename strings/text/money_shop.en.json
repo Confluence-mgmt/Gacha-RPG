@@ -57,7 +57,7 @@
   "money_shop.direct_worth": "Or {count} crystals",
   "money_shop.direct_within": "{name} comes for sure within {count} summons, counted from zero.",
   "money_shop.direct_best": "The rarest kind here comes for sure within {count} summons, counted from zero.",
-  "money_shop.direct_worst": "{what} each time: at most {total} in {times} purchases.",
+  "money_shop.direct_worst": "{what} each time: at most {times} times {total}.",
   "money_shop.direct_never": "No number of summons makes the rarest kind here sure.",
   "money_shop.direct_chances": "All chances",
   "refused.packs_no_ticket": "There is no ticket to use. It may have gone back with its purchase.",
@@ -74,5 +74,6 @@
   "money_shop.row_debt_left": "Left after your debt: {left}",
   "money_shop.later": "In later packs of this size one costs {price}.",
   "money_shop.counts_over": "Your own limit counts our prices in US dollars: {dollars} for this. Only {left} are left this month.",
-  "money_shop.direct_worth_each": "Or {count} crystals, each {price}"
+  "money_shop.direct_worth_each": "Or {count} crystals, each {price}",
+  "money_shop.direct_most": "However you buy them, that costs at most {total}."
 }

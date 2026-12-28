@@ -29,7 +29,7 @@ namespace Game.Menu
         }
 
         /// <summary>Where more crystals come from. Null: nowhere for this player, and then the counter only counts.</summary>
-        public static MenuPlace? More(PlayerStore player) => player.Loaded ? MenuPlaces.FindFor(player, "Crystals") : null;
+        public static MenuPlace? More(PlayerStore player) => player.Loaded ? MenuPlaces.FindThere("Crystals") : null;
 
         /// <summary>Where they stand and what they are. What they say comes with Show.</summary>
         public IEnumerable<Element> Parts()

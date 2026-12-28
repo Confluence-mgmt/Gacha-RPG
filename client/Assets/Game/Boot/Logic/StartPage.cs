@@ -8,7 +8,7 @@ namespace Game.Boot
     /// <summary>What the start screen shows in each step, in words that are ready. StartLayout says where it stands.</summary>
     public sealed class StartPage
     {
-        private StartPage(string? status, string? title = null, string? body = null, string? retry = null, string? startNew = null, string? update = null, string? giveUp = null, string? start = null, string? keep = null, string? goOn = null)
+        private StartPage(string? status, string? title = null, string? body = null, string? retry = null, string? startNew = null, string? update = null, string? giveUp = null, string? start = null, string? keep = null, string? goOn = null, string? haveAccount = null, string? newGame = null, string? apple = null, string? google = null)
         {
             Status = status;
             Title = title;
@@ -20,6 +20,10 @@ namespace Game.Boot
             Start = start;
             Keep = keep;
             GoOn = goOn;
+            HaveAccount = haveAccount;
+            NewGame = newGame;
+            Apple = apple;
+            Google = google;
         }
 
         /// <summary>One quiet line while the app works. Null when there is a box with Title and Body.</summary>
@@ -36,10 +40,14 @@ namespace Game.Boot
         public string? Start { get; }
         public string? Keep { get; }
         public string? GoOn { get; }
+        public string? HaveAccount { get; }
+        public string? NewGame { get; }
+        public string? Apple { get; }
+        public string? Google { get; }
 
         /// <summary>What the flow stands at. Not for AgeQuestion: that one has parts of its own.</summary>
         public static StartPage For(StartFlow flow, StringTable texts, bool hasStorePage) =>
-            For(flow.Step, texts, flow.OldPlayer, hasStorePage, flow.CanGiveUp, flow.GaveUp, flow.PromisedMs, flow.Problem, flow.Deletion, flow.IsDayAhead);
+            For(flow.Step, texts, flow.OldPlayer, hasStorePage, flow.CanGiveUp, flow.GaveUp, flow.PromisedMs, flow.Problem, flow.Deletion, flow.IsDayAhead, flow.Logins, flow.CanSignIn, flow.IsKeyLost, flow.IsUnasked);
 
         /// <param name="oldPlayer">For SecretLost, when it is known.</param>
         /// <param name="canGiveUp">StartFlow.CanGiveUp.</param>
@@ -49,7 +57,12 @@ namespace Game.Boot
         /// <param name="problem">StartFlow.Problem.</param>
         /// <param name="deletion">StartFlow.Deletion.</param>
         /// <param name="isDayAhead">StartFlow.IsDayAhead.</param>
-        public static StartPage For(StartStep step, StringTable texts, Guid? oldPlayer, bool hasStorePage, bool canGiveUp = false, bool gaveUp = false, long? promisedMs = null, string? problem = null, DeletionInfo? deletion = null, bool isDayAhead = false)
+        /// <param name="logins">StartFlow.Logins.</param>
+        /// <param name="canSignIn">StartFlow.CanSignIn.</param>
+        /// <param name="keyLost">StartFlow.IsKeyLost.</param>
+        /// <param name="unasked">StartFlow.IsUnasked.</param>
+        public static StartPage For(StartStep step, StringTable texts, Guid? oldPlayer, bool hasStorePage, bool canGiveUp = false, bool gaveUp = false, long? promisedMs = null, string? problem = null, DeletionInfo? deletion = null, bool isDayAhead = false,
+            LoginProvider[]? logins = null, bool canSignIn = false, bool keyLost = false, bool unasked = false)
         {
             string T(string id) => texts.Text(id);
             switch (step)
@@ -64,7 +77,7 @@ namespace Game.Boot
                 case StartStep.SecretLost:
                     var body = T(gaveUp ? TextIds.SecretLostBodyClosed : TextIds.SecretLostBody);
                     if (oldPlayer != null) body += "\n\n" + texts.Text(TextIds.SecretLostPlayer, ("player", oldPlayer));
-                    return new StartPage(null, T(TextIds.SecretLostTitle), body, T(TextIds.Retry), T(TextIds.SecretLostStartNew));
+                    return new StartPage(null, T(TextIds.SecretLostTitle), body, T(TextIds.Retry), T(TextIds.SecretLostStartNew), haveAccount: canSignIn ? T(TextIds.HaveAccount) : null);
                 case StartStep.AccountGone:
                     return new StartPage(null, T(TextIds.GoneTitle), T(TextIds.GoneBody) + Why(), giveUp: GiveUpToo(), start: T(TextIds.Start));
                 case StartStep.AccountUnsure:
@@ -73,7 +86,15 @@ namespace Game.Boot
                 case StartStep.StillThere:
                     var way = texts.Text(TextIds.StillThereDelete, ("menu", T(TextIds.Menu)), ("data", T(TextIds.PersonalData)), ("delete", T(TextIds.Delete)));
                     return new StartPage(null, T(TextIds.StillThereTitle), T(promisedMs == null ? TextIds.StillThereBody : TextIds.StillThereDay) + "\n\n" + way, goOn: T(TextIds.GoOn));
-                case StartStep.NewGame: return new StartPage(null, T(TextIds.NewGameTitle), T(TextIds.NewGameBody), goOn: T(TextIds.GoOn));
+                case StartStep.NewGame:
+                    var why = unasked ? texts.Text(TextIds.NewGameUnasked, ("menu", T(TextIds.Menu)), ("move", T(TextIds.MoveAccount))) : T(TextIds.NewGameBody);
+                    return new StartPage(null, T(TextIds.NewGameTitle), why, goOn: T(TextIds.GoOn));
+                case StartStep.FirstStart: return new StartPage(null, T(TextIds.FirstTitle), T(TextIds.FirstBody), newGame: T(TextIds.NewGame), haveAccount: T(TextIds.HaveAccount));
+                case StartStep.ChooseLogin:
+                    return new StartPage(null, T(TextIds.LoginTitle), T(TextIds.LoginBody) + Why(), newGame: Away(), apple: With(LoginProvider.Apple, TextIds.WithApple), google: With(LoginProvider.Google, TextIds.WithGoogle));
+                case StartStep.NothingLinked:
+                    var nothing = texts.Text(TextIds.NothingBody, ("menu", T(TextIds.Menu)), ("move", T(TextIds.MoveAccount)));
+                    return new StartPage(null, T(TextIds.NothingTitle), nothing, newGame: Away(), haveAccount: T(TextIds.OtherLogin));
                 case StartStep.Leaving:
                     var it = deletion ?? new DeletionInfo();
                     var when = texts.Text(it.CanTakeBack ? TextIds.LeavingBody : TextIds.LeavingNoWay, ("day", Day(it.EndsAtMs)), ("latest", Day(it.LatestAtMs)));
@@ -82,6 +103,8 @@ namespace Game.Boot
                 default: return new StartPage(null, T(TextIds.TroubleTitle), T(TextIds.TroubleBody), T(TextIds.Retry));
             }
 
+            string Away() => T(keyLost ? TextIds.Back : TextIds.NewGame);
+            string? With(LoginProvider login, string text) => logins != null && Array.IndexOf(logins, login) >= 0 ? T(text) : null;
             string? GiveUpToo() => canGiveUp ? T(TextIds.SecretLaterGiveUp) : null;
             string Why() => problem == null ? "" : "\n\n" + T(problem);
         }

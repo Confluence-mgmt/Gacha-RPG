@@ -260,7 +260,7 @@ namespace Game.SummonScreens
             if (price > Desk.Player.Crystals)
             {
                 var text = words.Text(TextIds.NotEnough, ("price", Written.Number(price)), ("count", Written.Number(Desk.Player.Crystals)));
-                var place = MenuPlaces.FindFor(Desk.Player, "Crystals")?.Id ?? "Shop";
+                var place = MenuPlaces.FindThere("Crystals")?.Id ?? "Shop";
                 var shop = MenuPlaces.Find(place) != null && _paid!.IsOpen;
                 Desk.Open(shop ? new MessagePopUp(words.Text(TextIds.NotEnoughTitle), text, close, words.Text(TextIds.Shop), () => Desk.Go(place)) : new MessagePopUp(words.Text(TextIds.NotEnoughTitle), text, close));
                 return;

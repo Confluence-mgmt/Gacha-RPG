@@ -48,7 +48,10 @@ internal sealed class DirectPulls(
     public Task StartedAsync(Change change, StartPurchaseRequest request, Guid start, MoneyOffer offer)
     {
         var now = clock.GetUtcNow();
-        return DirectPullRows.AddAsync(change, start, new(request.Banner, request.BannerVersion, DirectOffers.OddsOf(book.Find(request.Banner, now)), request.SeenPulls, offer.Pull!.WorthCrystals, now));
+        var banner = book.Find(request.Banner, now);
+        // A standard banner is another one from the moment on at which a hero joins it, and that can be this one.
+        if (request.BannerVersion != banner.Version) throw Refused(SummonErrorCodes.BannerChanged);
+        return DirectPullRows.AddAsync(change, start, new(request.Banner, request.BannerVersion, DirectOffers.OddsOf(banner), request.SeenPulls, offer.Pull!.Count, offer.Pull.WorthCrystals, now));
     }
 
     /// <summary>
@@ -59,8 +62,7 @@ internal sealed class DirectPulls(
     {
         if (start is not { } id || await DirectPullRows.ShownAsync(change, id) is not { } shown) return CrystalsOf(offer, pieces, isDouble);
         var all = checked(shown.Worth * pieces);
-        if (AsShown(shown, offer) is not { } banner) return all;
-        if (paidAt >= banner.Terms.EndsAt) return all;
+        if (AsShown(shown, paidAt) is not { } banner) return all;
         // The player pulled meanwhile, so the guarantee that was shown may be used up.
         if ((await SummonStore.StateAsync(change)).Of(banner).Pulls != shown.SeenPulls) return all;
         // Whatever closes a pull for crystals. The founder may have closed it because something is wrong with it.
@@ -74,10 +76,10 @@ internal sealed class DirectPulls(
         var row = await PurchaseRows.PaymentAsync(change.Command, payment, change.Cancel) ?? throw new InvalidOperationException("A payment that was just written is gone");
         if (start is { } id && await DirectPullRows.ShownAsync(change, id) is { } shown && row.Crystals < shown.Worth * pieces)
         {
-            var banner = AsShown(shown, offer) ?? throw new InvalidOperationException("The banner is another one than a moment ago");
+            var banner = AsShown(shown, row.PaidAt) ?? throw new InvalidOperationException("The banner is another one than a moment ago");
             var counters = (await SummonStore.StateAsync(change)).Of(banner);
             var now = clock.GetUtcNow();
-            var result = await roller.RollAsync(change, request, Rolled, banner, counters, offer.Pull!.Count, null, now);
+            var result = await roller.RollAsync(change, request, Rolled, banner, counters, shown.Pulls, null, now);
             await DirectPullRows.RolledAsync(change, request, id, result, now);
         }
         if (row.Crystals == 0) return;
@@ -90,21 +92,22 @@ internal sealed class DirectPulls(
         (await PurchaseRows.PaymentAsync(change.Command, purchase.Payment, change.Cancel))?.Start is { } start && await DirectPullRows.ShownAsync(change, start) is { } shown
             ? checked(shown.Worth * purchase.Pieces) : purchase.Crystals;
 
-    /// <summary>The banner with the odds that the player saw, also when its time is over. Null: there is none any more.</summary>
-    private OpenBanner? AsShown(ShownPull shown, MoneyOffer offer)
+    /// <summary>
+    /// The banner as it was when the store took the money, if it was open then and had the odds that the player saw. Else null. A clock of a
+    /// store that is behind ours cannot have been paid before the start.
+    /// </summary>
+    private OpenBanner? AsShown(ShownPull shown, DateTimeOffset paidAt)
     {
         try
         {
-            var banner = book.Find(shown.Banner, shown.StartedAt); // it was open then
-            return DirectOffers.OddsOf(banner) == shown.Odds && Fits(banner, offer) ? banner : null;
+            var banner = book.Find(shown.Banner, paidAt > shown.StartedAt ? paidAt : shown.StartedAt);
+            return DirectOffers.OddsOf(banner) == shown.Odds ? banner : null;
         }
         catch (RefusedException)
         {
             return null;
         }
     }
-
-    private static bool Fits(OpenBanner banner, MoneyOffer offer) => offer.Pull!.Count == 1 || offer.Pull.Count == banner.Row.MultiCount;
 
     private static bool IsSoldFor(OpenBanner banner, MoneyOffer offer) => banner.Direct.Any(one => one.Id == offer.Id);
 

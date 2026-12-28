@@ -12,7 +12,8 @@ One pull or one multi pull, bought without crystals in between (spec 11.4, `docs
 | The banner is as it was shown, and it was paid before the end | It is rolled. Also if we hear of it only after the end: the player paid in time |
 | It was paid at the end or later; other chances; the banner is gone; the banner, all summoning or the game is switched off | The price in bought crystals and a mail that says so (`DirectPulls.Late`) |
 | The player pulled on that counter meanwhile | The same. The guarantee on the page may be used up. A pull for crystals is refused for it too |
-| Its end moved later, or its price changed | It is rolled. The chances are the same (`DirectOffers.OddsOf`) |
+| Its end moved later, its price changed, or the offer sells another number of pulls by now | What was bought is rolled. The chances are the same (`DirectOffers.OddsOf`) |
+| A hero joined the standard banner (ruling R83) | Paid before that day: rolled with the pool of then. Paid later: the chances are others, so the price |
 | No start of ours: nobody was shown a banner | The price. Age and country were asked by `PurchaseDesk` |
 | Several pieces at once | The first is rolled, the others come as their price: the page was for one |
 | The same purchase again, from anywhere | The payment is found, and nothing is rolled. Behind it: one row for each start, which the database lets be rolled once |
@@ -20,6 +21,6 @@ One pull or one multi pull, bought without crystals in between (spec 11.4, `docs
 
 `CrystalsAsync` decides, and the number goes into `purchase_payments.crystals`. `GiveAsync` only reads it, so the two can never disagree.
 
-**The worst case in dollars** is counted from nothing to the featured one, in the dearest of the offers. In multi pulls the last one is paid for whole.
+**The worst case in dollars** is counted from nothing to the featured one, in the dearest mix of the offers: 79 single ones, and then a multi pull that is paid for whole.
 
 **For later:** the notices of the stores (T-109) book without the app. Nothing is to do for that here.

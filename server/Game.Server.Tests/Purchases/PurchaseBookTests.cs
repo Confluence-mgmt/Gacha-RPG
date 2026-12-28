@@ -101,7 +101,7 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
     [Fact]
     public async Task AKindWithoutGoodsIsHeld()
     {
-        await using var shop = await PurchaseServer.OwnAsync(_postgres, null, TestPulls.Off);
+        await using var shop = await PurchaseServer.OwnAsync(_postgres, null, NoPulls.Off);
         using var buyer = await shop.BuyerAsync();
         await buyer.RefusedAsync(PurchasesErrorCodes.NotForSale, () => buyer.StartAsync("pull_1"));
         var proof = shop.Google.Sell("pull_1", null, shop.Now);

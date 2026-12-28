@@ -24,6 +24,7 @@ namespace Game.MoneyShop
         };
 
         private GameConfig? _config;
+        private PlayerStore? _player;
 
         public static MoneyBook Now { get; private set; } = new MoneyBook();
 
@@ -62,12 +63,15 @@ namespace Game.MoneyShop
             OnSale(player).Where(o => o.Offer.Id == offer).Select(o => ((MoneyOffer, PurchaseOfferInfo)?)o).FirstOrDefault();
 
         /// <summary>Is there a shop for money for this player? Whoever still has a ticket finds the way to it all the same.</summary>
-        public bool IsThere(PlayerStore player) => Packs?.Ticket.State == TicketState.Ready || OnSale(player).Any(o => o.Offer.Kind != OfferKind.DirectPull);
+        public bool IsThere => _player is { } player && (Packs?.Ticket.State == TicketState.Ready || OnSale(player).Any(o => o.Offer.Kind != OfferKind.DirectPull));
+
+        /// <summary>The player and the config of these menus. Before that nothing is offered.</summary>
+        public void Know(MenuDesk desk) => (_config, _player) = (desk.Config, desk.Player);
 
         /// <summary>Everything anew. What the server does not answer stays as it was, and is thrown when all of it was asked.</summary>
         public async Task LoadAsync(MenuDesk desk)
         {
-            _config = desk.Config;
+            Know(desk);
             var spending = SpendingAsync(desk);
             var packs = PacksAsync(desk);
             // Before the first session is over nothing is offered, so nobody is asked: neither the store nor where the player lives.

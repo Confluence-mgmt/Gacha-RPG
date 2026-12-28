@@ -76,6 +76,8 @@ namespace Game.MenuPages
         public const string OpenPayments = "menu_pages.open_payments";
         public const string Stays = "menu_pages.stays";
         public const string StaysHistory = "menu_pages.stays_history";
+        public const string EndLinks = "move_account.end_title";
+        public const string StaysLink = "move_account.stays_link";
         public const string StaysAge = "menu_pages.stays_age";
         public const string DeleteWait = "menu_pages.delete_wait";
         public const string DeleteWaitLine = "menu_pages.delete_wait_line";

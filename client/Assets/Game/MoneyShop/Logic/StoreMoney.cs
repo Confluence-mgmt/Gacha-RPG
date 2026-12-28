@@ -15,11 +15,19 @@ namespace Game.MoneyShop
         /// <summary>Never less than it is: rounded up to the smallest coin that the price itself shows. Null: these words cannot be read for sure.</summary>
         public static string? Times(StorePrice price, long times, long of = 1)
         {
-            if (price.Amount <= 0 || times <= 0 || of <= 0 || Number(price) is not { } at) return null;
+            if (times <= 0 || of <= 0) return null;
+            try { return Write(price, price.Amount * times / of); }
+            catch (OverflowException) { return null; }
+        }
+
+        /// <summary>This sum as the store writes that price.</summary>
+        public static string? Write(StorePrice price, decimal sum)
+        {
+            if (price.Amount <= 0 || sum <= 0 || Number(price) is not { } at) return null;
             decimal one = 1;
             for (var i = 0; i < at.Decimals; i++) one *= 10;
             decimal coins;
-            try { coins = Math.Ceiling(price.Amount * one * times / of); }
+            try { coins = Math.Ceiling(sum * one); }
             catch (OverflowException) { return null; }
             var digits = coins.ToString("0", CultureInfo.InvariantCulture).PadLeft(at.Decimals + 1, '0');
             var whole = digits.Substring(0, digits.Length - at.Decimals);
@@ -35,6 +43,7 @@ namespace Game.MoneyShop
             if (start < 0 || end - start > 24) return null;
             var words = text.Substring(start, end - start);
             var signs = words.Select((c, i) => (c, i)).Where(s => !IsDigit(s.c)).ToArray();
+            if (words.Any(char.IsLetter)) return null; // two numbers, and not one
             var digits = decimal.Parse(string.Concat(words.Where(IsDigit)), CultureInfo.InvariantCulture);
             // The last sign stands before the cents, or it parts the thousands as the others do. Only the number of the store tells which.
             if (signs.Length > 0)

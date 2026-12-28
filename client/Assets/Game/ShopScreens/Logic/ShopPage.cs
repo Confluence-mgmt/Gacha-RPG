@@ -126,7 +126,7 @@ namespace Game.ShopScreens
             foreach (var e in Offer.Parts(Desk, shop, shop.Lines[Standing(shop)], y, _side.Comes)) Change(e);
         }
 
-        private bool Sells => Desk.Player.Loaded && MenuPlaces.FindFor(Desk.Player, Money) != null;
+        private bool Sells => Desk.Player.Loaded && MenuPlaces.FindThere(Money) != null;
 
         private void Turn(string shop, int way)
         {

@@ -7,6 +7,6 @@ namespace Game.MoneyShop
     {
         public const string Shop = "Crystals";
 
-        public static MenuPlace Place() => new MenuPlace(Shop, () => new MoneyShopPage()) { Feature = "Purchases", IsThere = player => MoneyBook.Now.IsThere(player) };
+        public static MenuPlace Place() => new MenuPlace(Shop, () => new MoneyShopPage()) { Feature = "Purchases", IsThere = () => MoneyBook.Now.IsThere };
     }
 }

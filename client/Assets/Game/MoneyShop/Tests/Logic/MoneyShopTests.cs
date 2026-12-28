@@ -203,8 +203,7 @@ namespace Game.MoneyShop.Tests
                 Assert.AreEqual(("22,99 €", "Or 50 crystals, each 2,09 €"), (on.Menu.Part("Buy/pull_11").Text, on.Menu.Part("Buy/pull_11/Worth").Text));
                 var worst = on.Says("Worst");
                 StringAssert.Contains("within 146 summons", worst);
-                StringAssert.Contains("1 summon each time: at most 334,34\u00A0€ in 146 purchases.", worst);
-                StringAssert.Contains("11 summons each time: at most 321,86\u00A0€ in 14 purchases.", worst);
+                StringAssert.Contains("However you buy them, that costs at most 355,04\u00A0€.", worst); // 145 single ones, and then eleven at once
                 StringAssert.Contains("$30.02 of $50.00", worst);
                 on.Tap("Chances");
                 Assert.IsInstanceOf<SummonScreens.DetailsPopUp>(on.Menu.Desk.PopUp);
@@ -230,6 +229,22 @@ namespace Game.MoneyShop.Tests
                 Assert.IsFalse(none.Menu.Has("Direct"));
                 StringAssert.DoesNotContain("$", none.All);
             }
+        }
+
+        /// <summary>The same sum as the server counts in cents, for the prices of the US.</summary>
+        [Test]
+        public void TheWorstCaseIsTheDearestMix()
+        {
+            Assert.AreEqual(308.54m, DirectPopUp.Dearest(new[] { (1, 1.99m), (11, 19.99m) }, 146));
+            Assert.AreEqual(19.99m, DirectPopUp.Dearest(new[] { (1, 1.99m), (11, 19.99m) }, 1));
+            Assert.AreEqual(2 * 19.99m, DirectPopUp.Dearest(new[] { (11, 19.99m) }, 12));
+        }
+
+        [Test]
+        public void ASumThatCannotBeWrittenIsLeftToBeSeen()
+        {
+            using var on = new MoneyShopMenu(m => m.Prices["pull_1"] = "2 for 4,58 €").Banner().Tap("Direct");
+            StringAssert.Contains("1 summon each time: at most 146 times 2\u00A0for\u00A04,58\u00A0€.", on.Says("Worst"));
         }
 
         /// <summary>The banner changed or ended before the money came: its price in crystals, and why.</summary>

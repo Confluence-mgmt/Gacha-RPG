@@ -2,6 +2,8 @@ using Game.Config;
 using Game.Contracts;
 using Game.Server.Box;
 using Game.Server.Configs;
+using Game.Server.Data;
+using Game.Server.DirectPulls;
 using Game.Server.Privacy;
 using Game.Server.Purchases;
 using Game.Server.Refunds;
@@ -200,6 +202,7 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
     [InlineData("the guarantee was used", true)]
     [InlineData("switched off", true)]
     [InlineData("all summoning off", true)]
+    [InlineData("the whole game off", true)]
     [InlineData("no start", true)]
     [InlineData("nothing", false)]
     [InlineData("paid in time, brought after the end", false)]
@@ -246,9 +249,9 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
                 shop.Now += TimeSpan.FromHours(3);
                 shop.Google.Now(proof, one => one with { PaidAt = shop.Now });
                 break;
-            case "switched off" or "all summoning off":
-                await ExecuteAsync(shop.Server.Database, "INSERT INTO switches (kind, name, text) VALUES (@kind, @name, 'Back at 3')",
-                    ("kind", what == "switched off" ? "banner" : "feature"), ("name", what == "switched off" ? Banner : "Summon"));
+            case "switched off" or "all summoning off" or "the whole game off":
+                var (kind, name) = what switch { "switched off" => (SwitchKinds.Banner, Banner), "all summoning off" => (SwitchKinds.Feature, "Summon"), _ => (SwitchKinds.All, "") };
+                await ExecuteAsync(shop.Server.Database, "INSERT INTO switches (kind, name, text) VALUES (@kind, @name, 'Back at 3')", ("kind", kind), ("name", name));
                 break;
             case "no start":
                 shop.Google.Now(proof, one => one with { PurchaseId = null });
@@ -267,6 +270,136 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
         }
         Assert.Equal(1, await CountAsync(buyer, "purchase_payments"));
         Assert.Empty(await LedgerProofTests.ProofAsync(shop.Server));
+    }
+
+    /// <summary>The two offers change places while somebody pays. What was bought is 11 pulls for 50 crystals, and stays so.</summary>
+    [Fact]
+    public async Task TheOfferSellsSomethingElseByNow()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(_postgres);
+        using var buyer = await shop.BuyerAsync();
+        var proof = await buyer.PayAsync("pull_11");
+        GoLive(shop, Changed(_ => { }, offer =>
+        {
+            var many = (string?)offer["id"] == "pull_1";
+            (offer["pull"]!["count"], offer["pull"]!["worthCrystals"], offer["usCents"]) = many ? (11, 50, 1999) : (1, 5, 199);
+        }));
+        Assert.Equal(0, (await buyer.DeliverAsync(proof)).Crystals);
+        Assert.Equal((11L, 11), (await CountAsync(buyer, "pulls"), Assert.Single(await WaitingAsync(buyer)).Result.Pulls.Length));
+        await RefundAsync(shop, proof, 100_000);
+        Assert.Equal("0, 0, 50", await HasAsync(buyer));
+    }
+
+    /// <summary>A config whose banners do not go live, because they take back an end: its new offers are not on the page that players see.</summary>
+    [Fact]
+    public async Task OnlyWhatThePageSells()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(_postgres);
+        using var buyer = await shop.BuyerAsync();
+        GoLive(shop, banner => banner["endsAt"] = $"{shop.Now.AddDays(20):yyyy-MM-dd}T04:00:00Z");
+        var seen = await buyer.RequestAsync("pull_1");
+        GoLive(shop, Changed(banner => banner["endsAt"] = $"{shop.Now.AddDays(10):yyyy-MM-dd}T04:00:00Z", offer => offer["id"] = $"{offer["id"]}_new"));
+        Assert.Equal(seen.BannerVersion, (await buyer.RequestAsync("pull_1")).BannerVersion);
+        seen.Offer = "pull_1_new";
+        await buyer.RefusedAsync(PurchasesErrorCodes.NotForSale, async () => await buyer.Purchases.StartPurchase(seen));
+        Assert.Equal(0, await CountAsync(buyer, "purchase_starts"));
+    }
+
+    /// <summary>What decides whether it is still the banner that was shown: every chance and the counter, not the times and the prices.</summary>
+    [Fact]
+    public void TheOddsAreTheChancesAndTheCounter()
+    {
+        var shown = Book(_ => { });
+        var odds = DirectOffers.OddsOf(shown);
+        Assert.NotEqual(odds, DirectOffers.OddsOf(shown with { Row = shown.Row with { Kind = BannerKind.Standard } }));
+        Assert.NotEqual(odds, DirectOffers.OddsOf(shown with { Row = shown.Row with { CarryGroup = "another" } }));
+        Assert.NotEqual(odds, DirectOffers.OddsOf(Book(banner => banner["multiCount"] = 10)));
+        Assert.NotEqual(odds, DirectOffers.OddsOf(Book(banner => banner["hardAt"] = 41)));
+        Assert.Equal(odds, DirectOffers.OddsOf(Book(banner => (banner["crystalsSingle"], banner["endsAt"]) = (6, "2999-01-01T04:00:00Z"))));
+    }
+
+    /// <summary>The code that writes the result finds it by itself, before the database has to.</summary>
+    [Fact]
+    public async Task ASecondResultIsRefused()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var proof = await buyer.PayAsync("pull_1");
+        await buyer.DeliverAsync(proof);
+        var before = Assert.Single(await WaitingAsync(buyer));
+        var e = await Assert.ThrowsAsync<InvalidOperationException>(() => _shop.Server.Services.GetRequiredService<ChangeHandler>().RunForJobAsync(
+            "Test.Again", DateOnly.FromDateTime(_shop.Now.UtcDateTime), buyer.Id, async (change, request) =>
+            {
+                await DirectPullRows.RolledAsync(change, request, before.PurchaseId, new(), _shop.Now);
+                return true;
+            }, default));
+        Assert.Contains("rolled before", e.Message, StringComparison.Ordinal);
+        Same(before, Assert.Single(await WaitingAsync(buyer)));
+    }
+
+    /// <summary>T-144: one hero, 90 pulls at the most. His line is rolled for money like for crystals, and only he ends the count.</summary>
+    [Fact]
+    public async Task TheHeroOfABanner()
+    {
+        await using var shop = await HeroShopAsync("2999-01-01T04:00:00Z");
+        using var buyer = await shop.BuyerAsync();
+        var page = (await buyer.Player.Phone.PageAsync(HeroSamples.Id)).Info;
+        Assert.Equal((90L, (89 * 199L) + 1999), (page.Direct!.WorstCasePulls, page.Direct.WorstCaseCents));
+        await ExecuteAsync(shop.Server.Database, "INSERT INTO summon_counters VALUES (@me, 0, 'limited_units', 88, true, 88)", ("me", buyer.Id));
+        shop.Server.Knobs().Dice = SummonSamples.Unlucky;
+        await BuyAsync(shop, buyer, HeroSamples.Id, _ => { });
+        await BuyAsync(shop, buyer, HeroSamples.Id, _ => { });
+        var results = (await WaitingAsync(buyer)).Select(one => $"{SummonContent.Show(one.Result.Pulls)}, {SummonContent.Show(one.Result.Counters)}").ToArray();
+        Assert.Equal("since 89, sure True, pulls 89", results[0][(results[0].IndexOf(',', StringComparison.Ordinal) + 2)..]);
+        Assert.Equal($"{HeroSamples.Hero} Star5!, since 0, sure False, pulls 90", results[1]);
+    }
+
+    /// <summary>T-144: a hero joins the standard banner on a day, without a new config. When the money was paid decides which one it is.</summary>
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    public async Task AHeroJoinsWhileSomebodyPays(int seconds, bool late)
+    {
+        await using var shop = await HeroShopAsync($"{_shop.Now.AddDays(300):yyyy-MM-dd}T04:00:00Z");
+        var day = Moment.Read($"{_shop.Now.AddDays(300):yyyy-MM-dd}T04:00:00Z");
+        shop.Now = day.AddMinutes(-10);
+        using var buyer = await shop.BuyerAsync();
+        var seen = (await buyer.Player.Phone.PageAsync("std_a")).Info.Version;
+        // The luckiest numbers: the best tier, and of it the hero, if he were there.
+        shop.Server.Knobs().Dice = SummonSamples.InTurn(0, 0, 0);
+        var receipt = await BuyAsync(shop, buyer, "std_a", proof =>
+        {
+            shop.Google.Now(proof, one => one with { PaidAt = day.AddSeconds(seconds) });
+            shop.Now = day.AddDays(2);
+        });
+        Assert.NotEqual(seen, (await buyer.Player.Phone.PageAsync("std_a")).Info.Version);
+        Assert.Equal(late ? 5 : 0, receipt.Crystals);
+        if (late) Assert.Equal(0, await CountAsync(buyer, "pulls"));
+        else Assert.Equal($"u5 {seen}", await TextAsync(buyer, "SELECT result || ' ' || banner_version FROM pulls WHERE player_id = @me"));
+    }
+
+    /// <summary>The limited banner of T-144 and a standard one, both open, with the two offers of /config.</summary>
+    private async Task<PurchaseServer> HeroShopAsync(string standardFrom)
+    {
+        var files = HeroSamples.Files(standardFrom);
+        var (banners, money) = (ConfigLoader.Parse(files, "banners"), ConfigLoader.Parse(TestConfig.Shipped, "money"));
+        banners["banners"] = new JArray(banners["banners"]!.Where(row => (string?)row["id"] is HeroSamples.Id or "std_a")); // the others have other prices
+        var standard = banners["banners"]!.Single(row => (string?)row["id"] == "std_a");
+        (standard["crystalsSingle"], standard["crystalsMulti"]) = (5, 50);
+        money["offers"] = new JArray(money["offers"]!.Where(offer => (string?)offer["kind"] == "direct_pull"));
+        var shop = await PurchaseServer.OwnAsync(_postgres, null, SummonContent.Setting(files.With("banners", banners.ToString()).With("money", money.ToString())));
+        shop.Server.Knobs().Terms[HeroSamples.Id] = new(null, null, null);
+        return shop;
+    }
+
+    /// <param name="paid">What happens between the payment and the news of it.</param>
+    private static async Task<PurchaseReceipt> BuyAsync(PurchaseServer shop, Buyer buyer, string banner, Action<string> paid)
+    {
+        var started = await buyer.Purchases.StartPurchase(await buyer.RequestAsync("pull_1", banner: banner));
+        var proof = shop.Google.Sell("pull_1", started.PurchaseId, shop.Now);
+        paid(proof);
+        shop.Now += TimeSpan.FromSeconds(1);
+        return await buyer.DeliverAsync(proof);
     }
 
     /// <summary>The page was for one multi pull. Nobody was shown a second one, so it comes as its price.</summary>
@@ -343,12 +476,12 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
         using var buyer = await _shop.BuyerAsync();
         var summon = buyer.Player.Phone.Service<ISummonService>();
         var page = (await summon.GetBanner(new() { BannerId = Banner })).Info;
-        // The best tier comes on pull 40 at the latest and is the featured one every second time at the latest: 80. In 11s that is 8 times 19.99.
+        // The best tier comes on pull 40 at the latest and is the featured one every second time at the latest: 80. The dearest way there: 79 single ones, and 11 for the last.
         var said = new DirectPullInfo
         {
             Offers = [new() { Id = "pull_1", Pulls = 1, UsCents = 199 }, new() { Id = "pull_11", Pulls = 11, UsCents = 1999 }],
             WorstCasePulls = 80,
-            WorstCaseCents = 8 * 1999,
+            WorstCaseCents = (79 * 199) + 1999,
         };
         Assert.Equal(80, page.FeaturedWithin);
         Assert.Equivalent(said, page.Direct, strict: true);
@@ -356,22 +489,24 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
 
         // Of each kind of banner: without a featured one the best tier counts, without a guarantee there is no worst case, and what costs other
         // crystals than the offer is worth is not sold directly.
-        Assert.Equal((40, 4 * 1999), Worst(b => { b["featured"] = null; b["featuredShareBp"] = 0; }));
+        Assert.Equal((40, (39 * 199) + 1999), Worst(b => { b["featured"] = null; b["featuredShareBp"] = 0; }));
         Assert.Equal((0, 0), Worst(b => { b.Remove("hardAt"); b["softFrom"] = b["softStepBp"] = 0; }));
         Assert.Null(Direct(b => (b["crystalsSingle"], b["crystalsMulti"]) = (6, 60)));
         Assert.Null(Direct(_ => { }, offer => offer["closed"] = "no longer"));
+        // Where 11 at once are no cheaper for each, seven times 11 and then 11 more are dearer than single ones: 77 of 79, two singles, 11.
+        Assert.Equal((7 * 2199) + (2 * 199) + 2199, Direct(_ => { }, offer => { if ((string?)offer["id"] == "pull_11") offer["usCents"] = 2199; })!.WorstCaseCents);
         Assert.NotEqual(Book(_ => { }).Version, Book(_ => { }, offer => offer["usCents"] = 299).Version); // a price that was shown
 
         static (long, long)? Worst(Action<JObject> change) => Direct(change) is { } direct ? (direct.WorstCasePulls, direct.WorstCaseCents) : null;
 
         static DirectPullInfo? Direct(Action<JObject> change, Action<JObject>? offers = null) =>
             SummonReplies.Info(Book(change, offers), new(new Dictionary<(BannerKind, string), SummonCounters>(), false)).Direct;
+    }
 
-        static OpenBanner Book(Action<JObject> change, Action<JObject>? offers = null)
-        {
-            var config = ConfigLoader.Load(Changed(change, offers));
-            return new SummonBook(config, SummonTerms.From(config), Microsoft.Extensions.Logging.Abstractions.NullLogger<SummonBook>.Instance).Find(Banner, DateTimeOffset.UtcNow);
-        }
+    private static OpenBanner Book(Action<JObject> change, Action<JObject>? offers = null)
+    {
+        var config = ConfigLoader.Load(Changed(change, offers));
+        return new SummonBook(config, SummonTerms.From(config), Microsoft.Extensions.Logging.Abstractions.NullLogger<SummonBook>.Instance).Find(Banner, DateTimeOffset.UtcNow);
     }
 
     private static ConfigFiles Changed(Action<JObject> change, Action<JObject>? offers = null)

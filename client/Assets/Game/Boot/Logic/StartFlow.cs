@@ -48,6 +48,15 @@ namespace Game.Boot
 
         /// <summary>The month and year of birth, as long as the server has no answer. There is no way round it.</summary>
         AgeQuestion,
+
+        /// <summary>A phone without an account, before any is made: a new game, or "I already have an account". Not where no window for a sign-in is.</summary>
+        FirstStart,
+
+        /// <summary>With Apple or with Google. Nothing is made yet.</summary>
+        ChooseLogin,
+
+        /// <summary>The login is good, and no account is linked with it. Nothing was made.</summary>
+        NothingLinked,
     }
 
     /// <summary>From the start of the app to Home. No Unity in it, so that every way through it is tested.</summary>
@@ -59,7 +68,7 @@ namespace Game.Boot
         private readonly PhoneNotes _notes;
         private readonly Func<long> _nowMs;
         private int _closed, _notClean;
-        private bool _gaveUp;
+        private bool _gaveUp, _newGame, _keyLost, _switched;
         private bool _openDue;
         private bool _running;
         private StartStep? _told;
@@ -90,6 +99,7 @@ namespace Game.Boot
             server.BandHeard += band => _notes.Band = band;
             server.DeletionMoved += WriteDown;
             server.Replaced += Replaced;
+            account.Switched += Switched;
             if (_notes.Deletion?.Kind == DeletionKind.Done) Clean(); // the app may have ended in the middle of it
             server.Renewed += () =>
             {
@@ -108,6 +118,21 @@ namespace Game.Boot
         public DailyInfo? Daily { get; private set; }
 
         public ServerClock? Clock { get; private set; }
+
+        /// <summary>The windows of Apple and Google, for a phone without an account. Without one of them the first start asks nothing and makes a guest.</summary>
+        public Func<ILoginWindows> Windows { get; set; } = () => LoginWindows.Now;
+
+        /// <summary>On ChooseLogin: with these there is a way.</summary>
+        public LoginProvider[] Logins => Array.FindAll(LoginWindows.Both, Windows().Has);
+
+        /// <summary>
+        /// SecretLost, and a sign-in may bring the account back. Not after GiveUp: the old key may still come back, and a new one would take its place. Not while
+        /// nobody knows whether the account was deleted: that question comes first, so the sign-in could not go on.
+        /// </summary>
+        public bool CanSignIn => Step == StartStep.SecretLost && !_gaveUp && Logins.Length > 0 && Gone() == null;
+
+        /// <summary>On NewGame: nobody on this phone had asked for a deletion. It may be deleted, or another phone has signed this one out.</summary>
+        public bool IsUnasked => _notes.Deletion?.Kind == DeletionKind.Elsewhere;
 
         /// <summary>For SecretLost: with this number support can find the old account.</summary>
         public Guid? OldPlayer => _account.KnownPlayer;
@@ -130,7 +155,7 @@ namespace Game.Boot
         /// <summary>With PromisedMs: that hour has not come yet. The latest time that was ever seen counts, for a clock can be turned back.</summary>
         public bool IsDayAhead => PromisedMs > Math.Max(_server.ServerNowMs(), _notes.Deletion?.SeenMs ?? 0);
 
-        /// <summary>On AccountGone and AccountUnsure: the id of the words why Start did not work, or null.</summary>
+        /// <summary>On AccountGone, AccountUnsure and ChooseLogin: the id of the words why it did not work, or null.</summary>
         public string? Problem { get; private set; }
 
         /// <summary>Nobody is signed in, and nobody will be without a tap on Start.</summary>
@@ -157,7 +182,136 @@ namespace Game.Boot
         public Task RunAsync(CancellationToken stop = default)
         {
             if (!_running) _gaveUp = false;
-            return InTurnAsync(() => Gone() is { } gone ? Task.FromResult(gone) : SignInAsync(_account.Open(), stop), stop);
+            return InTurnAsync(() => BeginAsync(stop), stop);
+        }
+
+        /// <summary>"New game", on a phone without an account. Only from here on there is a guest. After a lost key it leads back to that question.</summary>
+        public Task NewGameAsync(CancellationToken stop = default) => IsBeforeAnAccount ? InTurnAsync(() =>
+        {
+            Problem = null;
+            if (_keyLost) return Task.FromResult(StartStep.SecretLost);
+            _newGame = true;
+            return BeginAsync(stop);
+        }, stop) : Task.CompletedTask;
+
+        /// <summary>"I already have an account".</summary>
+        public void HaveAccount()
+        {
+            if (_running || Step != StartStep.FirstStart && Step != StartStep.NothingLinked && !CanSignIn) return;
+            if (Step != StartStep.NothingLinked) _keyLost = Step == StartStep.SecretLost;
+            Problem = null;
+            Go(StartStep.ChooseLogin);
+        }
+
+        /// <summary>On ChooseLogin and NothingLinked: the key to the old account is lost, so the other way leads back to that page.</summary>
+        public bool IsKeyLost => _keyLost;
+
+        /// <summary>Opens the account of a login on this phone. Whatever goes wrong, nothing was made and the page stays.</summary>
+        public Task SignInWithAsync(LoginProvider provider, CancellationToken stop = default) => Step == StartStep.ChooseLogin ? InTurnAsync(async () =>
+        {
+            Problem = null;
+            try { return await SignInWithInTurnAsync(provider, stop); }
+            catch (RpcException e) when (!stop.IsCancellationRequested && ServerFaults.Of(e) != ServerFault.UpdateNeeded)
+            {
+                // An answer was lost before, and the key opens the account of the other login by now. With a fresh one this login works too.
+                if (ServerFaults.CodeOf(e) == LinkingErrorCodes.SecretTaken) _account.DropNext();
+                Problem = ServerFaults.Of(e) == ServerFault.NoAnswer ? TextIds.OfflineBody : ServerFaults.CodeOf(e) is { } code && Array.IndexOf(LoginNo, code) >= 0 ? TextIds.Refused + code : TextIds.TroubleBody;
+                return StartStep.ChooseLogin;
+            }
+        }, stop) : Task.CompletedTask;
+
+        private bool IsBeforeAnAccount => Step == StartStep.FirstStart || Step == StartStep.ChooseLogin || Step == StartStep.NothingLinked;
+
+        /// <summary>What the server may say to a sign-in, with words for each.</summary>
+        private static readonly string[] LoginNo =
+        {
+            LinkingErrorCodes.Off, LinkingErrorCodes.NotProven, LinkingErrorCodes.NumberOver, LinkingErrorCodes.ProviderAway, LinkingErrorCodes.SecretTaken, PrivacyErrorCodes.NotForThisAccount, PrivacyErrorCodes.Closed,
+        };
+
+        /// <summary>Before the login nobody knows the time of the server, and the clock of the phone may be wrong. The number is fresh, so that is what counts.</summary>
+        private static readonly TimeSpan FreshNumber = TimeSpan.FromMinutes(9);
+
+        private async Task<StartStep> SignInWithInTurnAsync(LoginProvider provider, CancellationToken stop)
+        {
+            // It lies on the phone before the server hears of it: from the answer on it is a way into the account.
+            if (!(_account.NextForSignIn() is { } next))
+            {
+                Problem = TextIds.PhoneLocked;
+                return StartStep.ChooseLogin;
+            }
+            var server = _server.Service<ISignInService>().WithCancellationToken(stop);
+            var number = await server.BeginSignIn(new BeginSignInRequest { RequestId = Guid.NewGuid(), Provider = provider, DeviceSecret = next.Secret });
+            var answer = await Windows().AskAsync(provider, number, DateTimeOffset.FromUnixTimeMilliseconds(number.EndsAtMs) - FreshNumber);
+            stop.ThrowIfCancellationRequested();
+            if (answer.End != LoginEnd.Done || answer.Proof == null)
+            {
+                Problem = answer.End == LoginEnd.Cancelled ? null : TextIds.LoginEnds + answer.End.ToString().ToLowerInvariant();
+                return StartStep.ChooseLogin;
+            }
+            Go(StartStep.LoggingIn);
+            var reply = await server.SignIn(new SignInRequest { RequestId = Guid.NewGuid(), DeviceSecret = next.Secret, Login = answer.Proof, PhoneSays = _notes.Band });
+            if (!reply.Found || reply.Session == null) return StartStep.NothingLinked;
+            if (!_account.Arrive(reply.Session.PlayerId, _server.ServerNowMs()))
+            {
+                Problem = TextIds.PhoneLocked;
+                return StartStep.ChooseLogin;
+            }
+            return await BeginAsync(stop);
+        }
+
+        /// <summary>Every start, every Retry, and after a switch to another account of this phone.</summary>
+        private async Task<StartStep> BeginAsync(CancellationToken stop)
+        {
+            _switched = false;
+            var isNew = _account.IsNew(); // it looks at the phone, so it comes first
+            if (_account.IsArriving) LeaveTheOther();
+            if (Gone() is { } gone) return gone;
+            if (isNew && !_newGame && Logins.Length > 0) return StartStep.FirstStart;
+            return await SignInAsync(_account.Open(), stop);
+        }
+
+        /// <summary>
+        /// The key in use is another one since the last login, because the player chose it: what the other account has on this phone goes. That account is
+        /// not deleted, so the age band stays, and nothing is said. It comes before the login, and again at the next start when the app ends in it.
+        /// </summary>
+        private void LeaveTheOther()
+        {
+            _server.AccountEndsAtMs = null;
+            if (!_server.DropWaiting() | !MayGoOn(_notes.ForgetAccount(false))) throw new System.IO.IOException("something of the account before is still there");
+            (_notes.Deletion, _notes.Anew, _told) = (null, false, null);
+        }
+
+        /// <summary>The phone has another key in use. Nothing of the account before stays on the screen, and the start begins anew.</summary>
+        private void Switched()
+        {
+            _switched = true;
+            Forget();
+            Changed?.Invoke(); // the menus end before the connection leaves the player
+            _server.Leave();
+            if (_running) return; // whatever runs ends with it: InTurnAsync
+            Go(StartStep.Connecting);
+            _ = RunAsync();
+        }
+
+        /// <summary>
+        /// The app ended between the yes to a switch and its answer. The same request is sent once more: it gets the first answer, or does it now, or the
+        /// choice is over and nothing has happened. True: the other key is in use.
+        /// </summary>
+        private async Task<bool> FinishSwitchAsync(Guid player, CancellationToken stop)
+        {
+            if (!(_account.Next is { } next)) return false;
+            if (next.Player != player)
+            {
+                _account.DropNext();
+                return false;
+            }
+            try { return _account.Arrive((await _server.Service<IAccountChoiceService>().WithCancellationToken(stop).GoOn(next.Request())).PlayerId, _server.ServerNowMs()); }
+            catch (RpcException e) when (!stop.IsCancellationRequested && ServerFaults.Of(e) == ServerFault.Refused)
+            {
+                // A fault of the server says nothing about it. The game goes on, and the next start asks again.
+                if (ServerFaults.CodeOf(e) != ErrorCodes.Internal) _account.DropNext();
+                return false;
+            }
         }
 
         /// <summary>The button on AccountGone and AccountUnsure, and the only way on from there.</summary>
@@ -279,6 +433,7 @@ namespace Game.Boot
             _notClean = 0;
             _account.Remember(login.PlayerId);
             await _server.ResendWaitingAsync(stop);
+            if (await FinishSwitchAsync(login.PlayerId, stop)) return await BeginAsync(stop);
             _privacy = await _server.Service<IPrivacyService>().WithCancellationToken(stop).GetPrivacy();
             if (_privacy.NowMs > 0) _leadMs = _privacy.NowMs - _nowMs();
             _notes.Anew = false;
@@ -444,7 +599,7 @@ namespace Game.Boot
                 try { end = await steps(); }
                 catch (RpcException e) when (IsCutOff && !_server.IsSignedOut && ServerFaults.CodeOf(e) == GameConnection.SignedOutCode)
                 {
-                    end = Gone() ?? await SignInAsync(_account.Open(), stop); // Replaced, found out by this very call
+                    end = await BeginAsync(stop); // Replaced or Switched, found out by this very call
                 }
             }
             catch (Exception) when (stop.IsCancellationRequested) { return; } // the app ends
@@ -457,6 +612,14 @@ namespace Game.Boot
                 end = StartStep.Trouble;
             }
             finally { _running = false; }
+            if (_switched)
+            {
+                // It came while this ran, and what this found belongs to the account before.
+                Forget();
+                Go(StartStep.Connecting);
+                await RunAsync(stop);
+                return;
+            }
             // Whatever else happened: with the account gone nothing leads on but Start, and what Start itself needs first.
             if (_server.IsSignedOut && end != StartStep.UpdateNeeded && end != StartStep.SecretLost)
             {

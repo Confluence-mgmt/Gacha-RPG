@@ -152,6 +152,7 @@ namespace Game.MoneyShop
         {
             var reply = await desk.Server.Service<IPacksService>().TakeCardDays(days);
             if (_days == days) _days = null;
+            MoneyBook.Now.Know(desk);
             MoneyBook.Now.Packs = reply.Now;
             if (reply.Balances != null) desk.Player.Take(reply.Balances);
             if (reply.Crystals > 0) _came = ((_came?.Crystals ?? 0) + reply.Crystals, (_came?.Days ?? 0) + reply.Days);

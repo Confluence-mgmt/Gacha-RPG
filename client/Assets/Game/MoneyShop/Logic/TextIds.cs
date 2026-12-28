@@ -73,6 +73,7 @@ namespace Game.MoneyShop
         public const string DirectWorth = "money_shop.direct_worth";
         public const string DirectWithin = "money_shop.direct_within";
         public const string DirectBest = "money_shop.direct_best";
+        public const string DirectMost = "money_shop.direct_most";
         public const string DirectWorst = "money_shop.direct_worst";
         public const string DirectNever = "money_shop.direct_never";
         public const string DirectChances = "money_shop.direct_chances";

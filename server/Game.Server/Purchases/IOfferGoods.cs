@@ -25,19 +25,19 @@ public interface IOfferGoods
     long CrystalsOf(MoneyOffer offer, int pieces, bool isDouble);
 
     /// <summary>
-    /// The player @me may have no more of it. Then a start is refused before the store is asked, and money that comes all the same is given
-    /// back or held, whatever was started.
-    /// </summary>
-    /// <param name="pieces">So many are asked for at once.</param>
-    Task<bool> IsOneTooManyAsync(Func<string, NpgsqlCommand> command, int pieces, CancellationToken cancel) => Task.FromResult(false);
-
-    /// <summary>
-    /// The same as CrystalsOf where it depends on more than the offer. This is what the desk asks and writes down, in the change of GiveAsync and before it.
+    /// The same where it depends on more than the offer. This is what the desk asks and writes down, in the change of GiveAsync and before it.
     /// It only looks.
     /// </summary>
     /// <param name="start">As in GiveAsync.</param>
     /// <param name="paidAt">Says the store, never later than now.</param>
     Task<long> CrystalsAsync(Change change, MoneyOffer offer, int pieces, bool isDouble, Guid? start, DateTimeOffset paidAt) => Task.FromResult(CrystalsOf(offer, pieces, isDouble));
+
+    /// <summary>
+    /// The player @me may have no more of it. Then a start is refused before the store is asked, and money that comes all the same is given
+    /// back or held, whatever was started.
+    /// </summary>
+    /// <param name="pieces">So many are asked for at once.</param>
+    Task<bool> IsOneTooManyAsync(Func<string, NpgsqlCommand> command, int pieces, CancellationToken cancel) => Task.FromResult(false);
 
     /// <summary>In the change of the player who gets it, once for each payment.</summary>
     /// <param name="payment">Which one it is, for whatever has to be found again after a refund.</param>
