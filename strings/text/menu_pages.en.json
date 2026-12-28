@@ -161,6 +161,8 @@
   "menu_pages.button.giftcode": "Gift code",
   "menu_pages.button.support": "Support",
   "menu_pages.button.personaldata": "Personal data",
+  "menu_pages.button.purchases": "My purchases",
+  "menu_pages.button.spendinglimit": "Monthly limit",
   "menu_pages.options.music": "Music",
   "menu_pages.options.effects": "Effects",
   "menu_pages.options.voices": "Voices",

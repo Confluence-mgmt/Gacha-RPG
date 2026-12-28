@@ -112,7 +112,7 @@ namespace Game.Purchases.Tests
         public PurchasesInfo Page() => new PurchasesInfo
         {
             NowMs = Server.TimeMs,
-            Offers = new[] { "crystals_5", "crystals_13" }.Select(o => new PurchaseOfferInfo { Id = o, IsDouble = !_doubled.Contains(Player + o), Waits = IsWaiting(o), Refused = Gate ?? (IsWaiting(o) ? PurchasesErrorCodes.Waits : null) }).ToArray(),
+            Offers = new[] { "crystals_5", "crystals_13" }.Select(o => new PurchaseOfferInfo { Id = o, IsDouble = !_doubled.Contains(Player + o), Waits = IsWaiting(o), UsCents = o == "crystals_5" ? 199 : 499, Refused = Gate ?? (IsWaiting(o) ? PurchasesErrorCodes.Waits : null) }).ToArray(),
         };
 
         private bool IsWaiting(string offer) => Starts.Any(s => s.Player == Player && s.Offer == offer && s.Step == "waits" && Server.TimeMs < s.At + 72 * Hour);
@@ -315,6 +315,15 @@ namespace Game.Purchases.Tests
         {
             await _phone.StepAsync();
             return Fault != null ? throw Fault : _phone.Shop.CountryOfTheStore;
+        }
+
+        /// <summary>What the store asks for, in the money of the player. Another product it does not sell.</summary>
+        public Dictionary<string, string> Prices { get; } = new Dictionary<string, string> { ["crystals_5"] = "2,29 \u20ac", ["crystals_13"] = "5,99 \u20ac" };
+
+        public async Task<IReadOnlyDictionary<string, string>> PricesAsync(IReadOnlyCollection<string> products)
+        {
+            await _phone.StepAsync();
+            return Fault != null ? throw Fault : Prices.Where(p => products.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value);
         }
 
         /// <summary>Apple shows nothing of what waits.</summary>
