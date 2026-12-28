@@ -119,7 +119,8 @@ namespace Game.Sim
                 for (int i = 0; ReviveUnderWay(helper, i, out EffectConfig? revive); i++)
                 {
                     if (revive == null || !CanGet(fallen, revive)) continue;
-                    if (revive.Target == EffectTarget.LowestHealthAlly ? helper.Action.Ally == fallen.Index : revive.Target != EffectTarget.OtherAllies || helper != fallen) return true;
+                    if (revive.Target == EffectTarget.LowestHealthAlly && helper.Action.Ally != fallen.Index) continue;
+                    return true; // also one for all others: whoever does something stands, so he is not the fallen one himself
                 }
             }
 
@@ -157,7 +158,7 @@ namespace Game.Sim
         {
             revive = null;
             ActionState action = helper.Action;
-            if (action.Phase == ActionPhase.None || !helper.CanAct || !helper.Targetable || !(helper.Config.ActionIn(action.Slot) is { } config)) return false;
+            if (action.Phase == ActionPhase.None || !helper.CanAct || !(helper.Config.ActionIn(action.Slot) is { } config)) return false;
             EffectConfig[] effects = config.Effects;
             for (int hit = 0; place >= effects.Length; hit++)
             {
