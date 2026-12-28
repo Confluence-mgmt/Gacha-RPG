@@ -198,6 +198,34 @@ public sealed class NameReportTests(PostgresFixture postgres)
         Assert.Equal(1L, await world.CountAsync("true"));
     }
 
+    /// <summary>The player takes a harmless name at the very moment in which somebody reports the bad one: nobody is reported for a name that nobody saw.</summary>
+    [Fact]
+    public async Task ANewNameAtTheSameMoment()
+    {
+        await using var world = await World.StartAsync(postgres);
+        var (ann, bert) = (await world.PlayerAsync(), await world.PlayerAsync(Rude));
+        var met = await world.MeetAsync(ann, bert);
+        Task report;
+        await using (var connection = new Npgsql.NpgsqlConnection(world.Database))
+        {
+            await connection.OpenAsync();
+            await using var change = await connection.BeginTransactionAsync();
+            foreach (var sql in new[] { "SELECT FROM players WHERE id = @me FOR NO KEY UPDATE", "UPDATE player_names SET name = 'Kindbert', key = 'klndbert', mark = gen_random_uuid() WHERE player_id = @me" })
+            {
+                await using var run = new Npgsql.NpgsqlCommand(sql, connection, change);
+                run.Parameters.AddWithValue("me", bert.Id);
+                await run.ExecuteNonQueryAsync();
+            }
+            report = ann.Phone.ReportAsync(NamePlace.Friends, met, TagOf(bert.Id), Rude);
+            await AdminSteps.UntilAsync("the report waits", async () => report.IsCompleted || await ScalarAsync<bool>(world.Database,
+                "SELECT EXISTS (SELECT FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock')"));
+            Assert.False(report.IsCompleted, "the report did not wait for the change of the other player");
+            await change.CommitAsync();
+        }
+        await Refusal.IsAsync(StatusCode.NotFound, ErrorCodes.NotFound, () => report);
+        Assert.Equal(0L, await world.CountAsync("true"));
+    }
+
     // ---- 2. A limit, and silence
 
     /// <summary>Nothing says who reported: not an answer, not a log, not the file of the one who was reported. The next day there can be more.</summary>
