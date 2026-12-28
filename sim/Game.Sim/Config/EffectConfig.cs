@@ -60,7 +60,7 @@ namespace Game.Sim
         public Element? OnlyElement { get; init; }
         public Race? OnlyRace { get; init; }
 
-        /// <summary>It comes, or counts, only if this holds. Null: always. Not for a Revive: auto play could not tell whether it is of use.</summary>
+        /// <summary>It comes, or counts, only if this holds. Null: always. Not for a Revive, a Stance or a StanceUp: auto play could not tell whether it is of use.</summary>
         public EffectCondition? OnlyIf { get; init; }
 
         /// <summary>

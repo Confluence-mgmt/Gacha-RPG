@@ -18,7 +18,7 @@ namespace Game.Sim
         EnemyHasStatus,
         /// <summary>A hit of this action so far was critical, whoever took it. Asked after all hits of the tick.</summary>
         Critical,
-        /// <summary>The first use of this slot in the fight that comes to its effects. One that was stopped before was none.</summary>
+        /// <summary>The first use of this action in the fight that comes to its effects. The one that takes its place in the state is another action. One that was stopped before was none.</summary>
         FirstUse,
     }
 

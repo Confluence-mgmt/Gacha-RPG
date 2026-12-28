@@ -445,6 +445,9 @@ namespace Game.Sim.Tests
         [InlineData("x_moment", "gift:self", "{ is: 'own_health_under', healthBp: 5000 }", null)]
         [InlineData("x_moment", "gift:self", "{ is: 'enemy_broken' }", "aimed at no enemy")]
         [InlineData("x_moment", "gift:self", "{ is: 'first_use' }", "only an action")]
+        [InlineData("x_breath", "gift:other_allies", "{ is: 'own_health_under', healthBp: 5000 }", "who fell")]
+        [InlineData("x_breath", "gift:other_allies", "{ is: 'no_ailment' }", "who fell")]
+        [InlineData("x_breath", "atk_down:enemies", "{ is: 'enemy_broken' }", null)]
         [InlineData("x_moment", "arts_up:self", "{ is: 'enemy_broken' }", null)]
         [InlineData("x_moment", "atk_down:enemies", "{ is: 'enemy_broken' }", null)]
         [InlineData("x_moment", "w_revive:ally", "{ is: 'no_ailment' }", "calls back asks nothing")]
@@ -455,9 +458,9 @@ namespace Game.Sim.Tests
                 JObject Row(string id) => (JObject)root["skills"]!.Single(one => (string?)one["id"] == id);
                 string[] parts = effect.Split(':');
                 var effects = new JArray(new JObject { ["effect"] = parts[0], ["chanceBp"] = 10_000, ["target"] = parts[1], ["onlyIf"] = JObject.Parse(onlyIf) });
-                JObject row = Row(where == "x_moment" ? "x_passive" : where == "x_arts" ? "h_arts" : where);
+                JObject row = Row(where is "x_moment" or "x_breath" ? "x_passive" : where == "x_arts" ? "h_arts" : where);
                 row["effects"] = effects;
-                if (where == "x_moment") (row["when"], row["oncePerFight"]) = ("ally_fell", true);
+                if (where is "x_moment" or "x_breath") (row["when"], row["oncePerFight"]) = (where == "x_moment" ? "ally_fell" : "self_fell", true);
                 if (where == "x_arts") (row["hits"], row["powerBp"]) = (new JArray(), 0);
             });
             files = ConfigKit.Changed(files, "effects", root => ((JArray)root["effects"]!).Add(JObject.Parse("{ id: 'w_heal_time', kind: 'healing_up', stacks: false, amountBp: 100, durationMs: 5000 }")));
@@ -541,6 +544,15 @@ namespace Game.Sim.Tests
         [InlineData("skills", "h_super.effects[0].stage", "1", "unit u_hero")]
         [InlineData("skills", "h_arts.inStance", "\"v_arts\"", "unit u_hero")]
         [InlineData("effects", "v_light.durationMs", null, "durationMs")]
+        [InlineData("effects", "v_light.durationMs", "30", "nothing brings it there")]
+        [InlineData("effects", "v_light.onlyElement", "\"water\"", "nothing brings it there")]
+        [InlineData("effects", "v_light.onlyRace", "\"god\"", "nothing brings it there")]
+        [InlineData("skills", "v_light.effects[0].chanceBp", "0", "nothing brings it there")]
+        [InlineData("effects", "v_lift.onlyElement", "\"water\"", "nothing lifts it there")]
+        [InlineData("skills", "v_arts.effects[0].chanceBp", "0", "nothing lifts it there")]
+        [InlineData("skills", "v_arts.effects[0].stage", "2", "nothing above the second stage")]
+        [InlineData("skills", "v_light.effects[0].onlyIf", "{ \"is\": \"no_ailment\" }", "a state asks nothing")]
+        [InlineData("skills", "v_arts.effects[0].onlyIf", "{ \"is\": \"critical\" }", "a state asks nothing")]
         public void AStateThatDoesNothing(string file, string path, string? value, string reason)
         {
             ConfigFiles files = ConfigKit.Changed(ConfigKit.Full, file, root =>
@@ -554,6 +566,20 @@ namespace Game.Sim.Tests
             });
             string[] problems = SetupFromConfig.Refusals(ConfigLoader.Load(files)).Select(one => one.Problem.Message).ToArray();
             Assert.Contains(problems, problem => problem.Contains(reason, StringComparison.Ordinal));
+        }
+
+        /// <summary>Whoever falls loses the state before his last breath, so nothing in it can ask for one.</summary>
+        [Fact]
+        public void ALastBreathIsInNoState()
+        {
+            ConfigFiles With(string when) => ConfigKit.Changed(ConfigKit.Full, "skills", root =>
+            {
+                var row = (JObject)root["skills"]!.Single(one => (string?)one["id"] == "v_passive");
+                (row["when"], row["effects"]) = (when, JArray.Parse("[{ 'effect': 'gift', 'chanceBp': 10000, 'target': 'other_allies', 'stage': 1 }]"));
+            });
+            string[] Problems(string when) => SetupFromConfig.Refusals(ConfigLoader.Load(With(when))).Select(one => one.Problem.Message).ToArray();
+            Assert.Empty(Problems("ally_fell"));
+            Assert.Contains(Problems("self_fell"), problem => problem.Contains("who fell is in no state", StringComparison.Ordinal));
         }
 
         /// <summary>One that has not grown to its true_arts has no state yet, and its passive waits.</summary>

@@ -32,10 +32,10 @@ namespace Game.Sim
             return AsksAboutEnemy(condition.Kind) ? enemy.Side != source.Side && HoldsAgainst(condition, enemy) : HoldsFor(condition, source);
         }
 
-        /// <summary>It came, so this use is the first one of its slot and stays it for the rest of its effects.</summary>
+        /// <summary>It came, so this use is the first one of this action and stays it for the rest of its effects.</summary>
         public static void Came(UnitState source, EffectConfig effect)
         {
-            if (effect.OnlyIf is { Kind: ConditionKind.FirstUse }) source.Action.SetFirstUse(source.Action.Slot, source.Action.Serial);
+            if (effect.OnlyIf is { Kind: ConditionKind.FirstUse }) source.Action.SetFirstUse(source.Action.Slot, source.Action.InStance, source.Action.Serial);
         }
 
         /// <summary>It has to wait until all hits of the tick have landed: the last one may be the critical one.</summary>
@@ -67,7 +67,7 @@ namespace Game.Sim
             ConditionKind.OwnHealthUnder => IsUnder(own, condition.ShareBp),
             ConditionKind.NoAilment => !own.Status.HasAilment,
             ConditionKind.Critical => own.Action.WasCritical,
-            ConditionKind.FirstUse => own.Action.FirstUse(own.Action.Slot) is var first && (first == 0 || first == own.Action.Serial),
+            ConditionKind.FirstUse => own.Action.FirstUse(own.Action.Slot, own.Action.InStance) is var first && (first == 0 || first == own.Action.Serial),
             _ => false,
         };
 

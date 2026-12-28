@@ -481,7 +481,7 @@ namespace Game.Sim.Tests
         {
             Battle battle = Start(Hero(Skill(GiftToSelf)), Modules(new FakeDamage { Result = new DamageResult(1, HitFlags.Critical) }));
             Use(battle);
-            Assert.Equal((false, 0), (Me(battle).Action.WasCritical, Me(battle).Action.FirstUse(ActionSlot.Skill)));
+            Assert.Equal((false, 0), (Me(battle).Action.WasCritical, Me(battle).Action.FirstUse(ActionSlot.Skill, false)));
         }
     }
 }

@@ -114,6 +114,7 @@ namespace Game.Sim.FromConfig
             {
                 EffectConfig effect = Effect(applied, row);
                 bool revives = effect.Kind == EffectKind.Revive;
+                if (when == Moment.SelfFell && effect.Stage > 0) throw new ConfigToSimException(where, "who fell is in no state any more, so nothing can ask for its stage");
                 if (effect.Target == EffectTarget.HitTarget) throw new ConfigToSimException(where, "a passive hits nobody");
                 if (revives && !row.OncePerFight) throw new ConfigToSimException(where, "without \"oncePerFight\" a team that calls back would never fall");
                 if (when == Moment.SelfFell && revives && effect.Target != EffectTarget.OtherAllies) throw new ConfigToSimException(where, "nobody calls himself back: \"other_allies\"");

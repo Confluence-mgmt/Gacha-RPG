@@ -57,10 +57,10 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
   is for `self`, `cover` does nothing, and `revive` is for `other_allies`. No `cooldown_cut`. `was_hit` pays once for each action of an enemy. What counts as which moment: `sim/README.md`.
 - **`onlyIf`** on an entry of `skills.effects` (T-129): it comes, or counts, only if this holds. `when` is something else: the moment of a passive. One question for each entry, `is`:
   `own_health_at_least`, `own_health_under`, `enemy_health_under` with `healthBp`; `enemy_has_status` with `status` and, if it has levels, `level` or above; `no_ailment`, `enemy_broken`,
-  `critical` (a hit of this action was) and `first_use` (of this ability in the fight). "Own" is always the unit whose ability it is, also when the team gets the bonus. The same words in `auto.conditions` mean the same.
+  `critical` (a hit of this action was) and `first_use` (of this ability in the fight; the one in `inStance` has a first use of its own). "Own" is always the unit whose ability it is, also when the team gets the bonus. The same words in `auto.conditions` mean the same.
   A bonus (every kind that raises or lowers a value while it lasts, such as `atk_up`, `mitigation`, `status_resistance_up`) with a question about oneself counts while it holds; one for the own side with a question about the enemy counts against such enemies only, and must be one
   that makes hits stronger. Everything else is asked once, when it comes. "At half health or less" is `enemy_health_under` 5001. A bonus that asks adds to one that does not, also when neither stacks.
-  Refused: on `revive`; anything but a bonus on a passive that is always there; `critical` and `first_use` on a passive.
+  Refused: on `revive`, `stance` and `stance_up`; a question about oneself with `self_fell`; anything but a bonus on a passive that is always there; `critical` and `first_use` on a passive.
 - **The state of a unit** (T-131), such as Kaeda's burning blade. An effect `stance` with `durationMs`, for `self`, brings the unit into it, and `stance_up` lifts it to stage 2 on the
   same clock. Both stand on an ability or on a passive with a moment. `skills.inStance` names the row that takes the place of this one while the state runs: of the same kind, so on the same
   button for the same gauge. `stage` (1 or 2) on an entry of `skills.effects`: it comes only in the state, at this stage or above. On a passive that is always there it is for `self` and holds as

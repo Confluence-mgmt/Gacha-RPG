@@ -41,6 +41,8 @@ namespace Game.Sim.FromConfig
             bool isAction = of.Kind != C.ActionKind.Passive, forOwnSide = effect.Target != EffectTarget.HitTarget && effect.Target != EffectTarget.AllEnemies;
             bool aboutEnemy = kind == ConditionKind.EnemyBroken || kind == ConditionKind.EnemyHealthUnder || kind == ConditionKind.EnemyHasStatus;
             if (effect.Kind == EffectKind.Revive) return "whoever calls back asks nothing, or auto play would wait for the wrong moment";
+            if (effect.Kind == EffectKind.Stance || effect.Kind == EffectKind.StanceUp) return "a state asks nothing, or auto play would go for it when it does not come";
+            if (of.When == C.PassiveMoment.SelfFell && !aboutEnemy) return "who fell answers no to everything about himself";
             if (!isAction && (kind == ConditionKind.Critical || kind == ConditionKind.FirstUse)) return "only an action is critical or used";
             if (kind == ConditionKind.Critical && ((of.PowerBp ?? 0) == 0 || of.Hits.Count == 0)) return "an action without damage is never critical";
             if (isPassive && effect.Kind != EffectKind.StatBuff) return "on a passive that is always there only a bonus can go on and off";

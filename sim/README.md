@@ -186,7 +186,7 @@ what a unit gains by itself, without an effect.
   burn or a barrier is against nobody. Only the damage formula reads it.
 - **Each question is a bonus of its own:** it adds to one without a question or with another one, and by R39 only the same question replaces or waits. Two givers who are asked about themselves are
   rivals: the larger one that is on counts, and neither takes the other away.
-- **`Critical`:** any hit of this action so far, whoever took it, asked when all hits of the tick have landed. **`FirstUse`:** the first use of the slot that comes to its effects; one that was
+- **`Critical`:** any hit of this action so far, whoever took it, asked when all hits of the tick have landed. **`FirstUse`:** the first use of the action that comes to its effects (two actions on one button, T-131, each have their own); one that was
   stopped before is none, and no fall, wave or Continue gives it back.
 - **Old fights** keep their numbers: `Off`, `Against`, `WasCritical` and `FirstUse` are in the hash, and `OnlyIf` in the start number, only where they say something.
 ## The state of a unit

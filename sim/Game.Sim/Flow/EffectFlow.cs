@@ -38,7 +38,7 @@ namespace Game.Sim
             if (effect.Stage > source.Stance.Stage) return false;
             if (ally != null && effect.Kind == EffectKind.Revive && effect.Target == EffectTarget.LowestHealthAlly) return CanGet(ally, effect);
             foreach (UnitState unit in ctx.State.Units)
-                if (IsMeant(effect.Target, source, unit) && CanGet(unit, effect) && (effect.Kind != EffectKind.Revive || unit.ReviveHealth <= 0) && ConditionFlow.Comes(source, unit, source, effect)) return true;
+                if (IsMeant(effect.Target, source, unit) && CanGet(unit, effect) && (effect.Kind != EffectKind.Revive || unit.ReviveHealth <= 0) && !StanceFlow.IsForNothing(unit, effect) && ConditionFlow.Comes(source, unit, source, effect)) return true;
             return false;
         }
 

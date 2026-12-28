@@ -37,10 +37,14 @@ namespace Game.Units
                 // Its Break too: the head of the page has room for one only.
                 var all = Lines(words, config, other).ToList();
                 if (inState.BreakValue > 0) all.Add(words.Text(TextIds.BreakOf, ("value", inState.BreakValue)));
-                lines.Add(words.Text(TextIds.Instead, ("what", string.Join(" ", all))));
+                lines.Add(words.Text(TextIds.Instead, ("what", Sentences(words, all))));
             }
             return lines;
         }
+
+        /// <summary>The lines one after the other, each with a full stop. Some texts end with one already.</summary>
+        public static string Sentences(StringTable words, IEnumerable<string> lines) =>
+            string.Join(" ", lines.Select(line => line.EndsWith(".", StringComparison.Ordinal) ? line : words.Text(TextIds.Sentence, ("what", line))));
 
         /// <summary>Such as "13 s" and "Break 900", each only when it has one.</summary>
         public static string Head(StringTable words, GameConfig config, string id, int? cooldownMs = null)
