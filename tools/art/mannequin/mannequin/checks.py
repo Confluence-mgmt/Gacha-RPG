@@ -10,6 +10,8 @@ What no check sees: README.md, "What it does not see".
 """
 import numpy as np
 
+from .camera import lamp
+from .dress import Dress, collar
 from .pose import FINGER, TRUNK
 from .turns import between, swing, turned_about, unit
 
@@ -67,6 +69,11 @@ LIMITS = {
     "camera tilt": (-15, 15, "degrees (star)"),
     "face in the picture": (.02, .60, "height of the eyes, from the top (ours, R95: in the upper half, a tenth to spare)"),
     "face hidden": (0, 0, "hands, arms, shoulder plate or weapon in front of the face (ours)"),
+    "face covered": (.40, 99, "tenths of a metre that arm, hand, plate, collar and sword stay beside eyes, cheeks, mouth, jaw and chin, seen from the lens "
+                            "(ours: the poses the person approved keep .43, True Arts at the chin, and .80, Arts)"),
+    "face in the shade": (.05, 99, "the same seen from the main light (ours: nearer, and the soft edge of the shadow lies on the face)"),
+    "face behind the picture's parts": (0, .10, "share of the rays from the lens to a spot of 1.2 cm around those points that meet cloth, plate, sword or hair as they "
+                                         "are drawn; only draw asks it (ours: Arts and True Arts have 0; a tenth is a single hair)"),
     "plate on the wrong side": (0, 0, "0: the shoulder plate is worn where the hero file says it belongs (star: parts on one side only)"),
 }
 
@@ -170,6 +177,11 @@ def measure(pose, camera):
             joint = pose.at(f"upperarm01.{s}")
             elbow = pose.at(f"lowerarm01.{s}")
             say("face hidden", "plate", _covers(camera, face_middle, face, [(joint, joint + (elbow - joint) * .4, .85)]))
+    things = _before_the_face(pose, told.get("weapon", {}).get("size"))
+    light = unit(np.stack([camera.right, camera.up, camera.back], 1) @ lamp(told))
+    for name, spot in _marks(pose).items():
+        say("face covered", name, _free(spot, unit(camera.place - spot), things))
+        say("face in the shade", name, _free(spot, light, things))
     if told.get("cut", "thigh") == "thigh":
         for s in "LR":
             say("cut", s, cuts[s])
@@ -211,6 +223,69 @@ def _path(points):
 def _flat(turn):
     v = turn @ np.array([0, 0, 1.0])
     return unit([v[0], 0, v[2]])
+
+
+def _before_the_face(pose, size):
+    """What can cover a face, as balls: arms in their sleeves, hands, plate, collar, sword. Hair is only known when the picture is made: covered()."""
+    middles, radii, names = pose.balls()
+    out = []
+    for name, sleeve in (("upperarm", .12), ("lowerarm01", .15), ("lowerarm02", .32), ("wrist", 0)):
+        mine = np.array([n.startswith(name) for n in names])
+        out.append((middles[mine], radii[mine] + sleeve))
+    lines = [line for s in "LR" for line in _fingers(pose, s)]
+    out.append((np.concatenate(lines), FINGER))
+    if pose.told.get("plate", {}).get("worn"):
+        points = np.concatenate([p["points"] for p in Dress._plate(pose, pose.told["plate"]["worn"])])
+        out.append((points, .10))
+    out.append((collar(pose)[0], .08))
+    if size:
+        turn, middle, r = pose.shaft["turn"], pose.shaft["middle"], pose.shaft["radius"]
+        along, over = np.linspace(size["from"], size["to"], 100), np.linspace(-.5, .5, 14) * size["wide"]
+        blade = np.array([[a, 0, o] for a in along for o in over])
+        guard = np.array([[size["from"] - .15, 0, o] for o in np.linspace(-GUARD, GUARD, 24)])
+        grip = np.array([[a, 0, 0] for a in np.linspace(-size["back"], size["from"], 16)])
+        knob = np.array([[-size["back"] - .3, 0, 0]])
+        out += [(p @ turn.T + middle, w) for p, w in ((blade, .10), (guard, .24), (grip, r), (knob, .33))]
+    return np.concatenate([p for p, _ in out]), np.concatenate([np.full(len(p), r) if np.isscalar(r) else r for p, r in out])
+
+
+def _free(point, way, things):
+    """How far the nearest thing stays from the line that leaves the point along 'way'; below 0 it stands in it."""
+    middles, radii = things
+    ahead = (middles - point) @ way
+    far = np.linalg.norm(middles - point - ahead[:, None] * way, axis=1) - radii
+    return far[ahead > .1].min(initial=9)
+
+
+def covered(pose, camera, parts, spot=.12):
+    """For draw: the same with the triangles that are drawn, hair too. Skin is left out: hands and arms are in measure()."""
+    a, b, c = [], [], []
+    for part in parts:
+        if part["name"] in ("skin", "eyeball", "iris", "lashes", "brow", "teeth"):
+            continue
+        points = np.asarray(part["points"], float)
+        ways = np.array([(f[0], f[i], f[i + 1]) for f in part["faces"] for i in range(1, len(f) - 1)])
+        for into, corner in zip((a, b, c), ways.T):
+            into.append(points[corner])
+    a, b, c = (camera.seen(np.concatenate(v)) for v in (a, b, c))
+    out = []
+    for name, middle in _marks(pose).items():
+        hits = []
+        for angle in np.arange(0, 360, 30):
+            for far in (.5, 1):
+                turn = np.radians(angle)
+                x, y, deep = camera.seen(middle + (camera.right * np.cos(turn) + camera.up * np.sin(turn)) * spot * far)[0]
+                e, f, g = ((q[:, 0] - x) * (r[:, 1] - y) - (r[:, 0] - x) * (q[:, 1] - y) for q, r in ((b, c), (c, a), (a, b)))
+                whole = e + f + g
+                inside = (np.abs(whole) > 1e-12) & (e * whole >= 0) & (f * whole >= 0) & (g * whole >= 0)
+                depth = (e * a[:, 2] + f * b[:, 2] + g * c[:, 2])[inside] / whole[inside]
+                hits.append(bool((depth < deep - .1).any()))
+        out.append(("face behind the picture's parts", name, float(np.mean(hits))))
+    return judge(out)
+
+
+def _marks(pose):
+    return {name: pose.at("head", spot) for name, spot in pose.bones.facts["face"].items()}
 
 
 def _around(pose, s, way, spot):

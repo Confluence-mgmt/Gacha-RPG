@@ -13,7 +13,7 @@ tools/art/mannequin/run.sh --test                                        # runs 
 MANNEQUIN_BLENDER=1 tools/art/mannequin/run.sh --test test_same_twice    # the test that draws, by hand
 ```
 
-`draw` writes the picture, `_shape.png` (black, 120 pixels) and `.json` (every check with its number). It refuses a pose that fails a check; `--anyway` draws it to see why.
+`draw` writes the picture, `_shape.png` (black, 120 pixels), `.pose.json` (the pose, byte for byte) and `.json`: `hero`, `step`, `picture` and `pose` (`name` and `sha256` of the file beside it), `sound`, `checks` with every number, and `arms`. That is the form `tools/art/jobs` reads before it buys. `arms` is left out when the arms cross, as in Super Arts, because then nobody could say which one is "left". It refuses a pose that fails a check; `--anyway` draws it to see why.
 Drawing needs Python 3.13. The first time it fetches Blender (430 MB) and the body data to `~/.cache/gacha-rpg-mannequin`, both with pinned checksums.
 
 ## A pose file
@@ -35,12 +35,14 @@ One unit is ten centimetres. x goes to her left (right in the picture), y up, z 
 
 `LIMITS` in `mannequin/checks.py`: each number with its reason, or where it comes from. Body and hands are measured against 634 balls that fill the real body (`run.sh body` finds them; the skin lies at most 1.3 cm outside of them, 2 mm in the mean). For every limit `tests/test_poses.py` holds one body just past it. `draw` measures the very body it draws.
 
+The face has to be free and lit: rays from chin, jaw, mouth, cheeks and eyes to the lens and to the main light, against arms, hands, plate, collar and sword. `draw` sends them once more against everything that is drawn, hair too; `check` does not know the hair.
+
 The AAOS ranges for neck, spine and hip were read in the excerpt of a search only; the pages did not open. Whoever needs them exactly looks them up again.
 
 **What it does not see.** Look at these yourself, enlarged:
 
 - whether a pose is beautiful, or says what it should; whether she could stand like this without falling
-- clothes: coat, hair or collar that run through each other, through the sword, an arm or the face. Only sword and body are measured (sword against clothes: in the test with Blender, for Kaeda's three)
+- clothes: coat, hair or collar that run through each other, through the sword or an arm. Only sword and body are measured (sword against clothes: in the test with Blender, for Kaeda's three)
 - the two hands and the two arms against each other, and shins against anything but the other leg
 - a finger bent sideways or twisted about its own length; a hand that is held wrongly but within the limits
 - the face: its expression, the eyelids, whether hair covers an eye

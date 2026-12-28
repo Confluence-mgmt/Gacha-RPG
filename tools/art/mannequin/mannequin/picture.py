@@ -9,7 +9,7 @@ import numpy as np
 
 from . import files
 from .body import Mesh
-from .camera import Camera
+from .camera import Camera, lamp
 from .dress import Dress
 from .pose import Pose, Skeleton
 from .turns import skin
@@ -51,7 +51,7 @@ def scene(parts, camera, told, samples, threads=4):
         data[f"c{i}"] = np.concatenate([np.asarray(f, np.int32) for f in faces])
         data[f"s{i}"] = np.array([len(f) for f in faces], np.int32)
     light = told.get("light", {})
-    key = np.array(light.get("from", [-.85, .6, 1.2]), float)
+    key = lamp(told)
     world = lambda v: (camera.right * v[0] + camera.up * v[1] + camera.back * v[2]).tolist()  # noqa: E731
     lamps = [{"from": world(key), "power": light.get("power", 2.6), "soft": .25},
              {"from": world(np.array([-key[0] * 1.1, .5, -1.3])), "power": light.get("rim", 2.0), "soft": .2}]

@@ -232,23 +232,10 @@ class Dress:
         return out
 
     def _collar(self, pose):
-        """Stands up around the neck, open in front."""
-        base = self.mesh.bones["neck01"]["head"]
-        points, across, high = [], 25, 5
-        for j in range(high):
-            t = j / (high - 1)
-            for i in range(across):
-                a = np.radians(38 + 284 * i / (across - 1))
-                open_front = 1 - np.exp(-((min(i, across - 1 - i)) / 3.0))
-                wide = .74 + .36 * t + .10 * (1 - open_front)
-                points.append(base + [np.sin(a) * wide, .02 + (.95 - .30 * (1 - open_front)) * t - .28 * np.cos(a) * (1 - t),
-                                      np.cos(a) * wide * .92 + .08])
-        points = np.array(points)
-        turn = pose.turn["spine01"]
+        points, across, high = collar(pose)
         faces = [[j * across + i, j * across + i + 1, (j + 1) * across + i + 1, (j + 1) * across + i]
                  for j in range(high - 1) for i in range(across - 1)]
-        return {"name": "collar", "points": points @ turn.T + pose.move["spine01"], "faces": faces, "grey": .62, "thick": .06,
-                "finer": 1, "rough": .8}
+        return {"name": "collar", "points": points, "faces": faces, "grey": .62, "thick": .06, "finer": 1, "rough": .8}
 
     def _skirt(self, pose, told):
         """From the waist, open in front. The wind of the pose is told for three places: her right edge, the back, her left edge."""
@@ -398,6 +385,21 @@ class Dress:
             count += steps * around
         cap = self.shell("scalp", np.array(.03), posed, .17, shine=.5, rough=.45)
         return [cap, {"name": "hair", "points": np.array(out_points), "faces": out_faces, "grey": .17, "finer": 1, "shine": .5, "rough": .45}]
+
+
+def collar(pose):
+    """Stands up around the neck, open in front. Rows of points, and how many across and up."""
+    base = pose.bones.head["neck01"]
+    points, across, high = [], 25, 5
+    for j in range(high):
+        t = j / (high - 1)
+        for i in range(across):
+            a = np.radians(38 + 284 * i / (across - 1))
+            open_front = 1 - np.exp(-((min(i, across - 1 - i)) / 3.0))
+            wide = .74 + .36 * t + .10 * (1 - open_front)
+            points.append(base + [np.sin(a) * wide, .02 + (.95 - .30 * (1 - open_front)) * t - .28 * np.cos(a) * (1 - t),
+                                  np.cos(a) * wide * .92 + .08])
+    return np.array(points) @ pose.turn["spine01"].T + pose.move["spine01"], across, high
 
 
 def weapon(pose, looks):

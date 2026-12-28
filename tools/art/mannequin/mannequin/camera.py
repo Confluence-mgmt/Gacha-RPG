@@ -26,3 +26,8 @@ class Camera:
     def scene(self):
         return {"right": self.right.tolist(), "up": self.up.tolist(), "back": self.back.tolist(),
                 "place": self.place.tolist(), "lens": self.lens}
+
+
+def lamp(told):
+    """Where the main light of a pose comes from: to the right, up, and toward us, as seen in the picture."""
+    return np.array(told.get("light", {}).get("from", [-.85, .6, 1.2]), float)

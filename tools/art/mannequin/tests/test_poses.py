@@ -2,15 +2,18 @@
 import argparse
 import contextlib
 import copy
+import hashlib
 import io
 import json
 import pathlib
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
 import numpy as np
+from PIL import Image
 
 from mannequin import __main__ as command
 from mannequin import checks, files
@@ -160,7 +163,6 @@ class WrongBodies(unittest.TestCase):
         """The command itself refuses, before Blender is even asked."""
         told = json.loads((HERE / "poses/u01_arts.json").read_text())
         told["legs"]["R"].update(front=80, knee=80)
-        import tempfile
         with tempfile.TemporaryDirectory() as folder:
             file, picture = pathlib.Path(folder) / "bad.json", pathlib.Path(folder) / "bad.png"
             file.write_text(json.dumps(told))
@@ -248,7 +250,7 @@ EDGES = [
     ("hand to face", "R", .65, (-0.7422, -0.7812), lambda x: (SOUND, None, bones("chin", x))),
     ("hand to face", "R", 1.0, (0.0875, 0.1), lambda x: (SOUND, None, bones("chin", x))),
     ("knee bend", "R", 0, (0.0, -0.007812), lambda x: leg(TRUE, knee=x)),
-    ("knee bend", "R", 140, (138.3, 140.8), lambda x: leg(TRUE, knee=x)),
+    ("knee bend", "R", 140, (139.6, 140.8), lambda x: leg(TRUE, knee=x)),
     ("elbow bend", "R", 150, (0.6875, 0.7188), lambda x: free(TRUE, at=[-1.9 + .2 * x, -.5 + .9 * x, 2.8 - 2.2 * x])),
     ("arm raised", "R", 170, (0.8242, 0.8281), lambda x: free(TRUE, at=[-1.9 + .9 * x, -.5 + 7 * x, 2.8 - 3.4 * x], elbow=20)),
     ("shoulder up", "R", 45, (45.38, 45.78), lambda x: changed(TRUE, shoulders={"R": {"up": x, "front": 8}})),
@@ -282,7 +284,7 @@ EDGES = [
     ("toward the lens", "hand R", .80, (42.81, 40.47), lambda x: changed(free(TRUE, at=[-3.4, 1, -3.5]), camera={"lens": x})),
     ("blade toward the lens", "", 20, (0.3625, 0.3688), lambda x: changed(SOUND, weapon={"points": [.767, .503, x]})),
     ("blade in the body", "", .10, (0.1781, 0.1672), lambda x: changed(SOUND, weapon={"at": [-3.83, .73 + x, .2]})),
-    ("guard in the hair", "", .30, (4.058, 4.044), lambda x: changed(SUPER, weapon={"at": [-1.56, x, 1.9]})),
+    ("guard in the hair", "", .30, (3.266, 3.245), lambda x: changed(SUPER, weapon={"at": [-2.24, x, 2.24]})),
     ("pommel at the throat", "", .60, (1.694, 1.684), lambda x: changed(TRUE, weapon={"at": [.02, -.83 + (2.44 - x) * .7, x]})),
     ("weapon in the picture", "", 0, (0.2197, 0.3094), lambda x: changed(SOUND, camera={"look": [x, 4.27, 0]})),  # the pommel, at the left
     ("weapon in the picture", "", 0, (-1.435, -1.631), lambda x: changed(SOUND, camera={"look": [x, 4.27, 0]})),  # the tip, at the right
@@ -296,10 +298,12 @@ EDGES = [
     ("camera tilt", "", -15, (-14.84, -15.04), lambda x: changed(TRUE, camera={"roll": x})),
     ("face in the picture", "", .60, (7.784, 7.865), lambda x: changed(TRUE, camera={"look": [.9, x, 0]})),
     ("face in the picture", "", .02, (0.7144, 0.4763), lambda x: changed(TRUE, camera={"look": [.9, x, 0]})),
-    ("face hidden", "blade", 0, (1.3, 1.1), lambda x: changed(SUPER, weapon={"at": [-1.56, x, 1.9]})),
+    ("face hidden", "blade", 0, (2.5, 2.35), lambda x: changed(SUPER, weapon={"at": [-2.24, x, 2.24]})),
     ("face hidden", "arm R", 0, (0.5, 0.54), lambda x: free(TRUE, at=[-1.9 + 1.9 * x, -.5 + 3 * x, 2.8])),
-    ("face hidden", "plate", 0, (0, 1), lambda x: changed(TRUE, shoulders={"L": {"up": 60, "front": 70 * x}}, head={"side": 30, "lean": 30})),
-    ("plate on the wrong side", "", 0, (0.5, 0.5001), lambda x: changed(TRUE, plate={"worn": "R" if x > .5 else "L", "right": "L"})),
+    ("face hidden", "plate", 0, (0.85, 0.89), lambda x: changed(TRUE, shoulders={"L": {"up": 60, "front": 70 * x}}, head={"side": 30, "lean": 30})),
+    ("face covered", "chin", .40, (3.694, 3.688), lambda x: free(TRUE, at=[-1.9 + 1.9 * (4.1 - x), -.5 + 3 * (4.1 - x), 2.8])),
+    ("face in the shade", "cheek R", .05, (0.7469, 0.75), lambda x: free(TRUE, at=[-1.9 - 1.0 * x, -.5 + 4 * x, 2.8])),
+    ("plate on the wrong side", "", 0, (0, 1), lambda x: changed(TRUE, plate={"worn": "R" if x > .5 else "L", "right": "L"})),
 ]
 for told_as, check, low, high in (("turn", "head turned", None, 80), ("side", "head tipped", -45, 45), ("lean", "head bowed", -45, 45)):
     EDGES += [(check, "", limit, (limit * .97, limit * 1.03), lambda x, key=told_as: changed(TRUE, head={"turn": 0, "lean": 0, "side": 0, key: x}, chest={"turn": 0, "lean": 0, "side": 0}, hips={"turn": 0, "lean": 0, "side": 0}))
@@ -311,7 +315,8 @@ for told_as, check, low, high in (("front", "thigh forward", -18, 133), ("out", 
     EDGES += [(check, "R", limit, (limit * .97, limit * 1.03), lambda x, key=told_as: changed(TRUE, legs={"R": {"front": 0, "out": 0, "turn": 0, "knee": 6, key: x}}))
               for limit in (low, high)]
 # Ends of a limit that no body can pass, because the number stops there by itself
-NEVER = {("elbow bend", 0), ("arm raised", 0), ("wrist bend, grip", 0), ("wrist bend, resting", 0), ("head turned", 0), ("waist turned", 0), ("hand off the shaft", 0),
+# "face behind the picture's parts" has its bad ones in Face, because it needs parts that are drawn.
+NEVER = {("face behind the picture's parts", 0), ("face behind the picture's parts", .10), ("elbow bend", 0), ("arm raised", 0), ("wrist bend, grip", 0), ("wrist bend, resting", 0), ("head turned", 0), ("waist turned", 0), ("hand off the shaft", 0),
          ("fist against the shaft", 0), ("reach missed", 0), ("fingers closed", 330), ("finger off the shaft", 0), ("hand off the hip", 0), ("eye off the point", 0),
          ("eye turned", 0), ("knee missing", 0), ("blade toward the lens", -90), ("weapon in the picture", 1), ("blade seen", 1), ("hands in the picture", 1),
          ("face hidden", 0), ("plate on the wrong side", 0), ("blade unbroken", 0)}
@@ -349,6 +354,73 @@ def edge(name, who, body, x):
     if before:
         before(pose)
     return next((v, sound) for n, w, v, _, _, sound in checks.judge(checks.measure(pose, camera)) if (n, w) == (name, who))
+
+
+class Report(unittest.TestCase):
+    """The form in which tools/art/jobs (T-170, README, "The mannequin") takes a mannequin."""
+
+    def drawn(self, name, folder):
+        def render(_, parts, camera, told, raw, samples):
+            Image.new("RGBA", camera.size, (120, 120, 120, 255)).save(raw)
+        far = {"name": "hair", "points": np.array([[50.0, 50, 0], [51, 50, 0], [50, 51, 0]]), "faces": [[0, 1, 2]]}
+        studio = mock.Mock(skeleton=BONES)
+        studio.parts.return_value = [far]
+        studio.pose.side_effect = lambda told, size: (Pose(BONES, told).aim(Camera(told["camera"], size).place), Camera(told["camera"], size))
+        source, out = HERE / f"poses/{name}.json", pathlib.Path(folder) / f"{name}.png"
+        order = argparse.Namespace(pose=[str(source)], size=200, anyway=False, out=str(out), blender="none", samples=1)
+        with mock.patch("mannequin.picture.Studio", return_value=studio), mock.patch.object(files, "assets"), \
+                mock.patch("mannequin.picture.draw", side_effect=render), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(0, command.draw(order))
+        return source, out, json.loads(out.with_suffix(".json").read_text())
+
+    def test_draw_writes_what_the_buying_tool_reads(self):
+        for name, step in (("u01_arts", "Arts"), ("u01_true", "True Arts"), ("u01_super", "Super Arts")):
+            with self.subTest(name), tempfile.TemporaryDirectory() as folder:
+                source, out, told = self.drawn(name, folder)
+                self.assertEqual({"hero", "step", "picture", "pose", "sound", "checks"}, set(told) - {"arms"})
+                self.assertEqual(("u01", step, True), (told["hero"], told["step"], told["sound"]))
+                for part in ("picture", "pose"):  # a file in the same folder; sha256 in hex over all bytes of the file
+                    self.assertEqual({"name", "sha256"}, set(told[part]))
+                    file = out.parent / told[part]["name"]
+                    self.assertEqual(file.name, told[part]["name"])
+                    self.assertEqual(hashlib.sha256(file.read_bytes()).hexdigest(), told[part]["sha256"])
+                self.assertEqual(out.name, told["picture"]["name"])
+                self.assertEqual(source.read_bytes(), (out.parent / told["pose"]["name"]).read_bytes())
+                for check in told["checks"]:
+                    self.assertEqual({"check", "who", "value", "from", "to", "sound"}, set(check))
+                    self.assertTrue(all(type(check[k]) in (int, float) and np.isfinite(check[k]) for k in ("value", "from", "to")), check)
+                    self.assertIs(True, check["sound"])
+
+    def test_arms_only_when_left_and_right_are_beyond_doubt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("u01_arts", "u01_true"):
+                arms = self.drawn(name, folder)[2]["arms"]
+                self.assertEqual({"left", "right"}, set(arms))
+                for a, b in zip(arms["left"], arms["right"]):
+                    self.assertLess(a[0], b[0])
+                    self.assertTrue(all(0 <= v < 200 for v in (*a, *b)))
+            self.assertNotIn("arms", self.drawn("u01_super", folder)[2], "her hands lie at the other side than their shoulders")
+
+
+class Face(unittest.TestCase):
+    def test_wrong_bodies_the_super_arts_with_the_arm_before_the_chin(self):
+        """Commit 61a1d8fe: the guard was free of the hair, and her upper arm covered chin and jaw and threw its shadow on half of the face."""
+        told = changed(SUPER, weapon={"at": [-1.56, 4.1, 1.9], "points": [.76, .584, -.286], "flat": [0, .3, 1]}, camera={"look": [2.78, 6.59, 0], "wide": 15},
+                       shoulders={"L": {"up": 15, "front": 20}}, hands={"L": {"job": "shaft", "along": -.5, "elbow": 48}})
+        self.assertLessEqual({"face covered", "face in the shade"}, set(wrong(told)))
+
+    def test_what_is_drawn_before_the_face_is_seen_hair_too(self):
+        pose, camera = stand(SOUND)
+        chin = checks._marks(pose)["chin"]
+
+        def lock(shift):  # a strand 1 cm broad and 4 long, half a metre before the chin
+            middle = chin + camera.back * 5 + camera.right * shift
+            points = [middle + camera.right * x + camera.up * y for x, y in ((-.05, -.2), (.05, -.2), (.05, .2), (-.05, .2))]
+            return checks.covered(pose, camera, [{"name": "hair", "points": np.array(points), "faces": [[0, 1, 2, 3]]}])
+        self.assertTrue(all(line[-1] for line in lock(2.5)))
+        self.assertEqual(["chin"], [who for _, who, *_, sound in lock(0) if not sound])
+        behind = [{"name": "hair", "points": np.array([chin - camera.back * 3 + v for v in ([-1, -1, 0], [1, -1, 0], [0, 1, 0])]), "faces": [[0, 1, 2]]}]
+        self.assertTrue(all(line[-1] for line in checks.covered(pose, camera, behind)))
 
 
 class SameBody(unittest.TestCase):

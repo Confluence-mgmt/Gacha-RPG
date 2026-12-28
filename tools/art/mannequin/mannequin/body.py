@@ -164,7 +164,14 @@ class Mesh:
             joint = self.bones["upperarm01." + side]["head"]
             near = body[(np.abs(body[:, 0] - joint[0]) < .15) & (np.abs(body[:, 2] - joint[2]) < .5) & (body[:, 1] > joint[1])]
             shoulders[side] = [round(float(joint[0]), 4), round(float(near[:, 1].max()) - .05, 4), round(float(joint[2]), 4)]
+        eye = self.bones["eye.L"]["head"]
+        high = eye[1] - chin
+        marks = {}
+        for name, x, y in (("chin", 0, chin + .10 * high), ("mouth", 0, chin + .40 * high), ("eye L", eye[0], eye[1]), ("eye R", -eye[0], eye[1]),
+                           ("cheek L", .46, chin + .58 * high), ("cheek R", -.46, chin + .58 * high), ("jaw L", .36, chin + .24 * high), ("jaw R", -.36, chin + .24 * high)):
+            near = body[(np.hypot(body[:, 0] - x, body[:, 1] - y) < .12) & (body[:, 2] > head[2])]
+            marks[name] = [round(float(x), 4), round(float(y), 4), round(float(near[:, 2].max()), 4)]
         top, bottom = float(body[:, 1].max()), float(body[:, 1].min())
-        return {"bones": keep, "balls": balls or self.balls(), "thick": thick, "eyes": eyes, "tips": tips, "shoulder_top": shoulders,
+        return {"bones": keep, "balls": balls or self.balls(), "thick": thick, "eyes": eyes, "face": marks, "tips": tips, "shoulder_top": shoulders,
                 "chin": round(float(chin), 4), "top": round(top, 4), "sole": round(bottom, 4),
                 "hairline": round(float(chin + .80 * (top - chin)), 4), "crotch": round(float(crotch), 4)}
