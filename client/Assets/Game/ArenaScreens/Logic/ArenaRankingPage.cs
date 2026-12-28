@@ -188,7 +188,7 @@ namespace Game.ArenaScreens
                 var b = Stand(i);
                 yield return Make.Part("Coming/Top " + i, "unit-card", "list", b.X, b.Y, b.Width, b.Height, e => (e.Form, e.State, e.Tint) = ("medium", State.Loading, "waiting"));
             }
-            for (var i = 0; i < 4; i++) yield return Make.Part("Coming/" + i, "list-row", "list", Side, Rows + Down * i, Width, High, e => (e.Icon, e.Text, e.State) = ("units", "...", State.Loading));
+            for (var i = 0; i < 4; i++) yield return Make.Part("Coming/" + i, "list-row", "list", Side, Rows + Down * i, Width, High, e => (e.Icon, e.Text, e.State) = (RankingRow.HiddenSign, "...", State.Loading));
         }
 
         private IEnumerable<Element> Failed()
@@ -202,7 +202,7 @@ namespace Game.ArenaScreens
         {
             var words = Desk.Words;
             if (first.NotReady) return Nothing("clock", words.Text(TextIds.SeasonOver), words.Text(TextIds.RankingTurns), Tab + "to-now", words.Text(TextIds.RankingNow));
-            if (_last) return Nothing("arena", words.Text(TextIds.RankingNobody), words.Text(TextIds.RankingNobodyAbout), Tab + "to-now", words.Text(TextIds.RankingNow));
+            if (_last) return Nothing(RankingRow.NoPlaceSign, words.Text(TextIds.RankingNobody), words.Text(TextIds.RankingNobodyAbout), Tab + "to-now", words.Text(TextIds.RankingNow));
             return Free(words.Text(TextIds.RankingEmpty), words.Text(TextIds.RankingEmptyAbout, ("wins", first.WinsNeeded)));
         }
 
@@ -234,13 +234,13 @@ namespace Game.ArenaScreens
             var words = Desk.Words;
             if (first == null)
             {
-                if (!_failed) yield return Make.Part("Me", "list-row", "bottom", Side, End - mine, Width, mine, e => (e.Icon, e.Text, e.State) = ("units", "...", State.Loading));
+                if (!_failed) yield return Make.Part("Me", "list-row", "bottom", Side, End - mine, Width, mine, e => (e.Icon, e.Text, e.State) = (RankingRow.NoPlaceSign, "...", State.Loading));
                 yield break;
             }
             if (first.Me == null)
             {
                 if (first.NotReady) yield break;
-                yield return Make.Part("Me", "list-row", "bottom", Side, End - mine, Width, mine, e => (e.Form, e.Icon, e.Text, e.Text2) = ("still", "arena", words.Text(_last ? TextIds.RankingNotThen : TextIds.RankingNotYou), _last ? null : WhyNot(first)));
+                yield return Make.Part("Me", "list-row", "bottom", Side, End - mine, Width, mine, e => (e.Form, e.Icon, e.Text, e.Text2) = ("still", RankingRow.NoPlaceSign, words.Text(_last ? TextIds.RankingNotThen : TextIds.RankingNotYou), _last ? null : WhyNot(first)));
                 yield break;
             }
             var near = RankingRow.Around(first, _low ? 2 : 3);

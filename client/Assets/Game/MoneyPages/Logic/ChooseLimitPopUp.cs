@@ -12,17 +12,34 @@ namespace Game.MoneyPages
     /// <summary>The player types whole dollars, or takes the limit away. It says before that what a lower and a higher one mean.</summary>
     internal sealed class ChooseLimitPopUp : MenuPopUp
     {
-        /// <summary>Up to 99,999 dollars.</summary>
+        /// <summary>Up to 99,999 dollars. A digit can be two signs for the machine.</summary>
         private const int MostDigits = 5;
 
         private readonly SpendingInfo _now;
         private readonly Action<long?> _choose;
-        private readonly Field _amount = new Field(MostDigits, TypingKind.Number);
+        private readonly Field _amount = new Field(MostDigits * 2, TypingKind.Number);
 
         public ChooseLimitPopUp(SpendingInfo now, Action<long?> choose) => (_now, _choose) = (now, choose);
 
         /// <summary>Null: nothing that is a number is typed.</summary>
-        private long? Cents => _amount.Text.Length > 0 && _amount.Text.All(c => c >= '0' && c <= '9') ? long.Parse(_amount.Text, CultureInfo.InvariantCulture) * 100 : (long?)null;
+        private long? Cents => Dollars(_amount.Text) is { } dollars ? dollars * 100 : (long?)null;
+
+        /// <summary>
+        /// The keyboard of an Arab, Persian or Indian phone brings digits of its own. Unicode knows what each of them is worth (category Nd). Anything
+        /// else is no number, also a fraction or a small raised digit.
+        /// </summary>
+        internal static long? Dollars(string typed)
+        {
+            long all = 0;
+            var digits = 0;
+            for (var i = 0; i < typed.Length; i += char.IsSurrogatePair(typed, i) ? 2 : 1)
+            {
+                var worth = CharUnicodeInfo.GetUnicodeCategory(typed, i) == UnicodeCategory.DecimalDigitNumber ? (int)CharUnicodeInfo.GetNumericValue(typed, i) : -1;
+                if (worth < 0 || ++digits > MostDigits) return null;
+                all = all * 10 + worth;
+            }
+            return digits > 0 ? all : (long?)null;
+        }
 
         public override IEnumerable<Element> Parts()
         {

@@ -39,21 +39,31 @@ public interface IOfferGoods
     /// <param name="pieces">So many are asked for at once.</param>
     Task<bool> IsOneTooManyAsync(Func<string, NpgsqlCommand> command, int pieces, CancellationToken cancel) => Task.FromResult(false);
 
+    /// <summary>
+    /// The player @me may not begin one now. Then a start is refused with this code before the store is asked, and the screen knows it before the
+    /// tap. What was begun before is booked all the same.
+    /// </summary>
+    Task<string?> WhyNotNowAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel) => Task.FromResult<string?>(null);
+
     /// <summary>In the change of the player who gets it, once for each payment.</summary>
     /// <param name="payment">Which one it is, for whatever has to be found again after a refund.</param>
     /// <param name="start">The start that it paid. Null: none, or one that was paid before.</param>
     Task GiveAsync(Change change, IChangeRequest request, StoreKey payment, Guid? start, MoneyOffer offer, int pieces, bool isDouble);
 
     /// <summary>
-    /// What a refund of all of it takes, in crystals. A part takes its share of that, and the code in Refunds/ does the taking. It asks in the
+    /// What a refund of all of it takes, in crystals, and what else ends with it. A part takes its share of that, and the code in Refunds/ does the taking. It asks in the
     /// change of whoever got the goods, each time that the store says something else about the money. A kind that still runs, or has something
     /// unused, ends that here, or lets it go on when <see cref="RefundedShare.IsNone"/>. Units, items and gold always stay.
     /// </summary>
-    Task<long> RefundAsync(Change change, RefundedPurchase purchase);
+    Task<RefundTakes> RefundAsync(Change change, RefundedPurchase purchase);
 
     /// <summary>True: what <see cref="RefundAsync"/> says is for the share of now, not for all of it, and nobody takes a share of that again.</summary>
     bool CountsTheShare => false;
 }
+
+/// <param name="Days">So many days of a card do not come any more, for the mail. Below zero: they come after all. Always only what is new.</param>
+/// <param name="Tickets">The same with a ticket that was not used.</param>
+public readonly record struct RefundTakes(long Crystals, int Days = 0, int Tickets = 0);
 
 /// <param name="Crystals">All that CrystalsOf said when it was booked.</param>
 /// <param name="Share">So much of the money is back now.</param>
@@ -69,5 +79,5 @@ internal sealed class CrystalPacks(PlayerWallet wallet) : IOfferGoods
     public Task GiveAsync(Change change, IChangeRequest request, StoreKey payment, Guid? start, MoneyOffer offer, int pieces, bool isDouble) =>
         wallet.GivePaidCrystalsAsync(change, request, "Purchases.CrystalPack", CrystalsOf(offer, pieces, isDouble));
 
-    public Task<long> RefundAsync(Change change, RefundedPurchase purchase) => Task.FromResult(purchase.Crystals);
+    public Task<RefundTakes> RefundAsync(Change change, RefundedPurchase purchase) => Task.FromResult(new RefundTakes(purchase.Crystals));
 }

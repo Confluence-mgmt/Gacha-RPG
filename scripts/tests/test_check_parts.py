@@ -84,7 +84,7 @@ class CheckParts(unittest.TestCase):
         self.assertEqual(every, sorted(steps("all")))
         self.assertEqual(set(every), {step for part in self.parts for step in steps(part)})
 
-    cut = {"40-server": ["server-1", "server-2", "server-3", "server-4"], "50-client": ["client-1", "client-2", "client-3"]}
+    cut = {"40-server": [f"server-{n}" for n in range(1, 7)], "50-client": ["client-1", "client-2", "client-3"]}
 
     def filters(self, step, part):
         """The filter that a part really hands to "dotnet test": the lines above the call, run by bash."""
@@ -139,6 +139,8 @@ class CheckParts(unittest.TestCase):
             slowest = max(map(int, times))
             self.assertGreater(min(map(int, times)), 30, part)
             self.assertLessEqual(slowest, 9 * 60, f"{part} takes too long: move something to another part, see the list of its slowest classes")
+            if part in self.cut["40-server"]:  # it grows fastest: in one day from 450 s to past the 15 minutes (T-205)
+                self.assertLessEqual(slowest, 8 * 60, f"{part} takes too long: move a folder to another part, see the list of its slowest classes")
             self.assertLessEqual(slowest * 1.5, limit, f"{part}: a slow machine would be cut off")
 
     def test_nunit_never_runs_more_than_it_is_asked(self):
@@ -147,8 +149,7 @@ class CheckParts(unittest.TestCase):
         self.assertIn("<RunSettingsFilePath>$(MSBuildProjectDirectory)/nunit.runsettings</RunSettingsFilePath>", (project / "Game.Client.Tests.csproj").read_text(encoding="utf-8-sig"))
         self.assertGreater(int(re.search(r"<AssemblySelectLimit>(\d+)<", (project / "nunit.runsettings").read_text()).group(1)), 100_000)
 
-    folders = {"server-1": ["server/Game.Server.Tests"], "server-2": ["server/Game.Server.Tests"], "server-3": ["server/Game.Server.Tests"],
-               "server-4": ["server/Game.Server.Tests"], "client-1": ["client/Dotnet/ServerTests", "client/Dotnet/Tests"], "client-2": ["client/Dotnet/Tests", "tools/economy/Game.Economy.Tests"],
+    folders = {**{part: ["server/Game.Server.Tests"] for part in cut["40-server"]}, "client-1": ["client/Dotnet/ServerTests", "client/Dotnet/Tests"], "client-2": ["client/Dotnet/Tests", "tools/economy/Game.Economy.Tests"],
                "client-3": ["client/Dotnet/Tests"]}
     # These run whole, and what is said to them besides.
     whole = {"client/Dotnet/ServerTests": [], "tools/economy/Game.Economy.Tests": ["-c", "Release"]}

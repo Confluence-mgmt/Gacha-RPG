@@ -16,7 +16,7 @@ namespace Game.Contracts
 
         /// <summary>
         /// Before the store is asked. A refusal (PrivacyErrorCodes or PurchasesErrorCodes) brings PurchasesRefused in a trailer, and
-        /// then the window of the store must not open. An older start of the same offer ends.
+        /// then the window of the store must not open. An older start of the same offer goes on, and counts for the limit until it is cancelled or over.
         /// </summary>
         UnaryResult<PurchaseStarted> StartPurchase(StartPurchaseRequest request);
 
@@ -305,5 +305,11 @@ namespace Game.Contracts
 
         /// <summary>The player bought it before, and nobody gets it twice.</summary>
         public const string OnlyOnce = "purchases_only_once";
+
+        /// <summary>
+        /// A pull that was bought directly was refunded, and its price in crystals is still owed. Until that is paid, by earned or bought crystals,
+        /// no other pull can be bought directly.
+        /// </summary>
+        public const string OwesPull = "purchases_owes_pull";
     }
 }

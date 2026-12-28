@@ -40,6 +40,24 @@ internal sealed class AppleStore(AppleSignature signature, AppleApi api, IOption
 
     public async Task<StorePurchase?> LookAsync(string key, bool sandbox, CancellationToken cancel) => (await AskAsync(new(PurchaseStore.Apple, sandbox, key), cancel)).ToPurchase();
 
+    /// <summary>Several can stand on one receipt. Which app each is for says Apple's signature, as always.</summary>
+    public async Task<IReadOnlyList<StoreKey>> FindOrderAsync(string order, CancellationToken cancel)
+    {
+        var found = new List<StoreKey>();
+        foreach (var text in await api.OrderAsync(order, cancel))
+        {
+            try
+            {
+                if (AppleTransaction.KeyOf(signature.Read(text, isFresh: false), settings.Value.BundleId) is { } key && !found.Contains(key)) found.Add(key);
+            }
+            catch (NotFromAppleException e)
+            {
+                throw new StrangeAnswerException($"not signed by Apple: {e.Message}");
+            }
+        }
+        return found;
+    }
+
     /// <summary>What Apple says about a purchase now, with what it took back. Also for whoever has only its number.</summary>
     /// <exception cref="Exception">Any: Apple does not answer, does not know it, or not in the way that it describes. Ask again later.</exception>
     public async Task<AppleTransaction> AskAsync(StoreKey purchase, CancellationToken cancel)

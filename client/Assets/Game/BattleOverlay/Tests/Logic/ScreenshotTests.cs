@@ -197,6 +197,8 @@ namespace Game.BattleOverlay.Tests
                     d.Rest(.5f);
                 }, lasts: true);
                 Write("fight-signs", i, Signs, fight: Fights.WithAState());
+                for (var links = 1; links <= 3; links += 2) Write("fight-chain-" + (links + 1), i, d => Chain(d, links), fight: ChainTests.Together(players: 2, health: 6000), player: 1);
+                Write("fight-chain-crowd", i, d => Chain(d, 2), fight: ChainTests.Together(isWhole: true, hitsAt: new[] { 5, 5, 5, 5 }), player: 1);
                 Write("fight-drag", i, d =>
                 {
                     d.Rest(1);
@@ -217,6 +219,19 @@ namespace Game.BattleOverlay.Tests
                 Write("fight-results", i, d => d.Until(() => d.Overlay.End.Phase == EndPhase.Results), true, d => new Pages(d.Overlay, "The Fire Giant", 5) { IsStill = true }.Results(d.Page("results")));
                 Write("fight-paused", i, d => d.Rest(20), true, d => new Pages(d.Overlay, "The Fire Giant", 5) { IsStill = true }.Paused(d.Page("paused")));
                 Write("fight-offer", i, d => { d.Overlay.End.MayContinue = true; d.Until(() => d.Overlay.End.Phase == EndPhase.Offer); }, true, d => new Pages(d.Overlay, "The Fire Giant", 5).Offer(d.Page("offer")), true);
+            }
+        }
+
+        /// <summary>Two players, each with two heroes, call one Arts after the other.</summary>
+        private static void Chain(Desk d, int links)
+        {
+            var it = new ChainTests.Chained(d);
+            d.Rest(1);
+            for (var i = 0; i <= links; i++)
+            {
+                it.Taps(i % 4);
+                d.Until(() => it.Hits.Count > i);
+                d.Rest(.6f);
             }
         }
 
@@ -346,32 +361,15 @@ namespace Game.BattleOverlay.Tests
         }
 
         /// <summary>Unity is not there: the field and the figures are the kit's own sample pictures, at the places that BattleView says.</summary>
-        private static void Write(string screen, int glass, Action<Desk> play, bool skipsOpening = true, Func<Desk, ScreenLayout>? page = null, bool loses = false, bool isAlone = false, bool lasts = false, Fight? fight = null)
+        private static void Write(string screen, int glass, Action<Desk> play, bool skipsOpening = true, Func<Desk, ScreenLayout>? page = null, bool loses = false, bool isAlone = false, bool lasts = false, Fight? fight = null, int player = 0)
         {
             fight ??= Fights.Start(1, s => !loses ? Fights.WithADraughtForOne(lasts ? Fights.WithALastingBoss(s) : s) : s with { Players = s.Players.Select(p => p with { Unit = p.Unit with { MaxHealth = 60, Attack = 1 } }).ToArray() });
             if (!skipsOpening) fight = FightOrder.Test(Fights.Config, 1).Start(Fights.Config);
-            var desk = new Desk(fight, glass);
+            var desk = new Desk(fight, glass, player);
             play(desk);
             var size = desk.Glass;
-            var pieces = new JArray { Json(new Piece("Place", PieceKind.Picture, new Box(0, 0, size.Width, desk.Field.FieldHeight + 20)) { Picture = "place_field", Cover = true }, 1, 0) };
-            var kinds = 0;
-            foreach (var figure in fight.Figures.OrderBy(f => fight.Place(desk.Field, f).FeetY))
-            {
-                var seen = figure.OpacityAt(fight.Clock.Time);
-                if (seen <= 0) continue;
-                var place = fight.Place(desk.Field, figure);
-                var picture = figure.IsGiant ? "boss" : "fighter" + (figure.IsEnemy ? "" : new[] { "", "2", "3", "4" }[figure.Unit.Index % 4]);
-                var wide = figure.IsGiant ? place.Height : place.Height * 200 / 240;
-                pieces.Add(Json(new Piece("Figure " + ++kinds, PieceKind.Picture, new Box(place.X - wide / 2, place.HeadY, wide, place.Height)) { Picture = picture, Tint = figure.IsEnemy && !figure.IsGiant ? "faded" : "" }, seen, 0));
-            }
+            var pieces = Painted(desk);
             var drawn = desk.Overlay.Sheet.Pieces().ToList();
-            var k = 0;
-            foreach (var (piece, alpha, dark, scale) in desk.Overlay.Sheet.Painted())
-            {
-                pieces.Add(Json(piece, alpha, dark, scale));
-                k++;
-            }
-            Assert.AreEqual(drawn.Count, k);
             if (page != null)
             {
                 // Once over the fight, for the eye, and once without its words, for tools/ui.
@@ -385,6 +383,53 @@ namespace Game.BattleOverlay.Tests
             var file = Path.Combine(Fights.InRepo("client"), "Build/pieces", Look.Plain, screen, Desk.Glasses[glass].Name + ".json");
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             File.WriteAllText(file, new JObject { ["pieces"] = pieces, ["layout"] = JObject.Parse(CaptureFile.Write(drawn, Desk.Look, size, _ => new Box[0], null, null)) }.ToString(Formatting.None));
+        }
+
+        /// <summary>The field with its figures, and all that lies over it now.</summary>
+        private static JArray Painted(Desk desk)
+        {
+            var (fight, size) = (desk.Fight, desk.Glass);
+            var pieces = new JArray { Json(new Piece("Place", PieceKind.Picture, new Box(0, 0, size.Width, desk.Field.FieldHeight + 20)) { Picture = "place_field", Cover = true }, 1, 0) };
+            var kinds = 0;
+            foreach (var figure in fight.Figures.OrderBy(f => fight.Place(desk.Field, f).FeetY))
+            {
+                var seen = figure.OpacityAt(fight.Clock.Time);
+                if (seen <= 0) continue;
+                var place = fight.Place(desk.Field, figure);
+                var picture = figure.IsGiant ? "boss" : "fighter" + (figure.IsEnemy ? "" : new[] { "", "2", "3", "4" }[figure.Unit.Index % 4]);
+                var wide = figure.IsGiant ? place.Height : place.Height * 200 / 240;
+                pieces.Add(Json(new Piece("Figure " + ++kinds, PieceKind.Picture, new Box(place.X - wide / 2, place.HeadY, wide, place.Height)) { Picture = picture, Tint = figure.IsEnemy && !figure.IsGiant ? "faded" : "" }, seen, 0));
+            }
+            var k = 0;
+            foreach (var (piece, alpha, dark, scale) in desk.Overlay.Sheet.Painted())
+            {
+                pieces.Add(Json(piece, alpha, dark, scale));
+                k++;
+            }
+            Assert.AreEqual(desk.Overlay.Sheet.Pieces().Count(), k);
+            return pieces;
+        }
+
+        /// <summary>
+        /// The film of two players, for whoever wants to look: CHAIN_FILM=1 writes 30 pictures a second into client/Build/film/chain (not in git), one folder for each glass, as
+        /// the one sees it who calls the second Arts and the fourth. It is played always, and written only then.
+        /// </summary>
+        [Test]
+        public void ChainFilm([Values(0, 1, 2)] int glass)
+        {
+            var isWritten = Environment.GetEnvironmentVariable("CHAIN_FILM") == "1";
+            var it = new ChainTests.Chained(ChainTests.Together(players: 2, health: 6000, isFilm: true), glass, 1);
+            var folder = Path.Combine(Fights.InRepo("client"), "Build/film/chain", Desk.Glasses[glass].Name);
+            if (isWritten) Directory.CreateDirectory(folder);
+            var size = it.Desk.Glass;
+            for (var i = 0; i < 30 * 13; i++)
+            {
+                if (i >= 20 && i % 32 == 20 && i < 20 + 32 * 8) it.Taps(new[] { 0, 1, 2, 3, 0, 1, 2, 3 }[i / 32]);
+                it.Desk.Picture();
+                it.Desk.Picture();
+                if (isWritten) File.WriteAllText(Path.Combine(folder, i.ToString("000") + ".json"), new JObject { ["pieces"] = Painted(it.Desk), ["layout"] = new JObject { ["canvas"] = new JArray(size.Width, size.Height) } }.ToString(Formatting.None));
+            }
+            Assert.IsTrue(it.Begun.Count == 7 && !it.IsOn, "eight Arts, each in time, and it is gone at the end");
         }
 
         private static JObject Json(Piece p, float alpha, float dark, float scale = 1)

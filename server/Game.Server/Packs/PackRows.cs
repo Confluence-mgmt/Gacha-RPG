@@ -5,7 +5,11 @@ using Npgsql;
 namespace Game.Server.Packs;
 
 /// <summary>A bought Starter Pack with its ticket.</summary>
-internal sealed record StarterRow(string Offer, string? Unit, bool TakenBack);
+internal sealed record StarterRow(string Offer, string? Unit, bool TakenBack)
+{
+    /// <summary>It can still be used.</summary>
+    public bool HasTicket => this is { Unit: null, TakenBack: false };
+}
 
 /// <summary>The tables of 0038_packs.sql. The player's lock is held at every change.</summary>
 internal static class PackRows

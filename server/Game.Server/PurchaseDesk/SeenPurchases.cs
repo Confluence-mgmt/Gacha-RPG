@@ -13,20 +13,37 @@ namespace Game.Server.PurchaseDesks;
 /// <param name="IsLate">The store should long know of it.</param>
 /// <param name="PaidBack">So many of the cents went back. Null: the store never said such a thing.</param>
 /// <param name="Refund">How it stands with a refund that is not settled. Empty: there is none.</param>
+/// <param name="IsGone">The account was deleted, before or after it was held.</param>
+/// <param name="IsClosed">A held one that support has put away.</param>
+/// <param name="Pulled">So many pulls were made for it: then it needs no crystals.</param>
 internal sealed record SeenPurchase(
     long Place, Guid Id, Guid Player, PurchaseStore Store, bool Sandbox, string Product, string? Offer, int Pieces, long Cents, long Crystals, bool Doubled,
-    PaymentStep Step, WhyHeld? Why, DateTimeOffset PaidAt, bool IsLate, long? PaidBack, string Refund)
+    PaymentStep Step, WhyHeld? Why, DateTimeOffset PaidAt, bool IsLate, long? PaidBack, string Refund, bool IsGone, bool IsClosed, int Pulled)
 {
     public string What => Offer ?? Product;
 
     /// <summary>Support can try. The booking still asks for everything else.</summary>
-    public bool CanBeGiven => Step == PaymentStep.Held && Why != WhyHeld.AccountGone;
+    public bool CanBeGiven => Step == PaymentStep.Held && !IsGone && Why != WhyHeld.AccountGone;
+
+    /// <summary>Support can try. The store is asked first whether the money went back.</summary>
+    public bool CanBeClosed => Step == PaymentStep.Held && !IsClosed;
+
+    /// <summary>What arrived, in crystals and in pulls.</summary>
+    public string Gave => (Crystals, Pulled) switch
+    {
+        (0, 0) => "0",
+        (var some, 0) => AdminWords.Number(some),
+        (0, var pulls) => Pulls(pulls),
+        var (some, pulls) => $"{Pulls(pulls)} and {AdminWords.Number(some)}",
+    };
+
+    public static string Pulls(int count) => count == 1 ? "1 pull" : $"{AdminWords.Number(count)} pulls";
 
     public string Stands => Step switch
     {
         PaymentStep.Given => "Given",
         PaymentStep.MoneyBack => $"Refused, the money goes back: {Reason}",
-        _ => $"Held: {Reason}",
+        _ => $"{(IsClosed ? "Closed by support, the money went back. It was held" : "Held")}: {Reason}{(IsGone && Why != WhyHeld.AccountGone ? ". The account was deleted since" : "")}",
     };
 
     private string Reason => Why switch
@@ -62,9 +79,17 @@ internal sealed class SeenPurchases(NpgsqlDataSource database, GameConfig config
 
     public const int Most = 100;
 
-    /// <summary>The oldest first.</summary>
-    public Task<IReadOnlyList<SeenPurchase>> HeldAsync(CancellationToken cancel) =>
-        ReadAsync("SELECT 0::bigint AS place, * FROM purchase_payments WHERE step = 2 ORDER BY paid_at, id LIMIT @most", "p.paid_at, p.id", cancel, new NpgsqlParameter("most", Most));
+    /// <summary>On one page of the held ones.</summary>
+    public const int HeldAtOnce = 50;
+
+    /// <summary>The newest first, without those that support has closed. One more than fits on a page: then there are older ones.</summary>
+    /// <param name="after">The last one of the page before. Null, or one that is not there: from the newest on. It may have been given meanwhile.</param>
+    public Task<IReadOnlyList<SeenPurchase>> HeldAsync(Guid? after, CancellationToken cancel) => ReadAsync(
+        """
+        SELECT 0::bigint AS place, * FROM purchase_payments WHERE step = 2 AND closed_at IS NULL
+            AND (NOT EXISTS (SELECT FROM purchase_payments l WHERE l.id = @after) OR (paid_at, id) < (SELECT l.paid_at, l.id FROM purchase_payments l WHERE l.id = @after))
+        ORDER BY paid_at DESC, id DESC LIMIT @most
+        """, "p.paid_at DESC, p.id DESC", cancel, new("most", HeldAtOnce + 1), new("after", after ?? Guid.Empty));
 
     public async Task<SeenPurchase?> FindAsync(Guid id, CancellationToken cancel) =>
         (await ReadAsync("SELECT 0::bigint AS place, * FROM purchase_payments WHERE id = @id", "p.id", cancel, new NpgsqlParameter("id", id))).SingleOrDefault();
@@ -109,7 +134,7 @@ internal sealed class SeenPurchases(NpgsqlDataSource database, GameConfig config
         await using var read = database.CreateCommand(
             $"""
             SELECT r.said_at, r.store, r.sandbox, coalesce(p.offer, p.product), p.player_id, {RefundsFeature.OpenText}
-            FROM refunds r LEFT JOIN purchase_payments p USING (store, sandbox, key) WHERE r.turn > r.done_turn
+            FROM refunds r LEFT JOIN purchase_payments p USING (store, sandbox, key) WHERE r.turn > r.done_turn AND p.closed_at IS NULL
             ORDER BY r.tries DESC, p.step NULLS LAST, r.said_at LIMIT @most
             """);
         read.Parameters.AddWithValue("most", Most);
@@ -145,7 +170,9 @@ internal sealed class SeenPurchases(NpgsqlDataSource database, GameConfig config
             $"""
             SELECT p.place, p.id, p.player_id, p.store, p.sandbox, p.product, p.offer, p.pieces, p.cents, p.crystals, p.doubled, p.step, p.reason, p.paid_at,
                 EXISTS (SELECT FROM purchase_closings c WHERE (c.store, c.sandbox, c.key) = (p.store, p.sandbox, p.key) AND {ClosingJob.Late}),
-                CASE WHEN r.id IS NOT NULL THEN {PaidBack} END, CASE WHEN r.turn > r.done_turn THEN {RefundsFeature.OpenText} ELSE '' END
+                CASE WHEN r.id IS NOT NULL THEN {PaidBack} END, CASE WHEN r.turn > r.done_turn THEN {RefundsFeature.OpenText} ELSE '' END,
+                EXISTS (SELECT FROM privacy_deletions d WHERE d.player_id = p.player_id AND d.gone_at IS NOT NULL), p.closed_at IS NOT NULL,
+                coalesce((SELECT d.pulls FROM direct_pulls d WHERE d.start_id = p.start_id AND d.rolled_at IS NOT NULL), 0)
             FROM ({which}) p LEFT JOIN refunds r USING (store, sandbox, key) ORDER BY {order}
             """);
         ClosingJob.AddLate(read, Alarm, clock.GetUtcNow());
@@ -155,7 +182,8 @@ internal sealed class SeenPurchases(NpgsqlDataSource database, GameConfig config
         while (await row.ReadAsync(cancel))
             seen.Add(new(row.GetInt64(0), row.GetGuid(1), row.GetGuid(2), (PurchaseStore)row.GetInt16(3), row.GetBoolean(4), row.GetString(5), row.IsDBNull(6) ? null : row.GetString(6),
                 row.GetInt32(7), row.GetInt64(8), row.GetInt64(9), row.GetBoolean(10), (PaymentStep)row.GetInt16(11), row.IsDBNull(12) ? null : (WhyHeld)row.GetInt16(12),
-                row.GetFieldValue<DateTimeOffset>(13), row.GetBoolean(14), row.IsDBNull(15) ? null : row.GetInt64(15), row.GetString(16)));
+                row.GetFieldValue<DateTimeOffset>(13), row.GetBoolean(14), row.IsDBNull(15) ? null : row.GetInt64(15), row.GetString(16),
+                row.GetBoolean(17), row.GetBoolean(18), row.GetInt32(19)));
         return seen;
     }
 }
@@ -175,7 +203,7 @@ internal sealed class PurchasePanel(SeenPurchases purchases) : IPlayerPanel
         var rows = found.Take(RowsOnAPage).ToArray();
         return new(["Paid (UTC)", "Store", "What", "Pieces", "Price", "Crystals", "How it stands", "Money back"],
             [.. rows.Select(one => (IReadOnlyList<string>)[AdminWords.Time(one.PaidAt), SeenPurchases.Store(one.Store, one.Sandbox), one.What, AdminWords.Number(one.Pieces), SeenPurchases.Dollars(one.Cents),
-                AdminWords.Number(one.Crystals) + (one.Doubled ? ", with the first doubling" : ""), one.Stands + (one.IsLate ? ". The store was not told yet, and it is late" : ""), Back(one)])],
+                one.Gave + (one.Doubled ? ", with the first doubling" : ""), one.Stands + (one.IsLate ? ". The store was not told yet, and it is late" : ""), Back(one)])],
             found.Count > RowsOnAPage ? rows[^1].Place : null);
     }
 

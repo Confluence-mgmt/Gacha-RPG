@@ -10,6 +10,7 @@ using Game.Server.Switches;
 using Game.Server.Wallet;
 using Grpc.Core;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace Game.Server.DirectPulls;
 
@@ -25,7 +26,7 @@ public sealed class DirectPullsSettings
 /// for crystals would no longer be let through there, the player gets the price of the pull in bought crystals instead, never other odds.
 /// </summary>
 internal sealed class DirectPulls(
-    SummonBook book, SummonRoller roller, PlayerWallet wallet, PlayerBox box, IOptions<DirectPullsSettings> settings, TimeProvider clock) : IOfferGoods
+    GameConfig config, SummonBook book, SummonRoller roller, PlayerWallet wallet, PlayerBox box, IOptions<DirectPullsSettings> settings, TimeProvider clock) : IOfferGoods
 {
     // In the histories of the wallet and the box, and in the mail, where the app has a text for each. Stored: never rename one.
     private const string Rolled = "DirectPulls.Roll", Late = "DirectPulls.Late";
@@ -34,6 +35,13 @@ internal sealed class DirectPulls(
 
     /// <summary>For a payment that no start of ours belongs to: nobody was shown a banner, so all of it comes as its price.</summary>
     public long CrystalsOf(MoneyOffer offer, int pieces, bool isDouble) => checked((long)offer.Pull!.WorthCrystals * pieces);
+
+    /// <summary>
+    /// Crystals that are owed are paid by every new crystal. A pull for money goes past that: buy one, ask the money back, and so on would be pulls
+    /// for nothing. So whoever still owes the price of a refunded pull buys no other one directly. Everybody else does, also with a debt from a pack.
+    /// </summary>
+    public async Task<string?> WhyNotNowAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel) =>
+        await DirectPullRows.OwesOneAsync(command, cancel) ? PurchasesErrorCodes.OwesPull : null;
 
     /// <summary>The same questions as before a pull for crystals. Age and country were asked before.</summary>
     public async Task MayStartAsync(Change change, StartPurchaseRequest request, MoneyOffer offer)
@@ -65,6 +73,8 @@ internal sealed class DirectPulls(
         if (AsShown(shown, paidAt) is not { } banner) return all;
         // The player pulled meanwhile, so the guarantee that was shown may be used up.
         if ((await SummonStore.StateAsync(change)).Of(banner).Pulls != shown.SeenPulls) return all;
+        // Begun long ago and kept for after a refund. Its price then pays what is owed.
+        if (await WasOverAsync(change, id, paidAt) && await DirectPullRows.OwesOneAsync(change.Command, change.Cancel)) return all;
         // Whatever closes a pull for crystals. The founder may have closed it because something is wrong with it.
         SwitchKey[] switches = [SwitchKey.All, new(SwitchKinds.Feature, "Summon"), new(SwitchKinds.Banner, shown.Banner)];
         return await SwitchStore.FirstAsync(change.Command, switches, change.Cancel) == null ? all - shown.Worth : all;
@@ -88,9 +98,16 @@ internal sealed class DirectPulls(
     }
 
     /// <summary>What was rolled stays, so its price of then is owed. If crystals came instead, they go: the same number.</summary>
-    public async Task<long> RefundAsync(Change change, RefundedPurchase purchase) =>
-        (await PurchaseRows.PaymentAsync(change.Command, purchase.Payment, change.Cancel))?.Start is { } start && await DirectPullRows.ShownAsync(change, start) is { } shown
-            ? checked(shown.Worth * purchase.Pieces) : purchase.Crystals;
+    public async Task<RefundTakes> RefundAsync(Change change, RefundedPurchase purchase) =>
+        new((await PurchaseRows.PaymentAsync(change.Command, purchase.Payment, change.Cancel))?.Start is { } start && await DirectPullRows.ShownAsync(change, start) is { } shown
+            ? checked(shown.Worth * purchase.Pieces) : purchase.Crystals);
+
+    /// <summary>The time in which its window or a parent could be waited for had ended before it was paid.</summary>
+    private async Task<bool> WasOverAsync(Change change, Guid start, DateTimeOffset paidAt)
+    {
+        var (row, times) = (await PurchaseRows.StartAsync(change.Command, start, change.Cancel), config.Money ?? throw new InvalidOperationException("The config has no money.json"));
+        return row != null && paidAt >= (row.WaitsSince is { } since ? since.AddHours(times.WaitingOpenHours) : row.StartedAt.AddMinutes(times.StartOpenMinutes));
+    }
 
     /// <summary>
     /// The banner as it was when the store took the money, if it was open then and had the odds that the player saw. Else null. A clock of a

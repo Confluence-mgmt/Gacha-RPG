@@ -234,6 +234,9 @@ namespace Game.Net.Tests
 
         public List<bool> Saves { get; } = new List<bool>();
 
+        /// <summary>After each answer: what the phone says next can be something else.</summary>
+        public Action? WasRead { get; set; }
+
         /// <summary>What could not be read and was kept under a name of its own. Null in it: nothing was there.</summary>
         public List<byte[]?> Unreadable { get; } = new List<byte[]?>();
 
@@ -247,10 +250,14 @@ namespace Game.Net.Tests
             return null;
         }
 
-        public SecretRead Read() =>
-            Trouble != null ? new SecretRead(Trouble.Value, null, "test")
-            : Secret != null ? SecretRead.Found(Secret)
-            : new SecretRead(SecretState.None);
+        public SecretRead Read()
+        {
+            var said = Trouble != null ? new SecretRead(Trouble.Value, null, "test")
+                : Secret != null ? SecretRead.Found(Secret)
+                : new SecretRead(SecretState.None);
+            WasRead?.Invoke();
+            return said;
+        }
 
         public string? Save(byte[] secret, bool replace)
         {

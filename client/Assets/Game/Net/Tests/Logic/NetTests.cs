@@ -449,6 +449,19 @@ namespace Game.Net.Tests
             Assert.IsEmpty(back.Saves);
         }
 
+        /// <summary>T-119: the phone could not read the key, the player chose "Start a new account", and at that very moment the key can be read again. It opens the old account, and nothing is put aside or written over.</summary>
+        [Test]
+        public void AKeyThatComesBackAtTheLastMomentIsKept([Values(SecretState.Lost, SecretState.Later)] SecretState trouble)
+        {
+            var store = new FakeSecretStore { Secret = Secret, Trouble = trouble };
+            store.WasRead = () => store.Trouble = null; // right after the first look
+            var read = Account(store).StartAnew(gaveUp: trouble == SecretState.Later);
+            Assert.AreEqual((SecretState.Found, Secret), (read.State, read.Secret));
+            Assert.IsEmpty(store.Saves);
+            Assert.IsEmpty(store.Unreadable);
+            Assert.AreEqual(Secret, store.Secret);
+        }
+
         [Test]
         public void ANewPhoneWithTheOldFilesAsksFirst()
         {
