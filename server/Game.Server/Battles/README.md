@@ -51,13 +51,30 @@ Rooms and the Arena call `Fighters.Make` too, with their own `playerSlot`, and k
   `BattleInfo.Closed` names an older battle that this start has ended.
 - A bad line: send the same finish again, as often as needed. It waits for the replay that is under way, or finds its verdict.
 
+## An app that is too old
+
+Two checks stand side by side before every fight, here, in the Arena, in the rooms and in the line of `Matching/`. The first one goes first:
+
+| Sent | Is it another one | Refused with | What helps |
+|---|---|---|---|
+| `SimVersion`: `SimInfo.Version`, the **rules** of the fight, which are code | older, newer or not said (0) | `update_needed`, everywhere (`SimDoor`) | another app, from the store |
+| `ConfigHash`: the **numbers** and the content, which are data | any | `battle_other_config`, in rooms and the line their own `..._wrong_config` | loading the config, without the store |
+
+Rooms and the line also have `RoomsVersion` for their messages. A refusal takes nothing: no energy, no try, no line of the list, no seat, and an older battle stays as it was. When and how the number goes up: `sim/README.md`, "A new version of the sim".
+
+**The update comes in the middle of a fight.** The row says with which version it began (`sim_version`). A server with another one still plays it again with its own rules. If it comes to the same win as the phone, it is a win. Everything else
+(another end, a defeat, giving up, coming too late) costs nothing: the energy or the try comes back, no rating moves, and it is none of the few refunds of a day. That is generous to whoever was about to lose, once for each update, because
+nobody can say how it would have gone on. To the player a battle is then `CannotCheck`, a fight of the Arena `NotCounted`. An updated app goes on with an open fight from its start, or gives it up.
+
+`StartHash` stays the last guard: it finds two builds that have the same number and still would not begin the same fight.
+
 ## When the server comes to another end
 
 The answer is `Differs`: no reward, the cost comes back, the battle is over. Tell the player to update the app: after five a day
 (`BattleTerms.CheckedRefundsADay`) the cost does not come back any more. An older app, a mistake of ours and a changed log look the
 same from here, so nobody is called a cheater. The log line names the app version and both ends, and the row keeps the phone's
 request (`phone_log`, five a day for each player), so it can be played again to find out why. Many of them from one app version
-mean that the sim changed without a forced update.
+mean that the sim changed without a new `SimInfo.Version`.
 
 ## What a cheater can and cannot do
 

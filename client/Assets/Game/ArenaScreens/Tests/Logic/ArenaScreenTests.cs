@@ -214,6 +214,21 @@ namespace Game.ArenaScreens.Tests
             Assert.AreEqual(before + 1, Arena.Opened.Count);
         }
 
+        /// <summary>The server was updated and this app was not: no try is taken, and the list stays.</summary>
+        [Test]
+        public void AnOldAppIsToldToUpdate()
+        {
+            _app.Go();
+            _app.Tap("Row/0");
+            var (tries, list) = (Arena.Info.Tries, Arena.Info.Opponents.Length);
+            Arena.SimVersion++;
+            _app.Tap(MenuFrame.Main);
+            Assert.AreEqual((Words("update_required.title"), Words("update_required.body")), (Menu.Part("Box").Text, Menu.Part("Box").Text2));
+            _app.Tap("Close");
+            Assert.IsInstanceOf<ArenaTeamPage>(_app.Page);
+            Assert.AreEqual((tries, list), (Arena.Info.Tries, Arena.Info.Opponents.Length));
+        }
+
         /// <summary>The server plays with newer numbers than this page has asked for: it says so, and the next tap asks for them first.</summary>
         [Test]
         public void TheNumbersHaveChanged()

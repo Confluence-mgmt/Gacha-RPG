@@ -12,7 +12,7 @@ Apple behind the book of purchases (`Purchases/IStore.cs`). A phone brings Apple
 | Not signed by Apple, another app, something else that Apple signs, a test in Xcode | null: `purchases_not_good`, Apple is not asked. The log says which check failed |
 | Paid | `Paid` |
 | Refunded in full; shared by the family or a group; restored or renewed (another original number) | `Over`: nothing is given |
-| **A part was refunded** | An error, so it stays open. The book knows only all or nothing, and the rest was paid. T-108 |
+| **A part was refunded** | `Paid` with `PaidBack`. The book gives all of it, and `Refunds/` takes that share again |
 | Sandbox | `Sandbox` in the key. The book gives it only to testers |
 | Apple is slow, down, does not know it, answers 401, 429, or anything that its pages do not describe | An error, so it stays open: `purchases_store_away`, and the app brings it again |
 
@@ -20,7 +20,7 @@ Apple behind the book of purchases (`Purchases/IStore.cs`). A phone brings Apple
 - **429:** that question is left alone until the moment in `Retry-After` (Apple writes milliseconds since 1970), ten minutes at most, a minute if there is none.
 - **Finish** is any answer of success. Apple does not promise that a second one is harmless (T-122). If it were an error, `ClosingJob` would go on trying and ring the alarm, and no player would notice.
 - **Revoked certificates are not looked up** (OCSP; in Apple's library a choice). Whoever stole a key of Apple would still have to name a purchase that Apple itself confirms, over a connection of its own.
-- For T-108 and T-109: `AppleStore.AskAsync` gives the refund too (`TakenBackAt`, `TakenBackMilli`). Notices have another content, but the same signature: `AppleSignature.Read`.
+- **Notices, and the histories of Apple** (`AppleApi.NoticesAsync`, `RefundsAsync`): `StoreNotices/README.md`. They have the same signature: `AppleSignature.Read`.
 
 ## Settings
 

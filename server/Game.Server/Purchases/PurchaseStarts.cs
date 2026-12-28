@@ -67,27 +67,53 @@ public sealed class PurchaseStarts(
     public async Task SayWaitsAsync(Change change, Guid id)
     {
         if (await PurchaseRows.StartAsync(change.Command, id, change.Cancel) is not { } start || start.Player != change.PlayerId) throw RefusedException.NotFound();
-        if (start.Step == StartStep.Open && !IsOver(start, clock.GetUtcNow())) await WaitsAsync(change, start, 1);
+        if (start.Step == StartStep.Open && !IsOver(start, clock.GetUtcNow())) await WaitsAsync(change, start, null, 1);
     }
 
     /// <summary>
     /// The money may still come. It holds the longer time, once: when that is over it does not begin again. It counts for the limit again if it
-    /// was free already, with all the pieces that the store tells of.
+    /// was free already, with all the pieces that the store tells of. Two purchases with one start can wait beside each other: each counts by itself.
     /// </summary>
-    public async Task WaitsAsync(Change change, StartRow start, int pieces)
+    /// <param name="purchase">Null: Apple's, which has no number yet.</param>
+    public async Task WaitsAsync(Change change, StartRow start, StoreKey? purchase, int pieces)
     {
-        if (start is { WaitsSince: null, Step: not StartStep.Paid }) await PurchaseRows.MoveAsync(change.Command, start.Id, StartStep.Waits, change.Cancel, clock.GetUtcNow());
-        else if (start.Step != StartStep.Waits) return;
+        var isFirst = start is { WaitsSince: null, Step: not StartStep.Paid };
+        if (isFirst) await PurchaseRows.MoveAsync(change.Command, start.Id, StartStep.Waits, change.Cancel, clock.GetUtcNow());
         // An account that is gone counts nothing.
-        if (!(await players.ReadAsync(change.Command, change.PlayerId, change.Cancel)).Deletion.IsDone) await spending.WaitsAsync(change, start.Id.ToString(), checked(start.Cents * pieces));
+        if ((await players.ReadAsync(change.Command, change.PlayerId, change.Cancel)).Deletion.IsDone) return;
+        var wait = purchase == null ? new(start.Id, start.Id, isFirst || start.Step == StartStep.Waits) : await PurchaseRows.WaitAsync(change.Command, purchase, change.Cancel);
+        if (wait == null)
+        {
+            wait = new(start.Id, await PurchaseRows.FreeCountIdAsync(change.Command, start.Id, change.Cancel), isFirst || start.Step == StartStep.Waits);
+            await PurchaseRows.AddWaitAsync(change.Command, purchase!, wait, clock.GetUtcNow(), change.Cancel);
+        }
+        if (wait.Counts) await spending.WaitsAsync(change, wait.CountId.ToString(), checked(start.Cents * pieces));
     }
 
-    /// <summary>Frees the limit of all starts of this player whose time is over.</summary>
+    /// <summary>The store says that this purchase was never paid or was paid back. What else waits for the same start goes on.</summary>
+    /// <param name="start">Null: it belongs to none, or was for something else.</param>
+    public async Task NotPaidAsync(Change change, StartRow? start, StoreKey purchase)
+    {
+        await StopAsync(change, purchase);
+        if (start is { IsHeld: true } && !await PurchaseRows.OthersWaitAsync(change.Command, start.Id, change.Cancel)) await EndAsync(change, start);
+    }
+
+    /// <summary>It waits no longer, and counts nothing.</summary>
+    public async Task StopAsync(Change change, StoreKey purchase)
+    {
+        if (await PurchaseRows.WaitAsync(change.Command, purchase, change.Cancel) is not { } wait) return;
+        await PurchaseRows.EndWaitAsync(change.Command, purchase, change.Cancel);
+        await spending.CancelAsync(change, wait.CountId.ToString());
+    }
+
+    /// <summary>Frees the limit of all starts of this player whose time is over, and of whatever waited too long.</summary>
     public async Task<int> FreeOldAsync(Change change)
     {
         var over = (await PurchaseRows.HeldStartsAsync(change.Command, change.Cancel)).Where(start => IsOver(start, clock.GetUtcNow())).ToArray();
         foreach (var start in over) await EndAsync(change, start);
-        return over.Length;
+        var free = await PurchaseRows.StopWaitingAsync(change.Command, OverBefore(clock.GetUtcNow()).Waits, null, change.Cancel);
+        foreach (var count in free) await spending.CancelAsync(change, count.ToString());
+        return over.Length + free.Count;
     }
 
     /// <summary>The store says that nothing was or will be paid.</summary>
@@ -95,6 +121,8 @@ public sealed class PurchaseStarts(
     {
         await PurchaseRows.MoveAsync(change.Command, start.Id, StartStep.Over, change.Cancel);
         await spending.CancelAsync(change, start.Id.ToString());
+        // Its own number was just freed. Another one that waits for the same start has its own time.
+        await PurchaseRows.StopWaitingAsync(change.Command, DateTimeOffset.UnixEpoch, start.Id, change.Cancel);
     }
 
     /// <summary>From when on nobody waits for the money any more.</summary>

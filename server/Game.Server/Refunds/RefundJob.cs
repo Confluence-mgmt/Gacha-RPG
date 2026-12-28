@@ -14,7 +14,7 @@ namespace Game.Server.Refunds;
 /// </summary>
 [WritingJob("It writes down the newest word of a store, which can come twice without harm. What is taken goes through ChangeHandler, in RefundDesk.")]
 public sealed class RefundJob(
-    NpgsqlDataSource database, IServiceScopeFactory scopes, ChangeHandler changes, IOptions<PurchasesSettings> settings, TimeProvider clock, ILogger<RefundJob> log) : BackgroundService
+    NpgsqlDataSource database, IServiceScopeFactory scopes, ChangeHandler changes, IOptions<PurchasesSettings> settings, StoreMoments moments, TimeProvider clock, ILogger<RefundJob> log) : BackgroundService
 {
     /// <summary>With the pauses below that is half an hour. A fault that passes by itself is over by then.</summary>
     private const int CallSomebodyAt = 6;
@@ -27,7 +27,7 @@ public sealed class RefundJob(
     /// <summary>For whatever hears of a refund: a notice, the nightly job. Not inside a change. Only what is newer than the last word counts.</summary>
     public async Task SayAsync(StoreRefund refund, CancellationToken cancel)
     {
-        var now = clock.GetUtcNow();
+        var (now, latest) = (clock.GetUtcNow(), await moments.NowAsync(cancel));
         await WriteAsync(
             """
             INSERT INTO refunds AS r (store, sandbox, key, id, player_id, share, pieces_left, said_at, turn, next_at)
@@ -46,10 +46,41 @@ public sealed class RefundJob(
                 write.Parameters.Add(new("share", NpgsqlTypes.NpgsqlDbType.Integer) { Value = (object?)refund.Share ?? DBNull.Value });
                 write.Parameters.Add(new("left", NpgsqlTypes.NpgsqlDbType.Integer) { Value = (object?)refund.PiecesLeft ?? DBNull.Value });
                 // From a clock that is ahead it would shut out everything that is said until then.
-                write.Parameters.AddWithValue("at", (refund.AsOf > now ? now : refund.AsOf).ToUniversalTime());
+                write.Parameters.AddWithValue("at", (refund.AsOf > latest ? latest : refund.AsOf).ToUniversalTime());
                 write.Parameters.AddWithValue("now", now.ToUniversalTime());
             });
         Wake();
+    }
+
+    /// <summary>
+    /// For whoever asked a store about a whole purchase: says what of it is paid back now. Before the booking, so that no crash in between gives
+    /// something away. A purchase of which nothing was ever paid back gets no row.
+    /// </summary>
+    /// <param name="asked">The moment before the store was asked, from <see cref="StoreMoments"/>.</param>
+    /// <param name="always">
+    /// Someone told us that money went back, or came again. Then also "nothing is paid back" is kept: an older word may still be on its way. Else
+    /// only a part that is paid back is news, and that a refund which we know of stands no longer.
+    /// </param>
+    /// <returns>False: something else counts as newer: another server began to ask later and was quicker. Ask the store once more.</returns>
+    public async Task<bool> HearAsync(StorePurchase purchase, DateTimeOffset asked, bool always, CancellationToken cancel)
+    {
+        if (purchase.State == StoreState.Waits) return true; // nobody paid yet
+        var isOver = purchase.State == StoreState.Over;
+        var isPart = purchase.PiecesLeft != null || purchase.PaidBack > 0;
+        if (!always && !isPart && (isOver || !(await KnownAsync(purchase.Key, cancel)).IsSaid)) return true;
+        var word = purchase.PiecesLeft is { } left ? StoreRefund.OfPiecesLeft(purchase.Key, left, asked)
+            : StoreRefund.OfShare(purchase.Key, isOver ? StoreRefund.Whole : purchase.PaidBack, asked);
+        await SayAsync(word, cancel);
+        var now = await KnownAsync(purchase.Key, cancel);
+        return (now.Share, now.PiecesLeft) == (word.Share, word.PiecesLeft);
+    }
+
+    private async Task<(bool IsSaid, int? Share, int? PiecesLeft)> KnownAsync(StoreKey key, CancellationToken cancel)
+    {
+        await using var read = database.CreateCommand("SELECT share, pieces_left FROM refunds WHERE store = @store AND sandbox = @sandbox AND key = @key");
+        PurchaseRows.AddKey(read, key);
+        await using var row = await read.ExecuteReaderAsync(cancel);
+        return await row.ReadAsync(cancel) ? (true, row.IsDBNull(0) ? null : row.GetInt32(0), row.IsDBNull(1) ? null : row.GetInt32(1)) : default;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stop)

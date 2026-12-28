@@ -107,6 +107,7 @@ namespace Game.ArenaScreens
                 Units = team,
                 Auto = QuestPlaces.ChoiceOf(Desk).Auto ? Array.Empty<BattleAuto?>() : team.Select(_ => (BattleAuto?)Off()).ToArray(),
                 ConfigHash = _config,
+                SimVersion = SimInfo.Version,
             };
             _ = Desk.ChangeAsync(request, (s, r) => s.Service<IArenaService>().StartArena(r), info =>
             {
