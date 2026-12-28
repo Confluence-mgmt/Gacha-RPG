@@ -33,7 +33,8 @@ namespace Game.BattleOverlay.Tests
                 Assert.AreEqual(links, it.Begun.Count, "one link for each");
                 Assert.IsTrue(it.IsOn, "in the very picture of the hit");
                 Assert.AreEqual((links + 1).ToString(), it.Count.Text);
-                Assert.AreEqual(links < 3 ? "+" + links * 10 + "% damage" : "+30% damage, max", it.Bonus.Text);
+                Assert.AreEqual("+" + Math.Min(30, links * 10) + "% damage", it.Bonus.Text);
+                Assert.AreEqual(links >= 3, it.IsMost);
                 Assert.AreEqual((Math.Min(4, links + 1), 4), (it.Lit, it.Links), "a gold link for each, and dark ones up to the most");
                 Assert.AreEqual("Arts Chain", it.Title.Text);
                 it.LiesApart();
@@ -99,9 +100,9 @@ namespace Game.BattleOverlay.Tests
             Assert.Less(it.High, high);
         }
 
-        /// <summary>Who only heals is a link too, at the moment when the healing comes and not at the end of his long gesture. Nothing of it hits harder, so it says what the next one gets.</summary>
+        /// <summary>Who only heals is a link too, at the moment when the healing comes and not at the end of his long gesture.</summary>
         [Test]
-        public void AnArtsWithoutABlowTellsWhatTheNextOneGets()
+        public void AnArtsWithoutABlowIsALinkToo()
         {
             var it = new Chained(Together(hitsAt: new[] { 5, -1, 5, 5 }));
             it.Taps(0);
@@ -112,7 +113,7 @@ namespace Game.BattleOverlay.Tests
             it.Desk.Rest(.25f);
             Assert.IsTrue(it.IsOn);
             Assert.AreEqual("2", it.Count.Text);
-            Assert.AreEqual("Next: +20% damage", it.Bonus.Text);
+            Assert.AreEqual("+10% damage", it.Bonus.Text);
             it.Taps(2);
             it.Desk.Until(() => it.Count.Text == "3");
             Assert.AreEqual("+20% damage", it.Bonus.Text);
@@ -392,8 +393,11 @@ namespace Game.BattleOverlay.Tests
             public Mark Title => Desk.Group("Chain/Words")["/Title"];
             public Mark Bonus => Desk.Group("Chain/Words")["/Bonus"];
 
-            public int Links => Desk.Group("Chain/Links").Marks.Count(m => m.On && m.Picture == "edge_chosen");
-            public int Lit => Desk.Group("Chain/Links").Marks.Count(m => m.On && m.Picture == "edge_chosen" && m.Tint == "ready");
+            public int Links => Desk.Group("Chain/Links").Marks.Count(m => m.On && m.Id != "Chain/Links/Joint");
+            public int Lit => Desk.Group("Chain/Links").Marks.Count(m => m.On && m.Id.StartsWith("Chain/Links/Link", StringComparison.Ordinal));
+
+            /// <summary>It says that the bonus grows no more, by a word and by its rim.</summary>
+            public bool IsMost => Desk.Group("Chain/Words")["/Most"].On && Desk.Group("Chain/Band")["/Rim"].On;
 
             /// <summary>How high the letters of the count are on the glass.</summary>
             public float High => Desk.Look.Role(Count.Role).Size * Desk.Group("Chain/Count").Scale;
