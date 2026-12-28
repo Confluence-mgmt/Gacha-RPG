@@ -10,7 +10,7 @@ using Newtonsoft.Json.Linq;
 namespace Game.Sim.Tests
 {
     /// <summary>
-    /// What Game.Sim.FromConfig makes of a config that never changes, SampleConfig.json: a copy of 28 December 2026, with every key of the fight in it. The live one would be of no use
+    /// What Game.Sim.FromConfig makes of a config that never changes, SampleConfig.json: made on 28 December 2026, with every key of the fight in it. The live one would be of no use
     /// here: each new number in it would look like a changed rule (T-199).
     /// </summary>
     internal static class SampleStarts

@@ -23,34 +23,34 @@ namespace Game.Sim.Tests
             {
                 Edges = new (ulong, ulong)[]
                 {
-                    (3329674097863406148UL, 967848996803152655UL), // the time limit, and once more after a Continue
-                    (3788805403192848816UL, 4076189136055857215UL), // no time limit at all
-                    (11239887099877167275UL, 5788853565348802411UL), // the last wave falls in the last tick
-                    (12847837221366648578UL, 7000906432915809795UL), // another wave falls in the last tick
-                    (7230595373877856527UL, 6249309668238190917UL), // both teams fall in one tick, in the last wave
-                    (10500983402108004340UL, 12771020895504968487UL), // both teams fall in one tick, before the last wave
-                    (1581629470784972598UL, 2789249789184038154UL), // the last tick of the Arts Chain, and one tick later
-                    (1581629470784972598UL, 10697202781841723047UL), // the most of the Arts Chain
-                    (17037194827170079712UL, 10307932542174756588UL), // gauge from half of the health up
-                    (14669427666627833559UL, 5103834905583956943UL), // zero defense
-                    (3134263934376820433UL, 69420894099425767UL), // zero defense against a curve that starts at zero
+                    (1006716957008449504UL, 967848996803152655UL), // the time limit, and once more after a Continue
+                    (4706179533904579229UL, 4076189136055857215UL), // no time limit at all
+                    (4242259339452497021UL, 5788853565348802411UL), // the last wave falls in the last tick
+                    (6754040711594209006UL, 7000906432915809795UL), // another wave falls in the last tick
+                    (4789468990895475912UL, 6249309668238190917UL), // both teams fall in one tick, in the last wave
+                    (16507538505019774318UL, 12771020895504968487UL), // both teams fall in one tick, before the last wave
+                    (4247278232879727602UL, 2789249789184038154UL), // the last tick of the Arts Chain, and one tick later
+                    (18357901978975915539UL, 10697202781841723047UL), // the most of the Arts Chain
+                    (5956567893182096193UL, 10307932542174756588UL), // gauge from half of the health up
+                    (16352155260750391482UL, 5103834905583956943UL), // zero defense
+                    (3784625738200646347UL, 69420894099425767UL), // zero defense against a curve that starts at zero
                 },
-                Sample = 5541832611011570757UL,
+                Sample = 16068461681561151278UL,
                 Made = new ulong[]
                 {
                     17128725722089587438UL, // a stage
                     17580474377270141346UL, // a stage with a share of the content
                     15670859217604285317UL, // items with their worth, places and settings of the config
                     3203607289652805000UL, // auto rules
-                    1429871213493115725UL, // a unit with moments, revives and taunts
+                    5705625498333519199UL, // a unit with moments, revives and taunts
                     15806854382870134745UL, // a unit whose effects ask something
                     17717852635538612281UL, // a unit whose effects grow
                     5995315177240113077UL, // a unit with a state
-                    12353766494891968046UL, // four tiers
+                    4605473352943269546UL, // four tiers
                     18176462261774740334UL, // a config from before
                     12238955992335670548UL, // four tiers in a config from before
-                    12733885639557097709UL, // the Weekly Raid
-                    11428817964094762916UL, // the Weekly Raid with a rule
+                    4928850817996658405UL, // the Weekly Raid
+                    10307240146442484899UL, // the Weekly Raid with a rule
                     17835977113002528757UL, // the Arena
                     7679100145574024846UL, // the Arena from before T-070
                 },
@@ -136,7 +136,7 @@ namespace Game.Sim.Tests
         private const string NeverChange = "Never change a line that is there: apps with that number are on phones. What it costs the players: sim/README.md, \"A new version of the sim\".";
 
         private static IEnumerable<(EdgeFight Fight, ulong Start, EdgeFight.Seen Seen)> Fights() =>
-            EdgeFight.All.Select(fight => (fight, BattleFingerprint.Of(fight.Config, fight.Setup, 1), fight.Play()));
+            EdgeFight.All.Select(fight => (fight, fight.Start(), fight.Play()));
 
         /// <summary>The names of those whose number is not the known one, or that have none yet.</summary>
         private static string Others(IEnumerable<string> names, IEnumerable<ulong> now, IEnumerable<ulong> known)

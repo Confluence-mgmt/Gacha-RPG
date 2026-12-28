@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Sim.FromConfig;
 
 namespace Game.Sim.Tests
 {
@@ -56,6 +57,17 @@ namespace Game.Sim.Tests
                 IsAtTheBorder = seen => seen.Hits.SequenceEqual(new long[] { 41_176, 1 }),
             },
         };
+
+        /// <summary>Which fight it is: what it begins with, and every tap.</summary>
+        public ulong Start()
+        {
+            var hash = new StateHasher();
+            hash.Add(unchecked((long)BattleFingerprint.Of(Config, Setup, 1)));
+            hash.Add(Ticks);
+            foreach (BattleInput input in Inputs)
+                foreach (int part in new[] { input.Tick, input.PlayerSlot, input.UnitSlot, (int)input.Action, input.TargetSlot }) hash.Add(part);
+            return hash.Value;
+        }
 
         /// <summary>What was seen of it, and the number that stands for every tick.</summary>
         public Seen Play()
