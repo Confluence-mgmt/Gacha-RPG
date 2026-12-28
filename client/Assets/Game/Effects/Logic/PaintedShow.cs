@@ -265,7 +265,7 @@ namespace Game.Effects
         /// <summary>
         /// Ruling R87 and tools/motion/check.py: of a giant at most .3 may lie behind something that hides more than half of what is behind it. Here a little less of both.
         /// </summary>
-        private const float HidesOfHim = .26f, IsHidden = .47f;
+        private const float HidesOfHim = .285f, IsHidden = .485f;
 
         /// <summary>A piece beside him still reaches over his edge.</summary>
         private const float Round = 1.12f;
@@ -276,7 +276,7 @@ namespace Game.Effects
         private float _giantX, _giantY, _giantWide, _giantHigh;
         private readonly bool[] _isHe = new bool[LooksAtHim * LooksAtHim];
         private readonly float[] _before = new float[LooksAtHim * LooksAtHim], _always = new float[LooksAtHim * LooksAtHim], _leaves = new float[LooksAtHim * LooksAtHim];
-        private readonly (int At, float Hides, float Bright)[] _onHim = new (int, float, float)[LooksAtHim * LooksAtHim * 60];
+        private readonly (int At, float Rim, float Body, float RimBright, float BodyBright)[] _onHim = new (int, float, float, float, float)[LooksAtHim * LooksAtHim * 60];
         private int _manyOnHim;
 
         /// <summary>
@@ -310,11 +310,12 @@ namespace Game.Effects
             {
                 ref var piece = ref _wanted[i];
                 if (!CanBeThin(piece)) continue;
-                var stays = share * Stays(BrightOf(piece), heart);
-                if (stays >= 1) continue;
-                piece.Quad.Painted.Dim(stays);
-                (piece.There, piece.IsWhole) = (piece.There * stays, false);
-                _limit.Thin(i, stays);
+                float rim = share * Stays(BrightOf(piece.Rim, piece.RimLight), heart), body = share * Stays(BrightOf(piece.Body, piece.BodyLight), heart);
+                if (rim >= 1 && body >= 1) continue;
+                float covered = piece.Rim + (piece.Body * piece.Hot), shone = LightOf(piece);
+                piece.Quad.Painted.Dim(rim, body);
+                (piece.There, piece.Hot, piece.IsWhole) = (piece.There * rim, piece.Hot * body / rim, false);
+                _limit.Thin(i, piece.There, (piece.Rim + (piece.Body * piece.Hot)) / Math.Max(1e-4f, covered), LightOf(piece) / Math.Max(1e-4f, shone));
             }
 
             // The least of what is enough.
@@ -336,9 +337,9 @@ namespace Game.Effects
         private float LookY(float row) => _giantY + (_giantHigh * (((row + .5f) / LooksAtHim * 2) - 1));
 
         /// <summary>The light of a piece for all that it covers. From <see cref="Hottest"/> on nothing is a heart any more.</summary>
-        private const float Hottest = 1.2f, Thin = .42f, Soft = .15f;
+        private const float Hottest = 1.2f, Thin = .47f, Soft = .15f;
 
-        private static float BrightOf(in Wanted piece) => LightOf(piece) / Math.Max(.01f, piece.Rim + (piece.Body * piece.Hot));
+        private static float BrightOf(float covers, float light) => light / Math.Max(.01f, covers);
 
         /// <summary>What is a heart stays, and the rest is thin: he can be made out through it.</summary>
         private static float Stays(float bright, float heart) => Thin + ((1 - Thin) * Part((bright - heart + Soft) / Soft));
@@ -347,7 +348,7 @@ namespace Game.Effects
         private float Hidden(float share, float heart)
         {
             Array.Copy(_always, _leaves, _leaves.Length);
-            for (var i = 0; i < _manyOnHim; i++) _leaves[_onHim[i].At] *= 1 - Math.Min(EffectSheet.PaintedHidesAtMost, _onHim[i].Hides * share * Stays(_onHim[i].Bright, heart));
+            for (var i = 0; i < _manyOnHim; i++) _leaves[_onHim[i].At] *= 1 - Math.Min(EffectSheet.PaintedHidesAtMost, share * ((_onHim[i].Rim * Stays(_onHim[i].RimBright, heart)) + (_onHim[i].Body * Stays(_onHim[i].BodyBright, heart))));
             var many = 0;
             for (var i = 0; i < _leaves.Length; i++)
                 if (_isHe[i] && 1 - Math.Min(_leaves[i], _before[i]) > IsHidden) many++;
@@ -361,16 +362,16 @@ namespace Game.Effects
             if (!quad.IsBetween || (quad.Painted.Page == 0 && quad.Cover <= 0)) return;
             var reach = (quad.Width + quad.Height) * (quad.Painted.Page == 0 ? .5f : 1);
             int left = Math.Max(0, Column(quad.X - reach)), right = Math.Min(LooksAtHim - 1, Column(quad.X + reach)), top = Math.Max(0, Row(quad.Y - reach)), bottom = Math.Min(LooksAtHim - 1, Row(quad.Y + reach));
-            var bright = BrightOf(piece);
+            float rimBright = BrightOf(piece.Rim, piece.RimLight), bodyBright = BrightOf(piece.Body, piece.BodyLight);
             for (var row = top; row <= bottom; row++)
                 for (var column = left; column <= right; column++)
                 {
                     var at = (row * LooksAtHim) + column;
                     if (!_isHe[at]) continue;
-                    var hides = quad.Painted.Page == 0 ? OfALine(quad, LookX(column), LookY(row)) : OfAPiece(piece, LookX(column), LookY(row));
-                    if (hides <= 0) continue;
-                    if (isListed && _manyOnHim < _onHim.Length) _onHim[_manyOnHim++] = (at, hides, bright);
-                    else leaves[at] *= 1 - Math.Min(quad.Painted.Page == 0 ? EffectSheet.HidesAtMost : EffectSheet.PaintedHidesAtMost, hides);
+                    var (hides, body) = quad.Painted.Page == 0 ? (OfALine(quad, LookX(column), LookY(row)), 0) : OfAPiece(piece, LookX(column), LookY(row));
+                    if (hides + body <= 0) continue;
+                    if (isListed && _manyOnHim < _onHim.Length) _onHim[_manyOnHim++] = (at, hides, body, rimBright, bodyBright);
+                    else leaves[at] *= 1 - Math.Min(quad.Painted.Page == 0 ? EffectSheet.HidesAtMost : EffectSheet.PaintedHidesAtMost, hides + body);
                 }
 
             int Column(float x) => (int)Math.Floor((((x - _giantX) / _giantWide) + 1) / 2 * LooksAtHim);
@@ -387,23 +388,24 @@ namespace Game.Effects
             return quad.Cover * EffectAtlas.CoarseOf(quad.Cell)[(((int)(v * EffectAtlas.Fine) * EffectAtlas.Fine) + (int)(u * EffectAtlas.Fine)) * 2];
         }
 
-        private static float OfAPiece(in Wanted piece, float x, float y)
+        private static (float Rim, float Body) OfAPiece(in Wanted piece, float x, float y)
         {
             var p = piece.Quad.Painted;
             var hides = In(p.A, p.B, p.C, false, piece.Picture);
-            return hides >= 0 ? hides : Math.Max(0, In(p.A, p.C, p.D, true, piece.Picture));
+            if (hides.Rim < 0) hides = In(p.A, p.C, p.D, true, piece.Picture);
+            return hides.Rim < 0 ? (0, 0) : hides;
 
-            float In(in PaintedCorner a, in PaintedCorner b, in PaintedCorner c, bool isSecond, PaintedPicture picture)
+            (float Rim, float Body) In(in PaintedCorner a, in PaintedCorner b, in PaintedCorner c, bool isSecond, PaintedPicture picture)
             {
                 var all = ((b.X - a.X) * (c.Y - a.Y)) - ((c.X - a.X) * (b.Y - a.Y));
-                if (Math.Abs(all) < 1e-3f) return -1;
+                if (Math.Abs(all) < 1e-3f) return (-1, 0);
                 float s = (((x - a.X) * (c.Y - a.Y)) - ((c.X - a.X) * (y - a.Y))) / all, t = (((b.X - a.X) * (y - a.Y)) - ((x - a.X) * (b.Y - a.Y))) / all;
-                if (s < 0 || t < 0 || s + t >= 1 || (isSecond && s <= 0)) return -1;
+                if (s < 0 || t < 0 || s + t >= 1 || (isSecond && s <= 0)) return (-1, 0);
                 const int fine = PaintedBook.Fine;
                 var column = Math.Min(fine - 1, Math.Max(0, (int)((a.U + ((b.U - a.U) * s) + ((c.U - a.U) * t) - picture.U0) / (picture.U1 - picture.U0) * fine)));
                 var row = Math.Min(fine - 1, Math.Max(0, (int)((a.V + ((b.V - a.V) * s) + ((c.V - a.V) * t) - picture.V0) / (picture.V1 - picture.V0) * fine)));
                 var part = ((row * fine) + column) * 4;
-                return (Math.Min(1, a.Rim + ((b.Rim - a.Rim) * s) + ((c.Rim - a.Rim) * t)) * picture.Parts[part]) + (Math.Min(1, a.Body + ((b.Body - a.Body) * s) + ((c.Body - a.Body) * t)) * picture.Parts[part + 1]);
+                return (Math.Min(1, a.Rim + ((b.Rim - a.Rim) * s) + ((c.Rim - a.Rim) * t)) * picture.Parts[part], Math.Min(1, a.Body + ((b.Body - a.Body) * s) + ((c.Body - a.Body) * t)) * picture.Parts[part + 1]);
             }
         }
 

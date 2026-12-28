@@ -62,7 +62,7 @@ namespace Game.Effects
         private readonly bool[] _isFree = new bool[LightGate.Places], _isHeld = new bool[LightGate.Places], _isWrong = new bool[LightGate.Places], _isSharp = new bool[LightGate.Places];
         private readonly (int At, float There, float Hot)[] _found = new (int, float, float)[LightGate.Places];
         internal static int DBGR, DBGF;
-        private int _finds, _count, _end, _most, _rest;
+        private int _finds, _count, _end, _most;
         private double _now;
         private float _ofACut = 1;
         private bool _isCalm;
@@ -153,10 +153,6 @@ namespace Game.Effects
             Lay(_all, false, true);
             for (var i = 0; i < _isHeld.Length; i++) _isHeld[i] = true;
             Lay(_held, true, false);
-            _rest = 0;
-            for (var i = 0; i < _share.Length; i++)
-                if (IsUsed(i) || !IsWell(i, _held.Light[i], 1 - _held.Stays[i])) _rest++;
-            _rest = Math.Min(_rest, _most - Others);
             Array.Clear(_isHeld, 0, _isHeld.Length);
             if (!Allow(isCalm))
             {
@@ -289,7 +285,7 @@ namespace Game.Effects
             }
             DBGR=round; DBGF=full;
             // Better a few more than nothing new at all, and no more than there are when nothing new comes is always well. What was looked at is what comes: nothing changes after this.
-            if (round >= 2 && full <= Math.Max(_rest, _most - (IsCrowd ? OfACrowd : round > Patience + 5 ? 3 : Others))) return false;
+            if (round >= 2 && (full <= _most - (IsCrowd ? OfACrowd : Others) || (round > Patience + 2 && IsWellForTheGate()))) return false;
             for (var i = 0; i < LightGate.Places; i++)
             {
                 float has = _map.Light[i] + 1 - _map.Stays[i], all = _all.Light[i] + 1 - _all.Stays[i], should = _isHeld[i] ? _held.Light[i] + 1 - _held.Stays[i] : all * _may[i];
@@ -307,6 +303,26 @@ namespace Game.Effects
             return true;
 
             void Hold(int place) => (_isHeld[place], _share[place]) = (true, 0);
+        }
+
+        /// <summary>
+        /// What is saved for the last blow and two backgrounds at once are more than the gate asks for. When there is no room for all of that, its own question decides, for each of the two.
+        /// </summary>
+        private bool IsWellForTheGate()
+        {
+            int now = 0, was = 0;
+            for (var i = 0; i < LightGate.Places; i++)
+            {
+                if (IsUsed(i))
+                {
+                    (now, was) = (now + 1, was + 1);
+                    continue;
+                }
+                float light = _map.Light[i], cover = 1 - _map.Stays[i];
+                if (!IsWell(i, light, cover, _behind.Light[i], _behind.Stays[i], _behind.IsLess(i), 0)) now++;
+                if (!IsWell(i, light, cover, _behind.LightWas[i], _behind.StaysWas[i], true, 0)) was++;
+            }
+            return Math.Max(now, was) <= _most - (IsCrowd ? OfACrowd : Others);
         }
 
         /// <summary>What is larger than a place, as a glow is, has a share of its own too: where one of its places may not have it, it gets weaker as a whole.</summary>
@@ -356,13 +372,13 @@ namespace Game.Effects
         /// before. So it must be well over both, or it would have to stand still because of them.
         /// </summary>
         private bool IsWell(int place, float light, float cover) =>
-            IsWell(place, light, cover, _behind.Light[place], _behind.Stays[place], _behind.IsLess(place)) && (_behind.Is(place) || IsWell(place, light, cover, _behind.LightWas[place], _behind.StaysWas[place], true));
+            IsWell(place, light, cover, _behind.Light[place], _behind.Stays[place], _behind.IsLess(place), IsSaving ? Saved : 0) && (_behind.Is(place) || IsWell(place, light, cover, _behind.LightWas[place], _behind.StaysWas[place], true, IsSaving ? Saved : 0));
 
-        private bool IsWell(int place, float light, float cover, float behind, float stays, bool isLess)
+        private bool IsWell(int place, float light, float cover, float behind, float stays, bool isLess, int saved)
         {
             isLess &= light <= _on.LightWas[place] + 1e-6f && 1 - cover >= _on.StaysWas[place] - 1e-6f && _over.IsLess(place);
             var isBare = _part[place] > 1 - Step && _black[place] < Step;
-            var must = (isLess ? GetsLess : isBare ? Comes : ComesOnTop) - (IsSaving ? Saved : 0);
+            var must = (isLess ? GetsLess : isBare ? Comes : ComesOnTop) - saved;
             var black = (((behind * (1 - cover)) + light) * _over.Stays[place]) + _over.Light[place];
             var part = stays * (1 - cover) * _over.Stays[place];
             for (var g = 0; g < Grounds; g++)
@@ -542,7 +558,14 @@ namespace Game.Effects
         }
 
         /// <summary>A painted piece wants less than it said.</summary>
-        public void Thin(int item, float share) => (_items[item].Own, _items[item].IsWhole) = (_items[item].Own * share, false);
+        /// <param name="there">So much of it is there now.</param>
+        /// <param name="cover">And of that it covers so much of what it did, and brings so much of the light.</param>
+        public void Thin(int item, float there, float cover, float light)
+        {
+            ref var entry = ref _entries[_items[item].First];
+            (_items[item].Own, _items[item].IsWhole) = (there, false);
+            (entry.Cover, entry.Light) = (entry.Cover * cover, entry.Light * light);
+        }
 
         /// <summary>How much of a painted piece comes to the glass, on the whole.</summary>
         private float Part(in Item item)

@@ -29,14 +29,16 @@ namespace Game.Effects
         /// <summary>Upper left, lower left, lower right and upper right of the picture, wherever that is turned to.</summary>
         public PaintedCorner A, B, C, D;
 
-        internal void Dim(float share)
+        internal void Dim(float share) => Dim(share, share);
+
+        internal void Dim(float rim, float body)
         {
-            Dim(ref A, share);
-            Dim(ref B, share);
-            Dim(ref C, share);
-            Dim(ref D, share);
+            Dim(ref A, rim, body);
+            Dim(ref B, rim, body);
+            Dim(ref C, rim, body);
+            Dim(ref D, rim, body);
         }
 
-        private static void Dim(ref PaintedCorner corner, float share) => (corner.Rim, corner.Body) = (Math.Min(1, corner.Rim) * share, Math.Min(1, corner.Body) * share);
+        private static void Dim(ref PaintedCorner corner, float rim, float body) => (corner.Rim, corner.Body) = (Math.Min(1, corner.Rim) * rim, Math.Min(1, corner.Body) * body);
     }
 }
