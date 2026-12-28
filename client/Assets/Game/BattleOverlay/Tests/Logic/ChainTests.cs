@@ -413,16 +413,18 @@ namespace Game.BattleOverlay.Tests
                 it.Taps(1);
                 it.Desk.Until(() => it.IsOn);
                 Assert.Less(it.Desk.Group("Chain/Words").Alpha, .1f, "the number is first");
-                var last = 0;
-                it.Desk.Rest(.2f);
+                it.Desk.Rest(.4f);
+                var (last, whole, broke) = (0, it.Apart, 0f);
                 Assert.AreEqual(1, it.Desk.Group("Chain/Words").Alpha);
                 Assert.IsTrue(it.JointsHold);
                 for (; it.IsOn && last < 600; last++)
                 {
                     foreach (var id in new[] { "Chain/Count", "Chain/Words" }) Assert.GreaterOrEqual(it.Desk.Group(id).Alpha, .75f, id);
-                    if (last > 60 * 1.8f) Assert.IsTrue(it.JointsHold || it.Apart > 0, "the chain breaks");
+                    if (it.JointsHold) Assert.AreEqual(whole, it.Apart, .1f);
+                    else broke = it.Apart - whole;
                     it.Desk.Picture();
                 }
+                Assert.Greater(broke, 25, "the chain breaks, and its links fly apart");
                 it.Desk.Rest(4);
             }
         }
