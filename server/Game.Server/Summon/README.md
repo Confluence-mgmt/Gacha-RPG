@@ -4,6 +4,7 @@
 - `SummonBook`: makes a row of `banners.json` into those rules, or says why it must never open. The server does not start with such a banner.
 - `SummonService`, `SummonStore`: the calls and the only SQL that writes `pulls`, `summon_counters` and `summon_choices`. `SummonReplies` only copies.
 - `BannerPromises`, `BannerShelf`: an end that players have seen never moves earlier (ruling R52). The server does not start with such a config, and one that goes live changes no banner. `banner_books` keeps the times of the newest config that a server started with. **Whoever builds the upload of a config must call `BannerPromises.KeepAsync` after it went live, as `EventPromises.KeepAsync`:** else a later end that it promised is forgotten at the next restart.
+- `SummonRoller`: the one way in which pulls are rolled, given and written down. A pull for crystals and one that is paid with money (`DirectPulls/`) both go through it.
 - `SummonTerms`: times and choice of each banner, and the first Luck. A banner with `closed` in `banners.json` never begins and is not checked, the log says why.
 
 - **The hero of a limited banner** (ruling R83) is a line of his own, `PullTier.Hero` (`ratesBp.hero`): only he ends the count. Outside the rules he is what he is, a unit of 5 stars: `SummonBook.ShownAs`.
