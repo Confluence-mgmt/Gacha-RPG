@@ -39,6 +39,8 @@ namespace Game.Sim.FromConfig
             C.AutoCondition.OwnGaugeAtLeast => AutoCondition.OwnGaugeAtLeast,
             C.AutoCondition.WaveNumber => AutoCondition.WaveIs,
             C.AutoCondition.EnemyCount => AutoCondition.EnemiesAtLeast,
+            C.AutoCondition.OwnHealthAtLeast => AutoCondition.OwnHealthAtLeast,
+            C.AutoCondition.EnemyHasStatus => AutoCondition.EnemyHasStatus,
             _ => throw new ConfigToSimException("combat.auto.conditions", "the sim does not know one of them"),
         };
 
