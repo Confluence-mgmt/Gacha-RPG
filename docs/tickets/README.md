@@ -192,7 +192,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-184 | The banner keeps what it promises | serial | T-144, T-146 | merged |
 | T-185 | The power counter counts what the fight does | serial | T-146 | in flight |
 | T-186 | Apple tells us when somebody ends a login | serial | T-109 | in flight |
-| T-187 | The page of the arena ranking | serial | T-071 | in flight |
+| T-187 | The page of the arena ranking | serial | T-071 | approved aa5dcbb9 |
 | T-188 | The sentences of items, second look | serial | T-180 | approved 375f5169 |
 | T-189 | The first twelve minutes on screen | serial | none | in flight |
 | T-190 | Again and next, by themselves | parallel | none | in flight |
@@ -205,3 +205,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-197 | The menus sound | parallel | T-189, T-194, T-195 | todo |
 | T-198 | The Arts Chain is counted loudly | serial | T-188 | in flight |
 | T-199 | Every changed rule of the fight is noticed | serial | T-074 | in flight |
+| T-200 | The ranking page looks like ours | parallel | T-187 | todo |
