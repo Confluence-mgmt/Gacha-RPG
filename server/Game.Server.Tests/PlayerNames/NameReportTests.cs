@@ -531,9 +531,10 @@ public sealed class NameReportTests(PostgresFixture postgres)
         await ExecuteAsync(world.Database, "UPDATE name_reports SET reported_at = now() + interval '1 day' WHERE about_id = @me", ("me", bert.Id));
         foreach (var by in new[] { await world.PlayerAsync(), await world.PlayerAsync() }) await world.ReportAsync(by, bert, Rude);
         Assert.Equal((Rude, "3"), (Rows(await world.DeskAsync())[0][1], Rows(await world.DeskAsync())[0][4]));
-        await ExecuteAsync(world.Database, "DELETE FROM name_reports WHERE name IN ('Kind 1', 'Kind 2')");
+        await ExecuteAsync(world.Database, "DELETE FROM name_reports WHERE name IN ('Kind 1', 'Kind 2') OR name = 'Kind 3' AND by_id = @two", ("two", two.Id));
         page = await world.DeskAsync();
         Assert.Equal(100, Rows(page).Length);
+        Assert.Equal(("Kind 3", "1"), (Rows(page)[99][1], Rows(page)[99][4])); // the oldest, and reported least
         Assert.DoesNotContain("The others come up", page);
         Assert.DoesNotContain("There may be more", page);
 
