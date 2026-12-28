@@ -75,7 +75,7 @@ def far(name, horizon, light, flat, around, blur, gray, tint):
 
 
 def dusk():
-    sky = far("field_a_far2", .47, [(0, .75), (.3, .62), (.5, .42), (1, .35)], [(0, .1), (.35, .25), (.5, .35), (1, .5)], .13, 1.6, .15, (.95, .92, 1.08))
+    sky = far("field_a_far2", .47, [(0, .9), (.3, .8), (.5, .58), (1, .45)], [(0, .05), (.35, .18), (.5, .28), (1, .5)], .16, 1.6, .05, (.95, .92, 1.08))
     ruin = cut("field_a_mid2")
     # The floor of the ruin ends in a cliff. What is below its flat part goes.
     full = np.where((ruin[..., 3] > .9).mean(1) > .97)[0]
@@ -84,8 +84,8 @@ def dusk():
     ruin = size(ruin, MIDDLE[0], round(ruin.shape[0] * k))
     middle = np.zeros((MIDDLE[1], MIDDLE[0], 4), "f4")
     over(middle, ruin, 0, MIDDLE[1] - ruin.shape[0])
-    middle = graded(soft(middle, .9), ramp(MIDDLE[1], [(0, .62), (.45, .5), (.9, .42), (1, .3)]), ramp(MIDDLE[1], [(0, .25), (1, .35)]), .14, .3, (.92, .9, 1.1))
-    floor = ground("field_a_ground", [(0, .5), (.25, .72), (.7, .8), (1, .5)], [(0, .5), (.3, .25), (1, .2)], .15, .25, (.95, .93, 1.08))
+    middle = graded(soft(middle, .9), ramp(MIDDLE[1], [(0, .8), (.45, .72), (.9, .6), (1, .45)]), ramp(MIDDLE[1], [(0, .22), (1, .3)]), .17, .2, (.92, .9, 1.1))
+    floor = ground("field_a_ground", [(0, .7), (.25, .92), (.7, 1), (1, .6)], [(0, .45), (.3, .2), (1, .15)], .18, .15, (.95, .93, 1.08))
     return sky, middle, floor
 
 
@@ -95,39 +95,50 @@ def day():
     # The arches of the ruin, by day of pale stone, and clouds that lie at the edge of the floor.
     ruin = trimmed(cut("field_a_mid2"))
     h, w = ruin.shape[:2]
-    for part, left in ((ruin[:round(h * .82), :round(w * .185)], True), (ruin[:round(h * .8), round(w * .815):], False)):
+    for part, left in ((ruin[:round(h * .43), :round(w * .185)], True), (ruin[:round(h * .5), round(w * .815):], False)):
         part = part.copy()
-        # Only the stone: crystals and flags are colorful.
-        strong = part[..., :3].max(-1) - part[..., :3].min(-1)
+        # Only the stone above the crystals and the statue. It ends softly, in the clouds.
+        part[..., 3] *= ramp(part.shape[0], [(0, 1), (.8, 1), (1, 0)])[:, None]
         part = graded(part, 1.55, 0, 0, .92, (1.0, 1.0, 1.06))
-        k = 560 / part.shape[0]
-        part = size(part, round(part.shape[1] * k), 560)
+        k = 560 / (h * .82)
+        part = size(part, round(part.shape[1] * k), round(part.shape[0] * k))
         over(middle, part, 0 if left else MIDDLE[0] - part.shape[1], 60)
     bank = trimmed(cut("cloud_bank"))
-    bank = graded(bank, 1.5, 0, 0, .95, (.95, 1, 1.07))
-    for x, y, wide, flip in ((-330, 330, 800, False), (560, 345, 820, True), (120, 420, 860, False), (-560, 440, 900, True), (760, 440, 900, False)):
+    bank = graded(bank, 1.75, 0, 0, .9, (.95, 1, 1.07))
+    for x, y, wide, flip in ((-330, 335, 800, False), (610, 350, 820, True), (150, 505, 780, False), (-560, 500, 820, True), (760, 505, 820, False)):
         one = size(bank, wide, round(bank.shape[0] * wide / bank.shape[1]))
         over(middle, one[:, ::-1] if flip else one, x, y)
     mist = np.zeros_like(middle); mist[..., :3] = (.8, .88, .97); mist[..., 3] = ramp(MIDDLE[1], [(0, 0), (.78, 0), (.9, .85), (1, 1)])[:, None]
     over(middle, mist, 0, 0)
-    middle = graded(soft(middle, 1.2), ramp(MIDDLE[1], [(0, .62), (.6, .56), (1, .5)]), ramp(MIDDLE[1], [(0, .3), (1, .45)]), .43, 0, (.82, .97, 1.2))
-    floor = ground("field_b_ground", [(0, .56), (.3, .54), (.75, .52), (1, .36)], [(0, .5), (.3, .35), (1, .3)], .36, 0, (.92, .98, 1.1))
+    middle = graded(soft(middle, 1.2), ramp(MIDDLE[1], [(0, .66), (.6, .64), (1, .55)]), ramp(MIDDLE[1], [(0, .25), (.6, .3), (1, .45)]), .47, 0, (.8, .97, 1.24))
+    floor = ground("field_b_ground", [(0, .56), (.3, .54), (.75, .52), (1, .36)], [(0, .5), (.3, .35), (1, .3)], .36, 0, (.92, .98, 1.1), 34)
     return sky, middle, floor
 
 
-def ground(name, light, flat, around, gray, tint):
+def ground(name, light, flat, around, gray, tint, mist=3):
     a = cut(name)
     solid = np.where((a[..., 3] > .98).mean(1) > .995)[0]
     a = a[solid[0] + 2:, :, :3]  # from the first whole row on: nothing of the key is left
     a = floats(image(a).resize(GROUND, Image.LANCZOS))
     a = graded(soft(a, .8), ramp(GROUND[1], light), ramp(GROUND[1], flat), around, gray, tint)
-    # Its far end is soft over three rows: a hard edge would crawl when the camera moves.
-    alpha = np.ones(a.shape[:2], "f4"); alpha[:3] = np.array([.2, .5, .8], "f4")[:, None]
+    # Its far end is soft: a hard edge would crawl when the camera moves, and by day it looks like two pictures joined, so there it goes into the clouds, here more and there less.
+    # Under it the middle layer goes on for 40 rows.
+    wave = np.convolve(np.random.default_rng(7).random(a.shape[1] + 180), np.hanning(181) / np.hanning(181).sum(), "valid")
+    far = mist * (1 if mist < 9 else np.interp(wave, (wave.min(), wave.max()), (.45, 1)))
+    share = np.clip((np.arange(a.shape[0], dtype="f4")[:, None] + 1) / (np.broadcast_to(far, a.shape[1])[None] + 1), 0, 1)
+    alpha = (share * share * (3 - 2 * share)).astype("f4")
     return np.dstack([a, alpha])
 
 
 def giant():
-    a = trimmed(cut("boss_giant2"), .4)
+    a = cut("boss_giant2")
+    # Where his fire met the green the painter made it yellow. At his edge it gets the orange back that it has inside.
+    edge = floats(Image.fromarray((a[..., 3] * 255).astype("u1")).filter(ImageFilter.MinFilter(15))) < .98
+    a[..., 1] = np.where(edge, np.minimum(a[..., 1], np.maximum(a[..., 0] * .52, a[..., 2])), a[..., 1])
+    # The violet light at his rim is of a night that only one place has. Darkened it is the outline that every figure has, and he no longer looks cut out.
+    violet = edge & (a[..., 2] > a[..., 1] * 1.12) & (a[..., 2] > a[..., 0] * .6)
+    a[..., :3] = np.where(violet[..., None], a[..., :3] * np.array([.26, .24, .2], "f4"), a[..., :3])
+    a = trimmed(a, .4)
     k = min((GIANT[0] - 24) / a.shape[1], (GIANT[1] - 12) / a.shape[0])
     a = size(a, round(a.shape[1] * k), round(a.shape[0] * k))
     o = np.zeros((GIANT[1], GIANT[0], 4), "f4")
@@ -136,8 +147,10 @@ def giant():
 
 
 def bled(a):
-    """The right color under the clear pixels: else the filter of the graphics card draws a dark line round everything."""
-    if a.shape[2] == 3: return a
+    """What is nearly clear goes, for its color is a guess. The right color under the clear pixels: else the filter of the graphics card draws a dark line round everything."""
+    if a.shape[2] == 3: return np.dstack([a, np.ones(a.shape[:2], "f4")])
+    a = a.copy(); a[a[..., 3] < 6 / 255] = 0
+    a[..., 1] = np.minimum(a[..., 1], np.maximum(a[..., 0], a[..., 2]))  # making it smaller has guessed colors too
     c, w = a[..., :3] * a[..., 3:], a[..., 3:].copy()
     out = a.copy()
     out[a[..., 3] < 1 / 255, :3] = 0

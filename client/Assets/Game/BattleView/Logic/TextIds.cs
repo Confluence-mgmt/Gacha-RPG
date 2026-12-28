@@ -14,7 +14,6 @@ namespace Game.BattleView
         public const string Defeat = "battle.defeat";
         public const string Again = "battle.again";
         public const string Leave = "battle.leave";
-        public const string Arena = "arena.title";
         public const string Hard = "story.hard";
     }
 }

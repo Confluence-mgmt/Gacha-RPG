@@ -18,6 +18,9 @@ namespace Game.BattleView
 
         private const int MostStars = 10;
 
+        /// <summary>It stands in the words of the arena, strings/text/arena.en.json, and not among those of this screen.</summary>
+        private const string Arena = "arena.title";
+
         /// <summary>How black it is, on the clock of the fight. A fight that is held is to be seen: the player paused it, or it waits for a picture.</summary>
         public static float BlackAt(double time, bool isHeld) => isHeld ? 0 : Math.Min(1, Math.Max(0, 1 - ((float)time / GoesInTicks)));
 
@@ -28,7 +31,7 @@ namespace Game.BattleView
         /// <summary>As the fight itself calls it (BattleOverlay, FightWords.NameOfStage). Nothing when nobody knows it: then the card has only its stars.</summary>
         public static string NameOf(GameConfig config, StringTable words, string stage)
         {
-            if (stage == ArenaSetup.StageId) return words.Text(TextIds.Arena);
+            if (stage == ArenaSetup.StageId) return words.Text(Arena);
             if (config.Tables.StageTable.All.FirstOrDefault(s => s.Id == stage) is not { } row) return "";
             if (row.Story?.HardOf is { } normal) return words.Text(TextIds.Hard, ("stage", Known(words, "stage." + normal)));
             if (row.Story != null || row.Daily != null) return Known(words, "stage." + stage);
@@ -44,10 +47,10 @@ namespace Game.BattleView
             var stars = StarsOf(config, stage);
             return new ScreenLayout("card", new[]
             {
-                Part("Line above", "art", 90, 1046, 900, 4, e => e.Art = "line"),
+                Part("Line above", "art", 90, 1046, 900, 4, e => (e.Art, e.Tint) = ("line", "star")),
                 Part("Stars", "star-row", 540 - (stars * 28), 1088, Math.Max(1, stars) * 56, 56, e => e.Count = e.Max = stars),
                 Part("Name", "text", 60, 1168, 960, 96, e => (e.Text, e.Role, e.Align) = (NameOf(config, words, stage), "title", "center")),
-                Part("Line below", "art", 90, 1302, 900, 4, e => e.Art = "line"),
+                Part("Line below", "art", 90, 1302, 900, 4, e => (e.Art, e.Tint) = ("line", "star")),
             }.Where(e => stars > 0 || e.Id != "Stars").ToArray());
         }
 

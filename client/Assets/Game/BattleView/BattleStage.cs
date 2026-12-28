@@ -129,7 +129,7 @@ namespace Game.BattleView
 
             one.Shadow.transform.localPosition = feet;
             one.Shadow.transform.localScale = Size(place.Width * 1.1f, place.Width * 0.3f);
-            one.Shadow.color = new Color(0, 0, 0, 0.35f * opacity);
+            one.Shadow.color = new Color(0, 0, 0, PlaceView.Shadow * opacity);
             if (withLight)
             {
                 one.Light.transform.localPosition = At(place.X, place.FeetY);

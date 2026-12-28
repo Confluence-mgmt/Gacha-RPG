@@ -12,10 +12,14 @@ namespace Game.BattleView
         public const int PictureWide = 1080, PictureHigh = 1064;
 
         /// <summary>The ground between his feet, in shares of the picture from its lower left.</summary>
-        public const float SoleX = .46f, SoleY = .018f;
+        public const float SoleX = .49f, SoleY = .018f;
 
-        /// <summary>Units of the canvas: half the field, as design add-on 6.2 says of a boss, and as wide as the stand-in before him.</summary>
-        public const float Wide = 540, High = Wide * PictureHigh / PictureWide;
+        /// <summary>The dark right under each foot, from the ground between them: to the right, up and how wide, in shares of his width. Without it he looks pasted on.</summary>
+        public static readonly (float X, float Up, float Wide)[] Feet = { (-.35f, .006f, .27f), (.24f, .042f, .30f) };
+        public const float FootShadow = .5f, FootFlat = .22f;
+
+        /// <summary>Units of the canvas: half the field, as design add-on 6.2 says of a boss, a little less, so that his arm does not hide whoever fights him.</summary>
+        public const float Wide = 500, High = Wide * PictureHigh / PictureWide;
 
         private const float BreathTicks = 96, Heavy = .4f;
 

@@ -18,6 +18,9 @@ namespace Game.BattleView
         /// <summary>Rows of the far picture above the ground, and rows of the middle one that go on under it: so no gap opens when they move against each other.</summary>
         public const float FarHorizon = 787, MiddleFoot = 40, FarFoot = 120;
 
+        /// <summary>How dark the shadow under a figure is. On painted ground a weak one is lost, and whoever has none seems to float.</summary>
+        public const float Shadow = .62f;
+
         /// <summary>No mirror image comes into sight while the camera rests or only shakes a little.</summary>
         private const float Edge = 40;
 

@@ -1,3 +1,4 @@
+using Game.UiKit;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -67,7 +68,7 @@ namespace Game.BattleView
         {
             var black = StageCard.BlackAt(_fight.Clock.Time, _fight.Clock.IsHeld);
             _black.enabled = black > 0;
-            _black.color = new Color(0, 0, 0, black);
+            _black.color = KitArt.OfASheet(0, black);
         }
 
         private void OnDestroy()
@@ -106,7 +107,8 @@ namespace Game.BattleView
                 _mesh.Clear();
                 _mesh.vertices = new[] { At(all.X, all.Bottom), At(all.X, all.Y), At(all.Right, all.Y), At(all.Right, all.Bottom) };
                 _mesh.uv = new[] { Of(all.X, all.Bottom), Of(all.X, all.Y), Of(all.Right, all.Y), Of(all.Right, all.Bottom) };
-                _mesh.colors = new[] { Color.white, Color.white, Color.white, Color.white };
+                var plain = KitArt.OfASheet(0xFFFFFF, 1); // as it is painted
+                _mesh.colors = new[] { plain, plain, plain, plain };
                 _mesh.triangles = Corners;
                 _mesh.RecalculateBounds();
             }
