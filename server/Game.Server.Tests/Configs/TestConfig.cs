@@ -175,10 +175,13 @@ public static class TestConfig
     {
         var (units, growth, stages) = (ConfigLoader.Parse(files, "units"), ConfigLoader.Parse(files, "growth"), ConfigLoader.Parse(files, "stages"));
         units["units"]!.Single(row => (string?)row["id"] == "u01")["tier"] = "ascended";
-        stages["rules"]!["firstSession"]!["freeSummon"]!["ratesBp"] = JObject.Parse("""{ "ascended": 2000, "star5": 8000, "star4": 0, "star3": 0 }""");
+        // No banner sells a stronger class (ruling R83), and the free draw has only what the standard banner has.
+        var banners = ConfigLoader.Parse(files, "banners");
+        foreach (var pool in new[] { stages["rules"]!["firstSession"]!["freeSummon"]!["pool"]!, banners["banners"]!.Single(row => (string?)row["id"] == "ba_standard_01")["pool"]! })
+            pool.Single(id => (string?)id == "u01").Remove();
         ((JObject)growth["materials"]!.Single(row => (string?)row["id"] == "raid_core")).Remove("unspendable");
         ((JObject)stages["rules"]!["unlocks"]!.Single(row => (string?)row["feature"] == "ascension")).Remove("closed");
-        return files.With("units", units.ToString()).With("growth", growth.ToString()).With("stages", stages.ToString());
+        return files.With("units", units.ToString()).With("growth", growth.ToString()).With("stages", stages.ToString()).With("banners", banners.ToString());
     }
 
     /// <summary>As a version from before the story.</summary>

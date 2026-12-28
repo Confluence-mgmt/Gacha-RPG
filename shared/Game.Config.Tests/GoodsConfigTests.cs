@@ -98,6 +98,8 @@ public class GoodsConfigTests
         ["a chance for nothing"] = () => Banner("Star3 has a chance of 7700, but nothing in the pool", r => r["pool"] = new JArray(r["pool"]!.Where(id => !((string)id!).Contains("worn")))),
         ["the best stars only as the featured one"] = () => Banner("Star5 has a chance of 300, but nothing in the pool", r => r["pool"] = new JArray(r["pool"]!.Skip(5))),
         ["a limited banner without an end"] = () => Limited("a limited banner needs endsAt", r => Drop(r, "endsAt")),
+        ["a limited banner with 4-star units only"] = () => Limited("needs other Ascended units in the pool", r => r["pool"] = new JArray("u_four")),
+        ["a farmed unit that joins the standard banner"] = () => Unit("u01", "has a standardFrom, and then a banner has it", r => (r["farmed"], r["standardFrom"]) = (true, "2027-04-01T04:00:00Z")),
         ["a limited banner without other Ascended"] = () => Limited("needs other Ascended units in the pool", r => r["pool"]![0]!.Remove()),
 
         ["a limit that nobody reads"] = () => new("shop", "market_bell", "nobody reads the limit", ("shop", r => Of(r["currencies"]!, "market_bell")["limit"] = 9)),
@@ -230,17 +232,18 @@ public class GoodsConfigTests
         Assert.Equal((20, 5000), (Shipped.Drops.MainAfterClears, Shipped.Drops.HalvedKeepsBp));
     }
 
-    /// <summary>10.2 and 10.3, typed in from the spec. The two for units wait for their units.</summary>
+    /// <summary>10.2 and 10.3, typed in from the spec, the limited one from ruling R83. The two for units wait for their units.</summary>
     [Fact]
     public void TheBannersAreThoseOfTheSpec()
     {
         Banner Of(string id) => Shipped.Tables.BannerTable.FindById(id);
         var (limited, standard, equipment) = (Of("ba_limited_01"), Of("ba_standard_01"), Of("ba_equipment_01"));
-        Assert.Equal((160, 540, 9300, 60, 600, 70), (limited.RatesBp.Ascended, limited.RatesBp.Star5, limited.RatesBp.Star4, limited.SoftFrom, limited.SoftStepBp, limited.HardAt));
+        Assert.Equal((0, 100, 600, 9300, 80, 600, 90), (limited.RatesBp.Ascended, limited.RatesBp.Hero, limited.RatesBp.Star5, limited.RatesBp.Star4, limited.SoftFrom, limited.SoftStepBp, limited.HardAt));
         Assert.Equal((700, 9300, null, 60), (standard.RatesBp.Star5, standard.RatesBp.Star4, standard.HardAt, standard.ChoiceAfter));
         Assert.Equal((300, 2000, 7700, 33, 800, 40), (equipment.RatesBp.Star5, equipment.RatesBp.Star4, equipment.RatesBp.Star3, equipment.SoftFrom, equipment.SoftStepBp, equipment.HardAt));
         Assert.All([limited, standard, equipment], b => Assert.Equal((5, 50, 11), (b.CrystalsSingle, b.CrystalsMulti, b.MultiCount)));
-        Assert.All([limited, equipment], b => Assert.Equal(5000, b.FeaturedShareBp));
+        Assert.Equal((10_000, 0, 5000), (limited.FeaturedShareBp, standard.FeaturedShareBp, equipment.FeaturedShareBp));
+        Assert.Equal(182, Shipped.Banners!.StandardAfterDays);
         Assert.Equal([true, true, false], new[] { limited, standard, equipment }.Select(b => b.Closed != null));
         // 9.4: the strong one of the Giant Boss is not for sale.
         Assert.DoesNotContain("eq_yoke_hammer", equipment.Pool);
