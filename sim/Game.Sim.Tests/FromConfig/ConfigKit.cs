@@ -244,7 +244,7 @@ namespace Game.Sim.Tests
         /// <summary>Everything in it as text, so that two of them can be compared.</summary>
         public static string Text(object anything) => JsonConvert.SerializeObject(anything, Formatting.Indented);
 
-        private static string Root()
+        internal static string Root()
         {
             string folder = AppContext.BaseDirectory;
             while (!File.Exists(Path.Combine(folder, "Directory.Packages.props"))) folder = Path.GetDirectoryName(folder.TrimEnd('/'))!;
