@@ -405,9 +405,8 @@ namespace Game.Client.Tests
 
         /// <summary>
         /// Counted before the run and not found out by it: all pictures that the project has today begin in time, and so would forty screens more in two
-        /// calls more. Below (10, 1) the pictures have to get cheaper or the time longer. What each costs is that of the slowest run so far,
-        /// 52250674340 of 28 December 2026 (client/README.md, "What a picture costs"). There each screen was still opened once for each size, so the 9 s of a page
-        /// are worked out: a third of its opening, and three times the drawing. The first run after it says how much it really is, in its line "pictures: a screen".
+        /// calls more. Below (10, 1) the pictures have to get cheaper or the time longer. What each costs is that of a slow machine: measured, with the run named beside
+        /// it (client/README.md, "What a picture costs"). Each run prints its own prices, in its lines "pictures: measured".
         /// </summary>
         [TestCase(0, 0)]
         [TestCase(40, 2)]
@@ -417,6 +416,7 @@ namespace Game.Client.Tests
             Assert.GreaterOrEqual(fights + pages, 78, "the test does not find them any more");
             var calls = Calls(Run("none", Good, 0, assets: true, screen: "").Calls);
             var pictures = Server + calls.Sum(Cost) + Start * moreCalls + Page * moreScreens;
+            if (moreScreens == 0) TestContext.Out.WriteLine($"{fights} fights, {pages} pages and {calls.Length} calls take {pictures:0} s of {1617 * 2 / 3}: room for {(int)((1617 * 2 / 3 - pictures) / Page)} pages more in these calls");
             Assert.LessOrEqual(pictures, Number(Script, Latest));
             // T-181: it was 1617 with two screens less.
             if (moreScreens == 0) Assert.LessOrEqual(pictures, 1617 * 2 / 3);
@@ -428,21 +428,28 @@ namespace Game.Client.Tests
             Assert.LessOrEqual(136 + (1116 - 345) + pictures + 145, 55 * 60, "the whole job");
         }
 
-        private const int Server = 23, Start = 19, Page = 9, Fight = 13, Gallery = 180;
+        // Measured in run 52335204487 of 28 December 2026, the first with PR 253: 66 pages 395 s, 13 fights 54, the gallery 98. Its machine was quick. The
+        // settings before the tests are the same work in each run: 103 s there and 144 in run 52299310318, the slowest that is known. So each is made slower by that.
+        private const double Slower = 144 / 103.0, Page = 5.98 * Slower, Fight = 4.15 * Slower, Gallery = 97.9 * Slower;
+        // Measured on slow machines: the X server in run 52250674340, five starts of Unity in 52299310318, 100 s together.
+        private const int Server = 23, Start = 20;
 
-        private static int Cost(string[] call)
+        private static double Cost(string[] call)
         {
             var (fights, pages) = Screens(assembly => call.Contains(assembly));
             return Start + fights * Fight + pages * Page + (call.Contains("Game.UiKit.Tests") ? Gallery : 0);
         }
 
-        /// <summary>The screens of these assemblies: those that are opened for each size, and those that are opened once.</summary>
+        /// <summary>The screens of these assemblies: those that are opened for each size, and those that are opened once. The example in a comment of Captures.cs is none: run 52311207988 drew 79 screens, and with it they were 80.</summary>
         private static (int Fights, int Pages) Screens(Func<string, bool> of)
         {
             var files = Drawing().Where(d => of(Path.GetFileNameWithoutExtension(d)!)).ToArray();
-            var fights = files.Sum(d => Tests(d, "eachAnew: true"));
-            return (fights, files.Sum(d => Tests(d, " Captures.Of(\"")) - fights);
+            var fights = files.Sum(d => Code(d, "eachAnew: true"));
+            return (fights, files.Sum(d => Code(d, " Captures.Of(\"")) - fights);
         }
+
+        private static int Code(string asmdef, string word) => Directory.GetFiles(Path.GetDirectoryName(asmdef)!, "*.cs").SelectMany(File.ReadAllLines)
+            .Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)).Sum(l => l.Split(word).Length - 1);
 
         /// <summary>What a screen costs and how many more there is room for, from Unity's own reports: whoever adds one sees it in the log.</summary>
         [Test]
@@ -453,9 +460,11 @@ namespace Game.Client.Tests
 <test-case result='Failed' fullname='Game.A.Tests.ASceneTests.BrokenPicture' duration='0.5'/><test-case result='Passed' fullname='Game.UiKit.Tests.ScreenshotTests.Gallery(0)' duration='90.0'/></test-run>";
             var run = Run("PlayMode-Game.A.Tests-Pictures", Report, 0, screen: "", latest: 1000);
             Assert.AreEqual(0, run.Code, run.Text);
-            var said = System.Text.RegularExpressions.Regex.Match(run.Text, @"pictures: a screen costs 10\.0 s in all its sizes \(2 screens, the dearest 14\.0 s: ShopPicture\), the gallery 90 s, (\d+) starts? of Unity\npictures: room for (\d+) screens more: nothing new starts after 1000 s\n");
+            var said = System.Text.RegularExpressions.Regex.Match(run.Text, @"pictures: a screen costs 10\.0 s in all its sizes \(2 screens, the dearest 14\.0 s: ShopPicture\), the gallery 90 s, (\d+) starts? of Unity\n(?:pictures: measured, .*\n)*pictures: room for (\d+) screens more: nothing new starts after 1000 s\n");
             Assert.IsTrue(said.Success, run.Text);
             Assert.AreEqual("1", said.Groups[1].Value);
+            // What the prices below are here, each as this run has it. This start took less than its tests say.
+            StringAssert.Contains("pictures: measured, a page 7.5 s (2 of them): way 4.5, tall 1.5, small 0.5, tablet 1.0\npictures: measured, a fight 12.5 s (1 of them): way 9.0, tall 1.5, small 1.0, tablet 1.0\npictures: measured, the first screen of a call 7.0 s\npictures: measured, the gallery 90 s\npictures: measured, a start -1", run.Text);
             // The script says its seconds a moment later: by then one more can have passed. A quick machine needs less than one for all.
             var made = int.Parse(System.Text.RegularExpressions.Regex.Match(run.Text, "pictures: 0 made in ([0-9]+) s").Groups[1].Value);
             Assert.That(int.Parse(said.Groups[2].Value), Is.EqualTo((1000 - made) / 10).Or.EqualTo((1000 - Math.Max(0, made - 1)) / 10));
@@ -585,7 +594,7 @@ echo ""$name"" >> {temp}/starts
 # It hangs before any test, the first times that this assembly starts.
 if [ $mode = PlayMode ] && [ $name = {mode} ] && [ $(grep -cxF ""$name"" {temp}/starts) -le {early} ]; then echo on the way > ""$log""; exec sleep 300; fi
 cat {temp}/log > ""$log""
-[ ""$way"" = -nographics ] || printf '%s\n' '    Renderer: pretend llvmpipe' 'pictures time: 1 s drawing' 'pictures time: 2 s drawing' >> ""$log""
+[ ""$way"" = -nographics ] || printf '%s\n' '    Renderer: pretend llvmpipe' 'pictures time: 1 s drawing' 'pictures time: 2 s drawing' 'pictures price: page 7.00 s, home, way 4.00, tall 1.50, small 0.50, tablet 1.00' 'pictures price: page 8.00 s, shop, way 5.00, tall 1.50, small 0.50, tablet 1.00' 'pictures price: fight 12.50 s, impact-arts, way 9.00, tall 1.50, small 1.00, tablet 1.00' >> ""$log""
 if [ ""$name"" = ""{red}"" ]; then cat {temp}/bad.xml > ""$xml""; exit 2; fi
 if [ $name != {mode} ] && [ $mode != {mode} ]; then [ $mode = settings ] || cat {temp}/good.xml > ""$xml""; exit 0; fi
 [ {slow} = 0 ] || [ $mode = settings ] || {{ echo ""test begins: Game.A.Slow"" >> ""$log""; sleep {slow}; }}

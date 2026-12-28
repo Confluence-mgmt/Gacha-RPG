@@ -35,7 +35,7 @@ namespace Game.UiKit.Tests
             foreach (var page in GalleryFeature.Pages())
             {
                 yield return lab.Open(page, GalleryFeature.SystemOf(page), Look.Plain);
-                var layout = JObject.Parse(lab.Screen.Describe(null, null));
+                var layout = JObject.Parse(lab.Screen.Describe());
                 Assert.AreEqual(glass.Width, (float)layout["canvas"]![0]!, 1f, glass.Name);
                 Assert.AreEqual(glass.Height, (float)layout["canvas"]![1]!, 1f, glass.Name);
                 Assert.AreEqual(glass.Above, (float)layout["safe"]![1]!, 1f, glass.Name);
@@ -59,7 +59,7 @@ namespace Game.UiKit.Tests
                     foreach (var look in new[] { Look.Plain, "Tiny" })
                     {
                         yield return lab.Open(page, system, look);
-                        var places = JObject.Parse(lab.Screen.Describe(null, null))["elements"]!.Select(e => e["id"] + " " + e["rect"]).ToArray();
+                        var places = JObject.Parse(lab.Screen.Describe())["elements"]!.Select(e => e["id"] + " " + e["rect"]).ToArray();
                         if (before != null) CollectionAssert.AreEqual(before, places, page.Name + " " + system + " " + look);
                         before = places;
                     }
@@ -196,6 +196,7 @@ namespace Game.UiKit.Tests
             private readonly (string Name, int Width, int Height, int Below, int Above) _glass;
             private SceneFrame _frame = null!;
             private TestGlass _paper = null!;
+            private readonly Beside _files = new Beside();
 
             public Lab((string, int, int, int, int) glass) => _glass = glass;
 
@@ -244,9 +245,13 @@ namespace Game.UiKit.Tests
                 return (At(new Vector2(rect.rect.xMin, rect.rect.yMax)), At(rect.rect.center));
             }
 
-            public IEnumerator Save(string name) => Captures.Save(_paper, name.StartsWith("parts-", StringComparison.Ordinal) ? name : "sample-" + name, /* "home" is the real one */ _glass.Name, "normal", "[]");
+            public IEnumerator Save(string name) => Captures.Save(_paper, name.StartsWith("parts-", StringComparison.Ordinal) ? name : "sample-" + name, /* "home" is the real one */ _glass.Name, "normal", "[]", _files);
 
-            public void End() => _paper.End();
+            public void End()
+            {
+                Captures.Finish(_files);
+                _paper.End();
+            }
         }
     }
 }
