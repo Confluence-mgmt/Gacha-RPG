@@ -22,3 +22,5 @@
 **Must-hold:** 1, 2, 3
 
 **Notes:** The README on main says that T-109 brings this. It does not, and nothing calls `TakeAsync` (review of PR 224). Needed before linking with Apple opens; Apple comes after Android (R99).
+
+**From the reviews of T-109:** this ticket also owns `server/Game.Server/StoreNotices/AppleDoor.cs`; `LinkEnding/README.md` line 42 and `LinkEnding/AppleNotices.cs` line 28 still say that T-109 brings the door.

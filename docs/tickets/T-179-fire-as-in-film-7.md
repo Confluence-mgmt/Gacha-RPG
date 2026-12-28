@@ -4,11 +4,11 @@
 
 **Lane:** serial
 
-**Read:** This file, rulings R85, R87, R88, R91, R98, R103, `client/Assets/Game/Impact/README.md`, `client/Assets/Game/Effects/README.md`
+**Read:** This file, rulings R85, R87, R88, R91, R98, R103, R105, `client/Assets/Game/Impact/README.md`, `client/Assets/Game/Effects/README.md`
 
 **Borrows:** T-160 (painted effects), T-161 (camera and dark), the gate of R85
 
-**Owns:** `client/Assets/Game/Effects/`, `client/Assets/Game/Impact/`, `tools/motion/check.py`
+**Owns:** `client/Assets/Game/Effects/`, `client/Assets/Game/Impact/`, `tools/motion/check.py`, and only as far as R105 needs it `BattleStage.cs`, `FieldLayout.cs` and `BodyShow.cs`
 
 **Stays out of:** `sim/`, `config/`, `Motion/` but for her place in front of the boss, the gate of R85 (`BattleView`, `LightGate`)
 
