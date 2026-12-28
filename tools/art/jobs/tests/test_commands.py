@@ -5,9 +5,10 @@ import re
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
+import numpy as np
 from PIL import Image
 
-from artjobs import __main__ as cli, guard, provider, record
+from artjobs import __main__ as cli, guard, provider, record, verdict
 from artjobs.job import Studio
 from artjobs.pretend import PretendFal, draw_still, pixel_figure
 
@@ -79,7 +80,9 @@ class Commands(test_jobs.Case):
         seen = {"shows": {"legs": "thigh", "one_side": {}, "eye_hue": 223}, "boxes": {"eyes": north.EYES, "hand": north.HANDS, "arm": north.ARMS}, "seen": {"eyes_left": north.eye(), "eyes_right": north.eye(), "hand_left": north.hand(), "hand_right": north.hand(), "figure": north.figure()}}
         self.assertIn("a verdict is not typed in", self.type("verdict", paper, "--seen", self.file("good.json", {**seen, "result": "good"}), code=1))
         self.assertIn("nothing was written", self.type("verdict", paper, "--seen", self.file("seen.json", seen)))
-        self.assertIn("eyes: hue 22", self.type("sheets", paper, "--boxes", self.file("boxes.json", {k: seen[k] for k in ("shows", "boxes")}), "--into", self.root / "sheets"))
+        # GitHub's machine has only the note of showcase_arts_2, so a drawn one stands in its place.
+        with mock.patch.object(verdict._judge("pictures"), "load", lambda name: np.asarray(north.drawn(1, size=2048).convert("RGB"))):
+            self.assertIn("eyes: hue 22", self.type("sheets", paper, "--boxes", self.file("boxes.json", {k: seen[k] for k in ("shows", "boxes")}), "--into", self.root / "sheets"))
         self.assertIn("open: gaze: Do both eyes look at the same point?", self.type("verdict", paper, "--seen", self.file("seen.json", seen), "--keep"))
         numbers = re.findall(r"^(\d+): ", self.type("ask", paper, "--into", self.root / "page"), re.M)
         with Image.open(self.root / "page/sheet.png") as img: self.assertGreaterEqual(img.width, 1000)
