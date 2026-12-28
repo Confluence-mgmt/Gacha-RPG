@@ -35,7 +35,7 @@ screen.Change("Quests", e => e.State = State.Loading);
   In a list these cards always have room for all their signs, so that a card that walks is never built again.
 - **Chosen out of many**: a card in the state `Selected` with a `"text3"` says that word across its middle. The role `full` is for MAX beside a value.
   `icon_before` and `icon_next` are a pair; `icon_back` is the sign for going back.
-- **A button that cannot be used now** has `"tint": "off"`: it looks dull, and a tap still says why. It is heard as a refusal; with `"leads": true` as a tap, for one that leads to what is missing. `Disabled` takes no taps. A `unit-card` in the form `list` does the same: face and frame go dark.
+- **A button that cannot be used now** has `"tint": "off"`: it looks dull, and a tap still says why. It is heard as a refusal; with `"leads": true` as a tap, for one that leads to what is missing. `Disabled` takes no taps. A `unit-card` in the form `list` does the same: face and frame go dark. In the form `still` it looks like `team` and only shows.
 - **Another look**: a folder `Resources/Looks/[name]` with `look.json` and `Pictures`. What it leaves out comes from Plain. The tests
   wear one, `Tests/Resources/Looks/Tiny`. Drop a better picture with the same name into `Art/UiKit` and every screen has it.
 - **Painted plates**: every picture is gray and gets the color of its tint. A look may also bring one painted in full color, which is drawn as it is:

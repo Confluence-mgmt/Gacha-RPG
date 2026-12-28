@@ -80,7 +80,7 @@ namespace Game.UiKit
         /// <summary>The parts of the add-on. text, art and scrim are what screens put between and behind them.</summary>
         public static IEnumerable<string> Names => Known.Keys.Where(k => k != "text" && k != "art" && k != "scrim");
 
-        public static bool CanBeTouched(Element e) => e.Part == "art" ? e.HitNumbers != null : Touched.Contains(e.Part) && (e.Part != "currency-chip" || e.On) && (e.Part != "list-row" || e.Form != "button" && e.Form != "still");
+        public static bool CanBeTouched(Element e) => e.Part == "art" ? e.HitNumbers != null : Touched.Contains(e.Part) && (e.Part != "currency-chip" || e.On) && (e.Part != "list-row" || e.Form != "button" && e.Form != "still") && (e.Part != "unit-card" || e.Form != "still");
 
         /// <summary>A finger does nothing on what is locked or not there yet.</summary>
         public static bool Answers(Element e) => CanBeTouched(e) && e.State != State.Disabled && e.State != State.Loading;
@@ -221,7 +221,7 @@ namespace Game.UiKit
                 BattleCard(p);
                 return;
             }
-            if (e.Form == "team")
+            if (e.Form == "team" || e.Form == "still") // "still": it only shows, and no finger does anything with it
             {
                 TeamCard(p);
                 return;

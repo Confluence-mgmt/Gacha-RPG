@@ -48,6 +48,8 @@ namespace Game.UiKit.Tests
                 Assert.AreEqual(Parts.CanBeTouched(e) && e.State != State.Disabled && e.State != State.Loading, Parts.Answers(e), e.Id);
             Assert.IsTrue(Parts.CanBeTouched(new Element { Part = "main-button" }));
             Assert.IsFalse(Parts.CanBeTouched(new Element { Part = "panel" }));
+            Assert.IsTrue(Parts.CanBeTouched(new Element { Part = "unit-card", Form = "team" }));
+            Assert.IsFalse(Parts.CanBeTouched(new Element { Part = "unit-card", Form = "still" }), "a hero who only shows");
             Assert.IsFalse(Parts.CanBeTouched(new Element { Part = "currency-chip" }), "a chip without a plus only shows");
         }
 
