@@ -18,7 +18,7 @@ namespace Game.Home.Tests
 
         private static readonly MenuPlace Calendar = new MenuPlace(LoginPopUp.AllDays, () => new ItemsPage());
 
-        private static void Rewards(FakePlayer player)
+        internal static void Rewards(FakePlayer player)
         {
             player.Login = new LoginInfo
             {
@@ -303,6 +303,27 @@ namespace Game.Home.Tests
                     var rows = menu.Pieces.Where(p => p.Id.StartsWith("Mission/", StringComparison.Ordinal)).ToArray();
                     Assert.IsNotEmpty(rows);
                     foreach (var p in rows) Assert.That(p.Window!.Value.Bottom, Is.LessThanOrEqualTo(top), name + " " + p.Id + " at " + to);
+                }
+            }
+        }
+
+        /// <summary>The names of all events of the calendar, on the card and on the banner that takes its turn.</summary>
+        [Test]
+        public void EachEventFitsOnItsCard()
+        {
+            var name = "";
+            using var menu = new PaperMenu(HomePlaces.All().Append(new MenuPlace("Event", _ => { }) { Name = _ => name, Line = _ => "13 d" }).ToArray());
+            MenuPlaces.AddBanners("News", _ => new[] { new MenuBanner("Items", name) { UntilMs = menu.Server.TimeMs + 1_200_000_000 } });
+            menu.Start();
+            foreach (var id in PaperMenu.Config.Tables.GameEventTable.All.Select(e => e.Id).Where(id => PaperMenu.Words.HasName("event." + id)))
+            {
+                name = PaperMenu.Words.Name("event." + id);
+                menu.Desk.Redraw();
+                foreach (var part in new[] { "Event/Title", "Banner/Title" })
+                {
+                    var word = menu.Pieces.Single(p => p.Id == part);
+                    Assert.AreEqual(name, word.Text);
+                    Assert.IsTrue(Letters.Fit(word, menu.Look), part + " " + name);
                 }
             }
         }

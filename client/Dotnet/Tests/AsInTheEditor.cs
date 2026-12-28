@@ -88,7 +88,7 @@ namespace Game.Client.Tests
             OptionsPage.Settings = () => comfort;
             OptionsPage.CutIns = new CutInChoice(() => cutIns);
             LicencesPage.Read = LicenceFiles.Read;
-            RevealPopUp.Still = SessionPage.Still = HomePage.Still = () => comfort.ReducedShake;
+            RevealPopUp.Still = SessionPage.Still = HomePage.Still = Town.TownPage.Still = () => comfort.ReducedShake;
             RevealPopUp.Calm = () => comfort.ReducedFlashes;
         }
 

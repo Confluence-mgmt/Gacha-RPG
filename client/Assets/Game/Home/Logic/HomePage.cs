@@ -186,7 +186,7 @@ namespace Game.Home
             (e.Form, e.Icon, e.Tint) = (spot.Form, spot.Icon, spot.Tint);
             // The three small ones at the top are only pictures.
             if (spot.Part != "icon-button" || spot.Form == "round") e.Text = place.Name?.Invoke(Desk) ?? Desk.Words.Text(TextIds.Button + spot.Id.ToLowerInvariant());
-            if (spot.Part == "banner-card") e.Art = place.Picture?.Invoke(Desk) ?? place.Art;
+            if (spot.Part == "banner-card") (e.Art, e.Role) = (place.Picture?.Invoke(Desk) ?? place.Art, "small"); // "The War Banners" has to fit
             e.Text2 = place.Line?.Invoke(Desk);
             Desk.Sign(e, place);
         });

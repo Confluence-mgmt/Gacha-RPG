@@ -77,8 +77,8 @@ def all_():
         engines=lambda: (on(sky(dusk, 400, up=.5), (spot(one, (440, 742, 345), up=1.35), 0, 0)), '#FFB45A'),
         flags=lambda: (shade(cover(heroes, W, H, .5, .24, 1.05).convert('RGBA'), 1.25), '#FFB08A'),
         # giants
-        giant_fire=lambda: (on(red(), (tall(boss, 760), 480, -30)), '#FF5A2E'),
-        giant_iron=lambda: (on(sky(dusk, 420, up=.6), (tall(iron, 860), 480, 0)), '#FF7A2E'),
+        giant_fire=lambda: (on(red(), (tall(boss, 720), 500, 58)), '#FF5A2E'),
+        giant_iron=lambda: (on(sky(dusk, 420, up=.6), (tall(iron, 820), 480, 62)), '#FF7A2E'),
         giant=lambda: (scene('raid', .25, 1.0, .5, 1.3), '#FF3A2E'),
         # material: a shrine for each element
         shrine_fire=lambda: (on(shade(sky(dusk, 560, up=.55), 1), (swirl.rotate(-8), 600, -150)), '#FF6A1E'),
@@ -103,7 +103,9 @@ HEROES = dict(u01=(95, 125, 245), u02=(80, 70, 310), u03=(70, 60, 320), u04=(10,
 def heroes(where):
     for u, (x, y, w) in HEROES.items():
         i = Image.open(f'{where}/figure_{u}.png').convert('RGBA'); k = i.width / 400; i = i.crop(tuple(round(v * k) for v in (x, y, x + w, y + w / 1.1)))
-        premul(i, (462, 420)).save(OUT + f'banner_{u}.png')
+        # soft where the frame cuts through fire, cloak or shield: at both sides and over the head
+        i = premul(i, (462, 420)); x = np.linspace(0, 1, 462)[None]; y = np.linspace(0, 1, 420)[:, None]; soft = np.clip(x / .24, 0, 1) * np.clip((1 - x) / .10, 0, 1) * np.clip(y / .05, 0, 1)
+        a = np.asarray(i).copy(); a[..., 3] = (a[..., 3] * (soft * soft * (3 - 2 * soft))).astype('u1'); Image.fromarray(a).save(OUT + f'banner_{u}.png')
 
 def quiet():
     """The ground behind lists: our sky at dusk, dark and soft, so that nothing beside the rows calls."""

@@ -409,7 +409,7 @@ namespace Game.UiKit
             p.Plate("card", p.E.Tint ?? "edge");
             p.Picture("/Art", b.Grown(-10), p.ForBanner(p.E.Art ?? "place"), "", "art", true);
             p.Picture("/Band", b.Part(10, b.Height - 74, b.Width - 20, 64), "band", "shade", "box");
-            p.Word("/Title", b.Part(24, b.Height - 74, b.Width - 48, 64), p.E.Text, "button", "left");
+            p.Word("/Title", b.Part(24, b.Height - 74, b.Width - 48, 64), p.E.Text, p.E.Role ?? "button", "left");
             // What kind it is stands at the left, how long it stays at the right.
             if (p.E.Tag != null)
             {

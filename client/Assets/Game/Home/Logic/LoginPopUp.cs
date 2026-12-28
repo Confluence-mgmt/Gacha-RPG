@@ -47,7 +47,8 @@ namespace Game.Home
                 var first = Math.Max(0, Math.Min(today - today % Shown, track.Days.Length - 1));
                 if (gives.Length > 0)
                 {
-                    yield return Make.Part("Today/" + track.Id, "item-card", "middle", 110, y, 176, 176, e => (e.Icon, e.Tint) = (Things.Icon(gives[0].Item), Things.Tint(gives[0].Item)));
+                    yield return Make.Part("Today/" + track.Id + "/Plate", "panel", "middle", 110, y, 176, 176);
+                    yield return Make.Part("Today/" + track.Id, "art", "middle", 128, y + 18, 140, 140, e => (e.Art, e.Tint) = ("icon_" + Things.Icon(gives[0].Item), Things.Tint(gives[0].Item)));
                     yield return Make.Text("Today/" + track.Id + "/Day", "middle", 316, y + 14, 640, 56, words.Text(TextIds.LoginDay, ("day", today + 1)), "section");
                     yield return Make.Text("Today/" + track.Id + "/Words", "middle", 316, y + 78, 640, 90, Contents.Of(words, 2, gives.Select(g => (g.Item, g.Count)).ToArray()), "number", "left", true);
                 }

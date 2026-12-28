@@ -18,7 +18,7 @@ def pink(im):
     rim = (al < .98) | nd.binary_dilation(al < .5, iterations=2)
     c[..., 0] = np.where(rim, np.minimum(c[..., 0], c[..., 1] + 60), c[..., 0]); c[..., 2] = np.where(rim, np.minimum(c[..., 2], c[..., 1] + 80), c[..., 2])
     # smoke took the pink of the ground on: it is gray again. The violet rock is far bluer than red and stays.
-    spill = (c[..., 0] > c[..., 1] + 28) & (c[..., 2] > c[..., 1] + 28) & (c[..., 0] > c[..., 2] * .86)
+    spill = (c[..., 0] > c[..., 1] + 28) & (c[..., 2] > c[..., 1] + 28) & (c[..., 0] > c[..., 2] * .86) & (c.max(-1) < 150)
     c[..., 0] = np.where(spill, c[..., 1] + 26, c[..., 0]); c[..., 2] = np.where(spill, c[..., 1] + 38, c[..., 2])
     return Image.fromarray(np.dstack([np.clip(c, 0, 255), al * 255]).astype('u1'))
 

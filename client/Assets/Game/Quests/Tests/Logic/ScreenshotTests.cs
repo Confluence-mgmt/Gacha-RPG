@@ -99,6 +99,11 @@ namespace Game.Quests.Tests
                 Look("list-hard", "Place/1");
                 Go("Exploring");
                 Look("exploring");
+                Look("giants", "Pages/giants");
+                Look("material", "Pages/material");
+                Look("training", "Pages/training");
+                menu.Tap("Pages/events");
+                menu.Pass(1000);
                 Look("event", "Event/ev_test");
                 Look("mode", "Stage/" + QuestCalls.Giant);
             }

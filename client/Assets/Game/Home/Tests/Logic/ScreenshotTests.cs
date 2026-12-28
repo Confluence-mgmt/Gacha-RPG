@@ -76,7 +76,7 @@ namespace Game.Home.Tests
             foreach (var (name, glass) in PaperMenu.Glasses)
             {
                 using var menu = new PaperMenu(glass, Everything());
-                MenuPlaces.AddBanners("Shop", _ => new[] { new MenuBanner("Items", "The Reed Market") { UntilMs = menu.Server.TimeMs + 200_000_000 }, new MenuBanner("Items", "Lamps") });
+                MenuPlaces.AddBanners("Shop", _ => new[] { new MenuBanner("Items", "The War Market") { UntilMs = menu.Server.TimeMs + 200_000_000, Art = BannerArt.OfEvent("ev_market_01") }, new MenuBanner("Items", "Lamps") });
                 menu.Start();
                 menu.WritePieces("Home", name);
                 menu.Tap("Figure");
@@ -108,6 +108,15 @@ namespace Game.Home.Tests
                 menu.Pass(350);
                 menu.WritePieces("Rewards", name);
             }
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = new PaperMenu(glass, Everything().Append(new MenuPlace(LoginPopUp.AllDays, _ => { })).ToArray());
+                HomeMovesTests.Rewards(menu.Player);
+                menu.Start();
+                menu.Pass(500);
+                Assert.IsInstanceOf<LoginPopUp>(menu.Desk.PopUp);
+                menu.WritePieces("Home-login", name);
+            }
             Assert.IsNotEmpty(Directory.GetFiles(Path.Combine(PaperMenu.Repo, "client/Build/pieces/Plain/Home")));
         }
 
@@ -117,6 +126,8 @@ namespace Game.Home.Tests
             {
                 Line = id == "Raid" ? desk => "Open for " + desk.Left(desk.Now.ToUnixTimeMilliseconds() + 7_200_000) : id == "Event" ? desk => desk.Left(desk.Now.ToUnixTimeMilliseconds() + 41 * 86_400_000L) : (Func<MenuDesk, string?>?)null,
                 Missions = id == "Summon" ? new[] { "summoned" } : Array.Empty<string>(),
+                Picture = id == "Event" ? _ => BannerArt.CardOfEvent("ev_ferry_01") : (Func<MenuDesk, string?>?)null,
+                Name = id == "Event" ? _ => "The Black Ferry" : (Func<MenuDesk, string?>?)null,
             })).ToArray();
     }
 }
