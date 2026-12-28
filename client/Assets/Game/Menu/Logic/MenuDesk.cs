@@ -74,6 +74,7 @@ namespace Game.Menu
             _frame.Tapped += id =>
             {
                 if (_popUps.Count > 0 || _shown!.Foot == MenuFoot.Dark) return;
+                if (id == TopBar.MoreSign && TopBar.More(Player) is { } more && Way.Place != more.Id) Go(more.Id);
                 foreach (var bar in new[] { MenuFrame.TabPrefix, MenuFrame.PlacePrefix })
                     if (id.StartsWith(bar, StringComparison.Ordinal)) Go(id.Substring(bar.Length), null, true);
             };
@@ -533,6 +534,12 @@ namespace Game.Menu
             if (MenuFrame.Plate(page) is { } plate) _plate.Show(plate, Game.UiKit.Way.Page);
             else if (page == _shown) _plate.Drop();
             else if (_plate.IsOpen) _plate.Change(MenuFrame.Title, e => (e.Text, e.Text2) = (null, null));
+        }
+
+        /// <summary>Something that the frame and the pages show, and that is not of the player, is new.</summary>
+        public void Redraw()
+        {
+            if (!_over) PlayerChanged();
         }
 
         private void PlayerChanged()

@@ -58,10 +58,14 @@ public sealed partial class LoginDeskTests(LinkServer world) : IClassFixture<Lin
         await BuysAsync(owner.Id, test: true);
         var kept = await ScalarAsync<DateTime>(Database, "SELECT kept_until FROM account_links WHERE player_id = @me AND kept_until IS NOT NULL", ("me", owner.Id));
 
-        foreach (var page in new[] { (await support.FindAsync(owner.Id.ToString())).Text, (await ListAsync(owner.Id)).Text, (await AskAsync(owner.Id, await IdAsync(google))).Text })
+        var (player, logins, asked) = ((await support.FindAsync(owner.Id.ToString())).Text, (await ListAsync(owner.Id)).Text, (await AskAsync(owner.Id, await IdAsync(google))).Text);
+        // A test purchase proves nothing about who paid. Where logins are ended nobody sees one, and on the page of the player it is marked, each time.
+        foreach (var page in new[] { logins, asked }) Assert.DoesNotContain("only_a_test", page);
+        Assert.Equal((1, 1), (Regex.Count(player, "only_a_test"), Regex.Count(player, "<td>Google, test</td><td>only_a_test</td>")));
+        foreach (var page in new[] { player, logins, asked })
         {
             foreach (var shown in new[] { "Google", "Apple", "2026-12-01", $"until {kept:yyyy-MM-dd HH:mm:ss} UTC", "2026-12-04 came back" }) Assert.Contains(shown, page);
-            foreach (var secret in new[] { apple, google, owner.Account.Token, thief.Account.Token, $"key-of-{owner.Id}", "only_a_test" }) Assert.DoesNotContain(secret, page);
+            foreach (var secret in new[] { apple, google, owner.Account.Token, thief.Account.Token, $"key-of-{owner.Id}" }) Assert.DoesNotContain(secret, page);
             Assert.DoesNotContain("@", page);
             Assert.DoesNotContain("\\x", page);
         }

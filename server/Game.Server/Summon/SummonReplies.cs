@@ -1,5 +1,6 @@
 using Game.Config;
 using Game.Contracts;
+using Game.Server.DirectPulls;
 
 namespace Game.Server.Summon;
 
@@ -34,6 +35,7 @@ internal static class SummonReplies
             FeaturedSharePercent = shown.FeaturedSharePercent,
             StandardFromMs = banner.StandardFrom?.ToUnixTimeMilliseconds() ?? 0,
             Choice = new() { After = shown.ChoiceAfter ?? 0, Taken = state.ChoiceTaken, Ready = banner.Rules.CanChoose(counters, state.ChoiceTaken) },
+            Direct = DirectOffers.Show(banner.Direct, shown),
         };
     }
 

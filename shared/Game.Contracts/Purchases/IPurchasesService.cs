@@ -108,6 +108,18 @@ namespace Game.Contracts
         [Key(1)] public PurchaseStore Store { get; set; }
 
         [Key(2)] public string Offer { get; set; } = "";
+
+        /// <summary>
+        /// Only for an offer out of BannerInfo.Direct, and then all three as in PullRequest, from the page that the player saw. Refused with the same
+        /// codes as a pull: not found, SummonErrorCodes.BannerClosed, BannerChanged and CountersMoved.
+        /// </summary>
+        [Key(3)] public string Banner { get; set; } = "";
+
+        /// <summary>BannerInfo.Version.</summary>
+        [Key(4)] public string BannerVersion { get; set; } = "";
+
+        /// <summary>BannerInfo.Counters.Pulls.</summary>
+        [Key(5)] public int SeenPulls { get; set; }
     }
 
     [MessagePackObject]
@@ -165,7 +177,10 @@ namespace Game.Contracts
         /// <summary>The id in money.json. Empty when it is not known.</summary>
         [Key(1)] public string Offer { get; set; } = "";
 
-        /// <summary>What this account got, with the doubling. They count as bought.</summary>
+        /// <summary>
+        /// What this account got, with the doubling. They count as bought. For a direct pull 0: the result waits in IDirectPullService. More than 0
+        /// there: the banner was over or no longer as shown when the money came, so its price came in crystals, and a mail says so.
+        /// </summary>
         [Key(2)] public long Crystals { get; set; }
 
         [Key(3)] public bool WasDouble { get; set; }

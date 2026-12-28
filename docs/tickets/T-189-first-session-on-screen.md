@@ -4,7 +4,7 @@
 
 **Lane:** serial
 
-**Read:** This file, spec 5.1 to 5.3 and 9 (summon), `shared/Game.Contracts/Progress/IProgressService.cs`, `server/Game.Server/Progress/FirstSession.cs`, the READMEs of `client/Assets/Game/Boot`, `Story`, `SummonScreens`, `Quests` and `Home`, `docs/VISION.md`, R25, R43, R44, R98
+**Read:** This file, spec 5.1 to 5.4 and 9.4 (summon), `shared/Game.Contracts/Progress/IProgressService.cs`, `server/Game.Server/Progress/FirstSession.cs`, the READMEs of `client/Assets/Game/Boot`, `Story`, `SummonScreens`, `Quests` and `Home`, `docs/VISION.md`, R25, R43, R44, R98
 
 **Borrows:** The server has had every step since T-058, and nothing in the app calls it. Story scenes of T-139, the summon of T-080, T-136 and T-138, the fight of T-078, the age question of T-089, growing of T-079. Look first how the best games of the kind lead a new player (R19); no name of another game goes into the repo
 
@@ -25,6 +25,7 @@
 8. Nothing is sold and no permission is asked in the first session → `FirstSessionTests.NothingIsSold`
 9. Each page is judged by a blind judge on the small, tall and tablet picture: 12 of 14 or more, or the points that only bought art can give are named (R25)
 10. A walk through all steps on a server with real data, with the time each takes; target 12 minutes → report
+11. Each mission on Home says what to do in its own words with its goal, and GO! leads there: the page looks the words up by the mission's id, but the ids of `config/missions.json` are others than those of the stand-in, so today every row reads "A task for you" → `MissionsPageTests.TheShippedMissions` with the shipped file
 
 **Must-hold:** none
 

@@ -76,7 +76,7 @@ namespace Game.MoneyPages
             // What it counts says the server. What the store asks for it, only the store.
             var offers = (await Desk.Server.Service<IPurchasesService>().GetPurchases(new GetPurchasesRequest())).Offers.Where(o => o.UsCents > 0).OrderBy(o => o.UsCents).ThenBy(o => o.Id, StringComparer.Ordinal).ToArray();
             var prices = flow == null ? null : await flow.PricesAsync();
-            string? Price(PurchaseOfferInfo offer) => prices != null && prices.TryGetValue(offer.Id, out var price) ? price : null;
+            string? Price(PurchaseOfferInfo offer) => prices != null && prices.TryGetValue(offer.Id, out var price) ? price.Text : null;
             var shown = offers.FirstOrDefault(o => Price(o) != null) ?? offers.FirstOrDefault();
             _example = shown == null ? ((string, long, string?)?)null : (shown.Id, shown.UsCents, Price(shown));
             Show();
