@@ -41,19 +41,17 @@ namespace Game.MoveAccount.Tests
         }
 
         /// <summary>A new phone: nothing goes to the server before the player has chosen.</summary>
-        [UnityTest, Category(Captures.Category)]
-        public IEnumerator FirstStartPicture()
+        [UnityTest]
+        public IEnumerator TheFirstStartAsks()
         {
             _windows.There.AddRange(Net.LoginWindows.Both);
-            yield return Captures.Of("first-start", FirstStart);
+            yield return FirstStart();
             Assert.AreEqual(0, _phone.Server.Players);
         }
 
-        [UnityTest, Category(Captures.Category)]
-        public IEnumerator MoveAccountPicture() => Captures.Of("move-account", () => Open("Login/Apple/Do", "Tabs/Menu", "Column/Linking"));
-
-        [UnityTest, Category(Captures.Category)]
-        public IEnumerator TwoAccountsPicture() => Captures.Of("two-accounts", () => Open("Other/Do", "Tabs/Menu", "Column/Linking", "Login/Apple/Do", "Yes"));
+        /// <summary>From Home through the menu to both accounts. No Captures here: the time for pictures is used up (UnityTestsScriptTests.NoPictureIsLeftOut).</summary>
+        [UnityTest]
+        public IEnumerator TheMenuLeadsToBothAccounts() => Open("Other/Do", "Tabs/Menu", "Column/Linking", "Login/Apple/Do", "Yes");
 
         private static IEnumerator FirstStart()
         {
