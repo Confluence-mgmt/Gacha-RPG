@@ -19,7 +19,7 @@ namespace Game.Impact.Tests
     {
         private static readonly Dictionary<PlainShape, (byte[] Bytes, int Size)> Shapes = new[] { PlainShape.Person, PlainShape.Beast, PlainShape.Giant }.ToDictionary(s => s, s => (PlainLooks.Paint(s, 384), 384));
         private static readonly ConcurrentDictionary<ImpactPicture, byte[]> Pictures = new ConcurrentDictionary<ImpactPicture, byte[]>();
-        private static readonly byte[] Dot = PlainLooks.PaintDot(64), White = Enumerable.Repeat((byte)255, 4).ToArray();
+        private static readonly byte[] Dot = PlainLooks.PaintDot(64);
         private static readonly float[] Linears = Enumerable.Range(0, 256).Select(v => Linear(v / 255f)).ToArray();
 
         private int _who = -1;
@@ -29,6 +29,7 @@ namespace Game.Impact.Tests
         private readonly Fight _fight;
         private readonly FieldLayout _layout;
         private readonly float _scale;
+        private readonly float[] _middles; // of each column, in units of the canvas
         private readonly EffectCorner[] _corners = new EffectCorner[EffectShow.MostOver * 4];
 
         /// <param name="scale">Pixels for one unit of the canvas.</param>
@@ -38,6 +39,7 @@ namespace Game.Impact.Tests
             (Width, Height) = ((int)(layout.Width * scale), (int)(layout.FieldHeight * scale));
             Light = new float[Width * Height * 3];
             Who = new int[Width * Height];
+            _middles = Enumerable.Range(0, Width).Select(column => (column + .5f) / scale).ToArray();
         }
 
         /// <summary>The drawings of u01, when somebody looks at her: she is drawn where BodyShow says. Null: she is a stand-in.</summary>
@@ -155,8 +157,25 @@ namespace Game.Impact.Tests
             return (Math.Min(1, Light[at]) * .2126f) + (Math.Min(1, Light[at + 1]) * .7152f) + (Math.Min(1, Light[at + 2]) * .0722f);
         }
 
-        private void Fill(float top, float bottom, float red, float green, float blue) =>
-            Put(White, 1, 1, _layout.Width / 2, (top + bottom) / 2, _layout.Width + 180, bottom - top, 0, false, Linear(red), Linear(green), Linear(blue), 1);
+        /// <summary>A band of the ground, from side to side and a little over. All of its rows are the same, so there is one and then its copies.</summary>
+        private void Fill(float top, float bottom, float red, float green, float blue)
+        {
+            var (left, highest) = _view.OnGlass(-90, top);
+            var (right, lowest) = _view.OnGlass(_layout.Width + 90, bottom);
+            int first = 0, last = Width, done = -1;
+            while (first < Width && _middles[first] <= left) first++;
+            while (last > first && _middles[last - 1] > right) last--;
+            for (var row = 0; row < Height; row++)
+            {
+                var middle = (row + .5f) / _scale;
+                if (!(middle > highest && middle <= lowest)) continue;
+                if (done >= 0) Array.Copy(Light, ((done * Width) + first) * 3, Light, ((row * Width) + first) * 3, (last - first) * 3);
+                else
+                    for (var at = ((row * Width) + first) * 3; at < ((row * Width) + last) * 3; at += 3)
+                        (Light[at], Light[at + 1], Light[at + 2]) = (Linear(red), Linear(green), Linear(blue));
+                done = row;
+            }
+        }
 
         private void PutHalo(Figure figure, float alpha)
         {
@@ -214,23 +233,33 @@ namespace Game.Impact.Tests
             (wide, high) = (wide * _view.Zoom, high * _view.Zoom);
             float cos = (float)Math.Cos(turn * Math.PI / 180), sin = (float)Math.Sin(turn * Math.PI / 180);
             float acrossX = (Math.Abs(cos) * wide) + (Math.Abs(sin) * high), acrossY = (Math.Abs(sin) * wide) + (Math.Abs(cos) * high);
-            for (var row = From((y - (acrossY / 2)) * _scale); row < Math.Min(Height, (y + (acrossY / 2)) * _scale); row += Every)
-                for (var column = From((x - (acrossX / 2)) * _scale); column < Math.Min(Width, (x + (acrossX / 2)) * _scale); column += Every)
+            // Half of the seconds of a test here go through these two loops, so what is the same in all of a row is worked out once for it.
+            float lowest = Math.Min(Height, (y + (acrossY / 2)) * _scale), last = Math.Min(Width, (x + (acrossX / 2)) * _scale);
+            var first = From((x - (acrossX / 2)) * _scale);
+            var isStraight = cos == 1 && sin == 0;
+            var light = Light;
+            for (var row = From((y - (acrossY / 2)) * _scale); row < lowest; row += Every)
+            {
+                float up = y - ((row + .5f) / _scale), upAcross = up * sin, upHigh = up * cos;
+                if (isStraight && !((upHigh / high) + .5f >= 0 && (upHigh / high) + .5f < 1)) continue;
+                for (var column = first; column < last; column += Every)
                 {
-                    float right = ((column + .5f) / _scale) - x, up = y - ((row + .5f) / _scale);
-                    float u = (((right * cos) + (up * sin)) / wide) + .5f, v = (((up * cos) - (right * sin)) / high) + .5f;
+                    var right = _middles[column] - x;
+                    float u = (((right * cos) + upAcross) / wide) + .5f, v = ((upHigh - (right * sin)) / high) + .5f;
                     if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
                     if (isMirrored) u = 1 - u;
                     var from = (((int)(v * height) * width) + Math.Min(width - 1, (int)(u * width))) * 4;
+                    if (picture[from + 3] == 0) continue; // most of a figure's picture is empty
                     var there = picture[from + 3] / 255f * alpha;
                     if (there <= 0) continue;
                     var gray = _isFlat ? 1 : Linears[picture[from]];
                     if (_who >= 0 && !_isFlat && there > .5f) Who[(row * Width) + column] = _who;
                     var at = ((row * Width) + column) * 3;
-                    Light[at] += ((gray * red) - Light[at]) * there;
-                    Light[at + 1] += ((gray * green) - Light[at + 1]) * there;
-                    Light[at + 2] += ((gray * blue) - Light[at + 2]) * there;
+                    light[at] += ((gray * red) - light[at]) * there;
+                    light[at + 1] += ((gray * green) - light[at + 1]) * there;
+                    light[at + 2] += ((gray * blue) - light[at + 2]) * there;
                 }
+            }
         }
 
         /// <summary>A drawing with its own colors, turned about its soles, in places of the field.</summary>
@@ -258,6 +287,7 @@ namespace Game.Impact.Tests
         private void Put(EffectSheet sheet)
         {
             sheet.Write(_corners, Colors, _layout);
+            var atlas = Attacks.Atlas;
             for (var i = 0; i < sheet.Count * 4; i += 4)
             {
                 EffectCorner a = _corners[i], b = _corners[i + 1], d = _corners[i + 3];
@@ -272,7 +302,7 @@ namespace Game.Impact.Tests
                         float x = column + .5f - ax, y = row + .5f - ay;
                         float along = ((x * upY) - (y * upX)) / size, up = ((wayX * y) - (wayY * x)) / size;
                         if (along < 0 || along >= 1 || up < 0 || up >= 1) continue;
-                        var (there, hot) = Read(a.U + ((d.U - a.U) * along), a.V + ((b.V - a.V) * up));
+                        var (there, hot) = Read(atlas, a.U + ((d.U - a.U) * along), a.V + ((b.V - a.V) * up));
                         if (there <= 0 && hot <= 0) continue;
                         var at = ((row * Width) + column) * 3;
                         var stays = 1 - Math.Min(EffectSheet.HidesAtMost, there * a.Cover);
@@ -287,14 +317,13 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>Between the pixels of the atlas, as the graphics card reads it.</summary>
-        private static (float There, float Hot) Read(float u, float v)
+        private static (float There, float Hot) Read(byte[] atlas, float u, float v)
         {
             float x = (u * EffectAtlas.Width) - .5f, y = (v * EffectAtlas.Height) - .5f;
             int column = (int)x, row = (int)y;
             var a = ((row * EffectAtlas.Width) + column) * 2;
             var b = column + 1 < EffectAtlas.Width ? a + 2 : a;
             var above = row + 1 < EffectAtlas.Height ? EffectAtlas.Width * 2 : 0;
-            var atlas = Attacks.Atlas;
             byte there1 = atlas[a], there2 = atlas[b], there3 = atlas[a + above], there4 = atlas[b + above], hot1 = atlas[a + 1], hot2 = atlas[b + 1], hot3 = atlas[a + above + 1], hot4 = atlas[b + above + 1];
             if ((there1 | there2 | there3 | there4 | hot1 | hot2 | hot3 | hot4) == 0) return default; // most of a picture is empty
             float right = x - column, up = y - row;
