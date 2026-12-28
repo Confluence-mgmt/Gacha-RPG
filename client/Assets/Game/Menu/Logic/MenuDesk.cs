@@ -74,6 +74,7 @@ namespace Game.Menu
             _frame.Tapped += id =>
             {
                 if (_popUps.Count > 0 || _shown!.Foot == MenuFoot.Dark) return;
+                if (id == TopBar.MoreSign && TopBar.More(Player) is { } more && Way.Place != more.Id) Go(more.Id);
                 foreach (var bar in new[] { MenuFrame.TabPrefix, MenuFrame.PlacePrefix })
                     if (id.StartsWith(bar, StringComparison.Ordinal)) Go(id.Substring(bar.Length), null, true);
             };
