@@ -670,7 +670,7 @@ namespace Game.Effects
         {
             var comes = line.What == "gather";
             var count = line.Count ?? (comes ? 46 : 60);
-            if (_plays >= Crowd) count = 0;
+            if (_plays >= Crowd) count /= 3;
             float reach = (line.Reach ?? (comes ? .45f : .5f)) * Width * _scale, up = (comes ? 0 : line.Up ?? .25f) * Width * _scale, falls = (line.Gravity ?? 0) * Width * _scale, spreads = line.Spread ?? 6.28f, wide = (line.Wide ?? 0) * Width * _scale;
             var lasts = (float)line.Lasts;
             for (var i = 0u; i < count; i++)
