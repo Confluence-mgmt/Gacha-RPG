@@ -42,3 +42,7 @@ When the same mistake has happened twice, add a row and add the check. The check
 **28 December: builders on cloud machines of their own.** Two of three stood still after three minutes: their `send_message` waits for an approval in the app. Tell every one of them from the start to write questions and the report as normal text and to go on; the orchestrator reads them with `list_events`.
 
 **28 December: main was red in Unity and nobody looked.** `NonParallelizable` compiles in dotnet and not in Unity's NUnit. After each merge that touches `client/`, look at the newest `client` run before the next one starts. T-173 brings the rule that refuses such attributes.
+
+**28 December: nine helpers for cloud machines started here.** The Agent tool's `isolation: "remote"` works only for the general agent type; `reviewer` and `worker` start on this computer without a word, and one switched the branch of the orchestrator's folder. Start cloud machines with `create_session`, and after a start look whether they are in the session list.
+
+**28 December: a picture that Unity takes for a cube map.** Our .meta files hold only a guid, so every import rule for pictures must name `textureShape`. PR 216 has the test.

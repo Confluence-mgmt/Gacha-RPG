@@ -184,3 +184,5 @@ Video models make movement that is smooth and even. That floaty look is what giv
 3. Clip watched in the real battle with three others on a phone: found within one second.
 4. Hands, weapon and eyes checked on every frame, by looking and not by sampling.
 5. Beside the master figure: a person cannot tell which was made first.
+
+**From T-163:** add the import rule for `motion_enemy_*` with `textureShape` Texture2D (without it Unity makes a cube map, run 52260034606), and his real size in `Body`. In the dark of the Super Arts his outline stands out a little less than R91 asks (`RimAlways`).
