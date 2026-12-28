@@ -47,28 +47,44 @@ namespace Game.UiKit.Tests
         private static IEnumerator EachGlass(string name, Func<IEnumerator> open, string state, string exceptions, bool eachAnew, List<MonoBehaviour> asleep)
         {
             MustDrawWhereAsked();
-            var clock = Stopwatch.StartNew();
+            Stopwatch clock = Stopwatch.StartNew(), all = Stopwatch.StartNew();
+            var files = new Beside();
             var opened = false;
+            var way = 0.0;
+            var sizes = "";
             foreach (var glass in TestGlass.All)
             {
                 TestGlass.Phone(glass);
                 clock.Restart();
                 if (eachAnew || !opened) yield return open();
                 opened = true;
+                way += clock.Elapsed.TotalSeconds;
                 TestGlass.Count(clock, TestGlass.Part.Opening);
                 var paper = new TestGlass(UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single(), glass);
-                yield return Save(paper, name, glass.Name, state, exceptions, asleep);
+                yield return Save(paper, name, glass.Name, state, exceptions, asleep, files);
                 if (eachAnew) Wake(asleep);
                 paper.End(); // and the next one takes its place in the same frame: the page never goes back to the window
+                sizes += FormattableString.Invariant($", {glass.Name} {clock.Elapsed.TotalSeconds:0.00}");
             }
+            Finish(files); // before the test ends: a picture that could not be written is a fault of this one
+            // client/ci/unity-tests.sh adds these up. way: all openings together.
+            Debug.Log(FormattableString.Invariant($"pictures price: {(eachAnew ? "fight" : "page")} {all.Elapsed.TotalSeconds:0.00} s, {name}, way {way:0.00}") + sizes);
         }
 
         /// <summary>Writes what stands in the scene: into Build/captures with its pictures, or into Build/layouts when nothing can draw.</summary>
-        internal static IEnumerator Save(TestGlass paper, string name, string glass, string state, string exceptions)
+        internal static IEnumerator Save(TestGlass paper, string name, string glass, string state, string exceptions, Beside files)
         {
             var asleep = new List<MonoBehaviour>();
-            yield return Save(paper, name, glass, state, exceptions, asleep);
+            yield return Save(paper, name, glass, state, exceptions, asleep, files);
             Wake(asleep);
+        }
+
+        /// <summary>The files of the last picture are there after this.</summary>
+        internal static void Finish(Beside files)
+        {
+            var clock = Stopwatch.StartNew();
+            files.End();
+            TestGlass.Count(clock, TestGlass.Part.Waiting);
         }
 
         private static void Wake(List<MonoBehaviour> asleep)
@@ -77,8 +93,8 @@ namespace Game.UiKit.Tests
             asleep.Clear();
         }
 
-        /// <summary>asleep: what else counts the time gets into it and stays still, until Wake.</summary>
-        private static IEnumerator Save(TestGlass paper, string name, string glass, string state, string exceptions, List<MonoBehaviour> asleep)
+        /// <summary>asleep: what else counts the time gets into it and stays still, until Wake. files: packs and writes them, until Finish.</summary>
+        private static IEnumerator Save(TestGlass paper, string name, string glass, string state, string exceptions, List<MonoBehaviour> asleep, Beside files)
         {
             var clock = Stopwatch.StartNew();
             for (var i = 0; i < 3; i++) yield return null; // the canvas takes its new size
@@ -104,29 +120,31 @@ namespace Game.UiKit.Tests
             yield return null;
             TestGlass.Count(clock, TestGlass.Part.Settling);
 
-            byte[]? picture = null, bare = null;
+            Task<byte[]>? first = null, second = null;
             if (TestGlass.CanDraw)
             {
-                Task<byte[]>? first = null, second = null;
                 yield return paper.Picture(p => first = p);
+                Assert.IsNotNull(first, $"{name} on {glass}: no picture was taken");
                 if (screens.Length > 0)
                 {
                     foreach (var screen in screens) screen.ShowWords(false);
                     yield return paper.Picture(p => second = p, screens.All(s => s.DrawnBy == KitSystem.Menu));
                     foreach (var screen in screens) screen.ShowWords(true);
-                }
-                picture = TestGlass.Packed(first!);
-                if (second != null)
-                {
-                    bare = TestGlass.Packed(second);
-                    if (paper.Words() != "") Assert.IsFalse(picture!.SequenceEqual(bare!), $"{name} on {glass}: the words did not go");
+                    Assert.IsNotNull(second, $"{name} on {glass}: no picture without words was taken");
                 }
             }
+            // All that only Unity knows, now. The rest goes on beside the next page.
             clock.Restart();
-            CaptureFolder.Write(Path.Combine("Build", TestGlass.CanDraw ? "captures" : "layouts"), name, glass, state, paper.Words(),
-                screens.Select(s => (s.name.Replace("KitScreen ", ""), s.Describe(picture, bare))).ToArray(), picture, bare,
-                "Assets/Art/UiKit/Resources/Looks/Plain/look.json", exceptions);
-            TestGlass.Count(clock, TestGlass.Part.Writing);
+            var (words, root) = (paper.Words(), Path.Combine("Build", TestGlass.CanDraw ? "captures" : "layouts"));
+            var layouts = screens.Select(s => (s.name.Replace("KitScreen ", ""), s.Describe())).ToArray();
+            TestGlass.Count(clock, TestGlass.Part.Describing);
+            files.Add(() =>
+            {
+                byte[]? picture = first?.GetAwaiter().GetResult(), bare = second?.GetAwaiter().GetResult();
+                if (bare != null && words != "" && picture!.SequenceEqual(bare)) throw new InvalidOperationException($"{name} on {glass}: the words did not go");
+                CaptureFolder.Write(root, name, glass, state, words, layouts, picture, bare, "Assets/Art/UiKit/Resources/Looks/Plain/look.json", exceptions);
+            });
+            TestGlass.Count(clock, TestGlass.Part.Waiting);
         }
 
         /// <summary>
