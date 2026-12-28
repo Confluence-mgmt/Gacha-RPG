@@ -1,4 +1,5 @@
 using Game.Config;
+using Game.Sim;
 
 namespace Game.Balance;
 
@@ -22,6 +23,9 @@ public sealed class Report(GameConfig config, Party party, IReadOnlyList<StageRe
     /// </summary>
     public const int RaidShare = 4;
 
+    /// <summary>Lines that are only to look at get a fourth of the fights of the others.</summary>
+    public const int OthersShare = 4;
+
     public const double EasyShortest = 1 / 3.0, EasyLongest = 2.5;
 
     private readonly Bench _bench = new(config, party);
@@ -41,7 +45,18 @@ public sealed class Report(GameConfig config, Party party, IReadOnlyList<StageRe
             ? new[] { bench.Play(stage, Style.NewUnits, Math.Min(fights, EasyFights)), bench.Play(stage, Style.Careful, Math.Min(fights, EasyFights)) }
             : InFull(stage, stage.Waves.SelectMany(bench.EnemiesOf).Any(enemy => enemy.Kind == EnemyKind.WeeklyRaid) ? Math.Max(1, fights / RaidShare) : fights))], z);
 
-        StageReport[] InFull(Stage stage, int count) =>
+        IEnumerable<StageReport> InFull(Stage stage, int count) => party.TierAt(stage.Level!.Value) == Tier.Awakened ? Limited(stage, count).Concat(Others(stage, Math.Max(1, count / OthersShare))) : Limited(stage, count);
+
+        // No limit can hold for these beside the others: the first is a third quicker than the usual player, and the two after it have to win here before they can awaken.
+        IEnumerable<StageReport> Others(Stage stage, int count)
+        {
+            var notYet = new Bench(config, party with { GrowAwakenedFrom = int.MaxValue });
+            yield return bench.Play(stage, Style.Careful, count, plans: [.. party.UnitsAt(stage.Level!.Value).Select(_ => Plan.One(InputAction.SuperArts))]) with { OnlyToLookAt = "plays well, saves for Super Arts" };
+            yield return notYet.Play(stage, Style.NewUnits, count) with { OnlyToLookAt = "auto, not awakened yet" };
+            yield return notYet.Play(stage, Style.Careful, count) with { OnlyToLookAt = "plays well, not awakened yet" };
+        }
+
+        StageReport[] Limited(Stage stage, int count) =>
             [bench.Play(stage, Style.NewUnits, count), bench.Play(stage, Style.Careful, count), bench.Play(stage, Style.NewUnits, count, Lower), bench.Play(stage, Style.Auto, count)];
     }
 
@@ -50,13 +65,13 @@ public sealed class Report(GameConfig config, Party party, IReadOnlyList<StageRe
     public static bool IsLower(StageReport report) => report.PartyLevel < report.Stage.Level;
 
     /// <summary>The limits hold for a party of the right level. Everything On is only one of the settings a player can choose.</summary>
-    public static bool Counts(StageReport report) => report.Style != Style.Auto && !IsLower(report);
+    public static bool Counts(StageReport report) => report.OnlyToLookAt == null && report.Style != Style.Auto && !IsLower(report);
 
     /// <summary>The skills of all enemies of a stage, with the share they should take.</summary>
     public IEnumerable<(Enemy Enemy, Skill Skill, bool IsBig)> SkillsOf(Stage stage) =>
         stage.Waves.SelectMany(_bench.EnemiesOf).DistinctBy(e => e.Id).SelectMany(e => _numbers.SkillsOf(e).Where(s => s.Skill.HealthShareBp != null).Select(s => (e, s.Skill, s.IsBig)));
 
-    private static string Who(StageReport report) => report.Style switch
+    private static string Who(StageReport report) => report.OnlyToLookAt is { } who ? who + " *" : report.Style switch
     {
         Style.NewUnits when IsLower(report) => $"auto, {report.Stage.Level - report.PartyLevel} levels lower",
         Style.NewUnits => "auto, as a new unit comes",
@@ -118,7 +133,7 @@ public sealed class Report(GameConfig config, Party party, IReadOnlyList<StageRe
         foreach (var stage in reports.Select(r => r.Stage).DistinctBy(s => s.Id))
         {
             foreach (var problem in HitProblems(stage)) yield return problem;
-            var (auto, well) = (reports.FirstOrDefault(r => r.Stage.Id == stage.Id && Counts(r) && r.Style == Style.NewUnits), reports.FirstOrDefault(r => r.Stage.Id == stage.Id && r.Style == Style.Careful));
+            var (auto, well) = (reports.FirstOrDefault(r => r.Stage.Id == stage.Id && Counts(r) && r.Style == Style.NewUnits), reports.FirstOrDefault(r => r.Stage.Id == stage.Id && Counts(r) && r.Style == Style.Careful));
             if (auto != null && well != null && well.WinInterval(z).High < auto.WinInterval(z).Low)
                 yield return $"{stage.Id}: who plays well wins {Text.Percent(well.WinBp)} of the fights, and auto {Text.Percent(auto.WinBp)}. Playing must be worth it: make stuns, breaks and heals at the right moment count for more.";
         }
@@ -129,7 +144,7 @@ public sealed class Report(GameConfig config, Party party, IReadOnlyList<StageRe
         var who = $"{r.Stage.Id}, {Who(r)}";
         if (r.MostWork > _limits.WorkPerTick) yield return $"{who}: a tick costs {r.MostWork}, and {_limits.WorkPerTick} is the most. Give the stage fewer enemies in one wave, or fewer effects that last.";
         var wins = r.WinInterval(z);
-        if (IsLower(r) && r.Style == Style.NewUnits && wins.Low > _limits.LowerWinBp)
+        if (IsLower(r) && r.Style == Style.NewUnits && r.OnlyToLookAt == null && wins.Low > _limits.LowerWinBp)
             yield return $"{who}: wins {Text.Percent(r.WinBp)} of the fights, and {Text.Percent(_limits.LowerWinBp!.Value)} is the most. The stage is too easy: shorter cooldowns or shorter actions of the enemies, or less healing in the kits.";
         if (!Counts(r)) yield break;
 

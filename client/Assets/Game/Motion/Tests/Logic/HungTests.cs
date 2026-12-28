@@ -33,7 +33,7 @@ namespace Game.Motion.Tests
             var wrong = new List<string>();
             for (var i = 0; i < 6; i++)
             {
-                var fight = Real.Start((ulong)i + 1, Restless);
+                var fight = Real.Start((ulong)i + 1, setup => Restless(Real.WithSetHealth(setup)));
                 var show = new MotionShow(fight, Real.Config, Sheets, _ => { });
                 var bodies = new BodyShow(fight, show, Sheets);
                 var desk = new Desk(fight, i % 3);
