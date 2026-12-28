@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Xunit;
 
@@ -146,6 +147,36 @@ namespace Game.Sim.Tests
                 return hash.Value;
             }).ToArray();
             Assert.Equal(3, hashes.Distinct().Count());
+        }
+
+        /// <summary>T-176: which bonus it is, for the first ones and for those that came later, and that a bar was cut already.</summary>
+        [Fact]
+        public void TheHashKnowsWhichBonusAndWhichCut()
+        {
+            ulong none = Of(new StatSheet(Array.Empty<StatValue>()));
+            ulong[] sheets = new[] { StatKind.AttackUp, StatKind.DefenseUp, StatKind.BreakDamageUp, StatKind.BreakDamageTakenUp, StatKind.HealingUp, StatKind.ItemSpeedUp, StatKind.HealItemSpeedUp }
+                .Select(kind => Of(new StatSheet(new[] { new StatValue(kind, 1_000) }))).Append(none).ToArray();
+            Assert.Equal(sheets.Length, sheets.Distinct().Count());
+            // One that came later stands there with its number, or another one with the same value would look like it.
+            var written = new StateHasher();
+            for (var kind = StatKind.AttackUp; kind <= StatKind.MoveSpeedUp; kind++) written.Add(0L);
+            written.Add((int)StatKind.BreakDamageTakenUp);
+            written.Add(1_000L);
+            Assert.Equal(written.Value, Of(new StatSheet(new[] { new StatValue(StatKind.BreakDamageTakenUp, 1_000) })));
+            Assert.NotEqual(Of(new BreakState { Bar = 800, BarMax = 1_000 }), Of(new BreakState { Bar = 800, BarMax = 1_000, WasCut = true }));
+            // The first use of T-129 and the part of a tick of T-132 are both numbers of a slot.
+            var used = new ActionState();
+            used.SetFirstUse(ActionSlot.Basic, inStance: true, 5);
+            var ahead = new ActionState();
+            ahead.SetReadyAt(ActionSlot.Basic, ahead.ReadyAt(ActionSlot.Basic), 5);
+            Assert.NotEqual(Of(used), Of(ahead));
+
+            static ulong Of(IHashed part)
+            {
+                var hash = new StateHasher();
+                part.AddTo(ref hash);
+                return hash.Value;
+            }
         }
 
         private static UnitConfig Cutter(long shareBp) => Idle with

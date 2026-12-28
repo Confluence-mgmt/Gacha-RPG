@@ -48,8 +48,8 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 - `effects.onlyElement`, `onlyRace`: only units of that element or race get it (ruling R33). `element` and `race` say what it is against
   or for which hits, these two say who has it.
 - **`effects` that need a certain place.** `taunt` needs `durationMs` like a buff, and like `cooldown_cut` it is for allies or `self`. `revive` is for allies.
-  `spend_health` is for `self`. `break_damage` is for `hit` or `enemies`. These, without `taunt`, cannot stand on a passive that is always there. `break_bar_cut` can stand
-  only there, for `enemies`. `break_damage_taken_up` is for `hit` or `enemies`, `break_damage_up` and `healing_up` for the own side. Enemies have none
+  `spend_health` is for `self`. `break_damage` is for `hit` or `enemies`, and one alone never empties the smallest `breakBar` of a boss. These, without `taunt`, cannot stand on a passive that is always there. `break_bar_cut` can stand
+  only there, for `enemies`. `break_damage_taken_up` is for `hit` or `enemies`, `break_damage_up`, `healing_up`, `heal` and `atk_up` for the own side. Enemies have none
   of the three for break: units have no bar. The loading refuses the rest, because it would do nothing and nobody would be told.
 - **A passive with a moment** (`skills.when`, for the kind `passive` only): `ally_fell`, `self_fell` or `was_hit`. All its effects come then, not at the start
   of the fight, so a passive that is partly always there is two rows. They are written like those of an action: a buff needs `durationMs`, a heal without it is at
@@ -71,8 +71,9 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
   ticks from before the abilities got longer, so a heal comes as early as then. A kind without this key always hits.
 - What an action brings besides damage, for whoever is hit and for all others, comes **with its last hit**. Whoever falls or is stunned before it brings nothing.
 - `cooldown_cut` is for a skill, Arts or an item, not for a basic attack and not for enemies. **All that the worst team can cut together is at most half of
-  the cooldown** of each skill (`tools/validator/CooldownCheck.cs`): four units, each with its skill, one kind of Arts and three items, each once. So no
-  skill comes more than twice as often as written on average.
+  the cooldown** of each skill (`tools/validator/CooldownCheck.cs`): four units, each with its skill, one kind of Arts and three items, each once. So
+  skills of the same length come at most twice as often as written on average. A slow one with a big cut of its own beside three fast ones comes up to about 2.5 times as
+  often, reckoned with cooldowns from 10 to 18 s (about 2.2 times with 13 to 16 s) and with Arts and items once in each cooldown.
 - **Faster items** (T-132). `equipment_speed_up` with `amountBp`: the cooldowns of all items of whoever gets it run so much faster, with `equipmentType` only those of items of that type. It works on items
   that wait already and ends with its time. All that a unit has adds up to `combat.actions.equipmentSpeedUpMaxBp` at most, and one alone may not be above it. `equipment_ready`: all items of the unit are
   ready again, for `self`, **once in a fight** however often it comes; a use in which no item was waiting does not count. It stands on an ability or on a passive with a moment. Neither touches the skill, and

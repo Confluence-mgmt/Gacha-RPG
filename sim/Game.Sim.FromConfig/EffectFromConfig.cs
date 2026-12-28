@@ -41,6 +41,8 @@ namespace Game.Sim.FromConfig
             return effect;
         }
 
+        private const string HelpsAnEnemy = "it would help an enemy. It is for \"self\", \"ally\", \"allies\" or \"other_allies\"";
+
         /// <summary>These would do nothing, or the opposite of what was meant, and nobody would be told.</summary>
         private static string? WhyNot(EffectConfig effect, bool isPassive, bool isEnemy)
         {
@@ -65,7 +67,7 @@ namespace Game.Sim.FromConfig
             }
 
             bool onBar = effect.Kind == EffectKind.BreakDamage || effect.StatKind == StatKind.BreakDamageUp || effect.StatKind == StatKind.BreakDamageTakenUp;
-            if (isEnemy && onBar) return "an enemy fights units, and they have no break bar";
+            if (isEnemy && onBar) return "an enemy fights units, and they have no break bar: only units and items may have it";
             bool onItems = effect.Kind == EffectKind.ItemsReady || effect.StatKind >= StatKind.ItemSpeedUp;
             if (isEnemy && onItems) return "an enemy has no items";
             if (effect.Kind == EffectKind.StatBuff)
@@ -73,9 +75,10 @@ namespace Game.Sim.FromConfig
                 return effect.StatKind switch
                 {
                     StatKind.BreakDamageTakenUp when !forOthers => "it is for \"hit\" or \"enemies\", nobody else has a break bar",
-                    StatKind.BreakDamageUp when forOthers => "it would help an enemy",
-                    StatKind.HealingUp when forOthers => "it would help an enemy",
-                    >= StatKind.ItemSpeedUp when forOthers => "it would help an enemy",
+                    StatKind.AttackUp when forOthers => HelpsAnEnemy,
+                    StatKind.BreakDamageUp when forOthers => HelpsAnEnemy,
+                    StatKind.HealingUp when forOthers => HelpsAnEnemy,
+                    >= StatKind.ItemSpeedUp when forOthers => HelpsAnEnemy,
                     _ => null,
                 };
             }
@@ -85,7 +88,8 @@ namespace Game.Sim.FromConfig
                 EffectKind.Revive when forOthers || effect.Target == EffectTarget.Self => "it is for allies, and nobody calls himself back",
                 EffectKind.SpendHealth when effect.Target != EffectTarget.Self => "a unit pays with its own health only: \"self\"",
                 EffectKind.ItemsReady when effect.Target != EffectTarget.Self => "a unit makes only its own items ready: \"self\"",
-                EffectKind.CooldownCut when forOthers => "it would help an enemy",
+                EffectKind.Heal when forOthers => HelpsAnEnemy,
+                EffectKind.CooldownCut when forOthers => HelpsAnEnemy,
                 EffectKind.Taunt when forOthers => "it is for whoever wants to be hit, not for the enemies",
                 EffectKind.BreakDamage when !forOthers => "it is for \"hit\" or \"enemies\", nobody else has a break bar",
                 _ => null,

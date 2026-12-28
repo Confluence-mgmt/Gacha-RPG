@@ -10,8 +10,9 @@ internal sealed partial class LinkCheck
 
     /// <summary>
     /// For every unit the worst team there is: whatever it does itself, and as often as there are others, whoever cuts most for others. In the
-    /// time of one skill each does its skill, one kind of Arts and three items once. All that together may be half of the cooldown: then no
-    /// skill comes more than twice as often as written on average, also when the cuts bring the next cuts sooner. Where something makes items faster, an
+    /// time of one skill each does its skill, one kind of Arts and three items once. All that together may be half of the cooldown: then
+    /// skills of the same length come at most twice as often as written on average, also when the cuts bring the next cuts sooner. A slow one beside three
+    /// fast ones gets their cuts more than once in its time: up to about 2.5 times as often with cooldowns from 10 to 18 s. Where something makes items faster, an
     /// item counts as often as it can be used in that time at the highest speed.
     /// </summary>
     [Check]
@@ -32,7 +33,7 @@ internal sealed partial class LinkCheck
             var (fromOne, others) = units.Select(u => Bring(u, items, cooldown, own: false)).MaxBy(one => one.Cut);
             var all = self + ((config.Combat.Battle.UnitsPerParty - 1) * fromOne);
             if (2 * all > cooldown && all > 0)
-                Bad("units", unit.Id, $"in the worst team {all} ms come off the {cooldown} ms of its skill, more than half of it: from {string.Join(", ", mine.Concat(others).Distinct())}");
+                Bad("units", unit.Id, $"in the worst team {all} ms come off the {cooldown} ms of its skill, more than half of it: from {string.Join(", ", mine.Concat(others).Distinct())}. At most {cooldown / 2} ms are allowed");
         }
     }
 
@@ -47,7 +48,7 @@ internal sealed partial class LinkCheck
         var arts = new[] { unit.Arts, unit.TrueArts, unit.SuperArts }.SelectMany(Both).MaxBy(One);
         long OfItem(Skill? s) => s == null ? 0 : One(s) * Uses(s, time);
         var item = items.MaxBy(OfItem);
-        return (One(skill) + One(arts) + (ItemsOfAUnit * OfItem(item)), [.. new[] { skill, arts, item }.Where(s => One(s) > 0).Select(s => s!.Id)]);
+        return (One(skill) + One(arts) + (ItemsOfAUnit * OfItem(item)), [.. new[] { skill, arts, item }.Where(s => One(s) > 0).Select(s => $"{s!.Id} ({string.Join(", ", s.Effects.Where(IsCut).Select(a => a.Effect).Distinct())})")]);
     }
 
     /// <summary>How often an item can be used in that time. Once, as long as nothing makes it faster (T-132).</summary>
@@ -62,7 +63,9 @@ internal sealed partial class LinkCheck
     /// <summary>What one use takes off one unit: itself, or another one.</summary>
     private long Cut(Skill skill, bool own) => skill.Effects
         .Where(a => a.Target != (own ? EffectTarget.OtherAllies : EffectTarget.Self))
-        .Sum(a => tables.EffectTable.TryFindById(a.Effect, out var effect) && effect.Kind == EffectKind.CooldownCut ? (long)(effect.CooldownMs ?? 0) : 0);
+        .Where(IsCut).Sum(a => (long)(tables.EffectTable.FindById(a.Effect).CooldownMs ?? 0));
+
+    private bool IsCut(AppliedEffect applied) => tables.EffectTable.TryFindById(applied.Effect, out var effect) && effect.Kind == EffectKind.CooldownCut;
 
     private Skill? Find(string? id) => id != null && tables.SkillTable.TryFindById(id, out var skill) ? skill : null;
 }
