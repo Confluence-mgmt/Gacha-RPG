@@ -96,7 +96,7 @@ The table with the reports belongs to that feature, and so do its lines in `AddP
 
 ## Purchases
 
-`/Purchases`, and four parts of the page of a player: `PurchaseDesk/README.md`.
+`/Purchases`, and its parts of the page of a player: `PurchaseDesk/README.md`.
 
 ## Numbers
 

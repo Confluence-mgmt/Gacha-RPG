@@ -48,7 +48,12 @@ public sealed class PurchaseNumbersTests(PostgresFixture postgres)
 
         Assert.Equal(new()
         {
-            ["purchases"] = 3, ["sales_cents"] = 499 + 199 + 999, ["refunded_cents"] = 249 + 999, ["purchases_waiting"] = 2, ["crystals_owed"] = 50, ["purchases_test"] = 1,
+            ["purchases"] = 3,
+            ["sales_cents"] = 499 + 199 + 999,
+            ["refunded_cents"] = 249 + 999,
+            ["purchases_waiting"] = 2,
+            ["crystals_owed"] = 50,
+            ["purchases_test"] = 1,
         }, await WholeAsync(day));
         Assert.Equal("crystals_13 499, crystals_27 999, crystals_5 199", await PartsAsync("sales_cents"));
         Assert.Equal("Cash or a parent 1, Held for support 1", await PartsAsync("purchases_waiting"));
@@ -60,7 +65,12 @@ public sealed class PurchaseNumbersTests(PostgresFixture postgres)
         await CountAsync(day.AddDays(2));
         Assert.Equal(new()
         {
-            ["purchases"] = 1, ["sales_cents"] = 199, ["refunded_cents"] = 249, ["purchases_waiting"] = 2, ["crystals_owed"] = 0, ["purchases_test"] = 0,
+            ["purchases"] = 1,
+            ["sales_cents"] = 199,
+            ["refunded_cents"] = 249,
+            ["purchases_waiting"] = 2,
+            ["crystals_owed"] = 0,
+            ["purchases_test"] = 0,
         }, await WholeAsync(day.AddDays(1)));
         Assert.Equal(1_697, (await WholeAsync(day))["sales_cents"]); // and the finished one stays
 

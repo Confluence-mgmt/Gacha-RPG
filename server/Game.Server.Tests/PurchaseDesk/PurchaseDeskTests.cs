@@ -50,6 +50,7 @@ public sealed partial class PurchaseDeskTests(DeskServer desk, PostgresFixture p
         await buyer.DeliverAsync(untold);
         await buyer.DeliverAsync(await buyer.PayAsync("crystals_5"));
         var held = await HeldAsync(shop, buyer);
+        var unknown = await HeldAsync(shop, buyer, PurchaseStore.Apple, "crystals_999"); // without an offer of ours, so the store's name for it is shown
         await SayAsync(shop, held, 50_000); // of what gave nothing yet
         await FailingRefundAsync(shop, untold);
         shop.Now += TimeSpan.FromHours(30);
@@ -60,18 +61,19 @@ public sealed partial class PurchaseDeskTests(DeskServer desk, PostgresFixture p
         var player = await browser.FindAsync(buyer.Id.ToString());
         var parts = Parts(player.Text);
         var bought = Rows(parts["Purchases"]);
-        Assert.Equal(4, bought.Length);
+        Assert.Equal(5, bought.Length);
+        Assert.Contains(bought, row => row[1..7] is ["Apple", "crystals_999", "1", "$0.00", "0", "Held: it names a start that we never gave"]);
         Assert.Contains(bought, row => row is [_, "Google", "crystals_5", "1", "$1.99", "5", "Given", ""]); // and never a word of money back
         Assert.Contains(bought, row => row is [_, "Google", "crystals_13", "1", "$4.99", "26, with the first doubling", "Given", "$4.99"]);
         Assert.Contains(bought, row => row[1..7] is ["Apple", "crystals_5", "1", "$1.99", "10, with the first doubling", "Given. The store was not told yet, and it is late"]
-            && row[7].StartsWith("$1.99. Not settled after 1 try. The next one: 2026-12-", StringComparison.Ordinal));
+            && NotSettled().IsMatch(row[7]) && row[7].StartsWith("$1.99. ", StringComparison.Ordinal));
         Assert.Contains(bought, row => row[1..7] is ["Google", "crystals_13", "1", "$4.99", "0", "Held: it names a start that we never gave"] && row[7] == "$2.49. Nothing to take: the purchase gave nothing yet");
         Assert.Equal([["crystals_27", "$9.99", "Begun: the window of the store may be open", ""]], Rows(parts["Purchases without payment"]).Select(row => row[1..]));
 
         // One panel for refunds: what is not settled first, then what was taken.
         var back = Rows(parts["Refunds"]);
         Assert.Equal(["", "", "26"], back.Select(row => row[0].Length == 0 ? "" : row[3]));
-        Assert.Contains(back, row => row[2] == "crystals_5" && row[3].StartsWith("Not settled after 1 try", StringComparison.Ordinal));
+        Assert.Contains(back, row => row[2] == "crystals_5" && NotSettled().IsMatch(row[3]));
         Assert.Equal(["&#x2B;20", "20"], Rows(parts["Crystals owed"])[^1][1..3]);
         Assert.Equal(["$50.00", "$13.97", "$36.03", "", ""], Rows(parts["Monthly limit"]).Single()[..5]); // the open one and the one of Apple. What was paid back counts no longer
         Assert.Contains("not what the store pays out", player.Text);
@@ -80,12 +82,12 @@ public sealed partial class PurchaseDeskTests(DeskServer desk, PostgresFixture p
         var lists = Parts(page.Text);
         Assert.Contains("Held: it names a start that we never gave", lists["Held purchases"]);
         Assert.Contains("<td>crystals_5</td><td>It arrived</td>", Squeeze(lists["Stores that were not told in time"]));
-        Assert.Contains("Not settled after 1 try", lists["Refunds that are not settled"]);
+        Assert.Matches(NotSettled(), lists["Refunds that are not settled"]);
         Assert.Contains("not what the stores pay out", page.Text);
         var found = await browser.PostAsync(Page, "/Purchases?handler=find", ("order", receipt));
         Assert.Equal(HttpStatusCode.OK, found.Status);
 
-        var secrets = new[] { refunded, untold, held }.SelectMany(proof => (string[])[proof, shop.Store(proof.Contains("Apple", StringComparison.Ordinal) ? PurchaseStore.Apple : PurchaseStore.Google).Of(proof).Key.Key]).Append(receipt).ToArray();
+        var secrets = new[] { refunded, untold, held, unknown }.SelectMany(proof => (string[])[proof, shop.Store(proof.Contains("Apple", StringComparison.Ordinal) ? PurchaseStore.Apple : PurchaseStore.Google).Of(proof).Key.Key]).Append(receipt).ToArray();
         foreach (var text in new[] { player.Text, page.Text, found.Text }) Assert.All(secrets, secret => Assert.DoesNotContain(secret, text, StringComparison.OrdinalIgnoreCase));
         Assert.All(secrets, secret => Assert.DoesNotContain(shop.Log.Lines, line => line.Contains(secret, StringComparison.OrdinalIgnoreCase)));
         Assert.All(secrets, secret => Assert.DoesNotContain(secret, page.Raw.RequestMessage!.RequestUri!.ToString()));
@@ -336,6 +338,10 @@ public sealed partial class PurchaseDeskTests(DeskServer desk, PostgresFixture p
 
     /// <summary>The cells of each row, without the head.</summary>
     private static string[][] Rows(string part) => [.. Row().Matches(part).Select(row => Cell().Matches(row.Value).Select(cell => cell.Groups[1].Value.Trim()).ToArray()).Where(cells => cells.Length > 0)];
+
+    /// <summary>One try or more: the job may look once more when the time of the test has moved.</summary>
+    [GeneratedRegex(@"Not settled after (1 try|\d+ tries)\. The next one: 2026-12-\d\d \d\d:\d\d:\d\d UTC")]
+    private static partial Regex NotSettled();
 
     [GeneratedRegex(@">\s+<")]
     private static partial Regex Between();
