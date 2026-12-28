@@ -173,6 +173,27 @@ namespace Game.Sim.Tests
             Assert.Equal((ActionPhase.None, 20, 0), (unit.Action.Phase, unit.Action.ReadyAt(ActionSlot.Equip1), unit.Action.AheadBp(ActionSlot.Equip1)));
         }
 
+        /// <summary>Two fights that differ only in the part of a tick, or in whose it is, are two fights.</summary>
+        [Fact]
+        public void ThePartOfATickIsInTheHash()
+        {
+            BattleState state = Kit.Context().State;
+            var seen = new HashSet<ulong> { StateHasher.Of(state) };
+            foreach (UnitState unit in state.Units)
+                foreach (ActionSlot slot in Items)
+                {
+                    foreach (int ahead in new[] { 1, 2, 9_999 })
+                    {
+                        unit.Action.SetReadyAt(slot, 0, ahead);
+                        Assert.True(seen.Add(StateHasher.Of(state)), $"unit {unit.Index}, {slot}, {ahead}");
+                    }
+
+                    unit.Action.SetReadyAt(slot, 0);
+                }
+
+            Assert.Contains(StateHasher.Of(state), seen);
+        }
+
         // ---- What it does not touch
 
         [Fact]
