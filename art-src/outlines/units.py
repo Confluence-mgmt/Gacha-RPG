@@ -40,7 +40,7 @@ class Drawn:
 
     def __init__(self, unit):
         pic = Image.open(ROOT / f"art-src/units/{unit}/still/pixels/pixels.png").convert("RGBA").getchannel("A")
-        big = pic.resize((pic.width * FINE, pic.height * FINE), Image.Resampling.NEAREST).filter(ImageFilter.GaussianBlur(FINE * .75))
+        big = pic.resize((pic.width * FINE, pic.height * FINE), Image.Resampling.NEAREST).filter(ImageFilter.GaussianBlur(FINE * .8))
         self.paper = Image.new("L", (WIDE * FINE, HIGH * FINE), 0)
         self.paper.paste(big, ((MIDDLE - 128) * FINE, (HIGH - GROUND - 232) * FINE))
         self.misses = {}
@@ -89,15 +89,15 @@ def u02():
 def u03():
     f = Figure(100, SLIM, hips={"turn": -35, "lean": 4}, chest={"turn": 4, "lean": 6, "side": -4}, head={"turn": -58, "lean": 0}, high=.83, shift=-14,
                feet={"R": {"x": -22, "z": 6, "turn": 25}, "L": {"x": 21, "z": -4, "turn": 22}},
-               weapon={"at": [-12, -18, 18], "points": [1, .03, 0], "radius": 1.5},
-               hands={"R": {"job": "shaft", "along": -6, "elbow": 40}, "L": {"job": "shaft", "along": 4, "elbow": 45}})
+               weapon={"at": [-15, -14, 16], "points": [1, -.10, 0], "radius": 1.5},
+               hands={"R": {"job": "shaft", "along": -9, "elbow": 40}, "L": {"job": "shaft", "along": 2, "elbow": 30}})
     a, w = f.held()
     up = V([-w[1], w[0]])
     p = lambda x, y: a + w * x + up * y
-    f.shaft(a, w, 15, 16, 3.2)
-    f.poly([p(-21, 0), p(-17, 3.6), p(-13, 0), p(-17, -3.6)])
+    f.shaft(a, w, 17, 20, 3.2)
+    f.poly([p(-25, 0), p(-20.5, 4), p(-16, 0), p(-20.5, -4)])
     # a black slab wider than her chest, swung back low; one edge is bitten, as if it had fed
-    f.poly([p(14, -13), p(18, -14), p(19, 14), p(15, 13)])
+    f.poly([p(14, -11), p(18, -12), p(19, 12), p(15, 11)])
     f.poly([p(17, -9.5), p(108, -9.5), p(128, 3), p(110, 10.5), p(103, 10.2), p(98, 7), p(95, 10), p(79, 10), p(74, 6.5), p(70, 2.5), p(66, 5), p(62, 10), p(50, 10), p(46, 7.4), p(43, 10), p(17, 10)])
     c, n, r = f.at["skull"], f.at["neck01"], f.at["root"]
     f.cap(1.6, .04)
@@ -105,7 +105,7 @@ def u03():
     f.blob([c + [-8, 14], c + [2, 19], c + [22, 17], c + [41, 21], c + [56, 18], c + [44, 13], c + [38, 8], c + [52, 5], c + [61, -3], c + [46, -3], c + [33, -5],
             c + [42, -12], c + [45, -21], c + [32, -16], c + [18, -13], c + [8, -6]], sharp=(4, 8, 12))
     f.blob([n + [-11, 5], n + [-5, -1], n + [9, -1], n + [15, 8], n + [14, -5], n + [-10, -5]], sharp=(0, 3))
-    f.blob([r + [-9, 13], r + [10, 13], r + [22, -1], r + [42, -12], r + [31, -14], r + [36, -25], r + [24, -19], r + [22, -30], r + [12, -14], r + [0, -7], r + [-10, -14], r + [-17, -28], r + [-20, -17], r + [-31, -20], r + [-20, -2]], sharp=(3, 5, 7, 11, 13))
+    f.blob([r + [-9, 13], r + [10, 13], r + [20, -4], r + [33, -20], r + [24, -19], r + [23, -31], r + [12, -15], r + [0, -7], r + [-10, -14], r + [-17, -28], r + [-20, -17], r + [-31, -20], r + [-20, -2]], sharp=(3, 5, 9, 11))
     for s in "RL":
         f.limb([f"shoulder.{s}", f"elbow.{s}", f"hand.{s}"], [9, 8, 7])
     f.boots(.98, .85, heel=1.6)
@@ -126,7 +126,7 @@ def u04():
     f.lock(c + [-12, -16], [-3, -8], [2, -8], wide=9)
     # gauntlets of stone and bronze over real fists, at most .6 of the head
     for s in "RL":
-        f.fist_shape(s, 11.5, 1.1)
+        f.fist_shape(s, 12, .55)
     for s, o in (("R", [-1, 3]), ("L", [1, 3])):
         q = f.at["shoulder." + s] + o
         f.blob([q + [-12, -4], q + [-8, 8], q + [2, 10], q + [11, 5], q + [13, -7], q + [0, -10]], sharp=(4,))
@@ -171,12 +171,12 @@ def u05():
 
 
 def u07():
-    f = Figure(137, HEAVY, {"head": 1.42, "arm": .76, "arm_thick": 1.08, "hand": 1.22, "leg_thick": 1.05}, hips={"turn": -34}, chest={"turn": -4, "lean": 4}, head={"turn": -56}, high=.93, shift=22,
+    f = Figure(137, HEAVY, {"head": 1.42, "arm": .76, "arm_thick": 1.08, "hand": 1.22, "leg_thick": 1.05}, hips={"turn": -34}, chest={"turn": -4, "lean": 4}, head={"turn": -56}, high=.93, shift=28,
                feet={"R": {"x": -20, "z": 6, "turn": 15}, "L": {"x": 26, "z": -5, "turn": 18}},
-               hands={"R": {"job": "handle", "at": [-47, -18, 4], "way": [0, 1, 0], "radius": 1.6, "elbow": 40},
+               hands={"R": {"job": "handle", "at": [-55, -10, 4], "way": [0, 1, 0], "radius": 1.6, "elbow": 40},
                       "L": {"job": "handle", "at": [55, 9, 4], "way": [.25, .1, 1], "radius": 1.0, "elbow": 35}})
     h = f.at["fist.R"]
-    x0, x1, top = h[0] - 28, h[0] + 15, 108
+    x0, x1, top = h[0] - 38, h[0] + 5, 108
     f.poly([(x0, 26), ((x0 + x1) / 2, 0), (x1, 26), (x1, top), (x1 - 8, top), (x1 - 8, top - 7), (x1 - 14, top - 7), (x1 - 14, top), (x1 - 25.5, top),
             (x1 - 25.5, top - 7), (x1 - 31.5, top - 7), (x1 - 31.5, top), (x0, top)])
     for y in (34, 88):
@@ -191,8 +191,9 @@ def u07():
     f.blob([n + [-31, -12], n + [-33, -4], n + [-27, 2], n + [-24, 9], n + [-14, 8], n + [0, 11], n + [15, 9], n + [25, 10], n + [29, 3], n + [39, 1], n + [38, -7], n + [44, -14], n + [35, -17], n + [31, -24], n + [20, -18], n + [0, -16], n + [-20, -16], n + [-26, -20]],
            sharp=(1, 3, 7, 9, 11, 13, 17))
     f.hem(r + [-19, 16], r + [18, 14], r + [36, -24], r + [25, -17], r + [18, -27], r + [6, -14], r + [-5, -25], r + [-14, -16], r + [-25, -22])
-    f.limb(["shoulder.L", "elbow.L", "hand.L"], [20, 17, 14])
-    f.fist_shape("L", 10.5, .6)
+    f.limb(["shoulder.L", "elbow.L", "hand.L"], [20, 17, 13])
+    f.limb(["shoulder.R", "elbow.R", "hand.R"], [19, 16, 13])
+    f.fist_shape("L", 11.5)
     f.boots(1.5, .62, 10)
     return f
 
@@ -246,6 +247,7 @@ def u10():
     f.disc(p(-62, 0), 2.8)
     # blade of the glaive, with one hook back like a harpoon
     f.blob([p(48, -3), p(56, -7), p(74, -8), p(92, -3), p(106, 9), p(90, 6), p(76, 5), p(66, 4), p(58, 13), p(47, 18), p(53, 9), p(51, 3)], sharp=(4, 9))
+    f.blob([p(46, -2), p(50, -14), p(58, -20), p(56, -11), p(62, -4)], sharp=(2,))  # a barb on the other side too
     f.ribbon([p(44, 0), p(50, 0)], [8, 8], soft=False)
     c, n, r = f.at["skull"], f.at["neck01"], f.at["root"]
     f.cap(1)
@@ -259,7 +261,7 @@ def u10():
 def u14():
     f = Figure(105, MAN, hips={"turn": -36}, chest={"turn": 2, "lean": -3}, head={"turn": -55, "lean": -4}, high=.97, shift=0,
                feet={"R": {"x": -11, "z": 5, "turn": 15}, "L": {"x": 11, "z": -4, "turn": 18}},
-               weapon={"at": [47, 0, 6], "points": [0, 1, 0], "radius": 1.4},
+               weapon={"at": [44, 0, 7], "points": [0, 1, 0], "radius": 1.4},
                hands={"L": {"job": "shaft", "along": 0, "elbow": 35},
                       "R": {"job": "open", "at": [-39, 36, 8], "fingers": [-1, .16, .1], "palm": [0, -.35, 1], "elbow": 10, "together": .9}})
     a, w = f.held()
@@ -268,6 +270,7 @@ def u14():
     f.poly([t + [-3.4, 0], t + [-9, 9], t + [0, 38], t + [9, 9], t + [3.4, 0]])
     f.ribbon([t + [-5, -3], t + [5, -3]], [4, 4])
     c, n, r = f.at["skull"], f.at["neck01"], f.at["root"]
+    f.fist_shape("L", 4.8)
     # the ring of the sundial: open, only its band is dark, with hour marks on its inner edge
     m, big, thin = c + [5, 4], 39, 33.5
     ring = np.linspace(0, 2 * np.pi, 160)
@@ -368,9 +371,9 @@ def u09():
                hands={"R": {"job": "shaft", "along": 3, "elbow": 40}, "L": {"job": "shaft", "along": -8, "elbow": 45}})
     a, w = f.held()
     w = w / np.linalg.norm(w)
-    # half a giant scallop, held by its hinge: the barrier. Nine ribs, light between them
+    # half a giant scallop, held by its hinge: the barrier. Eight ribs, notched at the rim
     m = a + w * 7
-    ribs = np.radians(np.linspace(84, 206, 10))
+    ribs = np.radians(np.linspace(79, 214, 9))
     edge = []
     for lo, hi in zip(ribs[:-1], ribs[1:]):
         for t in np.linspace(lo, hi, 9)[:-1]:
@@ -379,10 +382,13 @@ def u09():
     f.poly([m + [5, -1], m + V([np.cos(ribs[0]), np.sin(ribs[0])]) * 30 + [3, 0], *edge, m + last * 54, m + last * 30 + [0, -3], m + [-1, -6]])
     for t in ribs[1:-1]:
         d = V([np.cos(t), np.sin(t)])
-        f.ribbon([m + d * 27, m + d * 48], [1.0, 2.0], fill=0, soft=False)
+        f.ribbon([m + d * 53, m + d * 58], [.2, 1.4], fill=0, soft=False)
+    for t in ribs[1:-1]:
+        d = V([np.cos(t), np.sin(t)])
+        f.ribbon([m + d * 24, m + d * 45], [.7, 1.3], fill=0, soft=False)
     mid = V([np.cos(np.radians(145)), np.sin(np.radians(145))])
     side = V([-mid[1], mid[0]])
-    f.poly([m - side * 17 - mid * 1, m - side * 15 + mid * 10, m + side * 15 + mid * 10, m + side * 17 - mid * 1])  # the two ears of its hinge
+    f.poly([m - side * 23 + mid * 2, m - side * 23 + mid * 13, m + side * 23 + mid * 13, m + side * 23 + mid * 2])  # the two ears of its hinge
     f.shaft(a, w, 13, 9, 4.4)
     c, n, r = f.at["skull"], f.at["neck01"], f.at["root"]
     f.cap(1.6)
@@ -640,8 +646,8 @@ def u20():
 def u21():
     f = Figure(102, SOLID, {"arm": .72}, hips={"turn": -34, "lean": -4}, chest={"turn": 6, "lean": -12, "side": 8}, head={"turn": -60, "lean": 6}, high=.90, shift=-8,
                feet={"R": {"x": -21, "z": 6, "turn": 22}, "L": {"x": 18, "z": -5, "turn": 20}},
-               weapon={"at": [25, 22, 4], "points": [.42, 1, 0], "radius": 1.6},
-               hands={"R": {"job": "shaft", "along": -14, "elbow": 70, "near": .1}, "L": {"job": "shaft", "along": 3, "elbow": 70, "near": .1}})
+               weapon={"at": [27, 20, 8], "points": [.30, 1, 0], "radius": 1.6},
+               hands={"R": {"job": "shaft", "along": -13, "elbow": 70, "near": .1}, "L": {"job": "shaft", "along": 3, "elbow": 70, "near": .1}})
     a, w = f.held()
     up = V([-w[1], w[0]])
     p = lambda x, y: a + w * x + up * y
@@ -672,8 +678,8 @@ def u22():
     h, s = f.at["fist.R"], f.at["fist.L"]
     # a bow taller than he is, drawn to the cheek, with a spear for an arrow
     mid = h + [-1, 0]
-    f.ribbon([mid + [28, 68], mid + [20, 64], mid + [13, 46], mid + [2, 20], mid, mid + [2, -16], mid + [9, -27], mid + [15, -36], mid + [22, -39]], [2.4, 4, 5.4, 5.8, 5.4, 5.8, 5.4, 4, 2.4])
-    f.ribbon([mid + [23, 65], s, mid + [17, -37]], [1.1, 1.1, 1.1], soft=False)
+    f.ribbon([mid + [32, 82], mid + [23, 78], mid + [14, 56], mid + [2, 24], mid, mid + [2, -16], mid + [9, -27], mid + [15, -36], mid + [22, -39]], [2.4, 4, 5.4, 5.8, 5.4, 5.8, 5.4, 4, 2.4])
+    f.ribbon([mid + [26, 79], s, mid + [17, -37]], [1.1, 1.1, 1.1], soft=False)
     way = (mid + [0, 3] - s) / np.linalg.norm(mid + [0, 3] - s)
     side = V([-way[1], way[0]])
     tip = mid + [0, 3] + way * 20

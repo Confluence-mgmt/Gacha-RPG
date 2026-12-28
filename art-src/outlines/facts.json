@@ -28,7 +28,7 @@
  "most_alike": [
   "u04",
   "u18",
-  0.51
+  0.508
  ],
  "units": {
   "u01": {
@@ -40,9 +40,9 @@
    "between_the_legs": 33
   },
   "u03": {
-   "hand_misses": 1.6,
+   "hand_misses": 2.2,
    "foot_misses": 0.0,
-   "between_the_legs": 31
+   "between_the_legs": 35
   },
   "u04": {
    "hand_misses": 2.3,
@@ -95,7 +95,7 @@
    "between_the_legs": 37
   },
   "u14": {
-   "hand_misses": 2.6,
+   "hand_misses": 0.9,
    "foot_misses": 0.06,
    "between_the_legs": 36
   },
@@ -148,35 +148,35 @@
  "made_of": {
   "draw.py": "d2be8e6d3e8ef554ebeb809bdda840082a50b7d43c3475df329597ac7cdbb582",
   "figure.py": "1a258f1f72ed3e54bc700a4ce1339410aa643d16845b578dd39a2ace8fb28c30",
-  "roster.json": "e2780e564674f875111ce5cb68be465371334e5f5bc5a437f038d47d94b7d901",
+  "roster.json": "3b74ee03846a4acfcd41b4a25aa920dd1e9a8fc49ef38361a85744185eca5e77",
   "shapes.json": "b90c9972ca2d47bd39a15ffed53b11e175eb6b3debdddcdab2506f6a5afeecad",
-  "units.py": "d9811ec3233038c924ae9b3db79fd45ec0555bf11071401654a3eff0ec26aaad"
+  "units.py": "488b2de4172ba8e56ecdb032fc099c46f5986861e7a076a00adba9fdda7be519"
  },
  "pictures": {
-  "row.png": "b79e0f7701cade657121c8ecb9ad957d3316fd231f88a0fcc4d20bb3aa46bc53",
-  "sheet.png": "0eda3028cc875be97df16bbc79f2d800c266897a105776913420b205b306ec40",
-  "shapes/u01.png": "6e67ef0f7ebd8d78adacc617b63fc11160dd76bd2063b0b191a4ce346e392541",
+  "row.png": "a119e07bbe077f8bad2674501b59223053edea3d608011c9ebbef9963106a5b3",
+  "sheet.png": "3c1553da2e566fad2b18481bbe4829a9b369da1377954fd2f6b2ffc1927e2e42",
+  "shapes/u01.png": "62f9f9a59e645239253645d351a904f32f8994f9530a5944522a7f80682c5591",
   "shapes/u02.png": "a7fa08f0212a3cbc0d318e9e834ade7e4b90d0ad10f640f211245461eb1013ec",
-  "shapes/u03.png": "19568466b66455910c270791efe9ce4f25bf950fc132a0023b8ccfcd6bda011a",
-  "shapes/u04.png": "19ada398f9b6ed922f28c6d3326c1fdc8a288a5d9cfb97fafaa91e82d40484d3",
+  "shapes/u03.png": "2a109e0082e1847263ec638bbd057d62201da624a393312defa40f94524ec477",
+  "shapes/u04.png": "37c5ed35cbafcecae4debb1cfc6c09b16b5db3cfe5723c81b48365b149651843",
   "shapes/u05.png": "1f61bfd99f4efd13dccfcc4a33684524b1dd0ecbf05ab45ef339bc0cb383ce0e",
   "shapes/u06.png": "553bc8738320b83bef2a7a64b3356baaf90647363ba93bf5dacf13107e2f6b7f",
-  "shapes/u07.png": "ce1e70fc4f4439fbc18e9784314cba900858a3227584eb874380ff17d9e0c45d",
+  "shapes/u07.png": "0fbe4c03f6e5096535aa27c1b71a5996d31ce185ae5d03f7face71b9ef58ea4e",
   "shapes/u08.png": "f22ba1b5cc00b2abc543dac2db2560cc81bc42667dfde9022d1d77085e1beb39",
-  "shapes/u09.png": "d5773846e2b5c7e7746b91f58fe8cd8ae4e6141a5d860d2ee3788893bc3993ce",
-  "shapes/u10.png": "1b904378ea6e078a86ca142bd2ae32c1ba70956854d7126ce479df062416d94a",
+  "shapes/u09.png": "2ab43654b96daecde35396be27617a72784e30da2536edf5db58852f50e1b172",
+  "shapes/u10.png": "894326d02e89f66d2db0a797dc1e51c2d6d1f7763f5b2c3ac8204942a5af72e4",
   "shapes/u11.png": "1b23123ec634ddb94bedd8bec7d52f3e21c98e7fb6a7ef923c7ce11f4869f499",
   "shapes/u12.png": "2e7be5f4a3fa675d9e61c024a3598984525b2f5c587752c989fe649522793a65",
   "shapes/u13.png": "91078f5b6d6ddca7c8262495b6e5dd94e4020531d819bbef9733a79352215946",
-  "shapes/u14.png": "87f4e55aaa74630f650b70a2b5637cf72cea370975a5422d4e4b2d0090efcc66",
+  "shapes/u14.png": "8614d9ac38c9f9565dde105c7b1fe060cffeda7a3b1ccd9c085d6a1f06fa704d",
   "shapes/u15.png": "932579a48bcbcdc2107cdc8385f80b8e633846521ecd4bde1ac305eefa40a014",
   "shapes/u16.png": "1af1aed7bfcd1709e101af512b2ea83881eeedd64fcc6ce2a35f2aab458ba502",
   "shapes/u17.png": "e6ab2cea6320309be47002c11fa247830c75b23f9d5a8b4fc70d2ec71f44d84e",
   "shapes/u18.png": "57216c1b1cb0fe35ec7de2c9954c28f67558f51cbe6fcc73995e9b14762d7bf3",
   "shapes/u19.png": "cb6e79f388cf958fe028d75895443a7ab52e752359ddae3713353df48daa70d2",
   "shapes/u20.png": "74a60e7ed648fd1fb881197138513b5865c99864376655d0f5bf9a23a908ba9a",
-  "shapes/u21.png": "a978f57ed0651590c9b4a7a7b223d855e47e82cfb35792a36edecd1ac3892f49",
-  "shapes/u22.png": "325a49ba4a80920cc414361066600fbb07ca6d67d36ca5bb611da51df5b854a5",
+  "shapes/u21.png": "742cac33ddaa1b14dfed15a675a191c035a07c5e7342a57f02846572cae19af0",
+  "shapes/u22.png": "65922e53da46229a5db6c2002bafb5bfa47e64d931ebdf262b50570a7502c4ac",
   "shapes/e01.png": "ba0dff76fbf85d28c311f4f20cee9de7612671d7e92ec31559fd9f5351ff0b91"
  }
 }

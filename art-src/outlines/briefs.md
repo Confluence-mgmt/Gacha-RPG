@@ -25,7 +25,7 @@ The first ten have approved figures (R70, R86) and kits (`docs/tickets/first-ten
 | u12 | Moss Oda | A small old tree grows out of his back, and its roots go everywhere. | gnarled | 80, old | long |
 | u13 | Cyra Vantage | One straight line from heel to point. | lithe | 29, adult | oval |
 | u14 | Halden Rook | He carries the hour with him and says when it is come. | lean | 42, middle | long |
-| u15 | Sable Wick | One stroke of the scythe reads a whole field. | curvy | 30, adult | heart |
+| u15 | Sable Wick | One stroke of the scythe reaps a whole field. | curvy | 30, adult | heart |
 | u16 | Ravik Thane | Two sabres that never stop: one cuts while the other comes back. | wiry | 38, adult | square |
 | u17 | Tilly Marsh | She brings water to the front. | slim | 14, youth | round |
 | u18 | Orsk | "Come here." His horns are the shield. | pear | 50, middle | muzzle |
@@ -185,7 +185,7 @@ Water. Woman, 66. Barrier healer. ![](shapes/u09.png)
 |---|---|
 | In the fight | Heals by keeping harm away: every heal lays a barrier. |
 | **One big idea** | **Half a giant shell from the bottom of the sea is the barrier, and she stands behind it like a rock.** |
-| The shape | A great fan with nine ribs opens before her, light between the ribs; behind it a short wide woman in a heavy coat and sea boots, hair knotted low. |
+| The shape | A great shell with eight ribs and the two ears of its hinge opens before her; behind it a short wide woman in a heavy coat and sea boots, hair knotted low. |
 | Body, face | Stout: short, wide and heavy. Round: full cheeks, short chin |
 | Clothes | Oilskin coat to the knee with a short cape, sea boots. |
 | Hands | Both hands at the hinge of the shell. |
@@ -202,7 +202,7 @@ Water. Man, 35. Wound stacker. ![](shapes/u10.png)
 |---|---|
 | In the fight | Three wounds first, then the great blow. |
 | **One big idea** | **A hunter of whales: strike, let it bleed, strike again.** |
-| The shape | Bent low like a cat, the harpoon-glaive crosses the whole picture with its blade near the ground and a hook that points back. Hair swept back in a few broad tufts. |
+| The shape | Bent low like a cat, the harpoon-glaive crosses the whole picture with its blade near the ground and a hook above and a barb below that point back. Hair swept back in a few broad tufts. |
 | Body, face | Wiry: sinewy, low and bent. Long: narrow and long, long nose |
 | Clothes | Torn fur collar and cloak, leather, bare arms. |
 | Hands | Both fists on the shaft, far apart. |
@@ -286,7 +286,7 @@ Dark. Woman, demon, 30. Witch, wide area. ![](shapes/u15.png)
 | | |
 |---|---|
 | In the fight | Clears whole waves with one gesture. |
-| **One big idea** | **One stroke of the scythe reads a whole field.** |
+| **One big idea** | **One stroke of the scythe reaps a whole field.** |
 | The shape | A crooked hat with a wide brim, a scythe whose blade is wider than she is tall, a small lantern where blade and pole meet, a full skirt with a ragged hem. |
 | Body, face | Curvy: narrow waist, full hips. Heart: wide brow, small pointed chin |
 | Clothes | Closed black dress, violet inside the hem, narrow boots with a heel. |
