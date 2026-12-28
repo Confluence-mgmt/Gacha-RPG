@@ -83,7 +83,8 @@ namespace Game.Config
             builder.Append(files.Text("power") == null ? new BudgetRules[0] : One<BudgetRules>(files, "power", "rules"));
             builder.Append(files.Text("power") == null ? new List<HeroPower>() : Rows<HeroPower>(files, "power", "heroes"));
             builder.Append(Rows<Flag>(files, "flags", "flags"));
-            return new GameConfig(files.Version, new MemoryDatabase(builder.Build()));
+            builder.Append(files.Text("news") == null ? new List<NewsItem>() : Rows<NewsItem>(files, "news", "news"));
+            return new GameConfig(files.Version, files.OfFights().Version, new MemoryDatabase(builder.Build()));
         }
 
         /// <summary>The file as JSON. Refuses a key that stands twice, which JSON readers normally let pass.</summary>

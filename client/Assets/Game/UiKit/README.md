@@ -43,11 +43,17 @@ screen.Change("Quests", e => e.State = State.Loading);
   sign painted in, so the sign is not drawn again. `_down` and `_flat` come last. Each needs its line under `slice` in `look.json`, or it is not found. What a screen
   tints itself while it runs (`BattleOverlay`, effects) does not look for them, so the colors in `look.json` stay real colors: hits and cut-ins shine in them.
 - **Portraits** (`face`) are square, with the middle of the head at 49 of 100 from the top and the head 34 high. Every card covers its place with them, so no head is cut off.
+- **Larger words** (`Logic/Larger.cs`, spec 14.4): a page does nothing for them. A list that a finger moves and a pop-up get up to 1.3 times as
+  high, and then each word is as large as the player wants, or as its place lets it be, never smaller than drawn. So give words the whole place
+  they may have, put long ones in a list, and let no two texts share a place: they stay small then. `ListAt` stays in units as drawn.
+  `client/Dotnet/Tests/LargeTextTests` runs every test that writes a page for the preview with the largest words: a new page is in it by itself.
+- **Shapes of the elements**: a thing whose `tint` is `element_...` (`item-card`, or `art` with an `icon_`) gets the badge of the element in a corner when the
+  player wants it. Any other picture in such a color is red in `client/Dotnet/Tests/ShapeTests` until its badge or its reason is there.
 - **On a phone**: a development build, Art Lab on Home, then Parts. A build for players has none of it (`ArtLab/`).
 - **New picture or part**: pictures are drawn by `node Preview~/preview.mjs pictures`, parts are built in `Logic/Parts.cs`. A new part
   needs a line in `gallery.json`, or `GalleryTests` goes red.
 - **See it without Unity**: `dotnet test client/Dotnet/Tests --filter FullyQualifiedName~UiKit` writes the pieces, then
-  `node Preview~/preview.mjs shots [folder]` draws every page with a browser, and `tools/ui` can check that folder. It is the same
+  `node Preview~/preview.mjs shots [folder]` draws every page with a browser, and `tools/ui` can check that folder. `Largest` as the look shows the largest words, and an expression after it only the pages it fits. It is the same
   layout and the same pictures, but not Unity's own drawing.
 
 ## Pictures: one line for each screen

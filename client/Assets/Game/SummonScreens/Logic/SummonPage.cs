@@ -20,6 +20,7 @@ namespace Game.SummonScreens
 
         /// <summary>A pull from before waits until nothing is in front.</summary>
         private bool _later;
+        private bool _led;
 
         /// <summary>The ends that the server was asked about when they came.</summary>
         private readonly HashSet<(string, long)> _asked = new HashSet<(string, long)>();
@@ -72,6 +73,12 @@ namespace Game.SummonScreens
             _banners = reply.Banners;
             Show();
             if (await PullsBefore.ShowAsync(this, Desk, _memory)) _later = true;
+            // An offer on Home leads to its own banner. Once: the way back from there ends here.
+            else if (!_led && Desk.PopUp == null && Stands && _banners.FirstOrDefault(b => b.Id == With as string) is { } led)
+            {
+                _led = true;
+                Desk.Go(new BannerView(_memory, led));
+            }
         }
 
         public override void Tapped(string id)

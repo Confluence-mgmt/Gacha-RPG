@@ -44,9 +44,10 @@ internal static class DropStore
         await using var read = change.Command(
             """
             SELECT luck_drops::text, got_main FROM drop_fights
-            WHERE id = @fight AND stage = @stage AND config_version = @version AND payer = @payer AND players = @players AND luck = @luck
+            WHERE id = @fight AND stage = @stage AND config_version IN (@version, @before) AND payer = @payer AND players = @players AND luck = @luck
             """);
         Describe(read);
+        read.Parameters.AddWithValue("before", won.Config.Version); // the first of the room may have been paid by a server that still counted the news in
         await using var row = await read.ExecuteReaderAsync(change.Cancel);
         if (!await row.ReadAsync(change.Cancel)) throw new InvalidOperationException($"Fight {won.Id} was another one when its first player got the drops");
         return new(JsonSerializer.Deserialize<Reward[]>(row.GetString(0), Json)!, row.GetBoolean(1));
@@ -55,7 +56,7 @@ internal static class DropStore
         {
             command.Parameters.AddWithValue("fight", won.Id);
             command.Parameters.AddWithValue("stage", won.Stage);
-            command.Parameters.AddWithValue("version", won.Config.Version);
+            command.Parameters.AddWithValue("version", won.Config.FightVersion);
             command.Parameters.AddWithValue("payer", won.Payer);
             command.Parameters.AddWithValue("players", players);
             command.Parameters.AddWithValue("luck", luck);
