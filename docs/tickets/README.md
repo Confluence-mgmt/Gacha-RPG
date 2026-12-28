@@ -205,7 +205,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-197 | The menus sound | parallel | T-189, T-194, T-195 | todo |
 | T-198 | The Arts Chain is counted loudly | serial | T-188 | in flight |
 | T-199 | Every changed rule of the fight is noticed | serial | T-074 | merged |
-| T-200 | The ranking page looks like ours | parallel | T-187 | todo |
+| T-200 | The ranking page looks like ours | parallel | T-187 | in flight |
 | T-201 | Loose ends from the reviews of T-186 and T-199 | serial | T-183, T-186, T-199 | todo |
 | T-202 | The last check of the app names what it finds | parallel | T-173 | in flight |
 | T-203 | Room for new pictures in the Unity run | parallel | T-181 | in flight |
