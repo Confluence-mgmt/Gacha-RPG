@@ -17,7 +17,7 @@ namespace Game.Editor.ArtImport
         public static readonly string[] Phones = { "iPhone", "Android" };
 
         /// <summary>One higher after every change here: then Unity imports all atlases again.</summary>
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 4;
 
         private void OnPreprocessTexture()
         {
@@ -25,6 +25,7 @@ namespace Game.Editor.ArtImport
             if (!isTrue && !UnitFolder.IsAtlas(assetPath) && !UnitFolder.IsShowcase(assetPath)) return;
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Default;
+            importer.textureShape = TextureImporterShape.Texture2D; // our .meta files hold only a guid, so nothing else says it: Unity makes a cube of it
             importer.sRGBTexture = true;
             importer.alphaIsTransparency = false; // The packer has put the right colours under the clear pixels already.
             importer.npotScale = TextureImporterNPOTScale.None;

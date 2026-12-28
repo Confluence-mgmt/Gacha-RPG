@@ -99,6 +99,7 @@ namespace Game.Impact
         private readonly ShowcaseBook?[] _books; // by the place in Fight.Figures
         private Showcase? _painting; // of the cut-in that runs. Null: it has none
         private float _share = 1, _clear;
+        private bool _came, _stands, _goes, _isGone; // the painting has been seen, and whole, it is on its way out, and it has left before its time
 
         /// <param name="player">Whose phone this is, by BattleInput.PlayerSlot.</param>
         /// <param name="effects">Null: every hit has the plain sparks.</param>
@@ -248,7 +249,7 @@ namespace Game.Impact
             if (_isOn && _painting != null)
             {
                 if (!_holds) _clear = Math.Min(_clear, OverAllHeads());
-                ShowcaseShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _painting, _now.Tint, _hasPanel ? _panel : null, _hasFigure, _hasBand, _isFollowed, _isStill, _share, _holds ? (float?)null : _clear, _layout);
+                DrawPainting(!_isGone && (_came || _length - _ms >= WorthMs));
             }
             else if (_isOn) CutInShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _now.Tint, _hasPanel ? _panel : null, _hasFigure, _hasBand, _isFollowed, _isLit, _isStill, _now.IsWhole, _layout);
             else CutInShow.Clear(_over, ref _name, ref _levelWord);
@@ -485,6 +486,7 @@ namespace Game.Impact
             var share = isShort ? _rules.CutIns.ShortBp / 10_000f : 1;
             _now.Tint = TintOf(figure.Unit.Config.Element);
             _painting = _now.IsWhole ? _books[_now.Unit]?.Of(_now.Level) : null;
+            (_came, _stands, _goes, _isGone) = (false, false, false, false);
             (_share, _clear) = (share, _painting != null && !_holds ? OverAllHeads() : 0);
             (_isOn, _ms, _goodbye, _length, _still) = (true, 0, 0, _lengths.Of(_now.Level) * share, steps.StillMs * share);
             // One that follows another begins with its figure, else the field would blink between the two.
@@ -517,8 +519,8 @@ namespace Game.Impact
             if (!_isAsked && steps.FlashMs > 0 && _ms >= steps.FlashAtMs)
             {
                 _isAsked = true;
-                // Its panel is still to come, or it is there and still has to go.
-                _isLit = !ReducedFlashes && _painting == null && (_hasPanel || !_hasRushed) && _ms < steps.FlashAtMs + steps.FlashMs && _guard.AskWhole(steps.FlashMs / Ms, _hasPanel || _hasRushed ? 0 : ComesAndGoes);
+                // Its panel is still to come, or it is there and still has to go. A painting that waits needs this light for itself, or it could not come for so long.
+                _isLit = !ReducedFlashes && _painting == null && !(_waits > 0 && _books[_waiting[0].Unit]?.Of(_waiting[0].Level) != null) && (_hasPanel || !_hasRushed) && _ms < steps.FlashAtMs + steps.FlashMs && _guard.AskWhole(steps.FlashMs / Ms, _hasPanel || _hasRushed ? 0 : ComesAndGoes);
             }
             // Nobody else cuts my own one short.
             var isWaiting = (_waits > 0 && (_waiting[0].IsMine || !_now.IsMine)) || ArtsArePressed();
@@ -561,7 +563,16 @@ namespace Game.Impact
             // The figure comes pale and gets its colors, which is one change. In the place of another one it is two.
             _isStill = !_guard.HasRoom(figure, follows ? 2 : 1, follows && !isLeaving ? 1 : ComesAndGoes);
             // A painting that comes in one color, close and then wide changes more than that. Without room for it, it stands there at once as well, on its panel.
-            var hasWays = _painting == null || _guard.HasRoom(figure, _now.Level == ActionSlot.Arts ? 1 : 2, follows ? 1 : ComesAndGoes);
+            var hasWays = _guard.HasRoom(figure, _now.Level == ActionSlot.Arts ? 1 : 2, follows ? 1 : ComesAndGoes);
+            if (_painting != null)
+            {
+                // She never stands in the bare field. Whether there is room for her now, the gate says in each picture (ComesWithLess).
+                (_hasPanel, _hasFigure, _hasBand, _panelAt) = (true, true, true, _time);
+                _isStill = !hasWays;
+                _guard.Change(figure);
+                _panel = !ReducedFlashes && _guard.Ask() ? _now.Tint : Night;
+                return;
+            }
             if (follows && !(isLeaving && _isStill))
             {
                 if (_isStill) return;
@@ -579,8 +590,6 @@ namespace Game.Impact
             _hasBand = true;
             if (follows) _guard.Change(figure);
             _guard.Change(figure, (_rules.CutIns.Of(_now.Level).ColorMs - _rules.CutIns.Of(_now.Level).StrikeMs) / Ms);
-            if (_painting != null && hasWays && _now.Level != ActionSlot.Arts) _guard.Change(figure);
-            _isStill |= !hasWays;
             _panel = !ReducedFlashes && _guard.Ask() ? _now.Tint : Night;
         }
 
@@ -606,8 +615,9 @@ namespace Game.Impact
         private float OverAllHeads()
         {
             var highest = _layout!.FieldHeight;
-            foreach (var figure in _fight.Figures)
-                if (figure.Unit.Present && figure.Unit.Alive) highest = Math.Min(highest, _fight.PlaceOnGlass(_layout, figure).HeadY);
+            var figures = _fight.Figures;
+            for (var i = 0; i < figures.Count; i++) // a foreach over a list behind an interface makes garbage in each picture
+                if (figures[i].Unit.Present && figures[i].Unit.Alive) highest = Math.Min(highest, _fight.PlaceOnGlass(_layout, figures[i]).HeadY);
             return highest - NumbersOverHeads;
         }
 
@@ -838,6 +848,8 @@ namespace Game.Impact
             var isLate = false;
             if (!_isOn) _stripped = -1;
             for (var i = 0; i <= _stripped; i++) CutInShow.Bare(_over, i);
+            if (_isOn && _painting != null && !_came && CutInShow.HasFigure(_over)) AskForAllOfHer();
+            else if (_isOn && _painting != null && _stands && !_goes && !_isGone && IsLeaving) AskToGo();
             if (!AllShow(ref isLate) && !_view.Is(_viewBefore))
             {
                 // Light that has to stay as it was would be larger now, or beside its place: then the camera stands still for this picture too.
@@ -849,6 +861,8 @@ namespace Game.Impact
             // An effect that may not come yet: its hits have their plain sparks, from the next picture on.
             for (var i = 0; i < _without && isLate && _layout != null; i++) _hits.Throw(_bare[i].Row, _bare[i].Target, _bare[i].Element, _layout);
             _without = 0;
+            _came |= _isOn && _painting != null && CutInShow.HasFigure(_over);
+            _stands |= _came && (_isStill || _ms - _rules.CutIns.Of(_now.Level).StrikeMs >= ShowcaseShow.OpensIn);
             Array.Copy(_field, _fieldBefore, _field.Length);
             Array.Copy(_over, _overBefore, _over.Length);
         }
@@ -884,8 +898,7 @@ namespace Game.Impact
         private bool ComesWithLess(LightSheet sheet)
         {
             if (sheet == LightSheet.Dark || sheet == LightSheet.Flash || sheet == LightSheet.Struck) return false;
-            // A painting that lost its panel or its figure in the middle would look broken. It stands still until there is room.
-            if (sheet == LightSheet.CutIn && _painting != null) return false;
+            if (sheet == LightSheet.CutIn && _painting != null) return _isOn && PaintingComesWithLess();
             for (var i = sheet == LightSheet.CutIn ? _stripped + 1 : 0; i < (sheet == LightSheet.CutIn ? 3 : Weaker.Length); i++)
             {
                 if (sheet == LightSheet.CutIn) CutInShow.Bare(_over, _stripped = i);
@@ -894,6 +907,64 @@ namespace Game.Impact
                 if (_fight.Gate.Shows(sheet == LightSheet.CutIn && IsLeaving)) return true;
             }
             return false;
+        }
+
+        private void DrawPainting(bool isSeen) =>
+            ShowcaseShow.Draw(_over, ref _name, ref _levelWord, _ms, _length, _now.Level, _rules.CutIns.Of(_now.Level), _painting!, _now.Tint, _hasPanel && isSeen ? _panel : null, _hasFigure && isSeen, _hasBand, _isFollowed, _isStill, _from > 0, _share, _holds ? (float?)null : _clear, _layout!);
+
+        /// <summary>
+        /// She begins as a slit, and that may fit where the whole of her does not: then she would stay a slit. So the gate is asked for all of her first. It counts only what it is asked last
+        /// in a picture, so the question costs no flash. No: only her name, and the same question in the next picture.
+        /// </summary>
+        private void AskForAllOfHer()
+        {
+            var was = _isStill;
+            _isStill = true;
+            DrawPainting(true);
+            Paint(LightSheet.CutIn);
+            var fits = _fight.Gate.Shows();
+            _isStill = was;
+            if (!fits) HeldBack[(int)LightSheet.CutIn]++;
+            DrawPainting(fits);
+        }
+
+        /// <summary>The same before it closes: when all of it may not go now, it stays whole and goes at once, as soon as that may be.</summary>
+        private void AskToGo()
+        {
+            _goes = true;
+            _fight.Gate.Paint(LightSheet.CutIn);
+            if (_fight.Gate.Shows(true)) return;
+            HeldBack[(int)LightSheet.CutIn]++;
+            _isStill = true;
+            DrawPainting(true);
+        }
+
+        /// <summary>
+        /// A painting that is half open, half closed or without its panel must not stay like that. So it comes whole and at once, or not before there is room. When it goes, it goes
+        /// at once. If not even that may be, the picture before stays, and that one was whole.
+        /// </summary>
+        private bool PaintingComesWithLess()
+        {
+            if (IsLeaving)
+            {
+                CutInShow.Clear(_over, ref _name, ref _levelWord);
+                return _isGone = MayShow();
+            }
+            if (!_isStill)
+            {
+                _isStill = true;
+                DrawPainting(true);
+                if (MayShow()) return true;
+            }
+            if (_stands) return false;
+            DrawPainting(false);
+            return MayShow();
+
+            bool MayShow()
+            {
+                Paint(LightSheet.CutIn);
+                return _fight.Gate.Shows(IsLeaving);
+            }
         }
 
         private void Dim(LightSheet sheet, float share)

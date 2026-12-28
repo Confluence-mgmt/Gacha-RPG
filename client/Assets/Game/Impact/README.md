@@ -41,7 +41,7 @@ Kaeda has one, for her Arts. Those for her `trueArts` and `superArts` are painte
 
 | Step | What one sees | Alone |
 |---|---|---|
-| Arts, "this is me" | A band opens like an eye, she slides in in her own colors and stands, cut at the belt, her head above the edge. Hardly moves. The band closes over her | .8 s |
+| Arts, "this is me" | A band opens like an eye, she slides in in her own colors and stands, cut at the belt, her head above the edge. Hardly moves. She fades on the band, then it closes | .8 s |
 | `trueArts`, "now I do something" | An edge of fire runs over the field, behind it the whole picture, 1.6 times too large and red. It snaps to its place, goes on growing, lines rush, an aura in her own shape. The next edge takes it away | 1.2 s |
 | `superArts`, "my final form" | A pane between two burning lines. All of her for a moment, dark red; close, from the grip along the weapon up to the face; then the jump to all of her in her own colors, all else night, sparks rise. Grows and is gone | 2.0 s |
 
@@ -51,7 +51,7 @@ Kaeda has one, for her Arts. Those for her `trueArts` and `superArts` are painte
 - **Shortened**: half as long, all in the same order. The `superArts` then has no close look: eyes would have to bear all of it within a second.
 - **A tap** where nothing can be pressed ends it on its usual way out (`ImpactShow.EndCutIn`, `Overlay.FieldTapped`). When so much light changed just before that one more change would be too many, the gate keeps the picture up to .4 s.
 - **In a fight together** only a band, over all heads and the first row of numbers. It gets smaller when somebody goes farther back, and below 130 units nothing comes. A step without a painting has the cut-in of everybody there too, over the whole field.
-- **Light**: the file has the light of each layer in 16 x 16 places, for the gate. One dark red over all of the close look, an aura of two copies that are together always as strong, a frame that hardly flickers: so the gate has nothing to hold back (`ShowcaseTests.TheGateLetsThemThroughInAFight`). If it must, a painting stands still, it never loses its parts. When several follow each other too fast, the figure stands there at once in its own colors.
+- **Light**: the file has the light of each layer in 16 x 16 places, for the gate. One dark red over all of the close look, an aura of two copies that are together always as strong, a frame that hardly flickers: so the gate has nothing to hold back (`ShowcaseTests.TheGateLetsThemThroughInAFight`). When another cut-in ran just before and there is no room yet, only her name is there, and she comes a little later, whole and at once, and goes at once too. She never stands in the bare field, and nothing half open stays (`RightAfterAnotherOne`, gaps from 0 to 1 s). Whoever is called in the same moment before a painting has no white disc, or the painting would have to wait for its light
 - Memory: 1 MB for a layer of 1500 x 1500 in ASTC 6x6.
 
 **A judge without words** (28 December 2026) got the three as strips of moments, without name, level or order, with the same drawing in all: band, whole picture, close then wide, as it should be (90, 75 and 75% sure). They found the gold line across her hair, a dull night in the last one and a close look that began at the belt; all three were changed afterwards. Not seen by them: speed.

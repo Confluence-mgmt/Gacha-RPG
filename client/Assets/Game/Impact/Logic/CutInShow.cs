@@ -18,7 +18,7 @@ namespace Game.Impact
         public const int WhiteAt = FrameAt + FrameCount;
         internal const int BandAt = WhiteAt + 1, LineAt = BandAt + 1;
         // From the foot of the field, as the recording has them at 1085.
-        internal const float PanelTop = 789, PanelFoot = 302;
+        public const float PanelTop = 789, PanelFoot = 302;
         private const float BandMiddle = 227, BandHeight = 116, ArtsMiddle = 631, ArtsHeight = 658, WideMiddle = 560, DiscMiddle = 538, DiscSize = 628;
         internal const float Solid = .9f;
 

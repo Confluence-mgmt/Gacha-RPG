@@ -26,6 +26,9 @@ namespace Game.Impact
         private const float SuperEdge = 50;
         private const int Trail = Showcase.MostLayers;
 
+        /// <summary>So many ms after the strike each of them is open.</summary>
+        public const float OpensIn = 130;
+
         // Colors that lie over a painting, 0xRRGGBB: it is multiplied by them, so none can make it brighter.
         private const int White = 0xffffff, Red = 0xff2a14, Deep = 0xa01408, Orange = 0xff9440, Warm = 0xffc25e;
 
@@ -34,7 +37,7 @@ namespace Game.Impact
         private const float MostBand = 330;
 
         /// <param name="clear">In a fight together: nothing may lie lower than this. Null: alone, and the whole field is there for it.</param>
-        public static void Draw(Piece[] over, ref WordPlace name, ref WordPlace levelWord, float ms, float length, ActionSlot level, CutInSteps steps, Showcase painting, string tint, string? panel, bool hasFigure, bool hasBand, bool isFollowed, bool isStill, float share, float? clear, FieldLayout layout)
+        public static void Draw(Piece[] over, ref WordPlace name, ref WordPlace levelWord, float ms, float length, ActionSlot level, CutInSteps steps, Showcase painting, string tint, string? panel, bool hasFigure, bool hasBand, bool isFollowed, bool isStill, bool isFollowing, float share, float? clear, FieldLayout layout)
         {
             Clear(over, ref name, ref levelWord);
             if (ms >= length) return;
@@ -44,8 +47,10 @@ namespace Game.Impact
                 // One that is short does everything in less time, or it would leave before it stands.
                 Entry = Math.Max(1, steps.EntryMs * share),
                 Colored = Math.Max(1, (steps.ColorMs - steps.StrikeMs) * share),
-                Leaves = isFollowed ? 0 : Part((ms - length + steps.ExitMs) / Math.Max(1, steps.ExitMs)),
+                // One that had no room to come step by step has none to go like that.
+                Leaves = isFollowed || isStill ? 0 : Part((ms - length + steps.ExitMs) / Math.Max(1, steps.ExitMs)),
                 IsStill = isStill,
+                IsOpen = isStill || isFollowing,
             };
             at.Stays = Part((at.Ms - at.Colored) / Math.Max(1, length - steps.ExitMs - steps.StrikeMs - at.Colored));
             if (clear is { } lowest)
@@ -74,8 +79,8 @@ namespace Game.Impact
         private static void Arts(Piece[] over, ref WordPlace name, in Moment at, Showcase painting, string? panel, bool hasFigure, FieldLayout layout)
         {
             float foot = layout.FieldHeight, middle = layout.Width / 2, bottom = foot - PanelFoot, top = foot - PanelTop;
-            // The band opens from its middle like an eye, and closes over her while she goes on toward the enemy.
-            var open = at.Ms < 0 ? 0 : Settle(at.Ms / 70) * (1 - Ease(at.Leaves));
+            // The band opens from its middle like an eye. She fades on it while she goes on toward the enemy, and then it closes: its edge never cuts her head.
+            var open = at.Ms < 0 ? 0 : (at.IsOpen ? 1 : Settle(at.Ms / 70)) * (1 - Ease((at.Leaves - .5f) / .5f));
             float half = (bottom - top) / 2 * open, center = (top + bottom) / 2;
             var out_ = Ease(at.Leaves);
             Streaks(over, layout, at, top + 130, bottom - 20, panel == null ? .25f : at.Ms < at.Entry ? .8f : .35f, 1.2f, open, false);
@@ -92,15 +97,16 @@ namespace Game.Impact
             }
             if (!hasFigure) return;
             var comes = at.IsStill ? 1 : Settle(at.Ms / at.Entry);
-            var within = new LightBox(0, at.Leaves > 0 ? center - half - (70 * open) : 0, layout.Width, at.Leaves > 0 ? center + half : bottom);
+            var within = new LightBox(0, 0, layout.Width, at.Leaves > 0 ? center + half : bottom);
+            var there = 1 - Part(at.Leaves / .5f);
             var x = (layout.Width * .5f) - (.02f * layout.Width * at.Stays);
             var size = ArtsSize * (1 + (.02f * at.Stays));
             var from = new Spot(x + (ComesFrom * (1 - comes)) - (500 * out_), foot - ArtsTop + (painting.FaceY * ArtsSize), size, painting);
             // Her own colors drawn out behind her: red, green and blue shadows look like an error on a painting.
             var fast = (1 - comes) + (at.Leaves > 0 ? .5f : 0);
-            Painting(over, from, painting, at.Stays, White, 1, within);
+            Painting(over, from, painting, at.Stays, White, there, within);
             for (var i = 0; i < Trail && fast > .03f && painting.Figure is { } figure; i++)
-                Copy(over, i, from.Aside((Trail - i) * 60 * fast, 0), figure, White, .3f * (1 + i) / (Trail + 1), within);
+                Copy(over, i, from.Aside((Trail - i) * 60 * fast, 0), figure, White, .3f * there * (1 + i) / (Trail + 1), within);
             if (at.Leaves > 0) name.X += 1100 * out_;
         }
 
@@ -111,7 +117,7 @@ namespace Game.Impact
             float wide = layout.Width, foot = layout.FieldHeight;
             // An edge of fire runs over the field, and behind it is the picture. At the end the next edge takes it away again.
             // It has more than half in its first picture: that is the moment for which the guard was asked.
-            var opens = at.IsStill ? 1 : Mix(.52f, 1, Settle(at.Ms / 130));
+            var opens = at.IsOpen ? 1 : Mix(.52f, 1, Settle(at.Ms / OpensIn));
             var edge = at.Ms < 0 ? 0 : at.Leaves > 0 ? Ease(at.Leaves) : opens;
             var within = at.Ms < 0 ? default : at.Leaves > 0 ? new LightBox(0, 0, wide * (1 - edge), foot) : new LightBox(0, 0, wide * edge, foot);
             Streaks(over, layout, at, 40, foot - 40, at.Ms < at.Entry ? .9f : .55f, 2.6f, at.Ms < 0 ? 1 : 1 - at.Leaves, false);
@@ -149,7 +155,7 @@ namespace Game.Impact
         {
             float middle = layout.Width / 2, foot = layout.FieldHeight;
             // A pane of its own between two burning lines. It opens from the middle and bursts at the end.
-            var open = at.Ms < 0 ? 0 : at.IsStill ? 1 : Settle(at.Ms / 80);
+            var open = at.Ms < 0 ? 0 : at.IsOpen ? 1 : Settle(at.Ms / 80);
             var half = (middle - SuperEdge) * Mix(.6f, 1, open);
             var gone = 1 - Part((at.Leaves - .62f) / .38f);
             var isWide = at.IsStill || at.Ms >= at.Colored;
@@ -220,7 +226,7 @@ namespace Game.Impact
         {
             var foot = FootOf(clear);
             if (at.Ms < 0 || foot <= 0) return;
-            var open = Settle(at.Ms / 80) * (1 - Ease((at.Leaves - .4f) / .6f));
+            var open = (at.IsOpen ? 1 : Settle(at.Ms / 80)) * (1 - Ease((at.Leaves - .4f) / .6f));
             float wide = layout.Width, bottom = foot * open, out_ = Ease(at.Leaves / .6f);
             var comes = at.IsStill ? 1 : Settle(at.Ms / at.Entry);
             if (panel != null)
@@ -248,6 +254,9 @@ namespace Game.Impact
             public float Ms;
             public float Entry, Colored, Stays, Leaves;
             public bool IsStill;
+
+            /// <summary>Its panel is all there from the first picture on: it takes the place of the one before, and the field must not blink between them.</summary>
+            public bool IsOpen;
         }
 
         /// <summary>The painting, seen from its face.</summary>

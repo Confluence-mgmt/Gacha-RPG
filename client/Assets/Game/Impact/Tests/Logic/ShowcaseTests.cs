@@ -89,6 +89,8 @@ namespace Game.Impact.Tests
             Assert.IsTrue(stands.All(s => s.Box.Top < s.Panel.Top), "and her head comes out of it");
             Assert.Less(stands.Max(s => s.Size) / stands.Min(s => s.Size), 1.03f, "calm");
 
+            Assert.IsTrue(arts.Where(s => s.Ms > 300 && s.HasFigure).All(s => s.Panel.Bottom - s.Panel.Top > 486), "the band closes only when she is gone: its edge never cuts her head");
+
             // trueArts: all of the field, much too large and red at first, then it snaps to its place and goes on growing.
             var first = whole.First(s => s.HasFigure);
             var settled = whole.Where(s => s.Ms > 500 && s.Ms < 960).ToArray();
@@ -258,7 +260,7 @@ namespace Game.Impact.Tests
                 var lowest = stage.Show.Over.Where(p => p.Alpha > 0 && p.Picture != ImpactPicture.Shard).Select(FootOf).DefaultIfEmpty(0).Max();
                 if (stage.Show.Over.Any(p => p.Alpha > 0 && p.Layer != null)) seen++;
                 foreach (var figure in stage.Fight.Figures.Where(f => f.Unit.Present))
-                    Assert.LessOrEqual(lowest, stage.Fight.PlaceOnGlass(stage.Layout, figure).HeadY - 80, $"{figure.Id} at {i}");
+                    Assert.LessOrEqual(lowest, stage.Fight.PlaceOnGlass(stage.Layout, figure).HeadY - 119, $"{figure.Id} at {i}: his numbers, too");
                 Assert.IsTrue(stage.Show.Name.Alpha <= 0 || stage.Show.Name.Y < lowest);
             }
             Assert.Greater(seen, 30, "the band is there");
@@ -279,6 +281,62 @@ namespace Game.Impact.Tests
             Assert.IsFalse(shots.Any(s => s.HasFigure || s.HasPanel));
         }
 
+        /// <summary>Whoever lies there takes no hits, so nothing of him needs to be seen: the band may stand where he falls out of it.</summary>
+        [Test]
+        public void TheDeadLeaveRoom()
+        {
+            float Foot(bool isDead)
+            {
+                var stage = new SheetStage("u01 u02", 0, true, CutInMode.Full);
+                stage.Show.Hang("u01", Paintings.AllThree());
+                stage.Rest(1.2f);
+                var highest = stage.Fight.Figures.Where(f => f.Unit.Present).OrderBy(f => stage.Fight.PlaceOnGlass(stage.Layout, f).HeadY).First();
+                if (isDead) highest.Unit.Alive = false;
+                stage.Show.Call(0, ActionSlot.Arts);
+                stage.Rest(.4f);
+                return stage.Show.Over[CutInShow.PanelAt].Height;
+            }
+            Assert.Greater(Foot(true), Foot(false) + 1);
+        }
+
+        /// <summary>A tap on my glass is none for the name of somebody else.</summary>
+        [Test]
+        public void ATapLeavesTheNamesOfOthers()
+        {
+            var stage = Bring(0, true);
+            stage.Show.Call(1, ActionSlot.Arts);
+            stage.Rest(.3f);
+            stage.Show.EndCutIn();
+            stage.Rest(.2f);
+            Assert.IsTrue(stage.Show.CutIn.IsOn && stage.Show.Name.Alpha > .9f);
+        }
+
+        /// <summary>What is cut away is cut away at the right end: textures begin at the bottom, the glass at the top.</summary>
+        [Test]
+        public void ThePartThatIsSeen()
+        {
+            var piece = new Piece { X = 500, Y = 400, Width = 400, Height = 400, Within = new LightBox(350, 0, 2000, 300) };
+            Assert.IsTrue(piece.Shows(out var box, out var part));
+            Assert.AreEqual((350f, 200f, 700f, 300f), (box.Left, box.Top, box.Right, box.Bottom));
+            Assert.AreEqual((.125f, .75f, .875f, .25f), (part.U, part.V, part.Wide, part.High), "the uppermost quarter");
+            piece.Within = new LightBox(0, 0, 2000, 200);
+            Assert.IsFalse(piece.Shows(out _, out _));
+        }
+
+        /// <summary>A face far to one side is still where one looks first, and the painting still fills its place.</summary>
+        [Test]
+        public void TheFaceIsFoundWhereverItIs([Values(.3f, .7f)] float x)
+        {
+            var all = JObject.Parse(Paintings.Json);
+            all["super"] = all["arts"]!.DeepClone();
+            all["super"]!["face"]![0] = x;
+            var shots = Play(ActionSlot.SuperArts, 0, book: ShowcaseBook.Read(all.ToString(), "u01"));
+            const float wide = 1080;
+            float At(Shot s) => s.Over[CutInShow.PaintAt].X + ((x - .5f) * s.Size);
+            Assert.That(At(shots.Last(s => s.Ms < 500)), Is.InRange(wide * .45f, wide * .55f), "the close look ends there");
+            Assert.IsTrue(shots.Where(s => s.Ms > 700 && s.Ms < 1700).All(s => Covers(s) && (At(s) < wide / 2) == (x < .5f)));
+        }
+
         /// <summary>An enemy who reaches to the top of the field leaves no room: then only nothing comes, and not a band before his face.</summary>
         [Test]
         public void NoRoomOverTheHeads()
@@ -288,7 +346,7 @@ namespace Game.Impact.Tests
             WordPlace name = default, level = default;
             foreach (var clear in new[] { -50f, 0, ShowcaseShow.LeastBand - 1 })
             {
-                ShowcaseShow.Draw(over, ref name, ref level, 400, 800, ActionSlot.Arts, Fights.Config.Impact!.CutIns.Arts, Paintings.Shipped().Of(ActionSlot.Arts)!, "element_fire", "element_fire", true, true, false, false, 1, clear, stage.Layout);
+                ShowcaseShow.Draw(over, ref name, ref level, 400, 800, ActionSlot.Arts, Fights.Config.Impact!.CutIns.Arts, Paintings.Shipped().Of(ActionSlot.Arts)!, "element_fire", "element_fire", true, true, false, false, false, 1, clear, stage.Layout);
                 Assert.IsTrue(over.All(p => !(p.Alpha > 0)) && !(name.Alpha > 0), clear.ToString());
             }
         }
@@ -409,33 +467,85 @@ namespace Game.Impact.Tests
             stage.Until(() => stage.Show.CutIn.IsOn);
             var shots = Watch(stage);
             Assert.AreEqual(0, stage.Show.HeldBack[(int)LightSheet.CutIn]);
-            Assert.IsTrue(shots.Where(s => s.Ms > 100 && s.Ms < Fights.Config.Combat.CutIn.Of(Levels[ability - 1]) - 20).All(s => s.HasFigure && s.HasPanel), "from the first picture to the last");
+            float ends = Fights.Config.Combat.CutIn.Of(Levels[ability - 1]);
+            Assert.IsTrue(shots.Where(s => s.Ms > 100 && s.Ms < ends - 20).All(s => s.HasPanel), "from the first picture to the last");
+            Assert.IsTrue(shots.Where(s => s.Ms > 100 && s.Ms < ends - (ability == 1 ? 80 : 20)).All(s => s.HasFigure), "in the Arts she fades on the band before it closes");
         }
 
-        /// <summary>When the gate refuses it, because something else has flashed too often, a painting stands still or is not there yet. It never loses its panel or her.</summary>
+        /// <summary>Another cut-in ran just before hers, closes still, or hers comes twice: she never stands over the bare field, and nothing that is half open or half closed stays. If there is no room for her yet, she comes a little later, whole and at once.</summary>
         [Test]
-        public void ARefusedPaintingKeepsItsParts([Values(1, 2, 3)] int ability)
+        public void RightAfterAnotherOne([Values(0, 1, 2)] int phone, [Values(1, 2, 3)] int ability, [Values(1, 2, 3)] int before, [Values] bool isHers)
         {
-            var stage = Bring(0);
-            stage.Show.Call(0, Levels[ability - 1]);
-            var isOn = false;
-            var both = 0;
-            for (var i = 0; stage.Show.CutIn.IsOn; i++)
+            var wrong = new List<string>();
+            foreach (var gap in new[] { 0, .05f, .1f, .2f, .3f, .4f, .5f, .6f, .7f, .8f, .9f, 1 })
             {
-                if (i < 40 && i % 5 == 0)
+                var stage = new SheetStage("u01 u02", phone, mode: CutInMode.Full);
+                stage.Show.Hang("u01", Paintings.AllThree());
+                stage.Rest(1.2f);
+                stage.Show.Call(isHers ? 0 : 1, Levels[before - 1]);
+                if (gap > 0) stage.Until(() => !stage.Show.CutIn.IsOn || !stage.Fight.Clock.IsHeld);
+                stage.Rest(gap);
+                stage.Show.Call(0, Levels[ability - 1]);
+                if (gap == 0) stage.Until(() => stage.Show.CutIn.Unit == 0 && stage.Show.CutIn.Level == Levels[ability - 1] || !stage.Show.CutIn.IsOn);
+                int bare = 0, seen = 0, half = 0, longest = 0;
+                Watch(stage, shot =>
+                {
+                    if (stage.Show.CutIn.Unit != 0 || stage.Show.CutIn.Level != Levels[ability - 1]) return;
+                    var isWhole = shot.HasPanel && IsWhole(shot, stage, ability);
+                    if (shot.HasFigure && !shot.HasPanel) bare++;
+                    if (shot.HasFigure && isWhole) seen++;
+                    half = shot.HasPanel && !isWhole ? half + 1 : 0;
+                    longest = Math.Max(longest, half);
+                });
+                // It opens within 130 ms and closes within 200: 8 and 12 pictures.
+                if (bare > 0 || longest > 13 || seen < 20) wrong.Add($"gap {gap}: bare {bare} half {longest} seen {seen}");
+            }
+            Assert.IsEmpty(wrong, string.Join("; ", wrong));
+        }
+
+        /// <summary>
+        /// Something else has flashed a few times, on a part of the field or all of it, and ended so many pictures ago, or it flashes while she stands there. Then the gate refuses some of what she
+        /// wants to do. She waits, or stands still, but she never loses her panel, and nothing half open stays.
+        /// </summary>
+        [Test]
+        public void ARefusedPaintingKeepsItsParts([Values(1, 2, 3)] int ability, [Values(1, 2, 3, 4)] int flashes, [Values(1, .5f)] float share)
+        {
+            int held = 0, both = 0;
+            for (var quiet = -18; quiet <= 60; quiet += 3)
+            {
+                var stage = Bring(0);
+                for (var i = 0; i < flashes * 6 && quiet >= 0; i++) Flash(i);
+                stage.Rest(Math.Max(0, quiet) * SheetStage.Picture);
+                stage.Show.Call(0, Levels[ability - 1]);
+                int half = 0, longest = 0;
+                for (var i = 0; stage.Show.CutIn.IsOn; i++)
+                {
+                    if (quiet < 0 && i >= -quiet && i < -quiet + (flashes * 6) && i > 13) Flash(i + quiet);
+                    else stage.Next();
+                    var shot = Look(stage);
+                    Assert.IsTrue(shot.HasPanel || !shot.HasFigure, $"{quiet}: at {shot.Ms}");
+                    if (shot.HasPanel) both++;
+                    half = shot.HasPanel && !IsWhole(shot, stage, ability) ? half + 1 : 0;
+                    longest = Math.Max(longest, half);
+                }
+                Assert.LessOrEqual(longest, 13, $"{quiet}: nothing half open stays");
+                held += stage.Show.HeldBack[(int)LightSheet.CutIn];
+
+                void Flash(int i)
                 {
                     var map = stage.Fight.Gate.Paint(LightSheet.Words);
-                    if (isOn = !isOn) map.Lay(new LightBox(0, 0, stage.Layout.Width, stage.Layout.FieldHeight), 1, .5f);
+                    if (i % 6 < 3) map.Lay(new LightBox(0, stage.Layout.FieldHeight * (1 - share), stage.Layout.Width, stage.Layout.FieldHeight), 1, .5f);
                     stage.Fight.Gate.Shows();
+                    stage.Next();
                 }
-                stage.Next();
-                var shot = Look(stage);
-                Assert.AreEqual(shot.HasPanel, shot.HasFigure, $"at {shot.Ms}");
-                if (shot.HasPanel) both++;
             }
-            Assert.Greater(stage.Show.HeldBack[(int)LightSheet.CutIn], 0, "it was refused");
+            if (flashes > 1) Assert.Greater(held, 0, "it was refused");
             Assert.Greater(both, 0);
         }
+
+        /// <summary>Its panel is as large as it gets.</summary>
+        private static bool IsWhole(Shot shot, SheetStage stage, int ability) =>
+            shot.Panel.Bottom - shot.Panel.Top > (ability == 1 ? CutInShow.PanelTop - CutInShow.PanelFoot : stage.Layout.FieldHeight) - 6 && shot.Panel.Right - shot.Panel.Left > stage.Layout.Width - (ability == 3 ? 106 : 6);
 
         /// <summary>One after the other, as fast as a finger can, on every ground: never too many flashes on a large part of the glass (WCAG 2.3.1).</summary>
         [Test]
