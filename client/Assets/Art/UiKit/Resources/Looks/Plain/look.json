@@ -410,6 +410,28 @@
     "hex": "#FFE08A"
    }
   },
+  "silver": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.851,
+     0.8941,
+     0.949
+    ],
+    "hex": "#D9E4F2"
+   }
+  },
+  "bronze": {
+   "$value": {
+    "colorSpace": "srgb",
+    "components": [
+     0.7882,
+     0.4706,
+     0.2627
+    ],
+    "hex": "#C97843"
+   }
+  },
   "crystal": {
    "$value": {
     "colorSpace": "srgb",
@@ -1022,6 +1044,12 @@
    }
   },
   "edge_chosen": {
+   "$value": {
+    "value": 26,
+    "unit": "px"
+   }
+  },
+  "edge_metal": {
    "$value": {
     "value": 26,
     "unit": "px"

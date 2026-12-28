@@ -13,7 +13,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-005 | Strings: names and text | parallel | none | merged |
 | T-006 | Unity project and four scenes | serial | T-003, T-004, T-064 | merged |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | merged |
-| T-008 | Phone builds: TestFlight and Android | serial | T-007, T-173 | todo |
+| T-008 | Phone builds: TestFlight and Android | serial | T-007, T-173, T-202 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
 | T-010 | Agent test A: build info panel | parallel | T-007 | merged |
 | T-011 | Agent test B: comfort settings | parallel | T-007 | merged |
@@ -207,3 +207,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-199 | Every changed rule of the fight is noticed | serial | T-074 | approved e89cefb3 |
 | T-200 | The ranking page looks like ours | parallel | T-187 | todo |
 | T-201 | Loose ends from the reviews of T-186 and T-199 | serial | T-183, T-186, T-199 | todo |
+| T-202 | The last check of the app names what it finds | parallel | T-173 | in flight |
+| T-203 | Room for new pictures in the Unity run | parallel | T-181 | in flight |

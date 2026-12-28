@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T15:39Z | Rows of T-198 and T-185 put back
+Heartbeat: 2026-12-28T15:42Z | T-202 and T-203 start, three repairs asked
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -35,7 +35,8 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-187 | PR 242 APPROVED at `aa5dcbb9` (look 10 of 14, accepted by R106, rest in T-200): next group away-12 | claude/T-187-ranking-page |
 | T-198 | PR 260 at `32479240`: builder session_018x5PzefX2axZRcoA1YMrTy, then a review | claude/T-198-chain-counted |
 | T-185 | PR 239 at `7400700b`: last look session_018x5PzhKPeDUXrH1N846pSf, builder session_018x5Pzg2jzxcfZnLB7kg12g. Then T-134 | claude/T-185-power-counts |
-| Android build | Phone run 52322011484 at `ef986ce3` builds since 15:11 | main |
+| Android build | Built (105 MB) in run 52322011484; the last check stopped it for a key-like text: T-202 repairs the check, then a new phone run | main |
+| T-202, T-203 | T-202: builder session_018x5Pzf7e9Uar3LCyau6mCF. T-203: builder session_018x5PzdH9LSPAoFf4AK7sbW | claude/T-202-phone-key, claude/T-203-picture-room |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
@@ -49,7 +50,7 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-202 |
+| Ticket | T-204 |
 | Ruling | R107 |
 | Migration | 0049 (0048 T-191, 0047 T-192, 0046 T-074, 0045 T-071, 0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
