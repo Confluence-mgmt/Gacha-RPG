@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T06:43Z | Mode: away. T-173 is on main
+Heartbeat: 2026-12-28T06:45Z | R102: ten more tickets start on cloud machines
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -11,7 +11,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the order of work, the reasons and everything the old chat knew.
 - Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 111 of 175 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
-- R65: more than five pull requests are open, so nothing new starts. First finish and merge, in the order of the handoff, part 3.
+- R102: up to 15 pull requests, builders on cloud machines. What is approved goes into main first.
 - The shaky arena test is cured (PR 177). Unity on main: the run of `6528a0f1` has two red tests left and no picture fault (99 of 99). One is cured by T-167, which that run did not have yet; the other is T-169, and there the app itself works. T-169 is being built (branch `claude/T-169-portal-sound`).
 - Pictures: 15.66 of 39 dollars spent, all of it on main. Only one branch buys at a time. The other nine heroes wait for the person's yes.
 - The Super Arts picture of Kaeda is refused by the person (R95). The person, 27 December: **no picture is bought until a researched, fixed way of making art stands in the repo** (`docs/ART_NORTH_STAR.md`, R97). The page stands; T-170, T-171, T-172 make it real. The person sees 37 dollars at fal.ai; by our ledger 15.66 of our limit of 39 are spent.
