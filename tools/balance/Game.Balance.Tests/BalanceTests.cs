@@ -133,6 +133,28 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
     public void PaceStays(Style style, int secondsBefore) =>
         Assert.InRange(_report.Reports.Single(r => r.Style == style && Report.Counts(r)).Ticks / 30 / secondsBefore, 0.9, 1.1);
 
+    /// <summary>
+    /// The same for parties with u06, whom the shipped party lacks. They win less often since abilities last
+    /// longer: on auto 91.0% and 89.4% before, 87.7% and 78.0% now. This is what 1,000 fights gave on 28 December 2026, and no goal: whoever changes it on
+    /// purpose writes the new numbers here. 600 fights are off by less than 7.7 points 9,999 times out of 10,000.
+    /// </summary>
+    [Theory]
+    [InlineData("u04", Style.NewUnits, 73.3, 87.7)]
+    [InlineData("u04", Style.Careful, 54.3, 96.4)]
+    [InlineData("u02", Style.NewUnits, 91.9, 78.0)]
+    [InlineData("u02", Style.Careful, 56.0, 99.2)]
+    public void PaceStaysWithU06(string insteadOf, Style style, double seconds, double wins)
+    {
+        var u06 = new Member("u06", ["eq_yoke_hammer", "eq_tuning_fork", "eq_warding_bell"]);
+        var others = Party.Shipped.Units.Where(m => m.Unit != insteadOf).ToArray();
+        var party = Party.Shipped with { Units = [others[0], u06, .. others[1..]] };
+        Assert.Equal(4, party.Units.Length);
+        Assert.Empty(party.Problems(Kit.Config));
+        var r = new Bench(Kit.Config, party).Play(Kit.Config.Tables.StageTable.All.Single(Kit.Giant), style, 600);
+        Assert.InRange(r.Ticks / 30 / seconds, 0.9, 1.1);
+        Assert.InRange(r.WinBp / 100, wins - 7.7, wins + 7.7);
+    }
+
     /// <summary>What the numbers of `--uses` are made of: nobody loses more hits than there were, and few uses of a boss fight bring nothing.</summary>
     [Fact]
     public void UsesAreCounted()

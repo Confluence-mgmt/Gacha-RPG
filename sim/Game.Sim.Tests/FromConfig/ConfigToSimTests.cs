@@ -129,7 +129,7 @@ namespace Game.Sim.Tests
             if (value.Type == JTokenType.Null) return new JToken[] { 1_000 };
             // One word out of every enum there is.
             return new[] { "atk", "off", "super_arts", "dark", "water", "demon", "magic", "physical", "ranged", "self", "enemies", "curse", "skill", "freeze", "star4", "independent", "single", "passive", "cleanse", "healer", "support", "enemy_count",
-                "paralysis", "arts", "heal", "equipment", "ascended", "wave_number", "melee", "human", "ghost", "allies",
+                "paralysis", "arts", "heal", "equipment", "ascended", "wave_number", "melee", "human", "ghost", "allies", "ally_fell",
             }
                 .Where(word => word != (string)value!).Select(word => (JToken)word);
         }
@@ -154,6 +154,7 @@ namespace Game.Sim.Tests
             Same<Config.GaugeCategory, GaugeCategory>();
             Same<Config.DamageBucket, DamageBucket>();
             Same<Config.AutoArts, AutoArts>();
+            Same<Config.PassiveMoment, Moment>();
         }
 
         [Fact]
@@ -340,6 +341,63 @@ namespace Game.Sim.Tests
                 foreach (string part in other.Split(':')) given[part.StartsWith("w_", StringComparison.Ordinal) ? "effect" : "target"] = part;
             });
             Assert.Contains(reason, Assert.Throws<ConfigToSimException>(() => SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", ConfigKit.Words)).Message);
+        }
+
+        /// <summary>A passive with a moment is none of those that are always there, and arrives with everything it says.</summary>
+        [Fact]
+        public void AMomentArrives()
+        {
+            UnitConfig hero = SetupFromConfig.Make(ConfigLoader.Load(ConfigKit.Full), "s_hard", ConfigKit.Words).Players[0].Unit;
+            Assert.Equal(4, hero.Passives.Length);
+            MomentConfig moment = Assert.Single(hero.Moments);
+            Assert.Equal((Moment.WasHit, true), (moment.When, moment.OncePerFight));
+            EffectConfig gift = Assert.Single(moment.Effects);
+            Assert.Equal((EffectKind.GaugeGift, EffectTarget.Self, 25_000L, 0), (gift.Kind, gift.Target, gift.Amount, gift.DurationTicks));
+            Assert.All(ConfigKit.Setup(ConfigKit.Full).Players, unit => Assert.Empty(unit.Unit.Moments));
+        }
+
+        /// <summary>What would do nothing, and what would never let a team lose.</summary>
+        [Theory]
+        [InlineData("ally_fell", true, "w_revive:ally", null)]
+        [InlineData("ally_fell", true, "w_revive:allies", null)]
+        [InlineData("ally_fell", false, "w_revive:ally", "would never fall")]
+        [InlineData("self_fell", true, "w_revive:other_allies", null)]
+        [InlineData("self_fell", false, "w_revive:other_allies", "would never fall")]
+        [InlineData("self_fell", true, "w_revive:allies", "nobody calls himself back")]
+        [InlineData("self_fell", true, "w_revive:ally", "nobody calls himself back")]
+        [InlineData("ally_fell", true, "w_revive:self", "nobody calls himself back")]
+        [InlineData("self_fell", false, "gift:self", "who fell gets nothing")]
+        [InlineData("self_fell", false, "cover:other_allies", "covers nobody")]
+        [InlineData("self_fell", false, "gift:other_allies", null)]
+        [InlineData("was_hit", false, "gift:self", null)]
+        [InlineData("was_hit", false, "burn:hit", "hits nobody")]
+        [InlineData("was_hit", false, "def_up:self", "durationMs")]
+        [InlineData("was_hit", false, "w_bar:enemies", "only a passive")]
+        [InlineData("was_hit", false, "", "brings nothing")]
+        [InlineData(null, true, "gift:self", "needs \"when\"")]
+        public void WhatAMomentMayBring(string? when, bool once, string effect, string? reason)
+        {
+            ConfigFiles files = ConfigKit.Changed(ConfigKit.Full, "skills", root =>
+            {
+                var row = (JObject)root["skills"]!.Single(one => (string?)one["id"] == "w_moment");
+                if (when == null) row.Remove("when");
+                else row["when"] = when;
+                row["oncePerFight"] = once;
+                row["effects"] = new JArray(effect.Split(':') is { Length: 2 } parts
+                    ? new object[] { new JObject { ["effect"] = parts[0], ["chanceBp"] = 10_000, ["target"] = parts[1] } } : Array.Empty<object>());
+            });
+            Exception? refused = Record.Exception(() => SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", ConfigKit.Words));
+            if (reason == null) Assert.Null(refused);
+            else Assert.Contains(reason, Assert.IsType<ConfigToSimException>(refused).Message);
+        }
+
+        [Theory]
+        [InlineData("when", "\"was_hit\"")]
+        [InlineData("oncePerFight", "true")]
+        public void OnlyAPassiveHasAMoment(string key, string value)
+        {
+            ConfigFiles files = ConfigKit.Changed(ConfigKit.Full, "skills", root => root["skills"]!.Single(one => (string?)one["id"] == "w_skill")[key] = JToken.Parse(value));
+            Assert.Contains("only a passive has a moment", Assert.Throws<ConfigToSimException>(() => SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", ConfigKit.Words)).Message);
         }
 
         [Fact]

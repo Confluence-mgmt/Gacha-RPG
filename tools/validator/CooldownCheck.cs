@@ -16,7 +16,7 @@ internal sealed partial class LinkCheck
     [Check]
     private void Cooldowns()
     {
-        foreach (var skill in tables.SkillTable.All.Where(s => s.Kind is ActionKind.Basic or ActionKind.Enemy && Cut(s, own: true) + Cut(s, own: false) > 0))
+        foreach (var skill in tables.SkillTable.All.Where(s => s.Kind is ActionKind.Basic or ActionKind.Enemy or ActionKind.Passive && Cut(s, own: true) + Cut(s, own: false) > 0))
             Bad("skills", skill.Id, "cooldown_cut is for a skill, Arts or an item. This comes so often, or from so many at once, that nobody could say what is too much");
 
         var items = tables.EquipmentTable.All.Select(e => Find(e.Skill)).OfType<Skill>().ToList();

@@ -12,7 +12,7 @@
 
 **Stays out of:** `.github/workflows/check.yml`, `.github/workflows/client.yml`, a store account, anything public, a server that costs
 
-**Blocked by:** T-159
+**Blocked by:** none
 
 **Done when:**
 1. One start by hand makes an installable `.apk` for tests and the `.aab` that Google Play wants, out of the same commit → `phone.yml`
@@ -25,3 +25,5 @@
 **Must-hold:** 2
 
 **Notes:** `applicationIdentifier` is empty today: a fixed id is set before anybody gets the app, because a later change loses the data on the phone. Google asks for API level 36 of new apps since 31 August 2026 (https://developer.android.com/google/play/requirements/target-sdk), read it again. BlueStacks lets each instance choose its CPU type, ARM 64 bit among them (https://support.bluestacks.com/hc/en-us/articles/360058929011-What-is-Application-Binary-Interface-ABI-in-BlueStacks-5). Unity does not support Android inside an emulator officially, so a fault there may be the emulator's: BlueStacks shows look, menus and feel; speed, heat, battery and touch need a real Android phone (borrowed or an old one is enough). No agent taps in BlueStacks without the person's word. The signing key is made once, is a secret and is never lost: without it no update. The person decides where it is kept. The app needs a server that it can reach (T-009); before that a build only proves that it starts and says "No connection".
+
+**Changed on 28 December (R100):** it no longer waits for T-159: the build is made by a way of its own, whatever main holds goes in. Test builds carry an id of their own, apart from the one for the store, so the id for the store stays open. There is no server to reach yet: a test build therefore offers one fight that runs on the phone alone, from the config, with no account; the build for the store does not contain it.

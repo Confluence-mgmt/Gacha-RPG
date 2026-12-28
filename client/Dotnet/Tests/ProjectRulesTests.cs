@@ -388,7 +388,9 @@ namespace Game.Client.Tests
         [TestCase("ProjectSettings.asset", "scriptingBackend/Android: 1", Description = "IL2CPP on Android")]
         [TestCase("ProjectSettings.asset", "iOSTargetOSVersionString: 16.0")]
         [TestCase("ProjectSettings.asset", "AndroidMinSdkVersion: 29", Description = "Android 10")]
+        [TestCase("ProjectSettings.asset", "AndroidTargetSdkVersion: 36", Description = "Android 16, as Google Play asks since 31 August 2026")]
         [TestCase("ProjectSettings.asset", "AndroidTargetArchitectures: 2", Description = "ARM64")]
+        [TestCase("ProjectSettings.asset", "applicationIdentifier: {}", Description = "Given at the build: BuildOrder")]
         [TestCase("ProjectSettings.asset", "activeInputHandler: 1", Description = "The new input system")]
         [TestCase("ProjectSettings.asset", "ForceInternetPermission: 1", Description = "Unity sees no network code of its own in the app")]
         public void Settings(string file, string line)

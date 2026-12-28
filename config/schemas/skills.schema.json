@@ -131,6 +131,12 @@
               }
             }
           },
+          "when": {
+            "type": "string",
+            "enum": ["ally_fell", "self_fell", "was_hit"],
+            "description": "Passives only. Left out: it is always there"
+          },
+          "oncePerFight": { "type": "boolean", "description": "Only with when" },
           "art": {
             "type": "object",
             "additionalProperties": false,
