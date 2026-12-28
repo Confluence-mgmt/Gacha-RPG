@@ -1,9 +1,26 @@
 -- What a deletion does to the logins at Apple and Google, and what is known of the links on their side. Only Linking/LinkDesk.cs writes the
 -- tables of links.
 
--- First of all, in the order in which a sign-in takes them, and as the next file does, which may run in the same transaction. Else one that
--- runs at this moment and these files wait for each other in a circle.
-LOCK TABLE players, logins, account_links IN SHARE ROW EXCLUSIVE MODE;
+-- First of all, everything that this file changes. Sign-ins read the links before they take the lock of the player, and other calls go the
+-- other way round, so no order of these four is right for all. Whoever holds one and waits for the next can end in a circle, and then the
+-- database stops this file or a player. So it waits for a moment only, and then lets go of all four and begins again.
+DO $$
+DECLARE
+    before text := current_setting('lock_timeout');
+BEGIN
+    FOR try IN 1..300 LOOP
+        BEGIN
+            PERFORM set_config('lock_timeout', '200ms', true); -- shorter than deadlock_timeout
+            LOCK TABLE players, logins, account_links, privacy_deletions IN ACCESS EXCLUSIVE MODE;
+            PERFORM set_config('lock_timeout', before, true);
+            RETURN;
+        EXCEPTION WHEN lock_not_available THEN
+            PERFORM pg_sleep(0.05 + random() / 10);
+        END;
+    END LOOP;
+    RAISE EXCEPTION 'the tables of links are busy for a minute. Nothing was changed, start again' USING ERRCODE = 'lock_not_available';
+END
+$$;
 
 -- From this moment on no login runs out before the deletion does (ruling R94): what opened the account then opens it until it is gone, or
 -- until the deletion is taken back. Asked for a second time it stays the first moment.

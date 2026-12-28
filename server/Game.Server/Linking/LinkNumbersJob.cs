@@ -76,6 +76,13 @@ public sealed class LinkNumbersJob(NpgsqlDataSource database, IOptions<LinkingSe
     /// </summary>
     internal Task<string?> LivesThereAsync(ProvenLogin login, bool isNow, CancellationToken cancel) => WriteAsync(command => LinkDesk.LivesThereAsync(command, login, isNow, cancel), cancel);
 
+    /// <summary>After a code of which nobody knows what became of it.</summary>
+    internal Task MayLiveThereAsync(ProvenLogin login, DateTimeOffset now, CancellationToken cancel) => WriteAsync(async command =>
+    {
+        await LinkDesk.MayLiveThereAsync(command, login, now, cancel);
+        return true;
+    }, cancel);
+
     public async Task<int> RunOnceAsync(CancellationToken cancel)
     {
         int total = 0, count;

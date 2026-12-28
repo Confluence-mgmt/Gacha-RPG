@@ -77,7 +77,7 @@ Ruling R93. A login that was taken off opens its account for `linkWayBackDays` m
 - **For support:** a thief who comes back within the days, again and again, is a nuisance that no player can end. And as long as their login is kept, the owner can link nothing new without it. The owner still gets in. `LinkDesk.EndForGoodAsync` ends one login of an account, inside a change of that player; the admin page has no button for it yet. Sign out the phones as well.
 - **Can a login be locked away?** Only one that was proven in that account, so by somebody who could sign in with it. Whoever holds it is not locked out: it opens the account where it is kept. They can link it elsewhere after the days.
 - A kept login does not count as the last way in: it runs out.
-- While a deletion waits, nothing that opened the account when it was asked for runs out (`LinkEnding/README.md`).
+- While a deletion waits, nothing that opened the account when it was asked for runs out. If it is taken back, a kept login stays to the last day that was promised, which can be later than its own 14 (`LinkEnding/README.md`).
 - When Apple says that the player ended it there, the login is taken off and kept like by any other hand.
 - Without `linkWayBackDays` (a config from before it) nothing can be taken off: `privacy_closed`.
 - A kept login of a provider that is switched off is still shown, because it stands in the way of a new one.
