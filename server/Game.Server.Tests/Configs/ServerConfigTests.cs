@@ -18,6 +18,7 @@ public sealed class ServerConfigTests(PostgresFixture postgres)
     [InlineData("growth", "{", "growth.json")]
     [InlineData("shop", """{ "currencies": [{ "id": "Not An Id" }], "shops": [] }""", "shop.json")]
     [InlineData("shop", """{ "currencies": [{ "id": "crystals_paid" }], "shops": [] }""", "crystals_paid")]
+    [InlineData("shop", """{ "currencies": [{ "id": "crystals_owed" }], "shops": [] }""", "crystals_owed")]
     [InlineData("shop", """{ "currencies": [{ "id": "crystals" }, { "id": "ma_01" }], "shops": [] }""", "ma_01", "growth", OneMaterial)]
     [InlineData("growth", """{ "materials": [{ "id": "gold", "unearnable": "test" }], "steps": [] }""", "gold")]
     public async Task BadConfigRefused(string file, string text, string named, string? alsoFile = null, string? alsoText = null)

@@ -64,7 +64,12 @@ namespace Game.Impact
                 var (width, height) = Painter.SizeOf(piece.Picture);
                 its.localScale = new Vector3(piece.Width / PixelsPerUnit, piece.Height / PixelsPerUnit * width / height, 1);
                 var color = drawn.color;
-                if (_tints[i] != piece.Tint) color = _colors[_tints[i] = piece.Tint];
+                if (piece.Shade != 0)
+                {
+                    color = KitArt.OfASheet(piece.Shade, 1);
+                    _tints[i] = "";
+                }
+                else if (_tints[i] != piece.Tint) color = _colors[_tints[i] = piece.Tint];
                 color.a = piece.Alpha;
                 drawn.color = color;
             }

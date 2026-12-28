@@ -10,7 +10,7 @@ namespace Game.Impact
         private static SeenCutIns? _cutIns;
 
         /// <summary>How the player wants his cut-ins, for the page with the settings: Mode and HalfAfterTen. Save() when he is done.</summary>
-        public static SeenCutIns CutIns => _cutIns ??= new SeenCutIns(Path.Combine(Application.persistentDataPath, "cut-ins.json"), text => Debug.LogWarning("Impact: " + text));
+        public static SeenCutIns CutIns => _cutIns ??= new SeenCutIns(Path.Combine(PhoneFolder.Path, "cut-ins.json"), text => Debug.LogWarning("Impact: " + text));
 
         public string Id => "Impact";
 

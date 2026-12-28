@@ -2,6 +2,8 @@
     "name": "Game.Comfort.Tests",
     "rootNamespace": "Game.Comfort.Tests",
     "references": [
+        "Game.App",
+        "Game.Strings",
         "Game.Comfort",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

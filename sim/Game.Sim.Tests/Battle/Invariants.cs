@@ -29,7 +29,21 @@ namespace Game.Sim.Tests
             if (unit.Movement.X < 0 || unit.Movement.X > field.FieldWidthMilli || unit.Movement.Y < 0 || unit.Movement.Y > field.FieldDepthMilli)
                 return $"outside the field, {unit.Movement.X}, {unit.Movement.Y}";
             if (!unit.Present) return null;
-            return (unit.Alive ? null : Fallen(unit)) ?? Effects(state, unit) ?? Stats(unit) ?? Generators(unit.Gauge.Generators);
+            return Stance(state, unit) ?? (unit.Alive ? null : Fallen(unit)) ?? Effects(state, unit) ?? Stats(unit) ?? Generators(unit.Gauge.Generators);
+        }
+
+        /// <summary>No state without an end, none on one who has fallen, and nothing of it left when it is over.</summary>
+        private static string? Stance(BattleState state, UnitState unit)
+        {
+            int stage = unit.Stance.Stage;
+            if (stage < 0 || stage > StanceState.Most || (stage == 0) != (unit.Stance.Until == 0)) return $"stage {stage} until {unit.Stance.Until}";
+            if (stage > 0 && unit.Stance.Until < state.Tick) return "its state should have ended";
+            if (stage > 0 && !unit.Alive) return "it has fallen and is still in its state";
+            for (int i = 0; i < unit.Status.Running.Count; i++)
+                if (unit.Status.Running[i] is var run && run.Source == unit.Index && run.Effect.SurvivesDeath && run.Effect.Kind != EffectKind.Ailment && run.Effect.Stage > stage) return $"{run.Effect.Kind} is there without its state";
+            for (int i = 0; i < unit.Gauge.Generators.Count; i++)
+                if (unit.Gauge.Generators[i] is var spring && spring.Source == unit.Index && spring.Until == SimInfo.Forever && spring.Effect.Stage > stage) return "a generator is there without its state";
+            return null;
         }
 
         private static string? Fallen(UnitState unit)
@@ -53,6 +67,7 @@ namespace Game.Sim.Tests
                 if (run.Until < state.Tick) return $"{run.Effect.Kind} should have ended in tick {run.Until}";
                 if (run.IsForever && run.Effect.Kind != EffectKind.Ailment && !state.Units[run.Source].Present)
                     return $"{run.Effect.Kind} of an enemy of an earlier wave";
+                if (run.Waits && run.Off) return $"{run.Effect.Kind} waits and is off";
                 if (run.Waits && !HasOneThatCounts(list, run.Effect)) return $"{run.Effect.Kind} waits for nobody";
             }
 
@@ -64,7 +79,7 @@ namespace Game.Sim.Tests
             for (int i = 0; i < list.Count; i++)
             {
                 EffectConfig effect = list[i].Effect;
-                if (!list[i].Waits && effect.Kind == of.Kind && effect.StatKind == of.StatKind && effect.StackGroup == of.StackGroup) return true;
+                if (!list[i].Waits && !list[i].Off && Equals(effect.OnlyIf, of.OnlyIf) && effect.Kind == of.Kind && effect.StatKind == of.StatKind && effect.StackGroup == of.StackGroup) return true;
             }
 
             return false;
@@ -76,8 +91,17 @@ namespace Game.Sim.Tests
             System.Span<long> sums = stackalloc long[StatKinds.Count];
             foreach (StatValue stat in unit.Config.BaseStats) sums[(int)stat.Kind] += stat.Bp;
             RefList<RunningEffect> list = unit.Status.Running;
+            long against = 0;
             for (int i = 0; i < list.Count && unit.Alive; i++)
-                if (list[i].Effect.Kind == EffectKind.StatBuff && !list[i].Waits) sums[(int)list[i].Effect.StatKind] += list[i].Effect.RateBp;
+            {
+                if (list[i].Effect.Kind != EffectKind.StatBuff || list[i].Waits || list[i].Off) continue;
+                // Those that count only against some enemies are in no sheet.
+                if (list[i].Effect.OnlyIf?.Kind is ConditionKind.EnemyBroken or ConditionKind.EnemyHealthUnder or ConditionKind.EnemyHasStatus
+                    && list[i].Effect.Target is not (EffectTarget.HitTarget or EffectTarget.AllEnemies)) against |= 1L << (int)list[i].Effect.StatKind;
+                else sums[(int)list[i].Effect.StatKind] += list[i].Effect.RateBp;
+            }
+
+            if (against != unit.Status.Against) return $"the kinds {unit.Status.Against:x} count against some enemies, it should be {against:x}";
             for (int kind = 0; kind < sums.Length; kind++)
             {
                 // Bleed adds to this one by its level.

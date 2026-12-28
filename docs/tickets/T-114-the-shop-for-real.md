@@ -28,3 +28,7 @@
 **Must-hold:** 1, 2, 4, 5
 
 **Notes:** Entry by the crystal counter as well (add-on 5.3) and by the places kept free in `ShopScreens`. Screens go through the picture judge as usual. Few lines in `SummonScreens` and `ShopScreens`: list them. Normal review; the money rules are in T-113 and on the server.
+
+**From the review of T-113:** `IPhoneStore` has no call for prices: this ticket may add one.
+
+**From the last review of T-113:** `IPhoneStore` needs a call that gives each price as the store writes it, in the player's money: this ticket may add it; the screen must call `Read`. Also: a test for `_notes.Forget()` in `ForgetAccount`; the comment at `WaitNotes.Told` ("leads back to nothing") is too strong, a short number of Apple can be guessed from its checksum: correct it or add a random salt kept on the phone.

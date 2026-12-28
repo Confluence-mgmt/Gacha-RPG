@@ -105,7 +105,7 @@ namespace Game.Sim
             ActionConfig? action = null;
             if (unit.Action.Phase == ActionPhase.Approaching)
             {
-                action = unit.Config.ActionIn(unit.Action.Slot);
+                action = unit.RunningAction;
                 if (unit.Action.Target != ActionState.NoTarget) target = ctx.State.Units[unit.Action.Target];
             }
 

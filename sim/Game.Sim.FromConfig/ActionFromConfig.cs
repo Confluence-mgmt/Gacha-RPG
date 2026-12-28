@@ -22,6 +22,7 @@ namespace Game.Sim.FromConfig
         {
             C.Skill row = Row(id, out int number);
             if (row.When != null || row.OncePerFight) throw new ConfigToSimException("skill " + id, "only a passive has a moment");
+            if (row.InStance != null && !IsOfAUnit(row.Kind)) throw new ConfigToSimException("skill " + id, "only an ability of a unit has another one for its state");
             int duration = row.DurationTicks;
             // Without hits: at the moment that its kind has, so that a longer one heals no later. Else halfway through.
             int withoutHits = RulesOf(row.Kind)?.EffectsAtTick ?? duration / 2;
@@ -53,6 +54,18 @@ namespace Game.Sim.FromConfig
                 OnlyRevives = OnlyRevives(hits, others),
             };
         }
+
+        /// <summary>The row and, if it names one, the row that takes its place while the unit is in its state. The first one always stands first.</summary>
+        public void Add(string id, ActionSlot slot, List<ActionConfig> to)
+        {
+            to.Add(Make(id, slot));
+            if (!(Row(id, out _).InStance is { } other)) return;
+            if (Row(other, out _).InStance != null) throw new ConfigToSimException("skill " + id, "the one that takes its place names another one, and that one would never come");
+            to.Add(Make(other, slot) with { InStance = true });
+        }
+
+        /// <summary>Items and enemies have no state: an item is for whoever wears it.</summary>
+        private static bool IsOfAUnit(C.ActionKind kind) => kind != C.ActionKind.Equipment && kind != C.ActionKind.Enemy;
 
         /// <summary>What it costs is no reason to use it. Anything else that it does is one.</summary>
         private static bool OnlyRevives(HitConfig[] hits, List<EffectConfig> others)
@@ -86,6 +99,7 @@ namespace Game.Sim.FromConfig
             C.Skill row = Row(id, out _);
             if (row.When is { } when) moments.Add(MakeMoment(row, (Moment)when));
             else if (row.OncePerFight) throw new ConfigToSimException("skill " + id, "\"oncePerFight\" needs \"when\"");
+            else if (row.InStance != null) throw new ConfigToSimException("skill " + id, "only an ability of a unit has another one for its state");
             else foreach (C.AppliedEffect applied in row.Effects) to.Add(Effect(applied, row, isPassive: true));
         }
 
@@ -93,12 +107,14 @@ namespace Game.Sim.FromConfig
         private MomentConfig MakeMoment(C.Skill row, Moment when)
         {
             string where = "skill " + row.Id;
+            if (row.InStance != null) throw new ConfigToSimException(where, "only an ability of a unit has another one for its state");
             if (row.Effects.Count == 0) throw new ConfigToSimException(where, "its moment brings nothing");
             var effects = new List<EffectConfig>();
             foreach (C.AppliedEffect applied in row.Effects)
             {
                 EffectConfig effect = Effect(applied, row);
                 bool revives = effect.Kind == EffectKind.Revive;
+                if (when == Moment.SelfFell && effect.Stage > 0) throw new ConfigToSimException(where, "who fell is in no state any more, so nothing can ask for its stage");
                 if (effect.Target == EffectTarget.HitTarget) throw new ConfigToSimException(where, "a passive hits nobody");
                 if (revives && !row.OncePerFight) throw new ConfigToSimException(where, "without \"oncePerFight\" a team that calls back would never fall");
                 if (when == Moment.SelfFell && revives && effect.Target != EffectTarget.OtherAllies) throw new ConfigToSimException(where, "nobody calls himself back: \"other_allies\"");
@@ -112,7 +128,11 @@ namespace Game.Sim.FromConfig
         private EffectConfig Effect(C.AppliedEffect applied, C.Skill of, bool isPassive = false)
         {
             int index = IndexOf(_config.Tables.EffectTable.All, applied.Effect, row => row.Id);
-            return EffectFromConfig.Make(_config.Tables.EffectTable.All[index], index + 1, applied, isPassive, _isRaid, of.Kind == C.ActionKind.Enemy);
+            C.EffectKind kind = _config.Tables.EffectTable.All[index].Kind;
+            if (applied.Stage is < 1 or > StanceState.Most) throw new ConfigToSimException("skill " + of.Id, "a state has no such stage");
+            if (!IsOfAUnit(of.Kind) && (applied.Stage != null || kind == C.EffectKind.Stance || kind == C.EffectKind.StanceUp)) throw new ConfigToSimException("skill " + of.Id, "only a unit has a state");
+            EffectConfig effect = EffectFromConfig.Make(_config.Tables.EffectTable.All[index], index + 1, applied, isPassive, _isRaid, of.Kind == C.ActionKind.Enemy);
+            return ConditionFromConfig.Add(_config, applied, of, effect, isPassive);
         }
 
         /// <summary>

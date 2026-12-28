@@ -48,6 +48,102 @@ namespace Game.Sim.Tests
         private static UnitConfig With(ActionConfig action) =>
             AutoBench.Fighter with { Actions = AutoBench.Fighter.Actions.Select(one => one.Slot == action.Slot ? action : one).ToArray() };
 
+        private static readonly EffectConfig Light = new EffectConfig { Id = 5, Kind = EffectKind.Stance, Target = EffectTarget.Self, DurationTicks = 100 };
+
+        /// <summary>
+        /// First the state, whatever Arts it saves for, because the kit lives from it. Once it burns, the chosen ones again. And never twice:
+        /// one that does nothing but light it waits until it is out, in every slot, by a rule too.
+        /// </summary>
+        [Fact]
+        public void LightsOnce()
+        {
+            ActionConfig ignite = Kit.Action(ActionSlot.TrueArts) with { Hits = Array.Empty<HitConfig>(), Effects = new[] { Light } };
+            foreach (AutoArts chosen in Enum.GetValues<AutoArts>())
+            {
+                var bench = new AutoBench(new AutoSetup { Modes = AutoBench.AllOn, Arts = chosen }, With(ignite), new[] { Kit.Boss });
+                Assert.Equal(ActionSlot.TrueArts, bench.Next()?.Slot);
+                // It saves for it, and does what is free meanwhile.
+                bench.Actions.Answer = (_, slot) => slot == ActionSlot.TrueArts ? ActionRefusal.NotEnoughGauge : ActionRefusal.None;
+                Assert.Equal(ActionSlot.Skill, bench.Next()?.Slot);
+                bench.Actions.Answer = null;
+                bench.Unit.Stance.Stage = 1;
+                Assert.Equal(chosen switch { AutoArts.Arts => ActionSlot.Arts, AutoArts.TrueArts => ActionSlot.Skill, _ => ActionSlot.SuperArts }, bench.Next()?.Slot);
+                bench.Unit.Stance.Stage = 0;
+                Assert.Equal(ActionSlot.TrueArts, bench.Next()?.Slot);
+            }
+
+            // With another action in its place it goes on with that one, and one that also does damage is used as always.
+            UnitConfig two = With(ignite);
+            foreach (UnitConfig hero in new[] { two with { Actions = two.Actions.Append(Kit.Action(ActionSlot.TrueArts, 99) with { InStance = true }).ToArray() }, With(Kit.Action(ActionSlot.TrueArts) with { Effects = new[] { Light } }) })
+            {
+                var bench = new AutoBench(new AutoSetup { Modes = AutoBench.AllOn, Arts = AutoArts.TrueArts }, hero, new[] { Kit.Boss });
+                bench.Unit.Stance.Stage = 1;
+                Assert.Equal(ActionSlot.TrueArts, bench.Next()?.Slot);
+            }
+
+            // By a rule, and in another slot. One that lifts waits for a state, and then until the next one.
+            foreach (ActionSlot slot in new[] { ActionSlot.Skill, ActionSlot.Arts, ActionSlot.SuperArts })
+                foreach (AutoRule[] rules in new[] { Array.Empty<AutoRule>(), new[] { Rule(AutoCondition.EnemiesAtLeast, 1, slot) } })
+                    foreach (bool lifts in new[] { false, true })
+                    {
+                        ActionConfig only = ignite with { Slot = slot, Effects = new[] { Light with { Kind = lifts ? EffectKind.StanceUp : EffectKind.Stance } } };
+                        var auto = new AutoSetup { Modes = AutoBench.Only(slot == ActionSlot.Skill ? AutoSlot.Skill : AutoSlot.Arts, AutoMode.On), Arts = AutoArts.Arts + (slot > ActionSlot.Skill ? slot - ActionSlot.Arts : 0), Rules = rules };
+                        var bench = new AutoBench(auto, With(only), new[] { Kit.Boss });
+                        for (int stage = 0; stage <= 2; stage++)
+                        {
+                            bench.Unit.Stance.Stage = stage;
+                            Assert.Equal(stage == (lifts ? 1 : 0) ? slot : null, bench.Next()?.Slot);
+                        }
+                    }
+        }
+
+        /// <summary>A call that asks for the state finds nobody outside of it, and one that is on its way without the state helps nobody, so the others do not wait for it.</summary>
+        [Fact]
+        public void ACallThatAsksForTheState()
+        {
+            ActionConfig Call(int stage) => Kit.Action(ActionSlot.TrueArts) with { OnlyRevives = true, Hits = Array.Empty<HitConfig>(), Effects = new[] { StandUp with { Stage = stage } } };
+            var auto = new AutoSetup { Modes = AutoBench.Only(AutoSlot.Arts, AutoMode.On) };
+            var bench = new AutoBench(auto, With(Call(1)), new[] { Kit.Boss });
+            bench.Ally.Health = 0;
+            Assert.Null(bench.Next());
+            bench.Unit.Stance.Stage = 1;
+            Assert.Equal(ActionSlot.TrueArts, bench.Next()?.Slot);
+
+            foreach (int stage in new[] { 0, 1 })
+            {
+                BattleSetup setup = Kit.Setup(new[] { With(Call(0)), With(Call(1)), Kit.Unit }, Kit.Boss);
+                setup.Players[0] = setup.Players[0] with { Auto = auto };
+                var actions = new FakeActions();
+                BattleContext now = Kit.Context(Kit.Fakes(auto: new AutoModule(), actions: actions), setup);
+                UnitState helper = now.State.Units[1];
+                (helper.Action.Phase, helper.Action.Slot, helper.Stance.Stage) = (ActionPhase.Performing, ActionSlot.TrueArts, stage);
+                now.State.Units[2].Health = 0;
+                now.NextTick();
+                now.Modules.Auto.ApplyAutoRules(now);
+                Assert.Equal(1 - stage, actions.Started.Count(one => one.Unit == 0));
+            }
+        }
+
+        /// <summary>A skill that lights it goes before the Arts. What the player has switched off stays off, and a rule of his decides for itself (R38).</summary>
+        [Fact]
+        public void ThePlayerStillDecides()
+        {
+            UnitConfig hero = With(Kit.Action(ActionSlot.Skill) with { Effects = new[] { Light } });
+            Assert.Equal(ActionSlot.Skill, new AutoBench(new AutoSetup { Modes = AutoBench.AllOn }, hero, new[] { Kit.Boss }).Next()?.Slot);
+            Assert.Equal(ActionSlot.TrueArts, new AutoBench(new AutoSetup { Modes = AutoBench.Only(AutoSlot.Arts, AutoMode.On) }, hero, new[] { Kit.Boss }).Next()?.Slot);
+
+            hero = With(Kit.Action(ActionSlot.TrueArts) with { Effects = new[] { Light } });
+            Assert.Null(new AutoBench(new AutoSetup { Modes = AutoBench.Only(AutoSlot.Arts, AutoMode.BossOnly) }, hero, new[] { Kit.Unit }).Next());
+            var rules = new[] { Rule(AutoCondition.EnemiesAtLeast, 1, ActionSlot.SuperArts) };
+            Assert.Equal(ActionSlot.SuperArts, new AutoBench(new AutoSetup { Modes = AutoBench.AllOn, Rules = rules }, hero, new[] { Kit.Boss }).Next()?.Slot);
+
+            // One that can never pay for it does not save for it.
+            hero = With(Kit.Action(ActionSlot.TrueArts) with { GaugeCostMilli = 200_000, Effects = new[] { Light } });
+            var bench = new AutoBench(new AutoSetup { Modes = AutoBench.AllOn }, hero, new[] { Kit.Boss });
+            bench.Unit.Gauge.MaxMilli = 100_000;
+            Assert.Equal(ActionSlot.Arts, bench.Next()?.Slot);
+        }
+
         private static readonly AutoRule Always = Rule(AutoCondition.EnemiesAtLeast, 1, ActionSlot.Skill);
 
         [Theory]
@@ -175,7 +271,7 @@ namespace Game.Sim.Tests
             Assert.Equal(AutoProblem.None, FindRule(Always));
             Assert.Equal(AutoProblem.BadAction, FindRule(Always with { Action = ActionSlot.Basic }));
             Assert.Equal(AutoProblem.BadAction, FindRule(Always with { Action = ActionSlot.BossAttack }));
-            Assert.Equal(AutoProblem.BadCondition, FindRule(Always with { Condition = (AutoCondition)7 }));
+            Assert.Equal(AutoProblem.BadCondition, FindRule(Always with { Condition = (AutoCondition)9 }));
             Assert.Equal(AutoProblem.BadCondition, FindRule(Always with { Condition = (AutoCondition)(-1) }));
             Assert.Equal(AutoProblem.BadMode, Find(new AutoSetup { Modes = new[] { (AutoMode)3 } }));
             Assert.Equal(AutoProblem.BadMode, Find(new AutoSetup { Modes = new[] { (AutoMode)(-1) } }));
@@ -201,6 +297,7 @@ namespace Game.Sim.Tests
         [InlineData(AutoCondition.OwnGaugeAtLeast, 0, long.MaxValue)]
         [InlineData(AutoCondition.WaveIs, 1, long.MaxValue)]
         [InlineData(AutoCondition.EnemiesAtLeast, 0, long.MaxValue)]
+        [InlineData(AutoCondition.OwnHealthAtLeast, 0, 10_000)]
         public void ValuesHaveARange(AutoCondition condition, long least, long most)
         {
             AutoProblem Find(long value) =>
@@ -214,6 +311,52 @@ namespace Game.Sim.Tests
                 Assert.Equal(AutoProblem.BadValue, Find(most + 1));
                 Assert.Equal(AutoProblem.BadValue, Find(long.MaxValue));
             }
+        }
+
+        /// <summary>T-129: "own health at least", and "an enemy has this status, at this level or above". The action goes to that enemy.</summary>
+        [Fact]
+        public void NewConditions()
+        {
+            AutoBench Bench(AutoRule rule)
+            {
+                var bench = new AutoBench(new AutoSetup { Modes = AutoBench.AllOn, Rules = new[] { rule } }, Kit.Unit, Kit.Boss, Kit.Unit);
+                bench.Actions.Answer = (_, slot) => slot == ActionSlot.Skill ? ActionRefusal.None : ActionRefusal.OnCooldown;
+                return bench;
+            }
+
+            AutoBench healthy = Bench(Rule(AutoCondition.OwnHealthAtLeast, 8_000, ActionSlot.Skill));
+            healthy.Ally.Health = 1;
+            foreach ((long health, bool acts) in new[] { (1_000L, true), (800, true), (799, false) })
+            {
+                healthy.Unit.Health = health;
+                Assert.Equal(acts, healthy.Next() != null);
+            }
+
+            void Wound(AutoBench bench, UnitState unit, StatusKind kind, int level)
+            {
+                unit.Status.Set(kind, true);
+                unit.Status.Running.Clear();
+                unit.Status.Running.Add(new RunningEffect { Effect = new EffectConfig { Kind = EffectKind.Ailment, StatusKind = kind }, Until = SimInfo.Forever, Level = level });
+            }
+
+            AutoBench wounds = Bench(Rule(AutoCondition.EnemyHasStatus, AutoRule.StatusValue(StatusKind.Bleed, 3), ActionSlot.Skill));
+            Assert.Null(wounds.Next());
+            Wound(wounds, wounds.Enemy(1), StatusKind.Bleed, 2);
+            Assert.Null(wounds.Next());
+            Wound(wounds, wounds.Ally, StatusKind.Bleed, 3);
+            Assert.Null(wounds.Next());
+            Wound(wounds, wounds.Enemy(), StatusKind.Burn, 3);
+            Assert.Null(wounds.Next());
+            Wound(wounds, wounds.Enemy(1), StatusKind.Bleed, 3);
+            Assert.Equal((ActionSlot.Skill, (int?)wounds.Enemy(1).Index), wounds.Next());
+            wounds.Enemy(1).Health = 0;
+            Assert.Null(wounds.Next());
+
+            // The number is one a player's app may have stored: it never changes.
+            Assert.Equal(902, AutoRule.StatusValue(StatusKind.Bleed, 2));
+            AutoProblem Find(long value) => AutoCheck.Find(AutoTestRules.Spec, new AutoSetup { Rules = new[] { Rule(AutoCondition.EnemyHasStatus, value, ActionSlot.Skill) } });
+            Assert.All(new long[] { 1, 99, 101, 901, 999 }, value => Assert.Equal(AutoProblem.None, Find(value)));
+            Assert.All(new long[] { 0, -1, 100, 900, 1_000, 1_001, long.MinValue, long.MaxValue }, value => Assert.Equal(AutoProblem.BadValue, Find(value)));
         }
 
         [Theory]

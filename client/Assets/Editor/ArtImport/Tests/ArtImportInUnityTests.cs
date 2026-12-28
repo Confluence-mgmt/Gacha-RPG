@@ -75,6 +75,15 @@ namespace Game.Editor.ArtImport.Tests
             Assert.IsFalse(other.GetPlatformTextureSettings("Android").overridden, "not one of ours");
         }
 
+        /// <summary>Kaeda's own file: true pixels bear no loss.</summary>
+        [Test]
+        public void TheDrawingsOfAHeroStayAsTheyAre()
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(UnitFolder.Root + "/u01/Resources/Motion/u01/motion_drawings_0.png");
+            foreach (var phone in UnitTextures.Phones) Assert.AreEqual((true, TextureImporterFormat.RGBA32, 2048), (importer.GetPlatformTextureSettings(phone).overridden, importer.GetPlatformTextureSettings(phone).format, importer.GetPlatformTextureSettings(phone).maxTextureSize), phone);
+            Assert.AreEqual((FilterMode.Point, false, false, TextureImporterNPOTScale.None), (importer.filterMode, importer.mipmapEnabled, importer.isReadable, importer.npotScale));
+        }
+
         [Test]
         public void ABuildTakesEveryUnitAlong()
         {

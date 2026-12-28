@@ -93,11 +93,20 @@ writes its own before it starts. No secret goes in there. `http` is refused, exc
 
 | What happens | What the player sees |
 |---|---|
-| New phone, with a backup | "Your account is not on this phone", with its number. Try again, or start a new account |
-| New phone without a backup | A new guest |
-| App deleted and installed again | iOS: the old account, as iOS keeps the Keychain. Android: a new guest, or the question above when a backup came back |
-| The phone does not open the storage now | "Please try again". After three tries also "This does not help", which leads to the question above |
-| Android has lost the key | The same question as on a new phone. The old file is kept. Before Android 13 a broken key looks like the row above |
+| New phone, with a backup or without | A new guest: no backup has a file of the app |
+| The same iPhone, restored from a backup | The old account when the Keychain came along, and nothing is asked twice. Else a new guest |
+| App deleted and installed again | iOS: the old account, as iOS keeps the Keychain. Android: a new guest |
+| The phone does not open the storage now | "Please try again". After three tries also "This does not help", which leads to the question below |
+| Android has lost the key | "Your account is not on this phone", with its number. Try again, or start a new account. The old file is kept. Before Android 13 a broken key looks like the row above |
+
+**What the app keeps on the phone** lies in `Game.App.PhoneFolder.Path`, and nobody else names a folder (`ProjectRulesTests.NobodyElseNamesTheFolder`): on Android
+`getNoBackupFilesDir()/kept`, on iOS `Library/Application Support/kept`, marked as left out of the backup. Never Unity's `persistentDataPath`: that one is
+[public](https://docs.unity3d.com/6000.3/Documentation/ScriptReference/Application-persistentDataPath.html). What older versions left there moves over at the first start, file by file (`App/Logic/PrivateFolder.cs`).
+A phone without the folder plays on as a full one does. `Assets/Plugins/PhoneFolder` tells Android that nothing of the app is copied, neither
+[to Google nor to a new phone](https://developer.android.com/identity/data/autobackup).
+
+**A library for Android** (`.androidlib`) needs a `build.gradle` of its own. Without one Unity takes its `libTemplate.gradle`, which looks for the manifest and `res` beside it and not in `src/main`, and Gradle
+leaves both out without a word. `PhoneFolderTests.EachLibraryBringsItsManifest` wants the file, and `tools/phone/check_app.py` looks for what the libraries bring in the finished `.apk` and `.aab`.
 
 **The words** come from `/strings`: `text.en.json`, `names.en.json` and one file per feature in `strings/text` and `strings/names`. The
 editor reads the files there, and `App/Editor/WordsIntoTheBuild.cs` takes them into a build. **A screen of the menus**:

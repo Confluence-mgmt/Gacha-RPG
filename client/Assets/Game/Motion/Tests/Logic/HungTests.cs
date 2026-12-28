@@ -1,0 +1,119 @@
+#if !UNITY_5_3_OR_NEWER // whole fights with all that lies over them, and the desk of the overlay belongs to other tests: UnityJobTests.WhatUnityLeavesOutRunsHere
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.BattleView;
+using Game.Impact;
+using Game.Impact.Tests;
+using Game.Sim;
+using NUnit.Framework;
+using Desk = Game.BattleOverlay.Tests.Desk;
+using Real = Game.Impact.Tests.Fights;
+
+namespace Game.Motion.Tests
+{
+    /// <summary>
+    /// What hangs on her is where she is seen. While she strikes she is drawn at the enemy and not where Fight.Place has her, so whatever asks there stands over empty ground. Here the real
+    /// overlay, the real hits and the real effects lie over the shipped fight, in the order of the Battle scene.
+    /// </summary>
+    public sealed class HungTests
+    {
+        private const string Her = "u01";
+
+        /// <summary>She trembles by up to two pixels of the art when she gathers strength, and stands on whole pixels. What hangs on her does neither.</summary>
+        private const float Near = 4.1f;
+
+        /// <summary>The sim moves her by up to so much from one picture to the next at 2x, and the light of a blow is laid in the tick, before her new picture is reckoned.</summary>
+        private const float OnePicture = 25;
+
+        [Test]
+        public void ItHangsWhereSheIsSeen()
+        {
+            var (numbers, plates, lights, sprays, away) = (0, 0, 0, 0, 0);
+            var wrong = new List<string>();
+            for (var i = 0; i < 6; i++)
+            {
+                var fight = Real.Start((ulong)i + 1, Restless);
+                var show = new MotionShow(fight, Real.Config, Sheets, _ => { });
+                var bodies = new BodyShow(fight, show, Sheets);
+                var desk = new Desk(fight, i % 3);
+                var effects = Attacks.Of(fight);
+                var impact = new ImpactShow(fight, Real.Config.Impact!, Real.Config.Combat.CutIn, new SeenCutIns(null, _ => { }), effects: effects);
+                impact.Fit(desk.Field);
+                bodies.Fit(desk.Field, 1);
+                if (i % 2 == 1) fight.Clock.NextSpeed();
+                var hero = fight.Figures.Single(f => f.Id == Her);
+                var (at, column) = (hero.Unit.Index, hero.Unit.Slot);
+                var (was, struck) = (0f, false);
+                fight.Ticked += () => { struck = OnlyOn(at, fight.Events) ?? struck; };
+                for (var picture = 0; picture < 60 * 45 && !fight.IsOver && hero.Unit.Alive; picture++)
+                {
+                    if (picture % 40 == 10) fight.Press(new BattleInput(0, 0, column, Scene.Tapped[picture / 40 % 4].Tap));
+                    if (picture % 40 == 30) fight.Press(new BattleInput(0, 0, column, InputAction.Equip1 + (picture / 40 % 3)));
+                    struck = false;
+                    fight.Pass(Scene.Picture);
+                    var shot = bodies.Of(at)!.Value;
+                    impact.Draw(Scene.Picture);
+                    desk.Overlay.Draw(Scene.Picture);
+                    while (impact.TakeSound(out _)) { }
+
+                    var (wide, where) = (desk.Field.Width, $"fight {i}, picture {picture}, {show.Of(at)?.Action.ToString() ?? "-"}, she is at {shot.X:0}, her place at {fight.Place(desk.Field, hero).X:0}");
+                    if (Math.Abs(shot.X - fight.Place(desk.Field, hero).X) > 150) away++;
+                    // Numbers and plates lie over the field: while the camera is near (T-161) they hang where the glass shows her.
+                    var seen = fight.Gate.View.OnGlass(shot.X, 0).X;
+                    foreach (var n in desk.Overlay.Numbers.Shown.Where(n => n.Target == at && n.Kind != Game.BattleOverlay.NumberKind.Total))
+                    {
+                        // Those in the second row are 46 further to the right, and none leaves the glass.
+                        numbers++;
+                        var off = n.Group.X + 230 - seen;
+                        if (Math.Min(Math.Abs(off), Math.Abs(off - 46)) > Near && n.Group.X > -89 && n.Group.X < wide - 371) wrong.Add($"a number {off:0} beside her, {where}");
+                    }
+                    foreach (var plate in desk.Overlay.Sheet.Groups.Where(g => g.On && g.Id.StartsWith($"Used {column + 1}.", StringComparison.Ordinal)))
+                    {
+                        plates++;
+                        var off = plate.X + (plate.Box.Width / 2) - seen;
+                        if (Math.Abs(off) > Near && plate.X > 9 && plate.X < wide - plate.Box.Width - 9) wrong.Add($"a plate {off:0} beside her, {where}");
+                    }
+                    if (struck)
+                    {
+                        // The blow falls in the tick, before the picture is drawn: it lies where she is now, where she was a picture ago, or between.
+                        var (from, to) = (Math.Min(was, shot.X) - OnePicture, Math.Max(was, shot.X) + OnePicture);
+                        lights++;
+                        if (impact.FocusX is var focus && !(focus > from && focus < to)) wrong.Add($"the light of a blow {focus - shot.X:0} beside her, {where}");
+                    }
+                    foreach (var (source, target, fromX, toX) in effects.Places(desk.Field))
+                    {
+                        if (source != at && target != at) continue;
+                        sprays++;
+                        if ((source == at && Math.Abs(fromX - shot.X) > Near) || (target == at && Math.Abs(toX - shot.X) > Near)) wrong.Add($"an effect from {fromX:0} to {toX:0}, {where}");
+                    }
+                    was = shot.X;
+                }
+                bodies.Stop();
+                Assert.AreEqual(0, hero.Drawn);
+            }
+            TestContext.Out.WriteLine($"{numbers} numbers, {plates} plates, {lights} blows, {sprays} effects; in {away} pictures she is far from her place; wrong {wrong.Count}: {string.Join(" | ", wrong.Take(5))}");
+            Assert.That(new[] { numbers, plates, lights, sprays, away }, Has.All.GreaterThan(20));
+            CollectionAssert.IsEmpty(wrong.Take(5));
+        }
+
+        /// <summary>Everybody bears much, her abilities and items are ready at once, and the enemies strike often.</summary>
+        private static BattleSetup Restless(BattleSetup setup) => setup with
+        {
+            Players = setup.Players.Select(p => p with { Unit = p.Unit with { MaxHealth = p.Unit.MaxHealth * 100, Actions = p.Unit.Actions.Select(a => a with { GaugeCostMilli = 0, CooldownTicks = Math.Min(30, a.CooldownTicks) }).ToArray() } }).ToArray(),
+            Waves = setup.Waves.Select(w => w with { Enemies = w.Enemies.Select(e => e with { Unit = e.Unit with { MaxHealth = e.Unit.MaxHealth * 20, Actions = e.Unit.Actions.Select(a => a with { CooldownTicks = a.CooldownTicks / 3 }).ToArray() } }).ToArray() }).ToArray(),
+        };
+
+        /// <summary>Whether all blows of this tick fall on this one. Null: there is none.</summary>
+        private static bool? OnlyOn(int target, EventLog events)
+        {
+            bool? all = null;
+            for (var i = 0; i < events.Count; i++)
+                if (events[i].Type == BattleEventType.Hit) all = all != false && events[i].Target == target && events[i].Amount > 0;
+            return all;
+        }
+
+        private static MotionSheets? Sheets(string id) => id == Her ? Scene.Sheets : null;
+    }
+}
+#endif

@@ -11,6 +11,8 @@ namespace Game.Sim.Tests
     {
         private readonly Random _random;
         private readonly Random _moments;
+        private readonly Random _questions;
+        private readonly Random _stances;
         private readonly bool _old;
         private int _id = 1;
 
@@ -21,6 +23,8 @@ namespace Game.Sim.Tests
             _random = new Random(number);
             // Drawn apart, so that everything else in these fights is as it was.
             _moments = new Random(~number);
+            _questions = new Random(number ^ 0x0A5C1F);
+            _stances = new Random(number ^ 0x57A9CE);
             Ticks = ticks;
             Seed = (ulong)_random.NextInt64();
             Setup = new BattleSetup
@@ -77,12 +81,25 @@ namespace Game.Sim.Tests
         {
             Modes = Many(0, AutoState.Slots, Any<AutoMode>),
             Arts = _random.Next(3) == 0 ? null : Any<AutoArts>(),
-            Rules = Many(0, 3, () => new AutoRule
+            Rules = Many(0, 3, () => Known(new AutoRule
             {
                 Condition = Any<AutoCondition>(),
                 Value = _random.Next(1, 4) * (_random.Next(2) == 0 ? 1 : 2_500),
                 Action = (ActionSlot)_random.Next(1, 8),
-            }),
+            })),
+        };
+
+        /// <summary>Not every number is a status and a level.</summary>
+        private AutoRule Known(AutoRule rule) => rule.Condition != AutoCondition.EnemyHasStatus ? rule
+            : rule with { Value = AutoRule.StatusValue((StatusKind)_questions.Next(StatusState.Kinds), _questions.Next(1, 4)) };
+
+        /// <summary>One effect in four asks something, also where the config refuses it.</summary>
+        private EffectCondition? OnlyIf() => _old || _questions.Next(4) > 0 ? null : new EffectCondition
+        {
+            Kind = (ConditionKind)_questions.Next(Enum.GetValues<ConditionKind>().Length),
+            ShareBp = _questions.Next(1, 5) * 2_500,
+            StatusKind = (StatusKind)_questions.Next(StatusState.Kinds),
+            Level = _questions.Next(1, 4),
         };
 
         private UnitSetup Place(UnitConfig unit, int from, int to) =>
@@ -115,8 +132,26 @@ namespace Game.Sim.Tests
                 },
                 Passives = Many(0, 3, () => Effect(true)),
                 Moments = _old ? Array.Empty<MomentConfig>() : Enumerable.Range(0, _moments.Next(4)).Select(_ => Moment()).ToArray(),
-                Actions = slots.Where(slot => slot == ActionSlot.Basic || _random.Next(4) > 0).Select(Action).ToArray(),
+                Actions = WithOthers(slots.Where(slot => slot == ActionSlot.Basic || _random.Next(4) > 0).Select(Action).ToArray()),
             };
+        }
+
+        /// <summary>Some have another action in their place while the unit is in its state, and a third of all units can light it with whatever they do.</summary>
+        private ActionConfig[] WithOthers(ActionConfig[] actions)
+        {
+            if (_old || _stances.Next(3) > 0) return actions;
+            ActionConfig[] all = actions.Concat(actions.Where(_ => _stances.Next(2) == 0).Select(action => action with
+            {
+                Id = 200_000 + action.Id,
+                InStance = true,
+                DurationTicks = action.DurationTicks + _stances.Next(20),
+                Hits = action.Hits.Take(_stances.Next(5)).ToArray(),
+            })).ToArray();
+            int lights = _stances.Next(actions.Length), lifts = _stances.Next(all.Length);
+            var light = new EffectConfig { Id = 300_000, Kind = EffectKind.Stance, Target = EffectTarget.Self, DurationTicks = _stances.Next(10) == 0 ? SimInfo.Forever : _stances.Next(0, 300) };
+            all[lights] = all[lights] with { Effects = all[lights].Effects.Append(light).ToArray() };
+            all[lifts] = all[lifts] with { Effects = all[lifts].Effects.Append(light with { Id = 300_001, Kind = EffectKind.StanceUp }).ToArray() };
+            return all;
         }
 
         private ActionConfig Action(ActionSlot slot)
@@ -161,7 +196,9 @@ namespace Game.Sim.Tests
             {
                 Id = _id++,
                 Kind = kind,
+                Stage = _old || _stances.Next(8) > 0 ? 0 : _stances.Next(1, StanceState.Most + 1),
                 Target = Any<EffectTarget>(),
+                OnlyIf = OnlyIf(),
                 OnlyElement = _random.Next(6) == 0 ? Any<Element>() : null,
                 OnlyRace = _random.Next(6) == 0 ? Any<Race>() : null,
                 ChanceBp = _random.Next(2) == 0 ? SimInfo.FullBp : _random.Next(1_000, 12_000),
@@ -193,6 +230,7 @@ namespace Game.Sim.Tests
             Effects = Enumerable.Range(0, 2).Select(_ => new EffectConfig
             {
                 Id = 100_000 + _moments.Next(1_000),
+                OnlyIf = OnlyIf(),
                 Kind = _moments.Next(2) == 0 ? EffectKind.Revive : (EffectKind)_moments.Next(Enum.GetValues<EffectKind>().Length),
                 Target = (EffectTarget)_moments.Next(Enum.GetValues<EffectTarget>().Length),
                 ChanceBp = _moments.Next(3) == 0 ? 5_000 : SimInfo.FullBp,
@@ -208,7 +246,7 @@ namespace Game.Sim.Tests
         private T Any<T>() where T : struct, Enum
         {
             T[] all = Enum.GetValues<T>();
-            int known = !_old ? all.Length : typeof(T) == typeof(EffectKind) ? (int)EffectKind.CooldownCut + 1 : typeof(T) == typeof(StatKind) ? (int)StatKind.MoveSpeedUp + 1 : all.Length;
+            int known = !_old ? all.Length : typeof(T) == typeof(EffectKind) ? (int)EffectKind.CooldownCut + 1 : typeof(T) == typeof(StatKind) ? (int)StatKind.MoveSpeedUp + 1 : typeof(T) == typeof(AutoCondition) ? (int)AutoCondition.EnemiesAtLeast + 1 : all.Length;
             return all[_random.Next(known)];
         }
 

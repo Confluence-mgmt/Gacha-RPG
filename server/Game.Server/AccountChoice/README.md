@@ -19,4 +19,4 @@ The login that a player wants to link opens another account already. `Look` show
 
 **Two players.** `ChangeAsync(call, request, findOther, change)` takes both locks in one statement in the order of their ids. `change` gets one `Change` for each, in one transaction. `findOther` runs before the locks, so ask once more in the change whether it is still that one. The request and its answer belong to the player who asks.
 
-**Not here yet:** `CrystalsOwed` is 0 until the wallet knows debts (T-104). Its line is in `AccountCards.ReadAsync`.
+**Crystals owed** after a refund stay with their account: `CrystalsOwed` on its card. Whoever goes on with the other account neither takes the debt along nor pays it.

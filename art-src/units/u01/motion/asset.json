@@ -1,0 +1,398 @@
+{
+  "schema": "asset.v1",
+  "kind": "drawings",
+  "unit": "u01",
+  "name": "motion",
+  "tool": {
+    "name": "tools/art/post and tools/motion, our own"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "that of each large picture, in the asset.json beside it",
+  "date": "2026-12-27",
+  "licence": "ours, under the terms named in the asset.json of each large picture",
+  "cost": {
+    "usd": 0,
+    "state": "part of the large pictures"
+  },
+  "about": "Kaeda's 27 drawings of 256 x 256 as film 7 shows them (R98), read back into their pixels. tools/motion/prep.py takes them as \"poses\" in sources.json (tools/motion/README.md), with weapon_u01.json as \"weapon\". What came out of it for the app: client/Assets/Art/Units/u01/Resources/Motion/u01. Made again for T-159: until then they lay only on the machine of whoever made the film.",
+  "pretend": false,
+  "drawings": {
+    "back": {
+      "from": "art-src/units/u01/still/sheet_d/level-0-1/generated.png",
+      "sha256": "36d4893811b64afd5d6cc7b853c3a139d2e254ff6e65cb4b87248535810b8798",
+      "part": 4,
+      "read": "tools/motion split.py, tools/art/post grid, then sword.py lays the sword of the approved figure in",
+      "sword": {
+        "guard": [
+          110.5,
+          162
+        ],
+        "tip": [
+          70.1,
+          127.7
+        ],
+        "to": [
+          45.2,
+          106.7
+        ]
+      },
+      "file_sha256": "5a9d1734d72038d1519944861893008a3e0aa88c419090416d87f58134792aa6"
+    },
+    "coil": {
+      "from": "art-src/units/u01/poses/a-skill-coil/level-0-1/generated.png at commit a211c999, no longer on main",
+      "sha256": "fd1802343c9716aa2341abc52535539c4ca096c6b098d1d8f57c4f562fe2f73a",
+      "read": "tools/art/post grid",
+      "file_sha256": "71a3f39c2cf5f1254fb2e8bcc26ec7e9dda3aa72c6f16f21b6aa6177e8729dc2"
+    },
+    "fall": {
+      "from": "art-src/units/u01/still/fall_nano/level-0-1/generated.png",
+      "sha256": "02b0953f91510e654dcb37dead96c6814d02ece3c8166ebc245a35c72be8ebfb",
+      "read": "tools/art/post grid",
+      "file_sha256": "5a9673f04875374a2c432588f3b2868a7bb5063c7e93d5234066fc2f6f9241df"
+    },
+    "free": {
+      "from": "art-src/units/u01/still/sheet_e/level-0-1/generated.png",
+      "sha256": "589b267153d1467614259d2c6deafc2bf537b468e3e169a754ab3dd023041850",
+      "part": 4,
+      "read": "tools/motion split.py, tools/art/post grid, then sword.py lays the sword of the approved figure in",
+      "sword": {
+        "guard": [
+          132.7,
+          198
+        ],
+        "tip": [
+          173,
+          231
+        ],
+        "to": [
+          212.1,
+          230.0
+        ]
+      },
+      "file_sha256": "7e6bd8695768bd6a0323c9573dd31367244a6173bbef5a6000bbd27048864aa4"
+    },
+    "haul": {
+      "from": "art-src/units/u01/poses/a-skill-haul/level-0-1/generated.png at commit a211c999, no longer on main",
+      "sha256": "ada492279ad2eb5d385da530e50dbd4fcba44a3f9c54e99a57a7d8de444effc0",
+      "read": "tools/art/post grid",
+      "file_sha256": "e8e8a36920a29bf8c1d0d1c53f10a711279df46a54467a457902a9d45ac78243"
+    },
+    "hit": {
+      "from": "art-src/units/u01/poses/a-skill-hit/level-0-4/generated.png at commit a211c999, no longer on main",
+      "sha256": "e9437c1640c031939860d4bc654bedf6b2ef3daff04c0322e69c44e0416f3e8a",
+      "read": "tools/art/post grid",
+      "file_sha256": "7bb0d71160ed14b74cee1c81bc684772377e0a33dd34e7494775ceeb6b62298e"
+    },
+    "hurt": {
+      "from": "art-src/units/u01/still/sheet_a/level-0-1/generated.png",
+      "sha256": "51c7222daf4c0242f588f2d30254791b392f6459c16a121c485d269bdbde7468",
+      "part": 4,
+      "read": "tools/motion split.py, tools/art/post grid, then sword.py lays the sword of the approved figure in",
+      "sword": {
+        "guard": [
+          141,
+          198
+        ],
+        "tip": [
+          184,
+          232
+        ],
+        "to": [
+          219.8,
+          231.3
+        ]
+      },
+      "file_sha256": "b0cb75a34c382bb4ebedca4ffa3c75aa31897fdc770a7121ba20211ae83906af"
+    },
+    "idle0": {
+      "from": "art-src/units/u01/poses/a-idle-settle/level-0-2/generated.png at commit a211c999, no longer on main",
+      "sha256": "0c44193a0d1ba36b0d56be215f1fd8ad5725b7aa666891a5fbadf659b69611e2",
+      "read": "tools/art/post grid",
+      "file_sha256": "9aefeacb4c1aad9109946a03e705e1166e203b813a5832449f5285aa7313ba80"
+    },
+    "idle1": {
+      "from": "art-src/units/u01/poses/a-idle-rise/level-0-2/generated.png at commit a211c999, no longer on main",
+      "sha256": "d3f98dfba281f3ac753ecc8f88fef1606d03fc502ac0329f71785af3839fee92",
+      "read": "tools/art/post grid",
+      "file_sha256": "2750e74c74f3591224a23348a4a405664d2d54b0205152d3f8d964d7a545cc66"
+    },
+    "idle2": {
+      "from": "art-src/units/u01/poses/a-idle-tap/level-0-2/generated.png at commit a211c999, no longer on main",
+      "sha256": "6cb625cc785c54e5226974e2939e3ecebba035ad086ac2a05168d069ea85642b",
+      "read": "tools/art/post grid",
+      "file_sha256": "c4c78c14463c6effd79e4b121353f789757c54eea9ef924d92fa35a80b1d690f"
+    },
+    "idle3": {
+      "from": "art-src/units/u01/poses/a-idle-sink/level-0-4/generated.png at commit a211c999, no longer on main",
+      "sha256": "05593417517a15fc680e7a6cf99bfe05696e5a1c97242c1bd439f76393eb039e",
+      "read": "tools/art/post grid",
+      "file_sha256": "dcae3cf7fa40aa7cd56026f2ff86dc3f97c27db4b17ece996d60470500954724"
+    },
+    "kneel": {
+      "from": "art-src/units/u01/still/sheet_d/level-0-1/generated.png",
+      "sha256": "36d4893811b64afd5d6cc7b853c3a139d2e254ff6e65cb4b87248535810b8798",
+      "part": 2,
+      "read": "tools/motion split.py, tools/art/post grid, then sword.py lays the sword of the approved figure in",
+      "sword": {
+        "guard": [
+          95.5,
+          181
+        ],
+        "tip": [
+          89,
+          232
+        ],
+        "to": [
+          87,
+          247
+        ],
+        "floor": 232
+      },
+      "file_sha256": "40ff6427b8f61e91748a23dacb6b59f13c430c883a05d7119ab95aa00eaa5911"
+    },
+    "leap": {
+      "from": "art-src/units/u01/still/sheet_c/level-0-1/generated.png",
+      "sha256": "511daafc99abbf68330337cf0604bb31f87ec039ffa4d5ef9966a4789c9e7660",
+      "part": 1,
+      "read": "tools/motion split.py, tools/art/post grid, then sword.py lays the sword of the approved figure in",
+      "sword": {
+        "guard": [
+          106,
+          102
+        ],
+        "tip": [
+          120.2,
+          25.3
+        ],
+        "to": [
+          121.6,
+          17.9
+        ]
+      },
+      "file_sha256": "507861f3fc2019fc5ed0aa11adee18b1f187862cbd7dee620142b03afc889860"
+    },
+    "lift": {
+      "from": "art-src/units/u01/poses/a-skill-lift/level-0-1/generated.png at commit a211c999, no longer on main",
+      "sha256": "a98920dd2f275190260bd347d77ab05b4a96dfa699157d0b45f4b36976ea87b1",
+      "read": "tools/art/post grid",
+      "file_sha256": "1006f363312a720f3c2b4ba48f7efb433655f246e9ddda8d86b9dd017c074427"
+    },
+    "lunge": {
+      "from": "art-src/units/u01/still/sheet_e/level-0-1/generated.png",
+      "sha256": "589b267153d1467614259d2c6deafc2bf537b468e3e169a754ab3dd023041850",
+      "part": 2,
+      "read": "tools/motion split.py, tools/art/post grid, then sword.py lays the sword of the approved figure in",
+      "sword": {
+        "guard": [
+          115.5,
+          185.5
+        ],
+        "tip": [
+          66.5,
+          175.6
+        ],
+        "to": [
+          31.6,
+          168.5
+        ]
+      },
+      "file_sha256": "8129bad8cede7ddcb4bf940d41d553f768bd71511571aced305743be7aad8597"
+    },
+    "lying": {
+      "from": "art-src/units/u01/still/sheet_d/level-0-1/generated.png",
+      "sha256": "36d4893811b64afd5d6cc7b853c3a139d2e254ff6e65cb4b87248535810b8798",
+      "part": 3,
+      "read": "tools/motion split.py, tools/art/post grid, then sword.py lays the sword of the approved figure in",
+      "sword": {
+        "guard": [
+          136.5,
+          216
+        ],
+        "tip": [
+          184.6,
+          225.3
+        ],
+        "to": [
+          220.5,
+          232.3
+        ]
+      },
+      "file_sha256": "d8e926de75cb11eac0a484fd1dfae0557b94f5b9efd2ab5eebd60f5d0aeed185"
+    },
+    "plant": {
+      "from": "art-src/units/u01/still/sheet_e/level-0-1/generated.png",
+      "sha256": "589b267153d1467614259d2c6deafc2bf537b468e3e169a754ab3dd023041850",
+      "part": 3,
+      "read": "tools/motion split.py, tools/art/post grid, then sword.py lays the sword of the approved figure in",
+      "sword": {
+        "guard": [
+          96.7,
+          192
+        ],
+        "tip": [
+          97.0,
+          233.0
+        ],
+        "to": [
+          97,
+          277
+        ],
+        "floor": 233
+      },
+      "file_sha256": "6e3abc228eac44a739449bab4b9419a5b07638d60bd69f0f6773120c597c470b"
+    },
+    "press": {
+      "from": "art-src/units/u01/poses/a-skill-press/level-0-3/generated.png at commit a211c999, no longer on main",
+      "sha256": "4b2a96ec77c5981b8890a5cf20f6534ab7d21fa8b2fd56d21a3bb6e33241cfb7",
+      "read": "tools/art/post grid",
+      "file_sha256": "8f3771148ec468abd9f764546e06fbca8de05eb17567ac105b56953a0a426a77"
+    },
+    "rest": {
+      "from": "art-src/units/u01/poses/a-skill-rest/level-0-1/generated.png at commit a211c999, no longer on main",
+      "sha256": "3e0139432de06293f682224409bf40a3166e0625fad49d6e8d00a22f90da9c90",
+      "read": "tools/art/post grid",
+      "file_sha256": "9f1ccadb4ea8bc458ba4dd93e4a845a35d798efc184f31881fd70ea295159edd"
+    },
+    "run": {
+      "from": "art-src/units/u01/still/sheet_a/level-0-1/generated.png",
+      "sha256": "51c7222daf4c0242f588f2d30254791b392f6459c16a121c485d269bdbde7468",
+      "part": 3,
+      "read": "tools/motion split.py, tools/art/post grid, then sword.py lays the sword of the approved figure in",
+      "sword": {
+        "guard": [
+          127.5,
+          186.5
+        ],
+        "tip": [
+          179.6,
+          166.0
+        ],
+        "to": [
+          207.1,
+          155.1
+        ]
+      },
+      "file_sha256": "203469a2522e13e55f3559941b7fb77afa76aaf0774936ad01c4e955eaf9b570"
+    },
+    "run_b": {
+      "from": "art-src/units/u01/still/sheet_e/level-0-1/generated.png",
+      "sha256": "589b267153d1467614259d2c6deafc2bf537b468e3e169a754ab3dd023041850",
+      "part": 1,
+      "read": "tools/motion split.py, tools/art/post grid, then sword.py lays the sword of the approved figure in",
+      "sword": {
+        "guard": [
+          124,
+          186.5
+        ],
+        "tip": [
+          179.1,
+          165.5
+        ],
+        "to": [
+          204.0,
+          156.0
+        ]
+      },
+      "file_sha256": "a7f7abb6b429e0660176df4a176ebe7dc0e3e3aef7e6ac8197f2f4b5dab9b127"
+    },
+    "strike": {
+      "from": "art-src/units/u01/poses/a-skill-strike/level-0-1/generated.png at commit a211c999, no longer on main",
+      "sha256": "3279696621644f844c087f602dfb5d1c237d7b3d1d627cda45ad79c236653b85",
+      "read": "tools/art/post grid",
+      "file_sha256": "f127d19998d84fc6f48b4ea31a0b7f14d47dd8420ac4d32e43b5c3a6767ebdf4"
+    },
+    "through": {
+      "from": "art-src/units/u01/still/sheet_a/level-0-1/generated.png",
+      "sha256": "51c7222daf4c0242f588f2d30254791b392f6459c16a121c485d269bdbde7468",
+      "part": 2,
+      "read": "tools/motion split.py, tools/art/post grid, then sword.py lays the sword of the approved figure in",
+      "sword": {
+        "guard": [
+          109.5,
+          176
+        ],
+        "tip": [
+          76.0,
+          133.7
+        ],
+        "to": [
+          56.3,
+          108.9
+        ]
+      },
+      "file_sha256": "874d7c87d7426587db386d26e5f4e37099aa35b7b8ac0c9a657ef146028d13ca"
+    },
+    "tuck": {
+      "from": "art-src/units/u01/still/sheet_d/level-0-1/generated.png",
+      "sha256": "36d4893811b64afd5d6cc7b853c3a139d2e254ff6e65cb4b87248535810b8798",
+      "part": 1,
+      "read": "tools/motion split.py, tools/art/post grid, then sword.py lays the sword of the approved figure in",
+      "sword": {
+        "guard": [
+          106,
+          164
+        ],
+        "tip": [
+          171.3,
+          204.8
+        ],
+        "to": [
+          178.6,
+          209.3
+        ],
+        "behind": 1,
+        "start": 20
+      },
+      "file_sha256": "32cc3a4578d4b37ca6f1871e98558fa440bb0da150c6a6a2bae7f76679279b06"
+    },
+    "win": {
+      "from": "art-src/units/u01/still/sheet_c/level-0-1/generated.png",
+      "sha256": "511daafc99abbf68330337cf0604bb31f87ec039ffa4d5ef9966a4789c9e7660",
+      "part": 2,
+      "read": "tools/motion split.py, tools/art/post grid, then sword.py lays the sword of the approved figure in",
+      "sword": {
+        "guard": [
+          149,
+          103.5
+        ],
+        "tip": [
+          149.0,
+          23.5
+        ],
+        "to": [
+          149.0,
+          17.9
+        ]
+      },
+      "file_sha256": "e807a4db1a6ec31d4462f809b8063d2fde122901c39986e2a7ca1bba2e4bf144"
+    },
+    "wind": {
+      "from": "art-src/units/u01/poses/a-skill-wind_up/level-0-1/generated.png at commit a211c999, no longer on main",
+      "sha256": "f21df6982c6b6e0560cb1a349e00583201879a6bf17ca74f614cedbabb38c64c",
+      "read": "tools/art/post grid",
+      "file_sha256": "cd87001c31a833ddd5d32c0cb250d1bea4a0e4743fd518bcc115c6b3d216323a"
+    },
+    "wind_far": {
+      "from": "art-src/units/u01/still/sheet_a/level-0-1/generated.png",
+      "sha256": "51c7222daf4c0242f588f2d30254791b392f6459c16a121c485d269bdbde7468",
+      "part": 1,
+      "read": "tools/motion split.py, tools/art/post grid, then sword.py lays the sword of the approved figure in",
+      "sword": {
+        "guard": [
+          131.7,
+          197
+        ],
+        "tip": [
+          180.9,
+          214.0
+        ],
+        "to": [
+          212.6,
+          224.9
+        ]
+      },
+      "file_sha256": "c8bc8bab044c0582970294f3204df9aee682b9be52e5b4debe15cfbef4650271"
+    }
+  }
+}

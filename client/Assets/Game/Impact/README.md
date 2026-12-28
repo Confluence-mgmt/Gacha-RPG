@@ -25,13 +25,38 @@ plays whole fights with everything on, off, short and calm, and with taps in the
 | The dark behind an Arts | Asks the guard too. It comes together with the panel of the cut-in, or with a light over the field, for that is one change for the eye. Not any more when the way to the next battle has begun: that one is dark by itself. Otherwise it needs room for its coming and its going, and it stays dark until there is room to go. Half dark and then black is one change. `EffectsTests.OneGuardForAllLight` taps one Arts after the other for that, on four grounds |
 | Effects of the elements | `Effects/README.md`. Where a hit has one, it takes the place of the star, the sparks and the light on the floor, and its light over the field that of the white one |
 | At most 2 layers over the whole field | The cut-in first, then the dark, then light. Light that had to give way does not come back: that would be one more flash |
+| Score sheets | A hero with one (`Motion/README.md`) brings his own camera, dark and flood: see "What a score sheet brings" |
 | Reduced flashes | While a cut-in holds the clock, no star of the blow before it. No light over the field, no white in a cut-in and a dark band, a quarter of the light on a target, half dark instead of black |
 | Reduced shake | No shake, no camera move |
 | Cut-in | Alone it holds the clock (`Hold.CutIn`), together nothing waits: the own one is whole and begins with its Arts, whatever name is there. Of somebody else's only the name, after the own ones. The pause button and an open text stop it |
 | Another one waits | One that began in the same tick, or an Arts that a finger called meanwhile. The first stops at 0.45 s without its exit and still beat, and its picture stays until the next one stands |
-| Seen ten times | Half as long from then on. `ImpactFeature.CutIns` has `Mode` (`Full`, `Short`, `Off`) and `HalfAfterTen` for the page with the settings, and is kept in `cut-ins.json` on the phone |
+| Seen ten times | Half as long from then on. `ImpactFeature.CutIns` has `Mode` (`Full`, `Short`, `Off`) and `HalfAfterTen` for the page with the settings, and is kept in `cut-ins.json` on the phone. The counts lie in `cut-ins/times.json` and go with the account |
 | It cannot start, or fails later | What was made is taken back once, the field stands in its place again, and the fight goes on with the plain hits (`Beside`) |
 | Nobody looks | If the fight passes twice without a picture (tests, jumps), nothing begins and nothing waits |
+
+## What a score sheet brings
+
+`ImpactShow.Follow(MotionShow, BodyShow)` gives it the sheets, `ImpactScreen` does it as soon as they are read. Without them, and for every hero without a sheet, all stays as it was (`CameraTests.WithoutASheet`).
+The numbers are those of the film; `CameraTests.TheNumbersOfTheFilm` reads them out of `tools/motion/play.py`.
+
+| What | How |
+|---|---|
+| Whose | Zoom, dark and flood only for the player's own Arts and above, one at a time (`SheetCamera.Leader`). Whoever begins while another one strikes has none, also not later. In the tail of the first one the next may have it. A Skill has none, though its sheet asks for them |
+| Zoom | Around one place of the field that stays where it is, so nothing beside the field can come into sight. At most 1.35 with everything. The heaviest blow throws the camera at the enemy by .13 for a moment, as in the film |
+| Cut off, or another one leads | It goes there within .2 s. The pause and a cut-in hold it |
+| `Fight.Gate.View` | How the field is seen, for all. The gate and the limits find every light on the glass with it: painted in places of the field, counted where it is seen. Numbers, names and bars go along, as large as ever: `Fight.PlaceOnGlass` |
+| Whoever plans light in places of the gate | Finds them with `Fight.Gate.View`, too: it is set before `EffectShow.Draw`. A planner that counts places of the field plans for others than the gate sees, and then the gate holds its light back |
+| The gate says no | A light that has to stay as it was would be larger after a step of the camera. So the camera stands still for that picture and catches up in .2 s |
+| Dark and flood | One color for the glass, `Piece.Shade`, so they are one layer. The film mixes colors, the glass light: `FilmColor.Over`. A dark comes in .05 s at least, with the panel of a cut-in if there is one, and waits when the guard has no room. The rushing lines of the flood would flicker in each place: here it is their mean color, at most 35% |
+| Struck enemy | `StruckShow`: his own shape over him (.46 of his color goes), eight times behind him as a rim of 6 units, .12 s, after the heaviest blow .30 s, then .25 s to go. While the field is dark every enemy has a weak rim. For everybody's hits, if the one who strikes has a sheet. A stand-in does not flash white then (`Figure.IsDark`) |
+| Fire behind him | As long as a `burst`, `pillar` or `cone` of the sheet stands behind him (`under`), a soft dark lies between it and him; a third of it where the field is light |
+| Reduced flashes | No flood, no color, at most half dark, half of the dark shape, and that comes in .25 s. No camera with reduced shake |
+| Who draws him | `StruckPainter` lays the picture that he shows once more over and behind him. His body is the last sprite under his holder (`BattleScreen.HolderOf`). Whoever draws an enemy anew keeps that so |
+
+**R91 with a dark enemy.** On a light ground the look stays as it is, and a drawn rim counts as his outline (the orchestrator, 28 December 2026). On a light ground (a Skill) he is just as light as the gray ground for a moment, on his way to dark and back: by lightness alone 28 to 31% of his outline would stand out. No strength of the dark
+avoids that (darker was worse: 22%). What shows him is the rim, a line at least 10 L* brighter than both sides; with it 94% and more, in all sheets, phones and the crowd (`LightLimitsTests.InEverySheetTheBossStandsOut` writes both numbers).
+
+Pictures of all four abilities on three phones: `CameraPictures`, in `client/Build/effects/camera`.
 
 ## How strong light may be
 
@@ -87,4 +112,5 @@ only the notes come; whoever brings music stops it when `ImpactShow.Struck` says
 
 - **Art of a cut-in**: `ImpactPicture.FigureBack`, `FigureBody`, `FigureFront` are the three layers, drawn by `CutInPainter`. Now a person with a bell staff in the color of the element.
 - `ImpactShow.Struck` says each hit with its row. `BattleScreen.Field` is the place to draw in: it shakes along.
+- **The enemy's drawings and his leaning** (`enemy`, `lean` of a sheet) are not here: T-163.
 - To look at one: `ImpactShow.Strike` and `Call` let a hit or a cut-in happen without a fight.

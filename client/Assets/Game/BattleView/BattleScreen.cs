@@ -79,6 +79,9 @@ namespace Game.BattleView
         /// <summary>Everything in the field but the controls below it: to shake it, and to draw in it. A unit is 100 of the canvas, zero is the middle of the screen. Null until the fight is loaded.</summary>
         public Transform? Field => _stage?.Root;
 
+        /// <summary>What this one is drawn under, by his place in Fight.Figures: for whoever lays something over his picture. Null until the fight is loaded.</summary>
+        public Transform? HolderOf(int figure) => _stage?.HolderOf(figure);
+
         /// <summary>Also while it loads. A fight that the server runs goes on whatever a phone does, also through a call.</summary>
         public void Pause()
         {
