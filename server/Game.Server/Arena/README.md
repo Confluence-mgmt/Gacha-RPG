@@ -22,11 +22,11 @@ It prints the seconds of each house team against itself and how often the attack
 |---|---|---|---|
 | On auto. On, "Boss only" and the settings of a new unit are the same here (ruling R64) | 53% of 234 | 58 s | 77 s (34 to 540) |
 | By hand (`CarefulPlayer` of the balance tool, made for bosses) | 31% | 60 s | 82 s (32 to 172) |
-| On auto, both sides with Arts, True Arts or Super Arts | 49%, 53%, 51% | 72, 58, 43 s | |
+| On auto, both sides with `arts`, `true_arts` or `super_arts` | 49%, 53%, 51% | 72, 58, 43 s | |
 
 Since T-070 the defenders play by their own auto rules, and the side decides nothing. Before, the attacker won 99% on auto and 96% by hand, at any damage. The same 2.5% are still right for the length.
 
-- **Who alone saves for the cheapest Arts wins 35%** against teams that use their True Arts, and about as much at every damage from 2 to 3.5%. More damage helps (40% at 4%), but then a fight is over in 33 s.
+- **Who alone saves for the cheapest Arts wins 35%** against teams that use their `true_arts`, and about as much at every damage from 2 to 3.5%. More damage helps (40% at 4%), but then a fight is over in 33 s.
 - **Some teams are too strong or too weak for their power**, and nobody could see it before: every team won as attacker and lost as defender. u01, u04, u05 and u06 together (`house_07`, `house_21`) win 97 to 100% of their fair fights,
   a team without u01 (`house_03`, `08`, `13`) 0 to 17%, and no damage from 1.5 to 4% changes that. The cure is in the units and in the list of house teams. `ShippedArenaTests.KnownAsOdd` names all of them.
 - About one fair fight in a hundred lasts until the time limit, most of them two teams whose healers are left. The attacker loses those.
