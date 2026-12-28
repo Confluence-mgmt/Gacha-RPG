@@ -185,7 +185,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-177 | A bad name cannot hide | parallel | T-174, T-175 | merged |
 | T-178 | A tick costs a fifth less | serial | T-070, T-133 | merged |
 | T-179 | The fire of film 7, as strong as there | serial | T-160, T-162, T-163 | in flight |
-| T-180 | What an item says is what it does | serial | T-135 | approved c475fcac |
+| T-180 | What an item says is what it does | serial | T-135 | approved 8814ba41 |
 | T-181 | The pictures of the Unity run cost less time | serial | T-115 | merged |
 | T-182 | Small gaps from the reviews are closed | serial | T-133, T-176, T-177 | merged |
 | T-183 | Loose ends of the packs and the limit, before the shop opens | serial | T-109, T-110, T-111, T-112, T-114, T-115 | todo |
@@ -193,4 +193,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-185 | The power counter counts what the fight does | serial | T-146 | in flight |
 | T-186 | Apple tells us when somebody ends a login | serial | T-109 | todo |
 | T-187 | The page of the arena ranking | serial | T-071 | in flight |
-| T-188 | The sentences of items, second look | serial | T-180 | approved c475fcac |
+| T-188 | The sentences of items, second look | serial | T-180 | review |
+| T-189 | The first twelve minutes on screen | serial | none | in flight |

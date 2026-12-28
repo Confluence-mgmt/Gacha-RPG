@@ -8,7 +8,7 @@
 
 **Borrows:** The function of ten kits of the reference game. Never its names, its texts or its wording
 
-**Owns:** `config/units.json`, `config/skills.json`, `config/effects.json`, `config/power.json`, `config/banners.json`, `config/stages.json`, `config/enemies.json`, `config/arena.json`, `config/words/`, `strings/`, `tools/balance/party.json`, `tools/balance/README.md`
+**Owns:** `config/units.json`, `config/skills.json`, `config/effects.json`, `config/power.json`, `config/banners.json`, `config/stages.json`, `config/enemies.json`, `config/arena.json`, `config/words/`, `strings/names/`, `strings/names.en.json`, `strings/text.en.json`, `strings/text/units.en.json`, `tools/balance/party.json`, `tools/balance/README.md`
 
 **Stays out of:** `sim/`, `server/`, `client/`
 
