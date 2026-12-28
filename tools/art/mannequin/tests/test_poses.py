@@ -414,7 +414,7 @@ class Face(unittest.TestCase):
         chin = checks._marks(pose)["chin"]
 
         def lock(shift):  # a strand 1 cm broad and 4 long, half a metre before the chin
-            middle = chin + camera.back * 5 + camera.right * shift
+            middle = chin + (camera.place - chin) / np.linalg.norm(camera.place - chin) * 5 + camera.right * shift
             points = [middle + camera.right * x + camera.up * y for x, y in ((-.05, -.2), (.05, -.2), (.05, .2), (-.05, .2))]
             return checks.covered(pose, camera, [{"name": "hair", "points": np.array(points), "faces": [[0, 1, 2, 3]]}])
         self.assertTrue(all(line[-1] for line in lock(2.5)))

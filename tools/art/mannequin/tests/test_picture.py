@@ -21,10 +21,10 @@ class Picture(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             marks = []
             for name in ("one", "two"):
-                out = pathlib.Path(folder) / f"{name}.png"
+                out = pathlib.Path(folder) / name / "true.png"  # its name stands in the .json
                 subprocess.run([sys.executable, "-m", "mannequin", "draw", "poses/u01_true.json", "--out", str(out), "--size", "256",
                                 "--samples", "8", "--blender", PYTHON], cwd=HERE, env=clean, check=True, capture_output=True)
-                marks.append([hashlib.sha256((out.with_name(name + end)).read_bytes()).hexdigest() for end in (".png", "_shape.png", ".json")])
+                marks.append([hashlib.sha256(out.with_name("true" + end).read_bytes()).hexdigest() for end in (".png", "_shape.png", ".json", ".pose.json")])
             self.assertEqual(marks[0], marks[1])
 
     @unittest.skipUnless(PYTHON, "SKIPPED ON PURPOSE: needs the body data, 40 MB. MANNEQUIN_BLENDER=1 tools/art/mannequin/run.sh --test runs it")
