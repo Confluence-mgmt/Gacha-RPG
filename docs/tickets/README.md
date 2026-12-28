@@ -216,7 +216,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-208 | The Arts Chain, second look | serial | T-198 | merged |
 | T-209 | The app's check has room again | parallel | T-205 | merged |
 | T-210 | Unity is green again, and says no sooner than we do | parallel | T-192, T-194 | merged |
-| T-211 | The whole game in BlueStacks | serial | T-202, T-210 | in flight |
+| T-211 | The whole game in BlueStacks | serial | T-202, T-210 | merged |
 | T-212 | The ten heroes stand in the app as they are | parallel | none | merged |
 | T-213 | A robot plays the first days before a person does | serial | T-134, T-189, T-210, T-228 | todo |
 | T-214 | A place in every fight | parallel | none | merged |
@@ -229,7 +229,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-221 | I see that my hits feed the Arts | serial | T-219, T-230 | todo |
 | T-222 | Heavy blows hold the scene | serial | T-179, T-217 | todo |
 | T-223 | Chests that open | serial | T-206 | todo |
-| T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | in flight |
+| T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | merged |
 | T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215 | todo |
 | T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189 | todo |
 | T-227 | The Auto page is readable in Unity | serial | none | merged |

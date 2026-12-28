@@ -314,7 +314,7 @@ public sealed class ProgressServer(PostgresFixture postgres) : IAsyncLifetime
             """),
         ("growth", """{ "materials": [{ "id": "ma_tooth", "unearnable": "test" }, { "id": "xp_big", "unearnable": "test" }], "steps": [] }"""),
         ("events", """{ "events": [{ "id": "fair", "closed": "a test", "stages": [{ "stage": "v_fair" }] }] }"""),
-        ("raids", """{ "raids": [{ "id": "king", "stage": "r_king" }] }"""),
+        ("raids", $$"""{ "raids": [{ "id": "king", "stage": "r_king" }{{(gone.Contains("nobody") ? "" : """, { "id": "empty", "stage": "nobody" }""")}}] }"""),
     ];
 
     private static string Unit(string id, int stars, string tier) => $$"""

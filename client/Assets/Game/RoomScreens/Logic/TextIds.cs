@@ -81,6 +81,7 @@ namespace Game.RoomScreens
         public const string UnitsDone = "rooms.units_done";
         public const string WaitsFor = "rooms.waits_for";
         public const string WaitsHost = "rooms.waits_host";
+        public const string NobodyHeals = "rooms.nobody_heals";
         public const string StartsIn = "rooms.starts_in";
         public const string Starting = "rooms.starting";
         public const string Fight = "rooms.fight";

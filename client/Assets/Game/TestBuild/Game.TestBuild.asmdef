@@ -1,6 +1,6 @@
 {
     "name": "Game.TestBuild",
     "rootNamespace": "Game.TestBuild",
-    "references": ["Game.Config", "Game.Contracts", "Game.Net", "Game.Sim", "Game.Sim.FromConfig", "Game.App", "Game.BattleView", "Game.Boot", "Game.BuildInfo", "Game.Strings", "Game.UiKit"],
+    "references": ["Game.Menu", "Game.HandOver", "Game.Comfort", "Game.Config", "Game.Contracts", "Game.Net", "Game.Sim", "Game.Sim.FromConfig", "Game.App", "Game.BattleView", "Game.Boot", "Game.BuildInfo", "Game.MenuPages", "Game.Strings", "Game.UiKit"],
     "autoReferenced": true
 }

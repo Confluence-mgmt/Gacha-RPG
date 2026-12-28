@@ -1,7 +1,7 @@
 {
     "name": "Game.Editor.Tests",
     "rootNamespace": "Game.Editor.Tests",
-    "references": ["Game.BuildInfo", "Game.Contracts", "Game.Net", "Game.UiKit", "Game.Strings", "Game.App", "Game.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["Game.Net.Editor", "Game.BuildInfo", "Game.Contracts", "Game.Net", "Game.UiKit", "Game.Strings", "Game.App", "Game.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "overrideReferences": true,
     "precompiledReferences": ["MessagePack.dll", "MessagePack.Annotations.dll", "MagicOnion.Abstractions.dll", "MagicOnion.Client.dll", "Grpc.Core.Api.dll", "nunit.framework.dll"],

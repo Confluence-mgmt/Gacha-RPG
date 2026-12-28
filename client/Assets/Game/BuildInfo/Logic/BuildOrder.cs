@@ -10,7 +10,7 @@ namespace Game.BuildInfo
 {
     /// <summary>
     /// What a build for phones is told on the command line, checked before Unity begins: -kind test|store, -as apk|aab, -number (always a
-    /// higher one), -server https://... (a test build may do without). Never in an app: the whole file is for the editor.
+    /// higher one), -server https://... (without one a test build looks for the server that a tester runs at home, tools/playtest, and only a test build may say http). Never in an app: the whole file is for the editor.
     /// </summary>
     public sealed class BuildOrder
     {
@@ -23,13 +23,14 @@ namespace Game.BuildInfo
         /// <summary>With this word the code of the test fight is compiled in: Assets/Game/TestBuild.</summary>
         private const string TestDefine = "GAME_TEST_BUILD";
 
-        private const string NoServer = "https://no-server.invalid";
-
         /// <summary>The highest that Google Play takes: https://developer.android.com/studio/publish/versioning</summary>
         private const int HighestNumber = 2_100_000_000;
 
-        private BuildOrder(string id, string[] defines, bool isBundle, int number, string settings) =>
-            (Id, Defines, IsBundle, Number, Settings) = (id, defines, isBundle, number, settings);
+        private BuildOrder(bool isTest, string id, bool isBundle, int number, string settings) =>
+            (IsTest, Id, Defines, IsBundle, Number, Settings) = (isTest, id, isTest ? new[] { TestDefine } : Array.Empty<string>(), isBundle, number, settings);
+
+        /// <summary>For testers. Else for the store.</summary>
+        public bool IsTest { get; }
 
         public string Id { get; }
         public string[] Defines { get; }
@@ -59,10 +60,10 @@ namespace Game.BuildInfo
                 throw new FormatException($"say which build it is: -number, from 1 to {HighestNumber}");
             if (!isTest && (storeId == "" || storeId == TestId))
                 throw new FormatException("the id for the store is not chosen yet, and it can never change later. The person decides: BuildOrder.StoreId");
-            var server = Word("-server") ?? (isTest ? NoServer : throw new FormatException("a build for the store needs the address of the server: -server https://..."));
+            var server = Word("-server") ?? (isTest ? HouseServer.Usual : throw new FormatException("a build for the store needs the address of the server: -server https://..."));
             var settings = JsonConvert.SerializeObject(new { server, store = "" });
-            AppSettings.ReadForBuild(settings, development: false);
-            return new BuildOrder(isTest ? TestId : storeId, isTest ? new[] { TestDefine } : Array.Empty<string>(), isBundle, number, settings);
+            AppSettings.ReadForBuild(settings, isTest);
+            return new BuildOrder(isTest, isTest ? TestId : storeId, isBundle, number, settings);
         }
     }
 }
