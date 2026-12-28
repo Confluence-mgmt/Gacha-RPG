@@ -70,6 +70,18 @@ namespace Game.Results.Tests
             if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
         }
 
+        /// <summary>The account is gone while the app runs. The files are Boot's; here nothing may be left that a file does not say.</summary>
+        [Test]
+        public void TheKeeperForgetsWithTheAccount()
+        {
+            var player = Guid.NewGuid();
+            AfterTheFight.Keeper = new ResultKeeper(null, _ => { });
+            AfterTheFight.Keeper.Keep(new FightResult(player, Easy, new long[0], new FinishBattleRequest { RequestId = Guid.NewGuid() }, new UnitSums[0]));
+            Assert.IsNotNull(AfterTheFight.Keeper.Of(player));
+            AccountPlaces.ForgetMemories();
+            Assert.IsNull(AfterTheFight.Keeper.Of(player));
+        }
+
         /// <summary>Result 1, result 2 with its chests, the details with four tabs, OK to the list.</summary>
         [Test]
         public void Pages()

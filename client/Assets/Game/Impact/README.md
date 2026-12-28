@@ -29,7 +29,7 @@ plays whole fights with everything on, off, short and calm, and with taps in the
 | Reduced shake | No shake, no camera move |
 | Cut-in | Alone it holds the clock (`Hold.CutIn`), together nothing waits: the own one is whole and begins with its Arts, whatever name is there. Of somebody else's only the name, after the own ones. The pause button and an open text stop it |
 | Another one waits | One that began in the same tick, or an Arts that a finger called meanwhile. The first stops at 0.45 s without its exit and still beat, and its picture stays until the next one stands |
-| Seen ten times | Half as long from then on. `ImpactFeature.CutIns` has `Mode` (`Full`, `Short`, `Off`) and `HalfAfterTen` for the page with the settings, and is kept in `cut-ins.json` on the phone |
+| Seen ten times | Half as long from then on. `ImpactFeature.CutIns` has `Mode` (`Full`, `Short`, `Off`) and `HalfAfterTen` for the page with the settings, and is kept in `cut-ins.json` on the phone. The counts lie in `cut-ins/times.json` and go with the account |
 | It cannot start, or fails later | What was made is taken back once, the field stands in its place again, and the fight goes on with the plain hits (`Beside`) |
 | Nobody looks | If the fight passes twice without a picture (tests, jumps), nothing begins and nothing waits |
 

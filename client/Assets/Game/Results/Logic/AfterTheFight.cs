@@ -14,7 +14,17 @@ namespace Game.Results
     public static class AfterTheFight
     {
         /// <summary>ResultsFeature sets one that lasts, a test its own.</summary>
-        public static ResultKeeper Keeper { get; set; } = new ResultKeeper(null, _ => { });
+        public static ResultKeeper Keeper
+        {
+            get => _keeper;
+            set
+            {
+                _keeper = value;
+                AccountPlaces.AddMemory("Results", value.ForgetMemory);
+            }
+        }
+
+        private static ResultKeeper _keeper = new ResultKeeper(null, _ => { });
 
         public static string AppVersion { get; set; } = "";
 
