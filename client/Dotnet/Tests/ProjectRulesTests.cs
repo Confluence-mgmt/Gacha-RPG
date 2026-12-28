@@ -184,7 +184,7 @@ namespace Game.Client.Tests
 
             foreach (var file in new[] { "../Directory.Packages.props", "Directory.Packages.props" })
                 foreach (Match version in Regex.Matches(Read(file), "<PackageVersion [^>]*>"))
-                    Assert.That(version.Value, Does.Match(@" Version=""\d+\.\d+\.\d+"" */>$"), file);
+                    Assert.That(version.Value, Does.Match(@" Version=""\d+\.\d+\.\d+(\.\d+)?"" */>$"), file); // Google's packages have a fourth number, always
         }
 
         /// <summary>A generator that Unity takes for a normal library would go into the app, and generate nothing.</summary>
