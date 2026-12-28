@@ -41,6 +41,17 @@ internal enum WhyHeld
     OnlyOnce = 7,
     /// <summary>The same, but only because the player has not said an age or a country yet.</summary>
     NotKnownYet = 8,
+    /// <summary>Not started with us, while buying is paused after too many refunds. It is given when that is over.</summary>
+    Paused = 9,
+}
+
+/// <summary>What the store said when support put a held one away. Stored: never change a number.</summary>
+internal enum WhyClosed
+{
+    /// <summary>The money went back.</summary>
+    StoreOver = 1,
+    /// <summary>It does not know the purchase any more. Nobody has said that money went back.</summary>
+    StoreForgot = 2,
 }
 
 public sealed record StartRow(Guid Id, Guid Player, string Offer, long Cents, StartStep Step, DateTimeOffset StartedAt, DateTimeOffset? WaitsSince)
@@ -55,7 +66,7 @@ internal sealed record PaymentRow(
     /// <summary>The start whose id came with it, whatever became of the payment. <see cref="Start"/> is only the one that it paid.</summary>
     public Guid? NamedStart { get; init; }
 
-    /// <summary>Support put it away because the store says that the money went back. If it is paid after all it is judged anew.</summary>
+    /// <summary>Support put it away: the store says that the money went back, or does not know it any more. If it is paid after all it is judged anew.</summary>
     public bool IsClosed { get; init; }
 }
 
@@ -158,7 +169,7 @@ internal static class PurchaseRows
             ON CONFLICT (store, sandbox, key) DO UPDATE SET
                 start_id = excluded.start_id, count_id = excluded.count_id, offer = excluded.offer, pieces = excluded.pieces, step = excluded.step, reason = excluded.reason,
                 cents = excluded.cents, crystals = excluded.crystals, doubled = excluded.doubled, booked_at = excluded.booked_at,
-                named_start = coalesce(excluded.named_start, p.named_start), closed_at = NULL
+                named_start = coalesce(excluded.named_start, p.named_start), closed_at = NULL, closed_why = NULL
             WHERE p.step = 2 AND p.player_id = excluded.player_id
             """);
         AddKey(write, payment.Key);

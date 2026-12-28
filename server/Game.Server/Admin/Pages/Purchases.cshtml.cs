@@ -16,6 +16,8 @@ public sealed class PurchasesModel : AdminPage
 
     internal IReadOnlyList<OpenRefund>? Refunds { get; private set; }
 
+    internal IReadOnlyList<PausedPlayer>? Paused { get; private set; }
+
     internal IReadOnlyList<StoreQuestion>? Questions { get; private set; }
 
     internal IReadOnlyList<(Guid Player, DateTimeOffset MarkedAt)>? Testers { get; private set; }
@@ -62,8 +64,18 @@ public sealed class PurchasesModel : AdminPage
 
     public async Task<IActionResult> OnPostCloseAsync(Guid purchase)
     {
-        var refused = await Game.Get<SupportPurchases>().CloseAsync(Who, ModelState.IsValid ? purchase : Guid.Empty);
-        if (refused == null) Done = "It was closed. Nothing was given, and the player reads that the store has paid the money back.";
+        var (refused, said) = await Game.Get<SupportPurchases>().CloseAsync(Who, ModelState.IsValid ? purchase : Guid.Empty);
+        if (refused == null)
+            Done = said == WhyClosed.StoreForgot
+                ? "It was closed. Nothing was given. The store does not know this purchase any more, and nobody has said that money went back: the player reads just that."
+                : "It was closed. Nothing was given, and the player reads that the store has paid the money back.";
+        return await ShowAsync(refused);
+    }
+
+    public async Task<IActionResult> OnPostSpareAsync(string? typed)
+    {
+        var refused = await Game.Get<SupportPurchases>().SpareAsync(Who, await Game.Get<PlayerFinder>().FindAsync(typed, Cancel));
+        if (refused == null) Done = "The refunds of this player do not count any more. They can buy again. What is owed stays owed.";
         return await ShowAsync(refused);
     }
 
@@ -103,6 +115,7 @@ public sealed class PurchasesModel : AdminPage
         (Held, HasOlder) = (held?.Take(SeenPurchases.HeldAtOnce).ToArray(), held?.Count > SeenPurchases.HeldAtOnce);
         Late = await TryAsync(purchases.LateAsync);
         Refunds = await TryAsync(purchases.RefundsAsync);
+        Paused = await TryAsync(purchases.PausedAsync);
         Questions = await TryAsync(purchases.QuestionsAsync);
         Testers = await TryAsync(Game.Get<SupportPurchases>().TestersAsync);
     }

@@ -182,6 +182,8 @@ internal sealed class NoticeJob(
         // Before the booking, as in PurchasesService.
         if (!await refunds.HearAsync(said, asked, StoreNotice.IsAboutMoneyBack(next.Kind) || said.State == StoreState.Over, cancel))
             throw new StoreAwayException("Another server asked about this purchase meanwhile, and its word counts. The store is asked once more");
+        // Before it is done, or a crash would lose it. With all that are done here, also when another one of them was the one to be handled.
+        if (await WhoAskedAsync(open, cancel) is { } player) await refunds.WhoAskedAsync(said.Key, player, cancel);
         await BookAsync(next, said, desk, cancel);
         await DoneAsync(open, cancel);
     }
@@ -279,6 +281,17 @@ internal sealed class NoticeJob(
         while (await row.ReadAsync(cancel))
             if (row.GetInt64(0) != next.Number && (StoreNotice.IsAboutMoneyBack(next.Kind) || !StoreNotice.IsAboutMoneyBack(row.GetString(1)))) open.Add(row.GetInt64(0));
         return [.. open];
+    }
+
+    /// <returns>Null: none of them is out of the list of Google, or it does not say it.</returns>
+    private async Task<bool?> WhoAskedAsync(long[] numbers, CancellationToken cancel)
+    {
+        await using var read = database.CreateCommand("SELECT bool_or(detail = @asked) FROM store_notices WHERE number = ANY(@numbers) AND kind = @list AND detail IN (@asked, @not)");
+        read.Parameters.AddWithValue("numbers", numbers);
+        read.Parameters.AddWithValue("list", StoreNotice.VoidedList);
+        read.Parameters.AddWithValue("asked", StoreNotice.PlayerAsked);
+        read.Parameters.AddWithValue("not", StoreNotice.NotAsked);
+        return await read.ExecuteScalarAsync(cancel) as bool?;
     }
 
     private async Task<bool> IsBookedAsync(Notice next, CancellationToken cancel)

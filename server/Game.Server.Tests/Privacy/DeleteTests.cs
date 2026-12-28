@@ -133,7 +133,7 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
         await player.UseAsync(PrivacyUse.Start, "open", 99);
 
         var warning = await player.WarningAsync(DeletionChoice.AfterWait);
-        Assert.Equivalent(new DeletionWarningInfo { Choice = DeletionChoice.AfterWait, PaidCrystals = 340, FreeCrystals = 12, CardDays = 17, OpenPayments = 1, LeadsGuild = true, WaitMs = 788_400_000 }, warning, strict: true); // 219 hours
+        Assert.Equivalent(new DeletionWarningInfo { Choice = DeletionChoice.AfterWait, PaidCrystals = 340, FreeCrystals = 12, CardDays = 17, OpenPayments = 1, LeadsGuild = true, WaitMs = 788_400_000, KnowsTicket = true }, warning, strict: true); // 219 hours
         await RefusedAsync(PrivacyErrorCodes.NoDeletion, KeepAsync);
 
         var asked = await player.DeleteAsync(DeletionChoice.AfterWait);

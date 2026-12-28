@@ -17,6 +17,9 @@ internal sealed record StoreNotice(PurchaseStore Store, string Id, string Kind, 
     /// <summary>To look whether a refund still stands. Google has no notice for one that it took back.</summary>
     public const string AskedRefund = "ASKED_REFUND";
 
+    /// <summary>One out of Google's list of what was voided. Its detail says whether we gave the money back ourselves (GoogleStore.IsAsked). Everything else counts as asked for.</summary>
+    public const string VoidedList = "VOIDED_LIST", PlayerAsked = "player_asked", NotAsked = "not_asked";
+
     /// <summary>These tell of a purchase and not of money that went back.</summary>
     private static readonly HashSet<string> OfPurchases = [Asked, "ONE_TIME_CHARGE", "one_time_1", "one_time_3"];
 
