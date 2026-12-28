@@ -40,3 +40,5 @@ When the same mistake has happened twice, add a row and add the check. The check
 | Two reviewers used the same names for their break scripts in the shared scratch folder. One ran the script of the other and changed files in a folder that was not theirs for a minute; the other lost a script | T-085, T-089 | Nothing checks it. Each agent works in a scratch subfolder with the name of its ticket and role, and a break script names its work folder at the top and stops when it is not there |
 
 **28 December: builders on cloud machines of their own.** Two of three stood still after three minutes: their `send_message` waits for an approval in the app. Tell every one of them from the start to write questions and the report as normal text and to go on; the orchestrator reads them with `list_events`.
+
+**28 December: main was red in Unity and nobody looked.** `NonParallelizable` compiles in dotnet and not in Unity's NUnit. After each merge that touches `client/`, look at the newest `client` run before the next one starts. T-173 brings the rule that refuses such attributes.

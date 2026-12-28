@@ -100,3 +100,10 @@ Collected from reviews. Take them along when a ticket touches the place. Nothing
 - `BalanceTests.cs:147` (`PaceStaysWithU06`) is loose: u06 with 20% less power passes. 1,000 fights, 5 points, 5% in time.
 - For the balance ticket (T-134, T-147): u06 third instead of second, with the builder's gear, wins only 67 to 71%.
 - In a party whose Arts are True Arts, 20 instead of 14 of 40 fights end with neither edge light nor burst.
+
+## From the last look at PR 185 (T-170, picture tool)
+
+- The person's page: "4" and "3" nearly touch and read as "43"; "Is the hand at the left of the picture right" should say "well drawn"; question 2 names the color, question 7 "Is the shoulder plate at the right".
+- A test for a rejected record whose line in refused.jsonl is missing (`_refused_before`).
+- `settle` prints only "68 without a bill": say how many belong to this step and what to do.
+- README: after one nano and two sunburst a repair (.62) is refused too, not only a third final, until the bills are read.

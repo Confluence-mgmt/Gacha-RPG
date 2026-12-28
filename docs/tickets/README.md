@@ -135,7 +135,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-127 | Open the shop | serial | T-112, T-115, T-122, T-123, T-124, T-125, T-126 | todo |
 | T-128 | Words for effects that the fight already knows | serial | T-143 | merged |
 | T-129 | Effects with a condition | serial | T-128, T-156 | todo |
-| T-130 | Things that happen by themselves | serial | T-129 | in flight |
+| T-130 | Things that happen by themselves | serial | T-129 | review |
 | T-131 | The burning state | serial | T-130, T-156 | todo |
 | T-132 | Faster items | serial | T-131, T-098, T-156 | todo |
 | T-133 | Strength that grows | serial | T-132, T-156 | todo |
@@ -178,5 +178,5 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-170 | The picture tool refuses what the north star forbids | serial | T-158 | review |
 | T-171 | The mannequin: we pose the body before a model paints | parallel | none | merged |
 | T-172 | The judges of pictures pass an exam | parallel | none | merged |
-| T-173 | The first Android build | serial | none | in flight |
+| T-173 | The first Android build | serial | none | review |
 | T-174 | A bad name can be reported | serial | T-164 | review |
