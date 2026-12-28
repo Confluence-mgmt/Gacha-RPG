@@ -653,6 +653,7 @@ namespace Game.Motion.Tests
                 ("brings nothing besides damage", new Gift()),
                 ("brings nothing besides damage", new Gift { Own = new[] { Brings(EffectKind.SpendHealth, EffectTarget.Self) } }),
                 ("a shorter cooldown", new Gift { Own = new[] { Brings(EffectKind.CooldownCut, EffectTarget.Self), Brings(EffectKind.GaugeGift, EffectTarget.Self) } }),
+                ("items that are ready again", new Gift { Own = new[] { Brings(EffectKind.ItemsReady, EffectTarget.Self) } }),
                 ("gauge for the weakest", new Gift { Own = new[] { Brings(EffectKind.GaugeGift, EffectTarget.LowestHealthAlly) } }),
                 ("without an end", new Gift { Own = new[] { Brings(EffectKind.GaugePerSecond, EffectTarget.Self, ticks: SimInfo.Forever) } }),
                 ("without an end", new Gift { Own = new[] { Brings(EffectKind.Heal, EffectTarget.Self, ticks: SimInfo.Forever) } }),

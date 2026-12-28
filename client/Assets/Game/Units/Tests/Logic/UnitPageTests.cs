@@ -192,6 +192,24 @@ namespace Game.Units.Tests
             }, Says("x_true"));
         }
 
+        /// <summary>T-132: whose items, of which type, how much faster and for how long.</summary>
+        [Test]
+        public void FasterItemsAreSaid()
+        {
+            var files = ConfigFiles.FromFolder(Path.Combine(PaperMenu.Repo, "config"));
+            string With(string file, string rows) => files.Text(file)!.Insert(files.Text(file)!.LastIndexOf(']'), "," + rows);
+            var effects = With("effects", @"{ ""id"": ""x_fast"", ""kind"": ""equipment_speed_up"", ""stacks"": false, ""amountBp"": 3500, ""durationMs"": 30000 },
+                { ""id"": ""x_heal"", ""kind"": ""equipment_speed_up"", ""stacks"": false, ""amountBp"": 2000, ""equipmentType"": ""heal"" }, { ""id"": ""x_ready"", ""kind"": ""equipment_ready"", ""stacks"": false }");
+            var skills = With("skills", @"{ ""id"": ""x_true"", ""kind"": ""true_arts"", ""effects"": [{ ""effect"": ""x_fast"", ""chanceBp"": 10000, ""target"": ""allies"" },
+                { ""effect"": ""x_heal"", ""chanceBp"": 10000, ""target"": ""self"" }, { ""effect"": ""x_ready"", ""chanceBp"": 10000, ""target"": ""self"" }] }");
+            var config = ConfigLoader.Load(files.With("effects", effects).With("skills", skills));
+            var team = PaperMenu.Words.Text(TextIds.Who + "allies");
+            CollectionAssert.AreEqual(new[]
+            {
+                "Items of " + team + " cool down 35% faster for 30s", "Heal items of this unit cool down 20% faster", "All items of this unit are ready again, once in a fight",
+            }, KitWords.Lines(PaperMenu.Words, config, "x_true").ToArray());
+        }
+
         /// <summary>T-143: at the launch the app does not speak of the tier above Awakened, and an awakened hero has all its Arts.</summary>
         [Test]
         public void NothingSaysAscended()

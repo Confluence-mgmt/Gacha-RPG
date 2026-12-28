@@ -151,6 +151,8 @@ namespace Game.Units
 
         /// <summary>What an effect does, by its kind.</summary>
         public const string Effect = "units.fx.";
+        /// <summary>The same for items of one type only.</summary>
+        public const string EffectOfType = "units.fx_of_type.";
 
         // When it comes: with a moment, or while the unit is in its state.
         public const string When = "units.when.";

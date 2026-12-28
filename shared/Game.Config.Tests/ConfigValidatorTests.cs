@@ -544,6 +544,21 @@ public class ConfigValidatorTests
         ["a barrier with a break number"] = () => Row("effects", "ef_barrier", "breakValue is for BreakDamage only", r => r["breakValue"] = 5),
         ["a barrier with a cooldown"] = () => Row("effects", "ef_barrier", "cooldownMs is for CooldownCut only", r => r["cooldownMs"] = 500),
         ["a barrier with a share for raids"] = () => Row("effects", "ef_barrier", "raidAmountBp is for BreakBarCut only", r => r["raidAmountBp"] = 5),
+        ["items ready again for a time"] = () => Row("effects", "ef_barrier", "EquipmentReady happens at once", r => r["kind"] = "equipment_ready"),
+        ["a barrier for one type of item"] = () => Row("effects", "ef_barrier", "equipmentType is for EquipmentSpeedUp only", r => r["equipmentType"] = "heal"),
+        ["items faster without a number"] = () => Row("effects", "ef_barrier", "amountBp is missing", r => { r["kind"] = "equipment_speed_up"; r.Remove("amountBp"); }),
+        ["items faster than the most"] = () => Row("effects", "ef_barrier", "amountBp 10001 is above 10000", r => { r["kind"] = "equipment_speed_up"; r["amountBp"] = 10001; }),
+        ["items faster without a most"] = () => Row("effects", "ef_barrier", "equipmentSpeedUpMaxBp is missing", r => r["kind"] = "equipment_speed_up")
+            .Also("combat", r => ((JObject)r["rules"]!["actions"]!).Remove("equipmentSpeedUpMaxBp")),
+        ["a small item that makes others faster"] = () => new("equipment", "eq_worn_tuning_fork", "eq_worn_tune is for other items than eq_tune", Sample.Change(Sample.Shipped, "effects", r =>
+        {
+            foreach (var (id, bp, type) in new[] { ("eq_tune", 1_000, "heal"), ("eq_worn_tune", 600, "magic") })
+            {
+                var row = (JObject)r["effects"]!.Single(e => (string?)e["id"] == id);
+                row.Remove("gauge");
+                (row["kind"], row["amountBp"], row["durationMs"], row["equipmentType"]) = ("equipment_speed_up", bp, 20_000, type);
+            }
+        })),
         ["heals the wrong way round"] = () => Case("combat", "actions.healBp", "is above max", r => r["rules"]!["actions"]!["healBp"]!["min"] = 5001),
 
         // What only the code that makes the battle knows. Each through another door: a unit, an item, an enemy, the rules.
@@ -813,6 +828,46 @@ public class ConfigValidatorTests
         }));
     }
 
+    /// <summary>
+    /// T-132: an item can be used more often in the time of a skill as soon as anything makes items faster. With a wait of 40 s it still comes once at twice the speed in the
+    /// 13 s of u01. With 20 s it comes twice, so half as much is allowed.
+    /// </summary>
+    [Theory]
+    [InlineData(40_000, true, 13_000 / 24)]
+    [InlineData(20_000, false, 13_000 / 24)]
+    [InlineData(20_000, true, 13_000 / 48)]
+    public void AFasterItemCutsMoreOften(int cooldown, bool faster, int most)
+    {
+        most -= most % 100;
+        Assert.DoesNotContain(Problems(most), IsCut);
+        Assert.Contains(Problems(most + 100), IsCut);
+
+        static bool IsCut(ConfigProblem p) => p.Reason.Contains("come off the", StringComparison.Ordinal);
+        IReadOnlyList<ConfigProblem> Problems(int cut) => Check(Sample.Change(Sample.Change(Sample.Shipped, "effects", r =>
+        {
+            var rows = (JArray)r["effects"]!;
+            rows.Add(new JObject { ["id"] = "ef_cut", ["kind"] = "cooldown_cut", ["stacks"] = false, ["cooldownMs"] = cut });
+            if (faster) rows.Add(new JObject { ["id"] = "ef_fast", ["kind"] = "equipment_speed_up", ["stacks"] = false, ["amountBp"] = 100, ["durationMs"] = 1_000 });
+        }), "skills", r =>
+        {
+            foreach (var id in new[] { "eq_tuning_fork_use", "eq_worn_tuning_fork_use" })
+                if (r["skills"]!.SingleOrDefault(s => (string?)s["id"] == id) is { } fork) fork["cooldownMs"] = cooldown;
+            Give(r, "eq_tuning_fork_use", "ef_cut", "allies");
+        }));
+    }
+
+    /// <summary>T-132: what the kits of docs/tickets/first-ten.md want passes: items faster with Arts, of all types or of one, and ready again.</summary>
+    [Fact]
+    public void FasterItemsAreValid() => Assert.Empty(Check(Sample.Change(Sample.Change(Sample.Shipped, "effects", r => ((JArray)r["effects"]!).Merge(JArray.Parse("""
+        [{ "id": "ef_fast", "kind": "equipment_speed_up", "stacks": false, "amountBp": 3500, "durationMs": 30000 }, { "id": "ef_fast_heal", "kind": "equipment_speed_up", "stacks": false, "amountBp": 10000, "equipmentType": "heal" },
+         { "id": "ef_items", "kind": "equipment_ready", "stacks": false }]
+        """))), "skills", r =>
+    {
+        Give(r, "u05_true", "ef_fast", "allies");
+        Give(r, "u05_true", "ef_items", "self");
+        Give(r, "u05_p1", "ef_fast_heal", "self");
+    })));
+
     /// <summary>These come so often, or from so many, that nobody could say what is too much.</summary>
     [Theory]
     [InlineData("u05_basic")]
@@ -1059,7 +1114,7 @@ public class ConfigValidatorTests
         "combat.battle.timeLimitMs", "combat.battle.partyPlaces", "combat.damage.contentBp",
         "combat.difficulty.limits.shareBp", "combat.difficulty.limits.stunShareBp", "combat.difficulty.limits.workPerTick",
         "combat.difficulty.limits.autoWinBp", "combat.difficulty.limits.carefulWinBp", "combat.difficulty.limits.lowerWinBp",
-        "combat.actions.healBp.min", "combat.actions.healBp.max", "combat.actions.healPerSecondBp.min", "combat.actions.healPerSecondBp.max", "combat.actions.superArts.breakValue.min", "combat.actions.superArts.breakValue.max",
+        "combat.actions.equipmentSpeedUpMaxBp", "combat.actions.healBp.min", "combat.actions.healBp.max", "combat.actions.healPerSecondBp.min", "combat.actions.healPerSecondBp.max", "combat.actions.superArts.breakValue.min", "combat.actions.superArts.breakValue.max",
         "combat.actions.basic.durationTicks.min", "combat.actions.basic.durationTicks.max", "combat.actions.basic.hits.min", "combat.actions.basic.hits.max",
         "combat.actions.skill.durationTicks.min", "combat.actions.skill.durationTicks.max", "combat.actions.skill.hits.min", "combat.actions.skill.hits.max",
         "combat.actions.arts.durationTicks.min", "combat.actions.arts.durationTicks.max", "combat.actions.arts.hits.min", "combat.actions.arts.hits.max",

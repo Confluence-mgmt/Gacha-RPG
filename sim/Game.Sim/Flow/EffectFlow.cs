@@ -38,7 +38,8 @@ namespace Game.Sim
             if (effect.Stage > source.Stance.Stage) return false;
             if (ally != null && effect.Kind == EffectKind.Revive && effect.Target == EffectTarget.LowestHealthAlly) return CanGet(ally, effect);
             foreach (UnitState unit in ctx.State.Units)
-                if (IsMeant(effect.Target, source, unit) && CanGet(unit, effect) && (effect.Kind != EffectKind.Revive || unit.ReviveHealth <= 0)) return true;
+                if (IsMeant(effect.Target, source, unit) && CanGet(unit, effect) && (effect.Kind != EffectKind.Revive || unit.ReviveHealth <= 0)
+                    && (effect.Kind != EffectKind.ItemsReady || ItemClock.CanMakeReady(ctx, unit))) return true;
             return false;
         }
 
@@ -58,6 +59,7 @@ namespace Game.Sim
                 case EffectKind.Stance: StanceFlow.Start(ctx, target, effect); break;
                 case EffectKind.StanceUp: StanceFlow.Raise(ctx, target); break;
                 case EffectKind.SpendHealth: SpendHealth(ctx, source, target, effect); break;
+                case EffectKind.ItemsReady: ItemClock.MakeReady(ctx, target); break;
                 case EffectKind.CooldownCut:
                     int readyAt = target.Action.ReadyAt(ActionSlot.Skill);
                     if (readyAt > ctx.Tick && readyAt != SimInfo.Forever)

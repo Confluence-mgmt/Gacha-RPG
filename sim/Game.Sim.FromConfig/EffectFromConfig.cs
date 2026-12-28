@@ -51,6 +51,7 @@ namespace Game.Sim.FromConfig
                 case EffectKind.Revive:
                 case EffectKind.SpendHealth:
                 case EffectKind.CooldownCut:
+                case EffectKind.ItemsReady:
                 case EffectKind.BreakDamage:
                     if (isPassive) return "a passive gives it at the start of the fight, where it is of no use";
                     break;
@@ -64,6 +65,8 @@ namespace Game.Sim.FromConfig
 
             bool onBar = effect.Kind == EffectKind.BreakDamage || effect.StatKind == StatKind.BreakDamageUp || effect.StatKind == StatKind.BreakDamageTakenUp;
             if (isEnemy && onBar) return "an enemy fights units, and they have no break bar";
+            bool onItems = effect.Kind == EffectKind.ItemsReady || effect.StatKind >= StatKind.ItemSpeedUp;
+            if (isEnemy && onItems) return "an enemy has no items";
             if (effect.Kind == EffectKind.StatBuff)
             {
                 return effect.StatKind switch
@@ -71,6 +74,7 @@ namespace Game.Sim.FromConfig
                     StatKind.BreakDamageTakenUp when !forOthers => "it is for \"hit\" or \"enemies\", nobody else has a break bar",
                     StatKind.BreakDamageUp when forOthers => "it would help an enemy",
                     StatKind.HealingUp when forOthers => "it would help an enemy",
+                    >= StatKind.ItemSpeedUp when forOthers => "it would help an enemy",
                     _ => null,
                 };
             }
@@ -79,6 +83,7 @@ namespace Game.Sim.FromConfig
             {
                 EffectKind.Revive when forOthers || effect.Target == EffectTarget.Self => "it is for allies, and nobody calls himself back",
                 EffectKind.SpendHealth when effect.Target != EffectTarget.Self => "a unit pays with its own health only: \"self\"",
+                EffectKind.ItemsReady when effect.Target != EffectTarget.Self => "a unit makes only its own items ready: \"self\"",
                 EffectKind.CooldownCut when forOthers => "it would help an enemy",
                 EffectKind.Taunt when forOthers => "it is for whoever wants to be hit, not for the enemies",
                 EffectKind.BreakDamage when !forOthers => "it is for \"hit\" or \"enemies\", nobody else has a break bar",
@@ -152,9 +157,14 @@ namespace Game.Sim.FromConfig
                 case C.EffectKind.Stance: return new EffectConfig { Kind = EffectKind.Stance };
                 case C.EffectKind.StanceUp: return new EffectConfig { Kind = EffectKind.StanceUp };
                 case C.EffectKind.HealingUp: return Buff(StatKind.HealingUp);
+                case C.EffectKind.EquipmentSpeedUp: return Buff(StatKinds.ItemSpeedUp(row.EquipmentType is { } type ? TypeOf(type) : ItemType.None));
+                case C.EffectKind.EquipmentReady: return new EffectConfig { Kind = EffectKind.ItemsReady };
                 default: throw new ConfigToSimException("effect " + row.Id, "the sim does not know this kind");
             }
         }
+
+        /// <summary>The words of the config, one place further: the first one here is None.</summary>
+        public static ItemType TypeOf(C.SlotType type) => ItemType.Physical + (int)type;
 
         private static StatusKind Status(C.Effect row) => (StatusKind)(row.Status ?? throw Lacks(row, "status"));
 

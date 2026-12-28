@@ -67,6 +67,10 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 - `cooldown_cut` is for a skill, Arts or an item, not for a basic attack and not for enemies. **All that the worst team can cut together is at most half of
   the cooldown** of each skill (`tools/validator/CooldownCheck.cs`): four units, each with its skill, one kind of Arts and three items, each once. So no
   skill comes more than twice as often as written on average.
+- **Faster items** (T-132). `equipment_speed_up` with `amountBp`: the cooldowns of all items of whoever gets it run so much faster, with `equipmentType` only those of items of that type. It works on items
+  that wait already and ends with its time. All that a unit has adds up to `combat.actions.equipmentSpeedUpMaxBp` at most, and one alone may not be above it. `equipment_ready`: all items of the unit are
+  ready again, for `self`, **once in a fight** however often it comes; a use in which no item was waiting does not count. It stands on an ability or on a passive with a moment. Neither touches the skill, and
+  enemies have neither. Where an effect makes items faster, an item with `cooldown_cut` counts above as often as it can be used in that time at the highest speed.
 - Target `other_allies`: all allies but the one who acts. `ally` of a `revive` is one who is down.
 - `break_bar_cut`: every enemy with a break bar arrives with a shorter one, **once in a fight for each boss**, whoever brings it: two units
   with it do not add up, the first one in the team counts. Never the last point. When the bar comes back after Broken it is whole. `raidAmountBp` holds in place of `amountBp`
@@ -115,8 +119,9 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 | `healing_up` | +1.0 on every heal that the unit gives, not on those it gets |
 | `status` | Not read. Damage over time and the rest have their strength in `status.json` |
 | `gauge_per_second`, `gauge_gift` | Not read. They use `gaugeMilliPerSecond` and `gauge` |
+| `equipment_speed_up` | +1.0 on the speed at which cooldowns of items run: 3,500 lets 1.35 seconds pass in one |
 | `cooldown_cut`, `break_damage` | Not read. They use `cooldownMs` and `breakValue`. The first is for the skill, never for items |
-| `cleanse`, `cover`, `taunt`, `super_critical` | Not read. They have no strength |
+| `cleanse`, `cover`, `taunt`, `super_critical`, `equipment_ready` | Not read. They have no strength |
 
 ## Numbers the spec's sections 6.1 to 6.9 do not give
 
@@ -125,6 +130,7 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
   (70%), is **ours**. `difficulty.points.gauge`: the words are from section 6.4, which level has which is **ours**.
 - `actions.healBp`: 5% to 50%, **ours**. Less nobody sees, and more makes a fight nobody can lose.
 - `actions.healPerSecondBp`: 0.1% to 2%, **ours**. The most is what the healer of `docs/tickets/first-ten.md` gives.
+- `actions.equipmentSpeedUpMaxBp`: 10,000, so twice as fast at most, from ticket T-132.
 - The most of `effects.amountBp` and of `breakValue`, 100,000, is **ours**: far above all we need, and a thousand of them can still be multiplied.
 - `actions.superArts.breakValue`: 2,000 to 6,000, **ours**. From the least of the step below to half as much again as its most.
 - `auto.newUnitSlots`: what a new unit does on auto, for each kind of slot (ruling R48, measured: `tools/balance/README.md`). It goes
