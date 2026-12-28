@@ -99,7 +99,7 @@ public class EconomyConfigTests
     {
         Assert.Equal(["giant_dark_fragment Dark", "giant_fire_fragment Fire", "giant_water_fragment Water"],
             Shipped.Tables.MaterialTable.All.Where(m => m.Kind == MaterialKind.Fragment).Select(m => $"{m.Id} {m.Boss}").Order(StringComparer.Ordinal));
-        Assert.Equal(["u01 fire", "u02 water", "u04 water", "u05 dark", "u06 fire"],
+        Assert.Equal(["u01 fire", "u02 water", "u03 dark", "u04 water", "u05 dark", "u06 fire", "u07 water", "u08 fire", "u10 water", "u14 dark", "u15 dark"],
             Shipped.Tables.UnitTable.All.Select(u => $"{u.Id} {u.Fragment!["giant_".Length..^"_fragment".Length]}").Order(StringComparer.Ordinal));
     }
 

@@ -512,17 +512,26 @@ public sealed partial class SummonServiceTests : IClassFixture<SummonServer>, ID
         Assert.Equal(StatusCode.NotFound, Assert.Throws<RefusedException>(() => book.Find("std_b", start)).Status);
     }
 
-    /// <summary>10.2 waits for its units. The banner for equipment is open for good, and 40 pulls are sure to give its best.</summary>
+    /// <summary>
+    /// 10.2: one hero after the other for four weeks each, and beside him the standard banner and the one for equipment, which are open for good. 40 pulls are sure to give the best item.
+    /// Asked at days of their own, so that no real day changes it.
+    /// </summary>
     [Fact]
     public async Task TheShippedBanners()
     {
         var log = new LogCatcher();
-        await using var server = await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), log);
+        await using var server = await TestServer.StartAsync(await _postgres.NewDatabaseAsync(), log, ("Game:ConfigFolder", TestConfig.Folder));
         await using var scope = server.Services.CreateAsyncScope();
-        var banner = Assert.Single(scope.ServiceProvider.GetRequiredService<SummonBook>().Open(DateTimeOffset.UtcNow));
-        Assert.Equal(("ba_equipment_01", 40, null), (banner.Row.Id, banner.Row.HardAt, banner.Terms.EndsAt));
-        foreach (var id in new[] { "ba_limited_01", "ba_standard_01" })
-            Assert.Contains(log.Lines, line => line.Contains(id, StringComparison.Ordinal) && line.Contains("stays closed: the 5-star and 4-star units", StringComparison.Ordinal));
+        var book = scope.ServiceProvider.GetRequiredService<SummonBook>();
+        string[] Open(int year, int month, int day) => [.. book.Open(new(year, month, day, 12, 0, 0, TimeSpan.Zero)).Select(open => open.Row.Id).Order(StringComparer.Ordinal)];
+        Assert.Equal(["ba_equipment_01", "ba_standard_01"], Open(2026, 12, 27));
+        Assert.Equal(["ba_equipment_01", "ba_limited_01", "ba_standard_01"], Open(2027, 1, 10));
+        Assert.Equal(["ba_equipment_01", "ba_limited_02", "ba_standard_01"], Open(2027, 2, 10));
+        Assert.Equal(["ba_equipment_01", "ba_limited_03", "ba_standard_01"], Open(2027, 3, 10));
+        Assert.Equal(["ba_equipment_01", "ba_standard_01"], Open(2027, 4, 1));
+        var banner = book.Open(DateTimeOffset.UtcNow).Single(open => open.Row.Id == "ba_equipment_01");
+        Assert.Equal((40, null), (banner.Row.HardAt, banner.Terms.EndsAt));
+        Assert.DoesNotContain(log.Lines, line => line.Contains("stays closed", StringComparison.Ordinal));
     }
 
     /// <summary>The tests put their own dice in. The server on its own takes the cryptographic ones.</summary>

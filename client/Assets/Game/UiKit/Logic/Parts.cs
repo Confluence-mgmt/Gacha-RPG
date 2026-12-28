@@ -264,7 +264,7 @@ namespace Game.UiKit
         }
 
         /// <summary>So many letters have room on a TeamCard, large and small.</summary>
-        private const int Large = 12, Small = 16;
+        private const int Large = 11, Small = 16;
 
         /// <summary>One of the four in the head of the team screens: the figure on its lit platform, level and luck.</summary>
         private static void TeamCard(Pen p)

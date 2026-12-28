@@ -73,6 +73,20 @@ boss_fire/boss_fire_arm/animation.json, atlas_0.png
 and a wrong unit stops a build. For a build it writes `Generated/`, one file for each unit, and takes it away afterwards. After a failed
 or cancelled build it can lie there until the next build or the next start of the editor. The editor itself never reads it. Never commit it.
 
+## Heroes who move by code (T-212)
+
+Nine heroes have only their approved figure. `art-src/units/by_code.py` cuts it into pieces and moves them by whole pixels: `client/Assets/Art/Units/u02` and so on. When the drawings of one are bought, the packer writes the same files,
+or he gets score sheets (`Motion`): then delete his folder's `animation.json` and `atlas_0.png`.
+
+- **In a fight**: `Fight/FrameLooks.cs` is `BattleLooks.Second`, asked after `Motion`. `FighterFrames` says which action and frame, `BlowClock` puts the picture of the strike on the tick of **each** hit of the config, holds the wind-up until
+  then and has him home when the action ends. So a change of the kits needs no new picture. An ability without hits plays `cast`, whoever is stunned `dazed`. Who has fallen is darker.
+- **`"pixels": true`** in animation.json: true pixels, so its atlas goes to the phone without loss (`UnitTextures`), 4 bytes for a pixel: 3.6 to 6.8 MB for a hero, only for those of the running fight.
+- **`"path"`** of an action, one `[x, up]` for each frame: how far his feet are from his place. The pictures have it in them already; the shadow, the bars and the effects follow it.
+- **Laws, refused by the tool**: the face of the still is in every picture, pixel by pixel. Nobody who stands slides: he hops or he stays.
+- `python3 -I art-src/units/by_code.py u02 --look <folder>` draws a sheet of all poses. A film of a fight: `HERO_FILM=<file> HERO_LOOKS=u03,u07,u08,u14 dotnet test client/Dotnet/Tests --filter Name=Film`, then `art-src/units/film.py`.
+- **On a page of the menus**: `PageFigure.Of("u04")` (`Pages/`), for all ten. Kaeda breathes there in her own drawings (`StandingDrawings`), the others can do every action. Null for whoever has no figure, never that of somebody else.
+- **What code cannot do**: a new face, a raised arm, a bent back. Four blind judges named all ten heroes and found nothing broken in the fights, and gave the struck and the cheering pose 2 of 10. Those need drawings.
+
 ## ArtLab
 
 Open the scene `ArtLab` and press Play. In a development build: the small button at the left edge of Home. A build for players does not contain it: the

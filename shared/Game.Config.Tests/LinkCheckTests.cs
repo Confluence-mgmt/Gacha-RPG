@@ -26,12 +26,12 @@ public class LinkCheckTests
         }
     }
 
-    /// <summary>The config of today with one more effect, "ef_slip", on one row of skills.json.</summary>
+    /// <summary>The config with the four kits of before (Sample.Before) and one more effect, "ef_slip", on one row of skills.json.</summary>
     private static IReadOnlyList<ConfigProblem> Slip(string skill, string target, string effect)
     {
         var row = JObject.Parse(effect);
         (row["id"], row["stacks"]) = ("ef_slip", false);
-        return new ConfigValidator().Check(Sample.Change(Sample.Change(Sample.Shipped, "effects", r => ((JArray)r["effects"]!).Add(row)), "skills", r =>
+        return new ConfigValidator().Check(Sample.Change(Sample.Change(Sample.Before, "effects", r => ((JArray)r["effects"]!).Add(row)), "skills", r =>
         {
             var on = (JObject)r["skills"]!.Single(s => (string?)s["id"] == skill);
             on["effects"] ??= new JArray();
@@ -52,7 +52,9 @@ public class LinkCheckTests
         Says(Slip("u05_skill", "allies", """{ "kind": "cooldown_cut", "cooldownMs": 2100 }"""), "units", "u05", "u05_skill (ef_slip)", "8400 ms come off", "At most 8000 ms");
         // The one it hurts is another one than the one who brings it.
         Says(Slip("u05_skill", "other_allies", """{ "kind": "cooldown_cut", "cooldownMs": 2200 }"""), "units", "u01", "u05_skill (ef_slip)", "6600 ms come off", "At most 6500 ms");
-        Assert.Empty(Slip("u05_skill", "allies", """{ "kind": "cooldown_cut", "cooldownMs": 2000 }"""));
+        Assert.DoesNotContain(Slip("u05_skill", "allies", """{ "kind": "cooldown_cut", "cooldownMs": 2000 }"""), p => p.Id is "u01" or "u05");
+        // Right for everybody, also for who has the shortest one.
+        Assert.Empty(Slip("u05_skill", "allies", """{ "kind": "cooldown_cut", "cooldownMs": 1200 }"""));
     }
 
     /// <summary>T-176: refused by the whole validator, with who has it, on which row, and where it may stand.</summary>

@@ -488,7 +488,7 @@ public sealed partial class RealRoomTests(PostgresFixture postgres)
     }
 
     /// <summary>Unity's main thread: everything of the app comes back to it.</summary>
-    private sealed class OneThread : SynchronizationContext
+    internal sealed class OneThread : SynchronizationContext
     {
         private readonly BlockingCollection<(SendOrPostCallback What, object? With)> _next = [];
 

@@ -28,11 +28,13 @@ namespace Game.BuildInfo.Tests
         [Test]
         public void TheAddressIsGiven()
         {
-            var given = AppSettings.ReadForBuild(Read("Unity -kind test -as apk -number 1 -server https://play.example.com").Settings, development: false);
+            var given = AppSettings.ReadForBuild(Read("Unity -kind test -as apk -number 1 -server https://play.example.com").Settings, forTests: false);
             Assert.AreEqual(("https://play.example.com", ""), (given.Server, given.Store));
-            // Without one a test build asks an address that never exists (RFC 2606), so the app says that there is no connection.
-            Assert.AreEqual("https://no-server.invalid", AppSettings.ReadForBuild(Read("Unity -kind test -as apk -number 1").Settings, development: false).Server);
-            StringAssert.Contains("https", Refusal("Unity -kind test -as apk -number 1 -server http://192.168.0.7:5000"));
+            // Without one a test build looks for the server on the computer that BlueStacks runs on, so nobody has to type anything: tools/playtest.
+            Assert.AreEqual("http://10.0.2.2:28211", AppSettings.ReadForBuild(Read("Unity -kind test -as apk -number 1").Settings, forTests: true).Server);
+            Assert.AreEqual("http://192.168.0.7:5000", AppSettings.Read(Read("Unity -kind test -as apk -number 1 -server http://192.168.0.7:5000").Settings).Server);
+            StringAssert.Contains("https", Refusal("Unity -kind test -as apk -number 1 -server http://play.example.com"), "only in the house");
+            StringAssert.Contains("https", Refusal("Unity -kind store -as aab -number 1 -server http://192.168.0.7:5000", "com.example.game"), "no player of the store talks without TLS");
             StringAssert.Contains("-server", Refusal("Unity -kind test -as apk -number 1 -server"));
             StringAssert.Contains("-server", Refusal("Unity -kind store -as aab -number 1", "com.example.game"));
         }
@@ -46,6 +48,7 @@ namespace Game.BuildInfo.Tests
             StringAssert.Contains("id for the store", Refusal(store, BuildOrder.TestId));
             var order = Read(store, "com.example.game");
             Assert.AreEqual("com.example.game", order.Id);
+            Assert.IsFalse(order.IsTest);
             Assert.IsTrue(order.IsBundle);
             Assert.IsEmpty(order.Defines, "no test fight in the store");
             var test = Read("Unity -kind test -as apk -number 1");

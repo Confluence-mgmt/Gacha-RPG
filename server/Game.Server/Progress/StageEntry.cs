@@ -15,7 +15,7 @@ namespace Game.Server.Progress;
 /// <summary>Whether this player may enter this stage now. The one answer for battles and rooms.</summary>
 internal sealed class StageEntry(PlayerProgress progress, GameConfig config, IStageRelease release, ShopsOfConfig shops, TimeProvider clock) : IStageGate, IRoomGate
 {
-    /// <summary>For one player alone. A raid is not there then.</summary>
+    /// <summary>For one player alone. A giant can be fought in both ways, so its line in raids.json closes nothing here. The Weekly Raid is not there then.</summary>
     public Task EnterAsync(Change change, Stage stage) => EnterAsync(change, stage, inARoom: false);
 
     /// <summary>For a room, which can only have the stages of raids.</summary>
@@ -44,6 +44,7 @@ internal sealed class StageEntry(PlayerProgress progress, GameConfig config, ISt
             StageUse.Story or StageUse.Daily => book.Enter(state.State, state.Facts, stage.Id, now),
             StageUse.GiantBoss => book.EnterOther(state.State, state.Facts, stage.Id, Feature.GiantBosses),
             StageUse.Raid when inARoom => EnterRaid(book, state, stage),
+            StageUse.Raid when IsGiant(stage) => book.EnterOther(state.State, state.Facts, stage.Id, Feature.GiantBosses),
             StageUse.Event => book.EnterOther(state.State, state.Facts, stage.Id, null),
             _ => Unknown,
         };
@@ -61,8 +62,10 @@ internal sealed class StageEntry(PlayerProgress progress, GameConfig config, ISt
     private IEnumerable<Feature> InARoom(Stage stage)
     {
         yield return Feature.Coop;
-        if (stage.Waves.Any(wave => wave.Enemies.Any(spawn => spawn.Boss is not null)) && !RoomDoor.IsWeekly(config, stage)) yield return Feature.GiantBosses;
+        if (IsGiant(stage)) yield return Feature.GiantBosses;
     }
+
+    private bool IsGiant(Stage stage) => stage.Waves.Any(wave => wave.Enemies.Any(spawn => spawn.Boss is not null)) && !RoomDoor.IsWeekly(config, stage);
 
     private static ProgressAnswer<ProgressChange> Unknown => ProgressAnswer<ProgressChange>.No(ProgressRefusal.UnknownStage);
 }

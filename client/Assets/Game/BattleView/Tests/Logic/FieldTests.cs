@@ -220,6 +220,12 @@ namespace Game.BattleView.Tests
                     float real = figure.XAt(1), drawn = figure.ColumnAt(1);
                     // How fast: SidesTests.NobodyIsDrawnFasterThanHeWalks. 1.7 times his walk was allowed here, and standing still when an enemy comes.
                     if (Math.Abs(real - Shipped.Value.Combat.Battle.PartyPlaces![k].XMilli) < 4_500) continue;
+                    // Whoever began to strike on his last steps keeps his ground (SidesTests.WhoeverStrikesKeepsHisGround): he is asked about that, and goes on afterwards.
+                    if (figure.Unit.Action.Phase == ActionPhase.Performing && Math.Abs(real - drawn) > 1)
+                    {
+                        if (fight.State.Tick > figure.Unit.Action.StartTick + 1) Assert.AreEqual(figure.ColumnAt(0), drawn, 1e-3f, "he glides in his blow");
+                        continue;
+                    }
                     Assert.AreEqual(real, drawn, 1);
                     seen++;
                 }

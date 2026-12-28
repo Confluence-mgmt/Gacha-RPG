@@ -121,7 +121,9 @@ namespace Game.SummonScreens.Tests
 
             // The poster goes by itself, the moves stay until the player turns.
             menu.Pass(BannerView.PosterStays + 500);
-            Assert.AreEqual("Skill", menu.Part("Stage/Move").Text);
+            // The kind, and the name that this one has (names, "skill." and its id).
+            static string Called(string kind, string id) => kind + "  " + PaperMenu.Words.Name("skill." + id);
+            Assert.AreEqual(Called("Skill", "u01_skill"), menu.Part("Stage/Move").Text);
             Assert.AreEqual("Kaeda Voss", menu.Part("Stage/Name").Text);
             var places = new HashSet<string>();
             for (var i = 0; i < 25; i++)
@@ -136,7 +138,7 @@ namespace Game.SummonScreens.Tests
                 menu.Pass(100);
                 if (kinds.LastOrDefault() != menu.Part("Stage/Move").Text) kinds.Add(menu.Part("Stage/Move").Text!);
             }
-            CollectionAssert.AreEqual(new[] { "Skill", PaperMenu.Words.Name("arts"), PaperMenu.Words.Name("true_arts"), PaperMenu.Words.Name("super_arts"), "Skill" }, kinds);
+            CollectionAssert.AreEqual(new[] { Called("Skill", "u01_skill"), Called(PaperMenu.Words.Name("arts"), "u01_arts"), Called(PaperMenu.Words.Name("true_arts"), "u01_true"), Called(PaperMenu.Words.Name("super_arts"), "u01_super"), Called("Skill", "u01_skill") }, kinds);
 
             Assert.IsTrue(menu.Tap("Next"));
             menu.Pass(100);

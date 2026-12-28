@@ -12,10 +12,10 @@ public static class TestConfig
     public static readonly ConfigFiles Shipped = ConfigFiles.FromFolder(Folder);
 
     /// <summary>
-    /// The events of /config begin on a real day. The tests run on the real clock and must not turn red on that day, so in what
-    /// servers of tests get, all events are far away. A test of the events themselves takes Shipped and a clock of its own.
+    /// The events and hero banners of /config begin on a real day. The tests run on the real clock and must not turn red on that day, so in what
+    /// servers of tests get, all of them are far away. A test of those themselves takes Shipped and a clock of its own.
     /// </summary>
-    public static readonly ConfigFiles Quiet = Shipped.With("events", Shipped.Text("events")!.Replace("\"20", "\"29", StringComparison.Ordinal));
+    public static readonly ConfigFiles Quiet = new[] { "events", "banners", "units" }.Aggregate(Shipped, (files, name) => files.With(name, Shipped.Text(name)!.Replace("\"20", "\"29", StringComparison.Ordinal)));
 
     /// <summary>For the servers that name no config.</summary>
     public static readonly string QuietFolder = Write(Quiet);
@@ -58,7 +58,7 @@ public static class TestConfig
     /// <summary>What is sold for money is made of units, goods and banners of /config. A test with its own ones sells nothing, unless it brings its own money.json.</summary>
     private static ConfigFiles WithoutOffers(ConfigFiles files)
     {
-        if (files.Text("money") != Shipped.Text("money") || new[] { "units", "growth", "shop", "banners" }.All(name => files.Text(name) == Shipped.Text(name))) return files;
+        if (files.Text("money") != Shipped.Text("money") || new[] { "units", "growth", "shop", "banners" }.All(name => files.Text(name) == Shipped.Text(name) || files.Text(name) == Quiet.Text(name))) return files;
         var money = ConfigLoader.Parse(Shipped, "money");
         money["offers"] = new JArray();
         return files.With("money", money.ToString());
@@ -79,7 +79,7 @@ public static class TestConfig
             var known = shop.Concat(Of("growth")["materials"] as JArray ?? []).OfType<JObject>().Select(row => (string?)row["id"]).ToHashSet();
             foreach (var good in arena.Descendants().OfType<JObject>().Where(good => good["kind"] is not null && !known.Contains((string?)good["id"])).ToArray()) good.Remove();
             // A fight needs a field, so without a stage there is no Arena either.
-            if (!JToken.DeepEquals(units, ConfigLoader.Parse(Shipped, "units")["units"]) || !JToken.DeepEquals(Of("equipment")["equipment"], ConfigLoader.Parse(Shipped, "equipment")["equipment"]) || stages.Count == 0)
+            if ((!JToken.DeepEquals(units, ConfigLoader.Parse(Shipped, "units")["units"]) && !JToken.DeepEquals(units, ConfigLoader.Parse(Quiet, "units")["units"])) || !JToken.DeepEquals(Of("equipment")["equipment"], ConfigLoader.Parse(Shipped, "equipment")["equipment"]) || stages.Count == 0)
                 arena["house"] = units.FirstOrDefault() is not JObject { } unit || stages.Count == 0 ? new JArray() : new JArray(Enumerable.Range(1, 5).Select(i => new JObject
                 {
                     ["id"] = $"made_house_{i}",
@@ -178,11 +178,13 @@ public static class TestConfig
     public static ConfigFiles WithAscension(ConfigFiles files)
     {
         var (units, growth, stages) = (ConfigLoader.Parse(files, "units"), ConfigLoader.Parse(files, "growth"), ConfigLoader.Parse(files, "stages"));
-        units["units"]!.Single(row => (string?)row["id"] == "u01")["tier"] = "ascended";
-        stages["rules"]!["firstSession"]!["freeSummon"]!["ratesBp"] = JObject.Parse("""{ "ascended": 2000, "star5": 8000, "star4": 0, "star3": 0 }""");
+        // Players begin with her: neither a banner nor the free draw gives a stronger class.
+        var hero = (JObject)units["units"]!.Single(row => (string?)row["id"] == "u01");
+        (hero["tier"], hero["starter"]) = ("ascended", true);
+        hero.Remove("standardFrom");
         // No banner sells a stronger class (ruling R83).
         var banners = ConfigLoader.Parse(files, "banners");
-        banners["banners"]!.Single(row => (string?)row["id"] == "ba_standard_01")["pool"]!.Single(id => (string?)id == "u01").Remove();
+        banners["banners"]!.Single(row => (string?)row["id"] == "ba_limited_01").Remove();
         ((JObject)growth["materials"]!.Single(row => (string?)row["id"] == "raid_core")).Remove("unspendable");
         ((JObject)stages["rules"]!["unlocks"]!.Single(row => (string?)row["feature"] == "ascension")).Remove("closed");
         return files.With("units", units.ToString()).With("growth", growth.ToString()).With("stages", stages.ToString()).With("banners", banners.ToString());
@@ -205,7 +207,11 @@ public static class TestConfig
     {
         var shop = ConfigLoader.Parse(files, "shop");
         shop["shops"] = new JArray();
-        return files.With("shop", shop.ToString()).With("events", """{ "events": [] }""").With("banners", """{ "banners": [] }""");
+        // A hero who comes only from a banner of his own has no source then.
+        var units = ConfigLoader.Parse(files, "units");
+        if (units["units"] is JArray heroes)
+            foreach (var unit in heroes.OfType<JObject>().Where(unit => unit["standardFrom"] is not null && OurOwn.Contains((string?)unit["id"] ?? ""))) unit["unearnable"] ??= "not in this test";
+        return files.With("units", units.ToString()).With("shop", shop.ToString()).With("events", """{ "events": [] }""").With("banners", """{ "banners": [] }""");
     }
 
     /// <summary>The units and items of /config.</summary>
@@ -216,6 +222,6 @@ public static class TestConfig
     {
         var bosses = ConfigLoader.Parse(Shipped, "bosses");
         bosses["bosses"] = new JArray();
-        return Shipped.With("bosses", bosses.ToString()).With("enemies", """{ "enemies": [] }""").With("stages", """{ "stages": [] }""");
+        return Quiet.With("bosses", bosses.ToString()).With("enemies", """{ "enemies": [] }""").With("stages", """{ "stages": [] }""");
     }
 }

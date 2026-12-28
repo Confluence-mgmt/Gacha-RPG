@@ -1,5 +1,5 @@
 """The parts GitHub runs side by side are together the whole check (T-151)."""
-import concurrent.futures, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
+import concurrent.futures, hashlib, os, pathlib, re, shutil, subprocess, sys, tempfile, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -84,7 +84,7 @@ class CheckParts(unittest.TestCase):
         self.assertEqual(every, sorted(steps("all")))
         self.assertEqual(set(every), {step for part in self.parts for step in steps(part)})
 
-    cut = {"40-server": [f"server-{n}" for n in range(1, 7)], "50-client": [f"client-{n}" for n in range(1, 5)]}
+    cut = {"40-server": [f"server-{n}" for n in range(1, 9)], "50-client": [f"client-{n}" for n in range(1, 5)]}
 
     def filters(self, step, part):
         """The filter that a part really hands to "dotnet test": the lines above the call, run by bash."""
@@ -155,6 +155,91 @@ class CheckParts(unittest.TestCase):
         self.assertEqual({"actions/checkout@v4"}, set(re.findall(r"uses: *(.*)", workflow)))
         self.assertNotIn("secrets", workflow)
         self.assertIn("          persist-credentials: false\n", part)
+
+    def test_a_fetch_that_stands_still_is_tried_again(self):
+        """On 28 December GitHub sent the code at 50 to 90 kB a second to two parts, for 518 and 286 seconds in place of 3 (jobs 162001873508 and
+        162003665052). With these two git itself gives up on such a line, and the action asks again. The limit is the speed, never the time that is left."""
+        checkout = (ROOT / ".github/workflows/check.yml").read_text().split("actions/checkout@v4\n")[1].split("- name:")[0]
+        slow, seconds = (int(re.search(rf"\n          {name}: (\d+)", checkout).group(1)) for name in ("GIT_HTTP_LOW_SPEED_LIMIT", "GIT_HTTP_LOW_SPEED_TIME"))
+        self.assertGreaterEqual(slow, 90_000)
+        self.assertLessEqual(slow, 1_000_000, "a machine that is only slow would never get the code")
+        self.assertTrue(10 <= seconds <= 60, seconds)
+
+    def setup(self, temp, sums=None, have=""):
+        """Runs the real setup.sh, where the download is a small file. Gives how it ended, what it said and what it fetched."""
+        root = pathlib.Path(temp)
+        (root / "bin").mkdir()
+        (root / "sdk").mkdir()
+        (root / "sdk/dotnet").write_text("#!/bin/bash\necho '10.0.405 [here]'\n")
+        (root / "sdk/dotnet").chmod(0o755)
+        subprocess.run(["tar", "-czf", root / "sdk.tar.gz", "-C", root / "sdk", "dotnet"], check=True)
+        (root / "bin/curl").write_text(f"""#!/bin/bash
+echo "$@" >> "{root}/fetched"
+while [ $# -gt 0 ]; do [ "$1" != -o ] || cp "{root}/sdk.tar.gz" "$2"; shift; done
+""")
+        (root / "bin/curl").chmod(0o755)
+        text = (ROOT / "scripts/setup.sh").read_text()
+        if sums == "right":
+            text = re.sub(r"\b[0-9a-f]{128}\b", hashlib.sha512((root / "sdk.tar.gz").read_bytes()).hexdigest(), text)
+        (root / "setup.sh").write_text(text)
+        home = root / "dotnet"
+        if have:
+            home.mkdir()
+            (home / "dotnet").write_text(f"#!/bin/bash\necho '{have} [here]'\n")
+            (home / "dotnet").chmod(0o755)
+        run = subprocess.run(["bash", root / "setup.sh"], capture_output=True, text=True,
+                             env={"PATH": f"{root}/bin:/usr/bin:/bin", "HOME": temp, "DOTNET_ROOT": str(home), "GITHUB_PATH": f"{root}/path"})
+        fetched = (root / "fetched").read_text().splitlines() if (root / "fetched").exists() else []
+        return run.returncode, run.stdout + run.stderr, fetched, home / "dotnet"
+
+    def test_the_set_up_takes_only_the_file_it_knows(self):
+        with tempfile.TemporaryDirectory() as temp:
+            code, said, fetched, dotnet = self.setup(temp, "right")
+            self.assertEqual((0, 1, True), (code, len(fetched), dotnet.exists()), said)
+            self.assertIn("https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-", fetched[0])
+            self.assertEqual(f"{temp}/dotnet\n", (pathlib.Path(temp) / "path").read_text())
+        with tempfile.TemporaryDirectory() as temp:  # the same file, held against the real sums
+            code, said, fetched, dotnet = self.setup(temp)
+            self.assertNotEqual(0, code, said)
+            self.assertEqual((1, False), (len(fetched), dotnet.exists()), said)
+        with tempfile.TemporaryDirectory() as temp:
+            self.assertEqual((0, []), self.setup(temp, have="10.0.405")[::2])
+        self.assertIn('"version": "10.0.405"', (ROOT / "global.json").read_text())
+
+    def test_only_who_needs_a_database_gets_one(self):
+        self.assertNotRegex((ROOT / "scripts/setup.sh").read_text(), r"(?i)postgres|apt-get|sudo")
+        with_one = {part for part in self.parts for step in steps(part) if "postgres.sh" in (ROOT / step).read_text()}
+        self.assertEqual({*self.cut["40-server"], "client-5", "tools"}, with_one)
+
+    def test_the_database_comes_without_the_rest_of_the_machine(self):
+        """The real script with pretend programs: only its own source is asked, nothing is upgraded, no service is started again."""
+        for fails in ("", "narrow"):  # when the machine lacks something from elsewhere, it asks everywhere, as before
+            with self.subTest(fails=fails), tempfile.TemporaryDirectory() as temp:
+                root = pathlib.Path(temp)
+                files = {"apt-get": f"""echo "${{NEEDRESTART_SUSPEND:-}} $*" >> "{root}/asked"
+[ "{fails}" != narrow ] || [ "$(wc -l < "{root}/asked")" != 2 ] || exit 100""",
+                         "sudo": 'while [[ $1 == *=* ]]; do export "$1"; shift; done; exec "$@"', "tee": f'cat > "{root}/written.${{1##*/}}"',
+                         "postgres": "echo 16"}
+                for name, text in files.items():
+                    (root / name).write_text(f"#!/bin/bash\n{text}\n")
+                    (root / name).chmod(0o755)
+                text = (ROOT / "server/install-postgres.sh").read_text().replace("/usr/lib/postgresql/16/bin/postgres", f"{root}/postgres")
+                self.assertIn("\nkey=/usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg\n", text)
+                (root / "key").write_text("")
+                (root / "install.sh").write_text(re.sub(r"\nkey=.*", f"\nkey={root}/key", text))
+                run = subprocess.run(["bash", root / "install.sh"], capture_output=True, text=True, env={"PATH": f"{root}:/usr/bin:/bin"})
+                self.assertEqual(0, run.returncode, run.stdout + run.stderr)
+                asked = (root / "asked").read_text().splitlines()
+                self.assertEqual(4 if fails else 2, len(asked), asked)
+                self.assertTrue(all(one.startswith("1 ") for one in asked), "needrestart would start services again")
+                self.assertRegex(asked[0], r"sourcelist=/etc/apt/sources\.list\.d/pgdg\.sources .*sourceparts=- .*update|update .*sourcelist=/etc/apt/sources\.list\.d/pgdg\.sources .*sourceparts=-")
+                if fails: self.assertNotIn("sourcelist", asked[2])
+                for one in asked:
+                    self.assertNotRegex(one, "upgrade|allow|force|trusted")
+                self.assertRegex(asked[-1], " install .*postgresql-16$")
+                source = (root / "written.pgdg.sources").read_text()
+                self.assertIn("URIs: https://apt.postgresql.org/pub/repos/apt\n", source)
+                self.assertIn(f"Signed-By: {root}/key\n", source)
 
     def test_nunit_never_runs_more_than_it_is_asked(self):
         """From 2,000 chosen tests on it runs the whole project and does not say so."""

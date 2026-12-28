@@ -10,19 +10,19 @@
     {
       "upToLevel": 1,
       "units": [
-        { "unit": "u01", "equipment": [null, null, null] },
+        { "unit": "u10", "equipment": [null, null, null] },
         { "unit": "u04", "equipment": [null, null, null] },
-        { "unit": "u05", "equipment": [null, null, null] },
-        { "unit": "u06", "equipment": [null, null, null] }
+        { "unit": "u08", "equipment": [null, null, null] },
+        { "unit": "u05", "equipment": [null, null, null] }
       ]
     },
     {
       "upToLevel": 15,
       "units": [
-        { "unit": "u01", "equipment": ["eq_worn_clapper_spear", null, null] },
+        { "unit": "u10", "equipment": ["eq_worn_clapper_spear", null, null] },
         { "unit": "u04", "equipment": ["eq_worn_clapper_spear", null, null] },
-        { "unit": "u05", "equipment": ["eq_worn_mending_chime", null, null] },
-        { "unit": "u06", "equipment": ["eq_worn_clapper_spear", null, null] }
+        { "unit": "u08", "equipment": [null, "eq_worn_storm_glass", null] },
+        { "unit": "u05", "equipment": ["eq_worn_mending_chime", null, null] }
       ]
     }
   ]
