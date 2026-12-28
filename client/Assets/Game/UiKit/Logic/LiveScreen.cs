@@ -197,7 +197,7 @@ namespace Game.UiKit
         private void Put(Element e)
         {
             var box = _placing.Rect(e);
-            var pieces = Parts.Build(e, box, _look, e.At == Placing.List ? _placing.Window : (Box?)null, _placing.Taller(e)).ToArray();
+            var pieces = Parts.Build(e, box, _look, e.At == Placing.List ? _placing.Window : (Box?)null, _placing.Taller(e), _placing.RoomFor(e)).ToArray();
             float x = 0, y = 0;
             if (_drawn.TryGetValue(e.Id, out var old) && e.At == Placing.List && !_at[e.Id].Equals(box))
             {

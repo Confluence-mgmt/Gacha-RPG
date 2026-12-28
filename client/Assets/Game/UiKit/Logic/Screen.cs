@@ -191,6 +191,7 @@ namespace Game.UiKit
             if (letters <= 1) return;
             ListTaller = Larger.ListGrows(layout) ? letters : 1;
             _middleTaller = MiddleRoom(layout, letters);
+            _rooms = Larger.Rooms(layout);
         }
 
         /// <summary>The same for words of another size.</summary>
@@ -208,6 +209,16 @@ namespace Game.UiKit
         /// <summary>How many times as high as drawn a list is, for larger words.</summary>
         public float ListTaller { get; } = 1;
         private readonly float _middleTaller = 1;
+        private readonly Dictionary<string, Box>? _rooms;
+
+        /// <summary>Where the words of this part may grow, when that is less than its box, because the places of two words lie on each other.</summary>
+        public Box? RoomFor(Element e)
+        {
+            if (_rooms == null || !_rooms.TryGetValue(e.Id, out var room)) return null;
+            Box box = Rect(e), drawn = e.Rect;
+            float down = box.Height / drawn.Height;
+            return box.Part(room.X - drawn.X, (room.Y - drawn.Y) * down, room.Width, room.Height * down);
+        }
 
         /// <summary>How many times as high as drawn this part is.</summary>
         public float Taller(Element e) => !Larger.Grows(e) ? 1 : e.At == List ? ListTaller : e.At == "middle" ? _middleTaller : 1;

@@ -168,12 +168,12 @@ namespace Game.Menu.Tests
         /// <summary>What a part says now, as the player sees it.</summary>
         public Element Part(string id) => (Find(id) ?? throw new AssertionException("there is no " + id + " but " + string.Join(", ", Ids))).Live.Part(id);
 
-        /// <summary>Its place on the glass, with everything that moves it now.</summary>
+        /// <summary>Its place on the glass, with everything that moves it now. As drawn, also with the largest words: those are held against the reference, and Pieces says where all is.</summary>
         public Box Place(string id)
         {
             var screen = Find(id)!;
             var pose = screen.Paint.Poses[id];
-            var box = screen.Placing.Rect(screen.Live.Part(id));
+            var box = screen.Placing.With(1).Rect(screen.Live.Part(id));
             return new Box(box.X + pose.Side, box.Y + pose.Move, box.Width, box.Height);
         }
 

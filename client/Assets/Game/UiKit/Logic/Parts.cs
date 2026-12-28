@@ -71,7 +71,8 @@ namespace Game.UiKit
         /// <summary>What to draw for a part in this box, the first piece at the back.</summary>
         /// <param name="window">Where it can be seen, when it is a part of a list that moves.</param>
         /// <param name="taller">How many times as high as drawn the box is, for larger words: Placing.Taller.</param>
-        public static IReadOnlyList<Piece> Build(Element element, Box box, Look look, Box? window = null, float taller = 1)
+        /// <param name="room">Where its words may grow, if not in all of their place: Placing.RoomFor.</param>
+        public static IReadOnlyList<Piece> Build(Element element, Box box, Look look, Box? window = null, float taller = 1, Box? room = null)
         {
             if (!Known.TryGetValue(element.Part, out var build)) throw new FormatException(element.Id + ": there is no part '" + element.Part + "'");
             var pen = new Pen(element, new Box(box.X, box.Y, box.Width, box.Height / taller), look);
@@ -79,7 +80,7 @@ namespace Game.UiKit
             pen.Finish();
             if (element.Part == "art" && pen.Pieces.Count > 0) pen.Pieces[0].Turn = element.Turn;
             if (taller != 1) Larger.Stretch(pen.Pieces, box.Y, taller, look);
-            if (look.LetterScale > 1) Larger.Fit(pen.Pieces, look);
+            if (look.LetterScale > 1) Larger.Fit(pen.Pieces, look, room);
             foreach (var p in pen.Pieces) p.Window = window;
             return pen.Pieces;
         }
