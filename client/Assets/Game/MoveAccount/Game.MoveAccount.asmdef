@@ -1,6 +1,6 @@
 {
     "name": "Game.MoveAccount",
     "rootNamespace": "Game.MoveAccount",
-    "references": ["Game.App", "Game.Menu", "Game.MenuPages", "Game.Net", "Game.UiKit", "Game.BattleView", "Game.Comfort", "Game.HandOver", "Game.Sim", "Game.Sim.FromConfig", "Game.Config", "Game.Contracts", "Game.Strings"],
+    "references": ["Game.App", "Game.Menu", "Game.MenuPages", "Game.Net", "Game.SignIn", "Game.UiKit", "Game.BattleView", "Game.Comfort", "Game.HandOver", "Game.Sim", "Game.Sim.FromConfig", "Game.Config", "Game.Contracts", "Game.Strings"],
     "autoReferenced": true
 }

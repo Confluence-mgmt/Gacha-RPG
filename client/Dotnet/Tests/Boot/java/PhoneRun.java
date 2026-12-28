@@ -100,6 +100,10 @@ public final class PhoneRun {
         String all = java.util.Base64.getEncoder().encodeToString(new byte[2400]);
         say("all keys of a phone", DeviceSecretStore.save(phone, all, true));
         say("read all", "" + ("found:" + all).equals(DeviceSecretStore.read(phone)));
+        say("set aside", DeviceSecretStore.setAside(phone));
+        say("nothing there", DeviceSecretStore.read(phone));
+        say("kept under its own name", "" + Context.folder.list((folder, name) -> name.startsWith("device-secret.unreadable-")).length);
+        say("set aside nothing", DeviceSecretStore.setAside(phone));
     }
 
     private static String cipher(InvalidKeyException problem) {

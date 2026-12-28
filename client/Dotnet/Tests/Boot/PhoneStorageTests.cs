@@ -64,7 +64,10 @@ namespace Game.Client.Tests
             Assert.AreEqual(new[] { "kSecAttrAccessibleWhenUnlockedThisDeviceOnly" }, Regex.Matches(ios, @"kSecAttrAccessible\w+").Select(m => m.Value).ToArray());
             StringAssert.DoesNotContain("kSecAttrSynchronizable", ios);
             var android = File.ReadAllText(Path.Combine(Game, "Net/Plugins/DeviceSecretStore.java"));
-            Assert.AreEqual(2, Regex.Matches(android, @"new File\(context\.getNoBackupFilesDir\(\), FILE\)").Count);
+            Assert.AreEqual(3, Regex.Matches(android, @"new File\(context\.getNoBackupFilesDir\(\), FILE\)").Count);
+            // The one before goes only by the rename of the new one over it, or under a name of its own: in between there is no moment without a file.
+            StringAssert.DoesNotContain(".delete", android);
+            Assert.AreEqual(new[] { "file.renameTo(aside)", "fresh.renameTo(file)" }, Regex.Matches(android, @"\w+\.renameTo\(.*?\)").Select(m => m.Value).OrderBy(m => m, StringComparer.Ordinal).ToArray());
             StringAssert.DoesNotContain("SharedPreferences", android);
         }
 
@@ -119,6 +122,10 @@ namespace Game.Client.Tests
                     "the one before is whole=found:AwQF",
                     "all keys of a phone=null",
                     "read all=true",
+                    "set aside=null",
+                    "nothing there=none",
+                    "kept under its own name=1",
+                    "set aside nothing=null",
                 }, answers.ToArray());
             }
             finally { Directory.Delete(folder, true); }
@@ -133,7 +140,7 @@ namespace Game.Client.Tests
         {
             var ios = File.ReadAllText(Path.Combine(Game, "Net/Plugins/DeviceSecret.mm"));
             StringAssert.DoesNotContain("SecItemDelete", ios);
-            Assert.AreEqual((1, 1), (Regex.Matches(ios, @"SecItemUpdate\(").Count, Regex.Matches(ios, @"SecItemAdd\(").Count));
+            Assert.AreEqual((2, 1), (Regex.Matches(ios, @"SecItemUpdate\(").Count, Regex.Matches(ios, @"SecItemAdd\(").Count), "to change it, and to give it another name");
             StringAssert.IsMatch(@"int GameDeviceSecretSave\(.*, int replace\)\n\{\n    @autoreleasepool \{\n.*\n        if \(replace\) \{\n.*\n.*SecItemUpdate\(.*\n            if \(changed != errSecItemNotFound\) return \(int\)changed;\n        \}\n", ios);
             StringAssert.IsMatch(@"GameDeviceSecretSave\(secret, secret\.Length, replace \? 1 : 0\)", File.ReadAllText(Path.Combine(Game, "Net/Phone/KeychainSecretStore.cs")));
         }
@@ -171,19 +178,19 @@ namespace Game.Client.Tests
             var ios = File.ReadAllText(Path.Combine(Game, "Net/Plugins/DeviceSecret.mm"));
             var calls = Trees("UNITY_IOS").SelectMany(t => t.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>())
                 .Where(m => m.Modifiers.Any(SyntaxKind.ExternKeyword)).ToArray();
-            Assert.AreEqual(2, calls.Length);
+            Assert.AreEqual(3, calls.Length);
             foreach (var call in calls)
             {
-                var native = Regex.Match(ios, $@"^int {call.Identifier.ValueText}\((.*)\)$", RegexOptions.Multiline);
+                var native = Regex.Match(ios, $@"^int {call.Identifier.ValueText}\((?:void)?(.*)\)$", RegexOptions.Multiline);
                 Assert.IsTrue(native.Success, call.Identifier.ValueText);
-                Assert.AreEqual(call.ParameterList.Parameters.Count, native.Groups[1].Value.Split(',').Length);
+                Assert.AreEqual(call.ParameterList.Parameters.Count, native.Groups[1].Value.Split(',', StringSplitOptions.RemoveEmptyEntries).Length);
             }
 
             var android = File.ReadAllText(Path.Combine(Game, "Net/Plugins/DeviceSecretStore.java"));
             var caller = File.ReadAllText(Path.Combine(Game, "Net/Phone/KeystoreSecretStore.cs"));
             var name = Regex.Match(android, @"^package (\S+);", RegexOptions.Multiline).Groups[1].Value + ".DeviceSecretStore";
             StringAssert.Contains($"\"{name}\"", caller);
-            foreach (var method in new[] { "read(Context context)", "save(Context context, String secret, boolean replace)" })
+            foreach (var method in new[] { "read(Context context)", "save(Context context, String secret, boolean replace)", "setAside(Context context)" })
             {
                 StringAssert.Contains("public static synchronized String " + method, android);
                 StringAssert.Contains($"CallStatic<string>(\"{method.Split('(')[0]}\", AndroidApplication.currentContext", caller);

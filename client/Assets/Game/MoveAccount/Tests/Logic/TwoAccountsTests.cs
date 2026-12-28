@@ -185,6 +185,22 @@ namespace Game.MoveAccount.Tests
             StringAssert.DoesNotContain(Words(TextIds.SureOnly), text);
         }
 
+        /// <summary>A login that was taken off still opens the account of now for some days. Then "only this phone" would not be true.</summary>
+        [Test]
+        public void AKeptLoginIsNamedBeforeTheSwitch()
+        {
+            using var run = Start();
+            run.Links.Add(run.First, LoginProvider.Google, "me", run.Menu.Server.TimeMs + 5 * 86_400_000L);
+            run.Menu.Desk.Refresh();
+            Tap(run.Menu, "Tabs/Menu", "Column/Linking");
+            Assert.AreEqual(Words(TextIds.AboutKept, ("day", "2026-12-30")), run.Menu.Part("About").Text2);
+            Tap(run.Menu, "Login/Apple/Do", "Yes");
+            if (run.Menu.Has("Yes")) Tap(run.Menu, "Yes");
+            Tap(run.Menu, "Other/Do");
+            StringAssert.Contains(Words(TextIds.SureKept, ("day", "2026-12-30")), run.Menu.Part("Box").Text2);
+            StringAssert.DoesNotContain(Words(TextIds.SureOnly), run.Menu.Part("Box").Text2);
+        }
+
         [TestCase(AccountChoiceErrorCodes.Over)]
         [TestCase(AccountChoiceErrorCodes.Changed)]
         public void AChoiceThatIsOverChangesNothing(string code)
@@ -342,6 +358,79 @@ namespace Game.MoveAccount.Tests
             await flow.RunAsync();
             Assert.AreEqual((StartStep.Ready, run.First), (flow.Step, SignIn.Player));
             Assert.AreEqual(code == ErrorCodes.Internal, phone.Next != null, "a fault is no answer, so the next start asks again");
+        }
+
+        /// <summary>A fault of the server is no answer: it may have done it. The new key stays, and the next start asks the same again.</summary>
+        [Test]
+        public async Task AFaultOfTheServerKeepsTheKey()
+        {
+            using var run = Start();
+            LookAtBoth(run);
+            run.Links.GoOnRefused = ErrorCodes.Internal;
+            Tap(run.Menu, "Other/Do", "Sure");
+            Assert.IsNotNull(run.Phone.Next);
+            run.Menu.Faults.Clear();
+            run.Links.GoOnRefused = null;
+            var (flow, phone) = App(run.Menu.Server);
+            await flow.RunAsync();
+            Assert.AreEqual((Other, run.First), (SignIn.Player, phone.Aside.Single().Player));
+        }
+
+        /// <summary>The new key was made for a switch of somebody who does not play here any more. It is no switch of this one.</summary>
+        [Test]
+        public async Task AKeyOfAnotherPlayerSwitchesNobody()
+        {
+            using var run = Start();
+            Assert.IsNotNull(run.Phone.NextForSwitch(Guid.NewGuid(), Guid.NewGuid(), null, 1, ""));
+            var (flow, phone) = App(run.Menu.Server);
+            await flow.RunAsync();
+            Assert.AreEqual((StartStep.Ready, run.First, 0), (flow.Step, SignIn.Player, run.Links.Went.Count));
+            Assert.IsNull(phone.Next);
+        }
+
+        /// <summary>The app ended right after the switch, and there is no network now. What waited for the first account is off the phone before anybody signs in.</summary>
+        [Test]
+        public async Task WhatWaitedGoesBeforeTheLogin()
+        {
+            using var run = Start();
+            var server = run.Menu.Server;
+            var next = run.Phone.NextForSwitch(run.First, Guid.NewGuid(), null, 1, "")!;
+            server.LetIn(next.Secret, Other);
+            _store.DiesIn = 2;
+            try { run.Phone.Arrive(Other, 1); }
+            catch (Killed) { }
+            var waiting = new WaitingRequests(Path.Combine(_folder, "waiting"), "1.0", () => server.TimeMs, _said.Add);
+            waiting.Keep(Guid.NewGuid(), run.First, "/IDailyService/Open", new byte[] { 1 });
+            waiting.Keep(Guid.NewGuid(), run.First, WaitingRequests.AgeCall, new byte[] { 1 });
+            Assert.AreEqual(2, Files().Count(f => f.StartsWith("waiting/", StringComparison.Ordinal)));
+            server.Offline = true;
+            var (flow, _) = App(server);
+            await flow.RunAsync();
+            Assert.AreEqual(StartStep.Offline, flow.Step);
+            Assert.AreEqual(0, Files().Count(f => f.StartsWith("waiting/", StringComparison.Ordinal)));
+        }
+
+        /// <summary>The month of birth of the account of now has not reached the server yet. It would land on the other one, so the way back waits.</summary>
+        [Test]
+        public void TheWayBackWaitsForTheAge()
+        {
+            using var run = Start();
+            _ = run.Phone.NextForSwitch(run.First, Guid.NewGuid(), null, 77, "Kim");
+            run.Menu.Server.LetIn(run.Phone.Next!.Secret, Other);
+            Assert.IsTrue(run.Phone.Arrive(Other, 1));
+            Settled(run.Flow).GetAwaiter().GetResult();
+            run.Watch.Tick(100, run.Menu.Desk);
+            run.Menu.Pass(1000);
+            Tap(run.Menu, "Tabs/Menu", "Column/Linking");
+            run.Menu.Server.Offline = true;
+            try { run.Menu.Desk.Server.Service<IPrivacyService>().AnswerAge(new AnswerAgeRequest { RequestId = Guid.NewGuid(), Year = 1990, Month = 1, Salt = new byte[32] }).GetAwaiter().GetResult(); }
+            catch (RpcException) { }
+            run.Menu.Server.Offline = false;
+            Assert.IsTrue(run.Menu.Desk.Server.IsAgeWaiting);
+            run.Menu.Scroll(2000);
+            Tap(run.Menu, "Aside/" + run.First + "/Do");
+            Assert.AreEqual(Words(TextIds.AsideAge), run.Menu.Part("Box").Text2);
+            Assert.AreEqual(Other, SignIn.Player);
         }
 
         /// <summary>The phone keeps no key now: nothing goes to the server, and the player reads why.</summary>
@@ -589,6 +678,8 @@ namespace Game.MoveAccount.Tests
             public bool Dead { get; set; }
 
             public SecretRead Read() => Dead ? throw new Killed() : Secret != null ? SecretRead.Found(Secret) : new SecretRead(SecretState.None);
+
+            public string? SetAsideUnreadable() => throw new AssertionException("it can be read");
 
             public string? Save(byte[] secret, bool replace)
             {

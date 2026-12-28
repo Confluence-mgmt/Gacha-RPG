@@ -88,7 +88,7 @@ namespace Game.MoveAccount
                 if (Mine.OpenPayments > 0) yield return words.Text(TextIds.SurePayments, ("count", Mine.OpenPayments));
             }
             yield return words.Text(TextIds.SureAside);
-            if (Mine.Linked.Length == 0) yield return words.Text(TextIds.SureOnly);
+            if (Mine.Linked.Length == 0) yield return LinkWords.KeptUntil(_watch.Links) is { } ends ? words.Text(TextIds.SureKept, ("day", LinkWords.Day(ends))) : words.Text(TextIds.SureOnly);
             if (_choice.MakesOtherYounger) yield return words.Text(TextIds.SureYounger);
         }
 

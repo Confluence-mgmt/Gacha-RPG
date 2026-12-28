@@ -13,6 +13,9 @@ namespace Game.MoveAccount
 
         public static string Name(StringTable words, LoginProvider login) => login == LoginProvider.Apple ? words.Text(TextIds.Apple) : login == LoginProvider.Google ? words.Text(TextIds.Google) : "";
 
+        /// <summary>No login is linked, and one that was taken off still opens the account until then. Null: that is not so.</summary>
+        public static long? KeptUntil(LinksInfo? links) => links == null || links.Logins.Any(l => l.IsLinked) ? null : links.Logins.Max(l => l.KeptUntilMs);
+
         /// <param name="now">What is linked by now: a login that went is either kept for some days or over for good.</param>
         public static string Of(StringTable words, LinkNews news, LinksInfo now)
         {

@@ -18,11 +18,11 @@ namespace Game.Boot.Tests
     /// <summary>T-119: "I already have an account" on a phone without one, before anything is made there.</summary>
     public sealed class FirstStartTests
     {
-        private static readonly Guid Mine = Guid.NewGuid();
+        private static readonly Guid Mine = Guid.NewGuid(), Second = Guid.NewGuid();
 
         private readonly List<string> _said = new List<string>();
         private readonly List<string> _numbers = new List<string>();
-        private readonly HashSet<string> _linked = new HashSet<string>();
+        private readonly Dictionary<string, Guid> _linked = new Dictionary<string, Guid>();
         private PaperLogins _windows = null!;
         private FakeServer _server = null!;
         private FakeSecretStore _store = null!;
@@ -38,7 +38,7 @@ namespace Game.Boot.Tests
             _said.Clear();
             _numbers.Clear();
             _linked.Clear();
-            _linked.Add("Apple token of me");
+            _linked["Apple token of me"] = Mine;
             _refuse = null;
             _words = WordFiles.LoadAsync(WordFiles.In(Repo), f => Task.FromResult(File.ReadAllText(Path.Combine(Repo, f))), id => throw new AssertionException("no words: " + id)).Result;
             _windows = new PaperLogins(LoginProvider.Apple, LoginProvider.Google);
@@ -55,10 +55,10 @@ namespace Game.Boot.Tests
                 if (_refuse != null) throw FakeServer.Refused(_refuse);
                 // As the real one: the number is good once, for this key and this maker.
                 if (!_numbers.Remove(r.Login.Number) || r.Login.Number != r.Login.Provider + Convert.ToBase64String(r.DeviceSecret)) throw FakeServer.Refused(LinkingErrorCodes.NumberOver);
-                if (_server.Opens(r.DeviceSecret) is { } there && there != Mine) throw FakeServer.Refused(LinkingErrorCodes.SecretTaken);
-                if (!_linked.Contains(r.Login.Provider + " " + r.Login.Token)) return new SignInReply();
-                _server.LetIn(r.DeviceSecret, Mine);
-                return new SignInReply { Found = true, Session = new LoginReply { PlayerId = Mine, SessionToken = "first" } };
+                if (!_linked.TryGetValue(r.Login.Provider + " " + r.Login.Token, out var owner)) return new SignInReply();
+                if (_server.Opens(r.DeviceSecret) is { } there && there != owner) throw FakeServer.Refused(LinkingErrorCodes.SecretTaken);
+                _server.LetIn(r.DeviceSecret, owner);
+                return new SignInReply { Found = true, Session = new LoginReply { PlayerId = owner, SessionToken = "first" } };
             });
         }
 
@@ -184,6 +184,42 @@ namespace Game.Boot.Tests
             }
             await flow.SignInWithAsync(LoginProvider.Apple);
             Assert.AreEqual((StartStep.Ready, Mine, 1), (flow.Step, SignIn.Player, _server.Players));
+        }
+
+        /// <summary>The answer to the sign-in with Apple got lost, so that key opens Apple's account. Then the player takes Google, which opens another one: that works, also after a new start.</summary>
+        [Test]
+        public async Task AnotherLoginAfterALostAnswer([Values(false, true)] bool closedMeanwhile)
+        {
+            var flow = await Choosing();
+            _server.Accidents.Enqueue(FakeServer.Accident.None);
+            _server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+            for (var i = 0; i < 3; i++) _server.Accidents.Enqueue(FakeServer.Accident.LostOnTheWay);
+            await flow.SignInWithAsync(LoginProvider.Apple);
+            if (closedMeanwhile)
+            {
+                flow = App();
+                await flow.RunAsync();
+                flow.HaveAccount();
+            }
+            _linked["Google token of me"] = Second;
+            await flow.SignInWithAsync(LoginProvider.Google);
+            Assert.AreEqual((StartStep.ChooseLogin, TextIds.Refused + LinkingErrorCodes.SecretTaken), (flow.Step, flow.Problem));
+            await flow.SignInWithAsync(LoginProvider.Google);
+            Assert.AreEqual((StartStep.Ready, Second), (flow.Step, SignIn.Player), "please try again, and then it does");
+        }
+
+        /// <summary>Nobody knows whether the account was deleted, and the key is lost: a sign-in could not go on from there, so it is not offered.</summary>
+        [Test]
+        public async Task NoSignInWhileADeletionIsUnsure()
+        {
+            new PhoneNotes(Path.Combine(_folder, "start"), _said.Add).Deletion = new DeletionNote(DeletionKind.Asked, Mine);
+            _store.Trouble = SecretState.Lost;
+            var flow = App();
+            await flow.RunAsync();
+            Assert.AreEqual(StartStep.AccountUnsure, flow.Step);
+            await flow.StartAsync();
+            Assert.AreEqual((StartStep.SecretLost, false), (flow.Step, flow.CanSignIn));
+            Assert.IsNull(StartPage.For(flow, _words, false).HaveAccount);
         }
 
         /// <summary>The clock of a new phone may be hours wrong, and nobody has asked the server for the time yet.</summary>

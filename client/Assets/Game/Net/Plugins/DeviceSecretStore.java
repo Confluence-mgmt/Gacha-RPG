@@ -134,6 +134,17 @@ public final class DeviceSecretStore {
         }
     }
 
+    /** A file that cannot be read gets another name and stays. Null also when there was none. */
+    public static synchronized String setAside(Context context) {
+        try {
+            File file = new File(context.getNoBackupFilesDir(), FILE);
+            File aside = new File(file.getPath() + ".unreadable-" + System.currentTimeMillis());
+            return !file.exists() || file.renameTo(aside) ? null : "could not name the old file";
+        } catch (RuntimeException e) {
+            return e.getClass().getSimpleName();
+        }
+    }
+
     private static KeyStore store() throws GeneralSecurityException, IOException {
         KeyStore store = KeyStore.getInstance(STORE);
         store.load(null);

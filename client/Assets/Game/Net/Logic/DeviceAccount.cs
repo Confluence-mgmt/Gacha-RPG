@@ -52,6 +52,10 @@ namespace Game.Net
         /// </param>
         /// <returns>Null when it is saved, otherwise the reason for the log.</returns>
         string? Save(byte[] secret, bool replace);
+
+        /// <summary>What lies there cannot be read. It gets a name of its own and stays on the phone, so that nothing is written over it: the keys of other accounts may be in it.</summary>
+        /// <returns>Null when that place is free now, otherwise the reason for the log. Then nothing has changed.</returns>
+        string? SetAsideUnreadable();
     }
 
     /// <summary>
@@ -132,7 +136,10 @@ namespace Game.Net
         {
             // Asked once more: between the question and the press the old one may have come back.
             var read = Open();
-            return read.State == SecretState.Lost || (gaveUp && read.State == SecretState.Later) ? Make(true) : read;
+            if (read.State != SecretState.Lost && !(gaveUp && read.State == SecretState.Later)) return read;
+            var there = Look().State;
+            if (there == SecretState.Found && _ring!.Current != null) return Open(); // now it did
+            return there == SecretState.Found || there == SecretState.None || IsFree() ? Make(true) : new SecretRead(SecretState.Later, null, "what cannot be read stays in the way");
         }
 
         /// <summary>After a login.</summary>
@@ -185,7 +192,7 @@ namespace Game.Net
         public NextKey? NextForSignIn()
         {
             var read = Look();
-            if (read.State == SecretState.Later) return null;
+            if (read.State == SecretState.Later || read.State == SecretState.Lost && !IsFree()) return null;
             if (_ring?.Next is { } there && there.Player == Guid.Empty) return there;
             var next = new NextKey(Fresh());
             return Keep(new KeyRing(_ring?.Current, next, _ring?.Aside)) ? next : null;
@@ -242,6 +249,14 @@ namespace Game.Net
             var secret = Fresh();
             var ring = new KeyRing(new PhoneKey(secret, Guid.Empty), null, _ring?.Aside);
             return Keep(ring, replace, out var why) ? SecretRead.Found(secret) : new SecretRead(SecretState.Later, null, why);
+        }
+
+        /// <summary>Before a new piece takes the place of one that cannot be read.</summary>
+        private bool IsFree()
+        {
+            if (!(_store.SetAsideUnreadable() is { } problem)) return true;
+            _report("device secret: " + problem);
+            return false;
         }
 
         private static byte[] Fresh()

@@ -36,6 +36,7 @@ namespace Game.MoveAccount
         {
             AccountPlaces.Add("MoveAccount", () => Folder);
             Use(Folder);
+            LoginWindows.Use(new RealWindows());
             Features.Add(new MoveAccountFeature());
         }
     }

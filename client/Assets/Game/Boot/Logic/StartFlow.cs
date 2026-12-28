@@ -125,8 +125,11 @@ namespace Game.Boot
         /// <summary>On ChooseLogin: with these there is a way.</summary>
         public LoginProvider[] Logins => Array.FindAll(LoginWindows.Both, Windows().Has);
 
-        /// <summary>SecretLost, and a sign-in may bring the account back. Not after GiveUp: the old key may still come back, and a new one would take its place.</summary>
-        public bool CanSignIn => Step == StartStep.SecretLost && !_gaveUp && Logins.Length > 0;
+        /// <summary>
+        /// SecretLost, and a sign-in may bring the account back. Not after GiveUp: the old key may still come back, and a new one would take its place. Not while
+        /// nobody knows whether the account was deleted: that question comes first, so the sign-in could not go on.
+        /// </summary>
+        public bool CanSignIn => Step == StartStep.SecretLost && !_gaveUp && Logins.Length > 0 && Gone() == null;
 
         /// <summary>On NewGame: nobody on this phone had asked for a deletion. It may be deleted, or another phone has signed this one out.</summary>
         public bool IsUnasked => _notes.Deletion?.Kind == DeletionKind.Elsewhere;
@@ -210,6 +213,8 @@ namespace Game.Boot
             try { return await SignInWithInTurnAsync(provider, stop); }
             catch (RpcException e) when (!stop.IsCancellationRequested && ServerFaults.Of(e) != ServerFault.UpdateNeeded)
             {
+                // An answer was lost before, and the key opens the account of the other login by now. With a fresh one this login works too.
+                if (ServerFaults.CodeOf(e) == LinkingErrorCodes.SecretTaken) _account.DropNext();
                 Problem = ServerFaults.Of(e) == ServerFault.NoAnswer ? TextIds.OfflineBody : ServerFaults.CodeOf(e) is { } code && Array.IndexOf(LoginNo, code) >= 0 ? TextIds.Refused + code : TextIds.TroubleBody;
                 return StartStep.ChooseLogin;
             }

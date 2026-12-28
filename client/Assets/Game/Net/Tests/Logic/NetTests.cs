@@ -541,6 +541,50 @@ namespace Game.Net.Tests
             Assert.AreEqual(7, after.Aside.Single().Tag);
         }
 
+        /// <summary>What cannot be read may hold the keys of other accounts: it stays under its own name, and without that no new account begins (review of T-119).</summary>
+        [Test]
+        public void WhatCannotBeReadIsKept([Values(SecretState.Lost, SecretState.Later)] SecretState trouble, [Values(false, true)] bool toSignIn)
+        {
+            if (trouble == SecretState.Later && toSignIn) return; // it may come back, so no sign-in takes its place: FirstStartTests
+            var store = new FakeSecretStore { Secret = Secret, Trouble = trouble, SetAsideProblem = "in the way" };
+            bool Begins() => toSignIn ? Account(store).NextForSignIn() != null : Account(store).StartAnew(gaveUp: true).State == SecretState.Found;
+            Assert.IsFalse(Begins());
+            Assert.AreEqual((0, Secret), (store.Saves.Count, store.Secret));
+            store.SetAsideProblem = null;
+            Assert.IsTrue(Begins());
+            Assert.AreEqual(Secret, store.Unreadable.Single());
+        }
+
+        /// <summary>The phone was open once in this run, and then says "later" again and again: the keys set aside are still known, and go into the new piece.</summary>
+        [Test]
+        public void ANewAccountTakesTheKeysAsideAlong()
+        {
+            var store = new FakeSecretStore { Secret = Secret };
+            var account = Account(store);
+            account.NextForSwitch(Guid.NewGuid(), Guid.NewGuid(), null, 7, "Luna");
+            Assert.IsTrue(account.Arrive(Guid.NewGuid(), 5));
+            store.Trouble = SecretState.Later;
+            Assert.AreEqual(SecretState.Found, account.StartAnew(gaveUp: true).State);
+            var after = Account(store);
+            after.Open();
+            Assert.AreEqual(7, after.Aside.Single().Tag);
+        }
+
+        /// <summary>The account is deleted right after a switch, before the first login with it was through. The one that was set aside stays.</summary>
+        [Test]
+        public void ForgettingLeavesTheKeysAside()
+        {
+            var store = new FakeSecretStore { Secret = Secret };
+            var account = Account(store);
+            var next = account.NextForSwitch(Guid.NewGuid(), Guid.NewGuid(), null, 7, "Luna")!;
+            Assert.IsTrue(account.Arrive(Guid.NewGuid(), 5));
+            Assert.IsNotNull(account.KnownPlayer);
+            Assert.IsTrue(account.Forget());
+            var after = Account(store);
+            Assert.AreEqual(next.Secret, after.Open().Secret);
+            Assert.AreEqual((7, true), (after.Aside.Single().Tag, after.KnownPlayer == null));
+        }
+
         private sealed class ShyStore : ISecretStore
         {
             public byte[]? Secret { get; set; }
@@ -557,6 +601,8 @@ namespace Game.Net.Tests
                 (Secret, _wrote) = (secret, Shy > 0);
                 return null;
             }
+
+            public string? SetAsideUnreadable() => throw new AssertionException("it can be read");
         }
 
         /// <summary>

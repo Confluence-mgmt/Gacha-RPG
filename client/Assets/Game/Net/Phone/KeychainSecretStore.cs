@@ -24,6 +24,15 @@ namespace Game.Net
             return status == 0 ? null : "keychain " + status;
         }
 
+        public string? SetAsideUnreadable()
+        {
+            var status = GameDeviceSecretSetAside();
+            return status == 0 ? null : "keychain " + status;
+        }
+
+        [DllImport("__Internal")]
+        private static extern int GameDeviceSecretSetAside();
+
         [DllImport("__Internal")]
         private static extern int GameDeviceSecretRead([Out] byte[] bytes, int room, out int length);
 

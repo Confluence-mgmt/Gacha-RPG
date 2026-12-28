@@ -519,11 +519,12 @@ namespace Game.MoveAccount.Tests
         }
 
         [Test]
-        public void NobodyIsRemindedForNothing([Values("linked", "another phone", "no window", "set aside")] string why)
+        public void NobodyIsRemindedForNothing([Values("linked", "taken off", "another phone", "no window", "set aside")] string why)
         {
             using var menu = Open(out var links, null, (m, l) =>
             {
                 if (why == "linked") l.Add(Me, LoginProvider.Google);
+                if (why == "taken off") l.Add(Me, LoginProvider.Google, "me", m.Server.TimeMs + 14 * Day);
                 if (why == "another phone") l.Phones.Add(new OtherPhone());
                 if (why == "no window") _windows.There.Clear();
                 if (why != "set aside") return;
@@ -552,13 +553,14 @@ namespace Game.MoveAccount.Tests
             Assert.IsTrue(menu.Has("Login/Apple/Do"));
         }
 
-        /// <summary>The real windows come with T-120. As soon as that folder is there, a file here has to hand them on, or nobody could sign in.</summary>
+        /// <summary>The windows of the feature SignIn reach the pages and the start, with every end they can have.</summary>
         [Test]
         public void TheRealWindowsAreConnected()
         {
             var game = Path.Combine(PaperMenu.Repo, "client/Assets/Game");
-            if (!Directory.Exists(Path.Combine(game, "SignIn"))) return;
-            StringAssert.Contains("SignInFeature.Windows", string.Join("\n", Directory.GetFiles(Path.Combine(game, "MoveAccount"), "*.cs").Select(File.ReadAllText)), "MoveAccount/README.md, \"The real windows\"");
+            StringAssert.Contains("SignInFeature.Windows.AskAsync(", File.ReadAllText(Path.Combine(game, "MoveAccount/RealWindows.cs")));
+            StringAssert.Contains("LoginWindows.Use(new RealWindows());", File.ReadAllText(Path.Combine(game, "MoveAccount/MoveAccountFeature.cs")));
+            CollectionAssert.AreEquivalent(Enum.GetNames(typeof(Game.PhoneSignIn.SignInEnd)), Enum.GetNames(typeof(LoginEnd)), "each end has the same name on both sides");
         }
 
         [Test]

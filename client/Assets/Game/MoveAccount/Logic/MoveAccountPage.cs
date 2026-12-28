@@ -65,7 +65,7 @@ namespace Game.MoveAccount
             {
                 var linked = links.Logins.Count(l => l.IsLinked);
                 yield return Make.Part("About", "panel", "list", 60, y, Wide, 330, e =>
-                    (e.Text, e.Text2) = (words.Text(TextIds.Safe), words.Text(linked > 1 ? TextIds.AboutBoth : linked == 1 ? TextIds.AboutOne : links.OnlyThisPhone ? TextIds.AboutNone : TextIds.AboutNoLogin)));
+                    (e.Text, e.Text2) = (words.Text(TextIds.Safe), LinkWords.KeptUntil(links) is { } ends ? words.Text(TextIds.AboutKept, ("day", LinkWords.Day(ends))) : words.Text(linked > 1 ? TextIds.AboutBoth : linked == 1 ? TextIds.AboutOne : links.OnlyThisPhone ? TextIds.AboutNone : TextIds.AboutNoLogin)));
                 y += 350;
                 var note = links.LinkRefused is { } code ? Refusal(code) : links.LinkWaitsUntilMs is { } until && links.Logins.Count(l => !l.IsLinked) > 1 ? words.Text(TextIds.Waits, ("day", LinkWords.Day(until))) : null;
                 if (note != null)

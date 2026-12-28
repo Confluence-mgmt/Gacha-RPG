@@ -29,26 +29,14 @@ file that is read back and then renamed over the old one. So wherever the app en
 - The choice is over or has changed: nothing happened, N is dropped, A plays on. A fault of the server is no answer, so N stays until the next start.
 - `GoBack` is one step like 3. The age band stays with the phone in every case, only a deletion takes it.
 - Local files of the account that is left go, also the taps of a fight that is open and which story scenes were seen. The account itself loses nothing.
+- A piece that the phone cannot read any more is never written over: `ISecretStore.SetAsideUnreadable` gives it another name first, and only then a new account can begin. Nothing in the app opens it again.
 - At most `DeviceAccount.MostAside` accounts are set aside. After that nobody switches further: no key is thrown away for another.
 - Tokens, codes and keys lie in no file of the app: `MoveAccountTests.NoSecretLiesInAFile`.
 
 ## The real windows
 
-`Net/Logic/LoginWindows.cs` is what the pages and the start use. Until the feature `SignIn` (T-120) is on main there are no windows, so no page offers a sign-in. Whoever joins the two adds one file here,
-`"Game.SignIn"` to both `.asmdef`, and `LoginWindows.Use(new RealWindows())` to `MoveAccountFeature.Register`. `TheRealWindowsAreConnected` is red until then.
-
-```csharp
-internal sealed class RealWindows : ILoginWindows
-{
-    public bool Has(LoginProvider provider) => SignInFeature.Windows.IsAvailable(provider);
-    public void Cancel() => SignInFeature.Windows.Cancel();
-    public async Task<LoginAnswer> AskAsync(LoginProvider provider, SignInNumber number, DateTimeOffset serverNow)
-    {
-        var answer = await SignInFeature.Windows.AskAsync(provider, number, serverNow);
-        return new LoginAnswer((LoginEnd)Enum.Parse(typeof(LoginEnd), answer.End.ToString()), answer.Proof, answer.AppleCode);
-    }
-}
-```
+`Net/Logic/LoginWindows.cs` is what the pages and the start use, so that `Boot` need not know the feature `SignIn`. `RealWindows` hands its windows on. A build without its settings has none, and then no page
+offers a sign-in. In tests: `PaperLogins`. `TestPhone` takes the stand-ins of the editor away, or every scene test would begin with the question of the first start.
 
 ## The buttons
 

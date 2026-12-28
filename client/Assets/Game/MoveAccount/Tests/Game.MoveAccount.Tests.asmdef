@@ -3,6 +3,7 @@
     "rootNamespace": "Game.MoveAccount.Tests",
     "references": [
         "Game.MoveAccount",
+        "Game.SignIn",
         "Game.Sim",
         "Game.Config",
         "Game.BattleView",

@@ -234,6 +234,19 @@ namespace Game.Net.Tests
 
         public List<bool> Saves { get; } = new List<bool>();
 
+        /// <summary>What could not be read and was kept under a name of its own. Null in it: nothing was there.</summary>
+        public List<byte[]?> Unreadable { get; } = new List<byte[]?>();
+
+        public string? SetAsideProblem { get; set; }
+
+        public string? SetAsideUnreadable()
+        {
+            if (SetAsideProblem != null) return SetAsideProblem;
+            Unreadable.Add(Secret);
+            (Secret, Trouble) = (null, null);
+            return null;
+        }
+
         public SecretRead Read() =>
             Trouble != null ? new SecretRead(Trouble.Value, null, "test")
             : Secret != null ? SecretRead.Found(Secret)

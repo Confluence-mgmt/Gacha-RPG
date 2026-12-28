@@ -12,6 +12,7 @@ namespace Game.MoveAccount
         public const string Safe = "move_account.about";
         public const string AboutNone = "move_account.about_none";
         public const string AboutNoLogin = "move_account.about_no_login";
+        public const string AboutKept = "move_account.about_kept";
         public const string AboutOne = "move_account.about_one";
         public const string AboutBoth = "move_account.about_both";
         public const string Linked = "move_account.linked";
@@ -71,6 +72,7 @@ namespace Game.MoveAccount
         public const string SurePayments = "move_account.sure_payments";
         public const string SureAside = "move_account.sure_aside";
         public const string SureOnly = "move_account.sure_only";
+        public const string SureKept = "move_account.sure_kept";
         public const string SureYounger = "move_account.sure_younger";
         public const string SureYes = "move_account.sure_yes";
 

@@ -58,4 +58,15 @@ int GameDeviceSecretSave(const unsigned char *bytes, int length, int replace)
     }
 }
 
+// An item that cannot be read gets another account name, and with it stays in the Keychain. 0 also when there was none.
+int GameDeviceSecretSetAside(void)
+{
+    @autoreleasepool {
+        NSString *name = [NSString stringWithFormat:@"unreadable-%lld", (long long)([[NSDate date] timeIntervalSince1970] * 1000)];
+        NSDictionary *change = @{ (__bridge id)kSecAttrAccount : name };
+        OSStatus status = SecItemUpdate((__bridge CFDictionaryRef)GameDeviceSecretItem(), (__bridge CFDictionaryRef)change);
+        return status == errSecItemNotFound ? 0 : (int)status;
+    }
+}
+
 }

@@ -79,7 +79,7 @@ namespace Game.MoveAccount
                 return;
             }
             // Whoever set an account aside here knows about it. Without a window there is nothing that the player could do.
-            if (!links.OnlyThisPhone || links.LinkRefused != null || Phone?.Aside.Count > 0 || !links.Providers.Any(p => p.IsOpen && LoginWindows.Now.Has(p.Provider)) || !_days.IsTime) return;
+            if (!links.OnlyThisPhone || LinkWords.KeptUntil(links) != null || links.LinkRefused != null || Phone?.Aside.Count > 0 || !links.Providers.Any(p => p.IsOpen && LoginWindows.Now.Has(p.Provider)) || !_days.IsTime) return;
             _days.Told();
             Open(TextIds.RemindTitle, words.Text(TextIds.Remind));
         }
