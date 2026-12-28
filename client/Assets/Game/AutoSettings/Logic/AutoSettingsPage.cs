@@ -22,6 +22,12 @@ namespace Game.AutoSettings
         /// <summary>Where the list begins, as LoadAsync never moves it: 10 below what hangs at the top (Placing).</summary>
         private const float ListTop = 508;
 
+        /// <summary>
+        /// The dark at an end of the list is so high, and only the lighter FadeSeen of it lies on the list. Its night end would swallow the words that
+        /// stand there: the rest is outside the window of the list, on a ground that is night already.
+        /// </summary>
+        private const float FadeHigh = 240, FadeSeen = 94;
+
         private static readonly (AutoMode Mode, string Id, string Word)[] Modes = { (AutoMode.On, "On", TextIds.On), (AutoMode.BossOnly, "Boss", TextIds.Boss), (AutoMode.Off, "Off", TextIds.Off) };
 
         /// <summary>What a tablet has more than a phone, up to the widest that is still easy to read. The panels and all that can be tapped get it.</summary>
@@ -84,16 +90,6 @@ namespace Game.AutoSettings
             yield return Make.Part("Plate", "art", "top", 470, 170, 600, 84, e => (e.Art, e.Tint) = ("title", "title"));
             yield return Make.Text("Plate/Title", "top", 518, 176, 480, 72, words.Text(TextIds.Title), "section");
             yield return Make.Part("Speech", "speech-box", "top", 470, 280, 586, 218, e => (e.Text, e.Text2) = (UnitCards.Name(Desk, unit), plan == null ? null : words.Text(Answer(plan))));
-            yield return back;
-            if (!isNew) yield return Make.Part("Reset", "second-button", "bottom", 800 + More / 2, 2114, 264, 124, e => e.Text = words.Text(TextIds.Reset));
-            if (plan != null)
-                yield return Make.Part("Add", "second-button", "bottom", 246 - More / 2, 2114, (isNew ? 818 : 536) + More, 124, e =>
-                {
-                    e.Text = words.Text(TextIds.Add);
-                    if (plan.Rules.Count < _book.MostRules) return;
-                    (e.Text, e.Tint) = (words.Text(TextIds.AddFull, ("most", _book.MostRules)), "off"); // it still answers: a tap says why
-                });
-
             var y = 530f;
             yield return Head("Uses", y, words.Text(TextIds.Uses));
             y += 66;
@@ -110,7 +106,11 @@ namespace Game.AutoSettings
 
             y += 22;
             yield return Head("Rules", y, words.Text(TextIds.Rules));
-            if (plan == null) yield break;
+            if (plan == null)
+            {
+                yield return back;
+                yield break;
+            }
             y += 66;
             var none = plan.Rules.Count == 0;
             var two = none && More == 0; // lines
@@ -125,12 +125,21 @@ namespace Game.AutoSettings
                 y += rests == null ? 300 : 344;
             }
             if (!isNew) yield return Make.Text("Defense", "list", Side + 26, y + 6, Wide - 52, 42, words.Text(TextIds.Defense), "smallQuiet");
-            // Dark at both ends of the list instead of a cut through a word. The upper one walks with the finger, so it stands still on the glass.
+            // Darker towards both ends of the list, and every word stays readable. The upper one walks with the finger, so it stands still on the glass.
             yield return EdgeTop();
-            yield return Make.Part("Edge/Foot", "art", "over", 0, 2010, 1080, 100, e => (e.Art, e.Tint, e.Wide) = ("edge_foot", "night", true));
+            yield return Make.Part("Edge/Foot", "art", "over", 0, 2010, 1080, FadeHigh, e => (e.Art, e.Tint, e.Wide) = ("edge_foot", "night", true));
+            // After the dark, which goes on under them.
+            yield return back;
+            if (!isNew) yield return Make.Part("Reset", "second-button", "bottom", 800 + More / 2, 2114, 264, 124, e => e.Text = words.Text(TextIds.Reset));
+            yield return Make.Part("Add", "second-button", "bottom", 246 - More / 2, 2114, (isNew ? 818 : 536) + More, 124, e =>
+            {
+                e.Text = words.Text(TextIds.Add);
+                if (plan.Rules.Count < _book.MostRules) return;
+                (e.Text, e.Tint) = (words.Text(TextIds.AddFull, ("most", _book.MostRules)), "off"); // it still answers: a tap says why
+            });
         }
 
-        private Element EdgeTop() => Make.Part("Edge/Top", "art", "list", Pushed > 1 ? -180 : 3000, ListTop + Pushed, 1440, 90, e => (e.Art, e.Tint) = ("edge_top", "night"));
+        private Element EdgeTop() => Make.Part("Edge/Top", "art", "list", Pushed > 1 ? -180 : 3000, ListTop + Pushed - (FadeHigh - FadeSeen), 1440, FadeHigh, e => (e.Art, e.Tint) = ("edge_top", "night"));
 
         public override void Tick(float milliseconds)
         {
