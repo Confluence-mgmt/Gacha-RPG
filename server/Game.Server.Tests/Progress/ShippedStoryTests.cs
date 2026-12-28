@@ -99,6 +99,7 @@ public sealed class ShippedStoryTests(PostgresFixture postgres)
                 Stage = stage,
                 Units = units,
                 ConfigHash = ((Game.Server.Configs.ServerConfig)server.Services.GetService(typeof(Game.Server.Configs.ServerConfig))!).LiveHash.ToString(),
+                SimVersion = Sim.SimInfo.Version,
             });
             await BattleSamples.AgeAsync(server, info.Token, TimeSpan.FromMinutes(10));
             // Nobody touches the screen: auto does what it does on a new unit.

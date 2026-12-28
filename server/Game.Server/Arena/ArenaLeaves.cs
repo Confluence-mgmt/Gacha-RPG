@@ -68,6 +68,7 @@ internal sealed class ArenaLeaves(ArenaDoor door, ArenaKeeper keeper, TimeProvid
             Show("healing_bp", "How much of the healing counted, in hundredths of a percent."),
             Show("seed", "The number that all chance in the fight came from."),
             Hide("start_hash", Sum),
+            Hide("sim_version", "Which version of the fight's rules the server had."),
             Show("mine", "Your team, with all its numbers."),
             Hide("theirs", "The team of another person."),
             Show("started_at", "When it began."),

@@ -80,6 +80,9 @@ namespace Game.Contracts
 
         /// <summary>The config that the app will play with: GetConfigVersionReply.ContentHash.</summary>
         [Key(4)] public string ConfigHash { get; set; } = "";
+
+        /// <summary>As in StartBattleRequest.</summary>
+        [Key(5)] public int SimVersion { get; set; }
     }
 
     [MessagePackObject]

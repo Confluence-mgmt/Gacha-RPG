@@ -39,6 +39,9 @@ namespace Game.Contracts
 
         /// <summary>The config that the app will play with: GetConfigVersionReply.ContentHash.</summary>
         [Key(4)] public string ConfigHash { get; set; } = "";
+
+        /// <summary>SimInfo.Version of this app. Another one than the server's, also a newer one, or none: ErrorCodes.UpdateNeeded, and nothing is taken.</summary>
+        [Key(5)] public int SimVersion { get; set; }
     }
 
     /// <summary>Game.Sim.AutoSetup. The numbers are those of the enums in Game.Sim.</summary>

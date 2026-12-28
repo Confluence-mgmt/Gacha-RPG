@@ -2,6 +2,7 @@ using System.Text.Json;
 using Game.Contracts;
 using Game.Server.Configs;
 using Game.Server.Data;
+using Game.Sim;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -109,10 +110,13 @@ public sealed class ArenaStore(NpgsqlDataSource database)
             while (await row.ReadAsync(change.Cancel))
                 offers.Add(new(row.GetGuid(0), new(RivalOf(row, 1), row.GetInt64(4), Int(row, 5), Int(row, 3), row.GetBoolean(6)), row.GetFieldValue<string[]>(7)));
         OpenFight? fight = null;
-        await using (var read = change.Command("SELECT id, rival_id, house, season, deadline, rating, against_rating, copy, too_weak FROM arena_fights WHERE player_id = @me AND ended_at IS NULL"))
+        await using (var read = change.Command("SELECT id, rival_id, house, season, deadline, rating, against_rating, copy, too_weak, sim_version FROM arena_fights WHERE player_id = @me AND ended_at IS NULL"))
         await using (var row = await read.ExecuteReaderAsync(change.Cancel))
             if (await row.ReadAsync(change.Cancel))
-                fight = new(row.GetGuid(0), RivalOf(row, 1), row.GetInt32(3), row.GetFieldValue<DateTimeOffset>(4), Int(row, 5), Int(row, 6), Int(row, 7), row.GetBoolean(8));
+                fight = new(row.GetGuid(0), RivalOf(row, 1), row.GetInt32(3), row.GetFieldValue<DateTimeOffset>(4), Int(row, 5), Int(row, 6), Int(row, 7), row.GetBoolean(8))
+                {
+                    IsOfAnotherSim = row.GetInt32(9) != SimInfo.Version,
+                };
         return new(state with { Offers = [.. offers.Select(offer => offer.Offer)], Fight = fight }, offers, power);
     }
 
@@ -235,8 +239,8 @@ public sealed class ArenaStore(NpgsqlDataSource database)
         await using var begin = change.Command(
             """
             INSERT INTO arena_fights (player_id, id, season, rival_id, house, copy, too_weak, rating, against_rating, against_power, config_hash, damage_bp, healing_bp,
-                seed, start_hash, mine, theirs, started_at, deadline)
-            VALUES (@me, @id, @season, @rival, @house, @copy, @weak, @rating, @theirs_rating, @power, @config, @damage, @healing, @seed, @hash, @mine::jsonb, @theirs::jsonb, @now, @deadline)
+                seed, start_hash, mine, theirs, started_at, deadline, sim_version)
+            VALUES (@me, @id, @season, @rival, @house, @copy, @weak, @rating, @theirs_rating, @power, @config, @damage, @healing, @seed, @hash, @mine::jsonb, @theirs::jsonb, @now, @deadline, @sim)
             """);
         begin.Parameters.AddWithValue("id", fight.Id);
         begin.Parameters.AddWithValue("season", fight.Season);
@@ -255,6 +259,7 @@ public sealed class ArenaStore(NpgsqlDataSource database)
         begin.Parameters.AddWithValue("mine", JsonSerializer.Serialize(saved.Mine));
         begin.Parameters.AddWithValue("theirs", JsonSerializer.Serialize(saved.Theirs));
         begin.Parameters.AddWithValue("now", now.ToUniversalTime());
+        begin.Parameters.AddWithValue("sim", SimInfo.Version);
         begin.Parameters.AddWithValue("deadline", fight.Deadline.ToUniversalTime());
         await begin.ExecuteNonQueryAsync(change.Cancel);
     }

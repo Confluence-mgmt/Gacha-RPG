@@ -662,6 +662,40 @@ namespace Game.RoomScreens.Tests
 
         // ---- At the door
 
+        /// <summary>The server was updated and this app was not: it says so at the door, and the player goes on with everything else.</summary>
+        [Test]
+        public void AnOldAppIsToldToUpdateAtTheDoor([Values(false, true)] bool joins)
+        {
+            var room = _rooms.Open(Giant, RoomKind.Friends, 222_222);
+            _rooms.Friend(222_222, hosts: room);
+            if (joins) _menu.Desk.Go(RoomPlaces.Join);
+            else _menu.Desk.Go(RoomPlaces.Room, Giant);
+            Pass(900);
+            _rooms.SimVersion++;
+            if (!_menu.Has("Box")) Tap(joins ? "Row/0" : "Kind/code");
+            StringAssert.Contains("update the game", _menu.Part("Box").Text2);
+            Assert.IsNull(_rooms.Mine);
+            Assert.IsEmpty(_menu.Faults, "it is no fault of ours");
+            Tap("Close");
+            Assert.IsFalse(_menu.Has("Box"));
+        }
+
+        /// <summary>The server was replaced while he sat in the room. The way back says what to do, and does not try for ever.</summary>
+        [Test]
+        public void AnOldAppIsToldToUpdateOnTheWayBack()
+        {
+            Guest();
+            _rooms.SimVersion++;
+            _rooms.Cut();
+            Pass(20_000);
+            Assert.AreEqual("Please update the game", _menu.Part("Closed").Text);
+            StringAssert.Contains("in the store", _menu.Part("Closed").Text2);
+            Assert.IsEmpty(_menu.Faults);
+            var connects = _rooms.Connects;
+            Pass(20_000);
+            Assert.AreEqual(connects, _rooms.Connects);
+        }
+
         /// <summary>After five minutes without a room the server hangs up, and other lines of a door end too. No tile waits for ever, and the next tap goes where it was meant to.</summary>
         [Test]
         public void ATapAtTheDoorConnectsAgain([Values(RoomsErrorCodes.NoRoom, RoomsErrorCodes.OtherPhone, RoomsErrorCodes.ServerFull, RoomsErrorCodes.ServerStops)] string code, [Values(false, true)] bool joins)

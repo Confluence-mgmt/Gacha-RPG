@@ -217,6 +217,7 @@ internal sealed class ArenaPhone(ArenaServer arena, TestServer server, TestPlaye
             Units = units,
             Auto = [.. units.Select(_ => new BattleAuto { Modes = [Off, Off, Off, Off, Off] })],
             ConfigHash = ConfigHash,
+            SimVersion = Sim.SimInfo.Version,
         };
     }
 
