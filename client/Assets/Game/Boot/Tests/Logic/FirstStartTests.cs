@@ -117,6 +117,38 @@ namespace Game.Boot.Tests
             Assert.AreEqual((StartStep.Ready, guest), (flow.Step, SignIn.Player));
         }
 
+        /// <summary>
+        /// The first page belongs to a phone that never had an account. Whoever has one never sees it again and stays the same player: at any later start, without a network, while the phone keeps
+        /// its storage closed, and with the 32 bytes that a version before this page left there.
+        /// </summary>
+        [Test]
+        public async Task NobodyWithAnAccountIsAskedAgain([Values(false, true)] bool isFromBefore)
+        {
+            if (isFromBefore) _windows.There.Clear();
+            var flow = App();
+            await flow.RunAsync();
+            if (!isFromBefore) await flow.NewGameAsync();
+            var (guest, key) = (SignIn.Player, _store.Secret!);
+            Assert.AreEqual((StartStep.Ready, 32), (flow.Step, key.Length));
+            if (isFromBefore) _windows.There.AddRange(LoginWindows.Both);
+
+            foreach (var how in new[] { "as ever", "offline", "closed", "without the note", "as ever" })
+            {
+                _server.Offline = how == "offline";
+                _store.Trouble = how == "closed" ? SecretState.Later : (SecretState?)null;
+                if (how == "without the note") File.Delete(Path.Combine(_folder, "account.txt"));
+                var steps = new List<StartStep>();
+                flow = App();
+                flow.Changed += () => steps.Add(flow.Step);
+                await flow.RunAsync();
+                CollectionAssert.DoesNotContain(steps, StartStep.FirstStart, how);
+                Assert.AreEqual(how == "offline" ? StartStep.Offline : how == "closed" ? StartStep.SecretLater : StartStep.Ready, flow.Step, how);
+                if (flow.Step == StartStep.Ready) Assert.AreEqual(guest, SignIn.Player, how);
+            }
+            Assert.AreEqual(1, _server.Players, "nobody else was made");
+            CollectionAssert.AreEqual(key, _store.Secret!);
+        }
+
         [TestCase(LoginEnd.NoAccount)]
         [TestCase(LoginEnd.NoNetwork)]
         [TestCase(LoginEnd.NotAvailable)]

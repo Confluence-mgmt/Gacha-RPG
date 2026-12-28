@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -19,7 +20,10 @@ namespace Game.Impact.Tests
 
         public static byte[] Atlas => Painted.Value;
 
-        public static string StandIn(Element element) => File.ReadAllText(Path.Combine(Fights.Project, "client/Assets/Art/Effects/Resources/StandInEffects", element.ToString().ToLowerInvariant(), "animation.json"));
+        private static readonly ConcurrentDictionary<Element, string> StandIns = new ConcurrentDictionary<Element, string>();
+
+        /// <summary>Read once: each stage of a test asks for all five.</summary>
+        public static string StandIn(Element element) => StandIns.GetOrAdd(element, _ => File.ReadAllText(Path.Combine(Fights.Project, "client/Assets/Art/Effects/Resources/StandInEffects", element.ToString().ToLowerInvariant(), "animation.json")));
 
         /// <summary>Not in git.</summary>
         public static string Picture(string name) => Path.Combine(Fights.Project, "client/Build/effects", name);
