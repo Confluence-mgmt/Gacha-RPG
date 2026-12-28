@@ -23,7 +23,14 @@ namespace Game.Menu
         /// <summary>By a word in its id: ev_rope_01 and shop sh_rope.</summary>
         private static readonly Dictionary<string, string> Events = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["rope"] = "siege", ["choir"] = "choir", ["forge"] = "forge", ["root"] = "roots", ["market"] = "market", ["ferry"] = "ferry", ["tinker"] = "engines", ["kite"] = "flags",
+            ["rope"] = "siege",
+            ["choir"] = "choir",
+            ["forge"] = "forge",
+            ["root"] = "roots",
+            ["market"] = "market",
+            ["ferry"] = "ferry",
+            ["tinker"] = "engines",
+            ["kite"] = "flags",
         };
 
         /// <summary>What comes instead when two of the same would stand below each other.</summary>
