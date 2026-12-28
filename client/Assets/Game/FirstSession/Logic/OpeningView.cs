@@ -27,7 +27,7 @@ namespace Game.FirstSession
             yield return Giant(0);
             foreach (var e in Head(Text(TextIds.OpeningTitle), Text(TextIds.OpeningLine))) yield return e;
             if (!Chooses) yield break;
-            yield return Menu.Make.Part("Skip", "second-button", "bottom", 320, 2056, 440, 124, e => e.Text = Text(TextIds.OpeningSkip));
+            yield return Menu.Make.Part("Skip", "second-button", "bottom", 320, 2082, 440, 124, e => e.Text = Text(TextIds.OpeningSkip));
             foreach (var e in Go(Text(TextIds.OpeningGo))) yield return e;
         }
 

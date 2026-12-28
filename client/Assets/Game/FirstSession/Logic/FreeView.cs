@@ -42,7 +42,7 @@ namespace Game.FirstSession
             yield return Make.Text("Left", "bottom", 96, 1700, free.Lost ? 890 : 640, 76, free.Lost ? Text(TextIds.FreeLost) : left > 1 ? Text(TextIds.FreeLeft, ("count", left)) : Text(left == 1 ? TextIds.FreeLeftOne : TextIds.FreeLeftNone), "quiet", "left", free.Lost);
             if (!free.Lost) yield return Make.Part("Chances", "second-button", "bottom", 744, 1640, 252, 124, e => e.Text = Text(TextIds.FreeChances));
             foreach (var e in Go(!shown ? Text(TextIds.FreeGo, ("count", free.MultiCount)) : Text(free.Lost ? TextIds.FreeAgain : TextIds.FreeKeep))) yield return e;
-            if (shown && !free.Lost && left > 0) yield return Make.Part("Again", "second-button", "bottom", 320, 2056, 440, 132, e => (e.Text, e.Text2) = (Text(TextIds.FreeAgain), Text(TextIds.FreeAgainLine, ("count", left))));
+            if (shown && !free.Lost && left > 0) yield return Make.Part("Again", "second-button", "bottom", 320, 2082, 440, 132, e => (e.Text, e.Text2) = (Text(TextIds.FreeAgain), Text(TextIds.FreeAgainLine, ("count", left))));
         }
 
         public override IEnumerable<Element> Moving(float since)
@@ -68,14 +68,14 @@ namespace Game.FirstSession
             {
                 var (card, row) = (cards[i], i / 4);
                 var many = Math.Min(4, cards.Length - 4 * row);
-                float x = 540 - 128 * many + 256 * (i % 4), y = 350 + 400 * row;
+                float x = 540 - 128 * many + 256 * (i % 4), y = 356 + 400 * row;
                 yield return Make.Part("Card/" + (i + 1), "unit-card", "field", x + 14, y, 228, 228, e =>
                 {
                     (e.Art, e.Icon, e.Tint) = (Things.Face(card.Id), Things.ElementOf(Desk.Config, card.Id), Reveal.TintOf(card.Tier));
                     if (had.Add(card.Id)) (e.Flag, e.FlagTint) = (Text(TextIds.FreeNew), "heal");
                 });
-                yield return Make.Part("Stars/" + (i + 1), "star-row", "field", x + 66, y + 236, 124, 28, e => e.Count = e.Max = Reveal.RingsOf(card.Tier));
-                yield return Make.Text("Name/" + (i + 1), "field", x, y + 268, 256, 44, Name(card.Id).Split(' ')[0], "label", "center");
+                yield return Make.Part("Stars/" + (i + 1), "star-row", "field", x + 66, y + 190, 124, 28, e => e.Count = e.Max = Reveal.RingsOf(card.Tier));
+                yield return Make.Text("Name/" + (i + 1), "field", x, y + 238, 256, 44, Name(card.Id).Split(' ')[0], "label", "center");
             }
         }
 

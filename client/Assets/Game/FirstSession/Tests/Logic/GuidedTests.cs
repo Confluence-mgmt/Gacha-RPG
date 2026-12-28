@@ -68,6 +68,27 @@ namespace Game.FirstSession.Tests
             Assert.AreEqual("1", all.Menu.Part("Level").Text);
         }
 
+        /// <summary>A slow line: a tap on Battle before the app knows the config is kept, the button says so, and the fight begins when the answer is there.</summary>
+        [Test]
+        public void ATapOnASlowLine()
+        {
+            using var all = new SessionCalls(SessionStep.LaterStages);
+            all.Menu.Start();
+            all.Menu.Hold = true;
+            all.Kill();
+            // The answers about the player come. The one about the config, which the page asks for then, does not.
+            while (!all.Menu.Desk.Player.Loaded) all.Menu.LetOneCome();
+            all.Menu.Pass(1500);
+            Assert.AreEqual("GetConfigVersion", all.Menu.Server.Calls.Last());
+            var opened = all.Opened.Count;
+            all.Tap("Go", 100);
+            Assert.AreEqual(UiKit.State.Loading, all.Menu.Part("Go").State);
+            Assert.AreEqual(opened, all.Opened.Count);
+            all.Menu.Hold = false;
+            all.Menu.Pass(1000);
+            Assert.AreEqual(opened + 1, all.Opened.Count, "one tap is enough");
+        }
+
         /// <summary>No energy is a wait and never an offer.</summary>
         [Test]
         public void NoEnergy()

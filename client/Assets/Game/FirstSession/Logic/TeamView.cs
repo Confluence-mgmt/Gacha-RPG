@@ -19,6 +19,9 @@ namespace Game.FirstSession
         private string? _config;
         private bool _teamAsked;
 
+        /// <summary>He has tapped Battle, and the app does not know yet what the server plays with.</summary>
+        private bool _wants;
+
         /// <summary>The one the server names. While he grows he may win the first one again: then it is that one.</summary>
         protected virtual string? Stage => Desk.Player.Progress.Next.Stage;
 
@@ -73,7 +76,7 @@ namespace Game.FirstSession
                     (e.Text, e.Text2) = (Name(unit.Unit).Split(' ')[0], Text(Units.TextIds.Level, ("level", unit.Level)));
                 });
             }
-            foreach (var e in Go(Text(TextIds.TeamGo), waits == null && team.Length > 0)) yield return e;
+            foreach (var e in Go(Text(TextIds.TeamGo), waits == null && team.Length > 0, _wants)) yield return e;
         }
 
         /// <summary>The server plays the fight with a config, and the app has to have the same.</summary>
@@ -82,7 +85,11 @@ namespace Game.FirstSession
             if (Stage == null) return;
             var version = await Desk.Server.Service<IPlayerService>().GetConfigVersion();
             _config = version.ContentHash;
-            if (Page.IsShown) Page.Draw();
+            if (!Page.IsShown) return;
+            var wants = _wants;
+            _wants = false;
+            Page.Draw();
+            if (wants && Desk.PopUp == null) Begin();
         }
 
         public override void Tick(float milliseconds)
@@ -116,7 +123,8 @@ namespace Game.FirstSession
             if (Stage == null || !Page.IsShown) return;
             if (_config == null)
             {
-                Page.Next(); // the question failed, or the config is another one by now
+                _wants = true;
+                Page.Next(); // the answer is still on its way, the question failed, or the config is another one by now
                 return;
             }
             QuestFight.Start(Desk, Stage, Team, QuestPlaces.ChoiceOf(Desk).Auto, _config, () => _config = null);

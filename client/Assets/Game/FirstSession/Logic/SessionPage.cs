@@ -28,6 +28,9 @@ namespace Game.FirstSession
         private float _since;
         private bool _leaves;
 
+        /// <summary>He was somewhere else, as in a battle, and what is known here is from before.</summary>
+        private bool _old;
+
         public override bool HasBack => false;
         public override MenuFoot Foot => MenuFoot.Nothing;
         public override bool HasTopBar => false;
@@ -48,7 +51,7 @@ namespace Game.FirstSession
         private StepView View()
         {
             if (_view is { Holds: true }) return _view;
-            var type = !Desk.Player.Loaded ? typeof(WaitView) : Session.Step switch
+            var type = !Desk.Player.Loaded || _old ? typeof(WaitView) : Session.Step switch
             {
                 SessionStep.OpeningFight => typeof(OpeningView),
                 SessionStep.StoryScene => typeof(StoryView),
@@ -73,7 +76,24 @@ namespace Game.FirstSession
             foreach (var e in View().Parts()) yield return e;
         }
 
-        public override Task LoadAsync() => (_asked = View()).LoadAsync();
+        public override async Task LoadAsync()
+        {
+            if (_old)
+            {
+                // First how it stands by now: else the battle that was just won would be offered once more.
+                // One question and not all of them: the desk asks for the rest itself when another scene was in between.
+                if (Desk.Player.Loaded)
+                {
+                    var (now, here) = (await Desk.Server.Service<IProgressService>().GetProgress(), Desk.Player.Progress);
+                    (here.ServerTimeMs, here.Session, here.Stages, here.Daily, here.DailyEndsAtMs, here.Unlocks, here.Next) = (now.ServerTimeMs, now.Session, now.Stages, now.Daily, now.DailyEndsAtMs, now.Unlocks, now.Next);
+                }
+                _old = false;
+                Show();
+            }
+            await (_asked = View()).LoadAsync();
+        }
+
+        public override void Covered() => _old = true;
 
         public override void Tapped(string id) => View().Tapped(id);
         public override void Swiped(string name, int way) => View().Swiped(way);
@@ -84,7 +104,7 @@ namespace Game.FirstSession
         public override void Tick(float milliseconds)
         {
             _since += milliseconds;
-            if (Desk.Player.Loaded && Session.Step == SessionStep.Finished && _view is not { Holds: true })
+            if (Desk.Player.Loaded && !_old && Session.Step == SessionStep.Finished && _view is not { Holds: true })
             {
                 if (_leaves) return;
                 _leaves = true;
@@ -172,13 +192,14 @@ namespace Game.FirstSession
         private const float X = 220, Y = 1866, Wide = 640, High = 156;
 
         /// <summary>The one place to tap, with its light.</summary>
-        protected IEnumerable<Element> Go(string text, bool ready = true)
+        protected IEnumerable<Element> Go(string text, bool ready = true, bool waits = false)
         {
             yield return Glow(0);
             yield return Make.Part("Go", "main-button", "bottom", X, Y, Wide, High, e =>
             {
                 e.Text = text;
                 if (!ready) e.Tint = "off";
+                if (waits) e.State = State.Loading;
             });
         }
 
