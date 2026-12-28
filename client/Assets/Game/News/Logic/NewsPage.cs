@@ -18,6 +18,7 @@ namespace Game.News
         public NewsPage(NewsWatch watch) => _watch = watch;
 
         public override string? Title => Desk.Words.Text(TextIds.Title);
+        public override string? Ground => BannerArt.Quiet;
 
         public override IEnumerable<Element> Parts()
         {
@@ -31,6 +32,7 @@ namespace Game.News
             // Tidying up is not what one comes for: a quiet button beside the title.
             if (all.Any(s => !_watch.IsRead(s.Info.Id))) yield return Make.Part(ReadAll, "second-button", "top", 700, 375, 340, 104, e => e.Text = words.Text(TextIds.ReadAll));
             var y = 580f;
+            var pictures = BannerArt.Apart(all.Select(s => Looks.Picture(s.Info.Picture).Ground));
             for (var i = 0; i < (all.Count > 0 ? all.Count : 3); i++)
             {
                 var high = i == 0 ? 440f : 320f;
@@ -41,6 +43,7 @@ namespace Game.News
                     {
                         if (e.Id == Card + story.Info.Id)
                         {
+                            e.Art = pictures[i];
                             e.Tag = null; // its page says the kind. Here one sign is enough
                             if (!_watch.IsRead(story.Info.Id)) e.Flag = words.Text(TextIds.New);
                         }

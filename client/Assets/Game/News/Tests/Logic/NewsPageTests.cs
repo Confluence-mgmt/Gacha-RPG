@@ -155,7 +155,7 @@ namespace Game.News.Tests
             stand.Server.News.Add(stand.Server.One("bad", "https://example.com", "https://example.com/picture.png", "https://example.com", Bad, Bad));
             stand.Start();
             stand.Tap("News");
-            Assert.AreEqual("place", stand.Menu.Part("News/bad").Art);
+            Assert.AreEqual("banner_sky", stand.Menu.Part("News/bad").Art);
             OnlyOurs();
             stand.Tap("News/bad");
             OnlyOurs();

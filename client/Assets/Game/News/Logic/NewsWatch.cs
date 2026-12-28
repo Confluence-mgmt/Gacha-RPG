@@ -119,7 +119,7 @@ namespace Game.News
                 // An event that is over has only its shop, so that is where it leads.
                 var earning = IsEarning(desk, one);
                 var name = !earning && words.HasName("shop." + one.Shop) ? words.Name("shop." + one.Shop) : ExploringPage.NameOf(desk, one);
-                yield return new MenuBanner(earning ? QuestPlaces.Exploring : QuestPlaces.Shop, name) { With = earning ? one.Id : one.Shop, Art = "place", UntilMs = Ends(desk, one) };
+                yield return new MenuBanner(earning ? QuestPlaces.Exploring : QuestPlaces.Shop, name) { With = earning ? one.Id : one.Shop, Art = BannerArt.OfEvent(one.Id), UntilMs = Ends(desk, one) };
             }
         }
 

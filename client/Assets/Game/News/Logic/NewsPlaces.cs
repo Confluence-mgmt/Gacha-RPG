@@ -17,7 +17,7 @@ namespace Game.News
                 if (watch.Event is { } one) desk.Go(new EventListPage(one));
             })
             {
-                Art = "place",
+                Picture = _ => watch.Event is { } one ? BannerArt.CardOfEvent(one.Id) : null,
                 IsThere = () => watch.Event != null,
                 Name = desk => watch.Event is { } one ? ExploringPage.NameOf(desk, one) : null,
                 Line = desk => watch.Event is { } one ? desk.Left(NewsWatch.Ends(desk, one)) : null,
