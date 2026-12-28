@@ -9,6 +9,8 @@ namespace Game.Effects
         Tongue1, Tongue2, Tongue3, Tongue4, Swirl, Arc, Rings, Spike1, Spike2, Crack1, Crack2, Star, Ray, Halo, Smear1, Smear2, Smear3, Void, Flame, Wave, Crown,
         // 128 x 128
         Ember, Drop, Rock1, Rock2, Rock3, Rock4, Glint, Fleck, Shine,
+        /// <summary>All of it is there. A piece of a painted picture is measured by it, never drawn.</summary>
+        Whole,
     }
 
     /// <summary>

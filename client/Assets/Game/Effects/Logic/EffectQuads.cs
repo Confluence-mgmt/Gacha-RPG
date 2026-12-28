@@ -24,6 +24,12 @@ namespace Game.Effects
 
         /// <summary>Which part of the attack it belongs to.</summary>
         public EffectLayer Layer;
+
+        /// <summary>It lies before whoever is struck and behind the one who strikes: of the painted effects only.</summary>
+        public bool IsBetween;
+
+        /// <summary>A piece of a painted picture, if it is one.</summary>
+        public PaintedQuad Painted;
     }
 
     /// <summary>One corner, as the graphics card gets it.</summary>
@@ -37,8 +43,10 @@ namespace Game.Effects
         /// <summary>Where in the atlas, from its lower left.</summary>
         public float U, V;
         public float Core, Cover;
+        /// <summary>Of a painted picture: which atlas, from 1, and in which light. There Core is how strong its bright heart is and Cover how strong the rest.</summary>
+        public float Page, Tone;
 
-        public const int Floats = 11;
+        public const int Floats = 13;
     }
 
     /// <summary>
@@ -91,6 +99,7 @@ namespace Game.Effects
                 _quads[i].Cover *= share;
                 _quads[i].Light *= share;
                 _quads[i].Core *= share;
+                if (_quads[i].Painted.Page > 0) _quads[i].Painted.Dim(share);
             }
         }
 
@@ -114,12 +123,27 @@ namespace Game.Effects
 
         /// <summary>Four corners for each quad: lower left, upper left, upper right, lower right.</summary>
         /// <param name="colors">Red, green and blue of each element, linear, in the order of Element.</param>
-        public void Write(EffectCorner[] corners, float[] colors, FieldLayout layout)
+        public void Write(EffectCorner[] corners, float[] colors, FieldLayout layout) => Write(corners, colors, layout, null);
+
+        /// <param name="between">Only those between the one who is struck and the one who strikes, or only all others.</param>
+        /// <returns>How many quads.</returns>
+        public int Write(EffectCorner[] corners, float[] colors, FieldLayout layout, bool? between)
         {
             float middleX = layout.Width / 2, middleY = layout.Height / 2;
+            var written = 0;
             for (var i = 0; i < Count; i++)
             {
                 ref var quad = ref _quads[i];
+                if (between is { } only && only != quad.IsBetween) continue;
+                var first = written++ * 4;
+                if (quad.Painted.Page > 0)
+                {
+                    corners[first] = Corner(quad.Painted, quad.Painted.A, middleX, middleY);
+                    corners[first + 1] = Corner(quad.Painted, quad.Painted.B, middleX, middleY);
+                    corners[first + 2] = Corner(quad.Painted, quad.Painted.C, middleX, middleY);
+                    corners[first + 3] = Corner(quad.Painted, quad.Painted.D, middleX, middleY);
+                    continue;
+                }
                 var turn = quad.Turn * (float)Math.PI / 180;
                 float cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn);
                 float wide = quad.Width / 2, high = quad.Height / 2;
@@ -129,14 +153,28 @@ namespace Game.Effects
                 for (var c = 0; c < 4; c++)
                 {
                     float x = c < 2 ? -wide : wide, y = c == 0 || c == 3 ? -high : high;
-                    ref var corner = ref corners[(i * 4) + c];
+                    ref var corner = ref corners[first + c];
                     corner.X = (quad.X - middleX + (x * cos) - (y * sin)) / UnitsForOne;
                     corner.Y = (middleY - quad.Y + (((x * sin) + (y * cos)) * quad.Flat)) / UnitsForOne;
                     corner.Z = 0;
                     (corner.Red, corner.Green, corner.Blue, corner.Light) = (colors[tint], colors[tint + 1], colors[tint + 2], quad.Light);
                     (corner.U, corner.V, corner.Core, corner.Cover) = (c < 2 ? left : right, c == 0 || c == 3 ? bottom : top, quad.Core, quad.Cover);
+                    (corner.Page, corner.Tone) = (0, 0);
                 }
             }
+            return written;
         }
+
+        private static EffectCorner Corner(in PaintedQuad quad, in PaintedCorner at, float middleX, float middleY) => new EffectCorner
+        {
+            X = (at.X - middleX) / UnitsForOne,
+            Y = (middleY - at.Y) / UnitsForOne,
+            U = at.U,
+            V = at.V,
+            Core = at.Heart,
+            Cover = at.Body,
+            Page = quad.Page,
+            Tone = quad.Light,
+        };
     }
 }

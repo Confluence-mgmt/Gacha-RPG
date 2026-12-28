@@ -15,7 +15,7 @@ namespace Game.Effects
         public const float ScreenSeconds = .42f;
 
         /// <summary>The most quads in one picture, for the buffers.</summary>
-        public const int MostUnder = 96, MostOver = 320;
+        public const int MostUnder = 720, MostOver = 1400;
 
         /// <summary>
         /// How much of the glass changes by a tenth or more when an effect of size 1 is on somebody of full height, in square units, measured on
@@ -69,6 +69,9 @@ namespace Game.Effects
         /// <summary>What lies over them.</summary>
         public EffectSheet Over { get; } = new EffectSheet(MostOver);
 
+        /// <summary>The painted effects of whoever plays a score sheet. Null: nobody does, or not yet.</summary>
+        public PaintedShow? Painted { get; set; }
+
         /// <summary>Light over the whole field was there in the last picture.</summary>
         public bool HasScreen { get; private set; }
 
@@ -111,6 +114,7 @@ namespace Game.Effects
             // Together with the light over the field it is one change for the eye, up and down again.
             var comes = hasScreen || AsksOnTarget(cues, HitOf(cues, hit), source, target, size, ref most);
             if (isLit && comes && _litAt != now) (_litAt, Shone) = (now, Shone + 1);
+            if (Painted?.Paints(source, slot) == true) return true; // the sheet has its own fire for this blow, at its own time
             foreach (var cue in cues)
             {
                 if (cue.Hit < 0 || cue.Hit != HitOf(cues, hit)) continue;
@@ -176,6 +180,7 @@ namespace Game.Effects
         public bool Spray(int source, int target, Element element, bool isLit)
         {
             if (source < 0 || target < 0 || element == Element.Neutral) return false;
+            if (Painted != null && _fight.Figures[source].Unit.Action is { Phase: ActionPhase.Performing } action && Painted.Paints(source, action.Slot)) return true;
             Start(Sprays[(int)element], source, target, _fight.Clock.Time, SprayTicks, isLit, 1);
             return true;
         }
@@ -238,6 +243,7 @@ namespace Game.Effects
                 _pen.Begin(run.Id, run.Seed, (isLit ? 1 : .4f) * comes * share, isLit ? 1 : .1f);
                 EffectMoves.Draw(_pen, run.Id.Layer, part, PlaceOf(run, layout), layout);
             }
+            Painted?.Draw(now, isCalm, layout, Under, Over);
         }
 
         public void Clear()
@@ -248,6 +254,7 @@ namespace Game.Effects
             HasScreen = false;
             Under.Clear();
             Over.Clear();
+            Painted?.Forget();
         }
 
         /// <summary>An item has no pictures of its own.</summary>
@@ -280,6 +287,7 @@ namespace Game.Effects
             {
                 var cue = cues[_next[index]];
                 if (cue.Hit >= 0) continue;
+                if (Painted?.Paints(index, action.Slot) == true) continue;
                 // It ends in the tick of its blow, wherever the fight has that one: so it begins so much later, or is a little shorter.
                 var (from, until) = (cue.Ticks, cue.Until);
                 if (cue.Leads >= 0 && cue.Leads < hits?.Length)

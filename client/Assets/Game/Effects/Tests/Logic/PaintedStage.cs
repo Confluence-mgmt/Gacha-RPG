@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Game.BattleView;
+using Game.Config;
+using Game.Impact;
+using Game.Motion;
+using Game.Sim;
+using ActionSlot = Game.Sim.ActionSlot;
+using Element = Game.Sim.Element;
+
+namespace Game.Effects.Tests
+{
+    /// <summary>A party that all plays the shipped sheets of u01, against the real boss, with everything that shines: hits, effects, limits and the last gate.</summary>
+    internal sealed class PaintedStage
+    {
+        public const float Picture = 1f / 60;
+
+        private static readonly Lazy<GameConfig> Shipped = new Lazy<GameConfig>(() => ConfigLoader.Load(ConfigFiles.FromFolder(InRepo("config"))));
+        private static readonly Lazy<MotionSheets> Sheets = new Lazy<MotionSheets>(() => MotionSheets.Read(File.ReadAllText(InRepo("client/Assets/Art/Units/u01/Resources/Motion/u01/motion.json")), "u01"));
+        private static readonly Lazy<PaintedBook> Read = new Lazy<PaintedBook>(() => PaintedBook.Read(File.ReadAllText(Folder + "painted.json")));
+
+        /// <param name="party">The elements of the heroes. Each has the abilities of u01, for nothing.</param>
+        /// <param name="isPainted">Else only the small shapes are there, as without a sheet.</param>
+        /// <param name="isCalm">Fewer flashes.</param>
+        public PaintedStage(Element[] party, bool isPainted = true, bool isCalm = false, bool hasBoss = true, float height = 1871)
+        {
+            var whole = FightOrder.Test(Config, 2).Start(Config);
+            var hero = whole.Setup.Players[0];
+            var players = party.Select((element, i) => whole.Setup.Players[i] with
+            {
+                Unit = hero.Unit with { Element = element, MaxHealth = 1_000_000_000, Passives = Array.Empty<EffectConfig>(), Actions = hero.Unit.Actions.Select(a => a with { Element = element, GaugeCostMilli = 0, CooldownTicks = a.Slot == ActionSlot.Basic ? a.CooldownTicks : 0 }).ToArray() },
+                Auto = new AutoSetup { Modes = Enumerable.Repeat(AutoMode.Off, AutoState.Slots).ToArray() },
+            }).ToArray();
+            var enemy = whole.Setup.Waves.SelectMany(w => w.Enemies).First(e => e.Unit.IsBoss == hasBoss);
+            var place = whole.Setup.Players.Length + whole.Setup.Waves.SelectMany(w => w.Enemies).ToList().IndexOf(enemy);
+            var setup = whole.Setup with { Players = players, Waves = new[] { new WaveSetup { Enemies = new[] { enemy with { Unit = enemy.Unit with { MaxHealth = 1_000_000_000_000, Passives = Array.Empty<EffectConfig>(), Actions = Array.Empty<ActionConfig>() } } } } } };
+            Fight = new Fight(whole.Rules, setup, 1, party.Select(_ => "u01").Append(whole.Figures[place].Id).ToArray(), Config.Combat.Auto.SoloSpeeds);
+            Layout = new FieldLayout(1080, height, 0, Fight.Rules.Movement.FieldWidthMilli, Fight.Rules.Movement.FieldDepthMilli);
+            Motion = new MotionShow(Fight, Config, id => id == "u01" ? Sheets.Value : null, Said.Add);
+            Bodies = new BodyShow(Fight, Motion, id => id == "u01" ? Sheets.Value : null);
+            Bodies.Fit(Layout, 1);
+            Effects = new EffectShow(Fight, new EffectBook(Fight, _ => null, element => element == Element.Neutral ? null : File.ReadAllText(InRepo($"client/Assets/Art/Effects/Resources/StandInEffects/{element.ToString().ToLowerInvariant()}/animation.json")), Said.Add));
+            if (isPainted) Effects.Painted = Painted = new PaintedShow(Fight, Motion, Bodies, Book);
+            Show = new ImpactShow(Fight, Config.Impact!, Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: Effects) { ReducedFlashes = isCalm };
+            Show.Fit(Layout);
+            Fight.SkipMoment();
+        }
+
+        public static GameConfig Config => Shipped.Value;
+        public static PaintedBook Book => Read.Value;
+        public static string Folder => InRepo("client/Assets/Art/Effects/Resources/PaintedEffects/fire/");
+
+        public Fight Fight { get; }
+        public FieldLayout Layout { get; }
+        public MotionShow Motion { get; }
+        public BodyShow Bodies { get; }
+        public EffectShow Effects { get; }
+        public PaintedShow Painted { get; } = null!;
+        public ImpactShow Show { get; }
+        public List<string> Said { get; } = new List<string>();
+        public Figure Enemy => Fight.Figures[Fight.Figures.Count - 1];
+
+        public void Tap(int hero, InputAction action) => Fight.Press(new BattleInput(0, 0, hero, action));
+
+        public void Next()
+        {
+            Fight.Pass(Picture);
+            Show.Draw(Picture);
+            while (Show.TakeSound(out _)) { }
+        }
+
+        /// <summary>One ability of the first hero, from its first picture to its last. Null: his basic attack comes by itself.</summary>
+        /// <param name="look">In each picture, with what he plays.</param>
+        public void Perform(InputAction? tap, MotionAction action, Action<SheetPlay> look)
+        {
+            for (var i = 0; i < 30; i++) Next();
+            if (tap is { } one) Tap(0, one);
+            var began = false;
+            for (var i = 0; i < 1200; i++)
+            {
+                Next();
+                var play = Motion.Of(0);
+                if (play?.Action == action) (began, _) = (true, 0);
+                else if (began) return;
+                if (began) look(play!);
+            }
+            throw new InvalidOperationException($"{action} {(began ? "never ended" : "never came")}: {string.Join("; ", Said)}");
+        }
+
+        public IEnumerable<EffectQuad> Quads => Effects.Under.Quads.Take(Effects.Under.Count).Concat(Effects.Over.Quads.Take(Effects.Over.Count));
+
+        public static string InRepo(string path)
+        {
+            var folder = new DirectoryInfo(Directory.GetCurrentDirectory());
+            while (folder != null && !Directory.Exists(Path.Combine(folder.FullName, "strings"))) folder = folder.Parent;
+            return Path.Combine(folder!.FullName, path);
+        }
+    }
+}

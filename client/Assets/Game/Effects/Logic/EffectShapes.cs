@@ -40,6 +40,7 @@ namespace Game.Effects
             EffectCell.Flame => Flame(),
             EffectCell.Wave => Wave,
             EffectCell.Crown => Crown,
+            EffectCell.Whole => (_, _) => (1, 0),
             _ => Shine,
         };
 
