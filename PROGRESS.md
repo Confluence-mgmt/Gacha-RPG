@@ -1,5 +1,5 @@
-Mode: here
-Heartbeat: 2026-12-28T06:39Z | T-159: the run-up is built, last look
+Mode: away
+Heartbeat: 2026-12-28T08:23Z | Three more approved, repairs sent, T-162, T-176, T-177 started
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,8 +10,8 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the order of work, the reasons and everything the old chat knew.
-- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 110 of 175 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
-- R65: more than five pull requests are open, so nothing new starts. First finish and merge, in the order of the handoff, part 3.
+- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 116 of 177 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
+- R102: up to 15 pull requests, builders on cloud machines. What is approved goes into main first.
 - The shaky arena test is cured (PR 177). Unity on main: the run of `6528a0f1` has two red tests left and no picture fault (99 of 99). One is cured by T-167, which that run did not have yet; the other is T-169, and there the app itself works. T-169 is being built (branch `claude/T-169-portal-sound`).
 - Pictures: 15.66 of 39 dollars spent, all of it on main. Only one branch buys at a time. The other nine heroes wait for the person's yes.
 - The Super Arts picture of Kaeda is refused by the person (R95). The person, 27 December: **no picture is bought until a researched, fixed way of making art stands in the repo** (`docs/ART_NORTH_STAR.md`, R97). The page stands; T-170, T-171, T-172 make it real. The person sees 37 dollars at fal.ai; by our ledger 15.66 of our limit of 39 are spent.
@@ -20,18 +20,31 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: builder of T-160; on extra cloud machines (the person said yes on 28 December): T-173, T-098, T-130. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: builder of T-160; on extra cloud machines (the person said yes on 28 December): the sessions named below; they never message, read them with list_events (kinds result). Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-159 | PR 184: run-up of film 7 built at `6cd70655`, film sent to the person; last look only at it in session_018x5PzhYPjPLgULunrGPNvM | claude/T-159-body-on-its-path |
-| T-170 | PR 185: both reviewers approved 7b0d11307ff49118397c6019dab86f22bb47ab6b; merge after PR 190 (PR 189 first if it is approved by then) | claude/T-170-the-tool-refuses |
-| T-173 | PR 189: approved db58cadda8b7abd2e670e76aa4db574bc71cecce, merge runs. Then a green `client` run, PR 184 on main too, then phone.yml (terms: R101) | claude/T-173-android-build |
-| T-098 | PR 191 at `7af2a055`: review 1 on a cloud machine | claude/T-098-first-start |
-| T-131 | The burning state, with the leftovers of T-130: builder on a cloud machine of its own | claude/T-131-burning-state |
+| T-159 | PR 184 APPROVED at `9bf71bd4`, in the merge queue | claude/T-159-body-on-its-path |
 | T-160 | Painted effects of film 7 in the app: builder starts now (R100) | claude/T-160-painted-effects |
-| T-165 | PR 188: approved 784a8f564b7da81c69f71783141811b0f6475056, waits for its turn to merge (after 189, 185) |
-| T-174 | PR 186: both reviewers approved f5d2b6a9af5678863c5ae91c3de52fcfd5952a57, merge after 189, 185, 188; leftovers are T-175 |
+| T-175 | The report button: builder on a cloud machine ("Build T-175 report button") | claude/T-175-report-button |
+| T-129 | PR 198 at `c66878c3`: review "Review PR 198 (T-129 conditions)" session_018x5Pzhjxkq42xtfXXsQsVS; builder session_018x5PzhXHkw4FbBA8yMZapo | claude/T-129-conditions |
+| T-163 | PR 202: four faults, repair in session_018x5PzhhgaYB89qtCBpecih, then reviewer session_018x5PzfnpqwKCfERmnJpTTr. Merges after T-161 | claude/T-163-enemy |
+| T-161 | PR 205: look approved, last repairs and join with T-159 in session_018x5Pzhds9BtAKjuaDvSwZF, then reviewer session_018x5PzeTB7zURkCcZ4TDrBT | claude/T-161-camera-darkness |
+| T-041 | PR 203 at `d40a039a`: last look by session_018x5Pzgv1iUMvYTeGFn3bUe; builder session_018x5PzfusVyWJurwk79VzFp | claude/T-041-outlines |
+| T-104 | PR 193 APPROVED twice at `0beb2cc0`, in the merge queue | claude/T-104-crystals-owed |
+| T-118 | PR 197: completeness APPROVED; attacker (session_018x5PzdcqGZdFShRSHpwH8k) found a way for a thief to delete too early; repair in session_018x5Pzg5FoePWLaGwG1FVr9. Merges before T-168 | claude/T-118-link-ending |
+| T-069 | PR 196 APPROVED at `885f13d3`, in the merge queue | claude/T-069-locked-refuse |
+| T-100 | PR 194 at `051a25ec`: last look at the join by session_018x5PzgnSZ1sibYYB37SoPN; builder session_018x5PzhBS9hq8KZorDVL8Jb | claude/T-100-private-files |
+| T-113 | PR 201: both reviewers found one tap that never ends; repair in session_018x5PzedYTFkhKtfYiJZrdq, then attacker session_018x5PzfNUNuFfXYUEHJfExb and completeness session_018x5PzfzxqVUnjYDtsKd2mj | claude/T-113-app-purchase |
+| T-107 | PR 200 APPROVED twice at `c04e935c`, in the merge queue | claude/T-107-google |
+| T-106 | PR 199 APPROVED twice at `39331ae9`, in the merge queue | claude/T-106-apple |
+| T-120 | PR 204: repair in session_018x5PzgG5RefehpoRECruef takes Google's library out of the build until the person says yes, then reviewer session_018x5PzhGQYYgoWvj1amDFgj | claude/T-120-sign-in |
+| T-132 | Faster items: builder session_018x5Pzg66fNh5vD5amnLrP5 | claude/T-132-faster-items |
+| T-162 | Three showcases: cloud machine "Build T-162 three showcases", on T-161 | claude/T-162-showcases |
+| T-176 | Validator: cloud machine "Build T-176 validator" | claude/T-176-validator |
+| T-177 | Names, second look: cloud machine "Build T-177 names" | claude/T-177-names |
+| T-108 | A refund takes back, strict: builder on a cloud machine ("Build T-108 refund takes back"), on T-104 | claude/T-108-refund |
+| T-168 | PR 195: attacker APPROVED; small repairs and the join with T-118 in session_018x5PzdASmVCq39DV96S64N, then completeness session_018x5PzhaF7C5froSF6P6qUy | claude/T-168-login-desk |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
@@ -45,9 +58,9 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-175 |
-| Ruling | R100 |
-| Migration | 0032 (0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
+| Ticket | T-176 |
+| Ruling | R103 |
+| Migration | 0035 (0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting
 
@@ -60,4 +73,15 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 110 | Three red things in Unity (handoff, part 4) |
+| 116 | Three red things in Unity (handoff, part 4) |
+
+## For the person's report (away since 28 December, 06:42 UTC, for about 10 hours: no pings, one report when they are back)
+
+- Their words on Kaeda: "The latest animations and Film 7 stuff look great"; the bare right side of the film puzzled them. Next film: only with effects, side by side.
+- Android: PR 189 is merged. When `client` is green on a main that holds PR 184 too, start phone.yml once (terms: R101), read the result, repair, and have the file ready with short steps.
+- Question for them: Google's sign-in library (T-120) stands under Google's own terms, like the SDK. May we use it (ten small libraries, for "Sign in with Google" on Android)? Until then it stays switched off and out of every build.
+- Found by attackers before any player: a thief could have deleted an account 12 days too early (T-118); a paid tap could have locked the shop until a restart (T-113); the old age answer (T-098).
+- Show them: the sheet of the 23 heroes as black outlines (art-src/outlines/sheet.png, PR 203); 13 of them are proposals and need their yes.
+- Main compiles in Unity again since 07:20 (client run 52241016114).
+- Not without them: any purchase (True Arts picture: plan ready, at most 1.00 dollar), T-009, sharing, their computer.
+- They want far more than three things done in these ten hours: "20 or 30 more tickets" as a rough size. Next to start: T-162 (after T-161).

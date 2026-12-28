@@ -1,7 +1,7 @@
 # Arena
 
 - `ArenaBook` with `ArenaRules`, `RatingBook`, `TryBook`, `OpponentList`, `SeasonCalendar`: all rules, no clock and no database.
-- `ArenaTerms`: what `arena.json` says. `From` is the one place that reads it. The rank stands in the unlocks of `stages.json`, the hour of a new season in `missions.json`.
+- `ArenaTerms`: what `arena.json` says. `From` is the one place that reads it. The rank stands in the unlocks of `stages.json`, and the first `OpenArena` asks Progress/ for it (`progress_feature_locked`; `arena_locked` is only the word of the rules in here), the hour of a new season in `missions.json`.
 - `ArenaService`: the calls. `ArenaKeeper`: what ends, a fight or a season, for the calls and for the job alike. `ArenaStore`: the SQL of `0011_arena.sql`.
 - `ArenaRivals`, `ArenaTeams`: who could be fought, and with what. `ArenaFight`: a fight for the sim. `ArenaJudge`: the replay, with what Battles/ has.
 - `ArenaSeasonJob`: every five minutes, on every server.

@@ -21,7 +21,7 @@ namespace Game.Sim
         public MovementSpec Movement { get; init; } = new MovementSpec();
         public BreakSpec Break { get; init; } = new BreakSpec();
 
-        /// <summary>At most one for each slot.</summary>
+        /// <summary>At most one for each slot, and one more with <see cref="ActionConfig.InStance"/>. That one stands behind the other.</summary>
         public ActionConfig[] Actions { get; init; } = Array.Empty<ActionConfig>();
 
         /// <summary>Effects that start with the unit. Give them <see cref="SimInfo.Forever"/>.</summary>
@@ -30,10 +30,11 @@ namespace Game.Sim
         /// <summary>Passives that come with a moment, at most <see cref="MomentState.Most"/>.</summary>
         public MomentConfig[] Moments { get; init; } = Array.Empty<MomentConfig>();
 
-        public ActionConfig? ActionIn(ActionSlot slot)
+        /// <param name="inStance">The one that takes its place while the unit is in its state. What a unit does now: UnitState.ActionIn.</param>
+        public ActionConfig? ActionIn(ActionSlot slot, bool inStance = false)
         {
             foreach (ActionConfig action in Actions)
-                if (action.Slot == slot) return action;
+                if (action.Slot == slot && action.InStance == inStance) return action;
             return null;
         }
     }

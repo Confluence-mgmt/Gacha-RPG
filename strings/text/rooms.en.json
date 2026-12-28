@@ -15,7 +15,6 @@
   "rooms.none_about": "Rooms of your guild and friends who are online show up here. With a code you can join right away.",
   "rooms.guild_room": "Guild room, {players} of {most} players",
   "rooms.friend_online": "Rank {rank}, online",
-  "rooms.player": "Player {tag}",
   "rooms.you_pay": "You pay {energy} energy",
   "rooms.host_pays": "The host pays {energy} energy",
   "rooms.invite": "Invite",

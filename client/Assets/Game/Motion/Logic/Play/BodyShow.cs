@@ -37,6 +37,9 @@ namespace Game.Motion
         private const float Hop = .18f;
         private const float Runs = 700, HopHigh = .06f * Width, Still = 20;
 
+        /// <summary>Whoever has turned round does not turn back sooner, in seconds.</summary>
+        private const double Turns = .25;
+
         /// <summary>The enemy's edge is at this share of half his width.</summary>
         public const float Edge = .68f;
 
@@ -104,7 +107,7 @@ namespace Game.Motion
         {
             _fight.Passed -= Pass;
             foreach (var seat in _seats)
-                if (seat != null) seat.Figure.RunUp = 0;
+                if (seat != null) (seat.Figure.RunUp, seat.Figure.Drawn) = (0, 0);
             _fight.Gate.Drop(LightSheet.Bodies);
         }
 
@@ -129,6 +132,10 @@ namespace Game.Motion
             var stood = StandsAt(figure);
             var walked = Math.Abs(stood - seat.Stood);
             seat.Stood = stood;
+            // Thrown back he slides through the field, and with the whole run-up beside it he would slide off the glass.
+            var least = Math.Min(0, AtTheEdge - stood);
+            var most = Math.Max(0, _layout!.Width - AtTheEdge - stood);
+            figure.RunUp = Math.Min(most, Math.Max(least, figure.RunUp));
             var play = _show.Of(figure.Unit.Index);
             var strikes = play?.Sheet.Ability != null || seat.GoesHome;
             var begins = play?.Sheet.Ability != null && play.Serial != seat.WaitSerial;
@@ -136,7 +143,7 @@ namespace Game.Motion
             if (!figure.Unit.Alive || _fight.IsOver || (play != null && !strikes) || (figure.IsHelpless && !begins)) return;
             if (strikes && !begins && play is { IsFinished: false }) return; // he keeps his ground
             seat.IsRunning = false;
-            if (_fight.Moment.Kind == MomentKind.Between || !Turn(seat, stood, play)) return; // nobody is left to run at
+            if (_fight.Moment.Kind == MomentKind.Between || !Turn(seat, stood, play, begins, strikes)) return; // nobody is left to run at
             float wanted = RunUpOf(seat, stood) * seat.Away, has = figure.RunUp, step = (Runs * passed) + walked;
             // A blow begins with the whole run-up. Whoever does not have it yet hops there with its first pictures: Bridge.
             if (begins || !seat.WasDrawn) (has, seat.HopAge) = (wanted, 1);
@@ -159,19 +166,27 @@ namespace Game.Motion
         /// Whom he looks at: the one he strikes, or the nearest. In the sim they run past each other, but he waits so far back that he mostly has him before him still. Only when the glass
         /// has no room for that he turns round. False: there is nobody.
         /// </summary>
-        private bool Turn(Seat seat, float stood, SheetPlay? play)
+        private bool Turn(Seat seat, float stood, SheetPlay? play, bool begins, bool strikes)
         {
             Figure? near = play is { Target: >= 0 } && play.Sheet.Ability != null ? _fight.Figures[play.Target] : null;
             if (near == null)
-                foreach (var enemy in _fight.Figures)
+                for (var i = 0; i < _fight.Figures.Count; i++) // no foreach here: over this list it makes garbage
+                {
+                    var enemy = _fight.Figures[i];
                     if (enemy.IsEnemy != seat.Figure.IsEnemy && enemy.Unit.Alive && enemy.Unit.Present && (near == null || Math.Abs(StandsAt(enemy) - stood) < Math.Abs(StandsAt(near) - stood))) near = enemy;
+                }
             if (near == null) return false;
             seat.Near = near;
             var side = seat.Figure.IsEnemy ? -1 : 1;
             var place = _fight.Place(_layout!, near);
             var least = StandsAt(near) + (side * ((Edge * place.Width / 2) + (LeastOfRunUp * ReachTo(near.Body))));
             var room = (side > 0 ? _layout!.Width - least : least) - AtTheEdge;
-            seat.Away = (stood - StandsAt(near)) * side >= -Past || room >= (seat.Away == side ? 0 : Past) ? side : -side;
+            // Whoever has turned turns back only when it is clear: near the limit he would be mirrored for a picture or two.
+            var away = (stood - StandsAt(near)) * side >= (seat.Away == side ? -Past : Past) || room >= (seat.Away == side ? 0 : Past) ? side : -side;
+            if (away == seat.Away) return true;
+            // Between two enemies the nearest is now this one and now that one. He makes up his mind once, and not on his hop home. But a blow goes to whom it goes to.
+            if (!begins && (strikes || _fight.Clock.Time - seat.TurnedAt < Turns * SimInfo.TicksPerSecond)) return true;
+            (seat.Away, seat.TurnedAt) = (away, _fight.Clock.Time);
             return true;
         }
 
@@ -181,8 +196,9 @@ namespace Game.Motion
             var figure = seat.Figure;
             var away = seat.Away;
             float most = 0, whole = 0;
-            foreach (var enemy in _fight.Figures)
+            for (var i = 0; i < _fight.Figures.Count; i++)
             {
+                var enemy = _fight.Figures[i];
                 if (enemy.IsEnemy == figure.IsEnemy || !enemy.Unit.Alive || !enemy.Unit.Present) continue;
                 var place = _fight.Place(_layout!, enemy);
                 var far = (stood - (place.X - enemy.RunUp)) * away;
@@ -408,6 +424,7 @@ namespace Game.Motion
             if (bridge > 0 && Math.Abs(seat.OffX) > Far && line != null && !moves) (ghosts, fromX, fromUp) = (4, seat.BridgeFrom.X, seat.BridgeFrom.Up);
 
             var ground = seat.Home.FeetY;
+            figure.Drawn = Math.Min(_layout!.Width, Math.Max(0, seat.X)) - seat.Home.X;
             var (footX, footY) = FieldLayout.OnPixels(Math.Min(_layout!.Width, Math.Max(0, seat.X)) + tremble, ground - seat.Up, _perUnit);
             var order = 0;
             if (line != null && seat.Sheet!.Ability != null && seat.Target >= 0)
@@ -494,6 +511,7 @@ namespace Game.Motion
 
             /// <summary>1: the enemy is to the left of him. And who that is.</summary>
             public int Away;
+            public double TurnedAt = double.NegativeInfinity;
             public Figure? Near;
 
             /// <summary>Where the sim has him now, and where he stood when he struck.</summary>

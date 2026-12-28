@@ -154,10 +154,13 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         foreach (var passive in u.Passives) NeedSkill("units", u.Id, "passive", passive, ActionKind.Passive);
         if (u.Tier < Tier.Awakened && u.Passives.Count > config.Combat.Battle.PassivesBeforeAwakening)
             Bad("units", u.Id, $"has {u.Passives.Count} passives, but only {config.Combat.Battle.PassivesBeforeAwakening} work before awakening, and it never awakens");
-        CheckReach("units", u.Id, u.Movement, new[] { u.Basic, u.Skill, u.Arts, u.TrueArts, u.SuperArts });
+        CheckReach("units", u.Id, u.Movement, ActionsOf(u));
         CheckGauge(u);
         foreach (var slot in u.Slots.Where(s => s.Start > s.Max)) Bad("units", u.Id, $"slot {slot.Type} starts at {slot.Start}, above its max {slot.Max}");
     }
+
+    /// <summary>With those that take the place of another while the unit is in its state.</summary>
+    private IEnumerable<string?> ActionsOf(Unit u) => new[] { u.Basic, u.Skill, u.Arts, u.TrueArts, u.SuperArts }.SelectMany(id => new[] { id, Find(id)?.InStance });
 
     /// <summary>Ranged and floating ones keep their distance. With a shorter reach they would run to the enemy and back for each action.</summary>
     private void CheckReach(string file, string id, Movement style, IEnumerable<string?> actions)
@@ -173,7 +176,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
     private void CheckGauge(Unit u)
     {
         var found = new SortedSet<GaugeCategory>();
-        foreach (var id in new[] { u.Basic, u.Skill, u.Arts, u.TrueArts, u.SuperArts }.Concat(u.Passives))
+        foreach (var id in ActionsOf(u).Concat(u.Passives))
         {
             if (id == null || !tables.SkillTable.TryFindById(id, out var skill)) continue;
             foreach (var applied in skill.Effects)
@@ -212,6 +215,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
     private void CheckSkill(Skill s)
     {
         foreach (var e in s.Effects) Need("skills", s.Id, tables.EffectTable.TryFindById(e.Effect, out _), $"effect \"{e.Effect}\"");
+        if (s.InStance != null) NeedSkill("skills", s.Id, "inStance", s.InStance, s.Kind);
         if (s.Kind == ActionKind.Passive)
         {
             if (s.PowerBp > 0 || s.Hits.Count > 0) Bad("skills", s.Id, "a passive cannot hit");
@@ -264,7 +268,8 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         {
             if (tick >= s.DurationTicks) Bad("skills", s.Id, $"it ends before tick {tick}, at which one without hits brings its effects (combat.json, effectsAtTick)");
         }
-        else if (limits?.Hits != null) Bad("skills", s.Id, $"it has no hits, and {s.Kind} always has");
+        // What begins a state may do without a blow: the blow is in the one that takes its place.
+        else if (limits?.Hits != null && !s.Effects.Any(a => tables.EffectTable.TryFindById(a.Effect, out var e) && e.Kind == EffectKind.Stance)) Bad("skills", s.Id, $"it has no hits, and {s.Kind} always has");
         if (s.Hits.Zip(s.Hits.Skip(1)).Any(two => two.First.AtTick >= two.Second.AtTick)) Bad("skills", s.Id, "its hits do not stand in the order of their ticks");
     }
 
@@ -283,7 +288,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         Only(e.RaidAmountBp != null, "raidAmountBp", EffectKind.BreakBarCut);
         if (e.DamageType != null && e.Kind is not (EffectKind.ResistanceUp or EffectKind.ResistanceDown)) Bad("effects", e.Id, $"damageType is for a resistance only, {e.Kind} does not read it");
         if (e.DamageType != null && e.Element != null) Bad("effects", e.Id, "names an element and a damageType, only one of them can hold");
-        if (e.DurationMs != null && e.Kind is EffectKind.Revive or EffectKind.SpendHealth or EffectKind.CooldownCut or EffectKind.BreakDamage or EffectKind.BreakBarCut)
+        if (e.DurationMs != null && e.Kind is EffectKind.Revive or EffectKind.SpendHealth or EffectKind.CooldownCut or EffectKind.BreakDamage or EffectKind.BreakBarCut or EffectKind.StanceUp)
             Bad("effects", e.Id, $"{e.Kind} happens at once, durationMs says nothing");
         switch (e.Kind)
         {
@@ -296,7 +301,8 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
                     if (e.Level > levels) Bad("effects", e.Id, $"level {e.Level} is above the {levels} levels in status.json");
                 }
                 break;
-            case EffectKind.Cleanse or EffectKind.Cover or EffectKind.Taunt or EffectKind.SuperCritical: break;
+            case EffectKind.Cleanse or EffectKind.Cover or EffectKind.Taunt or EffectKind.SuperCritical or EffectKind.StanceUp: break;
+            case EffectKind.Stance: Needs(e.DurationMs != null, "durationMs"); break;
             case EffectKind.CooldownCut: Needs(e.CooldownMs != null, "cooldownMs"); break;
             case EffectKind.BreakDamage: Needs(e.BreakValue != null, "breakValue"); break;
             case EffectKind.GaugeGift: Needs(e.Gauge != null, "gauge"); break;

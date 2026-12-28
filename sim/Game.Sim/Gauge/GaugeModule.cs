@@ -17,7 +17,7 @@ namespace Game.Sim
         {
             RefList<Generator> list = unit.Gauge.Generators;
             for (int i = list.Count - 1; i >= 0; i--)
-                if (!list[i].Effect.SurvivesDeath) End(ctx, unit, i);
+                if (!list[i].Effect.SurvivesDeath || StanceFlow.IsOver(ctx, list[i].Effect, list[i].Source)) End(ctx, unit, i);
             ShowPerSecond(ctx, unit);
         }
 
@@ -157,7 +157,7 @@ namespace Game.Sim
 
                 for (int i = list.Count - 1; i >= 0; i--)
                 {
-                    if (list[i].Until != SimInfo.Forever && list[i].Until <= ctx.Tick) End(ctx, unit, i);
+                    if ((list[i].Until != SimInfo.Forever && list[i].Until <= ctx.Tick) || StanceFlow.IsOver(ctx, list[i].Effect, list[i].Source)) End(ctx, unit, i);
                 }
 
                 ShowPerSecond(ctx, unit);
