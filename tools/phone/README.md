@@ -65,7 +65,7 @@ The test version is an app of its own (`dev.gacharpg.test`). It can lie beside t
 
 - **Start:** GitHub, Actions, phone, Run workflow, branch main. The field for the server may stay empty. Never while another Unity run waits: of those that wait, GitHub keeps only the newest.
 - **What it does:** `install-android.sh` puts Unity's Android part and the JDK, SDK and NDK from `android-parts.txt` (each with its checksum) into the Unity that `client/ci/install-unity.sh` brings.
-  `client/ci/unity-tests.sh phone` builds. `check_app.py` unpacks both files, searches them for keys and looks at what Google asks. Only then they are handed over.
+  `client/ci/unity-tests.sh phone` builds. `check_app.py` unpacks both files, searches them for keys, looks at what Google asks, and whether the manifests of our own libraries are in them (no backup, the window for saving a file). Only then they are handed over.
 - **Google's terms:** Unity's list names Google's licence terms for the SDK and NDK (https://developer.android.com/studio/terms). Whoever installs these parts agrees to them.
 - **The key:** Android's debug key, made by Unity on GitHub's machine and gone with it. The `.aab` has the same one, so Google Play refuses it. The key for the store is made once and never lost: the person's decision (T-008).
 - **The id for the store** is empty in `BuildOrder.StoreId`, and a build for the store stops there. It can never change after the first player has the game.

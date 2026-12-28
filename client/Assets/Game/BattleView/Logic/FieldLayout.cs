@@ -99,12 +99,13 @@ namespace Game.BattleView
         private static float OnPixel(float at, float perUnit) => (float)(Math.Floor((at * (double)perUnit) + .5) / perUnit);
 
         /// <param name="xMilli">As the sim counts, 1/1000 of a field unit, with what the blend between two ticks adds.</param>
+        /// <param name="aside">So far to the right of there, in units of the canvas.</param>
         /// <param name="index">Of the unit: who is drawn first when two stand in one row.</param>
-        public FigurePlace Place(float xMilli, float depthMilli, bool isEnemy, in Body body, int index)
+        public FigurePlace Place(float xMilli, float depthMilli, bool isEnemy, in Body body, int index, float aside = 0)
         {
             var row = Math.Min(1, Math.Max(0, depthMilli / _fieldDepth));
             float height = body.Rows * ArtPixel, plain = body.PlainScale * ArtPixel;
-            var x = Width - Side - (xMilli / _fieldWidth * (Width - (2 * Side)));
+            var x = Width - Side - (xMilli / _fieldWidth * (Width - (2 * Side))) + aside;
             return new FigurePlace(x, BandTop + (row * BandHeight), ArtPixel, plain, height, body.IsBoss ? plain * BossFrame : height * BodyWidth, isEnemy, ((int)(row * Orders) * 10) + index);
         }
     }

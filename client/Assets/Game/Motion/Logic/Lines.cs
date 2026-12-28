@@ -87,6 +87,9 @@ namespace Game.Motion
         public bool Smear { get; internal set; }
         public bool Mirror { get; internal set; }
         public bool Stiff { get; internal set; }
+
+        /// <summary>They swing although he goes nowhere: the blow itself throws him.</summary>
+        public bool Swings { get; internal set; }
         public bool Behind { get; internal set; }
         public float Rot { get; internal set; }
 

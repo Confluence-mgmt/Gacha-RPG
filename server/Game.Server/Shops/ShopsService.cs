@@ -3,6 +3,7 @@ using Game.Server.Box;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Privacy;
+using Game.Server.Progress;
 using Game.Server.Wallet;
 using Grpc.Core;
 using MagicOnion;
@@ -12,7 +13,7 @@ using Npgsql;
 namespace Game.Server.Shops;
 
 [AsksNobody("everybody may use what they earned, no money is paid here, and every offer says exactly what it gives", nameof(GetShops), nameof(GetShop), nameof(Buy), nameof(GetEvents), nameof(GetLeftovers))]
-public sealed class ShopsService(NpgsqlDataSource database, ChangeHandler changes, ShopsOfConfig live, ShopTimes times, PlayerBox box, BoxRules boxRules)
+public sealed class ShopsService(NpgsqlDataSource database, ChangeHandler changes, ShopsOfConfig live, ShopTimes times, PlayerBox box, BoxRules boxRules, IPlayerUnlocks unlocks)
     : PlayerServiceBase<IShopsService>(changes), IShopsService
 {
     private const string BuyCall = "Shops.Buy"; // also the reason in the ledger, the box and the mail
@@ -31,12 +32,23 @@ public sealed class ShopsService(NpgsqlDataSource database, ChangeHandler change
     public async UnaryResult<ShopPageInfo> GetShop(GetShopRequest request)
     {
         if (request?.Shop is not { } shop) throw RefusedException.BadRequest();
-        return Page(shop, await ShopStore.LookAsync(database, PlayerId, Cancel), times.Now());
+        var page = Page(shop, await ShopStore.LookAsync(database, PlayerId, Cancel), times.Now());
+        if (await unlocks.WhyClosedAsync(Command, Progress.Feature.Shop, Cancel) is { } locked)
+            foreach (var line in page.Lines) (line.Refused, line.Missing) = (locked, []);
+        return page;
+
+        NpgsqlCommand Command(string sql)
+        {
+            var command = database.CreateCommand(sql);
+            command.Parameters.AddWithValue("me", PlayerId);
+            return command;
+        }
     }
 
     [Switch(Shop = nameof(BuyRequest.Shop))]
     public async UnaryResult<BuyReply> Buy(BuyRequest request) => await ChangeAsync(BuyCall, request ?? throw RefusedException.BadRequest(), async change =>
     {
+        await unlocks.NeedAsync(change, Progress.Feature.Shop);
         // Both are read only now: the call may have waited for the player's lock while another phone bought, or the shop closed.
         var time = times.Now();
         var has = await ShopStore.LoadAsync(change);

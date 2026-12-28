@@ -5,7 +5,10 @@ using Game.Server.Box;
 using Game.Server.Data;
 using Game.Server.Drops;
 using Game.Server.Hosting;
+using Game.Server.Progress;
+using Game.Server.Rooms;
 using Game.Server.Shops;
+using Game.Server.Social;
 using Game.Server.Tests.Box;
 using Game.Server.Tests.Daily;
 using Game.Server.Tests.Drops;
@@ -35,6 +38,10 @@ namespace Game.Server.Tests.Wiring
             Real<IStageRelease>();
             Real<IUnitNumbers>();
             Real<IItemNumbers>();
+            Real<IPlayerUnlocks>();
+            Real<IRoomGate>();
+            Real<IPlayersWho>();
+            Real<IStageWinners>();
             foreach (var one in services.Where(one => one.ServiceType == typeof(IWinReport)).ToArray())
             {
                 if (IsOfTheServer(one) && one.ImplementationType!.Name != "EventWins") continue; // Progress/ is always real

@@ -151,6 +151,7 @@ namespace Game.BattleView.Tests
             }
             var mode = GCSettings.LatencyMode;
             GCSettings.LatencyMode = GCLatencyMode.Batch;
+            GC.Collect(); // waits for one that an earlier test began, or it ends in here: SheetTests.NoGarbage
             try { PaintingAndPassing(); }
             finally { GCSettings.LatencyMode = mode; }
         }
