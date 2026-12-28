@@ -29,7 +29,8 @@ namespace Game.MoneyShop
             var words = Desk.Words;
             var offers = DirectDoor.Offers(Desk, _page);
             var text = _buying ? words.Text(TextIds.Opens) : words.Text(TextIds.DirectAbout);
-            var worst = _buying ? "" : PackWords.Paragraphs(Worst(offers), PackWords.Counts(Desk, MoneyBook.Now.Spending, offers.Select(o => o.Info.UsCents).DefaultIfEmpty(0).Min()) is { } counts && offers.Length == 1 ? counts : null, _note);
+            var limit = MoneyBook.Now.Spending is { LimitCents: { } most, LeftCents: { } left } ? words.Text(TextIds.Month, ("left", Said.Dollars(left)), ("limit", Said.Dollars(most))) : null;
+            var worst = _buying ? "" : PackWords.Paragraphs(Worst(offers), limit, _note);
             float textHigh = Said.High(Desk, text, 840), rows = 150 * offers.Length, worstHigh = worst.Length > 0 ? Said.High(Desk, worst, 840) + 30 : 0;
             var high = 156 + textHigh + 26 + rows + worstHigh + 200;
             var top = 1140 - high / 2;

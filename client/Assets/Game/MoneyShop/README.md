@@ -7,7 +7,7 @@ in the menus. How a purchase runs: `Purchases/README.md`. The limit and the own 
 
 - **A price is what the store wrote** (`MoneyBook.PriceOf`). Without it there is nothing to tap, and no other price stands there. US dollars are shown only for the monthly limit.
 - **What a part of a price comes to** (one summon, the worst case) says `StoreMoney`: it finds the store's own number in the store's own words and writes the new one the same way,
-  rounded up. When the words and the number do not agree it says nothing.
+  rounded up, for whole summons only. When the words and the number do not agree it says nothing.
 - **How many summons a pack is** counts single ones on the dearest banner. Eleven at once cost less, so nobody gets fewer.
 - **Gone, not dull**: what age, country, config or "only once" closes is not in `MoneyBook.OnSale`, and with nothing left the ways here are not there (`MenuPlace.IsThere`). A switch of
   the operator is something else: then the way is dull and a tap says his words. Whoever has an unused ticket always finds the way.

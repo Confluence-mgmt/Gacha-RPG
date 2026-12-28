@@ -1,7 +1,7 @@
 {
   "money_shop.title": "Crystals",
   "money_shop.crystals": "{count} crystals",
-  "money_shop.first": "First time: {once} + {once}",
+  "money_shop.first": "First time: +{once}",
   "money_shop.pulls": "{one} crystals a summon: enough for {count}. One costs {price}.",
   "money_shop.pulls_left": "{one} crystals a summon: enough for {count}, with {left} left over. One costs {price}.",
   "money_shop.pulls_only": "{one} crystals a summon: enough for {count}.",
@@ -12,7 +12,7 @@
   "money_shop.free": "Free",
   "money_shop.owed": "Owed",
   "money_shop.owed_why": "A purchase was refunded after its crystals were spent. New crystals pay for what is owed first.",
-  "money_shop.month": "Left this month: {left} of {limit}",
+  "money_shop.month": "Left of your limit: {left} of {limit}",
   "money_shop.no_limit": "You have set no monthly limit.",
   "money_shop.my_limit": "My limit",
   "money_shop.my_purchases": "My purchases",

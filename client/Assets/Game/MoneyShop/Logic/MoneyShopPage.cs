@@ -116,7 +116,7 @@ namespace Game.MoneyShop
             }
             var month = Book.Spending is not { } spending ? null : spending.LimitCents == null ? words.Text(TextIds.NoLimit)
                 : words.Text(TextIds.Month, ("left", Said.Dollars(spending.LeftCents ?? 0)), ("limit", Said.Dollars(spending.LimitCents.Value)));
-            yield return Make.Text("Purse/Month", "list", 92, at + 30, 570, 50, month, "quiet");
+            yield return Make.Text("Purse/Month", "list", 92, at + 30, 570, 50, month, PlayerNames.Role(Desk.Look, month ?? "", 570, "quiet", "smallQuiet"));
             yield return Make.Part("Limit", "second-button", "list", 676, at - 8, 320, 124, e => e.Text = words.Text(TextIds.MyLimit));
         }
 
@@ -142,7 +142,7 @@ namespace Game.MoneyShop
             var isPack = offer.Kind == OfferKind.CrystalPack;
             yield return Make.Part(id + "/Plate", "panel", "list", 60, y, 960, high);
             yield return Make.Part(id + "/Sign", "art", "list", 144 - size / 2, y + high / 2 - size / 2, size, size, e => (e.Art, e.Tint) = isPack ? ("icon_crystal", "crystal") : (offer.Kind == OfferKind.MonthlyCard ? "icon_chest" : "icon_gift", "sign"));
-            yield return Make.Text(id + "/Title", "list", 224, y + 14, 440, 66, PackWords.Title(Desk, offer, info.IsDouble), "section");
+            yield return Make.Text(id + "/Title", "list", 224, y + 14, 440, 66, PackWords.Title(Desk, offer), "section");
             if (info.IsDouble) yield return Make.Part(id + "/First", "name-plate", "list", 224, y + 82, 400, 46, e => (e.Text, e.Role, e.Tint) = (words.Text(TextIds.First, ("once", Written.Number(PackWords.Now(offer, false)))), "small", "title"));
             if (About(offer) is { } about) yield return Make.Text(id + "/About", "list", 224, y + 82, Wide, Said.High(Desk, about, Wide, "quiet"), about, "quiet", "left", true);
             var top = y + LinesAt(offer, info);

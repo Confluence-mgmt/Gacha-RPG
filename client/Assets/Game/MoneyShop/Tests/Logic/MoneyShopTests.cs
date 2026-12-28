@@ -50,23 +50,23 @@ namespace Game.MoneyShop.Tests
         {
             using var on = new MoneyShopMenu().Go();
             (string?, string?) Row(string id) => (on.Menu.Part(id + "/Pulls").Text, on.Menu.Part(id + "/Each").Text);
-            // The first of a size: 26 crystals for 5,99 €, a summon for 5.
-            Assert.AreEqual("26 crystals", on.Menu.Part(Middle + "/Title").Text);
-            Assert.AreEqual("First time: 13 + 13", on.Menu.Part(Middle + "/First").Text);
+            // The first of a size: 26 crystals for 5,99 € are 5 summons, and the crystal that is left over was paid for too.
+            Assert.AreEqual("13 crystals", on.Menu.Part(Middle + "/Title").Text);
+            Assert.AreEqual("First time: +13", on.Menu.Part(Middle + "/First").Text);
             Assert.AreEqual("One summon: 5 crystals", on.Menu.Part("Measure").Text);
-            Assert.AreEqual(("Summons: 5, left over: 1", "Each: 1,16 €, later 2,31 €"), Row(Middle));
+            Assert.AreEqual(("Summons: 5, left over: 1", "Each: 1,20 €, later 3,00 €"), Row(Middle));
             Assert.AreEqual(("Summons: 2", "Each: 1,15 €, later 2,29 €"), Row(Small));
             Assert.AreEqual(("Summons: 14", "Each: 0,43 €"), Row(Card));
             Assert.AreEqual(("Summons: 6", "Each: 1,00 €"), Row(Starter));
             on.Tap(Middle);
             StringAssert.Contains("You get 26 crystals: 13, and 13 more", on.Says("Words"));
-            StringAssert.Contains("One costs 1,16\u00A0€", on.Says("Rest"));
-            StringAssert.Contains("In later packs of this size one costs 2,31\u00A0€.", on.Says("Rest"));
+            StringAssert.Contains("One costs 1,20\u00A0€", on.Says("Rest"));
+            StringAssert.Contains("In later packs of this size one costs 3,00\u00A0€.", on.Says("Rest"));
             on.Tap("Buy", 3000).Tap("Close");
             // The doubling is gone, and nothing goes on promising it.
             Assert.AreEqual("13 crystals", on.Menu.Part(Middle + "/Title").Text);
             Assert.IsFalse(on.Menu.Has(Middle + "/First"));
-            Assert.AreEqual(("Summons: 2, left over: 3", "Each: 2,31 €"), Row(Middle));
+            Assert.AreEqual(("Summons: 2, left over: 3", "Each: 3,00 €"), Row(Middle));
             Assert.IsTrue(on.Menu.Has(Small + "/First"), "of the other sizes it is still there");
         }
 
@@ -93,7 +93,7 @@ namespace Game.MoneyShop.Tests
             on.Tap("Close").Tap(Middle);
             StringAssert.Contains("Of the 26 that come now, 10 pay for that. 16 stay with you", on.Says("Rest"));
             StringAssert.Contains("enough for 3, with 1 left over", on.Says("Rest"));
-            StringAssert.DoesNotContain("One costs", on.Says("Rest"), "a part of the price is for the debt");
+            StringAssert.Contains("One costs 2,00\u00A0€", on.Says("Rest"), "the whole price for what is left to him");
             on.Tap("Buy", 3000);
             StringAssert.Contains("You owe nothing any more", on.Says("Words"));
         }
@@ -204,6 +204,7 @@ namespace Game.MoneyShop.Tests
                 StringAssert.Contains("within 146 summons", worst);
                 StringAssert.Contains("1 summon each time: at most 334,34\u00A0€ in 146 purchases.", worst);
                 StringAssert.Contains("11 summons each time: at most 321,86\u00A0€ in 14 purchases.", worst);
+                StringAssert.Contains("$30.02 of $50.00", worst);
                 on.Tap("Chances");
                 Assert.IsInstanceOf<SummonScreens.DetailsPopUp>(on.Menu.Desk.PopUp);
                 on.Tap("Close");

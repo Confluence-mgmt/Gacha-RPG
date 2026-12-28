@@ -39,7 +39,7 @@ namespace Game.MoneyShop
             float whatHigh = Said.High(Desk, what, 840), unitsHigh = units.Length > 0 ? 230 : 0, restHigh = rest.Length > 0 ? Said.High(Desk, rest, 840) + 28 : 0;
             var high = 316 + whatHigh + unitsHigh + restHigh + 212;
             var top = 1140 - high / 2;
-            yield return Make.Part("Box", "pop-up", "middle", 60, top, 960, high, e => e.Text = PackWords.Title(Desk, offer, info.IsDouble));
+            yield return Make.Part("Box", "pop-up", "middle", 60, top, 960, high, e => e.Text = PackWords.Title(Desk, offer));
             yield return Make.Part("Picture", "art", "middle", 475, top + 146, 130, 130, e => (e.Art, e.Tint) = _buying ? ("icon_shop", "sign") : waits != null ? ("icon_clock", "sign") : ("icon_crystal", "crystal"));
             var y = top + 300;
             foreach (var e in Said.Paragraphs(Desk, "Words", "middle", y, 840, what, "center")) yield return e;

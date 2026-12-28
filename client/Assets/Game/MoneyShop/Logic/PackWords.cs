@@ -24,6 +24,9 @@ namespace Game.MoneyShop
         /// <summary>One summon alone, on the dearest banner that there is. Eleven at once cost less, so nobody gets fewer than this says.</summary>
         public static long OnePull(MenuDesk desk) => desk.Config.Tables.BannerTable.All.Where(b => b.Closed == null).Select(b => (long)b.CrystalsSingle).DefaultIfEmpty(0).Max();
 
+        /// <summary>The whole price for the summons that can really be made with it: what is left over is paid for too. Null: not one.</summary>
+        private static string? Each(StorePrice price, long one, long crystals) => one <= 0 || crystals < one ? null : StoreMoney.Times(price, 1, crystals / one);
+
         /// <summary>The same in two short lines, for a row: how many, and what one costs. Null: nobody can say it.</summary>
         public static (string? Count, string? Each) Lines(MenuDesk desk, MoneyOffer offer, bool isDouble, StorePrice? price, float wide)
         {
@@ -32,23 +35,22 @@ namespace Game.MoneyShop
             if (one <= 0 || all <= 0) return (null, null);
             if (desk.Player.CrystalsOwed > 0)
             {
-                // No price for one: he pays the whole, and a part of it is for what he had before.
                 var left = all - desk.Player.CrystalsOwed;
                 return left <= 0 ? (desk.Words.Text(TextIds.RowDebt), null) : (desk.Words.Text(TextIds.RowDebtLeft, ("left", MenuWords.Number(left))), desk.Words.Text(TextIds.RowPulls, ("count", MenuWords.Number(left / one))));
             }
             var count = all % one == 0 ? desk.Words.Text(TextIds.RowPulls, ("count", MenuWords.Number(all / one))) : desk.Words.Text(TextIds.RowPullsLeft, ("count", MenuWords.Number(all / one)), ("left", all % one));
-            if (price == null || StoreMoney.Times(price, one, all) is not { } each) return (count, null);
-            if (isDouble && StoreMoney.Times(price, one, All(offer, false)) is { } later)
+            if (price == null || Each(price, one, all) is not { } each) return (count, null);
+            if (isDouble && Each(price, one, All(offer, false)) is { } later)
             {
                 var both = desk.Words.Text(TextIds.RowEachLater, ("price", each), ("later", later));
-                if (PlayerNames.Wide(both) * desk.Look.Role("small").Size <= wide) return (count, both); // else the window says it
+                if (later != each && PlayerNames.Wide(both) * desk.Look.Role("small").Size <= wide) return (count, both); // else the window says it
             }
             return (count, desk.Words.Text(TextIds.RowEach, ("price", each)));
         }
 
         /// <summary>That the next pack of this size costs twice as much for a summon. Null: it does not, or nobody can say it.</summary>
         public static string? Later(MenuDesk desk, MoneyOffer offer, bool isDouble, StorePrice? price) =>
-            isDouble && price != null && desk.Player.CrystalsOwed <= 0 && StoreMoney.Times(price, OnePull(desk), All(offer, false)) is { } later ? desk.Words.Text(TextIds.LaterCosts, ("price", Said.Whole(later))) : null;
+            isDouble && price != null && desk.Player.CrystalsOwed <= 0 && Each(price, OnePull(desk), All(offer, false)) is { } later ? desk.Words.Text(TextIds.LaterCosts, ("price", Said.Whole(later))) : null;
 
         /// <summary>How many summons, and what one costs in the money of the player. Null: there is no banner, or a debt takes all of it.</summary>
         /// <param name="debt">So many of the crystals never reach him.</param>
@@ -58,14 +60,15 @@ namespace Game.MoneyShop
             var all = All(offer, isDouble) - debt;
             if (one <= 0 || all <= 0) return null;
             var (count, left) = (MenuWords.Number(all / one), all % one);
-            var each = price == null || debt > 0 ? null : StoreMoney.Times(price, one, all); // with a debt a part of the price is for what he had before
+            var each = price == null ? null : Each(price, one, all);
             return each == null
                 ? left == 0 ? desk.Words.Text(TextIds.PullsOnly, ("one", one), ("count", count)) : desk.Words.Text(TextIds.PullsOnlyLeft, ("one", one), ("count", count), ("left", left))
                 : left == 0 ? desk.Words.Text(TextIds.Pulls, ("one", one), ("count", count), ("price", Said.Whole(each))) : desk.Words.Text(TextIds.PullsLeft, ("one", one), ("count", count), ("left", left), ("price", Said.Whole(each)));
         }
 
-        public static string Title(MenuDesk desk, MoneyOffer offer, bool isDouble) =>
-            offer.Kind == OfferKind.CrystalPack ? desk.Words.Text(TextIds.Crystals, ("count", MenuWords.Number(Now(offer, isDouble)))) : Said.Pack(desk, offer.Id);
+        /// <summary>What it always gives. What comes the first time stands beside it.</summary>
+        public static string Title(MenuDesk desk, MoneyOffer offer) =>
+            offer.Kind == OfferKind.CrystalPack ? desk.Words.Text(TextIds.Crystals, ("count", MenuWords.Number(Now(offer, false)))) : Said.Pack(desk, offer.Id);
 
         /// <summary>What a pack gives, by name and number.</summary>
         public static string Inside(MenuDesk desk, MoneyOffer offer) => string.Join(", ", offer.Gives.Select(g => g.Id == Crystals ? desk.Words.Text(TextIds.Crystals, ("count", MenuWords.Number(g.Count))) : MenuWords.Number(g.Count) + " " + Things.Name(desk.Words, g.Id ?? "")));
