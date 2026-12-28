@@ -229,6 +229,54 @@ namespace Game.BattleOverlay.Tests
             Assert.Greater(places.Count, 1, "it went elsewhere");
         }
 
+        /// <summary>One head stands in its own place while it strikes. With the next link after he has gone it is there again.</summary>
+        [Test]
+        public void WithTheNextLinkItIsBackInItsPlace([Values(0, 1, 2)] int glass)
+        {
+            var it = new Chained(Together(isWhole: true, hitsAt: new[] { 5, 5, 60, 5 }), glass);
+            var own = it.Desk.BoxOf("Chain/Band");
+            float Away() => Math.Abs(it.Desk.Group("Chain/Band").Marks[0].Box.MiddleY - own.MiddleY);
+            it.Taps(0);
+            it.Taps(1);
+            for (var i = 0; i < 240 && !it.IsOn; i++)
+            {
+                var place = it.Fight.PlaceSeen(it.Desk.Field, it.Fight.Figures.First(f => f.IsEnemy && !f.IsGiant));
+                it.Fight.Gate.View = new FieldView(0, place.X - own.MiddleX, place.HeadY - own.Bottom);
+                it.Desk.Picture();
+            }
+            Assert.Greater(Away(), 40, "he stands there");
+            it.Fight.Gate.View = new FieldView(0, 0, -5000); // all heads are far away
+            it.Taps(2);
+            it.Desk.Until(() => it.Count.Text == "3" || !it.IsOn);
+            it.Desk.Picture();
+            Assert.IsTrue(it.IsOn);
+            Assert.Less(Away(), 5, "in its own place again");
+        }
+
+        /// <summary>In the moment when the number strikes it is larger upward. A bar that hangs right over its place is not covered by that either.</summary>
+        [Test]
+        public void TheStrikeCoversNoBarAboveIt([Values(5, 15, 25)] int over)
+        {
+            var it = new Chained(Together(isWhole: true, hitsAt: new[] { 5, 5, 5, 5 }));
+            var strikes = 0;
+            for (var i = 0; i < 60 * 12; i++)
+            {
+                if (i % 40 == 0) it.Taps(i / 40 % 4);
+                var figure = it.Fight.Figures.First(f => f.IsEnemy && !f.IsGiant);
+                foreach (var other in it.Fight.Figures)
+                    if (other.IsEnemy && other != figure) (other.Unit.Health, other.Unit.Alive) = (0, false); // so that nobody else sends it away
+                var (place, tag, chain) = (it.Fight.PlaceSeen(it.Desk.Field, figure), it.Desk.Overlay.Tags.First(t => t.Figure == figure).Group, it.Desk.BoxOf("Chain/Band"));
+                // Its bar and name lie over the whole left half of the place, so many units above it.
+                it.Fight.Gate.View = new FieldView(0, place.X - chain.X - 200, place.HeadY - (chain.Y - over + 10));
+                it.Desk.Picture();
+                if (!it.IsOn || !tag.On) continue;
+                // He walks a little until the picture is drawn.
+                if (it.Desk.Group("Chain/Count").Scale > 1.15f && Math.Abs(chain.Y - over - tag.Box.Bottom - tag.Y) < 12) strikes++;
+                it.Covers();
+            }
+            Assert.Greater(strikes, 3);
+        }
+
         /// <summary>The glass is turned while it stands there: it stands on the new one, with the same count.</summary>
         [Test]
         public void ATurnedGlassForgetsItNot()
@@ -262,13 +310,13 @@ namespace Game.BattleOverlay.Tests
         [Test]
         public void ItGoesAlsoWhenTheFightIsOver()
         {
-            var it = new Chained(Together(bossHealth: 1));
-            it.Fight.State.Units.Single(u => u.Config.IsBoss).Health = 1_000_000_000;
+            var it = new Chained(Together());
             it.Taps(0);
-            it.Desk.Until(() => it.Hits.Count == 1);
-            it.Fight.State.Units.Single(u => u.Config.IsBoss).Health = 1;
             it.Taps(1);
+            it.Desk.Until(() => it.IsOn);
+            it.Fight.State.Units.Single(u => u.Config.IsBoss).Health = 1;
             it.Desk.Until(() => it.Fight.IsOver);
+            Assert.IsTrue(it.IsOn, "it stands there at the last blow");
             it.Desk.Rest(3);
             Assert.IsFalse(it.IsOn);
         }
@@ -316,7 +364,7 @@ namespace Game.BattleOverlay.Tests
         /// <param name="hitsAt">When the Arts of each one strike, in ticks after they begin. Below 0: they only heal.</param>
         /// <param name="isFilm">With the Arts of the config, as they are.</param>
         /// <param name="isWhole">All battles of the stage, else only that of the boss.</param>
-        internal static Fight Together(ulong seed = 1, int[]? hitsAt = null, int players = 4, bool hasChain = true, bool isWhole = false, int step = 1000, int most = 3000, long bossHealth = 0, long health = 1_000_000_000, bool isFilm = false)
+        internal static Fight Together(ulong seed = 1, int[]? hitsAt = null, int players = 4, bool hasChain = true, bool isWhole = false, int step = 1000, int most = 3000, long health = 1_000_000_000, bool isFilm = false)
         {
             var order = Fights.Start(seed);
             var setup = Fights.WithoutAuto(order.Setup);
@@ -334,7 +382,6 @@ namespace Game.BattleOverlay.Tests
                     },
                 }).ToArray(),
             };
-            if (bossHealth > 0) setup = Fights.WithBoss(setup, b => b with { Unit = b.Unit with { MaxHealth = 1_000_000_000 } });
             var last = setup.Waves[^1];
             if (!isWhole) setup = setup with { Waves = new[] { last } };
             var ids = isWhole ? order.Figures.Select(f => f.Id).ToArray() : order.Figures.Take(setup.Players.Length).Concat(order.Figures.Skip(order.Figures.Count - last.Enemies.Length)).Select(f => f.Id).ToArray();

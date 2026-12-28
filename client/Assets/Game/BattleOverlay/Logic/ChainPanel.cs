@@ -189,7 +189,7 @@ namespace Game.BattleOverlay
             if (_isNew || _isMore || !IsFree(_place, tags))
             {
                 var place = _place;
-                if (_isNew || !IsFree(place, tags)) _place = Free(tags);
+                _place = Free(tags); // with each link again in its own place, if that is free by then
                 if (_isNew || !place.Equals(_place)) _shines = guard.AskHere(Light(_place), StaysSeconds - _age);
                 else if (_isMore && _shines) guard.Change(Light(_place), StaysSeconds); // it stays longer, and goes then
                 _isNew = _isMore = false;
