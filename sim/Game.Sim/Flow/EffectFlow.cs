@@ -7,6 +7,7 @@ namespace Game.Sim
     {
         public void Apply(BattleContext ctx, UnitState source, UnitState hitTarget, EffectConfig effect, UnitState? ally = null)
         {
+            if (effect.Stage > source.Stance.Stage) return;
             switch (effect.Target)
             {
                 case EffectTarget.HitTarget: Give(ctx, source, hitTarget, hitTarget, effect); break;
@@ -31,12 +32,13 @@ namespace Game.Sim
             _ => unit.Side == source.Side,
         };
 
-        /// <summary>Would anybody get it now? A call for one ally is for this very one, if there is one.</summary>
+        /// <summary>Would anybody get it now? A call for one ally is for this very one, if there is one. Whom another one has called in this tick needs no second call.</summary>
         internal static bool Reaches(BattleContext ctx, UnitState source, EffectConfig effect, UnitState? ally)
         {
+            if (effect.Stage > source.Stance.Stage) return false;
             if (ally != null && effect.Kind == EffectKind.Revive && effect.Target == EffectTarget.LowestHealthAlly) return CanGet(ally, effect);
             foreach (UnitState unit in ctx.State.Units)
-                if (IsMeant(effect.Target, source, unit) && CanGet(unit, effect) && ConditionFlow.Comes(source, unit, source, effect)) return true;
+                if (IsMeant(effect.Target, source, unit) && CanGet(unit, effect) && (effect.Kind != EffectKind.Revive || unit.ReviveHealth <= 0) && ConditionFlow.Comes(source, unit, source, effect)) return true;
             return false;
         }
 
@@ -54,6 +56,8 @@ namespace Game.Sim
                 case EffectKind.BreakDamage: modules.Break.AddBreakDamage(ctx, source, target, effect.Amount); break;
                 case EffectKind.BreakBarCut: modules.Break.CutBar(ctx, source, target, effect.RateBp); break;
                 case EffectKind.Revive: target.ReviveHealth = Math.Max(1, ShareOf(target.MaxHealth, effect.RateBp)); break;
+                case EffectKind.Stance: StanceFlow.Start(ctx, target, effect); break;
+                case EffectKind.StanceUp: StanceFlow.Raise(ctx, target); break;
                 case EffectKind.SpendHealth: SpendHealth(ctx, source, target, effect); break;
                 case EffectKind.CooldownCut:
                     int readyAt = target.Action.ReadyAt(ActionSlot.Skill);
@@ -88,9 +92,10 @@ namespace Game.Sim
             return false;
         }
 
-        /// <summary>It can only bring somebody back, and there is nobody, or somebody else is about to do it. Auto play waits then.</summary>
+        /// <summary>It can only bring somebody back, and there is nobody, or somebody else is about to do it. Or it is only for a state that it would not change. Auto play waits then.</summary>
         internal static bool IsForNobody(BattleContext ctx, UnitState source, ActionConfig action)
         {
+            if (StanceFlow.IsWasted(source, action)) return true;
             if (!action.OnlyRevives || FindsSomebody(ctx, source, action.Effects)) return false;
             foreach (HitConfig hit in action.Hits)
                 if (FindsSomebody(ctx, source, hit.Effects)) return false;
@@ -101,7 +106,7 @@ namespace Game.Sim
         {
             foreach (EffectConfig effect in effects)
             {
-                if (effect.Kind != EffectKind.Revive) continue;
+                if (effect.Kind != EffectKind.Revive || effect.Stage > source.Stance.Stage) continue;
                 int waiting = 0;
                 foreach (UnitState unit in ctx.State.Units)
                     if (unit.Side == source.Side && CanGet(unit, effect) && !IsComingBack(ctx, unit)) waiting++;
@@ -159,7 +164,7 @@ namespace Game.Sim
         {
             revive = null;
             ActionState action = helper.Action;
-            if (action.Phase == ActionPhase.None || !helper.CanAct || !(helper.Config.ActionIn(action.Slot) is { } config)) return false;
+            if (action.Phase == ActionPhase.None || !helper.CanAct || !(helper.RunningAction is { } config)) return false;
             EffectConfig[] effects = config.Effects;
             for (int hit = 0; place >= effects.Length; hit++)
             {
@@ -169,7 +174,7 @@ namespace Game.Sim
                 if (hit < action.NextHit && place < effects.Length) return true;
             }
 
-            if ((effects != config.Effects || !action.EffectsDone) && effects[place].Kind == EffectKind.Revive) revive = effects[place];
+            if ((effects != config.Effects || !action.EffectsDone) && effects[place].Kind == EffectKind.Revive && effects[place].Stage <= helper.Stance.Stage) revive = effects[place];
             return true;
         }
 

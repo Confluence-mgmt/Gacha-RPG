@@ -346,10 +346,10 @@ namespace Game.Sim
 
         private static bool Ends(BattleContext ctx, in RunningEffect run, EndReason reason) => reason switch
         {
-            EndReason.Fall => !run.IsForever,
+            EndReason.Fall => !run.IsForever || StanceFlow.IsOver(ctx, run.Effect, run.Source),
             EndReason.Cleanse => run.Effect.Kind == EffectKind.Ailment,
             EndReason.GiverLeft => run.IsForever && run.Effect.Kind != EffectKind.Ailment && !ctx.State.Units[run.Source].Present,
-            _ => run.Until <= ctx.Tick || IsUsedUp(run),
+            _ => run.Until <= ctx.Tick || IsUsedUp(run) || StanceFlow.IsOver(ctx, run.Effect, run.Source),
         };
 
         /// <summary>The caller refreshes the unit afterwards.</summary>

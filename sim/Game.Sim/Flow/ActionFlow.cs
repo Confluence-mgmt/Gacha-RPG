@@ -5,7 +5,7 @@ namespace Game.Sim
     {
         public ActionRefusal Check(BattleContext ctx, UnitState unit, ActionSlot slot)
         {
-            ActionConfig? config = unit.Config.ActionIn(slot);
+            ActionConfig? config = unit.ActionIn(slot);
             if (config == null) return ActionRefusal.NoSuchAction;
             if (!unit.Targetable) return ActionRefusal.UnitDown;
             if (!unit.CanAct) return ActionRefusal.CannotAct;
@@ -24,7 +24,7 @@ namespace Game.Sim
         {
             ActionRefusal refusal = Check(ctx, unit, slot);
             if (refusal != ActionRefusal.None) return refusal;
-            ActionConfig config = unit.Config.ActionIn(slot)!;
+            ActionConfig config = unit.ActionIn(slot)!;
             if (config.GaugeCostMilli > 0 && !ctx.Modules.Gauge.TrySpend(ctx, unit, config.GaugeCostMilli))
                 return ActionRefusal.NotEnoughGauge;
 
@@ -33,6 +33,7 @@ namespace Game.Sim
             ActionState action = unit.Action;
             action.Phase = ActionPhase.Approaching;
             action.Slot = slot;
+            action.InStance = config.InStance;
             action.Target = target?.Index ?? ActionState.NoTarget;
             action.Ally = ally?.Index ?? ActionState.NoTarget;
             action.Serial = ++ctx.State.LastActionSerial;
@@ -48,7 +49,7 @@ namespace Game.Sim
         {
             ActionState action = unit.Action;
             if (action.Phase == ActionPhase.None) return;
-            ActionConfig config = unit.Config.ActionIn(action.Slot)!;
+            ActionConfig config = unit.RunningAction!;
             if (action.Phase == ActionPhase.Approaching) GiveBack(ctx, unit, config, reason);
             action.Phase = ActionPhase.None;
             ctx.Emit(new BattleEvent(BattleEventType.ActionCancelled, unit.Index, action.Target)

@@ -29,7 +29,21 @@ namespace Game.Sim.Tests
             if (unit.Movement.X < 0 || unit.Movement.X > field.FieldWidthMilli || unit.Movement.Y < 0 || unit.Movement.Y > field.FieldDepthMilli)
                 return $"outside the field, {unit.Movement.X}, {unit.Movement.Y}";
             if (!unit.Present) return null;
-            return (unit.Alive ? null : Fallen(unit)) ?? Effects(state, unit) ?? Stats(unit) ?? Generators(unit.Gauge.Generators);
+            return Stance(state, unit) ?? (unit.Alive ? null : Fallen(unit)) ?? Effects(state, unit) ?? Stats(unit) ?? Generators(unit.Gauge.Generators);
+        }
+
+        /// <summary>No state without an end, none on one who has fallen, and nothing of it left when it is over.</summary>
+        private static string? Stance(BattleState state, UnitState unit)
+        {
+            int stage = unit.Stance.Stage;
+            if (stage < 0 || stage > StanceState.Most || (stage == 0) != (unit.Stance.Until == 0)) return $"stage {stage} until {unit.Stance.Until}";
+            if (stage > 0 && unit.Stance.Until < state.Tick) return "its state should have ended";
+            if (stage > 0 && !unit.Alive) return "it has fallen and is still in its state";
+            for (int i = 0; i < unit.Status.Running.Count; i++)
+                if (unit.Status.Running[i] is var run && run.Source == unit.Index && run.Effect.SurvivesDeath && run.Effect.Kind != EffectKind.Ailment && run.Effect.Stage > stage) return $"{run.Effect.Kind} is there without its state";
+            for (int i = 0; i < unit.Gauge.Generators.Count; i++)
+                if (unit.Gauge.Generators[i] is var spring && spring.Source == unit.Index && spring.Until == SimInfo.Forever && spring.Effect.Stage > stage) return "a generator is there without its state";
+            return null;
         }
 
         private static string? Fallen(UnitState unit)

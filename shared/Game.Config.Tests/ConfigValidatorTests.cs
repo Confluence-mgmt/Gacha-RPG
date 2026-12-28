@@ -830,6 +830,61 @@ public class ConfigValidatorTests
             ["cooldownMs"] = 100,
         })), "skills", r => Give(r, skill, "ef_cut", "self"))), p => p is { File: "skills" } && p.Id == skill && p.Reason.Contains("cooldown_cut", StringComparison.Ordinal));
 
+    /// <summary>T-131: u01 as docs/tickets/first-ten.md wants her passes, and each slip in it is named.</summary>
+    [Fact]
+    public void AStateOfAUnit()
+    {
+        Assert.Empty(Check(Burning(_ => { }, _ => { })));
+        Named("skills", "u01_true", "inStance \"u01_arts\" is of the kind Arts, it must be TrueArts", (r, _) => Row(r, "u01_true")["inStance"] = "u01_arts");
+        Named("skills", "u01_true", "points at inStance \"u01_gone\"", (r, _) => Row(r, "u01_true")["inStance"] = "u01_gone");
+        Named("units", "u01", "nothing brings it there", (r, _) => Row(r, "u01_true")["effects"]![0]!["effect"] = "u01_ember");
+        Named("units", "u01", "nothing lifts it there", (r, _) => ((JArray)Row(r, "u01_arts")["effects"]!).Last!.Remove());
+        Named("effects", "u01_ignite", "durationMs is missing", (_, r) => Effect(r, "u01_ignite").Remove("durationMs"));
+        Named("effects", "u01_white", "StanceUp happens at once", (_, r) => Effect(r, "u01_white")["durationMs"] = 1_000);
+        Named("skills", "u01_p2", "number too big", (r, _) => Row(r, "u01_p2")["effects"]![0]!["stage"] = 3);
+        // Only what begins a state may do without a blow.
+        Named("skills", "u01_lit", "it has no hits, and TrueArts always has", (r, _) => { var row = Row(r, "u01_lit"); row.Remove("hits"); row.Remove("powerBp"); });
+        // What a unit has only in its state counts like the rest of it.
+        Named("units", "u01", "gauge says none, its effects say A", (r, _) => ((JArray)Row(r, "u01_lit")["effects"]!).Add(JToken.Parse("""{ "effect": "u02_spring", "chanceBp": 10000, "target": "self" }""")));
+        var most = 16_000 / 8;
+        Assert.DoesNotContain(Check(Burning(r => Cuts(r), r => Cut(r, most / 4))), p => p.Reason.Contains("come off the", StringComparison.Ordinal));
+        Assert.Contains(Check(Burning(r => Cuts(r), r => Cut(r, 4 * most))), p => p.Reason.Contains("come off the", StringComparison.Ordinal) && p.Reason.Contains("u01_lit", StringComparison.Ordinal));
+
+        static JObject Row(JObject r, string id) => (JObject)r["skills"]!.Single(s => (string?)s["id"] == id);
+        static JObject Effect(JObject r, string id) => (JObject)r["effects"]!.Single(s => (string?)s["id"] == id);
+        static void Cuts(JObject r) => ((JArray)Row(r, "u01_lit")["effects"]!).Add(JToken.Parse("""{ "effect": "ef_cut", "chanceBp": 10000, "target": "allies" }"""));
+        static void Cut(JObject r, int ms) => ((JArray)r["effects"]!).Add(new JObject { ["id"] = "ef_cut", ["kind"] = "cooldown_cut", ["stacks"] = false, ["cooldownMs"] = ms });
+        static void Named(string file, string id, string reason, Action<JObject, JObject> change)
+        {
+            var burning = Burning(_ => { }, _ => { });
+            var (skills, effects) = (ConfigLoader.Parse(burning, "skills"), ConfigLoader.Parse(burning, "effects"));
+            change(skills, effects);
+            var problems = Check(Sample.Shipped.With("skills", skills.ToString()).With("effects", effects.ToString()));
+            Assert.True(problems.Any(p => p.File == file && p.Id == id && p.Reason.Contains(reason, StringComparison.Ordinal)), reason + "\n" + string.Join("\n", problems));
+        }
+
+        static ConfigFiles Burning(Action<JObject> skills, Action<JObject> effects) => Sample.Change(Sample.Change(Sample.Shipped, "effects", r =>
+        {
+            ((JArray)r["effects"]!).Merge(JArray.Parse("""
+                [{ "id": "u01_ignite", "kind": "stance", "stacks": false, "durationMs": 180000 }, { "id": "u01_white", "kind": "stance_up", "stacks": false },
+                 { "id": "u01_edge2", "kind": "atk_up", "stacks": false, "amountBp": 2500 }]
+                """));
+            effects(r);
+        }), "skills", r =>
+        {
+            var lit = (JObject)Row(r, "u01_true").DeepClone();
+            lit["id"] = "u01_lit";
+            Row(r, "u01_true").Replace(JToken.Parse("""
+                { "id": "u01_true", "kind": "true_arts", "durationTicks": 80, "inStance": "u01_lit", "effects": [{ "effect": "u01_ignite", "chanceBp": 10000, "target": "self" }], "art": { "placeholder": true } }
+                """));
+            ((JArray)r["skills"]!).Add(lit);
+            ((JArray)Row(r, "u01_arts")["effects"]!).Add(JToken.Parse("""{ "effect": "u01_white", "chanceBp": 10000, "target": "self" }"""));
+            Row(r, "u01_p2")["effects"] = JArray.Parse("""[{ "effect": "u01_edge2", "chanceBp": 10000, "target": "self", "stage": 1 }]""");
+            Row(r, "u01_p3")["effects"]![0]!["stage"] = 2;
+            skills(r);
+        });
+    }
+
     /// <summary>T-128: the span is that of the game, and a version from before it has none.</summary>
     [Fact]
     public void SuperArtsBreak()

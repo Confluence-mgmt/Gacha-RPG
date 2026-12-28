@@ -30,6 +30,7 @@ cover or gauge per second needs one.
 | `Config`, `State`, `Seams` | Types everybody shares | T-003, then T-018 |
 | `Moments` | Passives that come with a moment. Called by `Flow` | T-130 |
 | `Conditions` | What an effect asks ("only if"), and what auto play asks in the same words. Called by `Flow`, `Status`, `Damage` and `Auto` | T-129 |
+| `Stance` | The state of a unit: its clock and its two stages. Called by `Flow` | T-131 |
 | `Flow` | Steps 1, 3, 5, 6, 8, 10, 11, 12; starting actions; routing effects; Continue | T-003, then T-018 |
 | `Movement` `Damage` `Gauge` `Break` `Status` `Auto` | One module each | T-012 to T-017, side by side |
 
@@ -66,6 +67,7 @@ for all other modules. Set the rest by writing state: `boss.Break.IsBroken = tru
 | 6 | Damage and break | `ResolveStep`, see below; writes `ctx.LandedHits`. Then the moment `WasHit` |
 | 7 | Ether orbs | `IGauge.DropEther`, reads `ctx.LandedHits` |
 | 8 | Timers | `TimerStep`: `IStatus.AdvanceStatusTimers` (last in it: bonuses that ask about their giver go on or off), then `IBreak.AdvanceBreakTimers`, then cooldown events |
+| 8 | Timers | `TimerStep`: the states of the units, `IStatus.AdvanceStatusTimers`, then `IBreak.AdvanceBreakTimers`, then cooldown events |
 | 9 | Gauge per second | `IGauge.GainPerSecond` |
 | 10 | Deaths, revives | `DeathStep` → `OnDeath`, `OnRevive`. Then the moments `SelfFell` and `AllyFell` |
 | 11 | Wave or battle end | `WaveStep` → `OnWaveStart` |
@@ -91,6 +93,7 @@ Each part of a unit is written by one module. Everybody may read all of it.
 | `Break` | Break | Damage (broken factor), Flow (cannot act), Gauge (broken targets drop no orbs), Auto |
 | `Gauge` | Gauge | Flow (cost of Arts), Auto |
 | `Movement` | Movement | The screen |
+| `Stance` | Flow: steps 6, 8 and 10 | Flow (which action a slot has), Status and Gauge (when a passive of the state ends), Auto, the screen |
 | `Action` | Flow | Movement: while `Approaching`, bring the unit into reach of `Target`; otherwise follow the style. Damage: `ArtsChainBp` |
 | `Auto` | Auto | The screen |
 
@@ -186,8 +189,26 @@ what a unit gains by itself, without an effect.
 - **`Critical`:** any hit of this action so far, whoever took it, asked when all hits of the tick have landed. **`FirstUse`:** the first use of the slot that comes to its effects; one that was
   stopped before is none, and no fall, wave or Continue gives it back.
 - **Old fights** keep their numbers: `Off`, `Against`, `WasCritical` and `FirstUse` are in the hash, and `OnlyIf` in the start number, only where they say something.
+## The state of a unit
+
+`EffectKind.Stance` brings a unit into its state for a time, `StanceUp` lifts it to the second stage (`StanceFlow`). Kaeda burns; the sim knows no fire.
+
+- **One state, one clock.** While it runs, another start does nothing: no new time, no lower stage. The lift keeps the clock, and does nothing without a state or
+  at stage 2. `UnitState.Stance`: `Stage` 0 to 2, and `Until`, the tick in whose step 8 it ends. It runs on through the waves. A cut-in is a pause of the display (R6),
+  so no time passes in it. A fall ends it, whoever is called back stands without it. After a defeat by time a Continue finds it as it was.
+- **Another action on the same button.** An action with `InStance` takes the place of the one in its slot while the state runs: `UnitState.ActionIn(slot)` is what the
+  slot does now. What a unit is doing stays what it was at the tap, also when the state begins or ends in the middle of it or on the way: `UnitState.RunningAction`.
+  `UnitConfig.ActionIn(slot)` is always the first of the two.
+- **`EffectConfig.Stage`** asks for the state of the unit that gives it, at this stage or above, at the moment the effect comes. An effect of an action runs for its own time then.
+  One of the `Passives` comes when the stage is reached and goes with the state. It has no end of its own, so by R39 a weaker timed buff does not switch it off. It
+  pays for the last second too: 180 seconds pay 180 times. A moment that has nothing to give without the state keeps its `OncePerFight`.
+- **Old fights** keep their numbers: `Stance`, `InStance` and `Stage` are in the hash and in the start number only where they say something.
 
 ## Auto play
+
+**The state first.** While a unit is not in its state, auto play uses the skill or the cheapest Arts that brings it there, and saves for that, whatever Arts it is set to. Then it
+uses the chosen ones. An action that is for the state only, and would change nothing there now, waits (`StanceFlow.IsWasted`), also in a rule and for a defender of the Arena. Off and
+"Boss only" hold as always, and a slot with a rule is used by its rules only. Auto play does not go for the second stage by itself: that comes when the Arts that lift are the chosen ones.
 
 An action that can only bring somebody back waits until there is somebody (`ActionConfig.OnlyRevives`, set from the config), also in a rule. It keeps its gauge and its cooldown.
 One that does anything besides is used like every other. A tap is never held back.
@@ -245,6 +266,8 @@ everything one use of an action causes. Fields not named here are 0. Modules emi
 | `Pushed` | pusher > unit | Amount: distance, 1/1000 |
 | `UnitDied` | > unit | |
 | `UnitRevived` | > unit | Amount: health |
+| `StanceStarted`, `StanceRaised` | unit > itself | Kind: the stage it has now. Amount: ticks until it ends |
+| `StanceEnded` | unit > itself | Kind: the stage it had. Before the `BuffEnded` of what goes with it, and before `UnitDied` |
 | `ArtsChained` | unit > aimed at | ActionId, ActionSerial. Amount: links. Extra: what they add to the damage, basis points. Right after its `ActionStarted`, only with a link |
 
 `Flow` emits `Hit`, `CoverRedirected`, `HealthSpent`, everything about actions, waves, inputs, deaths and revives. The rest

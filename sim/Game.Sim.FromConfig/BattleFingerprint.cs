@@ -108,6 +108,7 @@ namespace Game.Sim.FromConfig
             hash.Add(action.EffectsAtTick);
             // Only where it says something, so that every fight from before it was there keeps its number.
             if (action.OnlyRevives) hash.Add(action.OnlyRevives);
+            if (action.InStance) hash.Add(2);
         }
 
         private static void Add(ref StateHasher hash, EffectConfig[] effects)
@@ -133,6 +134,8 @@ namespace Game.Sim.FromConfig
                 hash.Add(effect.StackGroup);
                 // Only where it says something, so that every fight from before it was there keeps its number.
                 effect.OnlyIf?.AddTo(ref hash);
+                // The same.
+                if (effect.Stage != 0) hash.Add(effect.Stage);
             }
         }
 

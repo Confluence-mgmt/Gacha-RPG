@@ -98,6 +98,8 @@ namespace Game.Config
         public EffectTarget Target { get; init; }
         /// <summary>It comes, or a bonus counts, only if this holds. Null: always.</summary>
         public EffectCondition? OnlyIf { get; init; }
+        /// <summary>It comes only while the unit that gives it is in its state, at this stage or above. Null: always.</summary>
+        public int? Stage { get; init; }
     }
 
     /// <summary>One question. When it is asked: config/README.md.</summary>
@@ -135,6 +137,8 @@ namespace Game.Config
         public PassiveMoment? When { get; init; }
         /// <summary>With When: it comes once in a fight.</summary>
         public bool OncePerFight { get; init; }
+        /// <summary>The row that takes the place of this one while the unit is in its state: same button, same gauge.</summary>
+        public string? InStance { get; init; }
         public ArtRef? Art { get; init; }
     }
 
