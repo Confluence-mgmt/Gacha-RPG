@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T14:49Z | Unity repair, T-190 and T-191 in review
+Heartbeat: 2026-12-28T14:56Z | T-147 and T-188 approved, T-198 started
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -34,8 +34,8 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-183, T-186, T-199 | Builders since 14:34 from `426f05cf`: session_018x5PzhbtLBmc18LSrii1jm (strict), session_018x5Pzgb5gaSXCna2omJHNy, session_018x5Pzd6CnFVKrQxmGyet8t | claude/T-183-loose-ends, claude/T-186-apple-ends, claude/T-199-rules-noticed |
 | T-074 | PR 241 at `426f05cf`, APPROVED: in group away-10 (PR 257) | claude/T-074-old-app |
 | T-187 | PR 242: look 10 of 14 and five tests, repair asked at 14:30, builder session_018x5Pzh3mnxB1ecu4YKEmiv, reviewer session_018x5Pzgfxry3dBhfsR34HKj | claude/T-187-ranking-page |
-| T-188 | PR 243 repaired at `375f5169`: last look by session_018x5PzfPPSHyEndKakVb5U7, builder session_018x5PzhaKKSc7QjJzobFTo1 | claude/T-188-sentences |
-| T-147, T-185 | T-147 PR 245 at `8db903a3`, green, review session_018x5Pzgtja7yTRuMQ2gjMvY, builder session_018x5PzeUq5WEWRg5dkJgovd; T-185 PR 239: four repairs asked at 14:30, builder session_018x5Pzg2jzxcfZnLB7kg12g, reviewer session_018x5PzhKPeDUXrH1N846pSf | claude/T-147-reference-heroes, claude/T-185-power-counts |
+| T-188, T-198 | PR 243 APPROVED at `375f5169`: next group away-11. T-198: builder since 14:57, title "Build T-198" | claude/T-188-sentences, claude/T-198-chain-counted |
+| T-147, T-185 | T-147 PR 245 APPROVED at `8db903a3`: next group away-11; T-185 PR 239: four repairs asked at 14:30, builder session_018x5Pzg2jzxcfZnLB7kg12g, reviewer session_018x5PzhKPeDUXrH1N846pSf | claude/T-147-reference-heroes, claude/T-185-power-counts |
 | Android build | Phone run 52314971113 waits behind client run 52311207988. A merge pushes it out: then start phone.yml again at once | main |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
