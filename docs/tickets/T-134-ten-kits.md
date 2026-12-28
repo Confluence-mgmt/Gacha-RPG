@@ -8,7 +8,7 @@
 
 **Borrows:** The function of ten kits of the reference game. Never its names, its texts or its wording
 
-**Owns:** `config/units.json`, `config/skills.json`, `config/effects.json`, `config/power.json`, `config/banners.json`, `config/stages.json`, `config/enemies.json`, `config/arena.json`, `config/words/`, `strings/`, `tools/balance/party.json`, `tools/balance/README.md`
+**Owns:** `config/units.json`, `config/skills.json`, `config/effects.json`, `config/power.json`, `config/banners.json`, `config/stages.json`, `config/enemies.json`, `config/arena.json`, `config/words/`, `strings/names/`, `strings/names.en.json`, `strings/text.en.json`, `strings/text/units.en.json`, `tools/balance/party.json`, `tools/balance/README.md`
 
 **Stays out of:** `sim/`, `server/`, `client/`
 
@@ -22,6 +22,7 @@
 6. Every starter with any three of the free draw wins 1-1 to 1-3 → `StoryBalanceTests`
 7. The house teams of the arena are made of the ten, level 90 and 5 breaks at most; the median of a fight lies in 40 to 90 s again (R63) → `ArenaCheck`
 8. Each True Arts and Super Arts text fits in two lines, and no ability name or sentence equals one of the reference game: checked by a reviewer against a list outside the repo → note in the report
+9. The limited and the standard banner open (`closed` goes away): today no hero can be pulled at all. Both keep the promises of T-184 → `ConfigFilesTests.AHeroCanBePulled`
 
 **Must-hold:** 1, 2, 4, 5, 6
 
