@@ -40,6 +40,7 @@
   "money_pages.stop_title": "Your own limit",
   "money_pages.stop": "This would go over the limit that you set for yourself. The store was not opened and nothing was paid.",
   "money_pages.stop_numbers": "This pack ({pack}) counts {dollars}. You have {left} left of {limit}. The count starts again on {time}.",
+  "money_pages.stop_waits": "{waits} of it is what you began and have not paid. It can still be paid in a window of the store that is open. If nothing is paid, it is free again after a while.",
   "money_pages.stop_go": "My limit",
   "money_pages.pack_crystals": "{count} crystals",
   "money_pages.pack_pull": "1 pull",

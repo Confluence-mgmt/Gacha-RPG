@@ -48,6 +48,8 @@ namespace Game.Purchases
         private bool _isIn, _buying, _working, _again, _lookDue, _askDue, _countrySaid;
         private int _questions;
         private Window? _window;
+        /// <summary>A start of which nobody knows whether our server has it: no answer came. It holds a part of the limit if it has.</summary>
+        private (Guid Player, StartPurchaseRequest Request)? _unanswered;
         private TimeSpan _pauseNow = FirstPause;
         private TimeSpan? _nextTry;
 
@@ -217,7 +219,7 @@ namespace Game.Purchases
                 // What the server holds itself it refuses itself, and knows better whether that is over.
                 if (_notes.Find(player, offer) is { Step: WaitStep.OnlyHere } waits && waits.UntilMs > _server.ServerNowMs()) return Say(WaitsNews(offer));
                 await SayCountryAsync();
-                started = await Service.StartPurchase(new StartPurchaseRequest
+                started = await StartAsync(player, new StartPurchaseRequest
                 {
                     RequestId = Guid.NewGuid(),
                     Store = _store.Name,
@@ -237,6 +239,37 @@ namespace Game.Purchases
             if (player != _player) return Say(new PurchaseNews(PurchaseEnd.NoAnswer, offer));
             _notes.Remove(n => n.Player == player && n.Offer == offer); // the server lets a new one begin, so no older one waits
             return await InTheStoreAsync(player, offer, product, started.PurchaseId);
+        }
+
+        /// <summary>
+        /// Each start counts for the monthly limit until it is cancelled or over. So the next try after one without an answer is the same request, and
+        /// gets that very start, or the player would be told that a limit is full of which nothing was spent. Not when that start is nearly over: its
+        /// window would be open longer than it counts.
+        /// </summary>
+        private async Task<PurchaseStarted> StartAsync(Guid player, StartPurchaseRequest request)
+        {
+            if (_unanswered is { } before && before.Player == player && (before.Request.Offer, before.Request.Banner, before.Request.BannerVersion, before.Request.SeenPulls) == (request.Offer, request.Banner, request.BannerVersion, request.SeenPulls))
+            {
+                var there = await SendAsync(before.Request);
+                if (there.HeldUntilMs - _server.ServerNowMs() > WindowSilence.TotalMilliseconds) return there;
+            }
+            return await SendAsync(request);
+
+            async Task<PurchaseStarted> SendAsync(StartPurchaseRequest one)
+            {
+                _unanswered = (player, one);
+                try
+                {
+                    var answer = await Service.StartPurchase(one);
+                    _unanswered = null;
+                    return answer;
+                }
+                catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.Refused)
+                {
+                    _unanswered = null; // it said no, so it has none
+                    throw;
+                }
+            }
         }
 
         private async Task<PurchaseNews> InTheStoreAsync(Guid player, string offer, string product, Guid id)

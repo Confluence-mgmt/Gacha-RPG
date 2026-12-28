@@ -36,7 +36,7 @@ namespace Game.MoneyShop
             var alone = _buying ? words.Text(TextIds.Opens) : waits; // then nothing else is to be thought about
             var units = alone != null ? new string[0] : offer.ChoiceOf.ToArray();
             var rows = alone != null ? new Rows() : PackWords.Table(Desk, offer, info.IsDouble, price, Book.Spending, info.UsCents);
-            var text = alone ?? PackWords.Paragraphs(offer.Kind == OfferKind.StarterPack ? words.Text(TextIds.OnlyOnce) : null, offer.Daily != null ? words.Text(TextIds.CardMissed) : null, PackWords.StartsAfter(Desk, offer),
+            var text = alone ?? PackWords.Paragraphs(offer.Kind == OfferKind.StarterPack ? PackWords.OfTheTicket(Desk, units) : null, offer.Kind == OfferKind.StarterPack ? words.Text(TextIds.OnlyOnce) : null, offer.Daily != null ? words.Text(TextIds.CardMissed) : null, PackWords.StartsAfter(Desk, offer),
                 Book.Spending?.LeftCents != null ? words.Text(TextIds.RLimitNote) : null, _note);
             float picture = 170, unitsHigh = units.Length > 0 ? 268 : 0, textHigh = text.Length > 0 ? Said.High(Desk, text, 840, alone != null ? "body" : "quiet") + 20 : 0;
             var high = 140 + picture + 22 + rows.Height + unitsHigh + textHigh + 210;
@@ -45,8 +45,7 @@ namespace Game.MoneyShop
             var y = top + 140;
             foreach (var e in Pile.Parts("Picture", "middle", 120, y, 840, picture, offer.Kind, Pile.SizeOf(Desk, _offer))) yield return e;
             y += picture + 22;
-            foreach (var e in rows.Parts(Desk, "Row", y)) yield return e;
-            y += rows.Height;
+            // The choice is what this pack is about, so it stands above the numbers.
             if (units.Length > 0) yield return Make.Text("Unit/Words", "middle", 120, y + 2, 840, 48, words.Text(TextIds.StarterChoose), "body");
             for (var i = 0; i < units.Length; i++)
             {
@@ -55,7 +54,9 @@ namespace Game.MoneyShop
                 yield return Make.Part("Unit/" + i, "art", "middle", x, y + 56, 150, 150, e => e.Art = Things.Face(unit));
                 yield return Make.Text("Unit/" + i + "/Name", "middle", x - 20, y + 208, 190, 46, First(Things.Name(words, unit)), "label", "center");
             }
-            y += unitsHigh + 14;
+            y += unitsHigh;
+            foreach (var e in rows.Parts(Desk, "Row", y)) yield return e;
+            y += rows.Height + 14;
             if (text.Length > 0)
                 foreach (var e in Notes(Desk, y, text, alone != null ? "body" : "quiet")) yield return e;
             var foot = top + high - 176;

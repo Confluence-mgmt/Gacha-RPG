@@ -25,16 +25,17 @@ namespace Game.MoneyShop
         public static IEnumerable<Element> Parts(string id, string at, float x, float y, float width, float height, OfferKind? kind, int size)
         {
             yield return Make.Part(id + "/Ground", "art", at, x, y, width, height, e => (e.Art, e.Form) = ("place-banner", "cover"));
-            float high = Math.Min(height, width) * (width > 2 * height ? 1.05f : .96f), middleX = x + width / 2, middleY = y + height / 2;
+            var pile = kind == OfferKind.MonthlyCard || kind == OfferKind.StarterPack ? new[] { (X: 0f, Y: 0f, Size: .94f) } : Piles[Math.Min(Math.Max(0, size), Piles.Length - 1)];
+            // Never over the edge of its picture: a large pile gets smaller signs, and stands in the middle by what it covers.
+            float left = pile.Min(p => p.X - p.Size / 2), right = pile.Max(p => p.X + p.Size / 2), up = pile.Min(p => p.Y - p.Size / 2), down = pile.Max(p => p.Y + p.Size / 2);
+            var high = Math.Min(Math.Min(height, width), Math.Min(width / (right - left), height / (down - up))) * .96f;
+            float middleX = x + width / 2 - (left + right) / 2 * high, middleY = y + height / 2 - (up + down) / 2 * high;
             Element One(string name, float dx, float dy, float share, string art, string tint) =>
                 Make.Part(id + "/" + name, "art", at, middleX + dx * high - share * high / 2, middleY + dy * high - share * high / 2, share * high, share * high, e => (e.Art, e.Tint) = (art, tint));
             if (kind == OfferKind.MonthlyCard) yield return One("0", 0, 0, .94f, "icon_chest", "sign");
             else if (kind == OfferKind.StarterPack) yield return One("0", 0, 0, .94f, "icon_gift", "sign");
             else
-            {
-                var pile = Piles[Math.Min(Math.Max(0, size), Piles.Length - 1)];
                 for (var i = 0; i < pile.Length; i++) yield return One(i.ToString(), pile[i].X, pile[i].Y, pile[i].Size, "icon_crystal", "crystal");
-            }
         }
 
         /// <summary>By its place among the packs that the app knows, so that the same pack has the same pile everywhere.</summary>

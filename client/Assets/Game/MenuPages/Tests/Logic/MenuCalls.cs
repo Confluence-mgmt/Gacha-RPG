@@ -61,6 +61,7 @@ namespace Game.MenuPages.Tests
         public LoginInfo Login => _player.Login;
         public long PaidCrystals { get; set; } = 460;
         public int CardDays { get; set; }
+        public bool Ticket { get; set; }
         public int OpenPayments { get; set; }
         public string? HereRefused { get; set; }
         public AnswerAgeRequest? Answered { get; private set; }
@@ -95,6 +96,7 @@ namespace Game.MenuPages.Tests
             FreeCrystals = 1000,
             LeadsGuild = true,
             CardDays = CardDays,
+            Ticket = Ticket,
             OpenPayments = OpenPayments,
             WaitMs = choice == DeletionChoice.AfterWait ? 7 * Day : 0,
             Running = Linked(Deletion),

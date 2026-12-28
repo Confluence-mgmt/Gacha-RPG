@@ -55,6 +55,7 @@ namespace Game.MoneyShop.Tests
         public int Asked { get; private set; }
         public TicketState Ticket { get; set; }
         public string? Chosen { get; private set; }
+        public TicketTokens[] AsTokens { get; set; } = Array.Empty<TicketTokens>();
         public List<DirectPullResult> Rolled { get; } = new List<DirectPullResult>();
         public List<Guid> Seen { get; } = new List<Guid>();
 
@@ -72,7 +73,7 @@ namespace Game.MoneyShop.Tests
             return one;
         }
 
-        private PacksInfo Now() => new PacksInfo { NowMs = _player.Server.TimeMs, Card = new CardInfo { DaysToCome = DaysToCome }, Ticket = new TicketInfo { State = Ticket, Offer = "starter_pack", Units = new[] { "u02", "u04", "u05", "u06" }, Chosen = Chosen } };
+        private PacksInfo Now() => new PacksInfo { NowMs = _player.Server.TimeMs, Card = new CardInfo { DaysToCome = DaysToCome }, Ticket = new TicketInfo { State = Ticket, Offer = "starter_pack", Units = new[] { "u02", "u04", "u05", "u06" }, Chosen = Chosen, Luck = 5, AsTokens = AsTokens } };
     }
 
     /// <summary>The menus with the shop for money, the other shops, the banners and a phone with a store. The watch runs as in the Home scene.</summary>
