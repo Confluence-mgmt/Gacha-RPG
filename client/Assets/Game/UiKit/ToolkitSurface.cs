@@ -106,12 +106,16 @@ namespace Game.UiKit
             if (piece.Kind == PieceKind.Word)
             {
                 var layers = _words[piece.Id][0].Layers;
-                foreach (var label in layers)
+                var role = _art.Look.Role(piece);
+                var line = new Line(piece.Text, piece.Box, role, piece.Align, _art, layers);
+                var kinds = MenuLettering.For(role);
+                for (var i = 0; i < layers.Count; i++)
                 {
-                    label.text = piece.Text;
-                    Lay(label, piece.Box, node.Box);
+                    layers[i].text = piece.Text;
+                    Lay(layers[i], piece.Box, node.Box);
+                    Size(layers[i], role, kinds[i].Outline, line.ToMiddle + kinds[i].Down);
                 }
-                _words[piece.Id][0] = new Line(piece.Text, piece.Box, _art.Look.Role(piece.Role), piece.Align, _art, layers);
+                _words[piece.Id][0] = line;
                 return;
             }
             var element = node.Drawn[piece.Id];
@@ -242,7 +246,7 @@ namespace Game.UiKit
 
         private void Word(Piece p, Node node)
         {
-            var role = _art.Look.Role(p.Role);
+            var role = _art.Look.Role(p);
             var lines = new List<Line>();
             foreach (var (text, box) in _art.Lines(p))
             {
@@ -251,7 +255,7 @@ namespace Game.UiKit
                 for (var i = 0; i < kinds.Count; i++)
                 {
                     Lay(line.Layers[i], box, node.Box);
-                    line.Layers[i].style.translate = new Translate(0, line.ToMiddle + kinds[i].Down);
+                    Size(line.Layers[i], role, kinds[i].Outline, line.ToMiddle + kinds[i].Down);
                     node.Drawing.Add(line.Layers[i]);
                 }
                 lines.Add(line);
@@ -267,17 +271,24 @@ namespace Game.UiKit
             s.marginLeft = s.marginTop = s.marginRight = s.marginBottom = 0;
             s.paddingLeft = s.paddingTop = s.paddingRight = s.paddingBottom = 0;
             s.unityFontDefinition = FontDefinition.FromSDFFont(_art.MenuLetters(role));
-            s.fontSize = role.Size;
             s.color = _art.Color(outline > 0 ? role.Outline : p.WordColor == "" ? role.Color : p.WordColor);
             s.whiteSpace = WhiteSpace.NoWrap;
             s.overflow = Overflow.Visible;
             s.unityTextAlign = p.Align == "left" ? TextAnchor.MiddleLeft : p.Align == "right" ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter;
+            return label;
+        }
+
+        /// <summary>What goes with the size of the letters: it can be new when the words are.</summary>
+        private void Size(Label label, Role role, float outline, float down)
+        {
+            var s = label.style;
+            s.fontSize = role.Size;
+            s.translate = new Translate(0, down);
             if (outline > 0)
             {
                 s.unityTextOutlineWidth = outline;
                 s.unityTextOutlineColor = _art.Color(role.Outline);
             }
-            return label;
         }
 
         private static VisualElement Place(string id, Box box, Box from)

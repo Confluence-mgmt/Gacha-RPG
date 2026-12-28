@@ -7,7 +7,7 @@ namespace Game.MenuPages
     /// <summary>What lies behind the last tab. Each is a place of its own, so that anybody can lead there: the guild house in the town leads to "Guild".</summary>
     public static class MenuPagesPlaces
     {
-        public const string Player = "Player", Friends = "Friends", Options = "Options", AutoSell = "AutoSell", LoginRewards = "LoginRewards", Support = "Support", PersonalData = "PersonalData", Guild = "Guild";
+        public const string Player = "Player", Friends = "Friends", Options = "Options", AutoSell = "AutoSell", LoginRewards = "LoginRewards", Support = "Support", PersonalData = "PersonalData", Guild = "Guild", Help = "Help", Licences = "Licences";
 
         /// <summary>The feature MoveAccount brings them: the page "Move the account", and the one that ends the links after a deletion.</summary>
         public const string Linking = "Linking", EndLinks = "EndLinks";
@@ -18,6 +18,8 @@ namespace Game.MenuPages
             new MenuPlace(Player, () => new PlayerPage()),
             new MenuPlace(Friends, () => new FriendsPage()) { Feature = "Social", Needs = Unlock.Friends },
             new MenuPlace(Options, () => new OptionsPage()),
+            new MenuPlace(Help, () => new HelpPage()),
+            new MenuPlace(Licences, () => new LicencesPage()),
             new MenuPlace(AutoSell, () => new AutoSellPage()) { Feature = "Selling" },
             new MenuPlace(LoginRewards, () => new LoginRewardsPage()) { Feature = "Daily", Mark = LoginWaits },
             new MenuPlace(Support, () => new SupportPage()),

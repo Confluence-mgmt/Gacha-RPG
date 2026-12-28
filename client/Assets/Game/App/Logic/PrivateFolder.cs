@@ -29,7 +29,7 @@ namespace Game.App
         public static readonly IReadOnlyList<string> OfThePhone = new[] { "comfort.json", "comfort.json.new", "battle-speed.txt", "battle-speed.txt.new", "cut-ins.json", "cut-ins.json.new" };
 
         /// <summary>All that is the account's. PhoneFolderTests.EveryPlaceIsOnTheList finds whoever forgets a new one.</summary>
-        public static readonly IReadOnlyList<string> OfTheAccount = new[] { "account.txt", "arena-taps", "cut-ins", "move-account", "pulls", "purchases", "result", "start", "story", "taps", "waiting" };
+        public static readonly IReadOnlyList<string> OfTheAccount = new[] { "account.txt", "arena-taps", "cut-ins", "move-account", "news", "pulls", "purchases", "result", "start", "story", "taps", "waiting" };
 
         /// <param name="find">Asks the phone. Null, or a fault: it has none.</param>
         /// <param name="old">Where older versions kept their files. Empty: the phone does not say.</param>

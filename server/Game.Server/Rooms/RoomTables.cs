@@ -33,6 +33,8 @@ internal static class RoomTables
             Show("state", "Whether the reward was given."),
             Show("acted", "Whether you did something in it."),
             Show("damage", "What your units took from the enemies."),
+            Show("praise", "What you did best in it.").NoName(),
+            Show("praise_amount", "How much of that."),
             Show("idle_win", "When it was won, if you did nothing in it."),
             Hide("reward", "What you got, as the app needs it. In plain words it stands in the lists of what you have.")),
     ];

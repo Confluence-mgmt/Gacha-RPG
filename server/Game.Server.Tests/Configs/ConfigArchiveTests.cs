@@ -54,7 +54,7 @@ public sealed class ConfigArchiveTests(PostgresFixture postgres)
         await using (var before = await TestServer.StartAsync(database, Other))
         {
             old = before.Services.GetRequiredService<ServerConfig>().LiveHash;
-            version = before.Services.GetRequiredService<ServerConfig>().Live.Version;
+            version = Game.Config.ConfigFiles.FromFolder(Other.Value).OfFights().Version; // the news are not kept with it: they change no fight
         }
         await using var server = await TestServer.StartAsync(database);
         var archive = server.Services.GetRequiredService<ConfigArchive>();

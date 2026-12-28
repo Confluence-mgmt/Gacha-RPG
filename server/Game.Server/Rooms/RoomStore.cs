@@ -24,7 +24,8 @@ public sealed record SavedFight(
 }
 
 /// <param name="State">fighting, owed, paid or none: 0008_rooms.sql. Or gone: the account was deleted since the start.</param>
-public sealed record SavedFighter(Guid Player, int Seat, string State, bool Acted);
+/// <param name="Praise">Null: none, 0048_room_praise.sql.</param>
+public sealed record SavedFighter(Guid Player, int Seat, string State, bool Acted, Praise? Praise);
 
 /// <summary>Something that RoomJob has to look after for this player.</summary>
 public readonly record struct Due(Guid Fight, Guid Player)
@@ -44,10 +45,11 @@ public sealed class RoomStore(NpgsqlDataSource database)
         """
         SELECT raid, stage, config_hash, payer_id, team::text, result, ended_at, greatest(clock_timestamp() - started_at, interval '0'),
             p.players, p.seats, p.states, p.acted, energy_back,
-            EXISTS (SELECT FROM logins WHERE player_id = f.payer_id)
+            EXISTS (SELECT FROM logins WHERE player_id = f.payer_id), p.praises, p.amounts
         FROM room_fights f, LATERAL (
             SELECT array_agg(w.player ORDER BY w.seat) AS players, array_agg(w.seat::integer ORDER BY w.seat) AS seats,
-                array_agg(coalesce(one.state, 'gone') ORDER BY w.seat) AS states, array_agg(coalesce(one.acted, false) ORDER BY w.seat) AS acted
+                array_agg(coalesce(one.state, 'gone') ORDER BY w.seat) AS states, array_agg(coalesce(one.acted, false) ORDER BY w.seat) AS acted,
+                array_agg(one.praise ORDER BY w.seat) AS praises, array_agg(coalesce(one.praise_amount, 0) ORDER BY w.seat) AS amounts
             FROM unnest(f.players, f.seats) AS w (player, seat) LEFT JOIN room_fighters one ON one.fight_id = f.id AND one.player_id = w.player) AS p
         WHERE f.id = @fight
         """;
@@ -174,6 +176,7 @@ public sealed class RoomStore(NpgsqlDataSource database)
             """
             UPDATE room_fighters p SET acted = coalesce(player_id = ANY(@acted), false),
                 damage = (SELECT did FROM unnest(@players, @damage) AS told (player, did) WHERE player = p.player_id),
+                (praise, praise_amount) = (SELECT kind, amount FROM unnest(@players, @praises, @amounts) AS told (player, kind, amount) WHERE player = p.player_id),
                 state = CASE WHEN @cancelled OR player_id = ANY(@left) OR NOT EXISTS (SELECT FROM logins WHERE player_id = p.player_id) THEN 'none' ELSE 'owed' END
             WHERE fight_id = @fight
             """);
@@ -182,6 +185,8 @@ public sealed class RoomStore(NpgsqlDataSource database)
         settle.Parameters.AddWithValue("acted", report.Players.Where(one => one.Acted).Select(one => one.Player).ToArray());
         settle.Parameters.AddWithValue("players", report.Players.Select(one => one.Player).ToArray());
         settle.Parameters.AddWithValue("damage", report.Players.Select(one => one.Damage).ToArray());
+        settle.Parameters.AddWithValue("praises", report.Players.Select(one => one.Praise?.Kind.ToString()).ToArray());
+        settle.Parameters.AddWithValue("amounts", report.Players.Select(one => one.Praise?.Amount).ToArray());
         settle.Parameters.AddWithValue("left", report.Players.Where(one => one.Left).Select(one => one.Player).ToArray());
         await settle.ExecuteNonQueryAsync(cancel);
         return true;
@@ -305,9 +310,10 @@ public sealed class RoomStore(NpgsqlDataSource database)
         await using var row = await read.ExecuteReaderAsync(cancel);
         if (!await row.ReadAsync(cancel)) return null;
         var (players, seats, states, acted) = (row.GetFieldValue<Guid[]>(8), row.GetFieldValue<int[]>(9), row.GetFieldValue<string[]>(10), row.GetFieldValue<bool[]>(11));
+        var (praises, amounts) = (row.GetFieldValue<string?[]>(14), row.GetFieldValue<long[]>(15));
         return new(
             fight, row.GetString(0), row.GetString(1), new(row.GetFieldValue<byte[]>(2)), row.GetGuid(3), JsonSerializer.Deserialize<BattleUnit[]>(row.GetString(4))!,
             row.IsDBNull(5) ? null : row.GetString(5), row.IsDBNull(6) ? null : row.GetFieldValue<DateTimeOffset>(6), row.GetTimeSpan(7), row.IsDBNull(12) ? null : row.GetInt32(12), row.GetBoolean(13),
-            [.. players.Select((player, i) => new SavedFighter(player, seats[i], states[i], acted[i]))]);
+            [.. players.Select((player, i) => new SavedFighter(player, seats[i], states[i], acted[i], praises[i] is { } kind ? new Praise(Enum.Parse<RoomPraiseKind>(kind), amounts[i]) : null))]);
     }
 }

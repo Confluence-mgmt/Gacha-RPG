@@ -46,6 +46,7 @@ namespace Game.RoomScreens.Tests
                 _pauses.Add((_time + milliseconds, pause));
                 return pause.Task;
             };
+            Strangers = new FakeStrangers(this);
             RoomPlaces.ShowFight = null; // the room itself says how the fight goes, until a test shows it
             RoomPlaces.Copy = text => Clipboard = text;
             RoomPlaces.Paste = () => Clipboard;
@@ -66,6 +67,9 @@ namespace Game.RoomScreens.Tests
 
         /// <summary>The one that the player sits in, or is held for him.</summary>
         public FakeRoom? Mine => Rooms.FirstOrDefault(r => r.Seats.Any(s => s.IsPlayer));
+
+        /// <summary>The line for whoever looks for anyone.</summary>
+        public FakeStrangers Strangers { get; }
 
         public string Clipboard { get; set; } = "";
 
@@ -182,6 +186,16 @@ namespace Game.RoomScreens.Tests
             return line;
         }
 
+        /// <summary>The room of a group that the search has found: he has a seat in it, and has to come.</summary>
+        public FakeRoom OpenGroup(string raid, long[] units, params int[] tags)
+        {
+            var room = new FakeRoom(this, raid, RoomKind.Public) { Gathers = true };
+            foreach (var tag in tags) room.Sit(tag);
+            Rooms.Add(room);
+            room.SeatPlayer(units);
+            return room;
+        }
+
         /// <summary>A room of other people. The first one is the host.</summary>
         public FakeRoom Open(string raid, RoomKind kind, params int[] tags)
         {
@@ -195,7 +209,9 @@ namespace Game.RoomScreens.Tests
         {
             var friend = new FriendInfo { Id = Guid.NewGuid(), Tag = tag, Rank = 30, Online = online };
             Friends.Friends = Friends.Friends.Append(friend).ToArray();
-            if (hosts != null) _hosts[friend.Id] = hosts;
+            if (hosts == null) return friend;
+            _hosts[friend.Id] = hosts;
+            Friends.Rooms = Friends.Rooms.Append(new FriendRoomInfo { Friend = friend.Id, Stage = StageOf(hosts.Raid), Players = hosts.Seats.Count, MostPlayers = 4 }).ToArray();
             return friend;
         }
 
@@ -233,6 +249,7 @@ namespace Game.RoomScreens.Tests
                 pause.Pause.SetResult(true);
             }
             foreach (var room in Rooms.ToArray()) room.Pass(milliseconds);
+            Strangers.Pass(milliseconds);
         }
 
         internal void Tell(Action<IRoomHubReceiver> what) => _line?.Say(what);
@@ -309,6 +326,7 @@ namespace Game.RoomScreens.Tests
             RoomFights.Forget();
             (RoomPlaces.Copy, RoomPlaces.Paste, RoomPlaces.ShowFight) = (_copy, _paste, _show);
             RoomPlaces.Report = _report;
+            Strangers.Dispose();
         }
 
         /// <summary>One connection of the phone.</summary>
@@ -417,6 +435,12 @@ namespace Game.RoomScreens.Tests
         public int Host { get; private set; }
         public bool IsBarred { get; private set; }
         public string? Problem { get; set; }
+
+        /// <summary>It starts by itself as soon as all are there, or without those who do not come.</summary>
+        public bool Gathers { get; set; }
+
+        /// <summary>Of players who are not there, for the fight.</summary>
+        public RoomBorrowed[] Borrowed { get; set; } = Array.Empty<RoomBorrowed>();
         public SwitchedOff? Off { get; set; }
         public Guid Fight { get; private set; }
         public List<FakeSeat> Seats { get; } = new List<FakeSeat>();
@@ -443,6 +467,9 @@ namespace Game.RoomScreens.Tests
             if (Seats.All(s => s.Ready)) (Stage, _left, Problem) = (RoomStage.Countdown, CountdownMs, null);
             Changed(false);
         }
+
+        /// <summary>He chooses and pays the next fight.</summary>
+        public void MakeHost(FakeSeat seat) => Host = seat.Number;
 
         public void Go(FakeSeat seat)
         {
@@ -490,9 +517,19 @@ namespace Game.RoomScreens.Tests
             Changed(true);
         }
 
+        internal void SeatPlayer(long[] units)
+        {
+            var seat = Take(100_001);
+            (seat.IsPlayer, seat.Here) = (true, false);
+            seat.Units = units.Select(id => _all.Player.Units.Single(u => u.Id == id)).Select(u => new RoomUnit { Unit = u.Unit, Tier = u.Tier, Level = u.Level }).ToArray();
+            if (Seats.Count == 1) Host = seat.Number;
+            Brought = units;
+        }
+
         public string? ComeBack()
         {
             (You!.Here, You.LostMs) = (true, 0);
+            if (Gathers && Stage == RoomStage.Lobby && Seats.All(s => s.Here)) (Stage, _left) = (RoomStage.Countdown, CountdownMs);
             Changed(false);
             if (Stage == RoomStage.Fighting) TellFight();
             return null;
@@ -519,7 +556,7 @@ namespace Game.RoomScreens.Tests
 
         public string? Choose(long[] units)
         {
-            if (Stage != RoomStage.Lobby) return RoomsErrorCodes.Started;
+            if (Stage != RoomStage.Lobby || Gathers) return RoomsErrorCodes.Started;
             if (units.Length == 0 || units.Length > 4) return ErrorCodes.BadRequest;
             var mine = units.Select(id => _all.Player.Units.SingleOrDefault(u => u.Id == id)).ToArray();
             if (mine.Any(u => u == null)) return RoomsErrorCodes.NotYourUnit;
@@ -532,6 +569,7 @@ namespace Game.RoomScreens.Tests
 
         public string? Ready(bool ready, int seen)
         {
+            if (Gathers) return RoomsErrorCodes.Started;
             if (Stage == RoomStage.Countdown)
             {
                 if (ready) return null;
@@ -574,7 +612,7 @@ namespace Game.RoomScreens.Tests
 
         public void Pass(float milliseconds)
         {
-            if (You is { Here: false } you && (you.LostMs += (long)milliseconds) >= HoldMs && Stage == RoomStage.Lobby) Go(you);
+            if (You is { Here: false } you && (you.LostMs += (long)milliseconds) >= (Gathers ? FakeStrangers.GatherMs : HoldMs) && Stage == RoomStage.Lobby) Go(you);
             if (Stage != RoomStage.Countdown || (_left -= milliseconds) > 0) return;
             Stage = RoomStage.Starting;
             Changed(false);
@@ -590,7 +628,7 @@ namespace Game.RoomScreens.Tests
                 Changed(true);
                 return;
             }
-            (Stage, Fight) = (RoomStage.Fighting, Guid.NewGuid());
+            (Stage, Fight, Gathers) = (RoomStage.Fighting, Guid.NewGuid(), false);
             Running = Runs?.Invoke(Fight);
             Changed(false);
             TellFight();
@@ -607,7 +645,7 @@ namespace Game.RoomScreens.Tests
                 if (fight.Step() is { } steps) _all.Tell(r => r.OnSteps(steps));
         }
 
-        private void TellFight() => _all.Tell(r => r.OnFight(Running?.Info() ?? new RoomFightInfo { Fight = Fight, Stage = _all.StageOf(Raid), Seed = 7, ConfigHash = new string('a', 64) }));
+        private void TellFight() => _all.Tell(r => r.OnFight(Running?.Info() ?? new RoomFightInfo { Fight = Fight, Stage = _all.StageOf(Raid), Seed = 7, ConfigHash = new string('a', 64), Borrowed = Borrowed, Units = Borrowed.Select((b, i) => new BattleUnit { Unit = new[] { "u05", "u04", "u02" }[i], PlayerSlot = b.Seat }).ToArray() }));
 
         private FakeSeat Take(int tag)
         {
@@ -642,6 +680,8 @@ namespace Game.RoomScreens.Tests
                 StartsInMs = Stage == RoomStage.Countdown ? (int)_left : 0,
                 Problem = Problem,
                 Off = Off,
+                Gathers = Gathers,
+                Borrowed = Stage == RoomStage.Fighting || Stage == RoomStage.Results ? Borrowed : Array.Empty<RoomBorrowed>(),
                 Seats = Seats.Select(s => new RoomSeat { Number = s.Number, Tag = s.Tag, Name = s.Name, Here = s.Here, Ready = s.Ready, Brings = Brings(s), Units = s.Units }).ToArray(),
             };
             _all.Tell(r => r.OnRoom(MessagePackSerializer.Deserialize<RoomInfo>(MessagePackSerializer.Serialize(info))));

@@ -19,7 +19,7 @@
 2. A refund by the store itself or by a mistake of ours does not count against the player → `RefundLoopTests.OnlyAskedRefundsCount`
 3. A purchase closed because the store forgot it has words of its own, for the player and at the desk: no refund is claimed that was not made → `DeskWordsTests.ForgottenIsNotRefunded`
 4. A closed purchase is not counted as "Held for support" → `PurchaseNumbersTests.ClosedIsNotHeld`
-5. Noticed by a test: refund of a pull that came as crystals, card days ready but not taken, a part that came back in pieces, Apple's order question for large answers, closing only what is still open, a lock wait of 500 ms
+5. Noticed by a test: refund of a pull that came as crystals, card days ready but not taken, a part that came back in pieces, Apple's order question for large answers, closing only what is still open, a lock wait of 500 ms; and from the second review of T-183: the Luck line at Luck 0, tokens of units outside the pack, two token counts under one number, sandbox purchases in the count of held ones, days not taken in the deletion warning after a part refund
 6. `DirectPulls/README.md` no longer says that a pack gives nobody a way round
 7. An app that does not know the ticket warning (key 9) can still delete an account with an unused ticket, or is told to update first → `DeletionTests.OldAppWithATicket`
 

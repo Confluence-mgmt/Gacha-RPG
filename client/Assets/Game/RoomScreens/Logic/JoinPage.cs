@@ -21,8 +21,10 @@ namespace Game.RoomScreens
         private readonly LongList _list = new LongList("Row", 1, new Box(57, 850, 966, 128), 0, 142);
         private GuildRoomInfo[] _rooms = Array.Empty<GuildRoomInfo>();
         private FriendInfo[] _friends = Array.Empty<FriendInfo>();
+        private Dictionary<Guid, FriendRoomInfo> _open = new Dictionary<Guid, FriendRoomInfo>(); // by the entry of the friend
         private ITyping? _typing;
         private string _code = "";
+        private string? _stage; // of the room that he tapped
         private bool _loaded, _asksLists;
         private float _since;
 
@@ -60,7 +62,9 @@ namespace Game.RoomScreens
             else if (index - _rooms.Length < _friends.Length)
             {
                 var friend = _friends[index - _rooms.Length];
-                (e.Icon, e.Text, e.Text2) = ("friend", PlayerNames.Short(words, friend.Name, friend.Tag), PlayerNames.Line(words, words.Text(TextIds.FriendOnline, ("rank", friend.Rank)), friend.Name, friend.Tag));
+                var line = _open.TryGetValue(friend.Id, out var open) ? words.Text(TextIds.FriendRoom, ("stage", Stages.Name(Desk, open.Stage))) : words.Text(TextIds.FriendOnline, ("rank", friend.Rank));
+                (e.Icon, e.Text, e.Text2) = ("friend", PlayerNames.Short(words, friend.Name, friend.Tag), PlayerNames.Line(words, line, friend.Name, friend.Tag));
+                if (open != null) e.Text3 = words.Text(TextIds.Seats, ("players", open.Players), ("most", open.MostPlayers));
             }
             return e;
         }
@@ -72,8 +76,13 @@ namespace Game.RoomScreens
             try
             {
                 // Whoever may have no friends or is in no guild has an empty list, and the code still works.
-                try { _friends = (await Desk.Server.Service<IFriendService>().GetFriends()).Friends.Where(f => f.Online).ToArray(); }
-                catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.Refused) { _friends = Array.Empty<FriendInfo>(); }
+                try
+                {
+                    var all = await Desk.Server.Service<IFriendService>().GetFriends();
+                    _open = all.Rooms.ToDictionary(r => r.Friend);
+                    _friends = all.Friends.Where(f => f.Online || _open.ContainsKey(f.Id)).OrderBy(f => !_open.ContainsKey(f.Id)).ToArray();
+                }
+                catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.Refused) { (_friends, _open) = (Array.Empty<FriendInfo>(), new Dictionary<Guid, FriendRoomInfo>()); }
                 try { _rooms = (await Desk.Server.Service<IGuildService>().GetGuild()).Guild?.Rooms.Where(r => r.Players < r.MostPlayers).ToArray() ?? Array.Empty<GuildRoomInfo>(); }
                 catch (RpcException e) when (ServerFaults.Of(e) == ServerFault.Refused) { _rooms = Array.Empty<GuildRoomInfo>(); }
                 _loaded = true;
@@ -123,7 +132,8 @@ namespace Game.RoomScreens
             }
             else if (_list.IndexOf(id) is { } index)
             {
-                if (index < _rooms.Length) Join(_rooms[index].Code);
+                _stage = index < _rooms.Length ? _rooms[index].Stage : _open.TryGetValue(_friends[index - _rooms.Length].Id, out var his) ? his.Stage : null;
+                if (index < _rooms.Length) Join(_rooms[index].Code, _stage);
                 else
                 {
                     var friend = _friends[index - _rooms.Length].Id;
@@ -132,8 +142,21 @@ namespace Game.RoomScreens
             }
         }
 
-        private void Join(string code)
+        /// <summary>Full, begun or gone since the list was read: it says which, the list is asked for anew, and strangers for the same fight are one tap away.</summary>
+        protected override bool LeadsOn(string code)
         {
+            if (_stage is { } stage && (code == RoomsErrorCodes.Full || code == RoomsErrorCodes.NoRoom || code == RoomsErrorCodes.Started) && RoomPlaces.Why(Desk, code) is { } why)
+            {
+                _ = LookAgainAsync();
+                var words = Desk.Words;
+                return Desk.Open(new MessagePopUp(words.Text(Menu.TextIds.RefusedTitle), why + " " + words.Text(TextIds.OrAnyone), words.Text(Menu.TextIds.Close), words.Text(TextIds.Anyone), () => GoToStrangers(stage)));
+            }
+            return false;
+        }
+
+        private void Join(string code, string? stage = null)
+        {
+            _stage = stage;
             _typing?.Close();
             (_typing, _code) = (null, code);
             Enter(session => session.JoinAsync(code));

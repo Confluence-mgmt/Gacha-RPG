@@ -29,6 +29,7 @@ internal sealed class SwitchBoard(ShopsOfConfig shops, SummonBook banners)
     {
         ["AccountChoice"] = "Two accounts for one login at Apple or Google: seeing both and changing to the other one",
         ["Arena"] = "The Arena: new fights, teams and opponents",
+        ["AutoSettings"] = "What Auto does with each unit: changing it. Fights go on with what was saved",
         ["Battles"] = "New battles",
         ["Box"] = "Mailbox, locks and teams",
         ["Daily"] = "Energy, login rewards and missions",
