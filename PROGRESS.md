@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T16:00Z | No old check picture is swapped for a new one
+Heartbeat: 2026-12-28T16:01Z | T-203: the grouping stays
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
