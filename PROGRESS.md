@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T21:09Z | T-228 approved; T-197 and T-229 in review
+Heartbeat: 2026-12-28T21:10Z | T-134: the check of names is half open
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
