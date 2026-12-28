@@ -16,7 +16,9 @@ namespace Game.FirstSession
         private const float Greets = 2200;
 
         /// <summary>The figure and the stone, against their size in SessionPage.</summary>
-        private const float Large = 1.22f;
+        private const float Large = 1.12f;
+
+        private const float Foot = 1140;
 
         private string? _shown;
         private float _since = 10_000;
@@ -34,13 +36,13 @@ namespace Game.FirstSession
             foreach (var e in _joined != null ? Head(Text(TextIds.StarterJoins, ("hero", Name(unit))), null) : Head(Text(TextIds.StarterTitle), Text(TextIds.StarterLine))) yield return e;
             yield return Aura(0);
             yield return Burst();
-            foreach (var e in Hero(unit, 540, 1190, Large, Hop(0), "Figure")) yield return e;
+            foreach (var e in Hero(unit, 540, Foot, Large, Hop(0), "Figure")) yield return e;
             var role = UnitCards.Row(Desk, unit) is { } row && Desk.Words.HasText(TextIds.Role + SessionPage.WordOf(row.Role)) ? Text(TextIds.Role + SessionPage.WordOf(row.Role)) : null;
-            yield return Make.Part("About", "panel", "bottom", 60, 1312, 960, 226, e => e.Tint = "panel");
-            yield return Make.Part("Element", "element-badge", "bottom", 92, 1336, 84, 84, e => e.Icon = element);
-            yield return Make.Text("Name", "bottom", 196, 1338, 560, 80, Name(unit), "title");
-            yield return Make.Text("Role", "bottom", 740, 1350, 250, 56, role, "rule", "right");
-            yield return Make.Text("About/Line", "bottom", 96, 1432, 890, 96, Desk.Words.HasText(TextIds.Hero + unit) ? Text(TextIds.Hero + unit) : null, "body", "left", true);
+            yield return Make.Part("About", "panel", "bottom", 60, 1322, 960, 222, e => e.Tint = "panel");
+            yield return Make.Part("Element", "element-badge", "bottom", 96, 1352, 88, 88, e => e.Icon = element);
+            yield return Make.Text("Name", "bottom", 206, 1338, 780, 72, Name(unit), "title");
+            yield return Make.Text("Role", "bottom", 206, 1402, 780, 50, role, "rule");
+            yield return Make.Text("About/Line", "bottom", 100, 1456, 886, 76, Desk.Words.HasText(TextIds.Hero + unit) ? Text(TextIds.Hero + unit) : null, "body", "left", true);
             if (_joined != null) yield break;
             var many = Session.Starters.Length;
             for (var i = 0; i < many; i++)
@@ -48,7 +50,7 @@ namespace Game.FirstSession
                 var id = Session.Starters[i];
                 yield return Make.Part("Hero/" + id, "unit-card", "bottom", 540 - 135 * many + 270 * i + 12, 1562, 246, 246, e =>
                 {
-                    (e.Art, e.Icon) = (Things.Face(id), Things.ElementOf(Desk.Config, id));
+                    (e.Art, e.Icon, e.Text) = (Things.Face(id), Things.ElementOf(Desk.Config, id), Name(id).Split(' ')[0]);
                     if (id == unit) e.State = State.Selected;
                 });
             }
@@ -60,7 +62,7 @@ namespace Game.FirstSession
             if (Shown == "") yield break;
             yield return Aura(since);
             yield return Burst();
-            yield return Figure(Shown, 540, 1190, Large, Hop(since), "Figure");
+            yield return Figure(Shown, 540, Foot, Large, Hop(since), "Figure");
             foreach (var e in base.Moving(since)) yield return e;
         }
 
@@ -70,7 +72,7 @@ namespace Game.FirstSession
         private Element Aura(float since)
         {
             var size = 1240 + (SessionPage.IsStill ? 0 : 60 * (float)Math.Sin(since * Math.PI * 2 / 3200));
-            return Picture("Aura", "rune", "field", 540, 830, size, size, "element_" + Things.ElementOf(Desk.Config, Shown));
+            return Picture("Aura", "rune", "field", 540, 800, size, size, "element_" + Things.ElementOf(Desk.Config, Shown));
         }
 
         /// <summary>The light as he steps to the player's side. Beside the glass while there is none.</summary>

@@ -27,7 +27,7 @@ namespace Game.FirstSession
             yield return Giant(0);
             foreach (var e in Head(Text(TextIds.OpeningTitle), Text(TextIds.OpeningLine))) yield return e;
             if (!Chooses) yield break;
-            yield return Menu.Make.Part("Skip", "second-button", "bottom", 320, 2082, 440, 124, e => e.Text = Text(TextIds.OpeningSkip));
+            yield return Menu.Make.Part("Skip", "second-button", "bottom", 320, 2090, 440, 124, e => e.Text = Text(TextIds.OpeningSkip));
             foreach (var e in Go(Text(TextIds.OpeningGo))) yield return e;
         }
 
@@ -41,7 +41,7 @@ namespace Game.FirstSession
         private static Element Giant(float since)
         {
             var near = SessionPage.IsStill ? 1 : 1.12f - .12f / (1 + since / 900);
-            return Picture("Giant", "boss", "field", 540, 1130, 1240 * near, 1240 * near);
+            return Picture("Giant", "boss", "field", 530, 1130, 1130 * near, 1130 * near);
         }
 
         /// <summary>Also each time he comes back from the fight.</summary>

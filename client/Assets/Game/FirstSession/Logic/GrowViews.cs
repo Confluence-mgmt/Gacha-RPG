@@ -64,7 +64,7 @@ namespace Game.FirstSession
             var (title, line) = Head();
             foreach (var e in Head(title, line)) yield return e;
             yield return Ring();
-            foreach (var e in Hero(Unit.Unit, 540, 1090, .82f, Hop(0))) yield return e;
+            foreach (var e in Hero(Unit.Unit, 540, 1100, .94f, Hop(0))) yield return e;
             foreach (var e in Thing()) yield return e;
             foreach (var e in Numbers()) yield return e;
             if (_done == null)
@@ -74,7 +74,7 @@ namespace Game.FirstSession
         public sealed override IEnumerable<Element> Moving(float since)
         {
             if (HasNone || !Knows || Unit == null) return HasNone ? base.Moving(since) : Array.Empty<Element>();
-            var moving = new List<Element> { Ring(), Figure(Unit.Unit, 540, 1090, .82f, Hop(since)) };
+            var moving = new List<Element> { Ring(), Figure(Unit.Unit, 540, 1100, .94f, Hop(since)) };
             if (_done != null && _done < Runs + 100) moving.AddRange(Numbers());
             if (_done == null) moving.AddRange(base.Moving(since));
             return moving;
@@ -135,10 +135,14 @@ namespace Game.FirstSession
             for (var i = 0; i < values.Length; i++)
             {
                 var (word, tint, now, then) = values[i];
-                var x = 96 + 300 * i;
-                yield return Make.Part("Value/" + word, "name-plate", "bottom", x, 1700, 110, 52, e => (e.Text, e.Role, e.Tint) = (Text(word), "small", tint));
-                yield return Make.Text("Value/" + word + "/Now", "bottom", x, 1752, 270, 60, Written.Number(now + (long)((then - now) * (double)Run)), "numberBig");
-                yield return Make.Text("Value/" + word + "/Then", "bottom", x + 122, 1698, 160, 56, IsDone || then == now ? null : "+" + Written.Number(then - now), "gain");
+                var x = 92 + 302 * i;
+                yield return Make.Part("Value/" + word, "name-plate", "bottom", x, 1688, 110, 52, e => (e.Text, e.Role, e.Tint) = (Text(word), "small", tint));
+                yield return Make.Text("Value/" + word + "/More", "bottom", x + 122, 1686, 160, 56, then == now ? null : "+" + Written.Number(then - now), "gain");
+                // From what to what. What stays as it is stands there once.
+                var same = then == now;
+                yield return Make.Text("Value/" + word + "/Now", "bottom", x, 1746, 92, 56, same ? null : Written.Number(now), "quiet", "right");
+                yield return Make.Part("Value/" + word + "/To", "art", "bottom", x + 98, 1757, 34, 34, e => (e.Art, e.Tint) = (same ? "clear" : "icon_next", "quiet"));
+                yield return Make.Text("Value/" + word + "/Then", "bottom", same ? x : x + 138, 1742, 150, 62, Written.Number(IsDone ? now + (long)((then - now) * (double)Run) : then), "numberBig", "left");
             }
         }
     }
@@ -147,6 +151,7 @@ namespace Game.FirstSession
     internal sealed class LevelView : GrowView
     {
         private GrowthPreview? _preview;
+        private long _have;
         private ItemCount[] _items = Array.Empty<ItemCount>();
 
         protected override string Does => Text(TextIds.LevelGo);
@@ -170,7 +175,7 @@ namespace Game.FirstSession
                 if (items.Count == 0) continue;
                 var preview = await Desk.Server.Service<IGrowthService>().GetLevelUpPreview(Request(hero.Id, items.ToArray(), ""));
                 if (preview.Refused != null || preview.After == null) continue;
-                (Unit, _items, _preview, Knows) = (hero, items.ToArray(), preview, true);
+                (Unit, _items, _preview, _have, Knows) = (hero, items.ToArray(), preview, now.XpItems.Where(x => items.Any(i => i.Item == x.Item)).Sum(x => x.Have), true);
                 return true;
             }
             return false;
@@ -181,8 +186,8 @@ namespace Game.FirstSession
         protected override IEnumerable<Element> Thing()
         {
             yield return Make.Part("Panel", "panel", "bottom", 60, 1420, 960, 414);
-            if (_items.Length > 0) yield return Make.Part("Books", "item-card", "bottom", 92, 1452, 190, 210, e => (e.Icon, e.Text, e.Tint) = (Things.Icon(_items[0].Item), "x " + Written.Number(_items.Sum(i => i.Count)), "support"));
-            yield return Make.Text("Level/Name", "bottom", 330, 1462, 300, 60, Text(TextIds.LevelOf), "section");
+            if (_items.Length > 0) yield return Make.Part("Books", "item-card", "bottom", 92, 1462, 230, 192, e => (e.Icon, e.Text, e.Tint) = (Things.Icon(_items[0].Item), Text(TextIds.LevelUses, ("count", Written.Number(_items.Sum(i => i.Count))), ("have", Written.Number(_have))), "support"));
+            yield return Make.Text("Level/Name", "bottom", 350, 1444, 640, 60, Text(TextIds.LevelOf), "section", "center");
         }
 
         protected override IEnumerable<Element> Numbers()
@@ -190,7 +195,10 @@ namespace Game.FirstSession
             var (now, then) = (_preview!.Now, _preview.After!.Now);
             int before = now.Unit.Level, after = then.Unit.Level;
             // Old, new, how many: it runs up in whole levels.
-            yield return Make.Part("Level", "number-roller", "bottom", 320, 1540, 668, 112, e => (e.Text, e.Text2, e.Text3) = (Written.Number(before), Written.Number(IsDone ? before + (int)((after - before) * Run) : after), "+" + Written.Number(after - before)));
+            yield return Make.Text("Level/Now", "bottom", 420, 1514, 170, 130, Written.Number(before), "mainBig", "right");
+            yield return Make.Part("Level/To", "art", "bottom", 610, 1540, 80, 80, e => (e.Art, e.Tint) = ("icon_next", "quiet"));
+            yield return Make.Text("Level/Then", "bottom", 710, 1514, 130, 130, Written.Number(IsDone ? before + (int)((after - before) * Run) : after), "mainBig", "left");
+            yield return Make.Text("Level/More", "bottom", 850, 1552, 130, 64, "+" + Written.Number(after - before), "gain", "left");
             foreach (var e in Values((TextIds.Hp, "heal", now.Stats.Hp, then.Stats.Hp), (TextIds.Atk, "physical", now.Stats.Atk, then.Stats.Atk), (TextIds.Def, "defense", now.Stats.Def, then.Stats.Def))) yield return e;
         }
 
@@ -218,7 +226,7 @@ namespace Game.FirstSession
         private StatsInfo _own = new StatsInfo();
 
         protected override string Does => Text(TextIds.WearGo);
-        protected override (string, string?) Head() => IsDone ? (Text(TextIds.WearDone), null) : (Text(TextIds.WearTitle, ("hero", First)), Text(TextIds.WearLine));
+        protected override (string, string?) Head() => IsDone ? (Text(TextIds.WearDone), null) : (Text(TextIds.WearTitle, ("hero", First)), Text(TextIds.WearLine, ("hero", First.Split(' ')[0])));
 
         protected override async Task<bool> AskAsync()
         {
@@ -244,10 +252,10 @@ namespace Game.FirstSession
         {
             var item = _item!;
             yield return Make.Part("Panel", "panel", "bottom", 60, 1420, 960, 414);
-            yield return Make.Part("Item", "item-card", "bottom", 92, 1452, 190, 210, e => (e.Icon, e.Tint, e.Text) = (UnitPage.ItemIcon(item.Type), ItemCards.Word(item.Type), Text(Units.TextIds.Level, ("level", item.Item.Level))));
-            yield return Make.Text("Item/Name", "bottom", 316, 1450, 680, 64, Things.Name(Desk.Words, item.Item.Item), "section");
-            yield return Make.Part("Item/Stars", "star-row", "bottom", 316, 1520, 170, 36, e => e.Count = e.Max = item.Stars);
-            yield return Make.Text("Item/Does", "bottom", 316, 1564, 680, 120, ItemCards.Ability(Desk, item), "small", "left", true);
+            yield return Make.Part("Item", "item-card", "bottom", 92, 1462, 230, 192, e => (e.Icon, e.Tint, e.Text) = (UnitPage.ItemIcon(item.Type), ItemCards.Word(item.Type), Text(Units.TextIds.Level, ("level", item.Item.Level))));
+            yield return Make.Text("Item/Name", "bottom", 350, 1450, 644, 64, Things.Name(Desk.Words, item.Item.Item), "section");
+            yield return Make.Part("Item/Stars", "star-row", "bottom", 350, 1520, 38 * item.Stars, 38, e => e.Count = e.Max = item.Stars);
+            yield return Make.Text("Item/Does", "bottom", 350, 1568, 644, 120, ItemCards.Ability(Desk, item), "label", "left", true);
         }
 
         protected override IEnumerable<Element> Numbers()

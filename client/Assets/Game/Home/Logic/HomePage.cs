@@ -155,7 +155,7 @@ namespace Game.Home
             var spot = Spots.First(s => s.Id == Next);
             var more = Still?.Invoke() == true ? 0 : 12 * (1 - (float)Math.Cos(_breath * Math.PI * 2 / Breath));
             float wide = spot.Width * 640 / 460 + more, high = spot.Height * 300 / 120 + more;
-            return Make.Part(Glow, "art", spot.At, spot.X + spot.Width / 2 - wide / 2, spot.Y + spot.Height / 2 - high / 2, wide, high, e => (e.Art, e.Tint) = ("glow", "ready"));
+            return Make.Part(Glow, "art", spot.At, spot.X + spot.Width / 2 - wide / 2, spot.Y + spot.Height / 2 - high / 2, wide, high, e => (e.Art, e.Tint) = ("glow", "skill"));
         }
 
         private Element Button(Spot spot, MenuPlace place) => Make.Part(spot.Id, spot.Part, spot.At, spot.X, spot.Y, spot.Width, spot.Height, e =>
@@ -178,7 +178,8 @@ namespace Game.Home
         }
 
         private static Element Standing(string id, UnitInfo unit, float aside, Action<Element>? more = null) =>
-            Make.Part(id, "art", "between", 165 + aside, 390, 750, 1210, e =>
+            // Over the glowing button there is a little less room: its feet stand on the edge of it.
+            Make.Part(id, "art", "between", (MenuPlaces.Find(Next) != null ? 235 : 165) + aside, MenuPlaces.Find(Next) != null ? 350 : 390, MenuPlaces.Find(Next) != null ? 610 : 750, MenuPlaces.Find(Next) != null ? 984 : 1210, e =>
             {
                 e.Art = Things.Figure(unit.Unit);
                 more?.Invoke(e);

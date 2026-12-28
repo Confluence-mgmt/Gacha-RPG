@@ -8,6 +8,8 @@ namespace Game.FirstSession.Tests
 {
     public sealed class FreeSummonTests
     {
+        private static int Came(PaperMenu menu) => menu.Ids.Where(i => i.StartsWith("Card/")).Sum(i => menu.Has(i.Replace("Card", "Times")) ? int.Parse(menu.Part(i.Replace("Card", "Times")).Text!.Substring(2)) : 1);
+
         [Test]
         public void LikeARealOne()
         {
@@ -16,15 +18,17 @@ namespace Game.FirstSession.Tests
             var menu = all.Menu;
             Assert.AreEqual("Summon 11", menu.Part("Go").Text);
             Assert.AreEqual("5-star heroes: 100.00 %", menu.Part("Chance").Text, "before the first draw too");
+            Assert.AreEqual("Not happy? Draw again, up to 10 times.", menu.Part("Left").Text);
             all.Tap("Go");
             var portal = (RevealPopUp)menu.Desk.PopUp!;
             Assert.AreEqual(11, portal.Now.Cards.Count);
             CollectionAssert.AreEqual(all.Free.Drawn.Select(d => d.Id).OrderBy(i => i), portal.Now.Cards.Select(c => c.Id).OrderBy(i => i));
             Assert.AreEqual(4, portal.Now.Cards.Count(c => c.IsNew), "one of each that he has not: the starter is his already");
             FirstSessionTests.See(all);
-            Assert.AreEqual(11, menu.Ids.Count(i => i.StartsWith("Card/")));
+            Assert.AreEqual(11, Came(menu), "each hero once, and how often");
+            Assert.AreEqual(all.Free.Drawn.Select(d => d.Id).Distinct().Count(), menu.Ids.Count(i => i.StartsWith("Card/")));
             Assert.AreEqual("5-star heroes: 100.00 %", menu.Part("Chance").Text);
-            Assert.AreEqual("You can draw again 10 times", menu.Part("Left").Text);
+            Assert.AreEqual("A new draw replaces these heroes.", menu.Part("Left").Text);
             Assert.AreEqual("10 left", menu.Part("Again").Text2);
         }
 
@@ -57,7 +61,8 @@ namespace Game.FirstSession.Tests
                 all.Tap("Close", 500);
                 Assert.IsNull(all.Menu.Desk.PopUp, "one tap on Skip leads to the end");
                 Assert.AreEqual(left, all.Free.RedrawsLeft);
-                Assert.AreEqual(left == 0 ? "This was the last draw" : left == 1 ? "You can draw again once" : "You can draw again " + left + " times", all.Menu.Part("Left").Text);
+                Assert.AreEqual(left == 0 ? "This was the last draw." : "A new draw replaces these heroes.", all.Menu.Part("Left").Text);
+                if (left > 0) Assert.AreEqual(left + " left", all.Menu.Part("Again").Text2);
             }
             Assert.IsFalse(all.Menu.Has("Again"), "no button that can only say no");
             Assert.IsTrue(all.Menu.Has("Go"));
@@ -76,7 +81,7 @@ namespace Game.FirstSession.Tests
             FirstSessionTests.See(all);
             all.Kill();
             Assert.IsNull(all.Menu.Desk.PopUp);
-            Assert.AreEqual(11, all.Menu.Ids.Count(i => i.StartsWith("Card/")));
+            Assert.AreEqual(11, Came(all.Menu));
             Assert.AreEqual(1, all.Free.Draws, "and none was drawn anew");
         }
 

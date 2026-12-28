@@ -47,6 +47,25 @@ namespace Game.FirstSession.Tests
             Assert.IsNull(desk.Lessons.Layout(), "and nothing lies over the fight any more");
         }
 
+        /// <summary>Rusk can do his Arts by then too. Who swipes instead of tapping breaks the giant as well, and the lesson does not wait for ever.</summary>
+        [Test]
+        public void ArtsBreakItToo()
+        {
+            var desk = new OpeningDesk();
+            foreach (var lesson in new[] { Lesson.Skill, Lesson.Arts, Lesson.Break })
+            {
+                desk.Until(() => desk.Lessons.Waits, lesson.ToString());
+                Assert.AreEqual(lesson != Lesson.Arts, desk.Lessons.Layout()!.Elements.Any(e => e.Id == "Tap"), "the card says what the finger does");
+                if (lesson == Lesson.Skill) desk.Tap(desk.Lessons.Column);
+                else desk.Overlay.Hands.Flicked(desk.Lessons.Column);
+                desk.Pass();
+                desk.Pass();
+                Assert.IsFalse(desk.Lessons.Waits, lesson.ToString());
+            }
+            desk.Until(() => desk.Fight.State.Units[4].Break.IsBroken, "the giant breaks", 6);
+            desk.Until(() => desk.Lessons.Now == Lesson.Free, "then he is free", 5);
+        }
+
         /// <summary>A finger that rests on a card to read opens its text and lets go of it: the lesson still waits.</summary>
         [Test]
         public void ReadingDoesNotEndIt()
@@ -86,7 +105,7 @@ namespace Game.FirstSession.Tests
                 }
                 var says = Of("Say");
                 Assert.IsTrue(says.Y >= card.Bottom && says.Bottom <= desk.Glass.Height - desk.Glass.Below && says.X >= 0 && says.Right <= desk.Glass.Width, lesson + ": the sentence on the glass");
-                var sentence = layout.Elements.Single(e => e.Id == "Say").Text2!;
+                var sentence = layout.Elements.Single(e => e.Id == "Say/Line").Text!;
                 Assert.LessOrEqual(sentence.Length, 60, sentence);
                 Assert.AreEqual(1, sentence.Count(c => c == '.'));
                 StringAssert.Contains(PaperMenu.Words.Name("unit." + desk.Overlay.Mine[desk.Lessons.Column].Id).Split(' ')[0], sentence);

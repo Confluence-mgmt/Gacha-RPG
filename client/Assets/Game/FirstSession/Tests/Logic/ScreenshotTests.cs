@@ -4,6 +4,7 @@ using System.Linq;
 using Game.BattleOverlay;
 using Game.BattleView;
 using Game.Contracts;
+using Game.Menu;
 using Game.Menu.Tests;
 using Game.UiKit;
 using Game.UiKit.Tests;
@@ -77,6 +78,7 @@ namespace Game.FirstSession.Tests
             }
             using (var all = new SessionCalls(glass, SessionStep.Finished))
             {
+                foreach (var tab in MenuFrame.Tabs.Where(t => MenuPlaces.Find(t) == null)) MenuPlaces.Add(new MenuPlace(tab, _ => { })); // of other features
                 all.Menu.Player.Units.RemoveRange(4, all.Menu.Player.Units.Count - 4);
                 all.Menu.Start();
                 all.Menu.Pass(1000);
@@ -108,11 +110,11 @@ namespace Game.FirstSession.Tests
         private static void Write(OpeningDesk desk, string page, string name, Glass glass)
         {
             var pieces = new List<Piece> { new Piece("Ground", PieceKind.Picture, new Box(0, 0, glass.Width, desk.Field.FieldHeight + 40)) { Picture = "place_field", Cover = true, Tint = "" } };
-            foreach (var figure in desk.Fight.Figures)
+            foreach (var figure in desk.Fight.Figures.OrderBy(f => desk.Fight.PlaceOnGlass(desk.Field, f).Order)) // who stands nearer lies over the others
             {
                 var place = desk.Fight.PlaceOnGlass(desk.Field, figure);
                 var picture = figure.IsGiant ? "boss" : "hero_" + figure.Id;
-                var (wide, high) = figure.IsGiant ? (700f, 700f) : (360f, 432f);
+                var (wide, high) = figure.IsGiant ? (place.Height * 1.1f, place.Height * 1.1f) : (360f, 432f);
                 pieces.Add(new Piece("Figure " + figure.Unit.Index, PieceKind.Picture, new Box(place.X - wide / 2, place.FeetY - high, wide, high)) { Picture = picture, Tint = "" });
             }
             pieces.AddRange(desk.Overlay.Sheet.Painted().Where(p => p.Item2 > .3f && p.Item1.Id != "Dark" && !p.Item1.Id.StartsWith("Touch")).Select(p => p.Item1));

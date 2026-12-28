@@ -29,7 +29,7 @@ namespace Game.FirstSession.Tests
             Assert.IsInstanceOf<HomePage>(menu.Desk.Page);
             Assert.AreEqual("Continue", menu.Part("Continue").Text);
             Assert.IsTrue(menu.Has("Continue/Glow"));
-            StringAssert.Contains(Stages.Name(menu.Desk, stage), menu.Part("Continue").Text2);
+            Assert.AreEqual((kind == NextKind.DailyStage ? "Today: " : kind == NextKind.BonusGoals ? "Goals left: " : "") + Stages.Name(menu.Desk, stage), menu.Part("Continue").Text2);
             all.Tap("Continue");
             Assert.IsInstanceOf<PreparePage>(menu.Desk.Page);
             Assert.AreEqual(Stages.Name(menu.Desk, stage), menu.Desk.Page!.Title);
@@ -49,6 +49,21 @@ namespace Game.FirstSession.Tests
             all.Menu.Start();
             all.Tap("Continue");
             Assert.IsInstanceOf<StoryListPage>(all.Menu.Desk.Page);
+        }
+
+        /// <summary>As long as neither the phone nor the server has said whether he is new, Home is empty: a new player never sees it for a moment.</summary>
+        [Test]
+        public void HomeDoesNotFlash()
+        {
+            using var all = new SessionCalls(SessionStep.Starter);
+            all.Menu.Start();
+            all.Menu.Hold = true;
+            all.Kill();
+            Assert.IsFalse(all.Menu.Desk.Player.Loaded);
+            Assert.IsFalse(all.Menu.Has("Quests") || all.Menu.Has("Continue"), string.Join(", ", all.Menu.Ids));
+            all.Menu.Hold = false;
+            all.Menu.Pass(1500);
+            Assert.IsInstanceOf<SessionPage>(all.Menu.Desk.Page);
         }
 
         [Test]

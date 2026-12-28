@@ -33,17 +33,38 @@ namespace Game.FirstSession
             if (shown)
                 foreach (var e in Cards(free)) yield return e;
             else
+            {
                 foreach (var e in Portal(0)) yield return e;
+                // Who can come. A finger on one of them opens the chances of all.
+                var pool = free.Odds.Each.OrderByDescending(t => t.Tier).SelectMany(t => t.Items).Take(5).ToArray();
+                for (var i = 0; i < pool.Length; i++)
+                {
+                    var id = pool[i].Id;
+                    yield return Make.Part("May/" + id, "unit-card", "bottom", 540 + 188 * (i - pool.Length / 2f) + 9, 1436, 170, 170, e => (e.Art, e.Icon) = (Things.Face(id), Things.ElementOf(Desk.Config, id)));
+                }
+            }
             // The chances, before the first draw too: the best of them, all of them one tap away.
             var best = free.Odds.Each.OrderByDescending(t => t.Tier).FirstOrDefault();
-            yield return Make.Part("Odds", "panel", "bottom", 60, 1614, 960, 176);
-            if (best != null) yield return Make.Text("Chance", "bottom", 96, 1632, 640, 60, Text(TextIds.FreeChance, ("tier", TierName(best.Tier)), ("percent", best.Percent)), "label");
+            yield return Make.Part("Odds", "panel", "bottom", 60, 1634, 960, 176);
+            // First what matters now: before the draw the chance, and after it what another one does.
+            if (best != null)
+            {
+                yield return Make.Part("Best", "star-row", "bottom", 96, shown ? 1730 : 1660, 200, 40, e => e.Count = e.Max = Reveal.RingsOf(best.Tier));
+                yield return Make.Text("Chance", "bottom", 312, shown ? 1720 : 1650, 424, 60, Text(TextIds.FreeChance, ("tier", TierName(best.Tier)), ("percent", best.Percent)), "label");
+            }
             var left = free.RedrawsLeft;
-            yield return Make.Text("Left", "bottom", 96, 1700, free.Lost ? 890 : 640, 76, free.Lost ? Text(TextIds.FreeLost) : left > 1 ? Text(TextIds.FreeLeft, ("count", left)) : Text(left == 1 ? TextIds.FreeLeftOne : TextIds.FreeLeftNone), "quiet", "left", free.Lost);
-            if (!free.Lost) yield return Make.Part("Chances", "second-button", "bottom", 744, 1640, 252, 124, e => e.Text = Text(TextIds.FreeChances));
+            yield return Make.Text("Left", "bottom", 96, shown ? 1654 : 1722, free.Lost ? 890 : 640, 60, Left(free, shown), "label", "left", free.Lost);
+            if (!free.Lost) yield return Make.Part("Chances", "second-button", "bottom", 744, 1660, 252, 124, e => e.Text = Text(TextIds.FreeChances));
             foreach (var e in Go(!shown ? Text(TextIds.FreeGo, ("count", free.MultiCount)) : Text(free.Lost ? TextIds.FreeAgain : TextIds.FreeKeep))) yield return e;
-            if (shown && !free.Lost && left > 0) yield return Make.Part("Again", "second-button", "bottom", 320, 2082, 440, 132, e => (e.Text, e.Text2) = (Text(TextIds.FreeAgain), Text(TextIds.FreeAgainLine, ("count", left))));
+            if (shown && !free.Lost && left > 0) yield return Make.Part("Again", "second-button", "bottom", 320, 2090, 440, 126, e => (e.Text, e.Text2) = (Text(TextIds.FreeAgain), Text(TextIds.FreeAgainLine, ("count", left))));
         }
+
+        /// <summary>Before the draw how often he may draw again, and after it what that does to these heroes.</summary>
+        private string Left(FreeSummonInfo free, bool shown) =>
+            free.Lost ? Text(TextIds.FreeLost)
+            : free.RedrawsLeft == 0 ? Text(TextIds.FreeLeftNone)
+            : shown ? Text(TextIds.FreeReplaces)
+            : free.RedrawsLeft == 1 ? Text(TextIds.FreeLeftOne) : Text(TextIds.FreeLeft, ("count", free.RedrawsLeft));
 
         public override IEnumerable<Element> Moving(float since)
         {
@@ -55,27 +76,30 @@ namespace Game.FirstSession
         private static IEnumerable<Element> Portal(float since)
         {
             var turn = SessionPage.IsStill ? 0 : since / 1000;
-            yield return Picture("Portal/Light", "portal_light", "field", 540, 950, 688, 688, null, turn * 14 % 360);
-            yield return Picture("Portal", "portal_ring", "field", 540, 950, 990, 990, null, turn * 5 % 360);
+            yield return Picture("Portal/Light", "portal_light", "field", 540, 850, 584, 584, null, turn * 14 % 360);
+            yield return Picture("Portal", "portal_ring", "field", 540, 850, 840, 840, null, turn * 5 % 360);
         }
 
-        /// <summary>Four beside each other, in the order of the portal but the best first. Who is new has a flag, once.</summary>
+        /// <summary>Each hero once, the best first, and how often he came. Few of them stand there large. Who is new has a flag.</summary>
         private IEnumerable<Element> Cards(FreeSummonInfo free)
         {
             var had = new HashSet<string>(Desk.Player.Units.Select(u => u.Unit), StringComparer.Ordinal);
-            var cards = free.Drawn.OrderByDescending(d => d.Tier).ToArray();
-            for (var i = 0; i < cards.Length; i++)
+            var heroes = free.Drawn.GroupBy(d => d.Id).OrderByDescending(g => g.First().Tier).ToArray();
+            var few = heroes.Length <= 6;
+            var (row, wide, high, size, top) = few ? (3, 330, 420, 256, 590) : (4, 256, 330, 200, 520);
+            for (var i = 0; i < heroes.Length; i++)
             {
-                var (card, row) = (cards[i], i / 4);
-                var many = Math.Min(4, cards.Length - 4 * row);
-                float x = 540 - 128 * many + 256 * (i % 4), y = 356 + 400 * row;
-                yield return Make.Part("Card/" + (i + 1), "unit-card", "field", x + 14, y, 228, 228, e =>
+                var (id, tier, count) = (heroes[i].Key, heroes[i].First().Tier, heroes[i].Count());
+                float middle = 540 + wide * (i % row - (Math.Min(row, heroes.Length - i / row * row) - 1) / 2f), y = top + high * (i / row);
+                yield return Make.Part("Card/" + (i + 1), "unit-card", "middle", middle - size / 2, y, size, size, e =>
                 {
-                    (e.Art, e.Icon, e.Tint) = (Things.Face(card.Id), Things.ElementOf(Desk.Config, card.Id), Reveal.TintOf(card.Tier));
-                    if (had.Add(card.Id)) (e.Flag, e.FlagTint) = (Text(TextIds.FreeNew), "heal");
+                    (e.Art, e.Icon, e.Tint) = (Things.Face(id), Things.ElementOf(Desk.Config, id), Reveal.TintOf(tier));
+                    if (!had.Contains(id)) (e.Flag, e.FlagTint) = (Text(TextIds.FreeNew), "heal");
                 });
-                yield return Make.Part("Stars/" + (i + 1), "star-row", "field", x + 66, y + 190, 124, 28, e => e.Count = e.Max = Reveal.RingsOf(card.Tier));
-                yield return Make.Text("Name/" + (i + 1), "field", x, y + 238, 256, 44, Name(card.Id).Split(' ')[0], "label", "center");
+                if (count > 1) yield return Make.Part("Times/" + (i + 1), "name-plate", "middle", middle + size / 2 - 86, y + size - 66, 92, 62, e => (e.Text, e.Role, e.Tint) = (Text(TextIds.FreeTimes, ("count", count)), "number", "title"));
+                yield return Make.Part("Under/" + (i + 1), "panel", "middle", middle - wide / 2 + 8, y + size + 2, wide - 16, 108);
+                yield return Make.Text("Name/" + (i + 1), "middle", middle - wide / 2 + 20, y + size + 10, wide - 40, 52, Name(id).Split(' ')[0], few ? "section" : "label", "center");
+                yield return Make.Part("Stars/" + (i + 1), "star-row", "middle", middle - 85, y + size + 62, 170, 34, e => e.Count = e.Max = Reveal.RingsOf(tier));
             }
         }
 
@@ -92,7 +116,7 @@ namespace Game.FirstSession
 
         public override void Tapped(string id)
         {
-            if (id == "Chances") Desk.Open(new ChancesPopUp(Free));
+            if (id == "Chances" || id.StartsWith("May/", StringComparison.Ordinal)) Desk.Open(new ChancesPopUp(Free));
             else if (id == "Again") Draw();
             else if (id == "Go" && (!Drawn || Free.Lost)) Draw();
             else if (id == "Go")

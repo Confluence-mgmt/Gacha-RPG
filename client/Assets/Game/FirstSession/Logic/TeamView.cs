@@ -52,29 +52,39 @@ namespace Game.FirstSession
         {
             var (title, line) = Says();
             var waits = Waits();
-            foreach (var e in Head(title, waits ?? line)) yield return e;
+            foreach (var e in Head(title, waits)) yield return e;
             if (Stage == null) yield break;
             // The three battles of the session, and which of them is won.
             var way = Rules(s => s.FirstStages).Concat(Later()).ToArray();
-            yield return Make.Part("Way", "art", "field", 540 - 150 * (way.Length - 1), 447, 300 * (way.Length - 1), 6, e => (e.Art, e.Tint) = ("line", "edge"));
+            yield return Make.Part("Next", "panel", "top", 110, 440, 860, 306);
+            yield return Make.Text("Next/Line", "top", 140, 456, 800, 52, line, "label", "center");
+            yield return Make.Text("Stage", "top", 140, 502, 800, 92, Stages.Name(Desk, Stage), "title", "center");
+            yield return Make.Part("Way", "art", "top", 540 - 150 * (way.Length - 1), 667, 300 * (way.Length - 1), 6, e => (e.Art, e.Tint) = ("line", "edge"));
             for (var i = 0; i < way.Length; i++)
             {
                 var (won, now) = (Stages.Known(Desk, way[i])?.Won == true, way[i] == Stage);
-                var size = now ? 76 : 48;
-                yield return Picture("Way/" + (i + 1), won || now ? "orb_on" : "orb", "field", 540 - 150 * (way.Length - 1) + 300 * i, 450, size, size, won ? "heal" : now ? "ready" : "edge");
-                if (won) yield return Picture("Way/" + (i + 1) + "/Won", "icon_tick", "field", 540 - 150 * (way.Length - 1) + 300 * i, 450, 44, 44, "sign");
+                var size = now ? 84 : 64;
+                yield return Picture("Way/" + (i + 1), won || now ? "orb_on" : "orb", "top", 540 - 150 * (way.Length - 1) + 300 * i, 670, size, size, won ? "heal" : now ? "ready" : "edge");
+                if (won) yield return Picture("Way/" + (i + 1) + "/Won", "icon_tick", "top", 540 - 150 * (way.Length - 1) + 300 * i, 670, 44, 44, "sign");
+                else yield return Make.Text("Way/" + (i + 1) + "/Number", "top", 540 - 150 * (way.Length - 1) + 300 * i - 40, 644, 80, 52, Written.Number(i + 1), "number", "center");
             }
-            yield return Make.Part("Stage", "name-plate", "field", 140, 520, 800, 96, e => (e.Text, e.Role, e.Tint) = (Stages.Name(Desk, Stage), "section", "title"));
             var team = Team;
             for (var i = 0; i < 4; i++)
             {
                 var unit = i < team.Length ? Desk.Player.Unit(team[i]) : null;
                 if (unit == null) continue;
-                yield return Make.Part("Member/" + (i + 1), "unit-card", "field", 5 + 271 * i + (4 - team.Length) * 135.5f, 830, 257, 430, e =>
-                {
-                    (e.Form, e.Art, e.Icon) = ("team", Things.Fighter(unit.Unit), Things.ElementOf(Desk.Config, unit.Unit));
-                    (e.Text, e.Text2) = (Name(unit.Unit).Split(' ')[0], Text(Units.TextIds.Level, ("level", unit.Level)));
-                });
+                // They stand there themselves on the stone of the place, the second and the fourth a step nearer.
+                float middle = 540 + 256 * (i - (team.Length - 1) / 2f), foot = i % 2 == 0 ? 1640 : 1690;
+                yield return Picture("Member/" + (i + 1) + "/Light", "rune", "bottom", middle, foot - 10, 330, 120, "element_" + Things.ElementOf(Desk.Config, unit.Unit));
+                yield return Picture("Member/" + (i + 1), Things.Fighter(unit.Unit), "bottom", middle, foot - 432 * .54f, 720 * .54f, 864 * .54f);
+            }
+            for (var i = 0; i < team.Length && i < 4; i++)
+            {
+                if (!(Desk.Player.Unit(team[i]) is { } unit)) continue;
+                var middle = 540 + 256 * (i - (team.Length - 1) / 2f);
+                yield return Make.Part("Name/" + (i + 1), "name-plate", "bottom", middle - 122, 1740, 244, 68);
+                yield return Make.Part("Element/" + (i + 1), "element-badge", "bottom", middle - 112, 1744, 60, 60, e => e.Icon = Things.ElementOf(Desk.Config, unit.Unit));
+                yield return Make.Text("Name/" + (i + 1) + "/Word", "bottom", middle - 50, 1744, 158, 60, Name(unit.Unit).Split(' ')[0], "label", "center");
             }
             foreach (var e in Go(Text(TextIds.TeamGo), waits == null && team.Length > 0, _wants)) yield return e;
         }

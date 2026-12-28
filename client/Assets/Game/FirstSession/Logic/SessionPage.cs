@@ -183,13 +183,13 @@ namespace Game.FirstSession
         /// <summary>What it is about, at the top, and one line below.</summary>
         protected static IEnumerable<Element> Head(string text, string? line)
         {
-            yield return Make.Part("Head/Band", "art", "top", 0, 160, 1080, line == null ? 130 : 190, e => (e.Art, e.Tint) = ("band", "shade"));
-            yield return Make.Text("Head", "top", 40, 172, 1000, 90, text, "title", "center");
-            if (line != null) yield return Make.Text("Line", "top", 60, 264, 960, 60, line, "body", "center");
+            yield return Make.Part("Head/Band", "panel", "top", 40, 152, 1000, line == null ? 130 : 188);
+            yield return Make.Text("Head", "top", 70, 172, 940, 90, text, "title", "center");
+            if (line != null) yield return Make.Text("Line", "top", 70, 258, 940, 60, line, "body", "center");
         }
 
         // The button at the foot, 640 x 156, and the light around it: glow.png has its edge 90 of 640 and of 300 inside.
-        private const float X = 220, Y = 1866, Wide = 640, High = 156;
+        private const float X = 220, Y = 1886, Wide = 640, High = 156;
 
         /// <summary>The one place to tap, with its light.</summary>
         protected IEnumerable<Element> Go(string text, bool ready = true, bool waits = false)
@@ -197,7 +197,7 @@ namespace Game.FirstSession
             yield return Glow(0);
             yield return Make.Part("Go", "main-button", "bottom", X, Y, Wide, High, e =>
             {
-                e.Text = text;
+                (e.Text, e.Role) = (text, "title");
                 if (!ready) e.Tint = "off";
                 if (waits) e.State = State.Loading;
             });
@@ -207,7 +207,7 @@ namespace Game.FirstSession
         {
             var more = SessionPage.IsStill ? 0 : 14 * (1 - (float)Math.Cos(since * Math.PI * 2 / SessionPage.Breath));
             float wide = Wide * 640 / 460 + more, high = High * 300 / 120 + more;
-            return Make.Part("Glow", "art", "bottom", X + Wide / 2 - wide / 2, Y + High / 2 - high / 2, wide, high, e => (e.Art, e.Tint) = ("glow", "ready"));
+            return Make.Part("Glow", "art", "bottom", X + Wide / 2 - wide / 2, Y + High / 2 - high / 2, wide, high, e => (e.Art, e.Tint) = ("glow", "skill"));
         }
 
         /// <summary>A picture around its middle.</summary>

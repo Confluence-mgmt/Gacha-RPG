@@ -85,7 +85,8 @@ namespace Game.FirstSession
             }
             if (Waits)
             {
-                if (Fight.Waiting.Any(i => i.UnitSlot == Hero.Setup.UnitSlot && i.Action == (Now == Lesson.Arts ? InputAction.Arts : InputAction.Skill))) Go(Now + 1);
+                // The card itself refuses what cannot be done now. Its Arts instead of its skill is his good right: it hits harder.
+                if (Fight.Waiting.Any(i => i.UnitSlot == Hero.Setup.UnitSlot && (i.Action == InputAction.Skill || i.Action == InputAction.Arts))) Go(Now + 1);
                 else Fight.Clock.Set(Hold.Reading, true); // again: who has read the text of a card has let go of it
             }
             else if (_freeFrom >= 0)
@@ -166,8 +167,12 @@ namespace Game.FirstSession
             yield return AutoOff();
             foreach (var e in Lights()) yield return e;
             var word = TextIds.Lesson + Now.ToString().ToLowerInvariant();
-            yield return Make.Part("Arrow", "art", "bottom", x + CardWidth / 2 - 40, 1752, 80, 80, e => (e.Art, e.Tint, e.Turn) = ("icon_next", "ready", 270));
-            yield return Make.Part("Say", "panel", "bottom", 40, 1836, 1000, 226, e => (e.Text, e.Text2) = (_words.Text(word), _words.Text(word + TextIds.LessonLine, ("hero", Things.Name(_words, _file.Heroes[Column]).Split(' ')[0]))));
+            // The card may say Arts by itself. When it is the tap that counts, it says that.
+            if (Now != Lesson.Arts) yield return Make.Part("Tap", "name-plate", "bottom", x - 4, CardY - 24, CardWidth + 8, 84, e => (e.Text, e.Role, e.Tint) = (_words.Text(TextIds.LessonTap), "section", "title"));
+            // As high as the second row of items: it covers whole ones and cuts none.
+            yield return Make.Part("Say", "panel", "bottom", 10, 1890, 1060, 160);
+            yield return Make.Text("Say/Word", "bottom", 46, 1902, 980, 60, _words.Text(word), "section");
+            yield return Make.Text("Say/Line", "bottom", 46, 1966, 980, 64, _words.Text(word + TextIds.LessonLine, ("hero", Things.Name(_words, _file.Heroes[Column]).Split(' ')[0])), "body");
         }
 
         /// <summary>What moves while it waits: the frame of the card breathes, and a sign shows what the finger does. CoachScreen paints these anew for each picture.</summary>
@@ -175,23 +180,23 @@ namespace Game.FirstSession
         {
             var x = CardX + CardStep * Column;
             var grow = Still ? 6 : 6 + 7 * (float)Math.Sin(_since * Math.PI * 2 / 1.1);
-            yield return Make.Part("Frame", "art", "bottom", x - grow, CardY - grow, CardWidth + 2 * grow, CardHigh + 2 * grow, e => (e.Art, e.Tint) = ("edge_chosen", "ready"));
+            yield return Make.Part("Frame", "art", "bottom", x - grow, CardY - 34 - grow, CardWidth + 2 * grow, CardHigh + 34 + 2 * grow, e => (e.Art, e.Tint) = ("edge_chosen", "ready"));
             var middle = x + CardWidth / 2;
             if (Now == Lesson.Arts)
             {
-                // Three arrows one after the other go up over the card, as the finger does.
+                // Three arrows one after the other go up to the card, as the finger does. Whatever stands on it stays free.
                 for (var i = 0; i < 3; i++)
                 {
                     var age = Still ? .3f + .3f * i : (_since + .22f * i) % 1.1f / 1.1f;
-                    var size = 40 + 110 * (float)Math.Sin(Math.PI * Math.Min(1, age));
-                    yield return Make.Part("Finger/" + (i + 1), "art", "bottom", middle - size / 2, CardY + 210 - 300 * age - size / 2, size, size, e => (e.Art, e.Tint, e.Turn) = ("icon_next", "ready", 270));
+                    var size = 40 + 60 * (float)Math.Sin(Math.PI * Math.Min(1, age));
+                    yield return Make.Part("Finger/" + (i + 1), "art", "bottom", middle - size / 2, CardY + 390 - 100 * age - size / 2, size, size, e => (e.Art, e.Tint, e.Turn) = ("icon_next", "ready", 270));
                 }
             }
             else
             {
                 var way = Still ? .7f : Math.Min(1, _since % 1.1f / .7f);
-                var size = Still || _since % 1.1f < .7f ? 60 + 130 * way : 2;
-                yield return Make.Part("Finger", "art", "bottom", middle - size / 2, CardY + 80 - size / 2, size, size, e => (e.Art, e.Tint) = ("tap_ring", "ready"));
+                var size = Still || _since % 1.1f < .7f ? 50 + 90 * way : 2;
+                yield return Make.Part("Finger", "art", "bottom", middle - size / 2, CardY + 130 - size / 2, size, size, e => (e.Art, e.Tint) = ("tap_ring", "ready"));
             }
         }
     }

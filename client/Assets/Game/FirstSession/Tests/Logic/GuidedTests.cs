@@ -18,7 +18,7 @@ namespace Game.FirstSession.Tests
             var team = menu.Player.Teams.Single();
             Assert.AreEqual(1, team.Number);
             Assert.AreEqual(4, team.Units.Distinct().Count(u => u != 0));
-            Assert.AreEqual(4, menu.Ids.Count(i => i.StartsWith("Member/")));
+            Assert.AreEqual(4, menu.Ids.Count(i => i.StartsWith("Member/") && !i.EndsWith("/Light")));
             Assert.AreEqual(PaperMenu.Words.Name("stage.s1_1"), menu.Part("Stage").Text);
             all.Tap("Go");
             var fight = all.Opened.Single();
@@ -35,8 +35,8 @@ namespace Game.FirstSession.Tests
             var menu = all.Menu;
             var hero = menu.Player.Units.First(u => u.Unit == all.Info.Starter);
             Assert.AreEqual("Make Maren Sol stronger", menu.Part("Head").Text);
-            Assert.AreEqual("1", menu.Part("Level").Text);
-            Assert.AreEqual("5", menu.Part("Level").Text2, "what the server says it will be");
+            Assert.AreEqual("1", menu.Part("Level/Now").Text);
+            Assert.AreEqual("5", menu.Part("Level/Then").Text, "what the server says it will be");
             all.Tap("Go", 600);
             Assert.AreEqual(5, menu.Player.Units.Single(u => u.Id == hero.Id).Level);
             Assert.AreEqual(PaperMenu.Words.Text(TextIds.LevelDone), menu.Part("Head").Text);
@@ -65,7 +65,7 @@ namespace Game.FirstSession.Tests
             all.PlayTheFight();
             all.ThroughTheResult();
             all.Menu.Pass(1000);
-            Assert.AreEqual("1", all.Menu.Part("Level").Text);
+            Assert.AreEqual("1", all.Menu.Part("Level/Now").Text);
         }
 
         /// <summary>A slow line: a tap on Battle before the app knows the config is kept, the button says so, and the fight begins when the answer is there.</summary>
@@ -87,6 +87,25 @@ namespace Game.FirstSession.Tests
             all.Menu.Hold = false;
             all.Menu.Pass(1000);
             Assert.AreEqual(opened + 1, all.Opened.Count, "one tap is enough");
+        }
+
+        /// <summary>Whoever comes back to the page, as from the result of a fight, never finds the battle there that is behind him.</summary>
+        [Test]
+        public void NothingOldAfterAFight()
+        {
+            using var all = new SessionCalls(SessionStep.FirstStages);
+            all.Menu.Start();
+            all.Menu.Desk.Go("Items");
+            all.Menu.Pass(1000);
+            Assert.IsNotInstanceOf<SessionPage>(all.Menu.Desk.Page);
+            all.ElsewhereTo(SessionStep.Grow);
+            all.Menu.Desk.Back();
+            for (var i = 0; i < 30; i++)
+            {
+                Assert.IsFalse(all.Menu.Has("Stage"), "after " + 50 * i + " ms");
+                all.Menu.Pass(50);
+            }
+            Assert.AreEqual("Make Maren Sol stronger", all.Menu.Part("Head").Text, all.Menu.Desk.Page + " " + string.Join(", ", all.Menu.Ids));
         }
 
         /// <summary>No energy is a wait and never an offer.</summary>
