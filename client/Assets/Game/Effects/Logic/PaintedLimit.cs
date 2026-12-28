@@ -34,7 +34,7 @@ namespace Game.Effects
         /// The gate lets so many places have a fourth flash, all together no larger than <see cref="FlashGuard.Area"/>. <see cref="Kept"/> of them the fire does not
         /// give away by itself, for what turns whatever it does. And <see cref="Others"/> are never used: Impact lays other things there too.
         /// </summary>
-        private const int Kept = 7, Others = 5, OfACrowd = 11;
+        private const int Kept = 7, Others = 5, OfACrowd = 11, Spare = 2;
 
         /// <summary>A place that would lose less than this needs none of them.</summary>
         private const float WorthOne = .3f;
@@ -155,7 +155,7 @@ namespace Game.Effects
             for (var i = 0; i < _isHeld.Length; i++) _isHeld[i] = true;
             Lay(_held, true, false);
             // Places that are full whatever the fire does count for the gate also when all of it stands still. So to stand still because of them helps nobody.
-            _allowed = IsCrowd ? _most - OfACrowd : Math.Max(_most - Others, Math.Min(_most, FullForTheGate(_held)));
+            _allowed = IsCrowd ? _most - OfACrowd : Math.Max(_most - Others, Math.Min(_most - Spare, FullForTheGate(_held)));
             Array.Clear(_isHeld, 0, _isHeld.Length);
             if (!Allow(isCalm))
             {

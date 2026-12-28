@@ -94,7 +94,7 @@ namespace Game.Effects
             {
                 var piece = _shown[i];
                 if (piece.Quad.Cell == EffectCell.Leaf) continue; // it goes at once: one that stood still beside the next would be a cross
-                StayOnTheGlass(ref piece, _fight.Gate.View);
+                piece.Quad.StayOnTheGlass(_viewOfShown, _fight.Gate.View); // the camera moves on, and what stays does not go with it: else it would be somewhere else
                 if (!(piece.Quad.Painted.Page == 0 ? _limit.Sparks(piece.Quad, true) : _limit.Wants(piece.Quad, piece.Rim + (piece.Body * piece.Hot), LightOf(piece), piece.There, false, true))) break;
                 _wanted[_count++] = piece;
             }
@@ -135,28 +135,6 @@ namespace Game.Effects
         private void Stand()
         {
             if (_isShown) (_shown, _next, _stood, _viewOfShown, _isShown) = (_next, _shown, _coming, _viewOfNext, false);
-        }
-
-        /// <summary>The camera moves on, and what stays from the picture before does not go with it: else it would be somewhere else.</summary>
-        private void StayOnTheGlass(ref Wanted piece, FieldView view)
-        {
-            ref var quad = ref piece.Quad;
-            if (view.Is(_viewOfShown)) return;
-            var size = _viewOfShown.Zoom / view.Zoom;
-            (quad.X, quad.Y) = Move(quad.X, quad.Y);
-            (quad.Width, quad.Height) = (quad.Width * size, quad.Height * size);
-            if (quad.Painted.Page == 0) return;
-            ref var p = ref quad.Painted;
-            (p.A.X, p.A.Y) = Move(p.A.X, p.A.Y);
-            (p.B.X, p.B.Y) = Move(p.B.X, p.B.Y);
-            (p.C.X, p.C.Y) = Move(p.C.X, p.C.Y);
-            (p.D.X, p.D.Y) = Move(p.D.X, p.D.Y);
-
-            (float X, float Y) Move(float x, float y)
-            {
-                var at = _viewOfShown.OnGlass(x, y);
-                return view.InField(at.X, at.Y);
-            }
         }
 
         // The fire of the picture before, as it was on the glass: where a new one would be a flash too many it stays.

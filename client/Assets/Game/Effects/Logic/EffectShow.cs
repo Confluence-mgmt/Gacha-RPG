@@ -214,6 +214,13 @@ namespace Game.Effects
             HasScreen = Under.Screens + Over.Screens > 0;
         }
 
+        /// <summary>The camera had to stay after all, and the last gate has let these through for the one that wanted to come: there they are on the glass.</summary>
+        public void StayOnTheGlass(in FieldView was, in FieldView view)
+        {
+            Under.StayOnTheGlass(was, view);
+            Over.StayOnTheGlass(was, view);
+        }
+
         /// <summary>Once for each picture.</summary>
         /// <param name="now">On a real clock, in seconds.</param>
         /// <param name="isCalm">The player wants no flashes: nothing white, and all of it fainter.</param>

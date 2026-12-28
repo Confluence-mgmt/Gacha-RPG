@@ -899,11 +899,14 @@ namespace Game.Impact
             Array.Copy(HeldBack, _heldBefore, HeldBack.Length);
             if (!AllShow(ref isLate) && !_view.Is(_viewBefore))
             {
+                var isThere = Kept[(int)LightSheet.Target] == _keptBefore[(int)LightSheet.Target];
                 Array.Copy(_keptBefore, Kept, Kept.Length);
                 Array.Copy(_heldBefore, HeldBack, HeldBack.Length);
                 // Light that has to stay as it was would be larger now, or beside its place: then the camera stands still for this picture too.
+                var wanted = _view;
                 See(_viewBefore);
                 _camera?.StayAt(_viewBefore - _frameBefore - ByAHit);
+                if (isThere && _effects is { Painted: { } }) _effects.StayOnTheGlass(wanted, _view);
                 PaintAgain();
                 AllShow(ref isLate);
             }

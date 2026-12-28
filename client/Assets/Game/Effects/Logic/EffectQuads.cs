@@ -40,6 +40,26 @@ namespace Game.Effects
             (Cover, Light, Core) = (Cover * share, Light * share, Core * share);
             if (Painted.Page > 0) Painted.Dim(share);
         }
+
+        /// <summary>It was laid for one camera, and lies in the same place of the glass under another one.</summary>
+        internal void StayOnTheGlass(FieldView was, FieldView view)
+        {
+            if (view.Is(was)) return;
+            var size = was.Zoom / view.Zoom;
+            (X, Y) = Move(X, Y);
+            (Width, Height) = (Width * size, Height * size);
+            if (Painted.Page == 0) return;
+            (Painted.A.X, Painted.A.Y) = Move(Painted.A.X, Painted.A.Y);
+            (Painted.B.X, Painted.B.Y) = Move(Painted.B.X, Painted.B.Y);
+            (Painted.C.X, Painted.C.Y) = Move(Painted.C.X, Painted.C.Y);
+            (Painted.D.X, Painted.D.Y) = Move(Painted.D.X, Painted.D.Y);
+
+            (float X, float Y) Move(float x, float y)
+            {
+                var at = was.OnGlass(x, y);
+                return view.InField(at.X, at.Y);
+            }
+        }
     }
 
     /// <summary>One corner, as the graphics card gets it.</summary>
@@ -128,6 +148,12 @@ namespace Game.Effects
             Array.Copy(first, 0, _spare, 0, firstCount);
             Array.Copy(second, from, _spare, firstCount, secondCount);
             (_quads, _spare, Count, Screens) = (_spare, _quads, firstCount + secondCount, firstCount);
+        }
+
+        /// <summary>All that does not lie over the whole field stays where it is on the glass, under another camera.</summary>
+        internal void StayOnTheGlass(in FieldView was, in FieldView view)
+        {
+            for (var i = Screens; i < Count; i++) _quads[i].StayOnTheGlass(was, view);
         }
 
         /// <summary>Takes away what lies over the whole field. It was drawn first.</summary>
