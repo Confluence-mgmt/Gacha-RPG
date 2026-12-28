@@ -179,4 +179,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-171 | The mannequin: we pose the body before a model paints | parallel | none | merged |
 | T-172 | The judges of pictures pass an exam | parallel | none | merged |
 | T-173 | The first Android build | serial | none | in flight |
-| T-174 | A bad name can be reported | serial | T-164 | in flight |
+| T-174 | A bad name can be reported | serial | T-164 | review |
