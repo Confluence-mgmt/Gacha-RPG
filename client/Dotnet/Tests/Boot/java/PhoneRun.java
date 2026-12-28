@@ -89,6 +89,21 @@ public final class PhoneRun {
         say("read the new one", DeviceSecretStore.read(phone));
         say("the old one is kept", "" + java.util.Arrays.equals(whole, Files.readAllBytes(new File(Context.folder, "device-secret.old").toPath())));
         say("keys", "" + KEYS.size());
+
+        // The new file never takes the place of the old one before it was read back.
+        Thread.sleep(5);
+        atKey = new UnrecoverableKeyException("x");
+        say("a new one that does not open", DeviceSecretStore.save(phone, "BQYH", true));
+        atKey = null;
+        say("the one before is whole", DeviceSecretStore.read(phone));
+        // KeyRing.Write with DeviceAccount.MostAside accounts, each with the longest name.
+        String all = java.util.Base64.getEncoder().encodeToString(new byte[2400]);
+        say("all keys of a phone", DeviceSecretStore.save(phone, all, true));
+        say("read all", "" + ("found:" + all).equals(DeviceSecretStore.read(phone)));
+        say("set aside", DeviceSecretStore.setAside(phone));
+        say("nothing there", DeviceSecretStore.read(phone));
+        say("kept under its own name", "" + Context.folder.list((folder, name) -> name.startsWith("device-secret.unreadable-")).length);
+        say("set aside nothing", DeviceSecretStore.setAside(phone));
     }
 
     private static String cipher(InvalidKeyException problem) {

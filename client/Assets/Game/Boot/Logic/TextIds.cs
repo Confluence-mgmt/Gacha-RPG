@@ -46,6 +46,22 @@ namespace Game.Boot
         public const string AgeErase = "boot.age_erase";
         public const string Back = "boot.age_back";
 
+        public const string FirstTitle = "boot.first_title";
+        public const string FirstBody = "boot.first_body";
+        public const string NewGame = "boot.new_game";
+        public const string HaveAccount = "boot.have_account";
+        public const string LoginTitle = "boot.login_title";
+        public const string LoginBody = "boot.login_body";
+        public const string NothingTitle = "boot.nothing_linked_title";
+        public const string NothingBody = "boot.nothing_linked_body";
+        public const string OtherLogin = "boot.other_login";
+        public const string NewGameUnasked = "boot.new_game_unasked";
+
+        // The same words as on the page in the menu: strings/text/move_account.en.json.
+        public const string WithApple = "move_account.with_apple";
+        public const string WithGoogle = "move_account.with_google";
+        public const string MoveAccount = "menu_pages.button.linking";
+
         // The words of the menus for the same things: strings/text/menu_pages.en.json.
         public const string Keep = "menu_pages.keep";
         public const string Age = "menu_pages.age";
@@ -59,7 +75,8 @@ namespace Game.Boot
         public const string PersonalData = "menu_pages.personal_data";
         public const string Delete = "menu_pages.delete";
 
-        // Beginnings: a number or a code of the server follows.
+        // Beginnings: a number, a code of the server or the name of an end follows.
+        public const string LoginEnds = "move_account.end.";
         public const string Months = "menu_pages.month.";
         public const string Refused = "refused.";
     }
