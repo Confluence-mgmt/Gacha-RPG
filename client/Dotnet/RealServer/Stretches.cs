@@ -142,6 +142,24 @@ public sealed class StretchTests(PostgresFixture postgres, ITestOutputHelper out
         while (phone.Own.FirstOrDefault(e => e.Id.StartsWith("Claim/")) is { } claim) phone.Tap(claim.Id);
         output.WriteLine("missions: " + phone.Where);
 
+        foreach (var banner in new[] { "ba_limited_01", "ba_standard_01", "ba_equipment_01" })
+        {
+            var (crystals, things) = (phone.Desk.Player.Crystals, phone.Desk.Player.Units.Count + phone.Desk.Player.Items.Count);
+            phone.Pull(banner, 1, "Single");
+            phone.GoHome();
+            Assert.Equal((crystals - 5, things + 1), (phone.Desk.Player.Crystals, phone.Desk.Player.Units.Count + phone.Desk.Player.Items.Count));
+        }
+        var energy = phone.Desk.Player.EnergyAt(phone.Desk.Now).Points;
+        phone.FromHome("Items");
+        phone.Tap("Use/refill");
+        phone.Tap("Yes");
+        output.WriteLine($"refill at {energy}: {phone.Where}");
+        phone.FromHome("Tabs/Shop");
+        phone.Tap("MoreRoom");
+        phone.Tap("Room/supplies_unit_places");
+        var before = phone.Desk.Player.Crystals;
+        phone.Tap("Buy");
+        Assert.Equal(before - 3, phone.Desk.Player.Crystals);
         phone.FromHome("Tabs/Shop");
         output.WriteLine(string.Join(" ", phone.Own.Where(e => e.Id.StartsWith("Offer/") && UiKit.Parts.Answers(e)).Select(e => e.Id)));
         phone.FromHome("Tabs/Units");

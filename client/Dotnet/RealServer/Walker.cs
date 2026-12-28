@@ -88,7 +88,7 @@ public sealed partial class Walker(Phone phone, Action<string> log)
     /// <summary>A bar at the foot has led away from a page that was not done: back to it by the same buttons.</summary>
     private bool Lead()
     {
-        while (_left.Where(left => left.Value > 0 && _led.GetValueOrDefault(left.Key) < 2 && Way(left.Key) != null).Select(left => left.Key).FirstOrDefault() is { } page)
+        while (_left.Where(left => left.Value > 0 && _led.GetValueOrDefault(left.Key) < 5 && Way(left.Key) != null).Select(left => left.Key).FirstOrDefault() is { } page)
         {
             _led[page] = _led.GetValueOrDefault(page) + 1;
             foreach (var button in Way(page)!)
@@ -154,6 +154,7 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         var (id, text, was, state) = (e.Id, e.Text, Picture(), e.State);
         _left[page] = phone.Own.Count(one => Buttons(one).Any() && Fresh(page, one));
         phone.Tap(id);
+        if (page.EndsWith("@Room") && !e.Id.StartsWith("More/")) phone.AnswersLive(() => Picture() != was);
         var to = phone.HasFight ? "a fight" : Page();
         if (to != page && !phone.HasFight) (_ways.TryGetValue(page, out var ways) ? ways : _ways[page] = [])[id] = to;
         var calls = Calls();
@@ -181,13 +182,13 @@ public sealed partial class Walker(Phone phone, Action<string> log)
 
     /// <summary>
     /// What takes a tap and says nothing, on purpose: the dull bar of the page that has its own "Finish"; plus and minus at their end; what only shows
-    /// something; the breath after a scene; a word said in a room, which comes back from the server a moment later.
+    /// something; the breath after a scene.
     /// </summary>
     private static readonly string[] OnPurpose =
     [
         "ColumnsPage@Columns: nothing happens on [Tabs/", "BuyPopUp: nothing happens on [Fewer", "BuyPopUp: nothing happens on [Mo", // "Most" too, where one is the most
         "ItemEnhancePage@Equip_enhance: nothing happens on [Place/",
-        "ItemBreakPage@Equip_break: nothing happens on [Place/", "StoryPage@News: nothing happens on [Story ", "MissionsPage@Missions: nothing happens on [Today ", "BreathPopUp: there is not a word on it", "RoomPage@Room: nothing happens on [More/", "RoomPage@Room: nothing happens on [Phrase/",
+        "ItemBreakPage@Equip_break: nothing happens on [Place/", "StoryPage@News: nothing happens on [Story ", "MissionsPage@Missions: nothing happens on [Today ", "BreathPopUp: there is not a word on it", "RoomPage@Room: nothing happens on [More/",
     ];
 
     private void Find(string what)

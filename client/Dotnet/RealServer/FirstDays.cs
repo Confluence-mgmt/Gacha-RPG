@@ -23,7 +23,7 @@ public sealed class RobotDays : ICollectionFixture<PostgresFixture>
         await NewAsync(postgres, output, (_, _, _) => { });
         return (_grown = await MakeAsync(postgres, phone =>
         {
-            for (var i = 0; i < 30 && phone.Desk.Player.Count("soul") < 30; i++) phone.Giant("fire_giant_first"); // where else a new player has them from
+            for (var i = 0; i < 60 && phone.Desk.Player.Count("soul") < 30; i++) phone.Giant("fire_giant_first"); // where else a new player has them from
             phone.Awaken(phone.Desk.Player.Team[0].Id);
         }, await MakeAsync(postgres, Grow, _new))).Value;
 
@@ -87,10 +87,19 @@ public sealed class EveryButtonOnce(PostgresFixture postgres, ITestOutputHelper 
     [
         "WearPage@Columns: nothing happens on [Main 'Choose an item']", "ColumnsPage@Columns: nothing happens on [Auto ", "ColumnsPage@Columns: nothing happens on [Reset ",
         "MaterialPage@Units_break: nothing happens on [Main 'Set']", "MaterialPage@Units_enhance: nothing happens on [Main 'Set']", "BreakPage@Units_break: nothing happens on [Main 'Choose material']",
+        "SellPage@Equip_sell: nothing happens on [Main 'Choose an item']",
     ];
 
     [Fact]
-    public Task OfANewPlayer() => RobotDays.NewAsync(postgres, output, (_, phone, _) => Walk(phone, 60));
+    public Task OfANewPlayerOnTheDayOfTheFirstEvent() => RobotDays.NewAsync(postgres, output, (world, phone, box) =>
+    {
+        phone.Dispose();
+        phone.Wait(world.PassAsync(new DateTimeOffset(2027, 1, 4, 18, 0, 0, TimeSpan.Zero) - world.Now));
+        using var then = new Phone(world, box);
+        then.Start();
+        then.GoHome();
+        Walk(then, 60);
+    });
 
     [Fact]
     public Task WithEverythingOpen() => RobotDays.GrownAsync(postgres, output, (_, phone, _) => Walk(phone, 90));

@@ -281,8 +281,7 @@ public sealed class Phone : IMenuGlass, IDisposable
             if (together)
             {
                 _thread.Pump(4);
-                picture = (float)Stopwatch.GetElapsedTime(last).TotalSeconds * Robot.WorldClockFeature.RoomSpeed;
-                last = Stopwatch.GetTimestamp();
+                picture = Live(ref last);
                 Beside?.Invoke(picture);
             }
             taps?.Invoke(overlay);
@@ -366,6 +365,24 @@ public sealed class Phone : IMenuGlass, IDisposable
         }
     }
 
+    /// <summary>What was tapped in a room is answered over the live line, and nobody sees that on the wire. So it gets a moment.</summary>
+    public void AnswersLive(Func<bool> done)
+    {
+        for (var (began, last) = (Stopwatch.GetTimestamp(), Stopwatch.GetTimestamp()); !done() && !HasFight && Stopwatch.GetElapsedTime(began) < TimeSpan.FromSeconds(2);)
+        {
+            _thread.Pump(2);
+            Picture(Live(ref last));
+        }
+    }
+
+    /// <summary>How long the last picture stood, at the pace of the rooms. Never more than a second: a machine that was busy for a moment is no line that has gone silent.</summary>
+    private static float Live(ref long last)
+    {
+        var passed = Stopwatch.GetElapsedTime(last).TotalSeconds * Robot.WorldClockFeature.RoomSpeed;
+        last = Stopwatch.GetTimestamp();
+        return (float)Math.Min(1, passed);
+    }
+
     /// <summary>The same where the server goes on by itself, as in a room: at its pace, not faster.</summary>
     public void UntilLive(Func<bool> done, string what, float most = 30)
     {
@@ -373,9 +390,7 @@ public sealed class Phone : IMenuGlass, IDisposable
         {
             Assert.True(Seconds - began < most, $"It never came: {what}. {Where}\n{string.Join("\n", Faults)}");
             _thread.Pump(2);
-            var passed = (float)Stopwatch.GetElapsedTime(last).TotalSeconds * Robot.WorldClockFeature.RoomSpeed;
-            last = Stopwatch.GetTimestamp();
-            Picture(passed);
+            Picture(Live(ref last));
         }
     }
 

@@ -40,9 +40,11 @@ public sealed class World : IAsyncDisposable
 
     public DateTimeOffset Now => _time.GetUtcNow();
 
-    /// <param name="begins">When this world begins. Null: now.</param>
+    /// <summary>When a world begins, whatever day it really is: banners, news and events come by the calendar.</summary>
+    public static readonly DateTimeOffset FirstMorning = new(2026, 12, 29, 8, 0, 0, TimeSpan.Zero);
+
     /// <param name="from">As that one stood when it ended.</param>
-    public static async Task<World> StartAsync(PostgresFixture postgres, DateTimeOffset? begins = null, World? from = null)
+    public static async Task<World> StartAsync(PostgresFixture postgres, World? from = null)
     {
         if (from != null) return await StartAsync(await CopyAsync(from.Database), from._time.Off);
         var database = await postgres.NewDatabaseAsync();
@@ -55,7 +57,7 @@ public sealed class World : IAsyncDisposable
             CREATE FUNCTION public.clock_timestamp() RETURNS timestamptz LANGUAGE sql VOLATILE AS 'SELECT pg_catalog.clock_timestamp() + (SELECT last_value FROM robot.clock) * interval ''1 millisecond''';
             ALTER DATABASE {new NpgsqlConnectionStringBuilder(database).Database} SET search_path = public, pg_catalog;
             """);
-        return await StartAsync(database, begins - DateTimeOffset.UtcNow ?? TimeSpan.Zero);
+        return await StartAsync(database, FirstMorning - DateTimeOffset.UtcNow);
     }
 
     private static async Task<string> CopyAsync(string from)
@@ -83,7 +85,7 @@ public sealed class World : IAsyncDisposable
                 ["Game:CallsPerSecondPerPlayer"] = "100000", // minutes pass here in seconds
                 ["Game:LoginsPerMinutePerAddress"] = "100000",
                 ["Rooms:HeartbeatMs"] = "100", // real ones, while the clock of the rooms runs so many times as fast
-                ["Rooms:PhoneSilentMs"] = "60000",
+                ["Rooms:PhoneSilentMs"] = "600000",
             });
             builder.Services.AddSingleton(new WorldClock { Off = off });
             builder.Services.AddSingleton(Gifts); // as the server for the person's computer has it

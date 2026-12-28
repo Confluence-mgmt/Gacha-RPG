@@ -206,7 +206,11 @@ public static class Hand
     }
 
     /// <summary>Wakes a hero who stands at the highest level of five stars.</summary>
-    public static void Awaken(this Phone phone, long unit)
+    public static void Awaken(this Phone phone, long unit) =>
+        Assert.True(phone.TryAwaken(unit), $"not awake: {phone.Desk.Player.Unit(unit)!.Tier}. {phone.Where}");
+
+    /// <returns>False: something is missing, and the page says what.</returns>
+    public static bool TryAwaken(this Phone phone, long unit)
     {
         phone.FromHome("Tabs/Units");
         phone.Tap("Units_evolve");
@@ -214,7 +218,7 @@ public static class Hand
         Assert.True(phone.TapCard(hero));
         phone.Tap(MenuFrame.Main);
         while (phone.Desk.PopUp != null && phone.Has("Yes")) phone.Tap("Yes");
-        Assert.True(phone.Desk.Player.Unit(unit)!.Tier == (int)Config.Tier.Awakened, $"not awake: {phone.Desk.Player.Unit(unit)!.Tier}. {phone.Where}");
+        return phone.Desk.Player.Unit(unit)!.Tier == (int)Config.Tier.Awakened;
     }
 
     /// <summary>A giant, alone, from Home over Exploring.</summary>
@@ -269,6 +273,13 @@ public static class Hand
     /// <summary>A stage of the first world that is won already, from the list of its place.</summary>
     public static BattleOutcome Stage(this Phone phone, string stage)
     {
+        phone.ToStage(stage);
+        return phone.Battle();
+    }
+
+    /// <summary>To its page with the button Battle.</summary>
+    public static void ToStage(this Phone phone, string stage)
+    {
         phone.FromHome("Quests");
         for (var i = 0; i < 6 && !phone.Has("Stage/" + stage); i++)
         {
@@ -286,6 +297,5 @@ public static class Hand
         phone.Tap("Stage/" + stage);
         phone.ReadScenes();
         phone.Settle();
-        return phone.Battle();
     }
 }

@@ -25,12 +25,12 @@ internal sealed class WorldClock : TimeProvider
 internal sealed class WorldClockFeature : IFeature
 {
     /// <summary>The server itself plays the fights of the rooms, in its own time. So many times as fast here.</summary>
-    public const int RoomSpeed = 24;
+    public const int RoomSpeed = 40;
 
     public void AddServices(IServiceCollection services)
     {
         services.AddSingleton<TimeProvider>(s => s.GetRequiredService<WorldClock>());
         services.AddSingleton(new RoomClock(() => (long)(Stopwatch.GetElapsedTime(0).TotalMilliseconds * RoomSpeed)) { Wait = (time, stop) => Task.Delay(time / RoomSpeed, stop) });
-        services.AddSingleton<ILogicLooperPool>(_ => new LogicLooperPool(4 * SimInfo.TicksPerSecond, 1, RoundRobinLogicLooperPoolBalancer.Instance));
+        services.AddSingleton<ILogicLooperPool>(_ => new LogicLooperPool(8 * SimInfo.TicksPerSecond, 1, RoundRobinLogicLooperPoolBalancer.Instance));
     }
 }

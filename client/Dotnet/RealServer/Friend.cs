@@ -41,6 +41,8 @@ public sealed class Friend : IDisposable
         var box = friend.Net.Service<IBoxService>();
         var mail = (await box.GetMail(new())).Mail;
         await box.ClaimMail(new() { RequestId = Guid.NewGuid(), MailIds = [.. mail.Select(one => one.Id)] });
+        // As grown as the other one, or the fight takes as long as the giant lives.
+        await PostgresFixture.ExecuteAsync(world.Database, "UPDATE units SET level = 70 WHERE player_id = @me", ("me", friend.Net.Player));
         friend.Units = [.. (await box.GetBox()).Units.DistinctBy(unit => unit.Unit).Take(4).Select(unit => unit.Id)];
         Assert.False(await friend.Session.OpenAsync());
         return friend;
