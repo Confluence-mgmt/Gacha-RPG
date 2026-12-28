@@ -11,6 +11,7 @@ using Game.Server.Tests.Daily;
 using Game.Server.Tests.Matching;
 using Game.Server.Tests.Privacy;
 using Game.Server.Tests.Rooms;
+using Game.Server.Tests.Social;
 using Game.Server.Tests.WeeklyRaid;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -274,6 +275,76 @@ public sealed class NameReportTests(PostgresFixture postgres)
         await RefusedAsync(NameReportsErrorCodes.NoName, () => ann.Phone.ReportAsync(NamePlace.Friends, met, tag, ""));
         await RefusedAsync(NameReportsErrorCodes.NoName, () => ann.Phone.ReportAsync(NamePlace.Friends, Guid.NewGuid(), 0, null!));
         foreach (var from in new[] { NamePlace.None, (NamePlace)6, (NamePlace)(-1) }) await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, () => ann.Phone.ReportAsync(from, met, tag, Rude));
+    }
+
+    /// <summary>An entry that a list does not show any more, or never showed to this player, leads to nobody, although the row and the name are there.</summary>
+    [Fact]
+    public async Task OnlyWhatTheListsShow()
+    {
+        await using var server = await RoomServer.StartAsync(postgres);
+        var database = server.Server.Database;
+        var (ann, bob, cid) = (await server.PlayerAsync(connected: false), await server.PlayerAsync(connected: false), await server.PlayerAsync(connected: false));
+        foreach (var (player, name) in new[] { (ann, "Annabell"), (bob, "Bobinson"), (cid, "Cidonia") }) await server.Server.NameAsync(player.Account, name);
+        using var annPhone = server.Server.Connect(ann.Account.Token);
+        using var bobPhone = server.Server.Connect(bob.Account.Token);
+        using var cidPhone = server.Server.Connect(cid.Account.Token);
+        var (annas, bobs) = (annPhone.Service<IFriendService>(), bobPhone.Service<IFriendService>());
+
+        // Asked by code: no name in the list, for it would tell whose the code is.
+        var code = (await bobs.SayHere(new() { RequestId = Guid.NewGuid() })).Code;
+        var sent = (await annas.AskFriend(new() { RequestId = Guid.NewGuid(), Code = code })).Sent!;
+        await NotFoundAsync(annPhone, NamePlace.Friends, sent.Id, bob.Tag, "Bobinson");
+        // The other side sees who asks, until that was declined.
+        var waiting = (await bobs.GetFriends()).Waiting.Single();
+        await bobPhone.ReportAsync(NamePlace.Friends, waiting.Id, waiting.Tag, waiting.Name);
+        await bobs.DeclineFriend(new() { RequestId = Guid.NewGuid(), EntryId = waiting.Id });
+        await NotFoundAsync(bobPhone, NamePlace.Friends, waiting.Id, waiting.Tag, waiting.Name);
+
+        // A friend for whom friends are closed by now is not in the list, and neither is anybody while they are closed for the player.
+        var friend = await ScalarAsync<Guid>(database, "DELETE FROM friend_requests; INSERT INTO friendships (low, high, since) VALUES (least(@one, @two), greatest(@one, @two), now()) RETURNING id", ("one", ann.Id), ("two", bob.Id));
+        var blocked = await ScalarAsync<Guid>(database, "INSERT INTO friend_blocks (player_id, other_id, blocked_at) VALUES (@one, @two, now()) RETURNING id", ("one", ann.Id), ("two", cid.Id));
+        await annPhone.ReportAsync(NamePlace.Friends, friend, bob.Tag, "Bobinson");
+        await WhileAsync(bob, async () =>
+        {
+            Assert.Empty((await annas.GetFriends()).Friends);
+            await NotFoundAsync(annPhone, NamePlace.Friends, friend, bob.Tag, "Bobinson");
+        });
+        await WhileAsync(ann, () => NotFoundAsync(annPhone, NamePlace.Friends, blocked, cid.Tag, "Cidonia"));
+        await annPhone.ReportAsync(NamePlace.Friends, blocked, cid.Tag, "Cidonia");
+
+        // Who asks to come into the guild is shown to those who may let them in, and to no plain member.
+        await server.GuildAsync(ann, bob);
+        await ExecuteAsync(database, "UPDATE players SET rank = 19 WHERE id = @me; UPDATE guilds SET open = false", ("me", cid.Id));
+        var guild = (await annPhone.Service<IGuildService>().GetGuild()).Guild!;
+        await cidPhone.Service<IGuildService>().JoinGuild(new() { RequestId = Guid.NewGuid(), GuildId = guild.Info.Id, Mark = guild.Info.Mark });
+        var asking = (await annPhone.Service<IGuildService>().GetGuild()).Guild!.Asking.Single();
+        Assert.Empty((await bobPhone.Service<IGuildService>().GetGuild()).Guild!.Asking);
+        await NotFoundAsync(bobPhone, NamePlace.Guild, asking.Id, asking.Tag, asking.Name);
+        await annPhone.ReportAsync(NamePlace.Guild, asking.Id, asking.Tag, asking.Name);
+        await WhileAsync(cid, async () =>
+        {
+            Assert.Empty((await annPhone.Service<IGuildService>().GetGuild()).Guild!.Asking);
+            await NotFoundAsync(annPhone, NamePlace.Guild, asking.Id, asking.Tag, asking.Name);
+        });
+        var other = await server.PlayerAsync(connected: false);
+        await server.GuildAsync(other);
+        await ExecuteAsync(database, "INSERT INTO guild_members (player_id, guild_id, entry_id, joined_at) SELECT @me, guild_id, gen_random_uuid(), now() FROM guild_members WHERE player_id = @other ON CONFLICT (player_id) DO UPDATE SET guild_id = excluded.guild_id, entry_id = excluded.entry_id, joined_at = excluded.joined_at",
+            ("me", cid.Id), ("other", other.Id));
+        Assert.Empty((await annPhone.Service<IGuildService>().GetGuild()).Guild!.Asking);
+        await NotFoundAsync(annPhone, NamePlace.Guild, asking.Id, asking.Tag, asking.Name);
+
+        // Somebody who can be in no guild any more is not on the page, and sees none.
+        var member = guild.Members.Single(one => !one.IsMe);
+        await annPhone.ReportAsync(NamePlace.Guild, member.Id, member.Tag, member.Name);
+        foreach (var one in new[] { bob, ann }) await WhileAsync(one, () => NotFoundAsync(annPhone, NamePlace.Guild, member.Id, member.Tag, member.Name));
+
+        // Too young for friends and guilds, but not for a name.
+        static async Task WhileAsync(RoomPlayer player, Func<Task> look)
+        {
+            TestPeople.Set(player.Id, new(new(AgeBand.Child), RegionState.None, DeletionState.None), "2-3");
+            await look();
+            TestPeople.Set(player.Id, new(new(AgeBand.Adult), RegionState.None, DeletionState.None), "2-3");
+        }
     }
 
     /// <summary>In the ranking somebody can stand without a number. Whoever knows it from elsewhere does not learn by a report who that is.</summary>
