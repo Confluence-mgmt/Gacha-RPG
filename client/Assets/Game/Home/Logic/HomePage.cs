@@ -32,6 +32,9 @@ namespace Game.Home
         /// <summary>A breath of the figure, and how much taller it gets with it.</summary>
         private const float FigureBreath = 3800, FigureRises = .012f;
 
+        /// <summary>A title of the news can be a whole sentence: from so many letters on it is smaller.</summary>
+        private const int LongTitle = 22;
+
         /// <summary>Home is seen for a moment before the login reward of the day comes up.</summary>
         private const float LoginWaits = 700;
 
@@ -202,7 +205,7 @@ namespace Game.Home
 
         private Element Offer(string id, MenuBanner b, float aside) => Make.Part(id, "banner-card", "top", 4 + aside, 384, 530, 160, e =>
         {
-            (e.Form, e.Role, e.Text, e.Art, e.Swipe, e.Held) = ("place", "button", b.Text, b.Art, Banner, id == Under);
+            (e.Form, e.Role, e.Text, e.Art, e.Swipe, e.Held) = ("place", b.Text.Length > LongTitle ? "label" : "button", b.Text, b.Art, Banner, id == Under);
             if (b.UntilMs is { } until) e.Text2 = Desk.Left(until);
         });
 

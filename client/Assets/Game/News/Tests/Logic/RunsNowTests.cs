@@ -11,6 +11,9 @@ namespace Game.News.Tests
     {
         private const long Day = FakeNews.Day;
 
+        /// <summary>The news that are about no event.</summary>
+        private static readonly string[] Stories = { "Test your team in the Arena", "Another raid boss each week", "Fight side by side" };
+
         [Test]
         public void TheEventStandsOnItsCard()
         {
@@ -25,7 +28,7 @@ namespace Game.News.Tests
         public void TheBannersFollowEachOther()
         {
             using var stand = new NewsStand().Start();
-            CollectionAssert.AreEqual(new[] { "Summon: Breach Spear", "Summon: Kaeda Voss", "The portal is open" }, stand.Offers(), "what ends first stands in front, what has no end last");
+            CollectionAssert.AreEqual(new[] { "Summon: Breach Spear", "Summon: Kaeda Voss", "The portal is open" }.Concat(Stories), stand.Offers(), "what ends first stands in front, what has no end behind it, then the news");
             Assert.AreEqual(("Summon: Breach Spear", "2 d"), (stand.Menu.Part("Banner").Text, stand.Menu.Part("Banner").Text2));
             stand.Menu.Swipe("Banner", 1);
             stand.Pass(300);
@@ -56,7 +59,8 @@ namespace Game.News.Tests
             Assert.AreNotEqual("Summon: Breach Spear", stand.Menu.Part("Banner").Text);
             Assert.IsTrue(stand.Menu.Has("Event"), "its shop is still open");
             Until(9200);
-            Assert.IsFalse(stand.Menu.Has("Event"));
+            Assert.IsNull(stand.Watch.Event);
+            Assert.AreEqual(("The Last Choir", "In 5 d"), (stand.Menu.Part("Event").Text, stand.Menu.Part("Event").Text2), "what comes next");
             stand.Menu.Server.Offline = false;
 
             void Until(long at) => stand.Pass(now + at - stand.Menu.Desk.Now.ToUnixTimeMilliseconds());
@@ -107,8 +111,9 @@ namespace Game.News.Tests
             stand.Server.Events[0].StartsAtMs = stand.Menu.Server.TimeMs + Day;
             stand.Server.News[0].StartsAtMs = stand.Menu.Server.TimeMs + Day;
             stand.Start();
-            CollectionAssert.AreEqual(new[] { "Summon: Breach Spear", "The portal is open" }, stand.Offers());
-            Assert.IsFalse(stand.Menu.Has("Event"));
+            CollectionAssert.AreEqual(new[] { "Summon: Breach Spear", "The portal is open" }.Concat(Stories), stand.Offers());
+            Assert.IsNull(stand.Watch.Event);
+            Assert.AreEqual(("The Last Choir", "In 5 d"), (stand.Menu.Part("Event").Text, stand.Menu.Part("Event").Text2), "what comes next");
             Assert.AreEqual("3", stand.Menu.Part("News").Mark);
         }
 
@@ -167,8 +172,9 @@ namespace Game.News.Tests
             stand.Menu.Player.Off.Add(new SwitchedOff { Kind = SwitchKinds.Event, Name = "ev_rope_01", Text = "Broken" });
             stand.Menu.Player.Off.Add(new SwitchedOff { Kind = SwitchKinds.Banner, Name = "ba_gear", Text = "Broken" });
             stand.Start();
-            Assert.IsFalse(stand.Menu.Has("Event"));
-            CollectionAssert.AreEqual(new[] { "Summon: Kaeda Voss", "The portal is open" }, stand.Offers());
+            Assert.IsNull(stand.Watch.Event);
+            Assert.AreEqual("The Last Choir", stand.Menu.Part("Event").Text, "what comes next");
+            CollectionAssert.AreEqual(new[] { "Summon: Kaeda Voss", "The portal is open" }.Concat(Stories), stand.Offers());
         }
 
         /// <summary>One part of the server is away: the others show, no message comes, and it is asked again after a minute.</summary>

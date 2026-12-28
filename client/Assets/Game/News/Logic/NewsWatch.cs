@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Game.Config;
 using Game.Contracts;
 using Game.Menu;
 using Game.Quests;
@@ -18,6 +19,9 @@ namespace Game.News
         /// <summary>After an answer, and without one.</summary>
         public const float Again = 600_000, Soon = 60_000;
 
+        /// <summary>So long before it begins an event is announced.</summary>
+        private const long Near = 14 * 86_400_000L;
+
         /// <summary>So often it looks whether something has opened: not with every picture.</summary>
         private const float Look = 500;
 
@@ -30,7 +34,7 @@ namespace Game.News
         private Guid _player;
         private float _wait, _look;
         private long _next = long.MaxValue;
-        private bool _asks, _wasThere;
+        private bool _asks, _wasThere, _knowsEvents;
 
         /// <param name="spread">0 to 1. When something ends every phone asks what comes next, but not all in the same second.</param>
         public NewsWatch(SeenNotes seen, Func<float> spread) => (_seen, _spread) = (seen, spread);
@@ -41,6 +45,14 @@ namespace Game.News
         /// <summary>For the card on Home: the event that ends first, or one whose shop alone is still open. Null: none.</summary>
         public EventInfo? Event => _desk == null || !IsThere ? null : Running(_desk).FirstOrDefault();
 
+        /// <summary>
+        /// While none runs: the next one of the config, from two weeks before. The server says only what runs, so it has to have said that nothing does.
+        /// Null: one runs, or none is near.
+        /// </summary>
+        public (string Id, long StartsAtMs)? Coming => _desk == null || !IsThere || !_knowsEvents || Event != null ? null : _desk.Config.Tables.GameEventTable.All
+            .Select(e => ((string Id, long StartsAtMs)?)(e.Id, Begins(e))).Where(e => Now(_desk) < e!.Value.StartsAtMs && e.Value.StartsAtMs <= Now(_desk) + Near)
+            .Where(e => !IsOff(_desk, SwitchKinds.Event, e!.Value.Id) && _desk.Words.HasName("event." + e!.Value.Id)).OrderBy(e => e!.Value.StartsAtMs).FirstOrDefault();
+
         /// <summary>The red sign on the button.</summary>
         public string? Mark => _desk == null || !IsThere ? null : Shown(_desk).Count(one => !IsRead(one.Info.Id)) is var many && many > 0 ? Written.Number(many) : null;
 
@@ -48,7 +60,7 @@ namespace Game.News
         public void Forget()
         {
             (_news, _events, _banners) = (Array.Empty<NewsInfo>(), Array.Empty<EventInfo>(), Array.Empty<BannerInfo>());
-            (_desk, _player, _wait, _next, _wasThere) = (null, Guid.Empty, 0, long.MaxValue, false);
+            (_desk, _player, _wait, _next, _wasThere, _knowsEvents) = (null, Guid.Empty, 0, long.MaxValue, false, false);
             _seen.Forget();
         }
 
@@ -106,7 +118,8 @@ namespace Game.News
             desk.Redraw();
         }
 
-        /// <summary>The offers on Home: the open banners, what ends first in front, and the events that have no room on the card.</summary>
+        /// <summary>The offers on Home: the open banners, what ends first in front, the events that have no room on the card, and then the news. An event has its card or
+        /// its offer already, so what the news say about it is not said twice.</summary>
         public IEnumerable<MenuBanner> Offers(MenuDesk desk)
         {
             if (!IsThere || desk.Server.Player != _player) yield break;
@@ -121,7 +134,10 @@ namespace Game.News
                 var name = !earning && words.HasName("shop." + one.Shop) ? words.Name("shop." + one.Shop) : ExploringPage.NameOf(desk, one);
                 yield return new MenuBanner(earning ? QuestPlaces.Exploring : QuestPlaces.Shop, name) { With = earning ? one.Id : one.Shop, Art = BannerArt.OfEvent(one.Id), UntilMs = Ends(desk, one) };
             }
+            foreach (var story in Shown(desk).Where(s => s.Info.Kind != "event")) yield return new MenuBanner(NewsPlaces.News, story.Title) { With = story.Info.Id, Art = Looks.Picture(story.Info.Picture).Ground };
         }
+
+        private static long Begins(GameEvent one) => one.StartsAt == null ? long.MaxValue : Moment.Read(one.StartsAt).ToUnixTimeMilliseconds();
 
         /// <summary>When it, or its shop, is over.</summary>
         public static long Ends(MenuDesk desk, EventInfo one) => IsEarning(desk, one) ? one.EndsAtMs : one.ShopClosesAtMs;
@@ -144,7 +160,7 @@ namespace Game.News
         }
 
         /// <summary>The next moment at which something begins to be over. What is over already plans nothing.</summary>
-        private void Plan(MenuDesk desk) => _next = _events.SelectMany(e => new[] { e.EndsAtMs, e.ShopClosesAtMs }).Concat(_banners.Select(b => b.EndsAtMs)).Concat(_news.Select(n => n.EndsAtMs))
+        private void Plan(MenuDesk desk) => _next = _events.SelectMany(e => new[] { e.EndsAtMs, e.ShopClosesAtMs }).Concat(_banners.Select(b => b.EndsAtMs)).Concat(_news.Select(n => n.EndsAtMs)).Concat(desk.Config.Tables.GameEventTable.All.Select(Begins))
             .Where(at => at > Now(desk)).DefaultIfEmpty(long.MaxValue).Min();
 
         private async Task AskAsync(MenuDesk desk, Guid player)
@@ -155,7 +171,7 @@ namespace Game.News
                 // Each by itself: when one part of the game is away the others still show.
                 await Task.WhenAll(
                     QuietlyAsync(async () => (await desk.Server.Service<INewsService>().GetNews()).News, news => _news = news),
-                    QuietlyAsync(async () => (await desk.Server.Service<IShopsService>().GetEvents()).Events, events => _events = events),
+                    QuietlyAsync(async () => (await desk.Server.Service<IShopsService>().GetEvents()).Events, events => (_events, _knowsEvents) = (events, true)),
                     QuietlyAsync(async () => (await desk.Server.Service<ISummonService>().GetBanners()).Banners, banners => _banners = banners));
                 if (_player != player || desk.Server.IsSignedOut) return;
                 Plan(desk);

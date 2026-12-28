@@ -13,7 +13,7 @@ namespace Game.News
     {
         private const string Card = "News/", ReadAll = "ReadAll";
         private readonly NewsWatch _watch;
-        private bool _loaded;
+        private bool _loaded, _led;
 
         public NewsPage(NewsWatch watch) => _watch = watch;
 
@@ -63,6 +63,10 @@ namespace Game.News
             _watch.Take(Desk, reply.News);
             _loaded = true;
             Show();
+            // A banner on Home leads to its own story. Once: the way back from there ends here.
+            if (_led || !Stands || !(With is string id) || !(_watch.Shown(Desk).FirstOrDefault(s => s.Info.Id == id) is { } story)) return;
+            _led = true;
+            Desk.Go(new StoryPage(_watch, story));
         }
 
         public override void Tapped(string id)
