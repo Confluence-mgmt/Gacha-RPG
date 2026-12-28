@@ -29,6 +29,7 @@ The name that a player gives themselves (T-164). Two can have the same one; the 
 Between a good name and one that looks like us, the safe side wins. These are known. For one with a word of `reservedInside` in it, add the good word to `harmless`.
 
 - "Mood" and "Mooood": "Mod" with a letter more. "Modo 7" and "MODI 7": they look like "Mod 07" and "Mod 17". "Modo", "Modi" and "Modi 7" are fine.
+- "The Devil" and "TheDevil": "Thedev" with "il" behind, which looks like 11. "Devil" and "Dev" are fine.
 - "Players7" and other words with only look-alike letters and a digit behind a reserved one. "Players" is fine.
 - Words with "admin", "staff" and the like in them that are not in `harmless`: "GladMinna", "Distaff".
 
