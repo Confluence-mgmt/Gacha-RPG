@@ -23,13 +23,16 @@ namespace Game.Motion.Tests
         /// <summary>She trembles by up to two pixels of the art when she gathers strength, and stands on whole pixels. What hangs on her does neither.</summary>
         private const float Near = 4.1f;
 
+        /// <summary>So far aside a number or a name may go when something else stands there.</summary>
+        private const float Beside = 215;
+
         /// <summary>The sim moves her by up to so much from one picture to the next at 2x, and the light of a blow is laid in the tick, before her new picture is reckoned.</summary>
         private const float OnePicture = 25;
 
         [Test]
         public void ItHangsWhereSheIsSeen()
         {
-            var (numbers, plates, lights, sprays, away) = (0, 0, 0, 0, 0);
+            var (numbers, plates, lights, sprays, away, right, over) = (0, 0, 0, 0, 0, 0, 0);
             var wrong = new List<string>();
             for (var i = 0; i < 6; i++)
             {
@@ -63,16 +66,19 @@ namespace Game.Motion.Tests
                     var seen = fight.Gate.View.OnGlass(shot.X, 0).X;
                     foreach (var n in desk.Overlay.Numbers.Shown.Where(n => n.Target == at && n.Kind != Game.BattleOverlay.NumberKind.Total))
                     {
-                        // Those in the second row are 46 further to the right, and none leaves the glass.
+                        // Where its place is taken it goes aside (T-219, NothingCoversANumber), but never so far that it is not hers any more, and none leaves the glass.
+                        if (n.Group.Alpha == 0) continue;
                         numbers++;
                         var off = n.Group.X + 230 - seen;
-                        if (Math.Min(Math.Abs(off), Math.Abs(off - 46)) > Near && n.Group.X > -89 && n.Group.X < wide - 371) wrong.Add($"a number {off:0} beside her, {where}");
+                        if (Math.Abs(off) <= Near) right++;
+                        if (Math.Abs(off) > Beside && n.Group.X > -89 && n.Group.X < wide - 371) wrong.Add($"a number {off:0} beside her, {where}");
                     }
                     foreach (var plate in desk.Overlay.Sheet.Groups.Where(g => g.On && g.Id.StartsWith($"Used {column + 1}.", StringComparison.Ordinal)))
                     {
                         plates++;
                         var off = plate.X + (plate.Box.Width / 2) - seen;
-                        if (Math.Abs(off) > Near && plate.X > 9 && plate.X < wide - plate.Box.Width - 9) wrong.Add($"a plate {off:0} beside her, {where}");
+                        if (Math.Abs(off) <= Near) over++;
+                        if (Math.Abs(off) > Beside && plate.X > 9 && plate.X < wide - plate.Box.Width - 9) wrong.Add($"a plate {off:0} beside her, {where}");
                     }
                     if (struck)
                     {
@@ -92,9 +98,11 @@ namespace Game.Motion.Tests
                 bodies.Stop();
                 Assert.AreEqual(0, hero.Drawn);
             }
-            TestContext.Out.WriteLine($"{numbers} numbers, {plates} plates, {lights} blows, {sprays} effects; in {away} pictures she is far from her place; wrong {wrong.Count}: {string.Join(" | ", wrong.Take(5))}");
+            TestContext.Out.WriteLine($"{numbers} numbers, of them right over her {right}, {plates} plates, of them {over}, {lights} blows, {sprays} effects; in {away} pictures she is far from her place; wrong {wrong.Count}: {string.Join(" | ", wrong.Take(5))}");
             Assert.That(new[] { numbers, plates, lights, sprays, away }, Has.All.GreaterThan(20));
             CollectionAssert.IsEmpty(wrong.Take(5));
+            Assert.Greater(right, numbers / 2, "most stand right over her");
+            Assert.Greater(over, plates / 2);
         }
 
         /// <summary>Everybody bears much, her abilities and items are ready at once, and the enemies strike often.</summary>

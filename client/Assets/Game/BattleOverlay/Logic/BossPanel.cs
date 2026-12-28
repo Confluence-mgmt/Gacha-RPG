@@ -31,7 +31,7 @@ namespace Game.BattleOverlay
         private float _trail = 1, _trailWaits, _shown = 1;
         private int _wereFull;
 
-        internal BossPanel(Sheet sheet, Func<string, (Element Element, Box Box)> of, Figure figure, BattleConfig rules, FightWords words, int number, IReadOnlyList<UnitState> all)
+        internal BossPanel(Sheet sheet, Func<string, (Element Element, Box Box)> of, Figure figure, BattleConfig rules, FightWords words, int number, IReadOnlyList<UnitState> all, Func<string, string, float> width)
         {
             _figure = figure;
             _rules = rules;
@@ -79,15 +79,22 @@ namespace Game.BattleOverlay
             _signs = new SignRow(_strip, Enumerable.Range(0, Signs.Most).Select(i => (signs.X + i * (SignRow.Wide + 2), signs.Y)).ToArray(), new Box(signs.Right - 47, signs.Y, 47, SignRow.Wide), 0, figure.Unit, all, rules);
 
             _lines = sheet.Add("Rules" + suffix, of("Rules/1").Box);
+            StripBox = new Box(0, of("Boss/Name").Box.Y, sheet.Glass.Width, of("Boss/Break bar").Box.Bottom - of("Boss/Name").Box.Y);
             // One line stands at the lower place, right over the strip.
             for (var i = 0; i < Facts.Lines.Count; i++)
             {
                 var (element, box) = of("Rules/" + (i + 3 - Facts.Lines.Count));
                 _lines.Word("/" + (i + 1), box, element.Role ?? "rule", "left", Facts.Lines[i]);
+                var wide = Math.Max(RulesBox.Width, width(Facts.Lines[i], element.Role ?? "rule") + 8);
+                RulesBox = new Box(box.X - 4, i == 0 ? box.Y : RulesBox.Y, wide, box.Bottom - (i == 0 ? box.Y : RulesBox.Y));
             }
         }
 
         public BossFacts Facts { get; }
+
+        /// <summary>Where nothing else may lie while they are there: the strip, and the lines over it.</summary>
+        internal Box StripBox { get; }
+        internal Box RulesBox { get; private set; }
 
         /// <summary>The boss is in the field, alive.</summary>
         public bool IsShown => _strip.On;
@@ -178,9 +185,13 @@ namespace Game.BattleOverlay
         private const float Wide = 282, High = 62, Over = 10, Sign = 44, BarWide = 140;
 
         private readonly Mark _fill;
+        private readonly float _wide;
+        private readonly Berth _berth = new Berth(150, 190, 60, true);
 
-        internal EnemyTag(Sheet sheet, Figure figure, FightWords words)
+        internal EnemyTag(Sheet sheet, Figure figure, FightWords words, Func<string, string, float> width)
         {
+            var rim = sheet.Look.Role("small").OutlineWidth;
+            _wide = Math.Max(Sign + 6 + width(words.ShortNameOf(figure.Id), "small") + rim, Sign - 2 + BarWide);
             Figure = figure;
             Group = sheet.Add("Enemy " + figure.Unit.Index, new Box(0, 0, Wide, High));
             Group.Word("/Name", new Box(Sign + 6, 0, Wide - Sign - 6, 40), "small", "left", words.ShortNameOf(figure.Id));
@@ -195,15 +206,30 @@ namespace Game.BattleOverlay
         public Figure Figure { get; }
         public Group Group { get; }
 
-        internal void Draw(Fight fight, FieldLayout layout, double time, float light)
+        /// <param name="board">Not out of the glass when the camera is near, and never over another one: where two stand close, one name goes up. No place at all: it gives way.</param>
+        internal void Draw(Fight fight, FieldLayout layout, double time, float light, Board board)
         {
             Group.Alpha = Figure.OpacityAt(time) * light;
             Group.On = Group.Alpha > 0;
-            if (!Group.On) return;
+            if (!Group.On)
+            {
+                _berth.Leave();
+                return;
+            }
             _fill.Fill(Figure.HealthShare);
             var place = fight.PlaceOnGlass(layout, Figure);
-            Group.X = Math.Min(layout.Width - Wide, Math.Max(0, place.X - (Sign + BarWide) / 2)); // the bar over the head, the name as long as it is
-            Group.Y = Math.Max(8, place.HeadY - High - Over); // not out of the glass when the camera is near
+            var wants = new Box(place.X - (Sign + BarWide) / 2, place.HeadY - High - Over, _wide, High); // the bar over the head, the name as long as it is
+            if (_berth.Put(board, wants, time) is { } box) (Group.X, Group.Y) = (box.X, box.Y);
+            else Group.On = false;
         }
+
+        /// <summary>The Arts Chain came to stand here, because there was no other place for it.</summary>
+        internal void GiveWayTo(Box? other)
+        {
+            if (Group.On && other is { } box && Seen.Within(box) != null) Group.On = false;
+        }
+
+        /// <summary>Where it can be read now.</summary>
+        internal Box Seen => new Box(Group.X, Group.Y, _wide, High);
     }
 }

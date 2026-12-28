@@ -278,9 +278,14 @@ namespace Game.BattleOverlay.Tests
         public void OutOfTheWayOfBoth([Values] bool isRingLower)
         {
             Box upper = new Box(100, 100, 300, 100), lower = new Box(100, 210, 300, 100);
-            var group = new Group("Hits/1", new Box(150, 120, 100, 60));
-            Numbers.StayBelow(group, isRingLower ? upper : lower, isRingLower ? lower : upper);
-            Assert.GreaterOrEqual(group.Box.Y + group.Y, lower.Bottom);
+            var board = new Board();
+            board.Clear(new Box(0, 0, 500, 500));
+            board.Take(isRingLower ? upper : lower);
+            board.Take(isRingLower ? lower : upper);
+            var number = new Box(200, 140, 100, 60);
+            Assert.IsTrue(board.Find(number, new Box(200, 0, 100, 500), out var x, out var y));
+            Assert.IsTrue(number.Moved(x - number.X, y - number.Y).Within(upper) == null && number.Moved(x - number.X, y - number.Y).Within(lower) == null);
+            Assert.IsFalse(board.Find(number, new Box(200, 170, 100, 60), out _, out _), "right between the two there is no room, and it says so");
         }
 
         /// <summary>The same for the ring of the next great blow, also when nobody chains anything.</summary>

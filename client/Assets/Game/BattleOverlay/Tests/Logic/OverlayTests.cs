@@ -563,9 +563,8 @@ namespace Game.BattleOverlay.Tests
                     Assert.LessOrEqual(shown.Length, 8);
                     Assert.LessOrEqual(desk.Overlay.Sheet.Groups.Count(g => g.Id.StartsWith("Hits/") && g.On), 8);
                     // Of those that can be read well, none lies on another.
-                    var clear = shown.Where(n => n.Group.Alpha > .2f).Select(n => n.Group).ToArray();
-                    for (var i = 0; i < clear.Length; i++)
-                        for (var k = i + 1; k < clear.Length; k++) Assert.IsFalse(Math.Abs(clear[i].X - clear[k].X) < 170 && Math.Abs(clear[i].Y - clear[k].Y) < 100);
+                    LabelTests.AssertNoneLiesOnAnother(LabelTests.Seen(desk).Where(p => p.Id.StartsWith("Hits/", StringComparison.Ordinal)).ToArray(), "seed " + seed);
+                    Assert.IsTrue(shown.All(n => n.Group.Alpha > .7f || n.Group.Alpha == 0), "solid enough to be read, or not there");
                     foreach (var n in shown.Where(n => n.Kind == NumberKind.Healed)) StringAssert.StartsWith("+", n.Group["/Healed"].Text);
                     foreach (var n in shown.Where(n => n.Kind == NumberKind.Taken && n.Sum > 0)) StringAssert.StartsWith("-", n.Group[n.Group["/Big"].On ? "/Big" : "/Small"].Text);
                     foreach (var n in shown.Where(n => n.Kind == NumberKind.Total)) Assert.IsTrue(n.Group["/Big"].On);
@@ -748,7 +747,8 @@ namespace Game.BattleOverlay.Tests
             numbers.Show(NumberKind.Dealt, 4, 50, HitFlags.Critical, 9);
             Assert.AreEqual((150L, HitFlags.Critical), numbers.Shown.Select(n => (n.Sum, n.Flags)).Single());
             for (var i = 0; i < 9; i++) numbers.Show(i % 2 == 0 ? NumberKind.Dealt : NumberKind.Healed, 5, 5, HitFlags.None, 9 + i * 10);
-            Assert.AreEqual(4, numbers.Shown.Count(), "three rows at each target, and none on another");
+            Assert.AreEqual(3, numbers.Shown.Count(), "one sum for each kind at each target, however long the row of small hits (T-219)");
+            Assert.AreEqual(new[] { 5L, 10L }.OrderBy(x => x).ToArray(), numbers.Shown.Where(n => n.Target == 5).Select(n => n.Sum).OrderBy(x => x).ToArray(), "a sum that has grown for a second begins anew");
             numbers = new Desk(Fights.Start(1)).Overlay.Numbers;
             numbers.Show(NumberKind.Dealt, 4, 150, HitFlags.Critical, 9);
             numbers.Show(NumberKind.Dealt, 4, 7, HitFlags.None, 18.5);

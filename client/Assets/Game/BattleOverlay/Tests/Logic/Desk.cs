@@ -92,7 +92,9 @@ namespace Game.BattleOverlay.Tests
         public static float Width(string text, string roleName)
         {
             var role = Look.Role(roleName);
-            if (!Fonts.TryGetValue(role.FontFile, out var font)) Fonts.Add(role.FontFile, font = new Letters(File.ReadAllBytes(LookFile(role.FontFile + ".ttf"))));
+            Letters font;
+            lock (Fonts) // tests that draw pictures run side by side
+                if (!Fonts.TryGetValue(role.FontFile, out font!)) Fonts.Add(role.FontFile, font = new Letters(File.ReadAllBytes(LookFile(role.FontFile + ".ttf"))));
             return font.Width(text) * role.Size;
         }
 
