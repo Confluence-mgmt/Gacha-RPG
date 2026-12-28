@@ -342,10 +342,12 @@ namespace Game.BattleOverlay
         private readonly Mark[] _signs = new Mark[Signs.Most], _numbers = new Mark[Signs.Most], _bars = new Mark[Signs.Most], _rests = new Mark[Signs.Most];
         private readonly Sign[] _found = new Sign[Signs.Most];
         private readonly Mark _more;
+        private readonly Box _wide;
         private readonly Signs _of;
 
         /// <param name="places">The upper left corner of each.</param>
-        public SignRow(Group group, (float X, float Y)[] places, Box more, UnitState unit, IReadOnlyList<UnitState> all, BattleConfig rules)
+        /// <param name="beyond">So far "+n" may go beyond the right end of its place when n has two digits.</param>
+        public SignRow(Group group, (float X, float Y)[] places, Box more, float beyond, UnitState unit, IReadOnlyList<UnitState> all, BattleConfig rules)
         {
             _of = new Signs(unit, all, rules);
             for (var i = 0; i < Signs.Most; i++)
@@ -362,6 +364,7 @@ namespace Game.BattleOverlay
                 _rests[i] = group.Picture("/Rest " + (i + 1) + "/Fill", bar.Grown(-2), "ground", "sign");
             }
             _more = group.Word("/More", more, "small", "right");
+            _wide = new Box(more.X, more.Y, more.Width + beyond, more.Height);
         }
 
         public void Draw(float tick, bool isShown)
@@ -381,7 +384,9 @@ namespace Game.BattleOverlay
                 if (_bars[i].On) _rests[i].Fill(_found[i].Rest);
             }
             _more.On = more > 0;
-            if (_more.On) _more.Say(more, "+");
+            if (!_more.On) return;
+            _more.Say(more, "+");
+            _more.Box = more > 9 ? _wide : _more.Drawn;
         }
     }
 }

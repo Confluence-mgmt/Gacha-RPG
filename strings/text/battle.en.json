@@ -7,6 +7,7 @@
   "battle.item.in_this_blow": "{what} in this blow",
   "battle.item.time": "{line}, {seconds} s",
   "battle.item.until_healed": "{line}, until healed",
+  "battle.item.and_more": "and {count} more",
   "battle.item.asks": "{line}, {question}",
   "battle.item.only": "{who} ({only} only)",
   "battle.item.on": "{when}: {line}",

@@ -36,6 +36,7 @@ namespace Game.BattleOverlay
         public const string ItemBreak = "battle.item.break";
         public const string For = "battle.item.for";
         public const string Chance = "battle.item.chance";
+        public const string AndMore = "battle.item.and_more";
         public const string TimeLeft = "battle.item.time_left";
         public const string Physical = "battle.type.physical";
         public const string Magic = "battle.type.magic";

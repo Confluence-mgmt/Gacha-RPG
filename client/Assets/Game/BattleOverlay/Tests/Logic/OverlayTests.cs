@@ -460,7 +460,7 @@ namespace Game.BattleOverlay.Tests
         }
 
         /// <summary>A fight with nothing on anybody and a boss in the field, whose second hero can come into a state of 20 seconds.</summary>
-        private static Desk Signed(out UnitState boss)
+        internal static Desk Signed(out UnitState boss)
         {
             var desk = new Desk(Fights.WithAState());
             desk.Until(() => desk.Overlay.Bosses.Count == 1 && desk.Overlay.Bosses[0].IsShown);
@@ -473,7 +473,7 @@ namespace Game.BattleOverlay.Tests
         private static void Give(Desk desk, UnitState from, UnitState to, EffectConfig effect) => desk.Give(from, to, effect);
 
         /// <summary>The signs as a player sees them now: "wound:3 barrier=40% +2".</summary>
-        private static string SignsOf(Desk desk, Group g)
+        internal static string SignsOf(Desk desk, Group g)
         {
             desk.Overlay.Draw(0);
             return string.Join(" ", Enumerable.Range(1, 5).Where(i => g["/Sign " + i].On).Select(i =>

@@ -211,10 +211,85 @@ namespace Game.BattleOverlay.Tests
                     d.Overlay.Gestures.Down(1, d.BoxOf("Item 5").MiddleX, d.BoxOf("Item 5").MiddleY);
                     d.Rest(1);
                 });
+                Write("fight-read-long", i, d => Read(d, "Item 5"), fight: WithLongTexts());
+                Write("fight-read-unit", i, d => { LoadUp(d); Read(d, "Card 1"); }, fight: Fights.WithAState());
                 Write("fight-won", i, d => { d.Until(() => d.Overlay.End.Phase == EndPhase.Word); d.Rest(1.1f); });
                 Write("fight-results", i, d => d.Until(() => d.Overlay.End.Phase == EndPhase.Results), true, d => new Pages(d.Overlay, "The Fire Giant", 5) { IsStill = true }.Results(d.Page("results")));
                 Write("fight-paused", i, d => d.Rest(20), true, d => new Pages(d.Overlay, "The Fire Giant", 5) { IsStill = true }.Paused(d.Page("paused")));
                 Write("fight-offer", i, d => { d.Overlay.End.MayContinue = true; d.Until(() => d.Overlay.End.Phase == EndPhase.Offer); }, true, d => new Pages(d.Overlay, "The Fire Giant", 5).Offer(d.Page("offer")), true);
+            }
+        }
+
+        /// <summary>The longest things that an item can say, four of them, and a blow.</summary>
+        private static Fight WithLongTexts()
+        {
+            EffectCondition If(ConditionKind kind) => new EffectCondition { Kind = kind, StatusKind = StatusKind.Paralysis, Level = 1, ShareBp = 5001 };
+            var most = new EffectConfig
+            {
+                Kind = EffectKind.StatBuff, StatKind = StatKind.HealByDamage, Target = EffectTarget.LowestHealthAlly, RateBp = 1250, MostAtHealthBp = 3000, ChanceBp = 7500, DurationTicks = 450, CanStack = true, MaxStacks = 3,
+                OnlyElement = Sim.Element.Earth, OnlyRace = Race.Spirit, OnlyIf = If(ConditionKind.EnemyHasStatus),
+            };
+            return Fights.Start(1, s => Fights.WithUnit(s, 0, u => u with
+            {
+                Actions = u.Actions.Select(a => a.Slot != ActionSlot.Equip2 ? a : a with
+                {
+                    Hits = new[] { new HitConfig { RateBp = 900_000, BreakDamage = 1500 } },
+                    Bonuses = new[] { new EffectConfig { Kind = EffectKind.StatBuff, StatKind = StatKind.CriticalRate, Target = EffectTarget.Self, RateBp = 10_000, OnlyIf = If(ConditionKind.EnemyHealthUnder) } },
+                    Effects = new[]
+                    {
+                        most,
+                        new EffectConfig { Kind = EffectKind.Heal, Basis = AmountBasis.TargetMaxHealth, RateBp = 150, DurationTicks = 240, Target = EffectTarget.AllAllies, OnlyIf = If(ConditionKind.OwnHealthUnder) },
+                        new EffectConfig { Kind = EffectKind.GaugePerSecond, Amount = 1500, GaugeCategory = GaugeCategory.Hp50, DurationTicks = 600, Target = EffectTarget.OtherAllies },
+                    },
+                }).ToArray(),
+            }), r => r with { Status = r.Status with { HealByDamageMaxBp = 500 } });
+        }
+
+        private static void Read(Desk d, string id)
+        {
+            d.Rest(1);
+            d.Overlay.Gestures.Down(1, d.BoxOf(id).MiddleX, d.BoxOf(id).MiddleY);
+            d.Rest(1);
+        }
+
+        /// <summary>More on one hero than a page can hold, and on the boss too.</summary>
+        private static void LoadUp(Desk d)
+        {
+            d.Until(() => d.Overlay.Bosses[0].IsShown);
+            d.TakeAllAway();
+            foreach (var unit in new[] { d.Fight.State.Units[0], d.Fight.Figures.Single(f => f.IsGiant).Unit })
+            {
+                foreach (var status in new[] { StatusKind.Freeze, StatusKind.Seal, StatusKind.Burn, StatusKind.Bleed }) d.Give(unit, unit, new EffectConfig { Kind = EffectKind.Ailment, StatusKind = status, Level = 1, DurationTicks = 600 });
+                for (var i = 0; i < 44; i++) d.Give(unit, unit, new EffectConfig { Kind = EffectKind.StatBuff, StatKind = StatKind.CriticalResist, RateBp = 1500, DurationTicks = 600, CanStack = true });
+                for (var i = 0; i < 12; i++) d.Give(unit, unit, new EffectConfig { Kind = EffectKind.StatBuff, StatKind = StatKind.DefenseDown, RateBp = 1500, DurationTicks = 600, CanStack = true });
+            }
+        }
+
+        /// <summary>T-180: whatever an item or a card has to say stands wholly on its page, on each glass, and the page wholly on the glass and over the cards. What has no room is counted.</summary>
+        [Test]
+        public void EveryTextOfAnItemHasRoom()
+        {
+            for (var glass = 0; glass < 3; glass++)
+            {
+                void Fits(Desk desk, string id, string start, string end)
+                {
+                    Read(desk, id);
+                    var (page, size) = (desk.Group("Reading"), desk.Glass);
+                    var words = page["/Words"];
+                    var lines = Wrap.Lines(words.Text, words.Box.Width, t => Desk.Width(t, words.Role));
+                    StringAssert.StartsWith(start, words.Text);
+                    StringAssert.EndsWith(end, words.Text);
+                    Assert.LessOrEqual(lines.Count * Desk.Look.Role(words.Role).Size * Wrap.Lead, words.Box.Height + .5f, "{0}: {1} lines", Desk.Glasses[glass].Name, lines.Count);
+                    foreach (var line in lines) Assert.LessOrEqual(Desk.Width(line, words.Role), words.Box.Width, line);
+                    Assert.IsTrue(page.Box.Y >= size.Above && page.Box.Bottom <= desk.Field.FieldHeight + 1, "{0}: {1}", Desk.Glasses[glass].Name, page.Box);
+                    Assert.IsTrue(page.Box.Holds(words.Box.X, words.Box.Y) && page.Box.Holds(words.Box.Right, words.Box.Bottom));
+                }
+                Fits(new Desk(WithLongTexts(), glass), "Item 5", "9,000% physical damage", " s");
+                var loaded = new Desk(Fights.WithAState(), glass);
+                LoadUp(loaded);
+                Fits(loaded, "Card 1", "Freeze, ", " more");
+                var text = loaded.Group("Reading")["/Words"].Text.Split('\n');
+                Assert.AreEqual(4 + 44 + 12, text.Length - 1 + int.Parse(text[^1].Split(' ')[1]), "all of them");
             }
         }
 
