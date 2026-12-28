@@ -24,6 +24,12 @@ namespace Game.Net.Tests
         /// <summary>Every call that arrived, also those whose answer was lost.</summary>
         public List<(string Call, byte[] Bytes, string? Token)> Arrived { get; } = new List<(string, byte[], string?)>();
 
+        /// <summary>
+        /// Every question that no stand-in of this run knew. The real server knows them all, so each is a hole in a test, also where the app stays quiet
+        /// about it. The check without Unity makes such a test red (AsInTheEditor).
+        /// </summary>
+        public static List<string> Unanswered { get; } = new List<string>();
+
         /// <summary>What goes wrong with the next calls, one each. After them all is well.</summary>
         public Queue<Accident> Accidents { get; } = new Queue<Accident>();
 
@@ -197,7 +203,11 @@ namespace Game.Net.Tests
                     return Once(MessagePackSerializer.Deserialize<OpenDailyRequest>(bytes).RequestId, () => new DailyReply { Daily = Daily() });
                 case "/IPrivacyService/GetPrivacy": // somebody who has answered long ago. A test with Read brings another
                     return MessagePackSerializer.Serialize(new PrivacyInfo { NowMs = TimeMs, AgeAnswered = true, Band = PlayerAgeBand.Adult });
-                default: throw No(StatusCode.Unimplemented, "Method is unimplemented.");
+                case "/IAutoSettingsService/GetAutoSettings": // somebody who saved nothing: every page with Battle asks. FakeAutos brings one who did
+                    return MessagePackSerializer.Serialize(new GetAutoSettingsReply { Units = MessagePackSerializer.Deserialize<GetAutoSettingsRequest>(bytes).UnitIds.Select(id => new UnitAutoSettings { UnitId = id, Seen = "none" }).ToArray() });
+                default:
+                    lock (Unanswered) Unanswered.Add(call);
+                    throw No(StatusCode.Unimplemented, "Method is unimplemented.");
             }
         }
 

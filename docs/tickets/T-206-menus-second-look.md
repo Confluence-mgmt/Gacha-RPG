@@ -28,6 +28,7 @@
 11. The seven breaks the review of T-200 found unnoticed have a test (digits while scrolling first), and the two of its second look: the ground behind a card growing with it, `PaperMenu` scrolling a taller list by its own height
 12. A quiet ground behind lists, growing pages, results and the shop, made by code from the same picture (dark, soft, about a quarter of its light, a faint ring); the bright one stays for Home, the portal and rooms. Files: `MenuPage.cs`, `MenuFrame.cs`, `AfterPage.cs`
 13. Back and the main button never lie on a row: unit list, items, raid, login rewards, and rows are not cut through their words
+14. A new page comes from the right as one block in about .17 s after the old one has left to the right (film 326.8), rows stay one after another, and the ring of a tap starts at the press, not at the release
 
 **Must-hold:** 1, 2, 9, 10, 12
 

@@ -19,6 +19,7 @@
 2. Enhance, evolve and limit break: a quiet panel behind the values, the figure half as large again on its platform, one line instead of five padlocks
 3. The moment of success: light, the words, the values counting up, the hero's sentence, as the tour measures it
 4. Two fresh blind judges: at least 12 of 14
+5. Growing: the fire runs over the places of the material one after another (.2 to .4 s), colored ribbons, glow, the word letter by letter, and the values pulse before the tap (film 354.5 to 357.8), inside R85
 
 **Must-hold:** 1, 2
 
