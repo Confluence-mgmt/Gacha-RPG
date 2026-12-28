@@ -76,7 +76,9 @@ A button is there when somebody brings its place. Nobody does, and its room stay
 | Quest bar (`Foot => MenuFoot.Quests`, `Way => Way.Fade`) | `Home`, `World`, `Shrines`, `Side`, `Exploring` |
 | Home | `Gifts`, `News`, `Items`, `Starter`, `Event_missions`, `Expedition`, `Pass`, `Missions`, `Event`, `Raid`, `Quests`, `Arena`, `Exploring`, `Town`, `Join` |
 
-Now there: Home, Gifts, Items, Missions, and Quests, World, Exploring (`Quests/README.md`). News has no source on the server.
+`IsThere` on a place says whether this player has it: Home asks (`MenuPlaces.FindThere`) and leaves the room free.
+
+Now there: Home, Gifts, Items, Missions, and Quests, World, Exploring (`Quests/README.md`). News and Event: `News/README.md`.
 
 When the account is deleted the menus end, and the start screen comes in front (`Boot/README.md`).
 

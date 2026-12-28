@@ -132,7 +132,7 @@ namespace Game.UiKit
         /// <summary>The lines of a piece with words and the place of each.</summary>
         public IReadOnlyList<(string Text, Box Box)> Lines(Piece piece)
         {
-            var role = Look.Role(piece.Role);
+            var role = Look.Role(piece);
             if (!piece.Lines) return new[] { (piece.Text, piece.Box) };
             return Wrap.Lines(piece.Text, piece.Box.Width, s => Width(s, role)).Select((line, i) => (line, Wrap.Row(piece.Box, role.Size, i))).ToArray();
         }
