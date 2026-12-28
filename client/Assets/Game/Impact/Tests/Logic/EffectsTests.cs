@@ -80,7 +80,7 @@ namespace Game.Impact.Tests
 
         /// <returns>
         /// When each layer was seen first, in seconds since the hit. An Arts has many, one after the other: the first one brings its layers, and light over
-        /// the whole field belongs to the last, so that one is counted from there.
+        /// the whole field belongs to the heaviest, so that one is counted from there.
         /// </returns>
         private static Dictionary<EffectLayer, float> Watch(Element element, string json)
         {
@@ -89,7 +89,7 @@ namespace Game.Impact.Tests
             var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: effects);
             show.Fit(new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli));
             var setup = fight.Figures[0].Unit.Setup;
-            var end = fight.Figures[0].Unit.Config.Actions.Single(a => a.Slot == ActionSlot.Arts).Hits.Length - 1;
+            var end = Heaviest(fight.Figures[0].Unit.Config.Actions.Single(a => a.Slot == ActionSlot.Arts));
             var (hitAt, lastAt, isMine) = (-1, -1, false);
             fight.Ticked += () =>
             {
@@ -120,7 +120,7 @@ namespace Game.Impact.Tests
                     }
             }
             Assert.Greater(hitAt, 0, "it hit");
-            Assert.Greater(lastAt, 0, "with its last blow too");
+            Assert.Greater(lastAt, 0, "with its heaviest blow too");
             return seen.ToDictionary(s => s.Key, s => (s.Value - (s.Key == EffectLayer.Screen ? lastAt : hitAt)) * Stage.Picture);
         }
 
@@ -129,7 +129,7 @@ namespace Game.Impact.Tests
 
         /// <summary>
         /// An ability has up to twelve blows (ruling R92), and the pictures of a stand-in know one hit. What is gathered lasts until the first blow, each
-        /// blow is as large as it is heavy, the ground is not lit anew by each of them, and light over the field comes once, with the last.
+        /// blow is as large as it is heavy, the ground is not lit anew by each of them, and light over the field comes once, with the heaviest.
         /// </summary>
         [TestCase(ActionSlot.Arts)]
         [TestCase(ActionSlot.TrueArts)]
@@ -139,12 +139,60 @@ namespace Game.Impact.Tests
             var (action, halos, screens, floors, gap) = Blows(slot);
             var heaviest = Heaviest(action);
             Assert.Greater(action.Hits.Length, 3);
-            CollectionAssert.AreEqual(new[] { action.Hits.Length - 1 }, screens, "light over the field");
+            CollectionAssert.AreEqual(new[] { heaviest }, screens, "light over the field");
             Assert.LessOrEqual(floors, 2 * 3, "a floor is one light and two rings: at most two of them burn, the last one and a new one");
             Assert.LessOrEqual(gap, 2, "pictures between what is gathered and the first blow");
             var lightest = Array.FindIndex(action.Hits, h => h.RateBp == action.Hits.Min(o => o.RateBp));
             Assert.That(halos[lightest] / halos[heaviest], Is.InRange(.3f, .75f), "the lightest beside the heaviest");
             Assert.Greater(halos.Min(), 60, "and yet every blow is seen");
+        }
+
+        /// <summary>
+        /// The whole party strikes with Arts as fast as a finger can, so there is never room for all the light. The heaviest blows come first: whatever else
+        /// begins in the second before leaves them the room (TheHeaviestComes). On 28 December 2026 they had it 30 of 63 times, at 2x 56 of 123; without
+        /// that room 17 to 29 and 5 to 33. And lighter hits come softly just before them, so that theirs has the white core: 1.01 and .87, without it .71 and .44.
+        /// </summary>
+        [TestCase(1, .85f)]
+        [TestCase(2, .65f)]
+        public void TheHeaviestBlowsHaveTheLightOverTheField(int speed, float leastCore)
+        {
+            foreach (var element in Attacks.Elements)
+            {
+                var (heavy, lit, core) = (0, 0, 0f);
+                foreach (var seed in new ulong[] { 2, 3, 5 })
+                {
+                    var fight = Attacks.AgainstTheBoss(seed, setup => Attacks.Endless(Attacks.All(setup, element)));
+                    if (speed == 2) fight.Clock.NextSpeed();
+                    Assert.AreEqual(speed, fight.Clock.Speed);
+                    var effects = Attacks.Of(fight);
+                    var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: effects);
+                    show.Fit(new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli));
+                    var since = 0;
+                    show.Struck += (kind, source, _) =>
+                    {
+                        if (kind != StrikeKind.Arts || source >= 4) return;
+                        heavy++;
+                        since = 0;
+                    };
+                    var tap = Attacks.Tapping(fight);
+                    var had = false;
+                    for (var picture = 0; picture < 60 * 25; picture++)
+                    {
+                        tap();
+                        fight.Pass(Stage.Picture);
+                        show.Draw(Stage.Picture);
+                        while (show.TakeSound(out _)) { }
+                        if (effects.HasScreen && !had) lit++;
+                        had = effects.HasScreen;
+                        if (heavy == 0 || since++ >= 8) continue;
+                        foreach (var sheet in new[] { effects.Under, effects.Over })
+                            foreach (var quad in sheet.Quads.Take(sheet.Count).Where(q => q.Layer == EffectLayer.Impact)) core += quad.Core * quad.Light * quad.Width * quad.Height / 1e6f;
+                    }
+                }
+                TestContext.Out.WriteLine($"{element} at {speed}x: light over the field with {lit} of {heavy} heaviest blows, white {core / heavy:0.00}");
+                Assert.Greater(lit, .4f * heavy, element.ToString());
+                if (element == Element.Light) Assert.Greater(core / heavy, leastCore, "the white core, at the element that has the most of it");
+            }
         }
 
         /// <summary>Whoever draws all blows of an ability says by himself how large each of them is.</summary>

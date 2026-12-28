@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T05:01Z | Extra cloud machines: T-173, T-098, T-130
+Heartbeat: 2026-12-28T05:51Z | T-170: completeness approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,19 +20,18 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: builder of T-170 (repair), review 2 of PR 184, review of PR 187, builders of T-160, T-165, T-174; on extra cloud machines (the person said yes on 28 December): T-173, T-098, T-130. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: last look of both reviewers at PR 185, builder of T-159 (run-up), builder of T-160; both reviewers of PR 186; reviewer of PR 188; on extra cloud machines (the person said yes on 28 December): T-173, T-098, T-130. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-159 | PR 184: on top of PR 183 at `8c82a325`; review 2 runs, with a comparison move by move with film 7 (the person asked whether the moves were changed: no, same score sheets) | claude/T-159-body-on-its-path |
-| T-170 | PR 185: both strict reviewers refused `a3aaf2ea` (a rejection by the person did not stop a final or a repair; honest mistakes could leave the tool stuck; the measure showcase_arts_2 could be refused by marks 2 px off; README); one repair for all runs, with ONE numbered sheet for the person. First picture will be True Arts: reckoned .13 to .30, at most 1.00 dollar. No yes to any sum exists | claude/T-170-the-tool-refuses |
-| T-173 | First Android build, with one fight that needs no server (R100): builder on a cloud machine of its own | claude/T-173-android-build |
+| T-159 | PR 184: review 2 of `8c82a325`: old findings settled, one real fault, seen by the person: she stands too near to the boss, half of her dashes go backwards and the ways are 10 to 80 instead of 330; repair runs (run-up as in film 7), then only that repair is reviewed and merged | claude/T-159-body-on-its-path |
+| T-170 | PR 185: all points repaired at `7b0d1130`; last look at the repair (R100): completeness APPROVED, attacker still at work | claude/T-170-the-tool-refuses |
+| T-173 | PR 189 at `d3b879a3`: built on a cloud machine; review 1 in session_018x5PzgCJDkLDAitvLEKXNu | claude/T-173-android-build |
 | T-098 | What the first start left over; blocks T-161 (camera of film 7): builder on a cloud machine of its own | claude/T-098-first-start |
-| T-130 | Things that happen by themselves, first step to the kits of the ten heroes: builder on a cloud machine of its own | claude/T-130-by-themselves |
+| T-130 | PR 190 at `03f1d5b6`: built on a cloud machine; review 1 in session_018x5Pzh8Qqc7PDsXr1hijSy | claude/T-130-by-themselves |
 | T-160 | Painted effects of film 7 in the app: builder starts now (R100) | claude/T-160-painted-effects |
-| T-165 | Name screen: builder starts from main with T-164; client only |
-| T-174 | Report a bad name: builder starts, strict (R11), migration 0031 |
-| T-156, behind it | PR 187 at `c9125ab9`: the great light falls on the heaviest blow as in film 7, missing tests, boss outline for seeds 1 to 8; review 1 runs | claude/T-156-heaviest-blow |
+| T-165 | PR 188: built at `784a8f56`, review 1 runs |
+| T-174 | PR 186: built at `f5d2b6a9`, strict: attacker and completeness review run |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 

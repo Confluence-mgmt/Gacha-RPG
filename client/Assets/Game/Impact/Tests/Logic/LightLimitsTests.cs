@@ -21,10 +21,10 @@ namespace Game.Impact.Tests
         /// The whole party strikes the boss with Arts of one element, as fast as a finger can. Measured on what the glass shows, pixel by pixel,
         /// and not on what the limits count: how much of the boss's outline still stands out against what is around it, and how much is nearly white.
         /// </summary>
-        [TestCaseSource(typeof(Attacks), nameof(Attacks.Elements))]
-        public void TheBossStandsOutAtTheWorstMoment(Element element)
+        [Test]
+        public void TheBossStandsOutAtTheWorstMoment([ValueSource(typeof(Attacks), nameof(Attacks.Elements))] Element element, [Values(2, 3)] int seed)
         {
-            var fight = Attacks.AgainstTheBoss(2, setup => Attacks.Endless(Attacks.All(setup, element)));
+            var fight = Attacks.AgainstTheBoss((ulong)seed, setup => Attacks.Endless(Attacks.All(setup, element)));
             var layout = new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli);
             var effects = Attacks.Of(fight);
             var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: effects);
@@ -53,11 +53,11 @@ namespace Game.Impact.Tests
                 all.Add(contrast);
                 if (contrast >= worst.Contrast) continue;
                 worst = (contrast, picture * Stage.Picture);
-                with.Save(Attacks.Picture(element + "-worst.ppm"), false);
-                without.Save(Attacks.Picture(element + "-worst-without.ppm"), false);
+                with.Save(Attacks.Picture($"{element}-{seed}-worst.ppm"), false);
+                without.Save(Attacks.Picture($"{element}-{seed}-worst-without.ppm"), false);
             }
             all.Sort();
-            var what = $"{element}: at the worst moment {worst.Contrast:0%} of the outline stands out ({worst.At:0.00} s), {all[all.Count / 20]:0%} in all but the worst twentieth, {all[all.Count / 2]:0%} in half of {all.Count} pictures; nearly white at most {white:0.0%} of the field, for {longest:0.00} s";
+            var what = $"{element}, seed {seed}: at the worst moment {worst.Contrast:0%} of the outline stands out ({worst.At:0.00} s), {all[all.Count / 20]:0%} in all but the worst twentieth, {all[all.Count / 2]:0%} in half of {all.Count} pictures; nearly white at most {white:0.0%} of the field, for {longest:0.00} s";
             TestContext.Out.WriteLine(what);
             Assert.Greater(all.Count, 40, what);
             // On 27 December 2026 the worst moments were 69% (earth, whose stones stand before him) to 89% (light), and 75% to 92% without the worst twentieth.
