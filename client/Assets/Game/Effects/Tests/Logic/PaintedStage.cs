@@ -7,6 +7,7 @@ using Game.Config;
 using Game.Impact;
 using Game.Motion;
 using Game.Sim;
+using NUnit.Framework;
 using ActionSlot = Game.Sim.ActionSlot;
 using Element = Game.Sim.Element;
 
@@ -15,6 +16,13 @@ namespace Game.Effects.Tests
     /// <summary>A party that all plays the shipped sheets of u01, against the real boss, with everything that shines: hits, effects, limits and the last gate.</summary>
     internal sealed class PaintedStage
     {
+        /// <summary>All tests of a class side by side, as Fights.AtOnce of the tests of Impact (T-167): none changes what another one sees. Not in Unity, whose tests belong to its main thread.</summary>
+#if UNITY_5_3_OR_NEWER
+        public const ParallelScope AtOnce = ParallelScope.None;
+#else
+        public const ParallelScope AtOnce = ParallelScope.Self | ParallelScope.Children;
+#endif
+
         public const float Picture = 1f / 60;
 
         private static readonly Lazy<GameConfig> Shipped = new Lazy<GameConfig>(() => ConfigLoader.Load(ConfigFiles.FromFolder(InRepo("config"))));

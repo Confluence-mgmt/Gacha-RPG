@@ -13,6 +13,7 @@ namespace Game.Effects.Tests
     /// The limits of light (rulings R85, R87, R91) with the painted effects: four heroes who all play the whole sheets of the film at once, each element beside
     /// each other one. The numbers are those of <see cref="LightLimits"/>. It is measured on the glass, by <see cref="PaintedEye"/>.
     /// </summary>
+    [Parallelizable(PaintedStage.AtOnce)]
     public sealed class LightLimitsTests
     {
         // One look at a place in 36 parts, and the limits count it in one: so a hair more.

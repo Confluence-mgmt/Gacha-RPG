@@ -11,6 +11,7 @@ using Layer = Game.Motion.EffectLayer;
 namespace Game.Effects.Tests
 {
     /// <summary>The painted effects of the film in place of the small shapes (T-160).</summary>
+    [Parallelizable(PaintedStage.AtOnce)]
     public sealed class PaintedTests
     {
         private static readonly string[] Series = { "slash_a", "slash_b", "burst", "pillar", "cone", "comet", "crack", "aura", "towers", "rocks", "crater" };
@@ -127,6 +128,8 @@ namespace Game.Effects.Tests
         /// Four heroes with sheets who all strike a boss at once: the pieces fit into the two sheets, no picture makes garbage, and the textures are within what
         /// docs/MOTION.md allows for the effects of an element.
         /// </summary>
+        // The counter of bytes also counts what a thread loses when another one makes the runtime collect. So nobody runs beside it.
+        [Parallelizable(ParallelScope.None)]
         [Test]
         public void Budget()
         {
