@@ -6,8 +6,12 @@
     "reports": { "perDay": 10, "keepDays": 90 },
     "leastLetters": 1,
     "mostDigits": 5,
-    "reserved": ["Player", "Mod", "Mods", "Modteam", "Themod", "Themods", "Gamemod", "Gamemods", "GM", "GMs", "GMteam", "TheGM", "Devteam", "Developer", "Developers", "Official", "Server", "Devs", "Thedev", "Thedevs", "Gamedev", "Gamedevs", "Headdev", "Headdevs", "Teamdev", "Teamdevs", "Headmod", "Headmods", "Supermod", "Supermods", "Chatmod", "Chatmods", "Teammod", "Teammods", "Helpmod", "Helpmods", "Livemod", "Livemods", "Globalmod", "Globalmods", "Helpdesk", "Helpteam", "Gameteam", "Chatteam"],
-    "reservedInside": ["Admin", "Support", "Moderator", "System", "Gamemaster", "Staff"],
+    "reserved": ["Player", "Mod", "Mods", "Modteam", "Themod", "Themods", "Gamemod", "Gamemods", "GM", "GMs", "GMteam", "TheGM", "Devteam", "Developer", "Developers", "Official", "Server", "Devs", "Thedev", "Thedevs", "Gamedev", "Gamedevs", "Headdev", "Headdevs", "Teamdev", "Teamdevs", "Headmod", "Headmods", "Supermod", "Supermods", "Chatmod", "Chatmods", "Teammod", "Teammods", "Helpmod", "Helpmods", "Livemod", "Livemods", "Globalmod", "Globalmods", "Helpdesk", "Helpteam", "Gameteam", "Chatteam",
+      "Jugador", "Asistencia", "Moderacion", "Sistema", "Equipoayuda",
+      "Joueur", "Assistance", "Moderatrice", "Developpeur", "Officiel", "Officielle", "Equipeaide", "Maitredujeu",
+      "Spieler", "Kundendienst", "Kundenhilfe", "Moderation", "Spielleiter", "Spielleitung", "Entwickler", "Mitarbeiter", "Offiziell", "Verwaltung", "Hilfeteam", "Teamhilfe",
+      "Jogador", "Assistencia", "Atendimento", "Moderacao", "Equipeajuda", "Equipaajuda", "Mestredojogo"],
+    "reservedInside": ["Admin", "Support", "Moderator", "System", "Gamemaster", "Staff", "Soporte", "Moderador", "Moderateur", "Suporte"],
     "harmless": ["BadMind", "Badminton", "BroadMind", "DeadMind", "DeadMiner", "Dreadminer", "Ecosystem", "Falstaff", "Flagstaff", "HeadMind", "LeadMiner", "MadMind", "MadMiner", "MadMinnie", "Quarterstaff", "RoadMiner", "Staffel", "Stafford", "Subsystem", "Supported", "Supporter", "Supporting", "Supportive", "Systematic", "Systemic", "Systemize", "Systems"]
   }
 }
