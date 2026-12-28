@@ -456,13 +456,26 @@ public sealed class WayBackTests(LinkServer world) : IClassFixture<LinkServer>
             else
             {
                 // The owner is in time by their own clock, and somebody else has it already. Nothing of the sign-in stays.
-                await held.RunAsync("DELETE FROM account_links WHERE subject = @subject", ("subject", subject));
-                await held.RunAsync("INSERT INTO account_links (player_id, provider, subject) VALUES (@me, 'apple', @subject)", ("me", other.Id), ("subject", subject));
+                // First it waits for the owner's lock, past the look at whose login it is, and then for the row.
+                var player = await ChoicePhones.HoldAsync(Database, owner.Id);
                 var opens = world.SignInAsync(await world.SignInRequestAsync(Apple, subject));
                 await held.UntilWaitingAsync(1);
+                await held.RunAsync("DELETE FROM account_links WHERE subject = @subject", ("subject", subject));
+                await held.RunAsync("INSERT INTO account_links (player_id, provider, subject) VALUES (@me, 'apple', @subject)", ("me", other.Id), ("subject", subject));
+                await player.DisposeAsync();
+                await UntilAtTheRowAsync();
                 await held.CommitAsync();
                 Assert.False((await opens).Found);
                 Assert.Empty((await owner.LookAsync()).OtherPhones);
+            }
+        }
+
+        async Task UntilAtTheRowAsync()
+        {
+            for (var i = 0; await ScalarAsync<long>(Database, "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FROM account_links%FOR UPDATE%'") == 0; i++)
+            {
+                Assert.True(i < 400, "the sign-in does not wait for the row");
+                await Task.Delay(10);
             }
         }
     }
