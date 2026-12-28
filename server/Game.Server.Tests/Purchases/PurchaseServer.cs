@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Game.Contracts;
 using Game.Server.Privacy;
 using Game.Server.Purchases;
@@ -70,13 +68,9 @@ public sealed class PurchaseServer(PostgresFixture postgres) : IAsyncLifetime, I
     public async Task<Dictionary<string, string>> TablesAsync()
     {
         var names = (await ScalarAsync<string>(Server.Database, "SELECT string_agg(tablename, ' ' ORDER BY tablename) FROM pg_tables WHERE schemaname = 'public'")).Split(' ');
-        var tables = new Dictionary<string, string>();
-        foreach (var name in names)
-        {
-            var rows = await ScalarAsync<string>(Server.Database, $"SELECT coalesce(string_agg(t::text, ' ' ORDER BY t::text), '') FROM {name} t");
-            tables.Add(name, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rows))));
-        }
-        return tables;
+        // All in one statement: one for each table took a second each time.
+        var rows = await ScalarAsync<string>(Server.Database, $"SELECT concat_ws(' ', {string.Join(", ", names.Select(name => $"(SELECT md5(coalesce(string_agg(t::text, ' ' ORDER BY t::text), '')) FROM {name} t)"))})");
+        return names.Zip(rows.Split(' ')).ToDictionary(table => table.First, table => table.Second);
     }
 
     public Task<long> CountAsync(string table) => ScalarAsync<long>(Server.Database, $"SELECT count(*) FROM {table}");

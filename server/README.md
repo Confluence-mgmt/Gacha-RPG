@@ -59,6 +59,7 @@ there one row is of several players: the one in `drop_fights`, for which the oth
 | A name is reported | The player who reports and the one who is reported, both locked, then `name_reports`. Support locks the one who was reported, then `player_names`, `name_reports`. The job skips rows that are held |
 | Crystals come or are taken back | Wherever `wallet` stands in this table, `crystals_owed` and `crystals_taken_back` come right with it. All of the own player |
 | A purchase is booked | The player whose it is, and the one who brings it, both locked. `purchase_payments` first: of two who bring the same one, the second waits there for the first and then finds it. Then `purchase_starts`, `privacy_purchases`, `wallet`, `crystals_owed` if there is a debt, `purchase_closings`. `ClosingJob` skips rows that are held |
+| Days of a card or a ticket | The own player. `monthly_cards` or `starter_packs`, then `wallet` or `units` and `mail`. At a purchase and a refund they come right after `purchase_starts` and `privacy_purchases`, or after `refunds` |
 | A refund is settled | The player. `refunds` first, held until the end, then `wallet`, `crystals_owed` and `crystals_taken_back`, `refund_parts`, `mail`, `privacy_purchases`. A word of the store writes only its row in `refunds` and holds nothing else, so it waits a moment at most. `RefundJob` skips rows that are held |
 | A room ends | Nobody's change, for everybody in it: `logins` `FOR KEY SHARE`, `room_fights`, `room_fighters`, `weekly_raid_weeks` in the order of the players. No row of `players`, as at the start |
 

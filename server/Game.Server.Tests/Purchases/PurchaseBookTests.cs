@@ -97,6 +97,22 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
         Assert.Equal(10 + 13 + (8 * 13), crystals); // the first one doubled, and only that
     }
 
+    /// <summary>What nothing in the server gives cannot be started, and its money is held until something does.</summary>
+    [Fact]
+    public async Task AKindWithoutGoodsIsHeld()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(_postgres, null, TestPulls.Off);
+        using var buyer = await shop.BuyerAsync();
+        await buyer.RefusedAsync(PurchasesErrorCodes.NotForSale, () => buyer.StartAsync("pull_1"));
+        var proof = shop.Google.Sell("pull_1", null, shop.Now);
+        for (var i = 0; i < 2; i++)
+            Assert.Equal((PurchaseOutcome.Held, 0, false), await buyer.DeliverAsync(proof) is var receipt ? (receipt.Outcome, receipt.Crystals, receipt.Finish) : default);
+        Assert.Equal((0, 0), await buyer.CrystalsAsync());
+        Assert.Equal("2 5", await ScalarAsync<string>(shop.Server.Database, "SELECT step || ' ' || reason FROM purchase_payments WHERE player_id = @me", ("me", buyer.Id)));
+        Assert.DoesNotContain(shop.Google.Calls, call => !call.StartsWith("check", StringComparison.Ordinal));
+        Assert.Single(shop.Log.Lines, line => line.Contains("Critical A purchase at Google was paid and gives nothing", StringComparison.Ordinal));
+    }
+
     /// <summary>Must-hold: nothing of this gives anything to anybody, also when it is tried again and by somebody else.</summary>
     [Theory]
     [InlineData("forged", null)]
@@ -107,7 +123,6 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
     [InlineData("declined or paid back", PurchaseOutcome.NotPaid)]
     [InlineData("another product", PurchaseOutcome.Held)]
     [InlineData("a product that nobody knows", PurchaseOutcome.Held)]
-    [InlineData("a product without goods", PurchaseOutcome.Held)]
     [InlineData("an id that we never gave", PurchaseOutcome.Held)]
     [InlineData("an id that is none", PurchaseOutcome.Held)]
     public async Task BadProofsGiveNothing(string what, PurchaseOutcome? outcome)
@@ -125,7 +140,6 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
             case "declined or paid back": store.Now(proof, one => one with { State = StoreState.Over }); break;
             case "another product": store.Now(proof, one => one with { Product = "crystals_300" }); break;
             case "a product that nobody knows": store.Now(proof, one => one with { Product = "crystals_999" }); break;
-            case "a product without goods": store.Now(proof, one => one with { Product = "starter_pack", PurchaseId = null }); break;
             case "an id that we never gave": store.Now(proof, one => one with { PurchaseId = Guid.NewGuid() }); break;
             case "an id that is none": store.Now(proof, one => one with { PurchaseId = Guid.Empty }); break;
         }
