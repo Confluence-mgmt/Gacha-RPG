@@ -56,6 +56,8 @@ namespace Game.Motion.Tests
                     var word = Words[kind];
                     var body = (JArray)File["actions"]![word]!["body"]!;
                     var begins = scene.Now!.Seconds;
+                    // Only True Arts hangs in the air, .4 of the field high. With little room above his row the whole leap is lower: HeHangsWhereHeIsSeen.
+                    var low = kind == MotionAction.TrueArts ? Math.Min(1, (home.FeetY - home.Height - 64) / (.4 * 1080)) : 1;
                     for (; scene.Now?.Action == kind; scene.Fight.Pass(Picture))
                     {
                         var (t, shot) = (scene.Now.Seconds, bodies.Of(Scene.Hero)!.Value);
@@ -65,7 +67,9 @@ namespace Game.Motion.Tests
                         double at = (double)k["at"]!, go = (double)k["go"]!, q = go > 0 ? Math.Min(1, Math.Max(0, (t - at) / go)) : 1;
                         var e = (string?)k["ease"] == "in" ? q * q : 1 - Math.Pow(1 - q, 3);
                         double X(JToken line) => (double)line["way"]! is var way && way <= 1 ? home.X + ((edge - home.X) * way) : edge - (wide * (way - 1));
-                        var (x, up) = (X(p) + ((X(k) - X(p)) * e), ((double)p["up"]! + (((double)k["up"]! - (double)p["up"]!) * e)) * 1080);
+                        // Over .8 he leaves the glass, on a high one too.
+                        double Up(JToken line) => (double)line["up"]! is var h && h <= .8 ? h * 1080 * low : (864 * low) + ((h - .8) / .2 * (Math.Max(1080, home.FeetY + 128) - (864 * low)));
+                        var (x, up) = (X(p) + ((X(k) - X(p)) * e), Up(p) + ((Up(k) - Up(p)) * e));
                         var where = $"{word} at {t:0.000} on glass {glass}";
                         Assert.AreEqual(0, Off(shot.X * perUnit), .003f, where + ": whole pixels");
                         Assert.AreEqual(0, Off(shot.Y * perUnit), .003f, where + ": whole pixels");
@@ -81,8 +85,7 @@ namespace Game.Motion.Tests
                         if (t - begins > BodyShow.Bridge)
                         {
                             Assert.AreEqual(x, shot.X, (.51f / perUnit) + (isTense ? 2 : 0), where);
-                            if (up <= .8 * 1080) Assert.AreEqual(up, shot.Ground - shot.Y, 1.02f / perUnit, where);
-                            else Assert.Greater(shot.Ground - shot.Y + 1, .8 * 1080, where);
+                            Assert.AreEqual(up, shot.Ground - shot.Y, 1.02f / perUnit, where);
                             if (isTense && Math.Abs(shot.X - x) > 1) seen.Add("tense");
                             Assert.AreEqual(q < 1 ? (int?)k["ghosts"] ?? 0 : 0, shot.Ghosts, where + ": after-images");
                         }
@@ -112,6 +115,63 @@ namespace Game.Motion.Tests
                 }
             CollectionAssert.AreEquivalent(new[] { "none", "tense", "smear", "mirror", "fire", "ghosts" }, seen);
             TheOthersFollowTheirsToo();
+        }
+
+        /// <summary>In the film he hangs in the air and gathers fire. The rows at the back begin high on the glass: there too his head stays on it, and he still leaves it at the top.</summary>
+        [Test]
+        public void HeHangsWhereHeIsSeen()
+        {
+            var highest = float.MaxValue;
+            for (var glass = 0; glass < Glasses.Length; glass++)
+                foreach (var row in new[] { 0f, .5f, 1f })
+                {
+                    var whole = Scene.Make(Scene.FromAfar);
+                    var depth = (int)(row * whole.Rules.Movement.FieldDepthMilli);
+                    var setup = whole.Setup with { Players = new[] { whole.Setup.Players[0] with { StartY = depth } } };
+                    var fight = new Fight(whole.Rules, setup, 1, new[] { "u01", "en_x" }, new[] { 1, 2 });
+                    fight.SkipMoment();
+                    var scene = new Scene(fight);
+                    var (layout, perUnit) = Glass(glass, fight);
+                    var bodies = Bodies(scene, layout, perUnit);
+                    scene.Perform(InputAction.TrueArts, MotionAction.TrueArts);
+                    var (hangs, leaves) = (0, 0);
+                    for (; scene.Now is { } now && now.Seconds < 1.64; fight.Pass(Picture))
+                    {
+                        var shot = bodies.Of(Scene.Hero)!.Value;
+                        if (shot.Picture != null && shot.Y < 0) leaves++;
+                        if (now.Seconds < 1.32) continue;
+                        Assert.Greater(shot.Y - (FieldLayout.ArtPixel * 125), 0, $"glass {glass}, row {row}, {now.Seconds:0.00}");
+                        Assert.Greater(shot.Ground - shot.Y, 150, "still high");
+                        highest = Math.Min(highest, shot.Y);
+                        hangs++;
+                    }
+                    Assert.Greater(hangs, 5);
+                    Assert.Greater(leaves, 0, "out at the top");
+                }
+            TestContext.Out.WriteLine($"feet at {highest} at the highest");
+        }
+
+        /// <summary>A boss is wide, and at arm's length one stands before the middle of him. In the film nobody ever vanishes behind him: neither when he walks up nor when he is struck.</summary>
+        [Test]
+        public void NobodyIsHiddenByTheBoss()
+        {
+            var fight = Scene.Make(enemy: e => e with { IsBoss = true, Actions = Bites(1) });
+            var scene = new Scene(fight);
+            var (layout, perUnit) = Glass(0, fight);
+            var bodies = Bodies(scene, layout, perUnit);
+            var (inside, struck) = (0, 0);
+            for (var picture = 0; picture < 900; picture++)
+            {
+                fight.Pass(Picture);
+                FigurePlace home = fight.Place(layout, fight.Figures[Scene.Hero]), boss = fight.Place(layout, fight.Figures[Scene.Enemy]);
+                var shot = bodies.Of(Scene.Hero)!.Value;
+                if (Math.Abs(shot.X - boss.X) > boss.Width / 2) continue;
+                inside++;
+                if (scene.Now?.Action == MotionAction.Hit) struck++;
+                Assert.GreaterOrEqual(home.Order + shot.Order, boss.Order, $"picture {picture}, {scene.Now?.Action}");
+            }
+            Assert.Greater(inside, 300);
+            Assert.Greater(struck, 10);
         }
 
         /// <summary>Struck, fallen, won: there is no enemy in them, and the lengths are those of the film.</summary>
@@ -182,7 +242,7 @@ namespace Game.Motion.Tests
                                 Assert.AreEqual(place.FeetY, shot.Y, .51f / perUnit, where);
                                 Assert.AreEqual(256, shot.Rows, where);
                                 Assert.AreEqual(0, shot.Ghosts, where);
-                                Assert.AreEqual(0, shot.Order, where);
+                                if (size != "boss") Assert.AreEqual(0, shot.Order, where);
                                 home++;
                             }
                             atOnce = Math.Max(atOnce, acting);

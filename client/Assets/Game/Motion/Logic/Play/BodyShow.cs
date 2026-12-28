@@ -28,6 +28,10 @@ namespace Game.Motion
         /// <summary>From here on "up" leads out of the glass, however high the phone is: a leap of the film ends above its upper edge.</summary>
         private const float Leaves = .8f;
 
+        /// <summary>He hangs in the air when he rests there for longer than so many seconds. Then there is so much room above a standing head: his own is higher in a leap, and his weapon may go out.</summary>
+        private const double Hangs = .1;
+        private const float Above = 64;
+
         /// <summary>A line that begins so shortly before the tail belongs to the way home.</summary>
         private const double Early = .03;
 
@@ -191,9 +195,23 @@ namespace Game.Motion
 
         private float UpOf(Seat seat, BodyLine line)
         {
-            if (line.Up <= Leaves) return line.Up * Width;
+            var low = Low(seat);
+            if (line.Up <= Leaves) return line.Up * Width * low;
             var above = Math.Max(Width, seat.Home.FeetY + (seat.Figure.Body.Frame * FieldLayout.ArtPixel / 4f));
-            return (Leaves * Width) + ((line.Up - Leaves) / (1 - Leaves) * (above - (Leaves * Width)));
+            return (Leaves * Width * low) + ((line.Up - Leaves) / (1 - Leaves) * (above - (Leaves * Width * low)));
+        }
+
+        /// <summary>
+        /// The film has as much room above him as a leap needs. In the app the row at the back begins high on the glass, and there he would hang beyond its edge.
+        /// So the whole leap is lower there, by as much as his head needs. 1: as in the film.
+        /// </summary>
+        private static float Low(Seat seat)
+        {
+            var body = seat.Sheet!.Body;
+            var highest = 0f;
+            for (var i = 0; i + 1 < body.Length; i++)
+                if (body[i].Up <= Leaves && body[i].Up > highest && body[i + 1].At - body[i].At - body[i].Go > Hangs) highest = body[i].Up;
+            return highest == 0 ? 1 : Math.Min(1, Math.Max(0, seat.Home.HeadY - Above) / (highest * Width));
         }
 
         /// <summary>The edge of the one it is aimed at, and how wide he is from there to the other one.</summary>
@@ -241,9 +259,24 @@ namespace Game.Motion
                 var enemy = _fight.Place(_layout, _fight.Figures[seat.Target]).Order / 10 * 10;
                 order = line.Behind ? Math.Min(0, enemy - 1 - seat.Home.Order) : Math.Max(0, enemy + 9 - seat.Home.Order);
             }
+            order = Math.Max(order, line is { Behind: true } ? order : BeforeTheBoss(seat));
             return new BodyShot(picture, footX, footY, FieldLayout.OnPixels(0, ground, _perUnit).Y, (line?.Mirror ?? false) != figure.IsEnemy, line?.Rot ?? 0, rows, columns, sway,
                 line?.Look == BodyLook.Fire, isBare || ReducedFlashes || picture == null ? 0 : ghosts, fromX, ground - fromUp,
                 BodyShot.ShadowWide * shade, BodyShot.ShadowStrong * (1 - Part(seat.Up / (.6f * Width))), order, FieldLayout.OnPixels(seat.Home.X, 0, _perUnit).X);
+        }
+
+        /// <summary>A boss is so wide that whoever fights him at arm's length would vanish behind him, as soon as his own row lies further back.</summary>
+        private int BeforeTheBoss(Seat seat)
+        {
+            var order = 0;
+            for (var i = 0; i < _fight.Figures.Count; i++)
+            {
+                var other = _fight.Figures[i];
+                if (!other.IsGiant || other.IsEnemy == seat.Figure.IsEnemy || !other.Unit.Present) continue;
+                var place = _fight.Place(_layout!, other);
+                if (Math.Abs(place.X - seat.X) < (place.Width + seat.Home.Width) / 2) order = Math.Max(order, (place.Order / 10 * 10) + 9 - seat.Home.Order);
+            }
+            return order;
         }
 
         /// <summary>Without a sheet: the drawing that comes nearest to what he does.</summary>
