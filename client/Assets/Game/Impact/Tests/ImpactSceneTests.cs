@@ -101,9 +101,11 @@ namespace Game.Impact.Tests
             var shader = Resources.Load<Shader>("Struck");
             Assert.IsNotNull(shader, "it lies in Resources, so every build has it");
             Assert.IsTrue(shader.isSupported || !TestGlass.CanDraw, "this device can run it");
-            yield return Ready();
+            // On a slow machine somebody has struck before the first look, and then his shapes hang on a body.
+            yield return Ready(isHeld: true);
             var screen = _it.GetComponent<BattleScreen>();
             var fight = screen.Fight!;
+            Assert.AreEqual(0, fight.State.Tick, "nobody has struck yet");
             var struck = screen.Field!.Find("Struck");
             Assert.IsNotNull(struck);
             Assert.AreEqual(fight.Setup.Waves.Max(w => w.Enemies.Length), struck.GetComponentsInChildren<Transform>(true).Count(t => t.name == "Shapes"));
@@ -178,16 +180,16 @@ namespace Game.Impact.Tests
         }
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator ArtsPicture() => Captures.Of("impact-arts", () => At(show => show.Call(0, ActionSlot.Arts), .6f));
+        public IEnumerator ArtsPicture() => Captures.Of("impact-arts", () => At(show => show.Call(0, ActionSlot.Arts), .6f), eachAnew: true);
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator TrueArtsPicture() => Captures.Of("impact-true-arts", () => At(show => show.Call(1, ActionSlot.TrueArts), .7f));
+        public IEnumerator TrueArtsPicture() => Captures.Of("impact-true-arts", () => At(show => show.Call(1, ActionSlot.TrueArts), .7f), eachAnew: true);
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator SuperArtsPicture() => Captures.Of("impact-super-arts", () => At(show => show.Call(2, ActionSlot.SuperArts), .9f));
+        public IEnumerator SuperArtsPicture() => Captures.Of("impact-super-arts", () => At(show => show.Call(2, ActionSlot.SuperArts), .9f), eachAnew: true);
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator LastHitPicture() => Captures.Of("impact-arts-hit", () => At(show => show.Strike(StrikeKind.Arts, 0, _it.GetComponent<BattleScreen>().Fight!.Figures.First(f => f.IsEnemy).Unit.Index, Element.Fire), .06f));
+        public IEnumerator LastHitPicture() => Captures.Of("impact-arts-hit", () => At(show => show.Strike(StrikeKind.Arts, 0, _it.GetComponent<BattleScreen>().Fight!.Figures.First(f => f.IsEnemy).Unit.Index, Element.Fire), .06f), eachAnew: true);
 
         /// <summary>The effects of the elements run with the fight and not on the real clock: here the fight goes on for a few ticks.</summary>
         [UnityTest, Category(Captures.Category)]
@@ -207,7 +209,7 @@ namespace Game.Impact.Tests
                 show.Draw(1f / 60);
             }
             Assert.Greater(show.Effects!.Over.Count, 4, "the effects burn");
-        }, .02f));
+        }, .02f), eachAnew: true);
 
         /// <summary>Opens a fight, lets one thing happen and stops it there.</summary>
         private IEnumerator At(Action<ImpactShow> what, float seconds)
@@ -223,10 +225,16 @@ namespace Game.Impact.Tests
             yield return null;
         }
 
-        private IEnumerator Ready()
+        /// <param name="isHeld">The fight waits at its start: a pause while it loads counts.</param>
+        private IEnumerator Ready(bool isHeld = false)
         {
             var before = Find();
             Assert.IsTrue(BattleScreen.OpenTest());
+            if (isHeld)
+            {
+                yield return Until(() => Find() != null && Find() != before);
+                Find()!.GetComponent<BattleScreen>().Pause();
+            }
             yield return Until(() => Find() != null && Find() != before && Find()!.Show != null && Find()!.Show!.CutInBottom > 0 && Find()!.GetComponent<OverlayScreen>().OverTheField != null);
             yield return null;
             _it = Find()!;
