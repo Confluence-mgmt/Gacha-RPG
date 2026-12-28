@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T21:39Z | Who makes what (R112); T-230 to T-233
+Heartbeat: 2026-12-28T21:40Z | T-212 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -31,8 +31,8 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-134 | PR 291 at `53f4784b`, review session_018x5PzfWt9RpwS8rYUY53VZ; builder session_018x5PzeVrMQe48WBWyCCw5X, next the wall at 1-10 as a second PR | claude/T-134-kits |
 | Android build | Built once (105 MB), stopped by the last check, which names things since T-202. Started again 19:15, waits behind run 52366093248 | main |
 | T-211 | PR 280 at `068dc67d`, green, second look session_018x5PzfdKbAzqb3R3uu3tJq, builder session_018x5PzdHZe261Fkz3hktDMz | see PR 280 |
-| T-224, T-212, T-219 | T-224: PR 284, two blockers in RoomPage.cs, builder session_018x5PzhjFadnizqVVeePDHz, then session_018x5PzdVcCFTi1APHuiBZz6; T-212: PR 282 repaired at `58aab31a`, second look session_018x5Pzgd1WiamWMkahyxRqF, builder session_018x5PzgSTm5vEVCY224TebK; T-219: builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-219-loot-and-way |
-| T-197, T-216 | T-197: PR 287 at `4774cd83`, green, review session_018x5PzfcqKgHsRhNnQ1Lsy5, builder session_018x5Pzh7KbhocXoHAqUbCH1; the person has the page with the sounds. T-216: PR 293, builder session_018x5PzdSeqFCYsEwBrgQ1bn | claude/T-197-sound, claude/T-216-banners |
+| T-224, T-212, T-219 | T-212: PR 282 APPROVED at `58aab31a` (head is a join of main), next group away-26, only when the phone run is running; T-224: PR 284 at `3ca9ab6b`, second look session_018x5PzdVcCFTi1APHuiBZz6, builder session_018x5PzhjFadnizqVVeePDHz; T-219: builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-219-loot-and-way |
+| T-197, T-216 | T-197: PR 287 approved at `4774cd83`, but the sounds go off first (R112), builder session_018x5Pzh7KbhocXoHAqUbCH1, then session_018x5PzfcqKgHsRhNnQ1Lsy5. T-216: PR 293, Home gets news, events, starter missions, builder session_018x5PzdSeqFCYsEwBrgQ1bn | claude/T-197-sound, claude/T-216-banners |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226. T-224 (blocker): builder session_018x5PzhjFadnizqVVeePDHz | claude/T-224-giant-alone |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
