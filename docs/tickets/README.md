@@ -211,7 +211,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-203 | Room for new pictures in the Unity run | parallel | T-181 | merged |
 | T-204 | Refunds again and again, before the shop opens | serial | T-183 | in flight |
 | T-205 | The server's check has room again | parallel | none | merged |
-| T-206 | The menus, second look | serial | T-189, T-192, T-195, T-200, T-205, T-215 | todo |
+| T-206 | The menus, second look | serial | T-189, T-192, T-195, T-200, T-205, T-215, T-227 | todo |
 | T-207 | Two players fight together, and the test is sure of it | parallel | T-191 | merged |
 | T-208 | The Arts Chain, second look | serial | T-198 | in flight |
 | T-209 | The app's check has room again | parallel | T-205 | merged |
@@ -232,3 +232,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-224 | The giant can be fought alone, and rooms get a healer | parallel | none | in flight |
 | T-225 | The pages for growing say what is true | serial | T-134, T-212, T-215 | todo |
 | T-226 | A reason to come back tomorrow | serial | T-134, T-145, T-189 | todo |
+| T-227 | The Auto page is readable in Unity | serial | none | in flight |
