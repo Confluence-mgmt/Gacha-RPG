@@ -93,15 +93,6 @@ namespace Game.BattleView.Tests
             Assert.IsTrue(Frame().GetComponentsInChildren<Transform>(true).Where(t => t.name == enemy).All(t => t.Find("Plain") != null), "no art: a plain shape");
         }
 
-        [UnityTest]
-        public IEnumerator HomeLeadsToTheFight()
-        {
-            yield return SceneManager.LoadSceneAsync(SceneNames.Home, LoadSceneMode.Single);
-            yield return Until(() => Frame().Menu.Q<Button>("test-fight") != null);
-            BattleScreen.OpenTest();
-            yield return Until(() => SceneManager.GetActiveScene().name == SceneNames.Battle);
-        }
-
         [UnityTest, Category(Captures.Category)]
         public IEnumerator OpeningPicture() => Captures.Of("battle-opening", () => At(FightPictures.Opening));
 

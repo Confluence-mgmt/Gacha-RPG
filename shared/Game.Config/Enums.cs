@@ -17,6 +17,8 @@ namespace Game.Config
     public enum ActionKind { Basic, Skill, Arts, TrueArts, SuperArts, Equipment, Passive, Enemy }
     public enum AreaType { Single, Line, Box, All }
     public enum EffectTarget { Hit, Self, Ally, Allies, Enemies, OtherAllies }
+    /// <summary>When a passive comes that is not always there. The sim knows the same words.</summary>
+    public enum PassiveMoment { AllyFell, SelfFell, WasHit }
     public enum StatusKind { Poison, Burn, Paralysis, Freeze, Faint, Seal, Curse, Blind, Disease, Bleed }
     public enum Blocked { Act, Skill, Equipment }
     public enum CastCanceller { Broken, Paralysis, Freeze, Faint }

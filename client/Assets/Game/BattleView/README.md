@@ -10,8 +10,8 @@ The looks are stand-ins (ruling R58): plain shapes in the frames of the later ar
 
 `BattleScreen.Open(new FightOrder(stage, party, seed))` goes to the Battle scene. The setup is made by `Game.Sim.FromConfig`, as on the server.
 A second call while one is loading is ignored and returns false. Without a call the scene says that the fight cannot start.
-`BattleScreen.OpenTest()` takes `FightOrder.Test`: the stage `FightOrder.TestStage` and the first units of the config. The button `test-fight` on Home does
-that. A development build has it on the start screen as well, because the test fight needs no server.
+`BattleScreen.OpenTest()` takes `FightOrder.Test`: the stage `FightOrder.TestStage` and the first units of the config. It needs no
+server, and it is only in the editor and in a test build (`GAME_TEST_BUILD`), which offers it on its start screen: `Assets/Game/TestBuild`.
 
 **A fight that somebody else runs**, as the server does with a raid: give the order a `Together` with an `IFightSource`, the player's slot and the rules of the room. Then only the ticks that the source knows are played,
 with the taps that the source says. `fight.Press` hands a tap to the source. No pause, no text, no cut-in and no way between two battles holds it. A display that is behind hurries

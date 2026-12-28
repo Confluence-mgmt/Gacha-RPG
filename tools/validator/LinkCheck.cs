@@ -69,6 +69,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
     private static (string File, string Id)? Place(string text) => text.Split(' ', 2) switch
     {
         ["effect", var id] => ("effects", id),
+        ["skill", var id] => ("skills", id),
         ["unit", var id] => ("units", id),
         ["item", var id] => ("equipment", id),
         ["enemy", var id] => ("enemies", id),
@@ -325,8 +326,9 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
     {
         if (e.DurationMs < 1000) Bad("effects", e.Id, $"a heal for {e.DurationMs} ms ends before its first second, so it never pays");
         if (e.AmountBp is not { } heal) return;
-        var kinds = tables.SkillTable.All.Where(s => s.Effects.Any(a => a.Effect == e.Id)).Select(s => s.Kind).ToHashSet();
-        if ((e.DurationMs != null || kinds.Contains(ActionKind.Passive)) && config.Combat.Actions.HealPerSecondBp is { } each && (heal < each.Min || heal > each.Max))
+        // True: on a passive that is always there, so for ever. One with a moment gives it at once.
+        var always = tables.SkillTable.All.Where(s => s.Effects.Any(a => a.Effect == e.Id)).Select(s => s.Kind == ActionKind.Passive && s.When == null).ToHashSet();
+        if ((e.DurationMs != null || always.Contains(true)) && config.Combat.Actions.HealPerSecondBp is { } each && (heal < each.Min || heal > each.Max))
             Bad("effects", e.Id, $"a heal of {heal} each second is outside {each.Min} to {each.Max}, combat.actions.healPerSecondBp");
         if (config.Combat.Actions.HealBp is not { } span) return;
         if (e.DurationMs is { } time)
@@ -334,7 +336,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
             var all = (long)heal * (time / 1000);
             if (all > span.Max) Bad("effects", e.Id, $"a heal of {heal} each second for {time} ms is {all} in all, more than the {span.Max} of combat.actions.healBp");
         }
-        else if (!kinds.SetEquals([ActionKind.Passive]) && (heal < span.Min || heal > span.Max)) Bad("effects", e.Id, $"a heal of {heal} is outside {span.Min} to {span.Max}, combat.actions.healBp");
+        else if (!always.SetEquals([true]) && (heal < span.Min || heal > span.Max)) Bad("effects", e.Id, $"a heal of {heal} is outside {span.Min} to {span.Max}, combat.actions.healBp");
     }
 
     private void Enemies()
