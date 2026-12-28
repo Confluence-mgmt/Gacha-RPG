@@ -15,10 +15,10 @@ python3 art-src/outlines/draw.py                                 # needs numpy a
 python3 -I -m unittest discover -s art-src/outlines/tests -v     # needs nothing
 ```
 
-**How a shape is made.** The body is our mannequin (T-171): its real body with the proportions of the fight (head about a third), posed by its own solver. So arms, hands, legs and grips are a body's and not drawn. `draw.py` refuses a hero whose hand or foot cannot reach its place. Hair, clothes and weapon are drawn over it. No generator, no money.
+**How the other thirteen are made.** The body is our mannequin (T-171): its real body with the proportions of the fight (head about a third), posed by its own solver. So arms, hands, legs and grips are a body's and not drawn. `draw.py` refuses a hero whose hand or foot cannot reach its place. Hair, clothes and weapon are drawn over it. No generator, no money.
 
-**Measures** are rows of the fight: 104 for a normal hero (R77), all in one scale. Specks of light under 13 square rows are closed.
+**Measures** are rows of the fight: 104 for a normal hero (R77), all in one scale. Specks of light under 13 square rows (5 for the ten) are closed. `facts.json` keeps what was measured: one connected piece, ink along trunk, arms and legs, hands and soles in place.
 
-**Kaeda** is not drawn here: her approved figure (R70, R86), filled black.
+**The first ten are not drawn here:** each is its approved figure (`units/<unit>/still/pixels/pixels.png`, R70, R86), filled black, its pixel steps smoothed. Only Kaeda got one thing more: a thin light between blade and hair. When a figure is approved anew, run `draw.py`: a test says so.
 
 **For later:** a pose here is a good start for a hero's mannequin, but it is measured only as a black shape. The checks of `tools/art/mannequin` (joints, grip, face) come when his three pictures are briefed.

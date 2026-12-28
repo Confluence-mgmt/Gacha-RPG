@@ -157,6 +157,7 @@ class Figure:
         if weapon:
             told["weapon"] = {**weapon, "at": [v / k for v in weapon["at"]], "radius": weapon.get("radius", 1.3) / k}
         self.pose = pose = Pose(sk, told)
+        self.jobs = told["hands"]
         for s in "LR":  # the sole lies flat, unless the heel is said to be raised
             yaw = hips.get("turn", 0) + (1 if s == "L" else -1) * feet[s].get("toes", feet[s].get("turn", 10))
             pose._set("foot." + s, about([0, 1, 0], yaw) @ about([1, 0, 0], feet[s].get("heel", 0)))
@@ -262,18 +263,6 @@ class Figure:
         path = np.cumsum([np.asarray(start, float), *np.asarray(way, float)], 0)
         self.ribbon(path, [wide * .8, wide, wide * .8, wide * .45, end])
 
-    def spikes(self, told, middle=None, radius=14):
-        """Tufts round the head. Each: (angle, length, width at the root, bend). 0 is to the right, 90 up."""
-        c = self.at["skull"] if middle is None else np.asarray(middle, float)
-        for angle, long, wide, bend in told:
-            a, b = np.radians(angle), np.radians(angle + bend)
-            out, side = np.array([np.cos(a), np.sin(a)]), np.array([-np.sin(a), np.cos(a)])
-            root = c + out * radius * .8
-            tip = c + out * radius + np.array([np.cos(b), np.sin(b)]) * long
-            half = root + (tip - root) * .5 + (out * np.linalg.norm(tip - root) * .06)
-            self.poly(np.concatenate([curve([root + side * wide / 2, half + side * wide * .3, tip], False),
-                                      curve([tip, half - side * wide * .3, root - side * wide / 2], False)]))
-
     def cap(self, grow=1.5, back=0.0, low=-.3):
         """Hair that lies on the skull: from the brow over the crown to the nape."""
         c, up = self.at["skull"], self.at["crown"] - self.at["skull"]
@@ -312,6 +301,12 @@ class Figure:
                 m = (u + v) / 2 + side * push
                 line.append((1 - k) ** 2 * u + 2 * k * (1 - k) * m + k ** 2 * v)
         self.poly(np.concatenate([*line, [dips[-1], c]]))
+
+    def grip(self, s):
+        """Middle and direction, on paper, of the thing that this fist closes around."""
+        way, spot, _ = self.pose.held(s, self.jobs[s])
+        a, b = self._paper(spot)[0], self._paper(spot + way)[0]
+        return a, (b - a) / np.linalg.norm(b - a)
 
     def shoe(self, s, big=1.0, heel=0.0, point=0.0):
         """A shoe round the posed foot, with a flat sole; 'heel' lifts it at the back, 'point' lengthens the toe."""
@@ -359,18 +354,22 @@ class Figure:
         """The finished shape: edges rounded by a hair, then a clear border. Specks of light smaller than 'smallest' square rows
         (between an arm and a chest) say nothing at 120 pixels, so they are closed."""
         soft = self.paper.filter(ImageFilter.GaussianBlur(FINE * .28)).point(lambda v: 255 if v > 127 else 0)
-        ink = np.asarray(soft) > 127
-        limit = getattr(self, "smallest", smallest) * FINE ** 2
-        paper = np.array(soft)
-        for hole in holes(ink):
-            if sum(b - a for _, a, b in hole) < limit:
-                for y, a, b in hole:
-                    paper[y, a:b] = 255
-        return Image.fromarray(paper)
+        return closed(soft, getattr(self, "smallest", smallest))
 
 
-def holes(ink):
-    """The patches of light that ink encloses, each as runs (row, from, to). Runs that touch in neighbouring rows are one patch."""
+def closed(shape, smallest):
+    """Without the specks of light that ink encloses and that are smaller than 'smallest' square rows."""
+    paper = np.array(shape)
+    for hole in patches(paper > 127)[1:]:
+        if sum(b - a for _, a, b in hole) < smallest * FINE ** 2:
+            for y, a, b in hole:
+                paper[y, a:b] = 255
+    return Image.fromarray(paper)
+
+
+def patches(ink):
+    """The patches of light that ink encloses, each as runs (row, from, to). Runs that touch in neighbouring rows are one patch.
+    With ink and light swapped: the pieces of a shape."""
     parent, runs, above = [], [], []
 
     def top(i):
@@ -391,11 +390,10 @@ def holes(ink):
                 if runs[k][1] < b and a < runs[k][2]:
                     parent[top(k)] = top(i)
         above = now
-    patches = {}
+    found = {}
     for i, run in enumerate(runs):
-        patches.setdefault(top(i), []).append(run)
-    outside = top(0)
-    return [p for i, p in patches.items() if i != outside]
+        found.setdefault(top(i), []).append(run)
+    return list(found.values())  # the first one holds the first run: with light all round it is the outside
 
 
 def curve(points, closed, sharp=(), fine=14):

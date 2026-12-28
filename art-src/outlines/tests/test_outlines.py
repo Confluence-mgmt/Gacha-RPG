@@ -52,13 +52,26 @@ class Outlines(unittest.TestCase):
         for key in ("idea", "short", "name", "shape"):
             self.assertEqual(len({u[key] for u in UNITS}), 23, key)
 
-    def test_ids_names_elements_as_decided(self):
-        """Section 21 of the spec, and for the first ten docs/tickets/first-ten.md, which wins (R2)."""
+    def test_who_and_role_as_decided(self):
+        """Id, name, element, race, role: section 21 of the spec; for the first ten docs/tickets/first-ten.md wins, and says woman or man (R2)."""
         spec = (ROOT / "docs/GACHA_RPG_SPEC.md").read_text(encoding="utf-8")
-        rows = {m[0]: (m[1], m[2]) for m in re.findall(r"^\| ([ue]\d\d) \| ([^|]+?) \| [^|]+ \| (\w+) \|", spec, re.M)}
+        rows = re.findall(r"^\| ([ue]\d\d) \| ([^|]+?) \| [^|]+ \| (\w+) \| (\w+) \| \w+ \| ([\w-]+) \|[^|]*\| ([^|]+?) \|", spec, re.M)
+        want = {i: [name, element, race, f"{role}: {idea}".lower()] for i, name, element, race, role, idea in rows}
+        self.assertEqual(list(want), IDS)
         ten = (ROOT / "docs/tickets/first-ten.md").read_text(encoding="utf-8")
-        rows.update({m[0]: (m[1], m[2]) for m in re.findall(r"^\| (u\d\d) ([^,|]+), \w+ \| [^|]+ \| (\w+),", ten, re.M)})
-        self.assertEqual({u["id"]: (u["name"], u["element"]) for u in UNITS}, {i: rows[i] for i in IDS})
+        people = re.findall(r"^\| (u\d\d) ([^,|]+), (\w+) \| ([^|]+?) \| (\w+),", ten, re.M)
+        self.assertEqual(len(people), 10)
+        for i, name, person, role, element in people:
+            want[i] = [name, element, want[i][2], role.lower()]
+            who = next(u["who"] for u in UNITS if u["id"] == i)
+            self.assertRegex(who, rf"^{person}\b", i)
+        self.assertEqual({u["id"]: [u["name"], u["element"], u["race"], u["role"].lower()] for u in UNITS}, want)
+        for u in UNITS:
+            self.assertRegex(u["who"], r"^(young |old )?(woman|man|girl)\b", u["id"])
+            if u["race"] != "Human":
+                self.assertIn(u["race"].lower(), u["who"], u["id"])
+            else:
+                self.assertNotRegex(u["who"], "spirit|beast|demon|god", u["id"])
 
     def test_briefs_are_those_of_the_roster(self):
         spec = importlib.util.spec_from_file_location("briefs", HERE / "briefs.py")
@@ -78,11 +91,29 @@ class Outlines(unittest.TestCase):
         self.assertEqual(FACTS["normal_hero_pixels"], 120)
         self.assertEqual(FACTS["order"], IDS)
 
-    def test_bodies_stand_and_hold(self):
-        """Measured on the posed body: hands reach what they hold, soles are on the ground, light is seen between the legs."""
+    def test_every_shape_is_one_whole_body(self):
+        """One connected piece of ink, and along trunk, both arms and both legs of the posed body there is ink everywhere."""
         self.assertEqual(set(FACTS["units"]), set(IDS))
         for i, f in FACTS["units"].items():
-            if i == "u01":  # her approved figure, not posed by us
+            self.assertEqual(f["pieces"], 1, f"{i} falls into pieces")
+            if i not in FACTS["approved"]:
+                self.assertEqual(set(f["parts"]), {"trunk", "right arm", "left arm", "right leg", "left leg"}, i)
+                for part, ink in f["parts"].items():
+                    self.assertGreaterEqual(ink, .98, f"{i}: {part}")
+
+    def test_the_first_ten_are_their_approved_figures(self):
+        self.assertEqual(set(FACTS["approved"]), {"u01", "u02", "u03", "u04", "u05", "u07", "u08", "u10", "u14", "u15"})
+        for i, was in FACTS["approved"].items():
+            self.assertEqual(mark(ROOT / f"art-src/units/{i}/still/pixels/pixels.png"), was, f"{i} was drawn anew. Run: python3 art-src/outlines/draw.py")
+            f = FACTS["units"][i]
+            self.assertTrue(f["approved_figure"], i)
+            self.assertGreaterEqual(f["of_the_approved"], .97, i)
+            self.assertLessEqual(f["beyond_the_approved"], .03, i)
+
+    def test_bodies_stand_and_hold(self):
+        """Measured on the posed body: hands reach what they hold, soles are on the ground, light is seen between the legs."""
+        for i, f in FACTS["units"].items():
+            if i in FACTS["approved"]:  # not posed by us
                 continue
             self.assertLessEqual(f["hand_misses"], 3, i)
             self.assertLessEqual(f["foot_misses"], .3, i)

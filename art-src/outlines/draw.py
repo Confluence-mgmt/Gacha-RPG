@@ -18,8 +18,8 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
-from figure import FINE, GROUND, HIGH, MIDDLE  # noqa: E402
-from units import DRAW, ORDER  # noqa: E402
+from figure import FINE, GROUND, HIGH, MIDDLE, patches  # noqa: E402
+from units import APPROVED, DRAW, ORDER  # noqa: E402
 
 NORMAL = 104  # rows of a normal hero, ruling R77
 FONTS = HERE.parent.parent / "client/Assets/Art/UiKit/Resources/Looks/Plain"
@@ -40,8 +40,16 @@ def one(unit):
 
 def facts(figure, shape):
     """What tests/test_outlines.py wants to know of a posed body, in rows."""
-    if not hasattr(figure, "at"):
-        return {"approved_figure": True}
+    ink = np.asarray(shape) > 127
+    pieces = sum(1 for p in patches(~ink) if sum(b - a for _, a, b in p) > FINE ** 2)
+    if not hasattr(figure, "at"):  # an approved figure: is all of it there?
+        high, wide = figure.pixels.shape
+        big = Image.new("L", shape.size, 0)
+        big.paste(Image.fromarray(figure.pixels.astype(np.uint8) * 255).resize((wide * FINE, high * FINE), Image.Resampling.NEAREST),
+                  ((MIDDLE - figure.x) * FINE, (HIGH - GROUND - figure.y) * FINE))
+        big = np.asarray(big) > 127
+        return {"approved_figure": True, "pieces": pieces, "of_the_approved": round(float((ink & big).sum() / big.sum()), 3),
+                "beyond_the_approved": round(float((ink & ~big).sum() / big.sum()), 3)}
     miss = figure.misses
     a, b = figure.at["ankle.R"], figure.at["ankle.L"]
     light = 0
@@ -49,7 +57,15 @@ def facts(figure, shape):
         ends = [int((x + MIDDLE) * FINE) for x in sorted((a[0], b[0]))]
         line = shape.crop((ends[0], round((HIGH - GROUND - y) * FINE), ends[1], round((HIGH - GROUND - y) * FINE) + 1))
         light += line.getextrema()[0] == 0
-    return {"hand_misses": round(float(max(miss["hand R"], miss["hand L"])), 1), "foot_misses": round(float(max(miss["foot R"], miss["foot L"])), 2),
+    def covered(*joints):  # how much of the line through these joints lies in the ink
+        path = np.concatenate([np.linspace(figure.at[p], figure.at[q], 40) for p, q in zip(joints, joints[1:])])
+        x, y = ((path[:, 0] + MIDDLE) * FINE).astype(int), ((HIGH - GROUND - path[:, 1]) * FINE).astype(int)
+        return round(float(ink[y, x].mean()), 3)
+    parts = {"trunk": covered("skull", "neck01", "spine03", "root")}
+    for s, side in (("R", "right"), ("L", "left")):
+        parts[side + " arm"] = covered("shoulder." + s, "elbow." + s, "hand." + s, "fist." + s)
+        parts[side + " leg"] = covered("hip." + s, "knee." + s, "ankle." + s)
+    return {"pieces": pieces, "parts": parts, "hand_misses": round(float(max(miss["hand R"], miss["hand L"])), 1), "foot_misses": round(float(max(miss["foot R"], miss["foot L"])), 2),
             "between_the_legs": light}
 
 
@@ -148,7 +164,8 @@ def main():
     alike = most_alike({u: p for u, _, _, p in drawn})
     (HERE / "facts.json").write_text(json.dumps({
         "normal_hero_pixels": 120, "order": ORDER, "most_alike": alike, "units": {u: f for u, _, f, _ in drawn},
-        "made_of": {n: mark(HERE / n) for n in made_of}, "pictures": {n: mark(HERE / n) for n in names}}, indent=1) + "\n")
+        "made_of": {n: mark(HERE / n) for n in made_of},
+        "approved": {u: mark(HERE.parent / f"units/{u}/still/pixels/pixels.png") for u in APPROVED}, "pictures": {n: mark(HERE / n) for n in names}}, indent=1) + "\n")
     print("23 shapes, most alike:", alike)
 
 
