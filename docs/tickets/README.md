@@ -183,3 +183,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-175 | The button that reports a name | parallel | T-165, T-174 | approved fd5d3a18 |
 | T-176 | No hero can break the game by a line in the config | serial | T-131, T-132 | approved c8e27b98 |
 | T-177 | A bad name cannot hide | parallel | T-174, T-175 | review |
+| T-179 | The fire of film 7, as strong as there | serial | T-160, T-162, T-163 | in flight |

@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T10:49Z | T-107 on main, T-108 and T-133 approved, T-178 started, reviews of T-110, T-135, T-160
+Heartbeat: 2026-12-28T10:52Z | T-179: the fire of film 7 as strong as there, ruling R103
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -49,6 +49,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-109 | building on T-106, T-107, T-108, migration 0043, session_018x5PzgKWJNbE669xddW5hH | claude/T-109-notices |
 | T-115 | building on T-113, T-108, migration 0044 if needed, session_018x5PzhNmncSJ4tkFaGuDHs | claude/T-115-my-purchases |
 | T-178 | The sim is made faster, because the cost test is red on GitHub's slow machines: session_018x5Pzg66fNh5vD5amnLrP5 | claude/T-178-faster-tick |
+| T-179 | The fire of film 7 as strong as there (R103): local agent addbae99737f86145, worktree `/home/user/Gacha-RPG-T-160` | claude/T-179-film-7-fire |
 | repair | PR 218 (ten parts, NUnit runs only what it is asked) goes first; PR 216 APPROVED (hero picture flat) was red only by the cost test, goes again | claude/fix-hero-picture-flat |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
@@ -63,9 +64,9 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-178 |
-| Ruling | R103 |
-| Migration | 0038 (0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
+| Ticket | T-180 |
+| Ruling | R104 |
+| Migration | 0045 (0044 T-115, 0043 T-109, 0042 T-070, 0041 T-112, 0040 T-144, 0039 T-111, 0038 T-110, 0036 is T-108, 0037 is kept for T-177, 0035 is T-175, 0033 is T-118, 0034 is T-168, 0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting
 
@@ -80,20 +81,6 @@ Only the orchestrator hands these out.
 |---|---|
 | 123 | Three red things in Unity (handoff, part 4) |
 
-## For the person's report (away since 28 December, 06:42 UTC, for about 10 hours: no pings, one report when they are back)
+## For the person's report
 
-- Their words on Kaeda: "The latest animations and Film 7 stuff look great"; the bare right side of the film puzzled them. Next film: only with effects, side by side.
-- Android: PR 189 is merged. When `client` is green on a main that holds PR 184 too, start phone.yml once (terms: R101), read the result, repair, and have the file ready with short steps.
-- Question for them: Google's sign-in library (T-120) stands under Google's own terms, like the SDK. May we use it (ten small libraries, for "Sign in with Google" on Android)? Until then it stays switched off and out of every build.
-- Found by attackers before any player: a thief could have deleted an account 12 days too early (T-118); a paid tap could have locked the shop until a restart (T-113); the old age answer (T-098).
-- Show them: the sheet of the 23 heroes as black outlines (art-src/outlines/sheet.png, PR 203); 13 of them are proposals and need their yes.
-- Question for them (T-121): Unity's purchasing package `com.unity.purchasing` needs a yes to Unity's terms. It opens the real store window; without it we build two bridges of our own.
-- Main compiles in Unity again since 07:20 (client run 52241016114).
-- Not without them: any purchase (True Arts picture: plan ready, at most 1.00 dollar), T-009, sharing, their computer.
-- They want far more than three things done in these ten hours: "20 or 30 more tickets" as a rough size. Next to start: T-162 (after T-161).
-- Fault of mine: nine helpers meant for cloud machines started on the one computer here and switched the folder of the notes to another branch. Seen after a minute, stopped, nothing lost, started again in the right place.
-- Unity on main was red from 08:57 on: Kaeda's movement picture came in as a cube map, so no fight could start in the real app. PR 216 repairs it.
-- True Arts and Super Arts of Kaeda still show the grey stand-in in the app until their pictures are paid for and approved; a fresh judge called it unfinished.
-- Signs over the fighters (T-135): all are recognised, but blind judges give the look 8 of 14. Show the person a picture and ask if drawn ones are wanted.
-- This morning the check took twice as long: our test tool ran all tests twice from 2,000 on without saying so. Found and repaired (PR 218).
-- To decide or be shown: her Arts painting stands .8 s by our config, 1.6 s in film 7 (T-162).
+Away since 28 December, 06:42 UTC, for about 10 hours: no pings, one report when they are back. The points are collected in `docs/archive/report-2026-12-28.md`.
