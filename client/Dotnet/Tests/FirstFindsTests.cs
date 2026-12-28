@@ -12,6 +12,7 @@ using Game.MenuPages.Tests;
 using Game.Net.Tests;
 using Game.Quests;
 using Game.SummonScreens;
+using Game.SummonScreens.Tests;
 using Game.Units;
 using NUnit.Framework;
 
@@ -31,6 +32,7 @@ namespace Game.Client.Tests
             {
                 using var menu = new PaperMenu(HomePlaces.All().Concat(MenuPagesPlaces.All()).Concat(QuestPlaces.All()).Concat(UnitPlaces.All()).Concat(EquipPlaces.All()).Concat(SummonPlaces.All(new PullMemory(Path.Combine(Path.GetTempPath(), "first-finds-" + Guid.NewGuid().ToString("N")), _ => { }))).ToArray());
                 menu.Player.WithMenuPages();
+                _ = new FakeSummon(menu.Player, false);
                 menu.Player.Missions.Clear();
                 menu.Player.Missions.Add(FakePlayer.Mission(m.Id, (MissionRepeat)Enum.Parse(typeof(MissionRepeat), m.Period!.Value.ToString()), 0, m.Goal!.Value, ("gold", 500)));
                 menu.Start();
