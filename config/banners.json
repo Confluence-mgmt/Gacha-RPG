@@ -3,20 +3,32 @@
   "rules": { "standardAfterDays": 182 },
   "banners": [
     {
-      "id": "ba_limited_01", "kind": "limited", "featured": "u01",
-      "pool": ["u04", "u05", "u06"],
-      "ratesBp": { "hero": 100, "star5": 600, "star4": 9300 },
+      "id": "ba_limited_01", "kind": "limited", "featured": "u01", "startsAt": "2026-12-28T04:00:00Z", "endsAt": "2027-01-25T04:00:00Z", "promisedFrom": "2027-07-26T04:00:00Z",
+      "pool": ["u04", "u05", "u07", "u08", "u10", "u14", "u15"],
+      "ratesBp": { "hero": 100, "star5": 9900 },
       "softFrom": 80, "softStepBp": 600, "hardAt": 90, "featuredShareBp": 10000, "carryGroup": "limited_units",
-      "crystalsSingle": 5, "crystalsMulti": 50, "multiCount": 11, "multiFloor": "star5",
-      "closed": "the 5-star and 4-star units of its pool do not exist yet, and its end is not known"
+      "crystalsSingle": 5, "crystalsMulti": 50, "multiCount": 11, "multiFloor": "star5"
+    },
+    {
+      "id": "ba_limited_02", "kind": "limited", "featured": "u03", "startsAt": "2027-01-25T04:00:00Z", "endsAt": "2027-02-22T04:00:00Z", "promisedFrom": "2027-08-23T04:00:00Z",
+      "pool": ["u04", "u05", "u07", "u08", "u10", "u14", "u15"],
+      "ratesBp": { "hero": 100, "star5": 9900 },
+      "softFrom": 80, "softStepBp": 600, "hardAt": 90, "featuredShareBp": 10000, "carryGroup": "limited_units",
+      "crystalsSingle": 5, "crystalsMulti": 50, "multiCount": 11, "multiFloor": "star5"
+    },
+    {
+      "id": "ba_limited_03", "kind": "limited", "featured": "u02", "startsAt": "2027-02-22T04:00:00Z", "endsAt": "2027-03-22T04:00:00Z", "promisedFrom": "2027-09-20T04:00:00Z",
+      "pool": ["u04", "u05", "u07", "u08", "u10", "u14", "u15"],
+      "ratesBp": { "hero": 100, "star5": 9900 },
+      "softFrom": 80, "softStepBp": 600, "hardAt": 90, "featuredShareBp": 10000, "carryGroup": "limited_units",
+      "crystalsSingle": 5, "crystalsMulti": 50, "multiCount": 11, "multiFloor": "star5"
     },
     {
       "id": "ba_standard_01", "kind": "standard",
-      "pool": ["u01", "u02", "u04", "u05", "u06"],
-      "ratesBp": { "star5": 700, "star4": 9300 },
+      "pool": ["u04", "u05", "u07", "u08", "u10", "u14", "u15"],
+      "ratesBp": { "star5": 10000 },
       "softFrom": 0, "softStepBp": 0, "featuredShareBp": 0, "carryGroup": "standard_units", "crystalsSingle": 5,
-      "crystalsMulti": 50, "multiCount": 11, "multiFloor": "star5", "choiceAfter": 60,
-      "closed": "the 5-star and 4-star units of its pool do not exist yet"
+      "crystalsMulti": 50, "multiCount": 11, "multiFloor": "star5", "choiceAfter": 60
     },
     {
       "id": "ba_equipment_01", "kind": "equipment", "featured": "eq_clapper_spear",

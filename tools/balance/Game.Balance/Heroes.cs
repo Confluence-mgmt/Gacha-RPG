@@ -12,6 +12,8 @@ public sealed record HeroFight(ReferenceFight Fight, IReadOnlyList<Plan> Plans, 
 
     public double WinBp => 10_000.0 * Won.Count / Fights.Count;
     public double Seconds => Won.Count == 0 ? 0 : Won.Average() / SimInfo.TicksPerSecond;
+    /// <summary>What it costs to win once: the time that is played for each win, the lost fights too. As the search for a plan counts it (<see cref="Pace.Cost"/>).</summary>
+    public double SecondsForAWin => Won.Count == 0 ? double.PositiveInfinity : Fights.Sum(f => (double)f.Ticks) / Won.Count / SimInfo.TicksPerSecond;
     /// <summary>How far the average may be off, as a share of it: 95 of 100 times it is less.</summary>
     public double Off => Won.Count < 2 ? double.PositiveInfinity : (Interval.OfAverage(Won, Interval.Usual).High / Won.Average()) - 1;
     public double Falls => Fights.Average(f => (double)f.Fallen);
@@ -63,6 +65,13 @@ public sealed class Heroes
         if (!config.Tables.HeroPowerTable.TryFindById(hero.Id, out var power)) throw new InvalidOperationException($"power.json, {hero.Id}: he has no line, so nobody knows whose place he takes.");
         var place = _ruler.PlaceOf(power.Role);
         if (place < 0) throw new InvalidOperationException($"ruler.json: no reference hero stands for a {power.Role}.");
+        return MeasureAt(hero, place, which);
+    }
+
+    /// <summary>The same in any place of the four: what a team is like that leaves its healer at home, or has a second fighter.</summary>
+    public HeroReport MeasureAt(Unit hero, int place, IEnumerable<string>? which = null)
+    {
+        var config = _pace.Config;
         var member = new Member(hero.Id, _ruler.ItemsFor(config, hero, place));
         var team = _four with { Units = [.. _four.Units.Select((old, i) => i == place ? member : old)] };
         if (team.Problems(config).FirstOrDefault() is { } problem) throw new InvalidOperationException(problem);
@@ -76,6 +85,21 @@ public sealed class Heroes
     /// </summary>
     public HeroFight Reference(ReferenceFight fight, int place) =>
         _reference.TryGetValue((place, fight.Stage), out var known) ? known : _reference[(place, fight.Stage)] = Play(fight, _four, place);
+
+    /// <summary>
+    /// Any four of the config beside each other in one of the eight fights: a team of one element or of mages. Each wears what fits of the copy and looks for his button twice, the second time
+    /// beside what the others have found.
+    /// </summary>
+    public HeroFight Team(string stage, IReadOnlyList<Unit> heroes)
+    {
+        var fight = _ruler.Fights.Single(one => one.Stage == stage);
+        var team = _four with { Units = [.. heroes.Select((hero, place) => new Member(hero.Id, _ruler.ItemsFor(_pace.Config, hero, place)))] };
+        var setup = _pace.Setup(Ruler.Mark + stage, team);
+        IReadOnlyList<Plan> plans = [.. heroes.Select(_ => Plan.One(InputAction.TrueArts))];
+        for (var round = 0; round < 2; round++)
+            for (var i = 0; i < heroes.Count; i++) plans = [.. plans.Select((plan, j) => j == i ? _pace.BestFor(setup, plans, i, moments: false) : plan)];
+        return new(fight, plans, _pace.Log(setup, plans, _fights));
+    }
 
     private HeroFight Play(ReferenceFight fight, Party team, int place)
     {

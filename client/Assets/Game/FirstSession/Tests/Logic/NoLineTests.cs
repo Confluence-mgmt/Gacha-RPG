@@ -82,7 +82,7 @@ namespace Game.FirstSession.Tests
             all.Menu.Server.Offline = true;
             all.Menu.Pass(4000);
             GoesOn(all);
-            Assert.AreEqual("A weapon for Maren Sol", all.Menu.Part("Head").Text);
+            Assert.AreEqual("A weapon for Pell Quickwick", all.Menu.Part("Head").Text);
         }
 
         /// <summary>A slow line is no missing one: nothing asks him to do something while an answer is on its way.</summary>

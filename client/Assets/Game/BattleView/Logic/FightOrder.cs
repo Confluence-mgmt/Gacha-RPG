@@ -29,6 +29,9 @@ namespace Game.BattleView
         /// <summary>The Fire Giant: three waves, all kinds of enemies, and a boss as large as they get.</summary>
         public const string TestStage = "fire_giant_advanced";
 
+        /// <summary>Who plays it: Kaeda, Maren, Rusk and Oriel. By name, so that a new hero with a lower number does not push the healer out.</summary>
+        private static readonly string[] TestTeam = { "u01", "u02", "u04", "u05" };
+
         private Fight? _standing;
 
         /// <param name="standing">This very fight, in the middle: it goes on there, once. Null: it begins.</param>
@@ -84,14 +87,17 @@ namespace Game.BattleView
 
 #if UNITY_EDITOR || GAME_TEST_BUILD || !UNITY_5_3_OR_NEWER
         /// <summary>
-        /// A fight to look at, before anybody can pick a stage: the first units of the config as far grown as they can be, each with
+        /// A fight to look at, before anybody can pick a stage: four units of the config as far grown as they can be, each with
         /// items that fit, on a stage of the config. It gives nothing, so nobody asks the server.
         /// </summary>
         public static FightOrder Test(GameConfig config, ulong seed)
         {
             var stages = config.Tables.StageTable.All;
             if (!stages.Any(s => s.Id == TestStage)) throw new InvalidOperationException($"The test fight needs the stage {TestStage}, and the config has none. Choose another one: FightOrder.TestStage");
-            var party = config.Tables.UnitTable.All.Take(config.Combat.Battle.UnitsPerParty).Select((unit, place) =>
+            // One of each: who strikes, who fills the gauge, who breaks, who heals. A config of a test that has not all of them gives its first units.
+            var units = config.Tables.UnitTable.All;
+            var named = units.Where(u => TestTeam.Contains(u.Id)).ToArray();
+            var party = (named.Length == TestTeam.Length ? named : units.AsEnumerable()).Take(config.Combat.Battle.UnitsPerParty).Select((unit, place) =>
             {
                 var worn = new List<Equipment?>();
                 foreach (var slot in unit.Slots)

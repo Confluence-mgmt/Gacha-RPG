@@ -6,8 +6,8 @@
     "tryRegenMs": 1800000,
     "fightMs": 780000,
     "beginnerWins": 10,
-    "damageBp": 250,
-    "healingBp": 8000,
+    "damageBp": 200,
+    "healingBp": 5000,
     "startRating": 1500,
     "lowestRating": 1000,
     "ratingStep": 32,
@@ -68,130 +68,130 @@
   ],
   "house": [
     { "id": "house_01", "units": [
-      { "unit": "u01", "tier": "star5", "level": 5, "breaks": 0, "items": [null, null, null] },
-      { "unit": "u02", "tier": "star5", "level": 5, "breaks": 0, "items": [null, null, null] },
-      { "unit": "u04", "tier": "star5", "level": 5, "breaks": 0, "items": [null, null, null] },
+      { "unit": "u10", "tier": "star5", "level": 5, "breaks": 0, "items": [null, null, null] },
+      { "unit": "u08", "tier": "star5", "level": 5, "breaks": 0, "items": [null, null, null] },
+      { "unit": "u07", "tier": "star5", "level": 5, "breaks": 0, "items": [null, null, null] },
       { "unit": "u05", "tier": "star5", "level": 5, "breaks": 0, "items": [null, null, null] }
     ] },
     { "id": "house_02", "units": [
-      { "unit": "u01", "tier": "star5", "level": 8, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 1, "breaks": 0 }, null, null] },
-      { "unit": "u04", "tier": "star5", "level": 8, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 1, "breaks": 0 }, null, null] },
-      { "unit": "u05", "tier": "star5", "level": 8, "breaks": 0, "items": [{ "id": "eq_worn_mending_chime", "level": 1, "breaks": 0 }, null, null] },
-      { "unit": "u06", "tier": "star5", "level": 8, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 1, "breaks": 0 }, null, null] }
+      { "unit": "u15", "tier": "star5", "level": 8, "breaks": 0, "items": [{ "id": "eq_worn_storm_glass", "level": 1, "breaks": 0 }, null, null] },
+      { "unit": "u14", "tier": "star5", "level": 8, "breaks": 0, "items": [{ "id": "eq_worn_tuning_fork", "level": 1, "breaks": 0 }, null, null] },
+      { "unit": "u08", "tier": "star5", "level": 8, "breaks": 0, "items": [{ "id": "eq_worn_tuning_fork", "level": 1, "breaks": 0 }, null, null] },
+      { "unit": "u05", "tier": "star5", "level": 8, "breaks": 0, "items": [{ "id": "eq_worn_mending_chime", "level": 1, "breaks": 0 }, null, null] }
     ] },
     { "id": "house_03", "units": [
-      { "unit": "u02", "tier": "star5", "level": 11, "breaks": 0, "items": [{ "id": "eq_worn_storm_glass", "level": 1, "breaks": 0 }, null, null] },
-      { "unit": "u04", "tier": "star5", "level": 11, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 1, "breaks": 0 }, null, null] },
-      { "unit": "u05", "tier": "star5", "level": 11, "breaks": 0, "items": [{ "id": "eq_worn_mending_chime", "level": 1, "breaks": 0 }, null, null] },
-      { "unit": "u06", "tier": "star5", "level": 11, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 1, "breaks": 0 }, null, null] }
+      { "unit": "u10", "tier": "star5", "level": 11, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 1, "breaks": 0 }, null, null] },
+      { "unit": "u03", "tier": "star5", "level": 11, "breaks": 0, "items": [{ "id": "eq_worn_tuning_fork", "level": 1, "breaks": 0 }, null, null] },
+      { "unit": "u01", "tier": "star5", "level": 11, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 1, "breaks": 0 }, null, null] },
+      { "unit": "u05", "tier": "star5", "level": 11, "breaks": 0, "items": [{ "id": "eq_worn_mending_chime", "level": 1, "breaks": 0 }, null, null] }
     ] },
     { "id": "house_04", "units": [
-      { "unit": "u01", "tier": "star5", "level": 15, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 3, "breaks": 0 }, null, null] },
       { "unit": "u02", "tier": "star5", "level": 15, "breaks": 0, "items": [{ "id": "eq_worn_storm_glass", "level": 3, "breaks": 0 }, null, null] },
-      { "unit": "u05", "tier": "star5", "level": 15, "breaks": 0, "items": [{ "id": "eq_worn_mending_chime", "level": 3, "breaks": 0 }, null, null] },
-      { "unit": "u06", "tier": "star5", "level": 15, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 3, "breaks": 0 }, null, null] }
+      { "unit": "u14", "tier": "star5", "level": 15, "breaks": 0, "items": [{ "id": "eq_worn_tuning_fork", "level": 3, "breaks": 0 }, null, null] },
+      { "unit": "u04", "tier": "star5", "level": 15, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 3, "breaks": 0 }, null, null] },
+      { "unit": "u05", "tier": "star5", "level": 15, "breaks": 0, "items": [{ "id": "eq_worn_mending_chime", "level": 3, "breaks": 0 }, null, null] }
     ] },
     { "id": "house_05", "units": [
       { "unit": "u01", "tier": "star5", "level": 20, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 3, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 3, "breaks": 0 }, null] },
-      { "unit": "u02", "tier": "star5", "level": 20, "breaks": 0, "items": [{ "id": "eq_worn_storm_glass", "level": 3, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 3, "breaks": 0 }, null] },
+      { "unit": "u15", "tier": "star5", "level": 20, "breaks": 0, "items": [{ "id": "eq_worn_storm_glass", "level": 3, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 3, "breaks": 0 }, null] },
       { "unit": "u04", "tier": "star5", "level": 20, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 3, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 3, "breaks": 0 }, null] },
-      { "unit": "u06", "tier": "star5", "level": 20, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 3, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 3, "breaks": 0 }, null] }
+      { "unit": "u05", "tier": "star5", "level": 20, "breaks": 0, "items": [{ "id": "eq_worn_mending_chime", "level": 3, "breaks": 0 }, { "id": "eq_worn_storm_glass", "level": 3, "breaks": 0 }, null] }
     ] },
     { "id": "house_06", "units": [
-      { "unit": "u01", "tier": "star5", "level": 25, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 5, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 5, "breaks": 0 }, null] },
-      { "unit": "u02", "tier": "star5", "level": 25, "breaks": 0, "items": [{ "id": "eq_worn_storm_glass", "level": 5, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 5, "breaks": 0 }, null] },
-      { "unit": "u04", "tier": "star5", "level": 25, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 5, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 5, "breaks": 0 }, null] },
+      { "unit": "u14", "tier": "star5", "level": 25, "breaks": 0, "items": [{ "id": "eq_worn_tuning_fork", "level": 5, "breaks": 0 }, { "id": "eq_worn_mending_chime", "level": 5, "breaks": 0 }, null] },
+      { "unit": "u03", "tier": "star5", "level": 25, "breaks": 0, "items": [{ "id": "eq_worn_tuning_fork", "level": 5, "breaks": 0 }, { "id": "eq_worn_clapper_spear", "level": 5, "breaks": 0 }, null] },
+      { "unit": "u07", "tier": "star5", "level": 25, "breaks": 0, "items": [{ "id": "eq_worn_warding_bell", "level": 5, "breaks": 0 }, { "id": "eq_worn_clapper_spear", "level": 5, "breaks": 0 }, null] },
       { "unit": "u05", "tier": "star5", "level": 25, "breaks": 0, "items": [{ "id": "eq_worn_mending_chime", "level": 5, "breaks": 0 }, { "id": "eq_worn_storm_glass", "level": 5, "breaks": 0 }, null] }
     ] },
     { "id": "house_07", "units": [
-      { "unit": "u01", "tier": "star5", "level": 30, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 5, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 5, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 5, "breaks": 0 }] },
+      { "unit": "u02", "tier": "star5", "level": 30, "breaks": 0, "items": [{ "id": "eq_worn_storm_glass", "level": 5, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 5, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 5, "breaks": 0 }] },
       { "unit": "u04", "tier": "star5", "level": 30, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 5, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 5, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 5, "breaks": 0 }] },
-      { "unit": "u05", "tier": "star5", "level": 30, "breaks": 0, "items": [{ "id": "eq_worn_mending_chime", "level": 5, "breaks": 0 }, { "id": "eq_worn_storm_glass", "level": 5, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 5, "breaks": 0 }] },
-      { "unit": "u06", "tier": "star5", "level": 30, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 5, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 5, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 5, "breaks": 0 }] }
+      { "unit": "u03", "tier": "star5", "level": 30, "breaks": 0, "items": [{ "id": "eq_worn_tuning_fork", "level": 5, "breaks": 0 }, { "id": "eq_worn_clapper_spear", "level": 5, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 5, "breaks": 0 }] },
+      { "unit": "u05", "tier": "star5", "level": 30, "breaks": 0, "items": [{ "id": "eq_worn_mending_chime", "level": 5, "breaks": 0 }, { "id": "eq_worn_storm_glass", "level": 5, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 5, "breaks": 0 }] }
     ] },
     { "id": "house_08", "units": [
-      { "unit": "u02", "tier": "star5", "level": 36, "breaks": 0, "items": [{ "id": "eq_worn_storm_glass", "level": 7, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 7, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 7, "breaks": 0 }] },
-      { "unit": "u04", "tier": "star5", "level": 36, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 7, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 7, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 7, "breaks": 0 }] },
-      { "unit": "u05", "tier": "star5", "level": 36, "breaks": 0, "items": [{ "id": "eq_worn_mending_chime", "level": 7, "breaks": 0 }, { "id": "eq_worn_storm_glass", "level": 7, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 7, "breaks": 0 }] },
-      { "unit": "u06", "tier": "star5", "level": 36, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 7, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 7, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 7, "breaks": 0 }] }
+      { "unit": "u03", "tier": "star5", "level": 36, "breaks": 0, "items": [{ "id": "eq_worn_tuning_fork", "level": 7, "breaks": 0 }, { "id": "eq_worn_clapper_spear", "level": 7, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 7, "breaks": 0 }] },
+      { "unit": "u07", "tier": "star5", "level": 36, "breaks": 0, "items": [{ "id": "eq_worn_warding_bell", "level": 7, "breaks": 0 }, { "id": "eq_worn_clapper_spear", "level": 7, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 7, "breaks": 0 }] },
+      { "unit": "u08", "tier": "star5", "level": 36, "breaks": 0, "items": [{ "id": "eq_worn_tuning_fork", "level": 7, "breaks": 0 }, { "id": "eq_worn_storm_glass", "level": 7, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 7, "breaks": 0 }] },
+      { "unit": "u05", "tier": "star5", "level": 36, "breaks": 0, "items": [{ "id": "eq_worn_mending_chime", "level": 7, "breaks": 0 }, { "id": "eq_worn_storm_glass", "level": 7, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 7, "breaks": 0 }] }
     ] },
     { "id": "house_09", "units": [
-      { "unit": "u01", "tier": "star5", "level": 42, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 10, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 10, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 10, "breaks": 0 }] },
-      { "unit": "u02", "tier": "star5", "level": 42, "breaks": 0, "items": [{ "id": "eq_worn_storm_glass", "level": 10, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 10, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 10, "breaks": 0 }] },
+      { "unit": "u04", "tier": "star5", "level": 42, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 10, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 10, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 10, "breaks": 0 }] },
+      { "unit": "u03", "tier": "star5", "level": 42, "breaks": 0, "items": [{ "id": "eq_worn_tuning_fork", "level": 10, "breaks": 0 }, { "id": "eq_worn_clapper_spear", "level": 10, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 10, "breaks": 0 }] },
       { "unit": "u05", "tier": "star5", "level": 42, "breaks": 0, "items": [{ "id": "eq_worn_mending_chime", "level": 10, "breaks": 0 }, { "id": "eq_worn_storm_glass", "level": 10, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 10, "breaks": 0 }] },
-      { "unit": "u06", "tier": "star5", "level": 42, "breaks": 0, "items": [{ "id": "eq_worn_clapper_spear", "level": 10, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 10, "breaks": 0 }, { "id": "eq_worn_warding_bell", "level": 10, "breaks": 0 }] }
+      { "unit": "u07", "tier": "star5", "level": 42, "breaks": 0, "items": [{ "id": "eq_worn_warding_bell", "level": 10, "breaks": 0 }, { "id": "eq_worn_clapper_spear", "level": 10, "breaks": 0 }, { "id": "eq_worn_tuning_fork", "level": 10, "breaks": 0 }] }
     ] },
     { "id": "house_10", "units": [
-      { "unit": "u01", "tier": "star5", "level": 48, "breaks": 0, "items": [{ "id": "eq_polished_clapper_spear", "level": 4, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 4, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 4, "breaks": 0 }] },
-      { "unit": "u02", "tier": "star5", "level": 48, "breaks": 0, "items": [{ "id": "eq_polished_storm_glass", "level": 4, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 4, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 4, "breaks": 0 }] },
-      { "unit": "u04", "tier": "star5", "level": 48, "breaks": 0, "items": [{ "id": "eq_polished_clapper_spear", "level": 4, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 4, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 4, "breaks": 0 }] },
-      { "unit": "u06", "tier": "star5", "level": 48, "breaks": 0, "items": [{ "id": "eq_polished_clapper_spear", "level": 4, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 4, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 4, "breaks": 0 }] }
+      { "unit": "u03", "tier": "star5", "level": 48, "breaks": 0, "items": [{ "id": "eq_polished_tuning_fork", "level": 4, "breaks": 0 }, { "id": "eq_polished_clapper_spear", "level": 4, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 4, "breaks": 0 }] },
+      { "unit": "u07", "tier": "star5", "level": 48, "breaks": 0, "items": [{ "id": "eq_polished_warding_bell", "level": 4, "breaks": 0 }, { "id": "eq_polished_clapper_spear", "level": 4, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 4, "breaks": 0 }] },
+      { "unit": "u08", "tier": "star5", "level": 48, "breaks": 0, "items": [{ "id": "eq_polished_tuning_fork", "level": 4, "breaks": 0 }, { "id": "eq_polished_storm_glass", "level": 4, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 4, "breaks": 0 }] },
+      { "unit": "u05", "tier": "star5", "level": 48, "breaks": 0, "items": [{ "id": "eq_polished_mending_chime", "level": 4, "breaks": 0 }, { "id": "eq_polished_storm_glass", "level": 4, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 4, "breaks": 0 }] }
     ] },
     { "id": "house_11", "units": [
-      { "unit": "u01", "tier": "star5", "level": 55, "breaks": 1, "items": [{ "id": "eq_polished_clapper_spear", "level": 6, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 6, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 6, "breaks": 0 }] },
-      { "unit": "u02", "tier": "star5", "level": 55, "breaks": 1, "items": [{ "id": "eq_polished_storm_glass", "level": 6, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 6, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 6, "breaks": 0 }] },
       { "unit": "u04", "tier": "star5", "level": 55, "breaks": 1, "items": [{ "id": "eq_polished_clapper_spear", "level": 6, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 6, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 6, "breaks": 0 }] },
+      { "unit": "u10", "tier": "star5", "level": 55, "breaks": 1, "items": [{ "id": "eq_polished_clapper_spear", "level": 6, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 6, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 6, "breaks": 0 }] },
+      { "unit": "u15", "tier": "star5", "level": 55, "breaks": 1, "items": [{ "id": "eq_polished_storm_glass", "level": 6, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 6, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 6, "breaks": 0 }] },
       { "unit": "u05", "tier": "star5", "level": 55, "breaks": 1, "items": [{ "id": "eq_polished_mending_chime", "level": 6, "breaks": 0 }, { "id": "eq_polished_storm_glass", "level": 6, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 6, "breaks": 0 }] }
     ] },
     { "id": "house_12", "units": [
-      { "unit": "u01", "tier": "star5", "level": 62, "breaks": 1, "items": [{ "id": "eq_polished_clapper_spear", "level": 8, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 8, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 8, "breaks": 0 }] },
+      { "unit": "u03", "tier": "star5", "level": 62, "breaks": 1, "items": [{ "id": "eq_polished_tuning_fork", "level": 8, "breaks": 0 }, { "id": "eq_polished_clapper_spear", "level": 8, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 8, "breaks": 0 }] },
       { "unit": "u04", "tier": "star5", "level": 62, "breaks": 1, "items": [{ "id": "eq_polished_clapper_spear", "level": 8, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 8, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 8, "breaks": 0 }] },
-      { "unit": "u05", "tier": "star5", "level": 62, "breaks": 1, "items": [{ "id": "eq_polished_mending_chime", "level": 8, "breaks": 0 }, { "id": "eq_polished_storm_glass", "level": 8, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 8, "breaks": 0 }] },
-      { "unit": "u06", "tier": "star5", "level": 62, "breaks": 1, "items": [{ "id": "eq_polished_clapper_spear", "level": 8, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 8, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 8, "breaks": 0 }] }
+      { "unit": "u01", "tier": "star5", "level": 62, "breaks": 1, "items": [{ "id": "eq_polished_clapper_spear", "level": 8, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 8, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 8, "breaks": 0 }] },
+      { "unit": "u07", "tier": "star5", "level": 62, "breaks": 1, "items": [{ "id": "eq_polished_warding_bell", "level": 8, "breaks": 0 }, { "id": "eq_polished_clapper_spear", "level": 8, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 8, "breaks": 0 }] }
     ] },
     { "id": "house_13", "units": [
-      { "unit": "u02", "tier": "star5", "level": 70, "breaks": 2, "items": [{ "id": "eq_polished_storm_glass", "level": 10, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 10, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 10, "breaks": 0 }] },
-      { "unit": "u04", "tier": "star5", "level": 70, "breaks": 2, "items": [{ "id": "eq_polished_clapper_spear", "level": 10, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 10, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 10, "breaks": 0 }] },
-      { "unit": "u05", "tier": "star5", "level": 70, "breaks": 2, "items": [{ "id": "eq_polished_mending_chime", "level": 10, "breaks": 0 }, { "id": "eq_polished_storm_glass", "level": 10, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 10, "breaks": 0 }] },
-      { "unit": "u06", "tier": "star5", "level": 70, "breaks": 2, "items": [{ "id": "eq_polished_clapper_spear", "level": 10, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 10, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 10, "breaks": 0 }] }
+      { "unit": "u01", "tier": "star5", "level": 70, "breaks": 2, "items": [{ "id": "eq_polished_clapper_spear", "level": 10, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 10, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 10, "breaks": 0 }] },
+      { "unit": "u08", "tier": "star5", "level": 70, "breaks": 2, "items": [{ "id": "eq_polished_tuning_fork", "level": 10, "breaks": 0 }, { "id": "eq_polished_storm_glass", "level": 10, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 10, "breaks": 0 }] },
+      { "unit": "u03", "tier": "star5", "level": 70, "breaks": 2, "items": [{ "id": "eq_polished_tuning_fork", "level": 10, "breaks": 0 }, { "id": "eq_polished_clapper_spear", "level": 10, "breaks": 0 }, { "id": "eq_polished_warding_bell", "level": 10, "breaks": 0 }] },
+      { "unit": "u07", "tier": "star5", "level": 70, "breaks": 2, "items": [{ "id": "eq_polished_warding_bell", "level": 10, "breaks": 0 }, { "id": "eq_polished_clapper_spear", "level": 10, "breaks": 0 }, { "id": "eq_polished_tuning_fork", "level": 10, "breaks": 0 }] }
     ] },
     { "id": "house_14", "units": [
       { "unit": "u01", "tier": "awakened", "level": 74, "breaks": 2, "items": [{ "id": "eq_clapper_spear", "level": 4, "breaks": 0 }, { "id": "eq_tuning_fork", "level": 4, "breaks": 0 }, { "id": "eq_warding_bell", "level": 4, "breaks": 0 }] },
-      { "unit": "u02", "tier": "awakened", "level": 74, "breaks": 2, "items": [{ "id": "eq_storm_glass", "level": 4, "breaks": 0 }, { "id": "eq_tuning_fork", "level": 4, "breaks": 0 }, { "id": "eq_warding_bell", "level": 4, "breaks": 0 }] },
-      { "unit": "u05", "tier": "awakened", "level": 74, "breaks": 2, "items": [{ "id": "eq_mending_chime", "level": 4, "breaks": 0 }, { "id": "eq_storm_glass", "level": 4, "breaks": 0 }, { "id": "eq_warding_bell", "level": 4, "breaks": 0 }] },
-      { "unit": "u06", "tier": "awakened", "level": 74, "breaks": 2, "items": [{ "id": "eq_clapper_spear", "level": 4, "breaks": 0 }, { "id": "eq_tuning_fork", "level": 4, "breaks": 0 }, { "id": "eq_warding_bell", "level": 4, "breaks": 0 }] }
+      { "unit": "u15", "tier": "awakened", "level": 74, "breaks": 2, "items": [{ "id": "eq_storm_glass", "level": 4, "breaks": 0 }, { "id": "eq_warding_bell", "level": 4, "breaks": 0 }, { "id": "eq_tuning_fork", "level": 4, "breaks": 0 }] },
+      { "unit": "u08", "tier": "awakened", "level": 74, "breaks": 2, "items": [{ "id": "eq_tuning_fork", "level": 4, "breaks": 0 }, { "id": "eq_storm_glass", "level": 4, "breaks": 0 }, { "id": "eq_warding_bell", "level": 4, "breaks": 0 }] },
+      { "unit": "u05", "tier": "awakened", "level": 74, "breaks": 2, "items": [{ "id": "eq_mending_chime", "level": 4, "breaks": 0 }, { "id": "eq_storm_glass", "level": 4, "breaks": 0 }, { "id": "eq_warding_bell", "level": 4, "breaks": 0 }] }
     ] },
     { "id": "house_15", "units": [
-      { "unit": "u01", "tier": "awakened", "level": 80, "breaks": 3, "items": [{ "id": "eq_clapper_spear", "level": 6, "breaks": 0 }, { "id": "eq_tuning_fork", "level": 6, "breaks": 0 }, { "id": "eq_warding_bell", "level": 6, "breaks": 0 }] },
-      { "unit": "u02", "tier": "awakened", "level": 80, "breaks": 3, "items": [{ "id": "eq_storm_glass", "level": 6, "breaks": 0 }, { "id": "eq_tuning_fork", "level": 6, "breaks": 0 }, { "id": "eq_warding_bell", "level": 6, "breaks": 0 }] },
+      { "unit": "u03", "tier": "awakened", "level": 80, "breaks": 3, "items": [{ "id": "eq_tuning_fork", "level": 6, "breaks": 0 }, { "id": "eq_clapper_spear", "level": 6, "breaks": 0 }, { "id": "eq_warding_bell", "level": 6, "breaks": 0 }] },
+      { "unit": "u14", "tier": "awakened", "level": 80, "breaks": 3, "items": [{ "id": "eq_tuning_fork", "level": 6, "breaks": 0 }, { "id": "eq_mending_chime", "level": 6, "breaks": 0 }, { "id": "eq_storm_glass", "level": 6, "breaks": 0 }] },
       { "unit": "u04", "tier": "awakened", "level": 80, "breaks": 3, "items": [{ "id": "eq_clapper_spear", "level": 6, "breaks": 0 }, { "id": "eq_warding_bell", "level": 6, "breaks": 0 }, { "id": "eq_tuning_fork", "level": 6, "breaks": 0 }] },
-      { "unit": "u06", "tier": "awakened", "level": 80, "breaks": 3, "items": [{ "id": "eq_clapper_spear", "level": 6, "breaks": 0 }, { "id": "eq_tuning_fork", "level": 6, "breaks": 0 }, { "id": "eq_warding_bell", "level": 6, "breaks": 0 }] }
+      { "unit": "u05", "tier": "awakened", "level": 80, "breaks": 3, "items": [{ "id": "eq_mending_chime", "level": 6, "breaks": 0 }, { "id": "eq_storm_glass", "level": 6, "breaks": 0 }, { "id": "eq_warding_bell", "level": 6, "breaks": 0 }] }
     ] },
     { "id": "house_16", "units": [
       { "unit": "u01", "tier": "awakened", "level": 85, "breaks": 4, "items": [{ "id": "eq_clapper_spear", "level": 8, "breaks": 1 }, { "id": "eq_tuning_fork", "level": 8, "breaks": 1 }, { "id": "eq_warding_bell", "level": 8, "breaks": 1 }] },
-      { "unit": "u02", "tier": "awakened", "level": 85, "breaks": 4, "items": [{ "id": "eq_storm_glass", "level": 8, "breaks": 1 }, { "id": "eq_tuning_fork", "level": 8, "breaks": 1 }, { "id": "eq_warding_bell", "level": 8, "breaks": 1 }] },
-      { "unit": "u04", "tier": "awakened", "level": 85, "breaks": 4, "items": [{ "id": "eq_clapper_spear", "level": 8, "breaks": 1 }, { "id": "eq_warding_bell", "level": 8, "breaks": 1 }, { "id": "eq_tuning_fork", "level": 8, "breaks": 1 }] },
+      { "unit": "u14", "tier": "awakened", "level": 85, "breaks": 4, "items": [{ "id": "eq_tuning_fork", "level": 8, "breaks": 1 }, { "id": "eq_mending_chime", "level": 8, "breaks": 1 }, { "id": "eq_storm_glass", "level": 8, "breaks": 1 }] },
+      { "unit": "u08", "tier": "awakened", "level": 85, "breaks": 4, "items": [{ "id": "eq_tuning_fork", "level": 8, "breaks": 1 }, { "id": "eq_storm_glass", "level": 8, "breaks": 1 }, { "id": "eq_warding_bell", "level": 8, "breaks": 1 }] },
       { "unit": "u05", "tier": "awakened", "level": 85, "breaks": 4, "items": [{ "id": "eq_mending_chime", "level": 8, "breaks": 1 }, { "id": "eq_storm_glass", "level": 8, "breaks": 1 }, { "id": "eq_warding_bell", "level": 8, "breaks": 1 }] }
     ] },
     { "id": "house_17", "units": [
+      { "unit": "u10", "tier": "awakened", "level": 88, "breaks": 4, "items": [{ "id": "eq_clapper_spear", "level": 9, "breaks": 2 }, { "id": "eq_tuning_fork", "level": 9, "breaks": 2 }, { "id": "eq_warding_bell", "level": 9, "breaks": 2 }] },
       { "unit": "u01", "tier": "awakened", "level": 88, "breaks": 4, "items": [{ "id": "eq_clapper_spear", "level": 9, "breaks": 2 }, { "id": "eq_tuning_fork", "level": 9, "breaks": 2 }, { "id": "eq_warding_bell", "level": 9, "breaks": 2 }] },
-      { "unit": "u04", "tier": "awakened", "level": 88, "breaks": 4, "items": [{ "id": "eq_clapper_spear", "level": 9, "breaks": 2 }, { "id": "eq_warding_bell", "level": 9, "breaks": 2 }, { "id": "eq_tuning_fork", "level": 9, "breaks": 2 }] },
-      { "unit": "u05", "tier": "awakened", "level": 88, "breaks": 4, "items": [{ "id": "eq_mending_chime", "level": 9, "breaks": 2 }, { "id": "eq_storm_glass", "level": 9, "breaks": 2 }, { "id": "eq_warding_bell", "level": 9, "breaks": 2 }] },
-      { "unit": "u06", "tier": "awakened", "level": 88, "breaks": 4, "items": [{ "id": "eq_clapper_spear", "level": 9, "breaks": 2 }, { "id": "eq_tuning_fork", "level": 9, "breaks": 2 }, { "id": "eq_warding_bell", "level": 9, "breaks": 2 }] }
+      { "unit": "u07", "tier": "awakened", "level": 88, "breaks": 4, "items": [{ "id": "eq_warding_bell", "level": 9, "breaks": 2 }, { "id": "eq_clapper_spear", "level": 9, "breaks": 2 }, { "id": "eq_tuning_fork", "level": 9, "breaks": 2 }] },
+      { "unit": "u05", "tier": "awakened", "level": 88, "breaks": 4, "items": [{ "id": "eq_mending_chime", "level": 9, "breaks": 2 }, { "id": "eq_storm_glass", "level": 9, "breaks": 2 }, { "id": "eq_warding_bell", "level": 9, "breaks": 2 }] }
     ] },
     { "id": "house_18", "units": [
-      { "unit": "u01", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 3 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 3 }, { "id": "eq_warding_bell", "level": 10, "breaks": 3 }] },
-      { "unit": "u02", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_storm_glass", "level": 10, "breaks": 3 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 3 }, { "id": "eq_warding_bell", "level": 10, "breaks": 3 }] },
-      { "unit": "u05", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_mending_chime", "level": 10, "breaks": 3 }, { "id": "eq_storm_glass", "level": 10, "breaks": 3 }, { "id": "eq_warding_bell", "level": 10, "breaks": 3 }] },
-      { "unit": "u06", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 3 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 3 }, { "id": "eq_warding_bell", "level": 10, "breaks": 3 }] }
+      { "unit": "u10", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 3 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 3 }, { "id": "eq_warding_bell", "level": 10, "breaks": 3 }] },
+      { "unit": "u08", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_tuning_fork", "level": 10, "breaks": 3 }, { "id": "eq_storm_glass", "level": 10, "breaks": 3 }, { "id": "eq_warding_bell", "level": 10, "breaks": 3 }] },
+      { "unit": "u15", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_storm_glass", "level": 10, "breaks": 3 }, { "id": "eq_warding_bell", "level": 10, "breaks": 3 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 3 }] },
+      { "unit": "u05", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_mending_chime", "level": 10, "breaks": 3 }, { "id": "eq_storm_glass", "level": 10, "breaks": 3 }, { "id": "eq_warding_bell", "level": 10, "breaks": 3 }] }
     ] },
     { "id": "house_19", "units": [
-      { "unit": "u02", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_storm_glass", "level": 10, "breaks": 8 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 8 }, { "id": "eq_warding_bell", "level": 10, "breaks": 8 }] },
+      { "unit": "u03", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_tuning_fork", "level": 10, "breaks": 8 }, { "id": "eq_clapper_spear", "level": 10, "breaks": 8 }, { "id": "eq_warding_bell", "level": 10, "breaks": 8 }] },
+      { "unit": "u15", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_storm_glass", "level": 10, "breaks": 8 }, { "id": "eq_warding_bell", "level": 10, "breaks": 8 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 8 }] },
       { "unit": "u04", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 8 }, { "id": "eq_warding_bell", "level": 10, "breaks": 8 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 8 }] },
-      { "unit": "u05", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_mending_chime", "level": 10, "breaks": 8 }, { "id": "eq_storm_glass", "level": 10, "breaks": 8 }, { "id": "eq_warding_bell", "level": 10, "breaks": 8 }] },
-      { "unit": "u06", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 8 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 8 }, { "id": "eq_warding_bell", "level": 10, "breaks": 8 }] }
+      { "unit": "u05", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_mending_chime", "level": 10, "breaks": 8 }, { "id": "eq_storm_glass", "level": 10, "breaks": 8 }, { "id": "eq_warding_bell", "level": 10, "breaks": 8 }] }
     ] },
     { "id": "house_20", "units": [
-      { "unit": "u01", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 9 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 9 }, { "id": "eq_warding_bell", "level": 10, "breaks": 9 }] },
-      { "unit": "u02", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_storm_glass", "level": 10, "breaks": 9 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 9 }, { "id": "eq_warding_bell", "level": 10, "breaks": 9 }] },
+      { "unit": "u10", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 9 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 9 }, { "id": "eq_warding_bell", "level": 10, "breaks": 9 }] },
+      { "unit": "u14", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_tuning_fork", "level": 10, "breaks": 9 }, { "id": "eq_mending_chime", "level": 10, "breaks": 9 }, { "id": "eq_storm_glass", "level": 10, "breaks": 9 }] },
       { "unit": "u04", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 9 }, { "id": "eq_warding_bell", "level": 10, "breaks": 9 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 9 }] },
       { "unit": "u05", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_mending_chime", "level": 10, "breaks": 9 }, { "id": "eq_storm_glass", "level": 10, "breaks": 9 }, { "id": "eq_warding_bell", "level": 10, "breaks": 9 }] }
     ] },
     { "id": "house_21", "units": [
       { "unit": "u01", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 10 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 10 }, { "id": "eq_warding_bell", "level": 10, "breaks": 10 }] },
+      { "unit": "u03", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_tuning_fork", "level": 10, "breaks": 10 }, { "id": "eq_clapper_spear", "level": 10, "breaks": 10 }, { "id": "eq_warding_bell", "level": 10, "breaks": 10 }] },
       { "unit": "u04", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 10 }, { "id": "eq_warding_bell", "level": 10, "breaks": 10 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 10 }] },
-      { "unit": "u05", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_mending_chime", "level": 10, "breaks": 10 }, { "id": "eq_storm_glass", "level": 10, "breaks": 10 }, { "id": "eq_warding_bell", "level": 10, "breaks": 10 }] },
-      { "unit": "u06", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_clapper_spear", "level": 10, "breaks": 10 }, { "id": "eq_tuning_fork", "level": 10, "breaks": 10 }, { "id": "eq_warding_bell", "level": 10, "breaks": 10 }] }
+      { "unit": "u05", "tier": "awakened", "level": 90, "breaks": 5, "items": [{ "id": "eq_mending_chime", "level": 10, "breaks": 10 }, { "id": "eq_storm_glass", "level": 10, "breaks": 10 }, { "id": "eq_warding_bell", "level": 10, "breaks": 10 }] }
     ] }
   ]
 }
