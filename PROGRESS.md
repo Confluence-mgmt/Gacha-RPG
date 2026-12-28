@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T01:56Z | T-171: a folded finger, repair runs
+Heartbeat: 2026-12-28T01:57Z | T-159: review 1, repair runs, PR 183 goes first
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,11 +20,11 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: builder of T-170 (repair), review of PR 184, builder of T-171 (hand), review 1 of PR 183, both reviewers of PR 176, builder of T-105 (last repair). Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: builder of T-170 (repair), builder of T-159 (repair), builder of T-171 (hand), review 1 of PR 183, both reviewers of PR 176, builder of T-105 (last repair). Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-159 | PR 184: Kaeda moves by the sheet of film 7, built at `47712d65`, both flaws of T-137 repaired, review 1 runs; no Unity has seen it yet; effects T-160, camera and darkness T-161, her long abilities need T-156 | claude/T-159-body-on-its-path |
+| T-159 | PR 184: review 1 refused `47712d65` (last hit of a battle not shown, hop home lost at 30 fps and 2x, red together with PR 183, colours in Unity too dull, gone from the glass .38 s in True Arts); repair runs. Order: PR 183 is merged first, then main joined here | claude/T-159-body-on-its-path |
 | T-170 | PR 185: attacker refused `2fb4c71f` (a "no" could become a "yes", edited ledger lines, "unclear" not asked, refused pictures under new names); repair runs, then attacker again and a second reviewer (strict). No yes to any sum exists | claude/T-170-the-tool-refuses |
 | T-171 | PR 180: review 2 at `722fcad0`: in Arts the little finger is folded away (hand reads as four digits), two tests missing; repair runs. Blind judge done, condition for the brief in the ticket | claude/T-171-mannequin |
 | T-156 | PR 183: abilities with the length and blows of film 7, nine drawing tests cured, at `f65f2f4e`; review 1 runs, also on which blow the great light belongs | claude/T-156-ability-times |
