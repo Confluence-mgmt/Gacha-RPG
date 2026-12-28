@@ -6,6 +6,7 @@ using Game.Server.Hosting;
 using Game.Server.Purchases;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using PaidPulls = Game.Server.DirectPulls.DirectPulls;
 
 namespace Game.Server.Tests.Purchases;
 

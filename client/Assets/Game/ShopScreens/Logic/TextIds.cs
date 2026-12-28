@@ -6,6 +6,7 @@ namespace Game.ShopScreens
         /// <summary>For one that the words do not know yet: it is newer than this app.</summary>
         public const string Nameless = "shop.nameless";
 
+        public const string Money = "shop.money";
         public const string None = "shop.none";
         public const string MoreRoom = "shop.more_room";
         public const string Paid = "shop.paid";
