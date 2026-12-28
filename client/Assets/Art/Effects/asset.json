@@ -27,10 +27,10 @@
     "changed_by_a_person": "nothing",
     "stand_ins": "for all elements but fire, until they have their own",
     "sha256": {
-      "painted_0.png": "e6f14864b44544d918d10000fd84e76871d001e0c6e8975f6c60d01148d3dd26",
-      "painted_1.png": "76513d2c420e7d03f724348821b80246bc5726fb9d416a30e11216bd1ac71c38",
-      "painted_2.png": "72b70e45af252c09d4b74a990aa27db45bff2dbfb87f85edf6f096ad1a7a1cbf",
-      "painted_3.png": "2bb932902a48fe3f529bc104274a05a58f8638f7edfad43a61b74632edc08ea7"
+      "painted_0.png": "2e28f4768f14dbeae3d9fb937d5b121807f865ff7d8c7cccbdbf2210b76013a2",
+      "painted_1.png": "69bde694f523cc3599e49ebc76bd05087a270646cc4f093999627ec33896902d",
+      "painted_2.png": "e12e43d6dd6cd9dee62c2709d5205e02ca497ac4c7ae9f5990e348afca5d3f8d",
+      "painted_3.png": "ef3dc5eeb6286392cb71d6c81dffa11361ffcd8ce47fb561c98701f67979950d"
     }
   }
 }

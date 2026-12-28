@@ -35,7 +35,7 @@ namespace Game.Effects.Tests
                 int isUnder = stage.Effects.Under.Quads.Take(stage.Effects.Under.Count).Count(q => q.Painted.Page > 0), isBetween = stage.Effects.Over.Quads.Take(stage.Effects.Over.Count).Count(q => q.Painted.Page > 0);
                 if (under) { seenUnder++; if (isUnder == 0) late++; }
                 if (between) { seenBetween++; if (isBetween == 0) late++; }
-                Assert.IsTrue(stage.Quads.All(q => q.Painted.Page == 0 ? q.Cell is EffectCell.Ember or EffectCell.Shine or EffectCell.Glint : q.Cell == EffectCell.Whole), $"a small shape at {play.Seconds:0.00}");
+                Assert.IsTrue(stage.Quads.All(q => q.Painted.Page == 0 ? q.Cell is EffectCell.Ember or EffectCell.Shine or EffectCell.Glint : q.Cell == EffectAtlas.Whole), $"a small shape at {play.Seconds:0.00}");
                 Assert.IsTrue(stage.Effects.Over.Quads.Take(stage.Effects.Over.Count).All(q => q.IsBetween) && stage.Effects.Under.Quads.Take(stage.Effects.Under.Count).All(q => !q.IsBetween));
                 if (isBetween == 0 || play.TargetOf(play.Sheet.Effects[0]) < 0 || stage.Bodies.Of(0) is not { } shot) return;
                 int his = stage.Fight.Place(stage.Layout, hero).Order + shot.Order, foe = stage.Fight.Place(stage.Layout, stage.Enemy).Order;
@@ -67,13 +67,58 @@ namespace Game.Effects.Tests
             Assert.Greater(looked, 3);
         }
 
+        /// <summary>What burns round her is where she is drawn and not where the fight has her: as Game.Motion.Tests.HungTests asks of all the rest.</summary>
+        [Test]
+        public void ItHangsOnHerWhereSheIsSeen()
+        {
+            var stage = new PaintedStage(new[] { Element.Fire });
+            var (looked, most) = (0, 0f);
+            stage.Perform(InputAction.SuperArts, MotionAction.SuperArts, play =>
+            {
+                var aura = play.Sheet.Effects.Single(e => e.What == "aura");
+                if (!play.Shows(aura, out var age) || age < .2f || age > 1) return;
+                var pieces = stage.Quads.Where(q => q.Painted.Page > 0).ToArray();
+                if (pieces.Length < 20) return;
+                var shot = stage.Bodies.Of(0)!.Value;
+                looked++;
+                most = Math.Max(most, Math.Abs(((pieces.Min(p => p.X) + pieces.Max(p => p.X)) / 2) - shot.X - (aura.X * BodyShow.Width)));
+                Assert.Less(pieces.Max(p => p.Y), shot.Ground + 60, "and on the ground");
+            });
+            TestContext.Out.WriteLine($"{looked} pictures, at most {most:0} beside her");
+            Assert.Greater(looked, 20);
+            Assert.Less(most, 70);
+        }
+
+        /// <summary>The enemy falls in the middle of her ability: the fire goes on where he stood as long as her sheet does, and then nothing is left of it.</summary>
+        [Test]
+        public void NothingBurnsOnWhenTheEnemyFell()
+        {
+            var stage = new PaintedStage(new[] { Element.Fire }, enemyHealth: 1);
+            var (after, left) = (0, 0);
+            stage.Tap(0, InputAction.Skill);
+            for (var i = 0; i < 60 * 8; i++)
+            {
+                stage.Next();
+                if (stage.Enemy.Unit.Alive) continue;
+                var pieces = stage.Quads.Count(q => q.Painted.Page > 0);
+                var plays = stage.Motion.Of(0) != null || stage.Motion.Leaving(0) != null;
+                if (plays) after++;
+                else left += pieces;
+                var place = stage.Fight.PlaceSeen(stage.Layout, stage.Enemy);
+                Assert.IsTrue(stage.Quads.All(q => q.Painted.Page == 0 || q.Y < place.FeetY + (BodyShow.Width / 2)));
+            }
+            TestContext.Out.WriteLine($"{after} pictures after he fell, {left} pieces after her sheet");
+            Assert.Greater(after, 5);
+            Assert.AreEqual(0, left);
+        }
+
         /// <summary>Whoever has no sheet keeps his small shapes, in the same pictures.</summary>
         [Test]
         public void WhoHasNoSheetKeepsHisShapes()
         {
             var stage = new PaintedStage(new[] { Element.Fire }, false);
             var most = 0;
-            stage.Perform(InputAction.Arts, MotionAction.Arts, _ => most = Math.Max(most, stage.Quads.Count(q => q.Cell != EffectCell.Whole)));
+            stage.Perform(InputAction.Arts, MotionAction.Arts, _ => most = Math.Max(most, stage.Quads.Count(q => q.Cell != EffectAtlas.Whole)));
             Assert.Greater(most, 5);
         }
 

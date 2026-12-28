@@ -99,7 +99,9 @@ namespace Game.Effects
                 var file = Resources.Load<TextAsset>(PaintedBook.Folder + PaintedBook.FileName);
                 if (file == null) throw new InvalidOperationException("the painted effects are not in this build");
                 var book = PaintedBook.Read(file.text);
+#if !UNITY_EDITOR
                 Resources.UnloadAsset(file);
+#endif
                 for (var i = 0; i < book.PageSizes.Count; i++)
                 {
                     var page = Resources.Load<Texture2D>($"{PaintedBook.Folder}{PaintedBook.FileName}_{i}");

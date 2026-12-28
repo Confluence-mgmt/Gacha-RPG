@@ -74,7 +74,7 @@ namespace Game.Effects.Tests
 
         /// <summary>A painted piece is measured by this cell: Impact must see what it covers and also its light.</summary>
         [Test]
-        public void APaintedPieceIsCountedWithItsLight() => Assert.That(EffectAtlas.CoarseOf(EffectCell.Whole), Is.All.EqualTo(1).Within(.001));
+        public void APaintedPieceIsCountedWithItsLight() => Assert.That(EffectAtlas.CoarseOf(EffectAtlas.Whole), Is.All.EqualTo(1).Within(.001));
 
         private static Seen Watch(PaintedStage stage, PaintedEye eye, string way, int seconds)
         {

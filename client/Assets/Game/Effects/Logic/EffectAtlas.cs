@@ -9,8 +9,6 @@ namespace Game.Effects
         Tongue1, Tongue2, Tongue3, Tongue4, Swirl, Arc, Rings, Spike1, Spike2, Crack1, Crack2, Star, Ray, Halo, Smear1, Smear2, Smear3, Void, Flame, Wave, Crown,
         // 128 x 128
         Ember, Drop, Rock1, Rock2, Rock3, Rock4, Glint, Fleck, Shine,
-        /// <summary>All of it is there. A piece of a painted picture is measured by it, never drawn.</summary>
-        Whole,
     }
 
     /// <summary>
@@ -47,10 +45,14 @@ namespace Game.Effects
         /// The same shape in a few parts, for whoever asks how much light it brings and not how it looks: how much is there and how hot, the lowest row
         /// first. The last two numbers are those of the whole shape.
         /// </summary>
-        public static float[] CoarseOf(EffectCell cell) => Coarse.All[(int)cell];
+        public static float[] CoarseOf(EffectCell cell) => cell == Whole ? Coarse.Whole : Coarse.All[(int)cell];
+
+        /// <summary>All of it is there. A piece of a painted picture is measured by it. It has no place in the atlas and is never drawn from it.</summary>
+        public const EffectCell Whole = (EffectCell)99;
 
         private static class Coarse
         {
+            public static readonly float[] Whole = Array.ConvertAll(new float[CoarseMean + 2], _ => 1f);
             public static readonly float[][] All = Array.ConvertAll((EffectCell[])Enum.GetValues(typeof(EffectCell)), Make);
 
             private static float[] Make(EffectCell cell)

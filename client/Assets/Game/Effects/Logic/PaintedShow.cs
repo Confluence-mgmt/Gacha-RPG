@@ -89,7 +89,7 @@ namespace Game.Effects
             for (var i = 0; i < under.Count; i++) _limit.Others(under.Quads[i]);
             for (var i = 0; i < over.Count; i++) _limit.Others(over.Quads[i]);
             for (var i = 0; i < _core.Length; i++)
-                if (_fight.Figures[i] is { IsGiant: true } figure && figure.Unit.Present && _fight.Place(layout, figure) is var place) _limit.Boss(LightBox.Around(place.X, place.FeetY - (place.Height / 2), place.Width, place.Height));
+                if (_fight.Figures[i] is { IsGiant: true } figure && figure.Unit.Present && _fight.PlaceSeen(layout, figure) is var place) _limit.Boss(LightBox.Around(place.X, place.FeetY - (place.Height / 2), place.Width, place.Height));
             _plays = 0;
             for (var i = 0; i < _core.Length; i++) _plays += (_motion.Leaving(i) != null ? 1 : 0) + (_motion.Of(i) != null ? 1 : 0);
             for (var i = 0; i < _core.Length; i++)
@@ -120,7 +120,7 @@ namespace Game.Effects
         private void Draw(SheetPlay play, Figure him, EffectLine line, float age)
         {
             var target = play.TargetOf(line);
-            var place = _fight.Place(_layout, him);
+            var place = _fight.PlaceSeen(_layout, him);
             var shot = _bodies.Of(him.Unit.Index);
             float x = place.X, ground = place.FeetY, y = ground;
             (_scale, _strength, _isBetween) = (1, play.Strength, line.Layer >= Layer.Mid);
@@ -129,7 +129,7 @@ namespace Game.Effects
                 case Origin.Enemy:
                     if (target < 0) return;
                     var foe = _fight.Figures[target];
-                    var at = _fight.Place(_layout, foe);
+                    var at = _fight.PlaceSeen(_layout, foe);
                     (x, y, ground) = (at.X, at.FeetY, at.FeetY);
                     if (!foe.IsGiant) _scale = OnSomebodySmall;
                     break;
@@ -476,7 +476,7 @@ namespace Game.Effects
                     (wanted.Rim, wanted.Body, wanted.RimLight, wanted.BodyLight) = (rim / many, body / many, rimLight / many, bodyLight / many);
                     Measure(ref quad);
                     if (quad.Width < .5f || quad.Height < .5f) continue;
-                    (quad.Cell, quad.Element, quad.Layer, quad.IsBetween) = (EffectCell.Whole, _element, EffectLayer.Impact, _isBetween);
+                    (quad.Cell, quad.Element, quad.Layer, quad.IsBetween) = (EffectAtlas.Whole, _element, EffectLayer.Impact, _isBetween);
                     float hot = CountedLight * wanted.RimLight, rest = CountedLight * wanted.BodyLight;
                     var tint = EffectSheet.Tints[(int)_element];
                     var counted = (tint + ((1 - tint) * .65f)) / Dimmest;

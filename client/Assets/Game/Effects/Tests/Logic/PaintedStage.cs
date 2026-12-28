@@ -24,7 +24,8 @@ namespace Game.Effects.Tests
         /// <param name="party">The elements of the heroes. Each has the abilities of u01, for nothing.</param>
         /// <param name="isPainted">Else only the small shapes are there, as without a sheet.</param>
         /// <param name="isCalm">Fewer flashes.</param>
-        public PaintedStage(Element[] party, bool isPainted = true, bool isCalm = false, bool hasBoss = true, float height = 1871)
+        /// <param name="enemyHealth">0: he never falls.</param>
+        public PaintedStage(Element[] party, bool isPainted = true, bool isCalm = false, bool hasBoss = true, float height = 1871, int enemyHealth = 0)
         {
             var whole = FightOrder.Test(Config, 2).Start(Config);
             var hero = whole.Setup.Players[0];
@@ -35,7 +36,7 @@ namespace Game.Effects.Tests
             }).ToArray();
             var enemy = whole.Setup.Waves.SelectMany(w => w.Enemies).First(e => e.Unit.IsBoss == hasBoss);
             var place = whole.Setup.Players.Length + whole.Setup.Waves.SelectMany(w => w.Enemies).ToList().IndexOf(enemy);
-            var setup = whole.Setup with { Players = players, Waves = new[] { new WaveSetup { Enemies = new[] { enemy with { Unit = enemy.Unit with { MaxHealth = 1_000_000_000_000, Passives = Array.Empty<EffectConfig>(), Actions = Array.Empty<ActionConfig>() } } } } } };
+            var setup = whole.Setup with { Players = players, Waves = new[] { new WaveSetup { Enemies = new[] { enemy with { Unit = enemy.Unit with { MaxHealth = enemyHealth > 0 ? enemyHealth : 1_000_000_000_000, Passives = Array.Empty<EffectConfig>(), Actions = Array.Empty<ActionConfig>() } } } } } };
             Fight = new Fight(whole.Rules, setup, 1, party.Select(_ => "u01").Append(whole.Figures[place].Id).ToArray(), Config.Combat.Auto.SoloSpeeds);
             Layout = new FieldLayout(1080, height, 0, Fight.Rules.Movement.FieldWidthMilli, Fight.Rules.Movement.FieldDepthMilli);
             Motion = new MotionShow(Fight, Config, id => id == "u01" ? Sheets.Value : null, Said.Add);
