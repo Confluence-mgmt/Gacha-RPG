@@ -32,6 +32,8 @@ namespace Game.Sim
             for (int u = 0; u < ctx.State.PlayerCount; u++)
             {
                 UnitState unit = ctx.State.Units[u];
+                // The check of an action would refuse them all, one after the other.
+                if (unit.Action.StopsAll) continue;
                 if (unit.CanAct && !ActsByRule(ctx, unit, boss)) ActsWhenReady(ctx, unit, boss);
             }
         }
@@ -73,9 +75,10 @@ namespace Game.Sim
         private static ActionRefusal Start(BattleContext ctx, UnitState unit, ActionSlot action, UnitState? target) =>
             ctx.Modules.Actions.TryStart(ctx, unit, action, target);
 
-        // The wait first: that is a look at one number, it is the answer in most ticks, and the action would be refused for it anyway.
+        // The wait and the gauge first: that is a look at two numbers, it is the answer in most ticks, and the action would be refused for it anyway.
         private static bool IsReady(BattleContext ctx, UnitState unit, ActionSlot action, UnitState? boss) =>
-            ctx.Tick >= unit.Action.ReadyAt(action) && IsFree(unit, SlotOf(action), boss) && !IsForNobody(ctx, unit, action);
+            ctx.Tick >= unit.Action.ReadyAt(action) && unit.ActionIn(action) is { } config && unit.Gauge.Milli >= config.GaugeCostMilli
+            && IsFree(unit, SlotOf(action), boss) && !EffectFlow.IsForNobody(ctx, unit, config);
 
         // It keeps its gauge and its cooldown until somebody falls.
         private static bool IsForNobody(BattleContext ctx, UnitState unit, ActionSlot action) =>
@@ -99,6 +102,7 @@ namespace Game.Sim
         /// <summary>The skill or the cheapest Arts that would bring the unit into its state now. Null: it is in it, or has none.</summary>
         private static ActionSlot? LightOf(UnitState unit)
         {
+            if (!unit.Actions.CanLight || unit.Stance.Stage > 0) return null;
             for (ActionSlot slot = ActionSlot.Skill; slot <= ActionSlot.SuperArts; slot++)
                 if (CanEver(unit, slot) && StanceFlow.Lights(unit, unit.ActionIn(slot)!)) return slot;
             return null;
@@ -117,7 +121,7 @@ namespace Game.Sim
 
         // Saving for Arts that cost more than the unit can hold would last for ever.
         private static bool CanEver(UnitState unit, ActionSlot action) =>
-            unit.Config.ActionIn(action) is { } config && config.GaugeCostMilli <= unit.Gauge.MaxMilli;
+            unit.Actions.In(action) is { } config && config.GaugeCostMilli <= unit.Gauge.MaxMilli;
 
         private static ulong HashOf(AutoRule[] rules)
         {

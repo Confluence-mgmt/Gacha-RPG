@@ -16,7 +16,7 @@ namespace Game.Sim
             {
                 UnitState enemy = ctx.State.Units[i];
                 // After the warning a boss starts nothing else, or the big attack would have to wait for it.
-                if (!enemy.Present || AllOrbsFull(ctx, enemy) || RandomSkill(ctx, enemy) is not { } skill) continue;
+                if (!enemy.Present || enemy.Action.StopsAll || AllOrbsFull(ctx, enemy) || RandomSkill(ctx, enemy) is not { } skill) continue;
                 bool single = skill.Area.Shape == AreaShape.Single;
                 UnitState? target = RandomPlayer(ctx, single && AnyTaunts(ctx));
                 if (target != null) ctx.Modules.Actions.TryStart(ctx, enemy, skill.Slot, target);
@@ -43,7 +43,8 @@ namespace Game.Sim
         }
 
         private static bool IsReady(BattleContext ctx, UnitState enemy, ActionSlot slot) =>
-            ctx.Modules.Actions.Check(ctx, enemy, slot) == ActionRefusal.None && !(enemy.ActionIn(slot) is { } skill && StanceFlow.IsWasted(enemy, skill));
+            // The wait first: a look at one number, and the answer in most ticks.
+            ctx.Tick >= enemy.Action.ReadyAt(slot) && ctx.Modules.Actions.Check(ctx, enemy, slot) == ActionRefusal.None && !(enemy.ActionIn(slot) is { } skill && StanceFlow.IsWasted(enemy, skill));
 
         private static bool AnyTaunts(BattleContext ctx)
         {

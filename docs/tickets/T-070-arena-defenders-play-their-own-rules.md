@@ -14,7 +14,7 @@
 
 **Stays out of:** `config/` (but `arena.rules.damageBp`), `client/`, `shared/`, all other features of the server
 
-**Blocked by:** T-055, T-057, T-067, T-069, T-133
+**Blocked by:** T-055, T-057, T-067, T-069, T-133, T-178
 
 **Done when:**
 1. A side of the sim can be a team of another player: it uses its own auto rules, all its Arts and all its items → `DefenderTests.PlaysItsOwnRules`

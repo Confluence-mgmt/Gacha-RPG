@@ -101,6 +101,13 @@ namespace Game.Sim
 
         private static void FollowStyle(BattleContext ctx, UnitState unit)
         {
+            // Nothing to do, and no distance to keep: home, wherever the enemies are.
+            if (unit.Action.Phase == ActionPhase.None && IsClose(unit))
+            {
+                StepTo(ctx, unit, unit.Movement.HomeX, unit.Movement.HomeY);
+                return;
+            }
+
             UnitState? target = null;
             ActionConfig? action = null;
             if (unit.Action.Phase == ActionPhase.Approaching)
@@ -142,8 +149,10 @@ namespace Game.Sim
                 row = to.Y + rows;
             }
 
-            long nearest = RootUp(Math.Max(0, near * near - rows * rows));
-            long farthest = Root(far * far - rows * rows);
+            // In its own row, where it mostly is, a root would only undo the square.
+            bool inRow = rows == 0 && near >= 0;
+            long nearest = inRow ? near : RootUp(Math.Max(0, near * near - rows * rows));
+            long farthest = inRow ? far : Root(far * far - rows * rows);
             // Always on the own side of the target. Whoever backs off to either side swings between two enemies for ever.
             long bodies = Bodies(unit, target);
             long across = Math.Clamp(((long)at.X - to.X) * OwnSide(unit), bodies + Math.Min(nearest, farthest), bodies + farthest);
@@ -157,10 +166,13 @@ namespace Game.Sim
             x = Math.Clamp(x, 0, ctx.Config.Movement.FieldWidthMilli);
             y = Math.Clamp(y, 0, ctx.Config.Movement.FieldDepthMilli);
             long dx = x - at.X, dy = y - at.Y;
+            if (dx == 0 && dy == 0) return;
             long speed = Math.Max(0, unit.Config.Movement.SpeedMilli * (SimInfo.FullBp + unit.Stats[StatKind.MoveSpeedUp]) / SimInfo.FullBp);
-            long distance = RootUp(dx * dx + dy * dy);
-            if (distance > speed)
+            long squared = dx * dx + dy * dy;
+            speed = Math.Min(speed, int.MaxValue); // its square has room
+            if (squared > speed * speed)
             {
+                long distance = RootUp(squared);
                 x = at.X + DivideRounded(dx * speed, distance);
                 y = at.Y + DivideRounded(dy * speed, distance);
             }
@@ -208,10 +220,13 @@ namespace Game.Sim
         private static long DivideRounded(long value, long by) => (value + Math.Sign(value) * (by / 2)) / by;
 
         /// <summary>The whole-number square root, rounded down. Newton's method from above.</summary>
-        private static long Root(long value)
+        internal static long Root(long value)
         {
             if (value < 2) return value;
-            long root = value / 2 + 1;
+            // The first power of 2 that is not under the root. From half of the value it took ten steps more, each with a division.
+            int bits = 0;
+            for (long rest = value; rest > 0; rest >>= 2) bits++;
+            long root = 1L << bits;
             for (long next = (root + value / root) / 2; next < root; next = (root + value / root) / 2) root = next;
             return root;
         }

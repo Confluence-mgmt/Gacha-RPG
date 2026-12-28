@@ -101,7 +101,8 @@ namespace Game.Sim.Tests
                 }
                 else
                 {
-                    Assert.True(value is UnitSetup, $"{name}: this test does not know {type.Name}. Use whole numbers, bool, enums, RefList or IHashed");
+                    // Both are fixed for the whole battle.
+                    Assert.True(value is UnitSetup || value is ActionTable, $"{name}: this test does not know {type.Name}. Use whole numbers, bool, enums, RefList or IHashed");
                 }
             }
         }

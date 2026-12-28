@@ -75,7 +75,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-067 | A battle uses everything the player has | serial | T-045, T-047, T-052, T-055, T-058, T-060 | merged |
 | T-068 | Limits for reading and for stuck changes | serial | T-065 | merged |
 | T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067, T-075, T-085, T-087, T-088, T-143 | merged |
-| T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069, T-133 | in flight |
+| T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069, T-133, T-178 | in flight |
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | todo |
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
@@ -183,3 +183,4 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-175 | The button that reports a name | parallel | T-165, T-174 | approved fd5d3a18 |
 | T-176 | No hero can break the game by a line in the config | serial | T-131, T-132 | approved c8e27b98 |
 | T-177 | A bad name cannot hide | parallel | T-174, T-175 | review |
+| T-178 | A tick costs a fifth less | serial | T-133 | in flight |
