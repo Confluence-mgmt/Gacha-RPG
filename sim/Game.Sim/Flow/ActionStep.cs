@@ -24,7 +24,7 @@ namespace Game.Sim
         private void Advance(BattleContext ctx, UnitState unit)
         {
             ActionState action = unit.Action;
-            ActionConfig config = unit.Config.ActionIn(action.Slot)!;
+            ActionConfig config = unit.RunningAction!;
             UnitState? target = action.Target == ActionState.NoTarget ? null : ctx.State.Units[action.Target];
             if (target == null || !target.Targetable)
             {

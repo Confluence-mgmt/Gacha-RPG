@@ -1,6 +1,8 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
+using Game.App;
 using Game.Contracts;
 
 namespace Game.Boot
@@ -46,22 +48,27 @@ namespace Game.Boot
     /// </summary>
     public sealed class PhoneNotes
     {
-        private const string Format = "deletion-2", DeletionFile = "deletion.txt", BandFile = "age-band.txt", AnewFile = "new-account.txt", Unfinished = ".new";
+        private const string Format = "deletion-2", DeletionFile = "deletion.txt", BandFile = "age-band.txt", AnewFile = "new-account.txt", LeftoverFile = "leftover.txt", Unfinished = ".new";
 
         private readonly string? _folder;
         private readonly Action<string> _report;
         private readonly string[] _ofTheAccount;
+        private readonly Action<string> _remove;
         private DeletionNote? _deletion;
         private PlayerAgeBand? _band;
-        private bool _anew;
+        private bool _anew, _hasLeftover;
 
         /// <param name="folder">Null: it remembers only as long as the app runs.</param>
         /// <param name="ofTheAccount">Files and folders of other features that belong to the account and not to the phone.</param>
-        public PhoneNotes(string? folder, Action<string> report, params string[] ofTheAccount)
+        public PhoneNotes(string? folder, Action<string> report, params string[] ofTheAccount) : this(folder, report, File.Delete, ofTheAccount) { }
+
+        /// <param name="remove">For tests: a phone that does not let go of a file.</param>
+        public PhoneNotes(string? folder, Action<string> report, Action<string> remove, params string[] ofTheAccount)
         {
-            (_folder, _report, _ofTheAccount) = (folder, report, ofTheAccount);
+            (_folder, _report, _remove, _ofTheAccount) = (folder, report, remove, ofTheAccount);
             if (Read(DeletionFile) is { } deletion) _deletion = Parse(deletion);
             _anew = Read(AnewFile) != null;
+            if (Read(LeftoverFile) is { } leftover) TakeAway(leftover.Split('\n'));
             // Any other word there is no band that came from the server.
             if (Read(BandFile) is { } band)
                 foreach (PlayerAgeBand known in Enum.GetValues(typeof(PlayerAgeBand)))
@@ -113,15 +120,55 @@ namespace Game.Boot
         public bool ForgetAccount(bool band = true)
         {
             if (band) Band = null;
-            var all = true;
+            AccountPlaces.ForgetMemories();
+            var left = 0;
             foreach (var place in _ofTheAccount)
-                all &= Try(() =>
+            {
+                var before = left;
+                if (!Try(() =>
                 {
-                    if (Directory.Exists(place)) Directory.Delete(place, true);
-                    else if (File.Exists(place)) File.Delete(place);
-                });
-            return all;
+                    // One that stays does not hold the others.
+                    foreach (var file in FilesOf(place))
+                        if (!Try(() => _remove(file))) left++;
+                    if (left == before && Directory.Exists(place)) Directory.Delete(place, true);
+                })) left++;
+            }
+            if (left == 0 && _hasLeftover) NoteLeftover(Array.Empty<string>());
+            return left == 0;
         }
+
+        /// <summary>The player goes on although something is still there. It is written down file by file, so that a later start takes away these and nothing of the new account.</summary>
+        public void LeaveTheRest() => Try(() => NoteLeftover(_ofTheAccount.SelectMany(place => FilesOf(place).Select(file => TimeOf(file) + " " + NameOf(place) + file.Substring(place.Length).Replace('\\', '/'))).ToArray()));
+
+        private void TakeAway(string[] files)
+        {
+            _hasLeftover = true;
+            // By the name of the place: an update of the app may have moved the folder that all of them lie in.
+            var left = files.Where(line =>
+            {
+                var file = line.Substring(line.IndexOf(' ') + 1);
+                return _ofTheAccount.Any(place => file.Split('/')[0] == NameOf(place) && !Try(() =>
+                {
+                    var path = place + file.Substring(NameOf(place).Length);
+                    // Another time: the new account has written its own there since.
+                    if (File.Exists(path) && line.StartsWith(TimeOf(path) + " ", StringComparison.Ordinal)) _remove(path);
+                }));
+            }).ToArray();
+            if (left.Length < files.Length) NoteLeftover(left);
+        }
+
+        private void NoteLeftover(string[] files)
+        {
+            _hasLeftover = files.Length > 0;
+            Write(LeftoverFile, _hasLeftover ? string.Join("\n", files) : null);
+        }
+
+        private static string TimeOf(string file) => File.GetLastWriteTimeUtc(file).Ticks.ToString(CultureInfo.InvariantCulture);
+
+        private static string NameOf(string place) => Path.GetFileName(place);
+
+        private static string[] FilesOf(string place) =>
+            Directory.Exists(place) ? Directory.GetFiles(place, "*", SearchOption.AllDirectories) : File.Exists(place) ? new[] { place } : Array.Empty<string>();
 
         /// <summary>One that nobody can read was still a deletion: because of it nobody is signed in before the player says so.</summary>
         private static DeletionNote Parse(string text)

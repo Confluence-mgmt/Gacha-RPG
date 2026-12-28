@@ -7,7 +7,14 @@ namespace Game.Server.Admin;
 /// <param name="Name">As a player typed it. The page shows it as text, and no log gets it.</param>
 /// <param name="Why">In plain words, such as "the name" or "the text".</param>
 /// <param name="Text">What else a player wrote there, if there is such a thing. Shown like the name.</param>
-public sealed record NameReport(Guid Id, Guid About, Guid Mark, string Name, string Why, DateTimeOffset At, string Text = "");
+public sealed record NameReport(Guid Id, Guid About, Guid Mark, string Name, string Why, DateTimeOffset At, string Text = "")
+{
+    /// <summary>How many different players reported it.</summary>
+    public int Reporters { get; init; } = 1;
+
+    /// <summary>It has another name by now, so there is nothing to take away.</summary>
+    public bool IsOld { get; init; }
+}
 
 /// <param name="Done">False: it has another name by now, or it is gone.</param>
 /// <param name="Tell">Who gets a mail about it. Null: nobody. Only somebody whom NameDesks.HoldAsync held before anything else was locked.</param>
@@ -24,11 +31,15 @@ public interface INameDesk
     /// <summary>One of NameDesks.Expected, or a new one.</summary>
     string Kind { get; }
 
-    /// <summary>What the page says when there is no open one. Not the same where players cannot report at all.</summary>
+    /// <summary>What the page says when there is no open one.</summary>
     string WhenNone => "No open report.";
 
-    /// <summary>The open ones, the oldest first.</summary>
+    /// <summary>The open ones, in the order in which they should be looked at.</summary>
     Task<IReadOnlyList<NameReport>> OpenAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel);
+
+    /// <summary>For a button that takes a name away because of a report: another supporter may have found the name fine since the page was opened.</summary>
+    /// <returns>False: the report is not open any more. Null: there never was one.</returns>
+    Task<bool?> IsOpenAsync(Func<string, NpgsqlCommand> command, Guid report, CancellationToken cancel) => Task.FromResult<bool?>(true);
 
     /// <summary>Takes the name away and closes the reports about it. What comes in its place is up to the feature: a guild gets a made-up name, a player none.</summary>
     /// <param name="mark">Of the report. If the player was faster with another name, nothing happens.</param>
@@ -46,11 +57,13 @@ internal static class NameDesks
     /// <summary>What the founder expects here. One that no feature brings is shown as not there yet.</summary>
     public static readonly string[] Expected = ["Players", "Guilds"];
 
+    /// <param name="report">The one that the button belongs to. Null: support came by itself, from the page of the player.</param>
     /// <returns>Why not, or null: the name is gone, and whoever had it will hear it.</returns>
-    public static Task<string?> ResetAsync(AdminJob job, AdminWho who, INameDesk? desk, Guid about, Guid mark) => job.ActAsync(who, async (command, cancel) =>
+    public static Task<string?> ResetAsync(AdminJob job, AdminWho who, INameDesk? desk, Guid about, Guid mark, Guid? report = null) => job.ActAsync(who, async (command, cancel) =>
     {
         const string Action = "name.reset";
         if (desk == null) return new(Action, "bad_form");
+        if (report is { } because && await desk.IsOpenAsync(command, because, cancel) is var open and not true) return new(Action, "no_report") { About = open == null ? null : because };
         var reset = await desk.ResetAsync(command, about, mark, who.Session?.ToString() ?? "", cancel);
         if (!reset.Done) return new(Action, "other_name") { About = reset.Exists ? about : null };
         if (reset.Tell is { } player)

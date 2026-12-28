@@ -9,6 +9,7 @@ using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.PlayerNames;
 using Game.Server.Privacy;
+using Game.Server.Progress;
 using Grpc.Core;
 using MagicOnion;
 using MessagePack;
@@ -20,7 +21,7 @@ namespace Game.Server.Arena;
     nameof(OpenArena), nameof(SetDefense), nameof(FindOpponents), nameof(StartArena), nameof(GetArenaFight), nameof(FinishArena), nameof(GiveUpArena))]
 public sealed class ArenaService(
     ChangeHandler changes, GameConfig config, ServerConfig server, ArenaDoor door, ArenaKeeper keeper, ArenaTeams teams, ArenaRivals rivals, ArenaStore store, ArenaJudge judge,
-    BattleStore battles, ReplayRoom room, IMissionReports missions, TimeProvider clock, ArenaNames names)
+    BattleStore battles, ReplayRoom room, IMissionReports missions, TimeProvider clock, ArenaNames names, IPlayerUnlocks unlocks)
     : PlayerServiceBase<IArenaService>(changes), IArenaService
 {
     [Switch]
@@ -36,7 +37,9 @@ public sealed class ArenaService(
                 return new ArenaReply { Now = await InfoAsync(change, here, held.Now), Expired = expired };
             }
             var now = clock.GetUtcNow();
-            var opened = keeper.Book.Open(change.PlayerId, await ArenaStore.PlayerRankAsync(change), now);
+            // Its row asks for the rank of the rules. Whoever passes has it, or had it when the rules asked for less.
+            await unlocks.NeedAsync(change, Progress.Feature.Arena);
+            var opened = keeper.Book.Open(change.PlayerId, door.Enter().Rules.UnlockRank, now);
             if (opened.Refused is { } reason) throw Refused(ArenaReplies.CodeOf(reason));
             await ArenaStore.AddAsync(change, opened.Change!.After, now);
             return new() { Now = await InfoAsync(change, new(opened.Change.After, [], 0), now) };

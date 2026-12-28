@@ -27,6 +27,7 @@ namespace Game.Boot
         public const string GoOn = "boot.go_on";
         public const string GoneTitle = "account_gone.title";
         public const string GoneBody = "account_gone.body";
+        public const string UnsureLastDay = "boot.last_day";
         public const string UnsureTitle = "account_unsure.title";
         public const string UnsureBody = "account_unsure.body";
         public const string UnsureDay = "account_unsure.body_day";

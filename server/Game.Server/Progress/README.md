@@ -28,24 +28,42 @@
 
 ## One line for each feature
 
-A locked feature is refused by the feature itself. These lines are not there yet, each belongs to the owner of the folder. All take `IPlayerUnlocks unlocks`.
+A locked feature is refused by the feature itself, with `IPlayerUnlocks unlocks`. `UnlockTests` calls each of these for real, locked and open. **A new value of `Feature` is red there, by its name, until somebody asks for it and it has a line in `UnlockWorld.Cases`.**
 
-| Where | Line |
+| Feature | Who asks | What a locked player hears |
+|---|---|---|
+| `DailyMissions` | Daily/, `ClaimMission` and `ClaimAllMissions`, first in the change. Not the login rewards and not `Open` | `progress_feature_locked`, as in every row without another word |
+| `Awakening`, `Ascension` | Growth/, `Step.Needs`: the step and its preview | with the screen in the trailer. In the preview `Refused` |
+| `EquipmentUpgrade` | Equipment/, `EquipmentReader.OrLockedAsync` for `Enhance`, `LimitBreakItem` and their previews. Not wearing, and not crafting, which has its chapters | with the screen in the trailer. In the preview `Refused` |
+| `Shop` | Shops/, `Buy`. In `GetShop` each line has it as `Refused` | |
+| `Friends` | Social/ asks `IStageWinners` for the stage of the row, for both sides, or that it was open once | `social_stage_not_won` |
+| `Guilds` | Social/ asks for the rank of the row, or that it was open once. Only to come in | `social_rank_too_low` |
+| `Coop`, `GiantBosses` | `StageEntry`: Rooms/ asks for each player when a room is made, joined, gets another raid, and at the start. A Giant Boss alone: the door of the battles | in a room the host hears of a guest only `rooms_somebody_locked` |
+| `Arena` | Arena/, the first `OpenArena` of a player. All other calls need that one | |
+| `WeeklyRaid` | WeeklyRaid/, through the room, and its page | |
+
+`SettleAsync` is called by Ranks/ after a new rank, and by Growth/ at the end of each step and before a unit is used up: that one can have reached its cap in a battle.
+
+**What a player has is never taken by a lock.** It can happen that somebody has something and not its feature: the config asks for more than before, or the feature got its lock later.
+
+| The player | What happens |
 |---|---|
-| Daily/, `ClaimMission` and `ClaimAllMissions` | `await unlocks.NeedAsync(change, Feature.DailyMissions);` first in the change. Not for `Login` rewards |
-| Growth/, `StepAsync` when the call is `Growth.Awaken` / `Growth.Ascend` | `NeedAsync(change, Feature.Awakening)` / `Feature.Ascension`. In the preview `WhyClosedAsync` |
-| Growth/, end of `StepAsync` | `await unlocks.SettleAsync(change);` so that a unit that is awakened or at its cap opens things before it is gone |
-| Whoever calls `IPlayerEnergy.RankUpAsync` | `await unlocks.SettleAsync(change);` after it |
-| Equipment/, upgrade | `Feature.EquipmentUpgrade` |
-| Shops/ (T-060), every purchase and trade | `Feature.Shop` |
-| Social/, friends | asks `IStageWinners` for its own stage, for both sides. That stage has to be the one of `Feature.Friends` in the config, or the unlocks show another one than the feature uses |
-| Guilds | `Feature.Guilds` |
-| Rooms, making and joining one | `Feature.Coop`, then `IStageGate` for the stage, for each player |
-| Arena, raid | `Feature.Arena`, `Feature.WeeklyRaid` |
+| had it open once | It stays open (`progress_features`), whatever the config asks for later. Also for friends and guilds |
+| is in a guild | Stays, sees it and does everything in it, and can leave. Only coming in asks |
+| has friends | If it was never written down as open: the list is closed and nobody sees them, but every friendship is there when it opens. Blocks too |
+| sits in a room | A lost phone comes back, and leaving is always possible. No new fight begins, nobody pays, and the host is told that somebody has not unlocked it |
+| is in a fight, alone, in a room or in the Arena | It goes on to its end and its reward. Only the beginning asks |
+| has opened the Arena | Goes on with it: tries, defense, the reward of the season |
+| has mail | The mailbox asks for nothing |
+| has an awakened unit or an upgraded item | Keeps all of it, wears it, and every other step goes on |
+| has finished a mission | It is counted while it is locked and can be claimed once it opens. The reward of a day or week waits as long as anybody's |
+| has currency of an event | When its shop closes the rest comes as gold in the mail, as for everybody |
 
-Giant Bosses are refused here, at the door: a stage with a boss that is in no other list. The first session needs no line anywhere: a level up is read from `box_history` (reason `GrowthService.LevelUpCall`: its value is saved, so it never changes) and a worn item from `equipment`.
+The first session needs no line anywhere: a level up is read from `box_history` (reason `GrowthService.LevelUpCall`: its value is saved, so it never changes) and a worn item from `equipment`.
 
-The row of `Feature.Ascension` may have `closed` in the config, as at the launch, and no other: Arena/ and Social/ read their own part of their row, so the validator refuses it there. It is then refused for everybody and is not in `ProgressInfo.Unlocks`, also for a player for whom it is written down as open. Growth/ refuses the step by itself with `growth_last_tier`, because no unit of the launch goes further than Awakened.
+The row of `Feature.Ascension` may have `closed` in the config, as at the launch, and no other: Social/ reads its own part of its row, so the validator refuses it there. It is then refused for everybody and is not in `ProgressInfo.Unlocks`, also for a player for whom it is written down as open. Social/ reads only the stage of friends and only the rank of guilds: `FriendTerms.Check` refuses a config in which one of these rows asks for anything else.
+
+Tests of other features have no story. There `TestUnlocks` stands in for all of this and everything is open but what the test locks (`ProgressKnobs.Locked`).
 
 `NeedAsync` is one statement, and a second one only when something is new. Without `SettleAsync` nothing is lost but the case that the unit is gone before the next battle or `Open`.
 
