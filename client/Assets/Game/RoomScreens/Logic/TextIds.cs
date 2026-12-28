@@ -20,7 +20,6 @@ namespace Game.RoomScreens
         public const string NoOpenAbout = "rooms.none_about";
         public const string GuildRoom = "rooms.guild_room";
         public const string FriendOnline = "rooms.friend_online";
-        public const string Player = "rooms.player";
 
         // The room.
         public const string YouPay = "rooms.you_pay";

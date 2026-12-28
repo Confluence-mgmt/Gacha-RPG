@@ -1,0 +1,21 @@
+{
+  "player_name.nobody": "Player {tag}",
+  "player_name.full": "{name} #{tag}",
+  "player_name.line": "{line}   #{tag}",
+  "player_name.rule": "Up to {most} letters, once every {days} days.",
+  "player_name.next_on": "Next change on {day} {month} {year}.",
+  "player_name.next_in": "Next change in {time}.",
+  "player_name.title": "Your name",
+  "player_name.choose": "Choose a name",
+  "player_name.change": "Change",
+  "player_name.write": "Tap to type a name",
+  "player_name.letters": "{count} of {most} letters",
+  "player_name.save": "Save",
+  "home.gift.admin_namereset": "We removed a name. Pick a new one.",
+  "refused.player_names_too_short": "This name is too short. Add a letter or two.",
+  "refused.player_names_too_long": "This name is too long. Take some letters out.",
+  "refused.player_names_bad_sign": "There is a sign in it that names cannot have. Use letters from A to Z, also with accents, digits, spaces and - ' . _",
+  "refused.player_names_too_many_digits": "This could be a phone number. Use at least one letter and only a few digits.",
+  "refused.player_names_not_possible": "This name cannot be used. Try another one.",
+  "refused.player_names_too_soon": "You have changed your name not long ago. You see here when you can do it again."
+}

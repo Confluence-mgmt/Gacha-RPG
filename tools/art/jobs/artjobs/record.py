@@ -17,16 +17,16 @@ def now():
 
 def lock(root, wait=60):
     """One at a time, for spending and for changing a record. Others stand in line. Gives a function that lets go early."""
-    return _held(root / "artifacts" / "art" / "jobs.lock", wait, "another art job is just starting. Try again in a moment")
+    return held(root / "artifacts" / "art" / "jobs.lock", wait, "another art job is just starting. Try again in a moment")
 
 
 def job_lock(root, name):
     """Held by the living process for as long as it works on this job. The system lets go when the process ends, in any way."""
-    return _held(root / "artifacts" / "art" / "locks" / f"{name}.lock", 0, "this job is still running in another process. Let it come to its end")
+    return held(root / "artifacts" / "art" / "locks" / f"{name}.lock", 0, "this job is still running in another process. Let it come to its end")
 
 
 @contextmanager
-def _held(path, wait, busy):
+def held(path, wait, busy):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a+b") as handle:
         end = time.monotonic() + wait
@@ -43,12 +43,17 @@ def _held(path, wait, busy):
         finally: release()
 
 
+def home_of(paper):
+    """The project a record lies in."""
+    root = next((p.parent for p in reversed(paper.resolve().parents) if p.name in ("art-src", "artifacts")), None)
+    if root is None: raise Refused(f"{paper} is not in art-src/ or artifacts/")
+    return root
+
+
 def update(paper, work):
     """Reads the record again and changes it under the lock, so nothing written meanwhile by someone else is lost."""
     paper = paper.resolve()
-    root = next((p.parent for p in reversed(paper.parents) if p.name in ("art-src", "artifacts")), None)
-    if root is None: raise Refused(f"{paper} is not in art-src/ or artifacts/")
-    with lock(root):
+    with lock(home_of(paper)):
         record = read(paper)
         work(record)
         write(paper.parent, record)
@@ -85,10 +90,17 @@ def review(paper, verdict, by, why):
     if not why.strip(): raise Refused("say why, also for a rejected one: the record of choices is what can be protected (15.8)")
 
     def work(record):
+        # Whether a painted picture is good is told by its parts, one by one, never by one word (north star, step 5).
+        if record.get("kind") == "paint" and verdict == "approved": raise Refused("a painted picture is not approved by hand. What was seen decides, and the person's answer to each part: run.sh verdict, then run.sh ask and run.sh answer")
         file = _its_file(paper, record)
+        guard.fetched(file)
         if not file.is_file() or guard.sha256(file) != record["file"]["sha256"]: raise Refused("the file is gone or is not the one the record describes")
         record["review"] = {"verdict": verdict, "by": by, "why": why, "date": now(), "sha256": record["file"]["sha256"]}
-    return update(paper, work)
+    after = update(paper, work)
+    if verdict == "rejected":
+        from .verdict import refuse  # Which needs this file itself.
+        refuse(home_of(paper), paper.resolve(), ["review"])
+    return after
 
 
 def change(paper, what, by):
@@ -96,6 +108,7 @@ def change(paper, what, by):
     if by not in WHO: raise Refused(f"by is one of {', '.join(WHO)}. No names of people, the project is public")
 
     def work(record):
+        if record.get("kind") == "paint": raise Refused("a painted picture is changed only by a repair (north star, step 6)")
         file = _its_file(paper, record)
         if not file.is_file(): raise Refused("the file of this record is gone")
         after = file_of(file)
