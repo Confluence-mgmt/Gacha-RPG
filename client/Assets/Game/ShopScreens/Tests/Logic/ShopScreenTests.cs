@@ -475,6 +475,24 @@ namespace Game.ShopScreens.Tests
             }
         }
 
+        /// <summary>Whoever is led to one shop sees it first. The others follow in their order.</summary>
+        [Test]
+        public void TheShopOneIsLedToStandsFirst()
+        {
+            using var menu = new PaperMenu(ShopPlaces.Shop());
+            menu.Player.WithShops();
+            menu.Start();
+            menu.Desk.Go("Shop", "sh_tokens");
+            menu.Pass(1000);
+            Assert.Less(menu.Place("Group/sh_tokens").Y, menu.Place("Group/sh_market").Y);
+            menu.Tap("Tabs/Shop");
+            menu.Desk.Go("Home");
+            menu.Pass(800);
+            menu.Tap("Tabs/Shop");
+            menu.Pass(800);
+            Assert.Less(menu.Place("Group/sh_market").Y, menu.Place("Group/sh_tokens").Y);
+        }
+
         [Test]
         public void EveryWordIsThere()
         {

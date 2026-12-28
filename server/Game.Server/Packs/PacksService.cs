@@ -50,7 +50,7 @@ public sealed class PacksService(NpgsqlDataSource database, ChangeHandler change
             NowMs = now.ToUnixTimeMilliseconds(),
             DayEndsAtMs = cards.DayEndsAt(now).ToUnixTimeMilliseconds(),
             Card = cards.ToInfo(await PackRows.CardsAsync(command, cancel), now),
-            Ticket = starters.ToInfo(await PackRows.StarterAsync(command, cancel)),
+            Ticket = await starters.ToInfoAsync(command, cancel),
         };
     }
 }

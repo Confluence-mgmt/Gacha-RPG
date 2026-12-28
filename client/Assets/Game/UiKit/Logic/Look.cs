@@ -52,6 +52,9 @@ namespace Game.UiKit
         public float OutlineWidth { get; }
         public float ShadowDown { get; }
 
+        /// <summary>The same letters, so many times as large, and their outline with them.</summary>
+        public Role Sized(float scale) => scale == 1 ? this : new Role(SizeName, Size * scale, Family, Weight, Color, Outline, OutlineWidth * scale, ShadowDown * scale);
+
         /// <summary>The file beside the token file, without its ending: "Barlow Semi Condensed", 700 is BarlowSemiCondensed-700.</summary>
         public string FontFile => Family.Replace(" ", "") + "-" + Weight.ToString(CultureInfo.InvariantCulture);
     }
@@ -72,6 +75,32 @@ namespace Game.UiKit
         private Look(string name) => Name = name;
 
         public string Name { get; }
+
+        /// <summary>How large the player wants the words: 1 is as drawn. A word is that large where it fits, see Larger.</summary>
+        public float LetterScale { get; private set; } = 1;
+
+        /// <summary>How wide words are in the letters of a role. Null as long as nobody asked for larger ones.</summary>
+        internal Func<string, Role, float>? Measure { get; private set; }
+
+        /// <summary>The shape of an element stands beside its color wherever a part tells the element by the color alone.</summary>
+        public bool ElementShapes { get; private set; }
+
+        /// <summary>The same look for a player who wants those shapes.</summary>
+        public Look WithShapes()
+        {
+            var other = (Look)MemberwiseClone();
+            other.ElementShapes = true;
+            return other;
+        }
+
+        /// <summary>The same look for a player who wants its words larger.</summary>
+        public Look WithLetters(float scale, Func<string, Role, float> width)
+        {
+            var other = (Look)MemberwiseClone();
+            (other.LetterScale, other.Measure) = (scale, width);
+            return other;
+        }
+
         public IReadOnlyCollection<string> Names => _tokens.Keys;
 
         public static Look Parse(string name, string json, Look? below = null)
@@ -135,6 +164,9 @@ namespace Game.UiKit
             if (outline != "") _ = Color(outline);
             return _roles[name] = role;
         }
+
+        /// <summary>The letters of a piece, as large as it draws them.</summary>
+        public Role Role(Piece piece) => Role(piece.Role).Sized(piece.Scale);
 
         public IEnumerable<string> Roles => _tokens.Keys.Where(k => k.StartsWith("role.", StringComparison.Ordinal)).Select(k => k.Substring(5));
 

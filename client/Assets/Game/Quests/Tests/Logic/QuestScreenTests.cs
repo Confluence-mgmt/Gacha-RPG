@@ -264,6 +264,30 @@ namespace Game.Quests.Tests
             Assert.AreEqual("9 d left", _menu.Part("Event").Text2);
         }
 
+        /// <summary>The event ends while its page is open, and then its shop closes. The page says each in that moment, by the clock.</summary>
+        [Test]
+        public void AnEventEndsWhileOneLooks()
+        {
+            _menu.Dispose();
+            New(new MenuPlace(QuestPlaces.Shop, () => new Nowhere()));
+            var it = _calls.Events[1];
+            _menu.Start();
+            Go("Exploring");
+            var now = _menu.Desk.Now.ToUnixTimeMilliseconds();
+            (it.Earning, it.EndsAtMs, it.ShopClosesAtMs) = (true, now + 4000, now + 7000);
+            Tap("Event/ev_test");
+            Assert.IsNotEmpty(Ids("Stage/"));
+            Assert.AreEqual("1 min left", _menu.Part("Event").Text2);
+            _menu.Pass(now + 4200 - _menu.Desk.Now.ToUnixTimeMilliseconds());
+            Assert.IsEmpty(Ids("Stage/"));
+            StringAssert.Contains("Its shop is still open", _menu.Part("None").Text);
+            Assert.IsTrue(_menu.Has("Exchange"));
+            _menu.Pass(now + 7200 - _menu.Desk.Now.ToUnixTimeMilliseconds());
+            Assert.AreEqual("Closed", _menu.Part("Event").Text2);
+            Assert.IsFalse(_menu.Has("Exchange"));
+            StringAssert.DoesNotContain("still open", _menu.Part("None").Text);
+        }
+
         [Test]
         public void NotEnoughEnergy()
         {

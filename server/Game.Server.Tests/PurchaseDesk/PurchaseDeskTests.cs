@@ -219,8 +219,8 @@ public sealed partial class PurchaseDeskTests(DeskServer desk, PostgresFixture p
         await gone.Purchases.CancelPurchase(new() { RequestId = Guid.NewGuid(), PurchaseId = _shop.Apple.Of(late).PurchaseId!.Value, Store = PurchaseStore.Apple });
         Assert.True((await gone.Player.DeleteAsync(DeletionChoice.Now)).IsDone);
         Assert.Equal(PurchaseOutcome.Held, (await buyer.DeliverAsync(late)).Outcome);
-        Assert.DoesNotContain((await IdAsync(_shop, late)).ToString(), (await browser.GetAsync(Page)).Text);
-        await RefusedAsync(late, "no_player");
+        Assert.DoesNotMatch($"handler=give\">\\s*<input type=\"hidden\" name=\"purchase\" value=\"{await IdAsync(_shop, late)}", (await browser.GetAsync(Page)).Text);
+        await RefusedAsync(late, "held_account_gone");
 
         var before = await _shop.Server.LogEndAsync();
         foreach (var none in new[] { Guid.NewGuid().ToString(), "", "x" }) Assert.Equal(HttpStatusCode.Conflict, (await browser.PostAsync(Page, "/Purchases?handler=give", ("purchase", none))).Status);
@@ -312,6 +312,47 @@ public sealed partial class PurchaseDeskTests(DeskServer desk, PostgresFixture p
 
         Task<AdminAnswer> MarkAsync(string typed) => browser.PostAsync(Page, "/Purchases?handler=mark", ("typed", typed));
         Task<AdminAnswer> EndAsync(Guid player) => browser.PostAsync(Page, "/Purchases?handler=end", ("player", player.ToString()));
+    }
+
+    /// <summary>Whose purchase it is decides, not whose phone brings it: a friend can bring the test of a tester, and a tester makes nobody else one.</summary>
+    [Fact]
+    public async Task TheOwnerIsTheTester()
+    {
+        using var browser = await _shop.Server.LoggedInAsync();
+        using var tester = await _shop.BuyerAsync();
+        using var friend = await _shop.BuyerAsync();
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.PostAsync(Page, "/Purchases?handler=mark", ("typed", tester.Id.ToString()))).Status);
+        var (ofTester, ofFriend) = (_shop.Google.Sell("crystals_5", await tester.StartAsync("crystals_5"), _shop.Now, sandbox: true), _shop.Google.Sell("crystals_5", await friend.StartAsync("crystals_5"), _shop.Now, sandbox: true));
+        await Buyer.NotGoodAsync(() => tester.DeliverAsync(ofFriend));
+        Assert.Equal(PurchaseOutcome.OtherAccount, (await friend.DeliverAsync(ofTester)).Outcome);
+        Assert.Equal(((10, 0), (0, 0)), (await tester.CrystalsAsync(), await friend.CrystalsAsync()));
+    }
+
+    /// <summary>What a store says about another purchase than the one asked for is no answer: nothing is given or closed for it.</summary>
+    [Fact]
+    public async Task AnAnswerAboutAnotherPurchaseIsNone()
+    {
+        await using var shop = await DeskServer.OwnAsync(postgres);
+        using var browser = await shop.Server.LoggedInAsync();
+        using var buyer = await shop.BuyerAsync();
+        var held = await HeldAsync(shop, buyer);
+        shop.Google.Mistakes = one => one with { Key = one.Key with { Key = "another" } };
+        await RefusedAsync(shop, browser, held, "store_away");
+        shop.Google.Mistakes = one => one with { Key = one.Key with { Key = "another" }, State = StoreState.Over };
+        Assert.Contains("could not be asked", (await browser.PostAsync(Page, "/Purchases?handler=close", ("purchase", (await IdAsync(shop, held)).ToString()))).Text);
+        Assert.Equal((1L, 0L), (await shop.CountAsync("purchase_payments"), await shop.CountAsync("refunds")));
+    }
+
+    /// <summary>Whoever looks at refunds that are not settled sees first what fails, then what only waits for its purchase.</summary>
+    [Fact]
+    public async Task WhatFailsStandsFirst()
+    {
+        await using var shop = await DeskServer.OwnAsync(postgres);
+        await ExecuteAsync(shop.Server.Database,
+            "INSERT INTO refunds (store, sandbox, key, id, share, said_at, turn, tries, next_at) SELECT 2, false, 'r' || i, gen_random_uuid(), 100000, now() - i * interval '1 day', 1, i % 4, now() + interval '1 day' FROM generate_series(1, 8) i");
+        await using var scope = shop.Server.Services.CreateAsyncScope();
+        var said = (await scope.ServiceProvider.GetRequiredService<SeenPurchases>().RefundsAsync(default)).Select(one => one.SaidAt).ToArray();
+        Assert.Equal(await ScalarAsync<DateTime[]>(shop.Server.Database, "SELECT array_agg(said_at ORDER BY tries DESC, said_at) FROM refunds"), said.Select(at => at.UtcDateTime));
     }
 
     /// <summary>More purchases than fit on a page are gone through without a gap.</summary>

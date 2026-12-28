@@ -22,7 +22,9 @@ namespace Game.MoneyShop
             var words = Desk.Words;
             var units = Units;
             var rows = (units.Length + 3) / 4;
-            var high = 400 + 310f * rows;
+            var note = PackWords.OfTheTicket(Desk, units) ?? "";
+            var noteHigh = note.Length > 0 ? MoneyPages.Said.High(Desk, note, 840, "quiet") + 24 : 0;
+            var high = 400 + 310f * rows + noteHigh;
             var top = 1140 - high / 2;
             yield return Make.Part("Box", "pop-up", "middle", 60, top, 960, high, e => e.Text = words.Text(TextIds.TicketTitle));
             for (var i = 0; i < units.Length; i++)
@@ -35,6 +37,8 @@ namespace Game.MoneyShop
                     if (unit == _chosen) e.State = State.Selected;
                 });
             }
+            if (note.Length > 0)
+                foreach (var part in PackPopUp.Notes(Desk, top + 156 + 310 * rows, note, "quiet")) yield return part;
             yield return Make.Text("Name", "middle", 110, top + high - 244, 860, 56, _chosen == null ? words.Text(TextIds.TicketAbout) : Things.Name(words, _chosen), "body", "center");
             yield return Make.Part("Close", "second-button", "middle", 110, top + high - 176, 410, 130, e => e.Text = words.Text(Menu.TextIds.Close));
             yield return Make.Part("Take", "main-button", "middle", 560, top + high - 176, 410, 130, e =>
@@ -54,8 +58,11 @@ namespace Game.MoneyShop
                 Show();
             }
             else if (id == "Take" && _chosen is { } unit)
-                Desk.Open(new SurePopUp(Desk.Words.Text(TextIds.TicketTitle), Desk.Words.Text(TextIds.TicketSure, ("name", Things.Name(Desk.Words, unit))), Desk.Words.Text(TextIds.TicketTake), () => Take(unit)));
+                Desk.Open(new SurePopUp(Desk.Words.Text(TextIds.TicketTitle), Sure(unit), Desk.Words.Text(TextIds.TicketTake), () => Take(unit)));
         }
+
+        private string Sure(string unit) => MoneyBook.Now.Packs?.Ticket.AsTokens.FirstOrDefault(t => t.Unit == unit) is { } tokens
+            ? PackWords.Tokens(Desk, TextIds.TicketTokens, tokens.Count, new[] { unit }) : Desk.Words.Text(TextIds.TicketSure, ("name", Things.Name(Desk.Words, unit)));
 
         private void Take(string unit) => _ = Desk.ChangeAsync(new UseTicketRequest { RequestId = Guid.NewGuid(), Unit = unit }, (s, r) => s.Service<IPacksService>().UseTicket(r), reply =>
         {

@@ -136,10 +136,16 @@ namespace Game.RoomScreens
             if (answer?.Refused is { } no)
             {
                 _wanted = null;
-                RoomPlaces.Refuse(Desk, no, answer.Off, Stands);
+                if (!Stands || !LeadsOn(no)) RoomPlaces.Refuse(Desk, no, answer.Off, Stands);
             }
             Show();
         }
+
+        /// <summary>The server said no to a way into a room. True: the page has told it, with something better to do than to close a window.</summary>
+        protected virtual bool LeadsOn(string code) => false;
+
+        /// <summary>To the search. False: he is on his way into a room, or it is off and he was told so.</summary>
+        protected bool GoToStrangers(string stage) => !Asks && Desk.Go(RoomPlaces.Strangers, stage);
 
         private void Offline(Func<RoomSession, Task<RoomAnswer?>> ask)
         {

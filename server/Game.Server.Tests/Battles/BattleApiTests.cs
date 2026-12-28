@@ -244,6 +244,26 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Equal(BattleResult.Won, (await there.FinishAsync(next.Play(BattleSamples.Newer))).Result);
     }
 
+    /// <summary>It began on a server that still had the news in the hash and in what it kept. The one after the update finds it, and pays.</summary>
+    [Fact]
+    public async Task AFightFromBeforeTheNewsWereLeftOutIsPaid()
+    {
+        using var fighter = await _server.NewFighterAsync();
+        var info = await fighter.StartAsync();
+        var files = Game.Config.ConfigFiles.FromFolder(BattleSamples.Content.Value);
+        Assert.Contains("news", files.Present);
+        var hash = await ConfigArchiveTests.StoreAsync(_database, System.Text.Encoding.UTF8.GetString(ServerConfig.ContentOf(files)));
+        Assert.NotEqual(info.ConfigHash, hash.ToString());
+        await _server.DisposeAsync();
+        await ExecuteAsync(_database, $"ALTER TABLE battles DISABLE TRIGGER guard_battle; UPDATE battles SET config_hash = decode('{hash}', 'hex') WHERE id = '{info.Token}'; ALTER TABLE battles ENABLE ALWAYS TRIGGER guard_battle");
+
+        await using var updated = await TestServer.StartAsync(_database, BattleSamples.Content);
+        using var there = fighter.On(updated);
+        Assert.Equal(hash.ToString(), (await there.Battles.GetOpenBattle()).Battle!.ConfigHash);
+        Assert.Equal(BattleResult.Won, (await there.FinishAsync(info.Play())).Result);
+        Assert.Equal(3, await there.HeldAsync("ma_tooth"));
+    }
+
     [Fact]
     public async Task VersionIsTheOneThatRuns()
     {
@@ -254,8 +274,8 @@ public sealed class BattleApiTests(PostgresFixture postgres) : IAsyncLifetime
         var (old, now) = (await here.Player.GetConfigVersion(), await there.Player.GetConfigVersion());
 
         Assert.Equal((1, 2), (old.Version, now.Version));
-        Assert.StartsWith(BattleSamples.Load(BattleSamples.Content).Version, old.ContentHash);
-        Assert.StartsWith(BattleSamples.Load(BattleSamples.Newer).Version, now.ContentHash);
+        Assert.StartsWith(BattleSamples.Load(BattleSamples.Content).FightVersion, old.ContentHash);
+        Assert.StartsWith(BattleSamples.Load(BattleSamples.Newer).FightVersion, now.ContentHash);
 
         // With its answer a battle can begin on this server, and with that of the other one it cannot.
         using var fighter = await _server.NewFighterAsync();

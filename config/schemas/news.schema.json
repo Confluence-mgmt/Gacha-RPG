@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "news.json",
+  "description": "What the page News tells the players, each from one moment to another. The server serves it, so new news need no new app. Only what is true for the game as it is, few and plain. Titles and texts are plain words: no markup, and nothing that leads out of the game (tools/validator/NewsCheck.cs). Names of the game stand as {name:item.gold}, never as words, and a day with its hour and UTC. What the shipped ones say is held against the other files in NewsConfigTests.WhatTheNewsSayIsTrue. picture and place are closed lists that every app has: a new word here is for apps from then on, and client/Assets/Game/News/Logic/Looks.cs needs it first.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["news"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "news": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "startsAt", "endsAt", "title", "text", "picture"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 40, "description": "Phones remember which they have read. Never use it again for something else" },
+          "kind": { "type": "string", "enum": ["event", "new", "notice"] },
+          "startsAt": { "type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$", "description": "UTC. The first moment. The newest stands first" },
+          "endsAt": { "type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$", "description": "UTC. The first moment after it" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[^<>\\n]*$" },
+          "text": { "type": "string", "minLength": 1, "maxLength": 400, "pattern": "^[^<>]*$" },
+          "picture": { "type": "string", "enum": ["alliance", "champions", "forest", "gate", "giant", "harbor", "siege", "skies", "town", "voyage"] },
+          "place": { "type": "string", "enum": ["arena", "equip", "exploring", "guild", "join", "missions", "raid", "shop", "summon", "units"], "description": "Its button leads there. None: it only tells" }
+        }
+      }
+    }
+  }
+}

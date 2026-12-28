@@ -47,8 +47,8 @@ public sealed class PurchaseStarts(
         var its = goods.First(one => one.Kind == offer.Kind);
         await its.MayStartAsync(change, request, offer);
 
-        // The one before it never became a purchase, or the player would not stand here again. If it did, it is booked like any other.
-        foreach (var old in state.Starts.Where(start => start.Offer == offer.Id || IsOver(start, now))) await EndAsync(change, old);
+        // One before it of the same pack goes on: its window may still be open, here or on another phone, and both can be paid.
+        foreach (var old in state.Starts.Where(start => IsOver(start, now))) await EndAsync(change, old);
         var id = Guid.NewGuid();
         await spending.StartAsync(change, id.ToString(), offer.UsCents, offer.Random); // asks for age, country, deletion and limit once more, itself
         await PurchaseRows.AddAsync(change.Command, new(id, change.PlayerId, offer.Id, offer.UsCents, StartStep.Open, now, null), change.Cancel);
@@ -143,13 +143,22 @@ public sealed class PurchaseStarts(
         await PrivacyStore.SpendingAsync(command, cancel),
         await PurchaseRows.HeldStartsAsync(command, cancel),
         await PurchaseRows.StartsSinceAsync(command, now - Day, cancel),
-        await OneTooManyAsync(command, cancel));
+        await OneTooManyAsync(command, cancel),
+        await NotNowAsync(command, cancel));
 
     private async Task<HashSet<OfferKind>> OneTooManyAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
     {
         var kinds = new HashSet<OfferKind>();
         foreach (var kind in goods)
             if (await kind.IsOneTooManyAsync(command, 1, cancel)) kinds.Add(kind.Kind);
+        return kinds;
+    }
+
+    private async Task<Dictionary<OfferKind, string>> NotNowAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    {
+        var kinds = new Dictionary<OfferKind, string>();
+        foreach (var kind in goods)
+            if (await kind.WhyNotNowAsync(command, cancel) is { } code) kinds[kind.Kind] = code;
         return kinds;
     }
 
@@ -164,8 +173,9 @@ public sealed class PurchaseStarts(
         if (state.OneTooMany.Contains(offer.Kind)) return PurchasesErrorCodes.OnlyOnce;
         if (IsWaiting(state, offer, now)) return PurchasesErrorCodes.Waits;
         if (state.StartsToday >= settings.Value.MostStartsPerDay) return PurchasesErrorCodes.TooMany;
+        if (state.NotNow.TryGetValue(offer.Kind, out var notNow)) return notNow;
         // What a new start would end counts no longer.
-        var counts = state.Starts.Where(start => start.Offer == offer.Id || IsOver(start, now))
+        var counts = state.Starts.Where(start => IsOver(start, now))
             .Aggregate(state.Spending, (all, start) => rules.Spending.Cancel(all, start.Id.ToString()).Change ?? all);
         return rules.Spending.Start(counts, "asked", offer.UsCents, offer.Random, allowed, now).Refused is null ? null : PrivacyErrorCodes.OverLimit;
     }
@@ -174,5 +184,6 @@ public sealed class PurchaseStarts(
 
     /// <param name="Starts">Those that hold a part of the limit.</param>
     /// <param name="OneTooMany">Of these the player can have no more.</param>
-    private sealed record State(Who Who, SpendingState Spending, List<StartRow> Starts, long StartsToday, HashSet<OfferKind> OneTooMany);
+    /// <param name="NotNow">Of these the player can begin none now, and why.</param>
+    private sealed record State(Who Who, SpendingState Spending, List<StartRow> Starts, long StartsToday, HashSet<OfferKind> OneTooMany, Dictionary<OfferKind, string> NotNow);
 }

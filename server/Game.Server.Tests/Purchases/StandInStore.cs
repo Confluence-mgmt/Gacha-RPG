@@ -34,6 +34,9 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
     /// <summary>Runs when the answer of a look is on its way: what happens now is not in it any more.</summary>
     public Func<Task>? OnTheWay { get; set; }
 
+    /// <summary>What support is told instead of what this knows.</summary>
+    public Func<StorePurchase, StorePurchase>? Mistakes { get; set; }
+
     /// <summary>Of which it never answers when it is asked by the number.</summary>
     public Func<string, bool>? Fails { get; set; }
 
@@ -79,7 +82,8 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
     public async Task<StorePurchase?> CheckKnownAsync(StoreKey purchase, CancellationToken cancel)
     {
         await CallAsync("check", purchase.Key, cancel);
-        return sold.Values.SingleOrDefault(one => one.Key == purchase);
+        var known = sold.Values.SingleOrDefault(one => one.Key == purchase);
+        return known != null && Mistakes is { } wrong ? wrong(known) : known;
     }
 
     /// <summary>The number on the receipt, which nothing else knows: several purchases can have the same one at Apple.</summary>
@@ -130,7 +134,21 @@ internal sealed class NoPulls : IOfferGoods
 
     public Task GiveAsync(Change change, IChangeRequest request, StoreKey payment, Guid? start, MoneyOffer offer, int pieces, bool isDouble) => throw new InvalidOperationException("Nobody asks for it");
 
-    public Task<long> RefundAsync(Change change, RefundedPurchase purchase) => throw new InvalidOperationException("Nobody asks for it");
+    public Task<RefundTakes> RefundAsync(Change change, RefundedPurchase purchase) => throw new InvalidOperationException("Nobody asks for it");
+}
+
+/// <summary>The same place, on a server that a test starts with <see cref="On"/>: it can be begun and paid, and then this says no.</summary>
+internal sealed class RefusingPulls : IOfferGoods
+{
+    public static readonly (string Name, string Value) On = (NoPulls.Off.Name, "refuses");
+
+    public OfferKind Kind => OfferKind.DirectPull;
+
+    public long CrystalsOf(MoneyOffer offer, int pieces, bool isDouble) => 0;
+
+    public Task GiveAsync(Change change, IChangeRequest request, StoreKey payment, Guid? start, MoneyOffer offer, int pieces, bool isDouble) => throw new RefusedException(Grpc.Core.StatusCode.FailedPrecondition, "test_not_now");
+
+    public Task<RefundTakes> RefundAsync(Change change, RefundedPurchase purchase) => throw new InvalidOperationException("Nobody asks for it");
 }
 
 /// <summary>Only a server that a test starts with this setting works with a store.</summary>
@@ -147,7 +165,12 @@ internal sealed class StandInStoresFeature : IFeature
             : new Stores([Of(s, PurchaseStore.Apple), Of(s, PurchaseStore.Google)], s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>()));
         // This feature comes after those of the server: they are taken in the order of their names.
         services.Remove(services.Single(one => one.ServiceType == typeof(IOfferGoods) && one.ImplementationType == typeof(Game.Server.DirectPulls.DirectPulls)));
-        services.AddScoped<IOfferGoods>(s => s.GetRequiredService<IConfiguration>()[NoPulls.Off.Name] is null ? ActivatorUtilities.CreateInstance<Game.Server.DirectPulls.DirectPulls>(s) : new NoPulls());
+        services.AddScoped<IOfferGoods>(s => s.GetRequiredService<IConfiguration>()[NoPulls.Off.Name] switch
+        {
+            null => ActivatorUtilities.CreateInstance<Game.Server.DirectPulls.DirectPulls>(s),
+            "refuses" => new RefusingPulls(),
+            _ => new NoPulls(),
+        });
     }
 
     public static StandInStore Of(IServiceProvider services, PurchaseStore store) => services.GetRequiredKeyedService<StandInStore>(store);
