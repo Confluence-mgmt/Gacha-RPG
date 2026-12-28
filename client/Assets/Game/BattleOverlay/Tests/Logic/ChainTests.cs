@@ -423,12 +423,13 @@ namespace Game.BattleOverlay.Tests
                     if (it.JointsHold) Assert.AreEqual(whole, it.Apart, .1f);
                     else
                     {
-                        // A still of this moment shows one thing that goes, and no loose parts: all is on the plate, and nothing shines any more.
+                        // A still of this moment shows one thing that goes, and no loose parts: all is on the plate, and nothing says that it still holds.
                         broke++;
-                        Assert.AreEqual(0, it.Lit, "its links go out");
+                        Assert.AreEqual("x..", it.Chain, "the link it had is broken");
+                        Assert.IsFalse(it.Desk.Group("Chain/Words")["/Most"].On, "what is over is no longer the most");
                         Assert.Less(it.Apart, 12, "they come loose, and do not fly");
                         it.LinksLieOnThePlate();
-                        Assert.GreaterOrEqual(it.Desk.Group("Chain/Band").Alpha, .75f, "the plate goes with its words");
+                        Assert.AreEqual(1, it.Desk.Group("Chain/Band").Alpha, "nothing behind it shows through its words");
                     }
                     it.Desk.Picture();
                 }
@@ -474,6 +475,28 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual(frames[0].Picture, frames[1].Picture);
             Assert.AreNotEqual(frames[1].Picture, frames[2].Picture, "a thicker frame at MAX");
             Assert.Greater(frames[2].High, frames[1].High, "and a larger one");
+        }
+
+        /// <summary>From the first link to the last all stands in the same place, so that no eye has to look for it again. Only the number grows, in a seat of its own, and rests inside the frame.</summary>
+        [Test]
+        public void NothingSlidesWhileItGrows([Values(0, 1, 2)] int glass)
+        {
+            var it = new Chained(Together(), glass);
+            var seen = new List<float[]>();
+            for (var arts = 1; arts <= 8; arts++)
+            {
+                it.Taps((arts - 1) % 4);
+                it.Desk.Until(() => it.Hits.Count == arts);
+                if (arts == 1) continue;
+                it.Desk.Rest(.4f);
+                Box Of(string id) => it.Pieces().Single(p => p.Id == "Chain/" + id).Box;
+                var number = Of("Count/Number");
+                seen.Add(new[] { number.MiddleX, Of("Words/Title").X, Of("Words/Bonus").X, Of("Links/Link 1").X, Of("Links/Link 3").X, Of("Band/Plate").MiddleX });
+                for (var i = 0; i < seen[0].Length; i++) Assert.AreEqual(seen[0][i], seen[^1][i], 1, "{0} at {1}", i, arts);
+                // The letters of this role are 0.68 as high as it is large, and their dark rim is 7 wide.
+                float half = it.High * .34f + 7, middle = number.MiddleY;
+                Assert.IsTrue(middle - half > it.Plate.Box.Y + 4 && middle + half < it.Plate.Box.Bottom - 4, "{0} rests in its frame", arts);
+            }
         }
 
         /// <summary>A bonus with more steps than there is room for: the row fills in proportion, and is full at the largest bonus and not before.</summary>
@@ -894,7 +917,7 @@ namespace Game.BattleOverlay.Tests
             public Mark Bonus => Desk.Group("Chain/Words")["/Bonus"];
 
             /// <summary>From the left: a hollow link, a gold one.</summary>
-            public string Chain => string.Concat(Enumerable.Range(1, 5).Select(i => !Mark("Link", i).On ? "" : Mark("Link", i).Picture == "chain_link" ? "o" : "."));
+            public string Chain => string.Concat(Enumerable.Range(1, 5).Select(i => !Mark("Link", i).On ? "" : Mark("Link", i).Picture == "chain_link" ? "o" : Mark("Link", i).Picture == "chain_link_open" ? "x" : "."));
             public int Links => Chain.Length;
             public int Lit => Chain.Count(c => c != '.');
             public bool JointsHold => Mark("Joint", 1).On;

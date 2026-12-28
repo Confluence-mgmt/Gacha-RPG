@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Game.BattleView;
 using Game.Sim;
 using Game.UiKit;
@@ -16,8 +17,8 @@ namespace Game.BattleOverlay
     {
         private const float StaysSeconds = 2.2f, GoesSeconds = .4f, StrikesSeconds = .16f, ComesSeconds = .12f, ThereSeconds = .04f, LinkSeconds = .3f;
 
-        /// <summary>The second Arts, and how much larger each one more is, up to the largest.</summary>
-        private const float Smallest = .84f, Grows = .07f, Largest = 1.05f;
+        /// <summary>The number at the second Arts, and how much larger it is with each one more, up to the largest. What is beside it stands still.</summary>
+        private const float Smallest = .87f, Grows = .02f, Largest = .99f;
 
         // At the size of one: how much larger the number comes, how far the words come from, what is beside and between them, how far the light goes beyond the frame.
         private const float Strikes = .4f, From = 24, Between = 22, Beside = 38, GlowAside = 20, GlowOver = 12, Edge = 8, High = 128;
@@ -29,9 +30,9 @@ namespace Game.BattleOverlay
         private const float MostLarger = 6, FrameStrikes = 5;
 
         // A chain seen from the side: one link flat, the next one on its edge.
-        private const float LinkWide = 62, LinkHigh = 42.6f, LinkStep = 71, JointWide = 40, JointHigh = 16, LinksAfter = 22, Loose = 4;
-        private const int MostPlaces = 5;
-        private const string Closed = "chain_link", Hollow = "chain_link_off", Joint = "chain_joint", HollowJoint = "chain_joint_off";
+        private const float LinkWide = 64, LinkHigh = 48, LinkStep = 74, JointWide = 32, JointHigh = 20, LinksAfter = 22, Loose = 3, Falls = 4;
+        private const int MostPlaces = 5, MostMeasured = 50;
+        private const string Closed = "chain_link", Hollow = "chain_link_off", Broken = "chain_link_open", Joint = "chain_joint", HollowJoint = "chain_joint_off";
 
         // The gold plate behind the word for the largest bonus.
         private const float StampHigh = 54, StampBeside = 28, StampAfter = 14;
@@ -53,18 +54,18 @@ namespace Game.BattleOverlay
         private readonly FlowRules _rules;
         private Mark _flame = null!, _plate = null!, _stamp = null!, _most = null!, _number = null!, _titleMark = null!, _bonusMark = null!;
         private Box _place;
-        private string _bonusText = "", _frame = "", _mostFrame = "";
+        private string _bonusText = "", _frame = "", _mostFrame = "", _mostPlate = "", _darkPlate = "";
         private long _arts;
         private int _lit, _newest; // links that are closed, and the first of them that closes now
         private int _order, _shownOrder;
-        private float _age = float.PositiveInfinity, _since, _wide, _numberWide, _titleWide, _wordsWide, _bonusWide, _mostWide, _scale;
+        private float _age = float.PositiveInfinity, _since, _wide, _numberWide, _seat, _digitWide, _titleWide, _wordsWide, _bonusWide, _bonusMost, _mostWide, _scale, _large;
         private bool _isMissing, _isMost, _isFitted, _isNew, _isMore, _shines;
 
         internal ChainPanel(FightWords words, Func<string, string, float> width, FlowRules rules)
         {
             (_words, _width, _title, _mostText, _rules) = (words, width, words[TextIds.Chain], words[TextIds.ChainMost], rules);
             // As many as the bonus has steps. When all are closed there is no more to get, and further Arts change only the number.
-            _slots = rules.ArtsChainStepBp <= 0 ? 1 : Math.Min(MostPlaces, Math.Max(1, (rules.ArtsChainMaxBp + rules.ArtsChainStepBp - 1) / rules.ArtsChainStepBp));
+            _slots = Math.Min(MostPlaces, Steps());
         }
 
         /// <summary>It stands there now.</summary>
@@ -84,11 +85,16 @@ namespace Game.BattleOverlay
             _plate = _band.Picture("/Plate", place, _frame, "sign");
             _count = sheet.Add("Chain/Count", place);
             _number = _count.Word("/Number", place, element.Role ?? "battle");
+            _digitWide = 0;
+            for (var digit = 0; digit < 10; digit++) _digitWide = Math.Max(_digitWide, _width(digit.ToString(CultureInfo.InvariantCulture), _number.Role));
             _said = sheet.Add("Chain/Words", place);
             _titleMark = _said.Word("/Title", place, "button", "left", _title); // as the word on the button
             _bonusMark = _said.Word("/Bonus", place, "section", "left");
             _bonusMark.WordColor = "new";
-            _stamp = _said.Picture("/Stamp", place, sheet.Look.Has("pill-chosen") ? "pill-chosen" : "pill", sheet.Look.Has("pill-chosen") ? "sign" : "support");
+            _bonusMost = 0;
+            for (var i = 1; i <= Math.Min(Steps(), MostMeasured); i++) _bonusMost = Math.Max(_bonusMost, _width(Bonus(Math.Min(_rules.ArtsChainMaxBp, (long)i * _rules.ArtsChainStepBp)), _bonusMark.Role));
+            (_mostPlate, _darkPlate) = (Frame("pill", "chosen"), Frame("pill", "well"));
+            _stamp = _said.Picture("/Stamp", place, _darkPlate, "sign");
             _most = _said.Word("/Most", place, "button", "center", _mostText);
             _chain = sheet.Add("Chain/Links", place);
             for (var i = 0; i < MostPlaces; i++) _links[i] = _chain.Picture("/Link " + (i + 1), place, Hollow, "sign");
@@ -177,9 +183,14 @@ namespace Game.BattleOverlay
             _isMost = link.Bonus >= _rules.ArtsChainMaxBp;
             var lit = _isMost ? _slots : Math.Min(_slots - 1, Math.Max(1, Steps(link.Bonus)));
             (_newest, _lit) = (_since == 0 ? 0 : _lit, lit);
-            _bonusText = _words.Table.Text(TextIds.ChainBonus, ("percent", EffectWords.Percent(link.Bonus)));
+            _bonusText = Bonus(link.Bonus);
             if (_isFitted) Paint();
         }
+
+        private string Bonus(long bp) => _words.Table.Text(TextIds.ChainBonus, ("percent", EffectWords.Percent(bp)));
+
+        /// <summary>How many steps the bonus has.</summary>
+        private int Steps() => _rules.ArtsChainStepBp <= 0 ? 1 : Math.Max(1, (_rules.ArtsChainMaxBp + _rules.ArtsChainStepBp - 1) / _rules.ArtsChainStepBp);
 
         /// <summary>How many places so much is worth: one for each step, or in proportion when there are more steps than places.</summary>
         private int Steps(long bonus) => (int)(bonus * _slots / Math.Max(1, Math.Max(_rules.ArtsChainMaxBp, (long)_slots * _rules.ArtsChainStepBp)));
@@ -191,12 +202,13 @@ namespace Game.BattleOverlay
             _bonusMark.Say(_bonusText);
             _numberWide = _width(_number.Text, _number.Role);
             (_bonusWide, _mostWide) = (_width(_bonusText, _bonusMark.Role), _width(_mostText, _most.Role) + 2 * StampBeside);
-            _stamp.On = _most.On = _isMost;
             _plate.Picture = _isMost ? _mostFrame : _frame;
             _titleWide = _width(_title, _titleMark.Role);
-            _wordsWide = Math.Max(_titleWide + LinksAfter + RowWide, _bonusWide + (_isMost ? StampAfter + _mostWide : 0));
-            _wide = _numberWide + Between + _wordsWide;
-            _scale = Math.Min(Math.Min(Largest, Smallest + Grows * (_arts - 2)), _places[0].Width / (_wide + 2 * (Beside + MostLarger + FrameStrikes + GlowAside)));
+            _wordsWide = Math.Max(_titleWide + LinksAfter + RowWide, Math.Max(_bonusWide, _bonusMost) + StampAfter + _mostWide); // with the place for the widest bonus and for MAX from the beginning
+            _seat = Math.Max(_numberWide, _digitWide * (_arts < 10 ? 1 : _arts < 100 ? 2 : 3)) * Largest;
+            _wide = _seat + Between + _wordsWide;
+            _scale = Math.Min(1, _places[0].Width / (_wide + 2 * (Beside + MostLarger + FrameStrikes + GlowAside)));
+            _large = Math.Min(Largest, Smallest + Grows * (_arts - 2));
         }
 
         private float RowWide => LinkWide + (_slots - 1) * LinkStep;
@@ -230,10 +242,10 @@ namespace Game.BattleOverlay
             float Across(float x) => _place.MiddleX + (x - _place.MiddleX) * size;
 
             // The number strikes from above: it is larger upward and to the left only, for below it is the ring, and at the right are the words.
-            var more = size * Strikes * strikes;
-            var aside = Math.Min(_numberWide / 2 * more, Math.Max(0, Across(left) - _numberWide / 2 * more - _place.X));
-            Lay(_count, _number, new Box(left, y - High / 2, _numberWide, High), Across(left + _numberWide / 2) - aside, y + NumberAt * size - High / 2 * more, size + more);
-            var words = left + _numberWide + Between;
+            float large = size * _large, more = large * Strikes * strikes, middleOfSeat = Across(left + _seat / 2);
+            var aside = Math.Min(_numberWide / 2 * more, Math.Max(0, middleOfSeat - _numberWide / 2 * (large + more) - _place.X));
+            Lay(_count, _number, new Box(left, y - High / 2, _numberWide, High), middleOfSeat - aside, y + NumberAt * size - High / 2 * more, large + more);
+            var words = left + _seat + Between;
             var middle = Across(words + _wordsWide / 2) + From * (1 - comes) * _scale;
             _said.X = middle - _said.Box.MiddleX;
             _said.Y = y - _said.Box.MiddleY;
@@ -243,11 +255,16 @@ namespace Game.BattleOverlay
             _bonusMark.Box = new Box(saidX, saidY + BonusAt - BonusHigh / 2, _bonusWide, BonusHigh);
             _stamp.Box = new Box(_bonusMark.Box.Right + StampAfter, _bonusMark.Box.MiddleY - StampHigh / 2, _mostWide, StampHigh);
             _most.Box = _stamp.Box.Grown(-2);
+            // Before there is a MAX, its place is a dark one. When the chain is over it is no longer the most.
+            _most.On = _isMost && goes >= 1;
+            _stamp.On = goes >= 1;
+            _stamp.Picture = _isMost ? _mostPlate : _darkPlate;
+            _stamp.Alpha = _isMost ? 1 : .38f;
             _count.Alpha = .75f + .25f * goes;
             _said.Alpha = Part(_since / ThereSeconds) * _count.Alpha;
 
             _band.On = _shines;
-            _band.Alpha = Part(_since / ThereSeconds) * _count.Alpha; // it goes with its words, as one thing
+            _band.Alpha = Part(_since / ThereSeconds); // to the end nothing behind it shows through its words
             _flame.Alpha = Math.Min(1, .5f + .1f * (_arts - 2)) * calm; // it glows more with every one
             var larger = _isMost ? MostLarger + FrameStrikes * strikes : 0; // at the largest bonus each blow goes through its frame
             float wide = (_wide + 2 * (Beside + larger)) * size, high = (PlateHigh + 2 * larger) * size;
@@ -260,8 +277,8 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>
-        /// A gold link for each step of the bonus, the newest one just closing, and hollow ones for what is still to come. At the end the chain opens: what joins the links goes, they
-        /// come a little loose and go out, and all of it stays on the plate.
+        /// A gold link with a crystal for each step of the bonus, the newest one just closing, and iron ones without for what is still to come. At the end the chain breaks: the crystals
+        /// are gone, the links it had are open and fall a little, and all of it stays on the plate.
         /// </summary>
         private void Links(float x, float y, float size, float breaks)
         {
@@ -272,10 +289,11 @@ namespace Game.BattleOverlay
             {
                 var isLit = i < _lit && breaks == 0;
                 _links[i].On = i < _slots;
-                _links[i].Picture = isLit ? Closed : Hollow;
+                _links[i].Picture = isLit ? Closed : i < _lit ? Broken : Hollow;
                 var larger = size * (isLit && i >= _newest ? 1 + closes : 1);
                 float middleX = x + (LinkWide / 2 + i * LinkStep + (i - (_slots - 1) / 2f) * Loose * breaks) * size;
-                _links[i].Box = new Box(middleX - LinkWide * larger / 2, y - LinkHigh * larger / 2, LinkWide * larger, LinkHigh * larger);
+                var falls = i < _lit && breaks > 0 ? (i % 2 == 0 ? Falls : -Falls) * breaks * size : 0;
+                _links[i].Box = new Box(middleX - LinkWide * larger / 2, y + falls - LinkHigh * larger / 2, LinkWide * larger, LinkHigh * larger);
                 if (i == MostPlaces - 1) continue;
                 _joints[i].On = i < _slots - 1 && breaks == 0;
                 _joints[i].Picture = i + 1 < _lit ? Joint : HollowJoint;
