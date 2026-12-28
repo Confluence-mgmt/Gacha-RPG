@@ -20,23 +20,26 @@ No list names them. `<id>` is the row of `config/enemies.json`, or the row witho
 | 1 | On his knee: beaten (he slumps and fades) or broken | `Unit.Alive`, `Break.IsBroken` |
 | 2 | Fist up, the warning, from the last orb to the great blow and on until its hit. No blow takes it away | `Break.Orbs`, `ActionSlot.BossAttack` |
 | 3 | On his knee: stunned | `Figure.IsHelpless` |
-| 4 | His own blow: fist up, down 1.5 ticks before the hit, held 13 ticks | `Unit.Action` |
+| 4 | His own blow: fist up, down 1.5 ticks before the hit, held 13 ticks, also when it beats the party | `Unit.Action` |
 | 5 | What others do to him: the strongest of knee, sinking, reeling, struck | the lines `enemy` of the sheets |
 
 - **Never from one held drawing to another**: `EnemyDrawings.Next` puts `struck` or `sink` between, each at least in one picture. `windup` is what lies before `punch`, as in the film.
 - **Once struck he takes it to its end**, although whoever struck him walks home long before (his knee in `super_arts` comes .8 s after the last blow). Cut off before the last hit: over in .2 s.
 - **Without a sheet** (nine of ten heroes today) a blow that is at least 40% of its ability has him reel for .6 s and lean. A plain attack only throws him.
 - **Leaning** is the widest of all lines, never their sum. The throw of a blow comes on top, and so does `Figure.AsideX` of Impact.
-- **Hit-stop** holds him: everything runs on `Clock.Time - Figure.Late`.
-- **`Figure.Drawn` stays 0**: light that follows each jolt moves over the places of the last gate, and that refused it in 93 pictures of 40 s instead of 15. He is so wide that what hangs at his place is on him anyway.
-- **On the glass**: he stands up to 160 units lower than his row when his tallest drawing would lose its head at the top, and winds up further to the right when the edge would cut off his fist.
+- **Hit-stop** holds how he takes a blow (`Clock.Time - Figure.Late`), never what he does himself: else his fist came after the damage.
+- **On the glass**: he stands up to 160 units lower than his row when his tallest drawing would lose its head at the top. At an edge he winds up aside, so that the raised fist is seen and the
+  one that comes down too. From there he strikes, and only afterwards he goes back: his blow never leads him away from whom he strikes.
+- **`Figure.Drawn`** is that way aside, up to 370 units. So `Fight.PlaceSeen` is where he stands, and numbers, light and rim go along. His lunge, leaning and jolts are not in it: light that follows each jolt moves over
+  the places of the last gate, and that refuses it six times as often.
 
 ## Dark at a blow
 
-`EnemyShot.Dark` (at most .46, the tint of the film) is on the body already: **T-161 adds the rim and the dark behind him, and does not darken him again.** It asks the last gate as `LightSheet.Enemies`; when that says no he stays as he
-was. Many quick blows are one dark. "Fewer flashes": none. "Less shaking": no throw, no trembling, he still leans and shows his drawings.
+**Struck by whoever plays a score sheet he is made dark by Impact** (`StruckShow`, T-161), with the rim. Here only the blows of heroes without a sheet do it (nine of ten today), and it ends at once when one with a sheet
+strikes him: both together would be 71% in place of .46. `EnemyShot.Dark` is on the body already. It asks the last gate as `LightSheet.Enemies`; when that says no he stays as he was. Many quick blows are one dark. "Fewer
+flashes": none. "Less shaking": no throw, no trembling, he still leans and shows his drawings.
 
-Measured in 40 s with four heroes who tap Arts without a pause, the worst there is: he is dark 45% of the time, the gate held the light on a target back in 15 pictures (4 without him) and the dark behind an Arts in 30 (0), and it never went away entirely. With one hero none of it is held back.
+Measured in 40 s with four heroes who tap Arts without a pause, the worst there is: the gate held the light on a target back in 10 pictures (4 without him), it never went away entirely, and the dark behind an Arts stood still in 37.
 His outline over the field of `BattleStage` (R91, without effects): at worst 75% by 10 in CIE Lab and 66% by 5 in lightness, while dark 88% and 70%.
 
 ```csharp

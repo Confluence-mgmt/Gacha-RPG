@@ -43,6 +43,8 @@ namespace Game.Motion
         /// <summary>So much of his picture is dark because he was hit, 0 to <see cref="DarkMost"/>. The gate has let it through.</summary>
         public float Dark { get; }
 
+        internal EnemyShot With(float dark) => new EnemyShot(Drawing, X, Up, Rot, Wide, High, dark, Lower);
+
         /// <summary>
         /// Under a holder of this scale that may be turned itself, as Unity counts: y up, degrees against the clock. His drawings look to the right, those of a hero to the left.
         /// </summary>

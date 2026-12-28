@@ -12,7 +12,7 @@ namespace Game.Motion
     public sealed class EnemyShow
     {
         /// <summary>He strikes so many ticks before the hit, and holds it so long: "punch" at .50 and the hit at .55, back at .98.</summary>
-        private const float StrikesBefore = 1.5f, HoldsStrike = 13;
+        private const float StrikesBefore = 1.5f, HoldsStrike = 13, LeastStrike = 5;
 
         /// <summary>A blow of an ability that is at least this share of it is a heavy one, or one that counts. Heavy is also whatever a sheet has him lean under.</summary>
         private const float Heavy = .4f, Counts = .1f;
@@ -86,6 +86,8 @@ namespace Game.Motion
         {
             _fight.Ticked -= Tick;
             _fight.Passed -= Pass;
+            foreach (var seat in _seats)
+                if (seat != null) seat.Figure.Drawn = 0;
             _fight.Gate.Drop(LightSheet.Enemies);
         }
 
@@ -98,7 +100,10 @@ namespace Game.Motion
             for (var i = 0; i < events.Count; i++)
             {
                 var what = events[i];
-                if (what.Type != BattleEventType.Hit || what.Target < 0 || what.Source < 0 || (what.Flags & (HitFlags.Missed | HitFlags.Immune)) != 0) continue;
+                if (what.Type != BattleEventType.Hit || what.Target < 0 || what.Source < 0) continue;
+                // On the clock of the display: the blow that beats the party is the last tick there is, and it is seen like every other.
+                if (_seats[what.Source] is { } his && what.ActionSerial == his.Figure.Unit.Action.Serial) his.StrikesUntil = _fight.Clock.Time + HoldsStrike - StrikesBefore;
+                if ((what.Flags & (HitFlags.Missed | HitFlags.Immune)) != 0) continue;
                 if (_seats[what.Target] is not { } seat) continue;
                 var source = _fight.Figures[what.Source].Unit;
                 var play = _show.Of(what.Source) ?? _show.Leaving(what.Source);
@@ -107,7 +112,7 @@ namespace Game.Motion
                 var isHeavy = !isBasic && (share >= Heavy || (play != null && HasLean(play.Sheet, what.HitIndex)));
                 if (play != null) seat.Remember(what.Source, play, what.HitIndex);
                 else if (isHeavy) (seat.ReelsAge, seat.IsReeling) = (0, true);
-                seat.Throw(isHeavy ? .08f : isBasic ? .03f : share >= Counts ? .05f : what.HitIndex % 2 == 0 ? .02f : -.02f, isHeavy);
+                seat.Throw(play != null, isHeavy ? .08f : isBasic ? .03f : share >= Counts ? .05f : what.HitIndex % 2 == 0 ? .02f : -.02f, isHeavy);
             }
         }
 
@@ -133,9 +138,13 @@ namespace Game.Motion
             _isOld = false;
             foreach (var seat in _seats)
                 if (seat != null) Move(seat);
-            Darken();
             foreach (var seat in _seats)
-                if (seat != null) seat.Shot = Draw(seat);
+            {
+                if (seat == null) continue;
+                seat.Shot = Draw(seat, seat.Passed);
+                seat.Figure.Drawn = seat.Onto; // numbers and light go along when he winds up elsewhere, but not with each jolt: README
+            }
+            Darken();
         }
 
         private void Move(Seat seat)
@@ -146,6 +155,9 @@ namespace Game.Motion
             var passed = (float)(Math.Max(0, time - seat.Time) / SimInfo.TicksPerSecond);
             seat.Time = Math.Max(seat.Time, time);
             seat.Pass(passed);
+            // What he does himself waits for no hit-stop.
+            var acted = (float)Math.Max(0, _fight.Clock.Time - seat.ActTime) / SimInfo.TicksPerSecond;
+            (seat.ActTime, seat.Passed) = (_fight.Clock.Time, acted);
 
             var hurt = EnemyDrawing.Stand;
             float rot = 0, x = 0, sink = 0;
@@ -172,8 +184,7 @@ namespace Game.Motion
                 seat.IsReeling = seat.ReelsAge < LeansFor + LeanOut || seat.ReelsAge < Reels;
             }
 
-            var wanted = Does(seat, hurt, passed);
-            seat.Turn(wanted);
+            seat.Turn(Does(seat, hurt, acted), acted - passed);
             (seat.Rot, seat.X, seat.Sink) = (rot, x, sink);
         }
 
@@ -188,11 +199,16 @@ namespace Game.Motion
             var orbs = _fight.Rules.Break.OrbsToCast;
             var isDown = !unit.Alive || unit.Break.IsBroken;
             var warns = !isDown && !_fight.IsOver && unit.Present && orbs > 0 && unit.Break.Orbs >= orbs;
-            var strike = config != null && !isDown && !_fight.IsOver ? StrikeOf(config, _fight.State.Tick + _fight.Clock.Blend - figure.Late - action.StartTick) : EnemyDrawing.Stand;
-            if (figure.IsHelpless && !isGreat) strike = EnemyDrawing.Stand;
+            // Not held by a hit-stop: his fist is down when the damage comes. A blow that has begun is held, whatever ends meanwhile.
+            var mayStrike = !isDown && !figure.IsHelpless;
+            var strike = !mayStrike || config == null || _fight.IsOver ? EnemyDrawing.Stand : StrikeOf(config, _fight.State.Tick + _fight.Clock.Blend - action.StartTick);
+            var left = seat.StrikesUntil - _fight.Clock.Time;
+            // He may begin something new right after his hit. The blow is seen for a moment all the same.
+            if (mayStrike && left > (strike == EnemyDrawing.Stand ? 0 : HoldsStrike - StrikesBefore - LeastStrike)) strike = EnemyDrawing.Punch;
 
             seat.Warns = warns || (isGreat && strike == EnemyDrawing.Windup);
             seat.WarnAge = seat.Warns ? seat.WarnAge + passed : Math.Max(0, Math.Min(2, seat.WarnAge) - (passed * 14));
+            (seat.Winds, seat.Strikes) = (seat.Warns || strike == EnemyDrawing.Windup, strike == EnemyDrawing.Punch);
             // He leans into it by degrees, whatever drawing it is.
             seat.Back = Towards(seat.Back, strike == EnemyDrawing.Windup || seat.Warns ? 1 : 0, passed / .14f);
             seat.Forth = Towards(seat.Forth, strike == EnemyDrawing.Punch ? 1 : 0, passed / (strike == EnemyDrawing.Punch ? .06f : .3f));
@@ -201,7 +217,6 @@ namespace Game.Motion
 
             if (isDown) return EnemyDrawing.Knee;
             if (warns) return EnemyDrawing.Windup;
-            if (isGreat && strike != EnemyDrawing.Stand) return strike;
             if (figure.IsHelpless) return EnemyDrawing.Knee;
             return strike != EnemyDrawing.Stand ? strike : hurt;
         }
@@ -255,16 +270,17 @@ namespace Game.Motion
                 var part = seat.Parts.Of(seat.Shown);
                 var ground = place.FeetY + LowerBy(seat);
                 float wide = part.WholeWidth * seat.Parts.Pixel / 2, high = part.WholeHeight * seat.Parts.Pixel;
-                var ((left, right), (top, bottom)) = (sheet.Across(place.X - wide, place.X + wide), sheet.Down(ground - high, ground));
+                var middle = place.X + seat.Onto; // where he stands: with each jolt it would move over places of the gate, a change each
+                var ((left, right), (top, bottom)) = (sheet.Across(middle - wide, middle + wide), sheet.Down(ground - high, ground));
                 for (var row = top; row <= bottom; row++)
                     for (var column = left; column <= right; column++) sheet.Lay(column, row, BodyLight.Shadow(dark), 0);
             }
             if (!_fight.Gate.Shows()) return;
             foreach (var seat in _seats)
-                if (seat != null) seat.Dark = seat.WantsDark(ReducedFlashes);
+                if (seat != null) (seat.Dark, seat.Shot) = (seat.WantsDark(ReducedFlashes), seat.Shot.With(seat.WantsDark(ReducedFlashes)));
         }
 
-        private EnemyShot Draw(Seat seat)
+        private EnemyShot Draw(Seat seat, float passed)
         {
             var seconds = seat.Time / SimInfo.TicksPerSecond;
             var push = ReducedShake ? 0 : seat.Push * (float)Math.Exp(-seat.PushAge * (seat.Push > .06f ? 5 : 9));
@@ -275,20 +291,27 @@ namespace Game.Motion
             if (seat.Warns && !ReducedShake) x += 2 * deep * deep * (float)Math.Sin(seconds * 53);
             var rot = seat.Rot + (WarnRot * Smooth(seat.Back) * (1 - seat.Forth)) + (WarnDeeper * deep) + (StrikeRot * Smooth(seat.Forth)) - (push * 1.6f * 57.29578f)
                 + (Tread * seat.Walks * (float)Math.Sin(walk)) + (5 * Smooth(seat.Slump));
-            x += OntoTheGlass(seat, x, rot) * Smooth(seat.Back) * (seat.Warns ? 1 : 1 - Smooth(seat.Forth));
+            // Where he winds up he strikes from: only afterwards he goes back to his place, or his blow would lead him away from whom he strikes.
+            if (seat.Winds) seat.Onto = OntoTheGlass(seat, x, rot) * Smooth(seat.Back);
+            else if (!seat.Strikes) seat.Onto *= (float)Math.Exp(-passed * 9);
+            x += seat.Onto;
             // He breathes, a new drawing comes a little stretched, and what sinks gets broader.
             var tall = (.006f * (float)Math.Sin(seconds * 2.1)) + (.03f * (float)Math.Exp(-seat.ShownFor * 16)) - seat.Sink - (.09f * Smooth(seat.Slump));
             return new EnemyShot(seat.Shown, x, TreadHigh * seat.Walks * (float)Math.Abs(Math.Sin(walk)), rot, 1 - tall, 1 + tall, seat.Dark, LowerBy(seat));
         }
 
-        /// <summary>The fist he raises is the warning. Heroes press him to the edge of the glass, and there it would be cut off: he winds up so far to the right that it is seen.</summary>
+        /// <summary>
+        /// The fist he raises is the warning. Heroes press him to the edge of the glass, and there it would be cut off: he winds up so far to the right that it is seen. And when the blow that
+        /// follows would lead his fist beyond the other edge, he winds up further to the left.
+        /// </summary>
         private float OntoTheGlass(Seat seat, float x, float rot)
         {
             if (_layout == null) return 0;
-            var part = seat.Parts.Of(EnemyDrawing.Windup);
-            float half = part.WholeWidth * seat.Parts.Pixel / 2, high = part.WholeHeight * seat.Parts.Pixel;
-            var left = _fight.Place(_layout, seat.Figure).X + x - half - (high * (float)Math.Sin(Math.Max(0, -rot) / 57.29578f));
-            return Math.Min(half, Math.Max(0, -left));
+            var here = _fight.Place(_layout, seat.Figure).X;
+            EnemyPart up = seat.Parts.Of(EnemyDrawing.Windup), down = seat.Parts.Of(EnemyDrawing.Punch);
+            var left = here + x - (up.WholeWidth * seat.Parts.Pixel / 2) - (up.WholeHeight * seat.Parts.Pixel * (float)Math.Sin(Math.Max(0, -rot) / 57.29578f));
+            var right = here + (seat.X * BodyShow.Width) + (StrikeX * BodyShow.Width) + (down.WholeWidth * seat.Parts.Pixel / 2);
+            return Math.Max(-left, Math.Min(0, _layout.Width - right)); // the raised fist counts more
         }
 
         private float LowerBy(Seat seat) => _layout == null ? 0 : Math.Min(MostLower, Math.Max(0, seat.Parts.Tallest + Spare - _fight.Place(_layout, seat.Figure).FeetY));
@@ -340,7 +363,7 @@ namespace Game.Motion
 
         private sealed class Seat
         {
-            public Seat(Figure figure, EnemyParts parts, int figures, double time) => (Figure, Parts, Taken, Time) = (figure, parts, new Taken[2 * figures], time);
+            public Seat(Figure figure, EnemyParts parts, int figures, double time) => (Figure, Parts, Taken, Time, ActTime) = (figure, parts, new Taken[2 * figures], time, time);
 
             public Figure Figure { get; }
             public EnemyParts Parts { get; }
@@ -348,12 +371,18 @@ namespace Game.Motion
             /// <summary>Two for each figure: what it does, and what it did before.</summary>
             public Taken[] Taken { get; }
             public EnemyShot Shot;
-            public double Time;
+            public double Time, ActTime;
             public EnemyDrawing Shown { get; private set; }
             public float ShownFor = 9, ReelsAge, Push, PushAge, Rot, X, Sink, Back, Forth, Slump, Walks, WarnAge, Dark;
-            public bool IsReeling, Warns;
+            public bool IsReeling, Warns, Winds, Strikes;
 
-            private double _darkSince = Far, _darkFor;
+            /// <summary>So far beside his place he winds up and strikes, for the edges of the glass.</summary>
+            public float Onto, Passed;
+
+            /// <summary>On FightClock.Time.</summary>
+            public double StrikesUntil;
+
+            private double _darkSince = Far, _darkFor, _otherSince = Far;
             private bool _isThrown, _wasHeavy;
 
             public void Pass(float passed)
@@ -363,18 +392,25 @@ namespace Game.Motion
                 // A blow is seen whole in its first picture, however long that took.
                 (PushAge, _isThrown) = (_isThrown ? 0 : PushAge + passed, false);
                 _darkSince += passed;
+                _otherSince += passed;
             }
 
-            public void Turn(EnemyDrawing wanted)
+            /// <param name="held">So long a hit-stop held him in this picture.</param>
+            public void Turn(EnemyDrawing wanted, float held)
             {
-                if (Shown == wanted || ShownFor < EnemyDrawings.Least(Shown)) return;
+                if (wanted == EnemyDrawing.Windup || wanted == EnemyDrawing.Punch) ShownFor += Math.Max(0, held);
+                // The fist does not wait: a hit-stop would hold it up beyond the damage.
+                if (Shown == wanted || (ShownFor < EnemyDrawings.Least(Shown) && wanted != EnemyDrawing.Punch)) return;
                 (Shown, ShownFor) = (EnemyDrawings.Next(Shown, wanted), 0);
             }
 
-            public void Throw(float push, bool isHeavy)
+            /// <param name="hasSheet">Then Impact makes him dark, with a rim (StruckShow, T-161). Both together would be too dark, so here it ends at once.</param>
+            public void Throw(bool hasSheet, float push, bool isHeavy)
             {
                 // Of two at once the harder one counts: what is left of a heavy blow is not ended by a light one.
                 if (Math.Abs(push) >= Math.Abs(Push) * Math.Exp(-PushAge * (Push > .06f ? 5 : 9))) (Push, PushAge, _isThrown) = (push, 0, true);
+                if (hasSheet) (_darkSince, _darkFor, _otherSince) = (Far, 0, 0);
+                if (_otherSince < RestLight / 2) return;
                 var rests = _darkSince - _darkFor - DarkOut;
                 if (rests >= (!isHeavy ? RestLight : _wasHeavy ? RestHeavy : RestBetween)) (_darkSince, _darkFor, _wasHeavy) = (0, isHeavy ? DarkHeavy : DarkLight, isHeavy);
                 else if (rests < 0 && _darkSince < DarkLongest) (_darkFor, _wasHeavy) = (Math.Max(_darkFor, _darkSince + (isHeavy ? DarkHeavy : DarkLight)), _wasHeavy | isHeavy);

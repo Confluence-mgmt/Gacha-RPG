@@ -7,6 +7,11 @@ using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using EffectTarget = Game.Sim.EffectTarget;
 using StatusKind = Game.Sim.StatusKind;
+#if !UNITY_5_3_OR_NEWER
+using Game.Impact;
+using Game.Impact.Tests;
+using Real = Game.Impact.Tests.Fights;
+#endif
 
 namespace Game.Motion.Tests
 {
@@ -177,6 +182,195 @@ namespace Game.Motion.Tests
             }
         }
 
+        /// <summary>The party is beaten by this very blow: it is seen to its end. Then he stands, and warns of nothing any more.</summary>
+        [Test]
+        public void TheBlowThatBeatsTheParty([Values(false, true)] bool isFast)
+        {
+            var fight = Scene.Make(u => Scene.OnlyTaps(u) with { MaxHealth = 1 }, Boss, rules: Quick);
+            if (isFast) fight.Clock.NextSpeed();
+            var (_, show) = Of(fight);
+            for (var i = 0; i < 6000 && !fight.IsOver; i++) { fight.Pass(1f / 30); show.Of(Scene.Enemy); }
+            Assert.AreEqual(BattleOutcome.Defeat, fight.State.Outcome);
+            var (over, held) = (fight.Clock.Time, 0.0);
+            while (show.Of(Scene.Enemy)!.Value.Drawing is EnemyDrawing.Punch or EnemyDrawing.Windup)
+            {
+                Assert.IsTrue(show.Of(Scene.Enemy)!.Value.Drawing == EnemyDrawing.Punch || fight.Clock.Time - over < 3);
+                fight.Pass(1f / 30);
+                held = fight.Clock.Time - over;
+            }
+            Assert.That(held, Is.InRange(9, 15), "ticks");
+            fight.Figures[Scene.Enemy].Unit.Break.Orbs = 5; // as when he had warned already
+            for (var i = 0; i < 60; i++) { fight.Pass(1f / 30); show.Of(Scene.Enemy); }
+            Assert.AreEqual(EnemyDrawing.Stand, show.Of(Scene.Enemy)!.Value.Drawing);
+            Assert.Less(Math.Abs(show.Of(Scene.Enemy)!.Value.X), 1, "back at his place");
+        }
+
+        /// <summary>A hit-stop holds how he takes a blow, but his own fist is down when the damage comes, however late he is.</summary>
+        [Test]
+        public void AHitStopHoldsWhatHeSuffersOnly()
+        {
+            var fight = Scene.Make(Scene.OnlyTaps, u => Boss(u) with { Actions = Boss(u).Actions.Where(a => a.Slot == ActionSlot.Basic).ToArray() });
+            var (scene, show) = Of(fight);
+            var figure = fight.Figures[Scene.Enemy];
+            var strikes = 0;
+            for (var i = 0; i < 60 * 12; i++)
+            {
+                fight.Pass(Picture);
+                var action = figure.Unit.Action;
+                var ticks = fight.State.Tick + fight.Clock.Blend - action.StartTick;
+                figure.Late = action.Phase == ActionPhase.Performing && ticks > 9 && ticks < 15 ? 6 : 0;
+                var now = show.Of(Scene.Enemy)!.Value;
+                if (action.Phase != ActionPhase.Performing || ticks < 13.9 || ticks > 20) continue; // the hit is at 15
+                Assert.AreEqual(EnemyDrawing.Punch, now.Drawing, $"tick {ticks}");
+                strikes++;
+            }
+            Assert.Greater(strikes, 20);
+
+            // Struck, and time stands still for him: he stays in the first moment of the blow.
+            (scene, show) = Of(Scene.Make(Scene.FromAfar));
+            scene.Tap(InputAction.TrueArts);
+            scene.Until(() => { show.Of(Scene.Enemy); return show.Of(Scene.Enemy)!.Value.Drawing == EnemyDrawing.Struck; });
+            var rot = show.Of(Scene.Enemy)!.Value.Rot;
+            for (var i = 0; i < 12; i++)
+            {
+                scene.Fight.Figures[Scene.Enemy].Late += Picture * 30;
+                scene.Fight.Pass(Picture);
+                Assert.AreEqual(EnemyDrawing.Struck, show.Of(Scene.Enemy)!.Value.Drawing);
+                Assert.AreEqual(rot, show.Of(Scene.Enemy)!.Value.Rot, .6);
+            }
+        }
+
+        /// <summary>Stunned he goes to his knee, also out of the middle of his own blow, and comes up again.</summary>
+        [Test]
+        public void StunnedHeKneels()
+        {
+            var whole = Scene.Make(Scene.FromAfar, Boss, rules: Quick);
+            var skill = whole.Setup.Players[0].Unit.ActionIn(ActionSlot.Skill)!;
+            var unit = Scene.With(whole.Setup.Players[0].Unit, ActionSlot.Skill, a => a with { DurationTicks = 10, Hits = a.Hits.Take(1).Select(h => h with { AtTick = 2, Effects = new[] { Scene.Ailment(StatusKind.Faint, EffectTarget.HitTarget, 45) } }).ToArray() });
+            var fight = new Fight(whole.Rules, whole.Setup with { Players = new[] { whole.Setup.Players[0] with { Unit = unit } } }, 1, new[] { "u01", "en_x" }, new[] { 1, 2 });
+            fight.SkipMoment();
+            var (scene, show) = Of(fight);
+            var (figure, kneels, rises, held, struckDown) = (fight.Figures[Scene.Enemy], 0, 0, 0, 0);
+            var was = EnemyDrawing.Stand;
+            for (var i = 0; i < 60 * 40; i++)
+            {
+                // As soon as his own fist is down.
+                if (was == EnemyDrawing.Punch) scene.Tap(InputAction.Skill);
+                fight.Pass(Picture);
+                var now = show.Of(Scene.Enemy)!.Value.Drawing;
+                if (figure.IsHelpless && held == 0 && was == EnemyDrawing.Punch) struckDown++;
+                held = figure.IsHelpless ? held + 1 : 0;
+                if (held > 14) Assert.AreEqual(EnemyDrawing.Knee, now);
+                if (now == EnemyDrawing.Knee && was != now) kneels++;
+                if (now == EnemyDrawing.Stand && was != now && kneels > 0) rises++;
+                was = now;
+            }
+            Assert.Greater(struckDown, 0, "while his fist was down");
+            Assert.Greater(kneels, 2);
+            Assert.Greater(rises, 0);
+        }
+
+        /// <summary>Beaten he slumps lower than on his knee. Walking he treads from one foot to the other, standing he does not.</summary>
+        [Test]
+        public void SlumpsAndTreads()
+        {
+            var fight = Scene.Make(enemy: u => u with { MaxHealth = 60_000 });
+            var (scene, show) = Of(fight);
+            for (var i = 0; i < 6000 && fight.Figures[Scene.Enemy].Unit.Alive; i++) { if (i % 40 == 0) scene.Tap(InputAction.SuperArts); fight.Pass(Picture); show.Of(Scene.Enemy); }
+            for (var i = 0; i < 50; i++) { fight.Pass(Picture); show.Of(Scene.Enemy); }
+            var shot = show.Of(Scene.Enemy)!.Value;
+            Assert.AreEqual(EnemyDrawing.Knee, shot.Drawing);
+            Assert.Less(shot.High, .95f);
+            Assert.Greater(shot.Rot, 3);
+
+            fight = Scene.Make(Scene.OnlyTaps, u => Boss(u) with { Actions = Boss(u).Actions.Take(1).Select(a => a with { ReachMilli = 1_000 }).ToArray() });
+            (_, show) = Of(fight);
+            var (steps, highest, still) = (0, 0f, 0f);
+            for (var i = 0; i < 600; i++)
+            {
+                fight.Pass(Picture);
+                var (pose, up) = (fight.Figures[Scene.Enemy].Pose, show.Of(Scene.Enemy)!.Value.Up);
+                if (pose == Pose.Move) (steps, highest) = (steps + 1, Math.Max(highest, up));
+                if (pose == Pose.Idle && fight.Clock.Time - fight.Figures[Scene.Enemy].PoseSince > 10) still = Math.Max(still, up);
+            }
+            Assert.Greater(steps, 10);
+            Assert.Greater(highest, 5);
+            Assert.AreEqual(0, still);
+        }
+
+#if !UNITY_5_3_OR_NEWER // whole fights with the real hit-stops
+        /// <summary>
+        /// The shipped boss against the shipped party, with the hit-stops and pushes of Impact, wherever they press him. His fist is down with the damage, his blow goes towards whom he strikes
+        /// and never away, and from the raised fist to the one that is down all of it is on the glass, as far as there is room for both.
+        /// </summary>
+        [Test]
+        public void StrikesInRealFights()
+        {
+            var (strikes, late, back, beyond, worst, aside, darkened) = (0, 0, 0, 0, 0f, 0, 0);
+            var shown = typeof(LightGate).GetField("_shown", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+            for (var seed = 1; seed <= 12; seed++)
+            {
+                var fight = Attacks.AgainstTheBoss((ulong)seed, Attacks.Endless);
+                if (seed % 2 == 0) fight.Clock.NextSpeed();
+                var boss = fight.Figures.Single(f => f.IsGiant);
+                var show = new MotionShow(fight, Real.Config, id => id == "u01" ? Scene.Sheets : null, _ => { });
+                var layout = new FieldLayout(1080, 1920, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli);
+                var impact = new ImpactShow(fight, Real.Config.Impact!, Real.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: Attacks.Of(fight));
+                impact.Fit(layout);
+                fight.Gate.Fit(layout);
+                var enemies = new EnemyShow(fight, show, id => id == boss.Id ? Parts : null);
+                enemies.Fit(layout);
+                enemies.ReducedShake = true; // what others throw him about is another matter
+                var tap = Attacks.Tapping(fight);
+                var since = -1;
+                fight.Ticked += () =>
+                {
+                    for (var i = 0; i < fight.Events.Count; i++)
+                        if (fight.Events[i] is { Type: BattleEventType.Hit } what && what.Source == boss.Unit.Index && what.ActionSerial == boss.Unit.Action.Serial) since = 0;
+                };
+                float raised = 0, dark = 0;
+                for (var picture = 0; picture < 60 * 40; picture++)
+                {
+                    tap();
+                    fight.Pass(Scene.Picture);
+                    var shot = enemies.Of(boss.Unit.Index)!.Value;
+                    impact.Draw(Scene.Picture);
+                    while (impact.TakeSound(out _)) { }
+                    if (shot.Drawing == EnemyDrawing.Windup) raised = shot.X;
+                    if (Math.Abs(boss.Drawn) > 100) aside++;
+                    if (Math.Abs(boss.Drawn) > 200 && shot.Dark > dark)
+                    {
+                        // He has just got darker, so the gate has heard of it: there where he stands.
+                        var heard = ((LightMap[])shown.GetValue(fight.Gate)!)[(int)LightSheet.Enemies];
+                        var place = fight.PlaceSeen(layout, boss);
+                        var side = Math.Sign(boss.Drawn) * 330;
+                        var ((column, _), (row, _)) = (heard.Across(place.X + side - 40, place.X + side + 40), heard.Down(place.FeetY - 300, place.FeetY - 220));
+                        Assert.Less(heard.Stays[(row * LightGate.Columns) + column], .5f, "the gate knows where he is dark");
+                        darkened++;
+                    }
+                    dark = shot.Dark;
+                    if (since < 0 || ++since != 3) continue;
+                    since = -1;
+                    if (boss.IsHelpless || !boss.Unit.Alive) continue;
+                    strikes++;
+                    if (shot.Drawing != EnemyDrawing.Punch) { late++; continue; }
+                    // How the blows of others have him lean may take some of it.
+                    if (shot.X < raised) (back, worst) = (back + 1, Math.Min(worst, shot.X - raised));
+                    if (fight.Place(layout, boss).X + shot.X + (764 / 2) > 1080 + 20) beyond++;
+                }
+                enemies.Stop();
+                Assert.AreEqual(0, boss.Drawn);
+            }
+            TestContext.Out.WriteLine($"{strikes} strikes, {late} late, {back} backwards (worst {worst:0}), {beyond} beyond the right edge; in {aside} pictures he stands far aside for the glass");
+            Assert.Greater(strikes, 60);
+            Assert.Greater(aside, 100, "the edge matters here");
+            Assert.Greater(darkened, 0);
+            Assert.AreEqual(0, late);
+            Assert.AreEqual(0, back);
+            Assert.AreEqual(0, beyond);
+        }
+#endif
+
         /// <summary>His fist comes down with the hit of the sim: until 1.5 ticks before it is raised, then it is down.</summary>
         [Test]
         public void StrikesWithTheHit()
@@ -346,10 +540,10 @@ namespace Game.Motion.Tests
         [Test]
         public void DarkensThroughTheGate()
         {
-            for (var run = 0; run < 4; run++)
+            for (var run = 0; run < 5; run++)
             {
                 var fight = BodyTests.Four("boss", 1_000_000_000_000);
-                var show = new MotionShow(fight, Scene.Config, id => id == "u01" ? Scene.Sheets : null, _ => { });
+                var show = new MotionShow(fight, Scene.Config, id => id == "u01" && run == 4 ? Scene.Sheets : null, _ => { });
                 var (layout, _) = BodyTests.Glass(0, fight);
                 fight.Gate.Fit(layout);
                 var enemies = Enemies(fight, show);
@@ -370,7 +564,8 @@ namespace Game.Motion.Tests
                     Assert.LessOrEqual(dark, EnemyShot.DarkMost);
                     var place = fight.Place(layout, fight.Figures[4]);
                     var heard = ((LightMap[])shown.GetValue(fight.Gate)!)[(int)LightSheet.Enemies];
-                    var ((column, _), (row, _)) = (heard.Across(place.X - 40, place.X + 40), heard.Down(place.FeetY - 300, place.FeetY - 220));
+                    var x = place.X + fight.Figures[4].Drawn;
+                    var ((column, _), (row, _)) = (heard.Across(x - 40, x + 40), heard.Down(place.FeetY - 300, place.FeetY - 220));
                     Assert.AreEqual(1 - BodyLight.Shadow(dark), heard.Stays[(row * LightGate.Columns) + column], .001, "the gate knows how dark he is");
                     if (dark > was) way = 1;
                     if (dark < was && way > 0) { way = -1; turns.Add(picture * Picture); }
@@ -380,6 +575,9 @@ namespace Game.Motion.Tests
                 if (run == 0) Assert.Greater(turns.Count, 5);
                 if (run == 0) Assert.AreEqual(EnemyShot.DarkMost, most, .001);
                 if (run == 1) Assert.AreEqual(0, most);
+                if (run == 4) Assert.AreEqual(0, most, "struck by whoever has a sheet he is dark by StruckShow");
+                enemies.Stop();
+                Assert.AreEqual(1, ((LightMap[])shown.GetValue(fight.Gate)!)[(int)LightSheet.Enemies].Stays.Min(), "nothing of it stays in the gate");
                 if (run == 2) Assert.AreEqual(0, most, "no room to get dark");
                 if (run == 3) Assert.AreEqual((EnemyShot.DarkMost, 0), (was, turns.Count), "no room to get light again");
                 for (var i = 3; i < turns.Count; i++) Assert.Greater(turns[i] - turns[i - 3], 1, "never more than three in a second");
@@ -482,6 +680,7 @@ namespace Game.Motion.Tests
             var fight = BodyTests.Four("boss", 1_000_000_000_000);
             var show = new MotionShow(fight, Scene.Config, id => id == "u01" ? Scene.Sheets : null, _ => { });
             var enemies = Enemies(fight, show);
+            GC.Collect(); // what earlier tests left would else be counted here
             var tick = (Action)Delegate.CreateDelegate(typeof(Action), enemies, "Tick");
             long made = 0;
             for (var picture = 0; picture < 60 * 12; picture++)
