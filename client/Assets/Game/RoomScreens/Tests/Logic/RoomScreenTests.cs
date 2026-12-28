@@ -689,7 +689,7 @@ namespace Game.RoomScreens.Tests
             _rooms.Cut();
             Pass(20_000);
             Assert.AreEqual("Please update the game", _menu.Part("Closed").Text);
-            StringAssert.Contains("in the store", _menu.Part("Closed").Text2);
+            StringAssert.Contains("cannot show this room", _menu.Part("Closed").Text2);
             Assert.IsEmpty(_menu.Faults);
             var connects = _rooms.Connects;
             Pass(20_000);
