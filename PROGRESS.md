@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T16:16Z | States at 16:18
+Heartbeat: 2026-12-28T16:18Z | T-185 and T-190 are done
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -64,7 +64,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 160 | Three red things in Unity (handoff, part 4) |
+| 162 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 

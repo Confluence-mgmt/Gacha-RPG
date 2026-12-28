@@ -190,12 +190,12 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-182 | Small gaps from the reviews are closed | serial | T-133, T-176, T-177 | merged |
 | T-183 | Loose ends of the packs and the limit, before the shop opens | serial | T-109, T-110, T-111, T-112, T-114, T-115 | in flight |
 | T-184 | The banner keeps what it promises | serial | T-144, T-146 | merged |
-| T-185 | The power counter counts what the fight does | serial | T-146 | approved 7400700b |
+| T-185 | The power counter counts what the fight does | serial | T-146 | merged |
 | T-186 | Apple tells us when somebody ends a login | serial | T-109 | merged |
 | T-187 | The page of the arena ranking | serial | T-071 | merged |
 | T-188 | The sentences of items, second look | serial | T-180 | merged |
 | T-189 | The first twelve minutes on screen | serial | none | in flight |
-| T-190 | Again and next, by themselves | parallel | none | in flight |
+| T-190 | Again and next, by themselves | parallel | none | merged |
 | T-191 | Play with strangers, and borrow a hero | parallel | none | in flight |
 | T-192 | Auto plays the way I like | parallel | none | in flight |
 | T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199, T-201 | todo |
