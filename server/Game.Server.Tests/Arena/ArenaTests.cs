@@ -110,6 +110,87 @@ public sealed class ArenaTests(PostgresFixture postgres) : IAsyncLifetime
         async Task<(ArenaResult, long)> EndAsync(FinishArenaRequest request) => ((await me.FinishAsync(request)).Result, await me.HeldAsync("ma_tooth"));
     }
 
+    /// <summary>
+    /// Must-hold: a fight that began before T-070 ends as it would have then. The numbers are of the server from before, played by itself: with them in the table this is the row that it left behind,
+    /// with a copy that says at most which Arts. The phone gets the row as it is, so an app that was updated in between comes to the same end too.
+    /// </summary>
+    [Theory]
+    [InlineData(300_000, 11UL, 8616224096379974263UL, 1_466, true, 1965597486109198203UL)]
+    [InlineData(300_000, 12UL, 677086565388975111UL, 1_466, true, 4991887319432088400UL)]
+    [InlineData(2_000_000, 13UL, 13458037243847145550UL, 4_222, false, 5661914302233171788UL)]
+    public async Task OldFights(int health, ulong seed, ulong start, int ticks, bool won, ulong end)
+    {
+        using var me = await arena.NewAsync();
+        var begun = await me.StartAsync(await me.OfferHouseAsync("soft"));
+        BattleUnit[] mine = [ArenaServer.Unit("u_ace", 60_000, 20_000, 3_000, 0), ArenaServer.Unit("u_mate", 50_000, 16_000, 2_000, 1)];
+        foreach (var unit in mine) unit.Auto = new() { Modes = [2, 2, 2, 2, 2] };
+        BattleUnit[] theirs = [ArenaServer.Unit("u_three", health, 9_000, 1_000, 0), ArenaServer.Unit("u_four", 80_000, 8_000, 900, 1)];
+        (theirs[0].Items, theirs[0].Auto) = ([null, "eq_shield", null], new() { Arts = 1 });
+        // Nobody but a test may change what a fight began with: without the triggers of the table.
+        await ExecuteAsync(arena.Database, """
+            ALTER TABLE arena_fights DISABLE TRIGGER guard_arena_fight;
+            UPDATE arena_fights SET mine = @mine::jsonb, theirs = @theirs::jsonb, seed = @seed, start_hash = @start WHERE id = @id;
+            ALTER TABLE arena_fights ENABLE ALWAYS TRIGGER guard_arena_fight;
+            """,
+            ("mine", System.Text.Json.JsonSerializer.Serialize(mine)), ("theirs", System.Text.Json.JsonSerializer.Serialize(theirs)), ("seed", (long)seed), ("start", unchecked((long)start)), ("id", begun.Token));
+
+        var open = (await me.Calls.GetArenaFight()).Fight!;
+        var played = ArenaPlay.ToTheEnd(open);
+        Assert.Equal((ticks, won, end), (played.Ticks, played.Won, played.EndHash));
+        Assert.Equal(won ? ArenaResult.Won : ArenaResult.Lost, (await me.FinishAsync(played)).Result);
+        Assert.Equal(won ? "won" : "lost", await me.EndOfAsync(open.Token));
+        Assert.Empty(arena.Faults);
+    }
+
+    /// <summary>The other half of it: a fight that this server would begin in another way than the one that began it is taken back with its try, and is no loss.</summary>
+    [Fact]
+    public async Task AnotherStartIsTakenBack()
+    {
+        await using var alone = await ArenaServer.StartAsync(postgres); // it writes a fault into the log
+        using var me = await alone.NewAsync();
+        var before = await me.GetAsync<int>("tries");
+        var played = ArenaPlay.ToTheEnd(await me.StartAsync(await me.OfferHouseAsync("soft")));
+        await ExecuteAsync(alone.Database,
+            """
+            ALTER TABLE arena_fights DISABLE TRIGGER guard_arena_fight;
+            UPDATE arena_fights SET start_hash = start_hash + 1 WHERE id = @id;
+            ALTER TABLE arena_fights ENABLE ALWAYS TRIGGER guard_arena_fight;
+            """, ("id", played.Token));
+        Assert.Equal(ArenaResult.NotCounted, (await me.FinishAsync(played)).Result);
+        Assert.Equal((before, 0), (await me.GetAsync<int>("tries"), await me.GetAsync<int>("season_fights")));
+        Assert.Contains(alone.Faults, line => line.Contains("is not counted", StringComparison.Ordinal));
+    }
+
+    /// <summary>The team that was left to defend fights as its owner set it up, and the one who attacks gets all that his phone needs for it.</summary>
+    [Fact]
+    public async Task TheDefenseHasItsSettings()
+    {
+        using var me = await arena.NewAsync();
+        using var owner = await arena.NewAsync();
+        await owner.Calls.SetDefense(new()
+        {
+            RequestId = Guid.NewGuid(),
+            Units = owner.Ids("u_ace", "u_mate"),
+            Auto = [new() { Arts = 2, Modes = [(int)Sim.AutoMode.Off], Rules = [new() { Condition = (int)Sim.AutoCondition.OwnHealthUnder, Value = 4_000, Action = (int)Sim.ActionSlot.Equip2 }] }, null],
+        });
+        var fight = await me.StartAsync(await me.OfferAsync(owner));
+        const int Boss = (int)Sim.AutoMode.BossOnly, Off = (int)Sim.AutoMode.Off;
+        Assert.Equal([[Off, Boss, Boss, Boss, Boss], [Boss, Boss, Boss, Boss, Boss]], fight.Theirs.Select(unit => unit.Auto!.Modes));
+        Assert.Equal([2, null], fight.Theirs.Select(unit => unit.Auto!.Arts));
+        Assert.Equal((4_000, (int)Sim.ActionSlot.Equip2), (Assert.Single(fight.Theirs[0].Auto!.Rules).Value, fight.Theirs[0].Auto!.Rules[0].Action));
+        Assert.All(fight.Theirs, unit => Assert.Equal((0L, 0), (unit.Id, unit.Luck)));
+
+        // Played with the settings on the phone, and again on the server.
+        Assert.NotEqual(ArenaResult.Differs, (await me.FinishAsync(ArenaPlay.ToTheEnd(fight))).Result);
+
+        // A copy whose rules this config does not allow any more cannot be fought, as one with a unit that is gone.
+        await ExecuteAsync(arena.Database, """
+            INSERT INTO arena_defenses SELECT player_id, copy + 1, power, jsonb_set(team, '{0,Auto,Modes}', '[9]'), saved_at FROM arena_defenses WHERE player_id = @me ORDER BY copy DESC LIMIT 1;
+            UPDATE arena_players SET defense_copy = defense_copy + 1 WHERE player_id = @me;
+            """, ("me", owner.Id));
+        await ArenaPlay.RefusedAsync(ArenaErrorCodes.OpponentGone, async () => await me.StartAsync(await me.OfferAsync(owner)));
+    }
+
     /// <summary>Must-hold: whoever closes the app loses, and the other one gets the points. By the job, or when the app opens.</summary>
     [Theory]
     [InlineData(true)]

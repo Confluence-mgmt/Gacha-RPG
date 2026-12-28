@@ -23,7 +23,7 @@ internal static class PrivacyReplies
             AgeAnswered = who.Age.Answer != null,
             Band = who.Age.Answer == null ? null : Band(who.Age.Band),
             Doors = [.. Doors.Select(door => Door(door.Door, rules.Access.Ask(door.Feature, who, now)))],
-            Spending = Spending(rules.Spending.Look(spending, now), rules.Terms.RaiseWait == null ? PrivacyErrorCodes.Closed : null),
+            Spending = Spending(rules.Spending.Look(spending, now), rules.Terms.RaiseWait),
             Deletion = Deletion(who.Deletion),
             Export = last,
             AgeRefused = rules.Age == null ? PrivacyErrorCodes.Closed : null,
@@ -84,7 +84,7 @@ internal static class PrivacyReplies
         },
     };
 
-    private static SpendingInfo Spending(SpendingNow now, string? raiseRefused) => new()
+    private static SpendingInfo Spending(SpendingNow now, TimeSpan? raiseWait) => new()
     {
         LimitCents = now.Limit,
         UsedCents = now.Used,
@@ -93,6 +93,8 @@ internal static class PrivacyReplies
         RaiseToCents = now.Raise?.To,
         RaiseAtMs = now.Raise?.From.ToUnixTimeMilliseconds() ?? 0,
         NextMonthAtMs = now.NextMonthAt.ToUnixTimeMilliseconds(),
-        RaiseRefused = raiseRefused,
+        RaiseRefused = raiseWait == null ? PrivacyErrorCodes.Closed : null,
+        WaitingCents = now.Waiting,
+        RaiseWaitMs = (long)(raiseWait?.TotalMilliseconds ?? 0),
     };
 }

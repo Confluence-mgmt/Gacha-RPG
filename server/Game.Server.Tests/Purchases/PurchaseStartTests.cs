@@ -92,7 +92,7 @@ public sealed class PurchaseStartTests : IClassFixture<PurchaseServer>
     public async Task OnlyWhatIsForSale()
     {
         using var buyer = await _shop.BuyerAsync();
-        foreach (var offer in new[] { "monthly_card", "starter_pack", "nothing", "" }) // no goods for the first two yet: T-110
+        foreach (var offer in new[] { "nothing", "" }) // a kind without goods: PurchaseBookTests.AKindWithoutGoodsIsHeld
             await buyer.RefusedAsync(PurchasesErrorCodes.NotForSale, () => buyer.StartAsync(offer));
         await buyer.RefusedAsync(PurchasesErrorCodes.StoreOff, () => buyer.StartAsync(store: PurchaseStore.None));
         Assert.Equal(PurchasesErrorCodes.StoreOff, (await buyer.OfferAsync(store: (PurchaseStore)7)).Refused);

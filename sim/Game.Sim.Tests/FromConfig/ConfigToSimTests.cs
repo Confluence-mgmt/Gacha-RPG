@@ -28,7 +28,7 @@ namespace Game.Sim.Tests
             ["effects"] = Array.Empty<string>(),
             ["skills"] = new[] { "kind", "art", "healthShareBp" }, // decides which slot a row may stand in, and the validator watches that; the picture; for the balance tool
             ["equipment"] = new[] { "stars", "stats", "smallerOf", "ownPower", "unearnable" }, // already in the numbers of PlayerUnit
-            ["units"] = new[] { "stars", "damageType", "role", "stats90", "slots", "gauge", "starter", "farmed", "fragment", "unearnable" },
+            ["units"] = new[] { "stars", "damageType", "role", "stats90", "slots", "gauge", "starter", "farmed", "fragment", "unearnable", "standardFrom" },
             ["enemies"] = new[] { "kind", "level" }, // which targets it is measured with. One kind counts, and has a test of its own: OtherShareInARaid
             ["stages"] = new[] { "energy", "drops", "level", "unitXp", "luckTable", "mainItem", "story", "daily" }, // what it costs and gives, and when it is open
         };

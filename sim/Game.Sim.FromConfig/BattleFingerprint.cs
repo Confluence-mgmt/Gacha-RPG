@@ -21,6 +21,8 @@ namespace Game.Sim.FromConfig
             {
                 hash.Add(wave.Enemies.Length);
                 foreach (UnitSetup unit in wave.Enemies) Add(ref hash, unit);
+                // Only where it says something, so that every fight from before it was there keeps its number.
+                if (wave.IsTeam) hash.Add(wave.IsTeam);
             }
             return hash.Value;
         }

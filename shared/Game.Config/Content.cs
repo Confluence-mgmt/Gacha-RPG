@@ -62,6 +62,8 @@ namespace Game.Config
         public string? Fragment { get; init; }
         /// <summary>Why nobody can get it now, for example "left the banners". Owned copies keep working.</summary>
         public string? Unearnable { get; init; }
+        /// <summary>UTC. From this moment on every standard banner has it too (ruling R83). Null: only those that name it in their pool.</summary>
+        public string? StandardFrom { get; init; }
     }
 
     /// <summary>Either a picture id, or a placeholder that says so.</summary>
@@ -270,10 +272,25 @@ namespace Game.Config
     [MessagePackObject(true)]
     public sealed record TierRates
     {
+        /// <summary>
+        /// Banners only. The featured one alone, before the other units of 5 stars, which have their own line: it is no stronger
+        /// class, but the counter and the guarantee are for it (ruling R83).
+        /// </summary>
+        public int Hero { get; init; }
         public int Ascended { get; init; }
         public int Star5 { get; init; }
         public int Star4 { get; init; }
         public int Star3 { get; init; }
+    }
+
+    /// <summary>"rules" in banners.json, one row.</summary>
+    [MemoryTable("banner_rules"), MessagePackObject(true)]
+    public sealed record BannerRules
+    {
+        public const string OnlyId = "banners";
+        [PrimaryKey] public string Id { get; init; } = OnlyId;
+        /// <summary>So long after its banner ends the hero of a limited banner is in the standard banner too.</summary>
+        public int StandardAfterDays { get; init; }
     }
 
     [MemoryTable("banner"), MessagePackObject(true)]

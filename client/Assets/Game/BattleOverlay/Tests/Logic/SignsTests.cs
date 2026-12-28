@@ -201,7 +201,7 @@ namespace Game.BattleOverlay.Tests
 
             // A state that comes with a moment: its bar is as long as that says.
             var stance = new EffectConfig { Kind = EffectKind.Stance, Target = EffectTarget.Self, DurationTicks = 400 };
-            var unit = new UnitState(0, Side.Players, 0, 0, new UnitSetup { Unit = new UnitConfig { MaxHealth = 1, Moments = new[] { new MomentConfig { When = Game.Sim.Moment.WasHit, Effects = new[] { stance } } } } });
+            var unit = new UnitState(0, Side.Players, 0, 0, new UnitSetup { Unit = new UnitConfig { MaxHealth = 1, Moments = new[] { new MomentConfig { When = Game.Sim.Moment.WasHit, Effects = new[] { stance } } } } }, true);
             (unit.Stance.Stage, unit.Stance.Until) = (1, 100);
             var found = new Sign[Signs.Most];
             Assert.AreEqual(1, new Signs(unit, new[] { unit }, desk.Fight.Rules).Read(0, found, out _));
