@@ -233,7 +233,7 @@ public sealed partial class PurchaseDeskTests(DeskServer desk, PostgresFixture p
     }
 
     /// <summary>For the server's settings: nothing there gives a pull. Another stand-in, or another kind that nothing gives, goes in here.</summary>
-    private static readonly (string, string) NothingGivesIt = TestPulls.Off;
+    private static readonly (string, string) NothingGivesIt = NoPulls.Off;
 
     private const string Ungiven = "pull_1";
 

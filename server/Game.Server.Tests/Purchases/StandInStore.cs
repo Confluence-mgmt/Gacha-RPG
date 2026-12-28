@@ -46,9 +46,6 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
 
     public void Now(string proof, Func<StorePurchase, StorePurchase> change) => sold[proof] = change(sold[proof]);
 
-    /// <summary>The same store, asked by another server.</summary>
-    public void Knows(string proof, StorePurchase purchase) => sold[proof] = purchase;
-
     public async Task<StorePurchase?> CheckAsync(string proof, CancellationToken cancel)
     {
         await CallAsync("check", proof, cancel);
