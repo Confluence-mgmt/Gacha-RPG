@@ -187,7 +187,7 @@ if [ "$what" = pictures ]; then
   # Where its own time went: Tests/TestGlass.cs of the UiKit. The rest of the seconds is Unity's start and putting up the screens.
   # It counts on within a call, so the last line of each says all.
   for shown in "$log"/PlayMode-Pictures*.shown; do grep -hE '^pictures time: ' "$shown" | tail -n 1 | sed "s/\$/, $(basename "$shown" .shown)/" || true; done
-  python3 -I - "$latest" "$SECONDS" "$log"/PlayMode-Pictures-*.xml <<'P' || echo "pictures: what a screen costs is not known: its report cannot be read"
+  python3 -I - "$latest" "$SECONDS" "$log"/PlayMode-Pictures-*.xml <<'P' 2>&1 | python3 -I ci/redact.py || echo "pictures: what a screen costs is not known: its report cannot be read"
 import os, sys, xml.etree.ElementTree as ET
 latest, now, files = int(sys.argv[1]), int(sys.argv[2]), [f for f in sys.argv[3:] if os.path.exists(f)]
 took = [(float(c.get("duration") or 0), c.get("fullname").rpartition(".")[2]) for f in files for c in ET.parse(f).getroot().iter("test-case") if c.get("result") == "Passed"]
