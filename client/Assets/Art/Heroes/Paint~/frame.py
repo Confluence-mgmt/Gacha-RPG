@@ -15,13 +15,12 @@ W, H, EYES = 1050, 1694, .30          # the whole figure
 S, LINE, HEAD = 1280, .53, .114       # the portrait: the eyes, and from there to the chin
 # u14: the raised hand has five fingers and no thumb, and nails on a glove. Nobody sees it: he is shown from the thigh up, and the picture ends before that hand, in the light he reaches for.
 HAND = 672
-FLOOR = dict(u10=(520, 1240, 470), u07=(760, 1290, 560))   # who stands on something that we cut away gets a soft floor of light: its middle and half its width
 def hero(u):
     im = Image.open(WORK + f'cut_{u}.png').convert('RGBA')
     a = np.asarray(im).astype('f4').copy(); k = im.height / 1400; y, x = np.mgrid[0:im.height, 0:im.width]; x, y = x / k, y / k
     # The ground under u07 ends with the painting: only a round piece at the foot of the shield stays. Under the boot of u04 were crumbs of it.
     if u == 'u07': a[..., 3] *= np.where((y > 1130) & (x < 600), np.clip((1 - np.hypot((x - 345) / 330, (y - 1190) / 200)) / .4, 0, 1), np.where(x >= 600, np.clip((1330 - y) / 8, 0, 1), np.clip(x / 20, 0, 1)))
-    if u == 'u04': a[..., 3] *= np.clip((1341 - y) / 3, 0, 1)
+    if u == 'u04': a[..., 3] *= np.where(x > 840, np.clip((1346 - (x - 862) * .1 - y) / 2, 0, 1) * np.where(y > 1300, np.clip((990 - x) / 2, 0, 1), 1), 1)
     if u == 'u14':  # along the arm, from the shoulder on; the ring behind him runs on a little and fades
         ring = y < 95 + (x - 600) * .3; arm = (x - 640) * .68 - (y - 330) * .73
         a[..., 3] *= np.where(ring, np.clip((736 - x) / 110, 0, 1), np.where(x < 632, 1, np.clip((44 - arm) / 34, 0, 1)))
@@ -50,9 +49,6 @@ def figure(u):
         a = np.asarray(raw('aura_fire')).astype('f4'); m = np.clip((a.max(-1) - 26) / 200, 0, 1); fire = Image.fromarray(np.dstack([np.clip(a / np.maximum(m[..., None], .25), 0, 255), m * 255]).astype('u1')).resize((1050, 1400), Image.LANCZOS)
         put(o, fire, 0, H - 1400)
     for c, r, al in ((deep, 36, .6), (bright, 7, .4)): g, p = glow(h, c, r, al); o.alpha_composite(g.crop((p, p, p + W, p + H)))
-    if u in FLOOR:
-        fx, fy, rx = FLOOR[u]; q = (x + (fx - ex) * k) / W, (H * EYES + (fy - ey) * k) / H
-        o.alpha_composite(light(W, H, *q, rx * k / W, rx * k * .26 / H, deep, .95)); o.alpha_composite(light(W, H, *q, rx * k * .8 / W, rx * k * .17 / H, '#0A0618', .8))
     o.alpha_composite(h)
     if u == 'u14': reach(o, k, x, H * EYES); o = fade(o, 0, 150, 0, 380)
     save('figure', u, fade(o, 36, 36, 10, 40), (W, H))

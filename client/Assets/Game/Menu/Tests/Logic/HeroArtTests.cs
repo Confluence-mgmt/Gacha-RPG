@@ -25,7 +25,7 @@ namespace Game.Menu.Tests
             foreach (var unit in Enumerable.Range(0, 100).SelectMany(n => new[] { "u" + n.ToString("00"), "e" + n.ToString("00") }))
                 foreach (var picture in Of(unit))
                 {
-                    if (picture == HeroArt.Nobody || picture == HeroArt.NobodyWhole) continue; // nobody's face is no other hero's
+                    if (picture.EndsWith("_" + HeroArt.Nobody, StringComparison.Ordinal)) continue; // nobody's face is no other hero's
                     CollectionAssert.Contains(TheTen, unit);
                     StringAssert.EndsWith("_" + unit, picture);
                     Assert.IsTrue(!worn.TryGetValue(picture, out var other), picture + " is worn by " + other + " too");
@@ -40,9 +40,7 @@ namespace Game.Menu.Tests
         {
             foreach (var unit in new[] { "u06", "u99", "e01", "" })
             {
-                CollectionAssert.AreEqual(new[] { HeroArt.NobodyWhole, HeroArt.Nobody, HeroArt.Nobody, HeroArt.Nobody }, Of(unit), unit);
-                Assert.IsTrue(File.Exists(Path.Combine(Pictures, HeroArt.NobodyWhole + ".png")));
-                Assert.IsTrue(File.Exists(Path.Combine(KitFiles.LookFile(Game.UiKit.Look.Plain), "Pictures", HeroArt.Nobody + ".png")));
+                CollectionAssert.AreEqual(new[] { "figure_nobody", "face_nobody", "bust_nobody", "head_nobody" }, Of(unit), unit);
             }
         }
 
@@ -50,7 +48,7 @@ namespace Game.Menu.Tests
         public void EachPictureIsThereWithItsRecord()
         {
             var files = Directory.GetFiles(Pictures, "*.png").Select(Path.GetFileNameWithoutExtension).ToArray();
-            CollectionAssert.AreEquivalent(TheTen.SelectMany(Of).Append(HeroArt.NobodyWhole), files);
+            CollectionAssert.AreEquivalent(TheTen.Append(HeroArt.Nobody).SelectMany(Of), files);
             // Law 8: out of which paid picture each came, and that one has its own record with prompt, terms and cost.
             var heroes = (JObject)JObject.Parse(File.ReadAllText(Path.Combine(Folder, "asset.json")))["heroes"]!;
             CollectionAssert.AreEquivalent(TheTen, heroes.Properties().Select(p => p.Name));

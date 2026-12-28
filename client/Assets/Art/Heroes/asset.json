@@ -60,7 +60,7 @@
   ],
   "fire_of_u01": "art-src/units/menu/still/aura_fire, our own painted sheet with its own record",
   "light_behind_the_others": "by code, in the color of the element",
-  "figure_nobody": "drawn by code, Paint~/nobody.py, after our own icon_hooded. For a hero who is not painted yet",
+  "nobody": "the four pictures of a hero who is not painted yet: a shadow, drawn by code, Paint~/nobody.py",
   "date": "2026-12-28",
   "cost_usd": 0,
   "licence": "ours, under the terms named in each source",

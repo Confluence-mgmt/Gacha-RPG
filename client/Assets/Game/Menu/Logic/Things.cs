@@ -54,7 +54,7 @@ namespace Game.Menu
         public static string ElementOf(GameConfig config, string unit) =>
             (config.Tables.UnitTable.TryFindById(unit, out var row) ? row.Element : Element.Neutral).ToString().ToLowerInvariant();
 
-        /// <summary>The standing picture of a unit: his own, or somebody under a hood when he is not painted yet (HeroArt).</summary>
+        /// <summary>The standing picture of a unit: his own, or a shadow when he is not painted yet (HeroArt).</summary>
         public static string Figure(string unit) => HeroArt.Of(HeroArt.Figure, unit);
 
         /// <summary>The same for his face.</summary>
