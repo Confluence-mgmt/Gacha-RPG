@@ -1,0 +1,245 @@
+using System.Buffers.Text;
+using System.Collections.Concurrent;
+using System.Net;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Game.Server.Hosting;
+using Game.Server.StoreApple;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace Game.Server.Tests.StoreApple;
+
+/// <summary>Only a server of the tests has this. A real one takes a stand-in only as Development.</summary>
+internal sealed class AppleKnobsFeature : IFeature
+{
+    public static readonly (string Name, string Value) Allowed = ("Test:AppleStandIns", "yes");
+
+    public void AddServices(IServiceCollection services) =>
+        services.AddSingleton(s => new AppleStandIns(s.GetRequiredService<IConfiguration>()[Allowed.Name] is not null));
+}
+
+/// <summary>A root, a middle one and a signer like Apple's, made for this run and in no file. Every part can be bent.</summary>
+internal sealed class StandInChain : IDisposable
+{
+    private readonly bool ownsRoot;
+
+    public const string SignerMark = "1.2.840.113635.100.6.11.1", MiddleMark = "1.2.840.113635.100.6.2.1";
+
+    public X509Certificate2 Root { get; }
+
+    public X509Certificate2 Middle { get; }
+
+    public X509Certificate2 Signer { get; }
+
+    public ECDsa Key { get; }
+
+    public StandInChain(DateTimeOffset now, string? signerMark = SignerMark, string? middleMark = MiddleMark, bool middleIsAuthority = true,
+        ECCurve? curve = null, DateTimeOffset? signerEnds = null, DateTimeOffset? signerStarts = null, DateTimeOffset? middleEnds = null, StandInChain? under = null)
+    {
+        using var rootKey = ECDsa.Create(ECCurve.NamedCurves.nistP384);
+        ownsRoot = under == null;
+        Root = under?.Root ?? Request("Stand-in Root", rootKey, null, true).CreateSelfSigned(now.AddYears(-12), now.AddYears(12));
+        using var middleKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var middle = Request("Stand-in Relations", middleKey, middleMark, middleIsAuthority).Create(Root, now.AddYears(-10), middleEnds ?? now.AddYears(10), Number());
+        Middle = middle.CopyWithPrivateKey(middleKey);
+        Key = ECDsa.Create(curve ?? ECCurve.NamedCurves.nistP256);
+        Signer = Request("Stand-in Signer", Key, signerMark, false)
+            .Create(Middle.SubjectName, X509SignatureGenerator.CreateForECDsa(middleKey), signerStarts ?? now.AddYears(-1), signerEnds ?? now.AddYears(1), Number());
+    }
+
+    public string[] Texts => [.. new[] { Signer, Middle, Root }.Select(one => Convert.ToBase64String(one.RawData))];
+
+    public string Sign(JsonObject says, Action<JsonObject>? bend = null, Func<byte[], byte[]>? sign = null)
+    {
+        var head = new JsonObject { ["alg"] = "ES256", ["x5c"] = new JsonArray([.. Texts.Select(one => (JsonNode)one)]) };
+        bend?.Invoke(head);
+        return SignText(head.ToJsonString(), says.ToJsonString(), sign);
+    }
+
+    public string SignText(string head, string says, Func<byte[], byte[]>? sign = null)
+    {
+        var text = $"{Base64Url.EncodeToString(Encoding.UTF8.GetBytes(head))}.{Base64Url.EncodeToString(Encoding.UTF8.GetBytes(says))}";
+        var bytes = Encoding.ASCII.GetBytes(text);
+        return $"{text}.{Base64Url.EncodeToString(sign?.Invoke(bytes) ?? Key.SignData(bytes, HashAlgorithmName.SHA256))}";
+    }
+
+    public void Dispose()
+    {
+        if (ownsRoot) Root.Dispose();
+        Middle.Dispose();
+        Signer.Dispose();
+        Key.Dispose();
+    }
+
+    private static byte[] Number() => [1, .. RandomNumberGenerator.GetBytes(8)];
+
+    private static CertificateRequest Request(string name, ECDsa key, string? mark, bool isAuthority)
+    {
+        var request = new CertificateRequest($"CN={name}", key, HashAlgorithmName.SHA256);
+        request.CertificateExtensions.Add(new X509BasicConstraintsExtension(isAuthority, false, 0, true));
+        request.CertificateExtensions.Add(new X509KeyUsageExtension(isAuthority ? X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign : X509KeyUsageFlags.DigitalSignature, true));
+        if (mark != null) request.CertificateExtensions.Add(new X509Extension(mark, [5, 0], false)); // ASN.1 NULL, as in Apple's
+        return request;
+    }
+}
+
+/// <summary>
+/// Plays the App Store Server API, on 127.0.0.1 only: one port for the real shop and one for the sandbox, with the answers and errors of
+/// Apple's pages (README.md of StoreApple). What it cannot prove is that the pages are right: that is T-122.
+/// </summary>
+internal sealed class StandInApple : IAsyncDisposable
+{
+    public const string App = "com.example.game", KeyId = "2X9R4HXF34", Issuer = "57246542-96fe-1a63-e053-0824d011072a";
+
+    private readonly WebApplication app;
+    private readonly Uri[] addresses;
+    private readonly ConcurrentDictionary<(bool Sandbox, string Id), JsonObject> sold = new();
+    private int last;
+
+    private StandInApple(WebApplication app, DateTimeOffset now)
+    {
+        (this.app, Now, Chain) = (app, now, new(now));
+        addresses = [.. app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.Select(one => new Uri(one))];
+        PrivateKey = Account.ExportPkcs8PrivateKeyPem();
+    }
+
+    public DateTimeOffset Now { get; set; }
+
+    public StandInChain Chain { get; }
+
+    /// <summary>The In-App Purchase key of our account.</summary>
+    public ECDsa Account { get; } = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+
+    public string PrivateKey { get; }
+
+    /// <summary>"get" or "finish", "real" or "sandbox", and which, in the order in which they came.</summary>
+    public ConcurrentQueue<string> Calls { get; } = new();
+
+    public ConcurrentQueue<string> Tokens { get; } = new();
+
+    /// <summary>What was wrong with a call. Apple only says 401.</summary>
+    public ConcurrentQueue<string> Wrong { get; } = new();
+
+    /// <summary>Answers instead, if it says true.</summary>
+    public Func<HttpContext, Task<bool>>? Trouble { get; set; }
+
+    /// <summary>What Apple signs instead of what it knows.</summary>
+    public Func<JsonObject, string>? Answer { get; set; }
+
+    public string Address(bool sandbox) => addresses[sandbox ? 1 : 0].ToString();
+
+    public static async Task<StandInApple> StartAsync(DateTimeOffset now)
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.ClearProviders();
+        builder.WebHost.ConfigureKestrel(kestrel =>
+        {
+            for (var side = 0; side < 2; side++) kestrel.Listen(IPAddress.Loopback, 0, listen => listen.Protocols = HttpProtocols.Http1);
+        });
+        var app = builder.Build();
+        StandInApple? made = null;
+        app.MapGet("/inApps/v1/transactions/{id}", (HttpContext http, string id) => made!.HearAsync(http, id, false));
+        app.MapPost("/inApps/v1/transactions/{id}/finish", (HttpContext http, string id) => made!.HearAsync(http, id, true));
+        await app.StartAsync();
+        return made = new(app, now);
+    }
+
+    public AppleSettings Settings => new()
+    {
+        BundleId = App, IssuerId = Issuer, KeyId = KeyId, PrivateKey = PrivateKey, Address = Address(false), SandboxAddress = Address(true),
+        Root = Convert.ToBase64String(Chain.Root.RawData),
+    };
+
+    /// <summary>The same for a whole server.</summary>
+    public (string, string)[] ServerSettings =>
+    [
+        AppleKnobsFeature.Allowed, ("StoreApple:BundleId", App), ("StoreApple:IssuerId", Issuer), ("StoreApple:KeyId", KeyId), ("StoreApple:PrivateKey", PrivateKey),
+        ("StoreApple:Address", Address(false)), ("StoreApple:SandboxAddress", Address(true)), ("StoreApple:Root", Settings.Root),
+    ];
+
+    /// <summary>Somebody pays. Apple knows it from now on.</summary>
+    /// <returns>What Apple says about it, as in the example values of its pages. Change it, and Apple says something else.</returns>
+    public JsonObject Sell(string product = "crystals_13", Guid? id = null, bool sandbox = false)
+    {
+        var number = $"2000000{Interlocked.Increment(ref last):D8}";
+        var says = new JsonObject
+        {
+            ["transactionId"] = number, ["originalTransactionId"] = number, ["bundleId"] = App, ["productId"] = product,
+            ["purchaseDate"] = Now.AddMinutes(-2).ToUnixTimeMilliseconds(), ["originalPurchaseDate"] = Now.AddMinutes(-2).ToUnixTimeMilliseconds(),
+            ["quantity"] = 1, ["type"] = "Consumable", ["inAppOwnershipType"] = "PURCHASED", ["signedDate"] = Now.AddMinutes(-1).ToUnixTimeMilliseconds(),
+            ["environment"] = sandbox ? "Sandbox" : "Production", ["transactionReason"] = "PURCHASE", ["storefront"] = "DEU", ["storefrontId"] = "143443",
+            ["price"] = 4990, ["currency"] = "EUR", ["appTransactionId"] = "704000000000000001",
+        };
+        if (id is { } ours) says["appAccountToken"] = ours.ToString();
+        return sold[(sandbox, number)] = says;
+    }
+
+    public static string IdOf(JsonObject says) => (string)says["transactionId"]!;
+
+    /// <summary>What the phone gets.</summary>
+    public string Proof(JsonObject says) => Chain.Sign(says);
+
+    /// <summary>A checker of its own that asks here.</summary>
+    public (AppleStore Store, AppleApi Api) Checker(LogCatcher log, TimeProvider clock, AppleSettings? settings = null)
+    {
+        var options = Options.Create(settings ?? Settings);
+        var api = new AppleApi(options, clock);
+        var logs = LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Trace).AddProvider(log));
+        return (new(new(options, clock), api, options, logs.CreateLogger<AppleStore>()), api);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await app.StopAsync();
+        await app.DisposeAsync();
+        Chain.Dispose();
+        Account.Dispose();
+    }
+
+    public static Task SayAsync(HttpContext http, int status, string body)
+    {
+        (http.Response.StatusCode, http.Response.ContentType) = (status, "application/json");
+        return http.Response.WriteAsync(body);
+    }
+
+    private async Task HearAsync(HttpContext http, string id, bool finish)
+    {
+        var sandbox = http.Connection.LocalPort == addresses[1].Port;
+        Calls.Enqueue($"{(finish ? "finish" : "get")} {(sandbox ? "sandbox" : "real")} {id}");
+        if (WhyNot(http.Request.Headers.Authorization.ToString()) is { } wrong)
+        {
+            Wrong.Enqueue(wrong);
+            http.Response.StatusCode = 401; // Apple sends no body with it
+            return;
+        }
+        if (Trouble is { } trouble && await trouble(http)) return;
+        if (!sold.TryGetValue((sandbox, id), out var says)) await SayAsync(http, 404, """{"errorCode":4040010,"errorMessage":"Transaction id not found."}""");
+        else if (!finish) await SayAsync(http, 200, new JsonObject { ["signedTransactionInfo"] = Answer?.Invoke(says) ?? Chain.Sign(says) }.ToJsonString());
+    }
+
+    private string? WhyNot(string header)
+    {
+        if (!header.StartsWith("Bearer ", StringComparison.Ordinal)) return "no token";
+        Tokens.Enqueue(header[7..]);
+        var parts = header[7..].Split('.');
+        if (parts.Length != 3) return "no token";
+        if (!Account.VerifyData(Encoding.ASCII.GetBytes($"{parts[0]}.{parts[1]}"), Base64Url.DecodeFromChars(parts[2]), HashAlgorithmName.SHA256)) return "signature";
+        var (head, says) = (JsonNode.Parse(Base64Url.DecodeFromChars(parts[0]))!, JsonNode.Parse(Base64Url.DecodeFromChars(parts[1]))!);
+        if ((string?)head["alg"] != "ES256" || (string?)head["kid"] != KeyId || (string?)head["typ"] != "JWT") return "head";
+        if ((string?)says["iss"] != Issuer || (string?)says["aud"] != "appstoreconnect-v1" || (string?)says["bid"] != App) return "who";
+        var (from, until, now) = ((long)says["iat"]!, (long)says["exp"]!, Now.ToUnixTimeSeconds());
+        return from > now || until <= now || until - from > 3600 ? "time" : null;
+    }
+}
