@@ -139,7 +139,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-131 | The burning state | serial | T-130, T-156 | merged |
 | T-132 | Faster items | serial | T-131, T-098, T-156 | merged |
 | T-133 | Strength that grows | serial | T-132, T-156, T-176 | merged |
-| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165, T-175, T-180, T-185, T-188 | in flight |
+| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165, T-175, T-180, T-185, T-188 | merged |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | merged |
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | merged |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | merged |
@@ -218,7 +218,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-210 | Unity is green again, and says no sooner than we do | parallel | T-192, T-194 | merged |
 | T-211 | The whole game in BlueStacks | serial | T-202, T-210 | merged |
 | T-212 | The ten heroes stand in the app as they are | parallel | none | merged |
-| T-213 | A robot plays the first days before a person does | serial | T-134, T-189, T-210, T-228 | todo |
+| T-213 | A robot plays the first days before a person does | serial | T-134, T-189, T-210, T-228 | in flight |
 | T-214 | A place in every fight | parallel | none | merged |
 | T-215 | The painted heroes in the menus | parallel | none | merged |
 | T-216 | Each place has its own banner | serial | T-189, T-210 | in flight |
