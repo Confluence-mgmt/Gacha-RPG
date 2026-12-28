@@ -95,6 +95,8 @@ public sealed class AppleProofTests(PostgresFixture postgres) : IAsyncLifetime
         ["a renewal or a notice, which Apple signs too"] = (apple, says) => apple.Proof(Without(says, "transactionId")),
         ["a test on a developer's machine"] = (apple, says) => apple.Proof(With(says, "environment", "Xcode")),
         ["a list"] = (apple, _) => apple.Chain.SignText("[]", "[]"),
+        ["half a letter as the algorithm"] = (apple, says) => apple.Chain.SignText("""{"alg":"\ud800"}""", says.ToJsonString()),
+        ["half a letter in a name"] = (apple, says) => apple.Chain.SignText("""{"\ud800":"ES256"}""", says.ToJsonString()),
         ["no text of three parts"] = (_, _) => "a.b",
         ["no letters that mean something"] = (_, _) => "!.!.!",
     };
