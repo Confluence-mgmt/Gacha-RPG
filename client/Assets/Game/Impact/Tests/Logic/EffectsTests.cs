@@ -80,7 +80,7 @@ namespace Game.Impact.Tests
 
         /// <returns>
         /// When each layer was seen first, in seconds since the hit. An Arts has many, one after the other: the first one brings its layers, and light over
-        /// the whole field belongs to the last, so that one is counted from there.
+        /// the whole field belongs to the heaviest, so that one is counted from there.
         /// </returns>
         private static Dictionary<EffectLayer, float> Watch(Element element, string json)
         {
@@ -89,7 +89,7 @@ namespace Game.Impact.Tests
             var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: effects);
             show.Fit(new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli));
             var setup = fight.Figures[0].Unit.Setup;
-            var end = fight.Figures[0].Unit.Config.Actions.Single(a => a.Slot == ActionSlot.Arts).Hits.Length - 1;
+            var end = Heaviest(fight.Figures[0].Unit.Config.Actions.Single(a => a.Slot == ActionSlot.Arts));
             var (hitAt, lastAt, isMine) = (-1, -1, false);
             fight.Ticked += () =>
             {
@@ -120,7 +120,7 @@ namespace Game.Impact.Tests
                     }
             }
             Assert.Greater(hitAt, 0, "it hit");
-            Assert.Greater(lastAt, 0, "with its last blow too");
+            Assert.Greater(lastAt, 0, "with its heaviest blow too");
             return seen.ToDictionary(s => s.Key, s => (s.Value - (s.Key == EffectLayer.Screen ? lastAt : hitAt)) * Stage.Picture);
         }
 
@@ -129,7 +129,7 @@ namespace Game.Impact.Tests
 
         /// <summary>
         /// An ability has up to twelve blows (ruling R92), and the pictures of a stand-in know one hit. What is gathered lasts until the first blow, each
-        /// blow is as large as it is heavy, the ground is not lit anew by each of them, and light over the field comes once, with the last.
+        /// blow is as large as it is heavy, the ground is not lit anew by each of them, and light over the field comes once, with the heaviest.
         /// </summary>
         [TestCase(ActionSlot.Arts)]
         [TestCase(ActionSlot.TrueArts)]
@@ -139,7 +139,7 @@ namespace Game.Impact.Tests
             var (action, halos, screens, floors, gap) = Blows(slot);
             var heaviest = Heaviest(action);
             Assert.Greater(action.Hits.Length, 3);
-            CollectionAssert.AreEqual(new[] { action.Hits.Length - 1 }, screens, "light over the field");
+            CollectionAssert.AreEqual(new[] { heaviest }, screens, "light over the field");
             Assert.LessOrEqual(floors, 2 * 3, "a floor is one light and two rings: at most two of them burn, the last one and a new one");
             Assert.LessOrEqual(gap, 2, "pictures between what is gathered and the first blow");
             var lightest = Array.FindIndex(action.Hits, h => h.RateBp == action.Hits.Min(o => o.RateBp));

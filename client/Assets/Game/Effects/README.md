@@ -16,7 +16,7 @@ Six layers for each Arts, in the shapes of five elements (spec 15.5). A shape sa
 | `travel` or `slash` | to the target, or across it | the same |
 | `impact` | on the target | in the tick in which the fight says "hit" |
 | `floor` | on the ground, under the figures | the same |
-| `screen` | over the field, .42 s on a real clock | with the last blow of an Arts, if the guard has room |
+| `screen` | over the field, .42 s on a real clock | with the heaviest blow of an Arts, if the guard has room |
 | `spray` | on the target | at a hit without an effect of its own: a few pieces of the element instead of the plain sparks. Nobody writes it into a list |
 | `glow` | on the target | after the hit, by the distance of the two pictures |
 

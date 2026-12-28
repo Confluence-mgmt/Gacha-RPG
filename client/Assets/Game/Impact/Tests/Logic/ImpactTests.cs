@@ -96,9 +96,9 @@ namespace Game.Impact.Tests
                         if (what.Type == BattleEventType.BattleEnded && (BattleOutcome)what.Kind == BattleOutcome.Victory) wanted.Add((StrikeKind.Last, -1, fallen));
                         if (what.Type != BattleEventType.Hit || (what.Flags & (HitFlags.Missed | HitFlags.Immune)) != 0) continue;
                         var action = stage.Fight.Figures[what.Source].Unit.Config.Actions.Single(a => a.Id == what.ActionId);
-                        var isLast = what.HitIndex == action.Hits.Length - 1;
-                        if (isLast && action.Slot == ActionSlot.BossAttack) bigAttacks++;
-                        wanted.Add((action.Slot is ActionSlot.Arts or ActionSlot.TrueArts or ActionSlot.SuperArts or ActionSlot.BossAttack && isLast ? StrikeKind.Arts
+                        var isHeaviest = what.HitIndex == Array.FindLastIndex(action.Hits, h => h.RateBp == action.Hits.Max(o => o.RateBp));
+                        if (isHeaviest && action.Slot == ActionSlot.BossAttack) bigAttacks++;
+                        wanted.Add((action.Slot is ActionSlot.Arts or ActionSlot.TrueArts or ActionSlot.SuperArts or ActionSlot.BossAttack && isHeaviest ? StrikeKind.Arts
                             : (what.Flags & HitFlags.Critical) != 0 ? StrikeKind.Critical
                             : action.Slot == ActionSlot.Basic ? StrikeKind.Basic : StrikeKind.Skill, what.Source, what.Target));
                     }
