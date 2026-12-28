@@ -575,9 +575,10 @@ namespace Game.Effects
                 case "aura":
                     {
                         var there = Window(age, lasts);
-                        // The film changes the picture 15 times a second and mirrors it: here that would be a flicker, and the limits would leave hardly any of it.
+                        // The film changes the picture 15 times a second and mirrors it, and it goes with each breath of her. Here that would be a flicker.
+                        x = (float)Math.Round(x / Breath) * Breath;
                         Put(_book.Of("aura")[0], x, ground + 30, wide, .9f, 0, .5f, .93f, there, light, false, Form.Whole, age);
-                        Glow(x, y, wide * 1.2f, .25f * there, 0);
+                        Glow(x, ground - (wide * .25f), wide * 1.2f, .25f * there, 0);
                         break;
                     }
                 case "towers":
@@ -761,6 +762,9 @@ namespace Game.Effects
         }
 
         private float Over(float x, float y) => 1 - ((1 - GlowOverHim) * OnHim(x, y));
+
+        /// <summary>She moves so much and more while she stands.</summary>
+        private const float Breath = 24;
 
         private const int MostInARow = 32;
 
