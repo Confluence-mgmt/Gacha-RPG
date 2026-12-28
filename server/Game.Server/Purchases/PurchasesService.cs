@@ -13,7 +13,7 @@ namespace Game.Server.Purchases;
 
 [AsksNobody("a look, and the end of a start", nameof(GetPurchases), nameof(GetMyPurchases), nameof(CancelPurchase), nameof(SayPurchaseWaits))]
 public sealed class PurchasesService(
-    NpgsqlDataSource database, ChangeHandler changes, Stores stores, PurchaseStarts starts, PurchaseDesk desk, PurchaseTries tries, MyPurchases mine, ClosingJob closings, RefundJob refunds, TimeProvider clock, ILogger<PurchasesService> log)
+    NpgsqlDataSource database, ChangeHandler changes, Stores stores, PurchaseStarts starts, PurchaseDesk desk, PurchaseTries tries, MyPurchases mine, ClosingJob closings, RefundJob refunds, StoreMoments moments, ILogger<PurchasesService> log)
     : PlayerServiceBase<IPurchasesService>(changes), IPurchasesService
 {
     /// <summary>Apple's signed transaction with its certificates is a few thousand letters long, Google's token far less.</summary>
@@ -62,7 +62,7 @@ public sealed class PurchasesService(
         if (stores.Find(request.Store) == null) throw new RefusedException(StatusCode.FailedPrecondition, PurchasesErrorCodes.StoreOff);
         tries.Take(PlayerId);
 
-        var asked = clock.GetUtcNow();
+        var asked = await moments.NowAsync(Cancel);
         var purchase = await AskStoreAsync(request.Store, proof); // before the change, which may ask nobody outside
         // Kept before the booking, so that no crash in between gives the whole of something of which a part was paid back.
         await refunds.HearAsync(purchase, asked, always: false, Cancel);

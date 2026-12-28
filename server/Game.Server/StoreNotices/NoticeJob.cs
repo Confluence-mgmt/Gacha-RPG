@@ -18,7 +18,7 @@ namespace Game.Server.StoreNotices;
 /// </summary>
 [WritingJob("It keeps each notice once and notes when it was handled. What a player gets goes through ChangeHandler, in PurchaseDesk and RefundDesk. For an account that is gone it writes the book of purchases, which takes each payment once.")]
 internal sealed class NoticeJob(
-    NpgsqlDataSource database, IServiceScopeFactory scopes, ChangeHandler changes, Stores stores, RefundJob refunds, ClosingJob closings,
+    NpgsqlDataSource database, IServiceScopeFactory scopes, ChangeHandler changes, Stores stores, RefundJob refunds, StoreMoments moments, ClosingJob closings,
     IOptions<PurchasesSettings> settings, TimeProvider clock, ILogger<NoticeJob> log) : BackgroundService
 {
     /// <summary>In one look at one store. With one that is away, one after the other would wait for nothing.</summary>
@@ -168,7 +168,7 @@ internal sealed class NoticeJob(
 
         // All that is there before the store is asked is answered by it. What comes meanwhile is asked about anew.
         var open = await OpenAsync(next, cancel);
-        var asked = clock.GetUtcNow();
+        var asked = await moments.NowAsync(cancel);
         var said = await stores.AskAsync(next.Store, (store, limit) => store.LookAsync(next.Key, next.Sandbox ?? false, limit), cancel);
         if (said != null && (!said.IsSane(next.Store) || said.Key.Key != next.Key || (next.Sandbox is { } side && side != said.Key.Sandbox))) throw new StoreAwayException($"{next.Store} said something that makes no sense");
         if (said == null)
@@ -181,7 +181,7 @@ internal sealed class NoticeJob(
 
         // Before the booking, as in PurchasesService.
         if (!await refunds.HearAsync(said, asked, StoreNotice.IsAboutMoneyBack(next.Kind) || said.State == StoreState.Over, cancel))
-            throw new StoreAwayException("A newer word about this purchase is known, from a server whose clock is a little ahead");
+            throw new StoreAwayException("Another server asked about this purchase meanwhile, and its word counts. The store is asked once more");
         await BookAsync(next, said, desk, cancel);
         await DoneAsync(open, cancel);
     }

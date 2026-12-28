@@ -31,6 +31,7 @@ internal sealed class RefundsFeature : IFeature
     {
         services.AddOptions<RefundsSettings>().BindConfiguration("Refunds").ValidateDataAnnotations().ValidateOnStart();
         services.AddScoped<RefundDesk>();
+        services.AddSingleton<StoreMoments>();
         services.AddSingleton<RefundJob>();
         services.AddHostedService(s => s.GetRequiredService<RefundJob>());
         services.AddPlayerTables(

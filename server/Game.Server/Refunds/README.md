@@ -16,9 +16,9 @@ What a refund takes: the crystals of that purchase with its doubling, bought one
 | A refund for an account that is gone | Only `refunds` says so |
 
 - **Say the whole state, never only the newest part.** 30%, then 20% more, is `OfShare(…, 50_000, …)`.
-- **A notice only makes you ask.** `asOf` is the moment at which the store was asked, taken before the question. A notice can come late, or be signed anew with an old content.
+- **A notice only makes you ask.** `asOf` is the moment at which the store was asked, taken before the question, and from `StoreMoments`: the clock of the database. By the clocks of the servers an old word of one that is ahead would count as newer. A notice can come late, or be signed anew with an old content.
 - **Google's pieces:** `OfPiecesLeft`. The book always gives all that were bought, and the share of those that were paid back goes right after, also when that was before the booking (`StorePurchase.PiecesLeft`). So a piece comes back if Google takes its refund back.
-- **Whoever asked a store about a whole purchase** calls `HearAsync`, which says it with `SayAsync` and answers whether that counts now. If not, a server whose clock is ahead has said something: ask the store again in a while.
+- **Whoever asked a store about a whole purchase** calls `HearAsync`, which says it with `SayAsync` and answers whether that counts now. If not, another server began to ask later and was quicker: ask the store again.
 - **The first purchase of a size stays used**: `purchase_payments.doubled` never changes.
 - **One that fails** is tried again after 1, 2, 4 ... 60 minutes, and from the sixth time on the line is critical. The others go on.
 - **The mail** has a gold coin in it (`Refunds:MailGold`), because the mailbox carries nothing without a thing, and its numbers in `MailInfo.Facts`: `crystals` (all that the refund is about), `moved` (of them out of the wallet or into it), `owed` (now, altogether). Each case has its own reason and text, so that none says that something went or came back which only changed the debt.

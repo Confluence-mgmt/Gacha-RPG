@@ -453,6 +453,44 @@ public sealed class NoticeTests(PostgresFixture postgres)
         Assert.NotEqual("", await buyer.Player.RowAsync("store_notices"));
     }
 
+    /// <summary>
+    /// A server whose clock is ahead asks while half is paid back, and its answer is slow. Meanwhile all is paid back, and another server asks and
+    /// says so. The slow one must not count as the newer word because of its clock: all servers go by the clock of the database.
+    /// </summary>
+    [Fact]
+    public async Task AClockThatIsAheadDoesNotMakeAnOldWordNew()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(postgres, null, ("Purchases:LookEverySeconds", "3600"));
+        await using var ahead = await PurchaseServer.OwnAsync(postgres, shop.Server.Database, ("Purchases:LookEverySeconds", "3600"));
+        ahead.Server.Services.GetRequiredService<DailyKnobs>().Off = TimeSpan.FromSeconds(20);
+        ahead.Apple.Instead = shop.Apple;
+        using var buyer = await shop.BuyerAsync();
+        var proof = await buyer.PayAsync(store: PurchaseStore.Apple);
+        await buyer.DeliverAsync(proof);
+        var key = shop.Apple.Of(proof).Key.Key;
+
+        var (hasAnswer, goOn) = (new TaskCompletionSource(), new TaskCompletionSource());
+        ahead.Apple.OnTheWay = async () =>
+        {
+            hasAnswer.TrySetResult();
+            await goOn.Task;
+        };
+        shop.Apple.Now(proof, one => one with { PaidBack = 50_000 });
+        await JobOf(ahead).KeepAsync([About(key, "half", "REFUND", shop)], default);
+        await hasAnswer.Task.WaitAsync(Data.Waits.Soon);
+        shop.Now = ahead.Now += TimeSpan.FromSeconds(1);
+        shop.Apple.Now(proof, one => one with { State = StoreState.Over, PaidBack = 0 });
+        await JobOf(shop).KeepAsync([About(key, "all", "REFUND", shop)], default);
+        await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM refunds WHERE share = 100000") == 1, "the newer word");
+        goOn.SetResult();
+        await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM store_notices WHERE id = 'half' AND done_at IS NOT NULL") == 1
+            || ahead.Log.Lines.Any(line => line.Contains("could not be handled", StringComparison.Ordinal)), "the slow one");
+        Assert.Equal(100_000, await ScalarAsync<int>(shop.Server.Database, "SELECT share FROM refunds"));
+        shop.Now = ahead.Now += TimeSpan.FromMinutes(2);
+        await JobOf(ahead).RunOnceAsync(default);
+        Assert.Equal((100_000, 0L), (await ScalarAsync<int>(shop.Server.Database, "SELECT share FROM refunds"), await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM store_notices WHERE done_at IS NULL")));
+    }
+
     /// <summary>What comes while the store is being asked may tell of something newer than the answer. So the store is asked once more.</summary>
     [Fact]
     public async Task WhatComesMeanwhileIsAskedAnew()

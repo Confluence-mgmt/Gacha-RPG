@@ -30,6 +30,9 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
     /// <summary>Runs before each answer. What it throws is what a store does that is down.</summary>
     public Func<string, CancellationToken, Task>? Before { get; set; }
 
+    /// <summary>Runs when the answer of a look is on its way: what happens now is not in it any more.</summary>
+    public Func<Task>? OnTheWay { get; set; }
+
     /// <summary>Of which it never answers when it is asked by the number.</summary>
     public Func<string, bool>? Fails { get; set; }
 
@@ -61,7 +64,12 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
 
     public async Task<StorePurchase?> LookAsync(string key, bool sandbox, CancellationToken cancel)
     {
-        if (Instead is { } other) return await other.LookAsync(key, sandbox, cancel);
+        if (Instead is { } other)
+        {
+            var said = await other.LookAsync(key, sandbox, cancel);
+            if (OnTheWay is { } slow) await slow();
+            return said;
+        }
         await CallAsync("look", key, cancel);
         if (Fails?.Invoke(key) == true) throw new HttpRequestException("503");
         return sold.Values.SingleOrDefault(one => one.Key.Key == key);
