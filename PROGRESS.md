@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T17:17Z | Unity is green on main; away-16 begun
+Heartbeat: 2026-12-28T17:21Z | T-183 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -30,7 +30,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-194, T-195 | PR 249 APPROVED at `558bdbaa`: group away-16, builder session_018x5PzfbescjC3QvxaQyfgu. PR 256 APPROVED at `065591c4`: group away-16 (faults of layout go to T-206), builder session_018x5PzfLEw6rsRbcKRt6XiQ | claude/T-194-news, claude/T-195-options |
 | Merge | Group away-13 runs since 15:59: PR 239 at `7400700b`, PR 250 at `af0c4801`, both approved. Next name away-14 | main |
 | Unity | PR 253 is on main since away-12: the next client run must prove it | main |
-| T-183 | Strict. PR 258 at `e0a019f3`, green: last look and attack of the delta by session_018x5PzdQCzaHq5N38jdpTwB, builder session_018x5PzhbtLBmc18LSrii1jm | claude/T-183-loose-ends |
+| T-183 | Strict. PR 258 APPROVED at `e0a019f3`, green: group away-17. Builder session_018x5PzhbtLBmc18LSrii1jm | claude/T-183-loose-ends |
 | T-198 | PR 260 at `82963432`, green: last look by session_018x5PzgjDaTbCfDHk1PSDYA, builder session_018x5PzefX2axZRcoA1YMrTy | claude/T-198-chain-counted |
 | T-134 | Builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-kits |
 | T-200 | PR 266 at `c310c33d`: review session_018x5PzdkX7jxM9DfxXU5uZo, builder session_018x5PzgTgw7zTqDjXJQdUX3 | claude/T-200-ranking-look |
