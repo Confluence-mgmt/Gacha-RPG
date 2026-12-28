@@ -315,6 +315,16 @@ namespace Game.Client.Tests
             StringAssert.DoesNotContain("::warning::", run.Text);
         }
 
+        /// <summary>Green, and still said on the page of the run: more than three quarters of the limit. A slower machine would cut it off, and that looks like a test that hangs (run 52299310318).</summary>
+        [Test]
+        public void AGroupNearItsLimitIsSaidBeforeItIsCutOff()
+        {
+            var run = Run("PlayMode-Game.A.Tests", Good, 0, slow: 9, limit: 11);
+            Assert.AreEqual(0, run.Code, run.Text);
+            StringAssert.IsMatch("(?m)^::warning::PlayMode-Game\\.A\\.Tests took (9|10) s of the 11 s that it may\\. Make its work smaller", run.Text);
+            Assert.AreEqual(1, run.Text.Split("::warning::").Length - 1, "and nobody else: " + run.Text);
+        }
+
         /// <summary>The second start is for the one that hung: it neither heals nor repeats the red tests of the next assembly.</summary>
         [Test]
         public void ARedAssemblyAfterAHangStaysRed()
