@@ -132,7 +132,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-124 | Real sign-in on both platforms | serial | T-008, T-009, T-118, T-119, T-120, T-150, T-168 | todo |
 | T-125 | The web page for deleting an account | serial | T-009, T-118, T-124 | todo |
 | T-126 | Age signals of the stores | serial | T-109, T-122, T-123 | todo |
-| T-127 | Open the shop | serial | T-183, T-184, T-112, T-115, T-122, T-123, T-124, T-125, T-126 | todo |
+| T-127 | Open the shop | serial | T-183, T-184, T-112, T-115, T-122, T-123, T-124, T-125, T-126, T-204 | todo |
 | T-128 | Words for effects that the fight already knows | serial | T-143 | merged |
 | T-129 | Effects with a condition | serial | T-128, T-156 | merged |
 | T-130 | Things that happen by themselves | serial | T-129 | merged |
@@ -205,7 +205,9 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-197 | The menus sound | parallel | T-189, T-194, T-195 | todo |
 | T-198 | The Arts Chain is counted loudly | serial | T-188 | in flight |
 | T-199 | Every changed rule of the fight is noticed | serial | T-074 | merged |
-| T-200 | The ranking page looks like ours | parallel | T-187 | todo |
+| T-200 | The ranking page looks like ours | parallel | T-187 | in flight |
 | T-201 | Loose ends from the reviews of T-186 and T-199 | serial | T-183, T-186, T-199 | todo |
 | T-202 | The last check of the app names what it finds | parallel | T-173 | in flight |
 | T-203 | Room for new pictures in the Unity run | parallel | T-181 | in flight |
+| T-204 | Refunds again and again, before the shop opens | serial | T-183 | todo |
+| T-205 | The server's check has room again | parallel | none | in flight |
