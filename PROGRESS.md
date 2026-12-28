@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T17:44Z | T-198 merging; T-189 and T-200 looked at once more
+Heartbeat: 2026-12-28T17:50Z | T-189 approved, T-207 in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,9 +25,9 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160, T-179 | Second builder: local agent a1c4be0348e798a03, worktree `/home/user/Gacha-RPG-T-160`, after the first stopped at a wrong stand-in (R105). PR 211 of T-160 was REFUSED at `efd65395`, its faults are repaired here | claude/T-179-film-7-fire |
-| T-207 | Builder session_018x5PzehcHGPBb41ZFFnaqt | claude/T-207-room-test |
+| T-207 | PR 271 at `12163a58`, green: review session_018x5PzhUNPZgTWxeDU1LTkH, builder session_018x5PzehcHGPBb41ZFFnaqt | claude/T-207-room-test |
 | T-201, T-204 | Builders session_018x5PzfQrVsvDg6yv8W7ANi and session_018x5Pze9M4srXMJMUAGK9nH (T-204 strict) | claude/T-201-loose-ends, claude/T-204-refund-loop |
-| T-189 | PR 248: approved at `0d04ff0b`; two spots joined by hand at `091f1ff2`, looked at by session_018x5PzhCJ19tw7P5RxB5gkw. Builder session_018x5PzdqxYx6STvtN2JJFfv | claude/T-189-first-session |
+| T-189 | PR 248 APPROVED at `091f1ff2`, last parts of the check running: group away-20. Builder session_018x5PzdqxYx6STvtN2JJFfv | claude/T-189-first-session |
 | Merge | Group away-13 runs since 15:59: PR 239 at `7400700b`, PR 250 at `af0c4801`, both approved. Next name away-14 | main |
 | Unity | PR 253 is on main since away-12: the next client run must prove it | main |
 | T-198 | PR 260 APPROVED at `82963432`, green: merging alone (task bulhcg9xd). Layout goes to T-208 (exception to R106, see there). Builder session_018x5PzefX2axZRcoA1YMrTy | claude/T-198-chain-counted |
