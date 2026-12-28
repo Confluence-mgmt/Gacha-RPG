@@ -9,6 +9,8 @@
         "Game.App",
         "Game.Boot.Tests",
         "Game.AutoSettings",
+        "Game.Quests",
+        "Game.Quests.Tests",
         "Game.Units",
         "Game.Units.Tests",
         "Game.Menu.Tests",

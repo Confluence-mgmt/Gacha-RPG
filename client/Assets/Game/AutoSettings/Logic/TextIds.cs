@@ -50,6 +50,7 @@ namespace Game.AutoSettings
         public const string AnswerChanged = "auto.answer_changed";
         public const string AnswerRules = "auto.answer_rules";
         public const string AnswerOff = "auto.answer_off";
+        public const string Defense = "auto.defense";
         public const string RuleOf = "auto.rule_of";
         public const string ByRule = "auto.by_rule";
         public const string HealthLeast = "auto.health_least";

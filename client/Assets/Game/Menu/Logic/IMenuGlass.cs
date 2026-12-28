@@ -29,6 +29,9 @@ namespace Game.Menu
     {
         Look Look { get; }
 
+        /// <summary>In the measures of the parts: 1080 on a phone, more on a tablet.</summary>
+        float Width { get; }
+
         /// <summary>A higher layer lies over a lower one.</summary>
         IMenuScreen Open(ScreenLayout layout, Way way, int layer);
     }

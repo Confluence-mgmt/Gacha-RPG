@@ -1,6 +1,7 @@
 using System;
 using Game.App;
 using Game.UiKit;
+using UnityEngine;
 
 namespace Game.Menu
 {
@@ -17,14 +18,15 @@ namespace Game.Menu
         }
 
         public Look Look { get; }
+        public float Width => ((RectTransform)_frame.Safe.parent).rect.width;
 
-        public IMenuScreen Open(ScreenLayout layout, Way way, int layer) => new Screen(KitScreen.Open(_frame, layout, KitSystem.Menu, way, layer: layer));
+        public IMenuScreen Open(ScreenLayout layout, Way way, int layer) => new KitLayer(KitScreen.Open(_frame, layout, KitSystem.Menu, way, layer: layer));
 
-        private sealed class Screen : IMenuScreen
+        private sealed class KitLayer : IMenuScreen
         {
             private readonly KitScreen _screen;
 
-            public Screen(KitScreen screen)
+            public KitLayer(KitScreen screen)
             {
                 _screen = screen;
                 screen.Tapped += id => Tapped?.Invoke(id);

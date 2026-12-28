@@ -104,6 +104,9 @@ namespace Game.Menu
         /// <summary>The times of the look, for what a page moves itself.</summary>
         public Look Look => _glass.Look;
 
+        /// <summary>How wide the glass is, in the measures of the parts: 1080 on a phone. A page that has a use for more goes left of 0 and right of 1080 by the same.</summary>
+        public float GlassWidth => _glass.Width;
+
         /// <summary>The page that stands there, or is about to come.</summary>
         public MenuPage? Page => Way.Now;
 

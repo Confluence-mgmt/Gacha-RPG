@@ -3,14 +3,14 @@ using System.Linq;
 using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Menu;
+using Game.Quests;
 
 namespace Game.AutoSettings
 {
     /// <summary>
-    /// What the player set, for whoever begins a fight or saves a team for one: the page loads it each time it comes up, and the start only reads what
-    /// is there. README.md has the lines for each of them.
+    /// What the player set, for the start of a stage. In the Arena and in a raid room the server puts it in by itself.
     /// </summary>
-    public class KeptAutos
+    public sealed class KeptAutos : IAutoSettings
     {
         private Dictionary<long, BattleAuto?> _kept = new Dictionary<long, BattleAuto?>();
 
@@ -19,7 +19,7 @@ namespace Game.AutoSettings
             _kept = (await desk.Server.Service<IAutoSettingsService>().GetAutoSettings(new GetAutoSettingsRequest())).Units.ToDictionary(u => u.UnitId, u => u.Auto);
 
         /// <param name="unit">Its id in the box.</param>
-        /// <returns>For StartBattleRequest.Auto, SetDefenseRequest.Auto and their like, as it is. Null: as a new hero has it.</returns>
+        /// <returns>For StartBattleRequest.Auto, as it is. Null: as a new hero has it.</returns>
         public BattleAuto? Of(long unit) => _kept.TryGetValue(unit, out var auto) ? auto : null;
     }
 }

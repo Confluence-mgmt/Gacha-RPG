@@ -9,7 +9,7 @@
   "auto.boss": "Boss only",
   "auto.off": "Off",
   "auto.on_says": "As soon as it is ready.",
-  "auto.boss_says": "Kept for a boss.",
+  "auto.boss_says": "For a boss, and in the Arena.",
   "auto.off_says": "Only when you tap it.",
   "auto.rule_says": "It waits for its rule.",
   "auto.off_rule_says": "Its rule rests too.",
@@ -67,5 +67,7 @@
   "auto.answer_off": "Then I wait for your taps.",
   "auto.by_rule": "By rule {number}",
   "auto.health_least": "{percent}%+ health",
-  "auto.rule_of": "Rule {number}"
+  "auto.rule_of": "Rule {number}",
+  "auto.defense": "Your defense in the Arena takes this over when you save it again.",
+  "refused.auto_settings_changed": "You changed this hero on another phone. Here is how it is now."
 }

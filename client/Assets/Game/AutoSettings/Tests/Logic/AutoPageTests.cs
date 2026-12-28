@@ -7,6 +7,8 @@ using Game.Contracts;
 using Game.Menu;
 using Game.Menu.Tests;
 using Game.Net.Tests;
+using Game.Quests;
+using Game.Quests.Tests;
 using Game.Sim;
 using Game.Sim.FromConfig;
 using Game.UiKit;
@@ -80,7 +82,7 @@ namespace Game.AutoSettings.Tests
             Assert.AreEqual("I know what to do. Change only what you like.", menu.Part("Speech").Text2);
             CollectionAssert.AreEqual(new[]
             {
-                "Skill | On | As soon as it is ready.", "Arts | Boss only | Kept for a boss.", "Breach Spear | On | As soon as it is ready.", "Powder Horn | On | As soon as it is ready.",
+                "Skill | On | As soon as it is ready.", "Arts | Boss only | For a boss, and in the Arena.", "Breach Spear | On | As soon as it is ready.", "Powder Horn | On | As soon as it is ready.",
                 "Item 3: empty |  | Give this hero an item, then Auto can use it.",
             }, Rows.Select(r => Row(menu, r)).ToArray());
             Assert.AreEqual((State.Normal, State.Selected, State.Normal), (menu.Part("Kind/0").State, menu.Part("Kind/1").State, menu.Part("Kind/2").State), TrueArts + ", as the config says");
@@ -331,6 +333,78 @@ namespace Game.AutoSettings.Tests
             }
         }
 
+        /// <summary>Another phone was faster. The tap changes nothing, the player reads why and sees how it is, and the next tap counts.</summary>
+        [Test]
+        public void AnotherPhoneWasFaster()
+        {
+            using var menu = Open();
+            _saved[101] = new BattleAuto { Modes = new[] { 1, 1, 1, 1, 1 }, Rules = new[] { Rule(AutoCondition.WaveIs, 2, ActionSlot.Skill) } };
+            Tap(menu, "Equip1/Off");
+            StringAssert.Contains("another phone", ((MessagePopUp)menu.Desk.PopUp!).Says);
+            Assert.AreEqual(1, _saved[101].Rules.Length, "their rule is still there");
+            Tap(menu, "Close");
+            Assert.AreEqual("When the fight is at wave 2 then use Skill", Sentence(menu, 0));
+            Tap(menu, "Equip1/Off");
+            Assert.AreEqual((1, (int)AutoMode.Off), (_saved[101].Rules.Length, _saved[101].Modes[2]));
+
+            // A rule that goes, or gives way to another, while the window for it is open.
+            foreach (var part in new[] { "If", "Value", "Do" })
+                foreach (var after in new[] { new BattleAutoRule[0], new[] { Rule(AutoCondition.EnemyBroken, 0, ActionSlot.Arts) } })
+                {
+                    _saved[101] = new BattleAuto { Modes = new[] { 1, 1, 1, 1, 1 }, Rules = new[] { Rule(AutoCondition.WaveIs, 2, ActionSlot.Skill) } };
+                    menu.Desk.Refresh();
+                    menu.Pass(300);
+                    Tap(menu, "Rule/0/" + part);
+                    _saved[101] = new BattleAuto { Modes = new[] { 1, 1, 1, 1, 1 }, Rules = after };
+                    menu.Desk.Refresh(); // the app came back to the front
+                    menu.Pass(300);
+                    Tap(menu, "Choice/0");
+                    Assert.IsNull(menu.Desk.PopUp, part);
+                    CollectionAssert.AreEqual(after, _saved[101].Rules);
+                    Assert.IsEmpty(menu.Faults);
+                }
+        }
+
+        /// <summary>Done when 5, all the way: what is set on the page of the hero goes to the server with the next stage, and the fight here has it.</summary>
+        [Test]
+        public void TheNextStageHasIt()
+        {
+            var (settings, open) = (QuestFight.Settings, QuestFight.Open);
+            var fights = new List<Game.BattleView.FightOrder>();
+            try
+            {
+                QuestFight.Settings = new KeptAutos();
+                QuestFight.Open = order =>
+                {
+                    fights.Add(order);
+                    return true;
+                };
+                using var menu = new PaperMenu(Quests.Tests.ScreenshotTests.Everything().Where(p => p.Id != UnitPlaces.Tab).Concat(UnitPlaces.All()).Append(UnitAutos.Place()).ToArray());
+                var calls = new QuestCalls(menu.Player, PaperMenu.Config);
+                menu.Player.WithUnits().WithGear().WithItems().WithAutos(_saved);
+                menu.Player.Energy.Points = 100;
+                menu.Start();
+                menu.Desk.Go(UnitPlaces.Auto, 101L);
+                menu.Pass(1000);
+                Tap(menu, "Add", "Choice/0", "Choice/0", "Arts/Off");
+                menu.Desk.Go(QuestPlaces.Quests);
+                menu.Pass(1000);
+                Tap(menu, "Stage/" + QuestCalls.Next);
+                menu.Pass(1000);
+                Tap(menu, MenuFrame.Main);
+                var sent = calls.Started.Single();
+                var at = Array.IndexOf(sent.Units, 101L);
+                Assert.AreEqual(Said(_saved[101]), Said(sent.Auto[at]!));
+                Assert.IsTrue(sent.Auto.Where((_, i) => i != at).All(a => a == null), "nobody else has anything");
+                var hero = fights.Single().Party[at].Auto;
+                Assert.AreEqual((AutoMode.Off, ActionSlot.Skill), (hero.Modes[1], hero.Rules.Single().Action));
+            }
+            finally
+            {
+                (QuestFight.Settings, QuestFight.Open) = (settings, open);
+            }
+        }
+
         /// <summary>The button on the page of the hero: dull and with a word while it is switched off, and not there when nobody brings the page.</summary>
         [Test]
         public void TheButtonOfTheHero()
@@ -412,7 +486,7 @@ namespace Game.AutoSettings.Tests
                     menu.WritePieces(screen, name);
                 }
                 menu.Desk.Go(new UnitPage(101));
-                Shot("Unit");
+                Shot("Auto-hero");
                 menu.Tap(UnitPlaces.Auto);
                 Shot("Auto-new");
                 Tap(menu, "Add");

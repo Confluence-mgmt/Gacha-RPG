@@ -8,20 +8,11 @@ Reached by Auto on the page of the hero (`UnitPlaces.Auto`). The server keeps it
 - **Every tap is sent at once** and shows when the server took it. A new rule is sent only when both halves are chosen: one with half a condition would hold its action back.
 - **The page says what the fight does:** what has a rule waits for it, Off stops rules too, and a rule for something the hero cannot do rests and says why (`AutoModule`).
 
-## For whoever begins a fight
+## Where it counts
 
-`KeptAutos`: `LoadAsync(desk)` when the page comes up, `Of(unit)` for each unit at the start, ready for `StartBattleRequest.Auto`, `SetDefenseRequest.Auto` and
-their like. Null is a new hero's. With the tick for Auto taken away everything stays Off as before, and nobody needs to ask.
-
-It has the two methods of `IAutoSettings` in `Quests/` (T-190). When both are on main, `Game.Quests` goes into the references of the asmdef, and into `AutoSettingsFeature`:
-
-```csharp
-private sealed class ForQuests : KeptAutos, IAutoSettings { }
-// in Register:
-QuestFight.Settings = new ForQuests();
-```
-
-The team page of the Arena and the room of a raid send `Auto` too, and can use it in the same way.
+- **A stage:** `KeptAutos` is the place that `Quests/` asks (`QuestFight.Settings`): it loads when the page with Battle comes up, and the start only reads.
+- **The Arena and a raid room:** the app sends no settings, and the server takes those of the player. A defense keeps those of the moment in which it was saved, and the page says so.
+- **Two phones:** each change brings the `Seen` of the look before it. When another phone was faster the page says so and shows how it is.
 
 ## Looked at
 

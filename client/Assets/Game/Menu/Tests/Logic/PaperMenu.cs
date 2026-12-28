@@ -66,6 +66,7 @@ namespace Game.Menu.Tests
             Desk = MakeDesk(new MenuWay());
         }
 
+        public float Width => _glass.Width;
         public FakeServer Server { get; }
         public FakePlayer Player { get; }
         public MenuDesk Desk { get; private set; }
