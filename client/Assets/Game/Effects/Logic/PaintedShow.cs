@@ -206,7 +206,13 @@ namespace Game.Effects
                 if (line.Layer != layer) return;
                 var stays = (float)StaysFor(effects, line);
                 _isInARow = IsInARow(effects, line);
-                if (play.Shows(line, out var age, line.What == "embers" ? .4f * (float)line.Lasts : stays)) { _glow = GlowOf(line, age, stays); Draw(play, him, line, AgeOf(line, age, stays)); _glow = 1; }
+// As long as a hit-stop holds him back his fire stands too, closed as it is, and then goes on where he does.
+                var late = (float)(play.Seconds - play.SecondsAt(him.Late));
+                if (!play.Shows(line, out var age, late + (line.What == "embers" ? .4f * (float)line.Lasts : stays))) return;
+                if (IsAFlash(line)) age = Math.Max(Math.Min(age, Drawn), age - late);
+                _glow = GlowOf(line, age, stays);
+                Draw(play, him, line, AgeOf(line, age, stays));
+                _glow = 1;
             }
         }
 
@@ -221,6 +227,9 @@ namespace Game.Effects
 
         /// <summary>Fire that comes so soon after another one belongs to its row, and after a row of more than so many still a little later.</summary>
         private const double Soon = .34, AtOnce = .06;
+
+        /// <summary>After so long a stroke is drawn whole, and only then a hit-stop can hold it.</summary>
+        private const float Drawn = .06f;
 
         public static float T(string n, float d) => float.TryParse(Environment.GetEnvironmentVariable("ZZ_" + n), out var v) ? v : d;
         private static readonly float Cool = T("COOL", 1), CoolIn = T("COOLIN", .12f), InAGlow = T("TOG", 2), Tail = T("TAIL", .75f), TailIn = T("TAILIN", 1), Held = T("HELD", 3);
