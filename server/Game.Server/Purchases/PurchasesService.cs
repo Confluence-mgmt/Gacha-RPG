@@ -13,7 +13,7 @@ namespace Game.Server.Purchases;
 
 [AsksNobody("a look, and the end of a start", nameof(GetPurchases), nameof(GetMyPurchases), nameof(CancelPurchase), nameof(SayPurchaseWaits))]
 public sealed class PurchasesService(
-    NpgsqlDataSource database, ChangeHandler changes, Stores stores, PurchaseStarts starts, PurchaseDesk desk, PurchaseTries tries, MyPurchases mine, ClosingJob closings, RefundJob refunds, TimeProvider clock, ILogger<PurchasesService> log)
+    NpgsqlDataSource database, ChangeHandler changes, Stores stores, PurchaseStarts starts, PurchaseDesk desk, PurchaseTries tries, MyPurchases mine, ClosingJob closings, RefundJob refunds, ICallGate gate, TimeProvider clock, ILogger<PurchasesService> log)
     : PlayerServiceBase<IPurchasesService>(changes), IPurchasesService
 {
     /// <summary>Apple's signed transaction with its certificates is a few thousand letters long, Google's token far less.</summary>
@@ -35,10 +35,14 @@ public sealed class PurchasesService(
         return await mine.PageAsync(sql => new(sql, connection) { Parameters = { new("me", PlayerId) } }, request.After, Cancel);
     }
 
-    [Switch]
+    [Switch(Banner = nameof(StartPurchaseRequest.Banner))]
     [Asks(Feature.Purchase, Feature.PaidPull)]
-    public async UnaryResult<PurchaseStarted> StartPurchase(StartPurchaseRequest request) => await StepAsync(
-        "Purchases.Start", request, request?.Store ?? default, change => starts.StartAsync(change, request!.Store, request.Offer ?? ""));
+    public async UnaryResult<PurchaseStarted> StartPurchase(StartPurchaseRequest request) => await StepAsync("Purchases.Start", request, request?.Store ?? default, async change =>
+    {
+        // A pull that is bought directly is closed by the switch of all summoning too.
+        if (!string.IsNullOrEmpty(request!.Banner)) await gate.CheckAsync(new("Summon.Pull", null, request, Context.CallContext.ResponseTrailers), change);
+        return await starts.StartAsync(change, request);
+    });
 
     [Switch(StaysOpen = "it frees the limit of something that was not bought")]
     public async UnaryResult<PurchasesInfo> CancelPurchase(CancelPurchaseRequest request) => await StepAsync("Purchases.Cancel", request, request?.Store ?? default, async change =>
