@@ -48,9 +48,13 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
 - `effects.onlyElement`, `onlyRace`: only units of that element or race get it (ruling R33). `element` and `race` say what it is against
   or for which hits, these two say who has it.
 - **`effects` that need a certain place.** `taunt` needs `durationMs` like a buff, and like `cooldown_cut` it is for allies or `self`. `revive` is for allies.
-  `spend_health` is for `self`. `break_damage` is for `hit` or `enemies`. These, without `taunt`, cannot stand on a passive. `break_bar_cut` can stand
+  `spend_health` is for `self`. `break_damage` is for `hit` or `enemies`. These, without `taunt`, cannot stand on a passive that is always there. `break_bar_cut` can stand
   only there, for `enemies`. `break_damage_taken_up` is for `hit` or `enemies`, `break_damage_up` and `healing_up` for the own side. Enemies have none
   of the three for break: units have no bar. The loading refuses the rest, because it would do nothing and nobody would be told.
+- **A passive with a moment** (`skills.when`, for the kind `passive` only): `ally_fell`, `self_fell` or `was_hit`. All its effects come then, not at the start
+  of the fight, so a passive that is partly always there is two rows. They are written like those of an action: a buff needs `durationMs`, a heal without it is at
+  once, `revive`, `spend_health` and `break_damage` may stand there. `oncePerFight`: once in a fight. `revive` needs it, or the team would never fall. With `self_fell` nothing
+  is for `self`, `cover` does nothing, and `revive` is for `other_allies`. No `cooldown_cut`. `was_hit` pays once for each action of an enemy. What counts as which moment: `sim/README.md`.
 - `combat.actions.*.durationTicks` and `hits` say how long an ability of the kind lasts and how many hits it has, if it has any (ruling R92, measured in
   `docs/MOTION.md`; 30 ticks are a second). Items and enemies have no such spans. `effectsAtTick`: when an ability without hits brings its effects; 12 and 19 are the
   ticks from before the abilities got longer, so a heal comes as early as then. A kind without this key always hits.
@@ -338,7 +342,8 @@ at least `leastLetters` real letters and at most `mostDigits` digits in all, so 
 
 - `Ms` here are steps of 1, not of 100: they are times of the screen, not ticks. Those of a hit pass with the clock of the fight, so 2x halves them.
   Flashes and cut-ins run on a real clock. `Size` is in units of the canvas, 1080 wide.
-- `strikes`: one line for each row of add-on 7.2. `arts` is the last hit of an Arts, the hits before it are `skill` or `critical`.
+- `strikes`: one line for each row of add-on 7.2. `arts` is the heaviest hit of an Arts or of the big attack of a boss: the one with the largest share, and of equals the last. The great light and the shake
+  belong to it (film 7, ruling R98). All its other hits are `skill` or `critical`. What the ability brings besides damage still comes with its last hit.
 - How long a cut-in is stands in `combat.cutIn`. `cutIns` has its steps, and the still beat after it (`stillMs`).
 - `flashes.perSecond`, `wholePerSecond` and `screenLayers` can be lower than 3, 2 and 2, never higher: the schema refuses it (spec 15.5, WCAG 2.3.1).
 - Where each number comes from, and what was measured: `client/Assets/Game/Impact/README.md`.

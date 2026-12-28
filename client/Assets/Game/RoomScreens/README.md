@@ -59,7 +59,7 @@ as in `Quests/README.md`, `RoomPlaceTests` holds the places on three kinds of gl
 
 | Capture | Picture | The same | Not the same, and why |
 |---|---|---|---|
-| `Rooms-lobby`, `-alone` | 13 | plate of the stage at the top left, wide button at the right, four columns with the figure, READY across it, level, a colored pill with 1P to 4P and the name. Red, blue, green, orange | no HP, Atk, Def and no equipment: the server does not say them of others. In that room stand words, the other units and the news. The button is Invite, with the code below it. Players have no names yet, so a number |
+| `Rooms-lobby`, `-alone` | 13 | plate of the stage at the top left, wide button at the right, four columns with the figure, READY across it, level, a colored pill with 1P to 4P and the name. Red, blue, green, orange | no HP, Atk, Def and no equipment: the server does not say them of others. In that room stand words, the other units and the news. The button is Invite, with the code below it. The six digits stand on the pill, and below it the name of whoever has one |
 | `Rooms-stickers` | 13 | round Log and Sticker at the left, dark panel, five in a row, same size and distance | 12 stickers, so no dots for pages. They are signs of our kit until there is art (T-076). No field to type in and no Send: we have no free chat (spec 13). Words is the third button |
 | `Rooms-words` | none | - | the quick words, in the same panel |
 | `Rooms-log` | 13 | who said it in his color, and what | in the panel and not over the room, so that nobody's READY is covered. No faces |

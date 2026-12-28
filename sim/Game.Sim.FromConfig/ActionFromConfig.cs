@@ -21,6 +21,7 @@ namespace Game.Sim.FromConfig
         public ActionConfig Make(string id, ActionSlot slot, ItemPower? item = null)
         {
             C.Skill row = Row(id, out int number);
+            if (row.When != null || row.OncePerFight) throw new ConfigToSimException("skill " + id, "only a passive has a moment");
             int duration = row.DurationTicks;
             // Without hits: at the moment that its kind has, so that a longer one heals no later. Else halfway through.
             int withoutHits = RulesOf(row.Kind)?.EffectsAtTick ?? duration / 2;
@@ -79,10 +80,33 @@ namespace Game.Sim.FromConfig
             return _config.Tables.SkillTable.FindById(id);
         }
 
-        public void AddPassives(string id, List<EffectConfig> to)
+        /// <summary>One that is always there gives its effects, one with a moment is a thing of its own.</summary>
+        public void AddPassives(string id, List<EffectConfig> to, List<MomentConfig> moments)
         {
             C.Skill row = Row(id, out _);
-            foreach (C.AppliedEffect applied in row.Effects) to.Add(Effect(applied, row, isPassive: true));
+            if (row.When is { } when) moments.Add(MakeMoment(row, (Moment)when));
+            else if (row.OncePerFight) throw new ConfigToSimException("skill " + id, "\"oncePerFight\" needs \"when\"");
+            else foreach (C.AppliedEffect applied in row.Effects) to.Add(Effect(applied, row, isPassive: true));
+        }
+
+        /// <summary>What would do nothing is refused, and so is a team that never falls.</summary>
+        private MomentConfig MakeMoment(C.Skill row, Moment when)
+        {
+            string where = "skill " + row.Id;
+            if (row.Effects.Count == 0) throw new ConfigToSimException(where, "its moment brings nothing");
+            var effects = new List<EffectConfig>();
+            foreach (C.AppliedEffect applied in row.Effects)
+            {
+                EffectConfig effect = Effect(applied, row);
+                bool revives = effect.Kind == EffectKind.Revive;
+                if (effect.Target == EffectTarget.HitTarget) throw new ConfigToSimException(where, "a passive hits nobody");
+                if (revives && !row.OncePerFight) throw new ConfigToSimException(where, "without \"oncePerFight\" a team that calls back would never fall");
+                if (when == Moment.SelfFell && revives && effect.Target != EffectTarget.OtherAllies) throw new ConfigToSimException(where, "nobody calls himself back: \"other_allies\"");
+                if (when == Moment.SelfFell && (effect.Target == EffectTarget.Self || effect.Kind == EffectKind.Cover)) throw new ConfigToSimException(where, "who fell gets nothing and covers nobody");
+                effects.Add(effect);
+            }
+
+            return new MomentConfig { When = when, OncePerFight = row.OncePerFight, Effects = effects.ToArray() };
         }
 
         private EffectConfig Effect(C.AppliedEffect applied, C.Skill of, bool isPassive = false)

@@ -25,6 +25,7 @@ namespace Game.Sim
             Break = new BreakState();
             Status = new StatusState();
             Auto = new AutoState();
+            Moments = new MomentState();
         }
 
         // Fixed for the whole battle.
@@ -63,6 +64,9 @@ namespace Game.Sim
         public StatusState Status { get; }
         public AutoState Auto { get; }
 
+        // Written by the flow (steps 6 and 10).
+        public MomentState Moments { get; }
+
         /// <summary>Here, alive and above 0 health: can be hit, healed, chosen, and counts as a living ally.</summary>
         public bool Targetable => Present && Alive && Health > 0;
 
@@ -96,6 +100,7 @@ namespace Game.Sim
             Break.AddTo(ref hash);
             Status.AddTo(ref hash);
             Auto.AddTo(ref hash);
+            Moments.AddTo(ref hash);
         }
     }
 }

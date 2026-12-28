@@ -1,0 +1,53 @@
+{
+ "about": "What docs/ART_NORTH_STAR.md forbids, as numbers and lists the tool reads. Every way past a step is a change in this file or in the code beside it, seen in a review: a paid run only starts when both are what main holds.",
+ "main": "(https://github\\.com/|git@github\\.com:|ssh://git@github\\.com/)Confluence-mgmt/Gacha-RPG(\\.git)?",
+ "main_why": "The project whose main says yes, at github.com and nowhere else. A cloud session reaches it through its proxy settings, the address stays the same. GitHub's API is asked for the same commit.",
+ "own_way": [],
+ "own_way_why": "Kinds of jobs beside \"paint\" that may be bought: clip, still, pose, repair, pixels, joints. Empty since R97: nothing is bought outside the north star. A kind comes in only with a ruling that says how its brief, its limits and the person's yes are kept.",
+ "figures": "u\\d\\d|e\\d\\d|boss(_[a-z0-9]+)*",
+ "things": ["menu", "effects", "items"],
+ "units_why": "Whether a picture shows a figure is told by its unit, not by a word in the job. Whatever matches figures needs brief, mannequin and yes; a thing is looked at for people afterwards (README).",
+ "steps": {
+  "arts": {"called": "Arts", "showcase": true},
+  "true_arts": {"called": "True Arts", "showcase": true},
+  "super_arts": {"called": "Super Arts", "showcase": true},
+  "key_art": {"called": "Key Art", "showcase": false},
+  "portrait": {"called": "Portrait", "showcase": true},
+  "banner": {"called": "Banner", "showcase": true}
+ },
+ "limits": {"ideas": 2, "draft": 8, "final": 4, "repair": 1, "usd": 1},
+ "limits_why": "docs/ART_NORTH_STAR.md: for one hero and one step, however often the words change. Then stop and ask.",
+ "same_fault_most": 2,
+ "stages": {
+  "draft": {"figure": {"blackforestlabs/flux-3.1/fast/edit-image": ["1K"]}, "thing": {"blackforestlabs/flux-3.1/fast/edit-image": ["1K"], "blackforestlabs/flux-3.1/text-to-image": ["1K"]}},
+  "final": {"figure": {"google/nano-banana-3/edit": ["2K"], "openai/gpt-image-2.6/sunburst/edit": ["2K"]}, "thing": {"google/nano-banana-3/edit": ["2K"], "openai/gpt-image-2.6/sunburst/edit": ["2K"], "blackforestlabs/flux-3.1/text-to-image": ["2K"]}},
+  "repair": {"figure": {"google/nano-banana-3/edit": ["1K", "2K"]}, "thing": {"google/nano-banana-3/edit": ["1K", "2K"]}}
+ },
+ "pictures_of_the_hero": [1, 3],
+ "repair": {"most": 0.08, "smallest": 1024, "why": "Share of the picture one spot may take: the largest hand of showcase_arts_2 has a box of .017. A box over the whole figure would be the whole picture painted again."},
+ "mannequin": {
+  "about": "The checks a mannequin must bring, each this often, and the widest limits that count, whatever its own file says. From step 3 of the north star; the names are those of tools/art/mannequin.",
+  "always": {"forearm to upper arm": [2, 0.72, 0.84], "hand to face": [2, 0.65, 1.0], "elbow bend": [2, 0, 150], "arm raised": [2, 0, 170], "knee bend": [2, 0, 140], "eye off the point": [2, 0, 2], "toward the lens": [2, 0, 1.2], "thighs apart": [1, 1, 1000], "camera height": [1, -15, 15], "camera tilt": [1, -15, 15]},
+  "showcase": {"cut": [2, 0.2, 0.8]},
+  "colour_most": 20
+ },
+ "arrival": {"sides": {"1K": 1024, "2K": 2048}, "area": [0.4, 2.5], "shape": 0.045, "why": "Width times height against the side squared, wide to high against the shape. A paid picture is lost when this is wrong, so in doubt it goes on to the judges. All 145 of ours, read on 28 December 2026: flux 1K 1024 x 1024, 1184 x 880, 1360 x 768, 1440 x 720; flux 2K 2048 x 2048, 2368 x 1776, 2288 x 1824, 2416 x 1728, 2512 x 1664, 2736 x 1536; nano 2K 2048 x 2048, 1752 x 2336; sunburst 2048 x 2048. That is an area of .97 to 1.01 and a shape within .01. No page of a seller we have read says whether 2K is the long or the short side of a wide picture: both fit into .4 to 2.5, one size less is .25 and one more 4. Shapes rounded to 32 pixels are off by up to .04, the nearest other shape by .048 (it was .75 to 1.35 and .03, a guess)."},
+ "look_alike": 24,
+ "look_why": "16 x 16 signs of light and dark. Measured on 27 December 2026: the same picture at half size differs in 0 or 1 of 256, two different pictures of ours in 43 or more.",
+ "never": [
+  {"name": "fall_nano", "sha256": "02b0953f91510e654dcb37dead96c6814d02ece3c8166ebc245a35c72be8ebfb", "look": "000000000000007003e006400e800f10030006000c0018003000300020000000", "why": "a fault, review of PR 171"},
+  {"name": "sheet_b", "sha256": "4df956df37bd9819846e4dda1166d8a92e51bdb9a7a332621947a2dc12b91113", "look": "1000300020303030303430382818100000100010003870307030583848284c38", "why": "the figure at the upper left"},
+  {"name": "fall_flux", "sha256": "1d9cc8ad07389ca64d8d3d2650990be4b5cff5d9c7ca850db22936b78011adfb", "look": "82188010800880ca80f083a2874a8708872284408c089810b004a04222220400", "why": "the weapon"},
+  {"name": "sheet_d", "sha256": "36d4893811b64afd5d6cc7b853c3a139d2e254ff6e65cb4b87248535810b8798", "look": "8000f010f070e0f0f458f858685c604e2380038c08c85c78f47874385c381622", "why": "the weapon"},
+  {"name": "key_2b", "sha256": "f0232d50779d194bde9ede0542a1f8c62aaeb238019190b0a24d0e3afdd6e504", "look": "ccff6d7f39ff30bf19f7899f89ffb1ffe17b41df08e752e464fd2cbd0dff01ff", "why": "hilt and shoulder plate"},
+  {"name": "showcase_super_3", "sha256": "238f03e2e2e0fcbb2be26c79f6ec2734a02e30bcc51d4eb9eb8991ed0b6aeab9", "look": "7c0ab7c2cdc9f156b0655c24f23cc35a283d323ee98df48fa4cb80c9d4f59b20", "why": "R95, R96: crossed legs, a leg without a knee"},
+  {"name": "showcase_super_7", "sha256": "bc6dc62e9e1f9bf05f9b447686f7c83b34a67fa12e427999abba5370144e7513", "look": "7c0ab7c2c5e9e116b3645e24f27cca5a2a2d325ef0cde54fc343e12d7171f290", "why": "R95, R96: legs, eyes, hand"},
+  {"name": "showcase_super_8", "sha256": "f4814d0a6eb3cc5cdbe18cf86da1a5db65eb159c1369711013bf2c1dd365a63a", "look": "c05afac297306d357b6c9e0eee71c3531a38325e728be04b6163436d6509f690", "why": "R95, R96: legs, eyes, hand"},
+  {"name": "showcase_super_9", "sha256": "4977145725bbc33af10488e405018a8d7543cef981d55e3be7ebf4cbec46aea9", "look": "f2aafcc2b561e1375066ce0d667cb2328a38325e728be04f6146456d450df690", "why": "R95, R96: legs, eyes, hand"},
+  {"name": "showcase_true_3", "sha256": "f64e84a6a07198c7d8a237269ad2c18fdd7f9854fbaefc80718b9a06885ef255", "look": "10cdc188e749b2c4d38be18ce49ceec9b7cbe6dbf0aec4f43071317ae71ccc8e", "why": "two eye colours"},
+  {"name": "key_u04b", "sha256": "9c3c04e7265cecad34c52b732ee66ecb6d15a5dcff4df7ee3e39420d14a8b73e", "look": "fffaffc0f3a0e6b0e4fc22f864e334e981e704dd4638272f754615b319db068b", "why": "R86: hands too large"},
+  {"name": "key_u04c", "sha256": "95f09fc7d9eed386003a7fb791a751123a9c541a16076dd1ffb3be87bac214df", "look": "fffcffc0f3a0e6b0e4f032f064e334e981e704df463a272f754615b319db068b", "why": "R86: hands too large"}
+ ],
+ "finished": {"showcase_arts": "arts", "showcase_true": "true_arts", "showcase_super": "super_arts", "key_": "key_art"},
+ "finished_why": "Pictures from before this file say their step only in their name. A finished picture of a step never goes along to the same step: that would paint it again as a whole."
+}

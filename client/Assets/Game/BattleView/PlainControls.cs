@@ -97,8 +97,7 @@ namespace Game.BattleView
             if (button != null) _main.text = _texts.Text(button);
         }
 
-        /// <summary>Also for the one button on Home.</summary>
-        internal static Button Press(string name, Action pressed, bool main)
+        private static Button Press(string name, Action pressed, bool main)
         {
             var button = new Button(pressed) { name = name };
             var style = button.style;

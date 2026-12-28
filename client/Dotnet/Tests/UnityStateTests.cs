@@ -25,6 +25,8 @@ namespace Game.Client.Tests
             // By hand once more on the same commit: the newest that came as far as a machine counts.
             new object[] { "green", "runs/3", (Action<PretendGitHub, string>)((g, c) => g.Add(2, "completed", "failure", "push", c, 2, ("success", "success"))
                 .Add(3, "completed", "success", "workflow_dispatch", c, 3, ("success", "success")).Add(4, "completed", "cancelled", "workflow_dispatch", c, 4)) },
+            // The files for phones came out of the same commit. That says nothing of its tests.
+            new object[] { "red", "runs/2", (Action<PretendGitHub, string>)((g, c) => g.Add(2, "completed", "failure", "push", c, 2, ("success", "success")).Add(3, "completed", "success", "workflow_dispatch", c, 3, ("success", "success")).OfPhone(3)) },
             // A copy of the repo, with a branch that is called main too.
             new object[] { "not started", "no run", (Action<PretendGitHub, string>)((g, c) => g.Add(2, "completed", "success", "pull_request", c, 2, ("success", "success"))) },
         };

@@ -79,6 +79,7 @@ namespace Game.BattleView
             return (rules, all.Rules.Count == 0 ? setup : RaidSetup.With(setup, all.Rules.Select(id => RaidSetup.RuleOf(config, id)).ToArray()));
         }
 
+#if UNITY_EDITOR || GAME_TEST_BUILD || !UNITY_5_3_OR_NEWER
         /// <summary>
         /// A fight to look at, before anybody can pick a stage: the first units of the config as far grown as they can be, each with
         /// items that fit, on a stage of the config. It gives nothing, so nobody asks the server.
@@ -107,6 +108,7 @@ namespace Game.BattleView
             }).ToArray();
             return new FightOrder(TestStage, party, seed);
         }
+#endif
 
         /// <summary>In the order of BattleState.Units: the party, then wave after wave.</summary>
         private IEnumerable<string> Ids(GameConfig config) => Party.Select(unit => unit.UnitId).Concat(

@@ -192,8 +192,9 @@ namespace Game.Sim.FromConfig
             }
 
             var passives = new List<EffectConfig>();
+            var moments = new List<MomentConfig>();
             int known = tier >= C.Tier.Awakened ? row.Passives.Count : Math.Min(row.Passives.Count, _config.Combat.Battle.PassivesBeforeAwakening ?? row.Passives.Count);
-            for (int i = 0; i < known; i++) _actions.AddPassives(row.Passives[i], passives);
+            for (int i = 0; i < known; i++) _actions.AddPassives(row.Passives[i], passives, moments);
             var stats = new List<StatValue> { new StatValue(StatKind.CriticalRate, row.CriticalChanceBp) };
             AddResist(row.Resist, stats);
             return new UnitConfig
@@ -209,6 +210,7 @@ namespace Game.Sim.FromConfig
                 Movement = Movement(row.Movement, 0),
                 Actions = actions.ToArray(),
                 Passives = passives.ToArray(),
+                Moments = moments.ToArray(),
             };
         }
 
