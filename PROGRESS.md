@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T15:36Z | T-188 and T-147 are in
+Heartbeat: 2026-12-28T15:38Z | Group away-12 runs
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -32,8 +32,8 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Unity is red | PR 253 APPROVED at `f8737d60`: group away-12, first in it. Only a Unity run can prove it | claude/unity-green-1 |
 | T-183, T-186, T-199 | T-183 (strict): builder session_018x5PzhbtLBmc18LSrii1jm. PR 254 APPROVED at `dd97ff49`, PR 255 APPROVED at `e89cefb3`: group away-12 | claude/T-183-loose-ends, claude/T-186-apple-ends, claude/T-199-rules-noticed |
 | T-187 | PR 242 APPROVED at `aa5dcbb9` (look 10 of 14, accepted by R106, rest in T-200): next group away-12 | claude/T-187-ranking-page |
-| T-188, T-198 | T-188 in group away-11. T-198: builder session_018x5PzefX2axZRcoA1YMrTy | claude/T-188-sentences, claude/T-198-chain-counted |
-| T-147, T-185 | T-147 in group away-11. T-185 PR 239 repaired at `042a711e`: last look session_018x5PzhKPeDUXrH1N846pSf, builder session_018x5Pzg2jzxcfZnLB7kg12g | claude/T-147-reference-heroes, claude/T-185-power-counts |
+| T-188, T-198 | Group away-12 (PR 261, since 15:40): PR 253, 242, 254, 255 at the approved commits. Next name away-13 | claude/T-188-sentences, claude/T-198-chain-counted |
+| T-147, T-185 | Group away-12 (PR 261, since 15:40): PR 253, 242, 254, 255 at the approved commits. Next name away-13 | claude/T-147-reference-heroes, claude/T-185-power-counts |
 | Android build | Phone run 52322011484 at `ef986ce3` builds since 15:11 | main |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
