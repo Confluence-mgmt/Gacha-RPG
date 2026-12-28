@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T18:55Z | The finish line and the test team, round 1
+Heartbeat: 2026-12-28T18:56Z | Test team, round 1: who plays what
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -33,6 +33,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-134 | Builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-kits |
 | Android build | Built once (105 MB), stopped by the last check. T-202 is on main; the next phone run only after T-210, because main does not compile in Unity | main |
 | T-211, T-212 | The whole game in BlueStacks: builder session_018x5PzdHZe261Fkz3hktDMz. The ten figures in the app: builder session_018x5PzgSTm5vEVCY224TebK | claude/T-211-bluestacks, claude/T-212-ten-figures |
+| Test team, round 1 | Only reports, then tickets: `docs/tickets/test-loop.md`. Growth session_018x5Pzdh7VYU7qPmmyznghE, Fights session_018x5Pzdcr1QTT9YsRMpSsWH, Days session_018x5PzfhHxRNbMc3kGMjnMh; Look a0263593df166c8ae and Feel a6225310aab59dfe5 run here | none |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
