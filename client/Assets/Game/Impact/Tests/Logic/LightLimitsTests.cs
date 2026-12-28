@@ -439,6 +439,16 @@ namespace Game.Impact.Tests
             StringAssert.Contains("min(" + LightLimits.HidesAtMost.ToString(".00", System.Globalization.CultureInfo.InvariantCulture) + ", shape.r * here.cover)",
                 System.IO.File.ReadAllText(System.IO.Path.Combine(Fights.Project, "client/Assets/Art/Effects/Resources/Effects.shader")));
 
+        /// <summary>And painted fire, which may hide more (ruling R103).</summary>
+        [Test]
+        public void TheShaderHidesAsMuchPaintedFireAsTheLimitSays()
+        {
+            var shader = System.IO.File.ReadAllText(System.IO.Path.Combine(Fights.Project, "client/Assets/Art/Effects/Resources/Effects.shader"));
+            var most = EffectSheet.PaintedHidesAtMost.ToString(".00", System.Globalization.CultureInfo.InvariantCulture);
+            StringAssert.Contains("rim) / " + most + ";", shader);
+            StringAssert.Contains("there *= soft * " + most + ";", shader);
+        }
+
         /// <summary>
         /// Of the places where the boss ends, and where one could see that without any effect: how many still differ from what is beside them, by
         /// enough for the eye. By lightness (CIE L*), or by lightness and color together (CIE Lab).

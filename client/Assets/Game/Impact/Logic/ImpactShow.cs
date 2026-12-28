@@ -275,6 +275,10 @@ namespace Game.Impact
         }
 
         // For the painted fire: what lies behind it, in the same place and before it, as the gate sees it.
+        /// <summary>What lies on the glass behind the painted fire and before it, as the last gate has it.</summary>
+        public LightMap Behind => _behind;
+        public LightMap Before => _before;
+
         private readonly LightMap _behind = new LightMap(), _with = new LightMap(), _before = new LightMap();
 
         private void ShowThePainted()
@@ -767,7 +771,7 @@ namespace Game.Impact
         }
 
         /// <summary>The whole field a little lower and aside, when somebody strikes a giant.</summary>
-        private FieldView Frame => _camera?.Frame ?? default;
+        public FieldView Frame => _camera?.Frame ?? default;
 
         private FieldView ByAHit => FieldView.Around(_hits.FocusX, _hits.FocusY, _hits.Zoom - 1);
 

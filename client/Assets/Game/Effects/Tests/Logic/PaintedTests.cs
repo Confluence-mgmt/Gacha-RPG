@@ -189,7 +189,7 @@ namespace Game.Effects.Tests
                 stage.Effects.Over.Write(corners, colors, stage.Layout, true);
                 stage.Effects.Over.Write(corners, colors, stage.Layout, false);
                 if (picture > 60 * 6) bytes += GC.GetAllocatedBytesForCurrentThread() - before;
-                (pieces, under, over) = (Math.Max(pieces, stage.Painted.Pieces), Math.Max(under, stage.Effects.Under.Count), Math.Max(over, stage.Effects.Over.Count));
+                (pieces, under, over) = (Math.Max(pieces, stage.Quads.Count(q => q.Painted.Page > 0)), Math.Max(under, stage.Effects.Under.Count), Math.Max(over, stage.Effects.Over.Count));
             }
             var book = PaintedStage.Book;
             var pages = Directory.GetFiles(PaintedStage.Folder, "*.png").Length;

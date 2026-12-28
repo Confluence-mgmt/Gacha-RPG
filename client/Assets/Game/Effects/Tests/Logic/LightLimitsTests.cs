@@ -10,14 +10,19 @@ using Element = Game.Sim.Element;
 namespace Game.Effects.Tests
 {
     /// <summary>
-    /// The limits of light (rulings R85, R87, R91) with the painted effects: four heroes who all play the whole sheets of the film at once, each element beside
-    /// each other one. The numbers are those of <see cref="LightLimits"/>. It is measured on the glass, by <see cref="PaintedEye"/>.
+    /// The limits of light (rulings R85, R87, R91, R103) with the painted effects: four heroes who all play the whole sheets of the film at once, each element beside
+    /// each other one. It is measured on the glass, by <see cref="PaintedEye"/>. Until T-179 the numbers were those of <see cref="LightLimits"/>, 35% in each place and in
+    /// all of them. Film 7, which the owner calls perfect, breaks them by far, so R103 has the limits measured from it: <see cref="FireLimits"/>. With fewer flashes the
+    /// old numbers hold. How often it may flash is as it was, now with the dark and the light that lie behind and before the fire: only all together is what one sees.
     /// </summary>
     [Parallelizable(PaintedStage.AtOnce)]
     public sealed class LightLimitsTests
     {
-        // One look at a place in 36 parts, and the limits count it in one: so a hair more.
+        // The eye has 144 looks into a place, and the limits count it in one: so a hair more.
         private const float Hair = .03f;
+
+        // Ruling R91: at most so much of a boss is covered.
+        private const float BossCovered = .3f;
 
         private static readonly Element[][] Parties =
         {
@@ -48,7 +53,8 @@ namespace Game.Effects.Tests
             var seen = Watch(stage, new PaintedEye(PaintedStage.Book), "all at once", 8);
             TestContext.Out.WriteLine(seen.ToString());
             seen.Judge();
-            Assert.LessOrEqual(seen.Most, LightLimits.AroundTheCore + Hair);
+            Assert.LessOrEqual(seen.Most, LightLimits.AroundTheCore + Hair, "no place is stronger than in all fights before R103");
+            Assert.Greater(seen.Painted, 100);
         }
 
         /// <summary>One hero, as in the film: nothing of her fire is held back or weakened by the gate, or it would flicker. What had to give way did so before.</summary>
@@ -106,7 +112,6 @@ namespace Game.Effects.Tests
             private readonly int[] _way = new int[LightGate.Places * Grounds];
             private readonly List<double>[] _turns = Enumerable.Range(0, LightGate.Places * Grounds).Select(_ => new List<double>()).ToArray();
             private double _now;
-            private int _strong, _core, _bright;
 
             public Seen(PaintedStage stage)
             {
@@ -115,40 +120,41 @@ namespace Game.Effects.Tests
             }
 
             public int Painted { get; private set; }
+
+            /// <summary>The strongest place, by light or by what is hidden.</summary>
             public float Most { get; private set; }
-            private float Around { get; set; }
+            private float Light { get; set; }
+            private float HalfLight { get; set; }
+            private int White { get; set; }
             private float OnBoss { get; set; }
-            private float LongestCore { get; set; }
-            private float LongestBright { get; set; }
             private float Flashes { get; set; }
 
             public void Take(PaintedEye eye)
             {
                 _now += PaintedStage.Picture;
                 if (_stage.Quads.Any(q => q.Painted.Page > 0)) Painted++;
-                var strong = Enumerable.Range(0, LightGate.Places).Select(i => Math.Max(eye.Cover[i], eye.Light[i])).ToArray();
-                var sorted = strong.OrderByDescending(s => s).ToArray();
-                Most = Math.Max(Most, sorted[0]);
-                Around = Math.Max(Around, sorted[(int)(LightLimits.CoreShare * LightGate.Places)]);
-                _core = sorted[0] > LightLimits.AroundTheCore + Hair ? _core + 1 : 0;
-                _bright = sorted[0] > LightLimits.CoreGlows + Hair ? _bright + 1 : 0;
-                (LongestCore, LongestBright) = (Math.Max(LongestCore, _core * PaintedStage.Picture), Math.Max(LongestBright, _bright * PaintedStage.Picture));
+                for (var i = 0; i < LightGate.Places; i++) Most = Math.Max(Most, Math.Max(eye.Cover[i], eye.Light[i]));
+                Light = Math.Max(Light, eye.Light.Average());
+                for (var half = 0; half < 4; half++)
+                    HalfLight = Math.Max(HalfLight, eye.Light.Where((_, i) => half switch { 0 => i % LightGate.Columns < LightGate.Columns / 2, 1 => i % LightGate.Columns >= LightGate.Columns / 2, 2 => i < LightGate.Places / 2, _ => i >= LightGate.Places / 2 }).Average());
+                White = Math.Max(White, eye.Light.Count(l => l > FireLimits.NearlyWhite + Hair));
+                // What lies before him. What burns behind him hides nothing of him.
                 var boss = _stage.Fight.PlaceOnGlass(_stage.Layout, _stage.Enemy);
-                var on = Enumerable.Range(0, LightGate.Places).Where(i =>
+                OnBoss = Math.Max(OnBoss, Enumerable.Range(0, LightGate.Places).Where(i =>
                 {
                     float x = ((i % LightGate.Columns) + .5f) * _stage.Layout.Width / LightGate.Columns, y = ((i / LightGate.Columns) + .5f) * _stage.Layout.FieldHeight / LightGate.Rows;
                     return Math.Abs(x - boss.X) < boss.Width / 2 && y < boss.FeetY && y > boss.FeetY - boss.Height;
-                }).Select(i => strong[i]).OrderByDescending(s => s).ToArray();
-                _strong = _core > 0 ? _strong + 1 : 0;
-                if (_strong * PaintedStage.Picture > LightLimits.CoreSeconds + .02f) OnBoss = Math.Max(OnBoss, on[(int)(LightLimits.BossShows * on.Length)]);
+                }).Select(i => eye.CoverBefore[i]).DefaultIfEmpty(0).Average());
+                LightMap behind = _stage.Show.Behind, before = _stage.Show.Before;
                 var often = 0;
                 for (var i = 0; i < LightGate.Places; i++)
                 {
                     var isOften = false;
+                    float black = (((behind.Adds[i] * (1 - eye.Cover[i])) + eye.Light[i]) * before.Stays[i]) + before.Adds[i], part = behind.Stays[i] * (1 - eye.Cover[i]) * before.Stays[i];
                     for (var g = 0; g < Grounds; g++)
                     {
                         var at = (i * Grounds) + g;
-                        var light = Math.Min(.9f, eye.Light[i] + ((1 - eye.Cover[i]) * g / (Grounds - 1)));
+                        var light = Math.Min(.9f, black + (part * g / (Grounds - 1)));
                         if (_way[at] != 0 && (light - _far[at]) * _way[at] >= 0) _far[at] = light;
                         else if (Math.Abs(light - _far[at]) > Step) { (_way[at], _far[at]) = (Math.Sign(light - _far[at]), light); _turns[at].Add(_now); }
                         // Three flashes are six turns, and the seventh begins a fourth one.
@@ -162,14 +168,14 @@ namespace Game.Effects.Tests
 
             public void Judge()
             {
-                Assert.LessOrEqual(Around, LightLimits.AroundTheCore + Hair, "outside of the core");
-                Assert.LessOrEqual(LongestBright, LightLimits.CoreSeconds + .001f, "the core is that bright for a moment only");
-                Assert.LessOrEqual(LongestCore, LightLimits.CoreEnds + .001f, "and then it is over");
-                Assert.LessOrEqual(OnBoss, LightLimits.AroundTheCore + Hair, "the boss can be seen");
+                Assert.LessOrEqual(Light, FireLimits.OverTheField + Hair, "no nearly white screen");
+                Assert.LessOrEqual(HalfLight, FireLimits.OverAHalf + Hair, "nor half of one");
+                Assert.LessOrEqual(White, FireLimits.WhiteShare * LightGate.Places, "places that are nearly white");
+                Assert.LessOrEqual(OnBoss, BossCovered, "the boss can be made out");
                 Assert.LessOrEqual(Flashes, FlashGuard.Area, "a fourth flash within a second");
             }
 
-            public override string ToString() => $"{Painted} pictures with fire, strongest place {Most:0.00}, outside of the core {Around:0.00}, on the boss {OnBoss:0.00}, a core for {LongestCore:0.00} s and bright for {LongestBright:0.00} s, {Flashes:0} square units with a fourth flash";
+            public override string ToString() => $"{Painted} pictures with fire, light over the field {Light:0.00}, over a half {HalfLight:0.00}, {White} places nearly white, before the boss {OnBoss:0.00}, strongest place {Most:0.00}, {Flashes:0} square units with a fourth flash";
         }
     }
 }

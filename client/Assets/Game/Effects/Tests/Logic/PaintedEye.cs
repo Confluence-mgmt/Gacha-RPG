@@ -33,17 +33,32 @@ namespace Game.Effects.Tests
         public float[] Cover { get; } = new float[LightGate.Places];
         public float[] Light { get; } = new float[LightGate.Places];
 
+        /// <summary>The same as Cover, only of what lies before the enemy.</summary>
+        public float[] CoverBefore { get; } = new float[LightGate.Places];
+
         /// <param name="view">How the camera shows the field.</param>
         public void Look(EffectShow show, FieldLayout layout, in FieldView view)
         {
             _view = view;
+            Lay(show, layout, false);
+            Read(CoverBefore, Light);
+            Lay(show, layout, true);
+            Read(Cover, Light);
+        }
+
+        private void Lay(EffectShow show, FieldLayout layout, bool isAll)
+        {
             Array.Clear(_adds, 0, _adds.Length);
             Array.Fill(_stays, 1);
-            foreach (var sheet in new[] { show.Under, show.Over })
+            foreach (var sheet in isAll ? new[] { show.Under, show.Over } : new[] { show.Over })
             {
                 var count = sheet.Write(_corners, NoColors, layout, null);
                 for (var i = 0; i < count; i++) Lay(sheet.Quads[i], i * 4, layout);
             }
+        }
+
+        private void Read(float[] covers, float[] lights)
+        {
             for (var i = 0; i < LightGate.Places; i++)
             {
                 float cover = 0, light = 0;
@@ -53,7 +68,7 @@ namespace Game.Effects.Tests
                     cover += 1 - _stays[at];
                     light += Math.Min(1, _adds[at]);
                 }
-                (Cover[i], Light[i]) = (cover / Looks / Looks, light / Looks / Looks);
+                (covers[i], lights[i]) = (cover / Looks / Looks, light / Looks / Looks);
             }
         }
 
