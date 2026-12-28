@@ -84,7 +84,6 @@ namespace Game.MenuPages
         public const string SureWaitYes = "menu_pages.sure_wait_yes";
         public const string SureNow = "menu_pages.sure_now";
         public const string SureNowYes = "menu_pages.sure_now_yes";
-        public const string PlayerTag = "menu_pages.player_tag";
         public const string NotNow = "menu_pages.not_now";
         public const string AskFriend = "menu_pages.ask_friend";
         public const string AskFriendAbout = "menu_pages.ask_friend_about";
