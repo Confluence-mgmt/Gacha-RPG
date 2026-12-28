@@ -125,6 +125,7 @@ namespace Game.Sim.FromConfig
                 return effect.StatKind switch
                 {
                     StatKind.BreakDamageTakenUp when !forOthers => "it is for \"hit\" or \"enemies\", nobody else has a break bar",
+                    StatKind.AttackUp when forOthers => HelpsAnEnemy,
                     StatKind.BreakDamageUp when forOthers => HelpsAnEnemy,
                     StatKind.HealingUp when forOthers => HelpsAnEnemy,
                     StatKind.HealByDamage when forOthers => HelpsAnEnemy,
@@ -138,6 +139,7 @@ namespace Game.Sim.FromConfig
                 EffectKind.Revive when forOthers || effect.Target == EffectTarget.Self => "it is for allies, and nobody calls himself back",
                 EffectKind.SpendHealth or EffectKind.Drain when effect.Target != EffectTarget.Self => "a unit pays with its own health only: \"self\"",
                 EffectKind.ItemsReady when effect.Target != EffectTarget.Self => "a unit makes only its own items ready: \"self\"",
+                EffectKind.Heal when forOthers => HelpsAnEnemy,
                 EffectKind.CooldownCut when forOthers => HelpsAnEnemy,
                 EffectKind.Taunt when forOthers => "it is for whoever wants to be hit, not for the enemies",
                 EffectKind.BreakDamage when !forOthers => "it is for \"hit\" or \"enemies\", nobody else has a break bar",

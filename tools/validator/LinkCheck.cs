@@ -305,7 +305,10 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
             case EffectKind.Cleanse or EffectKind.Cover or EffectKind.Taunt or EffectKind.SuperCritical or EffectKind.StanceUp or EffectKind.EquipmentReady: break;
             case EffectKind.Stance: Needs(e.DurationMs != null, "durationMs"); break;
             case EffectKind.CooldownCut: Needs(e.CooldownMs != null, "cooldownMs"); break;
-            case EffectKind.BreakDamage: Needs(e.BreakValue != null, "breakValue"); break;
+            case EffectKind.BreakDamage:
+                Needs(e.BreakValue != null, "breakValue");
+                CheckBreak(e);
+                break;
             case EffectKind.GaugeGift: Needs(e.Gauge != null, "gauge"); break;
             case EffectKind.GaugePerSecond:
                 Needs(e.GaugeMilliPerSecond != null, "gaugeMilliPerSecond");
@@ -328,6 +331,14 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
                 if (e.Kind == EffectKind.StatusResistanceUp) Needs(e.Status != null, "status");
                 break;
         }
+    }
+
+    /// <summary>The spans in combat.json hold for the break of an ability itself, not for what its effects add.</summary>
+    private void CheckBreak(Effect e)
+    {
+        if (tables.BossTable.Count == 0) return;
+        var bar = tables.BossTable.All.Min(boss => boss.BreakBar);
+        if (e.BreakValue >= bar) BadEffect(e.Id, $"breakValue {e.BreakValue} alone empties the smallest break bar of a boss. At most {bar - 1} is allowed");
     }
 
     /// <summary>One at once has a span, one that comes each second another. Without a time it is at once, but on a passive each second for ever.</summary>
