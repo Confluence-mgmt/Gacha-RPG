@@ -33,17 +33,19 @@ namespace Game.BattleOverlay.Tests
                 Assert.AreEqual(links, it.Begun.Count, "one link for each");
                 Assert.IsTrue(it.IsOn, "in the very picture of the hit");
                 Assert.AreEqual((links + 1).ToString(), it.Count.Text);
-                Assert.AreEqual("+" + Math.Min(30, links * 10) + "% damage", it.Bonus.Text);
+                Assert.AreEqual(links < 3 ? "+" + links * 10 + "% damage" : "+30% damage, max", it.Bonus.Text);
+                Assert.AreEqual((Math.Min(4, links + 1), 4), (it.Lit, it.Links), "a gold link for each, and dark ones up to the most");
                 Assert.AreEqual("Arts Chain", it.Title.Text);
                 it.LiesApart();
                 var struck = it.High;
                 it.Desk.Rest(.3f);
-                Assert.Greater(struck, it.High * 1.2f, "it strikes: larger at first");
+                Assert.Greater(struck, it.High * 1.15f, "it strikes: larger at first");
                 heights[links] = it.High;
                 Assert.GreaterOrEqual(heights[links], 80, "big");
             }
             Assert.AreEqual(heights.Count, heights.Distinct().Count(), "each link is larger: " + string.Join(" ", heights));
             CollectionAssert.IsOrdered(heights);
+            Assert.IsTrue(it.Desk.Overlay.Sheet.Pieces().Where(p => p.Id == "Chain/Band/Plate").All(plate => it.Words().Where(w => w.Id != "Chain/Count/Number").All(w => plate.Box.Within(w.Box) is { } both && Math.Abs(both.Height - w.Box.Height) < 1 && Math.Abs(both.Width - w.Box.Width) < 1)), "the words stand wholly on their plate");
             it.Desk.Rest(3);
             Assert.IsFalse(it.IsOn, "it goes");
             Assert.IsFalse(it.Desk.Overlay.Sheet.Pieces().Any(p => p.Id.StartsWith("Chain", StringComparison.Ordinal)), "wholly");
@@ -97,9 +99,9 @@ namespace Game.BattleOverlay.Tests
             Assert.Less(it.High, high);
         }
 
-        /// <summary>Who only heals is a link too, at the moment when the healing comes and not at the end of his long gesture. There is no blow, so nothing is said of damage.</summary>
+        /// <summary>Who only heals is a link too, at the moment when the healing comes and not at the end of his long gesture. Nothing of it hits harder, so it says what the next one gets.</summary>
         [Test]
-        public void AnArtsWithoutABlowIsCountedWithoutABonus()
+        public void AnArtsWithoutABlowTellsWhatTheNextOneGets()
         {
             var it = new Chained(Together(hitsAt: new[] { 5, -1, 5, 5 }));
             it.Taps(0);
@@ -110,10 +112,10 @@ namespace Game.BattleOverlay.Tests
             it.Desk.Rest(.25f);
             Assert.IsTrue(it.IsOn);
             Assert.AreEqual("2", it.Count.Text);
-            Assert.IsFalse(it.Bonus.On);
+            Assert.AreEqual("Next: +20% damage", it.Bonus.Text);
             it.Taps(2);
             it.Desk.Until(() => it.Count.Text == "3");
-            Assert.IsTrue(it.Bonus.On);
+            Assert.AreEqual("+20% damage", it.Bonus.Text);
         }
 
         /// <summary>One that is stopped before it strikes shows nothing. The next one counts it, as the sim does.</summary>
@@ -389,6 +391,9 @@ namespace Game.BattleOverlay.Tests
             public Mark Count => Desk.Group("Chain/Count")["/Number"];
             public Mark Title => Desk.Group("Chain/Words")["/Title"];
             public Mark Bonus => Desk.Group("Chain/Words")["/Bonus"];
+
+            public int Links => Desk.Group("Chain/Links").Marks.Count(m => m.On && m.Picture == "edge_chosen");
+            public int Lit => Desk.Group("Chain/Links").Marks.Count(m => m.On && m.Picture == "edge_chosen" && m.Tint == "ready");
 
             /// <summary>How high the letters of the count are on the glass.</summary>
             public float High => Desk.Look.Role(Count.Role).Size * Desk.Group("Chain/Count").Scale;

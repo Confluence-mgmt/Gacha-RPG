@@ -73,7 +73,7 @@ namespace Game.BattleOverlay
             _gifted = new bool[fight.State.Units.Length];
             _plateSince = Enumerable.Repeat(float.PositiveInfinity, _mine.Length * Hands.Items).ToArray();
             Numbers = new Numbers(fight, words, width);
-            Chain = new ChainPanel(words, width);
+            Chain = new ChainPanel(words, width, fight.Rules.Flow);
             var isSolo = fight.Source == null && fight.Figures.Where(f => !f.IsEnemy).All(f => f.Unit.Setup.PlayerSlot == player);
             Hands = new Hands(fight, _mine, isSolo);
             Gestures = new Gestures(Under, ColumnAt, Hands);

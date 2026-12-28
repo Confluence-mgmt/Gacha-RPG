@@ -15,6 +15,7 @@ a whole fight with taps, texts, cut-ins and another speed, and compares every ti
 | What works on a unit: which sign, its number and what is left | `Signs`. `KindOf` says which kind has which sign, the enum `SignKind` says the order |
 | What an effect says in words | `EffectWords`, for `FightWords`. Its parts: `strings/text/battle.en.json` |
 | Eight numbers, 0.3 seconds, three rows at a target | `Numbers` |
+| The Arts Chain: how many Arts hang together, and what that gives | `ChainPanel` |
 | Rules and marks of a boss | `BossFacts`, from the config: its Break rules, its element, and `OwnHealthUnder` in its Auto rules |
 | From the last blow to the results | `EndFlow` |
 | The speed from fight to fight, also after the app was closed | `SavedSpeed`: `battle-speed.txt` in the app's own folder on the phone. Alone only |
@@ -28,6 +29,10 @@ a whole fight with taps, texts, cut-ins and another speed, and compares every ti
 - Whatever flashes asks `Fight.Flashes` first (`BigWord`, the light when all are healed). If it says no, the word comes without light. The black before LAST BATTLE and the dark on the way go through `Fight.Gate` too (`Covers`): draw what it let through.
 - The emblem of a ready card (`CardPanel.Blaze`) burns as long as the player waits, so it is no flash and asks nobody: no place gets brighter twice in a second, and with
   "Less flashes" it stands still (`OverlayTests.TheBlazeNeverFlashes`). Make it quicker, and it has to ask `Fight.Flashes` too.
+- **The Arts Chain** (`ChainPanel`, `ChainTests`). The number is how many Arts hang together: one more than the links of the sim, because the first Arts is no link. It comes with the first blow of the Arts, for whoever only
+  helps when his help comes, and then it says what the next Arts gets, for nothing of his hits harder. One gold link for each Arts, dark ones up to the largest bonus. A slower Arts that a later one has overtaken is not shown any more. Its place is between the buttons at the top and over the ring of the next blow;
+  a head with its bar that comes there sends it to the next free place. Its plate asks `Fight.Flashes.AskHere`; without a yes the words come alone. To look at it: `CHAIN_FILM=1 dotnet test client/Dotnet/Tests --filter Name~ChainFilm`,
+  then pictures as JSON for `UiKit/Preview~/paint.js` in `client/Build/film/chain`. The place is also that of the loot counters, as soon as there are any: whoever builds them finds another one for the chain, or lets them wait for it.
 - **Signs.** One sign for each kind of thing, however often it is there; the first five of `SignKind` are shown and "+n" counts the rest. The number: the level of a wound, the stage of the
   state, the layers of the resistance that has the most, else how many when there are two or more. The bar under a sign: what a barrier can still take, or the time of the state. No sign for what a unit
   has for the whole fight, but one for an ailment that stays until it is healed. What does nothing now has no sign and no line in the text of the card (`Signs.IsNews`, used by both): a cover behind a newer one,

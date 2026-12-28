@@ -14,13 +14,17 @@ namespace Game.BattleOverlay
     /// </summary>
     public sealed class ChainPanel
     {
-        private const float StaysSeconds = 2.2f, GoesSeconds = .2f, StrikesSeconds = .16f, ComesSeconds = .14f, WordsAfter = .05f;
+        private const float StaysSeconds = 2.2f, GoesSeconds = .2f, StrikesSeconds = .16f, ComesSeconds = .12f, ThereSeconds = .05f, LinkSeconds = .3f;
 
         /// <summary>The second Arts, and how much larger each one more is, up to the largest.</summary>
-        private const float Smallest = .84f, Grows = .12f, Largest = 1.2f;
+        private const float Smallest = .8f, Grows = .1f, Largest = 1.1f;
 
-        // Of the largest letters: how much larger they come, how far the words come from, what is beside, between and behind them.
-        private const float Strikes = .6f, From = 46, Between = 20, Beside = 56, Edge = 8, High = 128;
+        // At the size of one: how much larger the number comes, how far the words come from, what is beside and between them, how high the number and the plate are.
+        private const float Strikes = .4f, From = 46, Between = 22, Beside = 38, Glow = 34, Edge = 8, High = 128, PlateHigh = 126;
+
+        // The links over the upper edge of the plate.
+        private const float LinkWide = 60, LinkHigh = 34, LinkStep = 46, Down = 5;
+        private const int MostLinks = 6;
 
         /// <summary>No more Arts than that are between their beginning and their first blow at once.</summary>
         private const int MostWaiting = 16;
@@ -30,16 +34,24 @@ namespace Game.BattleOverlay
         private readonly FightWords _words;
         private readonly Func<string, string, float> _width;
         private readonly List<Box> _places = new List<Box>();
-        private Group _band = null!, _count = null!, _said = null!;
+        private Group _band = null!, _chain = null!, _count = null!, _said = null!;
+        private readonly Mark[] _links = new Mark[MostLinks];
+        private readonly int _slots;
+        private readonly FlowRules _rules;
         private Mark _flame = null!, _plate = null!, _number = null!, _titleMark = null!, _bonusMark = null!;
         private Box _place;
         private string _bonusText = "";
-        private long _arts, _bonus;
+        private long _arts;
         private int _order, _shownOrder;
         private float _age = float.PositiveInfinity, _since, _wide, _numberWide, _wordsWide, _scale;
         private bool _isFitted, _isNew, _isMore, _shines;
 
-        internal ChainPanel(FightWords words, Func<string, string, float> width) => (_words, _width, _title) = (words, width, words[TextIds.Chain]);
+        internal ChainPanel(FightWords words, Func<string, string, float> width, FlowRules rules)
+        {
+            (_words, _width, _title, _rules) = (words, width, words[TextIds.Chain], rules);
+            // As many as it takes to the largest bonus. More Arts keep it, and light no more.
+            _slots = rules.ArtsChainStepBp <= 0 ? 2 : Math.Min(MostLinks, 1 + (rules.ArtsChainMaxBp + rules.ArtsChainStepBp - 1) / rules.ArtsChainStepBp);
+        }
 
         /// <summary>It stands there now.</summary>
         public bool IsOn => _age < StaysSeconds;
@@ -48,13 +60,16 @@ namespace Game.BattleOverlay
         internal void Fit(Sheet sheet, Element element, Box place, float rows, params Box[] taken)
         {
             _band = sheet.Add("Chain/Band", place);
-            _flame = _band.Picture("", place, "band", "danger");
-            _plate = _band.Picture("/Plate", place, "band_points", "danger");
+            _flame = _band.Picture("", place, "band", "support");
+            var isGold = sheet.Look.Has("pill-well"); // the painted one with its gold edge, if this look has it
+            _plate = _band.Picture("/Plate", place, isGold ? "pill-well" : "pill", isGold ? "" : "well");
+            _chain = sheet.Add("Chain/Links", place);
+            for (var i = 0; i < MostLinks; i++) _links[i] = _chain.Picture("/Link " + (i + 1), place, "edge_chosen", "off");
             _count = sheet.Add("Chain/Count", place);
             _number = _count.Word("/Number", place, element.Role ?? "battle");
             _said = sheet.Add("Chain/Words", place);
-            _titleMark = _said.Word("/Title", place, "title", "left", _title);
-            _bonusMark = _said.Word("/Bonus", place, "section", "left");
+            _titleMark = _said.Word("/Title", place, "section", "left", _title);
+            _bonusMark = _said.Word("/Bonus", place, "button", "left");
             _bonusMark.WordColor = "new";
             // Its own place, and then all others from the top down, first in the middle.
             _places.Clear();
@@ -69,7 +84,7 @@ namespace Game.BattleOverlay
             _place = place;
             _isFitted = true;
             _isNew = IsOn;
-            _band.On = _count.On = _said.On = false;
+            _band.On = _chain.On = _count.On = _said.On = false;
             if (IsOn) Paint();
         }
 
@@ -96,7 +111,7 @@ namespace Game.BattleOverlay
                         break;
                 }
             }
-            // Who only helps has no blow: his link counts when his help comes. Nothing of his hits harder, so there is no bonus to tell.
+            // Who only helps has no blow: his link counts when his help comes. Nothing of his hits harder, so it tells what the next Arts would get.
             for (var i = 0; i < MostWaiting; i++)
             {
                 if (_waiting[i].Order == 0) continue;
@@ -125,8 +140,9 @@ namespace Game.BattleOverlay
             if (IsOn) _isMore = true;
             else (_since, _isNew) = (0, true);
             // The first Arts is none of the links, and still the first of the Arts.
-            (_arts, _bonus, _age) = (link.Links + 1, isBlow ? link.Bonus : 0, 0);
-            _bonusText = _bonus > 0 ? _words.Table.Text(TextIds.ChainBonus, ("percent", EffectWords.Percent(_bonus))) : "";
+            (_arts, _age) = (link.Links + 1, 0);
+            var next = Math.Min(_rules.ArtsChainMaxBp, (link.Links + 1) * _rules.ArtsChainStepBp);
+            _bonusText = _words.Table.Text(!isBlow ? TextIds.ChainNext : link.Bonus >= _rules.ArtsChainMaxBp ? TextIds.ChainMost : TextIds.ChainBonus, ("percent", EffectWords.Percent(isBlow ? link.Bonus : next)));
             if (_isFitted) Paint();
         }
 
@@ -134,12 +150,11 @@ namespace Game.BattleOverlay
         private void Paint()
         {
             _number.Say(_arts);
-            _bonusMark.On = _bonusText.Length > 0;
-            if (_bonusMark.On) _bonusMark.Say(_bonusText);
+            _bonusMark.Say(_bonusText);
             _numberWide = _width(_number.Text, _number.Role);
             _wordsWide = Math.Max(_width(_title, _titleMark.Role), _width(_bonusText, _bonusMark.Role));
             _wide = _numberWide + Between + _wordsWide;
-            _scale = Math.Min(Math.Min(Largest, Smallest + Grows * (_arts - 2)), (_places[0].Width - 2 * Beside) / _wide);
+            _scale = Math.Min(Math.Min(Largest, Smallest + Grows * (_arts - 2)), _places[0].Width / (_wide + 2 * (Beside + Glow)));
         }
 
         /// <param name="tags">With their bars, already where they are in this picture.</param>
@@ -150,7 +165,7 @@ namespace Game.BattleOverlay
             _count.On = _said.On = isOn;
             if (!isOn)
             {
-                _band.On = false;
+                _band.On = _chain.On = false;
                 return;
             }
             if (_isNew || _isMore || !IsFree(_place, tags))
@@ -164,7 +179,7 @@ namespace Game.BattleOverlay
 
             float comes = Soft(_since / ComesSeconds), strikes = 1 - Soft(_age / StrikesSeconds), goes = Part((StaysSeconds - _age) / GoesSeconds);
             var there = .55f + .45f * goes; // small rather than thin: its dark rim must hold to the end, as that of the numbers
-            float left = _place.MiddleX - _wide / 2, y = _place.MiddleY, size = _scale * there;
+            float left = _place.MiddleX - _wide / 2, y = _place.MiddleY + Down, size = _scale * there;
             float Across(float x) => _place.MiddleX + (x - _place.MiddleX) * size;
 
             // The number strikes from above: it is larger upward and to the left only, for below it is the ring, and at the right are the words.
@@ -172,25 +187,41 @@ namespace Game.BattleOverlay
             var aside = Math.Min(_numberWide / 2 * more, Math.Max(0, Across(left) - _numberWide / 2 * more - _place.X));
             Lay(_count, _number, new Box(left, y - High / 2, _numberWide, High), Across(left + _numberWide / 2) - aside, y - High / 2 * more, size + more);
             var words = left + _numberWide + Between;
-            var isAlone = !_bonusMark.On;
-            var middle = Across(words + _wordsWide / 2) + From * (1 - Soft((_since - WordsAfter) / ComesSeconds)) * _scale;
+            var middle = Across(words + _wordsWide / 2) + From * (1 - comes) * _scale;
             _said.X = middle - _said.Box.MiddleX;
             _said.Y = y - _said.Box.MiddleY;
             _said.Scale = size;
-            _titleMark.Box = new Box(_said.Box.MiddleX - _wordsWide / 2, _said.Box.MiddleY - (isAlone ? 32 : 62), _wordsWide, 64);
-            _bonusMark.Box = new Box(_said.Box.MiddleX - _wordsWide / 2, _said.Box.MiddleY + 4, _wordsWide, 56);
+            _titleMark.Box = new Box(_said.Box.MiddleX - _wordsWide / 2, _said.Box.MiddleY - 50, _wordsWide, 54);
+            _bonusMark.Box = new Box(_said.Box.MiddleX - _wordsWide / 2, _said.Box.MiddleY + 6, _wordsWide, 46);
             _count.Alpha = .75f + .25f * goes;
-            _said.Alpha = Part((_since - WordsAfter) / ComesSeconds) * _count.Alpha;
+            _said.Alpha = _chain.Alpha = Part(_since / ThereSeconds) * _count.Alpha;
 
             _band.On = _shines;
-            _band.Alpha = Math.Min(comes, goes);
-            _flame.Alpha = .85f * calm;
-            var wide = Math.Min(_place.Width, (_wide + 2 * Beside) * _scale) * (.4f + .6f * comes);
-            _flame.Box = new Box(_place.MiddleX - wide / 2, y - 66 * _scale, wide, 132 * _scale);
-            _plate.Box = new Box(_place.MiddleX - wide / 2 + 14 * _scale, y - 52 * _scale, wide - 28 * _scale, 104 * _scale);
+            _band.Alpha = Math.Min(Part(_since / ThereSeconds), goes);
+            _flame.Alpha = .6f * calm;
+            float wide = (_wide + 2 * Beside) * _scale * (.5f + .5f * comes), glow = Glow * _scale, high = PlateHigh * _scale;
+            _plate.Box = new Box(_place.MiddleX - wide / 2, y - high / 2, wide, high);
+            _flame.Box = new Box(_plate.Box.X - glow, y - high / 2 - 8 * _scale, wide + 2 * glow, high + 16 * _scale);
+            Links(y - high / 2 - 5 * _scale, _place.MiddleX);
 
             _age += seconds;
             _since += seconds;
+        }
+
+        /// <summary>One gold link for each Arts, the newest one just closing, and dark ones up to the largest bonus.</summary>
+        private void Links(float y, float middle)
+        {
+            _chain.On = true;
+            var from = middle - (_slots - 1) * LinkStep * _scale / 2;
+            for (var i = 0; i < MostLinks; i++)
+            {
+                _links[i].On = i < _slots;
+                if (i >= _slots) continue;
+                var isLit = i < _arts;
+                var size = _scale * (1 + (i == _arts - 1 ? .8f * (1 - Soft(_age / LinkSeconds)) : 0));
+                _links[i].Tint = isLit ? "ready" : "off";
+                _links[i].Box = new Box(from + i * LinkStep * _scale - LinkWide * size / 2, y - LinkHigh * size / 2, LinkWide * size, LinkHigh * size);
+            }
         }
 
         private static void Lay(Group group, Mark mark, Box box, float middleX, float middleY, float scale)
