@@ -147,6 +147,8 @@ namespace Game.BattleView.Tests
                     for (var i = 0; i < back.Length; i++)
                     {
                         var figure = fight.Figures[i];
+                        // In a blow he does not walk: WhoeverStrikesKeepsHisGround asks about that, also when the sim pushes him and an enemy runs past him.
+                        if (figure.Unit.Action.Phase == ActionPhase.Performing) { back[i] = 0; continue; }
                         float walked = figure.XAt(1) - figure.XAt(0), drawn = figure.ColumnAt(1) - figure.ColumnAt(0);
                         back[i] = walked * drawn < 0 ? back[i] + Math.Abs(drawn) : 0;
                         if (back[i] <= most) continue;

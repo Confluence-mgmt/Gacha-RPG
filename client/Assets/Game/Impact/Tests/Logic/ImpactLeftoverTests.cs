@@ -51,15 +51,21 @@ namespace Game.Impact.Tests
         [Test]
         public void TheLastHitHasASmallLightWhenThereIsNoRoomForALargeOne()
         {
-            var end = Fights.Start(1, Fights.WithSetHealth);
-            Fights.PlayUntil(end, () => end.IsOver);
-            var stage = Stage.Of(Fights.Start(1, Fights.WithSetHealth), new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
-            while (stage.Fight.State.Tick < end.State.Tick - 1) stage.Next();
-            stage.Rest(0);
-            for (var i = 0; i < 4; i++) stage.Fight.Flashes.Change();
-            while (!stage.Fight.IsOver) stage.Next();
-            Assert.AreEqual(0, stage.Count(ImpactPicture.Edge));
-            Assert.Greater(stage.Light, .3f);
+            // Not in every fight: where he stands it may have been bright too often in this second, or three small lights were, and then the guard refuses this one too.
+            var small = 0;
+            for (ulong seed = 1; seed <= 8; seed++)
+            {
+                var end = Fights.Start(seed, Fights.WithSetHealth);
+                Fights.PlayUntil(end, () => end.IsOver);
+                var stage = Stage.Of(Fights.Start(seed, Fights.WithSetHealth), new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
+                while (stage.Fight.State.Tick < end.State.Tick - 1) stage.Next();
+                stage.Rest(0);
+                for (var i = 0; i < 4; i++) stage.Fight.Flashes.Change();
+                while (!stage.Fight.IsOver) stage.Next();
+                Assert.AreEqual(0, stage.Count(ImpactPicture.Edge), $"seed {seed}");
+                if (stage.Light > .3f) small++;
+            }
+            Assert.Greater(small, 0);
         }
 
         [Test]

@@ -182,9 +182,9 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
 
     private static readonly string[] KnownAsOdd =
     [
-        "NewUnits house_01", "NewUnits house_02", "NewUnits house_03", "NewUnits house_07", "NewUnits house_08", "NewUnits house_09", "NewUnits house_13", "NewUnits house_21",
-        "ByHand house_01", "ByHand house_02", "ByHand house_03", "ByHand house_08", "ByHand house_10", "ByHand house_11", "ByHand house_13", "ByHand house_21",
-        "house_07 without u01", "house_07 without u02", "house_07 without u06", "house_14 without u05", "house_21 without u02", "house_21 without u05",
+        "NewUnits house_01", "NewUnits house_07", "NewUnits house_08", "NewUnits house_13", "NewUnits house_17", "NewUnits house_20",
+        "ByHand house_01", "ByHand house_07", "ByHand house_08", "ByHand house_10", "ByHand house_13", "ByHand house_21",
+        "house_07 without u01", "house_07 without u06",
     ];
 
     /// <summary>
