@@ -109,6 +109,9 @@ namespace Game.BattleOverlay.Tests
             Assert.AreEqual("5 gauge for all allies (Fire only) (Beasts only)", Says(heal with { OnlyElement = Element.Fire, OnlyRace = Race.Beast }).Single());
             Assert.AreEqual("5 gauge for all allies, only while ignited to stage 2", Says(heal with { Stage = 2 }).Single());
 
+            CollectionAssert.AreEqual(new[] { "Attack up (30%) for yourself (Fire only) in this blow" }, SaysInTheBlow(Buff(StatKind.AttackUp) with { DurationTicks = 0, OnlyElement = Element.Fire }));
+            Assert.AreEqual("Costs 60 health for yourself (Humans only)", Says(new EffectConfig { Kind = EffectKind.SpendHealth, Amount = 60, OnlyRace = Race.Human, Target = EffectTarget.Self }).Single());
+
             // One for everybody and more against the wounded: both stand there.
             var more = Buff(StatKind.AttackUp) with { RateBp = 1000, OnlyIf = If(ConditionKind.EnemyBroken) };
             CollectionAssert.AreEqual(new[] { "Attack up (30%) for yourself, 10 s", "Attack up (10%) for yourself, 10 s, against enemies that are broken" }, Words.Lines(new ActionConfig { Effects = new[] { Buff(StatKind.AttackUp), more } }));

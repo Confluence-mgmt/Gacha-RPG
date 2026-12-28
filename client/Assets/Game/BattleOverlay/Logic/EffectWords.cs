@@ -95,16 +95,24 @@ namespace Game.BattleOverlay
             if (effect.Kind == EffectKind.Ailment && HasLevels(effect.StatusKind)) what = Text(TextIds.More, ("what", what), ("amount", Math.Max(1, effect.Level)));
             if (!isForThisBlow && AddsUp(effect)) what = effect.MaxStacks > 0 && effect.Kind != EffectKind.GaugePerSecond ? Text(TextIds.AddsUpTo, ("what", what), ("most", effect.MaxStacks)) : Text(TextIds.AddsUp, ("what", what));
             if (effect.ChanceBp < SimInfo.FullBp) what = Text(TextIds.Chance, ("what", what), ("percent", Percent(effect.ChanceBp)));
-            var whom = Text(who);
-            foreach (var only in new[] { effect.OnlyElement is { } element ? _table.Name("element." + element.ToString().ToLowerInvariant()) : null, effect.OnlyRace is { } race ? Text(TextIds.RaceOf + race.ToString().ToLowerInvariant()) : null })
-                if (only != null) whom = Text(TextIds.Only, ("who", whom), ("only", only));
             var isPrice = effect.Kind == EffectKind.SpendHealth || effect.Kind == EffectKind.Drain;
-            var line = isForThisBlow ? Text(TextIds.InThisBlow, ("what", whom == Text(who) ? what : Text(TextIds.For, ("what", what), ("who", whom)))) : isPrice && effect.OnlyElement == null && effect.OnlyRace == null ? what : Text(effect.Kind switch { EffectKind.Taunt => TextIds.To, EffectKind.Cleanse => TextIds.From, _ => TextIds.For }, ("what", what), ("who", whom));
+            string whom = Text(who), only = Only(whom, effect);
+            // Both are for oneself, so that is said only when not everybody gets it.
+            var line = (isPrice || isForThisBlow) && only == whom ? what
+                : Text(effect.Kind switch { EffectKind.Taunt => TextIds.To, EffectKind.Cleanse => TextIds.From, _ => TextIds.For }, ("what", what), ("who", only));
+            if (isForThisBlow) line = Text(TextIds.InThisBlow, ("what", line));
             var ticks = effect.Kind == EffectKind.Ailment && effect.DurationTicks == 0 ? _rules.Status.Of(effect.StatusKind).DurationTicks : Lasts(effect.Kind) ? effect.DurationTicks : 0;
             if (ticks == SimInfo.Forever) line = effect.Kind == EffectKind.Ailment ? Text(TextIds.UntilHealed, ("line", line)) : line;
             else if (ticks > 0) line = Text(TextIds.Time, ("line", line), ("seconds", Seconds(ticks)));
             line = Asks(Asks(line, WhileTheyAre(effect)), Question(effect));
             return effect.Stage <= 0 ? line : Asks(line, effect.Stage == 1 ? Text(TextIds.IfIgnited) : Text(TextIds.IfIgnitedMore, ("stage", effect.Stage)));
+        }
+
+        /// <summary>The element and the race that it is for, if it names them.</summary>
+        private string Only(string whom, EffectConfig effect)
+        {
+            if (effect.OnlyElement is { } element) whom = Text(TextIds.Only, ("who", whom), ("only", _table.Name("element." + element.ToString().ToLowerInvariant())));
+            return effect.OnlyRace is { } race ? Text(TextIds.Only, ("who", whom), ("only", Text(TextIds.RaceOf + race.ToString().ToLowerInvariant()))) : whom;
         }
 
         private static string Who(EffectConfig effect, string hits, string ally)
