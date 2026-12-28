@@ -246,6 +246,26 @@ public sealed partial class PurchaseDeskTests(DeskServer desk, PostgresFixture p
         await RefusedAsync(shop, browser, await HeldAsync(shop, buyer, product: Ungiven), "held_no_goods");
     }
 
+    /// <summary>The page says why, and a second one is not given, whichever way it came. Google's is not paid back by the button either.</summary>
+    [Fact]
+    public async Task WhatNobodyCanHaveTwiceStaysHeld()
+    {
+        const string Once = "starter_pack";
+        using var browser = await _shop.Server.LoggedInAsync();
+        using var buyer = await _shop.BuyerAsync();
+        Assert.Equal(PurchaseOutcome.Given, (await buyer.DeliverAsync(await buyer.PayAsync(Once))).Outcome);
+        var had = await buyer.CrystalsAsync();
+
+        var second = _shop.Apple.Sell(Once, null, _shop.Now);
+        Assert.Equal(PurchaseOutcome.Held, (await buyer.DeliverAsync(second)).Outcome);
+        var row = Rows(Parts((await browser.GetAsync(Page)).Text)["Held purchases"]).Single(cells => string.Concat(cells).Contains(buyer.Id.ToString(), StringComparison.Ordinal));
+        Assert.Contains("Held: the player has it already, and nobody can have two", row);
+        await RefusedAsync(_shop, browser, second, "held_only_once");
+        await RefusedAsync(_shop, browser, await HeldAsync(_shop, buyer, product: Once), "held_only_once");
+        Assert.Equal(had, await buyer.CrystalsAsync());
+        Assert.NotEqual("held_only_once", Game.Server.Admin.AdminWords.Reason("held_only_once")); // a sentence and not the word
+    }
+
     /// <summary>Refused with this word in the log, and the row of the payment is as it was.</summary>
     private static async Task RefusedAsync(PurchaseServer shop, AdminBrowser browser, string proof, string why)
     {

@@ -37,6 +37,7 @@ internal sealed record SeenPurchase(
         WhyHeld.AccountGone => "the account was deleted. Whoever paid can ask the store for the money back",
         WhyHeld.NoGoods => "nothing gives this kind of offer yet",
         WhyHeld.NotAllowed => "not started in the game, and the player may not buy: age, country or a running deletion",
+        WhyHeld.OnlyOnce => "the player has it already, and nobody can have two",
         _ => "no reason was written down",
     };
 }
