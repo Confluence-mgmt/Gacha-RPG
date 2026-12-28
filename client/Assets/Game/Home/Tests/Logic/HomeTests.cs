@@ -416,7 +416,7 @@ namespace Game.Home.Tests
             menu.Start();
             menu.Tap("Gifts");
             menu.Pass(500);
-            Assert.AreEqual("The banner had changed. Your paid summon became 50 crystals", menu.Part("Name/11").Text);
+            Assert.AreEqual("Banner changed: you got 50 crystals instead", menu.Part("Name/11").Text);
             Assert.That(Letters.Width(menu.Part("Name/11").Text!, KitFiles.Plain().Role("body")), Is.LessThan(2 * 540 - 170));
         }
 
