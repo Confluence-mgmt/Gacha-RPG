@@ -26,12 +26,12 @@ public class LinkCheckTests
         }
     }
 
-    /// <summary>The config of today with one more effect, "ef_slip", on one row of skills.json.</summary>
+    /// <summary>The config with the four kits of before (Sample.Before) and one more effect, "ef_slip", on one row of skills.json.</summary>
     private static IReadOnlyList<ConfigProblem> Slip(string skill, string target, string effect)
     {
         var row = JObject.Parse(effect);
         (row["id"], row["stacks"]) = ("ef_slip", false);
-        return new ConfigValidator().Check(Sample.Change(Sample.Change(Sample.Shipped, "effects", r => ((JArray)r["effects"]!).Add(row)), "skills", r =>
+        return new ConfigValidator().Check(Sample.Change(Sample.Change(Sample.Before, "effects", r => ((JArray)r["effects"]!).Add(row)), "skills", r =>
         {
             var on = (JObject)r["skills"]!.Single(s => (string?)s["id"] == skill);
             on["effects"] ??= new JArray();

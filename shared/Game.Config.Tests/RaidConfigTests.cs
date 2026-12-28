@@ -42,7 +42,7 @@ public class RaidConfigTests
         ["a rule that is not there"] = ("dawn_herald", "rule \"x\", which does not exist", r => r["bosses"]![0]!["rules"]![1] = "x"),
         ["a rule that does nothing"] = ("mirror_skin", "does nothing", r => ((JObject)r["bossRules"]![0]!).Remove("boss")),
         ["a rule of an effect that is not there"] = ("mirror_skin", "effect \"x\", which does not exist", r => r["bossRules"]![0]!["boss"]![0] = "x"),
-        ["a rule that ends"] = ("mirror_skin", "\"u01_ember\" is no change of a stat from the start to the end", r => r["bossRules"]![0]!["boss"]![0] = "u01_ember"),
+        ["a rule that ends"] = ("mirror_skin", "\"u01_rally\" is no change of a stat from the start to the end", r => r["bossRules"]![0]!["boss"]![0] = "u01_rally"),
         ["a rule that is no change of a stat"] = ("mirror_skin", "\"en_burn\" is no change of a stat", r => r["bossRules"]![0]!["boss"]![0] = "en_burn"),
         ["a rule in the place of a passive"] = ("mirror_skin", "\"u01_edge\" does not stack", r => r["bossRules"]![0]!["boss"]![0] = "u01_edge"),
         ["an effect in two rules"] = ("bossRules", "\"wr_mirror_skin\" stands in 2 rules", r => r["bossRules"]![1]!["boss"]![0] = "wr_mirror_skin"),

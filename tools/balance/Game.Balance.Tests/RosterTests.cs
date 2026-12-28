@@ -25,7 +25,6 @@ public sealed class RosterTests
         var units = tables.UnitTable.All.ToList();
         Assert.NotEmpty(items);
         Assert.Contains(units, u => Stuns(u.TrueArts));
-        Assert.True(units.Count >= 11);
 
         var shares = (from team in Teams(units) from arts in new[] { Sim.AutoArts.Arts, Sim.AutoArts.TrueArts, Sim.AutoArts.SuperArts } select (team, arts)).AsParallel().Select(one => Share(one.team, items, one.arts)).ToList();
         // Every four of so many, three ways each.

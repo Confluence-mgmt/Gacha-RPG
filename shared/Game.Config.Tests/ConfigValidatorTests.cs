@@ -416,10 +416,10 @@ public class ConfigValidatorTests
 
     /// <summary>Section 21 for who they are, and nothing of a kit is missing.</summary>
     [Theory]
-    [InlineData("u01", Element.Fire, Race.Human, DamageType.Physical, Role.Attacker, null)]
+    [InlineData("u01", Element.Fire, Race.Human, DamageType.Physical, Role.Attacker, GaugeCategory.Independent)]
     [InlineData("u02", Element.Water, Race.Spirit, DamageType.Magic, Role.Supporter, GaugeCategory.A)]
     [InlineData("u04", Element.Earth, Race.Beast, DamageType.Physical, Role.Breaker, null)]
-    [InlineData("u05", Element.Light, Race.God, DamageType.Magic, Role.Healer, GaugeCategory.NoAilment)]
+    [InlineData("u05", Element.Light, Race.God, DamageType.Magic, Role.Healer, GaugeCategory.Light)]
     [InlineData("u06", Element.Fire, Race.Beast, DamageType.Physical, Role.SubAttacker, GaugeCategory.Fire)]
     public void ShippedUnitsAreComplete(string id, Element element, Race race, DamageType type, Role role, GaugeCategory? gauge)
     {
@@ -1194,11 +1194,11 @@ public class ConfigValidatorTests
             var burning = Burning(_ => { }, _ => { });
             var (skills, effects) = (ConfigLoader.Parse(burning, "skills"), ConfigLoader.Parse(burning, "effects"));
             change(skills, effects);
-            var problems = Check(Sample.Shipped.With("skills", skills.ToString()).With("effects", effects.ToString()));
+            var problems = Check(Sample.Before.With("skills", skills.ToString()).With("effects", effects.ToString()));
             Assert.True(problems.Any(p => p.File == file && p.Id == id && p.Reason.Contains(reason, StringComparison.Ordinal)), reason + "\n" + string.Join("\n", problems));
         }
 
-        static ConfigFiles Burning(Action<JObject> skills, Action<JObject> effects) => Sample.Change(Sample.Change(Sample.Shipped, "effects", r =>
+        static ConfigFiles Burning(Action<JObject> skills, Action<JObject> effects) => Sample.Change(Sample.Change(Sample.Before, "effects", r =>
         {
             ((JArray)r["effects"]!).Merge(JArray.Parse("""
                 [{ "id": "u01_ignite", "kind": "stance", "stacks": false, "durationMs": 180000 }, { "id": "u01_white", "kind": "stance_up", "stacks": false },
@@ -1344,7 +1344,7 @@ public class ConfigValidatorTests
         ["combat.battle.passivesBeforeAwakening"] = 2,
         // Ruling R48
         ["combat.auto.newUnitSlots.skill"] = "on",
-        ["combat.auto.newUnitSlots.arts"] = "boss_only",
+        ["combat.auto.newUnitSlots.arts"] = "on", // T-134: with Arts for the boss only two waves of the giant take half of the time
         ["combat.auto.newUnitSlots.equipment"] = "on",
         // Ruling R29
         ["combat.damage.criticalDamageUpOnSuper"] = true,

@@ -3,5 +3,21 @@
   "unit.u02": "Maren Sol",
   "unit.u04": "Rusk Aldergrave",
   "unit.u05": "Oriel Dawnmere",
-  "unit.u06": "Tamsin Reyk"
+  "unit.u06": "Tamsin Reyk",
+  "skill.u01_skill": "Clay Splitter",
+  "skill.u01_arts": "Ember March",
+  "skill.u01_true": "Out of the Shell",
+  "skill.u01_super": "White Blade",
+  "skill.u02_skill": "Ripple",
+  "skill.u02_arts": "Quick Water",
+  "skill.u02_true": "Open Floodgate",
+  "skill.u02_super": "Deep Lantern",
+  "skill.u04_skill": "Shoulder First",
+  "skill.u04_arts": "Loud Road",
+  "skill.u04_true": "Wall Goes Down",
+  "skill.u04_super": "Down It Comes",
+  "skill.u05_skill": "Clean Hands",
+  "skill.u05_arts": "Soft Dawn",
+  "skill.u05_true": "Morning Rounds",
+  "skill.u05_super": "Nobody Dies Today"
 }

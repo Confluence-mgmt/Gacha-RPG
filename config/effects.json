@@ -1,87 +1,46 @@
 {
   "$schema": "schemas/effects.schema.json",
   "effects": [
-    {
-      "id": "u01_ember", "kind": "damage_up", "stacks": true, "durationMs": 30000, "amountBp": 300
-    },
-    {
-      "id": "u01_crack", "kind": "def_down", "stacks": false, "durationMs": 10000, "amountBp": 1000
-    },
-    {
-      "id": "u01_split", "kind": "def_down", "stacks": false, "durationMs": 12000, "amountBp": 3000
-    },
-    {
-      "id": "u01_blaze", "kind": "critical_up", "stacks": false, "durationMs": 15000, "amountBp": 3000
-    },
-    {
-      "id": "u01_edge", "kind": "physical_damage_up", "stacks": false, "amountBp": 1000
-    },
-    {
-      "id": "u01_focus", "kind": "critical_up", "stacks": false, "amountBp": 1500
-    },
-    {
-      "id": "u01_finale", "kind": "arts_damage_up", "stacks": false, "amountBp": 1000
-    },
-    {
-      "id": "u02_gift", "kind": "gauge_gift", "stacks": false, "gauge": 2
-    },
-    {
-      "id": "u02_tide", "kind": "atk_up", "stacks": false, "durationMs": 12000, "amountBp": 1000
-    },
-    {
-      "id": "u02_flood", "kind": "atk_up", "stacks": false, "durationMs": 15000, "amountBp": 3000
-    },
-    {
-      "id": "u02_wave", "kind": "gauge_gift", "stacks": false, "gauge": 30
-    },
-    {
-      "id": "u02_spring", "kind": "gauge_per_second", "stacks": false, "gaugeMilliPerSecond": 2100, "category": "a"
-    },
-    {
-      "id": "u02_calm", "kind": "atk_up", "stacks": false, "amountBp": 1000
-    },
-    {
-      "id": "u02_depth", "kind": "magic_damage_up", "stacks": false, "amountBp": 1000
-    },
-    {
-      "id": "u04_dent", "kind": "atk_down", "stacks": false, "durationMs": 8000, "amountBp": 1500
-    },
-    {
-      "id": "u04_stagger", "kind": "status", "stacks": false, "status": "paralysis"
-    },
-    {
-      "id": "u04_hide", "kind": "def_up", "stacks": false, "amountBp": 1500
-    },
-    {
-      "id": "u04_grudge", "kind": "physical_damage_up", "stacks": false, "amountBp": 1000
-    },
-    {
-      "id": "u04_steady", "kind": "status_resistance_up", "stacks": false, "amountBp": 5000, "status": "paralysis"
-    },
-    {
-      "id": "u05_wash", "kind": "cleanse", "stacks": false
-    },
-    {
-      "id": "u05_dew", "kind": "heal", "stacks": false, "amountBp": 1500
-    },
-    {
-      "id": "u05_dawn", "kind": "heal", "stacks": false, "amountBp": 2000
-    },
-    {
-      "id": "u05_morning", "kind": "heal", "stacks": false, "amountBp": 3500
-    },
-    {
-      "id": "u05_halo", "kind": "barrier", "stacks": false, "durationMs": 15000, "amountBp": 3000
-    },
-    {
-      "id": "u05_breeze", "kind": "gauge_per_second", "stacks": false, "gaugeMilliPerSecond": 1400, "category": "no_ailment"
-    },
-    {
-      "id": "u05_linen", "kind": "status_resistance_up", "stacks": false, "amountBp": 3000, "status": "burn"
-    },
-    {
-      "id": "u05_grace", "kind": "critical_resistance_up", "stacks": false, "amountBp": 2000
-    },
+    { "id": "u01_scorch", "kind": "resistance_down", "stacks": false, "durationMs": 8000, "amountBp": 1000, "element": "fire" },
+    { "id": "u01_lift", "kind": "stance_up", "stacks": false },
+    { "id": "u01_warmth", "kind": "gauge_gift", "stacks": false, "gauge": 10, "onlyElement": "fire" },
+    { "id": "u01_rally", "kind": "atk_up", "stacks": false, "durationMs": 25000, "amountBp": 1000 },
+    { "id": "u01_light", "kind": "stance", "stacks": false, "durationMs": 180000 },
+    { "id": "u01_lead", "kind": "physical_damage_up", "stacks": false, "durationMs": 30000, "amountBp": 2000 },
+    { "id": "u01_blaze", "kind": "damage_up", "stacks": false, "durationMs": 30000, "amountBp": 1000 },
+    { "id": "u01_edge", "kind": "element_damage_up", "stacks": false, "amountBp": 2000, "element": "fire" },
+    { "id": "u01_heat", "kind": "atk_up", "stacks": false, "amountBp": 3000 },
+    { "id": "u01_breath", "kind": "gauge_per_second", "stacks": false, "gaugeMilliPerSecond": 1000, "category": "independent" },
+    { "id": "u01_white", "kind": "arts_damage_up", "stacks": false, "amountBp": 4000 },
+    { "id": "u02_sip", "kind": "gauge_gift", "stacks": false, "gauge": 15 },
+    { "id": "u02_haste", "kind": "equipment_speed_up", "stacks": false, "durationMs": 20000, "amountBp": 2000 },
+    { "id": "u02_flood", "kind": "gauge_per_second", "stacks": false, "durationMs": 20000, "gaugeMilliPerSecond": 2500, "category": "a" },
+    { "id": "u02_clear", "kind": "critical_up", "stacks": false, "durationMs": 20000, "amountBp": 3500 },
+    { "id": "u02_wave", "kind": "atk_up", "stacks": false, "durationMs": 30000, "amountBp": 2500 },
+    { "id": "u02_spring", "kind": "gauge_per_second", "stacks": false, "gaugeMilliPerSecond": 2000, "category": "a" },
+    { "id": "u02_calm", "kind": "def_up", "stacks": false, "amountBp": 500 },
+    { "id": "u02_depth", "kind": "magic_damage_up", "stacks": false, "amountBp": 1200 },
+    { "id": "u04_wind", "kind": "gauge_gift", "stacks": false, "gauge": 20 },
+    { "id": "u04_roar", "kind": "atk_up", "stacks": false, "durationMs": 25000, "amountBp": 3000 },
+    { "id": "u04_hurry", "kind": "equipment_speed_up", "stacks": false, "durationMs": 20000, "amountBp": 1500 },
+    { "id": "u04_crack", "kind": "break_damage_taken_up", "stacks": false, "durationMs": 30000, "amountBp": 2000 },
+    { "id": "u04_open", "kind": "damage_taken_up", "stacks": false, "durationMs": 30000, "amountBp": 1000 },
+    { "id": "u04_stagger", "kind": "status", "stacks": false, "status": "paralysis" },
+    { "id": "u04_fury", "kind": "critical_up", "stacks": false, "durationMs": 20000, "amountBp": 5000 },
+    { "id": "u04_warm", "kind": "status_resistance_up", "stacks": false, "amountBp": 10000, "status": "freeze" },
+    { "id": "u04_steady", "kind": "status_resistance_up", "stacks": false, "amountBp": 10000, "status": "paralysis" },
+    { "id": "u04_ram", "kind": "break_bar_cut", "stacks": false, "amountBp": 2000, "raidAmountBp": 2000 },
+    { "id": "u04_fists", "kind": "break_damage_up", "stacks": false, "amountBp": 3000 },
+    { "id": "u05_wash", "kind": "cleanse", "stacks": false },
+    { "id": "u05_dew", "kind": "heal", "stacks": false, "amountBp": 1200 },
+    { "id": "u05_dawn", "kind": "heal", "stacks": false, "amountBp": 2500 },
+    { "id": "u05_morning", "kind": "heal", "stacks": false, "amountBp": 2700 },
+    { "id": "u05_noon", "kind": "heal", "stacks": false, "amountBp": 4000 },
+    { "id": "u05_halo", "kind": "barrier", "stacks": false, "durationMs": 15000, "amountBp": 1200 },
+    { "id": "u05_breeze", "kind": "gauge_per_second", "stacks": false, "gaugeMilliPerSecond": 1250, "category": "light" },
+    { "id": "u05_linen", "kind": "status_resistance_up", "stacks": false, "amountBp": 5000, "status": "burn" },
+    { "id": "u05_soap", "kind": "status_resistance_up", "stacks": false, "amountBp": 5000, "status": "poison" },
+    { "id": "u05_grace", "kind": "critical_resistance_up", "stacks": false, "amountBp": 2000 },
     {
       "id": "u06_spark", "kind": "gauge_gift", "stacks": false, "gauge": 8, "onlyElement": "fire"
     },
