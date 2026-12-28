@@ -27,11 +27,17 @@ namespace Game.Effects
         private const float Step = .07f, Counted = .12f, Brightest = .9f, StaysBelow = .055f, GetsLess = .97f;
         private const double Second = 1.07;
 
+        /// <summary>What is weaker than this would only use up what the next great blow needs.</summary>
+        private const float WorthATurn = .12f;
+
         /// <summary>The gate lets 27 places go on whatever happens there: a few less.</summary>
         private const int NearTheHit = 22;
 
         /// <summary>Sparks and lines may take this much of the room in a place, the painted fire has the rest.</summary>
         private const float ForSparks = .6f;
+
+        /// <summary>So little of a place's own is nothing that could be made less.</summary>
+        private const float HardlyAny = .1f;
 
         /// <summary>So often the shares are looked at again.</summary>
         private const int Rounds = 6, Looks = 3;
@@ -62,7 +68,7 @@ namespace Game.Effects
 
         public void Forget()
         {
-            for (var i = 0; i < _eyes.Length; i++) _eyes[i] = new Eye { Far = i % Grounds / (Grounds - 1f), From = i % Grounds / (Grounds - 1f) };
+            for (var i = 0; i < _eyes.Length; i++) _eyes[i] = new Eye { Far = Math.Min(Brightest, i % Grounds / (Grounds - 1f)), From = Math.Min(Brightest, i % Grounds / (Grounds - 1f)) };
             for (var i = 0; i < _turns.Length; i++) _turns[i] = double.NegativeInfinity;
             Array.Clear(_lightWas, 0, _lightWas.Length);
             Array.Clear(_coverWas, 0, _coverWas.Length);
@@ -274,7 +280,7 @@ namespace Game.Effects
         }
 
         /// <summary>The question of the last gate, place for place.</summary>
-        /// <param name="isStrict">It was not enough to stay near: it gets less.</param>
+        /// <param name="isStrict">It was not enough to stay that near.</param>
         private bool HoldWhatTurnsTooOften(bool isStrict)
         {
             var isAny = false;
@@ -285,18 +291,21 @@ namespace Game.Effects
                 var may = _coverWas[i] < Step && _lightWas[i] < Step ? Comes : ComesOnTop;
                 float right = (((i % LightGate.Columns) + .5f) * _wide) - _x, down = (((i / LightGate.Columns) + .5f) * _high) - _y;
                 var isUsed = _now < _usedUntil && ((right * right) + (down * down)) * (float)Math.PI > NearTheHit * _wide * _high;
+                var (isTurn, isOften, most) = (false, false, 1f);
                 for (var g = 0; g < Grounds; g++)
                 {
                     var at = (i * Grounds) + g;
-                    if (TurnOf(_eyes[at], LightOn(i, g)) == 0 || (!isUsed && _now - _turns[(at * Turns) + may - 1] >= Second)) continue;
-                    ref var dark = ref _eyes[i * Grounds];
-                    ref var white = ref _eyes[(i * Grounds) + Grounds - 1];
-                    if (isStrict) (_mostLight[i], _mostCover[i]) = (Math.Min(_mostLight[i], _lightWas[i] * GetsLess), Math.Min(_mostCover[i], _coverWas[i] * GetsLess));
-                    _mostLight[i] = Math.Min(_mostLight[i], Math.Max(_lightWas[i] * GetsLess, dark.Way < 0 ? dark.Far + StaysBelow : 0));
-                    _mostCover[i] = Math.Min(_mostCover[i], Math.Max(_coverWas[i] * GetsLess, white.Way > 0 ? 1 - white.Far + StaysBelow : 0));
-                    isAny = true;
-                    break;
+                    var on = LightOn(i, g);
+                    if (TurnOf(_eyes[at], on) == 0) continue;
+                    isTurn = true;
+                    // From nothing to all of it the place goes from its ground to there in a line: so much of it is no turn yet. Below 0 it is one without any.
+                    float ground = Math.Min(Brightest, g / (Grounds - 1f)), share = (_eyes[at].Far + (Math.Sign(on - _eyes[at].Far) * (isStrict ? StaysBelow / 2 : StaysBelow)) - ground) / (on - ground);
+                    if (share >= 0) most = Math.Min(most, share);
+                    isOften |= isUsed || _now - _turns[(at * Turns) + may - 1] < Second;
                 }
+                if (!isTurn || (!isOften && Math.Max(light, cover) >= WorthATurn)) continue;
+                (_mostLight[i], _mostCover[i]) = (Math.Min(_mostLight[i], Math.Max(_lightWas[i] * GetsLess, light * most)), Math.Min(_mostCover[i], Math.Max(_coverWas[i] * GetsLess, cover * most)));
+                isAny = true;
             }
             return isAny;
         }
@@ -339,7 +348,13 @@ namespace Game.Effects
                     var i = (row * LightGate.Columns) + column;
                     var beside = 1f;
                     for (var y = Math.Max(0, row - 1); y <= Math.Min(LightGate.Rows - 1, row + 1); y++)
-                        for (var x = Math.Max(0, column - 1); x <= Math.Min(LightGate.Columns - 1, column + 1); x++) beside = Math.Min(beside, _less[(y * LightGate.Columns) + x]);
+                        for (var x = Math.Max(0, column - 1); x <= Math.Min(LightGate.Columns - 1, column + 1); x++)
+                        {
+                            // Where hardly anything is left of its own it is the places beside it that shine into it.
+                            var from = (y * LightGate.Columns) + x;
+                            if (_less[from] < beside && Math.Max(Math.Max(_rim[from], _rest[from]), _sparks[from]) < HardlyAny) beside = _less[from];
+                        }
+
                     var less = Math.Min(_less[i], (float)Math.Sqrt(beside));
                     (_rim[i], _rest[i], _sparks[i]) = (_rim[i] * less, _rest[i] * less, _sparks[i] * less);
                 }
