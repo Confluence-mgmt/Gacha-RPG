@@ -33,7 +33,7 @@ namespace Game.Effects.Tests
         public float[] Cover { get; } = new float[LightGate.Places];
         public float[] Light { get; } = new float[LightGate.Places];
 
-        /// <summary>How much of an egg on the glass, that is as large as whoever stands there, is hidden by what lies before the enemy. Where fire is half there every second pixel is hidden: the shader makes holes.</summary>
+        /// <summary>How much of an egg on the glass, that is as large as whoever stands there, lies behind something that hides more than half of what is behind it, of all that lies before the enemy. Ruling R87, counted as in tools/motion/check.py.</summary>
         public float Hides(float x, float y, float wide, float high, FieldLayout layout)
         {
             float all = 0, hidden = 0;
@@ -42,7 +42,7 @@ namespace Game.Effects.Tests
                 float right = ((((i % Side) + .5f) / Side * layout.Width) - x) / wide * 2, down = ((((i / Side) + .5f) / Side * layout.FieldHeight) - y) / high * 2;
                 if ((right * right) + (down * down) >= 1) continue;
                 all++;
-                hidden += 1 - _before[i];
+                if (_before[i] < .5f) hidden++;
             }
             return all == 0 ? 0 : hidden / all;
         }

@@ -43,7 +43,7 @@ namespace Game.Effects
         private const float WorthATurn = .2f;
 
         /// <summary>With fewer flashes no place gets stronger than this, by light or cover.</summary>
-        private const float Calm = .2f;
+        private const float Calm = .18f;
 
         /// <summary>A piece takes its shares from the places round it. So a place that may have nothing asks for less than that, and one beside it for more than all, until each has what it may.</summary>
         private const float Least = -4, Most = 2.5f;
@@ -61,9 +61,11 @@ namespace Game.Effects
         private readonly double[] _turns = new double[LightGate.Places * Grounds * Turns]; // the last ones first
         private readonly bool[] _isFree = new bool[LightGate.Places], _isHeld = new bool[LightGate.Places], _isWrong = new bool[LightGate.Places], _isSharp = new bool[LightGate.Places];
         private readonly (int At, float There, float Hot)[] _found = new (int, float, float)[LightGate.Places];
-        private int _finds, _count, _end, _most;
+        internal static int DBGR, DBGF;
+        private int _finds, _count, _end, _most, _rest;
         private double _now;
         private float _ofACut = 1;
+        private bool _isCalm;
         private float _wide = 60, _high = 60, _left, _top;
 
         public PaintedLimit(int most)
@@ -144,13 +146,17 @@ namespace Game.Effects
         /// <summary>All of it is there: from here on <see cref="Share"/> says how much of it may be shown.</summary>
         public void Solve(bool isCalm)
         {
-            _ofACut = isCalm ? Calm : 1;
+            (_isCalm, _ofACut) = (isCalm, isCalm ? Calm / 2 : 1);
             Fill(_share, 1);
             Array.Clear(_isHeld, 0, _isHeld.Length);
             Array.Clear(_isSharp, 0, _isSharp.Length);
             Lay(_all, false, true);
             for (var i = 0; i < _isHeld.Length; i++) _isHeld[i] = true;
             Lay(_held, true, false);
+            _rest = 0;
+            for (var i = 0; i < _share.Length; i++)
+                if (IsUsed(i) || !IsWell(i, _held.Light[i], 1 - _held.Stays[i])) _rest++;
+            _rest = Math.Min(_rest, _most - Others);
             Array.Clear(_isHeld, 0, _isHeld.Length);
             if (!Allow(isCalm))
             {
@@ -175,7 +181,8 @@ namespace Game.Effects
         /// <returns>False: more places than may have a fourth flash get one whatever the fire does.</returns>
         private bool Allow(bool isCalm)
         {
-            for (var i = 0; i < LightGate.Places; i++) _may[i] = isCalm ? Math.Min(1, Calm / Math.Max(Calm, _all.StrongAt(i))) : 1;
+            if (isCalm) BeCalm();
+            else Fill(_may, 1);
             FitTheField();
             var free = _most - Kept;
             for (var i = 0; i < LightGate.Places; i++)
@@ -222,6 +229,30 @@ namespace Game.Effects
             return isWell;
         }
 
+        /// <summary>
+        /// Many fires over each other hide nearly all even when each is thin, so what counts is their sum. And a piece can reach over into the next place, so the strongest round it decides.
+        /// </summary>
+        private void BeCalm()
+        {
+            Array.Clear(_full, 0, _full.Length);
+            for (var i = 0; i < _count; i++)
+            {
+                ref var item = ref _items[i];
+                if (item.IsKept || item.IsCut) continue;
+                for (var k = item.First; k < item.End; k++) _full[_entries[k].At] += Math.Max(_entries[k].Cover, _entries[k].Light) * item.Own;
+            }
+            for (var i = 0; i < LightGate.Places; i++)
+            {
+                var strong = 0f;
+                for (var k = 0; k < 9; k++)
+                {
+                    int x = (i % LightGate.Columns) + (k % 3) - 1, y = (i / LightGate.Columns) + (k / 3) - 1;
+                    if (x >= 0 && y >= 0 && x < LightGate.Columns && y < LightGate.Rows) strong = Math.Max(strong, _full[(y * LightGate.Columns) + x]);
+                }
+                _may[i] = Calm / Math.Max(Calm, strong);
+            }
+        }
+
         /// <summary>No nearly white screen: the light of the whole field and of each half of it, and how many places are nearly white (<see cref="FireLimits"/>).</summary>
         private void FitTheField()
         {
@@ -256,12 +287,13 @@ namespace Game.Effects
                 if (isFull) full++;
                 _isWrong[i] = isFull && !_isFree[i];
             }
-            // Better a few more than nothing new at all. What was looked at is what comes: nothing changes after this.
-            if (round >= 2 && full <= _most - (IsCrowd ? OfACrowd : round > Patience + 5 ? 0 : Others)) return false;
+            DBGR=round; DBGF=full;
+            // Better a few more than nothing new at all, and no more than there are when nothing new comes is always well. What was looked at is what comes: nothing changes after this.
+            if (round >= 2 && full <= Math.Max(_rest, _most - (IsCrowd ? OfACrowd : round > Patience + 5 ? 3 : Others))) return false;
             for (var i = 0; i < LightGate.Places; i++)
             {
                 float has = _map.Light[i] + 1 - _map.Stays[i], all = _all.Light[i] + 1 - _all.Stays[i], should = _isHeld[i] ? _held.Light[i] + 1 - _held.Stays[i] : all * _may[i];
-                if (_isSharp[i] || _isHeld[i] || all <= .001f || (!_isWrong[i] && has >= should)) continue;
+                if (_isCalm || _isSharp[i] || _isHeld[i] || all <= .001f || (!_isWrong[i] && has >= should)) continue;
                 _share[i] = Math.Min(Most, Math.Max(Least, _share[i] + (Faster * (should - has) / all)));
             }
             if (round < Patience) return true;
@@ -319,13 +351,20 @@ namespace Game.Effects
             return false;
         }
 
-        private bool IsWell(int place, float light, float cover)
+        /// <summary>
+        /// The gate asks each sheet alone when all together are too many, and the shape of whoever is struck can have to wait, or the dark. Then the fire comes over what was there
+        /// before. So it must be well over both, or it would have to stand still because of them.
+        /// </summary>
+        private bool IsWell(int place, float light, float cover) =>
+            IsWell(place, light, cover, _behind.Light[place], _behind.Stays[place], _behind.IsLess(place)) && (_behind.Is(place) || IsWell(place, light, cover, _behind.LightWas[place], _behind.StaysWas[place], true));
+
+        private bool IsWell(int place, float light, float cover, float behind, float stays, bool isLess)
         {
-            var isLess = light <= _on.LightWas[place] + 1e-6f && 1 - cover >= _on.StaysWas[place] - 1e-6f && _behind.IsLess(place) && _over.IsLess(place);
+            isLess &= light <= _on.LightWas[place] + 1e-6f && 1 - cover >= _on.StaysWas[place] - 1e-6f && _over.IsLess(place);
             var isBare = _part[place] > 1 - Step && _black[place] < Step;
             var must = (isLess ? GetsLess : isBare ? Comes : ComesOnTop) - (IsSaving ? Saved : 0);
-            var black = (((_behind.Light[place] * (1 - cover)) + light) * _over.Stays[place]) + _over.Light[place];
-            var part = _behind.Stays[place] * (1 - cover) * _over.Stays[place];
+            var black = (((behind * (1 - cover)) + light) * _over.Stays[place]) + _over.Light[place];
+            var part = stays * (1 - cover) * _over.Stays[place];
             for (var g = 0; g < Grounds; g++)
             {
                 var at = (place * Grounds) + g;
@@ -457,7 +496,7 @@ namespace Game.Effects
             for (var row = 0; row <= LightGate.Rows; row++)
                 for (var column = 0; column <= LightGate.Columns; column++)
                 {
-                    float all = 0, many = 0;
+                    float all = 0, many = 0, least = Most;
                     bool isWhole = true, isNearHeld = false, isNearBare = false;
                     for (var i = 0; i < 4; i++)
                     {
@@ -471,11 +510,12 @@ namespace Game.Effects
                         }
                         isNearBare |= _all.StrongAt(place) * _may[place] < Bare;
                         isWhole &= _share[place] >= 1;
-                        (all, many) = (all + _share[place], many + 1);
+                        (all, many, least) = (all + _share[place], many + 1, Math.Min(least, _share[place]));
                     }
                     var node = (row * Nodes) + column;
                     var ragged = .7f * EffectShapes.Noise(77, (uint)node);
-                    _new[node] = isNearHeld ? ragged : isWhole ? Sure : Math.Max(0, all / many);
+                    // With fewer flashes no place may be stronger than it should be, not even at one of its corners.
+                    _new[node] = _isCalm ? isNearHeld ? 0 : Math.Max(0, Math.Min(1, least)) : isNearHeld ? ragged : isWhole ? Sure : Math.Max(0, all / many);
                     _old[node] = isNearBare ? ragged : Sure;
                 }
             for (var i = 0; i < LightGate.Places; i++)
@@ -500,15 +540,6 @@ namespace Game.Effects
 
             float One(int at) => isThin ? Math.Min(1, nodes[at]) : nodes[at];
         }
-
-        /// <summary>How much of what is behind a light is hidden by it, in one of the places that it lies on.</summary>
-        public void Hide(int item, float[] leaves)
-        {
-            for (var k = _items[item].First; k < _items[item].End; k++) leaves[_entries[k].At] *= 1 - Math.Min(EffectSheet.HidesAtMost, _entries[k].Cover);
-        }
-
-        /// <summary>In which place a painted piece lies.</summary>
-        public int PlaceOf(int item) => _entries[_items[item].First].At;
 
         /// <summary>A painted piece wants less than it said.</summary>
         public void Thin(int item, float share) => (_items[item].Own, _items[item].IsWhole) = (_items[item].Own * share, false);
@@ -663,6 +694,7 @@ namespace Game.Effects
 
             public void Wants(LightMap map) => (_, _) = (Copy(map.Adds, Light), Copy(map.Stays, Stays));
             public void Was(LightMap map) => (_, _) = (Copy(map.Adds, LightWas), Copy(map.Stays, StaysWas));
+            public bool Is(int place) => Light[place] == LightWas[place] && Stays[place] == StaysWas[place];
             public bool IsLess(int place) => Light[place] <= LightWas[place] && Stays[place] >= StaysWas[place];
 
             public void StaysAsItWas()

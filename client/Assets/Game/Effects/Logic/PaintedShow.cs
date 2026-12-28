@@ -101,7 +101,7 @@ namespace Game.Effects
             _viewOfShown = _fight.Gate.View;
             _plays = 0;
             var isSaving = false;
-            for (var i = 0; i < _heroes; i++) _plays += (_motion.Leaving(i) != null ? 1 : 0) + (_motion.Of(i) != null ? 1 : 0);
+            for (var i = 0; i < _heroes; i++) _plays += _motion.Leaving(i) != null || _motion.Of(i) != null ? 1 : 0;
             for (var i = 0; i < _heroes; i++)
             {
                 if (_motion.Leaving(i) is { } before) Draw(before, i);
@@ -262,11 +262,22 @@ namespace Game.Effects
             (_giantX, _giantY, _giantWide, _giantHigh) = (_hisX, _hisY, _hsizeX, _hisHigh);
         }
 
-        /// <summary>At most so much of a giant is hidden (ruling R91), by all that burns before him together, and a little less.</summary>
-        private const float HidesOfHim = .27f;
+        /// <summary>
+        /// Ruling R87 and tools/motion/check.py: of a giant at most .3 may lie behind something that hides more than half of what is behind it. Here a little less of both.
+        /// </summary>
+        private const float HidesOfHim = .26f, IsHidden = .47f;
+
+        /// <summary>A piece beside him still reaches over his edge.</summary>
+        private const float Round = 1.12f;
+
+        /// <summary>He is looked at in so many places across and down.</summary>
+        private const int LooksAtHim = 24;
 
         private float _giantX, _giantY, _giantWide, _giantHigh;
-        private readonly float[] _leaves = new float[LightGate.Places];
+        private readonly bool[] _isHe = new bool[LooksAtHim * LooksAtHim];
+        private readonly float[] _before = new float[LooksAtHim * LooksAtHim], _always = new float[LooksAtHim * LooksAtHim], _leaves = new float[LooksAtHim * LooksAtHim];
+        private readonly (int At, float Hides, float Bright)[] _onHim = new (int, float, float)[LooksAtHim * LooksAtHim * 60];
+        private int _manyOnHim;
 
         /// <summary>
         /// In the film only one strikes, and the giant is large. Here up to four do, and some are smaller: then all of them hide too much of him, and everything that lies
@@ -276,44 +287,130 @@ namespace Game.Effects
         {
             if (_giantWide <= 0) return;
             var grid = _limit.Grid;
-            for (var round = 0; round < 3; round++)
+            var all = 0;
+            for (var i = 0; i < _isHe.Length; i++)
             {
-                for (var i = 0; i < _leaves.Length; i++) _leaves[i] = 1;
-                for (var i = _stoodNow; i < _count; i++)
+                var (x, y) = (LookX(i % LooksAtHim), LookY(i / LooksAtHim));
+                _isHe[i] = IsOnTheGiant(x, y, 1) && x > grid.Left && y > grid.Top && x < grid.Left + (grid.Wide * LightGate.Columns) && y < grid.Top + (grid.High * LightGate.Rows);
+                if (_isHe[i]) all++;
+                (_before[i], _always[i]) = (1, 1);
+            }
+            if (all == 0) return;
+            // Where the last gate has places wait there is what was there before, and it can be that all of that waits.
+            for (var i = 0; i < _stoodNow; i++) See(_wanted[i], false, _before);
+            _manyOnHim = 0;
+            for (var i = _stoodNow; i < _count; i++) See(_wanted[i], CanBeThin(_wanted[i]), _always);
+            var most = Math.Max(HidesOfHim * all, Hidden(0, 0));
+            if (Hidden(1, 0) <= most) return;
+            // The hot hearts stay as long as there is room for them: from which light on, and only when even the hottest are too many all of it gets thinner.
+            float share = 1, heart = Hottest;
+            if (Hidden(1, Hottest) <= most) heart = Half(0, Hottest, at => Hidden(1, at) <= most);
+            else share = 1 - Half(0, 1, at => Hidden(1 - at, Hottest) <= most);
+            for (var i = _stoodNow; i < _count; i++)
+            {
+                ref var piece = ref _wanted[i];
+                if (!CanBeThin(piece)) continue;
+                var stays = share * Stays(BrightOf(piece), heart);
+                if (stays >= 1) continue;
+                piece.Quad.Painted.Dim(stays);
+                (piece.There, piece.IsWhole) = (piece.There * stays, false);
+                _limit.Thin(i, stays);
+            }
+
+            // The least of what is enough.
+            static float Half(float from, float to, Func<float, bool> isEnough)
+            {
+                for (var step = 0; step < 6; step++)
                 {
-                    ref var piece = ref _wanted[i];
-                    if (!piece.Quad.IsBetween) continue;
-                    if (piece.Quad.Painted.Page == 0)
-                    {
-                        if (piece.Quad.Cover > 0) _limit.Hide(i, _leaves);
-                        continue;
-                    }
-                    var place = _limit.PlaceOf(i);
-                    _leaves[place] *= 1 - Math.Min(EffectSheet.PaintedHidesAtMost, (piece.Rim + (piece.Body * piece.Hot)) * piece.There * piece.Quad.Width * piece.Quad.Height / (grid.Wide * grid.High));
+                    var half = (from + to) / 2;
+                    if (isEnough(half)) to = half;
+                    else from = half;
                 }
-                float hides = 0, all = 0;
-                for (var i = 0; i < _leaves.Length; i++)
+                return to;
+            }
+
+            bool CanBeThin(in Wanted piece) => piece.Quad.IsBetween && piece.Quad.Painted.Page > 0 && IsOnTheGiant(piece.Quad.X, piece.Quad.Y, Round);
+        }
+
+        private float LookX(float column) => _giantX + (_giantWide * (((column + .5f) / LooksAtHim * 2) - 1));
+        private float LookY(float row) => _giantY + (_giantHigh * (((row + .5f) / LooksAtHim * 2) - 1));
+
+        /// <summary>The light of a piece for all that it covers. From <see cref="Hottest"/> on nothing is a heart any more.</summary>
+        private const float Hottest = 1.2f, Thin = .42f, Soft = .15f;
+
+        private static float BrightOf(in Wanted piece) => LightOf(piece) / Math.Max(.01f, piece.Rim + (piece.Body * piece.Hot));
+
+        /// <summary>What is a heart stays, and the rest is thin: he can be made out through it.</summary>
+        private static float Stays(float bright, float heart) => Thin + ((1 - Thin) * Part((bright - heart + Soft) / Soft));
+
+        /// <summary>In how many places he is hidden when the painted pieces have such a share, and all but the hearts less than that.</summary>
+        private float Hidden(float share, float heart)
+        {
+            Array.Copy(_always, _leaves, _leaves.Length);
+            for (var i = 0; i < _manyOnHim; i++) _leaves[_onHim[i].At] *= 1 - Math.Min(EffectSheet.PaintedHidesAtMost, _onHim[i].Hides * share * Stays(_onHim[i].Bright, heart));
+            var many = 0;
+            for (var i = 0; i < _leaves.Length; i++)
+                if (_isHe[i] && 1 - Math.Min(_leaves[i], _before[i]) > IsHidden) many++;
+            return many;
+        }
+
+        /// <summary>What a piece hides of him, look for look: into the list when it can be made thinner, else into <paramref name="leaves"/>.</summary>
+        private void See(in Wanted piece, bool isListed, float[] leaves)
+        {
+            var quad = piece.Quad;
+            if (!quad.IsBetween || (quad.Painted.Page == 0 && quad.Cover <= 0)) return;
+            var reach = (quad.Width + quad.Height) * (quad.Painted.Page == 0 ? .5f : 1);
+            int left = Math.Max(0, Column(quad.X - reach)), right = Math.Min(LooksAtHim - 1, Column(quad.X + reach)), top = Math.Max(0, Row(quad.Y - reach)), bottom = Math.Min(LooksAtHim - 1, Row(quad.Y + reach));
+            var bright = BrightOf(piece);
+            for (var row = top; row <= bottom; row++)
+                for (var column = left; column <= right; column++)
                 {
-                    if (!IsOnTheGiant(grid.Left + ((i % LightGate.Columns + .5f) * grid.Wide), grid.Top + ((i / LightGate.Columns + .5f) * grid.High))) continue;
-                    (hides, all) = (hides + 1 - _leaves[i], all + 1);
+                    var at = (row * LooksAtHim) + column;
+                    if (!_isHe[at]) continue;
+                    var hides = quad.Painted.Page == 0 ? OfALine(quad, LookX(column), LookY(row)) : OfAPiece(piece, LookX(column), LookY(row));
+                    if (hides <= 0) continue;
+                    if (isListed && _manyOnHim < _onHim.Length) _onHim[_manyOnHim++] = (at, hides, bright);
+                    else leaves[at] *= 1 - Math.Min(quad.Painted.Page == 0 ? EffectSheet.HidesAtMost : EffectSheet.PaintedHidesAtMost, hides);
                 }
-                if (hides <= HidesOfHim * all) return;
-                var share = HidesOfHim * all / hides;
-                for (var i = _stoodNow; i < _count; i++)
-                {
-                    ref var piece = ref _wanted[i];
-                    if (!piece.Quad.IsBetween || piece.Quad.Painted.Page == 0 || !IsOnTheGiant(piece.Quad.X, piece.Quad.Y)) continue;
-                    piece.Quad.Painted.Dim(share);
-                    (piece.There, piece.IsWhole) = (piece.There * share, false);
-                    _limit.Thin(i, share);
-                }
+
+            int Column(float x) => (int)Math.Floor((((x - _giantX) / _giantWide) + 1) / 2 * LooksAtHim);
+            int Row(float y) => (int)Math.Floor((((y - _giantY) / _giantHigh) + 1) / 2 * LooksAtHim);
+        }
+
+        private static float OfALine(in EffectQuad quad, float x, float y)
+        {
+            var turn = quad.Turn * (float)Math.PI / 180;
+            float cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn), aside = x - quad.X, up = (quad.Y - y) / quad.Flat;
+            float u = (((aside * cos) + (up * sin)) / quad.Width) + .5f, v = (((up * cos) - (aside * sin)) / quad.Height) + .5f;
+            if (!(u >= 0 && u < 1 && v >= 0 && v < 1)) return 0;
+            if (quad.IsMirrored) u = Math.Max(0, .99999f - u);
+            return quad.Cover * EffectAtlas.CoarseOf(quad.Cell)[(((int)(v * EffectAtlas.Fine) * EffectAtlas.Fine) + (int)(u * EffectAtlas.Fine)) * 2];
+        }
+
+        private static float OfAPiece(in Wanted piece, float x, float y)
+        {
+            var p = piece.Quad.Painted;
+            var hides = In(p.A, p.B, p.C, false, piece.Picture);
+            return hides >= 0 ? hides : Math.Max(0, In(p.A, p.C, p.D, true, piece.Picture));
+
+            float In(in PaintedCorner a, in PaintedCorner b, in PaintedCorner c, bool isSecond, PaintedPicture picture)
+            {
+                var all = ((b.X - a.X) * (c.Y - a.Y)) - ((c.X - a.X) * (b.Y - a.Y));
+                if (Math.Abs(all) < 1e-3f) return -1;
+                float s = (((x - a.X) * (c.Y - a.Y)) - ((c.X - a.X) * (y - a.Y))) / all, t = (((b.X - a.X) * (y - a.Y)) - ((x - a.X) * (b.Y - a.Y))) / all;
+                if (s < 0 || t < 0 || s + t >= 1 || (isSecond && s <= 0)) return -1;
+                const int fine = PaintedBook.Fine;
+                var column = Math.Min(fine - 1, Math.Max(0, (int)((a.U + ((b.U - a.U) * s) + ((c.U - a.U) * t) - picture.U0) / (picture.U1 - picture.U0) * fine)));
+                var row = Math.Min(fine - 1, Math.Max(0, (int)((a.V + ((b.V - a.V) * s) + ((c.V - a.V) * t) - picture.V0) / (picture.V1 - picture.V0) * fine)));
+                var part = ((row * fine) + column) * 4;
+                return (Math.Min(1, a.Rim + ((b.Rim - a.Rim) * s) + ((c.Rim - a.Rim) * t)) * picture.Parts[part]) + (Math.Min(1, a.Body + ((b.Body - a.Body) * s) + ((c.Body - a.Body) * t)) * picture.Parts[part + 1]);
             }
         }
 
-        private bool IsOnTheGiant(float x, float y)
+        private bool IsOnTheGiant(float x, float y, float far)
         {
             float right = (x - _giantX) / _giantWide, down = (y - _giantY) / _giantHigh;
-            return (right * right) + (down * down) < 1.1f; // and a little round him
+            return (right * right) + (down * down) < far * far;
         }
 
         /// <summary>1: it lies on him, 0: beside him.</summary>
@@ -641,7 +738,7 @@ namespace Game.Effects
                     ref var quad = ref wanted.Quad;
                     ref var last = ref _cut[Math.Min(corners - 1, i + 2)];
                     ref var p = ref quad.Painted;
-                    (p.Page, p.Light) = (picture.Page, light);
+                    (p.Page, p.Light, wanted.Picture) = (picture.Page, light, picture);
                     (p.A, p.B, p.C, p.D) = (Corner(_cut[0].Across, _cut[0].Down), Corner(_cut[i].Across, _cut[i].Down), Corner(_cut[i + 1].Across, _cut[i + 1].Down), Corner(last.Across, last.Down));
                     wanted.There = (p.A.Rim + p.B.Rim + p.C.Rim + p.D.Rim) / 4;
                     if (wanted.There <= .004f) continue;
@@ -846,6 +943,9 @@ namespace Game.Effects
 
         private struct Wanted
         {
+            /// <summary>Of a painted piece: from which it is cut.</summary>
+            public PaintedPicture Picture;
+
             public EffectQuad Quad;
             public float Rim, Body, RimLight, BodyLight;
 

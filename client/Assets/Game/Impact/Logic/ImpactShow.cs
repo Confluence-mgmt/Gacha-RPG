@@ -881,6 +881,8 @@ namespace Game.Impact
         /// <summary>And of these, for how many it did not change at all.</summary>
         public int[] Kept { get; } = new int[Enum.GetValues(typeof(LightSheet)).Length];
 
+        private readonly int[] _keptBefore = new int[Enum.GetValues(typeof(LightSheet)).Length], _heldBefore = new int[Enum.GetValues(typeof(LightSheet)).Length];
+
         /// <summary>
         /// Whatever was planned above, and by whom: only what the gate lets through is shown. Nearly always all of it. If not, one after the other,
         /// what counts most first, and what has no place stays as it was in the picture before.
@@ -892,11 +894,16 @@ namespace Game.Impact
             for (var i = 0; i <= _stripped; i++) CutInShow.Bare(_over, i);
             if (_isOn && _painting != null && !_came && CutInShow.HasFigure(_over)) AskForAllOfHer();
             else if (_isOn && _painting != null && _stands && !_goes && !_isGone && IsLeaving) AskToGo();
+            Array.Copy(Kept, _keptBefore, Kept.Length);
+            Array.Copy(HeldBack, _heldBefore, HeldBack.Length);
             if (!AllShow(ref isLate) && !_view.Is(_viewBefore))
             {
+                Array.Copy(_keptBefore, Kept, Kept.Length);
+                Array.Copy(_heldBefore, HeldBack, HeldBack.Length);
                 // Light that has to stay as it was would be larger now, or beside its place: then the camera stands still for this picture too.
                 See(_viewBefore);
                 _camera?.StayAt(_viewBefore - _frameBefore - ByAHit);
+                PaintAgain();
                 AllShow(ref isLate);
             }
             (_viewBefore, _frameBefore) = (_view, Frame);
@@ -907,6 +914,17 @@ namespace Game.Impact
             _stands |= _came && (_isStill || _ms - _rules.CutIns.Of(_now.Level).StrikeMs >= ShowcaseShow.OpensIn);
             Array.Copy(_field, _fieldBefore, _field.Length);
             Array.Copy(_over, _overBefore, _over.Length);
+        }
+
+        /// <summary>The painted fire was laid for the camera that would have come. Now another one shows it, so all of it would be beside its place: for the eye and for the gate.</summary>
+        private void PaintAgain()
+        {
+            if (_effects is not { Painted: { } } || _layout == null) return;
+            _effects.Draw(_time, ReducedFlashes, _layout);
+            if (_may[(int)LightSheet.Element] < 1) _effects.Dim(true, _may[(int)LightSheet.Element]);
+            if (_may[(int)LightSheet.Target] < 1) _effects.Dim(false, _may[(int)LightSheet.Target]);
+            ShowThePainted();
+            _effects.Paint(_time, ReducedFlashes, _layout, _behind, _with, _before);
         }
 
         /// <returns>False: a light in the field had to stay as it was.</returns>
