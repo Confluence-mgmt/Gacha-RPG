@@ -74,6 +74,7 @@ class Money(Seen):
         self.buy()
         nano, _ = self.buy("final", seen={"figure": figure(legs_cross=True)})
         self.buy("final", model=SUN, seen={"figure": figure(at_you=["foot"])})
+        self.buy("final", model=SUN, seen={"figure": figure(underside=True)})
         self.no("nano first, then sunburst, then run.sh settle", model=SUN, stage="final")
         self.no(r"USD of it (is|are) only held", model=NANO, stage="final")
 
@@ -199,15 +200,15 @@ class Sheet(Seen):
 class Offered(Seen):
     def test_only_what_can_be_repaired_is_offered(self):
         """A draft is never repaired, two parts never, a spot too large never, and one repair is all there is."""
-        out, _ = self.buy(seen={"hand_left": hand(6)})
+        out, _ = self.buy(seen={"figure": figure(things={"plate": "left"})})
         self.assertNotIn("may be repaired", self.type("verdict", out / "asset.json"))
         self.buy()
         final, about = self.buy("final", seen={"hand_left": hand(6), "hand_right": hand(6)})
         self.assertEqual(verdict.decide(self.root, final / "asset.json")["mend"], [])
         self.no("is not to be repaired", self.job("repair", part="hand_left", picture=(final / about["file"]["name"]).relative_to(self.root).as_posix()))
-        final, about = self.buy("final", seen={"hand_left": hand(6)})
-        self.assertIn("may be repaired, once: hand_left", self.type("verdict", final / "asset.json"))
-        self.run_job(self.job("repair", part="hand_left", picture=(final / about["file"]["name"]).relative_to(self.root).as_posix()))
+        final, about = self.buy("final", seen={"figure": figure(things={"plate": "left"})})
+        self.assertIn("may be repaired, once: side_plate", self.type("verdict", final / "asset.json"))
+        self.run_job(self.job("repair", part="side_plate", picture=(final / about["file"]["name"]).relative_to(self.root).as_posix()))
         self.assertNotIn("may be repaired", self.type("verdict", final / "asset.json"))
 
     def test_a_large_spot_is_not_offered(self):

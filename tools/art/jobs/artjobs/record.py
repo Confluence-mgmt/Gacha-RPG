@@ -93,6 +93,7 @@ def review(paper, verdict, by, why):
         # Whether a painted picture is good is told by its parts, one by one, never by one word (north star, step 5).
         if record.get("kind") == "paint" and verdict == "approved": raise Refused("a painted picture is not approved by hand. What was seen decides, and the person's answer to each part: run.sh verdict, then run.sh ask and run.sh answer")
         file = _its_file(paper, record)
+        guard.fetched(file)
         if not file.is_file() or guard.sha256(file) != record["file"]["sha256"]: raise Refused("the file is gone or is not the one the record describes")
         record["review"] = {"verdict": verdict, "by": by, "why": why, "date": now(), "sha256": record["file"]["sha256"]}
     after = update(paper, work)

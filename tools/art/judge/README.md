@@ -69,7 +69,7 @@ Everything is in `exams/1` and `exams/2`: faults, questions, rules, key, answers
 
 ```
 tools/art/judge/run.sh parts <picture> --out <folder> [--boxes boxes.json]       eyes, hands, legs enlarged beside showcase_arts_2
-tools/art/judge/run.sh hue <picture> [--card 118] [--boxes boxes.json]           hue of the two eyes, against each other and the card
+tools/art/judge/run.sh hue <picture> [--card 94] [--boxes boxes.json]           hue of the two eyes, against each other and the card
 tools/art/judge/run.sh outside <before> <after> --box X Y WIDE HIGH | --mask m.png     what a repair changed outside its spot
 tools/art/judge/run.sh plant --out <folder> [--only g01 g12]                     the planted faults, each beside its sound twin
 tools/art/judge/run.sh prove                                                     plants all again, compares with planted.json

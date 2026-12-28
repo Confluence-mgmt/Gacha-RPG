@@ -167,11 +167,7 @@ class Studio:
         with reviewed.lock(self.root), record.lock(self.root):
             made = reviewed.restore(self.root, unit)
             for paper, about in self.made(unit).items():
-                sha, there = (about.get("file") or {}).get("sha256"), paper.parent / "verdict.json"
-                copy = sha and reviewed.copy_of(self.root, "verdicts", f"{sha}.jsonl")
-                if there.exists() or not copy or not copy.is_file(): continue
-                there.write_text(json.dumps(json.loads(reviewed._lines(copy.read_bytes())[-1]), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-                made.append(there)
+                if verdict.restore(self.root, paper, about): made.append(paper.parent / "verdict.json")
         return made
 
     @staticmethod
@@ -326,10 +322,12 @@ class Studio:
         whole = sum(map(self.spent, self.units())) + self.elsewhere()
         # The purse holds for every job, also when the trial is closed and nothing names one: it is the same money.
         rows = [(self.spent(unit), LIMITS["usd_per_unit"], unit), (whole, LIMITS["usd_total"], "all units together"), (whole, LIMITS["usd_trial"], "the purse")]
+        held = sum(self.cost(line, unit) for line in gate.bought(self, unit, job["step"]).values() if line.get("actualUsd") is None and line.get("reportedUsd") is None and line["status"] != "not_sent" and "jobDir" in line) if step else 0
         if step: rows.append((*step, f"the person's yes for {unit} {job['step']}"))
         for spent, limit, what in rows:
             if spent + price > limit + 1e-9:
-                raise Refused(f"budget: {what} used {spent:.2f} of {limit:.2f} USD, this {kind_of(job)} costs {price:.2f}. Nothing was sent")
+                order = f". {held:.2f} USD of it are only held, the most those requests can have cost, until their bills are read: run.sh settle. The order that fits one dollar: nano first, then sunburst, then run.sh settle, then the next" if step and what == rows[-1][2] else ""
+                raise Refused(f"budget: {what} used {spent:.2f} of {limit:.2f} USD, this {kind_of(job)} {'may cost up to' if step else 'costs'} {price:.2f}. Nothing was sent{order}")
 
     # ---- the job
 
@@ -440,6 +438,9 @@ class Studio:
         """Waits for the file and puts it in its place. Whole and checked, or not at all."""
         ledger, number = self.ledger(about["unit"]), about["reservation"]
         file, cost = self._made_file(out), {}
+        if file and ledger.entries()[number].get("arrived") != guard.sha256(file):
+            guard.fetched(file)
+            raise Refused(f"{self._short(file)} was not laid there by this tool, so it is not taken for the seller's. Move it out of this folder, then: run.sh resume <job file>. It costs nothing")
         if not file:
             try:
                 answer = client.result(ticket, seconds)
@@ -457,6 +458,7 @@ class Studio:
             new = out / ".generated.new"
             with open(new, "wb") as f: f.write(data); f.flush(); os.fsync(f.fileno())
             file = out / f"generated{_ending(new, about['kind'])}"
+            ledger.note(number, arrived=guard.sha256(new))  # Before it has its place: a file that lies there and is not this one came from somewhere else.
             os.replace(new, file)
         wrong = verdict.not_ordered(out / "asset.json", {**about, "file": {"name": file.name}})
         ledger.commit(number, "done", sha256=guard.sha256(file), **({"wrongFile": wrong} if wrong else {}), **cost)

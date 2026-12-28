@@ -25,7 +25,8 @@ TORN = b"#torn"
 
 class Ledger:
     def __init__(self, folder, data=None, copy=None):
-        """data: a ledger that is only read, from another work folder or from git. copy: where each line of a paid one is written first."""
+        """data: a ledger that is only read, from another work folder or from git. Nobody can mend an old commit, so there a damaged line is
+        passed over and every reservation that can be read counts. copy: where each line of a paid one is written first."""
         self.folder, self.path, self.data, self.copy = folder, folder / "ledger.jsonl", data, copy
 
     # ---- reading
@@ -42,8 +43,8 @@ class Ledger:
                 line = json.loads(row)
                 if not isinstance(line, dict): raise ValueError
             except ValueError:
-                if i == len(rows) - 1 or row.endswith(TORN): continue
-                raise Refused(f"{self.path.name} of {self.folder.name}: line {i + 1} cannot be read. It may hide money that was spent, so nothing goes on. Mend it from the git history") from None
+                if i == len(rows) - 1 or row.endswith(TORN) or self.data is not None: continue
+                raise Refused(f"{self.path.name} of {self.folder.name}: line {i + 1} cannot be read. It may hide money that was spent, so nothing goes on. Mend it: run.sh restore {self.folder.name}") from None
             found.append((i + 1, line))
         return found
 
@@ -60,7 +61,7 @@ class Ledger:
                 # Checked when written. Checked again here, for a file that was joined or edited by hand.
                 if event == "commit" and facts.get("status") in FREE and found[key]["status"] not in ("reserved", *FREE): facts.pop("status")
                 found[key].update(facts)
-            else: raise Refused(f"{self.path.name} of {self.folder.name}: line {number} makes no sense here. Nothing goes on until it is mended from the git history")
+            elif self.data is None: raise Refused(f"{self.path.name} of {self.folder.name}: line {number} makes no sense here. Nothing goes on until it is mended: run.sh restore {self.folder.name}")
         return found
 
     # ---- writing

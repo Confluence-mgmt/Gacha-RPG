@@ -55,7 +55,19 @@ def read(root, unit, step):
     except FileNotFoundError: raise Refused(f"brief: there is none at {rel}. No picture without a brief (north star, step 1)") from None
     except (OSError, ValueError): raise Refused(f"brief: {rel} cannot be read") from None
     check(about, unit, step, kind)
+    if kind == "figure" and (hue := card_hue(root, unit)) is not None and about["eye_hue"] != hue: raise Refused(f"brief: eye_hue is {about['eye_hue']:g}, the hero's card says {hue:g} ({card(unit)}). A brief of another colour refuses every picture that is right")
     return about
+
+
+def card(unit): return f"art-src/units/{unit}/card.md"
+
+
+def card_hue(root, unit):
+    """The hue of the eyes on the hero's card (north star, step 2), measured there in the approved picture. None without a card."""
+    if not (root / card(unit)).is_file(): return None
+    said = re.findall(r"^Eye hue: (\d{1,3})\b", (root / card(unit)).read_text(encoding="utf-8"), re.M)
+    if len(said) != 1 or int(said[0]) >= 360: raise Refused(f"{card(unit)} has no line \"Eye hue: 94\", or more than one. It is measured in the approved picture: tools/art/judge/run.sh hue")
+    return int(said[0])
 
 
 def check(about, unit, step, kind):
@@ -118,6 +130,9 @@ def idea(about, mannequin):
 def _where(n): return " and ".join([", ".join(map(str, n[:-1])), str(n[-1])]) if len(n) > 1 else str(n[0])
 
 
+def _at(gaze): return gaze if re.match(r"(at|beyond|over|past|down|up|along|to) ", gaze) else f"at {gaze}"
+
+
 def prompt(about, kind, heroes, draft):
     """heroes: how many pictures of the hero go along after the mannequin. draft: a draft that passed goes along as the last one."""
     end = f"Flat {about['background'].strip()} background, nothing else."
@@ -133,7 +148,7 @@ def prompt(about, kind, heroes, draft):
     if draft: lines.append(f"Picture {heroes + 2} is the draft of this picture.")
     lines.append(f"{about['who'].strip()}. {about['action'].strip()}, {about['feeling'].strip()}. {LEGS[about['legs']]}.")
     lines += [f"The hand at the {side} of the picture {about['hands'][side].strip()}." for side in SIDES if guard.words(about["hands"][side]) != ["not", "drawn"]]
-    lines += [f"Both eyes look {'at ' if not re.match(r'(at|beyond|over|past|down|up|along|to) ', about['gaze']) else ''}{about['gaze'].strip()}. {about['eye_colour'].strip().capitalize()}, the same in both.", f"{about['hands_look'].strip().capitalize()}.",
+    lines += [f"Both eyes look {_at(about['gaze'].strip())}. {about['eye_colour'].strip().capitalize()}, the same in both.", f"{about['hands_look'].strip().capitalize()}.",
               f"Modern anime card illustration: clean ink line, two flat steps of shadow with hard edges, one light from the {about['light']}.", end]
     return "\n".join(lines)
 
@@ -142,6 +157,6 @@ def mend(about, part):
     """The words for a repair: the whole new part and nothing else."""
     what, _, side = part.partition("_")
     if what == "hand": said = f"{about['hands_look'].strip().capitalize()}. This hand {about['hands'][side].strip()}. Four fingers and a thumb."
-    elif what == "eyes": said = f"One {about['eye_colour'].strip()} eye that looks {about['gaze'].strip()}."
+    elif what == "eyes": said = f"One {re.sub(r' *eyes?$', '', about['eye_colour'].strip().lower())} eye that looks {_at(about['gaze'].strip())}."
     else: said = f"{about['one_side'][side]['name'].strip().capitalize()}."
     return f"Only the white part of the mask is painted: {said}\nThe same clean ink line, the same two flat steps of shadow with hard edges, one light from the {about['light']}."

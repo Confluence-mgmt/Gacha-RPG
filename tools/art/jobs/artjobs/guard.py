@@ -70,6 +70,11 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def fetched(path):
+    """The picture itself, not the note Git LFS leaves in its place. Without this the note looks like a file somebody swapped."""
+    if path.is_file() and path.stat().st_size < 1024 and path.read_bytes().startswith(b"version https://git-lfs"): raise Refused(f"{path.parent.name}/{path.name}: only its note of Git LFS lies here, not the picture. Fetch it: git lfs pull")
+
+
 def inside(root, name, where):
     """The file a record names, and never one outside art-src/."""
     if not isinstance(name, str) or not name: raise Refused(f"{where}: needs the path of a file")
@@ -105,6 +110,7 @@ def check_picture(root, name, where, sha=None, seen=()):
         raise Refused(f"{where}: {rel} has no asset.json beside it. Without a record of where it came from it may not be used (laws 7 and 8)")
     try: record = json.loads(paper.read_text(encoding="utf-8"))
     except ValueError: raise Refused(f"{where}: the asset.json of {rel} cannot be read") from None
+    fetched(path)
     real = sha256(path)
     if (record.get("file") or {}).get("name") != path.name or record["file"].get("sha256") != real or (sha and sha != real):
         raise Refused(f"{where}: {rel} is not the file its record describes. It was changed or swapped, so record it again")

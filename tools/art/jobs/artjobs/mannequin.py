@@ -30,6 +30,7 @@ def read(root, unit, step):
         it = about.get(part)
         if not isinstance(it, dict) or not isinstance(it.get("name"), str) or "/" in it["name"] or "\\" in it["name"]: raise Refused(f"{where}: {part} does not name its file and sha256")
         path = paper.parent / it["name"]
+        guard.fetched(path)
         if not path.is_file() or guard.sha256(path) != it.get("sha256"): raise Refused(f"{where}: {it['name']} is not the file that was measured. Its fingerprint is another one")
         files.append(path.relative_to(root).as_posix())
     _sound(about, {**rules["always"], **(rules["showcase"] if NORTH["steps"][step]["showcase"] else {})}, where)

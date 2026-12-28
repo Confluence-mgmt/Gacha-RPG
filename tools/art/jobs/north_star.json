@@ -31,7 +31,7 @@
   "showcase": {"cut": [2, 0.2, 0.8]},
   "colour_most": 20
  },
- "arrival": {"sides": {"1K": 1024, "2K": 2048}, "area": [0.75, 1.35], "shape": 0.03, "why": "What came is what was ordered: width times height against the side squared, wide to high against the shape. Our own of 2K so far: 2048 x 2048, 1776 x 2368, 1752 x 2336."},
+ "arrival": {"sides": {"1K": 1024, "2K": 2048}, "area": [0.4, 2.5], "shape": 0.045, "why": "Width times height against the side squared, wide to high against the shape. A paid picture is lost when this is wrong, so in doubt it goes on to the judges. All 145 of ours, read on 28 December 2026: flux 1K 1024 x 1024, 1184 x 880, 1360 x 768, 1440 x 720; flux 2K 2048 x 2048, 2368 x 1776, 2288 x 1824, 2416 x 1728, 2512 x 1664, 2736 x 1536; nano 2K 2048 x 2048, 1752 x 2336; sunburst 2048 x 2048. That is an area of .97 to 1.01 and a shape within .01. No page of a seller we have read says whether 2K is the long or the short side of a wide picture: both fit into .4 to 2.5, one size less is .25 and one more 4. Shapes rounded to 32 pixels are off by up to .04, the nearest other shape by .048 (it was .75 to 1.35 and .03, a guess)."},
  "look_alike": 24,
  "look_why": "16 x 16 signs of light and dark. Measured on 27 December 2026: the same picture at half size differs in 0 or 1 of 256, two different pictures of ours in 43 or more.",
  "never": [

@@ -119,7 +119,9 @@ def _content(root, blob): return _git(root, "cat-file", "blob", blob)
 def ever(root, name):
     """[(path, content)]: every version of the files of this name in every commit this clone knows, also of branches that are gone."""
     try: rows = _git(root, "log", "--all", "--reflog", "--full-history", "-m", "--no-renames", "--raw", "--no-abbrev", "--format=", "-z", "--", f":(glob)**/{name}").decode("utf-8", "replace").split("\0")
-    except (Refused, OSError): return []
+    except (Refused, OSError, subprocess.TimeoutExpired) as e:
+        if not any((folder / ".git").exists() for folder in (root, *root.parents)): return []  # No git at all: nothing is bought there, main() refuses.
+        raise Refused(f"the history of git cannot be read, so nobody knows what was paid or refused before. Look at it: git fsck. {e}") from None
     found = {}
     for what, path in zip(rows, rows[1:]):
         if not what.lstrip("\n").startswith(":"): continue
@@ -176,15 +178,35 @@ def books(root, units):
                               f"Bring the lines back as they were. What is only missing comes back with: run.sh restore {unit}. A line another machine wrote has to be on main first")
 
 
+def _joined(have, more):
+    """Both lists of lines as one: each line behind those that came before it in its own list, and a reservation before what follows from it."""
+    have, at_ = list(have), -1
+    number = lambda line: json.loads(line).get("id")
+    for line in more:
+        if line in have: at_ = max(at_, have.index(line)); continue
+        same = [n for n, other in enumerate(have) if number(other) == number(line)]
+        if same and json.loads(line).get("event") == "reserve": here = same[0]
+        else: here = max([at_, *same]) + 1
+        have.insert(here, line)
+        at_ = max(at_, here)
+    return have
+
+
 def restore(root, unit):
-    """Lines, papers and verdicts of this unit that the tool kept and this folder does not have. Nothing that is here is changed."""
+    """Lines and papers of this unit that the tool kept and this folder does not have. No line that can be read is lost. What cannot be read, such as the marks of a conflict, is taken out: the file as it was stays in the folder of git."""
     made, home = [], root / "art-src/units" / unit
     path, copy = home / "ledger.jsonl", copy_of(root, "ledgers", f"{unit}.jsonl")
     old = path.read_bytes() if path.is_file() else b""
-    more = [line for line in dict.fromkeys([*_lines(at(root, MAIN).get(unit, b"")), *_lines(copy.read_bytes() if copy and copy.is_file() else b"")]) if line not in set(old.splitlines())]
-    if more:
+    here, whole = list(dict.fromkeys(_lines(old))), []
+    for lines in (_lines(at(root, MAIN).get(unit, b"")), _lines(copy.read_bytes() if copy and copy.is_file() else b""), here): whole = _joined(whole, lines)
+    if whole != here or len(_lines(old)) != sum(bool(row.strip()) for row in old.splitlines()):
         home.mkdir(parents=True, exist_ok=True)
-        with open(path, "ab") as file: file.write((b"\n" if old and not old.endswith(b"\n") else b"") + b"\n".join(more) + b"\n")
+        if old and (kept := copy_of(root, "before-restore", f"{unit}-{hashlib.sha256(old).hexdigest()[:12]}.jsonl")):
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            kept.write_bytes(old)
+        new = home / "ledger.jsonl.new"
+        with open(new, "wb") as file: file.write(b"".join(line + b"\n" for line in whole)); file.flush(); os.fsync(file.fileno())
+        os.replace(new, path)
         made.append(path)
     papers = copy_of(root, "papers", unit)
     for file in sorted(papers.rglob("*")) if papers and papers.is_dir() else ():
@@ -203,6 +225,13 @@ def keep_papers(root, unit, folder):
     to.mkdir(parents=True, exist_ok=True)
     for file in folder.iterdir():
         if file.is_file() and not file.name.startswith("."): shutil.copyfile(file, to / file.name)
+
+
+def on_main(root, path):
+    """A file as it stands on main, or None."""
+    try: held = _tree(root, MAIN, path)
+    except Refused: return None
+    return _content(root, held[path]) if path in held else None
 
 
 def first(root, path):

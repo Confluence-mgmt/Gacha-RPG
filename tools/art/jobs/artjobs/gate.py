@@ -53,11 +53,13 @@ def refused_ones(studio, unit):
     known = {one["picture"] for one in found}
     for paper, about in studio.made(unit).items():
         file = about.get("file") or {}
-        if file.get("sha256") in known or not (paper.parent / file.get("name", "-")).is_file(): continue
+        lies = paper.parent / file.get("name", "-")
+        if file.get("sha256") in known or not lies.is_file() or lies.suffix in (".mp4", ".json"): continue  # A clip is no picture anybody could send along.
         no = (about.get("review") or {}).get("verdict") == "rejected" or verdict.not_ordered(paper, about)
         if not no and (paper.parent / "verdict.json").is_file(): no = verdict.decide(root, paper)["nos"]
         if no:
-            with Image.open(paper.parent / file["name"]) as img: signs = np.packbits(verdict.look(img)).tobytes().hex()
+            guard.fetched(lies)
+            with Image.open(lies) as img: signs = np.packbits(verdict.look(img)).tobytes().hex()
             found.append({"picture": file["sha256"], "look": signs, "name": paper.parent.relative_to(studio.home).as_posix(), "nos": no if isinstance(no, list) else ["review or file"],
                           "made_from": [r["sha256"] for r in about.get("references") or []] + ([about["mannequin"]["sha256"]] if about.get("mannequin") else [])})
     return found
@@ -75,7 +77,7 @@ def not_refused(root, path, sha, where, refused=(), bought_here=False):
         if _alike(signs, [_signs(bad["look"])]): raise Refused(f"{where}: {path} is {bad['name']} once more, only saved in another way. It was refused ({bad['why']})")
     for bad in refused:
         if sha == bad["picture"]: raise Refused(f"{where}: {path} was refused and has not passed: refused for {', '.join(bad['nos'])}, as {bad['name']}. A fault is handed on, whatever the file is called")
-        if not bought_here and sha not in bad["made_from"] and _alike(signs, [_signs(bad["look"])]): raise Refused(f"{where}: {path} is {bad['name']} once more, only saved in another way. That one was refused for {', '.join(bad['nos'])}")
+        if not bought_here and bad["look"] and sha not in bad["made_from"] and _alike(signs, [_signs(bad["look"])]): raise Refused(f"{where}: {path} is {bad['name']} once more, only saved in another way. That one was refused for {', '.join(bad['nos'])}")
     return signs
 
 
@@ -121,7 +123,7 @@ def check(studio, job):
     words = brief.read(root, unit, step)
     body = mannequin.read(root, unit, step) if shows == "figure" else None
     idea = brief.idea(words, body and body["sha256"])
-    files = [brief.place(unit, step), *(body["files"] if body else [])]
+    files = [brief.place(unit, step), *([brief.card(unit)] if (root / brief.card(unit)).is_file() else []), *(body["files"] if body else [])]
     if studio.pretend: said = {p.name: p.read_bytes() for p in sorted((root / reviewed.YES).glob("*"))}
     else: said = reviewed.yes_files(root, studio.main())
     usd, seen_by_the_person = yes.to(said, unit, step, shows, limits["usd"])
@@ -164,6 +166,13 @@ def _shape(job, wanted):
     return wanted if shapes else "auto"  # Without a list the size itself is square.
 
 
+def may_mend(studio, about, now):
+    """What decide() would allow, as long as the one repair of this picture is not used up."""
+    if not now["mend"]: return []
+    used = sum(_counts(line) and line.get("stage") == "repair" for line in bought(studio, about["unit"], about["step"]).values())
+    return now["mend"] if used < NORTH["limits"]["repair"] else []
+
+
 def _nobody_elses(studio, unit, step, sha):
     """One body, one hero, one step. The same picture under another name would open a second set of tries."""
     for other in studio.units():
@@ -175,16 +184,17 @@ def _judged(studio, unit, step, before, files):
     """One, judge, then the next. {number: what decide() says} of every picture that came."""
     judged, faults = {}, {}
     for number, line in before.items():
+        if line["status"] == "reserved" and number not in studio.ledger(unit).entries(): raise Refused(f"{unit}/{line['jobDir']} was sent, and the ledger of this folder does not know it: another folder sent it, or the machine stopped just then. First: run.sh restore {unit}. Then: run.sh resume <job file>")
         if line["status"] == "reserved": raise Refused(f"{unit}/{line['jobDir']} was sent and has not come back yet. First: run.sh resume <job file>, it costs nothing. If the seller has lost it: run.sh close <job file>")
         if line["status"] != "done": continue
         paper = line["paper"]
         if not paper.is_file(): raise Refused(f"{unit} {step}: {paper.parent.relative_to(studio.home).as_posix()} was bought and is not in this folder, so nobody knows how it was judged. Bring it here first: run.sh restore {unit}")
         about = _as_bought(record.read(paper), line, paper.parent.relative_to(studio.home).as_posix())
         now = judged[number] = dict(LOST) if line.get("wrongFile") or line.get("sha256") not in (None, (about.get("file") or {}).get("sha256")) else verdict.decide(studio.root, paper)
-        files += [p.relative_to(studio.root).as_posix() for p in (paper, *([] if now["nos"] == ["file"] else [paper.parent / "verdict.json"]), paper.parent / record.read(paper)["file"]["name"])]
+        files += [p.relative_to(studio.root).as_posix() for p in (paper, *([paper.parent / "verdict.json"] if (paper.parent / "verdict.json").is_file() else []), paper.parent / record.read(paper)["file"]["name"])]
         if {"figure", "no_people"} & set(now["nos"]): raise Refused(f"{unit} {step}: a figure was seen in a picture of a thing. This step is closed. A figure needs its hero, a mannequin and the brief of a figure")
         if now["state"] == "passed" and line["stage"] != "draft": raise Refused(f"{unit} {step} has its picture already: the person said yes to {paper.parent.relative_to(studio.home).as_posix()}")
-        for no in set(now["nos"]) - {"file"}: faults.setdefault((line["idea"], no), []).append(number)
+        for no in set(now["nos"]) - {"file", "review"}: faults.setdefault((line["idea"], no), []).append(number)
     judged["faults"] = faults
     return judged
 
