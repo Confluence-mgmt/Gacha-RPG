@@ -44,7 +44,7 @@ public class PowerTests
     [Fact]
     public void CountedNotTyped()
     {
-        // u01, attack 3,100 of the standard 3,000. Gauge 3 a second: Super Arts, 1,231 times, every 100 s; skill 32 times every 13 s; basic once every 2 s.
+        // u01, attack 3,100 of the standard 3,000. Gauge 3 a second: super_arts, 1,231 times, every 100 s; skill 32 times every 13 s; basic once every 2 s.
         // Bonuses: physical 10%, Arts 10%; ember 3% for 30 s every 13 s, so 2.31 layers. Critical 10%, 15% always, 30% in 15 of 100 s in its place: 27.25%,
         // and a critical hit is worth 1.25 without the defense that lets 5/6 through.
         const double Ember = .03 * 30 / 13, Critical = .10 + (.15 * .85) + (.30 * .15);
@@ -52,7 +52,7 @@ public class PowerTests
         var hit = 1 - Critical + (Critical * 1.25 * 6 / 5);
         var damage = second * 3100 / 3000 * hit / .33;
         Assert.InRange(damage, 67.8, 68);
-        // Skill 900 every 13 s, and Arts, 1,500 every 33.3 s: better for the bar than Super Arts, 3,000 every 100 s.
+        // Skill 900 every 13 s, and Arts, 1,500 every 33.3 s: better for the bar than super_arts, 3,000 every 100 s.
         const double Broken = ((900 / 13.0) + (1500 / (100 / 3.0))) / 10;
         Assert.InRange(Broken, 11.4, 11.5);
         Assert.Equal((68, 11), Count(Sample.Shipped));
@@ -223,7 +223,7 @@ public class PowerTests
         Says(Line("u05", h => h["poor"] = "hard_hits"), "u05", "is best and poor at the same: HardHits");
     }
 
-    /// <summary>Done when 5. Measured: 2 gauge a second for 100 s from a True Arts came to more than 20 a second.</summary>
+    /// <summary>Done when 5. Measured: 2 gauge a second for 100 s from a true_arts came to more than 20 a second.</summary>
     [Theory]
     [InlineData("u01_true", "u01 (u01_true)")]
     [InlineData("u01_skill", "u01 (u01_skill)")]

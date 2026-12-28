@@ -395,7 +395,7 @@ button that brings most, with 3 gauge a second (`count.gaugeMilliPerSecond`).
 - 8 more if every button hits all enemies.
 - **Break:** one point is 10 a second, from the skill and the best button for the bar, plus what `break_damage` adds; and 0.45 for each percent of `break_bar_cut`. It meets all ten numbers in `first-ten.md`.
   `break_damage_up` has no point there: it belongs in support.
-- **Not seen:** two kinds of Arts in turn, such as a long bonus from True Arts before Super Arts, ailments, and faster items. The fights of T-147 see them.
+- **Not seen:** two kinds of Arts in turn, such as a long bonus from `true_arts` before `super_arts`, ailments, and faster items. The fights of T-147 see them.
 
 **How effects are counted:** every line of `skills.effects` in the kit, also in the rows of a state. `stance_up` belongs to its `stance`, and `status_resistance_up` against several ailments in one place is one.
 
