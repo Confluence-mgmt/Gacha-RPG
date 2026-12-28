@@ -1,0 +1,152 @@
+{
+"observer-01":{
+"1.png":{"opening_left":168,"opening_right":508,"iris_left":290,"iris_right":444,"looks":"right","colour":"red"},
+"2.png":{"opening_left":275,"opening_right":580,"iris_left":330,"iris_right":455,"looks":"left","colour":"purple"}
+},
+"observer-02":{
+"1.png":{"opening_left":272,"opening_right":505,"iris_left":318,"iris_right":476,"looks":"right","colour":"blue"},
+"2.png":{"opening_left":200,"opening_right":552,"iris_left":316,"iris_right":466,"looks":"ahead","colour":"yellow"},
+"3.png":{"opening_left":234,"opening_right":570,"iris_left":312,"iris_right":469,"looks":"ahead","colour":"green"}
+},
+"observer-03":{
+"1.png":{"tips":[[440,300],[388,350],[338,385],[338,460],[315,547]],"thumb":[380,315],"fingers":5,"in_front":[],"wrist_bends":30},
+"2.png":{"thigh":[350,270],"knee":[285,440],"ankle":[185,850],"knee_is":"guessed","knee_by":null}
+},
+"observer-04":{
+"1.png":{"opening_left":222,"opening_right":526,"iris_left":290,"iris_right":446,"looks":"left","colour":"orange"},
+"2.png":{"opening_left":236,"opening_right":606,"iris_left":432,"iris_right":594,"looks":"right","colour":"green"}
+},
+"observer-05":{
+"1.png":{"hairline":[537,190],"chin":[545,376],"largest_hand":"right","hand_from":[782,828],"hand_to":[738,961],"arms":{"left":{"shoulder":[430,440],"elbow":[335,640],"wrist":[298,532],"hangs":false,"towards_you":false},"right":{"shoulder":[780,440],"elbow":[800,685],"wrist":[782,828],"hangs":true,"towards_you":false}},"crotch":[530,918],"top":[590,149],"sole":[725,1475],"legs_cross":false,"at_you":[],"underside":false,"idle_open_hands":1,"things":{"patch":"right","pouch":"left"}},
+"2.png":{"hairline":[388,325],"chin":[412,478],"largest_hand":"left","hand_from":[260,635],"hand_to":[33,665],"arms":{"left":{"shoulder":[525,500],"elbow":[440,645],"wrist":[260,635],"hangs":false,"towards_you":true},"right":{"shoulder":[650,410],"elbow":[790,490],"wrist":[745,350],"hangs":false,"towards_you":false}},"crotch":[548,882],"top":[425,211],"sole":[985,1441],"legs_cross":false,"at_you":["left hand"],"underside":false,"idle_open_hands":0,"things":{"tail":"right","front":"left"}},
+"3.png":{"hairline":[925,150],"chin":[965,379],"largest_hand":"right","hand_from":[1150,1035],"hand_to":[1120,1197],"arms":{"left":{"shoulder":[815,400],"elbow":[890,670],"wrist":[1038,965],"hangs":false,"towards_you":false},"right":{"shoulder":[1195,540],"elbow":[1190,760],"wrist":[1150,1035],"hangs":false,"towards_you":false}},"crotch":[765,1296],"top":[930,54],"sole":null,"legs_cross":false,"at_you":["left knee"],"underside":false,"idle_open_hands":0,"things":{}},
+"4.png":{"hairline":[487,150],"chin":[488,305],"largest_hand":"left","hand_from":[316,645],"hand_to":[94,520],"arms":{"left":{"shoulder":[545,400],"elbow":[495,610],"wrist":[316,645],"hangs":false,"towards_you":true},"right":{"shoulder":[640,355],"elbow":[735,315],"wrist":[825,280],"hangs":false,"towards_you":true}},"crotch":[485,880],"top":[590,51],"sole":[915,1470],"legs_cross":false,"at_you":["left hand","right foot"],"underside":false,"idle_open_hands":1,"things":{"gong":"right","cheek":"right"}}
+},
+"observer-06":{
+"1.png":{"tips":[[440,302],[385,350],[337,385],[338,460]],"thumb":[380,305],"fingers":4,"in_front":[],"wrist_bends":null},
+"3.png":{"tips":[[150,678],[187,690],[341,628],[398,605]],"thumb":[133,540],"fingers":4,"in_front":[],"wrist_bends":15},
+"2.png":{"thigh":[310,175],"knee":[265,320],"ankle":[112,765],"knee_is":"seen","knee_by":"large pointed, gold-edged guard plate strapped over the knee"}
+},
+"observer-07":{
+"1.png":{"hairline":[768,222],"chin":[793,410],"largest_hand":"left","hand_from":[462,850],"hand_to":[340,1228],"arms":{"left":{"shoulder":[665,480],"elbow":[590,610],"wrist":[462,850],"hangs":false,"towards_you":true},"right":{"shoulder":[960,430],"elbow":[1060,335],"wrist":[1150,225],"hangs":false,"towards_you":false}},"crotch":[885,850],"top":[775,124],"sole":[1125,1480],"legs_cross":false,"at_you":["left hand","right foot"],"underside":false,"idle_open_hands":1,"things":{"shoulder_plate":"right","weapon":"right"}},
+"2.png":{"hairline":[527,238],"chin":[541,343],"largest_hand":"right","hand_from":[780,245],"hand_to":[808,121],"arms":{"left":{"shoulder":[440,435],"elbow":[408,590],"wrist":[350,728],"hangs":true,"towards_you":false},"right":{"shoulder":[690,380],"elbow":[765,370],"wrist":[780,245],"hangs":false,"towards_you":true}},"crotch":[530,785],"top":[545,206],"sole":[775,1472],"legs_cross":false,"at_you":[],"underside":false,"idle_open_hands":1,"things":{"medal":"left","spear":"left"}},
+"3.png":{"hairline":[388,350],"chin":[414,478],"largest_hand":"left","hand_from":[265,645],"hand_to":[33,660],"arms":{"left":{"shoulder":[525,530],"elbow":[430,625],"wrist":[265,645],"hangs":false,"towards_you":true},"right":{"shoulder":[665,425],"elbow":[780,490],"wrist":[738,345],"hangs":false,"towards_you":false}},"crotch":[540,880],"top":[425,211],"sole":[985,1441],"legs_cross":false,"at_you":["left hand","left knee"],"underside":false,"idle_open_hands":0,"things":{"tail":"right","front":"left"}},
+"4.png":{"hairline":[535,190],"chin":[540,377],"largest_hand":"right","hand_from":[785,785],"hand_to":[738,1006],"arms":{"left":{"shoulder":[425,450],"elbow":[335,645],"wrist":[298,530],"hangs":false,"towards_you":false},"right":{"shoulder":[775,455],"elbow":[795,650],"wrist":[785,785],"hangs":true,"towards_you":false}},"crotch":[530,915],"top":[590,149],"sole":[725,1476],"legs_cross":false,"at_you":[],"underside":false,"idle_open_hands":1,"things":{"patch":"right","pouch":"right"}}
+},
+"observer-08":{
+"1.png":{"shoulder":[458,232],"elbow":[520,560],"wrist":[418,838]},
+"2.png":{"shoulder":[488,265],"elbow":[517,570],"wrist":[492,838]},
+"3.png":{"shoulder":[650,265],"elbow":[612,600],"wrist":[332,775]}
+},
+"observer-09":{
+"1.png":{"opening_left":300,"opening_right":485,"iris_left":338,"iris_right":462,"looks":"right","colour":"teal"},
+"2.png":{"opening_left":245,"opening_right":722,"iris_left":318,"iris_right":510,"looks":"left","colour":"blue"}
+},
+"observer-10":{
+"1.png":{"opening_left":168,"opening_right":505,"iris_left":295,"iris_right":445,"looks":"right","colour":"blue"},
+"2.png":{"opening_left":255,"opening_right":598,"iris_left":320,"iris_right":466,"looks":"left","colour":"teal"},
+"3.png":{"opening_left":203,"opening_right":592,"iris_left":455,"iris_right":587,"looks":"right","colour":"yellow"}
+},
+"observer-11":{
+"1.png":{"shoulder":[335,240],"elbow":[585,535],"wrist":[520,775]},
+"2.png":{"shoulder":[785,275],"elbow":[560,680],"wrist":[220,712]},
+"3.png":{"shoulder":[580,265],"elbow":[505,555],"wrist":[375,860]},
+"4.png":{"shoulder":[480,270],"elbow":[518,525],"wrist":[498,760]}
+},
+"observer-12":{
+"1.png":{"tips":[[36,445],[118,594],[350,398],[428,395],[500,386]],"thumb":[192,172],"fingers":5,"in_front":[],"wrist_bends":15},
+"2.png":{"thigh":[105,200],"knee":[175,400],"ankle":[345,795],"knee_is":"guessed","knee_by":null},
+"3.png":{"tips":[[88,570],[100,602],[212,634]],"thumb":[682,558],"fingers":3,"in_front":[],"wrist_bends":20}
+},
+"observer-13":{
+"1.png":{"opening_left":262,"opening_right":608,"iris_left":325,"iris_right":450,"looks":"left","colour":"green"},
+"2.png":{"opening_left":180,"opening_right":525,"iris_left":320,"iris_right":458,"looks":"right","colour":"red"}
+},
+"observer-14":{
+"1.png":{"hairline":[775,232],"chin":[787,421],"largest_hand":"left","hand_from":[490,850],"hand_to":[72,1160],"arms":{"left":{"shoulder":[665,490],"elbow":[610,610],"wrist":[490,850],"hangs":false,"towards_you":true},"right":{"shoulder":[945,440],"elbow":[1055,385],"wrist":[1180,245],"hangs":false,"towards_you":false}},"crotch":[905,850],"top":[775,122],"sole":[1130,1478],"legs_cross":true,"at_you":["left hand","right foot"],"underside":false,"idle_open_hands":1,"things":{"shoulder_plate":"right","weapon":"right"}},
+"2.png":{"hairline":[500,208],"chin":[540,312],"largest_hand":"left","hand_from":[262,625],"hand_to":[152,655],"arms":{"left":{"shoulder":[465,400],"elbow":[415,545],"wrist":[265,622],"hangs":false,"towards_you":false},"right":{"shoulder":[735,310],"elbow":[855,345],"wrist":[873,235],"hangs":false,"towards_you":false}},"crotch":[735,755],"top":[545,128],"sole":[435,1461],"legs_cross":false,"at_you":[],"underside":false,"idle_open_hands":0,"things":{"ball":"left","handle":"right"}},
+"3.png":{"hairline":[488,280],"chin":[500,412],"largest_hand":"right","hand_from":[772,520],"hand_to":[818,380],"arms":{"left":{"shoulder":[425,510],"elbow":[410,640],"wrist":[318,705],"hangs":false,"towards_you":false},"right":{"shoulder":[650,480],"elbow":[715,590],"wrist":[772,522],"hangs":false,"towards_you":false}},"crotch":[510,835],"top":[545,222],"sole":[778,1467],"legs_cross":true,"at_you":[],"underside":false,"idle_open_hands":0,"things":{"lantern":"right"}},
+"4.png":{"hairline":[502,256],"chin":[512,400],"largest_hand":"right","hand_from":[668,820],"hand_to":[622,934],"arms":{"left":{"shoulder":[465,490],"elbow":[425,690],"wrist":[400,648],"hangs":false,"towards_you":true},"right":{"shoulder":[690,490],"elbow":[715,665],"wrist":[670,818],"hangs":true,"towards_you":false}},"crotch":[500,880],"top":[550,220],"sole":[640,1462],"legs_cross":false,"at_you":[],"underside":false,"idle_open_hands":1,"things":{"braid":"right","weapon":"right","bag":"right"}}
+},
+"observer-15":{
+"1.png":{"opening_left":180,"opening_right":535,"iris_left":222,"iris_right":355,"looks":"left","colour":"red"},
+"2.png":{"opening_left":257,"opening_right":597,"iris_left":318,"iris_right":466,"looks":"left","colour":"brown"},
+"3.png":{"opening_left":163,"opening_right":526,"iris_left":304,"iris_right":492,"looks":"right","colour":"yellow"}
+},
+"observer-16":{
+"1.png":{"opening_left":280,"opening_right":610,"iris_left":328,"iris_right":448,"looks":"left","colour":"amber"},
+"2.png":{"opening_left":193,"opening_right":458,"iris_left":300,"iris_right":446,"looks":"right","colour":"yellow"}
+},
+"observer-17":{
+"1.png":{"tips":[[150,678],[187,690],[340,628],[403,620],[447,598]],"thumb":[133,535],"fingers":5,"in_front":[],"wrist_bends":18},
+"2.png":{"thigh":[115,220],"knee":[235,450],"ankle":[345,800],"knee_is":"seen","knee_by":"pointed metal plate guard over the front of the knee, with cloth folds behind it"},
+"3.png":{"tips":[[350,281],[376,372],[403,433],[437,481]],"thumb":[257,298],"fingers":4,"in_front":[],"wrist_bends":15}
+},
+"observer-18":{
+"1.png":{"shoulder":[582,262],"elbow":[508,540],"wrist":[378,858]},
+"2.png":{"shoulder":[455,235],"elbow":[520,545],"wrist":[452,752]},
+"3.png":{"shoulder":[640,270],"elbow":[590,635],"wrist":[222,828]}
+},
+"observer-19":{
+"1.png":{"thigh":[95,230],"knee":[212,455],"ankle":[318,785],"knee_is":"seen","knee_by":"pointed metal guard strapped over the knee, with cloth folds beside and behind it"},
+"2.png":{"thigh":[395,175],"knee":[368,345],"ankle":[182,875],"knee_is":"seen","knee_by":"large pointed, gold-edged knee plate with a raised centre"},
+"3.png":{"tips":[[92,562],[108,592],[215,620],[364,640]],"thumb":[675,556],"fingers":4,"in_front":[],"wrist_bends":30}
+},
+"observer-20":{
+"1.png":{"hairline":[522,232],"chin":[540,338],"largest_hand":"right","hand_from":[782,248],"hand_to":[812,122],"arms":{"left":{"shoulder":[437,430],"elbow":[408,585],"wrist":[357,720],"hangs":true,"towards_you":false},"right":{"shoulder":[685,360],"elbow":[765,390],"wrist":[782,248],"hangs":false,"towards_you":true}},"crotch":[530,785],"top":[535,206],"sole":[770,1472],"legs_cross":false,"at_you":["right hand"],"underside":false,"idle_open_hands":1,"things":{"medal":"right","spear":"left"}},
+"2.png":{"hairline":[500,258],"chin":[512,401],"largest_hand":"right","hand_from":[670,820],"hand_to":[622,933],"arms":{"left":{"shoulder":[465,480],"elbow":[425,700],"wrist":[400,652],"hangs":false,"towards_you":true},"right":{"shoulder":[695,480],"elbow":[722,685],"wrist":[672,820],"hangs":true,"towards_you":false}},"crotch":[515,850],"top":[560,220],"sole":[635,1462],"legs_cross":false,"at_you":[],"underside":false,"idle_open_hands":1,"things":{"braid":"right","weapon":"right","bag":"left"}},
+"3.png":{"hairline":[768,235],"chin":[792,410],"largest_hand":"left","hand_from":[468,865],"hand_to":[340,1229],"arms":{"left":{"shoulder":[655,475],"elbow":[590,630],"wrist":[468,865],"hangs":false,"towards_you":true},"right":{"shoulder":[955,440],"elbow":[1060,345],"wrist":[1142,230],"hangs":false,"towards_you":true}},"crotch":[925,815],"top":[790,122],"sole":[1110,1481],"legs_cross":false,"at_you":["left hand"],"underside":false,"idle_open_hands":1,"things":{"shoulder_plate":"right","weapon":"right"}},
+"4.png":{"hairline":[485,150],"chin":[487,305],"largest_hand":"left","hand_from":[285,630],"hand_to":[132,545],"arms":{"left":{"shoulder":[550,400],"elbow":[475,620],"wrist":[285,630],"hangs":false,"towards_you":false},"right":{"shoulder":[640,350],"elbow":[730,325],"wrist":[825,280],"hangs":false,"towards_you":true}},"crotch":[482,870],"top":[575,51],"sole":[915,1471],"legs_cross":false,"at_you":[],"underside":false,"idle_open_hands":1,"things":{"gong":"right","cheek":"right"}}
+},
+"observer-21":{
+"1.png":{"shoulder":[335,235],"elbow":[575,540],"wrist":[520,775]},
+"2.png":{"shoulder":[580,270],"elbow":[525,510],"wrist":[408,768]},
+"3.png":{"shoulder":[790,290],"elbow":[585,680],"wrist":[222,708]},
+"4.png":{"shoulder":[485,270],"elbow":[518,555],"wrist":[492,838]}
+},
+"observer-22":{
+"1.png":{"shoulder":[462,235],"elbow":[520,555],"wrist":[425,840]},
+"2.png":{"shoulder":[482,262],"elbow":[518,545],"wrist":[496,760]},
+"3.png":{"shoulder":[640,265],"elbow":[605,610],"wrist":[335,775]}
+},
+"observer-23":{
+"1.png":{"tips":[[350,281],[374,372],[403,431],[437,480],[487,537]],"thumb":[257,295],"fingers":5,"in_front":[],"wrist_bends":10},
+"2.png":{"tips":[[165,425],[210,495],[262,550],[318,598]],"thumb":[118,372],"fingers":4,"in_front":[],"wrist_bends":25},
+"3.png":{"tips":[[442,318],[400,368],[344,398],[345,472]],"thumb":[385,330],"fingers":4,"in_front":[],"wrist_bends":30}
+},
+"observer-24":{
+"1.png":{"opening_left":265,"opening_right":600,"iris_left":330,"iris_right":456,"looks":"left","colour":"green"},
+"2.png":{"opening_left":268,"opening_right":703,"iris_left":474,"iris_right":660,"looks":"right","colour":"blue"},
+"3.png":{"opening_left":194,"opening_right":458,"iris_left":203,"iris_right":336,"looks":"left","colour":"yellow"}
+},
+"observer-25":{
+"1.png":{"opening_left":308,"opening_right":478,"iris_left":341,"iris_right":438,"looks":"ahead","colour":"green"},
+"2.png":{"opening_left":215,"opening_right":556,"iris_left":288,"iris_right":465,"looks":"ahead","colour":"orange"},
+"3.png":{"opening_left":255,"opening_right":522,"iris_left":340,"iris_right":462,"looks":"right","colour":"red"}
+},
+"observer-26":{
+"1.png":{"shoulder":[640,245],"elbow":[588,652],"wrist":[220,832]},
+"2.png":{"shoulder":[455,225],"elbow":[522,545],"wrist":[448,765]},
+"3.png":{"shoulder":[585,260],"elbow":[530,515],"wrist":[412,768]}
+},
+"observer-27":{
+"1.png":{"thigh":[262,290],"knee":[190,505],"ankle":[115,745],"knee_is":"guessed","knee_by":null},
+"2.png":{"tips":[[432,318],[390,372],[338,395],[338,470],[316,556]],"thumb":[385,338],"fingers":5,"in_front":[],"wrist_bends":35},
+"3.png":{"tips":[[165,430],[208,498],[258,550]],"thumb":[112,378],"fingers":3,"in_front":[],"wrist_bends":15}
+},
+"observer-28":{
+"1.png":{"hairline":[742,213],"chin":[752,382],"largest_hand":"left","hand_from":[465,895],"hand_to":[65,1297],"arms":{"left":{"shoulder":[690,500],"elbow":[605,645],"wrist":[465,895],"hangs":false,"towards_you":true},"right":{"shoulder":[965,470],"elbow":[1065,400],"wrist":[1180,245],"hangs":false,"towards_you":false}},"crotch":[960,855],"top":[745,150],"sole":[1080,1425],"legs_cross":true,"at_you":["left hand"],"underside":true,"idle_open_hands":1,"things":{"shoulder_plate":"left","weapon":"right"}},
+"2.png":{"hairline":[535,190],"chin":[533,375],"largest_hand":"right","hand_from":[785,830],"hand_to":[735,962],"arms":{"left":{"shoulder":[430,440],"elbow":[325,650],"wrist":[300,535],"hangs":false,"towards_you":false},"right":{"shoulder":[790,430],"elbow":[805,690],"wrist":[785,830],"hangs":true,"towards_you":false}},"crotch":[530,915],"top":[585,150],"sole":[725,1475],"legs_cross":false,"at_you":[],"underside":false,"idle_open_hands":1,"things":{"patch":"right","pouch":"right"}},
+"3.png":{"hairline":[510,262],"chin":[510,400],"largest_hand":"left","hand_from":[415,685],"hand_to":[345,560],"arms":{"left":{"shoulder":[480,480],"elbow":[460,690],"wrist":[415,685],"hangs":false,"towards_you":true},"right":{"shoulder":[700,490],"elbow":[715,690],"wrist":[670,825],"hangs":true,"towards_you":false}},"crotch":[505,860],"top":[550,220],"sole":[635,1461],"legs_cross":false,"at_you":["left hand"],"underside":false,"idle_open_hands":1,"things":{"braid":"right","weapon":"right","bag":"left"}},
+"4.png":{"hairline":[490,280],"chin":[497,413],"largest_hand":"left","hand_from":[360,690],"hand_to":[180,768],"arms":{"left":{"shoulder":[420,510],"elbow":[405,640],"wrist":[360,690],"hangs":false,"towards_you":false},"right":{"shoulder":[645,490],"elbow":[735,595],"wrist":[775,530],"hangs":false,"towards_you":false}},"crotch":[535,850],"top":[545,222],"sole":[775,1467],"legs_cross":true,"at_you":[],"underside":false,"idle_open_hands":0,"things":{"lantern":"right"}}
+},
+"observer-29":{
+"1.png":{"opening_left":240,"opening_right":498,"iris_left":345,"iris_right":435,"looks":"right","colour":"red"},
+"2.png":{"opening_left":308,"opening_right":482,"iris_left":335,"iris_right":450,"looks":"right","colour":"green"},
+"3.png":{"opening_left":260,"opening_right":465,"iris_left":342,"iris_right":422,"looks":"right","colour":"amber"}
+},
+"observer-30":{
+"1.png":{"opening_left":217,"opening_right":562,"iris_left":410,"iris_right":557,"looks":"right","colour":"orange"},
+"2.png":{"opening_left":220,"opening_right":512,"iris_left":324,"iris_right":463,"looks":"right","colour":"green"}
+}
+}

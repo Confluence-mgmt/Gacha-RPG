@@ -1,0 +1,15 @@
+{
+ "_": "What decides. Written before the counted exam and not changed after it. 'found' for a planted fault means: the rule of its kind says no, at the right part. 'body' rules count as false alarms on a sound picture. 'brief' rules ask for something that only a showcase picture has to keep; they are reported, and count for neither side.",
+ "body": {
+  "gaze": {"no_over": 25, "why": "Where the middle of the iris sits between the two ends of the eye, 0 to 100, the left eye against the right. The seven pictures the questions were written with (arts_2, super_7, _8, _9, key_1b, key_4b, key_u15c) differ by up to 18 by our own reading; 7 more for a reading of five pixels. Two eyes that point to opposite sides by the observer's word are a no as well."},
+  "eye_colour": {"no_over": 15, "card_look": 15, "card_no": 25, "why": "Degrees of hue between the two eyes, measured by the script (north star, step 5.1). Which colour the observer names is only reported."},
+  "fingers": {"count": 4, "why": "More than four fingers beside the thumb: no. Fewer, and nothing lies in front of the hand that could cover one: no."},
+  "hand_size": {"no_over": 1.2, "why": "The largest hand, wrist to its furthest point, against the face from hairline to chin (north star, step 5.2)."},
+  "knee": {"no_if": "guessed", "why": "North star, step 5.2."},
+  "side": {"why": "Every part that the card puts on one side is on that side (north star, step 2)."},
+  "forearm": {"no_over": 1.0, "hang": 0.08, "why": "Elbow to wrist against shoulder to elbow: bodies have .72 to .84 (north star, step 3). An observer reads each of the two lengths about a tenth wrong, so .84 x 1.2 = 1.0. Arms that reach towards us are left out. A hanging wrist more than .08 of the height below the crotch is a no as well: twice the .04 of the north star, for the same reason."}
+ },
+ "brief": ["legs_cross", "at_you", "underside", "idle_open_hands"],
+ "pass": {"planted": 30, "found": 28, "sound": 32, "alarms": 6, "refused": "all", "why": "docs/ART_EVIDENCE.md. Gaze is told apart. Even 30 of 30 only shows that more than 88 of 100 are found."},
+ "used": ["showcase_super_8", "key_u15c", "key_4b", "key_u05b", "showcase_super_7", "showcase_arts_2", "showcase_super_9", "showcase_super_3", "key_1b", "showcase_true_3"]
+}

@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-27T22:12Z | The person's verdict on Kaeda's poses
+Heartbeat: 2026-12-28T01:15Z | T-159 is built, in review
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the order of work, the reasons and everything the old chat knew.
-- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 104 of 174 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
+- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 105 of 174 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
 - R65: more than five pull requests are open, so nothing new starts. First finish and merge, in the order of the handoff, part 3.
 - The shaky arena test is cured (PR 177). Unity on main: the run of `6528a0f1` has two red tests left and no picture fault (99 of 99). One is cured by T-167, which that run did not have yet; the other is T-169, and there the app itself works. T-169 is being built (branch `claude/T-169-portal-sound`).
 - Pictures: 15.66 of 39 dollars spent, all of it on main. Only one branch buys at a time. The other nine heroes wait for the person's yes.
@@ -20,16 +20,16 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: strict review of PR 179, review of PR 180, builders of T-156 (drawing), T-159, T-164 (repair) and T-172 (records exam 2). The Unity run after T-169 has to turn green. The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: attackers of PR 179 and PR 185, review of PR 184, builders of T-156 (drawing), T-164 and T-171 (last repairs). Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-159 | Kaeda moves in the real app; the first big thing to show | claude/T-159-body-on-its-path |
-| T-171 | PR 180: the person keeps Arts and Super Arts, refuses True Arts; it becomes a knight with the sword pointing down, three variants for the person to choose from; review 1 of the tool runs on `6ceb928d` | claude/T-171-mannequin |
-| T-172 | PR 181: exam 1 24 of 30, exam 2 (new faults, 30 fresh judges) 25 of 30, both NOT passed (28 needed); gaze only 3 of 6. No third exam: a "no" of the judges refuses, a "fine" releases nothing, the person is the only judge of gaze. The builder records it in README and north star, then review 1 | claude/T-172-judges-exam |
+| T-159 | PR 184: Kaeda moves by the sheet of film 7, built at `47712d65`, both flaws of T-137 repaired, review 1 runs; no Unity has seen it yet; effects T-160, camera and darkness T-161, her long abilities need T-156 | claude/T-159-body-on-its-path |
+| T-170 | PR 185: built at `2fb4c71f` (strict); the attacker runs, then a second reviewer. T-171 writes the fields it reads. No yes to any sum exists | claude/T-170-the-tool-refuses |
+| T-171 | PR 180: review 1 repaired at `61a1d8fe`; True Arts is knight 1, close cut, chosen by the person; in Super Arts the arm now covers the chin, it goes back to the free face the person liked; then a blind judge for the shapes and review 2 | claude/T-171-mannequin |
 | T-156 | PR 183: config, sim and balance done at `e50491d5`; a fresh builder cures the eight client tests on the same branch, no limit loosened; then review 1 | claude/T-156-ability-times |
-| T-105 | PR 179: built at `8c219b58`, two strict reviews (attacker first) | claude/T-105-purchases |
-| T-164 | PR 176: refused by both reviewers at `0db3461c`, repair A to H runs; then the whole change is reviewed again (strict) | claude/T-164-player-names |
+| T-105 | PR 179: completeness refused `66ea2465`: on iPhone the app cannot tell that a parent still has to approve (decided: a small call "this start waits" for the own open start), two money promises without a test, how long rows of a gone account stay; waits for the attacker, then one repair (strict) | claude/T-105-purchases |
+| T-164 | PR 176: attacker at `641afb1d`: numbers and rewards settled, mixed look-alikes ("Pl4yerlll") and staff words ("Gamemaster") still pass; one comparison for all of them is being built; other languages are left to T-174 | claude/T-164-player-names |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
@@ -58,4 +58,4 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 104 | Three red things in Unity (handoff, part 4) |
+| 105 | Three red things in Unity (handoff, part 4) |
