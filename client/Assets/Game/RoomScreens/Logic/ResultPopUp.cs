@@ -79,7 +79,12 @@ namespace Game.RoomScreens
             for (var i = 0; i < people.Length; i++)
             {
                 var (met, top) = (people[i], 1376f + 112 * i);
-                yield return Make.Part("Met/" + i, "list-row", "middle", 80, top, 920, 102, e => (e.Form, e.Icon, e.Text, e.Text2) = ("button", "friend", PlayerNames.Short(words, met.Name, met.Tag), met.Name == "" ? null : "#" + PlayerNames.Digits(met.Tag)));
+                yield return Make.Part("Met/" + i, "list-row", "middle", 80, top, 920, 102, e => (e.Form, e.Icon, e.Text) = ("button", "friend", met.Name == "" ? PlayerNames.Short(words, "", met.Tag) : null));
+                if (met.Name != "") // two lines of a row need more height than there is
+                {
+                    yield return Make.Text("Met/" + i + "/Name", "middle", 186, top + 13, 426, 42, PlayerNames.Plain(met.Name), "label");
+                    yield return Make.Text("Met/" + i + "/Digits", "middle", 186, top + 55, 426, 36, "#" + PlayerNames.Digits(met.Tag), "small");
+                }
                 if (met.IsFriend || _asked.Contains(met.Id)) yield return Make.Text("Met/" + i + "/Is", "middle", 600, top + 22, 370, 58, words.Text(met.IsFriend ? TextIds.IsFriend : TextIds.Asked), "label", "right");
                 else yield return Make.Part("Ask/" + i, "second-button", "middle", 620, top + 7, 366, 88, e => e.Text = words.Text(TextIds.Ask));
             }

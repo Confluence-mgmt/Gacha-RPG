@@ -90,13 +90,16 @@ namespace Game.PlayerNameScreen.Tests
         [Test]
         public void ThePlateWaitsLikeTheNumbers()
         {
-            using var menu = new PaperMenu { Hold = false };
+            using var menu = new PaperMenu();
             menu.Player.Name = Named("Luna");
-            menu.Server.Accidents.Clear();
-            var seen = new List<(State, string?)>();
-            menu.Desk.Player.Changed += () => seen.Add((menu.Part("Top/Name").State, menu.Part("Top/Name").Text));
+            var lost = true;
+            menu.Server.Read("IPlayerNameService/GetMyName", () => lost ? throw new Grpc.Core.RpcException(new Grpc.Core.Status(Grpc.Core.StatusCode.Unavailable, "")) : menu.Player.Name);
             menu.Start();
-            Assert.IsTrue(seen.All(s => s.Item1 == State.Loading || s.Item2 == "Luna"));
+            Assert.AreEqual(State.Loading, menu.Part("Top/Name").State);
+            lost = false;
+            menu.Pass(20_000); // it asks again by itself, or the player presses Retry
+            if (menu.Has("Yes")) Tap(menu, "Yes");
+            menu.Pass(3000);
             Assert.AreEqual((State.Normal, "Luna"), (menu.Part("Top/Name").State, menu.Part("Top/Name").Text));
         }
 
@@ -155,6 +158,20 @@ namespace Game.PlayerNameScreen.Tests
             StringAssert.DoesNotContain("Next", menu.Part("Name/Rule").Text);
             Tap(menu, Button);
             Assert.IsTrue(menu.Has("Field"));
+        }
+
+        /// <summary>The page got a block more: on every glass its last row still ends above Back, with and without a day.</summary>
+        [Test]
+        public void ThePlayerPageEndsAboveBack()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+            {
+                using var menu = Open(out _, glass, Named("Luna", PlayerNamesErrorCodes.TooSoon, 1_900_000_000_000));
+                menu.Desk.Go("Player");
+                menu.Pass(1000);
+                Assert.LessOrEqual(menu.Place("Has/Crystals").Bottom, menu.Place(MenuFrame.Back).Y, name);
+                Assert.LessOrEqual(menu.Place("Name/Rule").Bottom, menu.Place("Name").Bottom - 12, name);
+            }
         }
 
         private static IEnumerable<string> Codes() => typeof(PlayerNamesErrorCodes).GetFields().Select(f => (string)f.GetRawConstantValue()!);
@@ -507,7 +524,7 @@ namespace Game.PlayerNameScreen.Tests
                 First = new FirstBattleInfo { People = Enumerable.Range(1, 3).Select(i => new MetInfo { Id = Guid.NewGuid(), Name = name, Tag = 111_111 * i, IsFriend = i == 2 }).ToArray() },
             });
             Pass(1000);
-            Assert.AreEqual(PlayerNames.Plain(name), menu.Part("Met/0").Text);
+            Assert.AreEqual(PlayerNames.Plain(name), menu.Part("Met/0/Name").Text);
             look("room-result", menu);
         }
 

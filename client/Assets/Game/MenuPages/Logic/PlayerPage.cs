@@ -51,14 +51,15 @@ namespace Game.MenuPages
                 ("Energy", "energy", TextIds.EnergyMost, Written.Number(player.Daily.Energy.Cap)),
                 ("Crystals", "crystal", TextIds.Crystals, Written.Number(player.Crystals)),
             };
+            // On a short glass the last row ends above Back, and the question beside it.
             for (var i = 0; i < rows.Length; i++)
             {
                 var (id, icon, word, value) = rows[i];
-                yield return Make.Part("Has/" + id, "list-row", "list", 60, 836 + down + 146 * i, 960, 130, e => (e.Form, e.Icon, e.Text) = ("button", icon, words.Text(word)));
-                yield return Make.Text("Has/" + id + "/Count", "list", 640, 871 + down + 146 * i, 340, 60, player.Loaded ? value : null, "number", "right");
+                yield return Make.Part("Has/" + id, "list-row", "list", 60, 832 + down + 132 * i, 960, 120, e => (e.Form, e.Icon, e.Text) = ("button", icon, words.Text(word)));
+                yield return Make.Text("Has/" + id + "/Count", "list", 640, 862 + down + 132 * i, 340, 60, player.Loaded ? value : null, "number", "right");
             }
             if (_privacy is { AgeAnswered: false, AgeRefused: null })
-                yield return Make.Part("Age", "second-button", "list", 188, 1446 + down, 704, 166, e => (e.Text, e.Mark) = (words.Text(TextIds.AgeOpen), "!"));
+                yield return Make.Part("Age", "second-button", "list", 250, 1376 + down, 580, 150, e => (e.Text, e.Mark) = (words.Text(TextIds.AgeOpen), "!"));
 
             string Of(long done, long most) => words.Text(TextIds.Of, ("done", Written.Number(done)), ("goal", Written.Number(most)));
         }
