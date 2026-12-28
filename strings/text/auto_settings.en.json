@@ -66,5 +66,6 @@
   "auto.answer_rules": "Your rules come first. I will watch for the right moment.",
   "auto.answer_off": "Then I wait for your taps.",
   "auto.by_rule": "By rule {number}",
-  "auto.health_least": "{percent}%+ health"
+  "auto.health_least": "{percent}%+ health",
+  "auto.rule_of": "Rule {number}"
 }

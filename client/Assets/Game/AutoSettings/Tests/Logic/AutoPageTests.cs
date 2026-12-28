@@ -24,6 +24,7 @@ namespace Game.AutoSettings.Tests
     public sealed class AutoPageTests
     {
         private static readonly string[] Rows = { "Skill", "Arts", "Equip1", "Equip2", "Equip3" };
+        private static readonly string TrueArts = PaperMenu.Words.Name("true_arts"), SuperArts = PaperMenu.Words.Name("super_arts");
         private Dictionary<long, BattleAuto> _saved = new Dictionary<long, BattleAuto>();
 
         [SetUp]
@@ -82,7 +83,7 @@ namespace Game.AutoSettings.Tests
                 "Skill | On | As soon as it is ready.", "Arts | Boss only | Kept for a boss.", "Breach Spear | On | As soon as it is ready.", "Powder Horn | On | As soon as it is ready.",
                 "Item 3: empty |  | Give this hero an item, then Auto can use it.",
             }, Rows.Select(r => Row(menu, r)).ToArray());
-            Assert.AreEqual((State.Normal, State.Selected, State.Normal), (menu.Part("Kind/0").State, menu.Part("Kind/1").State, menu.Part("Kind/2").State), "True Arts, as the config says");
+            Assert.AreEqual((State.Normal, State.Selected, State.Normal), (menu.Part("Kind/0").State, menu.Part("Kind/1").State, menu.Part("Kind/2").State), TrueArts + ", as the config says");
             Assert.IsFalse(menu.Has("Rule/0/If"));
             StringAssert.StartsWith("None is needed.", menu.Part("Rules/Says").Text!);
             Assert.IsFalse(menu.Has("Reset"), "there is nothing to take back");
@@ -141,12 +142,12 @@ namespace Game.AutoSettings.Tests
                 "an enemy has an ailment",
             }, Choices(menu));
             Tap(menu, "Choice/3");
-            CollectionAssert.AreEqual(new[] { "Skill", "Arts", "True Arts", "Super Arts", "Breach Spear", "Powder Horn" }, Choices(menu), "only what the hero has now");
+            CollectionAssert.AreEqual(new[] { "Skill", "Arts", TrueArts, SuperArts, "Breach Spear", "Powder Horn" }, Choices(menu), "only what the hero has now");
             Assert.IsEmpty(_saved, "half a rule is none");
             Tap(menu, "Choice/5");
             Assert.AreEqual("When anyone is under 50% health then use Powder Horn", Sentence(menu, 0));
             Assert.AreEqual("Powder Horn | By rule 1 | It waits for its rule.", Row(menu, "Equip2"));
-            Assert.AreEqual("1 of 5", menu.Part("Rules/Count").Text);
+            Assert.AreEqual(("1 of 5", "Rule 1"), (menu.Part("Rules/Count").Text, menu.Part("Rule/0/Number").Text));
             StringAssert.StartsWith("Your rules come first.", menu.Part("Speech").Text2!);
 
             // Each word for itself.
@@ -211,7 +212,7 @@ namespace Game.AutoSettings.Tests
             foreach (var (condition, action) in new[] { (0, 3), (3, 0), (4, 2), (2, 5), (5, 4) }) Tap(menu, "Add", "Choice/" + condition, "Choice/" + action);
             var rules = new[]
             {
-                "When an enemy is Broken then use Super Arts", "When anyone is under 50% health then use Skill", "When this hero has 100+ gauge then use True Arts",
+                "When an enemy is Broken then use " + SuperArts, "When anyone is under 50% health then use Skill", "When this hero has 100+ gauge then use " + TrueArts,
                 "When this hero is under 50% health then use Powder Horn", "When the fight is at wave 3 then use Breach Spear",
             };
             CollectionAssert.AreEqual(rules, Enumerable.Range(0, 5).Select(i => Sentence(menu, i)).ToArray());
@@ -248,7 +249,7 @@ namespace Game.AutoSettings.Tests
             Assert.AreEqual("It rests: this is Off above.", menu.Part("Rule/0/Rests").Text);
             Assert.AreEqual("Skill | Off | Its rule rests too.", Row(menu, "Skill"));
             Assert.AreEqual("It rests: this hero does not have these Arts yet.", menu.Part("Rule/1/Rests").Text);
-            Assert.AreEqual("When this hero is under 37% health then use Super Arts", Sentence(menu, 1), "also a number that is not in our list");
+            Assert.AreEqual("When this hero is under 37% health then use " + SuperArts, Sentence(menu, 1), "also a number that is not in our list");
             Assert.AreEqual("It rests: no item is there.", menu.Part("Rule/2/Rests").Text);
             Assert.AreEqual("When an enemy has Bleed 2+ then use Arts", Sentence(menu, 3));
             Assert.IsFalse(menu.Has("Rule/3/Rests"));

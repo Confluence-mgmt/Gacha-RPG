@@ -25,5 +25,7 @@ The team page of the Arena and the room of a raid send `Auto` too, and can use i
 
 ## Looked at
 
-No screen of the reference shows this page, so there is nothing to lay beside it. The plate, the rows and the buttons are those of the page of the hero.
+No screen of the reference shows this page, so there is nothing to lay beside it. The hero stands behind the list and answers to what is set (`Answer`).
+Three blind judges gave 7, 10 and 9 of 14: it has not passed R25 yet. What they still say: icons that fit any game, the same jewelled frame on panels and on
+buttons (both are the kit's), a list cut hard at its edge, and a tablet whose width is not used. After the third one the rules got numbers and Add a rule became quieter.
 Preview without Unity: `--filter FullyQualifiedName~AutoSettings`, then `Units/README.md`. Screens `Auto-new`, `Auto-when`, `Auto`, `Auto-foot`; in Unity `unit-auto`.

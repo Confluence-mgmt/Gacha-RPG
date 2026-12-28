@@ -75,7 +75,7 @@ namespace Game.AutoSettings
             yield return Make.Part("Speech", "speech-box", "top", 470, 280, 586, 218, e => (e.Text, e.Text2) = (UnitCards.Name(Desk, unit), plan == null ? null : words.Text(Answer(plan))));
             if (!isNew) yield return Make.Part("Reset", "second-button", "bottom", 800, 2114, 264, 124, e => e.Text = words.Text(TextIds.Reset));
             if (plan != null)
-                yield return Make.Part("Add", "main-button", "bottom", 246, 2110, 536, 132, e =>
+                yield return Make.Part("Add", "second-button", "bottom", 246, 2114, isNew ? 818 : 536, 124, e =>
                 {
                     e.Text = words.Text(TextIds.Add);
                     if (plan.Rules.Count < _book.MostRules) return;
@@ -244,6 +244,7 @@ namespace Game.AutoSettings
             var id = "Rule/" + at;
             var words = Desk.Words;
             yield return Make.Part(id, "panel", "list", Side, y, Wide, rests == null ? 290 : 334);
+            yield return Make.Text(id + "/Number", "list", Side + 26, y + 14, 166, 40, words.Text(TextIds.RuleOf, ("number", at + 1)), "smallQuiet");
             yield return Make.Text(id + "/When", "list", Side + 26, y + 51, 166, 52, words.Text(TextIds.When), "label");
             var single = rule.Condition == AutoCondition.EnemyBroken; // it has no number, so there is no choice for one
             foreach (var e in Opens(id + "/If", from, y + 15, single ? wide : first, words.Text(TextIds.If + KitWords.Key(rule.Condition)))) yield return e;
