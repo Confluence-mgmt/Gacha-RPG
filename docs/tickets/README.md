@@ -213,18 +213,18 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-205 | The server's check has room again | parallel | none | merged |
 | T-206 | The menus, second look | serial | T-189, T-192, T-195, T-200, T-205, T-215, T-227 | todo |
 | T-207 | Two players fight together, and the test is sure of it | parallel | T-191 | merged |
-| T-208 | The Arts Chain, second look | serial | T-198 | in flight |
+| T-208 | The Arts Chain, second look | serial | T-198 | merged |
 | T-209 | The app's check has room again | parallel | T-205 | merged |
 | T-210 | Unity is green again, and says no sooner than we do | parallel | T-192, T-194 | merged |
 | T-211 | The whole game in BlueStacks | serial | T-202, T-210 | in flight |
 | T-212 | The ten heroes stand in the app as they are | parallel | none | in flight |
 | T-213 | A robot plays the first days before a person does | serial | T-134, T-189, T-210, T-228 | todo |
-| T-214 | A place in every fight | parallel | none | in flight |
+| T-214 | A place in every fight | parallel | none | merged |
 | T-215 | The painted heroes in the menus | parallel | none | in flight |
 | T-216 | Each place has its own banner | serial | T-189, T-210 | in flight |
 | T-217 | Cut-ins with our heroes | serial | T-179, T-215 | todo |
 | T-218 | Figures on lit platforms | serial | T-206, T-212, T-215, T-225 | todo |
-| T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | todo |
+| T-219 | Loot, the way, and clear numbers in the fight | serial | T-208 | in flight |
 | T-220 | Summoning and the raid are events | serial | T-215, T-216, T-217 | todo |
 | T-221 | I see that my hits feed the Arts | serial | T-219 | todo |
 | T-222 | Heavy blows hold the scene | serial | T-179, T-217 | todo |

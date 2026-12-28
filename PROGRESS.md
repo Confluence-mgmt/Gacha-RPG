@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T20:54Z | Unity passes with T-189; T-215 and T-227 approved
+Heartbeat: 2026-12-28T21:00Z | T-208 and T-214 are on main; T-219 begins
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,13 +25,13 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
-| Merge | Group away-23 runs (task b7novpz1l): PR 283 `c8ccdf44` (T-214), 276 `d490256f` (T-208, exception 11 of 14). Next name away-24 | main |
+| Merge | T-208 and T-214 are on main. Group away-24 runs: PR 281 `64c00a8b` (T-215), 286 `a8f02b71` (T-227). Next name away-25 | main |
 | Unity | Run 52375292367 on main `ec724ff8`, with the first twelve minutes: ALL tests passed, one picture red (`unit-auto`: PR 286 repairs it). The next phone run comes after T-228 and T-211 | claude/T-227-auto-readable |
-| T-229, T-228 | T-229: PR 289, builder session_018x5PzfBTbSkFB7QpmFXRMk. T-228: PR 288 request changes (a key in one of our own texts passes), builder session_018x5PzgbPHmVQd7dKyp6a3v, then session_018x5Pze8jrMTxRvJLmnghmG | claude/T-229-server-room, claude/T-228-neighbours |
+| T-229, T-228 | T-229: PR 289, builder session_018x5PzfBTbSkFB7QpmFXRMk. T-228: PR 288 at `ffa8c893`, second look session_018x5Pze8jrMTxRvJLmnghmG, builder session_018x5PzgbPHmVQd7dKyp6a3v | claude/T-229-server-room, claude/T-228-neighbours |
 | T-134 | Builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-kits |
 | Android build | Built once (105 MB), stopped by the last check, which names things since T-202. Started again 19:15, waits behind run 52366093248 | main |
 | T-211 | PR 280: request changes (the zip is handed over only from main, licences, words when something breaks), builder session_018x5PzdHZe261Fkz3hktDMz, then session_018x5PzfdKbAzqb3R3uu3tJq. After the merge: start `phone` and `playtest` on the same commit. T-212: PR 282, builder session_018x5PzgSTm5vEVCY224TebK | claude/T-211-bluestacks, claude/T-212-ten-figures |
-| T-215, T-227, T-224 | Approved and green for group away-24: PR 281 `64c00a8b`, PR 286 `a8f02b71`. T-224: PR 284 `cd7004d2` review session_018x5PzdVcCFTi1APHuiBZz6; T-212: PR 282 `c33046e8` review session_018x5Pzgd1WiamWMkahyxRqF | claude/T-215-painted-heroes |
+| T-224, T-212, T-219 | T-224: PR 284 `cd7004d2` review session_018x5PzdVcCFTi1APHuiBZz6; T-212: PR 282 `c33046e8` review session_018x5Pzgd1WiamWMkahyxRqF; T-219: builder "Build T-219" | claude/T-219-loot-and-way |
 | T-197, T-216 | Sounds of the menus; banners, town and Home: builders "Build T-197", "Build T-216", just started | claude/T-197-sound, claude/T-216-banners |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226. T-224 (blocker): builder session_018x5PzhjFadnizqVVeePDHz | claude/T-224-giant-alone |
 
@@ -62,7 +62,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 178 | Three red things in Unity (handoff, part 4) |
+| 180 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 
