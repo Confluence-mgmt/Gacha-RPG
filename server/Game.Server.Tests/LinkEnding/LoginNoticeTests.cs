@@ -110,7 +110,12 @@ public sealed class LoginNoticeTests(LinkServer world) : IClassFixture<LinkServe
         const string goodHead = """{"alg":"RS256","kid":"Apple-1"}""";
         var forgeries = new Dictionary<string, string>
         {
-            ["nothing"] = "", ["no JSON"] = "{", ["a list"] = "[]", ["a number"] = """{"payload":1}""", ["empty"] = Wrap(""), ["no letters"] = "{\"payload\":\"\\ud800\"}",
+            ["nothing"] = "",
+            ["no JSON"] = "{",
+            ["a list"] = "[]",
+            ["a number"] = """{"payload":1}""",
+            ["empty"] = Wrap(""),
+            ["no letters"] = "{\"payload\":\"\\ud800\"}",
             ["the field of the purchases"] = new JsonObject { ["signedPayload"] = text }.ToJsonString(),
             ["twice the field"] = $$"""{"payload":"{{text}}","payload":"{{text}}"}""",
             ["very long"] = Wrap(new string('a', 100_000)),
@@ -124,13 +129,22 @@ public sealed class LoginNoticeTests(LinkServer world) : IClassFixture<LinkServe
             ["another content under a good signature"] = Wrap($"{parts[0]}.{StandInProvider.Encode(Says())}.{parts[2]}"),
             ["its key inside"] = Wrap(world.Provider.Token(Apple, Says(), stranger, head => head["jwk"] = stranger.Public)),
             ["something critical"] = Head(head => head["crit"] = new JsonArray("exp")),
-            ["half a letter in the head"] = Raw("""{"alg":"RS256","kid":"\ud800"}""", "{}"), ["no JSON in the head"] = Raw("{", "{}"),
-            ["half a letter in the content"] = Raw(goodHead, """{"iss":"\ud800"}"""), ["no JSON in the content"] = Raw(goodHead, "{"), ["a list as content"] = Raw(goodHead, "[]"),
-            ["for another app"] = With(says => says["aud"] = "com.other.app"), ["for another app too"] = With(says => says["aud"] = new JsonArray(StandInProvider.AppleClient, "com.other.app")),
-            ["of another sender"] = With(says => says["iss"] = "https://accounts.google.com"), ["of tomorrow"] = With(says => says["iat"] = DateTimeOffset.UtcNow.AddDays(1).ToUnixTimeSeconds()),
-            ["over"] = With(says => says["exp"] = DateTimeOffset.UtcNow.AddHours(-1).ToUnixTimeSeconds()), ["without a day"] = With(says => says.Remove("iat")),
-            ["a huge day"] = With(says => says["iat"] = long.MaxValue), ["a day in words"] = With(says => says["iat"] = "today"),
-            ["without a number"] = With(says => says.Remove("jti")), ["about nobody"] = With(says => says["events"]!.AsObject().Remove("sub")), ["about nothing"] = With(says => says.Remove("events")),
+            ["half a letter in the head"] = Raw("""{"alg":"RS256","kid":"\ud800"}""", "{}"),
+            ["no JSON in the head"] = Raw("{", "{}"),
+            ["half a letter in the content"] = Raw(goodHead, """{"iss":"\ud800"}"""),
+            ["no JSON in the content"] = Raw(goodHead, "{"),
+            ["a list as content"] = Raw(goodHead, "[]"),
+            ["for another app"] = With(says => says["aud"] = "com.other.app"),
+            ["for another app too"] = With(says => says["aud"] = new JsonArray(StandInProvider.AppleClient, "com.other.app")),
+            ["of another sender"] = With(says => says["iss"] = "https://accounts.google.com"),
+            ["of tomorrow"] = With(says => says["iat"] = DateTimeOffset.UtcNow.AddDays(1).ToUnixTimeSeconds()),
+            ["over"] = With(says => says["exp"] = DateTimeOffset.UtcNow.AddHours(-1).ToUnixTimeSeconds()),
+            ["without a day"] = With(says => says.Remove("iat")),
+            ["a huge day"] = With(says => says["iat"] = long.MaxValue),
+            ["a day in words"] = With(says => says["iat"] = "today"),
+            ["without a number"] = With(says => says.Remove("jti")),
+            ["about nobody"] = With(says => says["events"]!.AsObject().Remove("sub")),
+            ["about nothing"] = With(says => says.Remove("events")),
             // What an app or a proxy could have caught of the player.
             ["a sign-in"] = Wrap(world.Provider.Token(Apple, StandInProvider.Says(Apple, subject, "n"))),
             ["a purchase"] = Wrap(store.Chain.Sign(Says())),
@@ -160,7 +174,7 @@ public sealed class LoginNoticeTests(LinkServer world) : IClassFixture<LinkServe
         Assert.True(Assert.Single((await phone.LookAsync()).Logins).IsLinked);
         // Neither does the log tell, nor can a flood fill it.
         Assert.DoesNotContain(world.Log.Lines, line => line.Contains(subject, StringComparison.Ordinal) || line.Contains(parts[1], StringComparison.Ordinal));
-        Assert.DoesNotContain(world.Log.Lines.Skip(said), line => line.StartsWith("Error A notice of Apple", StringComparison.Ordinal));
+        Assert.DoesNotContain(world.Log.Lines.Skip(said), line => line.StartsWith("Error What Apple told us", StringComparison.Ordinal));
 
         // The address knows nothing else, and the one for purchases takes none of these.
         foreach (var path in new[] { "/apple/logins/", "/apple/logins?x=1", "/apple/Login", "/logins" }) Assert.Equal(HttpStatusCode.NotFound, await KnockAsync(real, path));

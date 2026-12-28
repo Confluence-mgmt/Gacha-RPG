@@ -186,7 +186,7 @@ internal sealed class AppleDoor(
         }
         catch (Exception e)
         {
-            log.LogError(e, "A notice of Apple could not be kept. Apple sends it again, and the job asks for it");
+            log.LogError(e, "What Apple told us could not be kept. About a purchase Apple tells it again, and the job asks for it");
             return StatusCodes.Status503ServiceUnavailable;
         }
     }
