@@ -59,7 +59,7 @@ namespace Game.AutoSettings.Tests
 
         /// <summary>What stands in the row of a place: the name, the choice that is on, and the sentence.</summary>
         private static string Row(PaperMenu menu, string row) => menu.Part(row + "/Name").Text + " | " +
-            string.Join("+", new[] { "On", "Boss", "Off" }.Where(c => menu.Has(row + "/" + c) && menu.Part(row + "/" + c).State == State.Selected).Select(c => menu.Part(row + "/" + c).Text)) + " | " + menu.Part(row + "/Says").Text;
+            string.Join("+", new[] { "On", "Boss", "Off" }.Where(c => menu.Has(row + "/" + c) && (menu.Part(row + "/" + c).State == State.Selected || menu.Part(row + "/" + c).Part == "name-plate")).Select(c => menu.Part(row + "/" + c).Text)) + " | " + menu.Part(row + "/Says").Text;
 
         /// <summary>A rule as a player reads it, from the left to the right.</summary>
         private static string Sentence(PaperMenu menu, int rule) => string.Join(" ", new[] { "When", "If", "Value", "Level", "Use", "Do" }.Select(p => "Rule/" + rule + "/" + p).Where(menu.Has).Select(id => menu.Part(menu.Has(id + "/Word") ? id + "/Word" : id).Text));
@@ -145,7 +145,7 @@ namespace Game.AutoSettings.Tests
             Assert.IsEmpty(_saved, "half a rule is none");
             Tap(menu, "Choice/5");
             Assert.AreEqual("When anyone is under 50% health then use Powder Horn", Sentence(menu, 0));
-            Assert.AreEqual("Powder Horn | By your rule | It waits for its rule.", Row(menu, "Equip2"));
+            Assert.AreEqual("Powder Horn | By rule 1 | It waits for its rule.", Row(menu, "Equip2"));
             Assert.AreEqual("1 of 5", menu.Part("Rules/Count").Text);
             StringAssert.StartsWith("Your rules come first.", menu.Part("Speech").Text2!);
 
@@ -189,11 +189,10 @@ namespace Game.AutoSettings.Tests
         {
             using var menu = Open();
             Tap(menu, "Add", "Choice/0", "Choice/3");
-            Assert.AreEqual("Arts | By your rule | It waits for its rule.", Row(menu, "Arts"));
+            Assert.AreEqual("Arts | By rule 1 | It waits for its rule.", Row(menu, "Arts"));
             Assert.IsFalse(menu.Has("Arts/Boss") || menu.Has("Kind/0"));
-            var calls = menu.Server.Calls.Count();
-            Tap(menu, "Arts/On");
-            Assert.AreEqual((calls, (int)AutoMode.BossOnly), (menu.Server.Calls.Count(), _saved[101].Modes[1]), "nothing to change");
+            Assert.IsFalse(menu.Tap("Arts/On"), "it says how it is and is no button");
+            Assert.AreEqual((int)AutoMode.BossOnly, _saved[101].Modes[1], "for the day the rule goes");
             Tap(menu, "Arts/Off");
             Assert.AreEqual("Arts | Off | Its rule rests too.", Row(menu, "Arts"));
             Assert.AreEqual("It rests: this is Off above.", menu.Part("Rule/0/Rests").Text);
@@ -253,7 +252,7 @@ namespace Game.AutoSettings.Tests
             Assert.AreEqual("It rests: no item is there.", menu.Part("Rule/2/Rests").Text);
             Assert.AreEqual("When an enemy has Bleed 2+ then use Arts", Sentence(menu, 3));
             Assert.IsFalse(menu.Has("Rule/3/Rests"));
-            Assert.AreEqual("Arts | By your rule | It waits for its rule.", Row(menu, "Arts"));
+            Assert.AreEqual("Arts | By rule 4 | It waits for its rule.", Row(menu, "Arts"));
             Assert.IsFalse(menu.Has("Kind/0"), "it has one kind of Arts, so there is no choice");
             Tap(menu, "Rule/1/Value");
             Assert.IsTrue(Enumerable.Range(0, 9).All(i => menu.Part("Choice/" + i).State != State.Selected));

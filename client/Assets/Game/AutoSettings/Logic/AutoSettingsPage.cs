@@ -58,6 +58,7 @@ namespace Game.AutoSettings
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
+            yield return Make.Part("Bar", "bottom-bar", "floor", 0, 2090, 1080, 250, e => e.Wide = true);
             yield return Make.Part("Back", "second-button", "bottom", 16, 2120, 212, 112, e => (e.Text, e.Form) = (words.Text(TextIds.Back), "back"));
             if (!(Unit is { } unit))
             {
@@ -69,10 +70,17 @@ namespace Game.AutoSettings
             var isNew = plan?.IsBeginning(Desk.Config) != false;
             // The hero answers to what is set, so one reads at once what it comes to.
             // It stands behind the list, which begins at its chest: "tall" takes no room from it.
-            yield return Make.Part("Figure", "art", "tall", -190, 130, 860, 1500, e => (e.Art, e.Form) = (Things.Figure(unit.Unit), "cover"));
+            yield return Make.Part("Figure", "art", "tall", -190, 70, 860, 1500, e => (e.Art, e.Form) = (Things.Figure(unit.Unit), "cover"));
             yield return Make.Part("Plate", "title-plate", "top", 470, 170, 600, 84, e => e.Text = words.Text(TextIds.Title));
             yield return Make.Part("Speech", "speech-box", "top", 470, 280, 586, 218, e => (e.Text, e.Text2) = (UnitCards.Name(Desk, unit), plan == null ? null : words.Text(Answer(plan))));
-            if (!isNew) yield return Make.Part("Reset", "danger-button", "bottom", 780, 2114, 284, 124, e => e.Text = words.Text(TextIds.Reset));
+            if (!isNew) yield return Make.Part("Reset", "second-button", "bottom", 800, 2114, 264, 124, e => e.Text = words.Text(TextIds.Reset));
+            if (plan != null)
+                yield return Make.Part("Add", "main-button", "bottom", 246, 2110, 536, 132, e =>
+                {
+                    e.Text = words.Text(TextIds.Add);
+                    if (plan.Rules.Count < _book.MostRules) return;
+                    (e.Text, e.Tint) = (words.Text(TextIds.AddFull, ("most", _book.MostRules)), "off"); // it still answers: a tap says why
+                });
 
             var y = 530f;
             yield return Head("Uses", y, words.Text(TextIds.Uses));
@@ -103,13 +111,6 @@ namespace Game.AutoSettings
                 foreach (var e in Rule(i, plan.Rules[i], rests, y)) yield return e;
                 y += rests == null ? 300 : 344;
             }
-            yield return Make.Part("Add", "second-button", "list", 270, y, 540, 124, e =>
-            {
-                e.Text = words.Text(TextIds.Add);
-                if (plan.Rules.Count < _book.MostRules) return;
-                (e.Text, e.Tint) = (words.Text(TextIds.AddFull, ("most", _book.MostRules)), "off"); // it still answers: a tap says why
-            });
-            yield return Make.Room("End", "bottom", 2100);
         }
 
         public override void Tapped(string id)
@@ -122,7 +123,7 @@ namespace Game.AutoSettings
             else if (step[0] == "Kind") Change(p => p.Arts = (AutoArts)int.Parse(step[1], CultureInfo.InvariantCulture), plan.Arts != (AutoArts)int.Parse(step[1], CultureInfo.InvariantCulture));
             else if (step[0] == "Rule" && step.Length == 3 && int.Parse(step[1], CultureInfo.InvariantCulture) is var at && at < plan.Rules.Count) TappedRule(plan, book, at, step[2]);
             else if (step.Length == 2 && Enum.TryParse<AutoSlot>(step[0], out var slot) && Modes.FirstOrDefault(m => m.Id == step[1]) is { Id: { } } mode)
-                Change(p => p.Modes[(int)slot] = mode.Mode, plan.Modes[(int)slot] != mode.Mode && !(mode.Mode == AutoMode.On && book.HasRule(plan, slot) && plan.Modes[(int)slot] != AutoMode.Off));
+                Change(p => p.Modes[(int)slot] = mode.Mode, plan.Modes[(int)slot] != mode.Mode);
         }
 
         // ---- What the taps do
@@ -194,7 +195,7 @@ namespace Game.AutoSettings
 
         // ---- What stands there
 
-        private static Element Head(string id, float y, string text) => Make.Part(id, "name-plate", "list", 18, y, 420, 60, e => (e.Text, e.Role, e.Tint) = (text, "label", "title"));
+        private static Element Head(string id, float y, string text) => Make.Part(id, "name-plate", "list", 642, y, 420, 60, e => (e.Text, e.Role, e.Tint) = (text, "label", "title"));
 
         private IEnumerable<Element> Row(AutoSlot slot, AutoPlan? plan, float y, float high)
         {
@@ -212,7 +213,10 @@ namespace Game.AutoSettings
             // A rule makes On and Boss only the same, so there one button stands for both.
             if (_book!.HasRule(plan, slot))
             {
-                yield return Choice(id + "/On", 542, 336, y, TextIds.ByRule, plan.Modes[(int)slot] != AutoMode.Off);
+                var text = Desk.Words.Text(TextIds.ByRule, ("number", plan.Rules.FindIndex(r => AutoBook.SlotOf(r.Action) == slot && _book.Can(r.Action)) + 1));
+                // It says how it is and is no button. Only from Off there is a way back to it.
+                if (plan.Modes[(int)slot] != AutoMode.Off) yield return Make.Part(id + "/On", "name-plate", "list", 542, y + 44, 336, 72, e => (e.Text, e.Role) = (text, "label"));
+                else yield return Make.Part(id + "/On", "tab", "list", 542, y + 18, 336, 124, e => (e.Text, e.Role) = (text, "label"));
                 yield return Choice(id + "/Off", 894, 130, y, TextIds.Off, plan.Modes[(int)slot] == AutoMode.Off);
                 yield break;
             }

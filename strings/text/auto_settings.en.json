@@ -17,7 +17,7 @@
   "auto.skill": "Skill",
   "auto.arts": "Arts",
   "auto.item": "Item {number}: empty",
-  "auto.saves_for": "Which Arts",
+  "auto.saves_for": "Which kind",
   "auto.rules": "Your rules",
   "auto.rules_count": "{now} of {most}",
   "auto.rules_say": "The first rule that fits wins. Move one up to put it first.",
@@ -30,7 +30,7 @@
   "auto.rests_empty": "It rests: no item is there.",
   "auto.rests_off": "It rests: this is Off above.",
   "auto.rests_tier": "It rests: this hero does not have these Arts yet.",
-  "auto.reset": "Reset",
+  "auto.reset": "Reset all",
   "auto.reset_ask": "Set Auto of {name} back to how it was at the beginning? Your rules are removed too.",
   "auto.reset_no": "Keep mine",
   "auto.ok": "OK",
@@ -65,6 +65,6 @@
   "auto.answer_changed": "Got it. I fight your way from the next fight on.",
   "auto.answer_rules": "Your rules come first. I will watch for the right moment.",
   "auto.answer_off": "Then I wait for your taps.",
-  "auto.by_rule": "By your rule",
+  "auto.by_rule": "By rule {number}",
   "auto.health_least": "{percent}%+ health"
 }
