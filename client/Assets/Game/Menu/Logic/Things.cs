@@ -68,6 +68,9 @@ namespace Game.Menu
         /// <summary>The same for its face.</summary>
         public static string Face(string unit) => unit == "u04" || unit == "u06" ? "face_" + unit : unit == "u05" ? "face4" : Pick(unit, "face", "face2", "face3", "face4");
 
+        /// <summary>Its head alone, close up and with cut corners: for a small place (ruling R77).</summary>
+        public static string Head(string unit) => Pick(unit, "head", "head2", "head3", "head4");
+
         /// <summary>Real units are u01, or e01 for one of an event (docs/GACHA_RPG_SPEC.md, 21).</summary>
         public static bool IsUnit(string id) => id.Length > 1 && (id[0] == 'u' || id[0] == 'e') && char.IsDigit(id[1]);
 

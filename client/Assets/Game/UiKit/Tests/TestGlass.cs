@@ -77,31 +77,51 @@ namespace Game.UiKit.Tests
         public static void Phone((string Name, int Width, int Height, int Below, int Above) glass) =>
             SafeArea.Phone = () => (new Rect(0, glass.Below, glass.Width, glass.Height - glass.Below - glass.Above), new Vector2Int(glass.Width, glass.Height));
 
-        // How long these took in this call of Unity. client/ci/unity-tests.sh shows the last line that says so.
-        private static double _drawing, _packing;
+        // How long these took in this call of Unity. client/ci/unity-tests.sh shows the last line that says so. What no line names is the time between two tests.
+        private static double _opening, _settling, _drawing, _packing, _writing;
+
+        /// <summary>Which part of the work the seconds since the last call were, for the line "pictures time".</summary>
+        internal static void Count(Stopwatch clock, Part part)
+        {
+            var seconds = clock.Elapsed.TotalSeconds;
+            clock.Restart();
+            if (part == Part.Opening) _opening += seconds;
+            else if (part == Part.Settling) _settling += seconds;
+            else _writing += seconds;
+        }
+
+        internal enum Part { Opening, Settling, Writing }
+
+        private byte[]? _field; // what the camera saw last, without the menus
 
         /// <summary>
         /// The whole screen: figures, uGUI and the menus over them, so the system does not matter. As a PNG file, and only when CanDraw. Laying
         /// the two over each other and packing them needs nothing of Unity's own thread, so it goes on beside the next picture: that is done
-        /// when the task is.
+        /// when the task is. The caller has waited until everything stands: Captures.Save.
         /// </summary>
-        public IEnumerator Picture(Action<Task<byte[]>> done)
+        /// <param name="sameField">Since the last picture only words of the menus came or went, and all else stands still. Then the camera would see the very same once more, and is not asked.</param>
+        public IEnumerator Picture(Action<Task<byte[]>> done, bool sameField = false)
         {
             if (_target == null || _menu == null) throw new InvalidOperationException("nothing can draw here: ask CanDraw first");
             var clock = Stopwatch.StartNew();
-            // Frames that lay out and draw what was laid out. Not WaitForEndOfFrame: it never comes with -batchmode.
-            for (var i = 0; i < 3; i++) yield return null;
-            _frame.Camera.Render();
-            DrawMenus();
+            // One frame that lays out what was changed just now. Not WaitForEndOfFrame: it never comes with -batchmode.
+            yield return null;
             var copy = new Texture2D(_glass.Width, _glass.Height, TextureFormat.RGBA32, false);
-            byte[] below = Pixels(_target, copy), above = Pixels(_menu, copy);
+            if (_field == null || !sameField)
+            {
+                _frame.Camera.Render();
+                _field = Pixels(_target, copy);
+            }
+            DrawMenus();
+            byte[] below = _field, above = Pixels(_menu, copy);
             UnityEngine.Object.Destroy(copy);
             uint width = (uint)_glass.Width, height = (uint)_glass.Height;
             done(Task.Run(() =>
             {
-                CapturePixels.Over(below, above);
+                var all = (byte[])below.Clone(); // the next picture may need it as it is
+                CapturePixels.Over(all, above);
                 // Safe on any thread, as its page in the script reference says. Texture2D.EncodeToPNG is not.
-                return ImageConversion.EncodeArrayToPNG(CapturePixels.WithoutAlpha(below), GraphicsFormat.R8G8B8_SRGB, width, height);
+                return ImageConversion.EncodeArrayToPNG(CapturePixels.WithoutAlpha(all), GraphicsFormat.R8G8B8_SRGB, width, height);
             }));
             _drawing += clock.Elapsed.TotalSeconds;
         }
@@ -127,7 +147,7 @@ namespace Game.UiKit.Tests
         public void End()
         {
             if (_target == null || _menu == null) return;
-            Debug.Log(FormattableString.Invariant($"pictures time: {_drawing:0} s drawing, {_packing:0} s waiting for the files to be packed"));
+            Debug.Log(FormattableString.Invariant($"pictures time: {_drawing:0} s drawing, {_packing:0} s waiting for the files to be packed, {_opening:0} s opening pages, {_settling:0} s until they stand, {_writing:0} s writing"));
             _frame.Camera.targetTexture = null;
             foreach (var document in UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None)) document.panelSettings.targetTexture = null;
             _menu.Release();
