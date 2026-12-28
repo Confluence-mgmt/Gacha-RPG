@@ -1,4 +1,16 @@
 {
-  "test_build.note": "This is a test version, and its server may not be there yet. This fight needs none.",
-  "test_build.fight": "Play a fight"
+  "test_build.note": "This is a test version. Its server is a program on your computer: double click Start there. This fight needs none.",
+  "test_build.fight": "Play a fight",
+  "test_build.server": "Server address",
+  "test_build.server_title": "Where is the server?",
+  "test_build.server_body": "Double click Start on your computer and wait for READY. Its window shows which numbers to type here. A phone has to be in the same Wi-Fi.",
+  "test_build.server_type": "Tap to type a number",
+  "test_build.server_example": "Such as 192.168.1.20",
+  "test_build.server_wrong": "This is no address of a computer in your house. Type it as the window shows it, with all its dots.",
+  "test_build.server_emulator": "BlueStacks on this computer",
+  "test_build.server_go": "Connect",
+  "test_build.back": "Back",
+  "test_build.other_title": "Two different versions",
+  "test_build.other_body": "The game and the server are of different versions, so some things may not work. Get both again from the same day, and install the new game.\n\nGame: {app}\nServer: {server}",
+  "test_build.other_go": "Go on anyway"
 }

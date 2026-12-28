@@ -14,7 +14,7 @@ namespace Game.FramePlayer
         /// </summary>
         public const long UnitLimit = 14L * 1024 * 1024;
 
-        public static long Bytes(Figure figure) => figure.Parts.SelectMany(p => p.Set.Atlases).Sum(a => Astc6x6(a.Width, a.Height));
+        public static long Bytes(Figure figure) => figure.Parts.Sum(p => p.Set.Atlases.Sum(a => p.Set.IsPixels ? 4L * a.Width * a.Height : Astc6x6(a.Width, a.Height)));
 
         public static long Astc6x6(int width, int height) => 16L * ((width + 5) / 6) * ((height + 5) / 6);
 
@@ -22,6 +22,6 @@ namespace Game.FramePlayer
 
         /// <summary>Null when it is fine. A warning, not a refusal: a battle has 200 MB for everybody together.</summary>
         public static string? Warning(Figure figure) => Bytes(figure) <= UnitLimit ? null
-            : $"{figure.Name} takes {Text(Bytes(figure))} in ASTC 6x6. The plan is about {Text(UnitLimit)} for each unit, and 200 MB for a whole battle (15.6)";
+            : $"{figure.Name} takes {Text(Bytes(figure))} {(figure.Parts.Any(p => p.Set.IsPixels) ? "without loss" : "in ASTC 6x6")}. The plan is about {Text(UnitLimit)} for each unit, and 200 MB for a whole battle (15.6)";
     }
 }

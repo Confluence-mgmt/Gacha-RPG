@@ -22,7 +22,7 @@
 3. Each step of the first session sends `FirstSessionInfo.Seen` back. It stands for all that the screen showed: the step, the starters, the draw, the redraws and the chances. A refused step brings the screen as it is now in `ProgressRefused.Of(exception)`. `progress_changed`: draw it and let the player tap again, never tap for them.
 4. The step `AgeQuestion` is passed after `IPrivacyService.AnswerAge`, whatever the answer is. Before it: `progress_age_not_answered`.
 5. A draw is saved before the answer goes out. After a restart `FreeSummonInfo` has it. Show it as new only when its `Roll` is higher than the last one that this phone has shown. Not `Draws`: a draw that replaces a lost one keeps that number.
-6. A stage that cannot be played now is not in the answer. An event stage that is not out, a raid and a stage that is for nothing are refused with `not_found`, like one that does not exist. One whose event is over: `events_over`.
+6. A stage that cannot be played now is not in the answer. An event stage that is not out, the Weekly Raid (it begins only in a room) and a stage that is for nothing are refused with `not_found`, like one that does not exist. One whose event is over: `events_over`.
 7. **"Newly opened":** remember for each player what was announced, and compare it with `Unlocks[].Open` after every answer. Most things open at the end of a battle or in another feature, whose answers do not say so. `ProgressReply.Opened` is only what that one call wrote down.
 8. `try_again` (`Unavailable`), from every call here and from a battle: a newer server has moved the player to a step that this one does not know. It passes when the deploy is over. A battle stays open until then.
 
@@ -38,7 +38,7 @@ A locked feature is refused by the feature itself, with `IPlayerUnlocks unlocks`
 | `Shop` | Shops/, `Buy`. In `GetShop` each line has it as `Refused` | |
 | `Friends` | Social/ asks `IStageWinners` for the stage of the row, for both sides, or that it was open once | `social_stage_not_won` |
 | `Guilds` | Social/ asks for the rank of the row, or that it was open once. Only to come in | `social_rank_too_low` |
-| `Coop`, `GiantBosses` | `StageEntry`: Rooms/ asks for each player when a room is made, joined, gets another raid, and at the start. A Giant Boss alone: the door of the battles | in a room the host hears of a guest only `rooms_somebody_locked` |
+| `Coop`, `GiantBosses` | `StageEntry`: Rooms/ asks for each player when a room is made, joined, gets another raid, and at the start. A Giant Boss alone: the door of the battles, `GiantBosses` only, also when raids.json has a line for its room | in a room the host hears of a guest only `rooms_somebody_locked` |
 | `Arena` | Arena/, the first `OpenArena` of a player. All other calls need that one | |
 | `WeeklyRaid` | WeeklyRaid/, through the room, and its page | |
 

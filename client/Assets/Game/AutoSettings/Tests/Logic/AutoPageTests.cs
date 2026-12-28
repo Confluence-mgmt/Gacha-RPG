@@ -12,6 +12,7 @@ using Game.Quests.Tests;
 using Game.Sim;
 using Game.Sim.FromConfig;
 using Game.UiKit;
+using Game.UiKit.Tests;
 using Game.Units;
 using Game.Units.Tests;
 using NUnit.Framework;
@@ -510,6 +511,58 @@ namespace Game.AutoSettings.Tests
                 foreach (var word in new[] { "If", "Value", "Do" }.Select(p => "Rule/0/" + p + "/Word").Where(menu.Has))
                     Assert.LessOrEqual(PlayerNames.Wide(menu.Part(word).Text!) * menu.Look.Role(menu.Part(word).Role!).Size, menu.Place(word).Width, menu.Part(word).Text);
                 Tap(menu, "Rule/0/Drop");
+            }
+        }
+
+        /// <summary>
+        /// T-227: in Unity the dark at the foot of the list swallowed "then use". Wherever a finger leaves the list, and so on a phone of any height, each word
+        /// stands out by 5 to 1 or more. The limit of tools/ui is 4.5.
+        /// </summary>
+        [TestCase("tall", 1f)]
+        [TestCase("small", 1f)]
+        [TestCase("tablet", 1f)]
+        [TestCase("tall", 1.3f)]
+        [TestCase("small", 1.3f)]
+        [TestCase("tablet", 1.3f)]
+        public void EveryWordOnAutoIsReadable(string name, float letters)
+        {
+            var before = KitFiles.LetterScale;
+            try
+            {
+                KitFiles.LetterScale = letters;
+                using var menu = Make(PaperMenu.Glasses.Single(g => g.Name == name).Glass);
+                menu.Desk.Go(UnitPlaces.Auto, 101L);
+                menu.Pass(1000);
+                Readable("a new hero");
+                Tap(menu, "Add", "Choice/3", "Choice/5", "Add", "Choice/0", "Choice/3", "Equip1/Boss", "Skill/Off");
+                Readable("two rules");
+                Tap(menu, "Arts/Off");
+                Readable("a rule that rests");
+
+                void Readable(string what)
+                {
+                    var (seen, end) = (new HashSet<string>(), -1f);
+                    for (var at = 0; ; at += 6)
+                    {
+                        menu.Scroll(at);
+                        menu.Pass(20);
+                        if (menu.ListAt == end) break;
+                        end = menu.ListAt;
+                        foreach (var (id, contrast) in ReadableWords.Of(menu.Pieces.ToArray(), menu.Look, end * letters))
+                        {
+                            seen.Add(id);
+                            Assert.GreaterOrEqual(contrast, 5, what + ", pushed up by " + end + ": " + id);
+                        }
+                    }
+                    CollectionAssert.IsSubsetOf(new[] { "Skill/Says", "Equip3/Name", "Rules/Says", "Back/Label", "Add/Label" }, seen);
+                    if (what != "a new hero") CollectionAssert.IsSubsetOf(new[] { "Rule/1/Use", "Rule/1/Do/Word", "Defense", "Reset/Label" }, seen);
+                    menu.Scroll(0);
+                    menu.Pass(20);
+                }
+            }
+            finally
+            {
+                KitFiles.LetterScale = before;
             }
         }
 

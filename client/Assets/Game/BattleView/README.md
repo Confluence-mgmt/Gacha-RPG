@@ -1,7 +1,7 @@
 # BattleView: a fight on the screen
 
 One real fight, run by `Game.Sim` on the phone and drawn from its state and events. Nothing here decides anything about the fight.
-The looks are stand-ins (ruling R58): plain shapes in the frames of the later art, on a plain ground.
+The looks are stand-ins (ruling R58) until their art comes: plain shapes in the frames of the later art, and the giant we own for every boss. The ground is painted.
 
 - `Logic/`: plain C#, tested here with `dotnet test client/Dotnet/Tests --filter FullyQualifiedName~BattleView`. Everything that can be wrong lives there.
 - Beside it: what needs Unity. `Tests/BattleSceneTests.cs` runs it in play mode, on GitHub after a merge into main, and two moments of the test fight are drawn there.
@@ -68,6 +68,18 @@ hero in every place of every kind of wave: wholly on the glass, at most a third 
 figure run `Tests/silhouettes.py`. The same limits hold for the eight figures in the Arena: `FieldTests.TwoTeamsFaceEachOther`.
 
 `FigurePlace.Scale` is for pixels of the art, `PlainScale` for those of a stand-in's frame of 384 (a boss 768).
+
+## The places (T-214)
+
+Every fight stands on a painted place: `Place.Of(config, stage)` says which one, by the chapter of the story, else by the element. The arena and every stage that nobody knows get `Place.Safe`, the dark one.
+`Logic/Places/PlaceView` says where the three layers lie and how far each stays back when the camera moves; `PlacePainter` draws them, over the plain ground, which stays when a picture is missing. Beside and above a picture lies its mirror
+image, for the camera of an ability (`Above`, `Beside`: the numbers of `FieldLayout.GoesOn...` in PR 274).
+
+- **Another place**: three pictures `<name>_far`, `_middle`, `_ground` from `Assets/Art/Places/Paint~/places.py`, a line in `Place.All`, and its stages in `Place.Of`. The script also writes `Tests/Logic/places.json`, what a machine without Git LFS measures.
+  `PlaceTests` (Impact) then holds it to R87 and R91: everybody stands out before it, at rest and behind the effects. So keep it darker and softer than whoever fights, above all behind the heads: about 400 units above the ground.
+- **The giant** (`PaintedGiant`, `GiantLook`) stands for every boss without drawings of his own. A boss with an `enemy_parts.json` (Motion/Enemy) never sees it.
+- **The card** (`StageCard`): stars and name on black while it loads, at least 2 s when a player chose the stage, and only as long as it loads when the server runs the fight. The black goes in the first 8 ticks, before the first hero comes.
+- **See it**: `FIGHT_PICTURES=1 dotnet test client/Dotnet/Tests --filter Name~PicturesOfRealFights`, then `node client/Assets/Art/Places/Paint~/fights.mjs <new folder>`: three real fights and their cards on three phones. It needs `git lfs pull`.
 
 ## For the art (T-034)
 

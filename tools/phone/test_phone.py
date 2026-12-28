@@ -1,5 +1,5 @@
 """The scripts that make the files for phones (T-173), on made-up ones. The real files are looked through in the job: .github/workflows/phone.yml."""
-import base64, ctypes, gzip, hashlib, io, os, re, struct, subprocess, sys, tempfile, unittest, unittest.mock, zipfile, zlib
+import base64, concurrent.futures, contextlib, ctypes, gzip, hashlib, io, os, re, struct, subprocess, sys, tempfile, unittest, unittest.mock, zipfile, zlib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -102,7 +102,7 @@ META = "assets/bin/Data/Managed/Metadata/global-metadata.dat"
 
 
 def app(**more):
-    return {"lib/arm64-v8a/libunity.so": library(), "assets/bin/Data/x.dat": b"\0TestBuildFeature\0", **more}
+    return {"lib/arm64-v8a/libunity.so": library(), "assets/bin/Data/x.dat": b"\0TestBuildFeature\0HouseServer\0", **more}
 
 
 class Phone(unittest.TestCase):
@@ -178,18 +178,77 @@ class Phone(unittest.TestCase):
         self.assertIn("text 0 (under 16 long, public, Unity's a.dll); text 1 (32 long, NOT FOUND", line)
         # MessagePack's own message and a name of Unity.
         two = [b"Key was already exists. Key:", b"L2DFalloffDistance2"]
-        app, both = {META: metadata(two)}, lambda texts: {text: "Unity's a.dll" for text in texts}
+        app, both = {META: metadata(two)}, lambda texts: {text: "the package of NuGet a.dll" for text in texts}
         line, = self.look(app)
         self.assertNotIn("sha256", line)
         line, = self.look(app, look_up=both)
         mark = hashlib.sha256(two[1]).hexdigest()[:12]
         self.assertIn("sha256 " + mark, line); self.assertNotIn("NOT FOUND", line)
         # One entry lets through this one, in this place, and only as long as all of it is public.
-        with unittest.mock.patch.object(check_app, "NEIGHBOURS", {("generic-api-key", mark): "a test"}):
+        with unittest.mock.patch.object(check_app, "NEIGHBOURS", {("generic-api-key", mark): "a test"}), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual([], self.look(app, look_up=both))
             for why, files, places in (("not public", app, lambda texts: {}), ("half of it", app, lambda texts: {two[0]: "a"}), ("in one text", {META: metadata([b"".join(two)])}, both), ("elsewhere", {"assets/a": b"".join(two)}, both)):
                 with self.subTest(why): self.assertEqual(1, len(self.look(files, look_up=places)))
             self.assertEqual(1, sum("only across" in line for line in self.look({**app, "assets/a": SERIAL.encode()}, look_up=both)), "with the login in the app nothing passes")
+
+    def test_harmless_neighbours_are_told_and_let_through(self):
+        """The find of run 52366169472: twelve texts, a long one, ten short ones, a long one. Everybody has each of them from Unity or from our own repo."""
+        unity = lambda texts: {text: "Unity's Managed/a.dll" for text in texts}
+        twelve = [b"An item with the same name was there before, look at its Key:", *(f"L{letter}{i}".encode() for i, letter in enumerate("QbXdWfZhPj")), b"zone.Distance2 and thirty more signs of text"]
+        where = ["Unity's MonoBleedingEdge/lib/mono/4.5/mscorlib.dll", "our own server/Game.Server.Tests/Privacy/AgeServiceTests.cs", "the package com.unity.ugui@1/a.cs"]
+        other = [b"Another Key:", b"L2DFalloffDistance2", b"M "]
+        for why, texts in (("that find", twelve), ("another version of the app", other)):
+            with self.subTest(why), contextlib.redirect_stdout(io.StringIO()) as log:
+                self.assertEqual(1, len(self.look({META: metadata(texts)})), "it is a find at all")
+                self.assertEqual("", log.getvalue())
+                self.assertEqual([], self.look({META: metadata(texts)}, look_up=lambda asked: {text: where[0] if text == b"L2DFalloffDistance2" else where[i % 3] for i, text in enumerate(asked)}))
+                said = log.getvalue()
+                for part in ("check_app: ", META, "generic-api-key", "let through", "sha256", "text 0", "text 1 (", where[0]): self.assertIn(part, said)
+                self.assertNotIn("Distance2", said)
+
+        # What an attacker, or bad luck, would need to get through.
+        value, falloff = next(made(i)[:32] for i in range(99) if made(i)[0] == "e").encode(), b"L2DFalloffDistance2"
+        self.assertTrue(check_app.by_chance(value.decode()))
+        many = [b"Another Key:", *(f"L{letter}{i % 10}".encode() for i, letter in enumerate("ABCDEFGHIJKLMNOPQRST")), b"M "]
+        serial = SERIAL.encode()
+        without = lambda gone: lambda texts: {text: place for text, place in unity(texts).items() if text != gone}
+        named = lambda place, one: lambda texts: {**unity(texts), one: place}
+        stops = {
+            "one of them is not public": (twelve, without(twelve[5]), "NOT FOUND"), "the last is not public": (twelve, without(twelve[-1]), "NOT FOUND"), "none was looked up": (twelve, lambda texts: {}, "NOT FOUND"),
+            "one that cannot be read": ([b"Another Key:", falloff + b"\xff"], lambda texts: unity(text for text in texts if text in check_app.public(texts, {}, HERE) or b"\xff" not in text), "NOT FOUND"),
+            "more than were looked up": (many, unity, "; 2 more"),
+            "in a package of somebody else": (other, named("the package com.somebody.a/a.cs", falloff), "somebody"), "from NuGet": (other, named("the package of NuGet com.unity.a/a.dll", falloff), "NuGet"),
+            "it goes on into the names": ([b"Another Key:", falloff + b"s"], unity, "it lies in no text"),
+            "a key that stands whole in one of our own": ([b"8 apiKey:", value, b"other words"], named("our own a.cs", value), "our own a.cs"),
+            "a key with its word in one text": ([*other, b"my apiKey = " + value], unity, "after key"), "a key with a form of its own in one text": ([*other, KEY], unity, "github"),
+            "a key with a form of its own over two": ([KEY[:2], KEY[2:]], unity, "github"),
+            "a login value over two texts": ([b"Another Key:", serial[:9], serial[9:]] if serial[:9] < serial[9:] else [b"Another Key:", falloff, serial], unity, "a value of the login"),
+            # The harmless find ends behind "apiKey". The real one begins with this word, and gitleaks reads on only behind the first.
+            "a real one that begins inside a harmless one": ([b"\tA Key:", b"\tFalloff.Dist2.apiKey", b" = " + value], without(b" = " + value), "NOT FOUND"),
+            "the same once more, outside the texts": ([b"B Key:\n", falloff + b" ", b"z Key:"], unity, "outside the texts too"),
+        }
+        # Keys that somebody forgot in our own repo, bare, behind a harmless word. All made up here.
+        packed64 = lambda what, size: base64.b64encode(hashlib.sha512(what).digest()).decode()[:size]
+        mixed = lambda size: next(text for i in range(999) if (text := packed64(b"%d" % i, size)).isalnum() and re.search("[0-9]", text))
+        base36 = "".join("abcdefghijklmnopqrstuvwxyz0123456789"[byte % 36] for byte in hashlib.sha256(b"made up").digest())
+        slashed = next(text for i in range(999) if "/" in (text := packed64(b"%d" % i, 40)) and "+" in text and text[0].isalpha())
+        shapes = {"32 of hex": value.decode(), "a UUID": "-".join([value.decode()[a:b] for a, b in ((0, 8), (8, 12), (12, 16), (16, 20))] + [made("end")[:12]]), "20 mixed": mixed(20), "23 mixed": mixed(23), "40 with / and +": slashed, "32 small letters and digits": base36}
+        for what, key in shapes.items(): stops[f"in our own: {what}"] = ([b"  Key:", key.encode(), b"zz "], named("our own a.cs", key.encode()), "our own a.cs")
+        # What still passes, said openly: a key without any digit. Alone it is no key to gitleaks either. A digit of the next text makes it a find, and that one is let through.
+        letters = lambda size: "".join(filter(str.isalpha, packed64(b"letters", 88)))[:size].encode()
+        passing = {f"{size} letters": ([b"  Key:", letters(size), b"zz7 "], named("our own a.cs", letters(size)), "") for size in (16, 40)}
+        def stopped(why):
+            texts, look_up, _ = (stops | passing)[why]
+            return " ".join(self.look({META: metadata(texts, [falloff] if why.startswith("the same") else [b"Awake"])}, look_up=look_up))
+        # Side by side: gitleaks needs half a second to start, every time.
+        with contextlib.redirect_stdout(io.StringIO()) as log, concurrent.futures.ThreadPoolExecutor(4) as pool: found = dict(zip([*stops, *passing], pool.map(stopped, [*stops, *passing])))
+        for why, (*_, part) in stops.items():
+            with self.subTest(why):
+                self.assertIn(part, found[why])
+                for secret in (value.decode(), KEY.decode(), SERIAL, *shapes.values()): self.assertNotIn(secret[:9], found[why] + log.getvalue())
+        for why in passing:
+            with self.subTest(why): self.assertEqual("", found[why])
+        self.assertEqual(2, log.getvalue().count("(16 long, public, our own a.cs)") + log.getvalue().count("(40 long, public, our own a.cs)"), "but the log says so")
 
     def test_a_find_across_is_followed_to_its_texts(self):
         data = metadata([b"aaaaaaa", b"b:", b"ccccccc\nddddddd", b"eeeeeee"], [b"eeeeeeee"])
@@ -268,7 +327,7 @@ case "$*" in *AndroidManifest*) echo '{by_name}' ;; *resources*) echo '{RESOURCE
 """); tool.chmod(0o755)
             file = Path(temp, "game.aab")
             file.write_bytes(packed({"base/manifest/AndroidManifest.xml": b"a", "base/resources.pb": b"b", "base/res/tt.xml": b"c", "base/dex/classes.dex": b"d", "BundleConfig.pb": b"e"}))
-            self.assertEqual([], check_app.read_private(file, Path(temp)))
+            self.assertEqual([], check_app.read_private(file, Path(temp), "store"))
 
     def test_what_cannot_be_read_is_a_fault(self):
         good = archive(b"abc" * 100)
@@ -286,7 +345,7 @@ case "$*" in *AndroidManifest*) echo '{by_name}' ;; *resources*) echo '{RESOURCE
         self.assertIn("armeabi-v7a", says(**{"lib/armeabi-v7a/libunity.so": library()}))
         self.assertIn("16 KB", says(**{"lib/arm64-v8a/old.so": library(page=4096)}))
         with self.assertRaises(check_app.Fault): says(**{"lib/arm64-v8a/old.so": library(bits=1)})
-        self.assertIn("nothing", " ".join(check_app.asked(FINE, [("a", b"TestBuildFeature")], "test", 12)), "no library at all")
+        self.assertIn("nothing", " ".join(check_app.asked(FINE, [("a", b"TestBuildFeature HouseServer")], "test", 12)), "no library at all")
         self.assertEqual({"arm64-v8a"}, check_app.libraries(["base/lib/arm64-v8a/libunity.so", "assets/lib/readme.txt"]), "in an .aab too")
 
     def test_the_store_gets_no_test_build(self):
@@ -295,8 +354,21 @@ case "$*" in *AndroidManifest*) echo '{by_name}' ;; *resources*) echo '{RESOURCE
         self.assertEqual([], list(check_app.asked(real, files, "store", 12)))
         self.assertIn("the fight without a server is in it", list(check_app.asked(real, list(app().items()), "store", 12)))
         self.assertIn("the fight without a server is missing", list(check_app.asked(FINE, files, "test", 12)))
+        self.assertIn("the way to a server at home, without TLS, is in it", list(check_app.asked(real, list(app().items()), "store", 12)))
+        self.assertIn("the way to a server at home, without TLS, is missing", list(check_app.asked(FINE, files, "test", 12)))
         self.assertEqual(1, len(list(check_app.asked(FINE, files, "store", 12))), "the id of a test build")
         self.assertEqual(1, len(list(check_app.asked(real, list(app().items()), "test", 12))), "the id of the store")
+
+    def test_the_store_speaks_no_http(self):
+        """The address lies in the app as the build wrote it, also inside Unity's packed archive. A test build may say http."""
+        real, unity = ("com.example.game", 12, 29, 36, False), ("lib/arm64-v8a/libunity.so", library())
+        said = lambda address: (b'\0\x2c{"server":"%s","store":""}\0' % address)
+        self.assertEqual([], list(check_app.asked(real, [unity, ("data", said(b"https://play.example.com"))], "store", 12)))
+        self.assertIn("no TLS", " ".join(check_app.asked(real, [unity, ("data", said(b"http://10.0.2.2:28211"))], "store", 12)))
+        self.assertEqual([], list(check_app.asked(FINE, list(app(data=said(b"http://10.0.2.2:28211")).items()), "test", 12)))
+        plain = MANIFEST.replace("allowBackup(0x01010280)=false", "allowBackup(0x01010280)=false\n        A: " + ANDROID + "usesCleartextTraffic(0x010104ec)=true")
+        self.assertNotEqual(MANIFEST, plain)
+        for kind, wrong in (("store", ["its manifest allows http"]), ("test", [])): self.assertEqual(wrong, list(check_app.private(check_app.tree(plain), check_app.tree(rules()), kind)))
 
     def test_what_our_libraries_bring_is_in_it(self):
         """Gradle leaves out a manifest that it does not find where it looks, and says nothing."""

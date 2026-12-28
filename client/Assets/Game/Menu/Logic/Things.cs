@@ -6,7 +6,7 @@ namespace Game.Menu
 {
     /// <summary>
     /// How a thing of the config is drawn and called, for every screen that lists some. The pictures are those of the plain look:
-    /// a better one for a single thing comes with the look (T-076), and nothing here changes.
+    /// a better one for a single thing comes with the look (T-076), and nothing here changes. Those of the heroes: HeroArt.
     /// </summary>
     public static class Things
     {
@@ -54,36 +54,23 @@ namespace Game.Menu
         public static string ElementOf(GameConfig config, string unit) =>
             (config.Tables.UnitTable.TryFindById(unit, out var row) ? row.Element : Element.Neutral).ToString().ToLowerInvariant();
 
-        /// <summary>
-        /// The standing picture of a unit. Kaeda has a painted one. Three others stand there as they do in a fight, and for Tamsin, who has none yet,
-        /// her shadow (FirstSession/Preview~/figures.py). Anybody else borrows one of the plain look, always the same for one unit.
-        /// </summary>
-        public static string Figure(string unit) => unit == "u01" ? "figure" : HasFighter(unit) ? "hero_" + unit : Pick(unit, "figure", "fighter", "fighter2", "fighter3", "fighter4");
+        /// <summary>The standing picture of a unit: his own, or a shadow when he is not painted yet (HeroArt).</summary>
+        public static string Figure(string unit) => HeroArt.Of(HeroArt.Figure, unit);
 
-        /// <summary>As he stands in a fight, for pages on which several stand side by side.</summary>
-        public static string Fighter(string unit) => HasFighter(unit) ? "hero_" + unit : Figure(unit);
+        /// <summary>As he stands in a fight, for pages on which several stand side by side (FirstSession/Preview~/figures.py). Who has no such figure stands there painted.</summary>
+        public static string Fighter(string unit) => unit == "u01" || unit == "u02" || unit == "u04" || unit == "u05" || unit == "u06" ? "hero_" + unit : Figure(unit);
 
-        private static bool HasFighter(string unit) => unit == "u01" || unit == "u02" || unit == "u04" || unit == "u05" || unit == "u06";
+        /// <summary>The same for his face.</summary>
+        public static string Face(string unit) => HeroArt.Of(HeroArt.Face, unit);
 
-        /// <summary>The same for its face.</summary>
-        public static string Face(string unit) => unit == "u04" || unit == "u06" ? "face_" + unit : unit == "u05" ? "face4" : Pick(unit, "face", "face2", "face3", "face4");
+        /// <summary>His head alone, close up and with cut corners: for a small place (ruling R77).</summary>
+        public static string Head(string unit) => HeroArt.Of(HeroArt.Head, unit);
 
-        /// <summary>Its head alone, close up and with cut corners: for a small place (ruling R77).</summary>
-        public static string Head(string unit) => Pick(unit, "head", "head2", "head3", "head4");
+        /// <summary>Head and shoulders, for a card that is higher than wide.</summary>
+        public static string Bust(string unit) => HeroArt.Of(HeroArt.Bust, unit);
 
         /// <summary>Real units are u01, or e01 for one of an event (docs/GACHA_RPG_SPEC.md, 21).</summary>
         public static bool IsUnit(string id) => id.Length > 1 && (id[0] == 'u' || id[0] == 'e') && char.IsDigit(id[1]);
-
-        /// <summary>Head and shoulders, for a card that is higher than wide. The same one as its head.</summary>
-        public static string Bust(string unit) => Pick(unit, "bust", "bust2", "bust3", "bust4");
-
-        private static string Pick(string unit, params string[] from)
-        {
-            var number = 0;
-            foreach (var c in unit)
-                if (char.IsDigit(c)) number = number * 10 + c - '0';
-            return from[(number + from.Length - 1) % from.Length];
-        }
 
         private static bool Begins(string id, string with) => id.StartsWith(with, StringComparison.Ordinal);
     }

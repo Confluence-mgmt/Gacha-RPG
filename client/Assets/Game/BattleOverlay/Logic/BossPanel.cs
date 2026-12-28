@@ -92,6 +92,9 @@ namespace Game.BattleOverlay
         /// <summary>The boss is in the field, alive.</summary>
         public bool IsShown => _strip.On;
 
+        /// <summary>The ring of the next great blow stands there.</summary>
+        public bool IsRingShown => _ring.On;
+
         /// <summary>How near the next big attack is, 0 to 1. At 1 the warning runs.</summary>
         public float NextBlow { get; private set; }
         public bool AreRulesShown => _lines.On && _lines.Alpha > 0;

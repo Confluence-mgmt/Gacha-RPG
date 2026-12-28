@@ -1,0 +1,18 @@
+{
+  "about": "One record for the places of the fights and the giant (law 8). Nothing was bought, fetched or generated for them: they are put together from pictures we own.",
+  "pictures": {
+    "where": "Resources/Places",
+    "tool": "Paint~/places.py: cuts out the flat green, scales, darkens and softens, so that whoever fights stands out",
+    "sources": {
+      "dusk": "field_a_far2, field_a_mid2, field_a_ground",
+      "day": "field_b_far, field_b_ground, the two arches of field_a_mid2, cloud_bank",
+      "giant": "boss_giant2"
+    },
+    "papers": "art-src/units/menu/still, one folder for each with its own asset.json: model, full prompt, date, terms, cost. ledger.jsonl beside them",
+    "model": "blackforestlabs/flux-3.1/text-to-image by fal.ai, for the sources",
+    "left_out": "field_a_mid and field_b_mid, which show bells (ruling R74)",
+    "date": "2026-12-28",
+    "licence": "ours, under the terms named in each asset.json",
+    "changed_by_a_person": "nothing"
+  }
+}

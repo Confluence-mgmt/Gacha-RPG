@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T20:41Z | away-23 runs; T-179 goes on; T-211 one blocker
+Heartbeat: 2026-12-28T22:10Z | T-211 and T-224 are on main, the first builds for BlueStacks run
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,14 +25,12 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
-| Merge | Group away-23 runs (task b7novpz1l): PR 283 `c8ccdf44` (T-214), 276 `d490256f` (T-208, exception 11 of 14). Next name away-24 | main |
-| Unity | Run 52366093248: all tests passed, one picture red (T-227, PR 286 at `a8f02b71`, green, in review). Android run 52366169472 built both files; the last check stopped them for twelve harmless texts side by side, all public: T-228. The next phone run comes after T-228 and T-211. Client run 52375292367 (first with T-189) runs | claude/T-227-auto-readable, claude/T-228-neighbours |
-| T-229, T-228 | T-229: PR 289, builder session_018x5PzfBTbSkFB7QpmFXRMk. T-228: PR 288, review session_018x5Pze8jrMTxRvJLmnghmG, builder session_018x5PzgbPHmVQd7dKyp6a3v | claude/T-229-server-room, claude/T-228-neighbours |
-| T-134 | Builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-kits |
+| Merge | T-211 and T-224 are on main (`15390878`). NOTHING that touches client/, sim/ or shared/ may merge while phone run 52396248157 is pending: it would be dropped. Next name away-28 | main |
+| Unity | Phone run 52396248157 and playtest run 52396251798, both on `15390878`: the first files for BlueStacks. Client run 52384526339: all tests passed, only `unit-auto` red (repaired since by T-227) | main |
+| T-134 | PR 291 at `53f4784b`, review session_018x5PzfWt9RpwS8rYUY53VZ; builder session_018x5PzeVrMQe48WBWyCCw5X, next the wall at 1-10 as a second PR | claude/T-134-kits |
 | Android build | Built once (105 MB), stopped by the last check, which names things since T-202. Started again 19:15, waits behind run 52366093248 | main |
-| T-211 | PR 280: request changes (the zip is handed over only from main, licences, words when something breaks), builder session_018x5PzdHZe261Fkz3hktDMz, then session_018x5PzfdKbAzqb3R3uu3tJq. After the merge: start `phone` and `playtest` on the same commit. T-212: PR 282, builder session_018x5PzgSTm5vEVCY224TebK | claude/T-211-bluestacks, claude/T-212-ten-figures |
-| T-215 | PR 281 at `64c00a8b`, green, second look session_018x5PzgryeNnGrTJN4m9Mcz, builder session_018x5Pzd95fRBZa9p8XHUvzo; u14 stays in the arch. T-224: PR 284 `cd7004d2` review session_018x5PzdVcCFTi1APHuiBZz6. T-227: PR 286 `a8f02b71` review session_018x5PzecRVLdGWMraf2Qydc | claude/T-215-painted-heroes |
-| T-197, T-216 | Sounds of the menus; banners, town and Home: builders "Build T-197", "Build T-216", just started | claude/T-197-sound, claude/T-216-banners |
+| T-219 | PR 296, builder session_018x5Pzf5favZwRBTK5XnggC, then T-230 | claude/T-219-loot-and-way |
+| T-197, T-216 | T-197: PR 287 approved at `4774cd83`, but the sounds go off first (R112), builder session_018x5Pzh7KbhocXoHAqUbCH1, then session_018x5PzfcqKgHsRhNnQ1Lsy5. T-216: PR 293, Home gets news, events, starter missions, builder session_018x5PzdSeqFCYsEwBrgQ1bn | claude/T-197-sound, claude/T-216-banners |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226. T-224 (blocker): builder session_018x5PzhjFadnizqVVeePDHz | claude/T-224-giant-alone |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
@@ -62,7 +60,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 178 | Three red things in Unity (handoff, part 4) |
+| 187 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 

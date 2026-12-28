@@ -9,7 +9,7 @@
    https://developer.android.com/google/play/requirements/target-sdk  https://developer.android.com/guide/practices/page-sizes
 3. That Gradle took over the manifests of our own libraries, which it can leave out without a word: no backup, and the window for saving a file.
    https://developer.android.com/identity/data/autobackup
-4. A test build has its own id, the throwaway key and the fight without a server. A build for the store has none of the three.
+4. A test build has its own id, the throwaway key, the fight without a server and the way to a server at home. A build for the store has none of the four, and no address without TLS.
 One fault in a file, and neither goes to the new folder: they come out of the same commit.
 Needs UNITY_EMAIL, UNITY_PASSWORD and the serial like client/ci/handover.py, and the Android part of Unity (install-android.sh) for Google's own tools.
 """
@@ -24,6 +24,8 @@ FILES = ("game.apk", "game.aab")
 TARGET, OLDEST, PAGE = 36, 29, 16384
 TEST_ID = ".test"  # BuildOrder.TestId ends so
 FIGHT = b"TestBuildFeature"  # its class. IL2CPP keeps the names of classes as plain text
+HOUSE = b"HouseServer"  # the same for the way to a server at home, which speaks http: client/Assets/Game/Net/Logic/HouseServer.cs
+PLAIN = re.compile(rb'"server"\s*:\s*"http:')  # app-settings.json, which a build takes in as it is
 DEBUG_KEY = "CN=Android Debug"
 RULES = ("cloud-backup", "device-transfer")  # phone_folder_rules.xml in client/Assets/Plugins/PhoneFolder. A part that is missing means "everything"
 PLACES = {far + near for far in ("", "device_") for near in ("root", "file", "database", "sharedpref")} | {"external"}
@@ -36,8 +38,9 @@ APART = b"\n\1\n"  # between two texts. A line alone is not enough: many a rule 
 # What a find may be told to stand behind: these words and no other. What stands before a value can be a value too, or the name of a person.
 TOLD = {"key", "apikey", "api", "token", "secret", "password", "passwd", "pass", "pwd", "auth", "authorization", "access", "credential", "credentials", "creds", "bearer", "client", "private"}
 # Finds that are there only because two harmless texts of the program lie side by side. {(rule, start of the SHA-256 as the log told it): why it is no key}.
-# One passes only while every text it goes over is public. None is known yet.
+# One passes only while every text it goes over is public. For texts of other makers' packages: harmless() lets through the rest by itself.
 NEIGHBOURS = {}
+OURS, UNITYS = "our own ", ("Unity's ", "the package com.unity.")  # how public() names the places that harmless() trusts
 
 
 class Fault(Exception): pass
@@ -136,11 +139,19 @@ def across(data, match):
     def place(at):
         i = bisect.bisect_right(begins, at) - 1
         return runs[i][0] + runs[i][1] * (at - begins[i])
-    match, at = match.strip().encode(), -1
+    match, at, outside = match.strip().encode(), -1, False
     while match and (at := line.find(match, at + 1)) >= 0:
         first, last = place(at), place(at + len(match) - 1)
         if first <= last < cuts[-1] and first >= cuts[0]: out.update(range(bisect.bisect_right(cuts, first) - 1, bisect.bisect_right(cuts, last)))
-    return [i for i in sorted(out) if cuts[i] < cuts[i + 1]], cuts
+        else: outside = True
+    return [i for i in sorted(out) if cuts[i] < cuts[i + 1]], cuts, outside
+
+
+def harmless(rule, texts, places):
+    """Does a find across texts give away nothing? Then everybody can read each of them, whole, in Unity's own files or in our public repo.
+    Only for the rule that takes any word behind "key" for one, and never when a text of our own could be a key by itself: 16 signs in a row with a digit among them. by_chance() is made for something else and knows too few."""
+    ours = lambda text: not any(re.search("[0-9]", run) for run in re.findall(r"[\w.=+/-]{16,}", text))
+    return rule == "generic-api-key" and all(places[text].startswith(UNITYS) or places[text].startswith(OURS) and ours(text.decode()) for text in texts)
 
 
 def texts_of(library):
@@ -219,10 +230,10 @@ def about(find, login=False, known=False):
 def keys(files, env, own, shipped=None, look_up=lambda texts: {}):
     """The places with a key in [(name, bytes)]. shipped: the pieces of text that Unity itself puts into a library of this name, for everybody.
     In its libunity.so gitleaks takes one for a key. The login is looked for in there all the same.
-    global-metadata.dat is read twice: each text alone, and as it lies there. A find of the second kind stops too, and look_up(texts) says which of its texts are public."""
+    global-metadata.dat is read twice: each text alone, and as it lies there. A find of the second kind stops too, unless it is harmless(). look_up(texts) says which of its texts are public."""
     values = redact.known({**env, "UNITY_LICENSE": ""}, own)
     plain = [line.strip().encode(way) for value in [env.get(n, "") for n in redact.NAMES] + own for line in value.splitlines() if len(line.strip()) >= 8 for way in ("utf-8", "utf-16-le")]
-    found, login, programs, seen = [], False, {}, set()
+    found, login, programs, seen, again = [], False, {}, set(), []
     with tempfile.TemporaryDirectory() as temp:
         tool = hygiene.get_gitleaks(Path(temp))
         pile, lying = hygiene.Pile(Path(temp, "words")), hygiene.Pile(Path(temp, "lying"))
@@ -245,18 +256,30 @@ def keys(files, env, own, shipped=None, look_up=lambda texts: {}):
             return about(find, login)
 
         def tell_across(where, find):
-            if (where, find["RuleID"], find["Secret"]) in seen: return None
+            if {(where, find["RuleID"], find["Secret"]), (where, find["RuleID"], find["Match"], "let through")} & seen: return None
             data = programs[where]
-            numbers, cuts = across(data, find["Match"])
+            numbers, cuts, outside = across(data, find["Match"])
             parts = [data[cuts[i]:cuts[i + 1]] for i in numbers[:20]]
             places = look_up(parts) if parts else {}
             known = bool(parts) and len(parts) == len(numbers) and all(part in places for part in parts)
-            if known and not login and (find["RuleID"], print_of(find)) in NEIGHBOURS: return None
+            passes = known and not login and not outside and ((find["RuleID"], print_of(find)) in NEIGHBOURS or harmless(find["RuleID"], parts, places))
             texts = [f"text {i} ({len(part) if len(part) >= 16 else 'under 16'} long, {'public, ' + places[part] if part in places else 'NOT FOUND in anything public'})" for i, part in zip(numbers, parts)]
-            return f"only across texts: {about(find, login, known)}; " + ("; ".join(texts) or "it lies in no text of the program") + (f"; {len(numbers) - 20} more" if len(numbers) > 20 else "")
+            said = f"only across texts: {about(find, login, known)}; " + ("; ".join(texts) or "it lies in no text of the program") + (f"; {len(numbers) - 20} more" if len(numbers) > 20 else "") + ("; it lies outside the texts too" if numbers and outside else "")
+            if not passes: return said
+            seen.add((where, find["RuleID"], find["Match"], "let through"))
+            print("check_app: " + redact.redact(f"{where}: {find['RuleID']}: let through, everybody can read each of its texts: {said}", env, own), flush=True)
+            # gitleaks reads on only behind a find. A real one can begin inside of this one: look once more from its value on.
+            line, match = b"\n".join(words(data)), find["Match"].strip()
+            again.extend((where, line[m.start() + max(match.find(find["Secret"]), 0):][:2000]) for m in re.finditer(re.escape(match.encode()), line))
+            return None
 
         found += pile.scan(tool, tell)
         if programs: found += lying.scan(tool, tell_across)
+        while again:
+            lying = hygiene.Pile(Path(tempfile.mkdtemp(dir=temp)))
+            for i, (name, text) in enumerate(again): lying.add(f"{name} {i}", name, 1, text)
+            again.clear()
+            found += lying.scan(tool, tell_across)
         return [find.strip() for find in found]
 
 
@@ -286,6 +309,8 @@ def asked(manifest, files, kind, number):
     for name, data in files:
         if name.endswith(".so") and min(page_sizes(data), default=0) < PAGE: yield f"{name} has no room for memory pages of 16 KB"
     if any(FIGHT in data for _, data in files) != (kind == "test"): yield "the fight without a server is " + ("missing" if kind == "test" else "in it")
+    if any(HOUSE in data for _, data in files) != (kind == "test"): yield "the way to a server at home, without TLS, is " + ("missing" if kind == "test" else "in it")
+    if kind == "store" and any(PLAIN.search(data) for _, data in files): yield "its server has no TLS: the address begins with http:"
 
 
 def run(*command):
@@ -309,10 +334,12 @@ def tree(said):
     return out
 
 
-def private(manifest, rules):
+def private(manifest, rules, kind="store"):
     """What is wrong with (the manifest, the file that its dataExtractionRules name), both as from tree()."""
     app = next((has for what, has in manifest if what == "application"), {})
     if app.get("allowBackup") != "false": yield "its manifest does not forbid the backup"  # all that Android 10 and 11 look at
+    # Android asks this of its own network code. Ours comes with a library and keeps to AppSettings: https://developer.android.com/guide/topics/manifest/application-element#usesCleartextTraffic
+    if kind == "store" and app.get("usesCleartextTraffic") == "true": yield "its manifest allows http"
     inside, shut = "", {part: set() for part in RULES}
     for what, has in rules:
         if what == "exclude" and has.get("path") == "." and inside in shut: shut[inside].add(has.get("domain"))
@@ -324,7 +351,7 @@ def private(manifest, rules):
     if [has.get("exported") for has in windows] != ["false"]: yield "the window for saving a file is " + ("open to other apps" if windows else "missing in its manifest")
 
 
-def read_private(file, android):
+def read_private(file, android, kind):
     """private() of a finished file. An .aab has the same things in other folders: put where Google's aapt2 looks for them."""
     tool = android / "SDK/build-tools/36.0.0/aapt2"
     with tempfile.TemporaryDirectory() as temp:
@@ -338,7 +365,7 @@ def read_private(file, android):
         # By its number in an .apk, where Gradle also shortens the name of the file, and by its name in an .aab.
         own = re.escape(name[1:])
         at = own and re.search(rf"resource (?:{own} \S+|\S+ {own})\n\s*\(\) \(file\) (\S+)", run(tool, "dump", "resources", file))
-        return list(private(manifest, tree(run(tool, "dump", "xmltree", "--file", at[1], file)) if at else []))
+        return list(private(manifest, tree(run(tool, "dump", "xmltree", "--file", at[1], file)) if at else [], kind))
 
 
 def read_apk(file, android, java):
@@ -377,7 +404,7 @@ def main(folder, target, kind, number, env):
         try:
             files = list(contents(file.name, file.read_bytes()))[1:]
             manifest, signer = (read_apk if file.suffix == ".apk" else read_aab)(file, android, java)
-            faults = list(asked(manifest, files, kind, number)) + read_private(file, android) + keys(files, env, own, shipped, look_up)
+            faults = list(asked(manifest, files, kind, number)) + read_private(file, android, kind) + keys(files, env, own, shipped, look_up)
             if (DEBUG_KEY in signer) != (kind == "test"): faults.append(f"it is signed by {signer}")
         except Fault as fault: faults = [str(fault)]
         for fault in faults[:20]: say(f"{file.name}: {fault}")

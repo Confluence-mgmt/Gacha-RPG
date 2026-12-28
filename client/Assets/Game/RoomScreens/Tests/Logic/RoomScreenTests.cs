@@ -129,12 +129,12 @@ namespace Game.RoomScreens.Tests
             Assert.AreEqual("2P 222222", _menu.Part("Player/1").Text);
             Assert.IsTrue(_menu.Has("More/0/1") && !_menu.Has("More/0/2") && _menu.Has("More/1/1"));
 
-            // Another unit, without leaving the room.
+            // Another unit, without leaving the room. The guest attacks and heals, so 104 who breaks came first by himself.
             Tap("Units");
-            Assert.AreEqual("1", _menu.Part("Unit/0").Flag);
-            Tap("Unit/0"); // 101 goes, and what was second is first
+            Assert.AreEqual("1", _menu.Part("Unit/2").Flag);
+            Tap("Unit/2"); // 104 goes, and what was second is first
             Tap("Take");
-            CollectionAssert.AreEqual(new long[] { 102, 104, 105 }, Room.Brought);
+            CollectionAssert.AreEqual(new long[] { 102, 101, 105 }, Room.Brought);
 
             // A sticker and a word, both ways. They stand below the names.
             Tap("Say/stickers");
@@ -221,7 +221,7 @@ namespace Game.RoomScreens.Tests
 
             Assert.AreSame(room, Room);
             Assert.IsTrue(room.You!.Ready);
-            CollectionAssert.AreEqual(new long[] { 101, 102, 104, 105 }, room.Brought);
+            CollectionAssert.AreEqual(new long[] { 104, 102, 101, 105 }, room.Brought, "the host attacks and heals");
             Assert.AreEqual("Waiting for 1P", _menu.Has("News") ? NewsLater() : "");
             Assert.AreEqual("The host pays 15 energy", _menu.Part("Stage").Text2);
             Assert.AreEqual("Not ready", _menu.Part(MenuFrame.Main).Text);
@@ -545,6 +545,23 @@ namespace Game.RoomScreens.Tests
             Pass(1500);
             Assert.IsInstanceOf<RoomPage>(_menu.Desk.Page);
             Assert.AreEqual("You are back in your room", _menu.Part("News").Text);
+        }
+
+        /// <summary>T-224, from the review: the app was closed while his seat was held. What he had chosen by hand is on it, and stays.</summary>
+        [Test]
+        public void TheHeroOfBeforeIsStillThere()
+        {
+            var room = _rooms.Open(Giant, RoomKind.Code, 222_222, 333_333, 444_444);
+            foreach (var seat in room.Seats) seat.Units = Units("u01");
+            room.SeatPlayer(new long[] { 102 });
+            _menu.Desk.Go(RoomPlaces.Room, Giant);
+            Pass(1500);
+            Assert.IsInstanceOf<RoomPage>(_menu.Desk.Page);
+            Assert.AreEqual("Nobody heals", _menu.Part("NobodyHeals").Text);
+            room.Moved();
+            Pass(1000);
+            CollectionAssert.AreEqual(new long[] { 102 }, room.Brought);
+            CollectionAssert.DoesNotContain(_rooms.Calls, "ChooseUnits");
         }
 
         /// <summary>The room was opened, and the phone never heard of it: it finds out by itself, and there is only one room.</summary>
@@ -1036,6 +1053,94 @@ namespace Game.RoomScreens.Tests
             Assert.IsTrue(room.You.Ready);
         }
 
+        /// <summary>T-224: first what the room lacks, again when that changes, and never against what the player has said himself.</summary>
+        [Test]
+        public void TheRoomOffersWhatItLacks()
+        {
+            Host();
+            CollectionAssert.AreEqual(new long[] { 101, 102, 104, 105 }, Room.Brought, "alone his own team, which has everything");
+            Assert.IsFalse(_menu.Has("NobodyHeals"));
+
+            // Three guests: one hero each, and none of them heals.
+            var guests = new[] { ("u01", 222_222), ("u06", 333_333), ("u02", 444_444) }.Select(g => Sit(g.Item2, g.Item1)).ToArray();
+            Assert.AreEqual(105, Room.Brought[0]);
+            Assert.IsFalse(_menu.Has("NobodyHeals"));
+
+            // He takes another one all the same. It is said, it stops nobody, and nothing takes his choice away.
+            Tap("Units");
+            foreach (var card in new[] { 3, 1, 2, 0 }) Tap("Unit/" + card);
+            Tap("Unit/0");
+            Tap("Take");
+            CollectionAssert.AreEqual(new long[] { 101 }, Room.Brought);
+            Assert.AreEqual("Nobody heals", _menu.Part("NobodyHeals").Text);
+            guests[0].Units = Units("u04");
+            Room.Moved();
+            Pass(500);
+            CollectionAssert.AreEqual(new long[] { 101 }, Room.Brought);
+            var calls = _rooms.Calls.Count(c => c == "ChooseUnits");
+            guests[0].Units = Units("u01");
+            Room.Moved();
+            Pass(2000);
+            Assert.AreEqual(calls, _rooms.Calls.Count(c => c == "ChooseUnits"), "nor is his own sent again and again");
+            foreach (var guest in guests) Room.Ready(guest, true);
+            Pass(700);
+            Tap(MenuFrame.Main, 300);
+            Assert.AreEqual(RoomStage.Countdown, Room.Stage);
+            Assert.IsTrue(_menu.Has("NobodyHeals"));
+        }
+
+        /// <summary>When nobody heals any more, whoever is not ready brings his healer. Whoever is ready keeps what he has.</summary>
+        [Test]
+        public void AnotherOneComesWhenTheHealerGoes([Values(false, true)] bool ready)
+        {
+            var room = Guest(222_222, 333_333, 444_444);
+            var healer = room.Seats[1];
+            (room.Seats[0].Units, healer.Units, room.Seats[2].Units) = (Units("u02"), Units("u05"), Units("u06"));
+            Room.Moved();
+            Pass(500);
+            Assert.AreEqual(104, Room.Brought[0], "a healer is there, and nobody who guards");
+            if (ready) Tap(MenuFrame.Main);
+            var calls = _rooms.Calls.Count(c => c == "ChooseUnits");
+            healer.Units = Units("u01");
+            Room.Moved();
+            Pass(500);
+            Assert.AreEqual(ready ? 104 : 105, Room.Brought[0]);
+            Assert.AreEqual(ready, _menu.Has("NobodyHeals"));
+            Assert.AreEqual(ready ? calls : calls + 1, _rooms.Calls.Count(c => c == "ChooseUnits"), "asked once");
+        }
+
+        /// <summary>Somebody new sits there and has not chosen yet: perhaps he brings the healer, so nobody changes anything until he has.</summary>
+        [Test]
+        public void NobodyChangesWhileSomebodyChooses()
+        {
+            var room = Guest(222_222, 333_333, 444_444);
+            var healer = room.Seats[1];
+            (room.Seats[0].Units, healer.Units, room.Seats[2].Units) = (Units("u02"), Units("u05"), Units("u06"));
+            Room.Moved();
+            Pass(500);
+            var calls = _rooms.Calls.Count(c => c == "ChooseUnits");
+            foreach (var chosen in new[] { new RoomUnit[0], Units("u05") })
+            {
+                healer.Units = chosen;
+                Room.Moved();
+                Pass(500);
+                Assert.AreEqual(104, Room.Brought[0]);
+                Assert.IsFalse(_menu.Has("NobodyHeals"));
+            }
+            Assert.AreEqual(calls, _rooms.Calls.Count(c => c == "ChooseUnits"));
+        }
+
+        private FakeSeat Sit(int tag, string unit)
+        {
+            var seat = Room.Sit(tag);
+            seat.Units = Units(unit);
+            Room.Moved();
+            Pass(500);
+            return seat;
+        }
+
+        private static RoomUnit[] Units(string unit) => new[] { new RoomUnit { Unit = unit, Tier = 4, Level = 80 } };
+
         /// <summary>The team was sent, and the line broke before the server had it.</summary>
         [Test]
         public void ATeamThatDidNotArriveIsSentAgain([Values(false, true)] bool chosen)
@@ -1054,7 +1159,7 @@ namespace Game.RoomScreens.Tests
                 Tap("Take");
             }
             Pass(2000);
-            CollectionAssert.AreEqual(chosen ? new long[] { 102, 104, 105 } : new long[] { 101, 102, 104, 105 }, room.Brought);
+            CollectionAssert.AreEqual(chosen ? new long[] { 104, 102, 105 } : new long[] { 104, 102, 101, 105 }, room.Brought);
             Tap(MenuFrame.Main);
             Assert.IsTrue(room.You!.Ready);
         }

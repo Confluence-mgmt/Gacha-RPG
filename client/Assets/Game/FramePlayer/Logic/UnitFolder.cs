@@ -31,6 +31,15 @@ namespace Game.FramePlayer
         /// <summary>Is this one of the atlases? The packer also leaves pictures for the reviewer in the folder: they never go into the app.</summary>
         public static bool IsAtlas(string assetPath) => Regex.IsMatch(assetPath, $@"\A{Root}/[^/]+/([^/]+/)?atlas_\d+\.png\z");
 
+        /// <summary>An atlas of true pixels (ruling R66): the animation.json beside it says so. Then it is not packed with loss.</summary>
+        public static bool IsPixels(string assetPath)
+        {
+            var set = System.IO.Path.GetDirectoryName(assetPath) + "/" + FrameSet.FileName;
+            if (!IsAtlas(assetPath) || !File.Exists(set)) return false;
+            try { return FrameSet.Read(File.ReadAllText(set), assetPath).IsPixels; }
+            catch (FormatException) { return false; } // whoever reads the unit says what is wrong with it
+        }
+
         /// <summary>The drawings of a hero in true pixels, from the packer of the score sheets (Motion). They lie in Resources, so every build has them.</summary>
         public static bool IsDrawings(string assetPath) => Regex.IsMatch(assetPath, $@"\A{Root}/[^/]+/Resources/Motion/[^/]+/motion_drawings_\d+\.png\z");
 

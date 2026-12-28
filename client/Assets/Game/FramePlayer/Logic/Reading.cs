@@ -57,9 +57,11 @@ namespace Game.FramePlayer
         public int Whole(int least, int most) => Token is JValue { Type: JTokenType.Integer } value && Number(value) >= least && Number(value) <= most
             ? (int)value : throw Fault($"must be a whole number from {least} to {most}");
 
-        public double[] Numbers(string name, int count)
+        public double[] Numbers(string name, int count) => Get(name).Numbers(count);
+
+        public double[] Numbers(int count)
         {
-            var list = Get(name);
+            var list = this;
             if (!(list.Token is JArray array) || array.Count != count || array.Any(n => n.Type != JTokenType.Integer && n.Type != JTokenType.Float))
                 throw list.Fault($"must be {count} numbers");
             var numbers = array.Select(Number).ToArray();

@@ -115,11 +115,13 @@ namespace Game.FramePlayer.Tests
         {
             // What the two rules of the editor themselves say.
             var units = Source("Assets/Editor/ArtImport/UnitTextures.cs");
-            StringAssert.Contains("var isTrue = UnitFolder.IsDrawings(assetPath);", units);
+            StringAssert.Contains("var isTrue = UnitFolder.IsDrawings(assetPath) || UnitFolder.IsPixels(assetPath);", units);
             StringAssert.Contains("if (!isTrue && !UnitFolder.IsAtlas(assetPath) && !UnitFolder.IsShowcase(assetPath)) return;", units);
             var look = Regex.Match(Source("Assets/Game/UiKit/Editor/LookPictures.cs"), "if \\(!assetPath\\.Contains\\(\"([^\"]+)\"\\)\\) return;");
             Assert.IsTrue(look.Success, "LookPictures says in another way which pictures it takes");
-            return files.Where(f => IsInTheApp(f) && !UnitFolder.IsDrawings(f) && !UnitFolder.IsAtlas(f) && !UnitFolder.IsShowcase(f) && !f.Contains(look.Groups[1].Value)).ToArray();
+            var places = Regex.Match(Source("Assets/Game/BattleView/Editor/PlacePictures.cs"), "Folder = \"([^\"]+)\";.+?if \\(!assetPath\\.StartsWith\\(Folder, System\\.StringComparison\\.Ordinal\\)\\) return;", RegexOptions.Singleline);
+            Assert.IsTrue(places.Success, "PlacePictures says in another way which pictures it takes");
+            return files.Where(f => IsInTheApp(f) && !f.StartsWith(places.Groups[1].Value, StringComparison.Ordinal) && !UnitFolder.IsDrawings(f) && !UnitFolder.IsAtlas(f) && !UnitFolder.IsShowcase(f) && !f.Contains(look.Groups[1].Value)).ToArray();
 
             static string Source(string file) => File.ReadAllText(Path.Combine(DrawnUnits.Project, file));
         }

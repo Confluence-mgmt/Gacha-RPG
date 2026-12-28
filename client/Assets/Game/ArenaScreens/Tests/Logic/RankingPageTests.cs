@@ -645,11 +645,14 @@ namespace Game.ArenaScreens.Tests
             Assert.IsFalse(Shown().Overlaps(Taken), "with everybody there");
             // Every hero has the picture for one of the first three cards.
             foreach (var i in new[] { 0, 2, 3 }) Ranking.Now[i].Rating = 3000 - i;
+            Again();
+            foreach (var (place, i) in new[] { (1, 2), (2, 3) }) Assert.AreEqual("bust_" + Ranking.Now[i].Portrait, Menu.Part("First/" + place + "/Face").Art, "the others of the first three");
             for (var hero = 1; hero <= 15; hero++)
             {
                 Ranking.Now[0].Portrait = "u" + hero.ToString("00");
                 Again();
-                Assert.IsTrue(File.Exists(Path.Combine(PaperMenu.Repo, "client/Assets/Art/UiKit/Resources/Looks/Plain/Pictures", Menu.Part("First/0/Face").Art + ".png")), Ranking.Now[0].Portrait);
+                Assert.AreEqual("bust_" + (HeroArt.Painted.Contains(Ranking.Now[0].Portrait) ? Ranking.Now[0].Portrait : HeroArt.Nobody), Menu.Part("First/0/Face").Art);
+                Assert.IsTrue(File.Exists(Path.Combine(PaperMenu.Repo, "client/Assets/Art/Heroes/Resources/Looks/Plain/Pictures", Menu.Part("First/0/Face").Art + ".png")), Ranking.Now[0].Portrait);
             }
 
             Ranking.Fill(30, 0);
