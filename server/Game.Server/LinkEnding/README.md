@@ -4,7 +4,6 @@ What a deletion does to a login at Apple or Google. Rulings R93 and R94, `docs/P
 
 - `LinkEndingService`: the call with the code. `LinkPartners`: asks the provider, with a time limit. `ILinkPartner`: what a real one has to do.
 - `AppleNotices`: what Apple tells us by itself.
-- `LinksLeave`: holds the links of an account that goes.
 
 ## The wait
 

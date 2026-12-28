@@ -35,6 +35,8 @@ internal sealed class LinkingFeature : IFeature
             Show("kept_until", "It was taken off. Until then it still opens this account. Empty: it is linked."),
             Show("provider_ended", "The link was ended on the side of Apple or Google. It still opens this account."),
             Show("provider_gone", "Apple told us that your account there is to be deleted.")),
+        // After account_links, and it must stay so: an account that goes then waits for whoever is taking over a login of it that ran out, and
+        // what they write here goes too.
         PlayerTable.Removed("link_left", "A login that opened this account once and does so no more. Nobody has told us that the link ended at Apple or Google too, so you can look there.", Player,
             Show("provider", "Whose login it was.")),
         PlayerTable.Removed("link_numbers", "One-time numbers for a sign-in with Apple or Google. They are gone after some minutes.", Player,
