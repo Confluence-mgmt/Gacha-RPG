@@ -253,6 +253,7 @@ namespace Game.Boot.Tests
                 "EditorOnlyWindow.cs: export", // the account: only in the editor. On a phone the folder comes from the native part: HandOverTests.NobodyElseReads. It says so to AccountPlaces
                 "GameComfort.cs: comfort.json", // the phone: sound and size of letters
                 "GameNet.cs: account.txt", // the account: DeviceAccount.Forget
+                "GameNet.cs: house-server.txt", // the phone: only in a test build, the address of the computer at home that runs the server
                 "GameNet.cs: waiting", // the account, also the month of birth until it is answered: WaitingRequests.Drop
                 "ImpactFeature.cs: cut-ins.json", // the phone: how the cut-ins are shown. How often each was seen lies beside it, in the folder cut-ins: the account, in BootFeature
                 "MoveAccountFeature.cs: move-account", // the account: on how many days it was played, and whether the player was reminded. It says so to AccountPlaces

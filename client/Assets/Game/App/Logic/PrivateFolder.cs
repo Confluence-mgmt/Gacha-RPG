@@ -26,7 +26,7 @@ namespace Game.App
         private const string Unfinished = ".moving";
 
         /// <summary>All that the app keeps in its folder and that is the phone's. Those with .new are there when the app ended while it saved.</summary>
-        public static readonly IReadOnlyList<string> OfThePhone = new[] { "comfort.json", "comfort.json.new", "battle-speed.txt", "battle-speed.txt.new", "cut-ins.json", "cut-ins.json.new" };
+        public static readonly IReadOnlyList<string> OfThePhone = new[] { "comfort.json", "comfort.json.new", "battle-speed.txt", "battle-speed.txt.new", "cut-ins.json", "cut-ins.json.new", "house-server.txt" };
 
         /// <summary>All that is the account's. PhoneFolderTests.EveryPlaceIsOnTheList finds whoever forgets a new one.</summary>
         public static readonly IReadOnlyList<string> OfTheAccount = new[] { "account.txt", "arena-taps", "cut-ins", "move-account", "news", "pulls", "purchases", "result", "start", "story", "taps", "waiting" };

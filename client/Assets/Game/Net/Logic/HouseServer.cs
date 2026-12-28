@@ -22,8 +22,6 @@ namespace Game.Net
 
         public static readonly string Usual = $"http://{Emulator}:{Port}";
 
-        private const string FileName = "house-server.txt";
-
         /// <summary>What a player types: 192.168.1.20, or with the port behind it. Null: that is no computer in the house.</summary>
         public static string? Read(string typed)
         {
@@ -46,13 +44,9 @@ namespace Game.Net
         }
 
         /// <summary>The one that this phone was told. Null: none, or the note cannot be read.</summary>
-        public static string? Kept(string folder, Action<string> report)
+        public static string? Kept(string file, Action<string> report)
         {
-            try
-            {
-                var file = Path.Combine(folder, FileName);
-                return File.Exists(file) ? Read(File.ReadAllText(file)) : null;
-            }
+            try { return File.Exists(file) ? Read(File.ReadAllText(file)) : null; }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 report("the address of the server cannot be read: " + e.Message);
@@ -61,12 +55,12 @@ namespace Game.Net
         }
 
         /// <summary>It counts for this run also when the phone cannot keep it.</summary>
-        public static void Keep(string folder, string address, Action<string> report)
+        public static void Keep(string file, string address, Action<string> report)
         {
             try
             {
-                Directory.CreateDirectory(folder);
-                File.WriteAllText(Path.Combine(folder, FileName), address, new UTF8Encoding(false));
+                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                File.WriteAllText(file, address, new UTF8Encoding(false));
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { report("the address of the server cannot be kept: " + e.Message); }
         }

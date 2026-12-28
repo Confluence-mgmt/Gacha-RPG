@@ -13,6 +13,8 @@ namespace Game.Net.Tests
     {
         private string _folder = "";
 
+        private string Note => Path.Combine(_folder, "house-server.txt");
+
         [SetUp]
         public void NewPhone() => _folder = Path.Combine(Path.GetTempPath(), "house-server-" + Guid.NewGuid().ToString("N"));
 
@@ -52,17 +54,17 @@ namespace Game.Net.Tests
         [Test]
         public void ItIsKept()
         {
-            Assert.IsNull(HouseServer.Kept(_folder, Assert.Fail));
-            HouseServer.Keep(_folder, "http://192.168.1.20:28212", Assert.Fail);
-            Assert.AreEqual("http://192.168.1.20:28212", HouseServer.Kept(_folder, Assert.Fail));
+            Assert.IsNull(HouseServer.Kept(Note, Assert.Fail));
+            HouseServer.Keep(Note, "http://192.168.1.20:28212", Assert.Fail);
+            Assert.AreEqual("http://192.168.1.20:28212", HouseServer.Kept(Note, Assert.Fail));
             Assert.AreEqual("192.168.1.20:28212", HouseServer.Shown("http://192.168.1.20:28212"));
             Assert.AreEqual("10.0.2.2", HouseServer.Shown(HouseServer.Usual));
 
             // Whatever is in the file, the app talks to nobody outside the house.
-            File.WriteAllText(Path.Combine(_folder, "house-server.txt"), "http://play.example.com");
-            Assert.IsNull(HouseServer.Kept(_folder, Assert.Fail));
+            File.WriteAllText(Note, "http://play.example.com");
+            Assert.IsNull(HouseServer.Kept(Note, Assert.Fail));
             var reported = 0;
-            HouseServer.Keep(Path.Combine(_folder, "house-server.txt"), HouseServer.Usual, _ => reported++);
+            HouseServer.Keep(Path.Combine(Note, "x"), HouseServer.Usual, _ => reported++);
             Assert.AreEqual(1, reported, "a phone that cannot keep it says so and goes on");
         }
 

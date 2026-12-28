@@ -27,13 +27,16 @@ namespace Game.Net
 #if UNITY_EDITOR || GAME_TEST_BUILD
         private static string? _chosen;
 
+        /// <summary>Of the phone and not of the account: a new player at home still has the same computer.</summary>
+        private static string Chosen => Path.Combine(PhoneFolder.Path, "house-server.txt");
+
         /// <summary>The one that the tester has chosen, or the one of the build.</summary>
-        public static string Address => _chosen ??= HouseServer.Kept(PhoneFolder.Path, Report) ?? Settings.Server;
+        public static string Address => _chosen ??= HouseServer.Kept(Chosen, Report) ?? Settings.Server;
 
         /// <summary>From now on another one. Whoever calls it starts the app from its first scene again: everything that was asked of the old server is no longer true.</summary>
         public static void Choose(string address)
         {
-            HouseServer.Keep(PhoneFolder.Path, address, Report);
+            HouseServer.Keep(Chosen, address, Report);
             HearsTheCommit.Forget();
             Use(null, null);
             _chosen = address;
