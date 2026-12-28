@@ -5,22 +5,26 @@ content), because `git diff` can be told to look away from a file. https://git-s
 """
 import fcntl
 import hashlib
+import json
 import os
 import re
+import shutil
 import subprocess
 from contextlib import contextmanager
+from functools import lru_cache
 from pathlib import Path
 
 from . import JOBS, Refused, record
 from .brief import NORTH
 
 YES = "art-src/yes"
+MAIN = "refs/remotes/origin/main"
 TOOL = {"tools/art/jobs": JOBS, "tools/art/judge": JOBS.parent / "judge"}
 
 
 def _git(root, *words, data=None):
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    ran = subprocess.run(["git", "-C", str(root), *words], capture_output=True, input=data, env={**env, "GIT_TERMINAL_PROMPT": "0"}, timeout=120)
+    ran = subprocess.run(["git", "--no-replace-objects", "-C", str(root), *words], capture_output=True, input=data, env={**env, "GIT_TERMINAL_PROMPT": "0"}, timeout=120)
     if ran.returncode: raise Refused(f"git {words[0]} says no in {root.name}: {ran.stderr.decode('utf-8', 'replace').strip()[:300]}")
     return ran.stdout
 
@@ -40,9 +44,23 @@ def main(root):
     try: where = _git(root, "remote", "get-url", "origin").decode().strip()
     except (Refused, OSError, subprocess.TimeoutExpired): raise Refused("origin is not our project: this is no work folder of it, and only its main says yes") from None
     if not re.fullmatch(NORTH["main"], where): raise Refused("origin is not our project, so its main cannot say yes for the person. Set it back: git remote -v")
-    try: _git(root, "fetch", "--quiet", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main")
-    except (Refused, OSError, subprocess.TimeoutExpired) as e: raise Refused(f"main could not be read, and without it nobody knows whether the person said yes. {e}") from None
-    return _git(root, "rev-parse", "refs/remotes/origin/main").decode().strip()
+    if _git(root, "rev-parse", "--is-shallow-repository").strip() != b"false": raise Refused("this clone does not hold the whole history, so nobody knows what was refused or paid before. Fetch it: git fetch --unshallow")
+    for _ in range(2):  # Somebody may merge between the two questions.
+        try: _git(root, "fetch", "--quiet", "--no-tags", "origin", f"+refs/heads/main:{MAIN}")
+        except (Refused, OSError, subprocess.TimeoutExpired) as e: raise Refused(f"main could not be read, and without it nobody knows whether the person said yes. {e}") from None
+        here, there = _git(root, "rev-parse", MAIN).decode().strip(), github()
+        if here == there: return here
+    raise Refused(f"GitHub says main is at {there[:12]}, git fetched {here[:12]}. Something stands between this folder and GitHub")
+
+
+def github():
+    """The commit main is at, by GitHub's own API: a rewritten address or a server in between would have to fool both."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "GH_HOST", "GH_REPO"))}
+    try: ran = subprocess.run(["gh", "api", "--hostname", "github.com", "repos/Confluence-mgmt/Gacha-RPG/commits/main", "--jq", ".sha"], capture_output=True, text=True, env=env, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as e: raise Refused(f"GitHub could not be asked where main is ({type(e).__name__}). gh has to be installed and signed in") from None
+    said = ran.stdout.strip()
+    if ran.returncode or not re.fullmatch("[0-9a-f]{40}", said): raise Refused("GitHub could not be asked where main is: gh auth status")
+    return said
 
 
 def tool(root, commit):
@@ -71,23 +89,43 @@ def committed(root, paths):
 
 
 def elsewhere(root):
-    """The ledgers of the other work folders of this machine and of main: {unit: [bytes]}. A folder of its own is no second purse."""
+    """The ledgers of the other work folders of this machine, of main and of HEAD, and the tool's own copy: {unit: [bytes]}. A folder of its own is no second purse."""
     try: folders = [Path(line[9:]) for line in _git(root, "worktree", "list", "--porcelain").decode().splitlines() if line.startswith("worktree ")]
     except (Refused, OSError): return {}  # Not a git folder. A paid run is refused there by main().
     found = {}
     for folder in folders:
         if folder.resolve() == root.resolve(): continue
         for path in folder.glob("art-src/units/*/ledger.jsonl"): found.setdefault(path.parent.name, []).append(path.read_bytes())
-    # HEAD too: a line that was committed and is gone from the file was still paid.
-    for commit in ("refs/remotes/origin/main", "HEAD"):
-        try: held = _tree(root, commit, "art-src/units")
-        except Refused: held = {}
-        for path, blob in held.items():
-            if path.endswith("/ledger.jsonl"): found.setdefault(path.split("/")[-2], []).append(_git(root, "cat-file", "blob", blob))
-    try: copies = _kept(root).glob("*.jsonl")
-    except (Refused, OSError): copies = ()
-    for path in copies: found.setdefault(path.stem, []).append(path.read_bytes())
+    for commit in (MAIN, "HEAD"):
+        for unit, data in at(root, commit).items(): found.setdefault(unit, []).append(data)
+    for path in sorted((_kept(root) / "ledgers").glob("*.jsonl")): found.setdefault(path.stem, []).append(path.read_bytes())
     return found
+
+
+def at(root, commit):
+    """{unit: its ledger in this commit}"""
+    try: held = _tree(root, commit, "art-src/units")
+    except Refused: return {}
+    return {path.split("/")[-2]: _git(root, "cat-file", "blob", blob) for path, blob in held.items() if path.endswith("/ledger.jsonl")}
+
+
+# ---- what git ever held, and the tool's own copies in the folder of git
+
+
+@lru_cache(4096)
+def _content(root, blob): return _git(root, "cat-file", "blob", blob)
+
+
+def ever(root, name):
+    """[(path, content)]: every version of the files of this name in every commit this clone knows, also of branches that are gone."""
+    try: rows = _git(root, "log", "--all", "--reflog", "--full-history", "-m", "--no-renames", "--raw", "--no-abbrev", "--format=", "-z", "--", f":(glob)**/{name}").decode("utf-8", "replace").split("\0")
+    except (Refused, OSError): return []
+    found = {}
+    for what, path in zip(rows, rows[1:]):
+        if not what.lstrip("\n").startswith(":"): continue
+        for blob in what.split()[2:4]:
+            if blob.strip("0"): found[path, blob] = None
+    return [(path, _content(root, blob)) for path, blob in found]
 
 
 def _common(root): return Path(_git(root, "rev-parse", "--path-format=absolute", "--git-common-dir").decode().strip())
@@ -96,20 +134,75 @@ def _common(root): return Path(_git(root, "rev-parse", "--path-format=absolute",
 def _kept(root): return _common(root) / "art-jobs"
 
 
-def keep(root, unit, path):
-    """Every line of a paid ledger a second time, in the folder of git itself. It holds from the first moment, before anybody commits."""
-    try: folder = _kept(root)
-    except (Refused, OSError): return  # Not a git folder: main() has refused there already.
-    folder.mkdir(exist_ok=True)
-    with open(folder / f"{unit}.jsonl", "a+b") as copy:
+def copy_of(root, *name):
+    """A file of the tool's own copies, or None outside of git (main() has refused there already)."""
+    try: return _kept(root).joinpath(*name)
+    except (Refused, OSError): return None
+
+
+def add(path, line):
+    """One line more, forced to the disk. A last line that a crash cut off is left as it is."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a+b") as copy:
         fcntl.flock(copy, fcntl.LOCK_EX)
         copy.seek(0)
         old = copy.read()
-        have = set(old.splitlines())
-        new = b"".join(line + b"\n" for line in path.read_bytes().splitlines() if line.strip() and line not in have)
-        copy.write((b"\n" if old and not old.endswith(b"\n") else b"") + new)
+        if line in old.splitlines(): return
+        copy.write((b"\n" if old and not old.endswith(b"\n") else b"") + line + b"\n")
         copy.flush()
         os.fsync(copy.fileno())
+
+
+def _lines(data):
+    """Whole lines only. One that a crash cut off never took effect."""
+    found = []
+    for line in data.splitlines():
+        try:
+            if isinstance(json.loads(line), dict): found.append(line)
+        except ValueError: pass
+    return found
+
+
+def books(root, units):
+    """The ledger is what the tool wrote, line by line: the tool's own copy or main knows each line, and none of a reservation that stands here is missing."""
+    main_has = at(root, MAIN)
+    for unit in sorted({*units, *main_has}):
+        path, copy = root / "art-src/units" / unit / "ledger.jsonl", _kept(root) / "ledgers" / f"{unit}.jsonl"
+        mine = set(_lines(path.read_bytes())) if path.is_file() else set()
+        known = {*_lines(copy.read_bytes() if copy.is_file() else b""), *_lines(main_has.get(unit, b""))}
+        ours = {json.loads(line).get("id") for line in mine}
+        odd = [line for line in mine if line not in known] + [line for line in known if line not in mine and json.loads(line).get("id") in ours]
+        if odd: raise Refused(f"ledger of {unit}: {odd[0].decode('utf-8', 'replace')[:160]} was changed, added or taken out by hand, another folder or the history of git says something else. "
+                              f"Bring the lines back as they were. What is only missing comes back with: run.sh restore {unit}. A line another machine wrote has to be on main first")
+
+
+def restore(root, unit):
+    """Lines, papers and verdicts of this unit that the tool kept and this folder does not have. Nothing that is here is changed."""
+    made, home = [], root / "art-src/units" / unit
+    path, copy = home / "ledger.jsonl", copy_of(root, "ledgers", f"{unit}.jsonl")
+    old = path.read_bytes() if path.is_file() else b""
+    more = [line for line in dict.fromkeys([*_lines(at(root, MAIN).get(unit, b"")), *_lines(copy.read_bytes() if copy and copy.is_file() else b"")]) if line not in set(old.splitlines())]
+    if more:
+        home.mkdir(parents=True, exist_ok=True)
+        with open(path, "ab") as file: file.write((b"\n" if old and not old.endswith(b"\n") else b"") + b"\n".join(more) + b"\n")
+        made.append(path)
+    papers = copy_of(root, "papers", unit)
+    for file in sorted(papers.rglob("*")) if papers and papers.is_dir() else ():
+        to = home / file.relative_to(papers)
+        if file.is_dir() or to.exists(): continue
+        to.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(file, to)
+        made.append(to)
+    return made
+
+
+def keep_papers(root, unit, folder):
+    """What was bought, a second time in the folder of git: a work folder may go before anybody commits."""
+    to = copy_of(root, "papers", unit, *folder.relative_to(root / "art-src/units" / unit).parts)
+    if not to: return
+    to.mkdir(parents=True, exist_ok=True)
+    for file in folder.iterdir():
+        if file.is_file() and not file.name.startswith("."): shutil.copyfile(file, to / file.name)
 
 
 def first(root, path):

@@ -95,7 +95,11 @@ def review(paper, verdict, by, why):
         file = _its_file(paper, record)
         if not file.is_file() or guard.sha256(file) != record["file"]["sha256"]: raise Refused("the file is gone or is not the one the record describes")
         record["review"] = {"verdict": verdict, "by": by, "why": why, "date": now(), "sha256": record["file"]["sha256"]}
-    return update(paper, work)
+    after = update(paper, work)
+    if verdict == "rejected":
+        from .verdict import refuse  # Which needs this file itself.
+        refuse(home_of(paper), paper.resolve(), ["review"])
+    return after
 
 
 def change(paper, what, by):

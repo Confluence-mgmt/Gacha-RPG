@@ -33,22 +33,26 @@ def frame_of(size, spot):
 
 def cut_out(data, spot):
     """(what is sent, its mask, how much it is enlarged). White is painted."""
-    with Image.open(io.BytesIO(data)) as img: whole = _plain(img)
+    with Image.open(io.BytesIO(data)) as img: whole, colours = _plain(img), img.info.get("icc_profile")
     x, y, wide, high = frame_of(whole.size, spot)
     times = math.ceil(NORTH["repair"]["smallest"] / min(wide, high))
     part = whole.convert("RGB").crop((x, y, x + wide, y + high)).resize((wide * times, high * times), Image.Resampling.LANCZOS)
     mask = np.zeros((high * times, wide * times, 3), np.uint8)
     left, top = (spot[0] - x) * times, (spot[1] - y) * times
     mask[top:top + spot[3] * times, left:left + spot[2] * times] = 255
-    return _png(part), _png(Image.fromarray(mask)), times
+    return _png(part, colours), _png(Image.fromarray(mask)), times
+
+
+class OtherForm(ValueError):
+    """The answer has another shape than the square that was sent."""
 
 
 def paste(data, painted, spot):
     """The old picture with the new spot, as PNG bytes."""
-    with Image.open(io.BytesIO(data)) as img: old = np.array(_plain(img))
+    with Image.open(io.BytesIO(data)) as img: old, colours = np.array(_plain(img)), img.info.get("icc_profile")
     x, y, wide, high = frame_of((old.shape[1], old.shape[0]), spot)
     with Image.open(io.BytesIO(painted)) as img:
-        if not .97 < img.width / img.height * high / wide < 1.03: raise ValueError("it has another form than what was sent")
+        if not .97 < img.width / img.height * high / wide < 1.03: raise OtherForm("it has another form than what was sent")
         new = np.asarray(img.convert("RGB").resize((wide, high), Image.Resampling.LANCZOS)).astype(float)
     left, top, w, h = spot
     # 1 in the middle of the spot, less towards its rim, never anything outside.
@@ -60,7 +64,7 @@ def paste(data, painted, spot):
     same = (out == old).all(axis=2)
     same[top:top + h, left:left + w] = True
     if not same.all(): raise ValueError("a pixel outside the spot changed")
-    return _png(Image.fromarray(out))
+    return _png(Image.fromarray(out), colours)
 
 
 def _plain(img):
@@ -69,7 +73,8 @@ def _plain(img):
     return img.copy()
 
 
-def _png(img):
+def _png(img, colours=None):
+    """colours: the profile of the old picture. Without it the same numbers would show as other colours."""
     out = io.BytesIO()
-    img.save(out, "PNG", icc_profile=None)
+    img.save(out, "PNG", icc_profile=colours)
     return out.getvalue()

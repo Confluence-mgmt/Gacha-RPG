@@ -16,7 +16,7 @@ import os
 import uuid
 from datetime import datetime, timezone
 
-from . import Refused, amount, keys
+from . import Refused, amount, keys, reviewed
 
 ENDS = ("done", "failed", "not_sent", "unknown")
 FREE = ("failed", "not_sent")
@@ -24,9 +24,9 @@ TORN = b"#torn"
 
 
 class Ledger:
-    def __init__(self, folder, data=None):
-        """data: a ledger that is only read, from another work folder or from git."""
-        self.folder, self.path, self.data = folder, folder / "ledger.jsonl", data
+    def __init__(self, folder, data=None, copy=None):
+        """data: a ledger that is only read, from another work folder or from git. copy: where each line of a paid one is written first."""
+        self.folder, self.path, self.data, self.copy = folder, folder / "ledger.jsonl", data, copy
 
     # ---- reading
 
@@ -82,6 +82,7 @@ class Ledger:
                 # this leaves again a last line without an end, so the next writer does the same.
                 try: json.loads(tail); before = b"\n"
                 except ValueError: before = TORN + b"\n"
+            if self.copy: reviewed.add(self.copy, line.encode())
             file.write(before + line.encode() + b"\n")
             file.flush()
             os.fsync(file.fileno())

@@ -1,7 +1,7 @@
 {
  "about": "What docs/ART_NORTH_STAR.md forbids, as numbers and lists the tool reads. Every way past a step is a change in this file or in the code beside it, seen in a review: a paid run only starts when both are what main holds.",
- "main": "(https?://([^/ ]+@)?[^/ ]+/(git/)?|git@github\\.com:|ssh://git@github\\.com/)Confluence-mgmt/Gacha-RPG(\\.git)?",
- "main_why": "The project whose main says yes. The host may be the proxy of a cloud session.",
+ "main": "(https://github\\.com/|git@github\\.com:|ssh://git@github\\.com/)Confluence-mgmt/Gacha-RPG(\\.git)?",
+ "main_why": "The project whose main says yes, at github.com and nowhere else. A cloud session reaches it through its proxy settings, the address stays the same. GitHub's API is asked for the same commit.",
  "own_way": [],
  "own_way_why": "Kinds of jobs beside \"paint\" that may be bought: clip, still, pose, repair, pixels, joints. Empty since R97: nothing is bought outside the north star. A kind comes in only with a ruling that says how its brief, its limits and the person's yes are kept.",
  "figures": "u\\d\\d|e\\d\\d|boss(_[a-z0-9]+)*",
@@ -31,6 +31,7 @@
   "showcase": {"cut": [2, 0.2, 0.8]},
   "colour_most": 20
  },
+ "arrival": {"sides": {"1K": 1024, "2K": 2048}, "area": [0.75, 1.35], "shape": 0.03, "why": "What came is what was ordered: width times height against the side squared, wide to high against the shape. Our own of 2K so far: 2048 x 2048, 1776 x 2368, 1752 x 2336."},
  "look_alike": 24,
  "look_why": "16 x 16 signs of light and dark. Measured on 27 December 2026: the same picture at half size differs in 0 or 1 of 256, two different pictures of ours in 43 or more.",
  "never": [

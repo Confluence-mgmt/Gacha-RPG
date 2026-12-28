@@ -14,7 +14,7 @@ from unittest import mock
 import numpy as np
 from PIL import Image, ImageDraw
 
-from artjobs import JOBS, PROJECT, SETTINGS, Refused, gate, guard, models, provider, record, stills
+from artjobs import JOBS, PROJECT, SETTINGS, Refused, gate, guard, models, provider, record, reviewed, stills
 from artjobs.job import JobFailed, Studio, load
 from artjobs.pretend import KEY, PretendFal
 
@@ -35,6 +35,12 @@ def hand(fingers=4): return {"tips": [], "thumb": [1, 1], "fingers": fingers, "i
 def figure(**more):
     return {"hairline": [250, 60], "chin": [250, 160], "largest_hand": "left", "hand_from": [130, 250], "hand_to": [130, 340], "arms": {}, "crotch": [250, 400], "top": [250, 40], "sole": None,
             "legs_cross": False, "at_you": [], "underside": False, "idle_open_hands": 0, "things": {"plate": "right"}, **more}
+
+
+def scaled(value, times):
+    """Boxes are written for a picture of 512 pixels. A bought one is larger."""
+    if isinstance(value, dict): return {k: v if k == "name" else scaled(v, times) for k, v in value.items()}
+    return [scaled(v, times) for v in value] if isinstance(value, list) else value * times
 
 
 def drawn(seed=0, hue="blue", grey=False, size=SIZE):
@@ -64,7 +70,8 @@ class Painter(PretendFal):
         if "mask_url" in fields: return super().download(url)
         folder = Path(tempfile.mkdtemp())
         try:
-            drawn(100 + len(self.paid), self.hue).save(folder / "p.png")
+            size = fields.get("resolution") or "2k"
+            drawn(100 + len(self.paid), self.hue, size={"1k": 1024, "2k": 2048}[size.lower()]).save(folder / "p.png", compress_level=1)
             return (folder / "p.png").read_bytes()
         finally: shutil.rmtree(folder)
 
@@ -117,6 +124,7 @@ class World(unittest.TestCase):
                       mock.patch.dict(os.environ, {**clean, "XDG_CONFIG_HOME": str(self.home / "config"), "FAL_KEY": KEY}, clear=True)):
             patch.start()
             self.addCleanup(patch.stop)
+        if hasattr(reviewed, "github"): self.enterContext(mock.patch.object(reviewed, "github", lambda: git(self.home / "main.git", "rev-parse", "main")))
         git(self.root, "remote", "add", "origin", str(self.home / "main.git"))
         self.fal = Painter()
         self.picture("card_a", 1)
@@ -160,7 +168,8 @@ class World(unittest.TestCase):
         """What the observers saw. Without `seen` nothing is wrong."""
         from artjobs import verdict
         told = {"eyes_left": eye(), "eyes_right": eye(), "hand_left": hand(), "hand_right": hand(), "figure": figure(), **seen}
-        return verdict.write(self.root, paper, {"eyes": EYES, "hand": HANDS, "thing": {"plate": [330, 180, 60, 60]}, "leg": {}, **(boxes or {})}, told, shows)
+        with Image.open(paper.parent / record.read(paper)["file"]["name"]) as img: times = max(1, img.width // SIZE)
+        return verdict.write(self.root, paper, scaled({"eyes": EYES, "hand": HANDS, "thing": {"plate": [330, 180, 60, 60]}, "leg": {}, **(boxes or {})}, times), told, shows)
 
     def ask(self, paper, **no):
         from artjobs import verdict

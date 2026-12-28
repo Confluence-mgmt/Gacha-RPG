@@ -14,8 +14,8 @@ from datetime import date, datetime, timezone
 import numpy as np
 from PIL import Image
 
-from . import JOBS, Refused, guard, record
-from .brief import LEGS, SIDES, sides
+from . import JOBS, Refused, guard, record, reviewed
+from .brief import LEGS, NORTH, SIDES, sides
 
 FIELDS = {"schema", "picture", "shows", "boxes", "seen", "person"}
 LARGEST_BOX = .25  # of the picture. A box round everything shows no part enlarged
@@ -64,6 +64,18 @@ def questions(shows):
         if shows["legs"] == "whole": out[f"knee_{s}"] = f"Is the knee at the {s} of the picture there?"
     out.update({f"side_{k}": f"Is {t['name']} on its side, at the {t['side']} of the picture?" for k, t in shows["one_side"].items()})
     return {**out, "legs": "Do the legs read at once as two human legs side by side?", "whole": "Now the whole picture: is it beautiful, do the eyes live, does it hold up beside showcase_arts_2?"}
+
+
+# Asked beside the others when the rules cannot tell or say "look": one question for each such point, never one for two.
+EXTRA = {
+    "hand_size": "Is the largest hand no larger than it should be beside the face? Nobody could measure it.",
+    "at_you": "Does no foot, knee, hand or weapon come at us out of the picture?",
+    "underside": "Do we see no sole and no chin from below?",
+    "open_hands": "Is there no open hand that hangs there and holds nothing?",
+    "cut": "Is the picture cut above the feet, with no foot in it?",
+    "outside": "Is everything outside the repaired spot just as it was?",
+    "figure": "Nobody could say whether a person is in it. Is there surely none, also small or half hidden?",
+}
 
 
 def _box(box, size, what):
@@ -146,18 +158,49 @@ def _read(paper):
     return kept
 
 
-def steadfast(path, first):
-    """What the observers saw, and every answer of the person, are still there as they were first committed. More answers may follow."""
-    now, then = (json.loads(data) for data in (path.read_bytes(), first or path.read_bytes()))
-    if any(now[k] != then[k] for k in FIELDS - {"person"}) or now["person"][:len(then["person"])] != then["person"]:
-        raise Refused(f"{path.parent.name}: its verdict says something other than when it was first written. A picture is judged once. Bring the first one back from the git history")
+def _ours(paper, root): return root / "art-src" in paper.resolve().parents  # What lies in artifacts/ is pretend: nothing of it is kept or counted.
+
+
+def _copy(root, sha): return reviewed.copy_of(root, "verdicts", f"{sha}.jsonl")
+
+
+def _versions(root, sha):
+    """(what the tool wrote, what lies in any commit): every verdict about these very bytes, wherever they lay."""
+    copy = _copy(root, sha)
+    tool = [json.loads(line) for line in reviewed._lines(copy.read_bytes())] if copy and copy.is_file() else []
+    old = []
+    for _, data in reviewed.ever(root, "verdict.json"):
+        try: one = json.loads(data)
+        except ValueError: continue
+        if isinstance(one, dict) and one.get("picture") == sha and one not in tool: old.append(one)
+    return tool, old
+
+
+def _nos_before(root, paper, about, pic, sha):
+    """Every no that was ever said about these bytes, by a rule or by the person. It stays, whatever was written later."""
+    found = {}
+    for one in (v for part in _versions(root, sha) for v in part):
+        for told in one["person"] if isinstance(one.get("person"), list) else ():
+            if isinstance(told, dict) and told.get("says") == "no": found[str(told.get("question"))] = "the person said no"
+        try: rules = by_the_rules(pic, shows_of(about, one.get("shows")), one["boxes"], one["seen"])
+        except (Refused, TypeError, KeyError, ValueError, AttributeError, ZeroDivisionError, IndexError): continue  # Never a whole verdict: nothing followed from it.
+        found.update({k: v[1] for k, v in rules.items() if v[0] == "no"})
+    return found
+
+
+def steadfast(root, paper, first):
+    """What the observers saw, and every answer of the person, are still there as they were first written and first committed. More answers may follow."""
+    now = _read(paper)
+    for then in [*([json.loads(first)] if first else []), *_versions(root, now["picture"])[0]]:
+        if any(now[k] != then.get(k) for k in FIELDS - {"person"}) or now["person"][:len(then["person"])] != then["person"]:
+            raise Refused(f"{paper.parent.name}: its verdict says something other than when it was first written. A picture is judged once. Bring the first one back from the git history, or take this file away and: run.sh restore <unit>")
 
 
 def same_card(paper, brief, name):
     """An older picture brought its own list of what is on it. It has to be the hero's, or a question was left out."""
     shows = _read(paper)["shows"] or {}
-    if shows.get("eye_hue") != brief["eye_hue"] or any((shows.get("one_side") or {}).get(k) != part for k, part in brief["one_side"].items()):
-        raise Refused(f"reference: {name} was judged by another card than the brief: the same eye_hue and every part of one_side have to be there")
+    if shows.get("legs") != brief["legs"] or shows.get("eye_hue") != brief["eye_hue"] or any((shows.get("one_side") or {}).get(k) != part for k, part in brief["one_side"].items()):
+        raise Refused(f"reference: {name} was judged by another card than the brief: the same legs, the same eye_hue and every part of one_side have to be there")
 
 
 def _picture(root, paper, about, sha):
@@ -179,37 +222,60 @@ def _whole(kept, about, pic):
         if not (isinstance(told, list) and len(told) == 2 and all(isinstance(t, dict) and t for t in told) if two else isinstance(told, dict) and told): raise Refused(f"what was seen: {part} is {'the answers of two observers' if two else 'the answer of one observer'}, as tools/art/judge asks for it")
     asked = questions(shows)
     for one in kept["person"] if isinstance(kept["person"], list) else [None]:
-        if not isinstance(one, dict) or set(one) != {"question", "says", "said_on", "picture"} or one["question"] not in asked or one["says"] not in ("yes", "no") or one["picture"] != kept["picture"]: raise Refused("person holds one answer for one question about this picture: yes or no, with its day")
+        if not isinstance(one, dict) or set(one) != {"question", "says", "said_on", "picture"} or one["question"] not in {**asked, **EXTRA} or one["says"] not in ("yes", "no") or one["picture"] != kept["picture"]: raise Refused("person holds one answer for one question about this picture: yes or no, with its day")
     return shows, asked
 
 
 def decide(root, paper):
     """{state: refused, open or passed; rules; person; open: the questions that wait; nos: what said no; mend: the parts that may be repaired once}."""
-    about, kept = record.read(paper), _read(paper)
+    about = record.read(paper)
+    if wrong := not_ordered(paper, about): return {"state": "refused", "rules": {"file": ("no", wrong)}, "person": {}, "open": [], "nos": ["file"], "mend": [], "asked": {}}
+    kept = _read(paper)
     pic = _picture(root, paper, about, kept["picture"])
     shows, asked = _whole(kept, about, pic)
+    before = _nos_before(root, paper, about, pic, kept["picture"]) if _ours(paper, root) else {}
     try: rules = by_the_rules(pic, shows, kept["boxes"], kept["seen"])
     except (TypeError, KeyError, ValueError, AttributeError, ZeroDivisionError, IndexError) as e: raise Refused(f"what was seen on {paper.parent.name} cannot be read by the rules ({type(e).__name__}). It is asked again as tools/art/judge/questions.md says") from None
-    if about.get("stage") == "repair": rules["outside"] = _outside(root, about, pic)
+    if about.get("stage") == "repair": rules["outside"] = _outside(root, about, paper.parent / about["file"]["name"])
+    if "thing" not in shows and about.get("kind") != "paint" and rules.get("cut", ("",))[0] == "fine": rules["cut"] = "look", "its papers do not say where it is cut"
+    for part in [k for k, v in rules.items() if v[0] not in ("no", "fine") and k not in asked]: asked = {**{q: t for q, t in asked.items() if q != "whole"}, part: EXTRA[part], "whole": asked["whole"]}
     person = {}
     for one in kept["person"]: person[one["question"]] = "no" if "no" in (one["says"], person.get(one["question"])) else "yes"  # A no stays a no.
-    nos = [k for k, v in rules.items() if v[0] == "no"] + [k for k, v in person.items() if v == "no" and rules.get(k, ("",))[0] != "no"]
-    waits = [q for q in asked if q not in person] + [k for k, v in rules.items() if v[0] not in ("no", "fine") and k not in asked and k not in COVERED]
+    nos = list(dict.fromkeys([k for k, v in rules.items() if v[0] == "no"] + [k for k, v in person.items() if v == "no"] + list(before)))
+    waits = [q for q in asked if q not in person]
     state = "refused" if nos else "open" if waits else "passed"
     return {"state": state, "rules": rules, "person": person, "open": [] if nos else waits, "nos": nos, "mend": _mendable(nos, kept), "asked": asked}
 
 
-# What no question of its own is asked for, because others cover it: each hand is asked about its size, the legs about crossing, the whole picture about the rest.
-COVERED = {"hand_size", "at_you", "underside", "open_hands", "cut", "figure", "outside"}
+def not_ordered(paper, about):
+    """Why a painted picture is not what was ordered, or None. Worked out from the file each time: a mark can be taken out of a record."""
+    file = paper.parent / ((about.get("file") or {}).get("name") or "-")
+    if about.get("kind") != "paint" or "artifacts" in paper.resolve().parts or not file.is_file(): return None
+    rule, repair = NORTH["arrival"], about.get("stage") == "repair"
+    came = paper.parent / "painted-patch.png" if repair and (paper.parent / "painted-patch.png").is_file() else file
+    try:
+        with Image.open(came) as img: kind, (wide, high) = img.format, img.size
+        with Image.open(file) as img: whole = img.size
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError): return None  # In Git LFS, or broken: _picture() says it.
+    if kind != "PNG": return f"a {kind} came, a PNG was ordered"
+    if repair:
+        if came == file: return "the painted spot has another form than what was sent, nothing was pasted"
+        return None
+    asked = about.get("settings") or {}
+    side, (left, right) = rule["sides"].get(asked.get("resolution")), map(int, (asked.get("shape") or "0:1").split(":"))
+    if side and right and left and rule["area"][0] <= wide * high / side ** 2 <= rule["area"][1] and abs(wide / high * right / left - 1) <= rule["shape"]: return None
+    return f"{whole[0]} x {whole[1]} came, {asked.get('resolution')} at {asked.get('shape')} was ordered"
 
 
-def _outside(root, about, pic):
+def _outside(root, about, file):
     """A repair changed nothing outside its spot, looked at again on the file as it lies there."""
     first = about["references"][0]
     path = root / first["path"]
     if not path.is_file() or guard.sha256(path) != first["sha256"]: return "no", "the picture it was made from is gone or changed"
-    with Image.open(path) as img: before = np.asarray(img.convert("RGB"))
-    out = _judge("script").outside(before, pic, about["spot"])
+    with Image.open(path) as old, Image.open(file) as new:
+        if old.info.get("icc_profile") != new.info.get("icc_profile"): return "no", "it has another colour profile, so every colour shows differently"
+        before, after = (np.asarray(img.convert("RGBA")) for img in (old, new))
+    out = _judge("script").outside(before, after, about["spot"])
     return out["verdict"], f"{out['pixels']} pixels outside the spot changed"
 
 
@@ -232,14 +298,15 @@ def spot_box(paper, part):
 
 def write(root, paper, boxes, seen, shows=None):
     """Keeps what the observers saw, once. An answer nobody likes is not asked for again."""
-    if (paper.parent / "verdict.json").exists(): raise Refused(f"{paper.parent.name} was looked at already. It is judged once: a second look until it fits is no judgement")
     about = record.read(paper)
+    sha = (about.get("file") or {}).get("sha256")
+    if wrong := not_ordered(paper, about): raise Refused(f"{paper.parent.name} is not what was ordered: {wrong}. It is refused as it came, nobody has to look at it")
+    if (paper.parent / "verdict.json").exists() or _ours(paper, root) and any(_versions(root, sha)): raise Refused(f"{paper.parent.name} was looked at already. It is judged once: a second look until it fits is no judgement. A verdict that is gone comes back with: run.sh restore <unit>")
     kept = {"schema": "verdict.v1", "picture": (about.get("file") or {}).get("sha256"), "shows": shows, "boxes": boxes, "seen": seen, "person": []}
     pic = _picture(root, paper, about, kept["picture"])
     wanted, _ = _whole(kept, about, pic)
     by_the_rules(pic, wanted, boxes, seen)
-    _keep(paper, kept)
-    return decide(root, paper)
+    return _keep(root, paper, kept)
 
 
 def answer(root, paper, question, says, said_on):
@@ -255,15 +322,48 @@ def answer(root, paper, question, says, said_on):
     if not good: raise Refused("the day of the answer is missing, as 2026-12-31")
     kept = _read(paper)
     kept["person"].append({"question": question, "says": says, "said_on": said_on, "picture": kept["picture"]})
-    _keep(paper, kept)
-    return decide(root, paper)
+    return _keep(root, paper, kept)
 
 
-def _keep(paper, kept):
+def _keep(root, paper, kept):
+    """First the tool's own copy in the folder of git, then the file. Gives what follows, and keeps a no where every later picture is held against it."""
+    if _ours(paper, root) and (copy := _copy(root, kept["picture"])): reviewed.add(copy, json.dumps(kept, ensure_ascii=False).encode())
     with record.lock(record.home_of(paper)):
         new = paper.parent / "verdict.json.new"
         new.write_text(json.dumps(kept, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         new.replace(paper.parent / "verdict.json")
+    now = decide(root, paper)
+    if now["nos"]: refuse(root, paper, now["nos"])
+    return now
+
+
+def look(img):
+    """16 x 16 signs of light and dark: the same for a picture that was only saved again, made smaller, grey or a little brighter."""
+    small = np.asarray(img.convert("L").resize((17, 16), Image.Resampling.BOX)).astype(int)
+    return small[:, 1:] > small[:, :-1]
+
+
+def refuse(root, paper, nos):
+    """One line about a refused picture: its bytes, its look and what it was made from. It outlives the picture."""
+    if not _ours(paper, root): return
+    about = record.read(paper)
+    try:
+        with Image.open(paper.parent / about["file"]["name"]) as img: signs = np.packbits(look(img)).tobytes().hex()
+    except (OSError, ValueError, SyntaxError): return  # Without the file there is no look. Its verdict still says no to its bytes.
+    unit = about.get("unit") or paper.parent.name
+    body = [about["mannequin"]["sha256"]] if about.get("mannequin") else []
+    line = json.dumps({"picture": about["file"]["sha256"], "look": signs, "name": paper.parent.resolve().relative_to(root / "art-src").as_posix(), "nos": sorted(nos), "made_from": [*body, *(r["sha256"] for r in about.get("references") or [])]}).encode()
+    if copy := reviewed.copy_of(root, "refused", f"{unit}.jsonl"): reviewed.add(copy, line)
+    reviewed.add(root / "art-src/units" / unit / "refused.jsonl", line)
+
+
+def refused(root):
+    """[every line about a refused picture]: of this folder, of the tool's own copy and of every commit, also when the picture is long gone."""
+    files = [p.read_bytes() for p in root.glob("art-src/units/*/refused.jsonl")] + [data for _, data in reviewed.ever(root, "refused.jsonl")]
+    if copies := reviewed.copy_of(root, "refused"): files += [p.read_bytes() for p in copies.glob("*.jsonl")]
+    lines = [json.loads(line) for line in dict.fromkeys(line for data in files for line in reviewed._lines(data))]
+    if any(not isinstance(one.get("picture"), str) or not re.fullmatch("[0-9a-f]{64}", str(one.get("look"))) or not isinstance(one.get("made_from"), list) for one in lines): raise Refused("refused.jsonl: a line that nobody can read. Bring it back from the git history")
+    return lines
 
 
 def show(root, paper, folder):

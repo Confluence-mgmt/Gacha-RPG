@@ -88,8 +88,8 @@ class Star(World):
     def test_main_is_the_one_on_github(self):
         """A main of one's own, with a yes in it, is one line in a file git never shows to anybody."""
         with open(JOBS / "north_star.json") as f: known = json.load(f)["main"]
-        for good in ("https://github.com/Confluence-mgmt/Gacha-RPG", "https://github.com/Confluence-mgmt/Gacha-RPG.git", "git@github.com:Confluence-mgmt/Gacha-RPG.git", "http://local_proxy@127.0.0.1:41000/git/Confluence-mgmt/Gacha-RPG"): self.assertRegex(good, f"^(?:{known})$")
-        for bad in ("/tmp/Confluence-mgmt/Gacha-RPG", "file:///tmp/Confluence-mgmt/Gacha-RPG", "https://github.com/somebody/Gacha-RPG", "../Confluence-mgmt/Gacha-RPG"): self.assertNotRegex(bad, f"^(?:{known})$")
+        for good in ("https://github.com/Confluence-mgmt/Gacha-RPG", "https://github.com/Confluence-mgmt/Gacha-RPG.git", "git@github.com:Confluence-mgmt/Gacha-RPG.git", "ssh://git@github.com/Confluence-mgmt/Gacha-RPG"): self.assertRegex(good, f"^(?:{known})$")
+        for bad in ("/tmp/Confluence-mgmt/Gacha-RPG", "file:///tmp/Confluence-mgmt/Gacha-RPG", "https://github.com/somebody/Gacha-RPG", "http://local_proxy@127.0.0.1:41000/git/Confluence-mgmt/Gacha-RPG", "https://github.com.example.com/Confluence-mgmt/Gacha-RPG", "http://github.com/Confluence-mgmt/Gacha-RPG", "../Confluence-mgmt/Gacha-RPG"): self.assertNotRegex(bad, f"^(?:{known})$")
         shutil.copytree(self.home / "main.git", self.home / "mine.git")
         git(self.root, "remote", "set-url", "origin", str(self.home / "mine.git"))
         self.no("origin is not our project")
@@ -294,7 +294,7 @@ class Star(World):
         file = out / about["file"]["name"]
         mine, old = file.relative_to(self.root).as_posix(), np.asarray(Image.open(file).convert("RGB")).copy()
         for more, words in (({"part": "hand_right", "picture": mine}, "is not to be repaired"), ({"part": "figure", "picture": mine}, "is not to be repaired"), ({"picture": mine}, "names its picture and the one part"), ({"part": "hand_left", "picture": HERO}, "was not bought for u01 arts"),
-                            ({"part": "hand_left", "picture": mine, "boxes": [[0, 0, 512, 512]]}, "unknown fields: boxes"), ({"part": "hand_left", "picture": mine, "references": [HERO]}, "takes no references")):
+                            ({"part": "hand_left", "picture": mine, "boxes": [[0, 0, 2048, 2048]]}, "unknown fields: boxes"), ({"part": "hand_left", "picture": mine, "references": [HERO]}, "takes no references")):
             self.no(words, self.job("repair", **more))
         mended, now = self.buy("repair", part="hand_left", picture=mine)
         new = np.asarray(Image.open(mended / now["file"]["name"]).convert("RGB"))
@@ -302,14 +302,14 @@ class Star(World):
         inside = np.zeros(old.shape[:2], bool); inside[y:y + h, x:x + w] = True
         self.assertTrue((new[~inside] == old[~inside]).all())
         from artjobs import mend
-        fx, fy, fw, fh = mend.frame_of((512, 512), now["spot"])
+        fx, fy, fw, fh = mend.frame_of((2048, 2048), now["spot"])
         with Image.open(mended / "painted-patch.png") as img: patch = np.asarray(img.convert("RGB").resize((fw, fh), Image.Resampling.LANCZOS))
         middle = (slice(y + 8, y + h - 8), slice(x + 8, x + w - 8))
         self.assertTrue((new[middle] == patch[middle[0].start - fy:middle[0].stop - fy, middle[1].start - fx:middle[1].stop - fx]).all())  # Inside it is what was painted.
         self.assertTrue((new[inside] != old[inside]).any())
         self.assertEqual(now["file"]["name"], "generated.png")
-        hx, hy, hw, hh = HANDS["left"]
-        self.assertTrue(x <= hx and y <= hy and x + w >= hx + hw and y + h >= hy + hh and w * h < .08 * 512 * 512)
+        hx, hy, hw, hh = (4 * n for n in HANDS["left"])
+        self.assertTrue(x <= hx and y <= hy and x + w >= hx + hw and y + h >= hy + hh and w * h < .08 * 2048 * 2048)
         # What went out: the spot with its surroundings, enlarged, and a mask of the same size. Never the whole picture.
         sent = self.fal.sent[-1]
         part, mask = (Image.open(io.BytesIO(self.fal.uploads[u])) for u in (sent["image_urls"][0], sent["mask_url"]))
@@ -411,12 +411,11 @@ class Star(World):
         for seen, part in (({"eyes_left": eye(20)}, "gaze"), ({"hand_left": hand(6)}, "hand_left"), ({"hand_right": hand(3)}, "hand_right"), ({"figure": figure(hand_to=[130, 500])}, "hand_size"), ({"figure": figure(legs_cross=True)}, "legs"), ({"figure": figure(at_you=["left foot"])}, "at_you"),
                            ({"figure": figure(underside=True)}, "underside"), ({"figure": figure(idle_open_hands=1)}, "open_hands"), ({"figure": figure(sole=[250, 500])}, "cut"), ({"figure": figure(things={"plate": "left"})}, "side_plate")):
             with self.subTest(part):
-                file.unlink()
-                now = self.look(paper, **seen)
+                other = (self.root / self.picture(f"seen_{part}", 200 + len(part) * 7 + ord(part[-1]), judged=False)).parent / "asset.json"
+                now = self.look(other, {"legs": "thigh", "one_side": BRIEF["one_side"], "eye_hue": 223}, **seen)
                 self.assertEqual((now["state"], now["nos"]), ("refused", [part]))
-                with self.assertRaisesRegex(Refused, "refused already"): verdict.answer(self.root, paper, "gaze", "yes", "2026-12-27")  # Nobody says yes over a no.
+                with self.assertRaisesRegex(Refused, "refused already"): verdict.answer(self.root, other, "gaze", "yes", "2026-12-27")  # Nobody says yes over a no.
         # The person: one part after the other, the whole picture last, and one no is enough.
-        file.unlink(); self.look(paper)
         with self.assertRaisesRegex(Refused, "comes last"): verdict.answer(self.root, paper, "whole", "yes", "2026-12-27")
         with self.assertRaisesRegex(Refused, "there is no question"): verdict.answer(self.root, paper, "all", "yes", "2026-12-27")
         asked = list(verdict.decide(self.root, paper)["asked"])
@@ -431,8 +430,11 @@ class Star(World):
         """The observers' answers thrown away, and asked again until they fit."""
         out, _ = self.buy(seen={"figure": figure(legs_cross=True)})
         self.save()
+        kept = json.loads((out / "verdict.json").read_text())
         (out / "verdict.json").unlink()
-        self.look(out / "asset.json")
+        with self.assertRaisesRegex(Refused, "judged once"): self.look(out / "asset.json")
+        kept["seen"]["figure"]["legs_cross"] = False
+        (out / "verdict.json").write_text(json.dumps(kept))
         self.no("other than when it was first written")
 
     def test_no_question_is_left_out(self):

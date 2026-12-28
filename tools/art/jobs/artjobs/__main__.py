@@ -14,6 +14,7 @@ Bought is only by docs/ART_NORTH_STAR.md: a job of the kind "paint". Every other
   frame  <clip's asset.json>    takes one frame out of a clip, as a guide for a pose
   review <asset.json> ...       approves or rejects, by the founder or a reviewer
   change <asset.json> ...       writes down an edit made by hand
+  restore <unit>                brings back what the tool kept in the folder of git: lines, pictures, papers, verdicts
   settle                        asks for the true cost of what was sent
   status                        tries and money for each unit
   demo   <folder>               draws a stand-in still and runs a pretend job there
@@ -49,7 +50,7 @@ def show(out, about):
     print(f"done: {out / about['file']['name']}\ntry {about['try']} of {most}, {cost['usd']:.3f} USD ({cost['state']}){', pretend' if about['pretend'] else ''}\nnext: run.sh {'verdict' if paint else 'review'} {out / 'asset.json'}")
 
 
-    for words in about.get("look_here", ()): print(f"look here: {words}")
+    for words in [*about.get("look_here", ()), *([f"{about['wrong_file']}. It is paid, it can never pass or go along"] if about.get("wrong_file") else [])]: print(f"look here: {words}")
 
 
 def told(now, asked):
@@ -103,6 +104,7 @@ def main(words):
     c.add_argument("--what", dest="edit", required=True)
     c.add_argument("--by", choices=record.WHO, required=True)
     for name in ("settle", "status"): sub.add_parser(name).add_argument("--pretend", action="store_true")
+    sub.add_parser("restore").add_argument("unit")
     c = sub.add_parser("demo")
     c.add_argument("folder", type=Path)
     c.add_argument("--poses", action="store_true", help="key poses in the three ways of the trial, instead of a clip")
@@ -135,6 +137,8 @@ def main(words):
     elif a.what == "frame": print(stills.frame(root, a.paper.resolve(), a.number, a.name))
     elif a.what == "review": print(record.review(a.paper, a.verdict, a.by, a.why)["review"])
     elif a.what == "change": print(record.change(a.paper, a.edit, a.by)["changes"][-1])
+    elif a.what == "restore":
+        for file in studio.restore(a.unit): print(f"back: {file}")
     elif a.what == "settle": print(f"requests without a bill yet: {studio.settle()}")
     elif a.what == "status":
         for unit in studio.units():

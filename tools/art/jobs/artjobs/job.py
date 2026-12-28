@@ -16,7 +16,7 @@ from pathlib import Path
 import cv2
 from PIL import Image
 
-from . import JOBS, PROJECT, SETTINGS, Refused, gate, guard, keys, models, provider, purse, record, reviewed, terms
+from . import JOBS, PROJECT, SETTINGS, Refused, gate, guard, keys, mend, models, provider, purse, record, reviewed, terms, verdict
 from .ledger import Ledger
 from .pretend import KEY, PretendFal, PretendLab
 from .mend import cut_out
@@ -117,7 +117,8 @@ class Studio:
     # ---- what was done and spent so far
 
     def ledger(self, unit):
-        return Ledger(self.home / unit)
+        """A paid one writes each line first into the folder of git, where no work folder can lose or change it unseen."""
+        return Ledger(self.home / unit, copy=None if self.pretend else reviewed.copy_of(self.root, "ledgers", f"{unit}.jsonl"))
 
     def lines(self, unit):
         """The ledger of this folder, and what the others know beyond it: main, what is committed here, the other work folders."""
@@ -127,24 +128,51 @@ class Studio:
             for number, line in Ledger(self.home / unit, data).entries().items():
                 if any(mine.setdefault(number, line).get(k) != line.get(k) for k in ("jobDir", "kind", "step", "stage", "idea", "mannequin", "reservedUsd")):
                     raise Refused(f"ledger of {unit}: {line['jobDir']} was changed by hand, another folder or the history of git says something else. Bring the line back as it was")
+        for number, line in self._past(unit).items(): mine.setdefault(number, line)
         return mine
+
+    def _past(self, unit):
+        """Reservations that lie in any commit this clone knows, also of a branch that is gone. They were paid."""
+        found = {}
+        for path, data in reviewed.ever(self.root, "ledger.jsonl"):
+            if path.split("/")[:2] != ["art-src", "units"] or path.split("/")[2] != unit: continue
+            for number, line in Ledger(self.home / unit, data).entries().items():
+                if number not in found or self.cost(line, unit) >= self.cost(found[number], unit): found[number] = line
+        return found
 
     def elsewhere(self):
         """USD that were spent or are held in lines this folder does not have."""
         if self.pretend: return 0
-        found = {}
-        for unit, all_of in reviewed.elsewhere(self.root).items():
+        found, all_units = {}, reviewed.elsewhere(self.root)
+        for unit in {path.split("/")[2] for path, _ in reviewed.ever(self.root, "ledger.jsonl") if path.startswith("art-src/units/")}: all_units.setdefault(unit, [])
+        for unit, all_of in all_units.items():
             mine = {*self.ledger(unit).entries(), *(r.get("reservation") for r in self.made(unit).values())}
             for data in all_of:
                 for number, line in Ledger(self.home / unit, data).entries().items():
                     if number not in mine: found[number] = max(found.get(number, 0), self.cost(line, unit))
+            for number, line in self._past(unit).items():
+                if number not in mine: found[number] = max(found.get(number, 0), self.cost(line, unit))
         return round(sum(found.values()), 6)
 
     def main(self):
         """Only the reviewed tool spends money. Gives the commit main is at."""
         commit = reviewed.main(self.root)
         reviewed.tool(self.root, commit)
+        reviewed.books(self.root, self.units())
         return commit
+
+    def restore(self, unit):
+        """Brings back what the tool kept of this unit in the folder of git: lines, pictures, papers and verdicts. Gives the files it wrote."""
+        if self.pretend: raise Refused("a pretend run keeps no second copy")
+        with reviewed.lock(self.root), record.lock(self.root):
+            made = reviewed.restore(self.root, unit)
+            for paper, about in self.made(unit).items():
+                sha, there = (about.get("file") or {}).get("sha256"), paper.parent / "verdict.json"
+                copy = sha and reviewed.copy_of(self.root, "verdicts", f"{sha}.jsonl")
+                if there.exists() or not copy or not copy.is_file(): continue
+                there.write_text(json.dumps(json.loads(reviewed._lines(copy.read_bytes())[-1]), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+                made.append(there)
+        return made
 
     @staticmethod
     def cost(line, unit):
@@ -168,9 +196,8 @@ class Studio:
             if about.get("kind") == "still" and not about.get("reservation"): by_hand += usd; continue  # put there with run.sh still
             number = about.get("reservation") or str(paper)
             if about.get("trial"): of_trial.add(number)
-            # A bill beats what was only held. In every other case the higher one counts.
-            only_held = about["cost"]["state"] == "billed" and lines.get(number, {}).get("actualUsd") is None
-            clips[number] = usd if only_held else max(usd, clips.get(number, 0))
+            # The higher one counts. A bill stands in the ledger too: a record alone says nothing down.
+            clips[number] = max(usd, clips.get(number, 0))
         if trial: return round(sum(usd for number, usd in clips.items() if number in of_trial), 6)
         return round(sum(clips.values()) + by_hand, 6)
 
@@ -353,13 +380,12 @@ class Studio:
             about = {"schema": "asset.v1", "kind": kind, "unit": unit, **{k: job[k] for k in ("name", "action", "pose", "trial") if k in job}, "level": job["level"], "try": plan["try"], "file": None,
                      "tool": {"name": "tools/art/jobs, our own", "code_sha256": code_sha256()}, "provider": seller, "model": job["model"],
                      **({KINDS[kind][2]: words_of(job)} if kind not in ("still", "pixels", "joints", "paint") else {}), **(way.paper if way else {}), "prompt": plan["prompt"], "date": record.now(), "terms": paper,
-                     "settings": {k: job[k] for k in ("seconds", "resolution", "shape", "looks", "joints") if k in job}, "sent": [did for _, _, did in views],
+                     "settings": {k: job[k] for k in ("seconds", "resolution", "shape", "looks", "joints") if k in job} | ({"shape": way.shape if way.shape != "auto" else "1:1"} if way else {}), "sent": [did for _, _, did in views],
                      "references": [{"path": p, "sha256": hashlib.sha256(data).hexdigest()} for p, (_, data) in zip(pictures, sent) if not body or hashlib.sha256(data).hexdigest() != body],
                      "request_id": None, "reservation": None, "outcome": "sent", "ledger_status": "reserved", "cost": {"usd": plan["usd"], "state": "held", "estimate_usd": plan["usd"], "basis": f"{plan['price']}; {price}"},
                      "review": None, "changes": [], "pretend": self.pretend}
             about["reservation"] = self.ledger(unit).reserve({"jobDir": out.relative_to(self.home / unit).as_posix(), "provider": {"fal.ai": "fal"}.get(seller, "pixellab"), "model": job["model"], "kind": kind, "reservedUsd": plan["usd"], **({"trial": job["trial"]} if "trial" in job else {}), **(way.facts if way else {})})
             try:
-                if not self.pretend: reviewed.keep(self.root, unit, self.ledger(unit).path)
                 out.mkdir(parents=True)
                 record.write(out, about)
             except BaseException:
@@ -432,12 +458,14 @@ class Studio:
             with open(new, "wb") as f: f.write(data); f.flush(); os.fsync(f.fileno())
             file = out / f"generated{_ending(new, about['kind'])}"
             os.replace(new, file)
-        ledger.commit(number, "done", sha256=guard.sha256(file), **cost)
+        wrong = verdict.not_ordered(out / "asset.json", {**about, "file": {"name": file.name}})
+        ledger.commit(number, "done", sha256=guard.sha256(file), **({"wrongFile": wrong} if wrong else {}), **cost)
 
     def _pasted(self, out, about, data):
         """What the seller painted is kept as it came. The picture is the old one with the new spot in it."""
         (out / "painted-patch.png").write_bytes(data)
         try: return gate.mended(self.root, about, data)
+        except mend.OtherForm: return data  # Paid and kept. not_ordered() refuses it from here on.
         except (OSError, ValueError, SyntaxError, Refused, Image.DecompressionBombError) as e: raise ProviderError(f"the painted spot cannot be pasted ({e}). It is still there: run.sh resume <job file>", code="bad_file") from None
 
     def _keep_answer(self, number, answer):
@@ -452,10 +480,7 @@ class Studio:
     def _finish(self, out, about, work):
         """Whatever happens in between, the record ends up saying what the ledger says."""
         problem = None
-        try:
-            try: work()
-            finally:
-                if not self.pretend: reviewed.keep(self.root, about["unit"], self.ledger(about["unit"]).path)
+        try: work()
         except ProviderError as e: problem = e
         except BaseException:
             try: self._write_down(out, about)
@@ -463,6 +488,7 @@ class Studio:
             raise
         try:
             self._write_down(out, about)
+            if not self.pretend: reviewed.keep_papers(self.root, about["unit"], out)
             self._ask_bills(about["unit"])
             about = record.read(out / "asset.json")
         except (OSError, Refused) as e:
@@ -499,7 +525,11 @@ class Studio:
                 now["file"] = record.file_of(file)
                 odd = self._unlike(now, file)
                 if odd: now["look_here"] = odd
-        return record.update(out / "asset.json", work)
+                wrong = verdict.not_ordered(out / "asset.json", now)
+                if wrong: now["wrong_file"] = wrong
+        after = record.update(out / "asset.json", work)
+        if after.get("wrong_file"): verdict.refuse(self.root, out / "asset.json", ["file"])
+        return after
 
     def _unlike(self, about, file):
         """PixelLab gives back pictures of the still's size, and one for each pose. Said when it is otherwise. The file stays: it is paid."""
