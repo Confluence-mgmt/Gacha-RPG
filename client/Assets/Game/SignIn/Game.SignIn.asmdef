@@ -1,0 +1,6 @@
+{
+    "name": "Game.SignIn",
+    "rootNamespace": "Game.PhoneSignIn",
+    "references": ["Game.App", "Game.Contracts", "Game.Strings"],
+    "autoReferenced": true
+}

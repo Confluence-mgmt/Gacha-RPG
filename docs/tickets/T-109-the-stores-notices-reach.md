@@ -37,3 +37,5 @@
 **From the review of T-108:** call only `RefundJob.SayAsync`, with the moment before the store was asked. Who runs support cannot undo a refund; only `SayAsync` with share 0 does.
 
 **From the repair of T-108:** if Google takes back the refund of a piece that was paid back before the booking, the player has paid for that piece and does not get it: solve it, or multi-quantity stays off at Google.
+
+**From the attack on T-108:** `asOf` comes from each server's own clock: with clocks up to 60 s apart a newer word can wait until the nightly job. `AppleTransaction.ToPurchase` must return `Paid` with `PaidBack` on a partial refund.
