@@ -1,0 +1,180 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "power.json",
+  "description": "How strong a hero may be: docs/POWER_PLAN.md parts 2 to 5, ruling R82. No fight reads it. The limits stand in rules.budgets, one line for each hero in heroes. The validator counts damage and break from the kit and refuses another number; the other four columns are written by hand and read by a second person. 'dotnet run --project tools/validator -- config --power' prints the lines with the counted numbers. How a point is counted: config/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rules", "heroes"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["count", "budgets"],
+      "properties": {
+        "launchedAt": { "$ref": "#/definitions/day", "description": "UTC. The worldwide launch: here year 0 begins. Without it all is year 0" },
+        "count": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["gaugeMilliPerSecond", "standardAttack", "standardDefense", "damagePointBp", "widePoints", "breakPoint", "barCutPointMilli", "partlyBp"],
+          "properties": {
+            "gaugeMilliPerSecond": { "type": "integer", "minimum": 1, "maximum": 100000 },
+            "standardAttack": { "type": "integer", "minimum": 1, "maximum": 100000, "description": "A point of damage is a share of this attack, not of the hero's own" },
+            "standardDefense": { "type": "integer", "minimum": 0, "maximum": 100000, "description": "Of the enemy, for what ignores defense" },
+            "damagePointBp": { "type": "integer", "minimum": 1, "maximum": 1000000, "description": "So much of the standard attack a second is one point" },
+            "widePoints": { "type": "integer", "minimum": 0, "maximum": 100, "description": "On top, when every button hits all enemies" },
+            "breakPoint": { "type": "integer", "minimum": 1, "maximum": 100000, "description": "So much break a second is one point" },
+            "barCutPointMilli": { "type": "integer", "minimum": 0, "maximum": 100000, "description": "1/1,000 of a point for each percent that a boss arrives with less" },
+            "partlyBp": { "type": "integer", "minimum": 0, "maximum": 10000, "description": "What a bonus counts that is only partly there: in a state, against one race, or growing with lost health" }
+          }
+        },
+        "budgets": {
+          "type": "array",
+          "minItems": 1,
+          "description": "New limits are a new line with the next version. An old line stays as long as a hero has it",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "era", "sum", "star4Sum", "star4ColumnBp", "otherColumns", "roles", "yearBp", "kitEffects", "kitEffectsYear", "kitEffectsMost", "buttonEffects", "layers", "topsBp"],
+            "properties": {
+              "version": { "type": "integer", "minimum": 1, "maximum": 1000 },
+              "era": { "$ref": "#/definitions/era" },
+              "sum": { "$ref": "#/definitions/range" },
+              "star4Sum": { "$ref": "#/definitions/range" },
+              "star4ColumnBp": { "type": "integer", "minimum": 1, "maximum": 10000 },
+              "otherColumns": { "$ref": "#/definitions/most", "description": "The most of every column that a role does not name" },
+              "roles": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["role", "of"],
+                  "properties": {
+                    "role": { "$ref": "#/definitions/role" },
+                    "of": {
+                      "type": "array",
+                      "minItems": 1,
+                      "uniqueItems": true,
+                      "description": "The roles of units.json that may have it",
+                      "items": { "type": "string", "enum": ["attacker", "sub_attacker", "supporter", "healer", "breaker", "defender"] }
+                    },
+                    "damage": { "$ref": "#/definitions/most" },
+                    "break": { "$ref": "#/definitions/most" },
+                    "gauge": { "$ref": "#/definitions/most" },
+                    "support": { "$ref": "#/definitions/most" },
+                    "survival": { "$ref": "#/definitions/most" },
+                    "price": { "$ref": "#/definitions/most" }
+                  }
+                }
+              },
+              "yearBp": { "type": "integer", "minimum": 0, "maximum": 10000, "description": "Sum and columns rise by this share each year, always of year 0" },
+              "kitEffects": { "type": "integer", "minimum": 1, "maximum": 100 },
+              "kitEffectsYear": { "type": "integer", "minimum": 0, "maximum": 100, "description": "So many more each year" },
+              "kitEffectsMost": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Never more, whatever the year" },
+              "buttonEffects": { "type": "integer", "minimum": 1, "maximum": 100 },
+              "layers": { "type": "integer", "minimum": 1, "maximum": 100, "description": "So often a bonus of one row may add to itself" },
+              "topsBp": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["arts", "trueArts", "superArts"],
+                "description": "The line of the launch in the spans of combat.json. Above it only with an entry in over",
+                "properties": {
+                  "arts": { "type": "integer", "minimum": 1 },
+                  "trueArts": { "type": "integer", "minimum": 1 },
+                  "superArts": { "type": "integer", "minimum": 1 }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "heroes": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "role", "points", "releaseEra", "budgetVersion", "best", "poor"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "As in units.json" },
+          "role": { "$ref": "#/definitions/role" },
+          "points": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["damage", "break", "gauge", "support", "survival", "price"],
+            "properties": {
+              "damage": { "$ref": "#/definitions/points", "description": "Counted from the kit" },
+              "break": { "$ref": "#/definitions/points", "description": "Counted from the kit" },
+              "gauge": { "$ref": "#/definitions/points", "description": "1 a second for all is 12, for oneself 3; 25 for all at the start 4" },
+              "support": { "$ref": "#/definitions/points", "description": "1.5% more damage of the whole team over the whole fight; half if only one element or kind of damage has it" },
+              "survival": { "$ref": "#/definitions/points", "description": "Healing, barriers, taking blows, standing up again" },
+              "price": { "type": "integer", "minimum": -1000, "maximum": 1000, "description": "Below 0: pays health, needs time or a condition. Above 0: works without any thought" }
+            }
+          },
+          "releaseEra": { "$ref": "#/definitions/era" },
+          "budgetVersion": { "type": "integer", "minimum": 1, "maximum": 1000, "description": "The line of rules.budgets that he was made with" },
+          "releasedAt": { "$ref": "#/definitions/day", "description": "UTC. Without it: with the launch, or no day is set yet" },
+          "best": { "$ref": "#/definitions/fight" },
+          "poor": { "$ref": "#/definitions/fight" },
+          "raisedAt": { "$ref": "#/definitions/day", "description": "UTC. The last time he was made stronger, up to the line of that year" },
+          "replaces": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "The older hero of his role in whose place he mostly stands. Without it: nobody" },
+          "over": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Limits that he does not keep, on purpose. One that is not needed is refused, so the list stays true",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["what", "value", "era", "reason"],
+              "properties": {
+                "what": {
+                  "type": "string",
+                  "enum": [
+                    "sum",
+                    "damage",
+                    "break",
+                    "gauge",
+                    "support",
+                    "survival",
+                    "price",
+                    "kit_effects",
+                    "skill_effects",
+                    "arts_effects",
+                    "true_arts_effects",
+                    "super_arts_effects",
+                    "arts_power",
+                    "true_arts_power",
+                    "super_arts_power",
+                    "layers"
+                  ]
+                },
+                "value": { "type": "integer", "description": "What he has now. Another value needs another look. layers: 100 is without an end" },
+                "era": { "$ref": "#/definitions/era", "description": "From when on he has it" },
+                "reason": { "type": "string", "minLength": 10 }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "day": { "type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$" },
+    "era": { "type": "string", "enum": ["awakened", "ascended"] },
+    "most": { "type": "integer", "minimum": 0, "maximum": 1000 },
+    "points": { "type": "integer", "minimum": 0, "maximum": 1000 },
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": { "min": { "type": "integer", "minimum": 0, "maximum": 1000 }, "max": { "type": "integer", "minimum": 0, "maximum": 1000 } }
+    },
+    "role": { "type": "string", "enum": ["fighter", "breaker", "supporter", "healer", "tank", "debuffer"] },
+    "fight": {
+      "type": "string",
+      "enum": ["short", "long", "waves", "no_break_bar", "only_while_broken", "hard_hits", "wall", "no_healer", "one_element", "one_damage_type", "ailments", "arena", "raid"]
+    }
+  }
+}
