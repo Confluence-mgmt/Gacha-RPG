@@ -6,17 +6,14 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Game.App;
 using Game.Contracts;
-using Game.Impact;
 using Game.Net;
 using Game.Net.Tests;
-using Game.Results;
 using Game.Strings;
 using Game.UiKit;
 using Game.UiKit.Tests;
 using Grpc.Core;
 using MessagePack;
 using NUnit.Framework;
-using ActionSlot = Game.Sim.ActionSlot;
 
 namespace Game.Boot.Tests
 {
@@ -268,6 +265,7 @@ namespace Game.Boot.Tests
             StringAssert.Contains("\"pulls\"", File.ReadAllText(Path.Combine(game, "SummonScreens/Logic/SummonPlaces.cs")));
             StringAssert.Contains("\"result\"", boot);
             StringAssert.Contains("\"cut-ins\"", boot);
+            StringAssert.Contains("\"cut-ins\"", File.ReadAllText(Path.Combine(game, "Impact/Logic/SeenCutIns.cs")));
             StringAssert.Contains("AccountPlaces.All()", boot);
             StringAssert.Contains("AccountPlaces.Add(\"ArenaScreens\", () => Folder)", File.ReadAllText(Path.Combine(game, "ArenaScreens/ArenaScreensFeature.cs")));
             StringAssert.Contains("AccountPlaces.Add(\"HandOver\", () => Folder)", File.ReadAllText(Path.Combine(game, "HandOver/HandOverFeature.cs")));
@@ -1152,27 +1150,29 @@ namespace Game.Boot.Tests
             Assert.AreEqual((StartStep.AccountGone, 0), (_now.Step, _server.Players));
         }
 
-        /// <summary>How often each cut-in was seen belongs to the account, in the file and in the app that runs. How the player wants them belongs to the phone.</summary>
+        /// <summary>
+        /// How often each cut-in was seen belongs to the account, in the file and in the app that runs. How the player wants them belongs to
+        /// the phone. The other half, that Impact forgets when it is asked: ImpactTests.TheCountsGoWithTheAccount.
+        /// </summary>
         [Test]
         public async Task TheCountsOfCutInsGo([Values(false, true)] bool closed)
         {
             await App().RunAsync();
-            var file = Path.Combine(_folder, "cut-ins.json");
-            var seen = new SeenCutIns(file, _notesReport) { Mode = CutInMode.Short, HalfAfterTen = false };
-            seen.Count("u01", ActionSlot.Arts);
-            seen.Save();
-            Assert.AreEqual(2, new SeenCutIns(file, _notesReport).Count("u01", ActionSlot.Arts));
-            seen = new SeenCutIns(file, _notesReport);
-            seen.Count("u01", ActionSlot.Arts); // not saved yet: a fight is open
+            Put("cut-ins.json");
+            Put("cut-ins/times.json");
+            Put("cut-ins/times.json.new");
+            var forgot = 0;
+            AccountPlaces.AddMemory("Impact", () => forgot++);
             if (closed) LoseAnswers(4);
             await DeleteAsync();
-            if (closed) await App().RunAsync();
-            if (closed) await _now.StartAsync(); // only now it is known
-            seen.Save(); // the fight ends, because the account is gone
-            foreach (var name in Files()) StringAssert.DoesNotContain("u01", Text(name), name);
-            var next = new SeenCutIns(file, _notesReport);
-            Assert.AreEqual((CutInMode.Short, false, 1), (next.Mode, next.HalfAfterTen, next.Count("u01", ActionSlot.Arts)), "on the phone");
-            Assert.AreEqual((CutInMode.Short, false, 1), (seen.Mode, seen.HalfAfterTen, seen.Count("u01", ActionSlot.Arts)), "in memory");
+            if (closed)
+            {
+                Assert.AreEqual((0, true), (forgot, Files().Contains("cut-ins/times.json")), "nobody knows yet");
+                await App().RunAsync();
+                await _now.StartAsync();
+            }
+            Assert.Greater(forgot, 0);
+            Assert.AreEqual(new[] { "cut-ins.json" }, Files().Where(f => f.StartsWith("cut-ins", StringComparison.Ordinal)).ToArray());
         }
 
         /// <summary>Nearer than a day nobody logs in by itself. The page then says what is still to come, and only after that hour what was to be.</summary>
@@ -1229,22 +1229,33 @@ namespace Game.Boot.Tests
             Assert.AreEqual(isOld ? StartStep.Ready : StartStep.AgeQuestion, _now.Step);
         }
 
-        /// <summary>The app is not closed after a deletion. The end of the last fight is out of reach then, and now it is gone too.</summary>
+        /// <summary>The same when the phone has forgotten whose account it was: then nobody can say that the answer belongs to this one.</summary>
+        [Test]
+        public async Task AnAnswerOfNobodyKnownIsDropped()
+        {
+            await AnswerThatWaits();
+            Erase();
+            Put("start/deletion.txt", "broken");
+            File.Delete(Path.Combine(_folder, "account.txt"));
+            await App().RunAsync();
+            await _now.StartAsync();
+            Assert.AreEqual((StartStep.AgeQuestion, 0, 0), (_now.Step, Waiting(), Answers().Length));
+        }
+
+        /// <summary>
+        /// The app is not closed after a deletion. The end of the last fight is out of reach then, and now it is gone too. The other half, that
+        /// the keeper forgets when it is asked: ResultTests.TheKeeperForgetsWithTheAccount.
+        /// </summary>
         [Test]
         public async Task TheOldFightLeavesTheMemory()
         {
-            var before = AfterTheFight.Keeper;
-            try
-            {
-                await App().RunAsync();
-                var player = SignIn.Player;
-                AfterTheFight.Keeper = new ResultKeeper(null, _notesReport); // in memory only: no file could bring it back
-                AfterTheFight.Keeper.Keep(new FightResult(player, "s1_1", new long[0], new FinishBattleRequest { RequestId = Guid.NewGuid() }, new UnitSums[0], 0, 0));
-                Assert.IsNotNull(AfterTheFight.Keeper.Of(player));
-                await DeleteAsync();
-                Assert.IsNull(AfterTheFight.Keeper.Of(player));
-            }
-            finally { AfterTheFight.Keeper = before; }
+            await App().RunAsync();
+            var isIn = true;
+            AccountPlaces.AddMemory("Results", () => isIn = false);
+            await _now.RefreshAsync();
+            Assert.IsTrue(isIn);
+            await DeleteAsync();
+            Assert.IsFalse(isIn);
         }
 
         // Criterion 6

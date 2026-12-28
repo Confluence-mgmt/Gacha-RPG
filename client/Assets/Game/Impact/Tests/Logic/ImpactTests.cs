@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Game.App;
 using Game.BattleView;
 using Game.Config;
 using Game.Effects;
@@ -340,7 +341,29 @@ namespace Game.Impact.Tests
             CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, came);
         }
 
-        [Test]
+        /// <summary>Also what a fight has counted and not saved yet: its end must not bring it back. How the player wants them stays.</summary>
+        [Test, NonParallelizable] // AccountPlaces is one for all
+        public void TheCountsGoWithTheAccount()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+            var file = Path.Combine(folder, "cut-ins.json");
+            Action<string> fails = text => Assert.Fail(text);
+            var seen = new SeenCutIns(file, fails) { Mode = CutInMode.Short, HalfAfterTen = false };
+            seen.Count("u01", ActionSlot.Arts);
+            seen.Save();
+            Assert.AreEqual(new[] { "times.json" }, Directory.GetFiles(Path.Combine(folder, "cut-ins")).Select(Path.GetFileName).ToArray(), "the folder that Boot takes away");
+            StringAssert.DoesNotContain("u01", File.ReadAllText(file));
+            seen.Count("u01", ActionSlot.Arts);
+
+            Directory.Delete(Path.Combine(folder, "cut-ins"), true);
+            AccountPlaces.ForgetMemories();
+            seen.Save();
+            Assert.IsFalse(Directory.Exists(Path.Combine(folder, "cut-ins")));
+            Assert.AreEqual((CutInMode.Short, false, 1), (seen.Mode, seen.HalfAfterTen, seen.Count("u01", ActionSlot.Arts)));
+            Assert.AreEqual((CutInMode.Short, false), (new SeenCutIns(file, fails).Mode, new SeenCutIns(file, fails).HalfAfterTen));
+        }
+
+        [Test, NonParallelizable] // a real file says so to AccountPlaces, and there is one of that
         public void SeenCutInsAreKept()
         {
             var file = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName(), "cut-ins.json");

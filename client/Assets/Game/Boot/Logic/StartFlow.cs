@@ -266,7 +266,6 @@ namespace Game.Boot
                 _server.AccountEndsAtMs = null;
                 // The band goes only with a deletion, and not when the key was lost as well: then the server does not know this phone.
                 if (!MayGoOn(_notes.ForgetAccount(asked && !anew))) throw new System.IO.IOException("something of the old account is still there");
-                if (asked) _server.DropWaiting();
                 if (!anew)
                 {
                     _told = StartStep.NewGame;
@@ -275,6 +274,8 @@ namespace Game.Boot
                 }
             }
             else if (asked && old == login.PlayerId) _told = StartStep.StillThere;
+            // What the old one had typed never lands on this one, also when the phone has forgotten whose it was.
+            if (asked && old != login.PlayerId) _server.DropWaiting();
             _notClean = 0;
             _account.Remember(login.PlayerId);
             await _server.ResendWaitingAsync(stop);
