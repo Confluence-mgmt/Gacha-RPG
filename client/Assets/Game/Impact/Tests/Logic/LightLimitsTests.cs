@@ -69,6 +69,49 @@ namespace Game.Impact.Tests
 #endif
 
         /// <summary>
+        /// Every score sheet there is, on three phones, alone and in the crowd, with its zoom, its dark, its flood and the dark enemy: by ruling R91 at least 60% of his outline stands out by lightness and
+        /// color, and 45% by lightness alone. On a light ground his dark shape is for a moment just as light as the ground: there the rim is what shows him, a line brighter by 10 L* than both sides,
+        /// and only for the lightness it counts. How much stands out without it is written beside it. Compared with the plain field without any of it, so what vanishes in the dark counts as gone.
+        /// </summary>
+        [Test]
+        public void InEverySheetTheBossStandsOut([ValueSource(nameof(Sheets))] (Game.Motion.MotionAction Action, int Phone, bool IsCrowded) one)
+        {
+            var tap = SheetStage.Abilities.First(a => a.Action == one.Action).Tap;
+            var stage = new SheetStage(one.IsCrowded ? "u01 u02 u04 u05" : "u01", one.Phone, isAwake: one.IsCrowded);
+            Glass with = new Glass(stage.Fight, stage.Layout, Scale), without = new Glass(stage.Fight, stage.Layout, Scale);
+            var boss = stage.Enemy.Unit.Index;
+            stage.Rest(one.IsCrowded ? 2 : .5f);
+            var strict = 1f;
+            var (worst, gray, at, grayAt, white, whiteFor, longest, pictures) = (1f, 1f, 0.0, 0.0, 0f, 0f, 0f, 0);
+            for (var i = 1; i < 4 && one.IsCrowded; i++) stage.Tap(i, i % 2 == 0 ? Game.Sim.InputAction.TrueArts : Game.Sim.InputAction.Arts);
+            stage.Perform(0, tap, one.Action, play =>
+            {
+                if (one.IsCrowded && pictures % 80 == 40) for (var i = 1; i < 4; i++) stage.Tap(i, i % 2 == 0 ? Game.Sim.InputAction.TrueArts : Game.Sim.InputAction.Arts);
+                pictures++;
+                with.Draw(stage.Show, stage.Effects);
+                without.Draw(stage.Show, null, true, isBare: true);
+                var share = WhiteOf(with);
+                (white, whiteFor) = (Math.Max(white, share), share > LightLimits.CoreShare / 3 ? whiteFor + Stage.Picture : 0);
+                longest = Math.Max(longest, whiteFor);
+                if (!(Outline(with, without, boss, 10, true) is { } contrast) || !(Outline(with, without, boss, 5, hasRim: true) is { } light)) return;
+                strict = Math.Min(strict, Outline(with, without, boss, 5) ?? 1);
+                if (contrast < worst) (worst, at) = (contrast, play.Seconds);
+                if (light < gray) (gray, grayAt) = (light, play.Seconds);
+            });
+            var what = $"{one}: at the worst moment {worst:0%} of the outline stands out (second {at:0.00}), {gray:0%} by lightness alone (second {grayAt:0.00}, {strict:0%} without the rim), in {pictures} pictures, nearly white at most {white:0.0%} of the field, for {longest:0.00} s";
+            TestContext.Out.WriteLine(what);
+            Assert.Greater(pictures, 40, what);
+            Assert.Greater(worst, .6f, what);
+            Assert.GreaterOrEqual(gray, .45f, what);
+            if (one.Action != Game.Motion.MotionAction.Skill) Assert.GreaterOrEqual(strict, .45f, "where the field is dark he needs no rim for it: " + what);
+            Assert.LessOrEqual(white, LightLimits.CoreShare, what);
+            Assert.LessOrEqual(longest, LightLimits.CoreSeconds + (2 * Stage.Picture), what);
+        }
+
+        private static IEnumerable<(Game.Motion.MotionAction, int, bool)> Sheets() =>
+            SheetStage.Abilities.SelectMany(a => Enumerable.Range(0, 3).SelectMany(phone => new[] { true, false }.Select(isCrowded => (a.Action, phone, isCrowded))));
+
+        /// <summary>
         /// The shipped effects are weak enough by themselves. So here is a config that asks for everything at once: white over the whole field, and a
         /// star as large as the field for as long as it likes. The limits hold all the same.
         /// </summary>
@@ -400,7 +443,7 @@ namespace Game.Impact.Tests
         /// Of the places where the boss ends, and where one could see that without any effect: how many still differ from what is beside them, by
         /// enough for the eye. By lightness (CIE L*), or by lightness and color together (CIE Lab).
         /// </summary>
-        private static float? Outline(Glass with, Glass without, int boss, float enough = 10, bool hasColor = false)
+        private static float? Outline(Glass with, Glass without, int boss, float enough = 10, bool hasColor = false, bool hasRim = false)
         {
             const float limit = 10;
             const int beside = 3;
@@ -416,7 +459,14 @@ namespace Game.Impact.Tests
                         if (Who(x + right, y + down) != -1 || Who(x + (right * beside), y + (down * beside)) != -1 || Who(x - (right * beside), y - (down * beside)) != boss) continue;
                         if (Step(without, false) < limit) continue;
                         all++;
-                        if (Step(with, hasColor) >= enough) there++;
+                        if (Step(with, hasColor) >= enough || (hasRim && HasLine())) there++;
+
+                        bool HasLine()
+                        {
+                            double LightAt(int far) => Lab(with, x + (right * far), y + (down * far)).Item1;
+                            var sides = Math.Max(LightAt(-beside), LightAt(beside));
+                            return Math.Max(LightAt(0), Math.Max(LightAt(1), LightAt(2))) >= sides + 10;
+                        }
 
                         double Step(Glass glass, bool isColor)
                         {

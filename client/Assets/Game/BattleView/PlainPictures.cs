@@ -84,12 +84,14 @@ namespace Game.BattleView
     internal sealed class PlainFigure : IFigureLook
     {
         private readonly SpriteRenderer _body;
+        private readonly Figure _figure;
         private readonly Tint _tint;
         private readonly float _scale;
 
         public PlainFigure(PlainPictures pictures, Figure figure, Transform holder)
         {
             _body = pictures.Put("Plain", holder, pictures.Of(PlainLooks.ShapeOf(figure)), 0);
+            _figure = figure;
             _tint = PlainLooks.Of(figure.Unit.Config.Element);
             // The holder has the size of the art. A stand-in is drawn in a finer frame.
             _scale = figure.Body.PlainScale;
@@ -102,7 +104,7 @@ namespace Game.BattleView
             // Forward is to the left, as in every picture. The holder turns it.
             _body.transform.localPosition = new Vector3(-move.Forward, move.Up, 0) * _scale / PlainPictures.PixelsPerUnit;
             _body.transform.localEulerAngles = new Vector3(0, 0, move.Lean);
-            var tint = PlainLooks.Flashed(_tint, move.Flash);
+            var tint = PlainLooks.Flashed(_tint, _figure.IsDark ? 0 : move.Flash);
             _body.color = new Color(tint.R, tint.G, tint.B, shot.Opacity);
             _body.sortingOrder = shot.Order;
         }

@@ -15,7 +15,7 @@ MOST = 100_000  # longer or farther than anything on a field
 KEYS = dict(
     file="unit pixel drawings actions", drawing="pictures fps breaking breaking_fps freed freed_fps guard tip",
     action="for length start tail hits gives showcase body effects enemy lean camera dark flood weapon", showcase="kind layers",
-    body="at pose way up go ease look ghosts smear mirror rot punch stiff shade behind",
+    body="at pose way up go ease look ghosts smear mirror rot punch stiff swings shade behind",
     effect="at hit gives what from layer x y x1 y1 w for rot flip tone color hot alpha thin slim flat thick tall size grow n seed reach up wide spread ang g",
     enemy="at hit pose for", lean="at hit rot x sink for", camera="at hit zoom from x y go for back", veil="at hit much color in for out", weapon="at state")
 KEYS = {k: tuple(v.split()) for k, v in KEYS.items()}
@@ -165,7 +165,7 @@ def action(word, row, drawings):
         if "ease" in b: b.word("ease", ("in", "out"))
         if "look" in b: b.word("look", ("plain", "tense", "fire"))
         if "ghosts" in b: b.whole("ghosts", 0, 16)
-        for k in ("smear", "mirror", "stiff", "behind"): b.flag(k)
+        for k in ("smear", "mirror", "stiff", "swings", "behind"): b.flag(k)
     changes = row.list("weapon")
     for w in changes:
         w.knows(KEYS["weapon"])
