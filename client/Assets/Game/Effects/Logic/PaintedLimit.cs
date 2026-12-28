@@ -103,15 +103,14 @@ namespace Game.Effects
         }
 
         /// <summary>A spark, a line or a glow wants to be there.</summary>
-        /// <param name="x">Its share is that of this place, and <paramref name="y"/>: pieces that are one shape have one.</param>
         /// <returns>No: there is no room to count it, so it must not be shown.</returns>
-        public bool Sparks(in EffectQuad quad, float x, float y, bool isKept = false)
+        public bool Sparks(in EffectQuad quad, bool isKept = false)
         {
             if (!HasRoom()) return false;
             Find(quad);
             var tint = EffectSheet.Tints[(int)quad.Element];
             float light = tint * quad.Light, core = (tint + ((1 - tint) * .65f)) * quad.Core;
-            _items[_count++] = new Item { A = SpotAt(x, y), IsSpark = true, IsKept = isKept, IsBetween = quad.IsBetween, First = _end, End = _end + _finds, Own = 1 };
+            _items[_count++] = new Item { A = SpotAt(quad.X, quad.Y), IsSpark = true, IsKept = isKept, IsBetween = quad.IsBetween, First = _end, End = _end + _finds, Own = 1 };
             for (var i = 0; i < _finds; i++) _entries[_end++] = new Entry { At = _found[i].At, Cover = _found[i].There * quad.Cover, Light = (light * _found[i].There) + (core * _found[i].Hot) };
             return true;
         }

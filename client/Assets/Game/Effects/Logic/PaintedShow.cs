@@ -92,9 +92,9 @@ namespace Game.Effects
             for (var i = 0; i < _stood; i++)
             {
                 ref var piece = ref _shown[i];
-                if (piece.IsBrief) continue;
+                if (piece.Quad.Cell == EffectCell.Leaf) continue; // it goes at once: one that stood still beside the next would be a cross
                 StayOnTheGlass(ref piece, _fight.Gate.View);
-                if (!(piece.Quad.Painted.Page == 0 ? _limit.Sparks(piece.Quad, piece.X, piece.Y, true) : _limit.Wants(piece.Quad, piece.Rim + (piece.Body * HotOf(piece.Quad.Painted)), LightOf(piece, HotOf(piece.Quad.Painted)), true))) break;
+                if (!(piece.Quad.Painted.Page == 0 ? _limit.Sparks(piece.Quad, true) : _limit.Wants(piece.Quad, piece.Rim + (piece.Body * HotOf(piece.Quad.Painted)), LightOf(piece, HotOf(piece.Quad.Painted)), true))) break;
                 _wanted[_count++] = piece;
             }
             _viewOfShown = _fight.Gate.View;
@@ -130,7 +130,6 @@ namespace Game.Effects
             if (view.Is(_viewOfShown)) return;
             var size = _viewOfShown.Zoom / view.Zoom;
             (quad.X, quad.Y) = Move(quad.X, quad.Y);
-            (piece.X, piece.Y) = Move(piece.X, piece.Y);
             (quad.Width, quad.Height) = (quad.Width * size, quad.Height * size);
             if (quad.Painted.Page == 0) return;
             ref var p = ref quad.Painted;
@@ -362,8 +361,7 @@ namespace Game.Effects
                         // The blade was faster than the eye: a slender leaf, nearly white, with an orange edge. The film draws it last of all (play.py, "the only white").
                         float gone = Part((age - .05f) / .07f), there = 1 - (gone * gone * (3 - (2 * gone))), thick = wide * .028f * there;
                         if (there < .03f) break;
-                        Leaf(x, y, wide / 2 * (.45f + (.55f * Ease(age / .04f))), (thick * 5.2f) + 4, turn, there, 0);
-                        Leaf(x, y, wide / 2 * (.45f + (.55f * Ease(age / .04f))) * .9f, thick * 2, turn, .4f * there, there);
+                        Add(EffectCell.Leaf, x, y, (thick * 5.2f) + 4, wide * (.45f + (.55f * Ease(age / .04f))), 90 - (turn * 180 / (float)Math.PI), 1, there, there, EffectSheet.HidesAtMost * there);
                         break;
                     }
                 case "rays":
@@ -475,26 +473,6 @@ namespace Game.Effects
             if (light > .01f || hot > .01f) Add(EffectCell.Ember, x, y, thick, length, degrees - 90, 1, light, hot, 0);
         }
 
-        /// <summary>The middle of the leaf that is laid now.</summary>
-        private (float X, float Y)? _leaf;
-
-        /// <summary>A leaf that bends a little, pointed at both ends: two embers head to head. It hides what is behind it.</summary>
-        /// <param name="half">From its middle to an end.</param>
-        /// <param name="turn">With the clock.</param>
-        private void Leaf(float x, float y, float half, float thick, float turn, float light, float hot)
-        {
-            // An ember is as thick as .3 of its picture, and from its head to its point it is .625 of it long.
-            const float fills = .3f, reaches = .625f, bends = .1f;
-            float cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn);
-            _leaf = (x, y);
-            for (var side = -1; side <= 1; side += 2)
-            {
-                float right = half * ((side * cos) - (bends * sin)), down = half * ((side * sin) + (bends * cos)), length = (float)Math.Sqrt((right * right) + (down * down)) / reaches;
-                Add(EffectCell.Ember, x + (right * .2f / reaches), y + (down * .2f / reaches), thick / fills, length, ((float)Math.Atan2(down, -right) * 180 / (float)Math.PI) - 90, 1, light, hot, EffectSheet.HidesAtMost * Math.Max(light, hot));
-            }
-            _leaf = null;
-        }
-
         private void Add(EffectCell cell, float x, float y, float wide, float high, float degrees, float flat, float light, float core, float cover)
         {
             if (wide < 1 || high < 1 || _count == _wanted.Length) return;
@@ -519,8 +497,7 @@ namespace Game.Effects
                 IsBetween = _isBetween,
                 IsGold = isGold,
             };
-            (wanted.X, wanted.Y, wanted.IsBrief) = _leaf is { } leaf ? (leaf.X, leaf.Y, true) : (x, y, false);
-            if (_limit.Sparks(wanted.Quad, wanted.X, wanted.Y)) _count++;
+                        if (_limit.Sparks(wanted.Quad)) _count++;
         }
 
         private float Over(float x, float y) => 1 - ((1 - GlowOverHim) * OnHim(x, y));
@@ -655,8 +632,8 @@ namespace Game.Effects
             quad = wanted.Quad;
             if (quad.Painted.Page == 0)
             {
-                if (isKept) return _limit.Stays(wanted.X, wanted.Y);
-                var share = _limit.At(wanted.X, wanted.Y) * _limit.Own(item);
+                if (isKept) return _limit.Stays(quad.X, quad.Y);
+                var share = _limit.At(quad.X, quad.Y) * _limit.Own(item);
                 if (share <= .004f) return false;
                 // A line gets thinner, not paler.
                 if (quad.Cell == EffectCell.Ember)
@@ -720,10 +697,6 @@ namespace Game.Effects
         {
             public EffectQuad Quad;
             public float Rim, Body, RimLight, BodyLight;
-
-            /// <summary>Of a light: where its share is asked for. And it goes at once: a cut that stood still beside the next one would be a cross.</summary>
-            public float X, Y;
-            public bool IsBrief;
         }
     }
 }
