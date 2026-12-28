@@ -87,6 +87,9 @@ public sealed partial class LoginDeskTests(LinkServer world) : IClassFixture<Lin
         Assert.True((await world.SignInAsync(await world.SignInRequestAsync(Apple, apple, sly.Account.Secret, server), server)).Found);
         using var again = await sly.LogInAsync();
         using var other = await world.SignInAsync(Apple, apple, server);
+        using var turned = await world.SignInAsync(Apple, apple, server); // and the other way round
+        Assert.True((await world.SignInAsync(await world.SignInRequestAsync(Google, google, turned.Account.Secret, server), server)).Found);
+        using var after = await turned.LogInAsync();
         await owner.UnlinkAsync(Google, await owner.ProveAsync(Apple, apple));
         var id = await IdAsync(google);
         var line = await server.LogEndAsync();
@@ -95,7 +98,7 @@ public sealed partial class LoginDeskTests(LinkServer world) : IClassFixture<Lin
         var page = (await ListAsync(owner.Id)).Text;
         Assert.DoesNotContain("handler=end", page);
         var asked = await AskAsync(owner.Id, id);
-        Assert.Contains("2 phones of 4 came in by it", asked.Text);
+        Assert.Contains("3 phones of 5 came in by it", asked.Text);
         Assert.InRange(asked.Text.IndexOf("Go back and end nothing", StringComparison.Ordinal), 1, asked.Text.IndexOf("handler=end", StringComparison.Ordinal));
         Assert.Contains("<option value=\"\">Choose</option>", asked.Text);
         Assert.DoesNotContain("checked", asked.Text);
@@ -111,9 +114,10 @@ public sealed partial class LoginDeskTests(LinkServer world) : IClassFixture<Lin
         var answers = await Task.WhenAll(EndAsync(owner.Id, id, form, Receipt), EndAsync(owner.Id, id, form, Receipt));
         Assert.All(answers, answer => Assert.Equal(HttpStatusCode.OK, answer.Status));
         Assert.All(answers, answer => Assert.Contains("ended for good", answer.Text));
-        Assert.All(answers, answer => Assert.Contains("2 phones that came in by it: signed out", answer.Text));
+        Assert.All(answers, answer => Assert.Contains("3 phones that came in by it: signed out", answer.Text));
         await thief.IsOutAsync();
         await again.IsOutAsync();
+        await after.IsOutAsync();
         await owner.IsInAsync();
         await other.IsInAsync();
         Assert.False((await world.SignInAsync(await world.SignInRequestAsync(Google, google, on: server), server)).Found);
