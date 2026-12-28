@@ -52,7 +52,9 @@ namespace Game.FirstSession.Tests
                 all.Tap("Go");
                 all.Tap("Open", 2600);
                 Look(all, "portal");
-                all.Menu.Pass(60_000);
+                for (var i = 0; i < 60 && all.Menu.Desk.PopUp != null; i++) all.Menu.Pass(1000); // to the end of the portal, and no longer
+                Assert.IsNull(all.Menu.Desk.PopUp);
+                all.Menu.Pass(600);
                 Look(all, "free-came");
                 all.Tap("Chances");
                 Look(all, "chances");
