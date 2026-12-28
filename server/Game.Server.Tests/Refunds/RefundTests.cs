@@ -63,6 +63,7 @@ public sealed partial class RefundTests : IClassFixture<PurchaseServer>
         for (var run = 1; run <= 12; run++)
         {
             shop.Now = second.Now += TimeSpan.FromMinutes(1);
+            await buyer.SparedAsync();
             var proof = await BuyAsync(buyer, PurchaseStore.Google);
             var (key, given) = (shop.Google.Of(proof).Key, run == 1 ? 26 : 13);
             Assert.Equal($"{given}, 0, 0", await HasAsync(buyer));
@@ -97,6 +98,7 @@ public sealed partial class RefundTests : IClassFixture<PurchaseServer>
         foreach (var table in new[] { "privacy_purchases", "refund_parts", "wallet", "wallet_ledger", "crystals_owed", "crystals_taken_back", "mail", "requests", "refunds" })
         {
             shop.Now += TimeSpan.FromMinutes(5);
+            await buyer.SparedAsync();
             var proof = await BuyAsync(buyer, PurchaseStore.Google);
             var given = await HeldAsync(buyer); // 26, and from the second on 13
             await shop.AllToldAsync();
@@ -161,6 +163,7 @@ public sealed partial class RefundTests : IClassFixture<PurchaseServer>
         Assert.Equal("13, 0, 0", await HasAsync(buyer));
 
         // The word that a refund was taken back can overtake the refund.
+        await buyer.SparedAsync();
         var next = await buyer.PayAsync();
         var key = _shop.Google.Of(next).Key;
         await JobOf(_shop).SayAsync(StoreRefund.OfShare(key, 0, _shop.Now), default);
@@ -237,6 +240,7 @@ public sealed partial class RefundTests : IClassFixture<PurchaseServer>
         await buyer.DeliverAsync(await buyer.PayAsync()); // the double one
         for (var run = 0; run < 25; run++)
         {
+            await buyer.SparedAsync();
             var (before, proof) = (await HeldAsync(buyer), await buyer.PayAsync());
             var key = _shop.Google.Of(proof).Key;
             var at = _shop.Now;

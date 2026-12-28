@@ -30,13 +30,16 @@ public sealed class RefundJob(
         var (now, latest) = (clock.GetUtcNow(), await moments.NowAsync(cancel));
         await WriteAsync(
             """
-            INSERT INTO refunds AS r (store, sandbox, key, id, player_id, share, pieces_left, said_at, turn, next_at)
-            VALUES (@store, @sandbox, @key, @id, (SELECT player_id FROM purchase_payments WHERE store = @store AND sandbox = @sandbox AND key = @key), @share, @left, @at, 1, @now)
+            INSERT INTO refunds AS r (store, sandbox, key, id, player_id, share, pieces_left, said_at, turn, next_at, back_since)
+            VALUES (@store, @sandbox, @key, @id, (SELECT player_id FROM purchase_payments WHERE store = @store AND sandbox = @sandbox AND key = @key), @share, @left, @at, 1, @now,
+                CASE WHEN @share = 0 THEN NULL ELSE @now END)
             ON CONFLICT (store, sandbox, key) DO UPDATE SET
                 share = excluded.share, pieces_left = excluded.pieces_left, said_at = excluded.said_at,
                 turn = r.turn + CASE WHEN (r.share, r.pieces_left) IS DISTINCT FROM (excluded.share, excluded.pieces_left) THEN 1 ELSE 0 END,
                 tries = CASE WHEN (r.share, r.pieces_left) IS DISTINCT FROM (excluded.share, excluded.pieces_left) THEN 0 ELSE r.tries END,
-                next_at = CASE WHEN (r.share, r.pieces_left) IS DISTINCT FROM (excluded.share, excluded.pieces_left) THEN excluded.next_at ELSE r.next_at END
+                next_at = CASE WHEN (r.share, r.pieces_left) IS DISTINCT FROM (excluded.share, excluded.pieces_left) THEN excluded.next_at ELSE r.next_at END,
+                -- The day of the first word stays: the store is asked about each refund again and again, and one that is taken back counts no longer.
+                back_since = CASE WHEN excluded.back_since IS NOT NULL THEN coalesce(r.back_since, excluded.back_since) END
             -- Of two at the same moment always the same one, whichever comes first.
             WHERE (excluded.said_at, coalesce(excluded.share, 101001 - excluded.pieces_left)) > (r.said_at, coalesce(r.share, 101001 - r.pieces_left))
             """, cancel, write =>
@@ -74,6 +77,17 @@ public sealed class RefundJob(
         var now = await KnownAsync(purchase.Key, cancel);
         return (now.Share, now.PiecesLeft) == (word.Share, word.PiecesLeft);
     }
+
+    /// <summary>
+    /// Google's list says who gave the money back. What nobody says counts as asked for (<see cref="RefundPause"/>). Of several parts of one purchase
+    /// one that was asked for is enough, in whatever order they are heard.
+    /// </summary>
+    public Task WhoAskedAsync(StoreKey purchase, bool asked, CancellationToken cancel) => WriteAsync(
+        "UPDATE refunds SET asked = @asked OR coalesce(asked, false) WHERE store = @store AND sandbox = @sandbox AND key = @key", cancel, write =>
+        {
+            PurchaseRows.AddKey(write, purchase);
+            write.Parameters.AddWithValue("asked", asked);
+        });
 
     private async Task<(bool IsSaid, int? Share, int? PiecesLeft)> KnownAsync(StoreKey key, CancellationToken cancel)
     {

@@ -3,6 +3,7 @@ using Game.Contracts;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Privacy;
+using Game.Server.Refunds;
 using Grpc.Core;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -27,6 +28,7 @@ public sealed class PurchaseStarts(
         return new()
         {
             NowMs = now.ToUnixTimeMilliseconds(),
+            PausedUntilMs = state.PausedUntil?.ToUnixTimeMilliseconds(),
             Offers = [.. ForSale().Select(offer => new PurchaseOfferInfo
             {
                 Id = offer.Id,
@@ -144,7 +146,8 @@ public sealed class PurchaseStarts(
         await PurchaseRows.HeldStartsAsync(command, cancel),
         await PurchaseRows.StartsSinceAsync(command, now - Day, cancel),
         await OneTooManyAsync(command, cancel),
-        await NotNowAsync(command, cancel));
+        await NotNowAsync(command, cancel),
+        await RefundPause.UntilAsync(command, Numbers, now, cancel));
 
     private async Task<HashSet<OfferKind>> OneTooManyAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
     {
@@ -172,6 +175,7 @@ public sealed class PurchaseStarts(
         if (allowed.Refused is { } reason) return PlayerAccess.Refusal(reason).Message;
         if (state.OneTooMany.Contains(offer.Kind)) return PurchasesErrorCodes.OnlyOnce;
         if (IsWaiting(state, offer, now)) return PurchasesErrorCodes.Waits;
+        if (state.PausedUntil != null) return PurchasesErrorCodes.Paused;
         if (state.StartsToday >= settings.Value.MostStartsPerDay) return PurchasesErrorCodes.TooMany;
         if (state.NotNow.TryGetValue(offer.Kind, out var notNow)) return notNow;
         // What a new start would end counts no longer.
@@ -185,5 +189,7 @@ public sealed class PurchaseStarts(
     /// <param name="Starts">Those that hold a part of the limit.</param>
     /// <param name="OneTooMany">Of these the player can have no more.</param>
     /// <param name="NotNow">Of these the player can begin none now, and why.</param>
-    private sealed record State(Who Who, SpendingState Spending, List<StartRow> Starts, long StartsToday, HashSet<OfferKind> OneTooMany, Dictionary<OfferKind, string> NotNow);
+    /// <param name="PausedUntil">After too many refunds nothing at all can be begun until then.</param>
+    private sealed record State(
+        Who Who, SpendingState Spending, List<StartRow> Starts, long StartsToday, HashSet<OfferKind> OneTooMany, Dictionary<OfferKind, string> NotNow, DateTimeOffset? PausedUntil);
 }

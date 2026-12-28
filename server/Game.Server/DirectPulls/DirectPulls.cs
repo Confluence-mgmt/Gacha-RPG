@@ -5,6 +5,7 @@ using Game.Server.Box;
 using Game.Server.Data;
 using Game.Server.Hosting;
 using Game.Server.Purchases;
+using Game.Server.Refunds;
 using Game.Server.Summon;
 using Game.Server.Switches;
 using Game.Server.Wallet;
@@ -75,6 +76,8 @@ internal sealed class DirectPulls(
         if ((await SummonStore.StateAsync(change)).Of(banner).Pulls != shown.SeenPulls) return all;
         // Begun long ago and kept for after a refund. Its price then pays what is owed.
         if (await WasOverAsync(change, id, paidAt) && await DirectPullRows.OwesOneAsync(change.Command, change.Cancel)) return all;
+        // Buying was paused when it was paid. Else whoever keeps a hundred starts for the time of a pause goes on as before.
+        if (await RefundPause.UntilAsync(change.Command, config.Money, clock.GetUtcNow(), change.Cancel, paidAt) != null) return all;
         // Whatever closes a pull for crystals. The founder may have closed it because something is wrong with it.
         SwitchKey[] switches = [SwitchKey.All, new(SwitchKinds.Feature, "Summon"), new(SwitchKinds.Banner, shown.Banner)];
         return await SwitchStore.FirstAsync(change.Command, switches, change.Cancel) == null ? all - shown.Worth : all;

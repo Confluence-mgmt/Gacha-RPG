@@ -647,6 +647,7 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
         Assert.Equal(("0, 0, 0", null), (await HasAsync(buyer), await RefusedAsync()));
 
         // Years later a pack goes back: that has nothing to do with the pull of then.
+        shop.Now += TimeSpan.FromDays(2 * 365);
         var other = await buyer.PayAsync("crystals_13");
         await buyer.DeliverAsync(other);
         await CrystalsOwedTests.TradeAsync(buyer.Player.Phone, take: 26);
