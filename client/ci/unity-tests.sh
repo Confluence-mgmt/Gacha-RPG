@@ -3,10 +3,12 @@
 #   client/ci/unity-tests.sh             the settings, then every test but those that make pictures, without any drawing
 #   client/ci/unity-tests.sh pictures    the tests that make pictures of the screens, on a machine that draws: Tests/Captures.cs
 #                                        of the UiKit. They go to client/Build/captures, for ci/pictures.py and ci/handover.py
+#   client/ci/unity-tests.sh phone       the settings, then game.apk and game.aab for tests, into client/Build/phone: .github/workflows/phone.yml.
+#                                        NUMBER is the number of the build, SERVER the address of the server, empty for none
 # The reports stay in client/Build/tests, for ci/handover.py. The logs do not: they are not public.
 set -euo pipefail
 what=${1:-tests}
-[ "$what" = tests ] || [ "$what" = pictures ] || { echo "unity: tests or pictures, not $what"; exit 2; }
+case $what in tests | pictures) ;; phone) : "${NUMBER:?unity: which build is it}" ;; *) echo "unity: tests, pictures or phone, not $what"; exit 2 ;; esac
 cd "$(dirname "$0")/.."
 . ci/versions.sh
 log=$(mktemp -d)
@@ -184,6 +186,21 @@ fi
 # Unity takes in a pointer of Git LFS without a loud word, and then no screen has a picture.
 pointers=$(grep -rlaE --include='*.png' '^version https://git-lfs' Assets || true)
 [ -z "$pointers" ] || { head -n 5 <<< "$pointers"; echo "unity: RED, $(wc -l <<< "$pointers") pictures are only pointers. Git LFS did not bring them"; exit 1; }
+if [ "$what" = phone ]; then
+  # The machine has an SDK of its own. Unity takes the one that tools/phone/install-android.sh put beside it, and so must all that it starts.
+  unset ANDROID_HOME ANDROID_SDK_ROOT ANDROID_NDK ANDROID_NDK_HOME ANDROID_NDK_ROOT ANDROID_NDK_LATEST_HOME JAVA_HOME
+  # -buildTarget: a call without a window cannot change it later. The first one also makes every picture ready for Android.
+  run settings 1800 -quit -buildTarget Android -executeMethod Game.Editor.ProjectSetup.Apply || exit 1
+  # Two calls, so that a fault in the second does not cost the first. That one is what somebody waits for.
+  for file in apk aab; do
+    limit=3600; [ "$file" = apk ] || limit=1800
+    run "$file" "$limit" -quit -buildTarget Android -executeMethod Game.Editor.ClientBuild.Android -out "$PWD/Build/phone" -kind test -as "$file" -number "$NUMBER" ${SERVER:+-server "$SERVER"} \
+      || { echo "unity: the end of its log:"; tail -n 200 "$log/$file.shown"; echo "unity: RED, no game.$file"; exit 1; }
+    [ -s "Build/phone/game.$file" ] || { echo "unity: RED, Unity ended well and there is no game.$file"; exit 1; }
+    echo "unity: game.$file is there after $SECONDS s, $(du -h "Build/phone/game.$file" | cut -f1)"
+  done
+  exit 0
+fi
 run settings 600 -quit -executeMethod Game.Editor.ProjectSetup.Apply || exit 1
 tests EditMode -testPlatform EditMode
 while read -r file <&3; do

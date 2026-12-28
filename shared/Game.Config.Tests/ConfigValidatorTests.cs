@@ -555,6 +555,9 @@ public class ConfigValidatorTests
         ["a passive for whoever is hit"] = () => Case("skills", "-", "", r => r["skills"]!.Single(s => (string?)s["id"] == "p_gen")["effects"]![0]!["target"] = "hit")
             with
         { File = "effects", Id = "ef_gauge", Reason = "a passive hits nobody" },
+        ["a moment that nobody knows"] = () => Row("skills", "p_gen", "allowed values", r => r["when"] = "was_bored"),
+        ["a moment that brings nothing"] = () => Row("skills", "p_f01a", "no battle can be made with it: its moment brings nothing", r => r["when"] = "was_hit"),
+        ["once without a moment"] = () => Row("skills", "p_gen", "\"oncePerFight\" needs \"when\"", r => r["oncePerFight"] = true),
         ["a push without a hit"] = () => Row("bosses", "bo_01", "pushMilli needs a big attack that hits", r => r["pushMilli"] = 100)
             .Also("bosses", r => r["bosses"]![0]!["bigAttack"] = "n_none").Also("skills", r => ((JArray)r["skills"]!).Add(JToken.Parse(
             """{ "id": "n_none", "kind": "enemy", "durationTicks": 10, "cooldownMs": 9000, "art": { "placeholder": true } }"""))),
@@ -745,6 +748,9 @@ public class ConfigValidatorTests
         // The same row on both is measured twice.
         Assert.Contains(Problems(5000, "both"), p => p.Reason.Contains("each second is outside", StringComparison.Ordinal));
         Assert.Contains(Problems(100, "both"), p => p.Reason.Contains("is outside 500 to 5000", StringComparison.Ordinal));
+        // T-130: one that comes with a moment is a heal at once.
+        Assert.Empty(Problems(5000, "moment"));
+        Assert.Contains(Problems(100, "moment"), p => p.Reason.Contains("a heal of 100 is outside 500 to 5000", StringComparison.Ordinal));
 
         static IReadOnlyList<ConfigProblem> Problems(int share, string where) => Check(Sample.Change(Sample.Change(Sample.Shipped, "effects", r => ((JArray)r["effects"]!).Add(new JObject
         {
@@ -754,7 +760,10 @@ public class ConfigValidatorTests
             ["amountBp"] = share,
         })), "skills", r =>
         {
-            foreach (var id in where switch { "passive" => ["u05_p1"], "skill" => ["u05_skill"], _ => new[] { "u05_p1", "u05_skill" } }) Give(r, id, "ef_dew", "self");
+            foreach (var id in where switch { "passive" => ["u05_p1"], "moment" => ["u05_p2"], "skill" => ["u05_skill"], _ => new[] { "u05_p1", "u05_skill" } }) Give(r, id, "ef_dew", "self");
+            if (where != "moment") return;
+            var row = (JObject)r["skills"]!.Single(s => (string?)s["id"] == "u05_p2");
+            (row["when"], row["effects"]) = ("was_hit", new JArray(row["effects"]!.Last!));
         }));
     }
 
@@ -808,6 +817,7 @@ public class ConfigValidatorTests
     [Theory]
     [InlineData("u05_basic")]
     [InlineData("en_ember_hound_bite")]
+    [InlineData("u05_p1")]
     public void NoCutWithABasicAttackOrFromAnEnemy(string skill) =>
         Assert.Contains(Check(Sample.Change(Sample.Change(Sample.Shipped, "effects", r => ((JArray)r["effects"]!).Add(new JObject
         {

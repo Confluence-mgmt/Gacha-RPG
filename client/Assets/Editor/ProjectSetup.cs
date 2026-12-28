@@ -28,6 +28,8 @@ namespace Game.Editor
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.iOS.targetOSVersionString = "16.0";
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel29;
+            // What Google Play asks of new apps since 31 August 2026: https://developer.android.com/google/play/requirements/target-sdk
+            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel36;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             // Unity asks for the internet by itself only when it finds network classes it knows, and ours comes from a plug-in.
             PlayerSettings.Android.forceInternetPermission = true;
