@@ -248,11 +248,12 @@ namespace Game.RaidScreens.Tests
         [Test]
         public void ANewWeekComesByItself([Values("page", "levels")] string where)
         {
-            _raid.Info.EndsAtMs = _menu.Server.TimeMs + 10_000;
+            const int ends = 10_000;
+            _raid.Info.EndsAtMs = _menu.Server.TimeMs + ends;
             Go();
             if (where == "levels") Tap("Start");
             var before = _raid.InfoAsked;
-            _menu.Pass(8500);
+            _menu.Pass(ends + 500 - _menu.Time); // the way to the levels takes a second more: counted from here, it once looked after 1.5 s, when 1 phone in 118 may have asked
             Assert.AreEqual(before, _raid.InfoAsked, "in the first second nobody asks");
             _menu.Pass(MenuDesk.DaySpread);
             Assert.AreEqual(before + 1, _raid.InfoAsked);

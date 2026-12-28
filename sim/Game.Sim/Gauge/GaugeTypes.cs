@@ -66,10 +66,7 @@ namespace Game.Sim
 
         public readonly void AddTo(ref StateHasher hash)
         {
-            hash.Add(Effect?.Id ?? 0);
-            hash.Add(Source);
-            hash.Add(StartTick);
-            hash.Add(Until);
+            hash.AddEach(Effect?.Id ?? 0, Source, StartTick, Until);
             hash.Add(Counts);
         }
     }

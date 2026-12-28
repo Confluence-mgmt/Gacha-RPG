@@ -102,12 +102,13 @@ public sealed class StoreClosingTests(PostgresFixture postgres)
     {
         await using var shop = await PurchaseServer.OwnAsync(postgres, null, ("Purchases:StoreSeconds", "60"));
         using var buyer = await shop.BuyerAsync();
-        var asked = 0;
+        // Every purchase makes Apple's line look again, and what it tries gets a new next time: a look between the new time and the alarm hid five of
+        // the 400 from it, now and then. So after its failures Apple does not answer any more: its line stands inside that call and changes nothing.
+        var (asked, failures) = (0, hangs ? 0 : 5);
         shop.Apple.Before = async (what, cancel) =>
         {
             if (what == "check") return;
-            Interlocked.Increment(ref asked);
-            if (hangs) await Task.Delay(Timeout.Infinite, cancel);
+            if (Interlocked.Increment(ref asked) > failures) await Task.Delay(Timeout.Infinite, cancel);
             throw new HttpRequestException("503");
         };
         for (var i = 0; i < 400; i++) shop.Apple.Now(shop.Apple.Sell("crystals_5", null, shop.Now), one => one with { Key = one.Key with { Key = $"a{i}" } });
@@ -124,6 +125,8 @@ public sealed class StoreClosingTests(PostgresFixture postgres)
         await buyer.DeliverAsync(proof);
         await Data.Waits.UntilAsync(() => Task.FromResult(shop.Google.Calls.Contains($"close {shop.Google.Of(proof).Key.Key}")), "Google");
         await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM purchase_closings WHERE store = 2") == 0, "the note that Google knows"); // else Google rings too
+
+        await Data.Waits.UntilAsync(() => Task.FromResult(Volatile.Read(ref asked) == failures + 1), "Apple's line, until it stands still");
 
         Assert.DoesNotContain(shop.Log.Lines, IsAlarm);
         shop.Now += TimeSpan.FromHours(24);
