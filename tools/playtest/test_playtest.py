@@ -1,5 +1,5 @@
 """The folder for Windows (T-211), as far as it can be proved without Windows. The real one is made and tried in .github/workflows/playtest.yml, the program in Game.Playtest.Tests."""
-import base64, hashlib, re, sys, unittest
+import base64, hashlib, re, sys, unittest, unittest.mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -29,12 +29,15 @@ class Package(unittest.TestCase):
         self.assertFalse([name for name in make.GOOD if "GPL" in name])
 
     def test_a_key_stops_it(self):
-        google = b"\0".join(sorted(make.AROUND_A_KEY["Google.Apis.Auth.dll"]))
-        find = lambda name, data: make.check_app.keys([(name, data)], {}, [], make.AROUND_A_KEY)
-        self.assertEqual([], find("program/Google.Apis.Auth.dll", google))
-        self.assertTrue(find("program/Another.dll", google))
+        """Only the very file that somebody has looked into passes: neither another file of its name nor its texts in another file."""
+        name = "Google.Apis.Auth.dll"
+        find = lambda path, data: make.check_app.keys([(path, data)], {}, [], make.public([(path, data)]))
         self.assertTrue(find("program/Another.dll", KEY))
-        self.assertTrue(find("program/Google.Apis.Auth.dll", google + b"\0token = " + b"ghp" + b"_" + hashlib.sha256(b"made up").hexdigest()[:36].encode()))
+        self.assertTrue(find("program/" + name, KEY), "another file of this name")
+        with unittest.mock.patch.dict(make.LOOKED_INTO, {hashlib.sha256(KEY).hexdigest(): name}):
+            self.assertEqual([], find("program/" + name, KEY))
+            self.assertTrue(find("program/" + name, KEY + b"\n"), "one byte more")
+            self.assertTrue(find("program/Another.dll", KEY))
 
 
 class Clicks(unittest.TestCase):
@@ -55,6 +58,9 @@ class Clicks(unittest.TestCase):
         for word in ("Start", "Stop", "Gifts", "Start over", "READY", "Server address", "10.0.2.2", "PRIVATE", "Extract all", "aka.ms/vs/17/release/vc_redist.x64.exe", "real money"): self.assertIn(word, page)
         self.assertIn("tools/playtest/README.md", read("tools/phone/README.md"))
         self.assertIn(f"Port = {try_on_windows.PORT};", read("tools/playtest/Game.Playtest/House.cs"))
+
+    def test_the_players_way_is_that_of_the_app(self):
+        self.assertEqual(("10.0.2.2", try_on_windows.PORT), try_on_windows.of_the_app(ROOT))
 
     def test_who_listens(self):
         said = "  TCP    127.0.0.1:28211   0.0.0.0:0   LISTENING\n  TCP    10.1.0.4:28211   0.0.0.0:0  LISTENING\n  TCP  127.0.0.1:28211  127.0.0.1:5 ESTABLISHED\n  TCP    0.0.0.0:445   0.0.0.0:0  LISTENING\n"

@@ -3,7 +3,7 @@
 
   python -I tools/playtest/try_on_windows.py <folder game> <folder robot>
 
-Two days of playing in a folder with a space, an "&" and other letters. In between everything that goes wrong at home: a second Start, the computer is switched off, a program sits on the port, the window is closed.
+It packs the folder into a zip as GitHub does, and Windows unpacks it. Two days of playing in a folder with a space, an "&" and other letters. In between everything that goes wrong at home: a second Start, the computer is switched off, a program sits on the port, the window is closed.
 GitHub's user is an administrator, which Postgres refuses, so that is tried too.
 """
 import hashlib, os, re, shutil, signal, socket, subprocess, sys, tempfile, time
@@ -30,6 +30,28 @@ def listening(said, port):
     return [found[1] for line in said.splitlines() if (found := re.match(rf"\s*TCP\s+(\S+):{port}\s+\S+\s+LISTENING", line))]
 
 
+def of_the_app(repo):
+    """(address, port) that a test version of the app tries by itself."""
+    text = (repo / "client/Assets/Game/Net/Logic/HouseServer.cs").read_text(encoding="utf-8")
+    return re.search(r'Emulator = "([0-9.]+)"', text)[1], int(re.search(r"int Port = (\d+);", text)[1])
+
+
+def like_an_emulator(address, port):
+    """BlueStacks cannot run here. What it does for the app can: whoever calls this address reaches 127.0.0.1 of the computer.
+    https://learn.microsoft.com/windows-server/networking/technologies/netsh/netsh-interface-portproxy"""
+    subprocess.run(["netsh", "interface", "ipv4", "add", "address", "Loopback Pseudo-Interface 1", address, "255.255.255.255"], check=True)
+    subprocess.run(["netsh", "interface", "portproxy", "add", "v4tov4", f"listenaddress={address}", f"listenport={port}", "connectaddress=127.0.0.1", f"connectport={port}"], check=True)
+
+
+def unzip(game, temp, place):
+    """With what Windows has for it."""
+    packed = shutil.make_archive(str(temp / "game-for-windows"), "zip", game)
+    env = {**os.environ, "FROM": packed, "TO": str(place)}
+    subprocess.run(["powershell", "-NoProfile", "-Command", "$ProgressPreference = 'SilentlyContinue'; Expand-Archive -LiteralPath $env:FROM -DestinationPath $env:TO"], env=env, check=True)
+    need(sums(place) == sums(game), "the unpacked folder is another one")
+    say(f"unpacked {Path(packed).stat().st_size / 1e6:.0f} MB")
+
+
 def sums(folder):
     return {str(file.relative_to(folder)): hashlib.sha256(file.read_bytes()).hexdigest() for file in folder.rglob("*") if file.is_file()}
 
@@ -37,6 +59,7 @@ def sums(folder):
 class Computer:
     def __init__(self, game, robot, home, temp):
         self.game, self.robot, self.home, self.temp, self.windows, self.said = game, robot, home, temp, [], []
+        self.at = "127.0.0.1"
         self.env = {**os.environ, "PLAYTEST_HOME": str(home)} if home else dict(os.environ)
 
     def click(self, name, typed=None):
@@ -75,8 +98,8 @@ class Computer:
         except subprocess.TimeoutExpired: need(False, "the window did not end:\n" + self.text(out))
         need(not (self.world() / "postmaster.pid").exists(), "the database did not end cleanly")
 
-    def play(self, what, port=PORT):
-        done = subprocess.run([str(self.robot / "Game.Playtest.Robot.exe"), what, f"http://127.0.0.1:{port}", str(self.game / "program/config"), str(self.temp / "note.json")], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240)
+    def play(self, what, port=PORT, at=None):
+        done = subprocess.run([str(self.robot / "Game.Playtest.Robot.exe"), what, f"http://{at or self.at}:{port}", str(self.game / "program/config"), str(self.temp / "note.json")], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240)
         need(done.returncode == 0, f"the player could not {what}:\n{done.stdout}{done.stderr}{self.logs()}")
         say(done.stdout.strip().replace("\n", " | "))
 
@@ -95,11 +118,15 @@ def force(pid, tree=True):
 def main(game, robot):
     temp = Path(tempfile.mkdtemp(dir="C:\\"))
     place = temp / "Ein Spiel für Жанна & Co"
-    shutil.copytree(game, place)
+    unzip(game, temp, place)
     before = sums(place)
     home = temp / "Benutzer Müller Ж" / "GamePlaytest"
     home.parent.mkdir()
     pc = Computer(place, robot, home, temp)
+    pc.at, port = of_the_app(Path(__file__).resolve().parents[2])
+    need(port == PORT, f"the app looks at port {port}")
+    like_an_emulator(pc.at, port)
+    say(f"the player calls {pc.at}:{port}, as the app does by itself")
 
     pc.does("Gifts", "Double click Start", code=1)
     window = pc.start()
@@ -138,7 +165,7 @@ def main(game, robot):
             with open(out, "wb") as to: return subprocess.Popen([str(place / "program/Game.Playtest.exe"), "start"], stdin=subprocess.DEVNULL, stdout=to, stderr=to, env=pc.env, creationflags=subprocess.CREATE_NEW_PROCESS_GROUP), out
         window = pc.start(alone)
         need(f"10.0.2.2:{PORT + 1}" in pc.text(window[1]), "it does not say the other port:\n" + pc.text(window[1]))
-        pc.play("check", PORT + 1)
+        pc.play("check", PORT + 1, "127.0.0.1")
         window[0].send_signal(signal.CTRL_BREAK_EVENT)
         pc.ends(*window)
 

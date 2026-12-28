@@ -115,16 +115,20 @@ def packages(program, cache, licences):
     return lines
 
 
-# Google's library for signing in reads files with keys, so it holds the two lines that stand around one, and a sentence about them, with no key between. The search takes that for a key.
-# Looked at on 28 December 2026. Only these texts, whole and alone, and only in this one library.
-BEGIN, END = (b"-----%s PRIVATE KEY-----" % word for word in (b"BEGIN", b"END"))  # in parts, so that no text in the repo looks like a key
-AROUND_A_KEY = {"Google.Apis.Auth.dll": {BEGIN, END, b"PKCS8 data must be contained within '%s' and '%s'." % (BEGIN, END)}}
+# Google's library for signing in reads files with keys, so it holds the words that stand around one, and no key. The search takes that for a key. Looked into on 28 December 2026: only this very file
+# passes, as Google gives it to everybody on nuget.org. Another version is searched like all the rest, and somebody has to look into it again.
+LOOKED_INTO = {"57d7bdb3b614b57f98e1586696dc3b4b0dd521bb153ac70f6cff66b421936f4f": "Google.Apis.Auth.dll"}  # by SHA-256
+
+
+def public(files):
+    """{name: its texts} of the files that somebody has looked into, for check_app.keys."""
+    return {Path(name).name: set(check_app.words(data)) for name, data in files if LOOKED_INTO.get(hashlib.sha256(data).hexdigest()) == Path(name).name}
 
 
 def search(folder):
     """The places with a key, by the search that the files for phones go through."""
     files = [(str(file.relative_to(folder)), file.read_bytes()) for file in sorted(folder.rglob("*")) if file.is_file()]
-    return check_app.keys([inside for name, data in files for inside in check_app.contents(name, data)], {}, [], AROUND_A_KEY), len(files)
+    return check_app.keys([inside for name, data in files for inside in check_app.contents(name, data)], {}, [], public(files)), len(files)
 
 
 def main(target):
