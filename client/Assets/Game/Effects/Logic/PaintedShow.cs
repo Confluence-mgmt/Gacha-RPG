@@ -547,7 +547,7 @@ namespace Game.Effects
                     quad.Painted.D = Corner(right, top);
                     var there = (quad.Painted.A.Rim + quad.Painted.B.Rim + quad.Painted.C.Rim + quad.Painted.D.Rim) / 4;
                     if (there <= .004f) continue;
-                    (wanted.Rim, wanted.Body, wanted.RimLight, wanted.BodyLight) = (rim / many, body / many, Counted(light, rim, rimLight) / many, Counted(light, body, bodyLight) / many);
+                    (wanted.Rim, wanted.Body, wanted.RimLight, wanted.BodyLight) = (rim / many, body / many, PaintedBook.LightIn(light, rim, rimLight) / many, PaintedBook.LightIn(light, body, bodyLight) / many);
                     Measure(ref quad);
                     if (quad.Width < .5f || quad.Height < .5f || _limit.IsOutside(quad)) continue;
                     (quad.Cell, quad.Element, quad.Layer, quad.IsBetween) = (EffectAtlas.Whole, _element, EffectLayer.Impact, _isBetween);
@@ -597,11 +597,7 @@ namespace Game.Effects
         private static float HotOf(in PaintedQuad quad) => (quad.A.Body + quad.B.Body + quad.C.Body + quad.D.Body) / Math.Max(1e-4f, quad.A.Rim + quad.B.Rim + quad.C.Rim + quad.D.Rim);
 
         /// <summary>The light of a piece as Impact counts it.</summary>
-        private static float LightOf(in Wanted piece, float hot)
-        {
-            var tint = EffectSheet.Tints[(int)piece.Quad.Element];
-            return (piece.RimLight + (piece.BodyLight * hot)) * (tint + ((1 - tint) * .65f)) / Dimmest;
-        }
+        private static float LightOf(in Wanted piece, float hot) => piece.RimLight + (piece.BodyLight * hot);
 
         /// <summary>Where a piece is, as a plain turned box: so the limits of light see it.</summary>
         private static void Measure(ref EffectQuad quad)
@@ -614,24 +610,8 @@ namespace Game.Effects
             quad.Turn = (float)(Math.Atan2(-down, right) * 180 / Math.PI);
         }
 
-        /// <summary>Impact makes light of Core with the color of the element: at the least .72 of it, for the dark one.</summary>
-        private const float Dimmest = .72f;
-
-        /// <summary>
-        /// The pictures are measured in fire as it is painted. In another light the same picture is as bright as this at the most, in 99 of 100 squares of 48 pixels of
-        /// the atlases. A storm is dark whatever was there: a little for each place that it covers, and a part of the light.
-        /// </summary>
-        /// <param name="tone">PaintedBook.LightOf: three for each element, plain, storm and deep. Below 0: as it is painted.</param>
-        private static float Counted(int tone, float covers, float light)
-        {
-            var isFire = tone / 3 == (int)Element.Fire;
-            return tone < 0 ? light : (tone % 3) switch
-            {
-                0 => light * 1.7f,
-                1 => (light * .15f) + (covers * (isFire ? .07f : tone / 3 == (int)Element.Light ? .22f : .08f)),
-                _ => light * (isFire ? .7f : 1.2f),
-            };
-        }
+        /// <summary>Impact makes light of Core with the color of the element: so much of it (LightPainter).</summary>
+        private static float LightOfCore(Element element) => EffectSheet.Tints[(int)element] + ((1 - EffectSheet.Tints[(int)element]) * .65f);
 
         /// <summary>Thinner than this a line would be none.</summary>
         private const float Thinnest = .3f;
@@ -662,7 +642,7 @@ namespace Game.Effects
             Weaken(ref quad.Painted.C);
             Weaken(ref quad.Painted.D);
             quad.Cover = (wanted.Rim * rim) + (wanted.Body * body);
-            quad.Core = ((wanted.RimLight * rim) + (wanted.BodyLight * body)) / Dimmest;
+            quad.Core = ((wanted.RimLight * rim) + (wanted.BodyLight * body)) / LightOfCore(quad.Element);
             quad.Light = 0;
             return quad.Cover > .003f;
 

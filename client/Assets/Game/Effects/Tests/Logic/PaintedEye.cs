@@ -100,7 +100,8 @@ namespace Game.Effects.Tests
                     if (picture != null)
                     {
                         var part = ((row * fine) + column) * 4;
-                        (goes, light) = ((core * parts[part]) + (cover * parts[part + 1]), (core * parts[part + 2]) + (cover * parts[part + 3]));
+                        goes = (core * parts[part]) + (cover * parts[part + 1]);
+                        light = PaintedBook.LightIn(quad.Painted.Light, goes, (core * parts[part + 2]) + (cover * parts[part + 3]));
                     }
                     else
                     {

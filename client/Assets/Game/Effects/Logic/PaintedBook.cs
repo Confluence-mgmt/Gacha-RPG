@@ -97,6 +97,25 @@ namespace Game.Effects
             return element == Element.Fire && at == 0 ? -1 : ((int)element * 3) + at;
         }
 
+        // For each row of the lights but the first three, which nobody has: how much of the light of the fire is left, and what comes for each place that it covers.
+        private static readonly (float Light, float Cover)[] Tones =
+        {
+            (.87f, .031f), (.16f, .009f), (.62f, -.004f), (.94f, .005f), (.21f, .015f), (.74f, -.011f), (.87f, .005f), (.22f, .016f), (.64f, -.003f),
+            (1.07f, .088f), (.46f, .023f), (.93f, .031f), (.63f, -.012f), (.10f, .016f), (.45f, -.011f),
+        };
+
+        /// <summary>
+        /// The pictures are measured in fire as it is painted. In another light the same picture is as bright as this: fitted to the four atlases, each square of 48
+        /// pixels as the shader shows it in each light. It is off by .022 at the most, on average, and a storm of fire by .004.
+        /// </summary>
+        /// <param name="tone"><see cref="LightOf"/>. Below 0: as it is painted.</param>
+        public static float LightIn(int tone, float covers, float light)
+        {
+            if (tone < 0) return light;
+            var (part, more) = Tones[Math.Max(0, tone - 3)];
+            return Math.Max(0, (light * part) + (covers * more));
+        }
+
         /// <summary>Red, green, blue, and how much of a bright edge it gets, for each step of lightness, row after row. Colors as in a picture (sRGB).</summary>
         public byte[] PaintLights()
         {
