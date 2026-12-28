@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T03:11Z | T-164: approved by both, merging
+Heartbeat: 2026-12-28T03:13Z | T-164 merged: 106 of 174
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the order of work, the reasons and everything the old chat knew.
-- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 105 of 174 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
+- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 106 of 174 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
 - R65: more than five pull requests are open, so nothing new starts. First finish and merge, in the order of the handoff, part 3.
 - The shaky arena test is cured (PR 177). Unity on main: the run of `6528a0f1` has two red tests left and no picture fault (99 of 99). One is cured by T-167, which that run did not have yet; the other is T-169, and there the app itself works. T-169 is being built (branch `claude/T-169-portal-sound`).
 - Pictures: 15.66 of 39 dollars spent, all of it on main. Only one branch buys at a time. The other nine heroes wait for the person's yes.
@@ -20,7 +20,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: builder of T-170 (repair), builder of T-159 (repair), builder of T-171 (hand), review 1 of PR 183, both reviewers of PR 176, both reviewers of PR 179. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: builder of T-170 (repair), builder of T-159 (repair), builder of T-171 (hand), review 1 of PR 183, both reviewers of PR 179. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
@@ -29,7 +29,6 @@ Running: builder of T-170 (repair), builder of T-159 (repair), builder of T-171 
 | T-171 | PR 180: hand on the hip shows all five digits, with a check for it, at `d5b523a8`; review 3 runs, then merge | claude/T-171-mannequin |
 | T-156 | PR 183: abilities with the length and blows of film 7, nine drawing tests cured, at `f65f2f4e`; review 1 runs, also on which blow the great light belongs | claude/T-156-ability-times |
 | T-105 | PR 179: completeness APPROVED `fc66d07d`; the attacker takes the closing look, then merge (strict) | claude/T-105-purchases |
-| T-164 | PR 176: both strict reviewers approved `38c07996`; being merged. Leftover: "PiayerlBob" as a test name for `Closes` (ReservedNames.cs:68) | claude/T-164-player-names |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
@@ -58,4 +57,4 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 105 | Three red things in Unity (handoff, part 4) |
+| 106 | Three red things in Unity (handoff, part 4) |
