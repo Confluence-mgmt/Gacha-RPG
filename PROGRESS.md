@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T06:26Z | T-165 approved
+Heartbeat: 2026-12-28T06:27Z | T-130 is on main; T-173 approved; T-131 starts
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the order of work, the reasons and everything the old chat knew.
-- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 109 of 174 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
+- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 110 of 174 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
 - R65: more than five pull requests are open, so nothing new starts. First finish and merge, in the order of the handoff, part 3.
 - The shaky arena test is cured (PR 177). Unity on main: the run of `6528a0f1` has two red tests left and no picture fault (99 of 99). One is cured by T-167, which that run did not have yet; the other is T-169, and there the app itself works. T-169 is being built (branch `claude/T-169-portal-sound`).
 - Pictures: 15.66 of 39 dollars spent, all of it on main. Only one branch buys at a time. The other nine heroes wait for the person's yes.
@@ -26,9 +26,9 @@ Running: builder of T-159 (run-up), builder of T-160; both reviewers of PR 186; 
 |---|---|---|
 | T-159 | PR 184: review 2 of `8c82a325`: old findings settled, one real fault, seen by the person: she stands too near to the boss, half of her dashes go backwards and the ways are 10 to 80 instead of 330; repair runs (run-up as in film 7), then only that repair is reviewed and merged | claude/T-159-body-on-its-path |
 | T-170 | PR 185: both reviewers approved 7b0d11307ff49118397c6019dab86f22bb47ab6b; merge after PR 190 (PR 189 first if it is approved by then) | claude/T-170-the-tool-refuses |
-| T-173 | PR 189: repair at `db58cadd` (also what keeps main from compiling in Unity), last look by session_018x5PzgCJDkLDAitvLEKXNu. Then a green `client` run, PR 184 on main too, then phone.yml (terms: R101) | claude/T-173-android-build |
+| T-173 | PR 189: approved db58cadda8b7abd2e670e76aa4db574bc71cecce, merge runs. Then a green `client` run, PR 184 on main too, then phone.yml (terms: R101) | claude/T-173-android-build |
 | T-098 | PR 191 at `7af2a055`: review 1 on a cloud machine | claude/T-098-first-start |
-| T-130 | PR 190: approved 03f1d5b6f0f61963e513f7e1d9044a37a7eaf8f5, merge runs; leftovers stand in T-131 | claude/T-130-by-themselves |
+| T-131 | The burning state, with the leftovers of T-130: builder on a cloud machine of its own | claude/T-131-burning-state |
 | T-160 | Painted effects of film 7 in the app: builder starts now (R100) | claude/T-160-painted-effects |
 | T-165 | PR 188: approved 784a8f564b7da81c69f71783141811b0f6475056, waits for its turn to merge (after 189, 185) |
 | T-174 | PR 186 at f5d2b6a9af5678863c5ae91c3de52fcfd5952a57: attacker APPROVED, completeness review runs |
@@ -60,4 +60,4 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 109 | Three red things in Unity (handoff, part 4) |
+| 110 | Three red things in Unity (handoff, part 4) |
