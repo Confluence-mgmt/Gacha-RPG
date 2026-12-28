@@ -236,7 +236,7 @@ internal sealed class CatchUpJob(
             """
             SELECT store, sandbox, key, is_refund FROM (
                 SELECT store, sandbox, key, false AS is_refund FROM purchase_waits WHERE since > @open
-                UNION ALL SELECT store, sandbox, key, false FROM purchase_payments WHERE step = 2 AND booked_at > @open
+                UNION ALL SELECT store, sandbox, key, false FROM purchase_payments WHERE step = 2 AND paid_at > @open
                 UNION ALL SELECT p.store, p.sandbox, p.key, true FROM refunds r JOIN purchase_payments p USING (store, sandbox, key)
                     WHERE p.step = 1 AND p.paid_at > @refund AND (r.share > 0 OR r.pieces_left < p.pieces)) one
             -- One that nobody could answer yet is still asked: a store that forgot it would get a new one each day.

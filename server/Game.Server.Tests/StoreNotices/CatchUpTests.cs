@@ -101,6 +101,23 @@ public sealed class CatchUpTests(PostgresFixture postgres)
         await NoticeShop.HasAsync(buyer, 26, 499);
     }
 
+    /// <summary>After thirty days it is left to support: to judge one anew must not make it young again.</summary>
+    [Fact]
+    public async Task HeldOnesAreNotAskedForEver()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres);
+        using var buyer = await shop.Shop.BuyerAsync();
+        var held = shop.Google.Sell("crystals_13", Guid.NewGuid(), shop.Now);
+        Assert.Equal(PurchaseOutcome.Held, (await buyer.DeliverAsync(held, PurchaseStore.Google)).Outcome);
+        for (var day = 0; day < 35; day++)
+        {
+            shop.Now += TimeSpan.FromDays(1);
+            await shop.CatchUp.RunOnceAsync(default);
+            await shop.SettleAsync();
+        }
+        Assert.InRange(shop.Google.Count("look", held), 28, 31);
+    }
+
     [Fact]
     public async Task GoesOnAfterAGap()
     {

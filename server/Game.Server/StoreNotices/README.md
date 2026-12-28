@@ -26,12 +26,16 @@ A purchase that was paid at the kiosk arrives although the app is closed, and a 
 | `apple_notices`, `apple_notices_sandbox` | Get Notification History, a day at a time | 180 and 30 days |
 | `apple_refunds` | Get Refund History, once a day for each player with an Apple purchase in 180 days, by the newest one | all |
 | `google_voided` | Voided Purchases, with refunds of single pieces, a day at a time | **30 days** |
-| `open` | Every purchase that waits or is held, and once a day each refund of the last 180 days: Google has no notice for a refund that it took back | |
+| `open` | Every purchase that waits or is held, for 30 days, and once a day each refund of the last 180 days: Google has no notice for a refund that it took back | |
 
 - **A mark is how far it has asked.** After days without a server it goes on from there, always a day before it. From 7 days on somebody is called each hour. If Google's 30 days are over, a critical line names the days that are lost to us.
 - **No store can be asked by our own id.** A start of which no store ever said a word cannot be asked for. At Apple the history of notices has it. At Google, Pub/Sub keeps a message for 7 days; if it was lost for good and the app never comes, nobody consumed it, so Google gives the money back after three days.
 - **A player with two Apple accounts:** the refund history shows only the customer of the newest purchase. The other one's refunds are in the history of notices.
 - One server at a time asks one question. If it dies, another one goes on after ten minutes.
+
+- **What cannot be answered is asked about once.** While a notice of a purchase is open, `open` makes no second one.
+- **A list that never ends** (the same next page again, or 2,000 pages) is left. For the histories the mark stays and it is tried again; for one customer's refunds, and for an entry that cannot be read, there is a line in the log and the others go on.
+- **A deleted account** takes its notices with it. What the job fetches again afterwards is kept without a player.
 
 ## Settings
 
