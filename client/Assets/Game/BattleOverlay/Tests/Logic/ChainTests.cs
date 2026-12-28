@@ -293,7 +293,7 @@ namespace Game.BattleOverlay.Tests
         public void AfterALostLineNothingOldStands()
         {
             var source = new Far();
-            var it = new Chained(Together(source: source));
+            var it = new Chained(Together(source: source, hitsAt: new[] { 5, 5, 60, 5 }));
             source.Tick = 1;
             void Go(Func<bool> isSo)
             {
@@ -314,9 +314,10 @@ namespace Game.BattleOverlay.Tests
             it.Fight.Skipped += () => missed++;
             Go(() => missed > 0);
             Assert.IsFalse(it.IsOn, "the second one is old");
-            source.Taps(it, 3);
             Go(() => it.IsOn);
-            Assert.AreEqual("4", it.Count.Text, "and the third one was counted");
+            Assert.AreEqual("3", it.Count.Text, "the third one began unseen, and its blow is seen");
+            source.Taps(it, 3);
+            Go(() => it.IsOn && it.Count.Text == "4");
         }
 
         /// <summary>A server without a net, which knows all taps.</summary>
