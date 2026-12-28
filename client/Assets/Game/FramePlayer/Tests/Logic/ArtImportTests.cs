@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 
 namespace Game.FramePlayer.Tests
@@ -91,6 +92,39 @@ namespace Game.FramePlayer.Tests
             Assert.IsNull(UnitFolder.UnitOf(path));
             Assert.IsFalse(UnitFolder.IsDrawings(path.Replace("drawings", "effects")));
         }
+
+        /// <summary>
+        /// A picture in Resources that no rule takes in is a cube map for Unity, because our .meta files hold only a guid, and Resources.Load finds no
+        /// picture there. That each rule says "flat" is held by UnityCodeTests.EveryRuleForPicturesSaysThatTheyAreFlat.
+        /// </summary>
+        [Test]
+        public void EveryPictureHasARule()
+        {
+            var assets = Path.Combine(DrawnUnits.Project, "Assets");
+            var all = Directory.EnumerateFiles(assets, "*", SearchOption.AllDirectories).Select(f => "Assets/" + f.Substring(assets.Length + 1).Replace('\\', '/')).ToArray();
+            Assert.Greater(all.Count(IsInTheApp), 200, "it looks at the wrong place");
+            CollectionAssert.IsEmpty(WithoutARule(all), "nothing says that they are flat: put them where UnitTextures or LookPictures takes them in, or write a rule");
+
+            // Somebody makes a new folder.
+            const string made = "Assets/Game/Raids/Resources/Bosses/giant.png", old = "Assets/Art/Units/u01/Resources/Motion/u01/motion_drawings_7.png";
+            Assert.AreEqual(new[] { made, "Assets/Resources/Upper.PNG" }, WithoutARule(new[] { made, old, "Assets/Resources/Upper.PNG", "Assets/Game/Raids/Resources/Looks/Plain/Pictures/giant.png",
+                "Assets/Game/Raids/Preview~/Resources/giant.png", "Assets/Game/Raids/Pictures/giant.png", "Assets/Game/Raids/Resources/giant.json" }));
+        }
+
+        private static string[] WithoutARule(string[] files)
+        {
+            // What the two rules of the editor themselves say.
+            StringAssert.Contains("UnitFolder.IsDrawings(assetPath)", Source("Assets/Editor/ArtImport/UnitTextures.cs"));
+            var look = Regex.Match(Source("Assets/Game/UiKit/Editor/LookPictures.cs"), "if \\(!assetPath\\.Contains\\(\"([^\"]+)\"\\)\\) return;");
+            Assert.IsTrue(look.Success, "LookPictures says in another way which pictures it takes");
+            return files.Where(f => IsInTheApp(f) && !UnitFolder.IsDrawings(f) && !f.Contains(look.Groups[1].Value)).ToArray();
+
+            static string Source(string file) => File.ReadAllText(Path.Combine(DrawnUnits.Project, file));
+        }
+
+        /// <summary>A PNG that every build takes along. Unity passes over folders with a dot in front or a ~ at the end.</summary>
+        private static bool IsInTheApp(string file) => file.EndsWith(".png", StringComparison.OrdinalIgnoreCase) && file.Contains("/Resources/")
+            && !file.Split('/').Any(part => part[0] == '.' || part.EndsWith("~", StringComparison.Ordinal));
 
         [Test]
         public void MemoryBudget()

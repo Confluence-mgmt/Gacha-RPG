@@ -69,24 +69,11 @@ Collected from reviews. Take them along when a ticket touches the place. Nothing
 - Missing tests, code right: `Gifts.cs` (`Remember()` after each tick, source or end of a heal each second, size and length of a buff, `OtherAllies`, `AllEnemies`); `MotionShow.cs` (a blow around `tail`, while he acts without a sheet, `hurt` giving way to walking); `MotionSheet.Opens` upwards.
 - The cure for the garbage count is harmless, but the fault could not be made again, so its effect is not proved.
 
-## From the last review of PR 174 (T-140), one small PR
-
-- `story.s3_1.before.7`: "at the market" is wrong, they spoke in the street of 1-6. Same in `docs/handoff/story-lines.md`.
-- A test that ties each text key to `story.<stage>.<when>.<number>` and each line to its speaker; a scene moved to another stage stays unnoticed today.
-- `Letters.Fit` for the words of every stage row.
-- "Gacha RPG" still stands in the title of `docs/GACHA_RPG_SPEC.md` and in `.gitleaks.toml`.
-- Hooks left at null by `PrepareTests` (`QuestFight.GoOn`, `QuestFight.Over`) and `FakeRooms` (`RoomPlaces.ShowFight`), see T-169.
-
 ## From the last review of PR 181 (T-172), taken along with T-170
 
 - `tools/art/judge/README.md:34`: the judges of exam 1 got a longer message than those of exam 2 ("It is your whole task. Open nothing but that file and the pictures it names. Your final answer is only the JSON object it asks for."). Quote both.
 - `tools/art/judge/__main__.py:75`: a test through the command (`--key`, `--answers`) for an answer that names another observer's path.
 - `exam.py:193`: an iris far outside the eye in both eyes (412 of 100) reads "fine"; make it "unclear".
-
-## From the last review of PR 176 (T-164), one small PR
-
-- `ReservedNameTests.Refused`: "Piayerl Bob" does not guard `Closes` (`ReservedNames.cs:68`); try "PiayerlBob" and see it go red with the rule broken.
-- The client test `SheetTests.NoGarbage` counted 6280 bytes once in CI (`08ce4dce`, only config changed) and passed on the next commit. T-156 lets two such tests run alone because collections of other threads were counted: see if the same cures this one.
 
 ## From the last review of PR 180 (T-171)
 
@@ -96,8 +83,6 @@ Collected from reviews. Take them along when a ticket touches the place. Nothing
 
 ## From the review of PR 187 (T-156, heaviest blow)
 
-- `Impact/.../EffectsTests.cs:159`: two breaks stay green: `>` for `>=` in `HeaviestOf` (no ability of today has a tie at the top), and keeping the room for the last blow instead of the heaviest. One case with a tie, one run that taps only True Arts.
-- `BalanceTests.cs:147` (`PaceStaysWithU06`) is loose: u06 with 20% less power passes. 1,000 fights, 5 points, 5% in time.
 - For the balance ticket (T-134, T-147): u06 third instead of second, with the builder's gear, wins only 67 to 71%.
 - In a party whose Arts are True Arts, 20 instead of 14 of 40 fights end with neither edge light nor burst.
 
