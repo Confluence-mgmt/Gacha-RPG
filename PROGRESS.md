@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T15:34Z | Unity repair approved
+Heartbeat: 2026-12-28T15:36Z | T-188 and T-147 are in
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -63,7 +63,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 155 | Three red things in Unity (handoff, part 4) |
+| 157 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 
