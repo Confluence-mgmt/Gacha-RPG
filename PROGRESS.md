@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T07:02Z | T-165 is on main
+Heartbeat: 2026-12-28T07:09Z | Reviews of T-104, T-098 and T-131 run
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,15 +25,15 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-159 | PR 184: last look of `6cd70655` found numbers standing beside her; repair with the builder here, then session_018x5PzhYPjPLgULunrGPNvM looks at it | claude/T-159-body-on-its-path |
-| T-098 | PR 191: review 1: an old age answer could reach the new account when its file cannot be deleted; repair in session_018x5PzdFGEUmMj1FNAU4S7E, then reviewer session_018x5PzhTiSP1TKSd5PB8Cwz | claude/T-098-first-start |
-| T-131 | The burning state: builder in session_018x5PzfRVStps23vPHNwjui | claude/T-131-burning-state |
+| T-098 | PR 191 at `155ec327`: last look in session_018x5PzhTiSP1TKSd5PB8Cwz; builder session_018x5PzdFGEUmMj1FNAU4S7E | claude/T-098-first-start |
+| T-131 | PR 192 at `31d7797e`: review 1 in session_018x5PzgCojUNy7A5phpcN3m; builder session_018x5PzfRVStps23vPHNwjui | claude/T-131-burning-state |
 | T-160 | Painted effects of film 7 in the app: builder starts now (R100) | claude/T-160-painted-effects |
 | T-174 | PR 186: both reviewers approved f5d2b6a9af5678863c5ae91c3de52fcfd5952a57, merge after 189, 185, 188; leftovers are T-175 |
 | T-129 | Effects with a condition: builder in session_018x5PzhXHkw4FbBA8yMZapo | claude/T-129-conditions |
 | T-163 | The enemy takes part: builder in session_018x5PzhhgaYB89qtCBpecih | claude/T-163-enemy |
 | T-161 | Camera and darkness of film 7: builder in session_018x5Pzhds9BtAKjuaDvSwZF | claude/T-161-camera-darkness |
 | T-041 | Black shapes of all 23 heroes, nothing bought: builder in session_018x5PzfusVyWJurwk79VzFp | claude/T-041-outlines |
-| T-104 | Crystals owed, strict, migration 0024 or 0032: builder in session_018x5PzfvZv9kVkWzBQtxoKK | claude/T-104-crystals-owed |
+| T-104 | PR 193 at `efeba422`: attacker session_018x5Pzg5FZNwuY1XSZVKkpx, completeness session_018x5Pzgbv2fSaywbPZ7XTwS; builder session_018x5PzfvZv9kVkWzBQtxoKK | claude/T-104-crystals-owed |
 | T-118 | Deleting a linked account, strict, migration 0033: builder in session_018x5Pzg5FoePWLaGwG1FVr9 | claude/T-118-link-ending |
 | T-069 | Locked features refuse: builder in session_018x5PzfVp9UbmmUuWW5LvXy | claude/T-069-locked-refuse |
 | T-100 | Files on the phone are private: builder in session_018x5PzhBS9hq8KZorDVL8Jb | claude/T-100-private-files |
