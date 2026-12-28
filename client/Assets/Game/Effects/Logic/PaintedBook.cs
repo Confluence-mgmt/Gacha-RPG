@@ -65,19 +65,11 @@ namespace Game.Effects
 
         private static readonly string[] Series = { "slash_a", "slash_b", "burst", "pillar", "comet", "crack", "aura", "stones", "towers" };
 
-        // From the darkest to the lightest. None is white (R87). Storm and deep of the fire are TONES in tools/motion/links.py.
-        private static readonly string[][] Colors =
-        {
-            Of("#141416", "#4a4a50", "#94949c", "#d2d2d6"), Of("#0d0210", "#26040f", "#5c0a0c", "#c22c0a"), Of("#1c0206", "#7a0a08", "#c8240a", "#ffa030"),
-            Of("#020c20", "#0c3f86", "#2590dc", "#9be4f6"), Of("#040814", "#0a1c44", "#10407c", "#1c78b8"), Of("#030a22", "#0a2f78", "#1a6fc4", "#6fd0f0"),
-            Of("#120a04", "#5a3812", "#b07a28", "#ecd078"), Of("#0c0804", "#2c1c0c", "#5c3c16", "#9c6a22"), Of("#140a04", "#4c2c10", "#9a5e1e", "#e0b050"),
-            Of("#1c1406", "#866414", "#dcb440", "#fbeaa4"), Of("#141008", "#3c3012", "#7c6424", "#c49c3a"), Of("#1c1204", "#6c4a10", "#c08c28", "#f4d878"),
-            Of("#0c0418", "#441474", "#8c34cc", "#dca0f4"), Of("#08030f", "#200a3a", "#441668", "#7c2cae"), Of("#10041c", "#380e5e", "#7424b0", "#c880ec"),
-        };
-
         private readonly Dictionary<string, PaintedPicture[]> _pictures;
 
-        private PaintedBook(Dictionary<string, PaintedPicture[]> pictures, (int, int)[] pages) => (_pictures, PageSizes) = (pictures, pages);
+        private readonly string[][] _lights;
+
+        private PaintedBook(Dictionary<string, PaintedPicture[]> pictures, (int, int)[] pages, string[][] lights) => (_pictures, PageSizes, _lights) = (pictures, pages, lights);
 
         /// <summary>Of the atlases, in pixels.</summary>
         public IReadOnlyList<(int Wide, int High)> PageSizes { get; }
@@ -91,7 +83,9 @@ namespace Game.Effects
                 .ToDictionary(g => g.Key, g => g.OrderBy(p => (int)p["at"]!).Select(p => new PaintedPicture(p, pages[(int)p["page"]!])).ToArray());
             var lost = Series.Where(s => !pictures.ContainsKey(s)).ToArray();
             if (lost.Length > 0) throw new FormatException($"{FileName}.json: {string.Join(", ", lost)} is missing");
-            return new PaintedBook(pictures, pages.Select(p => (p[0], p[1])).ToArray());
+            var lights = ((JArray)all["lights"]!).Select(l => l.Select(c => (string)c!).ToArray()).ToArray();
+            if (lights.Length != Lights - 3 || lights.Any(l => l.Length != 4)) throw new FormatException($"{FileName}.json: 'lights' must be {Lights - 3} rows of 4 colors");
+            return new PaintedBook(pictures, pages.Select(p => (p[0], p[1])).ToArray(), lights);
         }
 
         public PaintedPicture[] Of(string series) => _pictures[series];
@@ -104,13 +98,13 @@ namespace Game.Effects
         }
 
         /// <summary>Red, green, blue, and how much of a bright edge it gets, for each step of lightness, row after row. Colors as in a picture (sRGB).</summary>
-        public static byte[] PaintLights()
+        public byte[] PaintLights()
         {
             var bytes = new byte[LightSteps * Lights * 4];
             for (var row = 0; row < Lights; row++)
             {
                 // Without an element only the plain one exists, and the fire is painted: its row is never asked for.
-                var colors = Colors[Math.Max(0, row - 3)];
+                var colors = _lights[Math.Max(0, row - 3)];
                 for (var i = 0; i < LightSteps; i++)
                 {
                     var at = i / (LightSteps - 1f);
@@ -125,7 +119,5 @@ namespace Game.Effects
 
             static float One(string color, int channel) => Convert.ToInt32(color.Substring(1 + (channel * 2), 2), 16);
         }
-
-        private static string[] Of(params string[] colors) => colors;
     }
 }

@@ -246,53 +246,53 @@ namespace Game.Effects
                 case "slash_b":
                 case "burst":
                 case "pillar":
-                {
-                    var isSlash = line.What[0] == 's';
-                    var first = isSlash ? 0 : 3;
-                    var i = Math.Min(12, (int)(Math.Pow(part, .8) * 13) + first);
-                    if (age < line.Hot) i = Math.Min(i, line.What == "burst" ? 4 : line.What == "pillar" ? 3 : 1);
-                    var size = wide * (.72f + (.28f * Ease(age / .07f)) + ((line.Grow ?? .12f) * part));
-                    Put(_book.Of(line.What)[i], x, y, size, tall, turn, .5f, line.What == "pillar" ? .955f : .5f, line.Alpha ?? 1, light, line.Flip,
-                        isSlash && age < .055f ? line.What == "slash_a" ? Form.SlashA : Form.SlashB : Form.Whole, age);
-                    var lum = (1 - part) * (1 - part) * (line.Tone == "storm" ? .35f : 1);
-                    Glow(x, y - (line.What == "pillar" ? wide * .4f : 0), wide * 1.2f, .10f * lum, 0);
-                    break;
-                }
+                    {
+                        var isSlash = line.What[0] == 's';
+                        var first = isSlash ? 0 : 3;
+                        var i = Math.Min(12, (int)(Math.Pow(part, .8) * 13) + first);
+                        if (age < line.Hot) i = Math.Min(i, line.What == "burst" ? 4 : line.What == "pillar" ? 3 : 1);
+                        var size = wide * (.72f + (.28f * Ease(age / .07f)) + ((line.Grow ?? .12f) * part));
+                        Put(_book.Of(line.What)[i], x, y, size, tall, turn, .5f, line.What == "pillar" ? .955f : .5f, line.Alpha ?? 1, light, line.Flip,
+                            isSlash && age < .055f ? line.What == "slash_a" ? Form.SlashA : Form.SlashB : Form.Whole, age);
+                        var lum = (1 - part) * (1 - part) * (line.Tone == "storm" ? .35f : 1);
+                        Glow(x, y - (line.What == "pillar" ? wide * .4f : 0), wide * 1.2f, .10f * lum, 0);
+                        break;
+                    }
                 case "cone":
-                {
-                    var i = age < line.Hot ? 4 : Math.Min(12, (int)(Math.Pow(part, .9) * 9) + 4);
-                    Put(_book.Of("pillar")[i], x, y, wide * (.55f + (.45f * Ease(age / .09f))), tall, turn, 1, .5f, 1, light, false, Form.Cone, age);
-                    break;
-                }
+                    {
+                        var i = age < line.Hot ? 4 : Math.Min(12, (int)(Math.Pow(part, .9) * 9) + 4);
+                        Put(_book.Of("pillar")[i], x, y, wide * (.55f + (.45f * Ease(age / .09f))), tall, turn, 1, .5f, 1, light, false, Form.Cone, age);
+                        break;
+                    }
                 case "comet":
-                {
-                    float toX = x + (_way * ((line.ToX ?? line.X) - line.X) * Width * _scale), toY = y - (((line.ToY ?? line.Y) - line.Y) * Width * _scale), way = (float)Math.Pow(part, 1.4);
-                    float nowX = x + ((toX - x) * way), nowY = y + ((toY - y) * way);
-                    Put(_book.Of("comet")[Math.Min(2, (int)(age * 30) % 3)], nowX, nowY, wide, 1, _way * (float)Math.Atan2(y - toY, (x - toX) * _way), .05f, .5f, 1, light, false, Form.Whole, age);
-                    Glow(nowX, nowY, wide * .5f, .5f, .5f);
-                    break;
-                }
+                    {
+                        float toX = x + (_way * ((line.ToX ?? line.X) - line.X) * Width * _scale), toY = y - (((line.ToY ?? line.Y) - line.Y) * Width * _scale), way = (float)Math.Pow(part, 1.4);
+                        float nowX = x + ((toX - x) * way), nowY = y + ((toY - y) * way);
+                        Put(_book.Of("comet")[Math.Min(2, (int)(age * 30) % 3)], nowX, nowY, wide, 1, _way * (float)Math.Atan2(y - toY, (x - toX) * _way), .05f, .5f, 1, light, false, Form.Whole, age);
+                        Glow(nowX, nowY, wide * .5f, .5f, .5f);
+                        break;
+                    }
                 case "crack":
                     // The hot lines: once as they are painted, and brighter while it is new.
                     Put(_book.Of("crack")[0], x, ground + 20, wide * Ease(age / .1f), 1, 0, .5f, .49f, (part < .6f ? 1 : 1 - ((part - .6f) / .4f)) * .95f, light, false, Form.Whole, age);
                     break;
                 case "aura":
-                {
-                    var there = Window(age, lasts);
-                    // The film changes the picture 15 times a second and mirrors it: here that would be a flicker, and the limits would leave hardly any of it.
-                    Put(_book.Of("aura")[(int)(age * AuraPictures) % 2], x, ground + 30, wide, .9f + (.06f * (float)Math.Sin(age * 5)), 0, .5f, .93f, there, light, false, Form.Whole, age);
-                    Glow(x, y, wide * 1.2f, .25f * there, 0);
-                    break;
-                }
+                    {
+                        var there = Window(age, lasts);
+                        // The film changes the picture 15 times a second and mirrors it: here that would be a flicker, and the limits would leave hardly any of it.
+                        Put(_book.Of("aura")[(int)(age * AuraPictures) % 2], x, ground + 30, wide, .9f + (.06f * (float)Math.Sin(age * 5)), 0, .5f, .93f, there, light, false, Form.Whole, age);
+                        Glow(x, y, wide * 1.2f, .25f * there, 0);
+                        break;
+                    }
                 case "towers":
-                {
-                    var there = Ease(age / .25f) * (part < .86f ? 1 : 1 - ((part - .86f) / .14f));
-                    float foot = ground - (.315f * Width) + ((1 - Ease(age / .3f)) * 150), one = wide / 1500;
-                    Put(_book.Of("towers")[0], x, foot, wide, 1, 0, .5f, 1, there, PaintedBook.LightOf(_element, _element == Element.Fire ? null : "storm"), false, Form.Whole, age);
-                    for (var i = 0; i < Tops.Length; i++)
-                        Put(_book.Of("pillar")[(((i * 3) + (int)(age * 9)) % 4) + 3], x + ((70 + (i * 136) - 750) * one), foot - ((560 - Tops[i] + 18) * one) + 6, 87 * (1 + (.12f * (float)Math.Sin((age * 7) + i))), 1, 0, .5f, .94f, there, light, false, Form.Whole, age);
-                    break;
-                }
+                    {
+                        var there = Ease(age / .25f) * (part < .86f ? 1 : 1 - ((part - .86f) / .14f));
+                        float foot = ground - (.315f * Width) + ((1 - Ease(age / .3f)) * 150), one = wide / 1500;
+                        Put(_book.Of("towers")[0], x, foot, wide, 1, 0, .5f, 1, there, PaintedBook.LightOf(_element, _element == Element.Fire ? null : "storm"), false, Form.Whole, age);
+                        for (var i = 0; i < Tops.Length; i++)
+                            Put(_book.Of("pillar")[(((i * 3) + (int)(age * 9)) % 4) + 3], x + ((70 + (i * 136) - 750) * one), foot - ((560 - Tops[i] + 18) * one) + 6, 87 * (1 + (.12f * (float)Math.Sin((age * 7) + i))), 1, 0, .5f, .94f, there, light, false, Form.Whole, age);
+                        break;
+                    }
                 case "crater":
                     Crater(age, part, x, ground + 22, wide);
                     break;
@@ -321,14 +321,14 @@ namespace Game.Effects
                     }
                     break;
                 case "cut":
-                {
-                    // The blade was faster than the eye: a slender leaf, nearly white, with an orange edge. The film draws it last of all (play.py, "the only white").
-                    float gone = Part((age - .05f) / .07f), there = 1 - (gone * gone * (3 - (2 * gone))), thick = wide * .028f * there;
-                    if (there < .03f) break;
-                    Leaf(x, y, wide / 2 * (.45f + (.55f * Ease(age / .04f))), (thick * 5.2f) + 4, turn, there, 0);
-                    Leaf(x, y, wide / 2 * (.45f + (.55f * Ease(age / .04f))) * .9f, thick * 2, turn, .4f * there, there);
-                    break;
-                }
+                    {
+                        // The blade was faster than the eye: a slender leaf, nearly white, with an orange edge. The film draws it last of all (play.py, "the only white").
+                        float gone = Part((age - .05f) / .07f), there = 1 - (gone * gone * (3 - (2 * gone))), thick = wide * .028f * there;
+                        if (there < .03f) break;
+                        Leaf(x, y, wide / 2 * (.45f + (.55f * Ease(age / .04f))), (thick * 5.2f) + 4, turn, there, 0);
+                        Leaf(x, y, wide / 2 * (.45f + (.55f * Ease(age / .04f))) * .9f, thick * 2, turn, .4f * there, there);
+                        break;
+                    }
                 case "rays":
                     for (var i = 0u; i < 14; i++)
                     {
@@ -461,8 +461,20 @@ namespace Game.Effects
             if (isGold) (light, core) = (light * EffectSheet.GoldLight, core * EffectSheet.GoldCore);
             wanted.Quad = new EffectQuad
             {
-                Cell = cell, Element = _element, X = x, Y = y, Width = wide, Height = high, Turn = degrees, Flat = flat, Light = light * _strength, Core = core * _strength, Cover = cover * _strength,
-                Layer = EffectLayer.Impact, IsBetween = _isBetween, IsGold = isGold,
+                Cell = cell,
+                Element = _element,
+                X = x,
+                Y = y,
+                Width = wide,
+                Height = high,
+                Turn = degrees,
+                Flat = flat,
+                Light = light * _strength,
+                Core = core * _strength,
+                Cover = cover * _strength,
+                Layer = EffectLayer.Impact,
+                IsBetween = _isBetween,
+                IsGold = isGold,
             };
             if (_limit.Sparks(wanted.Quad)) _count++;
         }

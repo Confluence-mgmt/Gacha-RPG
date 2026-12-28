@@ -12,6 +12,26 @@ from PIL import Image
 OUT = Path(__file__).resolve().parents[3] / "Art/Effects/Resources/PaintedEffects/fire"
 FINE, RIM, HARD = 16, (.34, .46, .74, .86), 6  # the same stand in PaintedBook.cs and in Effects.shader
 
+# The other lights in which the fire is shown: plain, storm and deep for each element, from the darkest to the lightest. None is white (R87).
+# Storm and deep of the fire are TONES in tools/motion/links.py. The game reads them from painted.json.
+LIGHTS = [
+    ["#141416", "#4a4a50", "#94949c", "#d2d2d6"],
+    ["#0d0210", "#26040f", "#5c0a0c", "#c22c0a"],
+    ["#1c0206", "#7a0a08", "#c8240a", "#ffa030"],
+    ["#020c20", "#0c3f86", "#2590dc", "#9be4f6"],
+    ["#040814", "#0a1c44", "#10407c", "#1c78b8"],
+    ["#030a22", "#0a2f78", "#1a6fc4", "#6fd0f0"],
+    ["#120a04", "#5a3812", "#b07a28", "#ecd078"],
+    ["#0c0804", "#2c1c0c", "#5c3c16", "#9c6a22"],
+    ["#140a04", "#4c2c10", "#9a5e1e", "#e0b050"],
+    ["#1c1406", "#866414", "#dcb440", "#fbeaa4"],
+    ["#141008", "#3c3012", "#7c6424", "#c49c3a"],
+    ["#1c1204", "#6c4a10", "#c08c28", "#f4d878"],
+    ["#0c0418", "#441474", "#8c34cc", "#dca0f4"],
+    ["#08030f", "#200a3a", "#441668", "#7c2cae"],
+    ["#10041c", "#380e5e", "#7424b0", "#c880ec"],
+]
+
 
 def blur(m, wide):
     """A soft mean over so many pixels each way, three boxes after each other."""
@@ -127,7 +147,7 @@ def main(pack):
     OUT.mkdir(parents=True, exist_ok=True)
     for i, n in enumerate(names): bleed(atlases[i]).save(OUT / f"painted_{i}.png", optimize=True)
     pages = [[a.shape[1], a.shape[0]] for a in atlases]
-    (OUT / "painted.json").write_text('{\n "pages": ' + json.dumps(pages) + ',\n "pictures": [\n' + ",\n".join(rows) + "\n ]\n}\n")
+    (OUT / "painted.json").write_text('{\n "pages": ' + json.dumps(pages) + ',\n "lights": [\n' + ",\n".join("  " + json.dumps(light) for light in LIGHTS) + '\n ],\n "pictures": [\n' + ",\n".join(rows) + "\n ]\n}\n")
     print(f"painted: {len(rows)} pictures, {len(names)} atlases, {parts['mb']['effects']} MB on the phone")
 
 

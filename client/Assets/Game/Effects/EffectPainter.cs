@@ -110,7 +110,7 @@ namespace Game.Effects
                     _material.SetTexture(Pages[i], page);
                 }
                 _lights = new Texture2D(PaintedBook.LightSteps, PaintedBook.Lights, TextureFormat.RGBA32, false, false) { name = "Effect lights", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
-                _lights.SetPixelData(PaintedBook.PaintLights(), 0);
+                _lights.SetPixelData(book.PaintLights(), 0);
                 _lights.Apply(false, true);
                 _material.SetTexture(Lights, _lights);
                 _show.Painted = new PaintedShow(_show.Fight, show, bodies, book);
