@@ -38,7 +38,7 @@ def do_prove(args):
 
 def do_hue(args):
     eyes = boxes(args)["eyes"]
-    out = script.eyes(picture(args.picture), eyes["left"]["iris"], eyes["right"]["iris"], args.card)
+    out = script.look_at(picture(args.picture), eyes["left"]["iris"], eyes["right"]["iris"], args.card)
     print(json.dumps(out))
     return 1 if out["verdict"] == "no" else 0
 

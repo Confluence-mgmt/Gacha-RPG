@@ -1,4 +1,5 @@
 """Line 2 of T-172: the hue of the eyes, and what a repair changed outside its spot."""
+import pathlib
 import unittest
 import numpy as np
 from artjudge import pictures, script
@@ -37,6 +38,48 @@ class Hue(unittest.TestCase):
 
     def test_script_checks_grey_eyes_are_looked_at(self):
         self.assertEqual("look", script.eyes(face(left=(120, 120, 120)), LEFT, RIGHT)["verdict"])
+
+
+class Measure(unittest.TestCase):
+    """The owner's measure is showcase_arts_2. A rule that refuses it is wrong (north star). arts_2_eyes.png is a piece of that very
+    picture, pixel for pixel, from (860, 270): GitHub's machine has only the note of the whole one."""
+    LEFT, RIGHT, CARD = (67, 103, 15, 14), (188, 52, 15, 14), 94
+
+    def setUp(self):
+        self.pic = pictures.opened(pathlib.Path(__file__).with_name("arts_2_eyes.png"))
+
+    def shifted(self, far):
+        dice = np.random.RandomState(7)
+        for _ in range(1500):
+            yield [tuple(v + dice.randint(-k, k + 1) for v, k in zip(eye, (far, far, 2, 2))) for eye in (self.LEFT, self.RIGHT)]
+
+    def tinted(self, change, eyes):
+        pic = self.pic.copy()
+        y, x = np.mgrid[:pic.shape[0], :pic.shape[1]]
+        for x0, y0, rx, ry in eyes:
+            spot = ((x - x0) / rx) ** 2 + ((y - y0) / ry) ** 2 <= 1
+            pic[spot] = change(pic[spot])
+        return pic
+
+    def test_marks_off_by_three_pixels_never_refuse_it(self):
+        said = [script.look_at(self.pic, *eyes, self.CARD) for eyes in self.shifted(3)]
+        self.assertEqual({"fine"}, {s["verdict"] for s in said})
+        self.assertLess(max(s["between"] for s in said), 5)
+        # A little apart, as a painter mixes it anew, is still her green.
+        for card in (self.CARD - 12, self.CARD + 12):
+            self.assertEqual("fine", script.look_at(self.pic, self.LEFT, self.RIGHT, card)["verdict"])
+
+    def test_another_colour_and_grey_are_still_refused(self):
+        blue, grey = lambda p: p[:, [0, 2, 1]] // [2, 1, 1], lambda p: np.repeat(p.mean(axis=1, keepdims=True), 3, axis=1)
+        for name, change in (("blue", blue), ("grey", grey)):
+            for eyes in ((self.LEFT,), (self.RIGHT,), (self.LEFT, self.RIGHT)):
+                with self.subTest(name, eyes=len(eyes)):
+                    pic = self.tinted(change, eyes)
+                    self.assertEqual({"no"}, {script.look_at(pic, self.LEFT, self.RIGHT, card)["verdict"] for card in ((self.CARD,) if len(eyes) == 2 else (self.CARD, None))})
+
+    def test_too_dark_or_tiny_is_for_the_person(self):
+        self.assertEqual("look", script.look_at(self.tinted(lambda p: p // 8, (self.LEFT,)), self.LEFT, self.RIGHT, self.CARD)["verdict"])
+        self.assertEqual("look", script.look_at(self.pic, (*self.LEFT[:2], 5, 5), self.RIGHT, self.CARD)["verdict"])
 
 
 class Outside(unittest.TestCase):
