@@ -32,7 +32,7 @@
       "over": [{ "what": "sum", "value": 73, "era": "awakened", "reason": "The kit is from before the plan. He is number eleven and gets his budget before he is released" }] },
     { "id": "u07", "role": "tank", "points": { "damage": 27, "break": 24, "gauge": 0, "support": 2, "survival": 50, "price": 0 }, "releaseEra": "awakened", "budgetVersion": 1, "best": "no_healer", "poor": "only_while_broken", "kit": "350df46daa7f" },
     { "id": "u08", "role": "debuffer", "points": { "damage": 49, "break": 12, "gauge": 12, "support": 24, "survival": 2, "price": 0 }, "releaseEra": "awakened", "budgetVersion": 1, "best": "one_element", "poor": "waves", "kit": "76e32eb435ca" },
-    { "id": "u10", "role": "fighter", "points": { "damage": 65, "break": 12, "gauge": 5, "support": 10, "survival": 7, "price": 0 }, "releaseEra": "awakened", "budgetVersion": 1, "best": "wall", "poor": "waves", "kit": "1bf34f021995" },
+    { "id": "u10", "role": "fighter", "points": { "damage": 54, "break": 12, "gauge": 5, "support": 10, "survival": 9, "price": 0 }, "releaseEra": "awakened", "budgetVersion": 1, "best": "only_while_broken", "poor": "waves", "kit": "ce630b5e8287" },
     { "id": "u14", "role": "supporter", "points": { "damage": 38, "break": 8, "gauge": 20, "support": 22, "survival": 3, "price": 0 }, "releaseEra": "awakened", "budgetVersion": 1, "best": "one_damage_type", "poor": "long", "kit": "6bd50fa194ec" },
     { "id": "u15", "role": "supporter", "points": { "damage": 50, "break": 8, "gauge": 20, "support": 8, "survival": 4, "price": 0 }, "releaseEra": "awakened", "budgetVersion": 1, "best": "waves", "poor": "no_break_bar", "kit": "e9387f822d20" }
   ]

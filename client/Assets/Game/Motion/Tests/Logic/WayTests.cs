@@ -29,7 +29,7 @@ namespace Game.Motion.Tests
         [TestCase(false), TestCase(true)]
         public void NoDashGoesBackwards(bool arena)
         {
-            var ways = new List<(float Share, int Rows, string Where)>();
+            var ways = new List<(float Share, int Rows, string Where, bool HasRoom)>();
             var (rows, back, most, fastest, hops, close, waits) = (new HashSet<int>(), new List<string>(), 0f, "", 0, 0, 0);
             var (flickers, atTheEdge) = (new List<string>(), new List<string>());
             foreach (var (name, fight, glass, speed) in Fights(arena))
@@ -81,7 +81,9 @@ namespace Game.Motion.Tests
                                 if (line.Way is > .85f and < 1.1f && !move.IsMeasured)
                                 {
                                     move.IsMeasured = true;
-                                    ways.Add(((shot.X - move.Stands) * ahead / (BodyShow.ReachTo(fight.Figures[play.Target].Body) * Math.Min(1, line.Way)), fight.Figures[play.Target].Body.Rows, where));
+                                    // From where the sim has her to the end of the glass behind her.
+                                    var room = (ahead > 0 ? whole : layout.Width - whole) - BodyShow.AtTheEdge;
+                                    ways.Add(((shot.X - move.Stands) * ahead / (BodyShow.ReachTo(fight.Figures[play.Target].Body) * Math.Min(1, line.Way)), fight.Figures[play.Target].Body.Rows, where, room >= BodyShow.ReachTo(fight.Figures[play.Target].Body) * Math.Min(1, line.Way)));
                                 }
                                 (move.Line, move.Way, move.At, move.X) = (at, line.Way, shot.X, shot.X - (fight.Place(layout, fight.Figures[play.Target]).X - fight.Figures[play.Target].RunUp));
                             }
@@ -110,9 +112,13 @@ namespace Game.Motion.Tests
                 var some = size.OrderBy(w => w.Share).ToArray();
                 TestContext.Out.WriteLine($"enemy of {size.Key} rows: {some.Length} blows, ways of the film: least {some[0].Share:0.00}, one in ten {some[some.Length / 10].Share:0.00}, median {some[some.Length / 2].Share:0.00}; {string.Join(" | ", some.Take(3).Select(w => $"{w.Share:0.00} {w.Where}"))}");
                 Assert.GreaterOrEqual(some[0].Share, BodyShow.LeastOfRunUp - .01f, "the least way, whatever the glass and the others allow");
-                Assert.GreaterOrEqual(some[some.Length / 2].Share, .85f, "most have nearly all of the film's");
+                // Whoever is pressed to the edge by a boss has less, and the longer such a fight lasts the more there are of them.
+                var free = some.Where(w => w.HasRoom).ToArray();
+                TestContext.Out.WriteLine($"  {free.Length} of them had the room, median {(free.Length > 0 ? free[free.Length / 2].Share : 0):0.00}");
+                Assert.Greater(free.Length, some.Length / 5, "enough of them have the room");
+                Assert.GreaterOrEqual(free[free.Length / 2].Share, .85f, "most who have the room have nearly all of the film's");
             }
-            CollectionAssert.AreEquivalent(arena ? new[] { 104, 136 } : new[] { 104, 182 }, ways.Select(w => w.Rows).Distinct(), "every size there is in the config");
+            CollectionAssert.AreEquivalent(arena ? new[] { 104, 110, 136, 146 } : new[] { 104, 182 }, ways.Select(w => w.Rows).Distinct(), "every size there is in the config");
             Assert.GreaterOrEqual(rows.Count, 4 * 3, "four rows on three glasses");
             TestContext.Out.WriteLine($"{rows.Count} rows; {back.Count} backwards: {string.Join(" | ", back.Take(8))}");
             TestContext.Out.WriteLine($"waiting: {waits} pictures, {hops} hops, {close} on another hero, fastest {most:0} {fastest}");

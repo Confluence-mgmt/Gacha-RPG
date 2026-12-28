@@ -193,7 +193,7 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
     [
         "NewUnits house_01", "NewUnits house_05", "NewUnits house_06", "NewUnits house_13", "NewUnits house_14",
         "ByHand house_01", "ByHand house_05", "ByHand house_07", "ByHand house_19",
-        "house_07 with u05", "house_07 with u15", "house_14 with u01", "house_14 with u07", "house_21 with u01", "house_21 with u07",
+        "house_07 with u05", "house_07 with u10", "house_07 with u15", "house_14 with u01", "house_14 with u07", "house_21 with u07",
     ];
 
     /// <summary>

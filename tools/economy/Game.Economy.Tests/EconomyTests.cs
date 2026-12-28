@@ -67,9 +67,6 @@ public class EconomyTests
     private static readonly (string File, string From, string To)[] Ascension =
     [
         ("units", "\"tier\": \"awakened\"", "\"tier\": \"ascended\""),
-        // Then nobody is left for the two closed banners: none sells a stronger class (ruling R83).
-        ("banners", "\"pool\": [\"u04\", \"u05\", \"u06\"]", "\"pool\": []"),
-        ("banners", "\"pool\": [\"u01\", \"u02\", \"u04\", \"u05\", \"u06\"]", "\"pool\": []"),
         ("stages", ", \"closed\": \"the game starts without the Ascended tier, it comes with the first big update (ruling R79)\"", ""),
         ("stages", "\"ratesBp\": { \"ascended\": 0, \"star5\": 10000,", "\"ratesBp\": { \"ascended\": 10000, \"star5\": 0,"),
         ("stages", "\"multiFloor\": \"star5\", \"redraws\"", "\"multiFloor\": \"ascended\", \"redraws\""),
@@ -281,13 +278,14 @@ public class EconomyTests
         int Breaks() => player.Units.Where(unit => unit.Unit == kind).Max(unit => unit.State.Breaks);
     }
 
-    /// <summary>What comes out of the banner for equipment is not called a unit.</summary>
+    /// <summary>While a limited hero is there the crystals go to his banner, and afterwards to the one for equipment. What comes out of that one is not called a unit.</summary>
     [Fact]
-    public void OnlyEquipmentIsPulled()
+    public void HeroesArePulledWhileTheirBannerIsOpen()
     {
-        Assert.All(Shipped.Value.Outcome.Lives, life => Assert.Equal(0, life.Days[90].UnitsPulled));
+        Assert.All(Shipped.Value.Outcome.Of(Checks.FreeDaily), life => Assert.InRange(life.Days[90].UnitsPulled, 11, 1_000));
+        Assert.All(Shipped.Value.Outcome.Lives, life => Assert.Equal(0, life.Days[30].EquipmentPulled));
         Assert.Contains(Shipped.Value.Outcome.Lives, life => life.Days[90].EquipmentPulled > 0);
-        Assert.Contains("No banner with units is open", Shipped.Value.Report, StringComparison.Ordinal);
+        Assert.DoesNotContain("No banner with units is open", Shipped.Value.Report, StringComparison.Ordinal);
     }
 
     /// <summary>The bosses are really fought, and a team that loses there is a finding.</summary>
@@ -338,7 +336,7 @@ public class EconomyTests
         "rank" => life.Days[30].Rank,
         "level" => life.Days[30].TeamLevel,
         "ascended" => life.Days[30].Ascended,
-        "pulls" => life.Days[30].EquipmentPulled,
+        "pulls" => life.Days[30].UnitsPulled + life.Days[30].EquipmentPulled,
         "crystals for energy" => life.Purse.Spent(WalletItems.Crystals, "energy", 0),
         "crystals of login" => From(life, WalletItems.Crystals, "login"),
         "crystals of missions" => From(life, WalletItems.Crystals, "missions"),
@@ -407,6 +405,14 @@ public class EconomyTests
             var text = files.Text(file)!;
             Assert.Contains(from, text, StringComparison.Ordinal);
             files = files.With(file, text.Replace(from, to, StringComparison.Ordinal));
+        }
+        // None sells a stronger class (ruling R83), so with the Ascended tier for all there is no banner for heroes, and those of the limited banners come with the free draw.
+        if (changes.Any(change => change.To.Contains("\"tier\": \"ascended\"", StringComparison.Ordinal)))
+        {
+            var (units, banners, stages) = (ConfigLoader.Parse(files, "units"), ConfigLoader.Parse(files, "banners"), ConfigLoader.Parse(files, "stages"));
+            banners["banners"] = new JArray(banners["banners"]!.Where(banner => (string?)banner["kind"] == "equipment"));
+            foreach (var unit in units["units"]!.OfType<JObject>().Where(unit => unit.Remove("standardFrom"))) ((JArray)stages["rules"]!["firstSession"]!["freeSummon"]!["pool"]!).Add((string)unit["id"]!);
+            files = files.With("units", units.ToString()).With("banners", banners.ToString()).With("stages", stages.ToString());
         }
         // What is sold for money has to fit the banners and the tiers of the units. The simulator does not read it, so then nothing is sold.
         if (changes.Any(change => change.File is "banners" or "units"))

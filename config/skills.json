@@ -242,7 +242,7 @@
       "effects": [{ "effect": "u10_reel", "chanceBp": 10000, "target": "self" }, { "effect": "u10_pin", "chanceBp": 10000, "target": "hit" }], "art": { "placeholder": true }
     },
     {
-      "id": "u10_arts", "kind": "arts", "element": "water", "damageType": "physical", "powerBp": 1800000, "breakValue": 1200, "durationTicks": 80,
+      "id": "u10_arts", "kind": "arts", "element": "water", "damageType": "physical", "powerBp": 2000000, "breakValue": 1200, "durationTicks": 80,
       "area": { "type": "single" }, "hits": [{ "atTick": 22, "shareBp": 800 }, { "atTick": 28, "shareBp": 800 }, { "atTick": 34, "shareBp": 900 }, { "atTick": 40, "shareBp": 900 }, { "atTick": 46, "shareBp": 1000 }, { "atTick": 52, "shareBp": 1100 }, { "atTick": 64, "shareBp": 4500 }],
       "effects": [{ "effect": "u10_wound", "chanceBp": 10000, "target": "hit" }], "art": { "placeholder": true }
     },
@@ -252,7 +252,7 @@
       "effects": [{ "effect": "u10_pull", "chanceBp": 10000, "target": "self" }, { "effect": "u10_scent", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
     },
     {
-      "id": "u10_super", "kind": "super_arts", "element": "water", "damageType": "physical", "powerBp": 13000000, "breakValue": 2500, "durationTicks": 150,
+      "id": "u10_super", "kind": "super_arts", "element": "water", "damageType": "physical", "powerBp": 11000000, "breakValue": 2500, "durationTicks": 150,
       "area": { "type": "single" }, "hits": [{ "atTick": 24, "shareBp": 500 }, { "atTick": 37, "shareBp": 600 }, { "atTick": 50, "shareBp": 650 }, { "atTick": 63, "shareBp": 700 }, { "atTick": 76, "shareBp": 800 }, { "atTick": 89, "shareBp": 850 }, { "atTick": 101, "shareBp": 950 }, { "atTick": 113, "shareBp": 1050 }, { "atTick": 130, "shareBp": 3900 }],
       "effects": [{ "effect": "u10_kill", "chanceBp": 10000, "target": "self" }, { "effect": "u10_wound", "chanceBp": 10000, "target": "hit" }], "art": { "placeholder": true }
     },
