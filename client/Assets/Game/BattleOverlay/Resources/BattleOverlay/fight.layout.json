@@ -16,7 +16,7 @@
   {"id": "Boss/Element", "part": "element-badge", "rect": [28, 1331, 100, 100], "at": "bottom", "icon": "fire"},
   {"id": "Boss/Name", "part": "text", "rect": [135, 1313, 355, 46], "at": "bottom", "text": "-", "role": "label", "align": "left"},
   {"id": "Boss/Percent", "part": "text", "rect": [780, 1313, 110, 46], "at": "bottom", "text": "-", "role": "label", "align": "right"},
-  {"id": "Boss/Signs", "part": "text", "rect": [497, 1315, 256, 40], "at": "bottom", "text": "-", "role": "label"},
+  {"id": "Boss/Signs", "part": "text", "rect": [497, 1307, 256, 49], "at": "bottom", "text": "-", "role": "label"},
   {"id": "Boss/Life", "part": "progress-bar", "rect": [135, 1363, 900, 30], "at": "bottom", "value": 1, "lost": 0.01, "tint": "danger"},
   {"id": "Boss/Orbs", "part": "star-row", "rect": [135, 1399, 225, 42], "at": "bottom", "form": "orbs", "count": 5, "max": 5},
   {"id": "Boss/Break", "part": "text", "rect": [376, 1397, 130, 44], "at": "bottom", "text": "{text:battle.break}", "role": "label", "align": "right"},

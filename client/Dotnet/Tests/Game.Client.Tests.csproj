@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Two kinds: the rules of the Unity project (here), and the tests of every feature's plain C# (they run in Unity too). -->
-  <PropertyGroup><TargetFramework>net10.0</TargetFramework><IsPackable>false</IsPackable></PropertyGroup>
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><IsPackable>false</IsPackable>
+    <RunSettingsFilePath>$(MSBuildProjectDirectory)/nunit.runsettings</RunSettingsFilePath></PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Game/*/Tests/Logic/**/*.cs" LinkBase="Game" />
     <!-- Needs Unity, and runs here against StandIns.cs as in a player, without UNITY_EDITOR: FramePlayerFreesTests. -->

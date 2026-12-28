@@ -245,6 +245,61 @@ namespace Game.Sim.Tests
             }
         }
 
+        /// <summary>
+        /// Everything at once that the kits of docs/tickets/first-ten.md have for one blow, all ten on one unit and each bonus that grows at its most, then a hundred
+        /// times as much of each: exactly what whole numbers of any size say, so nothing runs over, neither the damage nor what comes back of it.
+        /// </summary>
+        [Theory]
+        [InlineData(1)]
+        [InlineData(100)]
+        public void Extremes(long times)
+        {
+            // In percent. Attack: 10 + 25 + 25 + 30 + 25 + 25, and 60 + 75 that grow. The other buckets are rounded up from what stands there.
+            var up = new (StatKind Kind, long Bp)[]
+            {
+                (StatKind.AttackUp, 14_000), (StatKind.DamageUp, 10_000), (StatKind.ArtsDamageUp, 3_500), (StatKind.PhysicalDamageUp, 3_500), (StatKind.FireDamageUp, 1_000),
+                (StatKind.HumanKiller, 5_000), (StatKind.CriticalDamageUp, 6_000), (StatKind.SuperCritical, 10_000), (StatKind.IgnoreDefense, 10_000), (StatKind.HealByDamage, 100),
+            };
+            var against = new[] { (Kind: StatKind.DamageTakenUp, Bp: 2_900L), (StatKind.PhysicalResistDown, 2_500), (StatKind.FireResistDown, 6_000) };
+            EffectConfig Buff(StatKind kind, long bp) => new EffectConfig { Id = 1 + (int)kind, Kind = EffectKind.StatBuff, StatKind = kind, RateBp = bp * times, DurationTicks = SimInfo.Forever, CanStack = true, StackGroup = (int)kind };
+            const long Health = 1_000_000_000;
+            UnitConfig hero = Kit.Unit with
+            {
+                Element = Element.Fire,
+                Attack = 1_000_000_000,
+                MaxHealth = Health,
+                Passives = up.Select(one => Buff(one.Kind, one.Bp)).Append(Buff(StatKind.AttackUp, 13_500) with { MostAtHealthBp = 3_000 }).Select(one => one with { Target = EffectTarget.Self })
+                    .Concat(against.Select(one => Buff(one.Kind, one.Bp) with { Target = EffectTarget.AllEnemies })).ToArray(),
+                Actions = new[]
+                {
+                    Kit.Action(ActionSlot.SuperArts) with
+                    {
+                        Element = Element.Fire,
+                        DurationTicks = 1,
+                        Hits = new[] { new HitConfig { RateBp = 18_000_000 } },
+                        Bonuses = new[] { Buff(StatKind.CriticalRate, 20_000), Buff(StatKind.CriticalDamageUp, 4_000) },
+                    },
+                },
+            };
+            UnitConfig boss = Kit.Boss with { Element = Element.Earth, Race = Race.Human, Defense = 5_000, MaxHealth = long.MaxValue / 20_000 };
+            BattleSetup setup = Kit.Setup(new[] { hero }, boss);
+            setup = setup with { Players = setup.Players.Select(unit => unit with { ContentBp = 20_000 }).ToArray() };
+            Battle battle = Battle.Create(Kit.Config with { Status = Kit.Config.Status with { HealByDamageMaxBp = 500 } }, setup, 1, Kit.Fakes(damage: new DamageModule(), status: new StatusModule()));
+            battle.State.Units[0].Health = 1;
+            battle.State.Units[1].Break.IsBroken = true;
+            battle.Step();
+            battle.Step(new[] { new BattleInput(2, 0, 0, InputAction.SuperArts) });
+            BattleEvent hit = Assert.Single(battle.Events.All(BattleEventType.Hit));
+
+            BigInteger attack = new BigInteger(1_000_000_000) * (10_000 + (27_500 * times)) / 10_000, expected = attack * 700_000 / (attack + 3_500);
+            foreach (long factor in new[] { 18_000_000, 10_000 + (23_000 * times), 10_000 + (11_400 * times), 30_000 + (10_000 * times), 12_000, 12_500, 20_000 })
+                expected = expected * factor / 10_000;
+            Assert.Equal((long)(expected / 1_000), hit.Extra);
+            Assert.True(hit.Extra > 100_000_000);
+            // 1% of it, or all of it with a hundred times as much, and one twentieth of the health at most.
+            Assert.Equal(1 + Math.Min(Health / 20, hit.Extra * Math.Min(10_000, 100 * times) / 10_000), battle.State.Units[0].Health);
+        }
+
         [Fact]
         public void MinimumOne()
         {

@@ -25,5 +25,5 @@ What a refund takes: the crystals of that purchase with its doubling, bought one
 
 ## For later
 
-- **Another kind of offer** (T-110, T-111): `IOfferGoods.RefundAsync` says what a refund of all of it takes in crystals, and ends what still runs. It is asked again each time the store says something else, also when the refund was taken back (`Share.IsNone`).
+- **Another kind of offer** (T-110, T-111): `IOfferGoods.RefundAsync` says what a refund of all of it takes in crystals, and ends what still runs. It is asked again each time the store says something else, also when the refund was taken back (`Share.IsNone`). A kind that counts the share itself says `CountsTheShare`, as the Monthly Card does.
 - **Refunds may start only when no old server runs any more**: `server/README.md`, "For the ticket that puts this online".

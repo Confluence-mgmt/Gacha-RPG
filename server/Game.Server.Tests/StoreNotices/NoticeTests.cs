@@ -309,11 +309,44 @@ public sealed class NoticeTests(PostgresFixture postgres)
         shop.Google.Tell(StandInGoogle.Bought(token, 1, shop.Now));
         await shop.Fetch.RunOnceAsync(default);
         await shop.SettleAsync();
-        Assert.Equal((2, 7), (await PaymentAsync("step"), await PaymentAsync("reason")));
+        Assert.Equal((2, 8), (await PaymentAsync("step"), await PaymentAsync("reason")));
         Assert.Equal("PURCHASED", shop.Google.Of(token).State);
         Assert.Equal(PurchaseOutcome.MoneyBack, (await buyer.DeliverAsync(token, PurchaseStore.Google)).Outcome); // here is one, and it is still there
 
         Task<int> PaymentAsync(string column) => ScalarAsync<int>(shop.Shop.Server.Database, $"SELECT {column}::int FROM purchase_payments WHERE key = @key", ("key", token));
+    }
+
+    /// <summary>The card and the starter pack come without the app too. Of the pack a second one is one too many, and its money goes back.</summary>
+    [Fact]
+    public async Task TheCardAndTheStarterPackArrive()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres);
+        using var buyer = await shop.Shop.BuyerAsync();
+        var (card, pack) = (await shop.PayGoogleAsync(buyer, "monthly_card"), await shop.PayGoogleAsync(buyer, "starter_pack"));
+        await TellAsync(card, pack);
+        await NoticeShop.HasAsync(buyer, 10 + 30, 2 * 499);
+        Assert.Equal((1, 1), (await shop.Shop.CountAsync("monthly_cards"), await shop.Shop.CountAsync("starter_packs")));
+
+        var second = shop.Google.Sell("starter_pack", null, shop.Now);
+        shop.Google.Now(second, one => one["obfuscatedExternalAccountId"] = $"{(string?)PurchaseOf(pack)["obfuscatedExternalAccountId"]}");
+        await TellAsync(second);
+        await shop.Shop.AllToldAsync();
+        Assert.Equal("CANCELLED", shop.Google.Of(second).State);
+        await NoticeShop.HasAsync(buyer, 40, 2 * 499);
+
+        async Task TellAsync(params string[] tokens)
+        {
+            foreach (var token in tokens) shop.Google.Tell(StandInGoogle.Bought(token, 1, shop.Now));
+            await shop.Fetch.RunOnceAsync(default);
+            await shop.SettleAsync();
+        }
+
+        JsonObject PurchaseOf(string token)
+        {
+            JsonObject? found = null;
+            shop.Google.Now(token, one => found = one);
+            return found!;
+        }
     }
 
     [Fact]

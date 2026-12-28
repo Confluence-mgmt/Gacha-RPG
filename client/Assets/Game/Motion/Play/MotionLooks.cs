@@ -13,6 +13,7 @@ namespace Game.Motion
         private readonly List<UnityEngine.Object> _made = new List<UnityEngine.Object>();
         private Material? _figures, _plain;
         private Sprite? _shadow;
+        private readonly EnemyLooks _enemies = new EnemyLooks();
         private BodyShow? _bodies;
         private BattleScreen? _screen;
         private Camera? _camera;
@@ -30,17 +31,25 @@ namespace Game.Motion
                 catch (Exception e) { Debug.LogException(e); } // he stays a plain shape
                 _pictures.Add(figure.Id, pictures);
             }
-            if (pictures == null) return null;
+            var enemy = pictures == null && figure.IsEnemy ? _enemies.Of(figure.Id) : null;
+            if (pictures == null && enemy == null) return null;
             if (_figures == null)
             {
                 _made.Add(_figures = new Material(Resources.Load<Shader>("MotionBody")));
                 _made.Add(_plain = new Material(Shader.Find("Sprites/Default")));
                 _shadow = Shadow();
             }
+            if (pictures == null) return new EnemyLook(_enemies, enemy!, figure, holder, _plain!, _shadow!);
             return new MotionLook(this, pictures, figure, holder, _figures, _plain!, _shadow!);
         }
 
-        public void Follow(BodyShow bodies, BattleScreen screen, Camera camera) => (_bodies, _screen, _camera) = (bodies, screen, camera);
+        public EnemyParts? PartsOf(string enemy) => _enemies.PartsOf(enemy);
+
+        public void Follow(BodyShow bodies, EnemyShow enemies, BattleScreen screen, Camera camera)
+        {
+            (_bodies, _screen, _camera) = (bodies, screen, camera);
+            _enemies.Follow(enemies, screen);
+        }
 
         /// <summary>Null: the fight is not there yet.</summary>
         public BodyShot? ShotOf(int figure)
@@ -55,6 +64,7 @@ namespace Game.Motion
         /// <summary>The scene goes.</summary>
         public void Free()
         {
+            _enemies.Free();
             foreach (var one in _pictures.Values) one?.Free();
             foreach (var one in _made) UnityEngine.Object.Destroy(one);
             _pictures.Clear();

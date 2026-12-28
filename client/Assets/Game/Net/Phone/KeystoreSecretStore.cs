@@ -32,6 +32,16 @@ namespace Game.Net
             }
             catch (Exception e) { return e.GetType().Name; }
         }
+
+        public string? SetAsideUnreadable()
+        {
+            try
+            {
+                using var store = new AndroidJavaClass(Java);
+                return store.CallStatic<string>("setAside", AndroidApplication.currentContext);
+            }
+            catch (Exception e) { return e.GetType().Name; }
+        }
     }
 }
 #endif

@@ -93,7 +93,7 @@ namespace Game.Menu
         private static bool IsAccent(char sign) => CharUnicodeInfo.GetUnicodeCategory(sign) == UnicodeCategory.NonSpacingMark;
 
         /// <summary>At most so wide, in heights of the letters. By kinds of letters, since only Unity knows the font: its widest one of each kind, and 6 of 100 more as Unity measures them.</summary>
-        private static float Wide(string text) => text.Sum(sign =>
+        public static float Wide(string text) => text.Sum(sign =>
             "WŴẀẂẄÆŒæœm".IndexOf(sign) >= 0 ? .86f : "MwŵẁẃẅƏ#".IndexOf(sign) >= 0 ? .7f : char.IsUpper(sign) ? .6f : sign == ' ' ? .2f : sign <= '~' || char.IsLetter(sign) ? .52f : 1) * 1.06f;
     }
 }

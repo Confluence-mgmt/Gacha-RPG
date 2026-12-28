@@ -229,6 +229,9 @@ namespace Game.RoomScreens
                 : Desk.Words.Text(TextIds.WaitsFor, ("seats", string.Join(", ", waits.Where(s => s.Number != room.You).Select(s => RoomPlaces.Seat(Desk, s.Number)))));
         }
 
+        /// <summary>Everybody shall see it, and the host may stop it: no window about a player opens over it.</summary>
+        private bool CountsDown => _session.Room?.Stage == RoomStage.Countdown;
+
         private static bool IsFight(RoomInfo room) => room.Stage == RoomStage.Fighting || room.Stage == RoomStage.Starting;
         private int Seconds() => Math.Max(1, (int)Math.Ceiling(_session.StartsInMs / 1000));
         private string Clock() => Written.Clock(TimeSpan.FromSeconds((_session.Fight?.Tick ?? 0) / Game.Sim.SimInfo.TicksPerSecond));
@@ -305,7 +308,7 @@ namespace Game.RoomScreens
             {
                 if (room.Stage == RoomStage.Countdown) _drawer = null; // everybody shall see it, and the host may stop it
                 // What they ask or say was true for the stage before.
-                if (Desk.PopUp is UnitsPopUp || Desk.PopUp is InvitePopUp || Desk.PopUp is SurePopUp) Desk.Close(Desk.PopUp);
+                CloseOld(room.Stage == RoomStage.Countdown);
             }
             foreach (var seat in room.Seats)
                 if (was.Seats.All(s => s.Number != seat.Number || s.Tag != seat.Tag)) Tell(words.Text(TextIds.Came, ("seat", seat.Number + 1)));
@@ -342,13 +345,28 @@ namespace Game.RoomScreens
             if (_overSeen) return false;
             _overSeen = true;
             _drawer = null;
-            if (Desk.PopUp is UnitsPopUp || Desk.PopUp is InvitePopUp || Desk.PopUp is SurePopUp) Desk.Close(Desk.PopUp);
+            CloseOld(false);
             if (!Desk.Words.HasText(TextIds.ClosedAbout + _session.Closed) && RoomPlaces.Why(Desk, _session.Closed!) == null) RoomPlaces.Fault(Desk, _session.Closed!, Stands);
             if (!CanGoOn && _session.Fight is { } fight && fight.Info.Fight != _ended && _session.Closed != RoomsErrorCodes.Left)
             {
                 _ended = fight.Info.Fight;
                 Desk.Open(new ResultPopUp(_session, new RoomResult { Fight = _ended, Outcome = RoomOutcome.Running }, Stage, _session.IsHost, null));
             }
+            return true;
+        }
+
+        /// <param name="people">Also the windows about another player. They are right in any stage, but nothing may lie over the countdown.</param>
+        private void CloseOld(bool people)
+        {
+            if (Desk.PopUp is UnitsPopUp || Desk.PopUp is InvitePopUp || Desk.PopUp is SurePopUp { OfAReport: var report } && (people || !report) || people && (Desk.PopUp is ChoicesPopUp || Desk.PopUp is MessagePopUp { OfAReport: true })) Desk.Close(Desk.PopUp);
+        }
+
+        /// <summary>The answer to a report that comes only during the countdown.</summary>
+        private bool InTheLine(string brief)
+        {
+            if (!CountsDown) return false;
+            Tell(brief);
+            Show();
             return true;
         }
 
@@ -367,6 +385,12 @@ namespace Game.RoomScreens
                 if (_session.Room is { } room) Desk.Open(new InvitePopUp(room.Code, room.Kind));
             }
             else if (id == "Units" || id == "Unit/" + _session.Room?.You) Choose();
+            else if (id.StartsWith("Unit/", StringComparison.Ordinal))
+            {
+                // Somebody else. Without a name there is nothing to say about him that does not stand here.
+                if (!CountsDown && _session.Room?.Seats.FirstOrDefault(s => id == "Unit/" + s.Number) is { Name: { Length: > 0 } } seat)
+                    new NameReport(Desk, NamePlace.Room, Guid.Empty, seat.Name, seat.Tag, null, InTheLine).Open(Desk.Words.Text(MenuPages.TextIds.ReportSeat, ("seat", seat.Number + 1)));
+            }
             else if (id.StartsWith("Say/", StringComparison.Ordinal))
             {
                 _drawer = _drawer == id ? null : id;

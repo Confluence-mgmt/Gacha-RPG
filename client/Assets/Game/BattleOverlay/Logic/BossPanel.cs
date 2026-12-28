@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Game.BattleView;
 using Game.Sim;
@@ -30,7 +31,7 @@ namespace Game.BattleOverlay
         private float _trail = 1, _trailWaits, _shown = 1;
         private int _wereFull;
 
-        internal BossPanel(Sheet sheet, Func<string, (Element Element, Box Box)> of, Figure figure, BattleConfig rules, FightWords words, int number)
+        internal BossPanel(Sheet sheet, Func<string, (Element Element, Box Box)> of, Figure figure, BattleConfig rules, FightWords words, int number, IReadOnlyList<UnitState> all)
         {
             _figure = figure;
             _rules = rules;
@@ -74,8 +75,8 @@ namespace Game.BattleOverlay
             _break = Part("Break");
             Part("Break bar");
             _breakFill = _strip["/Break bar/Fill"];
-            var signs = of("Boss/Signs");
-            _signs = new SignRow(_strip, new Box(signs.Box.X, signs.Box.Y, signs.Box.Width, signs.Box.Height - 4));
+            var signs = of("Boss/Signs").Box;
+            _signs = new SignRow(_strip, Enumerable.Range(0, Signs.Most).Select(i => (signs.X + i * (SignRow.Wide + 2), signs.Y)).ToArray(), new Box(signs.Right - 46, signs.Y, 46, SignRow.Wide), figure.Unit, all);
 
             _lines = sheet.Add("Rules" + suffix, of("Rules/1").Box);
             // One line stands at the lower place, right over the strip.
@@ -121,7 +122,7 @@ namespace Game.BattleOverlay
             if (_trail < share) _trail = share;
             else if (_trailWaits <= 0) _trail = Math.Max(share, _trail - seconds * TrailShare);
             _lost.Fill(_trail > share ? _trail : 0);
-            _signs.Draw(unit, unit.Alive);
+            _signs.Draw(tick, unit.Alive);
             Break(unit, now);
             Orbs(unit, seconds, now, tick);
         }

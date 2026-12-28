@@ -93,7 +93,7 @@ namespace Game.Boot.Tests
             var client = Path.Combine(Repo, "client");
             var settings = File.ReadAllText(Path.Combine(client, "ProjectSettings/ProjectSettings.asset"));
             var libraries = Directory.GetDirectories(Path.Combine(client, "Assets"), "*.androidlib", SearchOption.AllDirectories);
-            Assert.AreEqual(2, libraries.Length);
+            Assert.AreEqual(3, libraries.Length);
             foreach (var library in libraries)
             {
                 Assert.IsTrue(File.Exists(Path.Combine(library, "src/main/AndroidManifest.xml")), library);
@@ -325,7 +325,7 @@ namespace Game.Boot.Tests
             named.Add(Regex.Match(Text("BattleOverlay/OverlayScreen.cs"), "SpeedFile = \"([^\"]+)\"").Groups[1].Value);
             named.Add(Regex.Match(Text("Impact/Logic/SeenCutIns.cs"), "GetDirectoryName\\(file\\)!, \"([^\"]+)\"").Groups[1].Value);
             CollectionAssert.AreEquivalent(named, PrivateFolder.OfThePhone.Where(n => !n.EndsWith(".new", StringComparison.Ordinal)).Concat(PrivateFolder.OfTheAccount));
-            StringAssert.Contains("AccountPlaces.AddMemory(\"PhoneFolder\", () => PrivateFolder.AccountIsGone(Path, Old, Report))", Text("App/PhoneFolder.cs"));
+            StringAssert.Contains("AccountPlaces.AddMemory(\"PhoneFolder\", band => PrivateFolder.AccountIsGone(Path, Old, Report, band))", Text("App/PhoneFolder.cs"));
         }
 
         /// <summary>By the time of a file PhoneNotes knows at the next start what is left of a deleted account.</summary>
@@ -366,6 +366,93 @@ namespace Game.Boot.Tests
                 Assert.AreEqual(Content("comfort.json"), File.ReadAllText(Path.Combine(_folder, "comfort.json")));
                 Assert.IsEmpty(FilesOf(_old));
             }
+        }
+
+        /// <summary>The account is deleted while the storage with its old files is away. They do not come back with it, whatever that folder is called.</summary>
+        [Test]
+        public void ADeletionCountsForEveryOldFolder([Values(false, true)] bool nameless)
+        {
+            var away = Path.Combine(_phone, "away");
+            Directory.CreateDirectory(away);
+            PrivateFolder.Open(() => _folder, away, _said.Add);
+            PrivateFolder.AccountIsGone(_folder, nameless ? "" : away, _said.Add);
+            FillOld(); // the real one is back
+            Open();
+            Assert.AreEqual(OldFiles.Where(IsThePhones).Append(PrivateFolder.Moved).OrderBy(f => f, StringComparer.Ordinal).ToArray(), FilesOf(_folder));
+            Assert.IsEmpty(FilesOf(_old));
+        }
+
+        /// <summary>The key is lost and the player begins anew. That is no deletion: an age band that has not moved yet stays where it is, and still comes.</summary>
+        [Test]
+        public void ALostKeyKeepsABandThatHasNotMoved()
+        {
+            Directory.CreateDirectory(_folder);
+            foreach (var file in new[] { "start/age-band.txt", "start/deletion.txt", "pulls/1.pull" }) Put(_old, file, Content(file));
+            PhoneNotes Notes() => new PhoneNotes(Path.Combine(_folder, "start"), _said.Add, PrivateFolder.OldOfTheAccount(_folder, _old));
+            AccountPlaces.AddMemory("PhoneFolder", band => PrivateFolder.AccountIsGone(_folder, _old, _said.Add, band)); // PhoneFolder.Register
+            try
+            {
+                var notes = Notes();
+                Assert.IsTrue(notes.ForgetAccount(false));
+                Assert.AreEqual(new[] { "start/age-band.txt" }, FilesOf(_old));
+                notes.LeaveTheRest();
+                _ = Notes();
+                Assert.AreEqual(new[] { "start/age-band.txt" }, FilesOf(_old), "it is no leftover either");
+                Put(_old, "pulls/1.pull", "would not go");
+                Open();
+                Assert.AreEqual(Content("start/age-band.txt"), File.ReadAllText(Path.Combine(_folder, "start/age-band.txt")));
+                CollectionAssert.DoesNotContain(FilesOf(_folder), "pulls/1.pull");
+
+                // A deletion does take it.
+                File.Delete(Path.Combine(_folder, PrivateFolder.Moved));
+                File.Delete(Path.Combine(_folder, "start/age-band.txt"));
+                Put(_old, "start/age-band.txt", "of the deleted one");
+                Assert.IsTrue(Notes().ForgetAccount());
+                Put(_old, "start/age-band.txt", "would not go");
+                Open();
+                CollectionAssert.DoesNotContain(FilesOf(_folder), "start/age-band.txt");
+            }
+            finally { AccountPlaces.AddMemory("PhoneFolder", () => { }); }
+        }
+
+        /// <summary>account.txt could not be moved, and the key is lost: the phone still knows that there was an account, and whose. After a deletion it does not.</summary>
+        [Test]
+        public async Task TheOldNoteOfThePlayerCounts()
+        {
+            var player = Guid.NewGuid();
+            Directory.CreateDirectory(_folder);
+            InTheWay("account.txt");
+            Put(_old, "account.txt", player.ToString());
+            Open();
+            Assert.AreEqual(new[] { "account.txt" }, FilesOf(_old));
+            OutOfTheWay("account.txt");
+            DeviceAccount Account() => new DeviceAccount(_store, Path.Combine(_folder, "account.txt"), _ => { }, () => PrivateFolder.OldAccountNote(_folder, _old, _said.Add));
+            Assert.AreEqual((SecretState.Lost, player), (Account().Open().State, Account().KnownPlayer!.Value));
+            Assert.IsFalse(Account().IsNew());
+
+            PrivateFolder.AccountIsGone(_folder, _old, _said.Add);
+            Assert.IsNull(Account().KnownPlayer);
+            Assert.IsTrue(Account().IsNew());
+
+            // The new account has a note of its own, and that one counts.
+            File.Delete(Path.Combine(_folder, PrivateFolder.Moved));
+            var next = Guid.NewGuid();
+            Account().Remember(next);
+            Assert.AreEqual(next, Account().KnownPlayer);
+            StringAssert.Contains("PhoneFolder.OldAccountNote", File.ReadAllText(Path.Combine(Repo, "client/Assets/Game/Net/GameNet.cs")));
+            await Task.CompletedTask;
+        }
+
+        /// <summary>The app ended in the middle of a line of moved-in.txt. The next one is not glued to it.</summary>
+        [Test]
+        public void AHalfLineSpoilsNoOther()
+        {
+            Put(_folder, PrivateFolder.Moved, "acco");
+            PrivateFolder.AccountIsGone(_folder, _old, _said.Add);
+            FillOld();
+            Open();
+            Assert.AreEqual(OldFiles.Where(IsThePhones).Append(PrivateFolder.Moved).OrderBy(f => f, StringComparer.Ordinal).ToArray(), FilesOf(_folder));
+            CollectionAssert.Contains(File.ReadAllLines(Path.Combine(_folder, PrivateFolder.Moved)), "account");
         }
 
         [Test]

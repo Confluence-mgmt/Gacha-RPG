@@ -1,0 +1,102 @@
+namespace Game.MoneyPages
+{
+    /// <summary>Every text of these pages, by its id in strings/text/money_pages.en.json. A test looks up all of them.</summary>
+    public static class TextIds
+    {
+        public const string Limit = "money_pages.spending_limit";
+        public const string Purchases = "money_pages.purchases";
+        public const string One = "money_pages.one";
+        public const string NoLimit = "money_pages.no_limit";
+        public const string OneDay = "money_pages.one_day";
+        public const string Days = "money_pages.days";
+        public const string Month = "money_pages.month";
+        public const string MonthLimit = "money_pages.month_limit";
+        public const string MonthSpent = "money_pages.month_spent";
+        public const string MonthWaits = "money_pages.month_waits";
+        public const string MonthLeft = "money_pages.month_left";
+        public const string MonthEnds = "money_pages.month_ends";
+        public const string MonthFull = "money_pages.month_full";
+        public const string Set = "money_pages.set";
+        public const string Change = "money_pages.change";
+        public const string HowTitle = "money_pages.how_title";
+        public const string How = "money_pages.how";
+        public const string Example = "money_pages.example";
+        public const string ExamplePrice = "money_pages.example_price";
+        public const string Raise = "money_pages.raise";
+        public const string RaiseTo = "money_pages.raise_to";
+        public const string RaiseToNone = "money_pages.raise_to_none";
+        public const string RaiseStop = "money_pages.raise_stop";
+        public const string ChooseTitle = "money_pages.choose_title";
+        public const string ChooseAbout = "money_pages.choose_about";
+        public const string ChooseOnlyLower = "money_pages.choose_only_lower";
+        public const string ChooseAgain = "money_pages.choose_again";
+        public const string ChooseNone = "money_pages.choose_none";
+        public const string Amount = "money_pages.amount";
+        public const string AmountEmpty = "money_pages.amount_empty";
+        public const string Next = "money_pages.next";
+        public const string LowerTitle = "money_pages.lower_title";
+        public const string LowerAsk = "money_pages.lower_ask";
+        public const string LowerFull = "money_pages.lower_full";
+        public const string LowerLater = "money_pages.lower_later";
+        public const string LowerOnly = "money_pages.lower_only";
+        public const string LowerStops = "money_pages.lower_stops";
+        public const string LowerYes = "money_pages.lower_yes";
+        public const string StopTitle = "money_pages.stop_title";
+        public const string Stop = "money_pages.stop";
+        public const string StopNumbers = "money_pages.stop_numbers";
+        public const string StopGo = "money_pages.stop_go";
+        public const string PackCrystals = "money_pages.pack_crystals";
+        public const string PackPull = "money_pages.pack_pull";
+        public const string PackPulls = "money_pages.pack_pulls";
+        public const string PackCard = "money_pages.pack_card";
+        public const string PackStarter = "money_pages.pack_starter";
+        public const string PackUnknown = "money_pages.pack_unknown";
+        public const string Pieces = "money_pages.pieces";
+        public const string Apple = "money_pages.apple";
+        public const string Google = "money_pages.google";
+        public const string Missing = "money_pages.missing";
+        public const string MissingAbout = "money_pages.missing_about";
+        public const string Again = "money_pages.again";
+        public const string Looking = "money_pages.looking";
+        public const string More = "money_pages.more";
+        public const string MoreFailed = "money_pages.more_failed";
+        public const string NothingBought = "money_pages.nothing_bought";
+        public const string FoundNoStore = "money_pages.found_no_store";
+        public const string FoundSilent = "money_pages.found_silent";
+        public const string FoundNothing = "money_pages.found_nothing";
+        public const string Found = "money_pages.found";
+        public const string FoundMore = "money_pages.found_more";
+        public const string ShortBegun = "money_pages.short.begun";
+        public const string ShortWaiting = "money_pages.short.waiting";
+        public const string ShortNotPaid = "money_pages.short.not_paid";
+        public const string ShortGiven = "money_pages.short.given";
+        public const string ShortPart = "money_pages.short.part";
+        public const string ShortRefunded = "money_pages.short.refunded";
+        public const string ShortHeld = "money_pages.short.held";
+        public const string ShortMoneyBack = "money_pages.short.money_back";
+        public const string ShortUnknown = "money_pages.short.unknown";
+        public const string SaysTest = "money_pages.says.test";
+        public const string SaysBegun = "money_pages.says.begun";
+        public const string SaysWaiting = "money_pages.says.waiting";
+        public const string SaysNotPaid = "money_pages.says.not_paid";
+        public const string SaysMoneyBack = "money_pages.says.money_back";
+        public const string SaysHeld = "money_pages.says.held";
+        public const string SaysHeldRefunded = "money_pages.says.held_refunded";
+        public const string SaysGiven = "money_pages.says.given";
+        public const string SaysGivenCrystals = "money_pages.says.given_crystals";
+        public const string SaysGivenDouble = "money_pages.says.given_double";
+        public const string SaysAll = "money_pages.says.all";
+        public const string SaysPart = "money_pages.says.part";
+        public const string SaysSettles = "money_pages.says.settles";
+        public const string SaysTaken = "money_pages.says.taken";
+        public const string SaysUnknown = "money_pages.says.unknown";
+        public const string Refund = "money_pages.refund";
+        public const string RefundAboutApple = "money_pages.refund_about_apple";
+
+        /// <summary>Google decides in the first days, and later leaves it to the seller: docs/PURCHASES_AND_LINKING.md 2.2.</summary>
+        public const string RefundAboutGoogle = "money_pages.refund_about_google";
+        public const string RefundTakes = "money_pages.refund_takes";
+        public const string RefundOpen = "money_pages.refund_open";
+        public const string Support = "money_pages.support";
+    }
+}

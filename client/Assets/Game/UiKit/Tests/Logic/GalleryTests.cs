@@ -71,6 +71,7 @@ namespace Game.UiKit.Tests
         {
             Assert.IsTrue(Parts.CanBeTouched(new Element { Id = "Row", Part = "list-row" }));
             Assert.IsFalse(Parts.CanBeTouched(new Element { Id = "Row", Part = "list-row", Form = "button" }));
+            Assert.IsFalse(Parts.CanBeTouched(new Element { Id = "Row", Part = "list-row", Form = "still" }));
         }
 
         /// <summary>Tap 124 x 124, two never share a place, nothing leaves the safe area: tools/ui measures the same on pictures.</summary>

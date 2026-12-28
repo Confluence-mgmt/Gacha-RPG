@@ -34,3 +34,30 @@ One fresh judge, four pictures beside the reference. Order: Home, battle sample,
 - **Copied?** The places, yes: that is R59. No face and no figure. The crest and two numbers were too near and are changed.
 
 The phone's status bar showed which picture was the reference.
+
+## The signs of what works in a fight (T-135), 28 December 2026
+
+Three fresh judges, one after the other, each with the smallest phone whole, a part of it and the signs enlarged. None knew the round before. A cell is the first thing the judge named, with how sure from 0 to 10.
+
+| Sign | Means | Round 1 | Round 2 | Round 3 |
+|---|---|---|---|---|
+| Claw slashes, number | wounds, 1 to 3 | bleeding, 7 | bleeding, 7 | bleeding, 7 |
+| Flame | Burn or Poison | burning, 7 | burning, 7 | burning, 7 |
+| Broken shield, number | resistance down, layers | defence down, 7 | defence down, 6 | defence down, 7 |
+| Down arrow | something is lowered | lowered, 8 | weakened, 7 | lowered, 4 |
+| Burning sword, number, bar | the state, stage, time left | fire-charged weapon, 5 | fire-charged weapon, 4 | fire added to attacks, 5 |
+| Dome, bar | barrier, what is left | bubble, 4 (a ring then) | barrier, 6 | barrier, 6 |
+| Arrows at a shield | takes the hits | blocks a hit, 4 (one arrow then) | draws attacks, 5 | draws attacks, 5 |
+| Person with shield | covered | protected by an ally, 5 | protected by an ally, 5 | protected by an ally, 5 |
+| Shield | defense up | 7 | 7 | 7 |
+| Flask, two chevrons | items cool down faster | items faster, 3 | items faster, 5 | items faster, 4 |
+| Cross | healing over time | 8 | 7 | 7 |
+| Up arrow, number | bonuses, how many | raised, 8 | raised, 7 | raised, 5 |
+| Head with stars | stunned | no idea, 1 (a star then) | no idea, 2 (the same star) | stunned, 5 |
+| Padlock | Seal or Curse | skills locked, 5 (no frame then) | skills locked, 5 (the same) | skills locked, 6 |
+| +n | so many more | 6 | 6 | 6 |
+
+- **Named:** in round 3 the first guess is right for all fifteen, none surer than 7. Every number can be read on the smallest phone, no face is hidden.
+- **Score of add-on 12.1, signs only, round 3:** order 1, surfaces 2, type 1, controls 1, icons 1, character 1, ours 1, life not judged from a still. That is 8 of 14, so **the 14 of 16 is not reached**. The three rounds of R25 are used: the person sees it next.
+- **Still weak:** a number does not say what it counts, two blue signs with a shield are alike at a glance, the number lies over a part of its sign. The bar stands only under what has a rest to show.
+- The gauge sign (a bolt) was in none of the pictures.

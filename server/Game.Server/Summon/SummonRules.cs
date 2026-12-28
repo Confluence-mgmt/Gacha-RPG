@@ -1,7 +1,10 @@
 namespace Game.Server.Summon;
 
-/// <summary>What a pull can give, the best last. Awakened is missing on purpose: it is grown, such a unit is pulled as Star5.</summary>
-public enum PullTier { Star3, Star4, Star5, Ascended }
+/// <summary>
+/// What a pull can give, the best last. Awakened is missing on purpose: it is grown, such a unit is pulled as Star5.
+/// Hero is the featured one alone. It comes with 5 stars and is shown as such, but it is what the counter is for (ruling R83).
+/// </summary>
+public enum PullTier { Star3, Star4, Star5, Ascended, Hero }
 
 /// <param name="ChanceBp">Before any rise. 10,000 is always, 1 is 0.01%. A tier that cannot come is left out, not 0.</param>
 /// <param name="Pool">Ids of units or equipment, each equally likely. In the best tier: without the featured one.</param>
