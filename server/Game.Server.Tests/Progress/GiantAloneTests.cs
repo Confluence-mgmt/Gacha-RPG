@@ -111,7 +111,13 @@ public sealed class GiantAloneTests(PostgresFixture postgres)
             var won = battle.State.Outcome == BattleOutcome.Victory;
             var reply = await player.Phone.Service<IBattleService>().FinishBattle(new()
             {
-                RequestId = Guid.NewGuid(), Token = info.Token, Taps = [], Won = won, Ticks = battle.State.Tick, EndHash = battle.StateHash(), AppVersion = "1.2.3-test",
+                RequestId = Guid.NewGuid(),
+                Token = info.Token,
+                Taps = [],
+                Won = won,
+                Ticks = battle.State.Tick,
+                EndHash = battle.StateHash(),
+                AppVersion = "1.2.3-test",
             });
             Assert.Equal(won ? BattleResult.Won : BattleResult.Lost, reply.Result);
             if (won) return reply;
