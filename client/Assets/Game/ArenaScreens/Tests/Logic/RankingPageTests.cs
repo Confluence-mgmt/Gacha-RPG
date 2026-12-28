@@ -371,7 +371,10 @@ namespace Game.ArenaScreens.Tests
             Menu.Scroll(19_200);
             Menu.Pass(1000);
             Assert.AreEqual(110, Ranking.Now.Count);
-            Right(ToTheEndFromTheTop());
+            Ranking.Before = null;
+            var seen = ToTheEndFromTheTop();
+            Right(seen);
+            Assert.AreEqual(109, seen.Keys.Max(), "nobody behind the last one");
         }
 
         /// <summary>The month ends while this season stands there. What the other tab had is of the month before last by now, and nobody sees it again.</summary>
@@ -406,6 +409,10 @@ namespace Game.ArenaScreens.Tests
                 Assert.LessOrEqual(window.Bottom, Menu.Place("Row/" + rows).Y, name);
                 Assert.AreEqual(rows == 3, Menu.Has("Near/2/Row"), name);
             }
+            Assert.IsFalse(Menu.Has("Near/2/Row"));
+            Menu.High = 2100;
+            Menu.Pass(100);
+            Assert.IsTrue(Menu.Has("Near/2/Row"), "a tall one by now");
         }
 
         /// <summary>Two people with the same name and the same six digits are two, and they do not make the app ask for ever.</summary>

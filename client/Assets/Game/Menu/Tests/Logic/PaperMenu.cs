@@ -55,6 +55,7 @@ namespace Game.Menu.Tests
         public PaperMenu(Glass glass, params MenuPlace[] places)
         {
             _glass = glass;
+            High = glass.Safe.Height;
             _places = MenuPlaces.Only(places.Any(p => p.Id == MenuFrame.Home) ? places : places.Prepend(new MenuPlace(MenuFrame.Home, () => new EmptyHome())).ToArray());
             _folder = Path.Combine(Path.GetTempPath(), "paper-menu-" + Guid.NewGuid().ToString("N"));
             // Unity has one that puts everything off to the next picture.
@@ -69,7 +70,10 @@ namespace Game.Menu.Tests
         public FakeServer Server { get; }
         public FakePlayer Player { get; }
         public MenuDesk Desk { get; private set; }
-        public float High => _glass.Safe.Height;
+
+        /// <summary>A test may make it another glass while a page stands, as the pictures of Unity do.</summary>
+        public float High { get; set; }
+
         public Look Look { get; } = Look.Parse(Look.Plain, File.ReadAllText(Path.Combine(Repo, "client/Assets/Art/UiKit/Resources/Looks/Plain/look.json")));
 
         /// <summary>What a page told as a fault. A test that expects one empties it.</summary>
