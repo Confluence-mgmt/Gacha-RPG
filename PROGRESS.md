@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T03:24Z | T-105 merged: 107 of 174; T-165 and T-174 start
+Heartbeat: 2026-12-28T03:31Z | T-170: strict round 2
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,12 +20,12 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: builder of T-170 (repair), builder of T-159 (repair), builder of T-171 (hand), review 1 of PR 183, nothing being merged. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: both reviewers of PR 185, review 3 of PR 180, review 1 of PR 183, builders of T-159 (repair), T-165, T-174; nothing being merged. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-159 | PR 184: review 1 refused `47712d65` (last hit of a battle not shown, hop home lost at 30 fps and 2x, red together with PR 183, colours in Unity too dull, gone from the glass .38 s in True Arts); repair runs. Order: PR 183 is merged first, then main joined here | claude/T-159-body-on-its-path |
-| T-170 | PR 185: all findings of the attacker repaired at `7ac4ff83`; one decision being built (a reference is judged by its own card and may show more of the body); then attacker again and a second reviewer (strict). No yes to any sum exists | claude/T-170-the-tool-refuses |
+| T-170 | PR 185: repaired at `a3aaf2ea`, a reference is judged by its own card; attacker (round 2) and completeness reviewer run (strict). No yes to any sum exists | claude/T-170-the-tool-refuses |
 | T-171 | PR 180: hand on the hip shows all five digits, with a check for it, at `d5b523a8`; review 3 runs, then merge | claude/T-171-mannequin |
 | T-165 | Name screen: builder starts from main with T-164; client only |
 | T-174 | Report a bad name: builder starts, strict (R11), migration 0031 |
