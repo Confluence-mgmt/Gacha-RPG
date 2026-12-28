@@ -44,7 +44,11 @@ public sealed record Offer(Rival Against, long Power, int? Rating, int? Copy, bo
 /// <param name="AgainstRating">Null: this fight moves no rating.</param>
 /// <param name="Copy">The defense team to fight, from the <see cref="Offer"/>.</param>
 /// <param name="TooWeak">From the <see cref="Offer"/>.</param>
-public sealed record OpenFight(Guid Id, Rival Against, int Season, DateTimeOffset Deadline, int? Rating, int? AgainstRating, int? Copy, bool TooWeak);
+public sealed record OpenFight(Guid Id, Rival Against, int Season, DateTimeOffset Deadline, int? Rating, int? AgainstRating, int? Copy, bool TooWeak)
+{
+    /// <summary>A server with another SimInfo.Version began it. Then only a win counts, and all else takes it back: Battles/README.md, "An app that is too old".</summary>
+    public bool IsOfAnotherSim { get; init; }
+}
 
 /// <param name="Kind">The same for all copies of a unit, whatever tier they have.</param>
 public sealed record TeamUnit(long Id, string Kind);

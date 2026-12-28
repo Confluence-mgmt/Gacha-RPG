@@ -28,6 +28,18 @@ internal sealed class AppleSignature(IOptions<AppleSettings> settings, TimeProvi
     /// <exception cref="NotFromAppleException"></exception>
     public JsonElement Read(string text, bool isFresh)
     {
+        try
+        {
+            return ReadIt(text, isFresh);
+        }
+        catch (InvalidOperationException)
+        {
+            throw new NotFromAppleException("it has letters that are none"); // half of a sign, such as \ud800: .NET reads it only when it is asked for
+        }
+    }
+
+    private JsonElement ReadIt(string text, bool isFresh)
+    {
         var parts = text.Split('.');
         if (parts.Length != 3) throw new NotFromAppleException("it has not three parts");
         var head = Parse(parts[0]);

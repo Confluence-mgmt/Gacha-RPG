@@ -6,7 +6,7 @@
   "offline.body": "We could not reach the server. Check your internet connection and try again.",
   "offline.retry": "Retry",
   "update_required.title": "Update required",
-  "update_required.body": "A new version of {name:game_title} is ready. Update to keep playing.",
+  "update_required.body": "A new version of {name:game_title} is ready. Please update in the store. If it is not there yet, try again later.",
   "update_required.button": "Update",
   "story.hard": "{stage}, Hard",
   "goal.falls.none": "Nobody falls",

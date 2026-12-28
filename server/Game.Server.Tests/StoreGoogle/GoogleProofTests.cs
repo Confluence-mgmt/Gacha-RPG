@@ -121,18 +121,44 @@ public sealed class GoogleProofTests : IClassFixture<GoogleShop>
     }
 
     [Theory]
-    [InlineData(3, null, 26 + 13 + 13)]
-    [InlineData(10, null, 26 + (9 * 13))]
-    [InlineData(3, 2, 26 + 13)] // one of them was paid back before we heard of any
-    [InlineData(null, null, 26)] // "If not present, the quantity is 1"
-    public async Task CountsPieces(int? quantity, int? left, long crystals)
+    [InlineData(3, 26 + 13 + 13)]
+    [InlineData(10, 26 + (9 * 13))]
+    [InlineData(null, 26)] // "If not present, the quantity is 1"
+    public async Task CountsPieces(int? quantity, long crystals)
     {
         using var buyer = await _shop.Shop.BuyerAsync();
         var token = await _shop.PayAsync(buyer, quantity: quantity);
-        if (left != null) _shop.Google.Now(token, one => StandInGoogle.Details(one)["refundableQuantity"] = left);
         for (var i = 0; i < 2; i++) Assert.Equal((PurchaseOutcome.Given, crystals), await GoogleShop.DeliverAsync(buyer, token) is var receipt ? (receipt.Outcome, receipt.Crystals) : default);
         Assert.Equal((crystals, 0), await buyer.CrystalsAsync());
-        Assert.Equal(499 * (left ?? quantity ?? 1), await buyer.UsedAsync());
+        Assert.Equal(499 * (quantity ?? 1), await buyer.UsedAsync());
+    }
+
+    /// <summary>
+    /// One of three pieces was paid back before we heard of any. The book gives all three and takes the share of that one again, as if it had been
+    /// paid back later. So the piece comes when Google takes its refund back: the player has paid for it.
+    /// </summary>
+    [Fact]
+    public async Task APiecePaidBackBeforeComesIfTheRefundIsTakenBack()
+    {
+        using var buyer = await _shop.Shop.BuyerAsync();
+        var token = await _shop.PayAsync(buyer, quantity: 3);
+        _shop.Google.Now(token, one => StandInGoogle.Details(one)["refundableQuantity"] = 2);
+        for (var i = 0; i < 2; i++)
+        {
+            Assert.Equal(PurchaseOutcome.Given, (await GoogleShop.DeliverAsync(buyer, token)).Outcome);
+            await HasAsync(52 - 17, 2 * 499); // 17 1/3 of 26 + 13 + 13
+        }
+
+        _shop.Shop.Now += TimeSpan.FromMinutes(1);
+        _shop.Google.Now(token, one => StandInGoogle.Details(one)["refundableQuantity"] = 3);
+        await GoogleShop.DeliverAsync(buyer, token); // or a notice, or the job: they all ask in the same way
+        await HasAsync(52, 3 * 499);
+
+        async Task HasAsync(long crystals, long cents)
+        {
+            await Data.Waits.UntilAsync(async () => await buyer.CrystalsAsync() == (crystals, 0), $"{crystals} crystals");
+            Assert.Equal(cents, await buyer.UsedAsync());
+        }
     }
 
     /// <summary>What is on no page of Google: nothing is given and nothing written, and once Google speaks clearly the purchase arrives.</summary>

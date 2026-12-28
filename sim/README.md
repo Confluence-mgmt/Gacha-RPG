@@ -22,6 +22,26 @@ for a key that the sample in `ConfigKit` lacks. An effect without `durationMs` l
 cover or gauge per second needs one.
 `RaidSetup` and `ArenaSetup` make what is special about a raid of the week and a fight of the Arena: once, for the server and for the phone.
 
+## A new version of the sim
+
+`SimInfo.Version` says which rules of the fight a build plays by. The app sends it before every fight, and a server with another number refuses with `update_needed` before anything is taken (`Battles/README.md`, "An app that is too old").
+
+**Raise it by one** when the same start and the same taps can end in another way, or when `Game.Sim.FromConfig` makes another start of the same config. `SimVersionTests` turns red for the first, in the fights that it plays. For the
+second nobody turns red: think of it. Do not raise it for new numbers in `/config` (they have `config_hash`), or for work that leaves every fight as it was. Several changes between two releases of the app need one new number together.
+
+**What it costs the players:** whoever has the old app cannot fight until the store has given them the new one. So bring such changes together and seldom. How it is released:
+
+1. **The app first gets its approval, and is held back** in both stores: "Manually release this version" at Apple, "Managed publishing" at Google. A review can take a week, so nothing else moves before both have said yes. No phased or staged release for this one: everybody needs it.
+2. **In a quiet hour, all servers in one go.** Start the new ones (their migrations run first), send all players to them at once, stop the old ones. Raid rooms end as at every restart: cancelled, and the host gets the energy back.
+3. **At once after that, release the app in both stores.** Google says minutes, Apple up to 24 hours. Not the app before the servers: whoever has the new app in the middle of a fight of the Arena while the servers are still old cannot play it to its end, and loses it.
+4. **Until a store has it**, an old app does everything but fight, and reads that it should look in the store and try again later. If it takes long, say why with a switch on the admin page: its text is read before `update_needed`. It closes the fights for the new apps too.
+5. **Going back** to the old servers makes every updated app one that is "too old". Better forward, with a repair.
+
+While old and new servers run side by side, no app fights by rules other than its server's, and an open fight that is ended at a server of the other version costs nobody anything. But a win can be lost that way, so keep it to minutes.
+**The first time is another matter:** servers from before T-074 do not know the number. They let every app in, and call a fight of the Arena that began at a new server "differs", which is a loss. Stop all of them before a new one gets its first player.
+
+Looked up: Unity's Netcode does the same with a `ProtocolVersion` that both sides must share (docs.unity3d.com, `NetworkConfig.ProtocolVersion`). The stores: developer.apple.com/help/app-store-connect, "Select an App Store version release option"; support.google.com/googleplay/android-developer/answer/9859654.
+
 ## Who owns what
 
 | Folder | Holds | Ticket |
