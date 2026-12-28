@@ -206,6 +206,8 @@ tokens, 3 slots, 10 breaks of 3%, 10 levels, 60% and 80%. From ruling R42: slots
   stage, a first session in which a player would stand without XP, without an item for each starter, or before a closed stage.
 - `regions.ages`: the first year of each band. Never below 13, 16 and 18 (spec 18.4).
 - `combat.difficulty.points`: between the rows of section 6.10 stand rows of ours, on the same curve (unit) and on the straight line between two of them (damage).
+  **From level 60 on the damage is measured** (T-147, `tools/balance --rows`), because the spec counted without Super Arts: 8,000, 8,280, 16,000, 17,000 and 17,900
+  for 7,570, 8,460, 9,360, 11,200 and 13,700. The step at 70 is the awakening. The story of level 70 got a `contentBp` of 12,100 for 7,100, so its fights are as long as before.
 
 **From the spec** (5.1, 5.2, 12, 18.4 and `docs/DESIGN_ADDON.md`): 3 chapters of 10 stages, Normal and Hard, three
 goals of one crystal, what opens when, a choice of three, a free 10+1 that can be drawn again 10 times,
