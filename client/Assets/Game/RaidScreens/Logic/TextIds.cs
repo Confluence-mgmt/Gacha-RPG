@@ -12,7 +12,6 @@ namespace Game.RaidScreens
         public const string Top = "raid.top";
         public const string Friends = "raid.friends";
         public const string You = "raid.you";
-        public const string Player = "raid.player";
         public const string Hidden = "raid.hidden";
         public const string Place = "raid.place";
         public const string NoPlace = "raid.no_place";

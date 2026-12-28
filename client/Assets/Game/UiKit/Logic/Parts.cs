@@ -172,7 +172,7 @@ namespace Game.UiKit
             var b = p.Box;
             p.Plate("popup", "raised");
             p.Picture("/Pill", b.Part(b.Width * .05f, 36, b.Width * .9f, 84), "band_points", "title", "box");
-            p.Word("/Pill/Title", b.Part(b.Width * .05f + 28, 40, b.Width * .9f - 56, 76), p.E.Text, "section");
+            p.Word("/Pill/Title", b.Part(b.Width * .05f + 28, 40, b.Width * .9f - 56, 76), p.E.Text, p.E.Role ?? "section");
             p.Word("/Words", b.Part(48, 148, b.Width - 96, b.Height - 180), p.E.Text2, "body", "center", lines: true);
         }
 
