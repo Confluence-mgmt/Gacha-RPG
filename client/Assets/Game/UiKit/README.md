@@ -47,6 +47,7 @@ screen.Change("Quests", e => e.State = State.Loading);
   high, and then each word is as large as the player wants, or as its place lets it be, never smaller than drawn. So give words the whole place
   they may have, put long ones in a list, and let no two texts share a place: they stay small then. `ListAt` stays in units as drawn.
   `client/Dotnet/Tests/LargeTextTests` runs every test that writes a page for the preview with the largest words: a new page is in it by itself.
+- **A picture that words stand on**: `art` with form `plate` and a line under `slice`. It gets taller with its list for larger words. Any other picture keeps its shape.
 - **Shapes of the elements**: a thing whose `tint` is `element_...` (`item-card`, or `art` with an `icon_`) gets the badge of the element in a corner when the
   player wants it. Any other picture in such a color is red in `client/Dotnet/Tests/ShapeTests` until its badge or its reason is there.
 - **On a phone**: a development build, Art Lab on Home, then Parts. A build for players has none of it (`ArtLab/`).

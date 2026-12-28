@@ -15,7 +15,7 @@
 
 ## The ranking
 
-- **Pages** (`RankingList`). Each page of 50 is of another moment, and others fight meanwhile. So with the next page the one before it is asked for again. The same people on it: nobody has crossed its end. Others: the one before that too, up to one where nothing changed. So nobody stands there twice and nobody is left out. A page that comes costs two calls, one more for each page that somebody crossed.
+- **Pages** (`RankingList`). Each page of 50 is of another moment, and others fight meanwhile. So with the next page the one before it is asked for again. The same people on it: nobody has crossed its end. Others: the one before that too, up to one where nothing changed. So nobody stands there twice and nobody is left out. A page that comes costs two calls, one more for each page that somebody crossed. **At most 40 for one list** (`RankingList.MostCalls`), however restless it is: twenty pages twice. A list that is read anew asks for all its pages once and then once more from the end up. Pages are only ever asked for all together or not at all, so that an upper one is never older than a lower one. Who stands there twice when the 40 are used up is shown at the upper place, and the next page asks again.
 - **Without `After`.** The server can also go on exactly behind the last line of a page. Then no neighbour is lost, but whoever climbs over that line while one scrolls would be missing and whoever falls below it would stand there twice, so the page before would have to be asked for all the same. The numbers of the lines are simpler for that.
 - **Two people** can have the same name and the same six digits (among a thousand that happens). They count as two only after all pages were asked for once more and nobody had moved meanwhile. Until then, four times at most, whoever is there twice has just moved, and is shown once.
 - **The season** of the first page goes along with all others. `arena_ranking_over`: both lists go, the player reads why, and it begins at the top. While the page stands there it asks again when the month ends, not all phones in the same second, and every two minutes while a table is being made.
@@ -24,7 +24,10 @@
 - **Metal goes by the place**, not by the row: who shares the first place has gold too.
 - **What is missing** is the rating of the nearest one above who has a better place. As much as that one has is enough, since equal ratings share a place. Last season has the reward there, if `OpenArena` told of that same month.
 - **The change** since the week began stands below the place, never in the rating's column: there it reads as rating.
-- **Nobody says why** somebody has no name: "Hidden player" and the same helmet for all of them.
+- **Nobody says why** somebody has no name: "Hidden player" and the same head under a hood for all of them. "No place yet" has the crest of the Masters. Both signs stand for nothing else in the game (`OwnSigns`).
+- **Digits of one width** (`RankingRow.Cells`). Our font can do it by its feature tnum, but Unity's text has no switch for it. So each digit of a place and of a rating is a word of its own in a room of its own: `Rating.0/3` is the last digit in the fourth row. For larger words the kit lets each word grow as far as its own box goes, so each digit has a box after its own width and all of them stop at the same size (`LargeDigitsStayEven`). The change below a place ("+3") is one word: it belongs to its arrow, not to a column.
+- **The first three** are cards (`card_podium`): the hero as large as the card, the place on the crest (1) or on a medal with our crystal (2, 3). The chin ends above the name on a high and on a low podium. The names are made up as in the test; heroes repeat, because the look has only four heads so far (`Things.Pick`).
+- **Its pictures** are made by `Art/UiKit/Paint~/ranking.py` out of our own painted ones: `icon_hooded` (drawn), `icon_masters`, `medal`, `card_podium`, `bust` to `bust5`. Nothing was bought.
 - `Fight` is the way back to the opponents: this page always lies on top of the Arena.
 
 `ArenaApp.Ranking` (`RankingCalls`) counts as the server does. A test moves people between two answers there.

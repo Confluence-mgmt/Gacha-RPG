@@ -78,7 +78,7 @@ namespace Game.UiKit.Tests
             SafeArea.Phone = () => (new Rect(0, glass.Below, glass.Width, glass.Height - glass.Below - glass.Above), new Vector2Int(glass.Width, glass.Height));
 
         // How long these took in this call of Unity. client/ci/unity-tests.sh shows the last line that says so. What no line names is the time between two tests.
-        private static double _opening, _settling, _drawing, _packing, _writing;
+        private static double _opening, _settling, _drawing, _describing, _waiting;
 
         /// <summary>Which part of the work the seconds since the last call were, for the line "pictures time".</summary>
         internal static void Count(Stopwatch clock, Part part)
@@ -87,10 +87,11 @@ namespace Game.UiKit.Tests
             clock.Restart();
             if (part == Part.Opening) _opening += seconds;
             else if (part == Part.Settling) _settling += seconds;
-            else _writing += seconds;
+            else if (part == Part.Describing) _describing += seconds;
+            else _waiting += seconds;
         }
 
-        internal enum Part { Opening, Settling, Writing }
+        internal enum Part { Opening, Settling, Describing, Waiting }
 
         private byte[]? _field; // what the camera saw last, without the menus
 
@@ -126,15 +127,6 @@ namespace Game.UiKit.Tests
             _drawing += clock.Elapsed.TotalSeconds;
         }
 
-        /// <summary>The file of a picture. It is a computation without an end of its own to wait for, so two minutes are as good as never.</summary>
-        public static byte[] Packed(Task<byte[]> picture)
-        {
-            var clock = Stopwatch.StartNew();
-            if (!picture.Wait(TimeSpan.FromMinutes(2))) throw new TimeoutException("a picture was not packed in two minutes");
-            _packing += clock.Elapsed.TotalSeconds;
-            return picture.Result;
-        }
-
         /// <summary>Every word that stands in the scene, one in a line, whatever drew it: what a picture says can be looked through.</summary>
         public string Words()
         {
@@ -147,7 +139,7 @@ namespace Game.UiKit.Tests
         public void End()
         {
             if (_target == null || _menu == null) return;
-            Debug.Log(FormattableString.Invariant($"pictures time: {_drawing:0} s drawing, {_packing:0} s waiting for the files to be packed, {_opening:0} s opening pages, {_settling:0} s until they stand, {_writing:0} s writing"));
+            Debug.Log(FormattableString.Invariant($"pictures time: {_drawing:0} s drawing, {_waiting:0} s waiting for the files to be packed and written, {_opening:0} s opening pages, {_settling:0} s until they stand, {_describing:0} s describing them"));
             _frame.Camera.targetTexture = null;
             foreach (var document in UnityEngine.Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None)) document.panelSettings.targetTexture = null;
             _menu.Release();

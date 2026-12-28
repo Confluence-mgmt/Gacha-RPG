@@ -23,7 +23,8 @@ namespace Game.UiKit
             "icon-button", "tick-box", "switch", "slider", "element-badge", "progress-ring", "star-row", "sticker", "unit-card", "item-card",
         };
 
-        public static bool Grows(Element e) => !Fixed.Contains(e.Part) && (e.Part != "art" || e.Form == "cover");
+        /// <summary>A picture keeps its shape too, unless it covers its place or is a plate that words stand on (form "plate", with a line under slice).</summary>
+        public static bool Grows(Element e) => !Fixed.Contains(e.Part) && (e.Part != "art" || e.Form == "cover" || e.Form == "plate");
 
         /// <summary>A grid of cards has nothing to win: its words lie on pictures.</summary>
         public static bool ListGrows(ScreenLayout layout) => !layout.Elements.Any(e => e.At == Placing.List && e.Part.EndsWith("-card", StringComparison.Ordinal) && e.Rect.Width < 220);

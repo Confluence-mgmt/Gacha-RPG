@@ -40,7 +40,10 @@ namespace Game.AutoSettings.Tests
         [TearDown]
         public void RealPhoneAgain() => _phone.Dispose();
 
-        /// <summary>From the page of the hero to its own, a tap and what the server took. No picture yet: README.md says why.</summary>
+        [UnityTest, Category(Captures.Category)]
+        public IEnumerator AutoPicture() => Captures.Of("unit-auto", () => Open("Tabs/Units", "Units_list", "Card/0", UnitPlaces.Auto, "Rule/1/Do"));
+
+        /// <summary>From the page of the hero to its own, a tap and what the server took.</summary>
         [UnityTest]
         public IEnumerator TheHeroLeadsHere()
         {
