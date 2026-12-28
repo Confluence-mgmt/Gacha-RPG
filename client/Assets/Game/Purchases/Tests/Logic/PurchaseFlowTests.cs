@@ -136,6 +136,13 @@ namespace Game.Purchases.Tests
             Assert.AreEqual(PurchaseEnd.Arrived, phone.Buy(offer: "crystals_13").End);
             Assert.AreEqual(6, shop.Starts.Count);
             Assert.AreEqual(shop.Starts.Count, shop.Starts.Select(s => s.Id).Distinct().Count());
+
+            // Somebody else signs in and taps the same pack: never with the start of the one before.
+            LoseTheStart();
+            Assert.AreEqual(PurchaseEnd.NoAnswer, phone.Buy().End);
+            phone.SignIn("you");
+            Assert.AreEqual(PurchaseEnd.Arrived, phone.Buy().End);
+            Assert.AreEqual((8, shop.Player, 10L), (shop.Starts.Count, shop.Starts[7].Player, shop.Crystals[shop.Player]));
         }
 
         // Criterion 2
