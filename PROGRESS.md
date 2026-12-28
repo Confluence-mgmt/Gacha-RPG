@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T23:53Z | No fight is endless: Unity is red by the test's own way
+Heartbeat: 2026-12-28T23:54Z | T-216 is approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,11 +28,11 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Merge | T-197 is on main. Next name away-29 | main |
 | Unity | FIRST FILES FOR THE PERSON are ready, both on `15390878`, kept until 4 Jan: phone run 52396248157 (game-apk) and playtest run 52396251798 (game-for-windows). Client run 52402147089 (T-134) red: ResultSceneTests.cs:137, the test's fight stands still while a cut-in waits for a picture; no fight is endless (8,820 tried), players are not affected; repair of the test: session_018x5PzeVrMQe48WBWyCCw5X, branch claude/T-134-ends | main |
 | Android build | Built once (105 MB), stopped by the last check, which names things since T-202. Started again 19:15, waits behind run 52366093248 | main |
-| T-234, then T-235 | PR 302 (Gifts, urgent) and PR 303, builder session_018x5Pzdm1PhAC4HgaPbDBJY | claude/T-234-first-finds |
+| T-234, then T-235 | PR 302 (Gifts, urgent) at `cf5bfb26`, review session_018x5Pzfa49MAUsgKTejfRRu; PR 303, builder session_018x5Pzdm1PhAC4HgaPbDBJY | claude/T-234-first-finds |
 | T-213 | The robot that plays the first days: builder session_018x5PzfvmL9WPKf1f8r24XG, sends its first finds early | claude/T-213-first-days |
 | T-134, second PR | PR 299 approved at `57b9c895`, being merged; builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-wall |
 | T-219, T-230 | T-219: PR 296, changes asked (red with main), then second look session_018x5PzfcD7dyr9DEsq4WKZt; T-230: PR 300 on top of it; builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-219-loot-and-way |
-| T-216 | PR 293 at `111411b3`, green, second look session_018x5PzfTzG7JyXQBTVbbG4j, builder session_018x5PzdSeqFCYsEwBrgQ1bn | claude/T-216-banners |
+| T-216 | PR 293 APPROVED at `111411b3`, green, goes in after PR 299 as away-29 (with 302 if approved). Left for T-231: three tests in NewsWatch.cs | claude/T-216-banners |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226. T-224 (blocker): builder session_018x5PzhjFadnizqVVeePDHz | claude/T-224-giant-alone |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
