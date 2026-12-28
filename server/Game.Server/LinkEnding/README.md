@@ -39,12 +39,24 @@ The deletion never asks a provider and never waits for one. The app first asks f
 
 ## Notices of Apple
 
-`AppleNotices.TakeAsync` takes the text in `payload`. The web door comes with T-109: it answers 200 for every `NoticeEnd` but `NotApples`, and with an error when this throws, so that Apple sends it again. The address is entered in Apple's developer account.
+They come in at `/apple/logins`, at the same web door as those about purchases (`StoreNotices/AppleDoor.cs`, setting `StoreNotices:ApplePort`), with the text in `payload`. `AppleNotices.TakeAsync` does all of it before the answer, so nothing is kept for later.
+
+| Answer | When |
+|---|---|
+| 200 | Apple's: done, or nothing to do, also when it is too old |
+| 400 | Not signed by Apple for one of our `Linking:Apple:ClientIds`, or no such notice. Nobody hears what was wrong. A line in the log, ten a minute at most |
+| 404 | Another path, or logins of Apple are off: then nobody can make us ask Apple for its keys |
+| 429 | Too many: `AppleNoticesPerSecond` together with the purchases, and eight at one moment here. The purchases have eight of their own |
+| 503 | Apple's keys or our database cannot be had. Nothing was done |
+
+- **Apple's page does not say that it sends one again** (read on 28 December 2026). What it does if we answer 503 is to be seen in T-124. If one is lost, nobody loses an account: the login goes on opening it, and `LiveLinks` goes on naming the link.
+- **To put it online:** Apple's developer account, Sign in with Apple, "Server-to-Server Notification Endpoint": `https://<our name>/apple/logins`, one address for each group of apps, TLS 1.2 or newer. The program with the certificate has to pass this path on, beside `/apple/notices`.
+- The door opens only with the settings `StoreApple` too (`NoticeSettings`).
 
 | Notice | What happens |
 |---|---|
 | `consent-revoked` | The login is taken off and kept for the days, as by any other hand (R93: no exception). With an open phone a thief can end it at Apple as well, and the owner can still sign in with it. TN3194 also says that Apple sends one after our own call: if we have noted the end already, nothing changes |
-| `account-deleted` | The same. Apple sends it when the player asks for that, and they can still change their mind there, so it is not final at once here either. But most likely nobody can prove this login again, so it does not stand in the way of a new one, which needs no `Confirm` for it |
+| `account-deleted` (`account-delete` is read too) | The same. Apple sends it when the player asks for that, and they can still change their mind there, so it is not final at once here either. But most likely nobody can prove this login again, so it does not stand in the way of a new one, which needs no `Confirm` for it |
 | others | Nothing. They are about mail addresses, and we have none |
 
 The account of the game is never deleted by a notice. The phones get `LinkNewsKind.EndedByProvider`, and `LinksInfo.OnlyThisPhone` says when to link another login. A notice counts once: its number is the name of a job (`RunForJobAsync`). One that is older than the store of requests remembers is not used, and is an error line.

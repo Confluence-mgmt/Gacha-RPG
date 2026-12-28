@@ -25,18 +25,21 @@ public enum NoticeEnd
 
 /// <summary>
 /// What Apple tells our server about logins: that a player stopped using theirs for this game, or that the account at Apple is gone. It
-/// never deletes an account of the game. The web door that Apple sends to comes with T-109, and calls this. Rules:
+/// never deletes an account of the game. StoreNotices/AppleDoor.cs is the web door that Apple sends to, and calls this. Rules:
 /// developer.apple.com/documentation/signinwithapple/processing-changes-for-sign-in-with-apple-accounts, read on 28 December 2026.
 /// </summary>
 public sealed class AppleNotices(TokenCheck tokens, LinkDesk desk, ChangeHandler changes, NpgsqlDataSource database, IOptions<ServerSettings> settings, TimeProvider clock, ILogger<AppleNotices> log)
 {
     private const string Job = "LinkEnding.AppleNotice.";
 
+    /// <summary>Apple's page writes the first one. Libraries of others know the second, and it costs nothing to understand both.</summary>
+    private static readonly string[] Gone = ["account-deleted", "account-delete"];
+
     /// <summary>A notice can be ahead of our clock by so much (<see cref="TokenCheck"/>), and its day must never lie in the future.</summary>
     private static readonly TimeSpan ClocksApart = TimeSpan.FromMinutes(2);
 
     /// <param name="signed">The text in "payload" of what Apple sent.</param>
-    /// <exception cref="RefusedException">Apple's keys cannot be had now, or the database is busy. The door answers with an error, so that Apple sends it again.</exception>
+    /// <exception cref="RefusedException">Apple's keys cannot be had now, or the database is busy. The door answers with an error: nothing was done, and Apple may send it again.</exception>
     public async Task<NoticeEnd> TakeAsync(string signed, CancellationToken cancel)
     {
         var maker = LoginMaker.Of(LoginProvider.Apple)!;
@@ -50,7 +53,8 @@ public sealed class AppleNotices(TokenCheck tokens, LinkDesk desk, ChangeHandler
             notice = null;
         }
         if (notice == null) return NoticeEnd.NotApples;
-        if (notice.Kind is not ("consent-revoked" or "account-deleted")) return NoticeEnd.Nothing; // about mail, and we have no address
+        var isGone = Gone.Contains(notice.Kind);
+        if (!isGone && notice.Kind != "consent-revoked") return NoticeEnd.Nothing; // about mail, and we have no address
 
         // Its day belongs to its name, so that one that is sent twice is done once.
         var at = notice.At - ClocksApart;
@@ -64,7 +68,7 @@ public sealed class AppleNotices(TokenCheck tokens, LinkDesk desk, ChangeHandler
             owner = await LinkDesk.OwnerAsync(sql => new(sql, connection), notice.Login, cancel);
         if (owner is not { } player) return NoticeEnd.Nothing;
         var changed = await changes.RunForJobAsync(Job + notice.Name, DateOnly.FromDateTime(at.UtcDateTime), player,
-            (change, _) => desk.EndedByProviderAsync(change, notice.Login, notice.HappenedAt, notice.Kind == "account-deleted"), cancel);
+            (change, _) => desk.EndedByProviderAsync(change, notice.Login, notice.HappenedAt, isGone), cancel);
         return changed ? NoticeEnd.TakenOff : NoticeEnd.Nothing;
     }
 
