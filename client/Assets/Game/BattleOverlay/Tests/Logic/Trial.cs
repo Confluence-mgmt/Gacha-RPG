@@ -18,6 +18,12 @@ namespace Game.BattleOverlay.Tests
         public bool IsAiling, AreAlliesAiling;
         public int Stage, CriticalBp;
 
+        /// <summary>The state of the one who acts is over in this tick.</summary>
+        public int StageUntil = 100_000;
+
+        /// <summary>What the one who acts always has.</summary>
+        public EffectConfig[] Passives = Array.Empty<EffectConfig>();
+
         /// <summary>The enemy whom the player chooses, and the two others.</summary>
         public (int Health, bool IsBroken, StatusKind? Status, int Level) Chosen = Well, Others = Well;
         public static readonly (int Health, bool IsBroken, StatusKind? Status, int Level) Well = (10_000, false, null, 0);
@@ -36,7 +42,7 @@ namespace Game.BattleOverlay.Tests
             return other;
         }
 
-        public string Key => string.Join(" ", Element, Race, OwnHealth, AllyHealth, IsAiling, AreAlliesAiling, Stage, CriticalBp, Chosen, Others, LaterHealth, LaterAiling, string.Join(",", Uses));
+        public string Key => string.Join(" ", Element, Race, OwnHealth, AllyHealth, IsAiling, AreAlliesAiling, Stage, StageUntil, string.Join<EffectConfig>(",", Passives), CriticalBp, Chosen, Others, LaterHealth, LaterAiling, string.Join(",", Uses));
     }
 
     /// <summary>What an ability changed on one of the units: something it has for a while, or a number that goes up or down.</summary>
@@ -70,14 +76,14 @@ namespace Game.BattleOverlay.Tests
 
         public static long HealthOf(int unit) => (unit + 1) * 100_000_000L;
 
-        /// <param name="choice">0 or 1: the player chooses another one, if there is a choice.</param>
+        /// <param name="choice">0 or 1: the player chooses another one, if there is a choice. -1: himself, for an ally.</param>
         public Dictionary<int, Change> Play(ActionConfig action, World world, int choice = 0, int ticks = 0)
         {
             if (ticks == 0) ticks = 40 + action.Effects.Concat(action.Hits.SelectMany(h => h.Effects)).Select(LengthOf).DefaultIfEmpty(0).Max() + world.Uses.Max();
             var plain = action with { Effects = Array.Empty<EffectConfig>(), Bonuses = Array.Empty<EffectConfig>(), Hits = action.Hits.Select(h => h with { Effects = Array.Empty<EffectConfig>() }).ToArray() };
             // For one ally the player chooses him, and the blow goes to the first enemy. Without its effects it asks for nobody.
             var isForAlly = Readiness.IsForOneAlly(action);
-            var foe = isForAlly ? 0 : choice;
+            var foe = isForAlly ? 0 : Math.Max(0, choice);
             var ally = action.Effects.Any(e => e.Kind == EffectKind.Revive) ? 3 : 1;
             var key = string.Join(" ", world.Key, foe, ticks, action.Area, action.DamageType, action.Element, action.CooldownTicks, string.Join(",", action.Hits.Select(h => h.AtTick + ":" + h.RateBp)));
             var without = Without.GetOrAdd(key, _ =>
@@ -91,7 +97,7 @@ namespace Game.BattleOverlay.Tests
             var before = new long[Places];
             var asks = false;
             // It does nothing for the ally whom the player chose, so nobody could use it on him.
-            if (!Run(action, world, isForAlly ? ally + choice : choice, foe, ticks, Compare)) found.Clear();
+            if (!Run(action, world, isForAlly ? ally + choice : foe, foe, ticks, Compare)) found.Clear();
             return found;
 
             void Compare(int t, long[] one)
@@ -139,6 +145,7 @@ namespace Game.BattleOverlay.Tests
                     Attack = 1000,
                     Defense = 1000,
                     BaseStats = i > 0 ? Array.Empty<StatValue>() : new[] { new StatValue(StatKind.CriticalRate, world.CriticalBp) },
+                    Passives = i > 0 ? Array.Empty<EffectConfig>() : world.Passives,
                     Break = new BreakSpec { BarMax = i < Own ? 0 : 10_000 },
                     Actions = i > 0 ? new[] { waiting with { Slot = ActionSlot.Skill } } : new[] { action with { Slot = ActionSlot.Equip1, ReachMilli = 100_000 }, waiting with { Slot = ActionSlot.Equip2 }, waiting with { Slot = ActionSlot.Skill } },
                 },
@@ -162,7 +169,7 @@ namespace Game.BattleOverlay.Tests
             // Two that change none of the numbers but healing: that of the one who acts and that of the others.
             for (var i = 0; i < 3; i++)
                 if (i == 0 ? world.IsAiling : world.AreAlliesAiling) { Ail(i, StatusKind.Disease); Ail(i, StatusKind.Seal); }
-            if (world.Stage > 0) (state.Units[0].Stance.Stage, state.Units[0].Stance.Until) = (world.Stage, 100_000);
+            if (world.Stage > 0) (state.Units[0].Stance.Stage, state.Units[0].Stance.Until) = (world.Stage, world.StageUntil);
             for (var i = 0; i < All; i++) state.Units[i].Action.SetReadyAt(ActionSlot.Skill, 5000);
             state.Units[0].Action.SetReadyAt(ActionSlot.Equip2, 5000);
 

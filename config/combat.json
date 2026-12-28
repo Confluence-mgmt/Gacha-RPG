@@ -165,11 +165,11 @@
         { "level": 45, "unitAtk": 1654, "unitHp": 3649, "partyDamagePerSecond": 5500, "gauge": "end_of_story" },
         { "level": 50, "unitAtk": 1792, "unitHp": 3955, "partyDamagePerSecond": 6190, "gauge": "end_of_story" },
         { "level": 55, "unitAtk": 1931, "unitHp": 4261, "partyDamagePerSecond": 6880, "gauge": "end_of_story" },
-        { "level": 60, "unitAtk": 2069, "unitHp": 4566, "partyDamagePerSecond": 7570, "gauge": "end_of_story" },
-        { "level": 65, "unitAtk": 2208, "unitHp": 4872, "partyDamagePerSecond": 8460, "gauge": "end_of_story" },
-        { "level": 70, "unitAtk": 2346, "unitHp": 5178, "partyDamagePerSecond": 9360, "gauge": "end_of_story" },
-        { "level": 80, "unitAtk": 2623, "unitHp": 5789, "partyDamagePerSecond": 11200, "gauge": "raid_ready" },
-        { "level": 90, "unitAtk": 2900, "unitHp": 6400, "partyDamagePerSecond": 13700, "gauge": "raid_ready" }
+        { "level": 60, "unitAtk": 2069, "unitHp": 4566, "partyDamagePerSecond": 8000, "gauge": "end_of_story" },
+        { "level": 65, "unitAtk": 2208, "unitHp": 4872, "partyDamagePerSecond": 8280, "gauge": "end_of_story" },
+        { "level": 70, "unitAtk": 2346, "unitHp": 5178, "partyDamagePerSecond": 16000, "gauge": "end_of_story" },
+        { "level": 80, "unitAtk": 2623, "unitHp": 5789, "partyDamagePerSecond": 17000, "gauge": "raid_ready" },
+        { "level": 90, "unitAtk": 2900, "unitHp": 6400, "partyDamagePerSecond": 17900, "gauge": "raid_ready" }
       ],
       "targets": [
         { "kind": "mob", "perWave": 3, "seconds": 8, "hitMinBp": 300, "hitMaxBp": 500 },

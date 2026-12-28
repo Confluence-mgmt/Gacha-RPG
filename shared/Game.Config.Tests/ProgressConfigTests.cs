@@ -193,7 +193,8 @@ public class ProgressConfigTests
         static JObject Strings(string file) => JObject.Parse(File.ReadAllText(Path.Combine(Sample.Root, "strings", file + ".json")));
     }
 
-    /// <summary>The rows between those of section 6.10: health and attack on its curve, the damage on the straight line between its neighbours.</summary>
+    /// <summary>The rows between those of section 6.10: health and attack on its curve, the damage on the straight line between its neighbours.
+    /// From 60 on the damage is measured instead (T-147): BalanceTests.PaceOfTheAwakened holds it.</summary>
     [Fact]
     public void LevelsBetweenThoseOfTheSpec()
     {
@@ -208,9 +209,12 @@ public class ProgressConfigTests
             double At(double whole) => whole * (0.15 + 0.85 * (point.Level - 1) / 89);
             Assert.InRange(point.UnitAtk, At(2_900) - 1, At(2_900) + 1);
             Assert.InRange(point.UnitHp, At(6_400) - 1, At(6_400) + 1);
-            var line = below.PartyDamagePerSecond + (double)(above.PartyDamagePerSecond - below.PartyDamagePerSecond) * (point.Level - below.Level) / (above.Level - below.Level);
-            Assert.InRange(point.PartyDamagePerSecond, line - 5, line + 5);
             Assert.Equal(below.Gauge, point.Gauge);
+            if (point.Level >= 60) continue;
+            // The spec has 7,570 at level 60, and 50 and 55 are still between that and 45.
+            var next = above.Level == 60 ? 7_570 : above.PartyDamagePerSecond;
+            var line = below.PartyDamagePerSecond + (double)(next - below.PartyDamagePerSecond) * (point.Level - below.Level) / (above.Level - below.Level);
+            Assert.InRange(point.PartyDamagePerSecond, line - 5, line + 5);
         }
     }
 
