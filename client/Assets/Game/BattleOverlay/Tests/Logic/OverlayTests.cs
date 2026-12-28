@@ -370,6 +370,151 @@ namespace Game.BattleOverlay.Tests
             Assert.GreaterOrEqual(looks.Count, 4, string.Join(", ", looks));
         }
 
+        /// <summary>What can be paid now is the brightest thing on the card, and each level has a look of its own. A card that waits or fell does not burn.</summary>
+        [Test]
+        public void AReadyCardBlazes()
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));
+            var unit = desk.Fight.State.Units[0];
+            var g = desk.Overlay.Cards[0].Group;
+            var looks = new HashSet<string>();
+            for (var level = 1; level <= 3; level++)
+            {
+                unit.Gauge.Milli = Math.Min(unit.Gauge.MaxMilli, level * 100_000);
+                desk.Overlay.Draw(0);
+                Mark blaze = g["/Blaze"], plate = g["/Word"], core = g["/Core"], word = g["/Word/Text"];
+                Assert.IsTrue(blaze.On && core.On, "level " + level);
+                Assert.IsTrue(blaze.Box.X < plate.Box.X && blaze.Box.Right > plate.Box.Right && blaze.Box.Y < plate.Box.Y && blaze.Box.Bottom > plate.Box.Bottom, "its light comes out on all sides");
+                Assert.AreNotEqual("#FFFFFF", Desk.Look.Color(word.WordColor == "" ? Desk.Look.Role(word.Role).Color : word.WordColor).Hex, "no plain white");
+                var order = g.Marks.ToList();
+                Assert.IsTrue(order.IndexOf(g["/Face"]) < order.IndexOf(blaze) && order.IndexOf(blaze) < order.IndexOf(plate) && order.IndexOf(plate) < order.IndexOf(core) && order.IndexOf(core) < order.IndexOf(word));
+                Assert.Less(order.IndexOf(blaze), order.IndexOf(g["/Gauge/Fill"]), "the gauge can be read");
+                looks.Add(string.Join(" ", blaze.Tint, plate.Picture, plate.Tint, core.Tint, word.WordColor));
+            }
+            Assert.AreEqual(3, looks.Count, string.Join(", ", looks));
+            unit.Gauge.Milli = 50_000;
+            desk.Overlay.Draw(0);
+            Assert.IsFalse(g["/Blaze"].On || g["/Core"].On);
+            unit.Gauge.Milli = 300_000;
+            (unit.Health, unit.Alive) = (0, false);
+            desk.Overlay.Draw(0);
+            Assert.IsFalse(g["/Blaze"].On || g["/Core"].On);
+        }
+
+        /// <summary>
+        /// It moves slowly, for it burns as long as the player waits: no place gets brighter more than once in a second, where three times is
+        /// the limit (FlashGuard). For a player who wants no flashes it stands still.
+        /// </summary>
+        [Test]
+        public void TheBlazeNeverFlashes([Values(false, true)] bool isCalm)
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));
+            if (isCalm) desk.Overlay.Calm = .25f;
+            foreach (var unit in desk.Fight.State.Units.Take(4)) unit.Gauge.Milli = unit.Gauge.MaxMilli;
+            var g = desk.Overlay.Cards[0].Group;
+            const int places = 26, seconds = 10;
+            var light = Enumerable.Range(0, places).Select(_ => new List<float>()).ToArray();
+            for (var i = 0; i < seconds * 60; i++)
+            {
+                desk.Overlay.Draw(1f / 60);
+                for (var p = 0; p < places; p++)
+                {
+                    var x = g.Box.X + p * 10 + 4;
+                    light[p].Add(new[] { "/Blaze", "/Core", "/Core 2" }.Select(n => g[n]).Where(m => m.Box.X <= x && x <= m.Box.Right).Sum(m => m.Alpha));
+                }
+            }
+            foreach (var place in light)
+            {
+                var rises = 0;
+                for (var i = 1; i < place.Count - 1; i++)
+                    if (place[i] > place[i - 1] && !(place[i + 1] > place[i])) rises++;
+                Assert.LessOrEqual(rises, isCalm ? 0 : seconds);
+                if (isCalm) Assert.AreEqual(place.Min(), place.Max());
+            }
+            if (!isCalm) Assert.IsTrue(light.All(l => l.Max() > l.Min() + .1f), "and it does move");
+        }
+
+        /// <summary>Only how solid it is changes, never a place: Unity would put the canvas of all cards together anew in every picture.</summary>
+        [Test]
+        public void TheBlazeMovesNoMark()
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));
+            foreach (var unit in desk.Fight.State.Units.Take(4)) unit.Gauge.Milli = unit.Gauge.MaxMilli;
+            desk.Overlay.Draw(0);
+            var marks = desk.Overlay.Cards.SelectMany(c => c.Group.Marks).Where(m => m.Id.Contains("/Blaze") || m.Id.Contains("/Core")).ToArray();
+            var at = marks.Select(m => m.Box).ToArray();
+            Assert.AreEqual(12, marks.Length);
+            for (var i = 0; i < 300; i++)
+            {
+                desk.Overlay.Draw(1f / 60);
+                CollectionAssert.AreEqual(at, marks.Select(m => m.Box));
+            }
+        }
+
+        /// <summary>Five signs and "+n" leave the middle of the foot free: there is the collar, by which one knows the hero.</summary>
+        [Test]
+        public void TheSignsLeaveTheCollarFree([Values(0, 1, 2)] int glass)
+        {
+            var desk = new Desk(Fights.Start(1, Fights.WithoutAuto), glass);
+            foreach (var card in desk.Overlay.Cards)
+            {
+                var (g, face) = (card.Group, card.Group["/Face"].Box);
+                var collar = new Box(face.MiddleX - face.Width * .16f, g["/Gauge"].Box.Bottom, face.Width * .32f, face.Bottom - g["/Gauge"].Box.Bottom);
+                var signs = Enumerable.Range(1, 5).Select(i => g["/Sign " + i].Box).Append(g["/More"].Box).Append(g["/Alarm"].Box).ToArray();
+                for (var i = 0; i < signs.Length; i++)
+                {
+                    Assert.IsNull(signs[i].Within(collar), "sign " + (i + 1));
+                    Assert.IsTrue(face.Holds(signs[i].X, signs[i].Y) && face.Holds(signs[i].Right, signs[i].Bottom), "sign " + (i + 1) + " is on the face");
+                    Assert.GreaterOrEqual(signs[i].Y, g["/Gauge"].Box.Bottom);
+                    for (var k = 0; k < i; k++) Assert.IsNull(signs[i].Within(signs[k].Grown(-.5f)), i + " on " + k);
+                }
+                Assert.IsTrue(signs.Take(5).All(s => s.Width == 36 && s.Height == 36), "as large as before");
+                Assert.LessOrEqual(Desk.Width("+9", g["/More"].Role), g["/More"].Box.Width);
+            }
+        }
+
+        /// <summary>
+        /// A number that goes gets small and thin, but its dark rim holds to the end: 4.5 to 1 between the letters and what the rim leaves of a
+        /// white field, the worst that an effect puts behind it. And then it is gone within a sixth of a second.
+        /// </summary>
+        [Test]
+        public void ANumberKeepsItsRimToTheEnd()
+        {
+            foreach (var kind in new[] { NumberKind.Dealt, NumberKind.Taken, NumberKind.Healed, NumberKind.Total })
+            {
+                var desk = new Desk(Fights.Start(1, Fights.WithoutAuto));
+                var target = kind == NumberKind.Dealt ? desk.Fight.Figures.First(f => f.IsEnemy).Unit.Index : 0;
+                var numbers = desk.Overlay.Numbers;
+                numbers.Show(kind, target, 1234, HitFlags.None, 0);
+                double went = -1, last = 0;
+                for (var now = 6d; ; now += .25)
+                {
+                    numbers.Draw(desk.Field, now);
+                    var shown = numbers.Shown.ToArray();
+                    if (shown.Length == 0) break;
+                    var group = shown.Single().Group;
+                    var word = group.Marks.Single(m => m.On && m.Kind == PieceKind.Word);
+                    var role = Desk.Look.Role(word.Role);
+                    double Seen(string color) => Light(Desk.Look.Color(color), group.Alpha);
+                    Assert.GreaterOrEqual((Seen(word.WordColor == "" ? role.Color : word.WordColor) + .05) / (Seen(role.Outline) + .05), 4.5, $"{kind} at {now}");
+                    if (went < 0 && (group.Alpha < 1 || group.Scale < (kind == NumberKind.Total ? 1.3f : 1))) went = now;
+                    last = now;
+                }
+                Assert.IsTrue(went > 0 && last - went <= 5, $"{kind}: {went} to {last}");
+            }
+
+            // Over white, so solid, as light as WCAG counts it.
+            static double Light(Paint color, float alpha)
+            {
+                double One(int at)
+                {
+                    var c = 1 - alpha + alpha * Convert.ToInt32(color.Hex.Substring(at, 2), 16) / 255d;
+                    return c <= .04045 ? c / 12.92 : Math.Pow((c + .055) / 1.055, 2.4);
+                }
+                return .2126 * One(1) + .7152 * One(3) + .0722 * One(5);
+            }
+        }
+
         /// <summary>By hand, so that every case is there: a critical and a super critical, weak and resisted, a joined one and nine at once.</summary>
         [Test]
         public void EveryKindOfNumberHasItsShape()

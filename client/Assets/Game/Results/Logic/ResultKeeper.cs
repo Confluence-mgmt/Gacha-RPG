@@ -55,6 +55,9 @@ namespace Game.Results
             });
         }
 
+        /// <summary>The account is gone. Boot takes the files away.</summary>
+        public void ForgetMemory() => _kept.Clear();
+
         private static string PathOf(string folder, Guid player) => Path.Combine(folder, player.ToString("N") + Ending);
 
         private static void Write(string folder, FightResult result)

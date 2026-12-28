@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Game.Config;
 using Game.Contracts;
@@ -51,9 +50,6 @@ namespace Game.RoomScreens
 
         /// <summary>1P</summary>
         public static string Seat(MenuDesk desk, int number) => desk.Words.Text(TextIds.Seat, ("seat", number + 1));
-
-        /// <summary>Six digits that tell people apart, until players have names.</summary>
-        public static string Tag(int tag) => tag.ToString("000000", CultureInfo.InvariantCulture);
 
         public static Raid? RaidOf(MenuDesk desk, string? stage) => desk.Config.Tables.RaidTable.All.FirstOrDefault(r => r.Stage == stage);
 

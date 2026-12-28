@@ -15,7 +15,7 @@ public sealed class NamesModel : AdminPage
 
     public Task OnGetAsync() => ReadAsync();
 
-    public async Task<IActionResult> OnPostResetAsync(string? kind, Guid about, Guid mark) => await DoneAsync(await NameDesks.ResetAsync(Job, Who, Desk(kind), about, mark));
+    public async Task<IActionResult> OnPostResetAsync(string? kind, Guid about, Guid mark, Guid? report) => await DoneAsync(await NameDesks.ResetAsync(Job, Who, Desk(kind), about, mark, report));
 
     public async Task<IActionResult> OnPostCloseAsync(string? kind, Guid report) => await DoneAsync(await NameDesks.CloseAsync(Job, Who, Desk(kind), report));
 

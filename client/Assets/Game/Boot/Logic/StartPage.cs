@@ -39,7 +39,7 @@ namespace Game.Boot
 
         /// <summary>What the flow stands at. Not for AgeQuestion: that one has parts of its own.</summary>
         public static StartPage For(StartFlow flow, StringTable texts, bool hasStorePage) =>
-            For(flow.Step, texts, flow.OldPlayer, hasStorePage, flow.CanGiveUp, flow.GaveUp, flow.PromisedMs, flow.Problem, flow.Deletion);
+            For(flow.Step, texts, flow.OldPlayer, hasStorePage, flow.CanGiveUp, flow.GaveUp, flow.PromisedMs, flow.Problem, flow.Deletion, flow.IsDayAhead);
 
         /// <param name="oldPlayer">For SecretLost, when it is known.</param>
         /// <param name="canGiveUp">StartFlow.CanGiveUp.</param>
@@ -48,7 +48,8 @@ namespace Game.Boot
         /// <param name="promisedMs">StartFlow.PromisedMs.</param>
         /// <param name="problem">StartFlow.Problem.</param>
         /// <param name="deletion">StartFlow.Deletion.</param>
-        public static StartPage For(StartStep step, StringTable texts, Guid? oldPlayer, bool hasStorePage, bool canGiveUp = false, bool gaveUp = false, long? promisedMs = null, string? problem = null, DeletionInfo? deletion = null)
+        /// <param name="isDayAhead">StartFlow.IsDayAhead.</param>
+        public static StartPage For(StartStep step, StringTable texts, Guid? oldPlayer, bool hasStorePage, bool canGiveUp = false, bool gaveUp = false, long? promisedMs = null, string? problem = null, DeletionInfo? deletion = null, bool isDayAhead = false)
         {
             string T(string id) => texts.Text(id);
             switch (step)
@@ -67,7 +68,7 @@ namespace Game.Boot
                 case StartStep.AccountGone:
                     return new StartPage(null, T(TextIds.GoneTitle), T(TextIds.GoneBody) + Why(), giveUp: GiveUpToo(), start: T(TextIds.Start));
                 case StartStep.AccountUnsure:
-                    var unsure = promisedMs is { } day ? texts.Text(TextIds.UnsureDay, ("day", Day(day))) : T(TextIds.UnsureBody);
+                    var unsure = promisedMs is { } day ? texts.Text(isDayAhead ? TextIds.UnsureLastDay : TextIds.UnsureDay, ("day", Day(day))) : T(TextIds.UnsureBody);
                     return new StartPage(null, T(TextIds.UnsureTitle), unsure + Why(), giveUp: GiveUpToo(), start: T(TextIds.Start));
                 case StartStep.StillThere:
                     var way = texts.Text(TextIds.StillThereDelete, ("menu", T(TextIds.Menu)), ("data", T(TextIds.PersonalData)), ("delete", T(TextIds.Delete)));
