@@ -257,15 +257,18 @@ namespace Game.Effects
             var full = 0;
             for (var i = 0; i < LightGate.Places; i++)
             {
-                float has = _map.Light[i] + 1 - _map.Stays[i], all = _all.Light[i] + 1 - _all.Stays[i], should = _isHeld[i] ? _held.Light[i] + 1 - _held.Stays[i] : all * _may[i];
                 var isFull = IsUsed(i) || !IsWell(i, _map.Light[i], 1 - _map.Stays[i]);
                 if (isFull) full++;
                 _isWrong[i] = isFull && !_isFree[i];
+            }
+            // Better a few more than nothing new at all. What was looked at is what comes: nothing changes after this.
+            if (round >= 2 && full <= (round > Patience + 5 ? _most : _most - Others)) return false;
+            for (var i = 0; i < LightGate.Places; i++)
+            {
+                float has = _map.Light[i] + 1 - _map.Stays[i], all = _all.Light[i] + 1 - _all.Stays[i], should = _isHeld[i] ? _held.Light[i] + 1 - _held.Stays[i] : all * _may[i];
                 if (_isSharp[i] || _isHeld[i] || all <= .001f || (!_isWrong[i] && has >= should)) continue;
                 _share[i] = Math.Min(Most, Math.Max(Least, _share[i] + (Faster * (should - has) / all)));
             }
-            // Better a few more than nothing new at all.
-            if (full <= (round > Patience + 5 ? _most : _most - Others)) return round < 2;
             if (round < Patience) return true;
             for (var i = 0; i < LightGate.Places; i++)
             {
