@@ -1,0 +1,114 @@
+{
+  "about": "One record for the whole folder (law 8). The painted heroes for the menus (T-215): figure, face, bust and head of each of the ten. Cut out of key pictures that we had already paid for; model, full prompt, date, terms and cost stand in the asset.json beside each source.",
+  "where": "Resources/Looks/Plain/Pictures",
+  "heroes": {
+    "u01": {
+      "from": "art-src/units/u01/still/key_2b/level-0-1/generated.png",
+      "sha256": "f0232d50779d194bde9ede0542a1f8c62aaeb238019190b0a24d0e3afdd6e504",
+      "shown": "whole"
+    },
+    "u02": {
+      "from": "art-src/units/u01/still/key_u02/level-0-1/generated.png",
+      "sha256": "a4be66741fd3973f6f1cdb5cf8afca473a74b2a7bd896d9dda2591fd2ca0cf2a",
+      "shown": "whole"
+    },
+    "u03": {
+      "from": "art-src/units/u01/still/key_u03/level-0-1/generated.png",
+      "sha256": "cf1c479db5be21afa62b004a37594158ef466f757801c221a5b01e26bbe33ff3",
+      "shown": "whole"
+    },
+    "u04": {
+      "from": "art-src/units/u01/still/key_u04d/level-0-1/generated.png",
+      "sha256": "1c0ff8911d273571023eb7bae5cd6346ace709b777c71d58adf76c312de57266",
+      "shown": "whole"
+    },
+    "u05": {
+      "from": "art-src/units/u01/still/key_u05b/level-0-1/generated.png",
+      "sha256": "2601094498ffdd707a113e573f0222306e64b794393a6938a52b5948cdc13a30",
+      "shown": "whole"
+    },
+    "u07": {
+      "from": "art-src/units/u01/still/key_b4b/level-0-1/generated.png",
+      "sha256": "b8660080d3070aa3781947c1434e8207290c445d6abf179aec379d087853b8af",
+      "shown": "whole"
+    },
+    "u08": {
+      "from": "art-src/units/u01/still/key_u08c/level-0-1/generated.png",
+      "sha256": "20472305c9c5ec99857c8e1d4de7a37dfc8f91f1efea03a81dec43bcf82ed74b",
+      "shown": "whole"
+    },
+    "u10": {
+      "from": "art-src/units/u01/still/key_u10/level-0-1/generated.png",
+      "sha256": "a0b5be99f4846130adcfb542e6738ca6ef90b7305191b1ebd4ab174068728c88",
+      "shown": "whole"
+    },
+    "u14": {
+      "from": "art-src/units/u01/still/key_u14/level-0-1/generated.png",
+      "sha256": "b37068508f24b56add827e6ebe0280af35158a789425632ec356c23355f912dd",
+      "shown": "From head to thigh in an arch by code, and every picture of him ends before the raised hand: it has five fingers and no thumb, and nails on a glove"
+    },
+    "u15": {
+      "from": "art-src/units/u01/still/key_u15c/level-0-1/generated.png",
+      "sha256": "e55afd3d69b0f7f4c4c2a45525738b0901e10767babcb472671fc3ac8e812772",
+      "shown": "whole"
+    }
+  },
+  "tool": "Paint~/cut.py takes the ground away, Paint~/frame.py puts all into the same frames; u01 is cut by client/Assets/Art/UiKit/Paint~/cut2b.py. No model paints here: a pixel only becomes clearer, or loses the light of the ground it stood on",
+  "cut_out_with": [
+    "isnet-anime of github.com/SkyTNT/anime-segmentation, Apache License 2.0, in the file that github.com/danielgatis/rembg (MIT) offers",
+    "PyMatting 1.1.16 of github.com/pymatting/pymatting, MIT"
+  ],
+  "fire_of_u01": "art-src/units/menu/still/aura_fire, our own painted sheet with its own record",
+  "light_behind_the_others": "by code, in the color of the element",
+  "nobody": "the four pictures of a hero who is not painted yet: a shadow, drawn by code, Paint~/nobody.py",
+  "date": "2026-12-28",
+  "cost_usd": 0,
+  "licence": "ours, under the terms named in each source",
+  "changed_by_a_person": "nothing",
+  "made": {
+    "bust_nobody": "007b788a0de9cc06ae0e6d82a3dbfa68438f09663b2542325044178ab25f5b9a",
+    "bust_u01": "3f76df4827acaa944c9a38f0d1003d96ff557e26816415fbbf1b6173638a3830",
+    "bust_u02": "c1ac1d1df639e10de743683c0383da9dbbd421658d6f6b29ff7245a9ffabfecc",
+    "bust_u03": "1b1bfc9aae574b07775d6e09ee00def1d4cc4424c1a833ea9070feff136a3dbb",
+    "bust_u04": "9041afcdd6f4c6cded1feea7127cfd41e4887dd7e2e9076c8b8daf8d7b32805f",
+    "bust_u05": "37bf802d0551e17747e5843d8768b396f30230919a329a0718ccd074bb87b901",
+    "bust_u07": "c5976a89b3d59989af8ca39129ff7989d5f305123e9a20b93bdef2703a4a5edd",
+    "bust_u08": "9bbb950a0568e2ee78f29d3aa5596060c539eb29d2e334f28b5a2099d5485e6b",
+    "bust_u10": "d1c60eeb5beadfb53e6f31d89aa3279cc435b24d355b1f53a32ef99658836d43",
+    "bust_u14": "337447e5319a59b1225a89e4a2290e77481ec3d09b5e03cbc1317cba111956f2",
+    "bust_u15": "31bfdf0515d8356f8c7b4d6881023a39ef1feff01f0f90cb91c111339da8c153",
+    "face_nobody": "b04d79676aa15cb71d1e49ece27230b33bcfcf6a0f531b88cfd0ca03751aae85",
+    "face_u01": "207ddf7095f364321a43ab06357d5cefa96a952dcea1a15e59bdb64530561645",
+    "face_u02": "810d28993d9272cec0f54d1142532b61a1421b848a5bd75612a1545d070f63a4",
+    "face_u03": "509a2683db41ac0d9870551bb7787b9ab89ffb788b17f907e1f748068109e82a",
+    "face_u04": "bb517b14bd4875108b9358cab03a3798803b59803b2b9c7c7a8d4b08337ed64a",
+    "face_u05": "ded9d4ce06a298c9a192d8130a4321383d5f45a4534e91e39b651d17c4f9cd7a",
+    "face_u07": "1c61cbf7f1ddd4fcb4d8bc577d62b434998125616109cc6497b44e3c57cda75a",
+    "face_u08": "aac610984410163439554d2d104a5976b774e3aa1bd6444fcb291fd2f3ae88c3",
+    "face_u10": "9915231f4b7a42a6efa3fd33d0c4f3d2fdb9aa5a94dc353b8ef3fd95551dc080",
+    "face_u14": "d9ed89cdb4da7c69ed60eaded8422742a3fedf5c8fc3f9994a33adb5f32e26ba",
+    "face_u15": "34c2579f2b80e2e9bd38c509d4b74fd220faf90f1842bcec688883c3ed1759b3",
+    "figure_nobody": "48dd3c8728d6ffdc485f2a9f318a2320aec31171d1b98f39f8f18310c2275595",
+    "figure_u01": "b8304e0424f1a574100831838b3a8f8237af48f6c2f975afcd5680927bfa8fa6",
+    "figure_u02": "37b03f0400ae3157b57f9a395ea51c9ee2e4c3acfe2f6bd4a96a1f82f6666bbf",
+    "figure_u03": "433ce8be770ec2e81cf1102852e95552659354d15f985af25283311c1985e5c8",
+    "figure_u04": "45b51f09defa6f7b6a1615b9fc97386bfd40a2fafa78c600319a73542d62d36a",
+    "figure_u05": "a72a328a735c57c870cd8d8582cffae8f56ce25958f4cbeb62f3db4a7ce5c4ca",
+    "figure_u07": "dcc5861bfd65c9134a2ac8e4cdbc267db4037a2a1156d55f63367bedc5ce8719",
+    "figure_u08": "65dd7935ef0cf9dffb4241c26c126e932140fd61fd7f3d4b14b99563ec272f83",
+    "figure_u10": "79a82213e12dbecd0c4cd44dd574bfe7e66f6196c410e11f27d9defbc6ab534a",
+    "figure_u14": "b1d9a138e845c2e47a2dc7f83f7328c9aaea2cffe41340e4daaaa69a0f723284",
+    "figure_u15": "fd5e18cfa0569d05bdaf242a8f2301323fe1659bf73b5e56c2972777ee34cfa0",
+    "head_nobody": "0a2750a6d2d74595d5326e82ae0b12e186af4ef56f99c9ecb06113f8dedee34a",
+    "head_u01": "7406db4313cf3049831228cc96832c3cfe4102ec211b1e87c0e16468da6c5280",
+    "head_u02": "cd4c444993a021fb3d4e3ee939f251f251cfc4d8a8969894624a28bcf76eabdb",
+    "head_u03": "de7782edb3e53559224512ffaa59317d39b6fc5c73d346aca521542727c3090b",
+    "head_u04": "549a4f7d3c4a517585d3afea3ba82eae4cea02ac53927f065a2df840e09870a2",
+    "head_u05": "7512d41b9dae3131a599cfb8066c720f4cdea9155072200ad1672e410fb665ac",
+    "head_u07": "aabd1ab7287d319d29768707c401950cdac0c1df5c92b64eb1bbd2e8f6c4fdf2",
+    "head_u08": "ebb421a50d4d099f0ac2b090c0a67cd985a4ae116277ae977d54307a21ce8798",
+    "head_u10": "775fdca620459b8d69e5ea29bc687c2e42a0bc015bb72403c28b53cbdaf0f64b",
+    "head_u14": "e281133b7ed9dee6afd694cbf32955cefef39072513a18b1e46ad27461218432",
+    "head_u15": "f0c6c08fe4fc1c414f7d948b7309b2def4b6ac89669c115511227e0aaaebccf3"
+  }
+}

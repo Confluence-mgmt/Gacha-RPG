@@ -66,7 +66,7 @@ namespace Game.SummonScreens
         {
             float x = Away, back = 0, light = 0, hit = 0, high = 240;
             var tint = "sign";
-            var art = "fighter";
+            var art = "clear"; // out of sight, and nobody
             if (page != null)
             {
                 var move = Now(page);
