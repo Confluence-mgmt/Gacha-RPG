@@ -34,6 +34,10 @@ namespace Game.Sim
         CooldownCut,
         /// <summary>Break: RateBp of the whole bar, off it. Once in a fight for each boss, whoever gives it, and it never breaks one.</summary>
         BreakBarCut,
+        /// <summary>Flow: DurationTicks. Brings the target into its state, at stage 1. While that runs, another one changes nothing.</summary>
+        Stance,
+        /// <summary>Flow: lifts a state that runs to stage 2, on the same clock. Does nothing without one.</summary>
+        StanceUp,
     }
 
     /// <summary>
@@ -55,6 +59,15 @@ namespace Game.Sim
         /// <summary>Only units of this element and this race get it. Null: everybody. Ruling R33.</summary>
         public Element? OnlyElement { get; init; }
         public Race? OnlyRace { get; init; }
+
+        /// <summary>It comes, or counts, only if this holds. Null: always. Not for a Revive, a Stance or a StanceUp: auto play could not tell whether it is of use.</summary>
+        public EffectCondition? OnlyIf { get; init; }
+
+        /// <summary>
+        /// It comes only while the unit that gives it is in its state, at this stage or above. 0: always. One of UnitConfig.Passives comes when
+        /// the stage is reached, and one without an end of its own goes with the state.
+        /// </summary>
+        public int Stage { get; init; }
 
         /// <summary>
         /// Rolled once for each target, on Rng.Status. From 10,000 up it is certain and nothing is rolled. The flow does this for

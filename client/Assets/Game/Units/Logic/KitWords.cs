@@ -29,8 +29,22 @@ namespace Game.Units
                     ("area", words.Text(TextIds.Area + Key(skill.Area?.Type ?? AreaType.Single)))));
             foreach (var applied in skill.Effects)
                 if (config.Tables.EffectTable.TryFindById(applied.Effect, out var effect)) lines.Add(Effect(words, applied, effect, strengthBp));
+            // A passive with a moment is one thing: what stands before its first line is for all of them.
+            if (skill.When is { } when && lines.Count > 0)
+                lines[0] = words.Text(skill.OncePerFight ? TextIds.OnOnce : TextIds.On, ("when", words.Text(TextIds.When + Key(when))), ("what", lines[0]));
+            if (skill.InStance is { } other && config.Tables.SkillTable.TryFindById(other, out var inState))
+            {
+                // Its Break too: the head of the page has room for one only.
+                var all = Lines(words, config, other).ToList();
+                if (inState.BreakValue > 0) all.Add(words.Text(TextIds.BreakOf, ("value", inState.BreakValue)));
+                lines.Add(words.Text(TextIds.Instead, ("what", Sentences(words, all))));
+            }
             return lines;
         }
+
+        /// <summary>The lines one after the other, each with a full stop. Some texts end with one already.</summary>
+        public static string Sentences(StringTable words, IEnumerable<string> lines) =>
+            string.Join(" ", lines.Select(line => line.EndsWith(".", StringComparison.Ordinal) ? line : words.Text(TextIds.Sentence, ("what", line))));
 
         /// <summary>Such as "13 s" and "Break 900", each only when it has one.</summary>
         public static string Head(StringTable words, GameConfig config, string id, int? cooldownMs = null)
@@ -63,7 +77,8 @@ namespace Game.Units
                 ("element", effect.Element is { } of ? words.Text(TextIds.ElementName + Key(of)) : ""),
                 ("race", effect.Race is { } against ? words.Text(TextIds.Race + Key(against)) : ""));
             if (effect.DurationMs is { } time) line = words.Text(TextIds.For, ("what", line), ("seconds", Tenths(time)));
-            return applied.ChanceBp < 10_000 ? words.Text(TextIds.Chance, ("what", line), ("chance", Percent(applied.ChanceBp))) : line;
+            if (applied.ChanceBp < 10_000) line = words.Text(TextIds.Chance, ("what", line), ("chance", Percent(applied.ChanceBp)));
+            return applied.Stage is not { } stage ? line : stage == 1 ? words.Text(TextIds.Ignited, ("what", line)) : words.Text(TextIds.IgnitedMore, ("stage", stage), ("what", line));
         }
 
         /// <summary>320,000 is "3,200", 1,250 is "12.5".</summary>

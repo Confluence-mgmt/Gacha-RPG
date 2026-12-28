@@ -12,8 +12,12 @@ namespace Game.Server.Wallet;
 /// its ledger row and the caller's own work are kept or undone together. How to use it: server/README.md.
 /// </summary>
 /// <param name="config">The version this call works with.</param>
-public sealed class PlayerWallet(GameConfig config)
+public sealed partial class PlayerWallet(GameConfig config)
 {
+    /// <summary>Everything that @me has, and what is owed.</summary>
+    internal const string AllRows =
+        "SELECT item, amount FROM wallet WHERE player_id = @me UNION ALL SELECT 'crystals_owed', amount FROM crystals_owed WHERE player_id = @me";
+
     // Not one upsert for both: Postgres checks "amount >= 0" on the row it tries to insert first, and a price is below zero.
     private const string TakeRows =
         """
@@ -61,15 +65,17 @@ public sealed class PlayerWallet(GameConfig config)
         change.MustSucceedAsync(async () =>
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(count);
+            NotOurs(reason);
             await WriteAsync(change, request, reason, GiveRows, [new(WalletItems.CrystalsPaid, count)]);
-            return ToReply(await ReadAsync(change, []));
+            return ToReply(await PayDebtAsync(change, request, reason, await ReadAsync(change, [])));
         });
 
     internal static Balances ToReply(IReadOnlyDictionary<string, long> rows) => new()
     {
         CrystalsPaid = rows.GetValueOrDefault(WalletItems.CrystalsPaid),
         CrystalsFree = rows.GetValueOrDefault(WalletItems.CrystalsFree),
-        Items = [.. rows.Where(r => r.Key is not (WalletItems.CrystalsPaid or WalletItems.CrystalsFree))
+        CrystalsOwed = rows.GetValueOrDefault(WalletItems.CrystalsOwed),
+        Items = [.. rows.Where(r => r.Key is not (WalletItems.CrystalsPaid or WalletItems.CrystalsFree or WalletItems.CrystalsOwed))
             .OrderBy(r => r.Key, StringComparer.Ordinal).Select(r => new ItemCount { Item = r.Key, Count = r.Value })],
     };
 
@@ -84,6 +90,7 @@ public sealed class PlayerWallet(GameConfig config)
     private async Task<Balances> MoveAsync(
         Change change, IChangeRequest request, string reason, IReadOnlyCollection<Amount> costs, IReadOnlyCollection<Amount> gains)
     {
+        NotOurs(reason);
         string[] items = [.. costs.Concat(gains).Select(a => a.Item)];
         foreach (var item in items)
             if (!WalletItems.IsKnown(config, item))
@@ -94,14 +101,14 @@ public sealed class PlayerWallet(GameConfig config)
             ?? throw new RefusedException(StatusCode.FailedPrecondition, WalletErrorCodes.NotEnough);
         await WriteAsync(change, request, reason, TakeRows, take);
         await WriteAsync(change, request, reason, GiveRows, WalletRules.Give(gains));
-        return ToReply(await ReadAsync(change, items));
+        return ToReply(await PayDebtAsync(change, request, reason, await ReadAsync(change, items)));
     }
 
-    /// <summary>These items, and always both kinds of crystals.</summary>
+    /// <summary>These items, and always both kinds of crystals and what is owed.</summary>
     private static async Task<Dictionary<string, long>> ReadAsync(Change change, string[] items)
     {
-        await using var read = change.Command("SELECT item, amount FROM wallet WHERE player_id = @me AND item = ANY(@items)");
-        read.Parameters.AddWithValue("items", (string[])[.. items, WalletItems.CrystalsPaid, WalletItems.CrystalsFree]);
+        await using var read = change.Command($"SELECT * FROM ({AllRows}) rows WHERE item = ANY(@items)");
+        read.Parameters.AddWithValue("items", (string[])[.. items, WalletItems.CrystalsPaid, WalletItems.CrystalsFree, WalletItems.CrystalsOwed]);
         return await ReadAsync(read, change.Cancel);
     }
 

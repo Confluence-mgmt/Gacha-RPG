@@ -22,6 +22,8 @@ namespace Game.Sim
         Pushed, UnitDied, UnitRevived,
         // Several players
         ArtsChained,
+        // The state of a unit
+        StanceStarted, StanceRaised, StanceEnded,
     }
 
     [Flags]

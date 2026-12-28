@@ -127,6 +127,31 @@
                     "enemies",
                     "other_allies"
                   ]
+                },
+                "onlyIf": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["is"],
+                  "properties": {
+                    "is": {
+                      "type": "string",
+                      "enum": ["own_health_at_least", "own_health_under", "no_ailment", "enemy_broken", "enemy_health_under", "enemy_has_status", "critical", "first_use"]
+                    },
+                    "healthBp": { "type": "integer", "minimum": 1, "maximum": 10000, "description": "For the three about health" },
+                    "status": {
+                      "type": "string",
+                      "enum": ["poison", "burn", "paralysis", "freeze", "faint", "seal", "curse", "blind", "disease", "bleed"],
+                      "description": "For enemy_has_status"
+                    },
+                    "level": { "type": "integer", "minimum": 1, "description": "For enemy_has_status: at this level or above. Left out: any" }
+                  },
+                  "description": "It comes, or a bonus counts, only if this holds. Not the \"when\" of a passive, which is a moment"
+                },
+                "stage": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2,
+                  "description": "Only while the unit is in its state, at this stage or above. Left out: always"
                 }
               }
             }
@@ -137,6 +162,11 @@
             "description": "Passives only. Left out: it is always there"
           },
           "oncePerFight": { "type": "boolean", "description": "Only with when" },
+          "inStance": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "description": "The skill that takes the place of this one while the unit is in its state. Same kind, same gauge"
+          },
           "art": {
             "type": "object",
             "additionalProperties": false,

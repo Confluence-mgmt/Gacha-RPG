@@ -107,7 +107,10 @@ namespace Game.Sim
             StartTick = ctx.Tick,
             Until = Ticks.After(ctx.Tick, duration),
             Length = duration,
+            Off = IsOff(source, effect),
         };
+
+        private static bool IsOff(UnitState giver, EffectConfig effect) => ConditionFlow.IsWhile(effect) && !ConditionFlow.HoldsFor(effect.OnlyIf!, giver);
 
         private static void Start(BattleContext ctx, UnitState target, RunningEffect run)
         {
@@ -181,13 +184,15 @@ namespace Game.Sim
         }
 
         private static bool SameGroup(EffectConfig a, EffectConfig b) =>
-            a.Kind == b.Kind && a.StackGroup == b.StackGroup && a.StatKind == b.StatKind;
+            a.Kind == b.Kind && a.StackGroup == b.StackGroup && a.StatKind == b.StatKind && Equals(a.OnlyIf, b.OnlyIf);
 
         /// <summary>
         /// One without an end against a timed one: neither replaces the other. The larger one counts and the other waits (ruling
-        /// R39), or a 5% skill would switch off a 30% passive.
+        /// R39), or a 5% skill would switch off a 30% passive. The same for two givers who are asked about themselves: the newer one may be
+        /// off while the older one is not.
         /// </summary>
-        private static bool AreRivals(in RunningEffect a, in RunningEffect b) => !IsState(a.Effect.Kind) && a.IsForever != b.IsForever;
+        private static bool AreRivals(in RunningEffect a, in RunningEffect b) =>
+            !IsState(a.Effect.Kind) && (a.IsForever != b.IsForever || (a.Source != b.Source && ConditionFlow.IsWhile(a.Effect)));
 
         /// <summary>
         /// Decides again who counts and who waits among the rivals of this one. Asked when one comes, ends or is used up, and not
@@ -203,7 +208,7 @@ namespace Game.Sim
                 bool waits = false;
                 for (int j = 0; j < list.Count; j++)
                 {
-                    if (!AreRivals(one, list[j]) || IsUsedUp(list[j]) || !Replaces(list[Math.Max(i, j)], list[Math.Min(i, j)])) continue;
+                    if (!AreRivals(one, list[j]) || IsUsedUp(list[j]) || one.Off || list[j].Off || !Replaces(list[Math.Max(i, j)], list[Math.Min(i, j)])) continue;
                     // Equal: the newer one.
                     waits |= j > i ? ValueOf(list[j]) >= ValueOf(one) : ValueOf(list[j]) > ValueOf(one);
                 }
@@ -235,6 +240,31 @@ namespace Game.Sim
                 if (!unit.Targetable) continue;
                 if (EndAll(ctx, unit, EndReason.Over)) Refresh(ctx, unit);
             }
+
+            foreach (UnitState unit in ctx.State.Units)
+                if (unit.Present) AskAgain(ctx, unit);
+        }
+
+        /// <summary>
+        /// The one moment in a tick when a buff that asks about its giver goes on or off. All health and all ailments of the tick are settled by
+        /// then, and nothing here changes them, so it is the same for everybody, whatever the order of the units.
+        /// </summary>
+        private static void AskAgain(BattleContext ctx, UnitState unit)
+        {
+            RefList<RunningEffect> list = unit.Status.Running;
+            bool changed = false;
+            for (int i = 0; i < list.Count; i++)
+            {
+                ref RunningEffect run = ref list[i];
+                if (run.Effect.OnlyIf == null) continue;
+                bool off = IsOff(ctx.State.Units[run.Source], run.Effect);
+                if (off == run.Off) continue;
+                run.Off = off;
+                Elect(list, run);
+                changed = true;
+            }
+
+            if (changed) Refresh(ctx, unit);
         }
 
         private static void Pay(BattleContext ctx, UnitState unit, RunningEffect run)
@@ -316,10 +346,10 @@ namespace Game.Sim
 
         private static bool Ends(BattleContext ctx, in RunningEffect run, EndReason reason) => reason switch
         {
-            EndReason.Fall => !run.IsForever,
+            EndReason.Fall => !run.IsForever || StanceFlow.IsOver(ctx, run.Effect, run.Source),
             EndReason.Cleanse => run.Effect.Kind == EffectKind.Ailment,
             EndReason.GiverLeft => run.IsForever && run.Effect.Kind != EffectKind.Ailment && !ctx.State.Units[run.Source].Present,
-            _ => run.Until <= ctx.Tick || IsUsedUp(run),
+            _ => run.Until <= ctx.Tick || IsUsedUp(run) || StanceFlow.IsOver(ctx, run.Effect, run.Source),
         };
 
         /// <summary>The caller refreshes the unit afterwards.</summary>
@@ -383,6 +413,7 @@ namespace Game.Sim
             status.ActiveMask = 0;
             status.Barrier = 0;
             status.IsTaunting = false;
+            status.Against = 0;
             for (int kind = 0; kind < StatKinds.Count; kind++) unit.Stats[(StatKind)kind] = 0;
             foreach (StatValue stat in unit.Config.BaseStats) unit.Stats[stat.Kind] += stat.Bp;
             if (!unit.Alive) return;
@@ -391,13 +422,14 @@ namespace Game.Sim
             for (int i = 0; i < status.Running.Count; i++)
             {
                 RunningEffect run = status.Running[i];
-                if (run.Waits) continue;
+                if (run.Waits || run.Off) continue;
                 switch (run.Effect.Kind)
                 {
                     case EffectKind.Ailment:
                         status.Set(run.Effect.StatusKind, true);
                         unit.Stats[StatKind.DamageTakenUp] += DamageTaken(ctx.Config.Status.Of(run.Effect.StatusKind), run.Level);
                         break;
+                    case EffectKind.StatBuff when ConditionFlow.IsAgainst(run.Effect): status.Against |= StatsAgainst.Bit(run.Effect.StatKind); break;
                     case EffectKind.StatBuff: unit.Stats[run.Effect.StatKind] += run.Effect.RateBp; break;
                     case EffectKind.Taunt: status.IsTaunting = true; break;
                 }

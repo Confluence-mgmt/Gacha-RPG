@@ -11,7 +11,7 @@ public sealed class WalletService(NpgsqlDataSource database, ChangeHandler chang
 {
     public async UnaryResult<Balances> GetWallet()
     {
-        await using var read = database.CreateCommand("SELECT item, amount FROM wallet WHERE player_id = @me AND amount > 0");
+        await using var read = database.CreateCommand($"SELECT * FROM ({PlayerWallet.AllRows}) rows WHERE amount > 0");
         read.Parameters.AddWithValue("me", PlayerId);
         return PlayerWallet.ToReply(await PlayerWallet.ReadAsync(read, Cancel));
     }

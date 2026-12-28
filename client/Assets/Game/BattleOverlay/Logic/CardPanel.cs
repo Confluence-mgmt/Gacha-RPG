@@ -15,15 +15,18 @@ namespace Game.BattleOverlay
         /// <summary>Under this share of its health a unit is in danger.</summary>
         public const float Low = 0.25f;
 
-        private const float Lift = 8, Drop = 8, Shake = 9, ShakeSeconds = 0.3f, TrailWaits = 0.3f, TrailShare = 0.6f, Shaded = 0.45f, FallenShade = 0.7f, BurnSeconds = 7.2f, BurnFades = 0.35f, FlareSeconds = 0.6f;
+        private const float Lift = 8, Drop = 8, Shake = 9, ShakeSeconds = 0.3f, TrailWaits = 0.3f, TrailShare = 0.6f, Shaded = 0.45f, FallenShade = 0.7f, BurnSeconds = 7.2f, BurnFades = 0.35f, FlareSeconds = 0.6f, BlazeSeconds = 3.2f;
         private static readonly string[] LevelTints = { "ready", "main", "crystal" };
+
+        // The emblem of what can be paid, for each level: the light round it, its plate, what glows in the plate, the word.
+        private static readonly string[] BlazeTints = { "danger", "support", "crystal" }, PlateTints = { "physical", "danger", "magic" }, CoreTints = { "main", "main", "crystal" }, WordColors = { "chosen", "new", "crystal" };
         private static readonly string[] BurnTints = { "danger", "magic", "crystal" };
 
         private readonly Figure _figure;
         private readonly FightWords _words;
         private readonly string _fallen;
         private readonly SignRow _signs;
-        private readonly Mark _plate, _face, _element, _band, _word, _health, _healthFill, _lost, _skillFill, _below, _gauge, _burn, _flare, _alarm;
+        private readonly Mark _plate, _face, _element, _band, _word, _health, _healthFill, _lost, _skillFill, _below, _gauge, _burn, _flare, _alarm, _blaze, _core, _coreToo;
         private readonly Mark[] _rings = new Mark[3];
         private readonly Box[] _ringAt = new Box[3];
         private float _trail, _trailWaits, _shook = float.PositiveInfinity, _burnt = float.PositiveInfinity;
@@ -53,12 +56,25 @@ namespace Game.BattleOverlay
             _below = Group.Picture("/Gauge/Below", line.Grown(-2), "bar_fill", "ready");
             _gauge = Group.Picture("/Gauge/Fill", line.Grown(-2), "bar_fill", "ready");
             _signs = new SignRow(Group, new Box(face.X + 2, face.Bottom - 42, face.Width - 4, 36));
+            // Two and two at the left, the fifth and "+n" at the right: between them the collar stays free.
+            for (var i = 2; i < Signs.Most; i++)
+            {
+                var sign = Group["/Sign " + (i + 1)];
+                sign.Box = i < 4 ? Group["/Sign " + (i - 1)].Box.Moved(0, -38) : new Box(face.Right - 38, sign.Box.Y, 36, 36);
+            }
+            Group["/More"].Box = new Box(face.Right - 74, face.Bottom - 44, 34, 40);
             _alarm = Group.Picture("/Alarm", new Box(box.Right - 58, box.Y + 60, 48, 48), "icon_heart", "low", "box");
             _element = Group["/Element"];
             _element.On = kind != Sim.Element.Neutral;
             _element.Box = new Box(box.X + 8, face.Bottom + 4, 44, 44);
             _band = Group["/Word"];
             _word = Group["/Word/Text"];
+            _blaze = Group.Picture("/Blaze", new Box(box.X - 5, box.Y - 21, box.Width + 10, 86), "band", "danger");
+            _core = Group.Picture("/Core", new Box(box.X + 14, _band.Drawn.Y + 7, 130, _band.Drawn.Height - 14), "band", "main");
+            _coreToo = Group.Picture("/Core 2", new Box(box.Right - 144, _core.Drawn.Y, 130, _core.Drawn.Height), "band", "main");
+            Group.PutOver(_blaze, _flare);
+            Group.PutOver(_coreToo, _band);
+            Group.PutOver(_core, _band);
             _health = Group["/Health"];
             _healthFill = Group["/HealthBar/Fill"];
             _lost = Group["/HealthBar/Lost"];
@@ -116,6 +132,7 @@ namespace Game.BattleOverlay
             if (pull >= Gestures.FlickFrom) chosen = Math.Min(Math.Max(1, Level), chosen + 1);
             var word = IsDead ? 0 : chosen > 0 && Level > 0 ? chosen : Level;
             _band.On = _word.On = word > 0 || IsDead;
+            _blaze.On = _core.On = _coreToo.On = word > 0;
             if (IsDead)
             {
                 _band.Picture = "band";
@@ -126,9 +143,10 @@ namespace Game.BattleOverlay
             else if (word > 0)
             {
                 _band.Picture = word > 1 ? "band_points" : "band";
-                _band.Tint = chosen > 0 ? "new" : "ready";
+                _band.Tint = chosen > 0 ? "new" : PlateTints[word - 1];
                 _word.Say(_words.Arts[word - 1]);
-                _word.WordColor = "";
+                _word.WordColor = WordColors[word - 1];
+                Blaze(word, calm < 1 ? 0 : now + column * .7f);
             }
 
             // One ring pulses each second as long as an Arts waits.
@@ -191,6 +209,20 @@ namespace Game.BattleOverlay
             if (_trail < share) _trail = share;
             else if (_trailWaits <= 0) _trail = Math.Max(share, _trail - seconds * TrailShare);
             _lost.Fill(_trail > share ? _trail : 0);
+        }
+
+        /// <summary>
+        /// It swells, and light goes to and fro behind the word. Only how solid they are changes: a place that changes costs the whole canvas. So slow that no place gets brighter twice in a second: it may burn for a
+        /// whole fight, on four cards, beside all other light. For a player who wants no flashes it stands still.
+        /// </summary>
+        private void Blaze(int level, float now)
+        {
+            var swell = Wave(now, BlazeSeconds);
+            _blaze.Tint = BlazeTints[level - 1];
+            _blaze.Alpha = .7f + .3f * swell;
+            _core.Tint = _coreToo.Tint = CoreTints[level - 1];
+            _core.Alpha = .15f + .75f * swell;
+            _coreToo.Alpha = .9f - .75f * swell;
         }
 
         /// <summary>The card burns while its Arts works and for some seconds after it, red, and violet at the higher levels.</summary>

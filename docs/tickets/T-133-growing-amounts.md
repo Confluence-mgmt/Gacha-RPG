@@ -12,7 +12,7 @@
 
 **Stays out of:** `client/`, `server/`, the kits
 
-**Blocked by:** T-132, T-156
+**Blocked by:** T-132, T-156, T-176
 
 **Done when:**
 1. An amount may grow in a straight line with missing health, with a highest value and the health at which it is reached → `GrowingTests.ByMissingHealth`
