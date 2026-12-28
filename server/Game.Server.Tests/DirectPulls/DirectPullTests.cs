@@ -62,6 +62,8 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
         Assert.Equal(await TextAsync(crystals, Pulls), await TextAsync(money, Pulls));
         foreach (var table in new[] { "summon_counters", "missions" })
             Assert.Equal((await crystals.Player.RowAsync(table)).Replace($"{crystals.Id}", "", StringComparison.Ordinal), (await money.Player.RowAsync(table)).Replace($"{money.Id}", "", StringComparison.Ordinal));
+        Assert.Equal(await CountAsync(crystals, "missions"), await CountAsync(money, "missions"));
+        Assert.NotEqual(0, await CountAsync(money, "missions")); // both forgotten would be equal too
         Assert.Equal((46L, (0L, 0L)), (await CountAsync(money, "equipment"), await money.CrystalsAsync()));
         Assert.Equal(2 * 199 + 4 * 1999, await money.UsedAsync());
 
