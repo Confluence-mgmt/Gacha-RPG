@@ -29,6 +29,12 @@ def look(screen):
             elif name.endswith(".png") and (bad := png.fault((capture / name).read_bytes())): yield f"{capture.name}  picture  {name}: {bad}"
 
 
+def lost(root):
+    """The screens of the list beside this file that left no picture at all: whoever is not there cannot look wrong."""
+    for name in (HERE / "screens.txt").read_text(encoding="utf-8").split():
+        if not any((root / name).glob("*/picture.png")): yield name
+
+
 def page(screens, faults):
     out = [f"<!doctype html><meta charset=utf-8><title>The app</title><style>{STYLE}</style><h1>The app, drawn by Unity</h1>"]
     for screen in screens:
@@ -63,6 +69,9 @@ def main(root):
     for name, found in faults.items():
         for fault in found: say(f"pictures: {name}  {fault}")
     good = not any(faults.values())
+    for name in lost(root):
+        good = False
+        say(f"pictures: {name}  missing  no picture of this screen, and it is in client/ci/screens.txt")
     kit = [screen for screen in screens if (screen / "captures.json").exists()]
     if kit: good = measure(root, kit, faults, say) and good
     for screen in screens:

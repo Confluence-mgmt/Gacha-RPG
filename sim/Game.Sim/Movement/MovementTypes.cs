@@ -74,10 +74,7 @@ namespace Game.Sim
 
         public void AddTo(ref StateHasher hash)
         {
-            hash.Add(X);
-            hash.Add(Y);
-            hash.Add(HomeX);
-            hash.Add(HomeY);
+            hash.AddEach(X, Y, HomeX, HomeY);
             hash.Add(RecoverUntil);
             hash.Add(RecoverX);
         }

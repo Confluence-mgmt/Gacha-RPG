@@ -94,14 +94,8 @@ namespace Game.Sim
 
         public readonly void AddTo(ref StateHasher hash)
         {
-            hash.Add(Effect?.Id ?? 0);
-            hash.Add(Source);
-            hash.Add(StartTick);
-            hash.Add(Until);
-            hash.Add(Level);
-            hash.Add(Amount);
-            hash.Add(Left);
-            hash.Add(Length);
+            hash.AddEach(Effect?.Id ?? 0, Source, StartTick, Until);
+            hash.AddEach(Level, Amount, Left, Length);
             hash.Add(Waits ? 1 : 0, Off ? 1 : 0);
             // Two entries of one row can differ in nothing else.
             Effect?.OnlyIf?.AddTo(ref hash);
@@ -170,8 +164,8 @@ namespace Game.Sim
             // Only where it says something, so that every fight from before it was there keeps its hash.
             if (Against != 0) hash.Add(Against);
             hash.AddAll(Running);
-            foreach (int tick in _resistsUntil) hash.Add(tick);
-            foreach (int bp in _resistBp) hash.Add(bp);
+            hash.AddEach(_resistsUntil);
+            hash.AddEach(_resistBp);
         }
     }
 }
