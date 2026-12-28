@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T05:38Z | T-173 and T-130 built, in review on cloud machines
+Heartbeat: 2026-12-28T05:51Z | T-170: completeness approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,7 +25,7 @@ Running: last look of both reviewers at PR 185, builder of T-159 (run-up), build
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-159 | PR 184: review 2 of `8c82a325`: old findings settled, one real fault, seen by the person: she stands too near to the boss, half of her dashes go backwards and the ways are 10 to 80 instead of 330; repair runs (run-up as in film 7), then only that repair is reviewed and merged | claude/T-159-body-on-its-path |
-| T-170 | PR 185: all points repaired at `7b0d1130`; last look of both reviewers, only at the repair (R100) | claude/T-170-the-tool-refuses |
+| T-170 | PR 185: all points repaired at `7b0d1130`; last look at the repair (R100): completeness APPROVED, attacker still at work | claude/T-170-the-tool-refuses |
 | T-173 | PR 189 at `d3b879a3`: built on a cloud machine; review 1 in session_018x5PzgCJDkLDAitvLEKXNu | claude/T-173-android-build |
 | T-098 | What the first start left over; blocks T-161 (camera of film 7): builder on a cloud machine of its own | claude/T-098-first-start |
 | T-130 | PR 190 at `03f1d5b6`: built on a cloud machine; review 1 in session_018x5Pzh8Qqc7PDsXr1hijSy | claude/T-130-by-themselves |
