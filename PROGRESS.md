@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T03:15Z | T-105: approved by both, merging
+Heartbeat: 2026-12-28T03:24Z | T-105 merged: 107 of 174; T-165 and T-174 start
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the order of work, the reasons and everything the old chat knew.
-- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 106 of 174 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
+- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 107 of 174 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
 - R65: more than five pull requests are open, so nothing new starts. First finish and merge, in the order of the handoff, part 3.
 - The shaky arena test is cured (PR 177). Unity on main: the run of `6528a0f1` has two red tests left and no picture fault (99 of 99). One is cured by T-167, which that run did not have yet; the other is T-169, and there the app itself works. T-169 is being built (branch `claude/T-169-portal-sound`).
 - Pictures: 15.66 of 39 dollars spent, all of it on main. Only one branch buys at a time. The other nine heroes wait for the person's yes.
@@ -20,15 +20,16 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: builder of T-170 (repair), builder of T-159 (repair), builder of T-171 (hand), review 1 of PR 183, merge of PR 179. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: builder of T-170 (repair), builder of T-159 (repair), builder of T-171 (hand), review 1 of PR 183, nothing being merged. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-159 | PR 184: review 1 refused `47712d65` (last hit of a battle not shown, hop home lost at 30 fps and 2x, red together with PR 183, colours in Unity too dull, gone from the glass .38 s in True Arts); repair runs. Order: PR 183 is merged first, then main joined here | claude/T-159-body-on-its-path |
 | T-170 | PR 185: all findings of the attacker repaired at `7ac4ff83`; one decision being built (a reference is judged by its own card and may show more of the body); then attacker again and a second reviewer (strict). No yes to any sum exists | claude/T-170-the-tool-refuses |
 | T-171 | PR 180: hand on the hip shows all five digits, with a check for it, at `d5b523a8`; review 3 runs, then merge | claude/T-171-mannequin |
+| T-165 | Name screen: builder starts from main with T-164; client only |
+| T-174 | Report a bad name: builder starts, strict (R11), migration 0031 |
 | T-156 | PR 183: abilities with the length and blows of film 7, nine drawing tests cured, at `f65f2f4e`; review 1 runs, also on which blow the great light belongs | claude/T-156-ability-times |
-| T-105 | PR 179: both strict reviewers approved `fc66d07d`; being merged | claude/T-105-purchases |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
@@ -44,7 +45,7 @@ Only the orchestrator hands these out.
 |---|---|
 | Ticket | T-175 |
 | Ruling | R100 |
-| Migration | 0031 (0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
+| Migration | 0032 (0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting
 
@@ -57,4 +58,4 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 106 | Three red things in Unity (handoff, part 4) |
+| 107 | Three red things in Unity (handoff, part 4) |
