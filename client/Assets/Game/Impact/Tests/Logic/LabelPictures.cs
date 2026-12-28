@@ -85,7 +85,15 @@ namespace Game.Impact.Tests
                 if (since == 30 && count == "4") Take("chain-most", desk, show, bodies);
                 return i < 600;
             });
-            CollectionAssert.AreEquivalent(new[] { "way", "loot-lies", "loot", "chain-two", "chain-most" }, seen);
+            // The four cards at four places of the gauge, items that wait and items that are ready.
+            Play(Game.BattleOverlay.Tests.Fights.Start(1, Game.BattleOverlay.Tests.Fights.WithoutAuto), glass, (desk, show, bodies, i) =>
+            {
+                for (var k = 0; k < 4; k++) desk.Fight.State.Units[k].Gauge.Milli = new[] { 70_000, 140_000, 250_000, 300_000 }[k];
+                if (i is 20 or 30 or 40) desk.Fight.Press(new BattleInput(0, i / 10 - 2, i / 10 - 2, InputAction.Equip1 + (i / 10 - 2)));
+                if (i == 230) Take("gauges", desk, show, bodies);
+                return i < 230;
+            });
+            CollectionAssert.AreEquivalent(new[] { "way", "loot-lies", "loot", "chain-two", "chain-most", "gauges" }, seen);
         }
 
         private static void Play(LabelTests.Kind kind, int glass, Func<Desk, ImpactShow, Game.Motion.BodyShow, int, bool> each) => Play(LabelTests.Of(kind, 1), glass, each);

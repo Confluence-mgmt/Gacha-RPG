@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Game.BattleView;
 using Game.Menu;
 using Game.Sim;
@@ -9,83 +10,88 @@ using Element = Game.UiKit.Element;
 namespace Game.BattleOverlay
 {
     /// <summary>
-    /// One of the four cards under the field. The face is bright when the skill can be used and dark while it charges, the gauge grows along
-    /// the top from left to right, and at each full level its word breaks out over the edge (docs/REFERENCE_TOUR.md).
+    /// One of the four cards under the field. The face fills it, bright when the skill can be used and dark while it charges. The frame round it is
+    /// the Arts gauge (<see cref="GaugeFrame"/>), and at each full level its word breaks out over the top (docs/REFERENCE_TOUR.md).
     /// </summary>
     public sealed class CardPanel
     {
         /// <summary>Under this share of its health a unit is in danger.</summary>
         public const float Low = 0.25f;
 
-        private const float Lift = 8, Drop = 8, Shake = 9, ShakeSeconds = 0.3f, TrailWaits = 0.3f, TrailShare = 0.6f, Shaded = 0.45f, FallenShade = 0.7f, BurnSeconds = 7.2f, BurnFades = 0.35f, FlareSeconds = 0.6f, BlazeSeconds = 3.2f;
-        private static readonly string[] LevelTints = { "ready", "main", "crystal" };
+        private const float Edge = 10, FaceHigh = 161, Lift = 8, Drop = 8, Shake = 9, ShakeSeconds = 0.3f, TrailWaits = 0.3f, TrailShare = 0.6f, Shaded = 0.45f, FallenShade = 0.7f, BurnSeconds = 7.2f, BurnFades = 0.35f, FlareSeconds = 0.6f, BlazeSeconds = 3.2f;
+        private const string Nobody = "card_nobody";
 
         // The emblem of what can be paid, for each level: the light round it, its plate, what glows in the plate, the word.
-        private static readonly string[] BlazeTints = { "danger", "support", "crystal" }, PlateTints = { "physical", "danger", "magic" }, CoreTints = { "main", "main", "crystal" }, WordColors = { "chosen", "new", "crystal" };
-        private static readonly string[] BurnTints = { "danger", "magic", "crystal" };
+        private static readonly string[] BlazeTints = { "danger", "support", "crystal" }, Plates = { "gauge_word_1", "gauge_word_2", "gauge_word_3" }, CoreTints = { "main", "main", "crystal" }, WordColors = { "chosen", "new", "crystal" };
+        private static readonly string[] BurnTints = { "danger", "magic", "crystal" }, GaugeTints = { "main", "danger", "crystal" };
 
         private readonly Figure _figure;
         private readonly FightWords _words;
         private readonly string _fallen;
         private readonly SignRow _signs;
-        private readonly Mark _plate, _face, _element, _band, _word, _health, _healthFill, _lost, _skillFill, _below, _gauge, _burn, _flare, _alarm, _blaze, _core, _coreToo;
-        private readonly Mark[] _rings = new Mark[3];
-        private readonly Box[] _ringAt = new Box[3];
-        private float _trail, _trailWaits, _shook = float.PositiveInfinity, _burnt = float.PositiveInfinity;
+        private readonly Mark _plate, _face, _band, _word, _health, _healthFill, _lost, _skillFill, _skill, _skillReady, _burn, _flare, _alarm, _blaze, _core, _coreToo;
+        private float _trail, _trailWaits, _shook = float.PositiveInfinity, _burnt = float.PositiveInfinity, _flared = float.PositiveInfinity;
         private float _shown = -1;
         private bool _flares;
+        private int _was = 3; // no flare for what is there when the fight begins
 
         internal CardPanel(Sheet sheet, Element element, Box box, Figure figure, FightWords words, IReadOnlyList<UnitState> all, BattleConfig rules)
         {
             _figure = figure;
             _words = words;
             _fallen = words[TextIds.Fallen];
-            var e = element.Copy();
             var kind = figure.Unit.Config.Element;
-            e.Icon = kind == Sim.Element.Neutral ? "light" : kind.ToString().ToLowerInvariant();
-            e.Art = Things.Face(figure.Id); // his own, and not that of the place
-            // Built with everything on it. What does not count now is switched off, not taken away.
-            Group = sheet.Add(e, box);
+            // Built with everything on it. What does not count now is switched off, not taken away. Of the kit's own card only the plate: that knows where a finger hits it.
+            Group = sheet.Add(element.Id, box);
+            foreach (var piece in Parts.Build(element, box, sheet.Look))
+                if (piece.Id == element.Id) Group.Add(piece);
             _plate = Group[""];
-            _face = Group["/Face"];
-            var face = _face.Drawn;
+            _plate.Picture = "card";
+            var face = new Box(box.X + Edge, box.Y + Edge, box.Width - 2 * Edge, FaceHigh); // a little under the frame
+            _face = Group.Picture("/Face", face, FaceOf(figure.Id), "");
             // A flare over the whole card, and then its edge glows. The face and the health can be read all the while.
             _burn = Group.Picture("/Burn", box.Grown(-3), "edge_chosen", "danger");
             _flare = Group.Picture("/Flare", box.Grown(-4), "card_ready", "danger");
-            Group.PutOver(_burn, _face);
-            Group.PutOver(_flare, _face);
-            var line = new Box(face.X, box.Y + 42, face.Width, 12);
-            Group.Picture("/Gauge", line, "bar", "well");
-            _below = Group.Picture("/Gauge/Below", line.Grown(-2), "bar_fill", "ready");
-            _gauge = Group.Picture("/Gauge/Fill", line.Grown(-2), "bar_fill", "ready");
+            _blaze = Group.Picture("/Blaze", new Box(box.X - 5, box.Y - 24, box.Width + 10, 72), "band", "danger");
+            Gauge = new GaugeFrame(Group, box);
+            var band = new Box(box.X + 2, box.Y - 19, box.Width - 4, 60);
+            _band = Group.Picture("/Word", band, "band", "ready", "mark");
+            _core = Group.Picture("/Core", new Box(box.X + 24, band.Y + 12, 130, band.Height - 24), "band", "main");
+            _coreToo = Group.Picture("/Core 2", new Box(box.Right - 154, band.Y + 12, 130, band.Height - 24), "band", "main");
+            _word = Group.Word("/Word/Text", band.Grown(-2), "button");
             // Two and two at the left, the fifth and after it "+n" at the right: between them the collar stays free.
             float low = face.Bottom - SignRow.High - 1, high = low - SignRow.High - 1, second = face.X + SignRow.Wide + .5f, fifth = face.Right - 2 * SignRow.Wide - .5f;
             _signs = new SignRow(Group, new[] { (face.X, high), (second, high), (face.X, low), (second, low), (fifth, low) }, new Box(face.Right - 38, low, 38, SignRow.Wide), 9, figure.Unit, all, rules);
-            _alarm = Group.Picture("/Alarm", new Box(box.Right - 58, high, 48, 48), "icon_heart", "low", "box");
-            _element = Group["/Element"];
-            _element.On = kind != Sim.Element.Neutral;
-            _element.Box = new Box(box.X + 8, face.Bottom + 4, 44, 44);
-            _band = Group["/Word"];
-            _word = Group["/Word/Text"];
-            _blaze = Group.Picture("/Blaze", new Box(box.X - 5, box.Y - 21, box.Width + 10, 86), "band", "danger");
-            _core = Group.Picture("/Core", new Box(box.X + 14, _band.Drawn.Y + 7, 130, _band.Drawn.Height - 14), "band", "main");
-            _coreToo = Group.Picture("/Core 2", new Box(box.Right - 144, _core.Drawn.Y, 130, _core.Drawn.Height), "band", "main");
-            Group.PutOver(_blaze, _flare);
-            Group.PutOver(_coreToo, _band);
-            Group.PutOver(_core, _band);
-            _health = Group["/Health"];
-            _healthFill = Group["/HealthBar/Fill"];
-            _lost = Group["/HealthBar/Lost"];
-            _skillFill = Group["/SkillBar/Fill"];
-            for (var i = 0; i < 3; i++)
-            {
-                _rings[i] = Group["/Ring " + (i + 1)];
-                _ringAt[i] = _rings[i].Drawn;
-            }
+            _alarm = Group.Picture("/Alarm", new Box(face.Right - 46, high, 44, 44), "icon_heart", "low", "box");
+            // Under the face: the element, the health in italics over its bar, and the skill with its word.
+            float left = face.X + 8, right = face.Right - 8, wide = right - left;
+            string gem = "element_" + (kind == Sim.Element.Neutral ? "light" : kind.ToString().ToLowerInvariant()), painted = gem + "-" + gem;
+            Group.Picture("/Element", new Box(left - 2, face.Bottom + 1, 38, 38), sheet.Look.Has(painted) ? painted : gem, sheet.Look.Has(painted) ? "" : gem, "mark").On = kind != Sim.Element.Neutral;
+            _health = Group.Word("/Health", new Box(left + 44, face.Bottom, wide - 46, 38), "health", "right");
+            (_healthFill, _lost) = Bar("/HealthBar", new Box(left, face.Bottom + 38, wide, 18), "health");
+            var word = new Box(left + 2, face.Bottom + 56, 66, 28);
+            _skill = Group.Word("/Skill", word, "small", "left", words[TextIds.Skill]);
+            (_skillFill, _) = Bar("/SkillBar", new Box(word.Right + 4, word.MiddleY - 6, right - word.Right - 4, 14), "skill");
+            _skillReady = Group.Picture("/Skill/Ready", new Box(right - 27, word.MiddleY - 15, 30, 30), "icon_tick", "chosen", "box");
             _trail = figure.HealthShare;
         }
 
         public Group Group { get; }
+
+        /// <summary>The Arts gauge: the frame of the card.</summary>
+        public GaugeFrame Gauge { get; }
+
+        /// <summary>The face of a hero cut for his card, from the hair to the chin (Preview~/cards.mjs). Who is not painted yet is a shadow.</summary>
+        public static string FaceOf(string unit) => HeroArt.Painted.Contains(unit) ? "card_" + unit : Nobody;
+
+        private (Mark Fill, Mark Lost) Bar(string name, Box box, string tint)
+        {
+            Group.Picture(name, box, "bar", "edge", "box");
+            var inside = box.Grown(-3);
+            var lost = Group.Picture(name + "/Lost", inside, "bar_fill", "lost");
+            lost.On = false;
+            return (Group.Picture(name + "/Fill", inside, "bar_fill", tint), lost);
+        }
 
         /// <summary>One, two or three Arts can be paid now.</summary>
         public int Level { get; private set; }
@@ -112,8 +118,7 @@ namespace Game.BattleOverlay
             var charged = IsDead || skill == null ? 0 : Charged(unit.Action.ReadyAt(ActionSlot.Skill), skill.CooldownTicks, tick);
             IsReady = charged >= 1 && !IsDead && !unit.Status.Has(StatusKind.Seal) && unit.CanAct;
 
-            _plate.Picture = Level > 0 ? "card_ready" : "card";
-            _plate.Tint = IsDead ? "off" : IsLow ? "danger" : Level > 0 ? "ready" : "edge";
+            _plate.Tint = IsDead ? "off" : IsLow ? "danger" : "edge";
             _alarm.On = IsLow;
             if (IsLow) _alarm.Alpha = .6f + .4f * Wave(now, .8f);
             _health.Say(unit.Health);
@@ -123,7 +128,10 @@ namespace Game.BattleOverlay
             Trail(share, seconds);
             _skillFill.Fill(charged);
             _signs.Draw(tick, !IsDead);
-            Gauge(unit);
+            Gauge.Draw(Level, ToTheNext(unit, Level), IsDead, calm, now + column * .7f);
+            // A level is full: once, and only if the fight has not flashed enough. Less light than this is no flash.
+            if (Level > _was) Flare(GaugeTints[Level - 1], calm, guard);
+            _was = Level;
 
             var chosen = hands?.LevelOf(column) ?? 0;
             var pull = gestures?.PullOf(column) ?? 0;
@@ -140,23 +148,16 @@ namespace Game.BattleOverlay
             }
             else if (word > 0)
             {
-                _band.Picture = word > 1 ? "band_points" : "band";
-                _band.Tint = chosen > 0 ? "new" : PlateTints[word - 1];
+                _band.Picture = Plates[word - 1];
+                _band.Tint = chosen > 0 ? "new" : "";
                 _word.Say(_words.Arts[word - 1]);
                 _word.WordColor = WordColors[word - 1];
                 Blaze(word, calm < 1 ? 0 : now + column * .7f);
             }
 
-            // One ring pulses each second as long as an Arts waits.
-            for (var i = 0; i < 3; i++)
-            {
-                var on = i < Level;
-                _rings[i].Picture = on ? "orb_on" : "orb";
-                _rings[i].Tint = on ? "ready" : "edge";
-                _rings[i].Box = on && i == Level - 1 ? _ringAt[i].Grown((float)Math.Round(5 * Beat(now))) : _ringAt[i];
-            }
-
             Burn(unit, burns, calm, guard);
+            _skillReady.On = IsReady;
+            _skill.WordColor = IsReady ? "chosen" : "quiet";
             _face.Tint = IsDead ? "off" : IsReady ? "" : "faded";
             var down = gestures != null && gestures.IsDown(new TouchPlace(PlaceKind.Card, column));
             _shook += seconds;
@@ -177,25 +178,12 @@ namespace Game.BattleOverlay
             return Math.Max(0, 1 - (readyAt - tick) / all);
         }
 
-        private void Gauge(UnitState unit)
+        /// <summary>How much of what the next Arts asks beyond the last one is there. 1: it knows no other.</summary>
+        private static float ToTheNext(UnitState unit, int level)
         {
-            long spent = 0;
-            var level = 0;
-            float share = 0;
-            for (; level < 3; level++)
-            {
-                if (unit.Config.ActionIn(Readiness.Arts(level + 1)) is not { } arts) break;
-                share = arts.GaugeCostMilli <= spent ? 1 : (float)(unit.Gauge.Milli - spent) / (arts.GaugeCostMilli - spent);
-                if (share < 1) break;
-                spent = arts.GaugeCostMilli;
-            }
-            var top = Math.Min(level, 2);
-            // Full for good: the last level that the unit knows.
-            var isFull = share >= 1 || (level > 0 && unit.Gauge.Milli >= unit.Gauge.MaxMilli);
-            _below.On = level > 0;
-            if (level > 0) _below.Tint = LevelTints[level - 1];
-            _gauge.Fill(isFull && level > 0 ? 0 : share);
-            _gauge.Tint = LevelTints[top];
+            if (level >= 3 || unit.Config.ActionIn(Readiness.Arts(level + 1)) is not { } next) return 1;
+            var spent = level > 0 ? unit.Config.ActionIn(Readiness.Arts(level))!.GaugeCostMilli : 0;
+            return next.GaugeCostMilli <= spent ? 1 : Math.Min(1, (float)(unit.Gauge.Milli - spent) / (next.GaugeCostMilli - spent));
         }
 
         /// <summary>The part that was just lost stays for a moment, and then runs out.</summary>
@@ -229,16 +217,23 @@ namespace Game.BattleOverlay
             var slot = unit.Action.Slot;
             if (unit.Action.Phase == ActionPhase.Performing && slot >= ActionSlot.Arts && slot <= ActionSlot.SuperArts)
             {
-                // Once for each Arts. Less light than this is no flash, and a hit counts more than a card.
-                if (_burnt > 0) _flares = calm < 1 || guard.Ask(guard.PerSecond - 1);
-                _burnt = 0;
-                _burn.Tint = _flare.Tint = BurnTints[slot - ActionSlot.Arts];
+                if (_burnt > 0) Flare(BurnTints[slot - ActionSlot.Arts], calm, guard);
+                _burnt = _flared = 0;
+                _burn.Tint = BurnTints[slot - ActionSlot.Arts];
             }
             else _burnt += seconds;
             _burn.On = _burnt < BurnSeconds && !IsDead;
             _burn.Alpha = calm * Math.Min(1, (BurnSeconds - _burnt) / BurnFades);
-            _flare.On = _flares && _burnt < FlareSeconds && !IsDead;
-            _flare.Alpha = .75f * calm * (1 - Math.Min(1, _burnt / FlareSeconds));
+            _flare.On = _flares && _flared < FlareSeconds && !IsDead;
+            _flare.Alpha = .75f * calm * (1 - Math.Min(1, _flared / FlareSeconds));
+            _flared += seconds;
+        }
+
+        /// <summary>Once for each Arts and each full level. Less light than this is no flash, and a hit counts more than a card.</summary>
+        private void Flare(string tint, float calm, FlashGuard guard)
+        {
+            (_flared, _flare.Tint) = (0, tint);
+            _flares = calm < 1 || guard.Ask(guard.PerSecond - 1);
         }
 
         /// <summary>Up and down again within so many seconds, 0 to 1.</summary>

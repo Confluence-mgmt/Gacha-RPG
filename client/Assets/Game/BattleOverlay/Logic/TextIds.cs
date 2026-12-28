@@ -16,6 +16,7 @@ namespace Game.BattleOverlay
         public const string NoEffect = "battle.no_effect";
         public const string Critical = "battle.critical";
         public const string SuperCritical = "battle.super_critical";
+        public const string Skill = "units.skill";
         public const string Fallen = "battle.fallen";
         public const string RuleWhileBroken = "battle.rule.while_broken";
         public const string RuleOnlyPhysical = "battle.rule.only_physical";
