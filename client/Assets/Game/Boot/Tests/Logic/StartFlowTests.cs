@@ -253,6 +253,7 @@ namespace Game.Boot.Tests
                 "GameNet.cs: waiting", // the account, also the month of birth until it is answered: WaitingRequests.Drop
                 "ImpactFeature.cs: cut-ins.json", // the phone: which cut-ins were seen, and how they are shown
                 "OverlayScreen.cs: BattleOverlay: ", // the phone: how fast a fight runs
+                "PurchasesFeature.cs: purchases", // the account: which pack waits for a parent or for cash, and until when. It says so to AccountPlaces
                 "ResultsFeature.cs: result", // the account: the end of a fight that nobody has seen yet, in BootFeature
                 "ResumeFeature.cs: taps", // the account: the taps of a fight that is open. It says so to AccountPlaces
                 "StoryFeature.cs: story", // the account: which scenes were seen. It says so to AccountPlaces
@@ -265,6 +266,7 @@ namespace Game.Boot.Tests
             StringAssert.Contains("AccountPlaces.All()", boot);
             StringAssert.Contains("AccountPlaces.Add(\"ArenaScreens\", () => Folder)", File.ReadAllText(Path.Combine(game, "ArenaScreens/ArenaScreensFeature.cs")));
             StringAssert.Contains("AccountPlaces.Add(\"HandOver\", () => Folder)", File.ReadAllText(Path.Combine(game, "HandOver/HandOverFeature.cs")));
+            StringAssert.Contains("AccountPlaces.Add(\"Purchases\", () => Folder)", File.ReadAllText(Path.Combine(game, "Purchases/PurchasesFeature.cs")));
             StringAssert.Contains("AccountPlaces.Add(\"Resume\", () => Folder)", File.ReadAllText(Path.Combine(game, "Resume/ResumeFeature.cs")));
             StringAssert.Contains("AccountPlaces.Add(\"Story\", () => Folder)", File.ReadAllText(Path.Combine(game, "Story/StoryFeature.cs")));
         }

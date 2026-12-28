@@ -198,7 +198,7 @@ namespace Game.Net
                 if (_token == null) throw new InvalidOperationException("Log in first.");
                 // The first answer counts, so no other date goes out while one waits.
                 kept = method.FullName == WaitingRequests.AgeCall ? _waiting.Age : null;
-                kept ??= _waiting.Keep(change.RequestId, _player, method.FullName, bytes, MayLieOnThePhone(change));
+                if (IsKept(change)) kept ??= _waiting.Keep(change.RequestId, _player, method.FullName, bytes, MayLieOnThePhone(change));
             }
             var answer = ReadAsync(SendAsync(method.FullName, kept?.Bytes ?? bytes, kept, options.CancellationToken), method.ResponseMarshaller);
             return new AsyncUnaryCall<TResponse>(answer, Task.FromResult(new Metadata()), () => StatusOf(answer), () => new Metadata(), () => { });
@@ -206,6 +206,12 @@ namespace Game.Net
 
         /// <summary>Not a deletion at once: no later start of the app may send that again by itself (DeletionMoved).</summary>
         private static bool MayLieOnThePhone(IChangeRequest request) => !(request is DeleteAccountRequest { Choice: DeletionChoice.Now });
+
+        /// <summary>
+        /// Not what Game.Purchases sends. The proof of a purchase and the country of the store account may lie in no file. A start that goes out again later opens no
+        /// window, and ends a newer one of the same pack. That feature repeats all of them by itself, and says the waiting from a note of its own.
+        /// </summary>
+        private static bool IsKept(IChangeRequest request) => !(request is DeliverPurchaseRequest || request is SayCountryRequest || request is StartPurchaseRequest || request is SayPurchaseWaitsRequest);
 
         /// <summary>An answer to the age question waits. Nobody is asked for another one meanwhile.</summary>
         public bool IsAgeWaiting => _waiting.Age != null;
