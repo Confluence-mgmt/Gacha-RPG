@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T13:02Z | T-111 and T-112 are approved, T-071 gets one repair
+Heartbeat: 2026-12-28T13:14Z | Unity is green on main, the Android build comes next
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -34,6 +34,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-180, T-188 | PR 235 APPROVED at `c475fcac`; its builder session_018x5PzhaKKSc7QjJzobFTo1 joins main (one word in `SignsTests.cs`), session_018x5PzhGRJSmhGsGrrru7u6 looks at the join; then T-188 on claude/T-188-sentences | claude/T-180-item-sentences |
 | T-147, T-184, T-185 | built since 12:37Z by session_018x5PzeUq5WEWRg5dkJgovd, session_018x5PzgcgusFCoc9FpRBjut and T-146's builder session_018x5Pzg2jzxcfZnLB7kg12g | claude/T-147-reference-heroes, claude/T-184-banner-promises, claude/T-185-power-counts |
 | T-074, T-187 | built since 12:40Z on the branch of T-071; titles "Build T-NNN" | claude/T-074-old-app, claude/T-187-ranking-page |
+| Android build | Client run 52288265456 (`733ab41a`) is GREEN. Start phone.yml once at about 13:40Z, shortly before run 52299310318 ends, and merge nothing until it has begun: of the waiting Unity runs only the newest stays | main |
 | T-161 | PR 237 APPROVED at `f45ac77e` (a Unity test that raced; the only red one of run 52286125400): next group | claude/T-161-held-look |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
