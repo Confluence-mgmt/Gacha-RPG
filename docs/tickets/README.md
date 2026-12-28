@@ -79,7 +79,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | merged |
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
-| T-074 | An old app is told to update before a battle | serial | T-050, T-071 | in flight |
+| T-074 | An old app is told to update before a battle | serial | T-050, T-071 | merged |
 | T-075 | Players go up a rank | serial | T-050, T-055, T-067 | merged |
 | T-076 | The look, second round, with real art | serial | T-021, T-040 | merged |
 | T-077 | Menu frame and Home | serial | T-007, T-040 | merged |
@@ -114,7 +114,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-106 | Purchases of Apple are checked | parallel | T-105 | merged |
 | T-107 | Purchases of Google are checked | parallel | T-105 | merged |
 | T-108 | A refund takes back what it gave | serial | T-104, T-105 | merged |
-| T-109 | The stores' notices reach us | serial | T-106, T-107, T-108 | review |
+| T-109 | The stores' notices reach us | serial | T-106, T-107, T-108 | merged |
 | T-110 | Monthly Card and Starter Pack | parallel | T-105, T-108 | merged |
 | T-111 | A pull bought directly with money | parallel | T-105, T-108 | merged |
 | T-112 | Purchases on the admin page | parallel | T-105, T-108 | merged |
