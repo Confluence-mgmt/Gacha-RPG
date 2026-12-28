@@ -747,7 +747,7 @@ namespace Game.Results.Tests
             Keep(3);
             Won();
             Wait();
-            Assert.IsTrue(_quests.Started.All(s => s.Auto.Length == 0), "each as a new unit has it");
+            Assert.IsTrue(_quests.Started.All(s => s.Auto.Length == s.Units.Length && s.Auto.All(a => a == null)), "nothing was saved, so each as a new unit has it");
             Assert.IsFalse(QuestPlaces.ChoiceOf(_menu.Desk).Auto, "and the tick stays as he set it");
         }
 
