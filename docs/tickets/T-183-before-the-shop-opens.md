@@ -31,3 +31,5 @@
 **Must-hold:** 1, 2, 3, 9
 
 **Notes:** Nothing of this can happen while buying is closed in `config/regions.json`. Strict (R11). The lawyer list gets: card days and ticket end with the account, no second Starter Pack after a refund.
+
+**From the review of T-119:** a test for a key that becomes readable again just before "Start a new account" (`DeviceAccount.StartAnew`).

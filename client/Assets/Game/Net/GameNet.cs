@@ -19,7 +19,7 @@ namespace Game.Net
 
         public static GameConnection Server => _server ??= Connect();
 
-        public static DeviceAccount Account => _account ??= new DeviceAccount(Store(), Path.Combine(PhoneFolder.Path, "account.txt"), Report);
+        public static DeviceAccount Account => _account ??= new DeviceAccount(Store(), Path.Combine(PhoneFolder.Path, "account.txt"), Report, PhoneFolder.OldAccountNote);
 
         public static AppSettings Settings => _settings ??= AppSettings.Read(Resources.Load<TextAsset>("app-settings").text);
 

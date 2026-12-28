@@ -37,7 +37,10 @@ public interface INameDesk
     /// <summary>The open ones, in the order in which they should be looked at.</summary>
     Task<IReadOnlyList<NameReport>> OpenAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel);
 
-    /// <summary>How many lines there are in all, for the page to say what it leaves out. Null: nobody counts them.</summary>
+    /// <summary>The same, but without so many at the beginning: a further page. Only a desk that counts them has some.</summary>
+    Task<IReadOnlyList<NameReport>> FromAsync(Func<string, NpgsqlCommand> command, int skip, int most, CancellationToken cancel) => OpenAsync(command, most, cancel);
+
+    /// <summary>How many lines there are in all, for the further pages. Null: nobody counts them, and there is one page.</summary>
     Task<long?> CountAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel) => Task.FromResult<long?>(null);
 
     /// <summary>Those that support found fine, the last first. Each can come back to the desk.</summary>

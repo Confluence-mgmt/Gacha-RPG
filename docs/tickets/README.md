@@ -115,16 +115,16 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-107 | Purchases of Google are checked | parallel | T-105 | merged |
 | T-108 | A refund takes back what it gave | serial | T-104, T-105 | merged |
 | T-109 | The stores' notices reach us | serial | T-106, T-107, T-108 | review |
-| T-110 | Monthly Card and Starter Pack | parallel | T-105, T-108 | approved a203a375 |
+| T-110 | Monthly Card and Starter Pack | parallel | T-105, T-108 | merged |
 | T-111 | A pull bought directly with money | parallel | T-105, T-108 | review |
 | T-112 | Purchases on the admin page | parallel | T-105, T-108 | review |
 | T-113 | The app's side of a purchase | parallel | T-105 | merged |
 | T-114 | The shop for real money on screen | parallel | T-110, T-111, T-113 | in flight |
-| T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | approved e7bebf0c |
+| T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | merged |
 | T-116 | Link an account and get it back on a new phone: server | serial | none | merged |
 | T-117 | Two accounts, one login: server | serial | T-116 | merged |
 | T-118 | Deleting a linked account: server | parallel | T-116, T-150 | merged |
-| T-119 | "Move the account" and "I already have an account" | serial | T-098, T-100, T-116, T-117, T-118 | review |
+| T-119 | "Move the account" and "I already have an account" | serial | T-098, T-100, T-116, T-117, T-118 | merged |
 | T-120 | Native sign-in with Apple and Google | parallel | T-116 | merged |
 | T-121 | Unity's purchasing package behind our interface | serial | T-113 | todo |
 | T-122 | Apple's sandbox: a real purchase and a real refund | serial | T-008, T-009, T-109, T-114, T-121 | todo |
@@ -139,7 +139,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-131 | The burning state | serial | T-130, T-156 | merged |
 | T-132 | Faster items | serial | T-131, T-098, T-156 | merged |
 | T-133 | Strength that grows | serial | T-132, T-156, T-176 | merged |
-| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165, T-175, T-180 | todo |
+| T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165, T-175, T-180, T-185 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | merged |
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | merged |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | merged |
@@ -149,12 +149,12 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140, T-156 | todo |
 | T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140 | todo |
 | T-143 | The launch ends at Awakened | serial | none | merged |
-| T-144 | The banner of one hero | serial | T-133, T-136, T-143, T-169 | approved d1086b97 |
+| T-144 | The banner of one hero | serial | T-133, T-136, T-143, T-169 | merged |
 | T-145 | Growth that lasts until the next step | serial | T-134, T-144 | todo |
-| T-146 | The power budget is a file and a check | serial | T-144 | in flight |
-| T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | todo |
+| T-146 | The power budget is a file and a check | serial | T-144 | approved 13b066a4 |
+| T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | in flight |
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146 | todo |
-| T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147, T-182 | todo |
+| T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147, T-182, T-184 | todo |
 | T-150 | A way back after a link was taken off | serial | T-116 | merged |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
@@ -182,10 +182,12 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-174 | A bad name can be reported | serial | T-164 | merged |
 | T-175 | The button that reports a name | parallel | T-165, T-174 | merged |
 | T-176 | No hero can break the game by a line in the config | serial | T-131, T-132 | merged |
-| T-177 | A bad name cannot hide | parallel | T-174, T-175 | review |
+| T-177 | A bad name cannot hide | parallel | T-174, T-175 | merged |
 | T-179 | The fire of film 7, as strong as there | serial | T-160, T-162, T-163 | in flight |
 | T-180 | What an item says is what it does | serial | T-135 | in flight |
 | T-181 | The pictures of the Unity run cost less time | serial | T-115 | in flight |
-| T-182 | Small gaps from the reviews are closed | serial | T-133, T-176, T-177 | in flight |
+| T-182 | Small gaps from the reviews are closed | serial | T-133, T-176, T-177 | approved 10e5d893 |
 | T-183 | Loose ends of the packs and the limit, before the shop opens | serial | T-109, T-110, T-111, T-112, T-114, T-115 | todo |
-| T-184 | The banner keeps what it promises | serial | T-144, T-146 | todo |
+| T-184 | The banner keeps what it promises | serial | T-144, T-146 | in flight |
+| T-185 | The power counter counts what the fight does | serial | T-146 | in flight |
+| T-186 | Apple tells us when somebody ends a login | serial | T-109 | todo |
