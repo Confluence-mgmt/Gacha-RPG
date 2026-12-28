@@ -221,9 +221,9 @@ internal sealed class NoticeJob(
             if (receipt.Finish || receipt.Outcome == PurchaseOutcome.MoneyBack) closings.Wake();
             if (receipt.Finish) refunds.Wake();
         }
-        catch (RefusedException e) when (e.Status == StatusCode.FailedPrecondition)
+        catch (RefusedException e) when (e.Message == PurchasesErrorCodes.NotGood)
         {
-            // In the sandbox, and not by a tester. The desk has said so in the log.
+            // In the sandbox, and not by a tester. The desk has said so in the log. Any other no is ours, and it is tried again.
         }
     }
 
@@ -306,8 +306,10 @@ internal sealed class NoticeJob(
         await WriteAsync(
             $"""
             UPDATE store_notices one SET player_id = known.player_id
-            FROM (SELECT number, {Owner} AS player_id FROM store_notices n WHERE player_id IS NULL AND done_at IS NOT NULL AND key IS NOT NULL FOR UPDATE OF n SKIP LOCKED) known
-            WHERE one.number = known.number AND known.player_id IS NOT NULL
+            FROM (
+                SELECT number, {Owner} AS player_id FROM store_notices n -- only these are locked, not each one of which nobody knows the player
+                WHERE player_id IS NULL AND done_at IS NOT NULL AND key IS NOT NULL AND {Owner} IS NOT NULL FOR UPDATE OF n SKIP LOCKED) known
+            WHERE one.number = known.number
             """, cancel);
         var now = clock.GetUtcNow();
         if (now - tidied < TidyAgain && now >= tidied) return;

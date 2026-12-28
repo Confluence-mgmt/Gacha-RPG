@@ -1,6 +1,7 @@
 using Game.Contracts;
 using Game.Server.Data;
 using Game.Server.Hosting;
+using Game.Server.Wallet;
 using MessagePack;
 using Npgsql;
 
@@ -68,6 +69,23 @@ internal static class DirectPullRows
         await using var read = change.Command("SELECT EXISTS (SELECT FROM direct_pulls WHERE start_id = @start AND player_id = @me AND seen_at IS NOT NULL)");
         read.Parameters.AddWithValue("start", start);
         return (bool)(await read.ExecuteScalarAsync(change.Cancel))!;
+    }
+
+    /// <summary>
+    /// Is the price of a pull that was rolled and refunded still owed? Not when nothing of it had to be owed, when the refund was taken back, or when
+    /// the player owed nothing at any moment since: then that debt was paid, and one of now comes from something else.
+    /// </summary>
+    public static async Task<bool> OwesOneAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    {
+        var refunds = new List<Guid>();
+        await using (var read = command(
+            """
+            SELECT r.id FROM refund_parts r JOIN purchase_payments p USING (store, sandbox, key) JOIN direct_pulls d ON d.start_id = p.start_id
+            WHERE r.player_id = @me AND r.undone_at IS NULL AND d.rolled_at IS NOT NULL
+            """))
+        await using (var row = await read.ExecuteReaderAsync(cancel))
+            while (await row.ReadAsync(cancel)) refunds.Add(row.GetGuid(0));
+        return refunds.Count > 0 && await PlayerWallet.IsStillOwedAsync(command, refunds, cancel);
     }
 
     /// <param name="command">Makes a command for the connection in use. @me is the player.</param>

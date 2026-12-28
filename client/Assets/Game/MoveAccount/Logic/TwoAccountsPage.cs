@@ -71,6 +71,7 @@ namespace Game.MoveAccount
             var lines = new List<string> { words.Text(TextIds.Bought, ("count", Written.Number(card.CrystalsPaid))), words.Text(TextIds.Free, ("count", Written.Number(card.CrystalsFree))) };
             if (card.CrystalsOwed > 0) lines.Add(words.Text(TextIds.Owed, ("owed", Written.Number(card.CrystalsOwed))));
             if (card.CardDays > 0) lines.Add(words.Text(TextIds.CardDays, ("days", card.CardDays)));
+            if (card.Ticket) lines.Add(words.Text(TextIds.Ticket));
             if (card.OpenPayments > 0) lines.Add(words.Text(TextIds.OpenPayments, ("count", card.OpenPayments)));
             if (card.LastPlayedMs is { } played) lines.Add(words.Text(TextIds.Played, ("day", LinkWords.Day(played))));
             if (card.DeletedAtMs is { } gone) lines.Add(words.Text(TextIds.Deleted, ("day", LinkWords.Day(gone))));
@@ -85,6 +86,7 @@ namespace Game.MoveAccount
             {
                 yield return words.Text(TextIds.SureBought, ("paid", Written.Number(Mine.CrystalsPaid)));
                 if (Mine.CardDays > 0) yield return words.Text(TextIds.SureDays, ("days", Mine.CardDays));
+                if (Mine.Ticket) yield return words.Text(TextIds.SureTicket);
                 if (Mine.OpenPayments > 0) yield return words.Text(TextIds.SurePayments, ("count", Mine.OpenPayments));
             }
             yield return words.Text(TextIds.SureAside);

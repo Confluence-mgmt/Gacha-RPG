@@ -31,7 +31,7 @@
           <td>@SeenPurchases.Store(one.Store, one.Sandbox)</td>
           <td>@(one.Pieces > 1 ? $"{AdminWords.Number(one.Pieces)} x " : "")@one.What</td>
           <td>@SeenPurchases.Dollars(one.Cents)</td>
-          <td>@one.Stands@(one.Crystals > 0 ? $", {AdminWords.Number(one.Crystals)} crystals" : "")</td>
+          <td>@one.Stands@(one.Pulled > 0 ? $", {one.Gave}" : "")@(one.Pulled == 0 && one.Crystals > 0 ? $", {AdminWords.Number(one.Crystals)}" : "")@(one.Crystals > 0 ? " crystals" : "")</td>
           <td>@(one.PaidBack is { } back ? SeenPurchases.Dollars(back) : "") @one.Refund</td>
           <td>@{ await Player(one.Player); }</td>
           <td>
@@ -39,6 +39,13 @@
             {
               <form method="post" action="/Purchases?handler=give">
                 <input type="hidden" name="purchase" value="@one.Id"><button>Give it to this player</button>
+                @Html.AntiForgeryToken()
+              </form>
+            }
+            @if (one.CanBeClosed)
+            {
+              <form method="post" action="/Purchases?handler=close">
+                <input type="hidden" name="purchase" value="@one.Id"><button>Close it: the money went back</button>
                 @Html.AntiForgeryToken()
               </form>
             }
@@ -70,7 +77,7 @@
 }
 
 <h2>Held purchases</h2>
-<p class="quiet">The money was taken and nothing was given. "Give" asks the store once more and then books it like any other purchase, for the account that brought it. Google pays a held one back by itself after three days. Apple does so only when the player asks.</p>
+<p class="quiet">The money was taken and nothing was given. "Give" asks the store once more and then books it like any other purchase, for the account that brought it. Google pays a held one back by itself after three days. Apple does so only when the player asks. "Close" asks the store too, and puts it away only if the store says that it is over. The newest stand first.</p>
 @if (Model.Held is not { } held)
 {
   <p class="box stop">@Unread</p>
@@ -82,7 +89,10 @@ else if (held.Count == 0)
 else
 {
   await Table(held);
-  More(held.Count);
+  if (Model.HasOlder)
+  {
+    <p><a href="/Purchases?after=@held[^1].Id">Older ones</a></p>
+  }
 }
 
 <h2>Refunds that are not settled</h2>

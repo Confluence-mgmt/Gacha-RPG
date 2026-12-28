@@ -61,6 +61,7 @@ namespace Game.MoveAccount
         public const string Free = "move_account.crystals_free";
         public const string Owed = "move_account.owed";
         public const string CardDays = "move_account.card_days";
+        public const string Ticket = "move_account.ticket";
         public const string OpenPayments = "move_account.open_payments";
         public const string Played = "move_account.played";
         public const string Deleted = "move_account.deleted";
@@ -69,6 +70,7 @@ namespace Game.MoveAccount
         public const string Sure = "move_account.sure";
         public const string SureBought = "move_account.sure_bought";
         public const string SureDays = "move_account.sure_days";
+        public const string SureTicket = "move_account.sure_ticket";
         public const string SurePayments = "move_account.sure_payments";
         public const string SureAside = "move_account.sure_aside";
         public const string SureOnly = "move_account.sure_only";

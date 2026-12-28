@@ -48,6 +48,7 @@ internal static class PrivacyReplies
         CardDays = warning.Loses.CardDays,
         OpenPayments = warning.Loses.OpenPayments,
         LeadsGuild = warning.Loses.LeadsGuild,
+        Ticket = warning.Loses.Ticket,
         WaitMs = refused == PrivacyErrorCodes.Closed ? 0 : (long)warning.Wait.TotalMilliseconds, // the config has none
         Refused = refused,
         Running = Deletion(running),
@@ -55,7 +56,7 @@ internal static class PrivacyReplies
 
     /// <summary>What the phone says it has shown. It is only compared, so nonsense is simply another warning.</summary>
     public static DeletionWarning? Seen(DeletionWarningInfo? seen) => seen == null ? null : new(
-        (DeletionWay)seen.Choice, new(seen.PaidCrystals, seen.FreeCrystals, seen.CardDays, seen.OpenPayments, seen.LeadsGuild),
+        (DeletionWay)seen.Choice, new(seen.PaidCrystals, seen.FreeCrystals, seen.CardDays, seen.OpenPayments, seen.LeadsGuild, seen.Ticket),
         Math.Abs((double)seen.WaitMs) < TimeSpan.MaxValue.TotalMilliseconds / 2 ? TimeSpan.FromMilliseconds(seen.WaitMs) : TimeSpan.MinValue);
 
     public static ExportInfo Export(StoredExport export, TimeSpan every) => new()

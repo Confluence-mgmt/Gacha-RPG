@@ -35,14 +35,14 @@ public sealed class PlayerCards(PlayerWallet wallet, DailyRules rules, TimeProvi
     /// The share of the crystals of the first day, and those of the days that were taken and are no longer paid for. The rest of these days
     /// never comes. When the refund is taken back they come after all, from then on.
     /// </summary>
-    public async Task<long> RefundAsync(Change change, RefundedPurchase purchase)
+    public async Task<RefundTakes> RefundAsync(Change change, RefundedPurchase purchase)
     {
         var number = await PackRows.CardOfAsync(change, purchase.Payment);
         var cards = CardBook.CountTo(await PackRows.CardsAsync(change.Command, change.Cancel), calendar.DayOf(clock.GetUtcNow()).AddDays(-1));
         var card = cards.Single(one => one.Number == number);
         var kept = card.Days - (int)purchase.Share.Of(card.Days);
         await PackRows.SaveAsync(change, [.. cards.Select(one => one == card ? one with { Kept = kept } : one)]);
-        return checked(purchase.Share.Of(purchase.Crystals) + (Math.Max(0, card.Given - kept) * card.Crystals));
+        return new(checked(purchase.Share.Of(purchase.Crystals) + (Math.Max(0, card.Given - kept) * card.Crystals)), Days: card.Left - (card with { Kept = kept }).Left);
     }
 
     /// <summary>All that is ready, today with it.</summary>

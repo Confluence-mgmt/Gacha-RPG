@@ -136,6 +136,18 @@ namespace Game.BattleView
             return fits;
         }
 
+        /// <summary>How much of what lies behind this place of the glass is hidden by a sheet now, 0 to 1. For whoever wants to be seen and waits until it is gone.</summary>
+        public float Hides(LightSheet sheet, in LightBox place)
+        {
+            var map = _shown[(int)sheet];
+            if (map.IsEmpty) return 0;
+            var ((left, right), (top, bottom)) = (map.Across(place.Left, place.Right), map.Down(place.Top, place.Bottom));
+            float hidden = 0;
+            for (var row = top; row <= bottom; row++)
+                for (var column = left; column <= right; column++) hidden += 1 - map.Stays[(row * Columns) + column];
+            return right < left || bottom < top ? 0 : hidden / ((right - left + 1) * (bottom - top + 1));
+        }
+
         /// <summary>It is gone from the glass, and nobody could ask: whoever drew it has failed or was taken away.</summary>
         public void Drop(LightSheet sheet)
         {

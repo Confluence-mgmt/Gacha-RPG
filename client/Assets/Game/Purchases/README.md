@@ -8,6 +8,7 @@
 1. **Listen first.** The flow hears the store from the first sign-in on, before it asks or sends anything. After each sign-in, and each time the app comes to the front, it asks the store for everything unfinished.
 2. A tap: the country of the store account (`SayCountry`), then `StartPurchase`. Without a yes of the server the window of the store does not open.
 3. The store's window, with our purchase id in the purchase.
+   Every start counts for the monthly limit until it is cancelled or over, also when a newer one of the same pack began. After a start without an answer the next tap sends the same request, so it is that very start and counts once.
 4. `DeliverPurchase`. No answer: again after 15 seconds, then less and less often, at most 5 minutes apart, and at each new start.
 5. **Finish at the store last**, and only when the receipt says `Finish`.
 

@@ -74,6 +74,20 @@ namespace Game.Contracts
 
         /// <summary>What it was used for. Null: nothing yet.</summary>
         [Key(3)] public string? Chosen { get; set; }
+
+        /// <summary>The first Luck of the unit, whichever it is. No chance is in it: say it before the purchase.</summary>
+        [Key(4)] public int Luck { get; set; }
+
+        /// <summary>Of Units those that this player has with every break already. One more comes as so many tokens: say it before the purchase and before the choice.</summary>
+        [Key(5)] public TicketTokens[] AsTokens { get; set; } = Array.Empty<TicketTokens>();
+    }
+
+    [MessagePackObject]
+    public sealed class TicketTokens
+    {
+        [Key(0)] public string Unit { get; set; } = "";
+
+        [Key(1)] public int Count { get; set; }
     }
 
     [MessagePackObject]
