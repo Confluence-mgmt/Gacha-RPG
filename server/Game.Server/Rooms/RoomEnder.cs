@@ -75,7 +75,7 @@ public sealed class RoomEnder(
             return null;
         var won = saved.Result == RoomEnds.Won;
         var config = won ? await archive.GetAsync(saved.Config, cancel) : null; // before the change: it may have to read and check a lot
-        return await names.AddAsync(player, await changes.RunForJobAsync($"{Win}.{fight}", Today, player, async (change, request) =>
+        var paid = await changes.RunForJobAsync($"{Win}.{fight}", Today, player, async (change, request) =>
         {
             // Again, now that nobody else is at it.
             var me = (await RoomStore.LoadAsync(change, fight)).Players.Single(one => one.Player == player);
@@ -108,7 +108,17 @@ public sealed class RoomEnder(
             reward.First = await friends.BattleOverAsync(change, request, [.. saved.Players.Where(one => one.Player != player && one.State != RoomStore.Gone).Select(one => one.Player)]);
             await RoomStore.PaidAsync(change, fight, reward, won && !me.Acted ? endedAt : null);
             return reward;
-        }, cancel), cancel);
+        }, cancel);
+        try
+        {
+            return await names.AddAsync(player, paid, cancel);
+        }
+        catch (Exception e) when (!cancel.IsCancellationRequested)
+        {
+            // It is saved, and nobody sends it again: without the names it is worth as much.
+            log.LogError(e, "The reward of room fight {Fight} for {Player} is paid and sent without the names of the others: they could not be read", fight, player);
+            return paid;
+        }
     }
 
     /// <summary>The currency of events, which is always counted, cut like all the rest of a win of somebody who did nothing (R50): rounded down.</summary>

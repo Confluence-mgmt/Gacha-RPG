@@ -3,6 +3,10 @@
   "rules": {
     "name": { "minLetters": 2, "maxLetters": 12, "maxBytes": 36, "marks": "-'._" },
     "changeDays": 30,
-    "reserved": ["Player", "Admin", "Administrator", "Support", "Moderator", "Mod", "GM", "Staff", "System", "Server"]
+    "leastLetters": 1,
+    "mostDigits": 5,
+    "reserved": ["Player", "Mod", "GM", "Staff", "Server"],
+    "reservedInside": ["Admin", "Support", "Moderator", "System"],
+    "harmless": ["Badminton", "Ecosystem", "Subsystem", "Systematic", "Systemic", "Systemize", "Supported", "Supporter", "Supporting", "Supportive"]
   }
 }

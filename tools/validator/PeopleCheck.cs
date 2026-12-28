@@ -28,10 +28,24 @@ internal sealed partial class LinkCheck
     {
         var names = config.PlayerNames!;
         CheckText("player_names", "name", names.Name);
-        foreach (var word in names.Reserved.Where(word => !word.All(char.IsAsciiLetter))) Bad("player_names", "reserved", $"\"{word}\" has other signs than A to Z");
-        // The filter takes these for bad words, and does not start with one that has a single letter or is allowed too.
-        foreach (var word in names.Reserved.Where(word => word.ToUpperInvariant().Distinct().Count() < 2)) Bad("player_names", "reserved", $"\"{word}\" has only one letter");
-        foreach (var word in config.Social!.AllowedWords.Intersect(names.Reserved, StringComparer.OrdinalIgnoreCase)) Bad("social", "allowedWords", $"\"{word}\" is reserved and allowed");
+        if (names.LeastLetters > names.Name.MaxLetters) Bad("player_names", "leastLetters", $"{names.LeastLetters} letters do not fit into {names.Name.MaxLetters}");
+        foreach (var (id, words) in new[] { ("reserved", names.Reserved), ("reservedInside", names.ReservedInside) })
+        {
+            foreach (var word in words.Where(word => !word.All(char.IsAsciiLetter))) Bad("player_names", id, $"\"{word}\" has other signs than A to Z");
+            // The filter takes these for bad words, and does not start with one that has a single letter or is allowed too.
+            foreach (var word in words.Where(word => word.ToUpperInvariant().Distinct().Count() < 2)) Bad("player_names", id, $"\"{word}\" has only one letter");
+            foreach (var word in words.Where(word => word.Length > names.Name.MaxLetters)) Bad("player_names", id, $"\"{word}\" does not fit into a name of {names.Name.MaxLetters} letters");
+        }
+        var reserved = names.Reserved.Concat(names.ReservedInside).Select(PlainForm.Of).ToHashSet();
+        foreach (var word in config.Social!.AllowedWords.Where(word => reserved.Contains(PlainForm.Of(word)))) Bad("social", "allowedWords", $"\"{word}\" is reserved and allowed");
+        var bad = config.Social!.BadWords.Select(word => PlainForm.Of(word.Word)).ToHashSet();
+        foreach (var word in names.Harmless)
+        {
+            if (!word.All(char.IsLetter)) Bad("player_names", "harmless", $"\"{word}\" has other signs than letters");
+            if (reserved.Contains(PlainForm.Of(word))) Bad("player_names", "harmless", $"\"{word}\" is reserved and allowed");
+            else if (bad.Contains(PlainForm.Of(word))) Bad("player_names", "harmless", $"\"{word}\" is bad and allowed");
+            else if (!names.ReservedInside.Any(inside => PlainForm.Of(word).Contains(PlainForm.Of(inside), StringComparison.Ordinal))) Bad("player_names", "harmless", $"\"{word}\" has no reserved word in it");
+        }
     }
 
     private void CheckText(string file, string id, TextLimits text)
@@ -56,7 +70,7 @@ internal sealed partial class LinkCheck
         }
         foreach (var (name, text) in new[] { ("names", social.Names), ("texts", social.Texts) }) CheckText("social", name, text);
         foreach (var word in social.BadWords.Select(bad => bad.Word).Concat(social.AllowedWords).Where(word => !word.All(char.IsLetter))) Bad("social", "badWords", $"\"{word}\" has other signs than letters");
-        foreach (var word in social.BadWords.Select(bad => bad.Word).Intersect(social.AllowedWords, StringComparer.OrdinalIgnoreCase)) Bad("social", "allowedWords", $"\"{word}\" is bad and allowed");
+        foreach (var word in social.AllowedWords.Where(word => social.BadWords.Any(bad => PlainForm.Of(bad.Word) == PlainForm.Of(word)))) Bad("social", "allowedWords", $"\"{word}\" is bad and allowed");
 
         var privacy = config.Privacy!;
         Once("regions", "privacy.access", privacy.Access.Select(row => row.Feature.ToString()));

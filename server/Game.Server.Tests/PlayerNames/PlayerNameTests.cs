@@ -1,6 +1,7 @@
 using System.Net;
 using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
 using Game.Contracts;
 using Game.Server.Hosting;
 using Game.Server.PlayerNames;
@@ -49,6 +50,13 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
             Assert.Equal((NameBook.None, ""), ((await player.Phone.MyNameAsync()).Name, await player.RowAsync("player_names")));
         }
 
+        // A telephone number is no name, also with a letter or a space in it or in wide digits.
+        foreach (var number in new[] { "017112345678", "0171 2345678", "x01712345678", "12345", "Wolf123456", "\uFF11\uFF12\uFF13\uFF14\uFF15" })
+        {
+            using var player = await privacy.PlayerAsync(AgeBand.Adult);
+            await RefusedAsync(PlayerNamesErrorCodes.TooManyDigits, () => player.Phone.NameAsync(number));
+        }
+
         // As it is shown: wide letters are plain ones, and between two words is one space. Two letters are enough, and twelve fit.
         foreach (var (sent, name) in new[] { ("Bo", "Bo"), ("  Wolf   7 ", "Wolf 7"), ("Wolfgang the", "Wolfgang the"), ("\uFF37olf", "Wolf"), ("J\u00F6rg", "J\u00F6rg"), ("O\u2019Neil", "O'Neil") })
         {
@@ -79,15 +87,25 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
             Assert.DoesNotContain(log.Lines, line => line.Contains(bad, StringComparison.OrdinalIgnoreCase));
         }
         // Whoever has no name is "Player" and a number, so nobody can look like that, or like us. The answer is the same as for a word.
-        foreach (var ours in new[] { "Player", "player 123", "P1ayer 10020", "PLAYER.7", "Admin", "Adm\u00EEn 01", "Support", "System 2", "5upport", "Sy5tem", "4dmin", "Pl4yer 1234", "Syst3m", "Support Team", "The Admin", "Admin Bob", "GM", "GM Bob", "Mod", "M0d 7", "Moderator", "Staff" }) await RefusedAsync(PlayerNamesErrorCodes.NotPossible, () => player.Phone.NameAsync(ours));
+        foreach (var ours in new[] { "Player", "player 123", "P1ayer 10020", "PLAYER.7", "Admin", "Adm\u00EEn 01", "Support", "System 2", "5upport", "Sy5tem", "4dmin", "Pl4yer 1234", "Syst3m", "Support Team", "The Admin", "Admin Bob", "GM", "GM Bob", "Mod", "M0d 7", "Moderator", "Staff",
+            "Playerl23456", "Playerlll", "Playero", "Piayer 1234", "Adminl", "Supportl", "Moderatorl", "supportteam", "gameadmin", "theadmin", "sysadmin", "Moderators", "SUPPORTTEAM" }) await RefusedAsync(PlayerNamesErrorCodes.NotPossible, () => player.Phone.NameAsync(ours));
         Assert.Equal("Wolf", (await player.Phone.MyNameAsync()).Name);
         Assert.DoesNotContain(log.Lines, line => line.Contains("Wolf", StringComparison.Ordinal)); // not a good one either
-        foreach (var fine in new[] { "Players", "Observer", "Ecosystem", "Bob", "Modest", "Supporter" })
+        foreach (var fine in new[] { "Players", "Observer", "Ecosystem", "Bob", "Modest", "Supporter", "Badminton", "Systematic", "Kai2015", "Wolf12345" })
         {
             using var other = new PrivacyPlayer(server, await server.NewPlayerAsync());
             await other.AnswerAsync(PrivacyServer.YearOf(AgeBand.Adult), 6);
             Assert.Equal(fine, (await other.Phone.NameAsync(fine)).Name);
         }
+    }
+
+    /// <summary>The validator has the plain form of a word on its own. For every letter that could be Latin it is that of the filter.</summary>
+    [Fact]
+    public void TheValidatorComparesAsTheFilterDoes()
+    {
+        for (var sign = 'A'; sign <= '\u1EFF'; sign++)
+            if (char.IsLetter(sign)) Assert.Equal((sign, NameFilter.Plain(sign.ToString())), (sign, Game.Config.Validator.PlainForm.Of(sign.ToString())));
+        Assert.Equal("admin", Game.Config.Validator.PlainForm.Of("\u00C4dmin"));
     }
 
     /// <summary>The first name costs nothing. A change can be made at once, and the next one after the days of the config.</summary>
@@ -233,6 +251,27 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
 
         // The answers to all these changes are kept for days. None of them has a name, or a deletion would leave it there.
         Assert.Equal(["player_names.name"], await PlacesOfAsync(server.Server.Database, "Annabell"));
+    }
+
+    /// <summary>The names cannot be read while a fight ends. Its reward is saved by then, so it comes without them, and the job goes on.</summary>
+    [Fact]
+    public async Task ARewardComesWithoutNames()
+    {
+        var log = new LogCatcher();
+        await using var server = await RoomServer.StartAsync(postgres, log);
+        var (ann, bob) = (await server.PlayerAsync(), await server.PlayerAsync());
+        await server.Server.NameAsync(bob.Account, "Bobinson");
+        await server.RoomAsync("r_rats", ann, bob);
+        await server.FightAsync(ann, bob);
+        await ExecuteAsync(server.Server.Database, "ALTER TABLE player_names RENAME TO elsewhere");
+        await server.ToTheEndAsync(ann, bob);
+        Assert.Equal((bob.Tag, NameBook.None), ann.Reward!.First.People.Select(one => (one.Tag, one.Name)).Single());
+        Assert.Contains(log.Lines, line => line.Contains("is paid and sent without the names", StringComparison.Ordinal));
+        await server.RunJobAsync();
+        Assert.Contains(log.Lines, line => line.Contains("The names in the rooms could not be read", StringComparison.Ordinal));
+
+        await ExecuteAsync(server.Server.Database, "ALTER TABLE elsewhere RENAME TO player_names");
+        Assert.Equal("Bobinson", (await ann.LastAsync())!.Reward!.First.People.Single().Name);
     }
 
     /// <summary>A borrowed unit says whose it is, a raid with strangers has the names of those who came, and the owner who has none is a number.</summary>
@@ -515,6 +554,13 @@ public sealed class PlayerNameTests(PrivacyServer privacy, PostgresFixture postg
         await player.Phone.NameAsync("Kindbert");
         Assert.Equal(HttpStatusCode.Conflict, (await browser.PostAsync("/Names", "/Names?handler=reset", ("kind", "Players"), ("about", player.Id.ToString()), ("mark", mark))).Status);
         Assert.Equal("Kindbert", (await player.Phone.MyNameAsync()).Name);
+
+        // The button of the page as it is now, with everything that the page put into its form and nothing else.
+        page = (await browser.FindAsync("Kindbert")).Text;
+        var form = Assert.Single(page.Split("<form").Skip(1), one => one.Contains("Take the name away", StringComparison.Ordinal)).Split("</form>")[0];
+        var fields = Regex.Matches(form, "name=\"(\\w+)\" (?:type=\"hidden\" )?value=\"([^\"]*)\"").Select(field => (field.Groups[1].Value, (string?)field.Groups[2].Value)).Where(field => field.Item1 != "__RequestVerificationToken").ToArray();
+        Assert.Equal(HttpStatusCode.Redirect, (await browser.SubmitAsync(Regex.Match(form, "action=\"([^\"]*)\"").Groups[1].Value, AdminBrowser.Token(page), fields)).Status);
+        Assert.Equal(NameBook.None, (await player.Phone.MyNameAsync()).Name);
     }
 
     /// <summary>The account is deleted at the moment in which the name is taken away: support waits for it, and nobody is left to be told.</summary>

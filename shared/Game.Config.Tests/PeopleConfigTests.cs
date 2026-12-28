@@ -28,6 +28,14 @@ public class PeopleConfigTests
         ["a reserved name with a digit"] = ("player_names", "reserved", "\"Player1\" has other signs than A to Z", r => ((JArray)r["rules"]!["reserved"]!).Add("Player1")),
         ["a reserved name of one letter"] = ("player_names", "reserved", "\"OOo\" has only one letter", r => ((JArray)r["rules"]!["reserved"]!).Add("OOo")),
         ["a word that is reserved and allowed"] = ("social", "allowedWords", "\"admin\" is reserved and allowed", r => r["allowedWords"] = new JArray("admin")),
+        ["a word that is reserved and allowed, with an accent"] = ("social", "allowedWords", "\"\u00C4dmin\" is reserved and allowed", r => r["allowedWords"] = new JArray("\u00C4dmin")),
+        ["a word that is bad and allowed, with an accent"] = ("social", "allowedWords", "\"Bl\u00F8rp\" is bad and allowed", r => (r["badWords"], r["allowedWords"]) = (Bad("blorp"), new JArray("Bl\u00F8rp"))),
+        ["a reserved word that is harmless too"] = ("player_names", "harmless", "\"Syst\u00E9m\" is reserved and allowed", r => ((JArray)r["rules"]!["harmless"]!).Add("Syst\u00E9m")),
+        ["a harmless word with nothing reserved in it"] = ("player_names", "harmless", "\"Wolf\" has no reserved word in it", r => ((JArray)r["rules"]!["harmless"]!).Add("Wolf")),
+        ["a telephone number as a name"] = ("player_names", "-", "mostDigits: number too big", r => r["rules"]!["mostDigits"] = 7),
+        ["a name without a letter"] = ("player_names", "-", "leastLetters: number too small", r => r["rules"]!["leastLetters"] = 0),
+        ["more letters than fit into a name"] = ("player_names", "leastLetters", "13 letters do not fit into 12", r => r["rules"]!["leastLetters"] = 13),
+        ["a reserved word that no name could have"] = ("player_names", "reservedInside", "\"Administrator\" does not fit into a name of 12 letters", r => ((JArray)r["rules"]!["reservedInside"]!).Add("Administrator")),
         ["no days between two names"] = ("player_names", "-", "changeDays: number too small", r => r["rules"]!["changeDays"] = 0),
         ["a number too few"] = ("rooms", "-", "countdownMs: is missing", r => ((JObject)r["rules"]!).Remove("countdownMs")),
         ["more than all of the reward"] = ("rooms", "-", "idleShareBp: number too big", r => r["rules"]!["idleShareBp"] = 10_001),
@@ -83,6 +91,7 @@ public class PeopleConfigTests
         var names = Shipped.PlayerNames!;
         Assert.Equal((2, 12, 30), (names.Name.MinLetters, names.Name.MaxLetters, names.ChangeDays));
         Assert.Contains("Player", names.Reserved); // what the app calls somebody without a name
+        Assert.Equal((1, 5), (names.LeastLetters, names.MostDigits)); // a telephone number has more, and so has a tag
 
         // A version from before the file stays readable, and the validator wants it now.
         var before = Sample.Shipped.With("player_names", null);

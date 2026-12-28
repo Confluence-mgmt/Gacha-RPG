@@ -60,6 +60,9 @@ namespace Game.Contracts
         /// <summary>A sign that is not allowed, or one that nobody can see.</summary>
         public const string BadSign = "player_names_bad_sign";
 
+        /// <summary>It could be a telephone number: no letter at all, or more digits than a name can have. How many: player_names.json.</summary>
+        public const string TooManyDigits = "player_names_too_many_digits";
+
         /// <summary>This name is not possible. Do not guess why: the server never says which word it was.</summary>
         public const string NotPossible = "player_names_not_possible";
 

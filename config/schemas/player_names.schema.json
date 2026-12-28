@@ -9,7 +9,7 @@
     "rules": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "changeDays", "reserved"],
+      "required": ["name", "changeDays", "leastLetters", "mostDigits", "reserved", "reservedInside", "harmless"],
       "properties": {
         "name": {
           "type": "object",
@@ -23,10 +23,22 @@
           }
         },
         "changeDays": { "type": "integer", "minimum": 1, "maximum": 365, "description": "After a change so long until the next one. The first name is no change" },
+        "leastLetters": { "type": "integer", "minimum": 1, "maximum": 50, "description": "Real letters, no digits. A number alone is no name" },
+        "mostDigits": { "type": "integer", "minimum": 0, "maximum": 6, "description": "In the whole name. A telephone number has 7 or more" },
         "reserved": {
           "type": "array",
           "items": { "type": "string", "minLength": 2, "maxLength": 50 },
           "description": "No name has one of these as a word of its own, also not with digits that look like its letters. Player is what somebody without a name is called"
+        },
+        "reservedInside": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 2, "maxLength": 50 },
+          "description": "As reserved, and no longer word has one of these in it either. For long words only"
+        },
+        "harmless": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 2, "maxLength": 50 },
+          "description": "Ordinary words with one of reservedInside in them. They are allowed"
         }
       }
     }

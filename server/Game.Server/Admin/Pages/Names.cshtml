@@ -5,7 +5,7 @@
 {
   <p class="box stop" role="alert">@Model.Problem Nothing was changed.</p>
 }
-<p>Names that players reported, the oldest first. "Take it away" puts a made-up name in its place, empties the text, and whoever had it gets a mail that says so, without the old name.</p>
+<p>Names that players reported, the oldest first. "Take it away": a guild gets a made-up name and an empty text, a player has no name any more. Whoever had it gets a mail that says so, without the old name.</p>
 @foreach (var (kind, whenNone, reports) in Model.Desks)
 {
   <h2>@kind</h2>
