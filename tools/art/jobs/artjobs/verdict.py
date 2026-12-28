@@ -146,6 +146,20 @@ def _read(paper):
     return kept
 
 
+def steadfast(path, first):
+    """What the observers saw, and every answer of the person, are still there as they were first committed. More answers may follow."""
+    now, then = (json.loads(data) for data in (path.read_bytes(), first or path.read_bytes()))
+    if any(now[k] != then[k] for k in FIELDS - {"person"}) or now["person"][:len(then["person"])] != then["person"]:
+        raise Refused(f"{path.parent.name}: its verdict says something other than when it was first written. A picture is judged once. Bring the first one back from the git history")
+
+
+def same_card(paper, brief, name):
+    """An older picture brought its own list of what is on it. It has to be the hero's, or a question was left out."""
+    shows = _read(paper)["shows"] or {}
+    if shows.get("eye_hue") != brief["eye_hue"] or any((shows.get("one_side") or {}).get(k) != part for k, part in brief["one_side"].items()):
+        raise Refused(f"reference: {name} was judged by another card than the brief: the same eye_hue and every part of one_side have to be there")
+
+
 def _picture(root, paper, about, sha):
     path = paper.parent / ((about.get("file") or {}).get("name") or "-")
     if not path.is_file() or guard.sha256(path) != about["file"]["sha256"] or sha != about["file"]["sha256"]: raise Refused(f"{paper.parent.name}: the verdict is about another picture than the one that lies there")

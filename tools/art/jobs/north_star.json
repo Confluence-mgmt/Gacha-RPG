@@ -1,5 +1,7 @@
 {
  "about": "What docs/ART_NORTH_STAR.md forbids, as numbers and lists the tool reads. Every way past a step is a change in this file or in the code beside it, seen in a review: a paid run only starts when both are what main holds.",
+ "main": "(https?://([^/ ]+@)?[^/ ]+/(git/)?|git@github\\.com:|ssh://git@github\\.com/)Confluence-mgmt/Gacha-RPG(\\.git)?",
+ "main_why": "The project whose main says yes. The host may be the proxy of a cloud session.",
  "own_way": [],
  "own_way_why": "Kinds of jobs beside \"paint\" that may be bought: clip, still, pose, repair, pixels, joints. Empty since R97: nothing is bought outside the north star. A kind comes in only with a ruling that says how its brief, its limits and the person's yes are kept.",
  "figures": "u\\d\\d|e\\d\\d|boss(_[a-z0-9]+)*",

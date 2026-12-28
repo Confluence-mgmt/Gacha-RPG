@@ -98,7 +98,7 @@ def check_picture(root, name, where, sha=None, seen=()):
     rel = path.relative_to(root.resolve()).as_posix()
     if rel in seen: raise Refused(f"{where}: {rel} is made from itself")
     # The names of our own actions would trip the word check, so they are taken out of the path first.
-    check_text(" / ".join(p for p in rel.split("/") if p not in SETTINGS["actions"]), f"{where}, the file name")
+    check_text(" / ".join(p for p in rel.split("/") if re.sub(r"-(draft|final|repair)$", "", p) not in SETTINGS["actions"]), f"{where}, the file name")
     if not path.is_file(): raise Refused(f"{where}: there is no file {rel}")
     paper = path.parent / "asset.json"
     if not paper.is_file():

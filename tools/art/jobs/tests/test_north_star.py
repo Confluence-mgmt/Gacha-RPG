@@ -85,6 +85,18 @@ class Star(World):
         (self.home / "main.git").rename(self.home / "gone.git")
         self.no("main could not be read")
 
+    def test_main_is_the_one_on_github(self):
+        """A main of one's own, with a yes in it, is one line in a file git never shows to anybody."""
+        with open(JOBS / "north_star.json") as f: known = json.load(f)["main"]
+        for good in ("https://github.com/Confluence-mgmt/Gacha-RPG", "https://github.com/Confluence-mgmt/Gacha-RPG.git", "git@github.com:Confluence-mgmt/Gacha-RPG.git", "http://local_proxy@127.0.0.1:41000/git/Confluence-mgmt/Gacha-RPG"): self.assertRegex(good, f"^(?:{known})$")
+        for bad in ("/tmp/Confluence-mgmt/Gacha-RPG", "file:///tmp/Confluence-mgmt/Gacha-RPG", "https://github.com/somebody/Gacha-RPG", "../Confluence-mgmt/Gacha-RPG"): self.assertNotRegex(bad, f"^(?:{known})$")
+        shutil.copytree(self.home / "main.git", self.home / "mine.git")
+        git(self.root, "remote", "set-url", "origin", str(self.home / "mine.git"))
+        self.no("origin is not our project")
+        git(self.root, "remote", "set-url", "origin", str(self.home / "main.git"))
+        git(self.root, "config", f"url.{self.home}/mine.git.insteadOf", str(self.home / "main.git"))
+        self.no("origin is not our project")
+
     def test_what_decided_is_committed(self):
         self.assertTrue(self.root.joinpath("art-src/units/u01/brief/arts.json").exists())
         self.save()
@@ -129,6 +141,24 @@ class Star(World):
         (self.root / "art-src/units/u01/ledger.jsonl").unlink()
         shutil.rmtree(self.root / "art-src/units/u01/paint")
         with self.assertRaisesRegex(Refused, "was bought and is not in this folder"): self.studio().run(self.job())
+
+    def test_a_line_taken_out_before_the_commit_frees_nothing(self):
+        """Bought, disliked, and every trace in the folder removed before anything was committed."""
+        self.save()
+        out, _ = self.studio().run(self.job())
+        (self.root / "art-src/units/u01/ledger.jsonl").unlink()
+        shutil.rmtree(self.root / "art-src/units/u01/paint")
+        with self.assertRaisesRegex(Refused, "was bought and is not in this folder"): self.studio().run(self.job())
+        self.assertGreater(self.studio().elsewhere(), 0)  # The purse knows it too.
+        self.assertEqual(len(self.fal.sent), 1)
+
+    def test_a_changed_line_is_seen(self):
+        self.buy()
+        ledger = self.root / "art-src/units/u01/ledger.jsonl"
+        whole = ledger.read_text()
+        for old, new in (('"step": "arts"', '"step": "banner"'), ('"reservedUsd": 0.015', '"reservedUsd": 0'), ('"stage": "draft"', '"stage": "final"')):
+            self.assertIn(old, whole)
+            ledger.write_text(whole.replace(old, new)); self.no("another folder or the history of git says something else")
 
     def test_another_work_folder_is_no_second_purse(self):
         self.buy(judged=False)
@@ -181,7 +211,7 @@ class Star(World):
         self.no("nobody has looked at this picture yet", references=[self.picture("card_b", 2, judged=False)])
         record.review(self.root / "art-src/units/u01/still/card_b/asset.json", "approved", "founder", "good")  # One word for all is no verdict.
         self.no("nobody has looked at this picture yet", references=["art-src/units/u01/still/card_b/card_b.png"])
-        self.look(self.root / "art-src/units/u01/still/card_b/asset.json", shows={"legs": "thigh", "one_side": {"plate": {"name": "the plate", "side": "right"}}, "eye_hue": 223})
+        self.look(self.root / "art-src/units/u01/still/card_b/asset.json", shows={"legs": "thigh", "one_side": BRIEF["one_side"], "eye_hue": 223})
         self.no("has not passed: the person has not answered", references=["art-src/units/u01/still/card_b/card_b.png"])
         self.ask(self.root / "art-src/units/u01/still/card_b/asset.json", hand_left="no")
         self.no("has not passed: refused for hand_left", references=["art-src/units/u01/still/card_b/card_b.png"])
@@ -217,6 +247,34 @@ class Star(World):
             self.body(img=bad.convert("L").convert("RGB")); self.yes(); self.publish()
             self.no("mannequin: .* once more")
         for sha in (n["sha256"] for n in gate.NORTH["never"]): self.assertRegex(sha, r"^[0-9a-f]{64}$")
+
+    def test_every_step_of_a_hero_can_be_bought(self):
+        """Also the two whose names are names of abilities, and each of their pictures may go along to another step."""
+        for n, step in enumerate(("true_arts", "super_arts", "key_art", "portrait", "banner")):
+            self.brief(step=step, **({"transformed": {"hair": "white flames"}} if step == "super_arts" else {"legs": "whole"} if step == "key_art" else {})); self.body(step=step, seed=60 + n); self.yes(step=step); self.publish()
+            out, about = self.run_job(self.job(step=step))
+            self.assertEqual((about["step"], about["idea"] != "", len(about["references"])), (step, True, 1))
+            if step == "true_arts":
+                self.look(out / "asset.json"); self.ask(out / "asset.json")
+                mine = (out / about["file"]["name"]).relative_to(self.root).as_posix()
+            elif step == "super_arts":
+                self.assertIn("but: hair: white flames", about["prompt"])
+                self.look(out / "asset.json")
+                self.run_job(self.job(step=step, references=[HERO, mine]))
+
+    def test_one_body_for_one_picture(self):
+        self.buy()
+        self.brief(step="portrait"); self.body(step="portrait"); self.yes(step="portrait"); self.publish()
+        self.no("the same picture was used for u01 arts", step="portrait")
+
+    def test_a_link_brings_no_foreign_verdict(self):
+        bad = self.root / self.picture("card_x", 5, judged=False)
+        link = (self.root / HERO).parent / "x.png"
+        link.symlink_to(bad)
+        self.no("nobody has looked at this picture yet", references=[link.relative_to(self.root).as_posix()])
+        shutil.rmtree(link.parent.parent / "card_y", ignore_errors=True)
+        (link.parent.parent / "card_y").symlink_to(bad.parent)
+        self.no("nobody has looked at this picture yet", references=["art-src/units/u01/still/card_y/card_x.png"])
 
     def test_a_draft_goes_along_only_when_it_passed(self):
         out, about = self.buy()
@@ -369,6 +427,21 @@ class Star(World):
         (out / about["file"]["name"]).write_bytes((self.root / HERO).read_bytes())
         with self.assertRaisesRegex(Refused, "another picture"): verdict.decide(self.root, paper)
 
+    def test_the_rule_decides_once(self):
+        """The observers' answers thrown away, and asked again until they fit."""
+        out, _ = self.buy(seen={"figure": figure(legs_cross=True)})
+        self.save()
+        (out / "verdict.json").unlink()
+        self.look(out / "asset.json")
+        self.no("other than when it was first written")
+
+    def test_no_question_is_left_out(self):
+        """An older picture says itself what is on it. The parts the brief names cannot be left out there."""
+        for name, seed, shows in (("card_g", 21, {"legs": "thigh", "one_side": {}, "eye_hue": 223}), ("card_h", 22, {"legs": "thigh", "one_side": BRIEF["one_side"], "eye_hue": 100})):
+            path = self.picture(name, seed, judged=False)
+            self.look(self.root / path.replace(f"{name}.png", "asset.json"), shows, {} if shows["one_side"] else {"thing": {}})
+            self.no("was judged by another card", references=[path])
+
     def test_the_script_measures_the_eyes_itself(self):
         self.fal = Painter(hue="green")
         out, _ = self.run_job(self.job())
@@ -384,7 +457,7 @@ class Star(World):
         # A hero does not become a thing by a word in the job, and a thing with a figure in its brief is none.
         self.no("unknown fields: figure", self.job(figure=False))
         self.no("the brief", self.job(step="gate")) if False else self.no("a figure has arts", self.job(step="gate"))
-        for change in ({"what": "A knight in a bronze gate"}, {"form": "Two hands hold a ring"}, {"use": "Kaeda stands before it"}): self.brief("menu", "gate", THING, **change); self.no("speaks of a figure", self.thing())
+        for change in ({"what": "A knight in a bronze gate"}, {"what": "A bronze w o m a n"}, {"what": "The statue of a goddess"}, {"form": "A duellist, cast in bronze"}, {"form": "Two hands hold a ring"}, {"use": "Kaeda stands before it"}): self.brief("menu", "gate", THING, **change); self.no("speaks of a figure|single letters", self.thing())
         self.brief("menu", "gate", THING)
         self.no("comes from a picture of a figure", self.thing(references=[HERO], model=FAST))
         self.no("neither a hero", self.thing(unit="people"))

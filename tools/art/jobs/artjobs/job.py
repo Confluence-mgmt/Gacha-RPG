@@ -124,7 +124,9 @@ class Studio:
         mine = self.ledger(unit).entries()
         if self.pretend: return mine
         for data in reviewed.elsewhere(self.root).get(unit, ()):
-            for number, line in Ledger(self.home / unit, data).entries().items(): mine.setdefault(number, line)
+            for number, line in Ledger(self.home / unit, data).entries().items():
+                if any(mine.setdefault(number, line).get(k) != line.get(k) for k in ("jobDir", "kind", "step", "stage", "idea", "mannequin", "reservedUsd")):
+                    raise Refused(f"ledger of {unit}: {line['jobDir']} was changed by hand, another folder or the history of git says something else. Bring the line back as it was")
         return mine
 
     def elsewhere(self):
@@ -357,6 +359,7 @@ class Studio:
                      "review": None, "changes": [], "pretend": self.pretend}
             about["reservation"] = self.ledger(unit).reserve({"jobDir": out.relative_to(self.home / unit).as_posix(), "provider": {"fal.ai": "fal"}.get(seller, "pixellab"), "model": job["model"], "kind": kind, "reservedUsd": plan["usd"], **({"trial": job["trial"]} if "trial" in job else {}), **(way.facts if way else {})})
             try:
+                if not self.pretend: reviewed.keep(self.root, unit, self.ledger(unit).path)
                 out.mkdir(parents=True)
                 record.write(out, about)
             except BaseException:
@@ -449,7 +452,10 @@ class Studio:
     def _finish(self, out, about, work):
         """Whatever happens in between, the record ends up saying what the ledger says."""
         problem = None
-        try: work()
+        try:
+            try: work()
+            finally:
+                if not self.pretend: reviewed.keep(self.root, about["unit"], self.ledger(about["unit"]).path)
         except ProviderError as e: problem = e
         except BaseException:
             try: self._write_down(out, about)

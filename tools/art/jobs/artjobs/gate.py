@@ -95,7 +95,7 @@ def check(studio, job):
     shows = brief.shows(unit)
     if shows == "figure" and step not in NORTH["steps"]: raise Refused(f"step: a figure has {', '.join(NORTH['steps'])}")
     if shows == "thing" and step in NORTH["steps"]: raise Refused(f"step: {step} is a picture of a hero, {unit} holds things")
-    guard.check_text(step, "step")
+    if shows == "thing": guard.check_text(step, "step")  # Those of a figure are our own list.
     may = NORTH["stages"][stage][shows]
     if job["model"] not in may or job["resolution"] not in may[job["model"]]: raise Refused(f"model: a {stage} is painted by {' or '.join(f'{m} at ' + '/'.join(sizes) for m, sizes in may.items())} (north star, step 4)")
     limits = NORTH["limits"]
@@ -116,12 +116,14 @@ def check(studio, job):
     if stage == "repair": pictures, extra, prompt = _repair(studio, job, before, judged, words, files)
     else:
         if job.get("part") or job.get("picture"): raise Refused("part and picture are for a repair")
-        heroes, draft = _references(studio, job, before, shows, files)
+        heroes, draft = _references(studio, job, before, shows, words, files)
         if stage == "final" and not any(l["idea"] == idea and l["stage"] == "draft" and n in judged and judged[n]["state"] != "refused" for n, l in before.items()):
             raise Refused(f"{unit} {step}: no draft of this brief and mannequin has stood up to the judges yet. First a draft for cents, judged, then the final (north star, step 4)")
         prompt = brief.prompt(words, shows, len(heroes), bool(draft))
         pictures, extra = [*([(body["picture"], body["sha256"])] if body else []), *heroes, *draft], {}
-    if not studio.pretend: reviewed.committed(root, sorted(set(files)))
+    if not studio.pretend:
+        reviewed.committed(root, sorted(set(files)))
+        for path in {p for p in files if p.endswith("/verdict.json")}: verdict.steadfast(root / path, reviewed.first(root, path))
     guard.check_text(prompt, "the words that are sent")
     guard.check_sameness(prompt, "the words that are sent")
     facts = {"step": step, "stage": stage, "idea": idea, "shows": shows, **({"mannequin": body["sha256"]} if body else {})}
@@ -177,15 +179,15 @@ def _twice(judged, idea, what):
         if of == idea and len(numbers) >= NORTH["same_fault_most"]: raise Refused(f"{what}: the same fault came {len(numbers)} times with this brief: {no}. Back to the brief or the mannequin (north star, step 4)")
 
 
-def _references(studio, job, before, shows, files):
+def _references(studio, job, before, shows, words, files):
     """([pictures of the hero], [the draft]). Each has passed, belongs to this hero and is no finished picture of this very step."""
     root, unit, step = studio.root, job["unit"], job["step"]
     finals = {line.get("sha256") for line in before.values() if line.get("stage") != "draft"} - {None}
     final_signs = [look(Image.open(line["paper"].parent / record.read(line["paper"])["file"]["name"])) for line in before.values() if line["status"] == "done" and line.get("stage") != "draft"]
     heroes, drafts, seen = [], [], []
     for name in job["references"]:
+        name = path = _real(root, name, "reference")
         about = own(studio, name) or guard.check_picture(root, name, "reference")
-        path = (root / name).resolve().relative_to(root).as_posix()
         sha = about["file"]["sha256"]
         if about.get("pretend") and not studio.pretend: raise Refused(f"reference: {name} is a pretend picture, no money is spent on it")
         if about.get("kind") not in ("still", "paint"): raise Refused(f"reference: {name} is recorded as a {about.get('kind')}, not as a painted picture")
@@ -206,6 +208,7 @@ def _references(studio, job, before, shows, files):
             if sha in finals or _alike(signs, final_signs) or any(step_of(p, a) == step for p, a in sources): raise Refused(f"reference: {name} is a finished picture of {step}. A finished picture is never painted again as a whole (north star, step 6). Start from the mannequin and the hero's other pictures")
             heroes.append((path, sha))
         now = verdict.decide(root, (root / name).parent / "asset.json")
+        if shows == "figure" and about.get("kind") != "paint": verdict.same_card((root / name).parent / "asset.json", words, name)
         if now["state"] != "passed": raise Refused(f"reference: {name} has not passed: {'refused for ' + ', '.join(now['nos']) if now['nos'] else 'the person has not answered ' + ', '.join(now['open'])}. No picture with a fault goes along (north star, step 2)")
     low, high = NORTH["pictures_of_the_hero"]
     if shows == "figure" and not low <= len(heroes) <= high: raise Refused(f"references: {low} to {high} pictures of the hero go along, this job names {len(heroes)}")
@@ -217,6 +220,13 @@ def _units_behind(root, about):
     yield about.get("unit", "")
     for ref in about.get("references") or []:
         if isinstance(ref, dict) and (root / ref["path"]).parent.joinpath("asset.json").is_file(): yield from _units_behind(root, record.read((root / ref["path"]).parent / "asset.json"))
+
+
+def _real(root, name, where):
+    """Where the file really lies. A link would show one picture and the verdict of another."""
+    path = (root / name).resolve()
+    if root not in path.parents: raise Refused(f"{where}: {name} is not in this project")
+    return path.relative_to(root).as_posix()
 
 
 def own(studio, name):
@@ -232,6 +242,7 @@ def _repair(studio, job, before, judged, words, files):
     root, name, part = studio.root, job.get("picture"), job.get("part")
     if job["references"]: raise Refused("a repair takes no references: the picture itself is what goes along")
     if not isinstance(name, str) or not isinstance(part, str): raise Refused("a repair names its picture and the one part, such as \"hand_left\"")
+    name = _real(root, name, "picture")
     about = own(studio, name) or guard.check_picture(root, name, "picture")
     number = about.get("reservation")
     if about.get("kind") != "paint" or number not in before or before[number].get("sha256") != about["file"]["sha256"]: raise Refused(f"picture: {name} was not bought for {job['unit']} {job['step']}")

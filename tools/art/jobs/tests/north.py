@@ -2,6 +2,7 @@
 and verdict, and a pretend seller behind the paid door. No connection, no money, no picture of ours."""
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -13,7 +14,7 @@ from unittest import mock
 import numpy as np
 from PIL import Image, ImageDraw
 
-from artjobs import JOBS, PROJECT, SETTINGS, Refused, guard, models, provider, record, stills
+from artjobs import JOBS, PROJECT, SETTINGS, Refused, gate, guard, models, provider, record, stills
 from artjobs.job import JobFailed, Studio, load
 from artjobs.pretend import KEY, PretendFal
 
@@ -112,6 +113,7 @@ class World(unittest.TestCase):
         self.root = self.home / "work"
         clean = {k: v for k, v in os.environ.items() if not k.endswith("_KEY") and not k.startswith("GIT_")}
         for patch in (mock.patch.object(socket.socket, "connect", side_effect=AssertionError("a test tried to reach the network")), mock.patch.object(provider.time, "sleep", lambda _: None),
+                      mock.patch.dict(gate.NORTH, {"main": re.escape(str(self.home / "main.git"))}),
                       mock.patch.dict(os.environ, {**clean, "XDG_CONFIG_HOME": str(self.home / "config"), "FAL_KEY": KEY}, clear=True)):
             patch.start()
             self.addCleanup(patch.stop)

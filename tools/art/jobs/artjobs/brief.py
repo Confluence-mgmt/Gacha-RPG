@@ -27,7 +27,7 @@ OPEN = re.compile(r"\b(open|empty|idle|spread|outstretched|nothing|waves?|waving
 JOB = re.compile(r"\b(holds?|grips?|rests?|draws|carries|leans|lies|presses|clasps?)\b")
 # A thing is no figure. Told by its words here, by the person's yes, by what goes along, and by a look at what came (gate.py).
 PEOPLE = re.compile(r"\b(wom[ae]n|m[ae]n|girls?|boys?|lad(y|ies)|child(ren)?|persons?|people|humans?|hero(es|ine|ines)?|knights?|warriors?|fighters?|mages?|witch(es)?|archers?|soldiers?|kings?|queens?|princess(es)?|monsters?|giants?|creatures?|bosses|enem(y|ies)|figures?|characters?"
-                    r"|bod(y|ies)|faces?|heads?|eyes?|hair|hands?|fists?|fingers?|arms?|elbows?|shoulders?|legs?|thighs?|knees?|foot|feet|torso|portraits?|she|her|he|him|his|kaeda|maren|rusk|oriel|tamsin|lumi|dorrin|moss)\b")
+                    r"|bod(y|ies)|faces?|heads?|eyes?|hair|hands?|fists?|fingers?|arms?|elbows?|shoulders?|legs?|thighs?|knees?|foot|feet|torso|portraits?|statues?|god(s|dess|desses)?|angels?|demons?|dancers?|duell?ists?|samurai|ninjas?|priest(s|ess|esses)?|dolls?|skulls?|skeletons?|busts?|silhouettes?|someone|somebody|she|her|he|him|his|kaeda|maren|rusk|oriel|tamsin|lumi|dorrin|moss)\b")
 
 
 def place(unit, step): return f"art-src/units/{unit}/brief/{step}.json"
@@ -77,6 +77,7 @@ def check(about, unit, step, kind):
             # "us" is a gaze, and the only thing that may go to us.
             if found and not (where == "gaze" and plain in ("us", "at us")): raise Refused(f"brief: {where}: \"{found[0]}\" {why}")
         if where == "action" and FALLS.search(plain): raise Refused(f"brief: action: \"{FALLS.search(plain)[0]}\" is a whole body falling at the lens. That is what was refused (R95)")
+        if re.search(r"(\b\w\b ){3}", plain + " "): raise Refused(f"brief: {where}: single letters in a row can hide a word")
         if kind == "thing" and PEOPLE.search(plain): raise Refused(f"brief: {where}: \"{PEOPLE.search(plain)[0]}\" speaks of a figure, and {unit} holds things. A figure needs its hero, a mannequin and the brief of a figure")
     if about["light"] not in SIDES: raise Refused("brief: light comes from one side: left or right")
     if kind == "figure": _figure(about, step)
