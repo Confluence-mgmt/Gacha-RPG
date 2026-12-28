@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T16:34Z | T-202 waits for the person; repairs for T-183 and T-198
+Heartbeat: 2026-12-28T16:49Z | Group away-14 begun; T-191 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,10 +25,9 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160, T-179 | Second builder: local agent a1c4be0348e798a03, worktree `/home/user/Gacha-RPG-T-160`, after the first stopped at a wrong stand-in (R105). PR 211 of T-160 was REFUSED at `efd65395`, its faults are repaired here | claude/T-179-film-7-fire |
-| T-189 | PR 248 at `4ae72c85`, green: last look by session_018x5PzhCJ19tw7P5RxB5gkw, builder session_018x5PzdqxYx6STvtN2JJFfv | claude/T-189-first-session |
-| T-191 | PR 252 at `499a20cf`: last look by session_018x5PzhFEc5Ptb9QBeW68bp, builder session_018x5PzhY58VYnSHZbVD8QJV; must join main after T-205 (server-4 ran into its 15 minutes) | claude/T-191-strangers |
-| T-192 | PR 251 at `0748f498`, green: last look by session_018x5Pzg1PPXCjmRgewxWdXm, builder session_018x5PzetAHYgkatwURwbAVZ | claude/T-192-auto-settings |
-| T-194, T-195 | PR 249: one repair asked 16:12 (DropStore compares the hash with news), builder session_018x5PzfbescjC3QvxaQyfgu; then a short look by session_018x5Pze4NAnSQfLjhQaYMX4. PR 256: old pictures come back, builder session_018x5PzfLEw6rsRbcKRt6XiQ; then last look by session_018x5PzeN1pQbGeEeBf1HTmD | claude/T-194-news, claude/T-195-options |
+| T-189, T-192 | PR 248 APPROVED at `4ae72c85`, PR 251 APPROVED at `0748f498`: group away-14. Builders session_018x5PzdqxYx6STvtN2JJFfv, session_018x5PzetAHYgkatwURwbAVZ | claude/T-189-first-session, claude/T-192-auto-settings |
+| T-191 | PR 252 APPROVED at `499a20cf`; head `3e68075a` only joins main, check running: next group. Builder session_018x5PzhY58VYnSHZbVD8QJV | claude/T-191-strangers |
+| T-194, T-195 | PR 249 at `558bdbaa`, check running, builder session_018x5PzfbescjC3QvxaQyfgu; then a short look by session_018x5Pze4NAnSQfLjhQaYMX4. PR 256 at `065591c4`, green: last look by session_018x5PzeN1pQbGeEeBf1HTmD, builder session_018x5PzfLEw6rsRbcKRt6XiQ | claude/T-194-news, claude/T-195-options |
 | Merge | Group away-13 runs since 15:59: PR 239 at `7400700b`, PR 250 at `af0c4801`, both approved. Next name away-14 | main |
 | Unity | PR 253 is on main since away-12: the next client run must prove it | main |
 | T-183 | Strict. PR 258: attacker approved `509c284c`, completeness (session_018x5PzdQCzaHq5N38jdpTwB) asks for three repairs; builder session_018x5PzhbtLBmc18LSrii1jm at it since 16:40 | claude/T-183-loose-ends |
