@@ -90,6 +90,30 @@ public sealed class RankingTests(PostgresFixture postgres)
         Assert.Empty(arena.Faults);
     }
 
+    /// <summary>In its first month the Arena has no season before: that ranking is empty, and nobody waits for a table that never comes.</summary>
+    [Fact]
+    public async Task TheFirstMonth()
+    {
+        await using var arena = await StartAsync();
+        using var me = await MasterAsync(arena, 1_300);
+        using var beginner = await arena.NewAsync();
+        await arena.Job().RunOnceAsync(default);
+        await EmptyAsync(2);
+        // Somebody of last month who was no Master changes nothing about it, but one Master does, until the table is there.
+        await beginner.SetAsync("season = season - 1, season_fights = 1, season_wins = 1");
+        await EmptyAsync(2);
+        await me.SetAsync("season = season - 1, season_wins = 0, ranked = false");
+        Assert.True((await me.RankingAsync(last: true)).NotReady);
+        await arena.Job().RunOnceAsync(default);
+        await EmptyAsync(2);
+
+        async Task EmptyAsync(int month)
+        {
+            var page = await me.RankingAsync(last: true);
+            Assert.Equal((false, month, 0, 0, null, false), (page.NotReady, page.Month, page.Places.Length, page.Masters, page.Me, page.More));
+        }
+    }
+
     /// <summary>Behind the last page the own place comes from the counted ratings. It is right all the same, and so are the neighbours.</summary>
     [Fact]
     public async Task FarBehind()

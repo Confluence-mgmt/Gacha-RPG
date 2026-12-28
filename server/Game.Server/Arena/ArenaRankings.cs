@@ -51,7 +51,8 @@ public sealed class ArenaRankings(
         {
             if (await MastersAsync(Command, season, cancel) is not { } masters)
             {
-                answer.NotReady = true;
+                // A season in which nobody was a Master, as the one before the Arena opened, never gets a table to wait for: nobody stood in it.
+                answer.NotReady = await HasMastersAsync(Command, season, cancel);
                 return answer;
             }
             answer.Masters = masters;
@@ -123,6 +124,14 @@ public sealed class ArenaRankings(
         await using var read = command("SELECT masters FROM arena_seasons WHERE season = @season");
         read.Parameters.AddWithValue("season", season);
         return await read.ExecuteScalarAsync(cancel) as int?;
+    }
+
+    /// <summary>No Master leaves a season before its table is there. Each has a defense, because nobody fights without one, and so the index arena_players_by_rating has them all.</summary>
+    private static async Task<bool> HasMastersAsync(Func<string, NpgsqlCommand> command, int season, CancellationToken cancel)
+    {
+        await using var read = command("SELECT EXISTS (SELECT FROM arena_players WHERE season = @season AND class = 2 AND power > 0)");
+        read.Parameters.AddWithValue("season", season);
+        return await read.ExecuteScalarAsync(cancel) is true;
     }
 
     /// <summary>One line more than a page has, to know whether there is another page.</summary>

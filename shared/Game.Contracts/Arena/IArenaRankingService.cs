@@ -50,7 +50,7 @@ namespace Game.Contracts
         /// <summary>Milliseconds since 1970, UTC. In the past: that season is over.</summary>
         [Key(3)] public long EndsAtMs { get; set; }
 
-        /// <summary>The season is over, and its table is being made. That takes some minutes. There are no places until then.</summary>
+        /// <summary>The season is over, and its table is being made. That takes some minutes. There are no places until then. A season that had no Masters is empty, and not this.</summary>
         [Key(4)] public bool NotReady { get; set; }
 
         [Key(5)] public ArenaRankingPlace[] Places { get; set; } = Array.Empty<ArenaRankingPlace>();
