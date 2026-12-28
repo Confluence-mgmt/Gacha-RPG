@@ -105,12 +105,6 @@ def houses():
     save('town_guild', isle(bigger(cut(TOWN, HALL), 1.65), 470, 72, '#FFC04A', things=[(s, .20, 40), (keeper('u07', 190), .68, 62)]))
     t = trim(pink(raw('land_3'))); t = premul(t, (640, round(t.height * 640 / t.width))); w = 760; o = light(w, t.height + 100, .5, .4, .5, .5, '#FF9A6A', .75); put(o, shade(t, 1.18), 60, 50); shadow(o, keeper('u05', 170), w * .47 - 40, 50 + t.height * .74 - 170, 7, .7, 5); save('town_shrine', o)
 
-def smoke():
-    """One puff, soft at its edges."""
-    o = Image.new('RGBA', (128, 128))
-    for x, y, r, k in ((.5, .55, .44, .26), (.36, .5, .30, .22), (.63, .46, .32, .22), (.5, .36, .28, .20)): o.alpha_composite(light(128, 128, x, y, r, r, '#C9BCE4', k))
-    o.save(OUT + 'town_smoke.png')
-
 def save(n, i):
     # the light fades out by itself at three sides; below, the picture ends with the rock
     box = i.getchannel('A').point(lambda v: 255 * (v > 3)).getbbox(); i = i.crop(box[:3] + (i.getchannel('A').point(lambda v: 255 * (v > 160)).getbbox()[3],)); i.save(OUT + n + '.png'); print(n, i.size)
@@ -132,4 +126,4 @@ def ground():
     o.alpha_composite(light(w, HIGH, .5, 1.02, 1.2, .5, '#0A0418', .95))
     for n, x in ((1, 0), (2, SIDE)): o.crop((x, 0, x + WIDE, HIGH)).convert('RGB').save(OUT + f'town_ground{n}.png')
 
-if __name__ == '__main__': houses(); smoke(); ground()
+if __name__ == '__main__': houses(); ground()

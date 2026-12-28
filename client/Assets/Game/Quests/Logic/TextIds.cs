@@ -37,7 +37,7 @@ namespace Game.Quests
 
         /// <summary>What it is fought for: this and the kind, such as d_evolve or giant.</summary>
         public const string Gives = "quests.gives.";
-        public const string EarnShort = "quests.earn_short";
+        public const string EarnShort = "quests.earn_short", EventStages = "quests.event_stages";
 
         /// <summary>Which stages lie at a place, and how many of their goals are done.</summary>
         public const string PlaceStages = "quests.place_stages";

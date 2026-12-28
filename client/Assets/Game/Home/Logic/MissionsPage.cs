@@ -38,7 +38,7 @@ namespace Game.Home
             yield return Make.Part("Today", "banner-card", "top", 8, 518, 1064, 300, e =>
             {
                 (e.Form, e.Role, e.Text, e.Art) = ("place", "title", words.Text(_starter ? TextIds.StarterAbout : TextIds.MissionsToday), BannerArt.Missions);
-                if (Desk.Player.Loaded && !_starter) e.Text2 = Desk.Left(Desk.Player.Daily.DayEndsAtMs);
+                if (Desk.Player.Loaded && !_starter) e.Text2 = words.Text(TextIds.MissionsNew, ("time", Desk.Left(Desk.Player.Daily.DayEndsAtMs)));
             });
             // The rows end over Back and Claim all, and never lie under them.
             yield return Make.Room("Above", "bottom", 1892 - 8);

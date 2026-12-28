@@ -523,6 +523,8 @@ namespace Game.Quests.Tests
             Assert.AreEqual("An event", _menu.Part("Event/ev_unheard_of").Text);
             Assert.AreEqual(("banner_u01", "name_fire"), (_menu.Part("Event/ev_test").Icon, _menu.Part("Event/ev_test").Role), "the hero of the event, in the color of the hero");
             Assert.IsNull(_menu.Part("Event/ev_market_01").Icon, "no hero belongs to it");
+            Assert.AreEqual("Stages of its own, and a shop", _menu.Part("Event/ev_test").Text3);
+            Assert.IsNull(_menu.Part("Event/ev_unheard_of").Text3, "its currency has no name here, and no id is shown");
             Tap("Event/ev_unheard_of");
             Assert.AreEqual("An event", _menu.Part("Event").Text);
             Go("Exploring");

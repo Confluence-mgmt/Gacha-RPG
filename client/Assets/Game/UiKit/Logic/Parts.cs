@@ -453,7 +453,7 @@ namespace Game.UiKit
             p.Word("/Line", b.Part(34, b.Height - 60, room - 34, 44), p.E.Text3, "label", "left");
             if (p.E.Tag != null)
             {
-                p.Picture("/Kind", b.Part(24, 28, 220, 48), "band_points", "support", "box");
+                p.Picture("/Kind", b.Part(24, 28, 220, 48), "band_points", p.E.Tint == "off" ? "off" : "support", "box");
                 p.Word("/Kind/Word", b.Part(48, 28, 172, 48), p.E.Tag, "small");
             }
             if (p.E.Text2 == null) return;

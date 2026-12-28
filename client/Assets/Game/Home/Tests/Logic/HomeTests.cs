@@ -432,9 +432,9 @@ namespace Game.Home.Tests
             menu.Start();
             menu.Tap("Missions");
             menu.Pass(600);
-            Assert.AreEqual("2 min", menu.Part("Today").Text2);
+            Assert.AreEqual("New in 2 min", menu.Part("Today").Text2);
             menu.Pass(60_000);
-            Assert.AreEqual("1 min", menu.Part("Today").Text2);
+            Assert.AreEqual("New in 1 min", menu.Part("Today").Text2);
             menu.Tap("Claim/stage_won_daily");
             menu.Pass(1000);
             Assert.IsFalse(menu.Has("Mission/stage_won_daily"));

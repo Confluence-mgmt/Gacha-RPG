@@ -117,7 +117,7 @@ namespace Game.Quests
         private string? Gives(string kind) => Things.Words(Desk.Words, TextIds.Gives, kind);
 
         /// <summary>Null when this app has no name for it yet, or when only its shop is still open.</summary>
-        private string? Earns(EventInfo it) => it.Earning && it.CurrencyPerEnergy > 0 && Desk.Words.HasName("item." + it.Currency) ? Desk.Words.Text(TextIds.EarnShort, ("thing", Things.Name(Desk.Words, it.Currency))) : null;
+        private string? Earns(EventInfo it) => it.Earning && it.Stages.Length > 0 ? Desk.Words.Text(TextIds.EventStages) : it.Earning && it.CurrencyPerEnergy > 0 && Desk.Words.HasName("item." + it.Currency) ? Desk.Words.Text(TextIds.EarnShort, ("thing", Things.Name(Desk.Words, it.Currency))) : null;
 
         private string? ElementOf(string? unit) => string.IsNullOrEmpty(unit) ? null : Things.ElementOf(Desk.Config, unit!);
 

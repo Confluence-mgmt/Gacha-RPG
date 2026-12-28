@@ -13,9 +13,9 @@ namespace Game.Town
     /// </summary>
     public sealed class TownPage : MenuPage
     {
-        private const string Before = "Before", After = "After", Side = "Side", Smoke = "Smoke/";
+        private const string Before = "Before", After = "After", Side = "Side";
 
-        /// <summary>Unity says it: this player wants less movement, so the islands and the smoke stand still.</summary>
+        /// <summary>Unity says it: this player wants less movement, so the islands stand still.</summary>
         public static Func<bool>? Still { get; set; }
 
         private readonly struct House
@@ -44,9 +44,8 @@ namespace Game.Town
         /// <summary>So much more of the picture, the tip of its rock, hangs out below, behind the name. As a share of the height of a house.</summary>
         private const float Hangs = .28f;
 
-        /// <summary>How long an island takes up and down, how far, and how long a puff of smoke rises. Milliseconds and units.</summary>
-        private const float Swing = 5200, Far = 4, Rises = 4200;
-        private const int Puffs = 5;
+        /// <summary>How long an island takes up and down, in milliseconds, and how far.</summary>
+        private const float Swing = 5200, Far = 4;
         private float _time;
 
         /// <summary>The picture of the reference ends where its tabs begin. Ours is higher, and the houses keep their share of it.</summary>
@@ -92,8 +91,6 @@ namespace Game.Town
             {
                 if (!(MenuPlaces.Find(house.Place) is { } place)) continue;
                 yield return Island(house, place, aside, walks);
-                if (house.Place == TownPlaces.Forge)
-                    for (var i = 0; i < Puffs; i++) yield return Puff(i, house, aside, walks);
             }
             foreach (var house in Houses.Where(h => h.Part == part && MenuPlaces.Find(h.Place) != null))
                 yield return Make.Part("Name/" + house.Place, "name-plate", "field", house.NameX - 130 + aside, At(house.NameY) - 28, 260, 56, e => (e.Text, e.Role, e.Still) = (Desk.Words.Text(house.Words), "label", walks));
@@ -110,16 +107,6 @@ namespace Game.Town
                 e.HitNumbers = new[] { e.Numbers[0] + wide * .16f, e.Numbers[1] + high * .2f, wide * .68f, high * .8f };
                 Desk.Sign(e, place);
             });
-        }
-
-        /// <summary>Smoke over the forge: a puff grows as it rises, and is gone when it is thin.</summary>
-        private Element Puff(int i, House house, float aside, bool walks)
-        {
-            var way = IsCalm ? .25f * (i + 1) : (_time / Rises + (float)i / Puffs) % 1;
-            var size = 190 * (float)Math.Sin(Math.PI * Math.Min(1, way * .84f + .16f)) + 1;
-            // A picture alone gets smaller and moves towards the middle on a low glass (Placing, "field"). The houses do not move, so this goes against it.
-            var middle = 540 + (house.X + Share * (76 + 50 * way) + aside - 540) / Share;
-            return Make.Part(Smoke + i, "art", "field", middle - size / 2, At(house.Y) - Lifted - 140 - 200 * way - size / 2, size, size, e => (e.Art, e.Still) = ("town_smoke", walks));
         }
 
         public override void Tapped(string id)
@@ -149,7 +136,7 @@ namespace Game.Town
             {
                 if (IsCalm) return;
                 foreach (var e in Part(_part, 0, false))
-                    if (e.Id.StartsWith("House/", StringComparison.Ordinal) || e.Id.StartsWith(Smoke, StringComparison.Ordinal)) Change(e);
+                    if (e.Id.StartsWith("House/", StringComparison.Ordinal)) Change(e);
                 return;
             }
             if (_side.Tick(milliseconds, Desk.Look))

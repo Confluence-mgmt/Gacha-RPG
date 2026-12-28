@@ -71,7 +71,7 @@ run the tests (`--filter FullyQualifiedName~Quests`), then `node client/Assets/G
 `Menu/Logic/BannerArt.cs` is the closed list: which picture a place, an event, a giant, a daily stage or a mission has comes from its kind and id, and an id
 nobody knows gets the picture of its kind and plain words ("An event"), never the id. `Apart` keeps two alike from standing below each other. A new event: one word of its
 id in `Events` there and a picture of 1200 x 400 in `Art/Banners` (`Paint~/banners.py`). What it is about stands right of the middle, the left is dark for the name.
-The banner itself is `banner-card` with form `place`: `role` colors the name, `icon` is a hero cut out for the right end.
+The banner itself is `banner-card` with form `place`: `role` colors the name and sets the sign of the element before it, `text3` is one line of what is there, `icon` is a hero cut out for the right end.
 
 ## What the server does not say yet
 

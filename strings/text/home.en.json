@@ -86,6 +86,7 @@
   "home.login_all": "All days",
   "home.later": "Later",
   "home.missions_today": "New missions every day",
+  "home.missions_new": "New in {time}",
   "home.missions_none": "All done. Come back tomorrow.",
   "home.missions_none_claimed": "You have claimed none yet.",
   "home.to_claimed": "Claimed",

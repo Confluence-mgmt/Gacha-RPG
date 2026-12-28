@@ -137,8 +137,7 @@
   "tool": "Paint~/banners.py, Paint~/town.py and Paint~/console.py: crop, scale, light, shade, lay over each other. No model paints here",
   "by_code_alone": [
     "home_console",
-    "ground_fade",
-    "town_smoke"
+    "ground_fade"
   ],
   "no_bells": "scene_town shows a bell in its tower (R74). town.py takes it out and hangs up the lantern of signs_3. field_a_mid, field_b_mid, home_day, home_dusk, emblem_a and emblem_b are not used, nor the signs with a bell",
   "date": "2026-12-28",

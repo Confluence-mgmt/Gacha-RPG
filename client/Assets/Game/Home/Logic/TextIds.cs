@@ -45,6 +45,7 @@ namespace Game.Home
         public const string LoginAll = "home.login_all";
         public const string Later = "home.later";
         public const string MissionsToday = "home.missions_today";
+        public const string MissionsNew = "home.missions_new";
         public const string MissionsNone = "home.missions_none";
         public const string MissionsNoneClaimed = "home.missions_none_claimed";
         public const string ToClaimed = "home.to_claimed";
