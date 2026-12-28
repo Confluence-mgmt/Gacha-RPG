@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T19:03Z | T-201 and T-209 are on main
+Heartbeat: 2026-12-28T19:04Z | T-204 repaired and looked at again
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,8 +25,8 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
-| T-204 | Strict: PR 275 at `ab9c5d5a`: the attack found refunds through Google that are not counted; builder session_018x5Pze9M4srXMJMUAGK9nH repairs; review session_018x5PzdkRuoh5fhovDHZ99i, attack session_018x5PzhHVnQJotJmNnU2nnx | claude/T-204-refund-loop |
-| T-189 | PR 248 at `341a0c15`, green; look at only the change by session_018x5PzhCJ19tw7P5RxB5gkw; merges right after T-210. Builder session_018x5PzdqxYx6STvtN2JJFfv | claude/T-189-first-session |
+| T-204 | Strict: PR 275 repaired at `cb141b85` (R109); both look at the change: review session_018x5PzdkRuoh5fhovDHZ99i, attack session_018x5PzhHVnQJotJmNnU2nnx. Builder session_018x5Pze9M4srXMJMUAGK9nH | claude/T-204-refund-loop |
+| T-189 | PR 248: one repair in `AsInTheEditor.cs` after the join with T-210, then a last look by session_018x5PzhCJ19tw7P5RxB5gkw; merges right after T-210. Builder session_018x5PzdqxYx6STvtN2JJFfv | claude/T-189-first-session |
 | Merge | PR 278 (T-210, APPROVED at `29fcf584`) merges now, then T-189. Next name away-22 | main |
 | Unity, T-210 | MAIN IS RED since 17:13 (runs 52345394674, 52352698018, 52356384375). T-210 repairs it: PR 278 at `29fcf584`, builder session_018x5PzfwSkNVAkxhhsWrLC8, review session_018x5PzfyEQJwNNJWPTUdfzB. Merge first, then read the whole Unity run | claude/T-210-unity-green |
 | T-208 | PR 276 REFUSED at `94a71306` (judges 10, 10, 10 of 14; the end of the chain looks like a fault): back to builder session_018x5PzgZEojFXqocpzNkW37, second look by session_018x5Pzd4Fwa4FNmDfQCkSjx. | claude/T-208-chain-look |
