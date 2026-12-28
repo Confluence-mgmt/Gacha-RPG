@@ -8,7 +8,6 @@ using Game.Strings;
 using StatusKind = Game.Sim.StatusKind;
 using Element = Game.Sim.Element;
 using DamageType = Game.Sim.DamageType;
-using EffectKind = Game.Sim.EffectKind;
 using EffectTarget = Game.Sim.EffectTarget;
 
 namespace Game.BattleOverlay
@@ -38,11 +37,13 @@ namespace Game.BattleOverlay
     public sealed class FightWords
     {
         private readonly GameConfig _config;
+        private readonly Lazy<BattleConfig> _rules;
 
         public FightWords(StringTable table, GameConfig config)
         {
             Table = table;
             _config = config;
+            _rules = new Lazy<BattleConfig>(() => RulesFromConfig.Make(config));
             Arts = new[] { table.Name("arts"), table.Name("true_arts"), table.Name("super_arts") };
         }
 
@@ -99,106 +100,35 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>What it does, one line for each thing.</summary>
-        public IEnumerable<string> Lines(ActionConfig action)
+        /// <param name="rules">Those of the fight: in the Arena a heal is worth less. Null: those of the config.</param>
+        public IEnumerable<string> Lines(ActionConfig action, BattleConfig? rules = null)
         {
-            if (action.Hits.Length > 0 && action.Hits.Sum(h => h.RateBp) > 0)
-                yield return Table.Text(action.Area.Shape == AreaShape.Single ? TextIds.HitsOne : TextIds.HitsMany,
-                    ("percent", Number(action.Hits.Sum(h => h.RateBp) / 100)), ("type", this[action.DamageType == DamageType.Physical ? TextIds.Physical : TextIds.Magic]));
-            var breaks = action.Hits.Sum(h => h.BreakDamage);
-            if (breaks > 0) yield return Table.Text(TextIds.ItemBreak, ("amount", Number(breaks)));
-            foreach (var effect in action.Effects.Concat(action.Hits.SelectMany(h => h.Effects)).GroupBy(e => (e.Kind, e.StatKind, e.StatusKind, e.Target)).Select(g => g.First()))
-                yield return Line(effect);
-            if (action.CooldownTicks > 0 && action.CooldownTicks != SimInfo.Forever)
-                yield return Table.Text(TextIds.ItemWait, ("seconds", action.CooldownTicks / SimInfo.TicksPerSecond));
+            foreach (var line in Of(rules).Lines(action)) yield return line;
+            if (action.CooldownTicks > 0 && action.CooldownTicks != SimInfo.Forever) yield return Table.Text(TextIds.ItemWait, ("seconds", EffectWords.Seconds(action.CooldownTicks)));
         }
+
+        /// <summary>The same for what comes by itself.</summary>
+        public IEnumerable<string> Lines(MomentConfig moment, BattleConfig? rules = null) => Of(rules).Lines(moment);
 
         /// <summary>What works on a unit now, as it is now, with the time that is left. A line for what has a sign (<see cref="Signs"/>), in the order of the signs.</summary>
         /// <param name="all">Everybody in the fight. Without them nobody knows whom it covers.</param>
-        public IEnumerable<string> Running(UnitState unit, int tick, IReadOnlyList<UnitState>? all = null)
+        public IEnumerable<string> Running(UnitState unit, int tick, IReadOnlyList<UnitState>? all = null, BattleConfig? rules = null)
         {
+            rules ??= _rules.Value;
+            var words = Of(rules);
             var lines = new List<(SignKind Kind, string Line)>();
             void Add(SignKind kind, string what, int until) =>
                 lines.Add((kind, until == SimInfo.Forever ? what : Table.Text(TextIds.TimeLeft, ("what", what), ("seconds", Math.Max(1, (until - tick) / SimInfo.TicksPerSecond)))));
             for (var i = 0; i < unit.Status.Running.Count; i++)
-            {
-                var running = unit.Status.Running[i];
-                if (!Signs.IsNews(running)) continue;
-                var kind = Signs.KindOf(running.Effect);
-                if (kind == SignKind.Cover && all != null && !Signs.IsCovered(running, all)) continue;
-                Add(kind, Now(running), running.Until);
-            }
+                if (Signs.IsNews(unit, i, all, rules)) Add(Signs.KindOf(unit.Status.Running[i].Effect), words.Now(unit.Status.Running[i]), unit.Status.Running[i].Until);
             for (var i = 0; i < unit.Gauge.Generators.Count; i++)
-                if (Signs.IsNews(unit.Gauge.Generators[i])) Add(SignKind.Gauge, What(unit.Gauge.Generators[i].Effect), unit.Gauge.Generators[i].Until);
+                if (Signs.IsNews(unit, unit.Gauge.Generators[i], rules)) Add(SignKind.Gauge, words.Now(unit.Gauge.Generators[i].Effect), unit.Gauge.Generators[i].Until);
             if (unit.Stance.Stage > 0) Add(SignKind.State, Table.Text(TextIds.StanceNow, ("stage", unit.Stance.Stage)), unit.Stance.Until);
             if (all != null && Signs.CoversUntil(unit, all) is var covers && covers > 0) Add(SignKind.TakesHits, this[TextIds.TakesHits], covers);
             return lines.OrderBy(l => l.Kind).Select(l => l.Line);
         }
 
-        /// <summary>What is left of a barrier, which wound it is and how far a bonus has grown.</summary>
-        private string Now(in RunningEffect running) => running.Effect.Kind switch
-        {
-            EffectKind.Barrier => Table.Text(TextIds.Amount, ("what", this[TextIds.Barrier]), ("amount", Number(running.Left))),
-            EffectKind.Ailment when running.Effect.StatusKind == StatusKind.Bleed => Table.Text(TextIds.Amount, ("what", What(running.Effect)), ("amount", running.Level)),
-            EffectKind.StatBuff => Raises(running.Effect, running.BonusBp),
-            _ => What(running.Effect),
-        };
-
-        private string Raises(EffectConfig effect, long bp) => Table.Text(TextIds.Stat, ("stat", this[TextIds.StatOf + effect.StatKind]), ("percent", bp / 100));
-
-        private string Line(EffectConfig effect)
-        {
-            var who = this[effect.Target switch
-            {
-                EffectTarget.HitTarget => TextIds.WhoHit,
-                EffectTarget.Self => TextIds.WhoSelf,
-                EffectTarget.AllAllies => TextIds.WhoAllies,
-                EffectTarget.OtherAllies => TextIds.WhoOthers,
-                EffectTarget.LowestHealthAlly => TextIds.WhoAlly,
-                _ => TextIds.WhoEnemies,
-            }];
-            var what = What(effect);
-            if (effect.ChanceBp < SimInfo.FullBp) what = Table.Text(TextIds.Chance, ("what", what), ("percent", effect.ChanceBp / 100));
-            return effect.DurationTicks > 0 && effect.DurationTicks != SimInfo.Forever
-                ? Table.Text(TextIds.ForTime, ("what", what), ("who", who), ("seconds", effect.DurationTicks / SimInfo.TicksPerSecond))
-                : Table.Text(TextIds.For, ("what", what), ("who", who));
-        }
-
-        private string What(EffectConfig effect)
-        {
-            switch (effect.Kind)
-            {
-                case EffectKind.Ailment: return this[TextIds.StateOf + effect.StatusKind];
-                case EffectKind.StatBuff: return Raises(effect, effect.RateBp);
-                case EffectKind.Barrier: return Of(effect, TextIds.Barrier, TextIds.BarrierOf);
-                case EffectKind.Heal: return Of(effect, TextIds.Heal, TextIds.HealOf);
-                case EffectKind.Cover: return this[TextIds.Cover];
-                case EffectKind.Taunt: return this[TextIds.Taunt];
-                case EffectKind.Cleanse: return this[TextIds.Cleanse];
-                case EffectKind.GaugeGift: return Table.Text(TextIds.Gauge, ("amount", Points(effect.Amount)));
-                case EffectKind.GaugePerSecond: return Table.Text(TextIds.GaugeSecond, ("amount", Points(effect.Amount)));
-                case EffectKind.Push: return this[TextIds.Push];
-                case EffectKind.BreakDamage: return Table.Text(TextIds.Break, ("amount", Number(effect.Amount)));
-                case EffectKind.Revive: return Table.Text(TextIds.Revive, ("percent", effect.RateBp / 100));
-                case EffectKind.SpendHealth:
-                case EffectKind.Drain: return this[TextIds.Spend];
-                case EffectKind.ItemsReady: return this[TextIds.ItemsReady];
-                case EffectKind.CooldownCut: return Table.Text(TextIds.Cooldown, ("seconds", effect.Amount / SimInfo.TicksPerSecond));
-                case EffectKind.BreakBarCut: return Table.Text(TextIds.BreakBar, ("percent", effect.RateBp / 100));
-                case EffectKind.Stance: return this[TextIds.Stance];
-                case EffectKind.StanceUp: return this[TextIds.StanceUp];
-                default: throw new ArgumentOutOfRangeException(nameof(effect), effect.Kind, "nobody has written what it does");
-            }
-        }
-
-        private string Of(EffectConfig effect, string plain, string share) => effect.Basis == AmountBasis.None || effect.RateBp == 0
-            ? Table.Text(TextIds.Amount, ("what", this[plain]), ("amount", Number(effect.Amount)))
-            : Table.Text(share, ("percent", effect.RateBp / 100), ("basis", this[effect.Basis == AmountBasis.SourceAttack ? TextIds.BasisAttack
-                : effect.Basis == AmountBasis.TargetMaxHealth ? TextIds.BasisTargetHealth : TextIds.BasisOwnHealth]));
-
-        /// <summary>Gauge points, of which 100 are one Arts.</summary>
-        private static decimal Points(long milli) => milli / 1000m;
-
-        private static string Number(long value) => value.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture);
+        private EffectWords Of(BattleConfig? rules) => new EffectWords(Table, rules ?? _rules.Value);
 
         private static string Reach(ActionConfig action)
         {

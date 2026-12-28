@@ -139,14 +139,21 @@ namespace Game.Net.Tests
             foreach (var p in price) Wallet[p.Item] -= p.Count;
         }
 
+        /// <summary>So many of the crystals are free ones, and the others are bought.</summary>
+        public long MostFree { get; set; } = 1000;
+
+        /// <summary>After a refund. The crystals of the wallet are 0 then, as on the real server.</summary>
+        public long CrystalsOwed { get; set; }
+
         /// <summary>How much there is now of some things. The crystals are always there.</summary>
         public Balances Now(IEnumerable<string> items)
         {
             var crystals = Wallet.GetValueOrDefault("crystals");
             return new Balances
             {
-                CrystalsFree = Math.Min(1000, crystals),
-                CrystalsPaid = Math.Max(0, crystals - 1000),
+                CrystalsFree = Math.Min(MostFree, crystals),
+                CrystalsPaid = Math.Max(0, crystals - MostFree),
+                CrystalsOwed = CrystalsOwed,
                 Items = items.Where(i => i != "crystals" && Wallet.ContainsKey(i)).Distinct().Select(i => new ItemCount { Item = i, Count = Wallet[i] }).ToArray(),
             };
         }

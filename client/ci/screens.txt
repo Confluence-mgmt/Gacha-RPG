@@ -31,6 +31,7 @@ login-rewards
 map
 menu
 missions
+money-shop
 my-purchases
 options
 overlay-defeat

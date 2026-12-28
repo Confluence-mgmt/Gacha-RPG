@@ -162,7 +162,7 @@ namespace Game.BattleOverlay
             _auto = Put(sheet, "Auto");
             _autoSign = _auto.Picture("/On", new Box(_auto.Box.Right - 32, _auto.Box.Y - 24, 44, 44), "icon_tick", "chosen", "mark");
             sheet.NextLayer();
-            _cards = _mine.Select((f, i) => new CardPanel(sheet, At("Card " + (i + 1)).Element, At("Card " + (i + 1)).Box, f, Words, Fight.State.Units)).ToArray();
+            _cards = _mine.Select((f, i) => new CardPanel(sheet, At("Card " + (i + 1)).Element, At("Card " + (i + 1)).Box, f, Words, Fight.State.Units, Fight.Rules)).ToArray();
             sheet.NextLayer();
             _items = new ItemPanel?[_mine.Length * Hands.Items];
             for (var i = 0; i < _items.Length; i++)
@@ -550,18 +550,39 @@ namespace Game.BattleOverlay
             if (_reading != null) Sheet.Remove(_reading);
             _reading = null;
             _read = place;
-            if (place.Kind == PlaceKind.None) return;
+            if (place.Kind != PlaceKind.None) Open(place);
+        }
+
+        /// <summary>Apart from the above, which runs in each picture: what the small functions in here share is garbage.</summary>
+        private void Open(TouchPlace place)
+        {
             var (element, box) = At("Reading");
             var e = element.Copy();
             var figure = _mine[place.Column];
             var lines = place.Kind == PlaceKind.Item
-                ? Words.Lines(figure.Unit.Config.ActionIn(Hands.SlotOf(place))!).ToArray()
-                : Words.Running(figure.Unit, Fight.State.Tick, Fight.State.Units).ToArray();
+                ? Words.Lines(figure.Unit.Config.ActionIn(Hands.SlotOf(place))!, Fight.Rules).ToArray()
+                : Words.Running(figure.Unit, Fight.State.Tick, Fight.State.Units, Fight.Rules).ToArray();
             e.Text = place.Kind == PlaceKind.Item ? _items[place.Row * _mine.Length + place.Column]!.Facts.Name : Words.NameOf(figure.Id);
-            e.Text2 = lines.Length == 0 ? Words[TextIds.NoEffects] : string.Join("\n", lines.Take(MostLines));
-            _reading = Sheet.Add(e, box);
+            if (lines.Length == 0) lines = new[] { Words[TextIds.NoEffects] };
+            // As high as its words need, from the edge of the glass to the cards at most. Then the last ones are counted.
+            var role = Look.Role(ReadingRole);
+            float room = _field.FieldHeight - Sheet.Glass.Above, row = role.Size * Wrap.Lead;
+            var shown = lines.Length;
+            int Rows(string text) => Wrap.Lines(text, box.Width - ReadingSides, t => _width(t, ReadingRole)).Count;
+            // Where one sentence needs two rows, a free one shows where the next begins. If there is room for that.
+            var between = lines.Any(l => Rows(l) > 1) ? "\n\n" : "\n";
+            string Text() => string.Join(between, shown == lines.Length ? lines : lines.Take(shown).Append(Words.Table.Text(TextIds.AndMore, ("count", lines.Length - shown))));
+            float High() => ReadingRest + row * Rows(Text());
+            if (High() > room) between = "\n";
+            while (shown > 1 && High() > room) shown--;
+            e.Text2 = Text();
+            var high = Math.Max(box.Height, High());
+            var top = Math.Max(Sheet.Glass.Above, Math.Min(box.MiddleY - high / 2, _field.FieldHeight - high));
+            _reading = Sheet.Add(e, new Box(box.X, top, box.Width, high));
         }
 
-        private const int MostLines = 6;
+        // Of the pop-up of the kit: how its words are written, and what is beside them, and over and under them. ScreenshotTests.EveryTextOfAnItemHasRoom looks whether that is so.
+        private const string ReadingRole = "body";
+        private const float ReadingSides = 96, ReadingRest = 180;
     }
 }
