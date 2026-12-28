@@ -157,16 +157,16 @@ namespace Game.Impact.Tests
         }
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator ArtsPicture() => Captures.Of("impact-arts", () => At(show => show.Call(0, ActionSlot.Arts), .6f));
+        public IEnumerator ArtsPicture() => Captures.Of("impact-arts", () => At(show => show.Call(0, ActionSlot.Arts), .6f), eachAnew: true);
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator TrueArtsPicture() => Captures.Of("impact-true-arts", () => At(show => show.Call(1, ActionSlot.TrueArts), .7f));
+        public IEnumerator TrueArtsPicture() => Captures.Of("impact-true-arts", () => At(show => show.Call(1, ActionSlot.TrueArts), .7f), eachAnew: true);
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator SuperArtsPicture() => Captures.Of("impact-super-arts", () => At(show => show.Call(2, ActionSlot.SuperArts), .9f));
+        public IEnumerator SuperArtsPicture() => Captures.Of("impact-super-arts", () => At(show => show.Call(2, ActionSlot.SuperArts), .9f), eachAnew: true);
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator LastHitPicture() => Captures.Of("impact-arts-hit", () => At(show => show.Strike(StrikeKind.Arts, 0, _it.GetComponent<BattleScreen>().Fight!.Figures.First(f => f.IsEnemy).Unit.Index, Element.Fire), .06f));
+        public IEnumerator LastHitPicture() => Captures.Of("impact-arts-hit", () => At(show => show.Strike(StrikeKind.Arts, 0, _it.GetComponent<BattleScreen>().Fight!.Figures.First(f => f.IsEnemy).Unit.Index, Element.Fire), .06f), eachAnew: true);
 
         /// <summary>The effects of the elements run with the fight and not on the real clock: here the fight goes on for a few ticks.</summary>
         [UnityTest, Category(Captures.Category)]
@@ -186,7 +186,7 @@ namespace Game.Impact.Tests
                 show.Draw(1f / 60);
             }
             Assert.Greater(show.Effects!.Over.Count, 4, "the effects burn");
-        }, .02f));
+        }, .02f), eachAnew: true);
 
         /// <summary>Opens a fight, lets one thing happen and stops it there.</summary>
         private IEnumerator At(Action<ImpactShow> what, float seconds)

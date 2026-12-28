@@ -658,6 +658,42 @@ printf 200 > ""$said""; cat unity.tar.xz");
         }
 
         /// <summary>
+        /// ci/screens.txt is every screen that run 52250674340 of 28 December 2026 drew, 111 of them, and what came since. The tests ask for these and no
+        /// others, in three sizes, and ci/pictures.py wants each of them after the run. Whoever takes one away takes its line away, where a reviewer sees it.
+        /// </summary>
+        [Test]
+        public void NoPictureIsLost()
+        {
+            var list = ClientFolder.Read("ci/screens.txt").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            var asked = Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*SceneTests.cs", SearchOption.AllDirectories)
+                .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"\bCaptures\.Of\(""([^""]*)""").Select(m => m.Groups[1].Value)).ToArray();
+            // As ScreenshotTests of the UiKit names them: "sample-" goes before a page that is no page of parts.
+            var gallery = Game.UiKit.Tests.KitFiles.GalleryPages().Select(p => p.Name).Concat(Game.UiKit.Tests.KitFiles.Screens.Select(s => "sample-" + s)).ToArray();
+            Assert.That(gallery, Is.All.Matches("^(parts|sample)-"));
+            CollectionAssert.AreEqual(asked.Concat(gallery).OrderBy(n => n, StringComparer.Ordinal), list, "two with one name overwrite each other");
+            Assert.GreaterOrEqual(list.Length, 113);
+            CollectionAssert.IsSubsetOf(new[] { "spending-limit", "my-purchases" }, list, "the money pages of T-115");
+            var glass = ClientFolder.Read("Assets/Game/UiKit/Tests/TestGlass.cs");
+            foreach (var size in new[] { "(\"tall\", 1080, 2340, 100, 140)", "(\"small\", 1080, 1920, 24, 48)", "(\"tablet\", 1440, 1920, 24, 48)" }) StringAssert.Contains(size, glass);
+            StringAssert.Contains("GLASSES = (\"small\", \"tall\", \"tablet\")\n", ClientFolder.Read("ci/pictures.py"));
+        }
+
+        /// <summary>
+        /// A page of the menus is opened once and drawn in three sizes. A fight is held at one moment, and what holds it knows its size: it is opened anew for
+        /// each. A fight that forgets to say so would be drawn in the places of the size before.
+        /// </summary>
+        [Test]
+        public void OnlyFightsAreOpenedForEachSize()
+        {
+            foreach (var file in Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*SceneTests.cs", SearchOption.AllDirectories))
+            {
+                var pictures = CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot().DescendantNodes().OfType<InvocationExpressionSyntax>().Where(i => i.Expression.ToString() == "Captures.Of").ToArray();
+                var fight = Path.GetFileName(file) is "BattleSceneTests.cs" or "OverlaySceneTests.cs" or "ImpactSceneTests.cs";
+                foreach (var picture in pictures) Assert.AreEqual(fight, picture.ArgumentList.Arguments.Any(a => a.ToString() == "eachAnew: true"), picture.ArgumentList.Arguments[0].ToString());
+            }
+        }
+
+        /// <summary>
         /// The step that draws comes last and can break by itself. What a screen does is proven in the step before, so only a test that makes pictures
         /// has their category, and each that makes some has it.
         /// </summary>
