@@ -3,28 +3,28 @@
   "skills": [
     {
       "id": "u01_basic", "kind": "basic", "element": "fire", "damageType": "physical", "powerBp": 10000, "cooldownMs": 2000,
-      "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
+      "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 7, "shareBp": 10000 }],
       "art": { "placeholder": true }
     },
     {
       "id": "u01_skill", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 320000, "breakValue": 900,
-      "cooldownMs": 13000, "durationTicks": 25, "area": { "type": "box", "widthMilli": 6000, "depthMilli": 4000 },
-      "hits": [{ "atTick": 10, "shareBp": 10000 }], "effects": [{ "effect": "u01_ember", "chanceBp": 10000, "target": "self" }],
+      "cooldownMs": 13000, "durationTicks": 45, "area": { "type": "box", "widthMilli": 6000, "depthMilli": 4000 },
+      "hits": [{ "atTick": 9, "shareBp": 2090 }, { "atTick": 33, "shareBp": 7910 }], "effects": [{ "effect": "u01_ember", "chanceBp": 10000, "target": "self" }],
       "art": { "placeholder": true }
     },
     {
       "id": "u01_arts", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 1500000, "breakValue": 1500,
-      "durationTicks": 38, "area": { "type": "single" }, "hits": [{ "atTick": 17, "shareBp": 10000 }],
+      "durationTicks": 80, "area": { "type": "single" }, "hits": [{ "atTick": 31, "shareBp": 405 }, { "atTick": 35, "shareBp": 427 }, { "atTick": 39, "shareBp": 451 }, { "atTick": 43, "shareBp": 476 }, { "atTick": 46, "shareBp": 501 }, { "atTick": 49, "shareBp": 527 }, { "atTick": 65, "shareBp": 7213 }],
       "effects": [{ "effect": "u01_crack", "chanceBp": 10000, "target": "hit" }], "art": { "placeholder": true }
     },
     {
       "id": "u01_true", "kind": "true_arts", "element": "fire", "damageType": "physical", "powerBp": 4500000, "breakValue": 2500,
-      "durationTicks": 45, "area": { "type": "single" }, "hits": [{ "atTick": 22, "shareBp": 10000 }],
+      "durationTicks": 80, "area": { "type": "single" }, "hits": [{ "atTick": 52, "shareBp": 7878 }, { "atTick": 59, "shareBp": 675 }, { "atTick": 62, "shareBp": 700 }, { "atTick": 65, "shareBp": 747 }],
       "effects": [{ "effect": "u01_split", "chanceBp": 10000, "target": "hit" }], "art": { "placeholder": true }
     },
     {
-      "id": "u01_super", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 12000000,
-      "breakValue": 3000, "durationTicks": 45, "area": { "type": "single" }, "hits": [{ "atTick": 22, "shareBp": 10000 }],
+      "id": "u01_super", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 12310000,
+      "breakValue": 3000, "durationTicks": 150, "area": { "type": "single" }, "hits": [{ "atTick": 17, "shareBp": 298 }, { "atTick": 87, "shareBp": 1092 }, { "atTick": 103, "shareBp": 272 }, { "atTick": 106, "shareBp": 285 }, { "atTick": 109, "shareBp": 300 }, { "atTick": 112, "shareBp": 315 }, { "atTick": 115, "shareBp": 331 }, { "atTick": 117, "shareBp": 348 }, { "atTick": 120, "shareBp": 366 }, { "atTick": 122, "shareBp": 385 }, { "atTick": 129, "shareBp": 6008 }],
       "effects": [{ "effect": "u01_split", "chanceBp": 10000, "target": "hit" }, { "effect": "u01_blaze", "chanceBp": 10000, "target": "self" }],
       "art": { "placeholder": true }
     },
@@ -39,27 +39,27 @@
     },
     {
       "id": "u02_basic", "kind": "basic", "element": "water", "damageType": "magic", "powerBp": 10000, "cooldownMs": 2000,
-      "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
+      "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 8, "shareBp": 10000 }],
       "art": { "placeholder": true }
     },
     {
       "id": "u02_skill", "kind": "skill", "element": "water", "damageType": "magic", "powerBp": 280000, "breakValue": 600,
-      "cooldownMs": 14000, "durationTicks": 25, "area": { "type": "box", "widthMilli": 6000, "depthMilli": 4000 },
-      "hits": [{ "atTick": 10, "shareBp": 10000 }], "effects": [{ "effect": "u02_gift", "chanceBp": 10000, "target": "allies" }],
+      "cooldownMs": 14000, "durationTicks": 45, "area": { "type": "box", "widthMilli": 6000, "depthMilli": 4000 },
+      "hits": [{ "atTick": 14, "shareBp": 2000 }, { "atTick": 23, "shareBp": 3000 }, { "atTick": 32, "shareBp": 5000 }], "effects": [{ "effect": "u02_gift", "chanceBp": 10000, "target": "allies" }],
       "art": { "placeholder": true }
     },
     {
-      "id": "u02_arts", "kind": "arts", "durationTicks": 38,
+      "id": "u02_arts", "kind": "arts", "durationTicks": 80,
       "effects": [{ "effect": "u02_tide", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
     },
     {
-      "id": "u02_true", "kind": "true_arts", "element": "water", "damageType": "magic", "powerBp": 3000000, "breakValue": 2000,
-      "durationTicks": 45, "area": { "type": "single" }, "hits": [{ "atTick": 22, "shareBp": 10000 }],
+      "id": "u02_true", "kind": "true_arts", "element": "water", "damageType": "magic", "powerBp": 3190000, "breakValue": 2000,
+      "durationTicks": 80, "area": { "type": "single" }, "hits": [{ "atTick": 26, "shareBp": 1000 }, { "atTick": 35, "shareBp": 1500 }, { "atTick": 44, "shareBp": 2000 }, { "atTick": 53, "shareBp": 2500 }, { "atTick": 62, "shareBp": 3000 }],
       "effects": [{ "effect": "u02_flood", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
     },
     {
-      "id": "u02_super", "kind": "super_arts", "element": "water", "damageType": "magic", "powerBp": 10000000,
-      "breakValue": 2000, "durationTicks": 45, "area": { "type": "single" }, "hits": [{ "atTick": 22, "shareBp": 10000 }],
+      "id": "u02_super", "kind": "super_arts", "element": "water", "damageType": "magic", "powerBp": 10720000,
+      "breakValue": 2000, "durationTicks": 150, "area": { "type": "single" }, "hits": [{ "atTick": 30, "shareBp": 400 }, { "atTick": 42, "shareBp": 500 }, { "atTick": 54, "shareBp": 600 }, { "atTick": 66, "shareBp": 800 }, { "atTick": 78, "shareBp": 1000 }, { "atTick": 90, "shareBp": 1200 }, { "atTick": 102, "shareBp": 1500 }, { "atTick": 114, "shareBp": 1800 }, { "atTick": 128, "shareBp": 2200 }],
       "effects": [{ "effect": "u02_flood", "chanceBp": 10000, "target": "allies" }, { "effect": "u02_wave", "chanceBp": 10000, "target": "allies" }],
       "art": { "placeholder": true }
     },
@@ -74,28 +74,28 @@
     },
     {
       "id": "u04_basic", "kind": "basic", "element": "earth", "damageType": "physical", "powerBp": 10000, "cooldownMs": 2000,
-      "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
+      "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 9, "shareBp": 10000 }],
       "art": { "placeholder": true }
     },
     {
       "id": "u04_skill", "kind": "skill", "element": "earth", "damageType": "physical", "powerBp": 300000, "breakValue": 1200,
-      "cooldownMs": 14000, "durationTicks": 25, "area": { "type": "box", "widthMilli": 6000, "depthMilli": 4000 },
-      "hits": [{ "atTick": 10, "shareBp": 10000 }], "effects": [{ "effect": "u04_dent", "chanceBp": 10000, "target": "hit" }],
+      "cooldownMs": 14000, "durationTicks": 45, "area": { "type": "box", "widthMilli": 6000, "depthMilli": 4000 },
+      "hits": [{ "atTick": 31, "shareBp": 10000 }], "effects": [{ "effect": "u04_dent", "chanceBp": 10000, "target": "hit" }],
       "art": { "placeholder": true }
     },
     {
       "id": "u04_arts", "kind": "arts", "element": "earth", "damageType": "physical", "powerBp": 1500000, "breakValue": 3000,
-      "durationTicks": 38, "area": { "type": "single" }, "hits": [{ "atTick": 17, "shareBp": 10000 }],
+      "durationTicks": 80, "area": { "type": "single" }, "hits": [{ "atTick": 27, "shareBp": 2000 }, { "atTick": 43, "shareBp": 2500 }, { "atTick": 62, "shareBp": 5500 }],
       "effects": [{ "effect": "u04_dent", "chanceBp": 10000, "target": "hit" }], "art": { "placeholder": true }
     },
     {
       "id": "u04_true", "kind": "true_arts", "element": "earth", "damageType": "physical", "powerBp": 3000000,
-      "breakValue": 4000, "durationTicks": 45, "area": { "type": "single" }, "hits": [{ "atTick": 22, "shareBp": 10000 }],
+      "breakValue": 4000, "durationTicks": 80, "area": { "type": "single" }, "hits": [{ "atTick": 40, "shareBp": 3500 }, { "atTick": 64, "shareBp": 6500 }],
       "effects": [{ "effect": "u04_stagger", "chanceBp": 10000, "target": "hit" }], "art": { "placeholder": true }
     },
     {
       "id": "u04_super", "kind": "super_arts", "element": "earth", "damageType": "physical", "powerBp": 10000000,
-      "breakValue": 4000, "durationTicks": 45, "area": { "type": "single" }, "hits": [{ "atTick": 22, "shareBp": 10000 }],
+      "breakValue": 4000, "durationTicks": 150, "area": { "type": "single" }, "hits": [{ "atTick": 24, "shareBp": 700 }, { "atTick": 48, "shareBp": 900 }, { "atTick": 70, "shareBp": 1100 }, { "atTick": 90, "shareBp": 1300 }, { "atTick": 108, "shareBp": 1500 }, { "atTick": 130, "shareBp": 4500 }],
       "effects": [{ "effect": "u04_stagger", "chanceBp": 10000, "target": "hit" }, { "effect": "u04_dent", "chanceBp": 10000, "target": "hit" }],
       "art": { "placeholder": true }
     },
@@ -110,27 +110,27 @@
     },
     {
       "id": "u05_basic", "kind": "basic", "element": "light", "damageType": "magic", "powerBp": 10000, "cooldownMs": 2000,
-      "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
+      "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 8, "shareBp": 10000 }],
       "art": { "placeholder": true }
     },
     {
-      "id": "u05_skill", "kind": "skill", "cooldownMs": 16000, "durationTicks": 25,
+      "id": "u05_skill", "kind": "skill", "cooldownMs": 16000, "durationTicks": 45,
       "effects": [{ "effect": "u05_wash", "chanceBp": 10000, "target": "allies" }, { "effect": "u05_dew", "chanceBp": 10000, "target": "allies" }],
       "art": { "placeholder": true }
     },
     {
-      "id": "u05_arts", "kind": "arts", "durationTicks": 38,
+      "id": "u05_arts", "kind": "arts", "durationTicks": 80,
       "effects": [{ "effect": "u05_dawn", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
     },
     {
       "id": "u05_true", "kind": "true_arts", "element": "light", "damageType": "magic", "powerBp": 3000000, "breakValue": 2000,
-      "durationTicks": 45, "area": { "type": "single" }, "hits": [{ "atTick": 22, "shareBp": 10000 }],
+      "durationTicks": 80, "area": { "type": "single" }, "hits": [{ "atTick": 32, "shareBp": 2000 }, { "atTick": 42, "shareBp": 2000 }, { "atTick": 52, "shareBp": 2000 }, { "atTick": 62, "shareBp": 4000 }],
       "effects": [{ "effect": "u05_wash", "chanceBp": 10000, "target": "allies" }, { "effect": "u05_morning", "chanceBp": 10000, "target": "allies" }],
       "art": { "placeholder": true }
     },
     {
       "id": "u05_super", "kind": "super_arts", "element": "light", "damageType": "magic", "powerBp": 10000000,
-      "breakValue": 2000, "durationTicks": 45, "area": { "type": "single" }, "hits": [{ "atTick": 22, "shareBp": 10000 }],
+      "breakValue": 2000, "durationTicks": 150, "area": { "type": "single" }, "hits": [{ "atTick": 36, "shareBp": 1000 }, { "atTick": 48, "shareBp": 1000 }, { "atTick": 60, "shareBp": 1000 }, { "atTick": 72, "shareBp": 1000 }, { "atTick": 84, "shareBp": 1000 }, { "atTick": 96, "shareBp": 1000 }, { "atTick": 108, "shareBp": 1000 }, { "atTick": 128, "shareBp": 3000 }],
       "effects": [{ "effect": "u05_morning", "chanceBp": 10000, "target": "allies" }, { "effect": "u05_halo", "chanceBp": 10000, "target": "allies" }],
       "art": { "placeholder": true }
     },
@@ -145,28 +145,28 @@
     },
     {
       "id": "u06_basic", "kind": "basic", "element": "fire", "damageType": "physical", "powerBp": 10000, "cooldownMs": 2000,
-      "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
+      "durationTicks": 15, "area": { "type": "single" }, "hits": [{ "atTick": 6, "shareBp": 10000 }],
       "art": { "placeholder": true }
     },
     {
       "id": "u06_skill", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 220000, "breakValue": 800,
-      "cooldownMs": 14000, "durationTicks": 25, "area": { "type": "box", "widthMilli": 6000, "depthMilli": 4000 },
-      "hits": [{ "atTick": 10, "shareBp": 10000 }],
+      "cooldownMs": 14000, "durationTicks": 45, "area": { "type": "box", "widthMilli": 6000, "depthMilli": 4000 },
+      "hits": [{ "atTick": 12, "shareBp": 2500 }, { "atTick": 18, "shareBp": 2500 }, { "atTick": 27, "shareBp": 5000 }],
       "effects": [{ "effect": "u06_spark", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
     },
     {
-      "id": "u06_arts", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 1800000, "breakValue": 1400,
-      "durationTicks": 38, "area": { "type": "single" }, "hits": [{ "atTick": 17, "shareBp": 10000 }],
+      "id": "u06_arts", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 1950000, "breakValue": 1400,
+      "durationTicks": 80, "area": { "type": "single" }, "hits": [{ "atTick": 22, "shareBp": 700 }, { "atTick": 27, "shareBp": 700 }, { "atTick": 32, "shareBp": 700 }, { "atTick": 37, "shareBp": 700 }, { "atTick": 42, "shareBp": 700 }, { "atTick": 47, "shareBp": 700 }, { "atTick": 52, "shareBp": 700 }, { "atTick": 64, "shareBp": 5100 }],
       "effects": [{ "effect": "u06_kindle", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
     },
     {
-      "id": "u06_true", "kind": "true_arts", "element": "fire", "damageType": "physical", "powerBp": 4000000, "breakValue": 2400,
-      "durationTicks": 45, "area": { "type": "single" }, "hits": [{ "atTick": 22, "shareBp": 10000 }],
+      "id": "u06_true", "kind": "true_arts", "element": "fire", "damageType": "physical", "powerBp": 4430000, "breakValue": 2400,
+      "durationTicks": 80, "area": { "type": "single" }, "hits": [{ "atTick": 24, "shareBp": 900 }, { "atTick": 31, "shareBp": 900 }, { "atTick": 38, "shareBp": 900 }, { "atTick": 45, "shareBp": 900 }, { "atTick": 52, "shareBp": 900 }, { "atTick": 64, "shareBp": 5500 }],
       "effects": [{ "effect": "u06_bonfire", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true }
     },
     {
-      "id": "u06_super", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 11000000,
-      "breakValue": 2600, "durationTicks": 45, "area": { "type": "single" }, "hits": [{ "atTick": 22, "shareBp": 10000 }],
+      "id": "u06_super", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 12200000,
+      "breakValue": 2600, "durationTicks": 150, "area": { "type": "single" }, "hits": [{ "atTick": 22, "shareBp": 300 }, { "atTick": 32, "shareBp": 300 }, { "atTick": 42, "shareBp": 350 }, { "atTick": 52, "shareBp": 350 }, { "atTick": 62, "shareBp": 400 }, { "atTick": 72, "shareBp": 400 }, { "atTick": 80, "shareBp": 450 }, { "atTick": 88, "shareBp": 450 }, { "atTick": 95, "shareBp": 500 }, { "atTick": 101, "shareBp": 500 }, { "atTick": 107, "shareBp": 600 }, { "atTick": 128, "shareBp": 5400 }],
       "effects": [{ "effect": "u06_bonfire", "chanceBp": 10000, "target": "allies" }, { "effect": "u06_spark", "chanceBp": 10000, "target": "allies" }],
       "art": { "placeholder": true }
     },
@@ -320,14 +320,14 @@
     { "id": "en_cinder_moth_l10_dust", "kind": "enemy", "element": "fire", "damageType": "magic", "powerBp": 13688, "healthShareBp": 300, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
     { "id": "en_furnace_knight_l10_cut", "kind": "enemy", "element": "fire", "damageType": "physical", "powerBp": 27376, "healthShareBp": 600, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
     { "id": "en_furnace_knight_l10_slam", "kind": "enemy", "element": "fire", "damageType": "physical", "powerBp": 91254, "healthShareBp": 2000, "cooldownMs": 10000, "durationTicks": 60, "area": { "type": "box", "widthMilli": 4000, "depthMilli": 2000 }, "hits": [{ "atTick": 17, "shareBp": 10000 }], "art": { "placeholder": true } },
-    { "id": "en_ember_hound_l15_bite", "kind": "enemy", "element": "fire", "damageType": "physical", "powerBp": 22734, "healthShareBp": 400, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
-    { "id": "en_slag_crab_l15_claw", "kind": "enemy", "element": "fire", "damageType": "physical", "powerBp": 28418, "healthShareBp": 500, "durationTicks": 75, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
-    { "id": "en_cinder_moth_l15_dust", "kind": "enemy", "element": "fire", "damageType": "magic", "powerBp": 17051, "healthShareBp": 300, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
-    { "id": "en_furnace_knight_l15_cut", "kind": "enemy", "element": "fire", "damageType": "physical", "powerBp": 34102, "healthShareBp": 600, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
-    { "id": "en_furnace_knight_l15_slam", "kind": "enemy", "element": "fire", "damageType": "physical", "powerBp": 113672, "healthShareBp": 2000, "cooldownMs": 10000, "durationTicks": 60, "area": { "type": "box", "widthMilli": 4000, "depthMilli": 2000 }, "hits": [{ "atTick": 17, "shareBp": 10000 }], "art": { "placeholder": true } },
-    { "id": "en_bell_warden_l15_strike", "kind": "enemy", "element": "fire", "damageType": "physical", "powerBp": 45469, "healthShareBp": 800, "durationTicks": 36, "area": { "type": "single" }, "hits": [{ "atTick": 10, "shareBp": 10000 }], "art": { "placeholder": true } },
-    { "id": "en_bell_warden_l15_sweep", "kind": "enemy", "element": "fire", "damageType": "physical", "powerBp": 45469, "healthShareBp": 800, "cooldownMs": 6000, "durationTicks": 54, "area": { "type": "box", "widthMilli": 6000, "depthMilli": 4000 }, "hits": [{ "atTick": 20, "shareBp": 10000 }], "art": { "placeholder": true } },
-    { "id": "en_bell_warden_l15_toll", "kind": "enemy", "element": "fire", "damageType": "magic", "powerBp": 198925, "healthShareBp": 3500, "durationTicks": 90, "area": { "type": "all" }, "hits": [{ "atTick": 34, "shareBp": 10000 }], "art": { "placeholder": true } },
+    { "id": "en_ember_hound_l15_bite", "kind": "enemy", "element": "fire", "damageType": "physical", "powerBp": 22328, "healthShareBp": 400, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
+    { "id": "en_slag_crab_l15_claw", "kind": "enemy", "element": "fire", "damageType": "physical", "powerBp": 27910, "healthShareBp": 500, "durationTicks": 75, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
+    { "id": "en_cinder_moth_l15_dust", "kind": "enemy", "element": "fire", "damageType": "magic", "powerBp": 16746, "healthShareBp": 300, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
+    { "id": "en_furnace_knight_l15_cut", "kind": "enemy", "element": "fire", "damageType": "physical", "powerBp": 33493, "healthShareBp": 600, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
+    { "id": "en_furnace_knight_l15_slam", "kind": "enemy", "element": "fire", "damageType": "physical", "powerBp": 111642, "healthShareBp": 2000, "cooldownMs": 10000, "durationTicks": 60, "area": { "type": "box", "widthMilli": 4000, "depthMilli": 2000 }, "hits": [{ "atTick": 17, "shareBp": 10000 }], "art": { "placeholder": true } },
+    { "id": "en_bell_warden_l15_strike", "kind": "enemy", "element": "fire", "damageType": "physical", "powerBp": 44657, "healthShareBp": 800, "durationTicks": 36, "area": { "type": "single" }, "hits": [{ "atTick": 10, "shareBp": 10000 }], "art": { "placeholder": true } },
+    { "id": "en_bell_warden_l15_sweep", "kind": "enemy", "element": "fire", "damageType": "physical", "powerBp": 44657, "healthShareBp": 800, "cooldownMs": 6000, "durationTicks": 54, "area": { "type": "box", "widthMilli": 6000, "depthMilli": 4000 }, "hits": [{ "atTick": 20, "shareBp": 10000 }], "art": { "placeholder": true } },
+    { "id": "en_bell_warden_l15_toll", "kind": "enemy", "element": "fire", "damageType": "magic", "powerBp": 195373, "healthShareBp": 3500, "durationTicks": 90, "area": { "type": "all" }, "hits": [{ "atTick": 34, "shareBp": 10000 }], "art": { "placeholder": true } },
     { "id": "en_tide_hound_l20_bite", "kind": "enemy", "element": "water", "damageType": "physical", "powerBp": 16427, "healthShareBp": 400, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
     { "id": "en_brine_crab_l20_claw", "kind": "enemy", "element": "water", "damageType": "physical", "powerBp": 20533, "healthShareBp": 500, "durationTicks": 75, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
     { "id": "en_mist_moth_l20_dust", "kind": "enemy", "element": "water", "damageType": "magic", "powerBp": 12320, "healthShareBp": 300, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
@@ -418,14 +418,14 @@
     { "id": "en_root_regent_l70_strike", "kind": "enemy", "element": "earth", "damageType": "physical", "powerBp": 29536, "healthShareBp": 800, "durationTicks": 36, "area": { "type": "single" }, "hits": [{ "atTick": 10, "shareBp": 10000 }], "art": { "placeholder": true } },
     { "id": "en_root_regent_l70_sweep", "kind": "enemy", "element": "earth", "damageType": "physical", "powerBp": 29536, "healthShareBp": 800, "cooldownMs": 6000, "durationTicks": 54, "area": { "type": "box", "widthMilli": 6000, "depthMilli": 4000 }, "hits": [{ "atTick": 20, "shareBp": 10000 }], "art": { "placeholder": true } },
     { "id": "en_root_regent_l70_toll", "kind": "enemy", "element": "earth", "damageType": "magic", "powerBp": 129222, "healthShareBp": 3500, "durationTicks": 90, "area": { "type": "all" }, "hits": [{ "atTick": 34, "shareBp": 10000 }], "art": { "placeholder": true } },
-    { "id": "en_tide_hound_l15_bite", "kind": "enemy", "element": "water", "damageType": "physical", "powerBp": 22734, "healthShareBp": 400, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
-    { "id": "en_brine_crab_l15_claw", "kind": "enemy", "element": "water", "damageType": "physical", "powerBp": 28418, "healthShareBp": 500, "durationTicks": 75, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
-    { "id": "en_mist_moth_l15_dust", "kind": "enemy", "element": "water", "damageType": "magic", "powerBp": 17051, "healthShareBp": 300, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
-    { "id": "en_moss_hound_l15_bite", "kind": "enemy", "element": "earth", "damageType": "physical", "powerBp": 22734, "healthShareBp": 400, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
-    { "id": "en_boulder_crab_l15_claw", "kind": "enemy", "element": "earth", "damageType": "physical", "powerBp": 28418, "healthShareBp": 500, "durationTicks": 75, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
-    { "id": "en_spore_moth_l15_dust", "kind": "enemy", "element": "earth", "damageType": "magic", "powerBp": 17051, "healthShareBp": 300, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
-    { "id": "en_dawn_hound_l15_bite", "kind": "enemy", "element": "light", "damageType": "physical", "powerBp": 22734, "healthShareBp": 400, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
-    { "id": "en_dusk_hound_l15_bite", "kind": "enemy", "element": "dark", "damageType": "physical", "powerBp": 22734, "healthShareBp": 400, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
+    { "id": "en_tide_hound_l15_bite", "kind": "enemy", "element": "water", "damageType": "physical", "powerBp": 22328, "healthShareBp": 400, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
+    { "id": "en_brine_crab_l15_claw", "kind": "enemy", "element": "water", "damageType": "physical", "powerBp": 27910, "healthShareBp": 500, "durationTicks": 75, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
+    { "id": "en_mist_moth_l15_dust", "kind": "enemy", "element": "water", "damageType": "magic", "powerBp": 16746, "healthShareBp": 300, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
+    { "id": "en_moss_hound_l15_bite", "kind": "enemy", "element": "earth", "damageType": "physical", "powerBp": 22328, "healthShareBp": 400, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
+    { "id": "en_boulder_crab_l15_claw", "kind": "enemy", "element": "earth", "damageType": "physical", "powerBp": 27910, "healthShareBp": 500, "durationTicks": 75, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
+    { "id": "en_spore_moth_l15_dust", "kind": "enemy", "element": "earth", "damageType": "magic", "powerBp": 16746, "healthShareBp": 300, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
+    { "id": "en_dawn_hound_l15_bite", "kind": "enemy", "element": "light", "damageType": "physical", "powerBp": 22328, "healthShareBp": 400, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
+    { "id": "en_dusk_hound_l15_bite", "kind": "enemy", "element": "dark", "damageType": "physical", "powerBp": 22328, "healthShareBp": 400, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
     { "id": "en_moss_hound_l35_bite", "kind": "enemy", "element": "earth", "damageType": "physical", "powerBp": 16950, "healthShareBp": 400, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
     { "id": "en_boulder_crab_l35_claw", "kind": "enemy", "element": "earth", "damageType": "physical", "powerBp": 21188, "healthShareBp": 500, "durationTicks": 75, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },
     { "id": "en_spore_moth_l35_dust", "kind": "enemy", "element": "earth", "damageType": "magic", "powerBp": 12713, "healthShareBp": 300, "durationTicks": 60, "area": { "type": "single" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "art": { "placeholder": true } },

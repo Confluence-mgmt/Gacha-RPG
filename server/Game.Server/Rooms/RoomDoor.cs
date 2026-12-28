@@ -1,6 +1,7 @@
 using Game.Config;
 using Game.Contracts;
 using Game.Server.Drops;
+using Game.Server.PlayerNames;
 using Game.Server.Privacy;
 using Game.Server.Social;
 using Npgsql;
@@ -11,7 +12,7 @@ namespace Game.Server.Rooms;
 /// <summary>Who may be together in a room, and which raids there are for whom. Reads only.</summary>
 public sealed class RoomDoor(
     NpgsqlDataSource database, GameConfig config, RoomRules rules, PlayerFriends friends, PlayerGuild guilds, AccessTable access, PlayersWho players,
-    IRoomGate gate, IEnumerable<IRoomRaids> raids, IStageRelease release, RoomSwitch isOn, TimeProvider clock)
+    IRoomGate gate, IEnumerable<IRoomRaids> raids, IStageRelease release, RoomSwitch isOn, TimeProvider clock, NameBook names)
 {
     /// <summary>The feature whose raid it is. Null: one of the room itself.</summary>
     public IRoomRaids? OwnerOf(string raid) => raids.FirstOrDefault(one => one.Has(raid));
@@ -135,6 +136,13 @@ public sealed class RoomDoor(
         foreach (var room in rooms)
             if (!room.People.Any(apart.Contains) && await guilds.GuildOfAsync(command, room.Host, cancel) == guild) seen.Add(room);
         return seen;
+    }
+
+    /// <summary>For the seats. Only of those who have a name to show.</summary>
+    public async Task<IReadOnlyDictionary<Guid, string>> NamesAsync(IReadOnlyCollection<Guid> people, CancellationToken cancel)
+    {
+        await using var connection = await database.OpenConnectionAsync(cancel);
+        return await names.ReadAsync(sql => new(sql, connection), people, cancel);
     }
 
     /// <summary>Which player this entry of the list of friends is. Null: none.</summary>

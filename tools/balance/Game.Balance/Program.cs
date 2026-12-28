@@ -2,22 +2,24 @@ using System.Globalization;
 using Game.Balance;
 using Game.Config;
 
-// dotnet run -c Release --project tools/balance/Game.Balance -- [folder] [--write] [--settings] [--fights <number>] [--only <beginning of the ids>]
+// dotnet run -c Release --project tools/balance/Game.Balance -- [folder] [--write] [--settings] [--uses] [--fights <number>] [--only <beginning of the ids>]
 // Exit: 0 good, 1 out of balance, 2 wrong use.
 var write = false;
 var settings = false;
+var uses = false;
 var fights = 1_000;
 string? folder = null, only = null;
 for (var i = 0; i < args.Length; i++)
 {
     if (args[i] == "--write") write = true;
     else if (args[i] == "--settings") settings = true;
+    else if (args[i] == "--uses") uses = true;
     else if (args[i] == "--fights" && i + 1 < args.Length && int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out fights) && fights > 0) i++;
     else if (args[i] == "--only" && i + 1 < args.Length) only = args[++i];
     else if (folder == null && !args[i].StartsWith('-')) folder = args[i];
     else
     {
-        Console.Error.WriteLine("usage: balance [config folder] [--write] [--settings] [--fights <number>] [--only <beginning of the ids>]");
+        Console.Error.WriteLine("usage: balance [config folder] [--write] [--settings] [--uses] [--fights <number>] [--only <beginning of the ids>]");
         return 2;
     }
 }
@@ -54,6 +56,7 @@ try
         var report = Report.Play(config, party, fights, which: stage => only == null || stage.Id.StartsWith(only, StringComparison.Ordinal));
         Console.Write(report.Tables());
         problems.AddRange(report.Problems());
+        if (uses) Console.Write("\n" + UseCounter.Table(config, party, report.Reports));
         if (settings) Console.Write("\n" + Settings.Table(config, party, fights));
     }
 

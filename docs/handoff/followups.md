@@ -82,3 +82,8 @@ Collected from reviews. Take them along when a ticket touches the place. Nothing
 - `tools/art/judge/README.md:34`: the judges of exam 1 got a longer message than those of exam 2 ("It is your whole task. Open nothing but that file and the pictures it names. Your final answer is only the JSON object it asks for."). Quote both.
 - `tools/art/judge/__main__.py:75`: a test through the command (`--key`, `--answers`) for an answer that names another observer's path.
 - `exam.py:193`: an iris far outside the eye in both eyes (412 of 100) reads "fine"; make it "unclear".
+
+## From the last review of PR 176 (T-164), one small PR
+
+- `ReservedNameTests.Refused`: "Piayerl Bob" does not guard `Closes` (`ReservedNames.cs:68`); try "PiayerlBob" and see it go red with the rule broken.
+- The client test `SheetTests.NoGarbage` counted 6280 bytes once in CI (`08ce4dce`, only config changed) and passed on the next commit. T-156 lets two such tests run alone because collections of other threads were counted: see if the same cures this one.

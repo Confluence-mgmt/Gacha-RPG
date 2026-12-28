@@ -15,6 +15,57 @@ public class ConfigValidatorTests
         Assert.Empty(Check(Sample.Shipped));
     }
 
+    /// <summary>Ruling R92: how long an ability lasts and how often it strikes. The first hero has the times of the recordings, tick by tick.</summary>
+    [Fact]
+    public void TimesOfAbilities()
+    {
+        var actions = ConfigLoader.Load(Sample.Shipped).Combat.Actions;
+        var spans = new[] { actions.Basic!, actions.Skill, actions.Arts, actions.TrueArts, actions.SuperArts }
+            .Select(a => (a.DurationTicks!.Min, a.DurationTicks.Max, a.Hits!.Min, a.Hits.Max, a.EffectsAtTick));
+        Assert.Equal([(15, 15, 1, 1, null), (45, 45, 1, 3, 12), (80, 80, 3, 8, 19), (80, 80, 2, 6, null), (150, 150, 6, 12, null)], spans);
+
+        // One tick or one hit too many or too few, for each kind.
+        foreach (var (id, least, most) in new[] { ("u01_basic", 1, 1), ("u01_skill", 1, 3), ("u01_arts", 3, 8), ("u01_true", 2, 6), ("u01_super", 6, 12) })
+        {
+            string[] Says(Action<JObject> change) => [.. Check(Sample.Change(Sample.Shipped, "skills", r => change((JObject)r["skills"]!.Single(s => (string?)s["id"] == id)))).Select(p => $"{p.Id}: {p.Reason}")];
+            foreach (var by in new[] { -1, 1 }) Assert.Contains("durationTicks", Assert.Single(Says(r => r["durationTicks"] = (int)r["durationTicks"]! + by)));
+            Action<JObject> Hits(int count) => r => r["hits"] = new JArray(Enumerable.Range(0, count).Select(i => new JObject { ["atTick"] = i, ["shareBp"] = i == 0 ? 10_000 - count + 1 : 1 }));
+            Assert.Empty(Says(Hits(least)).Concat(Says(Hits(most))));
+            Assert.Contains($"the number of hits {most + 1} is outside {least} to {most}", Assert.Single(Says(Hits(most + 1))));
+            if (least > 1) Assert.Contains($"the number of hits {least - 1} is outside", Assert.Single(Says(Hits(least - 1))));
+            // In the order of their ticks, and never two in one.
+            if (most > 1) Assert.Contains("in the order of their ticks", Assert.Single(Says(r => { Hits(most)(r); r["hits"]![1]!["atTick"] = 0; })));
+        }
+
+        // Without hits only a skill and Arts, and the effects come before the end.
+        string[] Without(string id, Action<JObject> change) => [.. Check(Sample.Change(Sample.Shipped, "skills", r => change((JObject)r["skills"]!.Single(s => (string?)s["id"] == id)))).Select(p => p.Reason)];
+        foreach (var id in new[] { "u05_basic", "u05_true", "u05_super" })
+            Assert.Contains("always has", Assert.Single(Without(id, r => { r.Remove("hits"); r.Remove("powerBp"); })));
+        var late = Check(Sample.Change(Sample.Shipped, "combat", r => r["rules"]!["actions"]!["arts"]!["effectsAtTick"] = 80));
+        Assert.Equal(["u02_arts", "u05_arts"], late.Where(p => p.Reason.Contains("ends before tick 80")).Select(p => p.Id));
+        foreach (var kind in new[] { "basic", "skill", "arts", "trueArts", "superArts" })
+            foreach (var key in new[] { "durationTicks", "hits" })
+                Assert.Contains(Check(Sample.Change(Sample.Shipped, "combat", r => r["rules"]!["actions"]![kind]![key]!["min"] = 1_000)), p => p.File == "combat");
+
+        // The table of docs/MOTION.md: | skill | today | ... | 45 (1.5 s) | 9 (2090), 33 (7910) |
+        var lines = File.ReadAllLines(Path.Combine(Sample.Root, "docs", "MOTION.md"));
+        var skills = ConfigLoader.Load(Sample.Shipped).Tables.SkillTable;
+        foreach (var (name, id) in new[] { ("basic", "u01_basic"), ("skill", "u01_skill"), ("arts", "u01_arts"), ("true_arts", "u01_true"), ("super_arts", "u01_super") })
+        {
+            var cells = lines.Single(l => l.StartsWith($"| {name} |", StringComparison.Ordinal) && l.Contains(" s)")).Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            var skill = skills.FindById(id);
+            Assert.Equal(skill.DurationTicks.ToString(), cells[^2].Split(' ')[0]);
+            Assert.Equal(cells[^1], string.Join(", ", skill.Hits.Select(h => $"{h.AtTick} ({h.ShareBp})")));
+        }
+
+        // Every hero has a rhythm of its own, the heavy one the fewest hits and the fire supporter with light hands the most.
+        var units = ConfigLoader.Load(Sample.Shipped).Tables.UnitTable.All;
+        string Rhythm(string? id) => string.Join(" ", skills.FindById(id!).Hits.Select(h => $"{h.AtTick}:{h.ShareBp}"));
+        int Count(string unit) => units.Where(u => u.Id == unit).Sum(u => new[] { u.TrueArts, u.SuperArts }.Sum(id => skills.FindById(id!).Hits.Count));
+        foreach (Func<Unit, string?> of in new Func<Unit, string?>[] { u => u.TrueArts, u => u.SuperArts }) Assert.Equal(units.Count, units.Select(u => Rhythm(of(u))).Distinct().Count());
+        Assert.All(units, u => Assert.InRange(Count(u.Id), Count("u04"), Count("u06")));
+    }
+
     /// <summary>Section 7.4 of the spec: health, attack and defense at level 90.</summary>
     private static readonly Dictionary<Role, (int, int, int)> Budgets = new()
     {
@@ -116,13 +167,15 @@ public class ConfigValidatorTests
         Assert.Equal(Budgets[role], (unit.Stats90.Hp, unit.Stats90.Atk, unit.Stats90.Def));
         Assert.Equal(3, unit.Passives.Count);
         Assert.Equal(3, unit.Slots.Count);
-        // Frames of the table in add-on 9.2 and spec 15.6, at 24 a second: length and hit. A tick is 1/30 of a second.
-        foreach (var (action, frames, hit) in new[] { (unit.Basic, 12, 5), (unit.Skill, 20, 9), (unit.Arts, 30, 14), (unit.TrueArts, 36, 18), (unit.SuperArts, 36, 18) })
+        // Ruling R92 in place of the frames of add-on 9.2 and spec 15.6: seconds, and the last hit half a second before the end, so the hero is free
+        // again when the picture has shown it. An attack is shorter than that as a whole. No blow without a wind-up: never before tick 5, as an attack before.
+        foreach (var (action, seconds, rest) in new[] { (unit.Basic, 0.5m, 6), (unit.Skill, 1.5m, 12), (unit.Arts, 80 / 30m, 15), (unit.TrueArts, 80 / 30m, 15), (unit.SuperArts, 5m, 15) })
         {
             var skill = tables.SkillTable.FindById(action!);
-            // Whole pictures: not over before the last one, and no hit before its own (frames count from 1, ruling R26).
-            Assert.Equal((int)Math.Ceiling(frames * 30 / 24m), skill.DurationTicks);
-            if (skill.Hits.Count > 0) Assert.Equal((int)Math.Ceiling((hit - 1) * 30 / 24m), skill.Hits[0].AtTick);
+            Assert.Equal(seconds * 30, skill.DurationTicks);
+            if (skill.Hits.Count == 0) continue;
+            Assert.InRange(skill.Hits[0].AtTick, 5, skill.DurationTicks - rest);
+            Assert.InRange(skill.Hits[^1].AtTick, skill.Hits[0].AtTick, skill.DurationTicks - rest);
         }
     }
 
@@ -942,6 +995,12 @@ public class ConfigValidatorTests
         "combat.difficulty.limits.shareBp", "combat.difficulty.limits.stunShareBp", "combat.difficulty.limits.workPerTick",
         "combat.difficulty.limits.autoWinBp", "combat.difficulty.limits.carefulWinBp", "combat.difficulty.limits.lowerWinBp",
         "combat.actions.healBp.min", "combat.actions.healBp.max", "combat.actions.healPerSecondBp.min", "combat.actions.healPerSecondBp.max", "combat.actions.superArts.breakValue.min", "combat.actions.superArts.breakValue.max",
+        "combat.actions.basic.durationTicks.min", "combat.actions.basic.durationTicks.max", "combat.actions.basic.hits.min", "combat.actions.basic.hits.max",
+        "combat.actions.skill.durationTicks.min", "combat.actions.skill.durationTicks.max", "combat.actions.skill.hits.min", "combat.actions.skill.hits.max",
+        "combat.actions.arts.durationTicks.min", "combat.actions.arts.durationTicks.max", "combat.actions.arts.hits.min", "combat.actions.arts.hits.max",
+        "combat.actions.trueArts.durationTicks.min", "combat.actions.trueArts.durationTicks.max", "combat.actions.trueArts.hits.min", "combat.actions.trueArts.hits.max",
+        "combat.actions.superArts.durationTicks.min", "combat.actions.superArts.durationTicks.max", "combat.actions.superArts.hits.min", "combat.actions.superArts.hits.max",
+        "combat.actions.skill.effectsAtTick", "combat.actions.arts.effectsAtTick",
         "combat.auto.newUnitArts",
         "combat.movement.meleeReachMilli", "combat.movement.walkMilliPerSecond", "combat.movement.dashMilliPerSecond",
     ];

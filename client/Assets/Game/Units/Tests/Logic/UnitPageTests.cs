@@ -57,7 +57,10 @@ namespace Game.Units.Tests
             menu.Tap("Turn");
             menu.Pass(300);
             Assert.AreEqual(PaperMenu.Words.Name("super_arts"), menu.Part("Arts/Kind").Text);
-            StringAssert.StartsWith("120,000%", menu.Part("Arts/Words").Text!);
+            // From the config: the balance moves this one (R92 raised it). 100 bp are 1%.
+            var power = PaperMenu.Config.Tables.SkillTable.FindById("u01_super").PowerBp!.Value / 100;
+            Assert.Greater(power, 100_000);
+            StringAssert.StartsWith(power.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + "% Fire damage", menu.Part("Arts/Words").Text!);
             menu.Tap("Turn");
             menu.Pass(300);
             Assert.AreEqual("Arts", menu.Part("Arts/Kind").Text);

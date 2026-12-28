@@ -14,8 +14,9 @@ public sealed record GroupMember(Guid Player, IReadOnlyList<long> Units, RoomCho
 
 /// <summary>A copy of the unit of somebody who is not there.</summary>
 /// <param name="Tag">Of the owner, for the label.</param>
+/// <param name="Name">Of the owner too. Empty: none.</param>
 /// <param name="Unit">With this seat as its PlayerSlot. Without its id and its Luck.</param>
-public sealed record BorrowedFighter(int Seat, int Tag, BattleUnit Unit);
+public sealed record BorrowedFighter(int Seat, int Tag, BattleUnit Unit, string Name = "");
 
 /// <summary>What the rooms ask of Matching/. Registered with AddScoped.</summary>
 public interface IRoomGroups
@@ -137,9 +138,17 @@ public sealed partial class RoomKeeper
         var live = NewLive(room, RoomKind.Public);
         live.Expect(group.Members);
         _live[room] = live;
+        Work(() => NamesAsync(live)); // nobody has come yet, and whoever is faster than this gets the names a moment later
         _ = loops.RegisterActionAsync((in LogicLooperActionContext _) => Frame(live));
         if (_stops) CloseForStop(live); // as in CreateAsync
         return (room, null);
+    }
+
+    private async Task NamesAsync(LiveRoom live)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var people = PeopleIn(live.Room).People;
+        live.Call(people, await scope.ServiceProvider.GetRequiredService<RoomDoor>().NamesAsync(people, _stopping.Token), clock.Now());
     }
 
     private async Task LendAsync(PaidFight paid)

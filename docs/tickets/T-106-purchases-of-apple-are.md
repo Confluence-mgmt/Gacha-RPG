@@ -26,3 +26,5 @@
 **Must-hold:** 1, 2, 4
 
 **Notes:** The stand-in of Apple's API and the certificate chain are made at run time in the test project (R34). Apple's public root certificate is a file with a source: row in `docs/BORROWED.md`. New host names since 5 May 2026. What only the real sandbox can show stands in T-122. Strict review (R11).
+
+From the closing review of T-105: never return `Waits`. Finish is `POST /inApps/v1/transactions/{id}/finish`, the sandbox has its own host. Apple does not promise that a second call is harmless: test it in T-122. A production server refuses a stand-in store: this ticket builds and tests that.

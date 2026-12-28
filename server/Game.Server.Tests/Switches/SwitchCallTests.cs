@@ -61,7 +61,7 @@ public sealed partial class SwitchCallTests
     [Fact]
     public void WhatHasBegunCanAlwaysBeEnded() => Assert.Equal(
         ["ArenaService.FinishArena", "ArenaService.GiveUpArena", "BattleService.FinishBattle", "BattleService.GiveUpBattle", "FriendService.Block", "FriendService.Unblock", "GuildService.LeaveGuild", "LinkingService.BeginProof", "LinkingService.SignOutOthers", "MatchHub.Answer", "MatchHub.Leave",
-            "PrivacyService.AnswerAge", "PrivacyService.DeleteAccount", "PrivacyService.ExportData", "PrivacyService.KeepAccount", "PrivacyService.SayCountry", "PrivacyService.SetSpendingLimit",
+            "PrivacyService.AnswerAge", "PrivacyService.DeleteAccount", "PrivacyService.ExportData", "PrivacyService.KeepAccount", "PrivacyService.SayCountry", "PrivacyService.SetSpendingLimit", "PurchasesService.CancelPurchase", "PurchasesService.DeliverPurchase", "PurchasesService.SayPurchaseWaits",
             "RoomHub.ChooseUnits", "RoomHub.Join", "RoomHub.Leave", "RoomHub.PlayAgain", "RoomHub.Remove", "RoomHub.Say", "RoomHub.SetReady", "RoomHub.Tap"],
         Changes(typeof(ServerApp).Assembly).Where(call => call.GetCustomAttribute<SwitchAttribute>()?.StaysOpen is not null).Select(Name).Order(StringComparer.Ordinal));
 
