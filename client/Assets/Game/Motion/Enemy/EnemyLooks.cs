@@ -82,13 +82,16 @@ namespace Game.Motion
             _body.transform.localScale = new Vector3(wide * size, high * size, 1);
             _body.transform.localEulerAngles = new Vector3(0, 0, turn);
             // A color of a renderer is written as in a picture, so this is the film's own share.
-            var light = 1 - place.Dark;
-            _body.color = new Color(light, light, light, shot.Opacity);
+            var light = _body.color;
+            (light.r, light.g, light.b, light.a) = (1 - place.Dark, 1 - place.Dark, 1 - place.Dark, shot.Opacity);
+            _body.color = light;
             _body.sortingOrder = shot.Order;
 
             _shadow.transform.localPosition = new Vector3(place.X / (across * 100), -place.Lower / (up * 100), 0);
             _shadow.transform.localScale = new Vector3(_shadowWide, _shadowHigh, 1) / (up * 100);
-            _shadow.color = new Color(1, 1, 1, BodyLight.Shadow(EnemyShot.ShadowStrong) * shot.Opacity);
+            var under = _shadow.color; // its picture is black already
+            under.a = BodyLight.Shadow(EnemyShot.ShadowStrong) * shot.Opacity;
+            _shadow.color = under;
             _shadow.sortingOrder = UnderAll;
         }
 
