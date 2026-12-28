@@ -219,8 +219,8 @@ public sealed partial class PurchaseDeskTests(DeskServer desk, PostgresFixture p
         await gone.Purchases.CancelPurchase(new() { RequestId = Guid.NewGuid(), PurchaseId = _shop.Apple.Of(late).PurchaseId!.Value, Store = PurchaseStore.Apple });
         Assert.True((await gone.Player.DeleteAsync(DeletionChoice.Now)).IsDone);
         Assert.Equal(PurchaseOutcome.Held, (await buyer.DeliverAsync(late)).Outcome);
-        Assert.DoesNotContain((await IdAsync(_shop, late)).ToString(), (await browser.GetAsync(Page)).Text);
-        await RefusedAsync(late, "no_player");
+        Assert.DoesNotMatch($"handler=give\">\\s*<input type=\"hidden\" name=\"purchase\" value=\"{await IdAsync(_shop, late)}", (await browser.GetAsync(Page)).Text);
+        await RefusedAsync(late, "held_account_gone");
 
         var before = await _shop.Server.LogEndAsync();
         foreach (var none in new[] { Guid.NewGuid().ToString(), "", "x" }) Assert.Equal(HttpStatusCode.Conflict, (await browser.PostAsync(Page, "/Purchases?handler=give", ("purchase", none))).Status);

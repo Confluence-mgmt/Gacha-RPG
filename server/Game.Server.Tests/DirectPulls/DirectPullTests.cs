@@ -504,6 +504,101 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
         Assert.Equal("0, 0, 0", await HasAsync(buyer));
     }
 
+    /// <summary>
+    /// Buy one, ask the money back, and again: each would be a pull for nothing, because a debt takes only crystals. Whoever still owes the price of
+    /// a refunded pull begins no other one. The page says so before the tap, everything else can be bought, and what pays the debt opens it again.
+    /// </summary>
+    [Fact]
+    public async Task OwedAndAgain()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(_postgres);
+        using var buyer = await shop.BuyerAsync();
+        var proof = await buyer.PayAsync("pull_1");
+        await buyer.DeliverAsync(proof);
+        // Two were begun before anybody asked the money back. One is kept.
+        var (soon, kept) = (await buyer.StartAsync("pull_1"), await buyer.StartAsync("pull_11"));
+        await RefundAsync(shop, proof, 100_000);
+        Assert.Equal("0, 0, 5", await HasAsync(buyer));
+        await ClosedAsync();
+        Assert.Null((await buyer.OfferAsync("crystals_5")).Refused);
+        Assert.Null((await buyer.OfferAsync("monthly_card")).Refused);
+
+        // The window was open: whoever was let in before and pays in time gets the pull.
+        Assert.Equal(0, (await buyer.DeliverAsync(shop.Google.Sell("pull_1", soon, shop.Now))).Crystals);
+        Assert.Equal((2L, "0, 0, 5"), (await CountAsync(buyer, "pulls"), await HasAsync(buyer)));
+
+        // Kept for an hour and longer: nothing is lost, its price pays the debt, and the rest stays with the player.
+        shop.Now += TimeSpan.FromMinutes(60);
+        var late = shop.Google.Sell("pull_11", kept, shop.Now);
+        Assert.Equal((PurchaseOutcome.Given, 50L, true), await buyer.DeliverAsync(late) is var receipt ? (receipt.Outcome, receipt.Crystals, receipt.Finish) : default);
+        Assert.Equal((2L, "45, 0, 0"), (await CountAsync(buyer, "pulls"), await HasAsync(buyer)));
+        Assert.Equal("DirectPulls.Late", (await buyer.Player.Phone.MailAsync())[0].Reason);
+
+        // Paid: open again. And that one back too brings no pull, only the debt.
+        await OpenAsync();
+        await RefundAsync(shop, late, 100_000);
+        Assert.Equal("0, 0, 5", await HasAsync(buyer));
+        await OpenAsync(); // it came as crystals and was no pull
+        Assert.Empty(await LedgerProofTests.ProofAsync(shop.Server));
+
+        async Task ClosedAsync()
+        {
+            foreach (var offer in new[] { "pull_1", "pull_11" })
+            {
+                Assert.Equal(PurchasesErrorCodes.OwesPull, (await buyer.OfferAsync(offer)).Refused);
+                await buyer.RefusedAsync(PurchasesErrorCodes.OwesPull, () => buyer.StartAsync(offer));
+            }
+        }
+        async Task OpenAsync() => Assert.Null((await buyer.OfferAsync("pull_1")).Refused);
+    }
+
+    /// <summary>Nobody is held up who owes nothing for a pull: with a debt from a pack, with one that was paid since, after a refund that was taken back, or when the crystals were there.</summary>
+    [Fact]
+    public async Task OnlyWhoOwesAPullIsHeldUp()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(_postgres);
+        using var buyer = await shop.BuyerAsync();
+        var pack = await buyer.PayAsync("crystals_5");
+        await buyer.DeliverAsync(pack);
+        await CrystalsOwedTests.TradeAsync(buyer.Player.Phone, take: 10);
+        await RefundAsync(shop, pack, 100_000);
+        Assert.Equal(("0, 0, 10", null), (await HasAsync(buyer), await RefusedAsync()));
+
+        // The debt of a pack and that of a pull are one number. A part of it paid is not enough, and all of it is.
+        var pull = await buyer.PayAsync("pull_1");
+        await buyer.DeliverAsync(pull);
+        await RefundAsync(shop, pull, 100_000);
+        await buyer.Player.Phone.GiveAsync(Gift.Goods("crystals", 14));
+        Assert.Equal(("0, 0, 1", PurchasesErrorCodes.OwesPull), (await HasAsync(buyer), await RefusedAsync()));
+        await buyer.Player.Phone.GiveAsync(Gift.Goods("crystals", 1));
+        Assert.Equal(("0, 0, 0", null), (await HasAsync(buyer), await RefusedAsync()));
+
+        // Years later a pack goes back: that has nothing to do with the pull of then.
+        var other = await buyer.PayAsync("crystals_13");
+        await buyer.DeliverAsync(other);
+        await CrystalsOwedTests.TradeAsync(buyer.Player.Phone, take: 26);
+        await RefundAsync(shop, other, 100_000);
+        Assert.Equal(("0, 0, 26", null), (await HasAsync(buyer), await RefusedAsync()));
+
+        // Taken back by the store: the pull is paid for again, and its debt is gone.
+        var again = await buyer.PayAsync("pull_1");
+        await buyer.DeliverAsync(again);
+        await RefundAsync(shop, again, 100_000);
+        Assert.Equal(("0, 0, 31", PurchasesErrorCodes.OwesPull), (await HasAsync(buyer), await RefusedAsync()));
+        await RefundAsync(shop, again, 0);
+        Assert.Equal(("0, 0, 26", null), (await HasAsync(buyer), await RefusedAsync()));
+
+        // Whoever had the crystals has given them back, and owes nothing.
+        using var rich = await shop.BuyerAsync();
+        await rich.Player.Phone.GiveAsync(Gift.Goods("crystals", 5));
+        var one = await rich.PayAsync("pull_1");
+        await rich.DeliverAsync(one);
+        await RefundAsync(shop, one, 100_000);
+        Assert.Equal(("0, 0, 0", null), (await HasAsync(rich), (await rich.OfferAsync("pull_1")).Refused));
+
+        async Task<string?> RefusedAsync() => (await buyer.OfferAsync("pull_1")).Refused;
+    }
+
     [Fact]
     public async Task WorstCaseInMoney()
     {
