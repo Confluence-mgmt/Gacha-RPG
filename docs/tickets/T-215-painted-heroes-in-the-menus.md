@@ -25,3 +25,5 @@
 **Must-hold:** 2, 4, 5
 
 **Notes:** Free: nothing is bought, nothing is generated anew. In the fight the pixel figures of T-212 stand; the menus show painted ones, as in the tour. From round 1 of the test team.
+
+**Exception, 28 December, coordinator:** approved at `64c00a8b`; the pictures themselves are good, the pages around them get 8 to 10 of 14 for layout and missing ground. That is T-216, which must reach 12. Open: Tamsin's own head and bust for the ranking (picture list), the straight tip of u07's left boot.

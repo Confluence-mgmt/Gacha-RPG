@@ -122,6 +122,12 @@ internal sealed class Buyer(PurchaseServer world, PrivacyPlayer player) : IDispo
     public async Task<PurchaseOfferInfo> OfferAsync(string offer = "crystals_13", PurchaseStore store = PurchaseStore.Google) =>
         (await Purchases.GetPurchases(new() { Store = store })).Offers.Single(one => one.Id == offer);
 
+    /// <summary>
+    /// Support says that no refund so far counts (RefundLoopTests has that rule). For a test about how refunds are settled, in which one player has more of
+    /// them than anybody may ask for.
+    /// </summary>
+    public Task SparedAsync() => ExecuteAsync(Database, "UPDATE refunds SET spared_at = now() WHERE player_id = @me AND spared_at IS NULL", ("me", Id));
+
     public async Task<long> UsedAsync() => (await player.LookAsync()).Spending.UsedCents;
 
     /// <summary>Bought and free ones.</summary>

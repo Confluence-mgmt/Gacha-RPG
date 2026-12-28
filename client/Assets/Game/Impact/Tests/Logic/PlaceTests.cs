@@ -1,0 +1,221 @@
+#if !UNITY_5_3_OR_NEWER // it takes long there and needs nothing of Unity: UnityJobTests.WhatUnityLeavesOutRunsHere
+using System;
+using System.IO;
+using System.Linq;
+using Game.BattleOverlay;
+using Game.BattleView;
+using Game.Sim.FromConfig;
+using Game.UiKit;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+using Desk = Game.BattleOverlay.Tests.Desk;
+using Element = Game.Sim.Element;
+
+namespace Game.Impact.Tests
+{
+    /// <summary>Whoever fights stands out before every painted place (T-214, rulings R87 and R91), and pictures of real fights to look at.</summary>
+    [Parallelizable(Fights.AtOnce)]
+    public sealed class PlaceTests
+    {
+        private const float Scale = .16f;
+
+        /// <summary>
+        /// At rest, on three phones: of each figure at least 60% of the outline differs from the place by 10 in CIE Lab, and at least 45% by 5 in lightness alone. Nothing is left out
+        /// of the count, as LightLimitsTests does with what cannot be seen without effects either: there the place itself would have hidden it.
+        /// </summary>
+        [Test, Combinatorial]
+        public void EverybodyStandsOut([ValueSource(nameof(Places))] string place, [Values(0, 1, 2)] int phone, [Values(true, false)] bool hasBoss)
+        {
+            var stage = new SheetStage("u01 u02 u04 u05", phone, hasBoss: hasBoss);
+            var glass = new Glass(stage.Fight, stage.Layout, Scale) { Painted = new PaintedGlass(Of(place)) };
+            glass.Draw(stage.Show, null, true, isBare: true);
+            var looked = 0;
+            foreach (var figure in stage.Fight.Figures.Where(f => f.Unit.Present))
+            {
+                if (!(Outline(glass, glass, figure.Unit.Index) is { } outline)) continue;
+                looked++;
+                var what = $"{place}, {SheetStage.Phones[phone].Name}, {figure.Id}: {outline.Color:0%} of the outline stands out, {outline.Light:0%} by lightness alone";
+                TestContext.Out.WriteLine(what);
+                Assert.GreaterOrEqual(outline.Color, .6f, what);
+                Assert.GreaterOrEqual(outline.Light, .45f, what);
+            }
+            Assert.GreaterOrEqual(looked, hasBoss ? 5 : 6);
+        }
+
+        /// <summary>The painted giant under Arts without a pause, before each place: R91 at the worst moment, and never nearly white (R87).</summary>
+        [Test, Combinatorial]
+        public void TheGiantStandsOutBehindTheEffects([ValueSource(nameof(Places))] string place, [ValueSource(typeof(Attacks), nameof(Attacks.Elements))] Element element)
+        {
+            var fight = Attacks.AgainstTheBoss(2, setup => Attacks.Endless(Attacks.With(element)(setup)));
+            var layout = new FieldLayout(1080, 1871, 0, fight.Rules.Movement.FieldWidthMilli, fight.Rules.Movement.FieldDepthMilli);
+            var effects = Attacks.Of(fight);
+            var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: effects);
+            show.Fit(layout);
+            var painted = new PaintedGlass(Of(place));
+            Glass with = new Glass(fight, layout, Scale) { Painted = painted }, without = new Glass(fight, layout, Scale) { Painted = painted };
+            var boss = fight.Figures.First(f => f.IsGiant).Unit.Index;
+            var tap = Attacks.Tapping(fight);
+            var (color, light, white, looked) = (1f, 1f, 0f, 0);
+            for (var picture = 0; picture < 60 * 4; picture++)
+            {
+                tap();
+                fight.Pass(Stage.Picture);
+                show.Draw(Stage.Picture);
+                while (show.TakeSound(out _)) { }
+                if (picture < 30 || picture % 3 != 0 || effects.Under.Count + effects.Over.Count == 0) continue;
+                with.Draw(show, effects);
+                without.Draw(show, effects, true);
+                white = Math.Max(white, WhiteOf(with));
+                if (!(Outline(with, without, boss) is { } outline)) continue;
+                (color, light) = (Math.Min(color, outline.Color), Math.Min(light, outline.Light));
+                looked++;
+            }
+            var what = $"{place}, {element}: at the worst moment {color:0%} of the outline stands out, {light:0%} by lightness alone, in {looked} pictures, nearly white at most {white:0.0%} of the field";
+            TestContext.Out.WriteLine(what);
+            Assert.Greater(looked, 30, what);
+            Assert.GreaterOrEqual(color, .6f, what);
+            Assert.GreaterOrEqual(light, .45f, what);
+            Assert.Less(white, LightLimits.CoreShare, what);
+        }
+
+        /// <summary>The card before the fight, the strip of the boss and the lists of the menus say the same.</summary>
+        [Test]
+        public void TheCardAgreesWithTheFightAndTheLists()
+        {
+            var words = Game.BattleOverlay.Tests.Fights.Texts();
+            var fight = new FightWords(words, Fights.Config);
+            foreach (var stage in Fights.Config.Tables.StageTable.All)
+            {
+                Assert.AreEqual(fight.NameOfStage(stage.Id), StageCard.NameOf(Fights.Config, words, stage.Id), stage.Id);
+                Assert.AreEqual(Game.Quests.Stages.Stars(stage), StageCard.StarsOf(Fights.Config, stage.Id), stage.Id);
+                Assert.LessOrEqual(Desk.Width(fight.NameOfStage(stage.Id), "title"), 960, stage.Id + " has room");
+            }
+        }
+
+        private static readonly (string Name, string Stage, string Party, Func<Fight, bool> There)[] Real =
+        {
+            ("giant", "fire_giant_advanced", "u01 u02 u04 u05", f => f.State.Wave == f.State.WaveCount - 1 && f.Moment.Kind == MomentKind.None && f.State.Tick % 30 == 0 && Hits(f)),
+            ("story", "s2_4", "u01 u02 u04 u05", f => f.State.Tick > 18 && Hits(f)),
+            ("raid", "raid_dawn_herald_3", "u01 u02 u04 u05", f => f.State.Tick > 110 && Hits(f)),
+        };
+
+        private static bool Hits(Fight fight) => fight.Strikes.Any(s => fight.Clock.Time - s.Since is > 3 and < 6);
+
+        /// <summary>
+        /// Three real fights on three phones, to look at, in client/Build/places (not in git): the field as <see cref="Glass"/> draws it, with its effects, and the pieces of the overlay that
+        /// Paint~/fights.mjs lays over it. The heroes are their approved figures, as T-212 brings them into the fight. FIGHT_PICTURES=1 writes them.
+        /// </summary>
+        [Test, Combinatorial]
+        public void PicturesOfRealFights([Values(0, 1, 2)] int which, [Values(0, 1, 2)] int glass)
+        {
+            var (name, stage, party, there) = Real[which];
+            var units = Fights.Config.Tables.UnitTable.All;
+            var test = FightOrder.Test(Fights.Config, 3).Party[0];
+            var players = party.Split(' ').Select((id, i) => units.First(u => u.Id == id) is var u ? test with
+            {
+                UnitId = id,
+                UnitSlot = i,
+                MaxHealth = u.Stats90.Hp * 3,
+                Attack = u.Stats90.Atk,
+                Defense = u.Stats90.Def,
+                Equipment = u.Slots.Select(s => Fights.Config.Tables.EquipmentTable.All.FirstOrDefault(e => e.Type == s.Type && e.Stars <= s.Max)?.Id).ToArray()
+            } : test).ToArray();
+            var fight = new FightOrder(stage, players, 3).Start(Fights.Config);
+            var desk = new Desk(fight, glass);
+            var effects = Attacks.Of(fight);
+            var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: effects);
+            show.Fit(desk.Field);
+            // u01 plays her sheets, with the run-up that keeps her clear of a boss, as in the app.
+            var motion = new Game.Motion.MotionShow(fight, Fights.Config, SheetStage.SheetsOf, text => throw new InvalidOperationException(text));
+            var bodies = new Game.Motion.BodyShow(fight, motion, SheetStage.SheetsOf);
+            bodies.Fit(desk.Field, 1);
+            show.Follow(motion, bodies);
+            // The first is the moment of a leap. The others are between two blows, as a fight looks most of the time: nobody lies in the dark of a hit.
+            bool IsIt() => there(fight) && (which == 0 || (motion.Of(0) == null && fight.Figures.Where(f => f.IsEnemy).All(f => show.LookOf(f.Unit.Index).IsNothing)));
+            for (var i = 0; i < 60 * 200 && !IsIt(); i++)
+            {
+                desk.Picture(Stage.Picture);
+                for (var one = 0; one < 4; one++) bodies.Of(one);
+                show.Draw(Stage.Picture);
+                while (show.TakeSound(out _)) { }
+            }
+            Assert.IsTrue(IsIt(), "the fight never came there: " + fight.State.Outcome);
+            if (Environment.GetEnvironmentVariable("FIGHT_PICTURES") != "1") return;
+            Assert.IsTrue(PaintedGlass.IsFetched, "git lfs pull");
+            var seen = new Glass(fight, desk.Field, 1) { Painted = new PaintedGlass(Place.Of(Fights.Config, stage), true), Hers = new Drawings(CameraPictures.Read) };
+            seen.Draw(show, effects, bodies: bodies);
+            var file = Path.Combine(Fights.Project, "client/Build/places", name + "-" + Desk.Glasses[glass].Name);
+            seen.Save(file + ".ppm", false);
+            var pieces = new JArray(desk.Overlay.Sheet.Painted().Select(p => Json(p.Item1, p.Item2, p.Item3, p.Item4)));
+            Write(file, desk.Glass, pieces);
+            var card = StageCard.Make(Fights.Config, Game.BattleOverlay.Tests.Fights.Texts(), stage);
+            Write(Path.Combine(Path.GetDirectoryName(file)!, "card-" + name + "-" + Desk.Glasses[glass].Name), desk.Glass, new JArray(Composer.Pieces(card, new Placing(desk.Glass, card), Desk.Look).Select(p => Json(p, 1, 0, 1))));
+        }
+
+        private static void Write(string file, Game.UiKit.Glass glass, JArray pieces) =>
+            File.WriteAllText(file + ".json", new JObject { ["canvas"] = new JArray(glass.Width, glass.Height), ["pieces"] = pieces }.ToString(Formatting.None));
+
+        /// <summary>As BattleOverlay's ScreenshotTests write them for UiKit/Preview~/paint.js.</summary>
+        private static JObject Json(Game.UiKit.Piece p, float alpha, float dark, float scale)
+        {
+            var look = Desk.Look;
+            var role = p.Kind == PieceKind.Word ? look.Role(p.Role) : null;
+            return new JObject
+            {
+                ["id"] = p.Id,
+                ["kind"] = p.Kind.ToString(),
+                ["box"] = new JArray(p.Box.X, p.Box.Y, p.Box.Width, p.Box.Height),
+                ["picture"] = p.Picture,
+                ["tint"] = p.Tint == "" ? "" : look.Color(p.Tint).Hex,
+                ["alpha"] = (p.Tint == "" ? 1 : look.Color(p.Tint).A) * alpha,
+                ["dark"] = dark,
+                ["share"] = p.Share,
+                ["cover"] = p.Cover,
+                ["align"] = p.Align,
+                ["text"] = p.Text,
+                ["color"] = role == null ? "" : look.Color(p.WordColor == "" ? role.Color : p.WordColor).Hex,
+                ["wrap"] = p.Lines,
+                ["slice"] = new JArray(look.SliceDown(p.Picture), look.Slice(p.Picture)),
+                ["role"] = role == null ? null : new JObject { ["file"] = role.FontFile, ["size"] = role.Size * scale, ["outline"] = role.Outline == "" ? "" : look.Color(role.Outline).Hex, ["width"] = role.OutlineWidth, ["shadow"] = role.ShadowDown },
+            };
+        }
+
+        private static string[] Places() => Place.All.Select(p => p.Id).ToArray();
+        private static Place Of(string id) => Place.All.First(p => p.Id == id);
+
+        private static float WhiteOf(Glass glass)
+        {
+            var white = 0;
+            for (var y = 0; y < glass.Height; y++)
+                for (var x = 0; x < glass.Width; x++)
+                    if (glass.Gray(x, y) >= LightLimits.NearlyWhite) white++;
+            return white / (float)(glass.Width * glass.Height);
+        }
+
+        /// <summary>How much of the whole outline of this one, against the place, differs from it by enough. Null: he can hardly be seen for others.</summary>
+        private static (float Color, float Light)? Outline(Glass glass, Glass who, int figure)
+        {
+            const int beside = 3;
+            int all = 0, color = 0, light = 0;
+            for (var y = beside; y < glass.Height - beside; y++)
+                for (var x = beside; x < glass.Width - beside; x++)
+                {
+                    if (Who(x, y) != figure) continue;
+                    foreach (var (right, down) in new[] { (1, 0), (-1, 0), (0, -1) })
+                    {
+                        if (Who(x + right, y + down) != -1 || Who(x + (right * beside), y + (down * beside)) != -1 || Who(x - (right * beside), y - (down * beside)) != figure) continue;
+                        all++;
+                        var (l, a, b) = LightLimitsTests.Lab(glass, x - (right * beside), y - (down * beside));
+                        var (l2, a2, b2) = LightLimitsTests.Lab(glass, x + (right * beside), y + (down * beside));
+                        if (Math.Sqrt(((l - l2) * (l - l2)) + ((a - a2) * (a - a2)) + ((b - b2) * (b - b2))) >= 10) color++;
+                        if (Math.Abs(l - l2) >= 5) light++;
+                    }
+                }
+            return all < 20 ? ((float, float)?)null : (color / (float)all, light / (float)all);
+
+            int Who(int x, int y) => who.Who[(y * glass.Width) + x];
+        }
+    }
+}
+#endif
