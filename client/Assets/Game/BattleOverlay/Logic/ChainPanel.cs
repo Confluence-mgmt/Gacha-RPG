@@ -92,8 +92,8 @@ namespace Game.BattleOverlay
             for (var i = 0; i < MostLinks - 1; i++) _joints[i] = _chain.Picture("/Joint " + (i + 1), place, "pill", "ready");
             for (var i = 0; i < MostLinks; i++)
             {
-                _empty[i] = _chain.Picture("/Empty " + (i + 1), place, "edge_chosen", "ready");
-                _links[i] = Pill(_chain, "/Link " + (i + 1), "chosen");
+                _empty[i] = _chain.Picture("/Empty " + (i + 1), place, "edge_chosen", "off");
+                _links[i] = _chain.Picture("/Link " + (i + 1), place, "pill", "ready"); // brighter than what is still to come
             }
             // Its own place, and then all others from the top down, first in the middle.
             _places.Clear();
