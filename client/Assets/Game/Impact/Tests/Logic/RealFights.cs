@@ -61,6 +61,31 @@ namespace Game.Impact.Tests
             Watch(fight, CutInMode.Full, 15, Saved(fight, true, true));
         }
 
+        /// <summary>Whoever wants fewer flashes and less shaking, with the score sheets of u01, on several grounds, also at 2x: no flash over a large place at all comes a third time, no dark is more than half, and the camera stands still.</summary>
+        [TestCase(1, false)]
+        [TestCase(2, true)]
+        public void CalmWithSheets(int speed, bool isHighest)
+        {
+            var fight = Start(Four, Giant, 9, true, false);
+            if (speed == 2) fight.Clock.NextSpeed();
+            var screen = new WholeScreen(fight, true, Grounds, new SeenCutIns(null, _ => { })).WithSheets();
+            var play = Saved(fight, false, isHighest);
+            var (dark, hers) = (0f, 0);
+            while (screen.Now < 15 && !fight.IsOver)
+            {
+                play(screen);
+                screen.Next();
+                dark = Math.Max(dark, screen.Show.Field[0].Alpha);
+                Assert.AreEqual(0, fight.Gate.View.More);
+                if (fight.Figures[0].Unit.Action is { Phase: ActionPhase.Performing } action && ImpactRows.IsArts(action.Slot)) hers++;
+            }
+            var area = Grounds.Select((_, g) => screen.LargestThrice(g).Area).Max();
+            TestContext.Out.WriteLine($"{area / 1000:0}k, dark {dark:0%}, {hers} pictures of her Arts");
+            Assert.Greater(hers, 60);
+            Assert.That(dark, Is.InRange(.3f, Fights.Config.Impact!.Dark.ArtsBp / 10_000f));
+            Assert.Less(area, WholeScreen.LargeArea);
+        }
+
         private static BattleSetup Darkened(BattleSetup setup) => setup with { Players = Attacks.All(setup, Element.Dark).Players };
 
         /// <summary>Everybody's gauge is full after 3 s, and again every 12 s: sooner than it fills by itself.</summary>
