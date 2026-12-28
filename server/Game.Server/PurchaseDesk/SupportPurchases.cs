@@ -95,11 +95,11 @@ internal sealed class SupportPurchases(
     }
 
     /// <summary>
-    /// Puts a held one away of which the store says that it is over: the money went back, and nothing was given. The row stays as it was, so if the
+    /// Puts a held one away of which the store says that it is over, or that it does not know it any more. Nothing was given. The row stays as it was, so if the
     /// store calls it paid after all, whoever brings it then has it judged anew. The line in the log says what the store said.
     /// </summary>
-    /// <returns>Why not, or null.</returns>
-    public async Task<string?> CloseAsync(AdminWho who, Guid purchase)
+    /// <returns>Why not, or null and what the store said.</returns>
+    public async Task<(string? Refused, WhyClosed Said)> CloseAsync(AdminWho who, Guid purchase)
     {
         const string Action = "purchase.close";
         SeenPurchase? held = null;
@@ -110,23 +110,41 @@ internal sealed class SupportPurchases(
             var asked = await moments.NowAsync(CancellationToken.None);
             var says = await LookAsync((await purchases.KeyAsync(purchase, CancellationToken.None))!);
             if (says is { State: not StoreState.Over }) throw new NotGivenException("held_still_paid");
-            // The player reads in the own list that the money went back.
+            // The player reads in the own list that the money went back. One that the store forgot says nothing of the kind.
             if (says != null && !await refunds.HearAsync(says, asked, always: true, CancellationToken.None)) throw new NotGivenException("held_broke");
-            return await job.ActAsync(who, async (command, cancel) =>
+            var why = says == null ? WhyClosed.StoreForgot : WhyClosed.StoreOver;
+            return (await job.ActAsync(who, async (command, cancel) =>
             {
-                await using var close = command("UPDATE purchase_payments SET closed_at = @now WHERE id = @id AND step = 2 AND closed_at IS NULL");
+                await using var close = command("UPDATE purchase_payments SET closed_at = @now, closed_why = @why WHERE id = @id AND step = 2 AND closed_at IS NULL");
                 close.Parameters.AddWithValue("id", purchase);
+                close.Parameters.AddWithValue("why", (short)why);
                 close.Parameters.AddWithValue("now", clock.GetUtcNow().ToUniversalTime());
                 var isDone = await close.ExecuteNonQueryAsync(cancel) == 1; // else somebody was faster
-                return new(Action, isDone ? says == null ? "store_forgot" : "store_over" : "not_held", held.Player) { Done = isDone, About = purchase };
-            });
+                return new(Action, isDone ? why == WhyClosed.StoreForgot ? "store_forgot" : "store_over" : "not_held", held.Player) { Done = isDone, About = purchase };
+            }), why);
         }
         catch (NotGivenException e)
         {
             await job.RecordAsync(who, new(Action, e.Why, held?.Player) { About = held?.Id });
-            return e.Why;
+            return (e.Why, default);
         }
     }
+
+    /// <summary>
+    /// The refunds of this player were not their doing, such as a mistake of ours, so none of those that count now counts any more. It ends a pause at
+    /// once, and later refunds count as always. What is owed stays owed.
+    /// </summary>
+    public Task<string?> SpareAsync(AdminWho who, Guid? player) => job.ActAsync(who, async (command, cancel) =>
+    {
+        const string Action = "purchase.spare";
+        // The player first and then the refunds, in the order of RefundDesk.
+        if (player is not { } spared || !await NameDesks.HoldAsync(command, spared, cancel)) return new(Action, "no_player");
+        await using var write = command(
+            $"UPDATE refunds r SET spared_at = @now FROM purchase_payments p WHERE (p.store, p.sandbox, p.key) = (r.store, r.sandbox, r.key) AND p.player_id = @player AND {RefundPause.Counts}");
+        write.Parameters.AddWithValue("player", spared);
+        write.Parameters.AddWithValue("now", clock.GetUtcNow().ToUniversalTime());
+        return await write.ExecuteNonQueryAsync(cancel) > 0 ? new(Action, Player: spared) : new(Action, "nothing_counts", spared);
+    });
 
     /// <summary>From now on what this account buys in the sandbox counts, without money.</summary>
     public Task<string?> MarkAsync(AdminWho who, Guid? player) => job.ActAsync(who, async (command, cancel) =>

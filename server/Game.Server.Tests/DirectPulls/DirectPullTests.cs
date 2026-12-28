@@ -625,6 +625,25 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
         Assert.Equal(rolled ? 0 : 1, (await buyer.Player.Phone.MailAsync()).Count(mail => mail.Reason == "DirectPulls.Late"));
     }
 
+    /// <summary>A pull that came as its price in crystals: exactly these go back, what was spent of them is owed, and it is no pull that closes the others.</summary>
+    [Fact]
+    public async Task ARefundOfThePriceInCrystals()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(_postgres);
+        using var buyer = await shop.BuyerAsync();
+        var kept = shop.Google.Sell("pull_11", await buyer.StartAsync("pull_11"), shop.Now);
+        await buyer.DeliverAsync(await buyer.PayAsync("pull_1")); // so the counter is another one than on the page
+        Assert.Equal(50, (await buyer.DeliverAsync(kept)).Crystals);
+        await CrystalsOwedTests.TradeAsync(buyer.Player.Phone, take: 20);
+        await RefundAsync(shop, kept, 50_000);
+        Assert.Equal("5, 0, 0", await HasAsync(buyer));
+        await RefundAsync(shop, kept, 100_000);
+        Assert.Equal(("0, 0, 20", 1L), (await HasAsync(buyer), await CountAsync(buyer, "pulls")));
+        Assert.Null((await buyer.OfferAsync("pull_1")).Refused);
+        await RefundAsync(shop, kept, 0);
+        Assert.Equal("30, 0, 0", await HasAsync(buyer));
+    }
+
     /// <summary>Nobody is held up who owes nothing for a pull: with a debt from a pack, with one that was paid since, after a refund that was taken back, or when the crystals were there.</summary>
     [Fact]
     public async Task OnlyWhoOwesAPullIsHeldUp()
@@ -647,6 +666,7 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
         Assert.Equal(("0, 0, 0", null), (await HasAsync(buyer), await RefusedAsync()));
 
         // Years later a pack goes back: that has nothing to do with the pull of then.
+        shop.Now += TimeSpan.FromDays(2 * 365);
         var other = await buyer.PayAsync("crystals_13");
         await buyer.DeliverAsync(other);
         await CrystalsOwedTests.TradeAsync(buyer.Player.Phone, take: 26);

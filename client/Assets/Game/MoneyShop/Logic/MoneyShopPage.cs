@@ -52,6 +52,17 @@ namespace Game.MoneyShop
                 y += 196;
             }
 
+            if (MoneyBook.Flow?.Offers?.PausedUntilMs is { } until)
+            {
+                // Before the packs, so that nobody has to tap one to learn it.
+                var why = words.Text(TextIds.Paused, ("time", Said.Time(until)));
+                var tall = Said.High(Desk, why, 896);
+                yield return Make.Part("Paused", "panel", "list", 60, y, 960, tall + 294, e => e.Text = words.Text(TextIds.PausedTitle));
+                yield return Make.Text("Paused/Words", "list", 92, y + 112, 896, tall, why, "body", "left", true);
+                yield return Make.Part("Support", "second-button", "list", 188, y + tall + 136, 704, 130, e => e.Text = words.Text(TextIds.Support));
+                y += tall + 314;
+            }
+
             var all = Book.OnSale(Desk.Player).Where(o => o.Offer.Kind != OfferKind.DirectPull).ToArray();
             if (all.Length == 0 && !_asked)
             {
@@ -133,7 +144,7 @@ namespace Game.MoneyShop
 
         /// <summary>Why this one had better not be bought now, or null. It can be tapped all the same, and its window says it by numbers.</summary>
         private string? Against(MoneyOffer offer, PurchaseOfferInfo info) =>
-            Book.Spending?.LeftCents is { } left && info.UsCents > left ? Desk.Words.Text(TextIds.Above) : null;
+            info.Refused == PurchasesErrorCodes.Paused ? Desk.Words.Text(TextIds.PausedShort) : Book.Spending?.LeftCents is { } left && info.UsCents > left ? Desk.Words.Text(TextIds.Above) : null;
 
         private bool IsAllForDebt(MoneyOffer offer, PurchaseOfferInfo info) => Desk.Player.CrystalsOwed > 0 && PackWords.All(offer, info.IsDouble) <= Desk.Player.CrystalsOwed;
 
@@ -181,6 +192,7 @@ namespace Game.MoneyShop
         {
             if (id == "Limit") Desk.Go(MoneyPlaces.Limit);
             else if (id == "Mine") Desk.Go(MoneyPlaces.Purchases);
+            else if (id == "Support") Desk.Go(MenuPages.MenuPagesPlaces.Support);
             else if (id == "AskAgain") Desk.Load(this);
             else if (id == "Ticket/Choose") Desk.Open(new TicketPopUp());
             else if (id.StartsWith(Pack, StringComparison.Ordinal) && Book.Find(Desk.Player, id.Substring(Pack.Length)) is { } one) Desk.Open(new PackPopUp(one.Offer.Id));

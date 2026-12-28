@@ -80,7 +80,8 @@ internal sealed class StandInGoogle : IAsyncDisposable
 
     /// <summary>All the money goes back, or that of some pieces. It stands in the list of voided purchases from then on.</summary>
     /// <param name="left">So many pieces are still paid for.</param>
-    public void Refund(string token, DateTimeOffset at, int left = 0)
+    /// <param name="source">0 the user, 1 the developer, 2 Google.</param>
+    public void Refund(string token, DateTimeOffset at, int left = 0, int source = 0, int reason = 1)
     {
         Now(token, purchase =>
         {
@@ -94,8 +95,8 @@ internal sealed class StandInGoogle : IAsyncDisposable
                 ["purchaseTimeMillis"] = "1503349566168",
                 ["voidedTimeMillis"] = at.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture),
                 ["orderId"] = purchase["orderId"]?.DeepClone(),
-                ["voidedSource"] = 0,
-                ["voidedReason"] = 1,
+                ["voidedSource"] = source,
+                ["voidedReason"] = reason,
             };
             if (left > 0) one["voidedQuantity"] = was - left;
             voided.Add(one);

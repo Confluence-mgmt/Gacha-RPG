@@ -73,6 +73,19 @@ public sealed class AppleDeskTests(PostgresFixture postgres)
         Assert.Empty(apple.Wrong);
     }
 
+    /// <summary>An order with many purchases, each with all its certificates, is larger than the answer about one purchase may be.</summary>
+    [Fact]
+    public async Task ALargeOrder()
+    {
+        await using var apple = await StandInApple.StartAsync(Now);
+        var (store, api) = apple.Checker(new LogCatcher(), new FakeTimeProvider(Now));
+        using var end = api;
+        var many = Enumerable.Range(0, 120).Select(_ => apple.Sell()).ToArray();
+        Assert.True(many.Sum(one => (long)apple.Proof(one).Length) > 300 * 1024, "that is no large answer");
+        apple.Orders["ORDER1"] = many;
+        Assert.Equal(many.Select(StandInApple.IdOf), (await store.FindOrderAsync("ORDER1", default)).Select(key => key.Key));
+    }
+
     [Theory]
     [InlineData(200, "{}")]
     [InlineData(200, "[]")]
