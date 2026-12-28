@@ -12,18 +12,20 @@ For the person who tries it. No programming, about ten minutes the first time.
 
 ## 2a. In BlueStacks
 
-The game needs **Android 10 or newer** and the processor type **ARM**. The usual instance of BlueStacks is often older, so make a new one:
+The game needs **Android 10 or newer** and the processor type **ARM 64-bit**. The usual instance of BlueStacks is often older, so make a new one:
 
 1. Open BlueStacks 5, then the **Multi-instance Manager** (the sign with the stacked windows at the side).
 2. **Instance**, then **Fresh instance**. Choose **Android 13**, or Android 11 if your BlueStacks still offers it. Not Nougat (7) and not Pie (9): they are too old.
-3. In the settings of the new instance choose for **ABI setting** the one with **ARM**. If there is a choice of the picture size, take **Portrait**, 1080 x 1920. Then **Create**, and wait until it is loaded.
+3. In the settings of the new instance choose for **ABI setting** an entry with **ARM 64-bit** (also written ARM64 or arm64-v8a). "ARM 32-bit" alone is not enough. If there is a choice of the picture size, take **Portrait**, 1080 x 1920. Then **Create**, and wait until it is loaded.
    (The names of these buttons come from BlueStacks' help pages, in excerpts only. In your version one may be called a little differently.)
+   Is there no ARM 64-bit in the list? Create the instance with what there is, start it, and look in its own settings (the cog wheel) under **Advanced** for the ABI setting. If it is not
+   there either, take the other Android version, or a newer BlueStacks.
 4. **Start** the new instance.
 5. Click **Install APK** at the side (an Android sign with a plus) and choose **game.apk**. Dragging the file onto the window does the same.
 6. The game stands on the home screen of BlueStacks as **Fragments of Infinity**. Click it.
 
 If the picture stays black or looks wrong: settings of the instance, **Graphics**, change the renderer (OpenGL, Vulkan or DirectX), restart it.
-If it says "App not installed": the ABI setting is not ARM, or an older test version is still there (see 4).
+If it says "App not installed": the ABI setting is not ARM 64-bit, or an older test version is still there (see 4).
 
 Unity, which the game is made with, does not promise that it runs in such a program. BlueStacks is good for the look, the menus and the way it plays. How fast it is, how warm the
 phone gets, the battery and the feeling of the finger can only be judged on a real phone.
@@ -45,7 +47,8 @@ Afterwards you can switch off "Allow from this source" again.
 
 1. For a moment Unity's own sign, then the start screen with the name of the game.
 2. **"No connection"**. That is right: there is no server yet that the game could reach.
-3. At the bottom **Play a fight**. It needs no server and no account: a team of four with Kaeda in front, three waves, a Fire Giant at the end.
+3. At the bottom **Play a fight**. It needs no server and no account: a team of four with Kaeda in front, three waves, a Fire Giant at the end. **The figures are plain shapes** in this
+   version, also Kaeda: her painted figure comes into the app with a later one.
 4. You win or lose, see the results, and can fight again. **Leave** brings you back to the start screen.
 5. Small in the corner at the bottom left: version, **number of the build** and commit, such as `v0.1.0 · 12 · 1a2b3c4d`. Say this line when something is wrong.
 

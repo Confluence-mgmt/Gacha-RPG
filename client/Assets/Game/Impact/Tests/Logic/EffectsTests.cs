@@ -319,7 +319,7 @@ namespace Game.Impact.Tests
         /// picture of a 60th of a second beside the rest of the game: the glass eight times over.
         /// </summary>
         // The counter of bytes also counts what a thread loses when another one makes the runtime collect. So nobody runs beside it.
-        [NonParallelizable]
+        [Parallelizable(ParallelScope.None)] // the same as NonParallelizable, which the NUnit of Unity does not have
         [Test]
         public void ItStaysCheapAndMakesNoGarbage()
         {

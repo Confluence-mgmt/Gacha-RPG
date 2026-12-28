@@ -46,11 +46,16 @@ namespace Game.TestBuild.Tests
             var screen = Battle()!;
             Assert.AreEqual("u01", screen.Fight!.Figures[0].Id, "Kaeda");
             Assert.IsTrue(screen.Fight.Figures.Any(f => f.IsGiant), "a boss");
+            screen.Fight.SkipMoment();
+            var tick = screen.Fight.State.Tick;
+            yield return Until(() => screen.Fight.State.Tick > tick + 30, "a second of the fight");
 
             screen.Pause();
             yield return Go(Pages.Leave, () => SceneManager.GetActiveScene().name == SceneNames.Home, "out of it");
             yield return Until(() => Shown("box") == "No connection" && Shown(OfferLayout.Fight) != null, "the start screen again");
+            Assert.AreEqual(SceneNames.Home, SceneManager.GetActiveScene().name);
             yield return Go(OfferLayout.Fight, () => Overlay() != null, "a second fight");
+            Assert.AreEqual(SceneNames.Battle, SceneManager.GetActiveScene().name, "Home leads to the fight too");
         }
 
         [UnityTest]

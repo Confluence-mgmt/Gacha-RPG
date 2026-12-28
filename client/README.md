@@ -67,6 +67,7 @@ public sealed class ComfortFeature : IFeature
 - Both sides of `Assert.AreEqual` with tuples need the same kinds of numbers: Unity's NUnit never finds `(1, 2)` and `(1L, 2)` the same. `Dotnet/Tests/Assert.cs`
   compares them as Unity does, so such a test is red here too. It does not see: `Within` on tuples, `Has.Property(...).EqualTo(tuple)`,
   `IsNotEmpty(null)`, `IsOrdered` with nulls, `AllItemsAreUnique` and `Assert.That(() => tuple, ...)`. There the two can still differ.
+  What this NUnit does not have at all, such as `[NonParallelizable]` or `Assert.Multiple`, is red in `AssemblyWallsTests`, which compiles against NUnit 3.5.
   And a variable of the type `ActualValueDelegate<int>` in `Assert.That` is always red here: it is compared itself and not what it returns. Write the lambda there.
 - dotnet builds all features as one assembly, Unity one per `.asmdef`. `Dotnet/Tests/AssemblyWallsTests.cs` therefore compiles every
   `.asmdef` of `Assets` by itself: an `internal` of another one, or a type of one that is not under `references`, is red with file, line and

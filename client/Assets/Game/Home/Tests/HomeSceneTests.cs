@@ -104,7 +104,9 @@ namespace Game.Home.Tests
             yield return Go("Items", () => Finger.Part("Use/refill") != null);
             yield return Until(() => Finger.Part("Figure") == null, At("Home leaves")); // for a moment both pages stand there
             yield return Go("Back", () => Finger.Part("Figure") != null);
-            Assert.AreEqual(DisplayStyle.None, Frame().Menu.Q("test-fight")?.style.display.value ?? DisplayStyle.None, "it would lie over the tabs");
+            // As in a build for the store, where the code of it is not even there: TestBuildTests.
+            Assert.IsFalse(TestBuildFeature.IsOn);
+            Assert.IsNull(Finger.Part(OfferLayout.Fight), "it would lie over the tabs");
         }
 
         /// <summary>

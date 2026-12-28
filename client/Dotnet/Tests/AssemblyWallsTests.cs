@@ -37,6 +37,9 @@ namespace Game.Client.Tests
 
         private const string Uses = "using Game.One;\nnamespace Game.Two { public sealed class User { public int Is = Thing.Open + Thing.Hidden; } }\n";
 
+        /// <summary>The NUnit that runs here.</summary>
+        private static readonly System.Reflection.Assembly Newer = typeof(TestAttribute).Assembly;
+
         private const string ToDo = ". What to do: ";
 
         /// <summary>Names that a type of ours shares with one of Unity, and where that one stands: a file that uses it means Unity's, so nothing is missing.</summary>
@@ -93,6 +96,11 @@ namespace Game.Client.Tests
         [TestCase("Logic/User.cs", "namespace Game.Two { public sealed class User { public object Is => System.IO.Directory.CreateTempSubdirectory(\"a\"); } }", "", "", "CS0117: ", null)]
         [TestCase("Logic/User.cs", "using System; using System.Collections.Generic; using System.Linq; using Own; namespace Own { public static class Few { public static T MinBy<T, K>(this IEnumerable<T> all, Func<T, K> by) => all.OrderBy(by).First(); } } namespace Game.Two { public sealed class User { public int Is => new[] { 1 }.MinBy(x => x); } }", "", "", null, null)]
         [TestCase("Tests/Logic/User.cs", "using NUnit.Framework; namespace Game.Two { public sealed class User { [Test] public void Is() => Assert.AreEqual(\"1\", Newtonsoft.Json.JsonConvert.SerializeObject(1)); } }", "", "", null, null)]
+        // Unity's NUnit is older than the one here. Unity on main did not compile for the first of these (run 52233034601).
+        [TestCase("Tests/Logic/User.cs", "using NUnit.Framework; namespace Game.Two { public sealed class User { [NonParallelizable] [Test] public void Is() { } } }", "", "", "Two/Tests/Logic/User.cs(1): CS0246: ", "Unity's NUnit is 3.5")]
+        [TestCase("Tests/User.cs", "using UnityEngine.TestTools; using NUnit.Framework; namespace Game.Two { public sealed class User { [NonParallelizable] [UnityTest] public object Is() => null; } }", "", "", "Two/Tests/User.cs(1): CS0246: ", "Unity's NUnit is 3.5")]
+        [TestCase("Tests/User.cs", "using UnityEngine.TestTools; using NUnit.Framework; namespace Game.Two { public sealed class User { [UnityTest] public void Is() => Assert.Multiple(() => { }); } }", "", "", "Two/Tests/User.cs(1): CS0117: ", "Unity's NUnit is 3.5")]
+        [TestCase("Tests/User.cs", "using UnityEngine.TestTools; using NUnit.Framework; namespace Game.Two { public sealed class User { [Parallelizable(ParallelScope.None)] [UnityTest] public void Is() => Assert.AreEqual(1, 1); } }", "", "", null, null)]
         public void AHoleInTheWallIsRed(string file, string code, string references, string friend, string? says, string? advice)
         {
             var root = Directory.CreateTempSubdirectory("walls-").FullName;
@@ -237,6 +245,7 @@ namespace Game.Client.Tests
             string? Advice(Wall wall, Diagnostic fault, string text)
             {
                 var name = Regex.Match(text, "'([^']*)'").Groups[1].Value;
+                if (IsNewInNUnit(wall, fault, text)) return "Unity's NUnit is 3.5 and does not have it, only the newer one here";
                 switch (fault.Id)
                 {
                     case "CS0122":
@@ -313,6 +322,25 @@ namespace Game.Client.Tests
 
                 // Of a property that all may read only the set may be hidden.
                 static bool IsHidden(ISymbol symbol) => symbol is IPropertySymbol || symbol.DeclaredAccessibility != Accessibility.Public;
+
+                // A type that only the newer one has, or a member of a type of NUnit.
+                static bool IsNewInNUnit(Wall wall, Diagnostic fault, string text)
+                {
+                    var tree = fault.Location.SourceTree!;
+                    var node = tree.GetRoot().FindNode(fault.Location.SourceSpan, getInnermostNodeForTie: true);
+                    if (fault.Id is "CS0246" or "CS0103")
+                    {
+                        var name = Regex.Match(text, "'([^'<(]*)").Groups[1].Value.Split('.').Last();
+                        return tree.GetRoot().DescendantNodes().OfType<UsingDirectiveSyntax>().Any(u => u.Name!.ToString().StartsWith("NUnit.Framework", StringComparison.Ordinal))
+                            && Newer.GetExportedTypes().Any(t => t.Name == name || (fault.Id == "CS0246" && t.Name == name + "Attribute"));
+                    }
+                    var model = wall.Built!.GetSemanticModel(tree);
+                    bool IsNUnits(ISymbol? one) => one?.ContainingAssembly?.Name == "nunit.framework";
+                    if (fault.Id is "CS0117" or "CS1061") return IsNUnits(Asked(model, node));
+                    // Another number or kind of arguments than any of its forms takes. The nearest call around it.
+                    return fault.Id is "CS1501" or "CS1503" or "CS1729" or "CS1739"
+                        && node.AncestorsAndSelf().Select(n => model.GetSymbolInfo(n).CandidateSymbols).FirstOrDefault(c => c.Length > 0) is { IsDefaultOrEmpty: false } forms && forms.All(IsNUnits);
+                }
 
                 string Name(string assembly) => $"add \"{assembly}\" to references in {wall.Is.name}.asmdef";
             }

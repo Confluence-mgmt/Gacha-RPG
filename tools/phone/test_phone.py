@@ -105,6 +105,45 @@ class Phone(unittest.TestCase):
         self.assertEqual(1, len(list(check_app.asked(FINE, files, "store", 12))), "the id of a test build")
         self.assertEqual(1, len(list(check_app.asked(real, list(app().items()), "test", 12))), "the id of the store")
 
+    def test_one_fault_and_nothing_is_handed_over(self):
+        """The whole of check_app.py, with pretend tools of Google that say what the real ones say."""
+        debug, other = "C=US, O=Android, CN=Android Debug", "CN=Somebody"
+        clean, dirty = packed(app()), packed(app(**{"assets/a": SERIAL.encode()}))
+        def look(apk=clean, aab=clean, signer=debug, aab_signer=debug, kind="test", refuses=""):
+            with tempfile.TemporaryDirectory() as temp:
+                android = Path(temp, "unity/Editor/Data/PlaybackEngines/AndroidPlayer")
+                tools, java = android / "SDK/build-tools/36.0.0", android / "OpenJDK/bin"
+                says = {
+                    tools / "aapt2": "echo \"package: name='dev.gacharpg.test' versionCode='12' versionName='0.1.0'\"; echo \"minSdkVersion:'29'\"; echo \"targetSdkVersion:'36'\"",
+                    tools / "zipalign": "true", java / "keytool": f"echo 'Owner: {aab_signer}'",
+                    java / "java": f"""case "$*" in *apksigner.jar*) echo 'Signer #1 certificate DN: {signer}' ;;
+ *) echo '<manifest package="dev.gacharpg.test" android:versionCode="12"><uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36"/>' ;; esac""",
+                }
+                for file, text in says.items():
+                    file.parent.mkdir(parents=True, exist_ok=True)
+                    file.write_text("#!/bin/bash\n" + ("exit 1" if file.name == refuses else text) + "\n"); file.chmod(0o755)
+                (android / "Tools").mkdir(); (android / "Tools/bundletool-all-1.jar").touch()
+                Path(temp, "in").mkdir()
+                for name, data in (("game.apk", apk), ("game.aab", aab)):
+                    if data: Path(temp, "in", name).write_bytes(data)
+                done = subprocess.run([sys.executable, "-I", str(HERE / "check_app.py"), temp + "/in", temp + "/out", kind, "12"],
+                                      capture_output=True, text=True, env={**os.environ, **LOGIN, "UNITY_ROOT": temp + "/unity"})
+                out = Path(temp, "out")
+                said = "\n".join(line for line in (done.stdout + done.stderr).splitlines() if not line.startswith("::add-mask::"))
+                self.assertNotIn(SERIAL, said)
+                return done.returncode, sorted(file.name for file in out.iterdir()) if out.exists() else None, said
+        code, there, said = look()
+        self.assertEqual((0, ["game.aab", "game.apk"]), (code, there), said)
+        self.assertEqual((0, ["game.apk"]), look(aab=None)[:2], "the .aab was not built")
+        for why, how in {
+            "signed by": {"signer": other}, "game.aab: it is signed by": {"aab_signer": other}, "game.apk: game.apk/assets/a: a value of the login": {"apk": dirty},
+            "game.aab: game.aab/assets/a: a value of the login": {"aab": dirty}, "zipalign refuses it": {"refuses": "zipalign"}, "apksigner.jar refuses it": {"refuses": "java"}, "is not one for a store build": {"kind": "store"},
+            "there is neither": {"apk": None, "aab": None},
+        }.items():
+            with self.subTest(why):
+                code, there, said = look(**how)
+                self.assertEqual((1, None), (code, there), said); self.assertIn(why, said)
+
     def test_unpacks_what_unity_packs_for_a_mac(self):
         def entry(name, mode, data=b""): return b"070707" + b"0" * 12 + b"%06o" % mode + b"0" * 35 + b"%06o%011o" % (len(name) + 1, len(data)) + name.encode() + b"\0" + data
         def pkg(cpio):

@@ -128,7 +128,7 @@ def asked(manifest, files, kind, number):
 
 def run(*command):
     done = subprocess.run([str(part) for part in command], capture_output=True, text=True)
-    if done.returncode: raise Fault(f"{Path(command[-2]).name}: {(done.stdout + done.stderr).strip()[-600:]}")
+    if done.returncode: raise Fault(f"{Path(command[2] if command[1] == '-jar' else command[0]).name} refuses it: {(done.stdout + done.stderr).strip()[-600:]}")
     return done.stdout
 
 

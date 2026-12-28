@@ -30,7 +30,12 @@ namespace Game.Client.Tests
         {
             StringAssert.Contains("\n  scriptingDefineSymbols: {}\n", ClientFolder.Read("ProjectSettings/ProjectSettings.asset"));
             foreach (var file in Directory.GetFiles(Path.Combine(ClientFolder.Path, "Assets"), "*.rsp", SearchOption.AllDirectories)) StringAssert.DoesNotContain("define", File.ReadAllText(file), file);
-            StringAssert.Contains("order.Defines);", ClientFolder.Read("Assets/Editor/ClientBuild.cs"));
+            // From the order into the one call of Unity, and nothing on the way.
+            var build = ClientFolder.Read("Assets/Editor/ClientBuild.cs");
+            StringAssert.IsMatch(@"\n +Build\(BuildTarget\.Android, [^;]*, order\.Defines\);\n", build);
+            StringAssert.IsMatch(@"private static void Build\([^)]*, string\[\] defines\)", build);
+            StringAssert.IsMatch(@"BuildPipeline\.BuildPlayer\(new BuildPlayerOptions\s*\{[^}]*\n +extraScriptingDefines = defines,\n", build);
+            Assert.AreEqual(1, System.Text.RegularExpressions.Regex.Matches(build, @"BuildPlayer\(").Count);
         }
 
         /// <summary>The names of the fight that are left in the code of the app, after the compiler took out what the symbols do not ask for.</summary>
