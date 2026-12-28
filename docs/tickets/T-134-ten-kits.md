@@ -37,3 +37,5 @@
 **From the review of T-132:** there are exactly 64 `StatKind`s and one bit for each: a test must stop a 65th.
 
 **From T-133:** `KitWords` does not say "up to", "each second", "in this blow" or "at most two layers" yet: needed before a kit uses them, else the unit page misleads.
+
+**From the review of T-133:** the first kits need the words "up to" for a growing bonus and "each second" for a price; tests that auto play keeps a revive with a price each second and that `StanceFlow.IsWasted` ignores such a price.
