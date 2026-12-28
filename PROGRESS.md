@@ -1,5 +1,5 @@
-Mode: here
-Heartbeat: 2026-12-28T06:39Z | T-159: the run-up is built, last look
+Mode: away
+Heartbeat: 2026-12-28T06:43Z | Mode: away. T-173 is on main
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,7 +10,7 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the order of work, the reasons and everything the old chat knew.
-- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 110 of 175 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
+- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 111 of 175 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
 - R65: more than five pull requests are open, so nothing new starts. First finish and merge, in the order of the handoff, part 3.
 - The shaky arena test is cured (PR 177). Unity on main: the run of `6528a0f1` has two red tests left and no picture fault (99 of 99). One is cured by T-167, which that run did not have yet; the other is T-169, and there the app itself works. T-169 is being built (branch `claude/T-169-portal-sound`).
 - Pictures: 15.66 of 39 dollars spent, all of it on main. Only one branch buys at a time. The other nine heroes wait for the person's yes.
@@ -26,7 +26,6 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 |---|---|---|
 | T-159 | PR 184: run-up of film 7 built at `6cd70655`, film sent to the person; last look only at it in session_018x5PzhYPjPLgULunrGPNvM | claude/T-159-body-on-its-path |
 | T-170 | PR 185: both reviewers approved 7b0d11307ff49118397c6019dab86f22bb47ab6b; merge after PR 190 (PR 189 first if it is approved by then) | claude/T-170-the-tool-refuses |
-| T-173 | PR 189: approved db58cadda8b7abd2e670e76aa4db574bc71cecce, merge runs. Then a green `client` run, PR 184 on main too, then phone.yml (terms: R101) | claude/T-173-android-build |
 | T-098 | PR 191 at `7af2a055`: review 1 on a cloud machine | claude/T-098-first-start |
 | T-131 | The burning state, with the leftovers of T-130: builder on a cloud machine of its own | claude/T-131-burning-state |
 | T-160 | Painted effects of film 7 in the app: builder starts now (R100) | claude/T-160-painted-effects |
@@ -60,4 +59,10 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 110 | Three red things in Unity (handoff, part 4) |
+| 111 | Three red things in Unity (handoff, part 4) |
+
+## For the person's report (away since 28 December, 06:42 UTC, for about 10 hours: no pings, one report when they are back)
+
+- Their words on Kaeda: "The latest animations and Film 7 stuff look great"; the bare right side of the film puzzled them. Next film: only with effects, side by side.
+- Android: PR 189 is merged. When `client` is green on a main that holds PR 184 too, start phone.yml once (terms: R101), read the result, repair, and have the file ready with short steps.
+- Not without them: any purchase (True Arts picture: plan ready, at most 1.00 dollar), T-009, sharing, their computer.

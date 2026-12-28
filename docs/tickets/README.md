@@ -178,6 +178,6 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-170 | The picture tool refuses what the north star forbids | serial | T-158 | approved 7b0d11307ff49118397c6019dab86f22bb47ab6b |
 | T-171 | The mannequin: we pose the body before a model paints | parallel | none | merged |
 | T-172 | The judges of pictures pass an exam | parallel | none | merged |
-| T-173 | The first Android build | serial | none | approved db58cadda8b7abd2e670e76aa4db574bc71cecce |
+| T-173 | The first Android build | serial | none | merged |
 | T-174 | A bad name can be reported | serial | T-164 | approved f5d2b6a9af5678863c5ae91c3de52fcfd5952a57 |
 | T-175 | The button that reports a name | parallel | T-165, T-174 | todo |
