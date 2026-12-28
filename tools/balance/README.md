@@ -145,6 +145,9 @@ T-134, or the enemies would be twice as strong from one chapter to the next. Up 
 
 - **The strong giant is for awakened teams.** Free daily players used to come to it for what awakens their heroes and won 34% by hand. For them there is `fire_giant_first`: the same fight at level 60 for 14 energy, without the Yoke Hammer. By hand 100% and on
   auto 98% with the team of `party.json`; 40 teams of `tools/economy` win 98% of their first visits by hand. Many go on to the strong one before anybody is awakened and win 63% there. It cannot be easier for them: ten levels lower already wins 58% of at most 70%.
+- **Open: "weak first teams at 2-10 and 3-10".** Any starter with any three of the free draw, two worn items each, by hand, 30 fights a team (`WhoGoesStraightOnHasAChance`): 2-10 at level 28 is won by 93% on average, but 3 of the 60 teams
+  win under 60%; 3-10 at level 50 by 84%, and 8 teams win under 60%. The weakest have neither Oriel nor Dorrin: Garrick, Pell, Halden and Sable win 13% in both. **Levels 28 and 50 are a guess.** T-213 measures at which level a new player really stands there; until then
+  no stage is changed for it.
 - `known-problems.json` is for what the tool itself finds and nobody can repair yet. At the moment it is empty. The tool prints what stands there, and turns red when more comes up or when one is gone.
 
 ## The story and the daily stages
