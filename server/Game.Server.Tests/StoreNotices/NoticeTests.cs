@@ -482,6 +482,7 @@ public sealed class NoticeTests(PostgresFixture postgres)
         shop.Apple.Now(proof, one => one with { State = StoreState.Over, PaidBack = 0 });
         await JobOf(shop).KeepAsync([About(key, "all", "REFUND", shop)], default);
         await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM refunds WHERE share = 100000") == 1, "the newer word");
+        shop.Now = ahead.Now += TimeSpan.FromSeconds(1); // or the upper limit in SayAsync would hide a wrong clock
         goOn.SetResult();
         await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM store_notices WHERE id = 'half' AND done_at IS NOT NULL") == 1
             || ahead.Log.Lines.Any(line => line.Contains("could not be handled", StringComparison.Ordinal)), "the slow one");
@@ -489,6 +490,25 @@ public sealed class NoticeTests(PostgresFixture postgres)
         shop.Now = ahead.Now += TimeSpan.FromMinutes(2);
         await JobOf(ahead).RunOnceAsync(default);
         Assert.Equal((100_000, 0L), (await ScalarAsync<int>(shop.Server.Database, "SELECT share FROM refunds"), await ScalarAsync<long>(shop.Server.Database, "SELECT count(*) FROM store_notices WHERE done_at IS NULL")));
+    }
+
+    /// <summary>The other way round: what a server says whose clock is behind is not pushed below an older word.</summary>
+    [Fact]
+    public async Task AClockThatIsBehindDoesNotMakeANewWordOld()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(postgres, null, ("Purchases:LookEverySeconds", "3600"));
+        await using var behind = await PurchaseServer.OwnAsync(postgres, shop.Server.Database, ("Purchases:LookEverySeconds", "3600"));
+        behind.Server.Services.GetRequiredService<DailyKnobs>().Off = TimeSpan.FromSeconds(-20);
+        behind.Apple.Instead = shop.Apple;
+        using var buyer = await shop.BuyerAsync();
+        var proof = await buyer.PayAsync(store: PurchaseStore.Apple);
+        await buyer.DeliverAsync(proof);
+        var key = shop.Apple.Of(proof).Key;
+        await shop.Server.Services.GetRequiredService<RefundJob>().SayAsync(StoreRefund.OfShare(key, 50_000, shop.Now), default);
+        shop.Now = behind.Now += TimeSpan.FromSeconds(1);
+        shop.Apple.Now(proof, one => one with { State = StoreState.Over });
+        await JobOf(behind).KeepAsync([About(key.Key, "all", "REFUND", shop)], default);
+        await Data.Waits.UntilAsync(async () => await ScalarAsync<int>(shop.Server.Database, "SELECT share FROM refunds") == 100_000, "the newer word");
     }
 
     /// <summary>What comes while the store is being asked may tell of something newer than the answer. So the store is asked once more.</summary>
