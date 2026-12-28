@@ -34,7 +34,7 @@ namespace Game.Effects
         /// The gate lets so many places have a fourth flash, all together no larger than <see cref="FlashGuard.Area"/>. <see cref="Kept"/> of them the fire does not
         /// give away by itself, for what turns whatever it does. And <see cref="Others"/> are never used: Impact lays other things there too.
         /// </summary>
-        private const int Kept = 7, Others = 5, OfACrowd = 11, Spare = 2;
+        private const int Kept = 7, Others = 5, OfACrowd = 11, Spare = 3;
 
         /// <summary>A place that would lose less than this needs none of them.</summary>
         private const float WorthOne = .3f;
@@ -88,7 +88,6 @@ namespace Game.Effects
         /// <summary>Within a second the last blow of an ability comes, the strongest one. Of the turns that a place may have so many stay for it.</summary>
         public bool IsSaving { get; set; }
 
-        private string DBG = "";
         private const int Saved = 1;
 
         /// <summary>More than one paints. A piece is counted in one place, and a little of it lies over the next: with many over each other that can be one more flash, so more places are left out.</summary>
@@ -148,7 +147,6 @@ namespace Game.Effects
         public void Solve(bool isCalm)
         {
             (_isCalm, _ofACut) = (isCalm, isCalm ? Calm / 2 : 1);
-            DBG = "";
             Fill(_share, 1);
             Array.Clear(_isHeld, 0, _isHeld.Length);
             Array.Clear(_isSharp, 0, _isSharp.Length);
@@ -171,8 +169,6 @@ namespace Game.Effects
                 Lay(_map, true, true);
                 if (!Correct(round)) return;
             }
-            { int us = 0, on = 0, ow = 0, df = 0; for (var i = 0; i < 324; i++) { if (IsUsed(i)) { us++; continue; } float l = _held.Light[i], c = 1 - _held.Stays[i]; if (!IsWell(i, l, c, _behind.Light[i], _behind.Stays[i], _behind.IsLess(i), 0)) on++; if (!IsWell(i, l, c, _behind.LightWas[i], _behind.StaysWas[i], true, 0)) { ow++; } if (Math.Abs(l - _on.LightWas[i]) > .02f || Math.Abs(1 - c - _on.StaysWas[i]) > .02f) df++; }
-            DBG = $"F{FullForTheGate(_map)}/{_allowed}/{FullForTheGate(_held)}-us{us}-now{on}-was{ow}-differs{df}"; }
             // Nothing helps: then nothing new comes.
             for (var i = 0; i < _share.Length; i++) (_isHeld[i], _share[i]) = (true, 0);
         }

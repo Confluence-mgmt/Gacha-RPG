@@ -128,7 +128,8 @@ namespace Game.Effects
                 ref var next = ref _next[_coming++];
                 (next, next.Quad) = (_wanted[i], quad);
                 if (quad.Painted.Page == 0) continue;
-                next.IsWorn = i < _stoodNow && (next.IsWorn || _limit.Part(i) < 1);
+                ref var was = ref _wanted[i].Quad.Painted;
+                next.IsWorn = i < _stoodNow && (next.IsWorn || _limit.Part(i) < 1 || IsLess(quad.Painted.A, was.A) || IsLess(quad.Painted.B, was.B) || IsLess(quad.Painted.C, was.C) || IsLess(quad.Painted.D, was.D));
                 next.There *= _limit.Part(i);
             }
             (_isShown, _viewOfNext) = (true, _fight.Gate.View);
@@ -141,6 +142,8 @@ namespace Game.Effects
         {
             if (_isShown) (_shown, _next, _stood, _viewOfShown, _isShown) = (_next, _shown, _coming, _viewOfNext, false);
         }
+
+        private static bool IsLess(in PaintedCorner corner, in PaintedCorner was) => corner.Rim < was.Rim || corner.Body < was.Body;
 
         // The fire of the picture before, as it was on the glass: where a new one would be a flash too many it stays.
         private Wanted[] _shown = new Wanted[MostPieces], _next = new Wanted[MostPieces];
@@ -293,9 +296,10 @@ namespace Game.Effects
             }
             if (all == 0) return;
             // Where the last gate has places wait there is what was there before, and it can be that all of that waits.
-            for (var i = 0; i < _stoodNow; i++) See(_wanted[i], false, _before);
+            for (var i = _stoodNow; i < _count; i++) if (!CanBeThin(_wanted[i])) See(_wanted[i], false, _always);
+            ThinWhatStays(HidesOfHim * all);
             _manyOnHim = 0;
-            for (var i = _stoodNow; i < _count; i++) See(_wanted[i], CanBeThin(_wanted[i]), _always);
+            for (var i = _stoodNow; i < _count; i++) if (CanBeThin(_wanted[i])) See(_wanted[i], true, _always);
             var most = Math.Max(HidesOfHim * all, Hidden(0, 0));
             if (Hidden(1, 0) <= most) return;
             // The hot hearts stay as long as there is room for them: from which light on, and only when even the hottest are too many all of it gets thinner.
@@ -327,6 +331,31 @@ namespace Game.Effects
             }
 
             bool CanBeThin(in Wanted piece) => piece.Quad.IsBetween && piece.Quad.Painted.Page > 0 && IsOnTheGiant(piece.Quad.X, piece.Quad.Y, Round);
+        }
+
+        /// <summary>
+        /// What stays lies where it was on the glass, and he is pushed. And what cannot be thin, as the stone of the earth, comes beside it. So all that can hide more of him than it did: then what
+        /// stays gets thinner too. That is less light, and no new one.
+        /// </summary>
+        private void ThinWhatStays(float most)
+        {
+            _manyOnHim = 0;
+            for (var i = 0; i < _stoodNow; i++) See(_wanted[i], _wanted[i].Quad.Painted.Page > 0, _before);
+            if (Hidden(1, 0) > most)
+            {
+                var share = 1f;
+                for (var step = 0; step < 9 && Hidden(share, 0) > most; step++) share -= .1f;
+                for (var i = 0; i < _stoodNow; i++)
+                {
+                    ref var piece = ref _wanted[i];
+                    if (!piece.Quad.IsBetween || piece.Quad.Painted.Page == 0 || !IsOnTheGiant(piece.Quad.X, piece.Quad.Y, Round)) continue;
+                    piece.Quad.Painted.Dim(share, share);
+                    piece.There *= share;
+                    _limit.Thin(i, piece.There, 1, 1);
+                }
+            }
+            for (var i = 0; i < _before.Length; i++) _before[i] = 1;
+            for (var i = 0; i < _stoodNow; i++) See(_wanted[i], false, _before);
         }
 
         private float LookX(float column) => _giantX + (_giantWide * (((column + .5f) / LooksAtHim * 2) - 1));
