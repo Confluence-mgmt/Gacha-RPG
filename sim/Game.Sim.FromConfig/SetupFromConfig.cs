@@ -38,11 +38,13 @@ namespace Game.Sim.FromConfig
         private static readonly ActionSlot[] EnemySkills = { ActionSlot.Skill, ActionSlot.EnemySkill2, ActionSlot.EnemySkill3, ActionSlot.EnemySkill4 };
         private readonly C.GameConfig _config;
         private readonly ActionFromConfig _actions;
+        private readonly bool _hasFasterItems;
 
         private SetupFromConfig(C.GameConfig config, bool isRaid)
         {
             _config = config;
             _actions = new ActionFromConfig(config, isRaid);
+            _hasFasterItems = RulesFromConfig.HasFasterItems(config);
         }
 
         public static BattleSetup Make(C.GameConfig config, string stageId, IReadOnlyList<PlayerUnit> party) =>
@@ -188,7 +190,8 @@ namespace Game.Sim.FromConfig
                 if (!(unit.Equipment[i] is { } item)) continue;
                 ItemPower? power = i < unit.Worn.Length ? unit.Worn[i] : null;
                 if (power != null && (power.StrengthBp < 1 || power.PowerBp < 0 || power.CooldownMs < 1)) throw new ConfigToSimException("item " + item, "it cannot be worth that little");
-                actions.Add(_actions.Make(_config.Tables.EquipmentTable.All[ItemIndex(item)].Skill, ActionSlot.Equip1 + i, power));
+                C.Equipment worn = _config.Tables.EquipmentTable.All[ItemIndex(item)];
+                actions.Add(_actions.Make(worn.Skill, ActionSlot.Equip1 + i, power) with { ItemType = _hasFasterItems ? EffectFromConfig.TypeOf(worn.Type) : ItemType.None });
             }
 
             var passives = new List<EffectConfig>();

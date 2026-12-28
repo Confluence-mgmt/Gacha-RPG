@@ -8,6 +8,9 @@ namespace Game.Sim
         public int Id { get; init; }
         public ActionSlot Slot { get; init; }
 
+        /// <summary>For an item, in a fight in which something makes items faster.</summary>
+        public ItemType ItemType { get; init; }
+
         /// <summary>The element of the attack, which can differ from the unit's.</summary>
         public Element Element { get; init; }
         public DamageType DamageType { get; init; }

@@ -47,6 +47,7 @@ namespace Game.Motion
                     heals++;
                     toWeakest |= effect.Target == EffectTarget.LowestHealthAlly;
                 }
+                if (effect.Kind == EffectKind.ItemsReady) return Cannot("items that are ready again");
                 if (effect.Kind == EffectKind.CooldownCut) return Cannot("a shorter cooldown");
                 if (breaks && (effect.Kind == EffectKind.BreakDamage || effect.Kind == EffectKind.BreakBarCut)) return Cannot("break damage beside that of the hit");
                 if (effect.Kind == EffectKind.GaugeGift && effect.Target == EffectTarget.LowestHealthAlly) return Cannot("gauge for the weakest");

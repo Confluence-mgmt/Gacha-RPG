@@ -68,7 +68,8 @@ namespace Game.Units
             var who = words.Text(TextIds.Who + Key(applied.Target));
             if (effect.OnlyElement is { } element) who = words.Text(TextIds.OnlyOf, ("who", who), ("only", words.Text(TextIds.ElementName + Key(element))));
             if (effect.OnlyRace is { } race) who = words.Text(TextIds.OnlyOf, ("who", who), ("only", words.Text(TextIds.Race + Key(race))));
-            var line = words.Text(TextIds.Effect + Key(effect.Kind),
+            var line = words.Text((effect.EquipmentType == null ? TextIds.Effect : TextIds.EffectOfType) + Key(effect.Kind),
+                ("type", effect.EquipmentType is { } type ? words.Text(TextIds.Slot + Key(type)) : ""),
                 ("who", who),
                 ("amount", Percent((int)((long)(effect.AmountBp ?? 0) * strengthBp / 10_000))),
                 ("gauge", (effect.Gauge ?? 0) * (long)strengthBp / 10_000),

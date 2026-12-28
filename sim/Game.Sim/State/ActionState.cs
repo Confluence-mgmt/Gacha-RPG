@@ -17,6 +17,7 @@ namespace Game.Sim
         public const int NoTarget = -1;
 
         private readonly int[] _readyAt = new int[Slots];
+        private readonly int[] _aheadBp = new int[Slots];
         private readonly int[] _firstUse = new int[2 * Slots];
 
         public ActionPhase Phase;
@@ -54,7 +55,17 @@ namespace Game.Sim
 
         /// <summary>The slot can be used from this tick on.</summary>
         public int ReadyAt(ActionSlot slot) => _readyAt[(int)slot];
-        public void SetReadyAt(ActionSlot slot, int tick) => _readyAt[(int)slot] = tick;
+        public void SetReadyAt(ActionSlot slot, int tick, int aheadBp = 0)
+        {
+            _readyAt[(int)slot] = tick;
+            _aheadBp[(int)slot] = aheadBp;
+        }
+
+        /// <summary>The part of a tick, in basis points, that a faster cooldown is ahead of ReadyAt. A whole tick is taken off ReadyAt.</summary>
+        public int AheadBp(ActionSlot slot) => _aheadBp[(int)slot];
+
+        /// <summary>ItemsReady has come for this unit in this fight.</summary>
+        public bool ItemsWereReadied;
 
         public void AddTo(ref StateHasher hash)
         {
@@ -70,6 +81,9 @@ namespace Game.Sim
             // Only where it says something, so that every fight from before it was there keeps its hash.
             for (int slot = 0; slot < _firstUse.Length; slot++)
                 if (_firstUse[slot] != 0) hash.Add(slot, _firstUse[slot]);
+            for (int slot = 0; slot < Slots; slot++)
+                if (_aheadBp[slot] != 0) hash.Add(_firstUse.Length + slot, _aheadBp[slot]);
+            if (ItemsWereReadied) hash.Add(ItemsWereReadied);
         }
     }
 }

@@ -13,6 +13,7 @@ namespace Game.Sim.Tests
         private readonly Random _moments;
         private readonly Random _questions;
         private readonly Random _stances;
+        private readonly Random _items;
         private readonly bool _old;
         private int _id = 1;
 
@@ -25,6 +26,7 @@ namespace Game.Sim.Tests
             _moments = new Random(~number);
             _questions = new Random(number ^ 0x0A5C1F);
             _stances = new Random(number ^ 0x57A9CE);
+            _items = new Random(number ^ 0x17E325);
             Ticks = ticks;
             Seed = (ulong)_random.NextInt64();
             Setup = new BattleSetup
@@ -41,16 +43,19 @@ namespace Game.Sim.Tests
             Flow = Kit.Config.Flow with { ArtsChainTicks = 3 * SimInfo.TicksPerSecond, ArtsChainStepBp = 1_000, ArtsChainMaxBp = 3_000 },
         };
 
+        /// <summary>And with items that can be made faster, for every fight that is not an old one.</summary>
+        public static BattleConfig ConfigWithItems { get; } = Config with { Flow = Config.Flow with { ItemSpeedUpMaxBp = SimInfo.FullBp } };
+
         public int Ticks { get; }
         public ulong Seed { get; }
         public BattleSetup Setup { get; }
         public BattleInput[] Inputs { get; }
 
         /// <summary>Plays it, and goes on after a defeat, twice at most.</summary>
-        /// <param name="config">Left out: <see cref="Config"/>.</param>
+        /// <param name="config">Left out: <see cref="ConfigWithItems"/>, for an old one <see cref="Config"/>.</param>
         public void Play(Action<Battle> eachTick, BattleConfig? config = null)
         {
-            Battle battle = Battle.Create(config ?? Config, Setup, Seed);
+            Battle battle = Battle.Create(config ?? (_old ? Config : ConfigWithItems), Setup, Seed);
             eachTick(battle);
             int next = 0;
             while (battle.State.Tick < Ticks)
@@ -130,11 +135,34 @@ namespace Game.Sim.Tests
                     DamageOnlyWhileBroken = boss && _random.Next(8) == 0,
                     DamageOnlyFrom = boss && _random.Next(8) == 0 ? Any<DamageType>() : null,
                 },
-                Passives = Many(0, 3, () => Effect(true)),
+                Passives = Many(0, 3, () => Effect(true)).Concat(Faster(SimInfo.Forever)).ToArray(),
                 Moments = _old ? Array.Empty<MomentConfig>() : Enumerable.Range(0, _moments.Next(4)).Select(_ => Moment()).ToArray(),
-                Actions = WithOthers(slots.Where(slot => slot == ActionSlot.Basic || _random.Next(4) > 0).Select(Action).ToArray()),
+                Actions = WithOthers(slots.Where(slot => slot == ActionSlot.Basic || _random.Next(4) > 0).Select(Action).ToArray()).Select(WithItems).ToArray(),
             };
         }
+
+        /// <summary>Items have a kind, and any action may make items faster or ready again.</summary>
+        private ActionConfig WithItems(ActionConfig action) => _old ? action : action with
+        {
+            ItemType = action.Slot >= ActionSlot.Equip1 && action.Slot <= ActionSlot.Equip3 ? (ItemType)_items.Next(6) : ItemType.None,
+            Effects = action.Slot == ActionSlot.Basic ? action.Effects : action.Effects.Concat(Faster(_items.Next(1, 200))).ToArray(),
+        };
+
+        /// <summary>One time in five.</summary>
+        private EffectConfig[] Faster(int ticks) => _old || _items.Next(5) > 0 ? Array.Empty<EffectConfig>() : new[]
+        {
+            new EffectConfig
+            {
+                Id = 400_000 + _items.Next(1_000),
+                Kind = _items.Next(4) == 0 ? EffectKind.ItemsReady : EffectKind.StatBuff,
+                Target = (EffectTarget)_items.Next(Enum.GetValues<EffectTarget>().Length),
+                DurationTicks = ticks,
+                RateBp = _items.Next(1, 9_000),
+                StatKind = StatKinds.ItemSpeedUp((ItemType)_items.Next(6)),
+                CanStack = _items.Next(2) == 0,
+                StackGroup = _items.Next(3),
+            },
+        };
 
         /// <summary>Some have another action in their place while the unit is in its state, and a third of all units can light it with whatever they do.</summary>
         private ActionConfig[] WithOthers(ActionConfig[] actions)
@@ -231,14 +259,14 @@ namespace Game.Sim.Tests
             {
                 Id = 100_000 + _moments.Next(1_000),
                 OnlyIf = OnlyIf(),
-                Kind = _moments.Next(2) == 0 ? EffectKind.Revive : (EffectKind)_moments.Next(Enum.GetValues<EffectKind>().Length),
+                Kind = _moments.Next(2) == 0 ? EffectKind.Revive : (EffectKind)_moments.Next(BeforeItems<EffectKind>()),
                 Target = (EffectTarget)_moments.Next(Enum.GetValues<EffectTarget>().Length),
                 ChanceBp = _moments.Next(3) == 0 ? 5_000 : SimInfo.FullBp,
                 DurationTicks = _moments.Next(1, 200),
                 Amount = _moments.Next(1, 3_000),
                 RateBp = _moments.Next(1, 4_000),
                 Basis = AmountBasis.TargetMaxHealth,
-                StatKind = (StatKind)_moments.Next(StatKinds.Count),
+                StatKind = (StatKind)_moments.Next(BeforeItems<StatKind>()),
                 StackGroup = _moments.Next(3),
             }).ToArray(),
         };
@@ -246,9 +274,13 @@ namespace Game.Sim.Tests
         private T Any<T>() where T : struct, Enum
         {
             T[] all = Enum.GetValues<T>();
-            int known = !_old ? all.Length : typeof(T) == typeof(EffectKind) ? (int)EffectKind.CooldownCut + 1 : typeof(T) == typeof(StatKind) ? (int)StatKind.MoveSpeedUp + 1 : typeof(T) == typeof(AutoCondition) ? (int)AutoCondition.EnemiesAtLeast + 1 : all.Length;
+            int known = !_old ? BeforeItems<T>() : typeof(T) == typeof(EffectKind) ? (int)EffectKind.CooldownCut + 1 : typeof(T) == typeof(StatKind) ? (int)StatKind.MoveSpeedUp + 1 : typeof(T) == typeof(AutoCondition) ? (int)AutoCondition.EnemiesAtLeast + 1 : all.Length;
             return all[_random.Next(known)];
         }
+
+        /// <summary>So many there were before T-132. What came with it is drawn apart, so that everything else in these fights is as it was.</summary>
+        private static int BeforeItems<T>() where T : struct, Enum =>
+            typeof(T) == typeof(EffectKind) ? (int)EffectKind.ItemsReady : typeof(T) == typeof(StatKind) ? (int)StatKind.ItemSpeedUp : Enum.GetValues<T>().Length;
 
         private T[] Many<T>(int least, int most, Func<T> make) => Enumerable.Range(0, _random.Next(least, most + 1)).Select(_ => make()).ToArray();
     }

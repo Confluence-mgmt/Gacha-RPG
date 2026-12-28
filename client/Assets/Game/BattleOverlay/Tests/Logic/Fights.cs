@@ -29,10 +29,11 @@ namespace Game.BattleOverlay.Tests
         }
 
         /// <param name="change">What this fight has that the shipped one has not.</param>
-        public static Fight Start(ulong seed = 1, Func<BattleSetup, BattleSetup>? change = null)
+        /// <param name="rules">The same for the rules.</param>
+        public static Fight Start(ulong seed = 1, Func<BattleSetup, BattleSetup>? change = null, Func<BattleConfig, BattleConfig>? rules = null)
         {
             var order = FightOrder.Test(Config, seed).Start(Config);
-            var fight = change == null ? order : new Fight(order.Rules, change(order.Setup), seed, order.Figures.Select(f => f.Id).ToArray(), Config.Combat.Auto.SoloSpeeds);
+            var fight = change == null ? order : new Fight(rules?.Invoke(order.Rules) ?? order.Rules, change(order.Setup), seed, order.Figures.Select(f => f.Id).ToArray(), Config.Combat.Auto.SoloSpeeds);
             fight.SkipMoment();
             return fight;
         }

@@ -60,12 +60,12 @@ namespace Game.Sim
             effect.Kind == EffectKind.StatBuff && effect.OnlyIf is { } condition && AsksAboutEnemy(condition.Kind)
             && effect.Target != EffectTarget.HitTarget && effect.Target != EffectTarget.AllEnemies;
 
-        /// <summary>For one who has fallen every answer about himself is no.</summary>
-        public static bool HoldsFor(EffectCondition condition, UnitState own) => own.Targetable && condition.Kind switch
+        /// <summary>For one who has fallen the answers about his health and ailments are no. What his action did is done: hits of one tick are simultaneous.</summary>
+        public static bool HoldsFor(EffectCondition condition, UnitState own) => condition.Kind switch
         {
-            ConditionKind.OwnHealthAtLeast => !IsUnder(own, condition.ShareBp),
-            ConditionKind.OwnHealthUnder => IsUnder(own, condition.ShareBp),
-            ConditionKind.NoAilment => !own.Status.HasAilment,
+            ConditionKind.OwnHealthAtLeast => own.Targetable && !IsUnder(own, condition.ShareBp),
+            ConditionKind.OwnHealthUnder => own.Targetable && IsUnder(own, condition.ShareBp),
+            ConditionKind.NoAilment => own.Targetable && !own.Status.HasAilment,
             ConditionKind.Critical => own.Action.WasCritical,
             ConditionKind.FirstUse => own.Action.FirstUse(own.Action.Slot, own.Action.InStance) is var first && (first == 0 || first == own.Action.Serial),
             _ => false,

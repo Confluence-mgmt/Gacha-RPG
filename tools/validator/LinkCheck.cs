@@ -284,11 +284,12 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
         void Needs(bool there, string key) { if (!there) Bad("effects", e.Id, $"{key} is missing, {e.Kind} needs it"); }
         void Only(bool there, string key, EffectKind kind) { if (there && e.Kind != kind) Bad("effects", e.Id, $"{key} is for {kind} only, {e.Kind} does not read it"); }
         Only(e.CooldownMs != null, "cooldownMs", EffectKind.CooldownCut);
+        Only(e.EquipmentType != null, "equipmentType", EffectKind.EquipmentSpeedUp);
         Only(e.BreakValue != null, "breakValue", EffectKind.BreakDamage);
         Only(e.RaidAmountBp != null, "raidAmountBp", EffectKind.BreakBarCut);
         if (e.DamageType != null && e.Kind is not (EffectKind.ResistanceUp or EffectKind.ResistanceDown)) Bad("effects", e.Id, $"damageType is for a resistance only, {e.Kind} does not read it");
         if (e.DamageType != null && e.Element != null) Bad("effects", e.Id, "names an element and a damageType, only one of them can hold");
-        if (e.DurationMs != null && e.Kind is EffectKind.Revive or EffectKind.SpendHealth or EffectKind.CooldownCut or EffectKind.BreakDamage or EffectKind.BreakBarCut or EffectKind.StanceUp)
+        if (e.DurationMs != null && e.Kind is EffectKind.Revive or EffectKind.SpendHealth or EffectKind.CooldownCut or EffectKind.BreakDamage or EffectKind.BreakBarCut or EffectKind.StanceUp or EffectKind.EquipmentReady)
             Bad("effects", e.Id, $"{e.Kind} happens at once, durationMs says nothing");
         switch (e.Kind)
         {
@@ -301,7 +302,7 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
                     if (e.Level > levels) Bad("effects", e.Id, $"level {e.Level} is above the {levels} levels in status.json");
                 }
                 break;
-            case EffectKind.Cleanse or EffectKind.Cover or EffectKind.Taunt or EffectKind.SuperCritical or EffectKind.StanceUp: break;
+            case EffectKind.Cleanse or EffectKind.Cover or EffectKind.Taunt or EffectKind.SuperCritical or EffectKind.StanceUp or EffectKind.EquipmentReady: break;
             case EffectKind.Stance: Needs(e.DurationMs != null, "durationMs"); break;
             case EffectKind.CooldownCut: Needs(e.CooldownMs != null, "cooldownMs"); break;
             case EffectKind.BreakDamage: Needs(e.BreakValue != null, "breakValue"); break;
@@ -316,6 +317,8 @@ internal sealed partial class LinkCheck(GameConfig config, bool finalArt, DateTi
                 // A part of a whole. More than that is a slip of the pen.
                 if (e.Kind is EffectKind.Revive or EffectKind.SpendHealth or EffectKind.BreakBarCut && Math.Max(e.AmountBp ?? 0, e.RaidAmountBp ?? 0) > Whole) Bad("effects", e.Id, $"more than all of it: {Whole} is the whole");
                 if (e.Kind == EffectKind.BreakBarCut) Needs(e.RaidAmountBp != null, "raidAmountBp");
+                if (e.Kind == EffectKind.EquipmentSpeedUp && config.Combat.Actions.EquipmentSpeedUpMaxBp is var most && !(e.AmountBp <= most))
+                    Bad("effects", e.Id, most == null ? "combat.actions.equipmentSpeedUpMaxBp is missing, so it would do nothing" : $"amountBp {e.AmountBp} is above {most}, the most that all of them together give (combat.actions.equipmentSpeedUpMaxBp)");
                 if (e.Kind == EffectKind.ElementDamageUp) Needs(e.Element != null, "element");
                 if (e.Kind == EffectKind.Killer)
                 {

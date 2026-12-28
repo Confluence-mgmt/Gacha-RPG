@@ -109,6 +109,7 @@ namespace Game.Sim.FromConfig
             // Only where it says something, so that every fight from before it was there keeps its number.
             if (action.OnlyRevives) hash.Add(action.OnlyRevives);
             if (action.InStance) hash.Add(2);
+            if (action.ItemType != ItemType.None) hash.Add(2 + (int)action.ItemType);
         }
 
         private static void Add(ref StateHasher hash, EffectConfig[] effects)
@@ -133,7 +134,12 @@ namespace Game.Sim.FromConfig
                 hash.Add(effect.CanStack);
                 hash.Add(effect.StackGroup);
                 // Only where it says something, so that every fight from before it was there keeps its number.
-                effect.OnlyIf?.AddTo(ref hash);
+                // The mark is no stage and no id, so a question is never taken for one of them.
+                if (effect.OnlyIf is { } question)
+                {
+                    hash.Add(-2);
+                    question.AddTo(ref hash);
+                }
                 // The same.
                 if (effect.Stage != 0) hash.Add(effect.Stage);
             }
@@ -230,6 +236,8 @@ namespace Game.Sim.FromConfig
             hash.Add(flow.ArtsChainTicks);
             hash.Add(flow.ArtsChainStepBp);
             hash.Add(flow.ArtsChainMaxBp);
+            // The same.
+            if (flow.ItemSpeedUpMaxBp != 0) hash.Add(flow.ItemSpeedUpMaxBp);
         }
 
         private static void Add(ref StateHasher hash, StatusKind[] kinds)

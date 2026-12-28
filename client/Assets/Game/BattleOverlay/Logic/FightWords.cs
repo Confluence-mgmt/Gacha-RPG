@@ -118,7 +118,7 @@ namespace Game.BattleOverlay
             for (var i = 0; i < unit.Status.Running.Count; i++)
             {
                 var running = unit.Status.Running[i];
-                if (running.Waits || running.IsForever || running.Effect == null) continue;
+                if (running.Waits || running.Off || running.IsForever || running.Effect == null) continue;
                 yield return Table.Text(TextIds.TimeLeft, ("what", What(running.Effect)), ("seconds", Math.Max(1, (running.Until - tick) / SimInfo.TicksPerSecond)));
             }
         }
@@ -158,6 +158,7 @@ namespace Game.BattleOverlay
                 case EffectKind.BreakDamage: return Table.Text(TextIds.Break, ("amount", Number(effect.Amount)));
                 case EffectKind.Revive: return Table.Text(TextIds.Revive, ("percent", effect.RateBp / 100));
                 case EffectKind.SpendHealth: return this[TextIds.Spend];
+                case EffectKind.ItemsReady: return this[TextIds.ItemsReady];
                 default: return Table.Text(TextIds.Cooldown, ("seconds", effect.Amount / SimInfo.TicksPerSecond));
             }
         }
