@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Game.Contracts;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Xunit.Abstractions;
 using static Game.Server.Tests.PostgresFixture;
@@ -129,22 +130,23 @@ public sealed class RankingSizeTests(PostgresFixture postgres, ITestOutputHelper
         await arena.Job().RunOnceAsync(default);
         output.WriteLine($"with nothing to do: {watch.ElapsedMilliseconds} ms");
 
-        await ExecuteAsync(arena.Database, "SELECT pg_stat_force_next_flush()");
         var before = await ReadAsync();
-        for (var i = 0; i < 20; i++) await me.RankingAsync(i);
-        await Task.Delay(1_500); // each session tells what it did once a second
-        for (var i = 0; i < 20; i++) await me.RankingAsync(i);
-        await Task.Delay(1_500);
-        await me.RankingAsync();
+        for (var i = 0; i < 40; i++) await me.RankingAsync(i % 20);
         var after = await ReadAsync();
         Assert.Equal(before.Scans, after.Scans);
         // The count of all, a few times, and beside it some thousand lines for each page at most.
-        output.WriteLine($"{after.Lines - before.Lines} lines of the index for 41 pages");
-        Assert.InRange(after.Lines - before.Lines, 1, (Masters * 3L) + (41 * 13 * 1_100));
+        output.WriteLine($"{after.Lines - before.Lines} lines of the index for 40 pages");
+        Assert.InRange(after.Lines - before.Lines, 1, (Masters * 3L) + (40 * 13 * 1_100));
         Assert.Empty(arena.Faults);
 
-        async Task<(long Scans, long Lines)> ReadAsync() => (await ScalarAsync<long>(arena.Database, "SELECT seq_scan FROM pg_stat_user_tables WHERE relname = 'arena_players'"),
-            await ScalarAsync<long>(arena.Database, "SELECT idx_tup_read FROM pg_stat_user_indexes WHERE indexrelname = 'arena_players_ranked'"));
+        // A session tells what it has read when it ends, or some seconds later.
+        async Task<(long Scans, long Lines)> ReadAsync()
+        {
+            foreach (var server in new[] { arena.Server, arena.Second }) server.Services.GetRequiredService<NpgsqlDataSource>().Clear();
+            await Task.Delay(1_000);
+            return (await ScalarAsync<long>(arena.Database, "SELECT seq_scan FROM pg_stat_user_tables WHERE relname = 'arena_players'"),
+                await ScalarAsync<long>(arena.Database, "SELECT idx_tup_read FROM pg_stat_user_indexes WHERE indexrelname = 'arena_players_ranked'"));
+        }
     }
 
     private static async Task SqlAsync(string database, string sql)

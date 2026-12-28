@@ -302,7 +302,7 @@ public sealed class NameReportTests(PostgresFixture postgres)
         // What is wrong with the request itself needs no look at anybody. Without a name there is nothing to report.
         await RefusedAsync(NameReportsErrorCodes.NoName, () => ann.Phone.ReportAsync(NamePlace.Friends, met, tag, ""));
         await RefusedAsync(NameReportsErrorCodes.NoName, () => ann.Phone.ReportAsync(NamePlace.Friends, Guid.NewGuid(), 0, null!));
-        foreach (var from in new[] { NamePlace.None, (NamePlace)6, (NamePlace)(-1) }) await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, () => ann.Phone.ReportAsync(from, met, tag, Rude));
+        foreach (var from in new[] { NamePlace.None, (NamePlace)7, (NamePlace)(-1) }) await Refusal.IsAsync(StatusCode.InvalidArgument, ErrorCodes.BadRequest, () => ann.Phone.ReportAsync(from, met, tag, Rude));
     }
 
     /// <summary>An entry that a list does not show any more, or never showed to this player, leads to nobody, although the row and the name are there.</summary>
