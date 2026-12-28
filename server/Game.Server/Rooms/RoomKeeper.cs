@@ -53,6 +53,10 @@ public sealed partial class RoomKeeper(
 
     public long Now => clock.Now();
 
+    /// <summary>For a report of a name: who sits in the room of this player, and whose units are borrowed in its fight, as the phones see it.</summary>
+    public (IReadOnlyList<Guid> Seats, IReadOnlyList<(int Tag, string Name)> Owners) PeopleWith(Guid player) =>
+        rooms.Of(player) is { } room && _live.TryGetValue(room, out var live) ? live.People() : ([], []);
+
     // ---- Phones
 
     /// <summary>The newest phone of a player counts. The one before it is told so and hangs up.</summary>

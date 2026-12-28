@@ -46,6 +46,9 @@ public class PeopleConfigTests
         ["more letters than fit into a name"] = ("player_names", "leastLetters", "13 letters do not fit into 12", r => r["rules"]!["leastLetters"] = 13),
         ["a reserved word that no name could have"] = ("player_names", "reservedInside", "\"Administrator\" does not fit into a name of 12 letters", r => ((JArray)r["rules"]!["reservedInside"]!).Add("Administrator")),
         ["no days between two names"] = ("player_names", "-", "changeDays: number too small", r => r["rules"]!["changeDays"] = 0),
+        ["no report of a name in a day"] = ("player_names", "-", "perDay: number too small", r => r["rules"]!["reports"]!["perDay"] = 0),
+        ["reports that go before the day is over"] = ("player_names", "-", "keepDays: number too small", r => r["rules"]!["reports"]!["keepDays"] = 0),
+        ["no rules for reports of names"] = ("player_names", "-", "reports: is missing", r => ((JObject)r["rules"]!).Remove("reports")),
         ["a number too few"] = ("rooms", "-", "countdownMs: is missing", r => ((JObject)r["rules"]!).Remove("countdownMs")),
         ["more than all of the reward"] = ("rooms", "-", "idleShareBp: number too big", r => r["rules"]!["idleShareBp"] = 10_001),
         ["nothing for whoever does nothing"] = ("rooms", "-", "idleShareBp: number too small", r => r["rules"]!["idleShareBp"] = 0),
@@ -108,6 +111,13 @@ public class PeopleConfigTests
         Assert.Equal((2, 12, 30), (names.Name.MinLetters, names.Name.MaxLetters, names.ChangeDays));
         Assert.Contains("Player", names.Reserved); // what the app calls somebody without a name
         Assert.Equal((1, 5), (names.LeastLetters, names.MostDigits)); // a telephone number has more, and so has a tag
+
+        Assert.Equal((10, 90), (names.Reports!.PerDay, names.Reports.KeepDays));
+
+        // A version from before the reports stays readable, and nobody can report with it.
+        var text = JObject.Parse(Sample.Shipped.Text("player_names")!);
+        ((JObject)text["rules"]!).Remove("reports");
+        Assert.Null(ConfigLoader.Load(Sample.Shipped.With("player_names", text.ToString())).PlayerNames!.Reports);
 
         // A version from before the file stays readable, and the validator wants it now.
         var before = Sample.Shipped.With("player_names", null);
