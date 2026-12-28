@@ -27,3 +27,5 @@
 **Must-hold:** 2, 3
 
 **Notes:** In a rollout old and new servers run side by side, and app stores bring an update to some players later than to others. So plan for the time when the server is new and the store does not have the new app yet: write in the README how an update is released.
+
+**From the review of T-070:** the config did not change with the new defenders, so an old app can still start an arena fight, sees another game and can only quit, which loses. This ticket has to be on main before real players. Old and new servers must not judge arena fights side by side: the old one calls a new fight "differs", a loss. Write it into the release steps.

@@ -68,7 +68,7 @@ public sealed class PurchaseServer(PostgresFixture postgres) : IAsyncLifetime, I
     public async Task<Dictionary<string, string>> TablesAsync()
     {
         var names = (await ScalarAsync<string>(Server.Database, "SELECT string_agg(tablename, ' ' ORDER BY tablename) FROM pg_tables WHERE schemaname = 'public'")).Split(' ');
-        // All in one statement: one for each table took a second each time. In an array: a function takes 100 at most.
+        // All in one statement: one for each table took a second each time. An array, because a function takes 100 arguments at most.
         var rows = await ScalarAsync<string>(Server.Database, $"SELECT array_to_string(ARRAY[{string.Join(", ", names.Select(name => $"(SELECT md5(coalesce(string_agg(t::text, ' ' ORDER BY t::text), '')) FROM {name} t)"))}], ' ')");
         return names.Zip(rows.Split(' ')).ToDictionary(table => table.First, table => table.Second);
     }
