@@ -26,8 +26,9 @@ namespace Game.News.Tests
                     Assert.AreEqual("4", stand.Menu.Part("News").Mark);
                     stand.Tap("News");
                     CollectionAssert.AreEqual(new[] { "New", "New", "New", "New" }, new[] { "rope", "arena", "raid", "rooms" }.Select(id => stand.Menu.Part("News/" + id).Flag));
-                    Assert.AreEqual(("Siege Ropes", "Event", "Ends in 14 d"), (stand.Menu.Part("News/rope").Text, stand.Menu.Part("News/rope").Tag, stand.Menu.Part("News/rope").Text2));
+                    Assert.AreEqual(("Siege Ropes", "Ends in 14 d"), (stand.Menu.Part("News/rope").Text, stand.Menu.Part("News/rope").Text2));
                     stand.Tap("News/rope");
+                    Assert.AreEqual("Event", stand.Menu.Part("Story").Tag);
                     Assert.AreEqual("Win any stage that costs energy and get Rope Strands.\nTrade them at The Ropemakers.", stand.Menu.Part("Words").Text);
                     stand.Tap("Back");
                     Assert.IsNull(stand.Menu.Part("News/rope").Flag);
@@ -84,10 +85,11 @@ namespace Game.News.Tests
             stand.Server.News.Add(stand.Server.One("bad", "https://example.com", "https://example.com/picture.png", "https://example.com", Bad, Bad));
             stand.Start();
             stand.Tap("News");
-            Assert.AreEqual(("Notice", "place"), (stand.Menu.Part("News/bad").Tag, stand.Menu.Part("News/bad").Art));
+            Assert.AreEqual("place", stand.Menu.Part("News/bad").Art);
             OnlyOurs();
             stand.Tap("News/bad");
             OnlyOurs();
+            Assert.AreEqual("Notice", stand.Menu.Part("Story").Tag);
             Assert.AreEqual(Bad, stand.Menu.Part("Words").Text, "letters, as they came");
             Assert.IsFalse(stand.Menu.Has("Main"));
             foreach (var piece in stand.Menu.Pieces.Where(p => p.Hit != null && p.Id != "Back")) Assert.IsTrue(Regex.IsMatch(piece.Id, "^(Story|Tabs/|Top/)"), piece.Id + " takes a tap");

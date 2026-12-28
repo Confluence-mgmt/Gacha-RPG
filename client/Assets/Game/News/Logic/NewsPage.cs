@@ -39,7 +39,11 @@ namespace Game.News
                     var story = all[i];
                     foreach (var e in StoryCard.Of(Desk, story, Card + story.Info.Id, y, high))
                     {
-                        if (e.Id == Card + story.Info.Id && !_watch.IsRead(story.Info.Id)) e.Flag = words.Text(TextIds.New);
+                        if (e.Id == Card + story.Info.Id)
+                        {
+                            e.Tag = null; // its page says the kind. Here one sign is enough
+                            if (!_watch.IsRead(story.Info.Id)) e.Flag = words.Text(TextIds.New);
+                        }
                         yield return e;
                     }
                     yield return Make.Part(Card + story.Info.Id + "/Go", "art", "list", 970, y + high - 66, 48, 48, e => e.Art = "icon_next");
@@ -47,6 +51,7 @@ namespace Game.News
                 else yield return Make.Part("Coming " + i, "banner-card", "list", 40, y, 1000, high, e => (e.Text, e.State) = ("", State.Loading));
                 y += high + 60;
             }
+            yield return Make.Room("Above", "bottom", 1892 - 8); // Back lies over no title
         }
 
         public override async Task LoadAsync()
@@ -129,13 +134,13 @@ namespace Game.News
             });
             // They stand on the band with the title, from the right to the left.
             var tall = high - 88;
-            var right = X + Wide - (story.Info.Kind == "event" ? 170 : 24); // clear of the time that is left
+            var right = X + Wide - (story.Info.Kind == "event" ? 290 : 24); // clear of the time that is left
             var stand = new List<Element>();
             foreach (var (art, share, part) in who)
             {
                 var (wide, up) = (tall * part * share, tall * part);
                 stand.Add(Make.Part(id + "/" + art, "art", "list", right - wide, y + 12 + tall - up, wide, up, e => e.Art = art));
-                right -= wide * .65f;
+                right -= wide * .9f;
             }
             stand.Reverse(); // the first one is in front
             foreach (var e in stand) yield return e;

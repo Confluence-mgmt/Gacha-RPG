@@ -40,7 +40,7 @@ namespace Game.News
         public const int Most = 3;
 
         private const string Row = "Open/";
-        private const float High = 190, Step = 210;
+        private const float High = 190, Step = 210, Tall = 470;
         private readonly IReadOnlyList<Opening> _opened;
 
         public OpenedPopUp(IReadOnlyList<Opening> opened) => _opened = opened;
@@ -49,14 +49,15 @@ namespace Game.News
         {
             var words = Desk.Words;
             var high = 150 + Step * _opened.Count + 170;
-            var top = 1120 - high / 2;
+            var top = 1240 - high / 2;
+            yield return Make.Part("Herald", "art", "middle", 540 - Tall * 913 / 1240 / 2, top - Tall + 24, Tall * 913 / 1240, Tall, e => e.Art = "story_u01");
             yield return Make.Part("Box", "pop-up", "middle", 60, top, 960, high, e => e.Text = words.Text(TextIds.OpenedTitle));
             for (var i = 0; i < _opened.Count; i++)
             {
                 var one = _opened[i];
                 var id = one.What.ToString().ToLowerInvariant();
                 yield return Make.Part(Row + one.What, "list-row", "middle", 100, top + 150 + Step * i, 880, High, e =>
-                    (e.Icon, e.Art, e.Text, e.Text2) = (one.Icon, one.What == Unlock.WeeklyRaid ? "boss" : null, words.Text(TextIds.Opened + id), words.Text(TextIds.OpenedAbout + id)));
+                    (e.Tint, e.Icon, e.Art, e.Text, e.Text2) = ("heal", one.Icon, one.What == Unlock.WeeklyRaid ? "boss" : null, words.Text(TextIds.Opened + id), words.Text(TextIds.OpenedAbout + id)));
             }
             yield return Make.Part(MenuFrame.Close, "second-button", "middle", 330, top + high - 160, 420, 120, e => e.Text = words.Text(Menu.TextIds.Close));
         }
