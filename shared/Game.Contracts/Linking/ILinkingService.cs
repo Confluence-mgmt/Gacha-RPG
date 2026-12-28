@@ -153,6 +153,9 @@ namespace Game.Contracts
         /// several nothing new can be linked before then: all but one have run out by that time. Milliseconds since 1970, UTC. Null: none is kept.
         /// </summary>
         [Key(5)] public long? LinkWaitsUntilMs { get; set; }
+
+        /// <summary>No login is linked and there is no other phone: whoever loses this one loses the account. Say so, and to link a login.</summary>
+        [Key(6)] public bool OnlyThisPhone { get; set; }
     }
 
     [MessagePackObject]
@@ -196,7 +199,20 @@ namespace Game.Contracts
     }
 
     /// <summary>An app that does not know a number shows a general text: something about the logins of the account has changed.</summary>
-    public enum LinkNewsKind { None = 0, PhoneAdded = 1, Linked = 2, Unlinked = 3 }
+    public enum LinkNewsKind
+    {
+        None = 0,
+        PhoneAdded = 1,
+        Linked = 2,
+        Unlinked = 3,
+        /// <summary>Somebody asked for the deletion of this account. IPrivacyService.GetPrivacy says when it goes and whether it can be taken back. No provider.</summary>
+        DeletionPlanned = 4,
+        /// <summary>
+        /// The player ended the link on the side of the provider, or the account there is gone. LinksInfo.Logins says whether the login still
+        /// opens this account. With LinksInfo.OnlyThisPhone say: link another login.
+        /// </summary>
+        EndedByProvider = 5,
+    }
 
     [MessagePackObject]
     public sealed class LinkNews
