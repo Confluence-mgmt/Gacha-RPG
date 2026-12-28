@@ -293,7 +293,9 @@ internal sealed class StandInApple : IAsyncDisposable
                 .Select(other => other.Value).OrderBy(other => (long)other["revocationDate"]!).Select(other => Chain.Sign(other))];
         await SayAsync(http, 200, new JsonObject
         {
-            ["signedTransactions"] = new JsonArray([.. all.Skip(skip).Take(Page).Select(text => (JsonNode)text)]), ["hasMore"] = all.Length > skip + Page, ["revision"] = $"r{Math.Min(all.Length, skip + Page)}",
+            ["signedTransactions"] = new JsonArray([.. all.Skip(skip).Take(Page).Select(text => (JsonNode)text)]),
+            ["hasMore"] = all.Length > skip + Page,
+            ["revision"] = $"r{Math.Min(all.Length, skip + Page)}",
         }.ToJsonString());
     }
 

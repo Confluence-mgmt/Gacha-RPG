@@ -52,7 +52,9 @@ public sealed class AppleDoorTests(PostgresFixture postgres)
         using var forger = new StandInChain(shop.Now); // the same names and marks, another root
         JsonObject Says(string app = StandInApple.App) => new()
         {
-            ["notificationType"] = "ONE_TIME_CHARGE", ["notificationUUID"] = Guid.NewGuid().ToString(), ["signedDate"] = shop.Now.ToUnixTimeMilliseconds(),
+            ["notificationType"] = "ONE_TIME_CHARGE",
+            ["notificationUUID"] = Guid.NewGuid().ToString(),
+            ["signedDate"] = shop.Now.ToUnixTimeMilliseconds(),
             ["data"] = new JsonObject { ["bundleId"] = app, ["environment"] = "Production", ["signedTransactionInfo"] = shop.Apple.Proof(paid) },
         };
         var real = shop.Apple.Chain.Sign(Says());
@@ -60,8 +62,14 @@ public sealed class AppleDoorTests(PostgresFixture postgres)
         var before = await shop.Shop.TablesAsync();
         var forgeries = new Dictionary<string, string>
         {
-            ["nothing"] = "", ["no JSON"] = "{", ["a list"] = "[]", ["another field"] = """{"signedTransactionInfo":"a.b.c"}""", ["a number"] = """{"signedPayload":1}""", ["empty"] = StandInApple.Body(""),
-            ["twice the field"] = $$"""{"signedPayload":"{{real}}","signedPayload":"{{real}}"}""", ["no letters"] = "{\"signedPayload\":\"\\ud800\"}",
+            ["nothing"] = "",
+            ["no JSON"] = "{",
+            ["a list"] = "[]",
+            ["another field"] = """{"signedTransactionInfo":"a.b.c"}""",
+            ["a number"] = """{"signedPayload":1}""",
+            ["empty"] = StandInApple.Body(""),
+            ["twice the field"] = $$"""{"signedPayload":"{{real}}","signedPayload":"{{real}}"}""",
+            ["no letters"] = "{\"signedPayload\":\"\\ud800\"}",
             ["another root"] = StandInApple.Body(forger.Sign(Says())),
             ["no signature"] = StandInApple.Body($"{parts[0]}.{parts[1]}."),
             ["no algorithm"] = StandInApple.Body(shop.Apple.Chain.Sign(Says(), head => head["alg"] = "none", _ => [])),

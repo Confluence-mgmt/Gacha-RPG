@@ -176,6 +176,26 @@ public sealed class NoticeTests(PostgresFixture postgres)
         async Task GivesAsync(string proof) => Assert.Equal(PurchaseOutcome.Given, (await buyer.DeliverAsync(proof)).Outcome);
     }
 
+    /// <summary>
+    /// One server asked while the money was gone, and is slow to say so. Another one asks after it came back, and nothing is known yet. That
+    /// "nothing is paid back" has to be kept, or the slow word would take the crystals for good.
+    /// </summary>
+    [Fact]
+    public async Task ASlowWordDoesNotUndoANewerOne()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres);
+        using var buyer = await shop.Shop.BuyerAsync();
+        var paid = await shop.PayAppleAsync(buyer);
+        await buyer.DeliverAsync(shop.Apple.Proof(paid), PurchaseStore.Apple);
+        var before = shop.Now;
+        shop.Now += TimeSpan.FromSeconds(5);
+        Assert.Equal(HttpStatusCode.OK, await shop.KnockAsync(shop.Apple.Notice("REFUND_REVERSED", paid)));
+        await shop.SettleAsync();
+        await shop.Shop.Server.Services.GetRequiredService<RefundJob>().SayAsync(StoreRefund.OfShare(new(PurchaseStore.Apple, false, StandInApple.IdOf(paid)), StoreRefund.Whole, before), default);
+        await shop.SettleAsync();
+        await NoticeShop.HasAsync(buyer, 26, 499);
+    }
+
     /// <summary>The store is away for four days. Nothing is lost, it is not asked all the time, somebody is called, and the other store goes on.</summary>
     [Fact]
     public async Task AStoreThatIsAwayForDays()
@@ -304,7 +324,11 @@ public sealed class NoticeTests(PostgresFixture postgres)
         Assert.Equal(HttpStatusCode.OK, await shop.KnockAsync(shop.Apple.Notice("CONSUMPTION_REQUEST", paid, says => says["data"]!["consumptionRequestReason"] = "UNINTENDED_PURCHASE")));
         shop.Google.Tell(StandInGoogle.Notice(shop.Now, "pendingRefundReviewNotification", new()
         {
-            ["version"] = "1.0", ["pendingRefundToken"] = "a-secret-word", ["orderId"] = "GPA.1234-5678-9012-34567", ["refundReason"] = 7, ["obfuscatedAccountId"] = id.ToString(),
+            ["version"] = "1.0",
+            ["pendingRefundToken"] = "a-secret-word",
+            ["orderId"] = "GPA.1234-5678-9012-34567",
+            ["refundReason"] = 7,
+            ["obfuscatedAccountId"] = id.ToString(),
         }));
         await shop.Fetch.RunOnceAsync(default);
         await shop.SettleAsync();

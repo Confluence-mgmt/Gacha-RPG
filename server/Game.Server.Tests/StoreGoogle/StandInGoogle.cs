@@ -89,8 +89,13 @@ internal sealed class StandInGoogle : IAsyncDisposable
             if (left == 0) purchase["purchaseStateContext"]!["purchaseState"] = "CANCELLED";
             var one = new JsonObject
             {
-                ["kind"] = "androidpublisher#voidedPurchase", ["purchaseToken"] = token, ["purchaseTimeMillis"] = "1503349566168",
-                ["voidedTimeMillis"] = at.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture), ["orderId"] = purchase["orderId"]?.DeepClone(), ["voidedSource"] = 0, ["voidedReason"] = 1,
+                ["kind"] = "androidpublisher#voidedPurchase",
+                ["purchaseToken"] = token,
+                ["purchaseTimeMillis"] = "1503349566168",
+                ["voidedTimeMillis"] = at.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture),
+                ["orderId"] = purchase["orderId"]?.DeepClone(),
+                ["voidedSource"] = 0,
+                ["voidedReason"] = 1,
             };
             if (left > 0) one["voidedQuantity"] = was - left;
             voided.Add(one);
@@ -301,7 +306,8 @@ internal sealed class StandInGoogle : IAsyncDisposable
         if ((int?)asked["maxMessages"] is not > 0) return null;
         var some = waiting.OrderBy(one => one.Key, StringComparer.Ordinal).Take(Page).Select(one => (JsonNode)new JsonObject
         {
-            ["ackId"] = $"ack-{one.Key}", ["message"] = new JsonObject { ["data"] = one.Value, ["messageId"] = one.Key, ["publishTime"] = "2026-12-28T10:00:00.123Z" },
+            ["ackId"] = $"ack-{one.Key}",
+            ["message"] = new JsonObject { ["data"] = one.Value, ["messageId"] = one.Key, ["publishTime"] = "2026-12-28T10:00:00.123Z" },
         }).ToArray();
         return some.Length == 0 ? [] : new() { ["receivedMessages"] = new JsonArray(some) }; // "can be entirely empty"
     }
