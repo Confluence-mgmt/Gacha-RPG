@@ -787,7 +787,7 @@ namespace Game.Effects
         private float Over(float x, float y) => 1 - ((1 - GlowOverHim) * OnHim(x, y));
 
         /// <summary>She moves so much and more while she stands.</summary>
-        private const float Breath = 40;
+        private const float Breath = 120;
 
         /// <summary>Where she stood when she last went further than that.</summary>
         private (float X, float Y) Still(float x, float y)
