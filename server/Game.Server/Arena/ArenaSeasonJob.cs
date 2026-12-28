@@ -17,6 +17,9 @@ public sealed class ArenaSeasonJob(
 {
     private const int Page = 1_000, Bite = 2_000;
 
+    // Days, with one to spare: however short fights are kept, the week that runs has its counts.
+    private const int LongestWeek = 8;
+
     // Only so that two servers do not do the same work. Nothing depends on it. Its connection is held while the work opens others, which
     // nothing else may do. Why that is safe here: README.md, "Seasons".
     private const long OneServerKey = 0x4172656E61; // "Arena"
@@ -277,7 +280,7 @@ public sealed class ArenaSeasonJob(
                     AND NOT EXISTS (SELECT FROM arena_offers o WHERE o.rival_id = d.player_id AND o.copy = d.copy)
                 LIMIT @bite FOR UPDATE OF d SKIP LOCKED)
             """, clock.GetUtcNow().AddHours(-1));
-        await InBitesAsync("DELETE FROM arena_weeks WHERE starts_at IN (SELECT starts_at FROM arena_weeks WHERE starts_at < @before LIMIT @bite)", clock.GetUtcNow().AddDays(-settings.Value.KeepDays));
+        await InBitesAsync("DELETE FROM arena_weeks WHERE starts_at IN (SELECT starts_at FROM arena_weeks WHERE starts_at < @before LIMIT @bite)", clock.GetUtcNow().AddDays(-Math.Max(LongestWeek, settings.Value.KeepDays)));
 
         Task InBitesAsync(string sql, DateTimeOffset before) => AllAsync(sql, () => new("before", before.ToUniversalTime()), cancel);
     }

@@ -81,6 +81,7 @@ internal sealed class ArenaLeaves(ArenaDoor door, ArenaKeeper keeper, TimeProvid
             Show("end_request", "The random number of the call that ended it.")),
         PlayerTable.NotAboutPlayers("arena_seasons", "Which seasons are over, and how many masters each had."),
         PlayerTable.NotAboutPlayers("arena_weeks", "How many masters had how many points when a week began."),
+        PlayerTable.NotAboutPlayers("arena_ranking_key", "One random number of the game, for the marks between two pages of the ranking."),
         PlayerTable.Removed("arena_tables", "Your places among the masters.", ["player_id"], // the others keep the place that they have
             Show("season", "In which season, counted as above."),
             Show("place", "Your place."),

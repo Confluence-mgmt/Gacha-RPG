@@ -56,13 +56,14 @@ public sealed class ArenaStore(NpgsqlDataSource database)
 
     /// <summary>
     /// The first change of a week keeps what the week began with, with @week and @season as they are after it. So nobody has to write
-    /// down half a million places when a week begins: whoever did not change since has the old rating still.
+    /// down half a million places when a week begins: whoever did not change since has the old rating still. A server whose clock is
+    /// a little behind changes nothing about a week that has begun for another one.
     /// </summary>
     internal const string KeepWeek =
-        $"week_rating = CASE WHEN @week::timestamptz IS NULL THEN week_rating ELSE {WeekRating} END, week_at = coalesce(@week, week_at)";
+        $"week_rating = CASE WHEN @week::timestamptz IS NULL THEN week_rating ELSE {WeekRating} END, week_at = greatest(week_at, @week)";
 
     /// <summary>The rating of a player at @week. Null: was not in the ranking of @season then.</summary>
-    internal const string WeekRating = "CASE WHEN week_at = @week THEN week_rating WHEN ranked AND season = @season THEN rating END";
+    internal const string WeekRating = "CASE WHEN week_at >= @week THEN week_rating WHEN ranked AND season = @season THEN rating END";
 
     /// <summary>
     /// The locks of these players in the Arena, in one order. Whoever changes a row of arena_players has called this once, with

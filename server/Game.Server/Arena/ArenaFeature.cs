@@ -51,6 +51,7 @@ internal sealed class ArenaFeature : IFeature
         services.AddSingleton<ArenaJudge>();
         services.AddSingleton<RankingRoom>();
         services.AddSingleton<RankingCounts>();
+        services.AddSingleton<RankingMarks>();
         services.AddScoped<ArenaRankings>();
         services.AddPlayerTables(ArenaLeaves.Tables);
         services.AddScoped<ILeavingAccount, ArenaLeaves>();

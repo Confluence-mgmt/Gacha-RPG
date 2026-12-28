@@ -32,6 +32,9 @@ internal sealed class ArenaPlans : IFeature
         return (Setting, name);
     }
 
+    /// <summary>For the same servers, from now on: a new config.</summary>
+    public static void Change((string Name, string Value) used, ArenaTerms terms) => All[used.Value] = new(terms, []);
+
     /// <summary>With it the lists ask the real age and deletion of players, and not what a test says of them.</summary>
     public static readonly (string Name, string Value) RealPeople = ("Test:ArenaRealPeople", "yes");
 
