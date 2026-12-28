@@ -63,11 +63,11 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
         Assert.All(_report.Reports, r => Assert.Equal(Stage, r.Stage.Id));
     }
 
-    /// <summary>By hand from section 6.10, level 70: 9,360 damage a second.</summary>
+    /// <summary>By hand from the row of level 70: 16,000 damage a second, measured (Rows).</summary>
     [Theory]
-    [InlineData("en_ember_hound", 24_960)] // 8 s x 9,360, for three of them
-    [InlineData("en_furnace_knight", 140_400)] // 15 s x 9,360
-    [InlineData("en_fire_giant_advanced", 561_600)] // 60 s x 9,360
+    [InlineData("en_ember_hound", 42_667)] // 8 s x 16,000, for three of them
+    [InlineData("en_furnace_knight", 240_000)] // 15 s x 16,000
+    [InlineData("en_fire_giant_advanced", 960_000)] // 60 s x 16,000
     public void HealthFromTime(string id, int health)
     {
         var enemy = Kit.Config.Tables.EnemyTable.FindById(id);
@@ -80,7 +80,8 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
             foreach (var target in r["rules"]!["difficulty"]!["targets"]!) target["seconds"] = (int)target["seconds"]! * 2;
         });
         var written = Numbers.Written(files, Party.Shipped);
-        Assert.Equal(2 * health, ConfigLoader.Load(written).Tables.EnemyTable.FindById(id).Stats.Hp);
+        // Of three in a wave each has a third, rounded: the double may be one off.
+        Assert.InRange(ConfigLoader.Load(written).Tables.EnemyTable.FindById(id).Stats.Hp, (2 * health) - 1, 2 * health);
         Assert.Equal(files.Text("skills"), written.Text("skills"));
         Assert.Equal(files.Text("enemies"), Kit.Shipped.Text("enemies"));
         Assert.Equal(Kit.Shipped.Text("enemies")!.Split('\n').Length, written.Text("enemies")!.Split('\n').Length);
@@ -118,32 +119,31 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
 
         // A weaker team wins less often. That who plays well does not win less often is one of the problems: 97.7% and 89.2% lie too near
         // to each other to compare the averages of 200 fights.
-        double Wins(int level) => _report.Reports.Single(r => r.Style == Style.NewUnits && r.PartyLevel == level).WinBp;
+        double Wins(int level) => _report.Reports.Single(r => r.OnlyToLookAt == null && r.Style == Style.NewUnits && r.PartyLevel == level).WinBp;
         Assert.True(Wins(70) > Wins(60));
         Assert.Empty(_report.Problems());
     }
 
     /// <summary>
-    /// Ruling R92: abilities last longer and strike several times, and a fight takes as long as before, within a tenth. The times before are of
-    /// 27 December 2026, the shipped config of that day with 1,000 fights; 200 fights are off by about 1 s.
+    /// Ruling R92: a fight takes as long as before, within a tenth, whatever becomes of the lengths of abilities. The times are of 28 December 2026 with
+    /// 1,000 fights, when level 70 got an awakened party and measured health (T-147); until then they were 98 and 85 s. 200 fights are off by about 1 s.
     /// </summary>
     [Theory]
-    [InlineData(Style.NewUnits, 98)]
-    [InlineData(Style.Careful, 85)]
+    [InlineData(Style.NewUnits, 86)]
+    [InlineData(Style.Careful, 69)]
     public void PaceStays(Style style, int secondsBefore) =>
         Assert.InRange(_report.Reports.Single(r => r.Style == style && Report.Counts(r)).Ticks / 30 / secondsBefore, 0.9, 1.1);
 
     /// <summary>
-    /// The same for parties with u06, whom the shipped party lacks. They win less often since abilities last
-    /// longer: on auto 91.0% and 89.4% before, 87.7% and 78.0% now. This is what 1,000 fights gave on 28 December 2026, and no goal: whoever changes it on
-    /// purpose writes the new numbers here. The same 1,000 fights are played each time, so 5 points and 5% leave room for a small change and none for luck:
-    /// u06 with 20% less power needs 8 to 12% longer.
+    /// The same for parties with u06, whom the shipped party lacks. This is what 1,000 fights gave on 28 December 2026 with awakened parties (T-147), and no
+    /// goal: whoever changes it on purpose writes the new numbers here. The same 1,000 fights are played each time, so 5 points and 5% leave room for a small
+    /// change and none for luck: u06 with 20% less power needs 6 to 9% longer.
     /// </summary>
     [Theory]
-    [InlineData("u04", Style.NewUnits, 73.3, 87.7)]
-    [InlineData("u04", Style.Careful, 54.3, 96.4)]
-    [InlineData("u02", Style.NewUnits, 91.9, 78.0)]
-    [InlineData("u02", Style.Careful, 56.0, 99.2)]
+    [InlineData("u04", Style.NewUnits, 91.0, 90.0)]
+    [InlineData("u04", Style.Careful, 51.3, 99.8)]
+    [InlineData("u02", Style.NewUnits, 112.5, 88.7)]
+    [InlineData("u02", Style.Careful, 85.3, 96.0)]
     public void PaceStaysWithU06(string insteadOf, Style style, double seconds, double wins)
     {
         var u06 = new Member("u06", ["eq_yoke_hammer", "eq_tuning_fork", "eq_warding_bell"]);
@@ -154,6 +154,31 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
         var r = new Bench(Kit.Config, party).Play(Kit.Config.Tables.StageTable.All.Single(Kit.Giant), style, 1_000);
         Assert.InRange(r.Ticks / 30 / seconds, 0.95, 1.05);
         Assert.InRange(r.WinBp / 100, wins - 5, wins + 5);
+    }
+
+    /// <summary>
+    /// Level 60 to 90 are measured (Rows) and not taken from the spec: the reference heroes, awakened as soon as a hero can be, against the usual boss of the ruler.
+    /// Whoever changes a rule of the fight or freezes the heroes again writes what `--rows` says. 95 of 100 times 400 fights are off by less than 2%.
+    /// </summary>
+    [Fact]
+    public void PaceOfTheAwakened()
+    {
+        var rows = new Rows(Kit.Shipped, Ruler.Shipped, Party.Shipped.GrowAwakenedFrom);
+        Assert.Equal([60, 65, 70, 80, 90], rows.Points.Select(point => point.Level));
+        var measured = rows.Points.Select(point => rows.Measure(point, 400, others: false)).ToList();
+        Assert.Empty(Rows.Problems(measured));
+        Assert.All(measured, row => Assert.InRange(row.WinBp, 9_500, 10_000));
+
+        // From 70 on they are awakened: auto play is a little behind, and whoever saves for Super Arts does half as much again.
+        var at70 = rows.Measure(rows.Points.Single(point => point.Level == 70), 100);
+        Assert.InRange(at70.Auto / at70.Measured, 0.8, 1);
+        Assert.InRange(at70.SuperArts / at70.Measured, 1.4, 1.7);
+        Assert.Equal([Tier.Star5, Tier.Awakened], new[] { 65, 70 }.Select(Party.Shipped.TierAt));
+        var team = Sim.FromConfig.SetupFromConfig.Make(Kit.Config, Stage, Party.Shipped.Make(Kit.Config, 70, CarefulPlayer.Hands)).Players;
+        Assert.All(team, player => Assert.NotNull(player.Unit.ActionIn(Sim.ActionSlot.SuperArts)));
+
+        // The numbers of the spec were for a team that is not awakened.
+        Assert.Contains("partyDamagePerSecond is 9360", Assert.Single(Rows.Problems([measured[2] with { Written = 9_360 }])));
     }
 
     /// <summary>What the numbers of `--uses` are made of: nobody loses more hits than there were, and few uses of a boss fight bring nothing.</summary>
@@ -266,7 +291,7 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
         Assert.Equal(2_900, stats.Average(s => s.Atk));
         Assert.InRange(stats.Average(s => s.Hp), 6_400, 6_500);
         Assert.Empty(Party.Shipped.Problems(Kit.Config));
-        Assert.Equal([Tier.Star5, Tier.Star5, Tier.Awakened, Tier.Awakened, Tier.Awakened], new[] { 1, 70, 80, 90, 120 }.Select(Party.Shipped.TierAt));
+        Assert.Equal([Tier.Star5, Tier.Star5, Tier.Awakened, Tier.Awakened, Tier.Awakened, Tier.Awakened], new[] { 1, 69, 70, 80, 90, 120 }.Select(Party.Shipped.TierAt));
     }
 
     [Fact]

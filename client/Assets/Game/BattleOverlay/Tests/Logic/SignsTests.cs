@@ -89,6 +89,35 @@ namespace Game.BattleOverlay.Tests
             Clear();
         }
 
+        /// <summary>At exactly half health the gauge still fills, so its sign is there. The sim is asked too.</summary>
+        [Test]
+        public void TheGaugeAtExactlyHalf()
+        {
+            var desk = OverlayTests.Signed(out _);
+            var unit = desk.Fight.State.Units[1];
+            unit.MaxHealth = 1000;
+            var gauge = new GaugeModule();
+            var ctx = new BattleContext(desk.Fight.Rules, desk.Fight.Setup, desk.Fight.State, new BattleModules());
+            gauge.AddGenerator(ctx, unit, unit, new EffectConfig { Kind = EffectKind.GaugePerSecond, Amount = 1500, GaugeCategory = GaugeCategory.Hp50, DurationTicks = 300 });
+            foreach (var health in new[] { 500, 499 })
+            {
+                unit.Health = health;
+                gauge.OnRevive(ctx, unit); // it counts anew what comes each second
+                Assert.AreEqual((health == 500 ? 1500L : 0, health == 500 ? "energy" : ""), (unit.Gauge.PerSecondMilli, Shows(desk, 1)));
+            }
+        }
+
+        /// <summary>As long as it works there is no "0 s left".</summary>
+        [Test]
+        public void TheLastPartOfASecond()
+        {
+            var desk = OverlayTests.Signed(out _);
+            var unit = desk.Fight.State.Units[1];
+            desk.Give(unit, unit, Buff(StatKind.AttackUp) with { DurationTicks = 60 });
+            foreach (var (left, says) in new[] { (60, 2), (59, 1), (30, 1), (29, 1), (1, 1) })
+                CollectionAssert.AreEqual(new[] { "Attack up (20%), " + says + " s left" }, desk.Words.Running(unit, desk.Fight.State.Tick + 60 - left), "{0} ticks", left);
+        }
+
         /// <summary>Of three that he covers the last one is the longest: so long he takes hits for somebody.</summary>
         [Test]
         public void ACoverLastsUntilTheLastOneIsOver()
