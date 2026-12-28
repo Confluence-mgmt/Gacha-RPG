@@ -75,7 +75,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-067 | A battle uses everything the player has | serial | T-045, T-047, T-052, T-055, T-058, T-060 | merged |
 | T-068 | Limits for reading and for stuck changes | serial | T-065 | merged |
 | T-069 | Features that are not unlocked refuse | serial | T-050, T-055, T-056, T-057, T-058, T-067, T-075, T-085, T-087, T-088, T-143 | merged |
-| T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069, T-133 | in flight |
+| T-070 | Arena defenders play their own auto rules | serial | T-055, T-057, T-067, T-069, T-133 | review |
 | T-071 | Arena ranking | parallel | T-055, T-057, T-062, T-063, T-070 | in flight |
 | T-072 | The check runs in parts | serial | none | merged |
 | T-073 | Unity runs after every change to the app | serial | T-006 | merged |
@@ -113,17 +113,17 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-105 | The book of purchases | serial | T-103 | merged |
 | T-106 | Purchases of Apple are checked | parallel | T-105 | merged |
 | T-107 | Purchases of Google are checked | parallel | T-105 | merged |
-| T-108 | A refund takes back what it gave | serial | T-104, T-105 | approved 72ccdf22 |
-| T-109 | The stores' notices reach us | serial | T-106, T-107, T-108 | in flight |
-| T-110 | Monthly Card and Starter Pack | parallel | T-105, T-108 | review |
-| T-111 | A pull bought directly with money | parallel | T-105, T-108 | in flight |
-| T-112 | Purchases on the admin page | parallel | T-105, T-108 | in flight |
-| T-113 | The app's side of a purchase | parallel | T-105 | approved 7e20d4ae |
+| T-108 | A refund takes back what it gave | serial | T-104, T-105 | merged |
+| T-109 | The stores' notices reach us | serial | T-106, T-107, T-108 | review |
+| T-110 | Monthly Card and Starter Pack | parallel | T-105, T-108 | approved a203a375 |
+| T-111 | A pull bought directly with money | parallel | T-105, T-108 | review |
+| T-112 | Purchases on the admin page | parallel | T-105, T-108 | review |
+| T-113 | The app's side of a purchase | parallel | T-105 | merged |
 | T-114 | The shop for real money on screen | parallel | T-110, T-111, T-113 | in flight |
-| T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | in flight |
+| T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | approved e7bebf0c |
 | T-116 | Link an account and get it back on a new phone: server | serial | none | merged |
 | T-117 | Two accounts, one login: server | serial | T-116 | merged |
-| T-118 | Deleting a linked account: server | parallel | T-116, T-150 | approved f4430fa2 |
+| T-118 | Deleting a linked account: server | parallel | T-116, T-150 | merged |
 | T-119 | "Move the account" and "I already have an account" | serial | T-098, T-100, T-116, T-117, T-118 | review |
 | T-120 | Native sign-in with Apple and Google | parallel | T-116 | approved e546cd65 |
 | T-121 | Unity's purchasing package behind our interface | serial | T-113 | todo |
@@ -132,15 +132,15 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-124 | Real sign-in on both platforms | serial | T-008, T-009, T-118, T-119, T-120, T-150, T-168 | todo |
 | T-125 | The web page for deleting an account | serial | T-009, T-118, T-124 | todo |
 | T-126 | Age signals of the stores | serial | T-109, T-122, T-123 | todo |
-| T-127 | Open the shop | serial | T-112, T-115, T-122, T-123, T-124, T-125, T-126 | todo |
+| T-127 | Open the shop | serial | T-183, T-184, T-112, T-115, T-122, T-123, T-124, T-125, T-126 | todo |
 | T-128 | Words for effects that the fight already knows | serial | T-143 | merged |
 | T-129 | Effects with a condition | serial | T-128, T-156 | merged |
 | T-130 | Things that happen by themselves | serial | T-129 | merged |
 | T-131 | The burning state | serial | T-130, T-156 | merged |
-| T-132 | Faster items | serial | T-131, T-098, T-156 | approved 56dbd8ce |
-| T-133 | Strength that grows | serial | T-132, T-156, T-176 | approved ab6da65b |
+| T-132 | Faster items | serial | T-131, T-098, T-156 | merged |
+| T-133 | Strength that grows | serial | T-132, T-156, T-176 | merged |
 | T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165, T-175, T-180 | todo |
-| T-135 | The fight shows what the kits do | parallel | T-131, T-133 | review |
+| T-135 | The fight shows what the kits do | parallel | T-131, T-133 | merged |
 | T-136 | Heroes come through a portal, and no bells | serial | T-076, T-138 | merged |
 | T-137 | Every pixel of a figure is the same size | serial | T-029, T-030, T-082 | merged |
 | T-138 | A summon is shown once, and no news gets lost | parallel | T-101 | merged |
@@ -149,7 +149,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-141 | The bosses of the first three worlds fight like themselves | serial | T-134, T-140, T-156 | todo |
 | T-142 | The Burning Gate is painted | parallel | T-034, T-137, T-140 | todo |
 | T-143 | The launch ends at Awakened | serial | none | merged |
-| T-144 | The banner of one hero | serial | T-133, T-136, T-143, T-169 | in flight |
+| T-144 | The banner of one hero | serial | T-133, T-136, T-143, T-169 | approved d1086b97 |
 | T-145 | Growth that lasts until the next step | serial | T-134, T-144 | todo |
 | T-146 | The power budget is a file and a check | serial | T-144 | in flight |
 | T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | todo |
@@ -180,10 +180,12 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-172 | The judges of pictures pass an exam | parallel | none | merged |
 | T-173 | The first Android build | serial | none | merged |
 | T-174 | A bad name can be reported | serial | T-164 | merged |
-| T-175 | The button that reports a name | parallel | T-165, T-174 | approved fd5d3a18 |
-| T-176 | No hero can break the game by a line in the config | serial | T-131, T-132 | approved c8e27b98 |
+| T-175 | The button that reports a name | parallel | T-165, T-174 | merged |
+| T-176 | No hero can break the game by a line in the config | serial | T-131, T-132 | merged |
 | T-177 | A bad name cannot hide | parallel | T-174, T-175 | review |
 | T-179 | The fire of film 7, as strong as there | serial | T-160, T-162, T-163 | in flight |
 | T-180 | What an item says is what it does | serial | T-135 | in flight |
 | T-181 | The pictures of the Unity run cost less time | serial | T-115 | in flight |
 | T-182 | Small gaps from the reviews are closed | serial | T-133, T-176, T-177 | in flight |
+| T-183 | Loose ends of the packs and the limit, before the shop opens | serial | T-109, T-110, T-111, T-112, T-114, T-115 | todo |
+| T-184 | The banner keeps what it promises | serial | T-144, T-146 | todo |
