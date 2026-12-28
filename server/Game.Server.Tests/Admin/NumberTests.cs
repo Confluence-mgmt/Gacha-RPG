@@ -52,16 +52,17 @@ public sealed partial class AdminTests
         await Task.WhenAll(Enumerable.Range(0, 6).Select(i => CountAsync(i % 2 == 0 ? one : two)));
         await CountAsync(one); // whoever came while another one counted had left it to that one
         const string None = NumbersText;
+        const string NoMoney = "0 | 0 | 0 | 0 | 0 | 0"; // purchases, sales, paid back, waiting, owed, tests: PurchaseNumbersTests
         Assert.Equal(
             [
-                // new, played, finished the first session, back after 1, 7 and 30 days, won, left, unclear, pulls, pulled
-                $"1: 0 | 3 | 0 of 0 | {None} | {None} | {None} | 0 of 0 | 0 of 0 | 0 of 0 | 2 | 1 of 3 (33.3%)",
-                $"2: 1 | 2 | 0 of 1 (0%) | 1 of 1 (100%) | {None} | {None} | 0 of 0 | 1 of 1 (100%) | 0 of 1 (0%) | 0 | 0 of 2 (0%)",
-                $"3: 2 | 2 | 0 of 2 (0%) | 1 of 2 (50%) | {None} | {None} | 2 of 3 (66.7%) | 1 of 5 (20%) | 1 of 5 (20%) | 12 | 1 of 2 (50%)",
+                // new, played, finished the first session, back after 1, 7 and 30 days, won, left, unclear, pulls, pulled, and the money
+                $"1: 0 | 3 | 0 of 0 | {None} | {None} | {None} | 0 of 0 | 0 of 0 | 0 of 0 | 2 | 1 of 3 (33.3%) | {NoMoney}",
+                $"2: 1 | 2 | 0 of 1 (0%) | 1 of 1 (100%) | {None} | {None} | 0 of 0 | 1 of 1 (100%) | 0 of 1 (0%) | 0 | 0 of 2 (0%) | {NoMoney}",
+                $"3: 2 | 2 | 0 of 2 (0%) | 1 of 2 (50%) | {None} | {None} | 2 of 3 (66.7%) | 1 of 5 (20%) | 1 of 5 (20%) | 12 | 1 of 2 (50%) | {NoMoney}",
                 "4: 0 | 0 | 0 of 0 | 0 of 0", "5: 0 | 0 | 0 of 0 | 0 of 0", "6: 0 | 0 | 0 of 0 | 0 of 0",
             ], (await RowsAsync()).Where(row => row[0] is >= '1' and <= '6' && row[1] == ':').Select(row => row[0] is '4' or '5' or '6' ? string.Join(" | ", row.Split(" | ").Take(4)) : row));
         // Of Dora, who was new 31 days ago, and came back exactly 30 days later.
-        Assert.Contains(await RowsAsync(), row => row == $"31: {None} | {None} | {None} | {None} | {None} | 1 of 1 (100%) | {None} | {None} | {None} | {None} | {None}");
+        Assert.Contains(await RowsAsync(), row => row == $"31: {None} | {None} | {None} | {None} | {None} | 1 of 1 (100%) | {None} | {None} | {None} | {None} | {None} | {None} | {None} | {None} | {None} | {None} | {None}");
 
         Assert.DoesNotContain(await RowsAsync(), row => row.StartsWith("32:", StringComparison.Ordinal)); // there was no game yet
 
@@ -81,7 +82,7 @@ public sealed partial class AdminTests
         var numbers = BasicNumbers.With(one.Services.GetServices<DailyNumber>());
         Assert.All(numbers.Where(number => !number.OnlyParts), number => Assert.Contains(System.Net.WebUtility.HtmlEncode(number.Sentence), page));
         Assert.All(numbers, number => Assert.True(number.Sentence.Length > 30 && number.Sentence.EndsWith('.')));
-        foreach (var missing in new[] { "Time until a room is full", "Rooms played to the end", "Lost connections", "Purchases", "Crashes" })
+        foreach (var missing in new[] { "Time until a room is full", "Rooms played to the end", "Lost connections", "Crashes" })
             Assert.Contains($"<strong>{missing}:</strong> not counted yet.", page);
 
         // Counted once: what comes later, or is counted again, changes nothing.

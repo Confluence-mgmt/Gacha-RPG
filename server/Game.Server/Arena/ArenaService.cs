@@ -33,7 +33,7 @@ public sealed class ArenaService(
             {
                 (held, var expired) = await keeper.SettleAsync(change, request, held, held.Now);
                 var here = held.Mine with { State = keeper.Book.ComeBack(held.State) };
-                await ArenaStore.SaveAsync(change, here, held.Now);
+                await keeper.SaveAsync(change, here, held.Now);
                 return new ArenaReply { Now = await InfoAsync(change, here, held.Now), Expired = expired };
             }
             var now = clock.GetUtcNow();
@@ -54,7 +54,7 @@ public sealed class ArenaService(
             var copy = new DefenseCopy(door.Enter().Power.Of(team), team);
             await ArenaStore.SaveCopyAsync(change, after.DefenseCopy, copy, held.Now);
             var mine = held.Mine with { State = after, Power = copy.Power };
-            await ArenaStore.SaveAsync(change, mine, held.Now);
+            await keeper.SaveAsync(change, mine, held.Now);
             return new ArenaReply { Now = await InfoAsync(change, mine, held.Now) };
         }), Cancel);
 
@@ -71,7 +71,7 @@ public sealed class ArenaService(
                 held.State, power, drawn, terms.House.Select(team => new HouseTeam(team.Id, terms.Power.Of(team.Units))), held.Now, RandomNumberGenerator.GetInt32)).After;
             var offers = await ArenaStore.SaveOffersAsync(change, after.Offers, id => [.. terms.House.First(team => team.Id == id).Units.Select(unit => unit.Unit)]);
             var mine = held.Mine with { State = after, Offers = offers };
-            await ArenaStore.SaveAsync(change, mine, held.Now);
+            await keeper.SaveAsync(change, mine, held.Now);
             return new ArenaReply { Now = await InfoAsync(change, mine, held.Now) };
         }), Cancel);
 
@@ -108,7 +108,7 @@ public sealed class ArenaService(
             await ArenaStore.SaveOffersAsync(change, [], _ => []);
             await ArenaStore.BeginFightAsync(change, after.Fight, saved, held.Now);
             var row = held.Mine with { State = after, Offers = [] };
-            await ArenaStore.SaveAsync(change, row, held.Now);
+            await keeper.SaveAsync(change, row, held.Now);
             var info = ArenaReplies.Fight(saved, held.Now);
             info.Now = await InfoAsync(change, row, held.Now);
             return info;
@@ -147,7 +147,7 @@ public sealed class ArenaService(
             var back = Must(keeper.Book.TakeBack(held.State, token, held.Now)).After;
             await ArenaStore.EndFightAsync(change, request, token, verdict, 0, held.Now);
             var row = held.Mine with { State = back };
-            await ArenaStore.SaveAsync(change, row, held.Now);
+            await keeper.SaveAsync(change, row, held.Now);
             return new() { Result = ArenaResult.NotCounted, Now = await InfoAsync(change, row, held.Now) };
         }
         var end = Must(keeper.Book.Finish(held.State, token, verdict == FightEnds.Won, held.Rival, held.Now));

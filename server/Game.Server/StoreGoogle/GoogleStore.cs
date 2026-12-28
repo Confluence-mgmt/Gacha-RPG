@@ -90,6 +90,28 @@ public sealed class GoogleStore : IStore, IDisposable
         return new(new(PurchaseStore.Google, said.TestPurchaseContext != null, proof), state, line.ProductId, pieces, IdOf(said.ObfuscatedExternalAccountId), PaidAt(said, state));
     }
 
+    /// <summary>What a phone brings is the token, and that is the key.</summary>
+    public Task<StorePurchase?> CheckKnownAsync(StoreKey purchase, CancellationToken cancel) => CheckAsync(purchase.Key, cancel);
+
+    /// <summary>
+    /// By the token in the order. Whether it was a test does not stand there, and the purchase itself cannot be asked for ever: so both, of which
+    /// the book has one at most.
+    /// </summary>
+    public async Task<IReadOnlyList<StoreKey>> FindOrderAsync(string order, CancellationToken cancel)
+    {
+        Order said;
+        try
+        {
+            said = await AskAsync("order", google.Orders.Get(package, order), cancel);
+        }
+        catch (GoogleSaidNoException e) when (e.Status is HttpStatusCode.NotFound or HttpStatusCode.BadRequest)
+        {
+            return [];
+        }
+        if (said.OrderId != order || string.IsNullOrEmpty(said.PurchaseToken)) throw new GoogleTroubleException("answered with another order, or without its token");
+        return [new(PurchaseStore.Google, false, said.PurchaseToken), new(PurchaseStore.Google, true, said.PurchaseToken)];
+    }
+
     /// <summary>Consuming tells Google too that the purchase arrived, and the player can buy the same again.</summary>
     public async Task CloseAsync(StoreKey purchase, string product, CancellationToken cancel)
     {

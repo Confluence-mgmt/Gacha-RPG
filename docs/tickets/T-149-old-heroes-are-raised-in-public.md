@@ -12,7 +12,7 @@
 
 **Stays out of:** the kits themselves, `sim/`, prices
 
-**Blocked by:** T-069, T-134, T-145, T-147, T-182, T-184
+**Blocked by:** T-069, T-134, T-145, T-147, T-182, T-184, T-192
 **Done when:**
 1. A raise is a line: hero, date, old and new version of the kit, two lines of text; the validator refuses one that is not over the old and not under the year line → `RaisesTests.OnlyUpToTheLine`
 2. At its hour everybody who has the hero has the new kit, nobody pays or pulls → `RaisesTests.FreeForAll`
@@ -23,3 +23,5 @@
 **Must-hold:** 2, 3, 5
 
 **Notes:** Needed for month 4 after the launch, not for the launch.
+
+**From the review of T-184:** `MoneyCheck` line 79 and `LinkCheck` lines 456 and 495 count banners that are long over (their rows stay for ever now): a former limited hero could never be in a choice ticket, and a hero nobody can get any more goes unnoticed. The check should compare `banners.json` with main, so that a dropped row is red before a server refuses it. `config/README.md`: a finished row's price still follows `money.json`; a new standard banner opens before the old one gets an end.

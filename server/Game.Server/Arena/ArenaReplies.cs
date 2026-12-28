@@ -5,8 +5,6 @@ namespace Game.Server.Arena;
 /// <summary>From the state to what the phone gets. Nothing about another player goes through here but a line of the list, and who that is comes in later: ArenaNames.</summary>
 internal static class ArenaReplies
 {
-    private const int MonthsOfAYear = 12;
-
     public static ArenaInfo Info(ArenaTerms terms, ArenaBook book, ArenaRow row, PaidSeason? paid, DateTimeOffset now)
     {
         var (state, rules, calendar) = (row.State, terms.Rules, new SeasonCalendar(terms.Rules.DayStartsAtUtcHour));
@@ -37,8 +35,8 @@ internal static class ArenaReplies
             Refused = book.WhyNoStart(state, now) is { } reason ? CodeOf(reason) : null,
             LastSeason = paid is null ? null : new()
             {
-                Year = paid.Season / MonthsOfAYear,
-                Month = (paid.Season % MonthsOfAYear) + 1,
+                Year = calendar.MonthOf(paid.Season).Year,
+                Month = calendar.MonthOf(paid.Season).Month,
                 League = LeagueOf(paid.Class),
                 Rank = paid.Class == ArenaClass.Fighter ? RankOf(rules, paid.Rank).Id : "",
                 Rating = paid.Rating,

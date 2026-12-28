@@ -67,7 +67,7 @@ namespace Game.Purchases.Tests
             public PurchaseStore Name => PurchaseStore.Google;
             public event Action<StorePurchase>? Came;
             public Task<string?> CountryAsync() => Task.FromResult<string?>("US");
-            public Task<IReadOnlyDictionary<string, string>> PricesAsync(IReadOnlyCollection<string> products) => Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());
+            public Task<IReadOnlyDictionary<string, StorePrice>> PricesAsync(IReadOnlyCollection<string> products) => Task.FromResult<IReadOnlyDictionary<string, StorePrice>>(new Dictionary<string, StorePrice>());
 
             public Task<IReadOnlyList<StorePurchase>> UnfinishedAsync() => Task.FromResult<IReadOnlyList<StorePurchase>>(new[] { new StorePurchase("one", "crystals_5", "proof-one", null) });
 

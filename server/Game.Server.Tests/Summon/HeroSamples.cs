@@ -23,7 +23,7 @@ internal static class HeroSamples
             row.RemoveAll();
             foreach (var (key, value) in Shipped) row[key] = value!.DeepClone();
             row.Remove("closed");
-            (row["featured"], row["pool"], row["startsAt"], row["endsAt"]) = (Hero, new JArray("u5", "u4"), "2027-03-01T04:00:00Z", "2027-03-15T04:00:00Z");
+            (row["featured"], row["pool"], row["startsAt"], row["endsAt"], row["promisedFrom"]) = (Hero, new JArray("u5", "u4"), "2027-03-01T04:00:00Z", "2027-03-15T04:00:00Z", standardFrom);
         });
         var units = ConfigLoader.Parse(files, "units");
         units["units"]!.Single(u => (string?)u["id"] == Hero)["standardFrom"] = standardFrom;

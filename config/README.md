@@ -253,6 +253,11 @@ Left out on purpose, because they only compare with another game: 1.3 for a Brok
   that promises Ascended, open or closed. Whoever opens a limited banner gives it `startsAt`, `endsAt`, 4-star units in the pool, and its hero a `standardFrom`.
 - `units.standardFrom`: from that moment on every standard banner has the unit, without a new config. At most `banners.rules.standardAfterDays` (182) after
   the end of its limited banner. Players see the day, so it never moves later. The free draw of the first session has only units of the standard banner.
+- `banners.promisedFrom`: the same day once more in the row of the limited banner, as players were told it. As long as the banner is open both are the same.
+  **When it is over, the row stays in the file for ever as it is**, never marked `closed`, never used again for another run (that gets a row of its own):
+  the hero may then come earlier, never later. The validator compares the two days, and the server refuses a config that changes or drops both.
+- An open limited banner needs a standard banner that is open from its first day on and has no end. For each chance above 0 a standard banner has somebody
+  in its own `pool`: whoever joins by a date does not count, because nobody could be pulled before that day.
 - `banners.hardAt`: without it nothing is guaranteed (the standard banner). `choiceAfter`: after so many pulls one of the pool by choice.
 - `shop.shops`: `lines` in the order of the screen, `gives` and `price` with one or more things each. `stock` is for each player, new each `day`,
   `week` or `month`, once for the `event`, or once for `ever`. `unit_places` and `item_places` have no id: they are space in the box.

@@ -116,10 +116,10 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-108 | A refund takes back what it gave | serial | T-104, T-105 | merged |
 | T-109 | The stores' notices reach us | serial | T-106, T-107, T-108 | review |
 | T-110 | Monthly Card and Starter Pack | parallel | T-105, T-108 | merged |
-| T-111 | A pull bought directly with money | parallel | T-105, T-108 | review |
-| T-112 | Purchases on the admin page | parallel | T-105, T-108 | review |
+| T-111 | A pull bought directly with money | parallel | T-105, T-108 | merged |
+| T-112 | Purchases on the admin page | parallel | T-105, T-108 | merged |
 | T-113 | The app's side of a purchase | parallel | T-105 | merged |
-| T-114 | The shop for real money on screen | parallel | T-110, T-111, T-113 | in flight |
+| T-114 | The shop for real money on screen | parallel | T-110, T-111, T-113 | merged |
 | T-115 | Spending limit and my purchases | parallel | T-105, T-108, T-113 | merged |
 | T-116 | Link an account and get it back on a new phone: server | serial | none | merged |
 | T-117 | Two accounts, one login: server | serial | T-116 | merged |
@@ -153,12 +153,12 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-145 | Growth that lasts until the next step | serial | T-134, T-144 | todo |
 | T-146 | The power budget is a file and a check | serial | T-144 | merged |
 | T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | in flight |
-| T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146 | todo |
-| T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147, T-182, T-184 | todo |
+| T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146, T-193 | todo |
+| T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147, T-182, T-184, T-192 | todo |
 | T-150 | A way back after a link was taken off | serial | T-116 | merged |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
-| T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137, T-180 | todo |
+| T-153 | A word while the line is lost in a fight together | serial | T-082, T-134, T-135, T-137, T-180, T-191, T-193, T-198 | todo |
 | T-154 | The check guards itself | parallel | T-151 | merged |
 | T-155 | The way of motion, written down and kept | parallel | T-030 | merged |
 | T-156 | Abilities get the time they need | serial | T-128, T-155 | merged |
@@ -171,7 +171,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-163 | The enemy takes part | parallel | T-159 | merged |
 | T-164 | A player has a name: server | serial | T-117 | merged |
 | T-165 | Choosing a name: screen | serial | T-164, T-136 | merged |
-| T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153 | todo |
+| T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153, T-192 | todo |
 | T-167 | The check is short again | serial | T-029 | merged |
 | T-168 | Support ends a login on the admin page | parallel | T-150 | merged |
 | T-169 | The summon runs from the tab to the result in Unity | serial | T-167 | merged |
@@ -185,7 +185,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-177 | A bad name cannot hide | parallel | T-174, T-175 | merged |
 | T-178 | A tick costs a fifth less | serial | T-070, T-133 | merged |
 | T-179 | The fire of film 7, as strong as there | serial | T-160, T-162, T-163 | in flight |
-| T-180 | What an item says is what it does | serial | T-135 | approved c475fcac |
+| T-180 | What an item says is what it does | serial | T-135 | merged |
 | T-181 | The pictures of the Unity run cost less time | serial | T-115 | merged |
 | T-182 | Small gaps from the reviews are closed | serial | T-133, T-176, T-177 | merged |
 | T-183 | Loose ends of the packs and the limit, before the shop opens | serial | T-109, T-110, T-111, T-112, T-114, T-115 | todo |
@@ -193,4 +193,14 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-185 | The power counter counts what the fight does | serial | T-146 | in flight |
 | T-186 | Apple tells us when somebody ends a login | serial | T-109 | todo |
 | T-187 | The page of the arena ranking | serial | T-071 | in flight |
-| T-188 | The sentences of items, second look | serial | T-180 | approved c475fcac |
+| T-188 | The sentences of items, second look | serial | T-180 | review |
+| T-189 | The first twelve minutes on screen | serial | none | in flight |
+| T-190 | Again and next, by themselves | parallel | none | in flight |
+| T-191 | Play with strangers, and borrow a hero | parallel | none | in flight |
+| T-192 | Auto plays the way I like | parallel | none | in flight |
+| T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198 | todo |
+| T-194 | News, and what runs just now | parallel | none | in flight |
+| T-195 | Options that do something, and help | parallel | none | in flight |
+| T-196 | The giants of Water and Dark, and their higher levels | serial | T-134, T-141, T-145 | todo |
+| T-197 | The menus sound | parallel | T-189, T-194, T-195 | todo |
+| T-198 | The Arts Chain is counted loudly | serial | T-188 | todo |
