@@ -69,6 +69,16 @@ namespace Game.Quests.Tests
                 menu.Tap("Close");
                 menu.Pass(1000);
                 Look("prepare", "Stage/s2_4");
+                Look("keep", "Keep");
+                Assert.IsTrue(menu.Tap("Go/next"));
+                Look("keep-next");
+                menu.Tap("Close");
+                menu.Pass(1000);
+                // The longest names there are, in two lines.
+                Assert.IsTrue(menu.Desk.Open(new ByItselfPopUp("h2_1", "h2_1", (_, _, _) => { })));
+                Look("keep-hard");
+                menu.Tap("Close");
+                menu.Pass(1000);
                 menu.Player.Energy.Points = 1;
                 menu.Desk.Refresh();
                 Look("energy", MenuFrame.Main);
