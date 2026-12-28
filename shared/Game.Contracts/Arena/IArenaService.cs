@@ -301,7 +301,7 @@ namespace Game.Contracts
         Differs,
         /// <summary>Its time was over. It counts as lost.</summary>
         TooLate,
-        /// <summary>A fault of ours: the server cannot play this fight, or is too slow for it. Nothing moved, and the try is back.</summary>
+        /// <summary>A fault of ours: the server cannot play this fight, or is too slow for it, or was updated in the middle of it. Nothing moved, and the try is back.</summary>
         NotCounted,
     }
 

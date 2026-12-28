@@ -8,6 +8,7 @@ namespace Game.Sim.Tests
     /// <summary>
     /// The number of the rules and the fights that come out of them belong together (T-074). Whoever changes how a fight goes and forgets the number lets old apps begin
     /// fights that the server plays in another way.
+    /// It sees only what happens in the fights below. A rule that none of them meets needs the number too.
     /// </summary>
     public class SimVersionTests
     {

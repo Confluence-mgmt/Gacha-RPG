@@ -222,7 +222,7 @@ namespace Game.Contracts
         /// a day: see CostBack. An older app is the usual reason, so tell the player to update before the next battle.
         /// </summary>
         Differs,
-        /// <summary>The server could not play this battle to its end, or was asked too often. The cost comes back as with Differs.</summary>
+        /// <summary>The server could not play this battle to its end, or was asked too often. The cost comes back as with Differs. Always when the server was updated in the middle of the battle.</summary>
         CannotCheck,
     }
 
