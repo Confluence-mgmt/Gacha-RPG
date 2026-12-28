@@ -115,17 +115,19 @@ public sealed class ReportTests
             Assert.Contains("The stage is too easy", Assert.Single(new Report(config, Party.Shipped, [lower], Kit.Sure).Problems(), p => p.Contains("levels lower")));
         }
 
+        // The team ten levels lower is not awakened yet, and the giant has the health for one that is: healing alone brings it to 70% and no further.
+        var rarely = Kit.Changed("bosses", r => r["bosses"]![0]!["orbMs"] = 2 * (int)r["bosses"]![0]!["orbMs"]!).Text("bosses")!;
         Red(Kit.Changed("effects", r =>
         {
             foreach (var heal in r["effects"]!.Where(e => (string?)e["kind"] == "heal")) heal["amountBp"] = 10_000;
-        }));
+        }).With("bosses", rarely));
         var slow = Kit.Changed("skills", r =>
         {
             foreach (var skill in r["skills"]!.Where(s => (string?)s["kind"] == "enemy"))
                 foreach (var key in new[] { "durationTicks", "cooldownMs" })
                     if (skill[key] != null) skill[key] = 2 * (int)skill[key]!;
         });
-        Red(slow.With("bosses", Kit.Changed("bosses", r => r["bosses"]![0]!["orbMs"] = 2 * (int)r["bosses"]![0]!["orbMs"]!).Text("bosses")!));
+        Red(slow.With("bosses", rarely));
         Assert.Equal(7_000, Kit.Config.Combat.Difficulty!.Limits.LowerWinBp);
     }
 
@@ -289,7 +291,8 @@ public sealed class ReportTests
     public void TheWeeklyRaidIsPlayedLessOften()
     {
         var played = Report.Play(Kit.Config, Party.Shipped, 8, which: stage => stage.Id is "raid_dawn_herald_1" or "fire_giant_advanced").Reports;
-        Assert.Equal([("fire_giant_advanced", 8), ("raid_dawn_herald_1", 2)], played.Select(r => (r.Stage.Id, r.Fights.Count)).Distinct().Order());
+        // The lines that are only to look at have a fourth of those that count.
+        Assert.Equal([("fire_giant_advanced", 2), ("fire_giant_advanced", 8), ("raid_dawn_herald_1", 2)], played.Select(r => (r.Stage.Id, r.Fights.Count)).Distinct().Order());
     }
 
     /// <summary>

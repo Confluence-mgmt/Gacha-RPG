@@ -30,6 +30,12 @@ public sealed record FightLog
     public int BossTicks { get; set; }
     public int BossStunnedTicks { get; set; }
     public int BossBrokenTicks { get; set; }
+    /// <summary>How often a boss was broken.</summary>
+    public int Breaks { get; set; }
+    /// <summary>What poison and burns took from the enemies. It is in no hit, so not in Damage either.</summary>
+    public long AilmentDamage { get; set; }
+    /// <summary>How often the party used an item.</summary>
+    public int Items { get; set; }
     public int BigAttacks { get; set; }
     public int Fallen { get; set; }
     public int MostWork { get; set; }
@@ -47,12 +53,12 @@ public static class Fight
         _ => new(),
     };
 
-    public static FightLog Play(GameConfig config, BattleConfig rules, BattleSetup setup, ulong seed, Style style)
+    public static FightLog Play(GameConfig config, BattleConfig rules, BattleSetup setup, ulong seed, Style style, IReadOnlyList<Plan>? plans = null)
     {
         var battle = Battle.Create(rules, setup, seed);
         var state = battle.State;
         var log = new FightLog { WaveTicks = new int[state.WaveCount] };
-        var careful = style == Style.Careful ? new CarefulPlayer(config, setup) : null;
+        var careful = style == Style.Careful ? new CarefulPlayer(config, setup, plans ?? CarefulPlayer.UsualPlans(config, setup), rules.Status) : null;
         var inputs = new List<BattleInput>();
         var uses = new UseCounter(state.PlayerCount);
         while (state.Outcome == BattleOutcome.Running)
@@ -98,6 +104,15 @@ public static class Fight
                     break;
                 case BattleEventType.ActionStarted when e.Kind == (int)ActionSlot.BossAttack:
                     log.BigAttacks++;
+                    break;
+                case BattleEventType.Broken:
+                    log.Breaks++;
+                    break;
+                case BattleEventType.DamageOverTime when e.Target >= state.PlayerCount:
+                    log.AilmentDamage += e.Amount;
+                    break;
+                case BattleEventType.ActionStarted when e.Source < state.PlayerCount && (ActionSlot)e.Kind is ActionSlot.Equip1 or ActionSlot.Equip2 or ActionSlot.Equip3:
+                    log.Items++;
                     break;
                 case BattleEventType.UnitDied when e.Target < state.PlayerCount:
                     log.Fallen++;
