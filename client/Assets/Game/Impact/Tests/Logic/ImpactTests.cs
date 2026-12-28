@@ -363,6 +363,19 @@ namespace Game.Impact.Tests
             Assert.AreEqual((CutInMode.Short, false), (new SeenCutIns(file, fails).Mode, new SeenCutIns(file, fails).HalfAfterTen));
         }
 
+        /// <summary>An app from before kept the counts beside the setting. They go at the next start, and the setting stays.</summary>
+        [Test, Parallelizable(ParallelScope.None)] // AccountPlaces is one for all
+        public void OldCountsLeaveTheFileOfTheSetting()
+        {
+            var file = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName(), "cut-ins.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, "{ \"mode\": \"Short\", \"halfAfterTen\": false, \"times\": { \"u01/Arts\": 7 } }");
+            var seen = new SeenCutIns(file, text => Assert.Fail(text));
+            StringAssert.DoesNotContain("u01", File.ReadAllText(file));
+            var again = new SeenCutIns(file, text => Assert.Fail(text));
+            Assert.AreEqual((CutInMode.Short, false, CutInMode.Short, false), (seen.Mode, seen.HalfAfterTen, again.Mode, again.HalfAfterTen));
+        }
+
         [Test, Parallelizable(ParallelScope.None)] // a real file says so to AccountPlaces, and there is one of that
         public void SeenCutInsAreKept()
         {

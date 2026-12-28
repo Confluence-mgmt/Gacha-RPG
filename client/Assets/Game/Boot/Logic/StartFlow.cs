@@ -164,7 +164,7 @@ namespace Game.Boot
         public Task StartAsync(CancellationToken stop = default) => WaitsForStart ? InTurnAsync(async () =>
         {
             Problem = null;
-            if (Gone() == StartStep.AccountGone && !MayGoOn(Clean()))
+            if (Gone() == StartStep.AccountGone && (!MayGoOn(Clean()) || !_server.DropWaiting()))
             {
                 Problem = TextIds.GoneTrouble;
                 return StartStep.AccountGone;
@@ -256,6 +256,8 @@ namespace Game.Boot
             var login = _server.IsSignedOut ? await _server.SignInAnewAsync(device.Secret!, stop) : await _server.LoginAsync(device.Secret!, stop);
             _openDue = _loadDue = true;
             var asked = before != null && before.Kind != DeletionKind.Elsewhere;
+            // What the old one had typed never lands on this one, also when the phone has forgotten whose it was. For this there is no third try.
+            if (asked && old != login.PlayerId && !_server.DropWaiting()) throw new System.IO.IOException("what waited for the old account cannot be stopped");
             if (before?.Kind == DeletionKind.Done)
             {
                 if (!MayGoOn(Clean())) throw new System.IO.IOException("something of the deleted account is still there");
@@ -274,8 +276,6 @@ namespace Game.Boot
                 }
             }
             else if (asked && old == login.PlayerId) _told = StartStep.StillThere;
-            // What the old one had typed never lands on this one, also when the phone has forgotten whose it was.
-            if (asked && old != login.PlayerId) _server.DropWaiting();
             _notClean = 0;
             _account.Remember(login.PlayerId);
             await _server.ResendWaitingAsync(stop);

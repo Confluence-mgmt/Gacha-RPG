@@ -211,7 +211,8 @@ namespace Game.Net
         public bool IsAgeWaiting => _waiting.Age != null;
 
         /// <summary>The account that this phone had is gone, and with it everything that waits.</summary>
-        public void DropWaiting() => _waiting.Drop();
+        /// <returns>False: the next start would send some of it. Nobody new may begin before that is over.</returns>
+        public bool DropWaiting() => _waiting.Drop();
 
         /// <summary>Is this the last word on the request? Not for the age question when the server takes no answers now, or has a fault.</summary>
         private static bool IsLastWord(string call, RpcException e) => ServerFaults.Of(e) != ServerFault.NoAnswer && ServerFaults.Of(e) != ServerFault.NotLoggedIn

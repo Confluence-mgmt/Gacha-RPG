@@ -15,7 +15,7 @@ namespace Game.BattleOverlay
         /// <summary>Under this share of its health a unit is in danger.</summary>
         public const float Low = 0.25f;
 
-        private const float Lift = 8, Drop = 8, Shake = 9, ShakeSeconds = 0.3f, TrailWaits = 0.3f, TrailShare = 0.6f, Shaded = 0.45f, FallenShade = 0.7f, BurnSeconds = 7.2f, BurnFades = 0.35f, FlareSeconds = 0.6f, BlazeSeconds = 3.2f, BlazeGrows = 3;
+        private const float Lift = 8, Drop = 8, Shake = 9, ShakeSeconds = 0.3f, TrailWaits = 0.3f, TrailShare = 0.6f, Shaded = 0.45f, FallenShade = 0.7f, BurnSeconds = 7.2f, BurnFades = 0.35f, FlareSeconds = 0.6f, BlazeSeconds = 3.2f;
         private static readonly string[] LevelTints = { "ready", "main", "crystal" };
 
         // The emblem of what can be paid, for each level: the light round it, its plate, what glows in the plate, the word.
@@ -26,7 +26,7 @@ namespace Game.BattleOverlay
         private readonly FightWords _words;
         private readonly string _fallen;
         private readonly SignRow _signs;
-        private readonly Mark _plate, _face, _element, _band, _word, _health, _healthFill, _lost, _skillFill, _below, _gauge, _burn, _flare, _alarm, _blaze, _core;
+        private readonly Mark _plate, _face, _element, _band, _word, _health, _healthFill, _lost, _skillFill, _below, _gauge, _burn, _flare, _alarm, _blaze, _core, _coreToo;
         private readonly Mark[] _rings = new Mark[3];
         private readonly Box[] _ringAt = new Box[3];
         private float _trail, _trailWaits, _shook = float.PositiveInfinity, _burnt = float.PositiveInfinity;
@@ -69,9 +69,11 @@ namespace Game.BattleOverlay
             _element.Box = new Box(box.X + 8, face.Bottom + 4, 44, 44);
             _band = Group["/Word"];
             _word = Group["/Word/Text"];
-            _blaze = Group.Picture("/Blaze", new Box(box.X - 3, box.Y - 19, box.Width + 6, 82), "band", "danger");
+            _blaze = Group.Picture("/Blaze", new Box(box.X - 5, box.Y - 21, box.Width + 10, 86), "band", "danger");
             _core = Group.Picture("/Core", new Box(box.X + 14, _band.Drawn.Y + 7, 130, _band.Drawn.Height - 14), "band", "main");
+            _coreToo = Group.Picture("/Core 2", new Box(box.Right - 144, _core.Drawn.Y, 130, _core.Drawn.Height), "band", "main");
             Group.PutOver(_blaze, _flare);
+            Group.PutOver(_coreToo, _band);
             Group.PutOver(_core, _band);
             _health = Group["/Health"];
             _healthFill = Group["/HealthBar/Fill"];
@@ -130,7 +132,7 @@ namespace Game.BattleOverlay
             if (pull >= Gestures.FlickFrom) chosen = Math.Min(Math.Max(1, Level), chosen + 1);
             var word = IsDead ? 0 : chosen > 0 && Level > 0 ? chosen : Level;
             _band.On = _word.On = word > 0 || IsDead;
-            _blaze.On = _core.On = word > 0;
+            _blaze.On = _core.On = _coreToo.On = word > 0;
             if (IsDead)
             {
                 _band.Picture = "band";
@@ -210,18 +212,17 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>
-        /// It swells, and a light goes to and fro behind the word. So slow that no place gets brighter twice in a second: it may burn for a
+        /// It swells, and light goes to and fro behind the word. Only how solid they are changes: a place that changes costs the whole canvas. So slow that no place gets brighter twice in a second: it may burn for a
         /// whole fight, on four cards, beside all other light. For a player who wants no flashes it stands still.
         /// </summary>
         private void Blaze(int level, float now)
         {
             var swell = Wave(now, BlazeSeconds);
             _blaze.Tint = BlazeTints[level - 1];
-            _blaze.Alpha = .75f + .25f * swell;
-            _blaze.Box = _blaze.Drawn.Grown((float)Math.Round(BlazeGrows * swell));
-            _core.Tint = CoreTints[level - 1];
-            _core.Alpha = .85f;
-            _core.Box = _core.Drawn.Moved((float)Math.Round((_band.Drawn.Width - _core.Drawn.Width - 16) * Wave(now, BlazeSeconds)), 0);
+            _blaze.Alpha = .7f + .3f * swell;
+            _core.Tint = _coreToo.Tint = CoreTints[level - 1];
+            _core.Alpha = .15f + .75f * swell;
+            _coreToo.Alpha = .9f - .75f * swell;
         }
 
         /// <summary>The card burns while its Arts works and for some seconds after it, red, and violet at the higher levels.</summary>

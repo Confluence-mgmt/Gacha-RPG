@@ -55,28 +55,38 @@ namespace Game.Net
         public const string AgeCall = "/IPrivacyService/AnswerAge";
 
         private const string Format = "waiting-1";
-        private const string Ending = ".request";
+        private const string Ending = ".request", Gone = ".gone";
 
         private readonly string _folder;
         private readonly string _appVersion;
         private readonly Func<long> _nowMs;
         private readonly Action<string> _report;
+        private readonly Action<string> _remove;
+        private readonly HashSet<string> _held = new HashSet<string>();
         private readonly Dictionary<Guid, WaitingRequest> _waiting = new Dictionary<Guid, WaitingRequest>();
 
-        public WaitingRequests(string folder, string appVersion, Func<long> nowMs, Action<string> report)
+        /// <param name="remove">For tests: a phone that does not let go of a file.</param>
+        public WaitingRequests(string folder, string appVersion, Func<long> nowMs, Action<string> report, Action<string>? remove = null)
         {
             _folder = folder;
             _appVersion = appVersion;
             _nowMs = nowMs;
             _report = report;
+            _remove = remove ?? File.Delete;
             Try("read", () =>
             {
                 if (!Directory.Exists(_folder)) return;
                 foreach (var file in Directory.GetFiles(_folder))
                 {
+                    if (file.EndsWith(Gone, StringComparison.Ordinal)) continue;
+                    if (File.Exists(file + Gone))
+                    {
+                        TakeAway(file); // it is over, and only the phone did not let go of it
+                        continue;
+                    }
                     var request = file.EndsWith(Ending, StringComparison.Ordinal) ? Read(file) : null;
                     if (request != null) _waiting[request.Id] = request;
-                    else Try("remove", () => File.Delete(file));
+                    else Try("remove", () => _remove(file));
                 }
             });
         }
@@ -110,15 +120,31 @@ namespace Game.Net
         public void Done(WaitingRequest request)
         {
             _waiting.Remove(request.Id);
-            Try("remove", () => File.Delete(PathOf(request.Id)));
+            TakeAway(PathOf(request.Id));
+        }
+
+        /// <summary>A file that the phone does not let go of gets a mark beside it, and by that no later start sends it. False: not even the mark could be written.</summary>
+        private bool TakeAway(string file)
+        {
+            var mark = file + Gone;
+            Try("remove", () => _remove(file));
+            if (File.Exists(file)) Try("mark", () => File.WriteAllText(mark, ""));
+            else if (File.Exists(mark)) Try("remove", () => File.Delete(mark)); // only after the file: a mark alone does no harm
+            var isOver = !File.Exists(file) || File.Exists(mark);
+            if (isOver) _held.Remove(file);
+            else _held.Add(file);
+            return isOver;
         }
 
         /// <summary>Everything, whoever's it is: the account is gone.</summary>
         /// <param name="butAge">Nobody is sure of that: the answer to the age question stays.</param>
-        public void Drop(bool butAge = false)
+        /// <returns>False: something still lies there as if it waited, and the next start would send it. Try again.</returns>
+        public bool Drop(bool butAge = false)
         {
             foreach (var request in _waiting.Values.ToArray())
                 if (!butAge || request.Call != AgeCall) Done(request);
+            foreach (var file in _held.ToArray()) TakeAway(file);
+            return _held.Count == 0;
         }
 
         /// <summary>What to send again for this player, the oldest first. What may not be sent any more is dropped here.</summary>

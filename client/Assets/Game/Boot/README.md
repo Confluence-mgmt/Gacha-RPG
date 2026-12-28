@@ -33,7 +33,9 @@ When the account is gone, whoever finds it out, the first page comes in front in
   belongs to the account goes into `BootFeature.Make`, or its feature says it to `Game.App.AccountPlaces`; `EveryPlaceOnThePhoneIsKnown` finds whoever forgets it.
 - **Gone from memory too**, for the app may go on running: what a feature gave to `AccountPlaces.AddMemory` (the kept end of a fight, the counts of cut-ins).
 - **A file that the phone does not let go of** stops nobody: Start says twice that it did not work, and the third time the player goes on. What is left is
-  noted file by file in `start/leftover.txt`, each start tries these again, and nothing of the new account is touched. The note goes with the last of them.
+  noted file by file in `start/leftover.txt`, each start tries these again, and nothing of the new account is touched. The note goes with the last of them. A file that was written since then is the new account's, and stays.
+- **What waited and cannot be removed** (`waiting/`) gets a mark beside it (`.gone`), and no start sends it. If not even the mark can be written Start does not go on, without a third try:
+  else the age that somebody typed for the old account would count for the new one.
 - What the phone keeps for itself: `comfort.json`, the speed of a fight, `cut-ins.json` (how the cut-ins are wanted).
 - **The secret of the device stays** (R46, `IPrivacyService`): it opens nothing of the old account, and by it the server remembers the age band of this
   phone. Without it, deleting and starting again would be a way to another age. The page for personal data says so to the player.
