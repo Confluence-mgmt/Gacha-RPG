@@ -6,10 +6,10 @@ set -euo pipefail
 . scripts/check.d/postgres.sh
 first= second= third= rest=
 # About a quarter of the time each, see the list of the slowest classes at the end of a run. Move a folder when a part takes too long.
-for folder in Matching Rooms; do
+for folder in Configs Matching Rooms; do
   first+="|FullyQualifiedName~Game.Server.Tests.$folder." rest+="&FullyQualifiedName!~Game.Server.Tests.$folder."
 done
-for folder in Arena Data Selling Social; do
+for folder in Arena Data PlayerNames Selling Social; do
   second+="|FullyQualifiedName~Game.Server.Tests.$folder." rest+="&FullyQualifiedName!~Game.Server.Tests.$folder."
 done
 for folder in Admin Battles Equipment Growth Privacy Summon; do
