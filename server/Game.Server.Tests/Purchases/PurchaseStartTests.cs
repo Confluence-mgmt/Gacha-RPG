@@ -283,6 +283,36 @@ public sealed class PurchaseStartTests : IClassFixture<PurchaseServer>
         Assert.Equal((3 * 499, (13 * 4, 0)), (await buyer.UsedAsync(), await buyer.CrystalsAsync()));
     }
 
+    /// <summary>Two purchases wait with the id of one start, which Google lets happen. Both may still be paid, so each counts and each holds the account.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TwoThatWaitForOneStartCountEach(bool firstIsPaid)
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var first = await buyer.PayAsync(state: StoreState.Waits);
+        var second = _shop.Google.Sell(Pack, _shop.Google.Of(first).PurchaseId, _shop.Now, StoreState.Waits);
+        foreach (var one in new[] { first, second, first, second }) Assert.Equal(PurchaseOutcome.Waiting, (await buyer.DeliverAsync(one)).Outcome);
+        Assert.Equal(2 * 499, await buyer.UsedAsync());
+
+        _shop.Google.Now(first, one => one with { State = firstIsPaid ? StoreState.Paid : StoreState.Over });
+        for (var i = 0; i < 2; i++) Assert.Equal(firstIsPaid ? PurchaseOutcome.Given : PurchaseOutcome.NotPaid, (await buyer.DeliverAsync(first)).Outcome);
+        Assert.Equal((firstIsPaid ? 2 : 1) * 499, await buyer.UsedAsync());
+        if (!firstIsPaid) await buyer.RefusedAsync(PurchasesErrorCodes.Waits, () => buyer.StartAsync());
+        Assert.False((await buyer.Player.DeleteAsync(DeletionChoice.Now)).IsDone); // the other one may still be paid
+
+        // Its time is over at last, or it is paid.
+        if (firstIsPaid)
+        {
+            _shop.Now += TimeSpan.FromHours(72);
+            await _shop.Starts.RunOnceAsync(default);
+            Assert.Equal(499, await buyer.UsedAsync());
+        }
+        _shop.Google.Now(second, one => one with { State = StoreState.Paid });
+        for (var i = 0; i < 2; i++) Assert.True((await buyer.DeliverAsync(second)).Outcome is PurchaseOutcome.Given or PurchaseOutcome.MoneyBack); // the second with one id asks the gate, and this account leaves
+        Assert.Equal((499, 0L), (await buyer.UsedAsync(), await PostgresFixture.ScalarAsync<long>(_shop.Server.Database, "SELECT count(*) FROM purchase_waits WHERE player_id = @me", ("me", buyer.Id))));
+    }
+
     /// <summary>Another product waits with the id of a start: that start is not what waits.</summary>
     [Fact]
     public async Task AnotherProductDoesNotHoldTheStart()

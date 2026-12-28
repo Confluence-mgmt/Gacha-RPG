@@ -270,6 +270,25 @@ public sealed class NoticeTests(PostgresFixture postgres)
         await NoticeShop.HasAsync(buyer, 26, 499);
     }
 
+    /// <summary>No phone is there that could say a country, so "not from here" is not known: it is held for the app and not paid back for good.</summary>
+    [Fact]
+    public async Task WithoutAPhoneNobodyKnowsTheCountry()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres);
+        using var buyer = await shop.Shop.BuyerAsync(country: "BR"); // nothing random there. The player may have come home since
+        var id = await buyer.StartAsync();
+        await buyer.DeliverAsync(shop.Google.Sell("crystals_13", id, shop.Now), PurchaseStore.Google);
+        var token = shop.Google.Sell("pull_1", id, shop.Now); // a second one with one id: the gate is asked
+        shop.Google.Tell(StandInGoogle.Bought(token, 1, shop.Now));
+        await shop.Fetch.RunOnceAsync(default);
+        await shop.SettleAsync();
+        Assert.Equal((2, 7), (await PaymentAsync("step"), await PaymentAsync("reason")));
+        Assert.Equal("PURCHASED", shop.Google.Of(token).State);
+        Assert.Equal(PurchaseOutcome.MoneyBack, (await buyer.DeliverAsync(token, PurchaseStore.Google)).Outcome); // here is one, and it is still there
+
+        Task<int> PaymentAsync(string column) => ScalarAsync<int>(shop.Shop.Server.Database, $"SELECT {column}::int FROM purchase_payments WHERE key = @key", ("key", token));
+    }
+
     [Fact]
     public async Task NoPlayDataLeaves()
     {

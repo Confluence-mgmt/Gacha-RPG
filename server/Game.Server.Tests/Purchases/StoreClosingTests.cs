@@ -72,6 +72,29 @@ public sealed class StoreClosingTests(PostgresFixture postgres)
         Assert.Equal((0, 2), (await shop.CountAsync("purchase_closings"), shop.Google.Calls.Count(call => call.StartsWith("close", StringComparison.Ordinal))));
     }
 
+    /// <summary>Two servers, and only one has the settings of the stores. The other one takes no turn, which would put off the next try.</summary>
+    [Fact]
+    public async Task AServerWithoutTheStoreTakesNothing()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(postgres, null, ("Purchases:LookEverySeconds", "3600"));
+        await using var without = await PurchaseServer.OwnAsync(postgres, shop.Server.Database, (StandInStoresFeature.On.Name, null!), ("Purchases:LookEverySeconds", "3600"));
+        shop.Google.Before = (what, _) => what == "close" ? throw new HttpRequestException("503") : Task.CompletedTask;
+        using var buyer = await shop.BuyerAsync();
+        await buyer.DeliverAsync(await buyer.PayAsync());
+        await Data.Waits.UntilAsync(async () => await ScalarAsync<int>(shop.Server.Database, "SELECT tries FROM purchase_closings") == 1, "the first try");
+        without.Now = shop.Now += TimeSpan.FromHours(1);
+        Assert.Equal(0, await without.Closings.RunOnceAsync(default));
+        Assert.Equal(1, await ScalarAsync<int>(shop.Server.Database, "SELECT tries FROM purchase_closings"));
+        shop.Google.Before = null;
+        Assert.Equal(1, await shop.Closings.RunOnceAsync(default));
+        // It still calls somebody, if nobody has the settings.
+        shop.Google.Before = (what, _) => what == "close" ? throw new HttpRequestException("503") : Task.CompletedTask;
+        await buyer.DeliverAsync(await buyer.PayAsync());
+        without.Now += TimeSpan.FromDays(2);
+        await without.Closings.RunOnceAsync(default);
+        Assert.Contains(without.Log.Lines, line => line.StartsWith("Critical", StringComparison.Ordinal) && line.Contains("was not told", StringComparison.Ordinal));
+    }
+
     /// <summary>One that can never be told does not stand in the way of the others, and a store that is away is not asked for each of them.</summary>
     [Fact]
     public async Task OneBadOneStopsNobody()
