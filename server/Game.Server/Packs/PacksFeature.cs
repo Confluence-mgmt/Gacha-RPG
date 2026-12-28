@@ -37,12 +37,16 @@ internal sealed class PacksFeature : IFeature
                 Show("taken_back", "Whether the money went back to you.")));
     }
 
-    /// <summary>The page before a deletion names the days that would be lost, taken or not.</summary>
+    /// <summary>The page before a deletion names the days and the ticket that would be lost.</summary>
     private sealed class PacksLeave : ILeavingAccount
     {
-        public string Ends => "monthly cards";
+        public string Ends => "monthly cards and the ticket";
 
         public async Task<Losses> LosesAsync(Func<string, NpgsqlCommand> command, Losses soFar, CancellationToken cancel) =>
-            soFar with { CardDays = checked(soFar.CardDays + (await PackRows.CardsAsync(command, cancel)).Sum(card => card.ToCome + card.Ready)) };
+            soFar with
+            {
+                CardDays = checked(soFar.CardDays + (await PackRows.CardsAsync(command, cancel)).Sum(card => card.Left)),
+                Ticket = await PackRows.StarterAsync(command, cancel) is { HasTicket: true },
+            };
     }
 }

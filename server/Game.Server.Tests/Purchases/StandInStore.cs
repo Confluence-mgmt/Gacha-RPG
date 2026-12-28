@@ -130,7 +130,7 @@ internal sealed class NoPulls : IOfferGoods
 
     public Task GiveAsync(Change change, IChangeRequest request, StoreKey payment, Guid? start, MoneyOffer offer, int pieces, bool isDouble) => throw new InvalidOperationException("Nobody asks for it");
 
-    public Task<long> RefundAsync(Change change, RefundedPurchase purchase) => throw new InvalidOperationException("Nobody asks for it");
+    public Task<RefundTakes> RefundAsync(Change change, RefundedPurchase purchase) => throw new InvalidOperationException("Nobody asks for it");
 }
 
 /// <summary>Only a server that a test starts with this setting works with a store.</summary>

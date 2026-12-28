@@ -70,6 +70,24 @@ internal static class DirectPullRows
         return (bool)(await read.ExecuteScalarAsync(change.Cancel))!;
     }
 
+    /// <summary>
+    /// Is the price of a pull that was rolled and refunded still owed? Not when nothing of it had to be owed, when the refund was taken back, or when
+    /// the player owed nothing at any moment since: then that debt was paid, and one of now comes from something else.
+    /// </summary>
+    public static async Task<bool> OwesOneAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    {
+        await using var read = command(
+            """
+            SELECT EXISTS (
+                SELECT FROM refund_parts r JOIN purchase_payments p USING (store, sandbox, key) JOIN direct_pulls d ON d.start_id = p.start_id
+                    JOIN crystals_taken_back t ON t.id = r.id
+                WHERE r.player_id = @me AND r.undone_at IS NULL AND d.rolled_at IS NOT NULL AND t.owed > 0
+                    AND NOT EXISTS (SELECT FROM crystals_owed_ledger l WHERE l.player_id = @me AND l.balance_after = 0
+                        AND l.id > (SELECT max(o.id) FROM crystals_owed_ledger o WHERE o.player_id = @me AND o.request_id = t.request_id AND o.change > 0)))
+            """);
+        return (bool)(await read.ExecuteScalarAsync(cancel))!;
+    }
+
     /// <param name="command">Makes a command for the connection in use. @me is the player.</param>
     public static async Task<DirectPullsInfo> WaitingAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
     {
