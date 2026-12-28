@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using Game.Config;
 using Game.Contracts;
+using Game.Server.AutoSettings;
 using Game.Server.Battles;
 using Game.Server.Configs;
 using Game.Server.Daily;
@@ -21,7 +22,7 @@ namespace Game.Server.Arena;
     nameof(OpenArena), nameof(SetDefense), nameof(FindOpponents), nameof(StartArena), nameof(GetArenaFight), nameof(FinishArena), nameof(GiveUpArena))]
 public sealed class ArenaService(
     ChangeHandler changes, GameConfig config, ServerConfig server, ArenaDoor door, ArenaKeeper keeper, ArenaTeams teams, ArenaRivals rivals, ArenaStore store, ArenaJudge judge,
-    BattleStore battles, ReplayRoom room, IMissionReports missions, TimeProvider clock, ArenaNames names, IPlayerUnlocks unlocks)
+    BattleStore battles, ReplayRoom room, IMissionReports missions, TimeProvider clock, ArenaNames names, IPlayerUnlocks unlocks, IUnitAuto autos)
     : PlayerServiceBase<IArenaService>(changes), IArenaService
 {
     [Switch]
@@ -193,7 +194,7 @@ public sealed class ArenaService(
     private async Task<(BattleUnit[] Team, Func<long, string?> KindOf)> TeamAsync(Change change, long[]? units, BattleAuto?[]? auto)
     {
         if (units is not { Length: > 0 } || units.Length > door.Enter().Rules.TeamSize) throw Refused(ArenaErrorCodes.BadTeam);
-        var each = auto is { Length: > 0 } ? auto : new BattleAuto?[units.Length];
+        var each = auto is { Length: > 0 } ? auto : await autos.OfAsync(change, units);
         if (each.Length != units.Length || !Array.TrueForAll(each, one => Fighters.Allows(config, one))) throw Refused(BattleErrorCodes.BadAuto);
         return await teams.MakeAsync(change, units, each);
     }
