@@ -1,4 +1,4 @@
-# Runs scripts/check.sh on every pushed branch, main included, in fourteen parts side by side (T-072, T-151, T-167, T-205, T-209).
+# Runs scripts/check.sh on every pushed branch, main included, in sixteen parts side by side (T-072, T-151, T-167, T-205, T-209, T-229).
 # scripts/merge-pr.sh joins main into the branch first, so what is checked is what main becomes.
 # If the project needs tools that GitHub's machine does not have, write scripts/setup.sh. It is run when it exists.
 name: check
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false # so that one run shows everything that is red
       matrix:
-        part: [rules, tools, art, client-1, client-2, client-3, client-4, client-5, server-1, server-2, server-3, server-4, server-5, server-6]
+        part: [rules, tools, art, client-1, client-2, client-3, client-4, client-5, server-1, server-2, server-3, server-4, server-5, server-6, server-7, server-8]
     name: part ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -23,6 +23,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+        env: # a fetch that crawls ends after half a minute, and the action asks again by itself, three times in all (T-229)
+          GIT_HTTP_LOW_SPEED_LIMIT: 100000 # bytes a second: git's own http.lowSpeedLimit. Usual are more than 10 million
+          GIT_HTTP_LOW_SPEED_TIME: 30
       - name: Set up
         run: if [ -f scripts/setup.sh ]; then bash scripts/setup.sh; fi
       - name: Run this part of the project check
