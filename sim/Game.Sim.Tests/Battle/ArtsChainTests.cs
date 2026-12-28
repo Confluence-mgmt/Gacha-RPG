@@ -13,8 +13,10 @@ namespace Game.Sim.Tests
         /// Written down on 2026-12-25 from the sim before it knew the Arts Chain: every state, by its hash, and every event of 60
         /// wild fights and of the full fight of four players. Another change of the fight rules or of these fights changes them
         /// too. Then take the new numbers, but only after you know why.
+        /// The wild one is new since T-156, and only for this: of two revives for one ally in the same tick the second takes the next fallen
+        /// one, not the same again. Without that line in EffectFlow.LowestHealthAlly the number is the old one, 4817279115128268610.
         /// </summary>
-        private const ulong WildBefore = 4_817_279_115_128_268_610, FullBefore = 22_510_604_697_478_417;
+        private const ulong WildBefore = 16_370_998_073_458_211_738, FullBefore = 22_510_604_697_478_417;
 
         /// <summary>One hit of 100% with no bonus.</summary>
         private const int Plain = 350;

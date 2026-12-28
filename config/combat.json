@@ -38,23 +38,34 @@
       "skillCancelsBasic": true,
       "healBp": { "min": 500, "max": 5000 },
       "healPerSecondBp": { "min": 10, "max": 200 },
+      "basic": { "durationTicks": { "min": 15, "max": 15 }, "hits": { "min": 1, "max": 1 } },
       "skill": {
+        "durationTicks": { "min": 45, "max": 45 },
+        "hits": { "min": 1, "max": 3 },
+        "effectsAtTick": 12,
         "gaugeCost": 0,
         "powerBp": { "min": 180000, "max": 350000 },
         "cooldownMs": { "min": 10000, "max": 18000 },
         "breakValue": { "min": 600, "max": 1800 }
       },
       "arts": {
+        "durationTicks": { "min": 80, "max": 80 },
+        "hits": { "min": 3, "max": 8 },
+        "effectsAtTick": 19,
         "gaugeCost": 100,
         "powerBp": { "min": 1500000, "max": 3000000 },
         "breakValue": { "min": 1000, "max": 3000 }
       },
       "trueArts": {
+        "durationTicks": { "min": 80, "max": 80 },
+        "hits": { "min": 2, "max": 6 },
         "gaugeCost": 200,
         "powerBp": { "min": 3000000, "max": 10000000 },
         "breakValue": { "min": 2000, "max": 4000 }
       },
       "superArts": {
+        "durationTicks": { "min": 150, "max": 150 },
+        "hits": { "min": 6, "max": 12 },
         "gaugeCost": 300,
         "powerBp": { "min": 10000000, "max": 18000000 },
         "breakValue": { "min": 2000, "max": 6000 }

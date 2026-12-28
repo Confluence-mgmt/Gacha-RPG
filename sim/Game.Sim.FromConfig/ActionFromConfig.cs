@@ -22,7 +22,9 @@ namespace Game.Sim.FromConfig
         {
             C.Skill row = Row(id, out int number);
             int duration = row.DurationTicks;
-            HitConfig[] hits = Hits(row, duration / 2, item);
+            // Without hits: at the moment that its kind has, so that a longer one heals no later. Else halfway through.
+            int withoutHits = RulesOf(row.Kind)?.EffectsAtTick ?? duration / 2;
+            HitConfig[] hits = Hits(row, withoutHits, item);
             var others = new List<EffectConfig>();
             foreach (C.AppliedEffect applied in row.Effects)
                 if (applied.Target != C.EffectTarget.Hit) others.Add(Sized(Effect(applied, row), item));
@@ -45,8 +47,8 @@ namespace Game.Sim.FromConfig
                 },
                 Hits = hits,
                 Effects = others.ToArray(),
-                // With the first hit, or without hits halfway through.
-                EffectsAtTick = hits.Length > 0 ? hits[0].AtTick : duration / 2,
+                // With the last hit, so that nothing strengthens its own later hits.
+                EffectsAtTick = hits.Length > 0 ? hits[hits.Length - 1].AtTick : withoutHits,
                 OnlyRevives = OnlyRevives(hits, others),
             };
         }
@@ -100,9 +102,9 @@ namespace Game.Sim.FromConfig
 
         /// <summary>
         /// Shares out power and break. Each hit gets what the shares up to it are worth less what is given already, so the sum is
-        /// exact whatever is rounded. Effects on whoever is hit come with the first hit, once for each target.
+        /// exact whatever is rounded. Effects on whoever is hit come with the last hit, once for each target.
         /// </summary>
-        private HitConfig[] Hits(C.Skill row, int middle, ItemPower? item)
+        private HitConfig[] Hits(C.Skill row, int withoutHits, ItemPower? item)
         {
             long wholePower = item?.PowerBp ?? row.PowerBp ?? 0, wholeBreak = Of(row.BreakValue, item);
             var effects = new List<EffectConfig>();
@@ -113,7 +115,7 @@ namespace Game.Sim.FromConfig
             if (row.Hits.Count == 0)
             {
                 if (effects.Count == 0 && wholeBreak == 0) return Array.Empty<HitConfig>();
-                return new[] { new HitConfig { AtTick = middle, BreakDamage = (int)wholeBreak, Effects = effects.ToArray() } };
+                return new[] { new HitConfig { AtTick = withoutHits, BreakDamage = (int)wholeBreak, Effects = effects.ToArray() } };
             }
 
             var hits = new HitConfig[row.Hits.Count];
@@ -127,7 +129,7 @@ namespace Game.Sim.FromConfig
                     AtTick = row.Hits[i].AtTick,
                     RateBp = powerSoFar - power,
                     BreakDamage = (int)(brokenSoFar - broken),
-                    Effects = i == 0 ? effects.ToArray() : Array.Empty<EffectConfig>(),
+                    Effects = i == hits.Length - 1 ? effects.ToArray() : Array.Empty<EffectConfig>(),
                 };
                 power = powerSoFar;
                 broken = brokenSoFar;
@@ -135,6 +137,14 @@ namespace Game.Sim.FromConfig
 
             return hits;
         }
+
+        /// <summary>What the config says about all actions of a kind. Null: nothing.</summary>
+        private C.ActionRules? RulesOf(C.ActionKind kind) => kind switch
+        {
+            C.ActionKind.Skill => _config.Combat.Actions.Skill,
+            C.ActionKind.Arts => _config.Combat.Actions.Arts,
+            _ => null,
+        };
 
         private int CostOf(ActionSlot slot)
         {

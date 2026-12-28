@@ -21,6 +21,7 @@ namespace Game.Sim.Tests
                 "actions.basicPowerBp", "actions.skill.powerBp", "actions.skill.cooldownMs", "actions.skill.breakValue", "actions.arts.powerBp", "actions.arts.breakValue",
                 "actions.trueArts.powerBp", "actions.trueArts.breakValue", "actions.superArts.powerBp", "actions.superArts.breakValue", "actions.equipment.cooldownMs", "actions.equipment.breakValue",
                 "gauge.targetMilliPerSecond", "difficulty", "actions.healBp", "actions.healPerSecondBp",
+                "actions.basic", "actions.skill.durationTicks", "actions.skill.hits", "actions.arts.durationTicks", "actions.arts.hits", "actions.trueArts.durationTicks", "actions.trueArts.hits", "actions.superArts.durationTicks", "actions.superArts.hits",
             },
             ["bosses"] = Array.Empty<string>(),
             ["status"] = Array.Empty<string>(),
@@ -80,8 +81,15 @@ namespace Game.Sim.Tests
             return ConfigKit.Text(RulesFromConfig.Make(config))
                 + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.PartyWithRules)) + ConfigKit.Text(SetupFromConfig.Make(config, "s_hard", ConfigKit.Party))
                 + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.Copies))
+                + ConfigKit.Text(SetupFromConfig.Make(ConfigLoader.Load(WithoutHits(files)), "s_one", ConfigKit.Words))
                 + ConfigKit.Text(SetupFromConfig.Make(config, "s_one", ConfigKit.Words)) + ConfigKit.Text(SetupFromConfig.Make(config, "s_raid", ConfigKit.Words));
         }
+
+        /// <summary>One skill has none, so that the moment for such a skill is read too.</summary>
+        private static ConfigFiles WithoutHits(ConfigFiles files) => ConfigKit.Changed(files, "skills", root =>
+        {
+            foreach (JObject row in root["skills"]!.OfType<JObject>().Where(row => (string?)row["id"] == "w_skill")) row.Remove("hits");
+        });
 
         private static string Name(string path)
         {
@@ -259,7 +267,7 @@ namespace Game.Sim.Tests
             int own = hero.Action.ReadyAt(ActionSlot.Skill);
             friend.Action.SetReadyAt(ActionSlot.Skill, 500);
             hero.Gauge.Milli = 100_000;
-            events = battle.Play(24, new BattleInput(15, 0, 0, InputAction.Arts));
+            events = battle.Play(38, new BattleInput(15, 0, 0, InputAction.Arts));
             Assert.Equal((own, 440), (hero.Action.ReadyAt(ActionSlot.Skill), friend.Action.ReadyAt(ActionSlot.Skill)));
             Assert.DoesNotContain(events, e => e.Type == BattleEventType.UnitRevived);
 
@@ -267,7 +275,7 @@ namespace Game.Sim.Tests
             battle.Step();
             Assert.False(friend.Alive);
             hero.Gauge.Milli = 100_000;
-            events = battle.Play(40, new BattleInput(30, 0, 0, InputAction.Arts));
+            events = battle.Play(60, new BattleInput(battle.State.Tick + 2, 0, 0, InputAction.Arts));
             Assert.Equal((1, 2_480L), events.Where(e => e.Type == BattleEventType.UnitRevived).Select(e => (e.Target, e.Amount)).Single());
         }
 
@@ -313,6 +321,8 @@ namespace Game.Sim.Tests
         [InlineData("w_arts", 1, "enemies", "help an enemy")]
         [InlineData("w_skill", 1, "self", "nobody else has a break bar")]
         [InlineData("w_skill", 1, "allies", "nobody else has a break bar")]
+        [InlineData("w_skill", 3, "w_break_up:enemies", "it would help an enemy")]
+        [InlineData("w_skill", 3, "w_break_up:hit", "it would help an enemy")]
         [InlineData("w_passive", 1, "enemies", "it would help an enemy")]
         [InlineData("w_passive", 2, "enemies", "it would help an enemy")]
         [InlineData("w_passive", 0, "allies", "only a passive")]
@@ -323,8 +333,12 @@ namespace Game.Sim.Tests
         [InlineData("w_skill", 3, "w_bar", "only a passive")]
         public void AWordInTheWrongPlace(string skill, int place, string other, string reason)
         {
+            // An effect, or for whom it is, or both.
             ConfigFiles files = ConfigKit.Changed(ConfigKit.Full, "skills", root =>
-                root["skills"]!.Single(row => (string?)row["id"] == skill)["effects"]![place]![other.StartsWith("w_", StringComparison.Ordinal) ? "effect" : "target"] = other);
+            {
+                JToken given = root["skills"]!.Single(row => (string?)row["id"] == skill)["effects"]![place]!;
+                foreach (string part in other.Split(':')) given[part.StartsWith("w_", StringComparison.Ordinal) ? "effect" : "target"] = part;
+            });
             Assert.Contains(reason, Assert.Throws<ConfigToSimException>(() => SetupFromConfig.Make(ConfigLoader.Load(files), "s_one", ConfigKit.Words)).Message);
         }
 
@@ -465,7 +479,8 @@ namespace Game.Sim.Tests
             // The power as it was worked out, and 85.55% of a break of 700. Both shared out without a rest.
             Assert.Equal(new[] { (3, 25_662L, 199), (5, 51_333L, 399) }, knife.Hits.Select(hit => (hit.AtTick, hit.RateBp, hit.BreakDamage)));
             // The bleeding keeps its strength, of the 1,100 of attack there is 85.55%.
-            Assert.Equal(new[] { (EffectKind.Ailment, 0L), (EffectKind.StatBuff, 941L) }, knife.Hits[0].Effects.Select(effect => (effect.Kind, effect.RateBp)));
+            Assert.Equal(new[] { (EffectKind.Ailment, 0L), (EffectKind.StatBuff, 941L) }, knife.Hits[1].Effects.Select(effect => (effect.Kind, effect.RateBp)));
+            Assert.Empty(knife.Hits[0].Effects);
 
             // Nothing else is different: how often, how long, on whom, and which ailment.
             static object Rest(ActionConfig action) => (action.DurationTicks, action.EffectsAtTick, action.GaugeCostMilli, string.Join(" ",
@@ -570,9 +585,9 @@ namespace Game.Sim.Tests
             Assert.Equal(new AreaSpec { Shape = AreaShape.Box, WidthMilli = 4_000, DepthMilli = 2_000, IsGround = true }, skill.Area);
             Assert.Equal(new[] { (10, 66_660L, 300), (14, 66_660L, 300), (20, 66_681L, 301) }, skill.Hits.Select(hit => (hit.AtTick, hit.RateBp, hit.BreakDamage)));
             Assert.Equal((200_001L, 901), (skill.Hits.Sum(hit => hit.RateBp), skill.Hits.Sum(hit => hit.BreakDamage)));
-            // On whoever is hit once, with the first hit. The rest in the same moment.
-            Assert.Equal(new[] { 2, 0, 0 }, skill.Hits.Select(hit => hit.Effects.Length));
-            Assert.Equal((10, 2), (skill.EffectsAtTick, skill.Effects.Length));
+            // On whoever is hit once, with the last hit. The rest in the same moment.
+            Assert.Equal(new[] { 0, 0, 2 }, skill.Hits.Select(hit => hit.Effects.Length));
+            Assert.Equal((20, 2), (skill.EffectsAtTick, skill.Effects.Length));
             Assert.Equal((EffectTarget.Self, 9 * 30, true), (skill.Effects[0].Target, skill.Effects[0].DurationTicks, skill.Effects[0].CanStack));
             Assert.Equal(EffectTarget.AllEnemies, skill.Effects[1].Target);
         }
@@ -649,8 +664,8 @@ namespace Game.Sim.Tests
             ConfigFiles slow = ConfigKit.Changed(ConfigKit.Full, "skills", root => root["skills"]!.Last!["cooldownMs"] = 9_000);
             ActionConfig big = ConfigKit.Setup(slow).Waves[1].Enemies[0].Unit.ActionIn(ActionSlot.BossAttack)!;
             Assert.Equal((0, AreaShape.All), (big.CooldownTicks, big.Area.Shape));
-            Assert.Equal(new[] { EffectKind.Ailment }, big.Hits[0].Effects.Select(effect => effect.Kind));
-            Assert.Equal(new[] { (EffectKind.Push, 2_500L) }, big.Hits[1].Effects.Select(effect => (effect.Kind, effect.Amount)));
+            Assert.Empty(big.Hits[0].Effects);
+            Assert.Equal(new[] { (EffectKind.Ailment, 0L), (EffectKind.Push, 2_500L) }, big.Hits[1].Effects.Select(effect => (effect.Kind, effect.Amount)));
 
             Assert.Equal((false, 0L), (setup.Waves[0].Enemies[0].Unit.IsBoss, setup.Waves[0].Enemies[0].Unit.Break.BarMax));
             BattleSetup hard = ConfigKit.Setup(ConfigKit.Full, "s_hard");
