@@ -26,6 +26,7 @@ public sealed class BattleService(
     public async UnaryResult<BattleInfo> StartBattle(StartBattleRequest request) =>
         await ChangeAsync("Battles.Start", request, async change =>
         {
+            SimDoor.Check(request.SimVersion); // before all else: whatever is wrong beside it, the update comes first
             var team = CheckTeam(request);
             if (request.ConfigHash != server.LiveHash.ToString()) throw Refused(BattleErrorCodes.OtherConfig);
             if (!config.Tables.StageTable.TryFindById(request.Stage ?? "", out var stage)) throw RefusedException.NotFound();
@@ -143,8 +144,8 @@ public sealed class BattleService(
         open.Age < TimeSpan.FromDays(serverSettings.Value.RequestDays) - TimeSpan.FromHours(1)
         && (!Counts(open, end) || open.CheckedRefunds < BattleTerms.From(config).CheckedRefundsADay);
 
-    /// <summary>The server had work with it, so its refund is one of the few of the day.</summary>
-    private static bool Counts(SavedBattle open, string end) => open.Replays > 0 || end is Ends.Differs or Ends.CannotCheck or Ends.TooManyReplays;
+    /// <summary>The server had work with it, so its refund is one of the few of the day. Not when an update of the server came in between: that is our doing.</summary>
+    private static bool Counts(SavedBattle open, string end) => !open.IsOfAnotherSim && (open.Replays > 0 || end is Ends.Differs or Ends.CannotCheck or Ends.TooManyReplays);
 
     /// <returns>The auto settings for each unit.</returns>
     private BattleAuto?[] CheckTeam(StartBattleRequest request)

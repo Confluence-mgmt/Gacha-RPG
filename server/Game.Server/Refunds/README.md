@@ -16,8 +16,9 @@ What a refund takes: the crystals of that purchase with its doubling, bought one
 | A refund for an account that is gone | Only `refunds` says so |
 
 - **Say the whole state, never only the newest part.** 30%, then 20% more, is `OfShare(…, 50_000, …)`.
-- **A notice only makes you ask.** `asOf` is the moment at which the store was asked, taken before the question. A notice can come late, or be signed anew with an old content.
-- **Google's pieces:** `OfPiecesLeft`. A piece that was paid back before the booking was never given, so it is not taken either.
+- **A notice only makes you ask.** `asOf` is the moment at which the store was asked, taken before the question, and from `StoreMoments`: the clock of the database. By the clocks of the servers an old word of one that is ahead would count as newer. A notice can come late, or be signed anew with an old content.
+- **Google's pieces:** `OfPiecesLeft`. The book always gives all that were bought, and the share of those that were paid back goes right after, also when that was before the booking (`StorePurchase.PiecesLeft`). So a piece comes back if Google takes its refund back.
+- **Whoever asked a store about a whole purchase** calls `HearAsync`, which says it with `SayAsync` and answers whether that counts now. If not, another server began to ask later and was quicker: ask the store again.
 - **The first purchase of a size stays used**: `purchase_payments.doubled` never changes.
 - **One that fails** is tried again after 1, 2, 4 ... 60 minutes, and from the sixth time on the line is critical. The others go on.
 - **The mail** has a gold coin in it (`Refunds:MailGold`), because the mailbox carries nothing without a thing, and its numbers in `MailInfo.Facts`: `crystals` (all that the refund is about), `moved` (of them out of the wallet or into it), `owed` (now, altogether). Each case has its own reason and text, so that none says that something went or came back which only changed the debt.
@@ -25,6 +26,4 @@ What a refund takes: the crystals of that purchase with its doubling, bought one
 ## For later
 
 - **Another kind of offer** (T-110, T-111): `IOfferGoods.RefundAsync` says what a refund of all of it takes in crystals, and ends what still runs. It is asked again each time the store says something else, also when the refund was taken back (`Share.IsNone`). A kind that counts the share itself says `CountsTheShare`, as the Monthly Card does.
-- **Notices and the nightly job** (T-109): only `SayAsync`. Google takes a purchase back that nobody consumed in three days, although the player has the crystals: ask for those too, they come in as `OfPiecesLeft(…, 0, …)`. Do not say anything of purchases that were never paid back: each one would get a row.
-- **A purchase of which Apple paid a part back before it was booked** (T-106): `AppleTransaction.ToPurchase` throws, so the player would get nothing for ever. It must answer `Paid` with `PaidBack = TakenBackMilli` instead. Then the book gives all of it and this takes the share again. A `revocationPercentage` of 0 is a purchase that is wholly paid.
 - **Refunds may start only when no old server runs any more**: `server/README.md`, "For the ticket that puts this online".

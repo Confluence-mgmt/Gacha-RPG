@@ -114,6 +114,7 @@ public sealed partial class GrowthTests
             Stage = "s1_1",
             Units = [hero],
             ConfigHash = walker.Server.Services.GetRequiredService<Game.Server.Configs.ServerConfig>().LiveHash.ToString(),
+            SimVersion = Sim.SimInfo.Version,
         });
         Assert.Equal(4, info.Units.Single().Tier);
         await BattleSamples.AgeAsync(walker.Server, info.Token, TimeSpan.FromMinutes(10));

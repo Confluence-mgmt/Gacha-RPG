@@ -98,6 +98,9 @@ namespace Game.ArenaScreens.Tests
         /// <summary>Another fight than the one that it names, as with an app that is too old.</summary>
         public bool PlaysAnother { get; set; }
 
+        /// <summary>As in QuestCalls.</summary>
+        public int SimVersion { get; set; } = SimInfo.Version;
+
         public List<Guid> Opened { get; } = new List<Guid>();
         public List<SetDefenseRequest> Defended { get; } = new List<SetDefenseRequest>();
         public List<StartArenaRequest> Started { get; } = new List<StartArenaRequest>();
@@ -125,6 +128,7 @@ namespace Game.ArenaScreens.Tests
         private ArenaFightInfo Start(StartArenaRequest request)
         {
             Started.Add(request);
+            if (request.SimVersion != SimVersion) throw No(ErrorCodes.UpdateNeeded);
             if (StartRefused != null) throw No(StartRefused);
             if (Fight != null) throw No(ArenaErrorCodes.FightOpen);
             var against = Info.Opponents.SingleOrDefault(o => o.Id == request.OpponentId) ?? throw No(ArenaErrorCodes.NotOffered);

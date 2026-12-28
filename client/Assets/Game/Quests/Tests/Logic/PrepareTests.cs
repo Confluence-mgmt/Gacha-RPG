@@ -68,6 +68,26 @@ namespace Game.Quests.Tests
             Assert.AreEqual(text, _menu.Part("Box").Text2);
         }
 
+        /// <summary>The server was updated and this app was not. It says so before anything is taken, and the player can go on with everything else.</summary>
+        [Test]
+        public void AnOldAppIsToldToUpdate()
+        {
+            Tap("Stage/s2_4");
+            _calls.SimVersion++;
+            var energy = _menu.Player.Energy.Points;
+            Tap(MenuFrame.Main);
+            Says(PaperMenu.Words.Text(Menu.TextIds.UpdateTitle), PaperMenu.Words.Text(Menu.TextIds.UpdateBody));
+            StringAssert.Contains("try again later", _menu.Part("Box").Text2, "the store may not have it yet");
+            Assert.AreEqual((energy, 0, 0), (_menu.Player.Energy.Points, _fights.Count, _menu.Faults.Count));
+            Tap("Close");
+            Assert.IsFalse(_menu.Has("Box"));
+
+            // The store had it, or the last old server is gone: the same tap works.
+            _calls.SimVersion--;
+            Tap(MenuFrame.Main);
+            Assert.AreEqual(1, _fights.Count);
+        }
+
         [Test]
         public void TwoTaps()
         {

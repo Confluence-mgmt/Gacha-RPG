@@ -77,9 +77,9 @@ namespace Game.Contracts
     public static class RoomsVersion
     {
         /// <summary>
-        /// Goes up by one with every change after which an older app could not play along: another result of the same fight in
-        /// Game.Sim, or messages that it would misread. Whether two builds really fight alike is proved by RoomFightInfo.StartHash
-        /// and by the hashes in RoomSteps.
+        /// Goes up by one with every change of the messages of a room that an older app would misread. For another result of the same fight
+        /// there is SimInfo.Version, which goes along as SimVersion. Whether two builds really fight alike is proved by
+        /// RoomFightInfo.StartHash and by the hashes in RoomSteps.
         /// </summary>
         public const int Current = 1;
     }
@@ -149,6 +149,9 @@ namespace Game.Contracts
         [Key(3)] public string Raid { get; set; } = "";
 
         [Key(4)] public RoomKind Kind { get; set; }
+
+        /// <summary>As in StartBattleRequest.</summary>
+        [Key(5)] public int SimVersion { get; set; }
     }
 
     [MessagePackObject]
@@ -167,6 +170,9 @@ namespace Game.Contracts
 
         /// <summary>In place of the code: the id of the entry in GetFriendsReply.Friends. That friend must be the host of a room for friends.</summary>
         [Key(4)] public Guid? Friend { get; set; }
+
+        /// <summary>As in StartBattleRequest.</summary>
+        [Key(5)] public int SimVersion { get; set; }
     }
 
     [MessagePackObject]

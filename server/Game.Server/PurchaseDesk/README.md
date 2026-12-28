@@ -5,7 +5,7 @@ What support sees of the book of purchases (`Purchases/`, `Refunds/`), and the l
 | Where | What |
 |---|---|
 | The page of a player | "Purchases", "Purchases without payment", "Refunds" (from `Refunds/`: what is not settled stands first), "Crystals owed" (from `Wallet/`), "Monthly limit" |
-| `/Purchases` | Held purchases, refunds that are not settled, stores that were not told in time (the rule of the alarm: `ClosingJob.Late`), a purchase by its order number, testers, the bought crystals of a day |
+| `/Purchases` | Held purchases, refunds that are not settled, stores that were not told in time (the rule of the alarm: `ClosingJob.Late`), a purchase by its order number, questions of the stores that name no player, testers, the bought crystals of a day |
 | `/Numbers` | Purchases, sales, tests: what was booked on the day. Paid back, waiting, owed: how it stood when the day was counted |
 
 - **The store's key is shown nowhere**, not even hidden in a form or in a log. It is not among the columns that `SeenPurchases` reads. Forms and the log name `purchase_payments.id`, a random number of ours.
@@ -16,7 +16,7 @@ What support sees of the book of purchases (`Purchases/`, `Refunds/`), and the l
 
 ## For a store
 
-Google answers both questions (`StoreGoogle/`). Both have an answer in `IStore` that throws, so a store without them still books. Then support reads "could not be asked just now", and nothing is given.
+Both answer `CheckKnownAsync`: it is the question that the notices ask too (`IStore.LookAsync`), with the whole key. Google also answers `FindOrderAsync` (`StoreGoogle/`). That one has an answer in `IStore` that throws, so a store without it still books, and support reads "could not be asked just now".
 
 | | `CheckKnownAsync` | `FindOrderAsync` |
 |---|---|---|
