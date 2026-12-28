@@ -24,6 +24,6 @@
   "refused.purchases_not_good": "We could not confirm this purchase, and nothing was given.",
   "refused.purchases_not_for_sale": "This is no longer for sale. Nothing was paid.",
   "refused.purchases_waits": "One of these waits for the payment or for approval already.",
-  "refused.purchases_only_once": "You have this already, and it can be bought only once. Nothing was paid.",
-  "refused.purchases_too_many": "You started too many purchases today. Nothing was paid. Try again tomorrow."
+  "refused.purchases_too_many": "You started too many purchases today. Nothing was paid. Try again tomorrow.",
+  "refused.purchases_only_once": "You had this pack already. It can be bought only once. Nothing was paid."
 }
