@@ -55,6 +55,11 @@ Ids and fixed words are plain `snake_case` that no player sees (`true_arts`, `no
   of the fight, so a passive that is partly always there is two rows. They are written like those of an action: a buff needs `durationMs`, a heal without it is at
   once, `revive`, `spend_health` and `break_damage` may stand there. `oncePerFight`: once in a fight. `revive` needs it, or the team would never fall. With `self_fell` nothing
   is for `self`, `cover` does nothing, and `revive` is for `other_allies`. No `cooldown_cut`. `was_hit` pays once for each action of an enemy. What counts as which moment: `sim/README.md`.
+- **The state of a unit** (T-131), such as Kaeda's burning blade. An effect `stance` with `durationMs`, for `self`, brings the unit into it, and `stance_up` lifts it to stage 2 on the
+  same clock. Both stand on an ability or on a passive with a moment. `skills.inStance` names the row that takes the place of this one while the state runs: of the same kind, so on the same
+  button for the same gauge. `stage` (1 or 2) on an entry of `skills.effects`: it comes only in the state, at this stage or above. On a passive that is always there it is for `self` and holds as
+  long as the state. An ability that begins a state may do without hits, also where its kind always has some; give it hits and `powerBp` and the first use does damage too. Its effects come halfway
+  through then. Items and enemies have no state. Refused: whatever asks for a state or a stage that the unit has no way to reach. An example: `ConfigValidatorTests.AStateOfAUnit`.
 - `combat.actions.*.durationTicks` and `hits` say how long an ability of the kind lasts and how many hits it has, if it has any (ruling R92, measured in
   `docs/MOTION.md`; 30 ticks are a second). Items and enemies have no such spans. `effectsAtTick`: when an ability without hits brings its effects; 12 and 19 are the
   ticks from before the abilities got longer, so a heal comes as early as then. A kind without this key always hits.
