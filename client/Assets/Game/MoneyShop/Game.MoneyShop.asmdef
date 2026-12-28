@@ -1,0 +1,24 @@
+{
+    "name": "Game.MoneyShop",
+    "rootNamespace": "Game.MoneyShop",
+    "references": [
+        "Game.App",
+        "Game.BattleView",
+        "Game.Comfort",
+        "Game.Config",
+        "Game.Contracts",
+        "Game.HandOver",
+        "Game.Impact",
+        "Game.Menu",
+        "Game.MenuPages",
+        "Game.MoneyPages",
+        "Game.Net",
+        "Game.Purchases",
+        "Game.Sim",
+        "Game.Sim.FromConfig",
+        "Game.Strings",
+        "Game.SummonScreens",
+        "Game.UiKit"
+    ],
+    "autoReferenced": true
+}

@@ -15,7 +15,8 @@ namespace Game.SummonScreens.Tests
         private readonly FakePlayer _player;
         private readonly List<PullRecord> _pulls = new List<PullRecord>();
 
-        public FakeSummon(FakePlayer player)
+        /// <param name="privacy">False: somebody else answers GetPrivacy.</param>
+        public FakeSummon(FakePlayer player, bool privacy = true)
         {
             _player = player;
             var day = 86_400_000L;
@@ -34,8 +35,8 @@ namespace Game.SummonScreens.Tests
                     return new GetPullsReply { Pulls = older.Take(50).ToArray(), More = older.Length > 50 };
                 })
                 .Change<PullRequest, PullReply>("ISummonService/Pull", Pull)
-                .Change<ChooseRequest, ChooseReply>("ISummonService/Choose", Choose)
-                .Read("IPrivacyService/GetPrivacy", () => new PrivacyInfo { AgeAnswered = true, Doors = Door == null ? Array.Empty<DoorInfo>() : new[] { Door } });
+                .Change<ChooseRequest, ChooseReply>("ISummonService/Choose", Choose);
+            if (privacy) player.Server.Read("IPrivacyService/GetPrivacy", () => new PrivacyInfo { AgeAnswered = true, Doors = Door == null ? Array.Empty<DoorInfo>() : new[] { Door } });
         }
 
         public List<BannerPage> Banners { get; }

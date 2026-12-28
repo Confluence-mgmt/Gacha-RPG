@@ -1,0 +1,562 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
+using Game.Contracts;
+using Game.Menu.Tests;
+using Game.MoneyPages;
+using Game.Purchases;
+using Game.Purchases.Tests;
+using Game.ShopScreens.Tests;
+using Game.UiKit;
+using Game.UiKit.Tests;
+using NUnit.Framework;
+
+namespace Game.MoneyShop.Tests
+{
+    /// <summary>The shop for money: what the player reads before he pays, what he reads after it, and when it is not there at all.</summary>
+    public sealed class MoneyShopTests
+    {
+        private const string Small = "Pack/crystals_5", Middle = "Pack/crystals_13", Card = "Pack/monthly_card", Starter = "Pack/starter_pack";
+
+        [Test]
+        public void OnlyRealPrices()
+        {
+            using (var on = new MoneyShopMenu(m => m.Prices.Remove("crystals_13")).Go())
+            {
+                Assert.AreEqual("2,29 €", on.Menu.Part(Small).Text);
+                Assert.AreEqual("119,99 €", on.Menu.Part("Pack/crystals_300").Text);
+                Assert.AreEqual("No price", on.Menu.Part(Middle).Text);
+                Assert.IsFalse(on.Menu.Tap(Middle), "without a price nobody buys");
+                Assert.IsFalse(on.Menu.Has("AskAgain"));
+                Assert.IsFalse(on.All.Contains("$4.99"), on.All);
+                on.Tap(Small);
+                Assert.AreEqual("2,29 €", on.Menu.Part("Buy").Text2);
+            }
+            // The store is silent. Its prices are missing, and ours stand nowhere in their place.
+            using var silent = new MoneyShopMenu(m => m.Prices.Clear()).Go();
+            foreach (var id in silent.Menu.Ids.Where(i => i.StartsWith("Pack/", StringComparison.Ordinal) && i.Count(c => c == '/') == 1).ToArray()) Assert.IsFalse(silent.Menu.Tap(id), id);
+            foreach (var cents in Phone.Config.Value.Tables.MoneyOfferTable.All.Select(o => o.UsCents).Distinct()) StringAssert.DoesNotContain((cents / 100m).ToString(System.Globalization.CultureInfo.InvariantCulture), silent.All);
+            StringAssert.Contains("does not tell us its prices", silent.All);
+            silent.Prices["crystals_5"] = "2,29 €";
+            silent.Tap("AskAgain");
+            Assert.AreEqual("2,29 €", silent.Menu.Part(Small).Text);
+            Assert.IsFalse(silent.Menu.Has("AskAgain"));
+        }
+
+        [Test]
+        public void ShowsWhatAPullCosts()
+        {
+            using var on = new MoneyShopMenu().Go();
+            // The first of a size: 26 crystals for 5,99 €, a summon for 5.
+            Assert.AreEqual("26 crystals", on.Menu.Part(Middle + "/Title").Text);
+            Assert.AreEqual("13 + 13 the first time", on.Menu.Part(Middle + "/First").Text);
+            Assert.AreEqual("Summons: 5. Crystals over: 1. One summon costs 1,16\u00A0€.", on.Menu.Part(Middle + "/Pulls").Text);
+            Assert.AreEqual("Summons: 2. One costs 1,15\u00A0€.", on.Menu.Part(Small + "/Pulls").Text);
+            StringAssert.EndsWith("Summons: 14. One costs 0,43\u00A0€.", on.Menu.Part(Card + "/Pulls").Text);
+            StringAssert.EndsWith("Summons: 6. One costs 1,00\u00A0€.", on.Menu.Part(Starter + "/Pulls").Text);
+            on.Tap(Middle);
+            StringAssert.Contains("You get 26 crystals: 13, and 13 more", on.Says("Words"));
+            StringAssert.Contains("One summon costs 1,16\u00A0€", on.Says("Rest"));
+            on.Tap("Buy", 3000).Tap("Close");
+            // The doubling is gone, and nothing goes on promising it.
+            Assert.AreEqual("13 crystals", on.Menu.Part(Middle + "/Title").Text);
+            Assert.IsFalse(on.Menu.Has(Middle + "/First"));
+            Assert.AreEqual("Summons: 2. Crystals over: 3. One summon costs 2,31\u00A0€.", on.Menu.Part(Middle + "/Pulls").Text);
+            Assert.IsTrue(on.Menu.Has(Small + "/First"), "of the other sizes it is still there");
+        }
+
+        [Test]
+        public void ShowsWhatIsOwed()
+        {
+            using (var free = new MoneyShopMenu(m => m.Menu.Player.Wallet["crystals"] = 1234).Go())
+            {
+                Assert.AreEqual(("234", "1,000", false), (free.Menu.Part("Purse/Bought").Text, free.Menu.Part("Purse/Free").Text, free.Menu.Has("Purse/Owed")));
+                free.Tap(Middle);
+                StringAssert.DoesNotContain("owe", free.Says("Rest"));
+            }
+            using var on = new MoneyShopMenu(m => m.Owe(20)).Go();
+            Assert.AreEqual(("0", "0", "20"), (on.Menu.Part("Purse/Bought").Text, on.Menu.Part("Purse/Free").Text, on.Menu.Part("Purse/Owed").Text));
+            on.Tap(Small);
+            StringAssert.Contains("You owe 20 crystals from a purchase that was paid back. Of the 10 that come now, 10 pay for that. Left for you: 0.", on.Says("Rest"));
+            on.Tap("Buy", 300);
+            Assert.IsFalse(on.Flies, "a debt took all of them");
+            on.Pass(2000);
+            StringAssert.Contains("You owe 10 now", on.Says("Words"));
+            on.Tap("Close").Tap(Middle);
+            StringAssert.Contains("Of the 26 that come now, 10 pay for that. Left for you: 16", on.Says("Rest"));
+            on.Tap("Buy", 3000);
+            StringAssert.Contains("You owe nothing any more", on.Says("Words"));
+        }
+
+        [Test]
+        public void NoFlightBeforeBooking()
+        {
+            foreach (var (act, store, title, icon) in new[]
+            {
+                (InTheWindow.Waits, PurchaseStore.Google, "Not paid yet", "icon_clock"),
+                (InTheWindow.Waits, PurchaseStore.Apple, "Not paid yet", "icon_clock"),
+                (InTheWindow.IsDeclined, PurchaseStore.Google, "Not bought", "icon_close"),
+                (InTheWindow.FindsNoStore, PurchaseStore.Google, "Not bought", "icon_close"),
+            })
+            {
+                using var other = new MoneyShopMenu(null, null, store).Go().Tap(Middle);
+                other.Money.Phone.Front.Next = act;
+                other.Menu.Tap("Buy");
+                for (var i = 0; i < 100; i++)
+                {
+                    other.Pass(PaperMenu.Picture);
+                    Assert.IsFalse(other.Flies, act.ToString());
+                }
+                Assert.AreEqual((title, icon), (other.Menu.Part("Box").Text, other.Menu.Part("Picture").Art), act.ToString());
+                Assert.IsNotEmpty(other.Says("Words"));
+                other.Tap("Close");
+                Assert.IsEmpty(other.Money.Phone.Flow.News, "read");
+                Assert.AreEqual(act == InTheWindow.Waits ? "Not paid yet" : "5,99 €", other.Menu.Part(Middle).Text);
+            }
+
+            // Paid, and our server does not answer.
+            using var on = new MoneyShopMenu().Go().Tap(Middle);
+            on.Money.Shop.DeliveryRefused = PurchasesErrorCodes.StoreAway;
+            on.Tap("Buy", 2000);
+            Assert.AreEqual(("Paid, not here yet", "icon_shop"), (on.Menu.Part("Box").Text, on.Menu.Part("Picture").Art));
+            Assert.IsFalse(on.Flies);
+            CollectionAssert.DoesNotContain(on.Money.Shop.Happened, "booked");
+            // It comes while he reads that: the same window says so, and only now they fly.
+            on.Money.Shop.DeliveryRefused = null;
+            on.Money.Phone.Later(TimeSpan.FromMinutes(5));
+            on.Pass(100);
+            CollectionAssert.Contains(on.Money.Shop.Happened, "booked");
+            Assert.IsTrue(on.Flies);
+            on.Pass(2000);
+            Assert.AreEqual(("It has arrived", "icon_crystal"), (on.Menu.Part("Box").Text, on.Menu.Part("Picture").Art));
+            StringAssert.Contains("26 crystals", on.Says("Words"));
+            on.Tap("Close", 3000);
+            Assert.IsNull(on.Menu.Desk.PopUp, "it is told once");
+        }
+
+        /// <summary>He closed the window of the store himself: no box about it, he stands where he was.</summary>
+        [Test]
+        public void ClosingTheStoreLeavesHimWhereHeWas()
+        {
+            using var on = new MoneyShopMenu().Go().Tap(Middle);
+            on.Money.Phone.Front.Next = InTheWindow.Cancels;
+            on.Tap("Buy");
+            StringAssert.Contains("You closed the store. Nothing was paid.", on.Says("Rest"));
+            Assert.IsInstanceOf<PackPopUp>(on.Menu.Desk.PopUp);
+            Assert.IsEmpty(on.Money.Phone.Flow.News);
+            on.Money.Phone.Front.Next = InTheWindow.Pays;
+            on.Tap("Buy");
+            Assert.AreEqual("It has arrived", on.Menu.Part("Box").Text);
+        }
+
+        /// <summary>While the store is open nothing can be bought a second time, and he may go on.</summary>
+        [Test]
+        public void OneTapOneWindow()
+        {
+            using var on = new MoneyShopMenu().Go().Tap(Middle);
+            var open = on.Money.Phone.Front.StaysOpen = new TaskCompletionSource<bool>();
+            on.Tap("Buy");
+            StringAssert.Contains("The store opens", on.Says("Words"));
+            on.Menu.Tap("Buy");
+            on.Pass(500);
+            Assert.AreEqual(1, on.Money.Phone.Front.Windows);
+            on.Tap("Close").Go(MoneyPlaces.Limit);
+            open.SetResult(true);
+            on.Pass(1000);
+            Assert.AreEqual("It has arrived", on.Menu.Part("Box").Text, "it finds him elsewhere");
+        }
+
+        [Test]
+        public void TheOwnLimitIsSaidOnce()
+        {
+            using var on = new MoneyShopMenu(m => (m.Money.Used, m.Money.Shop.Refuses["crystals_13"]) = (4_900, PrivacyErrorCodes.OverLimit)).Go();
+            StringAssert.Contains("$1.00 of $50.00", on.Menu.Part("Purse/Month").Text);
+            on.Tap(Middle);
+            StringAssert.Contains("it counts $4.99. Left this month: $1.00", on.Says("Rest"));
+            on.Tap("Buy", 2000);
+            Assert.AreEqual("Your own limit", on.Menu.Part("Box").Text);
+            on.Tap("Close", 2000);
+            Assert.IsNull(on.Menu.Desk.PopUp);
+            Assert.AreEqual(0, on.Money.Phone.Front.Windows);
+        }
+
+        [Test]
+        public void DirectPriceBesideCrystals()
+        {
+            using (var on = new MoneyShopMenu().Banner())
+            {
+                Assert.AreEqual(("1 summon: 2,29 €", "11 summons: 22,99 €"), (on.Menu.Part("Direct").Text, on.Menu.Part("Direct").Text2));
+                Assert.AreEqual("7", on.Menu.Part("Single").Text2, "that in crystals stands below it");
+                on.Tap("Direct");
+                Assert.AreEqual(("2,29 €", "Or 7 crystals"), (on.Menu.Part("Buy/pull_1").Text, on.Menu.Part("Buy/pull_1/Worth").Text));
+                Assert.AreEqual(("22,99 €", "Or 64 crystals"), (on.Menu.Part("Buy/pull_11").Text, on.Menu.Part("Buy/pull_11/Worth").Text));
+                var worst = on.Says("Worst");
+                StringAssert.Contains("within 160 summons", worst);
+                StringAssert.Contains("1 summon each time: at most 366,40\u00A0€ in 160 purchases.", worst);
+                StringAssert.Contains("11 summons each time: at most 344,85\u00A0€ in 15 purchases.", worst);
+                on.Tap("Chances");
+                Assert.IsInstanceOf<SummonScreens.DetailsPopUp>(on.Menu.Desk.PopUp);
+                on.Tap("Close");
+
+                // What stood there goes along, and the portal says what came.
+                on.Money.Shop.Booked = (_, __) => on.Packs.Roll(on.Money.Shop.Starts.Last().Id, "u05");
+                on.Tap("Buy/pull_1", 300);
+                var asked = on.Money.Shop.Starts.Single().Asked;
+                var info = on.Summon.Banners[0].Info;
+                Assert.AreEqual((info.Id, info.Version, info.Counters.Pulls), (asked.Banner, asked.BannerVersion, asked.SeenPulls));
+                Assert.IsInstanceOf<SummonScreens.RevealPopUp>(on.Menu.Desk.PopUp);
+                Assert.IsEmpty(on.Packs.Seen, "not before he saw it");
+                for (var i = 0; i < 20 && on.Menu.Desk.PopUp != null; i++) on.Tap("Close", 2000);
+                Assert.AreEqual(1, on.Packs.Seen.Count);
+                Assert.IsEmpty(on.Money.Phone.Flow.News);
+            }
+            // Nothing is sure there, and that is said.
+            using (var never = new MoneyShopMenu().Go("Summon").Tap("Banner/ba_std").Tap("Direct")) StringAssert.Contains("No number of summons", never.Says("Worst"));
+            // Without a price of the store it is not there, and not in dollars either.
+            using (var none = new MoneyShopMenu(m => (m.Prices["pull_1"], m.Prices["pull_11"]) = ("", "")).Banner())
+            {
+                Assert.IsFalse(none.Menu.Has("Direct"));
+                StringAssert.DoesNotContain("$", none.All);
+            }
+        }
+
+        /// <summary>The banner changed or ended before the money came: its price in crystals, and why.</summary>
+        [Test]
+        public void ALateSummonComesAsItsPrice()
+        {
+            using var on = new MoneyShopMenu(m => m.Money.Shop.Gives["pull_1"] = 5).Banner().Tap("Direct").Tap("Buy/pull_1", 2000);
+            Assert.IsInstanceOf<NewsPopUp>(on.Menu.Desk.PopUp);
+            StringAssert.Contains("5 crystals", on.Says("Words"));
+            StringAssert.Contains("its price in crystals instead", on.Says("Words"));
+        }
+
+        [Test]
+        public void ClosedMeansGone()
+        {
+            void Gone(MoneyShopMenu on, string why)
+            {
+                Assert.IsFalse(on.Menu.Has("Top/More"), why);
+                on.Menu.Tap("Top/More");
+                Assert.AreEqual("Home", on.Menu.Desk.Way.Place, why);
+                on.Tap("Tabs/Shop");
+                Assert.IsFalse(on.Menu.Has("Crystals") || on.Menu.Has("Money/Plus"), why);
+                Assert.IsTrue(on.Menu.Has("Offer/sh_market/market_pack"), "what costs no money is there");
+                on.Banner();
+                Assert.IsFalse(on.Menu.Has("Direct"), why);
+                Assert.IsTrue(on.Menu.Has("Single"), why);
+            }
+            foreach (var code in new[] { PrivacyErrorCodes.NotForThisAccount, PrivacyErrorCodes.CountryClosed, PrivacyErrorCodes.Closed, PrivacyErrorCodes.AccountLeaves, PurchasesErrorCodes.StoreOff })
+                using (var on = new MoneyShopMenu(m => m.Money.Shop.Gate = code)) Gone(on, code);
+            using (var on = new MoneyShopMenu(m => m.Money.Shop.Sells.Clear())) Gone(on, "nothing in the config");
+            using (var on = new MoneyShopMenu(null, null, PurchaseStore.Google, false))
+            {
+                on.Money.Shop.Gate = PurchasesErrorCodes.StoreOff; // as the real server says to a phone without a store
+                on.StartAgain();
+                Gone(on, "no store");
+            }
+
+            // One closed alone leaves no hole: the next one stands in its place.
+            using var all = new MoneyShopMenu().Go();
+            using var one = new MoneyShopMenu(m => m.Money.Shop.Refuses["crystals_5"] = PrivacyErrorCodes.Closed).Go();
+            Assert.IsFalse(one.Menu.Has(Small));
+            Assert.AreEqual(all.Menu.Place(Small).Y, one.Menu.Place(Middle).Y);
+            // Random things are closed, and nothing else.
+            using var random = new MoneyShopMenu(m => (m.Money.Shop.Refuses["pull_1"], m.Money.Shop.Refuses["pull_11"]) = (PrivacyErrorCodes.CountryClosed, PrivacyErrorCodes.CountryClosed)).Banner();
+            Assert.IsFalse(random.Menu.Has("Direct"));
+            Assert.IsTrue(random.Menu.Has("Top/More"));
+        }
+
+        [Test]
+        public void TheCounterAndTheShopLeadThere()
+        {
+            using var on = new MoneyShopMenu();
+            foreach (var (tab, way) in new[] { ("Home", "Top/More"), ("Shop", "Crystals"), ("Shop", "Money/Plus") })
+            {
+                on.Menu.Desk.Go(tab);
+                on.Pass(1000);
+                on.Tap(way);
+                Assert.AreEqual(MoneyShopPlaces.Shop, on.Menu.Desk.Way.Place, way);
+            }
+            on.Menu.Tap("Top/More");
+            on.Pass(1000);
+            on.Menu.Desk.Back();
+            on.Pass(1000);
+            Assert.AreEqual("Shop", on.Menu.Desk.Way.Place, "a tap on the counter while he is there already is no second step");
+        }
+
+        [Test]
+        public void NothingInTheFirstSession()
+        {
+            foreach (var step in Enum.GetValues(typeof(SessionStep)).Cast<SessionStep>().Where(s => s != SessionStep.Finished))
+            {
+                using var on = new MoneyShopMenu(m => m.At(step));
+                Assert.IsFalse(on.Menu.Has("Top/More"), step.ToString());
+                Assert.IsEmpty(on.Money.Shop.Countries, "nobody is asked where he lives");
+                on.Tap("Tabs/Shop");
+                Assert.IsFalse(on.Menu.Has("Crystals") || on.Menu.Has("Money/Plus"), step.ToString());
+                on.Banner();
+                Assert.IsFalse(on.Menu.Has("Direct"), step.ToString());
+            }
+        }
+
+        [Test]
+        public void NoFalseHurry()
+        {
+            using (var on = new MoneyShopMenu().Go())
+            {
+                string Offered() => string.Join("\n", on.Menu.Pieces.Where(p => p.Kind == PieceKind.Word && (p.Id.StartsWith("Pack", StringComparison.Ordinal) || p.Id.StartsWith("Purse", StringComparison.Ordinal))).Select(p => p.Text));
+                var before = Offered();
+                Assert.IsNotEmpty(before);
+                on.Menu.Server.TimeMs += 40L * 86_400_000;
+                on.Pass(100);
+                Assert.IsFalse(on.Menu.Pieces.Any(p => p.Part == "timer-flag"));
+                Assert.AreEqual(before, Offered(), "nothing here counts down");
+            }
+            var hurry = new[] { "hurry", "only today", "last chance", "limited", "now or never", "don't miss", "do not miss", "best value", "best offer", "popular", "deal", "sale!", "discount", "% off", "ends in", "expires", "buy now", "act now", "quick", "bonus", "special", "exclusive", "recommended", "save " };
+            foreach (var id in Ids())
+            {
+                var words = PaperMenu.Words.Text(id, Everything).ToLowerInvariant();
+                Assert.IsEmpty(hurry.Where(h => words.Contains(h)), id + ": " + words);
+                StringAssert.DoesNotContain("!", words, id);
+            }
+        }
+
+        private static readonly (string, object?)[] Everything = new[] { "count", "price", "left", "now", "each", "days", "limit", "name", "once", "things", "owed", "pays", "rest", "dollars", "what", "times", "total" }.Select(k => (k, (object?)"7")).ToArray();
+
+        private static IEnumerable<string> Ids() => typeof(TextIds).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (string)f.GetValue(null)!);
+
+        [Test]
+        public void EveryCodeHasWords()
+        {
+            foreach (var id in Ids()) Assert.IsTrue(PaperMenu.Words.HasText(id), id);
+            foreach (var code in typeof(PacksErrorCodes).GetFields().Concat(typeof(PurchasesErrorCodes).GetFields()).Where(f => f.IsLiteral)) Assert.IsTrue(PaperMenu.Words.HasText("refused." + code.GetValue(null)), code.Name);
+        }
+
+        // ---- what comes by itself
+
+        [Test]
+        public void TheDaysOfACardComeAtEachStartAndAfterBuyingOne()
+        {
+            using var on = new MoneyShopMenu(m => m.Packs.Ready = (6, 3));
+            Assert.AreEqual(1, on.Packs.Asked);
+            StringAssert.Contains("6 crystals, for 3 days", on.All);
+            on.Tap("Close", 5000);
+            Assert.AreEqual(1, on.Packs.Asked, "not again and again");
+            on.StartAgain();
+            Assert.AreEqual(2, on.Packs.Asked);
+            Assert.IsNull(on.Menu.Desk.PopUp, "nothing came, so nothing is said");
+            on.Go().Tap(Card).Tap("Buy", 2000);
+            Assert.AreEqual(3, on.Packs.Asked);
+            on.Tap("Close");
+            StringAssert.Contains("Your Monthly Card brought 2 crystals.", on.All);
+        }
+
+        /// <summary>In the first session too: it was paid for. And when that part of the server is off, the rest goes on.</summary>
+        [Test]
+        public void WhatIsPaidComesInAnyCase()
+        {
+            using (var first = new MoneyShopMenu(m => (m.Packs.Ready, m.Menu.Player.Progress.Session.Step) = ((2, 1), SessionStep.Grow))) StringAssert.Contains("brought 2 crystals", first.All);
+            using var off = new MoneyShopMenu(m => m.Packs.IsOff = true);
+            Assert.IsTrue(off.Menu.Has("Top/More"));
+            (off.Packs.IsOff, off.Packs.Ready) = (false, (4, 2));
+            off.Pass(MoneyWatch.Later + 500);
+            StringAssert.Contains("4 crystals, for 2 days", off.All);
+        }
+
+        [Test]
+        public void ASummonThatNobodySawComesAtTheNextStart()
+        {
+            using var on = new MoneyShopMenu(m =>
+            {
+                m.Packs.Roll(Guid.NewGuid(), "u05");
+                m.Packs.Roll(Guid.NewGuid(), "u04");
+            });
+            for (var i = 0; i < 40 && on.Packs.Seen.Count < 2; i++)
+            {
+                if (on.Menu.Desk.PopUp != null) on.Menu.Tap("Close");
+                on.Pass(1000);
+            }
+            Assert.AreEqual(2, on.Packs.Seen.Count);
+            on.Pass(2000);
+            if (on.Menu.Desk.PopUp != null) on.Tap("Close", 2000);
+            Assert.IsNull(on.Menu.Desk.PopUp);
+            on.StartAgain();
+            Assert.IsNull(on.Menu.Desk.PopUp, "each is shown once");
+        }
+
+        /// <summary>Paid while the app was closed: the store tells it, our server books it, and the player reads it, also in the first session.</summary>
+        [Test]
+        public void NewsFindHimWhereverHeIs()
+        {
+            using var on = new MoneyShopMenu(m => m.At(SessionStep.Grow));
+            on.Go(MoneyPlaces.Limit);
+            on.Money.Phone.Front.Tell(on.Money.Shop.NewPaper("crystals_13", null, Purchases.Tests.Money.Taken));
+            on.Pass(1000);
+            Assert.AreEqual("It has arrived", on.Menu.Part("Box").Text);
+            Assert.IsNotEmpty(on.Money.Phone.Flow.News, "not read before he closed it");
+            on.Tap("Close");
+            Assert.IsEmpty(on.Money.Phone.Flow.News);
+        }
+
+        /// <summary>"My purchases" tells what it found itself.</summary>
+        [Test]
+        public void DeliverAgainIsNotToldTwice()
+        {
+            using var on = new MoneyShopMenu().Go(MoneyPlaces.Purchases);
+            on.Money.Shop.NewPaper("crystals_13", null, Purchases.Tests.Money.Taken);
+            on.Tap("Again", 2000);
+            StringAssert.Contains("26 crystals", on.All);
+            on.Tap("Close", 1000);
+            on.Menu.Desk.Back();
+            on.Pass(2000);
+            Assert.IsNull(on.Menu.Desk.PopUp);
+        }
+
+        [Test]
+        public void TheTicketBringsOneUnit()
+        {
+            using var on = new MoneyShopMenu().Go();
+            Assert.IsFalse(on.Menu.Has("Ticket"));
+            on.Tap(Starter);
+            foreach (var i in Enumerable.Range(0, 4)) Assert.IsTrue(on.Menu.Has("Unit/" + i), "before he buys it he sees whom it offers");
+            on.Tap("Buy", 2000).Tap("Close");
+            on.Money.Shop.Refuses["starter_pack"] = PurchasesErrorCodes.OnlyOnce;
+            on.Go(MoneyPlaces.Limit).Go();
+            Assert.IsFalse(on.Menu.Has(Starter), "only once");
+            on.Tap("Ticket/Choose");
+            on.Menu.Tap("Take");
+            Assert.IsInstanceOf<TicketPopUp>(on.Menu.Desk.PopUp, "nobody is chosen yet");
+            on.Tap("Unit/u05").Tap("Take").Tap("Sure", 2000);
+            Assert.AreEqual("u05", on.Packs.Chosen);
+            Assert.IsFalse(on.Menu.Has("Ticket"));
+            Assert.IsNull(on.Menu.Desk.PopUp);
+        }
+
+        /// <summary>Whoever may buy nothing any more still gets what he paid for.</summary>
+        [Test]
+        public void ATicketOpensTheWayAlsoWhereBuyingIsClosed()
+        {
+            using var on = new MoneyShopMenu(m => (m.Packs.Ticket, m.Money.Shop.Gate) = (TicketState.Ready, PrivacyErrorCodes.CountryClosed));
+            Assert.IsTrue(on.Menu.Has("Top/More"));
+            on.Go();
+            Assert.IsTrue(on.Menu.Has("Ticket/Choose"));
+            Assert.IsFalse(on.Menu.Ids.Any(i => i.StartsWith("Pack/", StringComparison.Ordinal)));
+        }
+
+        [Test]
+        public void AnUnusedTicketIsNamedBeforeADeletion()
+        {
+            foreach (var (state, named) in new[] { (TicketState.Ready, true), (TicketState.Used, false) })
+            {
+                using var on = new MoneyShopMenu(m =>
+                {
+                    m.Packs.Ticket = state;
+                    m.Menu.Server.Read<GetDeletionWarningRequest, DeletionWarningInfo>("IPrivacyService/GetDeletionWarning", r => new DeletionWarningInfo { Choice = r.Choice, WaitMs = 86_400_000 });
+                });
+                on.Menu.Desk.Go(new MenuPages.DeletionPage());
+                on.Pass(1000);
+                Assert.AreEqual(named, on.All.Contains("choice ticket"));
+            }
+        }
+
+        // ---- the pictures
+
+        /// <summary>Every state with its longest words on each glass: all of it can be read and nothing lies over another. Writes the pieces for the preview, too.</summary>
+        [Test]
+        public void TextsFit()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var (as_, on) in Shown(glass))
+                    using (on)
+                    {
+                        Holds(on.Menu, name + " " + as_);
+                        on.Menu.WritePieces("MoneyShop-" + as_, name);
+                        if (on.Menu.Desk.PopUp != null || as_.StartsWith("banner", StringComparison.Ordinal)) continue;
+                        on.Menu.Scroll(100_000);
+                        on.Pass(100);
+                        if (on.Menu.ListAt < 50) continue;
+                        Holds(on.Menu, name + " " + as_ + " end");
+                        on.Menu.WritePieces("MoneyShop-" + as_ + "-end", name);
+                    }
+        }
+
+        private static void Holds(PaperMenu menu, string where)
+        {
+            Touch.Apart(menu, where);
+            var front = menu.Pieces.ToList();
+            front = front.Skip(front.FindLastIndex(p => p.Counts == "scrim") + 1).ToList();
+            CollectionAssert.IsEmpty(front.Where(p => p.Kind == PieceKind.Word && p.Text != "" && !Letters.Fit(p, menu.Look)).Select(p => p.Id + " \"" + p.Text + "\""), where);
+            foreach (var p in front.Where(p => p.Kind == PieceKind.Word)) Assert.IsTrue(p.Text.All(c => c == '\n' || Letters.Has(c, menu.Look.Role(p.Role))), where + ": nobody can see a sign of " + p.Text);
+            var words = front.Where(p => p.Kind == PieceKind.Word && p.Text != "").ToArray();
+            foreach (var a in words)
+                foreach (var b in words)
+                    if (string.CompareOrdinal(a.Id, b.Id) < 0 && (a.Window == null) == (b.Window == null) && a.Box.X < b.Box.Right - 1 && b.Box.X < a.Box.Right - 1 && a.Box.Y < b.Box.Bottom - 1 && b.Box.Y < a.Box.Bottom - 1)
+                        Assert.Fail(where + ": " + a.Id + " and " + b.Id);
+            if (menu.Desk.PopUp == null || !menu.Has("Box")) return;
+            var box = menu.Place("Box");
+            Assert.GreaterOrEqual(box.Y, 0, where);
+            Assert.LessOrEqual(box.Bottom, menu.Place("Shade").Bottom, where);
+            foreach (var id in menu.Desk.PopUp.Parts().Select(e => e.Id)) Assert.IsTrue(menu.Place(id).Y >= box.Y && menu.Place(id).Bottom <= box.Bottom, where + ": " + id + " leaves its box");
+        }
+
+        private static IEnumerable<(string, MoneyShopMenu)> Shown(Glass glass)
+        {
+            MoneyShopMenu Open(Action<MoneyShopMenu>? before = null) => new MoneyShopMenu(before, glass);
+            yield return ("shop", Open().Go());
+            yield return ("shop-long", Open(m =>
+            {
+                Long(m);
+                m.Owe(8_888_888);
+                m.Packs.Ticket = TicketState.Ready;
+                (m.Money.Limit, m.Money.Used) = (9_999_900, 0);
+            }).Go());
+            yield return ("shop-no-prices", Open(m => m.Prices.Clear()).Go());
+            yield return ("shop-waits", Waiting(Open()));
+            yield return ("buy", Open().Go().Tap(Middle));
+            yield return ("buy-owed", Open(m => m.Owe(20)).Go().Tap(Middle));
+            yield return ("buy-long", Open(m =>
+            {
+                Long(m);
+                m.Owe(8_888_888);
+                (m.Money.Limit, m.Money.Used) = (9_999_900, 0);
+            }).Go().Tap("Pack/crystals_300"));
+            yield return ("buy-card", Open(m => m.Owe(5)).Go().Tap(Card));
+            yield return ("buy-starter", Open(m => m.Owe(5)).Go().Tap(Starter));
+            var closed = Open().Go().Tap(Middle);
+            closed.Money.Phone.Front.Next = InTheWindow.Cancels;
+            yield return ("buy-closed", closed.Tap("Buy"));
+            var opens = Open().Go().Tap(Middle);
+            opens.Money.Phone.Front.StaysOpen = new TaskCompletionSource<bool>();
+            yield return ("buy-opens", opens.Tap("Buy"));
+            yield return ("arrived", Open(m => m.Owe(5)).Go().Tap(Middle).Tap("Buy", 3000));
+            foreach (var end in Enum.GetValues(typeof(PurchaseEnd)).Cast<PurchaseEnd>().Where(e => e != PurchaseEnd.Busy && e != PurchaseEnd.Arrived))
+            {
+                var on = Open();
+                on.Menu.Desk.Open(new NewsPopUp(on.Money.Phone.Flow, new PurchaseNews(end, "crystals_300") { UntilMs = end == PurchaseEnd.Waits ? on.Menu.Server.TimeMs + 200_000_000 : (long?)null, Code = end == PurchaseEnd.Refused ? PurchasesErrorCodes.TooMany : null }));
+                on.Pass(1000);
+                yield return ("end-" + end.ToString().ToLowerInvariant(), on);
+            }
+            yield return ("banner", Open().Banner());
+            yield return ("banner-long", Open(Long).Banner());
+            yield return ("direct", Open().Banner().Tap("Direct"));
+            yield return ("direct-long", Open(Long).Banner().Tap("Direct"));
+            yield return ("ticket", Open(m => m.Packs.Ticket = TicketState.Ready).Go().Tap("Ticket/Choose").Tap("Unit/u05"));
+            yield return ("shops", Open().Go("Shop"));
+        }
+
+        private static MoneyShopMenu Waiting(MoneyShopMenu on)
+        {
+            on.Go().Tap(Small);
+            on.Money.Phone.Front.Next = InTheWindow.Waits;
+            return on.Tap("Buy", 2000).Tap("Close");
+        }
+
+        private static void Long(MoneyShopMenu m)
+        {
+            foreach (var offer in m.Prices.Keys.ToArray()) m.Prices[offer] = "Rp 1.888.888,00";
+            m.Prices["crystals_300"] = "Rp 1.888.888.888,00";
+        }
+    }
+}

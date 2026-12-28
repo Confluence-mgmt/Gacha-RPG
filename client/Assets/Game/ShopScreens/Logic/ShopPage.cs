@@ -9,12 +9,12 @@ using Game.UiKit;
 namespace Game.ShopScreens
 {
     /// <summary>
-    /// The shops below each other, each with one offer that a finger turns. Measures: README.md. Nothing here takes real money, so the
-    /// place of that banner and of two buttons at the top stays free.
+    /// The shops below each other, each with one offer that a finger turns. Measures: README.md. Nothing here takes real money: the
+    /// large banner and the plus lead to the place that does, and are only there while that is there for this player.
     /// </summary>
     public sealed class ShopPage : MenuPage
     {
-        private const string MoreRoom = "MoreRoom", Before = "Before/", After = "After/";
+        private const string Money = "Crystals", MoneyPlus = "Money/Plus", MoreRoom = "MoreRoom", Before = "Before/", After = "After/";
 
         /// <summary>From one group to the next, and where the first one begins.</summary>
         private const float Step = 544, First = 627;
@@ -42,6 +42,13 @@ namespace Game.ShopScreens
                 yield return Make.Text(id, "top", 640, y, 96, 54, words.Text(word), "label");
                 yield return Make.Part(id + "/Sign", "art", "top", 740, y + 7, 40, 40, e => (e.Art, e.Tint) = ("icon_crystal", "crystal"));
                 yield return Make.Text(id + "/Count", "top", 784, y, 154, 54, player.Loaded ? Written.Number(count) : null, "number", "right");
+            }
+            if (Sells)
+            {
+                yield return Make.Part(MoneyPlus, "icon-button", "top", 950, 195, 124, 124, e => e.Icon = "plus");
+                yield return Make.Part(Money, "banner-card", "list", 30, 345, 1020, 250, e => (e.Text, e.Art) = (words.Text(TextIds.Money), "place"));
+                foreach (var (name, x, y, size) in new[] { ("1", 620, 415, 100), ("2", 880, 405, 110), ("3", 720, 365, 170) })
+                    yield return Make.Part(Money + "/" + name, "art", "list", x, y, size, size, e => (e.Art, e.Tint) = ("icon_crystal", "crystal"));
             }
             if (!_shops.Loaded)
             {
@@ -89,7 +96,8 @@ namespace Game.ShopScreens
 
         public override void Tapped(string id)
         {
-            if (id == MoreRoom) Desk.Open(new RoomPopUp(_shops));
+            if (id == Money || id == MoneyPlus) Desk.Go(Money);
+            else if (id == MoreRoom) Desk.Open(new RoomPopUp(_shops));
             else if (id.StartsWith(Before, StringComparison.Ordinal)) Turn(id.Substring(Before.Length), -1);
             else if (id.StartsWith(After, StringComparison.Ordinal)) Turn(id.Substring(After.Length), 1);
             else if (!_side.Walks && Groups.SelectMany(s => s.Lines.Select(l => (s, l))).FirstOrDefault(o => Offer.Id(o.s.Shop.Id, o.l.Id) == id) is { l: { } line } offer)
@@ -117,6 +125,8 @@ namespace Game.ShopScreens
                 foreach (var e in Offer.Parts(Desk, shop, gone, y, _side.Goes)) Change(e);
             foreach (var e in Offer.Parts(Desk, shop, shop.Lines[Standing(shop)], y, _side.Comes)) Change(e);
         }
+
+        private bool Sells => Desk.Player.Loaded && MenuPlaces.FindFor(Desk.Player, Money) != null;
 
         private void Turn(string shop, int way)
         {

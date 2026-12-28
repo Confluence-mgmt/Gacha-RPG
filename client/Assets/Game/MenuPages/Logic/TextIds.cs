@@ -71,6 +71,7 @@ namespace Game.MenuPages
         public const string LostCrystals = "menu_pages.lost_crystals";
         public const string LostFriends = "menu_pages.lost_friends";
         public const string LostCard = "menu_pages.lost_card";
+        public const string LostTicket = "menu_pages.lost_ticket";
         public const string LostGuild = "menu_pages.lost_guild";
         public const string OpenPayments = "menu_pages.open_payments";
         public const string Stays = "menu_pages.stays";

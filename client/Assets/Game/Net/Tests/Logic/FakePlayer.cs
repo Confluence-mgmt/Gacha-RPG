@@ -135,6 +135,9 @@ namespace Game.Net.Tests
             foreach (var p in price) Wallet[p.Item] -= p.Count;
         }
 
+        /// <summary>After a refund. The crystals of the wallet are 0 then, as on the real server.</summary>
+        public long CrystalsOwed { get; set; }
+
         /// <summary>How much there is now of some things. The crystals are always there.</summary>
         public Balances Now(IEnumerable<string> items)
         {
@@ -143,6 +146,7 @@ namespace Game.Net.Tests
             {
                 CrystalsFree = Math.Min(1000, crystals),
                 CrystalsPaid = Math.Max(0, crystals - 1000),
+                CrystalsOwed = CrystalsOwed,
                 Items = items.Where(i => i != "crystals" && Wallet.ContainsKey(i)).Distinct().Select(i => new ItemCount { Item = i, Count = Wallet[i] }).ToArray(),
             };
         }
