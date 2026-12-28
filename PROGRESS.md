@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T21:16Z | T-215 and T-227 are on main
+Heartbeat: 2026-12-28T21:24Z | T-211 in its second look, T-229 approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,10 +27,10 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
 | Merge | T-215 and T-227 are on main. PR 288 (T-228) merges alone. Next name away-25 | main |
 | Unity | Run 52375292367 on main `ec724ff8`, with the first twelve minutes: ALL tests passed, one picture red (`unit-auto`: PR 286 repairs it). The next phone run comes after T-228 and T-211 | claude/T-227-auto-readable |
-| T-229, T-228 | T-229: PR 289 at `2b50dbc4`, green, review session_018x5PzdzPJMKoC8TAhK3eR4, builder session_018x5PzfBTbSkFB7QpmFXRMk. T-228: PR 288 APPROVED at `ffa8c893`, merges as soon as green, builder session_018x5PzgbPHmVQd7dKyp6a3v | claude/T-229-server-room, claude/T-228-neighbours |
-| T-134 | Builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-kits |
+| T-229, T-228 | T-229: PR 289 APPROVED at `2b50dbc4`, waits for T-211 as group away-25; builder session_018x5PzfBTbSkFB7QpmFXRMk. T-228: PR 288 approved, merging | claude/T-229-server-room, claude/T-228-neighbours |
+| T-134 | PR 291 at `53f4784b`, review session_018x5PzfWt9RpwS8rYUY53VZ; builder session_018x5PzeVrMQe48WBWyCCw5X, next the wall at 1-10 as a second PR | claude/T-134-kits |
 | Android build | Built once (105 MB), stopped by the last check, which names things since T-202. Started again 19:15, waits behind run 52366093248 | main |
-| T-211 | PR 280: request changes (the zip is handed over only from main, licences, words when something breaks), builder session_018x5PzdHZe261Fkz3hktDMz, then session_018x5PzfdKbAzqb3R3uu3tJq. After the merge: start `phone` and `playtest` on the same commit. T-212: PR 282, builder session_018x5PzgSTm5vEVCY224TebK | claude/T-211-bluestacks, claude/T-212-ten-figures |
+| T-211 | PR 280 at `068dc67d`, green, second look session_018x5PzfdKbAzqb3R3uu3tJq, builder session_018x5PzdHZe261Fkz3hktDMz | see PR 280 |
 | T-224, T-212, T-219 | T-224: PR 284, two blockers in RoomPage.cs, builder session_018x5PzhjFadnizqVVeePDHz, then session_018x5PzdVcCFTi1APHuiBZz6; T-212: PR 282 repaired at `58aab31a`, second look session_018x5Pzgd1WiamWMkahyxRqF, builder session_018x5PzgSTm5vEVCY224TebK; T-219: builder session_018x5Pzf5favZwRBTK5XnggC | claude/T-219-loot-and-way |
 | T-197, T-216 | T-197: PR 287 at `4774cd83`, green, review session_018x5PzfcqKgHsRhNnQ1Lsy5, builder session_018x5Pzh7KbhocXoHAqUbCH1; the person has the page with the sounds. T-216: PR 293, builder session_018x5PzdSeqFCYsEwBrgQ1bn | claude/T-197-sound, claude/T-216-banners |
 | Test team, round 1 | COMPLETE: `docs/tickets/test-loop.md`; tickets T-214 to T-226. T-224 (blocker): builder session_018x5PzhjFadnizqVVeePDHz | claude/T-224-giant-alone |
