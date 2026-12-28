@@ -13,8 +13,8 @@ plays whole fights with everything on, off, short and calm, and with taps in the
 | What | How |
 |---|---|
 | Pause | Only the picture of the two lags (`Figure.Late`), at most 200 ms, and catches up at double speed. The fight, everybody else and the clock go on, together too |
-| Which row | Last enemy falls, Break, last hit of an Arts or of a boss attack, critical, skill or item, basic. The strongest one of a tick gives the light, the shake and the sound |
-| Many blows | Within a second before the last blow of an Arts of the party, whatever others begin leaves room for its light over the field (`EffectShow.Keeps`), and in the last .4 s lighter hits come without light: a core may burn only so often, and that one shall have it |
+| Which row | Last enemy falls, Break, heaviest hit of an Arts or of a boss attack (of equals the last), critical, skill or item, basic. The strongest one of a tick gives the light, the shake and the sound |
+| Many blows | Within a second before the heaviest blow of an Arts of the party, whatever others begin leaves room for its light over the field (`EffectShow.Keeps`), and in the last .4 s lighter hits come without light: a core may burn only so often, and that one shall have it |
 | 2x | Pause, shake, sparks and floor light twice as fast. Light, dark and cut-ins on a real clock: eyes do not care about 2x |
 | At most 3 flashes in a second | Everything asks `Fight.Flashes`, the words LAST BATTLE and Victory too. A basic hit flashes only if there was none, a skill or critical if there was at most one, so that a Break still can. Without light the rest stays. A cut-in counts too |
 | At most 2 of them over a large part of the glass | Counted as WCAG 2.3.1 does it: a flash is brighter and darker again, whatever the reason. So a panel or a band that comes and goes is one too, and so is the dark between two battles. Light over the field leaves room for a cut-in that comes. `ImpactTests.OneLimitForTheWholeScreen` measures how bright each place of the glass is, through whole fights with the overlay |

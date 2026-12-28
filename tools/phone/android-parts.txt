@@ -1,0 +1,17 @@
+# What Unity 6000.3.31f1 needs to build for Android, as Unity's own release list names it (id android and all under it), the places too:
+# https://services.api.unity.com/unity/editor/release/v1/releases?version=6000.3.31f1&platform=LINUX
+# sha256, address, folder under PlaybackEngines/AndroidPlayer, and "from>to" where the list renames what comes out.
+# The first one had the md5 of that list on 2026-12-28, the JDK its sha256 (it is in its name), those of Google the sha1 of
+# https://dl.google.com/android/repository/repository2-3.xml, but for two that are no longer in there: platform-35 and platform-tools.
+# Another Unity: read the list anew, all of it. Unity asks for exactly these versions.
+3813d87d4d40a6ce24ee3fc7023eae1a2eb2a624764c282ebf0e0253d7628daa https://download.unity3d.com/download_unity/52445af23368/MacEditorTargetInstaller/UnitySetup-Android-Support-for-Editor-6000.3.31f1.pkg .
+df6c80ebd8d6c3359781933f68cc9fb4fc7fee3accbe11de1107fe7a7a17e843 https://download.unity3d.com/download_unity/open-jdk/open-jdk-linux-x64/jdk17.0.21.1-2_df6c80ebd8d6c3359781933f68cc9fb4fc7fee3accbe11de1107fe7a7a17e843.zip OpenJDK
+59c2f6dc96743b5daf5d1626684640b20a6bd2b1d85b13156b90333741bad5cc https://dl.google.com/android/repository/android-ndk-r27c-linux.zip . android-ndk-r27c>NDK
+9196644852a978012caf7a4067ba1898debf6cc204c3341562771e31080d6869 https://dl.google.com/android/repository/cmake-3.22.1-linux.zip SDK/cmake/3.22.1
+5d9ac77fb6ff43d9da518a337b4fcf8f9097113df531d99ccefe80ef7ce8250b https://dl.google.com/android/repository/build-tools_r36_linux.zip SDK/build-tools android-16>36.0.0
+d230f13842f60f782a8645f9c813f8f845bf36089ea7289f28c48f17979313f1 https://dl.google.com/android/repository/platform-tools_r37.0.1-linux.zip SDK
+5323311cc3e4ad614f0b8053c72b651726f3422448cedd39e48f00737cda8ad0 https://dl.google.com/android/repository/platform-34-ext7_r02.zip SDK/platforms
+ec20a0a65704e1b2554f8e3eebf588ef260569673c848c01aff2e29c28734cf4 https://dl.google.com/android/repository/platform-35_r01.zip SDK/platforms
+37607369a28c5b640b3a7998868d45898ebcb777565a0e85f9acf36f29631d2e https://dl.google.com/android/repository/platform-36_r02.zip SDK/platforms
+840b23e827f96e64aea4c89a1194aac3dc5f6bad37edb231c5c795d890330e8d https://dl.google.com/android/repository/platform-37.0_r02.zip SDK/platforms
+a66d5ef0238fc0162e9c1446602ce0dd41702d4dd7a94d2ce42d12b7f80baf7e https://dl.google.com/android/repository/commandlinetools-linux-15641748_latest.zip SDK/cmdline-tools cmdline-tools>21.0
