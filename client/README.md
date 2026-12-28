@@ -69,6 +69,8 @@ public sealed class ComfortFeature : IFeature
   `IsNotEmpty(null)`, `IsOrdered` with nulls, `AllItemsAreUnique` and `Assert.That(() => tuple, ...)`. There the two can still differ.
   What this NUnit does not have at all, such as `[NonParallelizable]` or `Assert.Multiple`, is red in `AssemblyWallsTests`, which compiles against NUnit 3.5.
   And a variable of the type `ActualValueDelegate<int>` in `Assert.That` is always red here: it is compared itself and not what it returns. Write the lambda there.
+- Unity calls every `Register` before the first test, dotnet never does. So what a `Register` leaves in a static field is in Unity's tests and not here. For the windows of Apple and Google
+  `Dotnet/Tests/AsInTheEditor.cs` does it here too: a test that starts the app says `LoginWindows.Use(null)`, or brings `PaperLogins`.
 - dotnet builds all features as one assembly, Unity one per `.asmdef`. `Dotnet/Tests/AssemblyWallsTests.cs` therefore compiles every
   `.asmdef` of `Assets` by itself: an `internal` of another one, or a type of one that is not under `references`, is red with file, line and
   what to do. In the `Logic` folders it reports every error of the compiler, against .NET Standard 2.1 as in Unity. In the files that need Unity it reports only what is surely ours,
@@ -128,6 +130,8 @@ complete. Server, notes, tickets, `config/` start none. Each run tests all of ma
 request, another branch or a copy of the repo. One at a time, none is cut off, and of those that wait only the newest stays.
 A red run is repaired before the next change to the app is merged. Edit mode is
 one call of Unity, play mode one for each test assembly, so that one red assembly hides no other. A call has 4 minutes, a normal one takes less than one.
+A call that needed more than three quarters of its time
+says so on the page of the run, also when it is green: a group that grows is cut off on the first slow machine, and that looks like a hang. `Game.Impact.Tests` had 232 of its 240 s in run 52288265456.
 When a test hangs, the log has the stacks of all threads and the C# methods of the main one (`ci/stacks.sh`, with gdb), the name of the test
 (`Assets/Editor/Tests/SaysWhichTest.cs`) and the last 150 lines. Then the others run again without it, three times at most, and the run is red.
 Unity itself can hang before the first test (run 52031110486): the main thread waited for ever on its way into the empty scene of the test runner.
@@ -197,6 +201,10 @@ and the list of steps says whether it is only the pictures.
   Walking to a page (load the scene, sign in, tap) cost more than drawing it, and it was done again for each size. Now each page is opened once and
   gets one glass after the other. A `KitScreen` builds itself anew on another glass, which it did for every picture before too: a page opens in
   the window. Everything else of the game stands still between the sizes. Fights are still opened for each size (`eachAnew`).
+- **After T-181** (run 52299310318, a slow machine, 339 pictures): 1,098 s. X server 10, five starts of Unity 103, gallery 183, 13 fights 164, 65 pages 637. Of all tests 307 s went to drawing and
+  57 to waiting for packed files; for the other 620 no line said what they were. Since then the letters and pictures of the look are kept for a whole call, the shapes of a fight are made once
+  (they took about 2 s at each opening), one frame passes before a picture and not three, and what the camera sees is not drawn again only to hide the words of a menu. Worked out: 100 to 200 s
+  less. The line `pictures time:` now also says how long pages took to open, until they stood, and to be written.
 - **What a next screen costs:** about 9 s on a slow machine, a fight 13 s. **Room left:** about 60 screens before the 1,620 s. Each run prints both as measured, in
   its lines `pictures: a screen costs` and `pictures: room for`. `NoPictureIsLeftOut` adds it up before the merge, with forty more. When the
   first run after T-181 has spoken, its numbers belong here and there.
