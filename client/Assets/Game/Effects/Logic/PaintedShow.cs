@@ -201,23 +201,26 @@ namespace Game.Effects
 
             void Lay(EffectLine line, Layer layer)
             {
-                    if (line.Layer == layer && play.Shows(line, out var age, line.What == "embers" ? .4f * (float)line.Lasts : (float)StaysFor(effects, line))) Draw(play, him, line, AgeOf(line, age, (float)StaysFor(effects, line)));
+                if (line.Layer != layer) return;
+                var stays = (float)StaysFor(effects, line);
+                if (play.Shows(line, out var age, line.What == "embers" ? .4f * (float)line.Lasts : stays)) Draw(play, him, line, AgeOf(line, age, stays));
             }
         }
 
         /// <summary>So long after its hit a blow is new.</summary>
         private const double New = .2;
 
-        /// <summary>Fire that comes so soon after another one belongs to it.</summary>
+        /// <summary>So long a comet takes to go out when its line is over: gone at once it would be a turn of the light in every place it crossed.</summary>
         private const float Fades = .25f;
+
+        /// <summary>Fire that comes so soon after another one belongs to its row, and after a row of more than so many still a little later.</summary>
         private const double Soon = .34, SoonAfterMany = .6;
         private const int Many = 3;
 
         /// <summary>From this age on it waits for the next one, still bright.</summary>
         private const float Bright = .09f;
 
-        /// <summary>So many drawings further it goes. From there on it burns out, flame by flame: another drawing would be darker here and brighter there, and that flickers.</summary>
-
+        /// <summary>How much of it is left. It burns out flame by flame, all in one drawing: the next one would be darker here and brighter there, and that flickers.</summary>
         private static float BurnsOut(EffectLine line, float age)
         {
             var bright = BrightFor(line);
@@ -410,7 +413,7 @@ namespace Game.Effects
             Dim(ref p.C, c);
             Dim(ref p.D, d);
             piece.There *= all;
-            _limit.Thin(i, piece.There, 1, 1);
+            _limit.Thin(i, piece.There);
 
             float At(in PaintedCorner corner) => 1 - ((1 - share) * NearHim(corner.X, corner.Y));
             static void Dim(ref PaintedCorner corner, float with) => (corner.Rim, corner.Body) = (corner.Rim * with, corner.Body * with);

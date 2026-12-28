@@ -149,13 +149,7 @@ namespace Game.Effects
 
         /// <summary>A painted piece wants less than it said.</summary>
         /// <param name="there">So much of it is there now.</param>
-        /// <param name="cover">And of that it covers so much of what it did, and brings so much of the light.</param>
-        public void Thin(int item, float there, float cover, float light)
-        {
-            ref var entry = ref _entries[_items[item].First];
-            _items[item].Own = there;
-            (entry.Cover, entry.Light) = (entry.Cover * cover, entry.Light * light);
-        }
+        public void Thin(int item, float there) => _items[item].Own = there;
 
         /// <summary>One answer for the whole fire.</summary>
         public void Solve(bool isCalm)
