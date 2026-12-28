@@ -25,3 +25,5 @@
 **Must-hold:** 1, 4
 
 **Notes:** Money here is our price list in dollars, not what the stores pay out: the page says so. A few lines in `_Layout.cshtml`. Strict review (R11), because of line 3.
+
+**From the review of T-108:** support must see refunds that wait or failed, and undo one.
