@@ -136,7 +136,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-128 | Words for effects that the fight already knows | serial | T-143 | merged |
 | T-129 | Effects with a condition | serial | T-128, T-156 | in flight |
 | T-130 | Things that happen by themselves | serial | T-129 | merged |
-| T-131 | The burning state | serial | T-130, T-156 | approved 1ac2c6f1 |
+| T-131 | The burning state | serial | T-130, T-156 | merged |
 | T-132 | Faster items | serial | T-131, T-098, T-156 | in flight |
 | T-133 | Strength that grows | serial | T-132, T-156 | todo |
 | T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165, T-175 | todo |
