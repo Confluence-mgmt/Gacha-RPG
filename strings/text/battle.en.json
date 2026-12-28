@@ -98,5 +98,7 @@
   "battle.is.not_full": "below full health",
   "battle.when.AllyFell": "When an ally falls",
   "battle.when.SelfFell": "When you fall",
-  "battle.when.WasHit": "When you are hit"
+  "battle.when.WasHit": "When you are hit",
+  "battle.chain": "Arts Chain",
+  "battle.chain_bonus": "+{percent}% damage"
 }

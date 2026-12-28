@@ -197,6 +197,7 @@ namespace Game.BattleOverlay.Tests
                     d.Rest(.5f);
                 }, lasts: true);
                 Write("fight-signs", i, Signs, fight: Fights.WithAState());
+                for (var links = 1; links <= 3; links += 2) Write("fight-chain-" + (links + 1), i, d => Chain(d, links), fight: ChainTests.Together(players: 2, health: 6000), player: 1);
                 Write("fight-drag", i, d =>
                 {
                     d.Rest(1);
@@ -217,6 +218,19 @@ namespace Game.BattleOverlay.Tests
                 Write("fight-results", i, d => d.Until(() => d.Overlay.End.Phase == EndPhase.Results), true, d => new Pages(d.Overlay, "The Fire Giant", 5) { IsStill = true }.Results(d.Page("results")));
                 Write("fight-paused", i, d => d.Rest(20), true, d => new Pages(d.Overlay, "The Fire Giant", 5) { IsStill = true }.Paused(d.Page("paused")));
                 Write("fight-offer", i, d => { d.Overlay.End.MayContinue = true; d.Until(() => d.Overlay.End.Phase == EndPhase.Offer); }, true, d => new Pages(d.Overlay, "The Fire Giant", 5).Offer(d.Page("offer")), true);
+            }
+        }
+
+        /// <summary>Two players, each with two heroes, call one Arts after the other.</summary>
+        private static void Chain(Desk d, int links)
+        {
+            var it = new ChainTests.Chained(d);
+            d.Rest(1);
+            for (var i = 0; i <= links; i++)
+            {
+                it.Taps(i % 4);
+                d.Until(() => it.Hits.Count > i);
+                d.Rest(.6f);
             }
         }
 
@@ -346,11 +360,11 @@ namespace Game.BattleOverlay.Tests
         }
 
         /// <summary>Unity is not there: the field and the figures are the kit's own sample pictures, at the places that BattleView says.</summary>
-        private static void Write(string screen, int glass, Action<Desk> play, bool skipsOpening = true, Func<Desk, ScreenLayout>? page = null, bool loses = false, bool isAlone = false, bool lasts = false, Fight? fight = null)
+        private static void Write(string screen, int glass, Action<Desk> play, bool skipsOpening = true, Func<Desk, ScreenLayout>? page = null, bool loses = false, bool isAlone = false, bool lasts = false, Fight? fight = null, int player = 0)
         {
             fight ??= Fights.Start(1, s => !loses ? Fights.WithADraughtForOne(lasts ? Fights.WithALastingBoss(s) : s) : s with { Players = s.Players.Select(p => p with { Unit = p.Unit with { MaxHealth = 60, Attack = 1 } }).ToArray() });
             if (!skipsOpening) fight = FightOrder.Test(Fights.Config, 1).Start(Fights.Config);
-            var desk = new Desk(fight, glass);
+            var desk = new Desk(fight, glass, player);
             play(desk);
             var size = desk.Glass;
             var pieces = new JArray { Json(new Piece("Place", PieceKind.Picture, new Box(0, 0, size.Width, desk.Field.FieldHeight + 20)) { Picture = "place_field", Cover = true }, 1, 0) };

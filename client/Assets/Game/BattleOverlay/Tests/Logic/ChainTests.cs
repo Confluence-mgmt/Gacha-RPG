@@ -1,0 +1,429 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.BattleView;
+using Game.Sim;
+using Game.UiKit;
+using NUnit.Framework;
+
+namespace Game.BattleOverlay.Tests
+{
+    /// <summary>T-198: Arts of several players soon after each other are counted loudly (spec 13.2).</summary>
+    public sealed class ChainTests
+    {
+        private const int Window = 90;
+
+        /// <summary>The count stands at the moment of the hit with the bonus of that blow, grows with each link and goes. All see the same, also who never takes part.</summary>
+        [Test]
+        public void EachLink([Values(0, 1, 2)] int glass, [Values(0, 1, 3)] int player)
+        {
+            var it = new Chained(Together(), glass, player);
+            var heights = new List<float>();
+            foreach (var who in new[] { 0, 1, 2, 0, 1 })
+            {
+                it.Taps(who);
+                it.Desk.Until(() => it.Hits.Count > heights.Count);
+                var links = heights.Count;
+                heights.Add(0);
+                if (links == 0)
+                {
+                    Assert.IsFalse(it.IsOn, "the first Arts is no chain yet");
+                    continue;
+                }
+                Assert.AreEqual(links, it.Begun.Count, "one link for each");
+                Assert.IsTrue(it.IsOn, "in the very picture of the hit");
+                Assert.AreEqual((links + 1).ToString(), it.Count.Text);
+                Assert.AreEqual("+" + Math.Min(30, links * 10) + "% damage", it.Bonus.Text);
+                Assert.AreEqual("Arts Chain", it.Title.Text);
+                var struck = it.High;
+                it.Desk.Rest(.3f);
+                Assert.Greater(struck, it.High * 1.2f, "it strikes: larger at first");
+                heights[links] = it.High;
+                Assert.GreaterOrEqual(heights[links], 80, "big");
+            }
+            Assert.AreEqual(heights.Count, heights.Distinct().Count(), "each link is larger: " + string.Join(" ", heights));
+            CollectionAssert.IsOrdered(heights);
+            it.Desk.Rest(3);
+            Assert.IsFalse(it.IsOn, "it goes");
+            Assert.IsFalse(it.Desk.Overlay.Sheet.Pieces().Any(p => p.Id.StartsWith("Chain", StringComparison.Ordinal)), "wholly");
+        }
+
+        /// <summary>Before the hit nobody sees anything, also when it takes long.</summary>
+        [Test]
+        public void NotBeforeTheHit()
+        {
+            var it = new Chained(Together(hitsAt: new[] { 5, 60, 5, 5 }));
+            it.Taps(0);
+            it.Taps(1);
+            it.Desk.Until(() => it.Begun.Count == 1);
+            for (var i = 0; i < 240 && it.Hits.Count < 2; i++)
+            {
+                Assert.IsFalse(it.IsOn);
+                it.Desk.Picture();
+            }
+            Assert.AreEqual(2, it.Hits.Count);
+            Assert.IsTrue(it.IsOn);
+        }
+
+        /// <summary>A quick Arts strikes before the slow one that began earlier. The count never runs backward.</summary>
+        [Test]
+        public void ASlowerOneDoesNotCountBack()
+        {
+            var it = new Chained(Together(hitsAt: new[] { 5, 50, 5, 5 }));
+            foreach (var who in new[] { 0, 1, 2 }) it.Taps(who);
+            it.Desk.Until(() => it.IsOn);
+            Assert.AreEqual("3", it.Count.Text);
+            it.Desk.Until(() => it.Hits.Count == 3);
+            it.Desk.Picture();
+            Assert.AreEqual(("3", "+20% damage"), (it.Count.Text, it.Bonus.Text));
+        }
+
+        /// <summary>After the window a new chain begins, and counts from its own beginning.</summary>
+        [Test]
+        public void ANewChainBeginsSmallAgain()
+        {
+            var it = new Chained(Together());
+            foreach (var who in new[] { 0, 1, 2 }) it.Taps(who);
+            it.Desk.Until(() => it.Hits.Count == 3);
+            it.Desk.Rest(.3f);
+            var high = it.High;
+            it.Desk.Rest(Window / 30f + 1);
+            it.Taps(0);
+            it.Taps(1);
+            it.Desk.Until(() => it.Hits.Count == 5);
+            Assert.AreEqual(("2", "+10% damage"), (it.Count.Text, it.Bonus.Text));
+            it.Desk.Rest(.3f);
+            Assert.Less(it.High, high);
+        }
+
+        /// <summary>Who only heals is a link too. There is no blow, so nothing is said of damage.</summary>
+        [Test]
+        public void AnArtsWithoutABlowIsCountedWithoutABonus()
+        {
+            var it = new Chained(Together(hitsAt: new[] { 5, -1, 5, 5 }));
+            it.Taps(0);
+            it.Taps(1);
+            it.Desk.Until(() => it.IsOn);
+            Assert.AreEqual("2", it.Count.Text);
+            Assert.IsFalse(it.Bonus.On);
+            it.Taps(2);
+            it.Desk.Until(() => it.Count.Text == "3");
+            Assert.IsTrue(it.Bonus.On);
+        }
+
+        /// <summary>One that is stopped before it strikes shows nothing. The next one counts it, as the sim does.</summary>
+        [Test]
+        public void AStoppedOneShowsNothing()
+        {
+            var it = new Chained(Together(hitsAt: new[] { 5, 60, 5, 5 }));
+            it.Taps(0);
+            it.Taps(1);
+            it.Desk.Until(() => it.Begun.Count == 1);
+            it.Desk.Rest(.5f);
+            it.Fight.State.Units[1].Status.Set(StatusKind.Freeze, true);
+            it.Desk.Rest(2.2f);
+            Assert.IsFalse(it.IsOn);
+            Assert.AreEqual(1, it.Hits.Count);
+            it.Taps(2);
+            it.Desk.Until(() => it.Hits.Count == 2);
+            Assert.AreEqual("3", it.Count.Text);
+        }
+
+        /// <summary>One player, and several without a rule for it: never.</summary>
+        [Test]
+        public void NobodyIsCountedAlone()
+        {
+            foreach (var fight in new[] { Together(players: 1), Together(hasChain: false) })
+            {
+                var it = new Chained(fight);
+                foreach (var who in new[] { 0, 1, 2, 3 }) it.Taps(who);
+                for (var i = 0; i < 60 * 4; i++)
+                {
+                    it.Desk.Picture();
+                    Assert.IsFalse(it.IsOn);
+                }
+                Assert.AreEqual(4, it.Hits.Count);
+            }
+        }
+
+        /// <summary>A step that is no whole percent is said as it is, and a long chain has its room too.</summary>
+        [Test]
+        public void EveryNumberHasItsRoom()
+        {
+            for (var glass = 0; glass < 3; glass++)
+            {
+                var it = new Chained(Together(step: 1250, most: 50_000), glass);
+                for (var links = 1; links <= 120; links++)
+                {
+                    it.Taps(links % 2);
+                    it.Desk.Until(() => it.Begun.Count == links - 1);
+                    it.Desk.Until(() => it.Hits.Count == links);
+                    if (links == 2) Assert.AreEqual("+12.5% damage", it.Bonus.Text);
+                    if (links < 2 || (links > 6 && links < 98)) continue;
+                    it.Desk.Rest(.2f);
+                    Assert.AreEqual(links.ToString(), it.Count.Text);
+                    foreach (var word in it.Words())
+                    {
+                        Assert.LessOrEqual(Desk.Width(word.Text, word.Role) * it.ScaleOf(word), word.Box.Width + 1, "{0} at {1}", word.Text, links);
+                        Assert.IsTrue(it.Desk.Glass.Safe.Holds(word.Box.X, word.Box.Y) && it.Desk.Glass.Safe.Holds(word.Box.Right, word.Box.Bottom), "{0} at {1}", word.Text, links);
+                    }
+                    it.LiesApart();
+                }
+            }
+        }
+
+        /// <summary>
+        /// In no picture does any of it lie on a health bar or a name over a head, on the ring that warns of the next great blow, the strip and the rules of the boss, a button, a
+        /// card or an item. Whole fights with crowds, and the camera as near as it ever comes, to each side.
+        /// </summary>
+        [Test]
+        public void CoversNothing([Values(0, 1, 2)] int glass, [Values(0f, .35f)] float near)
+        {
+            var (seen, crowded) = (0, 0);
+            foreach (var seed in new ulong[] { 1, 2, 3 })
+            {
+                var it = new Chained(Together(seed, isWhole: true), glass, 3);
+                for (var i = 0; i < 60 * 45 && !it.Fight.IsOver; i++)
+                {
+                    if (i % 40 == 0) it.Taps(i / 40 % 4);
+                    // Round the four corners of the field, so that heads and their bars come everywhere.
+                    it.Fight.Gate.View = FieldView.Around(i / 150 % 2 * it.Desk.Glass.Width, i / 300 % 2 * it.Desk.Field.FieldHeight, near);
+                    it.Desk.Picture();
+                    if (!it.IsOn) continue;
+                    seen++;
+                    if (it.Desk.Overlay.Tags.Count(t => t.Group.On) > 1) crowded++;
+                    it.Covers();
+                }
+            }
+            Assert.Greater(seen, 60 * 15);
+            Assert.Greater(crowded, 60 * 2, "with enemies that have a bar over their heads");
+        }
+
+        /// <summary>A head walks to where the count stands: the count makes room, wherever on the glass that is.</summary>
+        [Test]
+        public void ItMakesRoomForAHead([Values(0, 1, 2)] int glass)
+        {
+            var it = new Chained(Together(isWhole: true), glass);
+            var places = new HashSet<float>();
+            var size = it.Desk.Glass;
+            for (var i = 0; i < 60 * 30; i++)
+            {
+                if (i % 40 == 0) it.Taps(i / 40 % 4);
+                // The camera goes so that the first enemy's head is led in rows over the whole field.
+                var place = it.Fight.PlaceSeen(it.Desk.Field, it.Fight.Figures.First(f => f.IsEnemy && !f.IsGiant));
+                float x = i * 7 % (size.Width + 200) - 100, y = 70 + i / 200 * 80 % 700;
+                it.Fight.Gate.View = new FieldView(0, place.X - x, place.HeadY - y);
+                it.Desk.Picture();
+                if (!it.IsOn) continue;
+                places.Add(it.Desk.Group("Chain/Band").Marks[0].Box.MiddleY);
+                it.Covers();
+            }
+            Assert.Greater(places.Count, 1, "it went elsewhere");
+        }
+
+        /// <summary>The glass is turned while it stands there: it stands on the new one, with the same count.</summary>
+        [Test]
+        public void ATurnedGlassForgetsItNot()
+        {
+            var it = new Chained(Together());
+            it.Taps(0);
+            it.Taps(1);
+            it.Desk.Until(() => it.IsOn);
+            it.Desk.Rest(.2f);
+            it.Desk.Fit();
+            Assert.IsTrue(it.IsOn);
+            Assert.AreEqual(("2", "+10% damage"), (it.Count.Text, it.Bonus.Text));
+            it.Desk.Rest(3);
+            Assert.IsFalse(it.IsOn);
+        }
+
+        /// <summary>It can be counted before the first picture of a fight that the server runs.</summary>
+        [Test]
+        public void ItCountsBeforeTheGlassIsThere()
+        {
+            var it = new Chained(Together(), isFitted: false);
+            it.Taps(0);
+            it.Taps(1);
+            for (var i = 0; i < 600 && it.Hits.Count < 2; i++) it.Fight.Pass(Fights.Picture);
+            it.Desk.Fit();
+            Assert.IsTrue(it.IsOn);
+            Assert.AreEqual("2", it.Count.Text);
+        }
+
+        /// <summary>The last blow of a chain can end the fight. Then the time of the fight stands still, and the count goes all the same.</summary>
+        [Test]
+        public void ItGoesAlsoWhenTheFightIsOver()
+        {
+            var it = new Chained(Together(bossHealth: 1));
+            it.Fight.State.Units.Single(u => u.Config.IsBoss).Health = 1_000_000_000;
+            it.Taps(0);
+            it.Desk.Until(() => it.Hits.Count == 1);
+            it.Fight.State.Units.Single(u => u.Config.IsBoss).Health = 1;
+            it.Taps(1);
+            it.Desk.Until(() => it.Fight.IsOver);
+            it.Desk.Rest(3);
+            Assert.IsFalse(it.IsOn);
+        }
+
+        /// <summary>The colored light behind the words asks the guard of all light. When that says no, the words come without it.</summary>
+        [Test]
+        public void ItsLightAsksFirst([Values] bool isFree)
+        {
+            var it = new Chained(Together(hitsAt: new[] { 5, 40, 5, 5 }));
+            it.Taps(0);
+            it.Taps(1);
+            it.Desk.Until(() => it.Hits.Count == 1);
+            for (var i = 0; i < 120 && !it.IsOn; i++)
+            {
+                if (!isFree) for (var k = 0; k < 2; k++) it.Fight.Flashes.Change();
+                it.Desk.Picture();
+            }
+            it.Desk.Rest(.2f);
+            Assert.IsTrue(it.IsOn);
+            Assert.AreEqual(isFree, it.Desk.Group("Chain/Band").On);
+            foreach (var mark in it.Desk.Group("Chain/Band").Marks) Assert.Less(mark.Box.Width * mark.Box.Height, FlashGuard.Area, "never a large place for itself");
+        }
+
+        /// <summary>A number of a hit is the newest news, but the count is never under it for long: they have different places.</summary>
+        [Test]
+        public void ItLeavesNoGarbage()
+        {
+            var it = new Chained(Together());
+            it.Taps(0);
+            it.Taps(1);
+            it.Desk.Until(() => it.IsOn);
+            it.Desk.Picture();
+            long made = 0;
+            var pictures = 0;
+            for (; it.IsOn; pictures++)
+            {
+                it.Fight.Pass(Fights.Picture);
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                it.Desk.Overlay.Draw(Fights.Picture);
+                made += GC.GetAllocatedBytesForCurrentThread() - before;
+            }
+            Assert.Greater(pictures, 60);
+            Assert.Less(made / pictures, 8, "bytes for each picture");
+        }
+
+        /// <param name="hitsAt">When the Arts of each one strike, in ticks after they begin. Below 0: they only heal.</param>
+        /// <param name="isWhole">All battles of the stage, else only that of the boss.</param>
+        internal static Fight Together(ulong seed = 1, int[]? hitsAt = null, int players = 4, bool hasChain = true, bool isWhole = false, int step = 1000, int most = 3000, long bossHealth = 0, long health = 1_000_000_000)
+        {
+            var order = Fights.Start(seed);
+            var setup = Fights.WithoutAuto(order.Setup);
+            setup = Fights.WithALastingBoss(setup) with
+            {
+                Players = setup.Players.Select((p, i) => p with
+                {
+                    PlayerSlot = i % players,
+                    UnitSlot = i / players,
+                    Unit = p.Unit with
+                    {
+                        MaxHealth = health,
+                        Attack = isWhole ? 300 : p.Unit.Attack,
+                        Actions = p.Unit.Actions.Select(a => a.Slot != ActionSlot.Arts || (hitsAt == null && isWhole) ? a : Striking(a, hitsAt?[i] ?? 5)).ToArray(),
+                    },
+                }).ToArray(),
+            };
+            if (bossHealth > 0) setup = Fights.WithBoss(setup, b => b with { Unit = b.Unit with { MaxHealth = 1_000_000_000 } });
+            var last = setup.Waves[^1];
+            if (!isWhole) setup = setup with { Waves = new[] { last } };
+            var ids = isWhole ? order.Figures.Select(f => f.Id).ToArray() : order.Figures.Take(setup.Players.Length).Concat(order.Figures.Skip(order.Figures.Count - last.Enemies.Length)).Select(f => f.Id).ToArray();
+            var rules = order.Rules with { Flow = order.Rules.Flow with { ArtsChainTicks = hasChain ? Window : 0, ArtsChainStepBp = hasChain ? step : 0, ArtsChainMaxBp = hasChain ? most : 0 } };
+            var fight = new Fight(rules, setup, seed, ids, Fights.Config.Combat.Auto.CoopSpeeds);
+            fight.SkipMoment();
+            return fight;
+        }
+
+        private static ActionConfig Striking(ActionConfig arts, int at) => arts with
+        {
+            ReachMilli = 100_000,
+            DurationTicks = Math.Max(10, at + 5),
+            Hits = at < 0 ? Array.Empty<HitConfig>() : new[] { new HitConfig { AtTick = at, RateBp = 10_000 } },
+            Effects = at < 0 ? new[] { new EffectConfig { Id = 903, Kind = EffectKind.Heal, Target = EffectTarget.AllAllies, Amount = 10 } } : Array.Empty<EffectConfig>(),
+        };
+
+        /// <summary>A desk that knows what the sim said of the chain.</summary>
+        internal sealed class Chained
+        {
+            private readonly HashSet<int> _serials = new HashSet<int>(), _struck = new HashSet<int>();
+            private readonly SortedSet<int> _wants = new SortedSet<int>();
+
+            public Chained(Fight fight, int glass = 0, int player = 0, bool isFitted = true) : this(new Desk(fight, glass, player, isFitted)) { }
+
+            public Chained(Desk desk)
+            {
+                Desk = desk;
+                var fight = desk.Fight;
+                fight.Ticked += () =>
+                {
+                    for (var i = 0; i < fight.Events.Count; i++)
+                    {
+                        var e = fight.Events[i];
+                        if (e.Type == BattleEventType.ArtsChained) Begun.Add((e.Amount, e.Extra));
+                        if (e.Type == BattleEventType.ActionStarted && e.Kind == (int)ActionSlot.Arts && e.Source < 4)
+                        {
+                            _serials.Add(e.ActionSerial);
+                            _wants.Remove(e.Source);
+                        }
+                        if (e.Type == BattleEventType.Hit && _serials.Contains(e.ActionSerial) && _struck.Add(e.ActionSerial)) Hits.Add(e.Source);
+                    }
+                    foreach (var unit in _wants) Tap(unit);
+                };
+            }
+
+            public Desk Desk { get; }
+            public Fight Fight => Desk.Fight;
+            public List<(long Links, long Bonus)> Begun { get; } = new List<(long, long)>();
+
+            /// <summary>Whose Arts have struck.</summary>
+            public List<int> Hits { get; } = new List<int>();
+            public bool IsOn => Desk.Group("Chain/Count").On;
+            public Mark Count => Desk.Group("Chain/Count")["/Number"];
+            public Mark Title => Desk.Group("Chain/Words")["/Title"];
+            public Mark Bonus => Desk.Group("Chain/Words")["/Bonus"];
+
+            /// <summary>How high the letters of the count are on the glass.</summary>
+            public float High => Desk.Look.Role(Count.Role).Size * Desk.Group("Chain/Count").Scale;
+
+            /// <summary>And again until he is free to do it.</summary>
+            public void Taps(int unit)
+            {
+                _wants.Add(unit);
+                Tap(unit);
+            }
+
+            private void Tap(int unit)
+            {
+                var it = Fight.State.Units[unit];
+                it.Gauge.Milli = it.Gauge.MaxMilli;
+                Fight.Press(new BattleInput(0, it.Setup.PlayerSlot, it.Setup.UnitSlot, InputAction.Arts));
+            }
+
+            public IEnumerable<Piece> Pieces() => Desk.Overlay.Sheet.Pieces().Where(p => p.Id.StartsWith("Chain/", StringComparison.Ordinal));
+            public IEnumerable<Piece> Words() => Pieces().Where(p => p.Kind == PieceKind.Word);
+            public float ScaleOf(Piece piece) => Desk.Group(piece.Id.Substring(0, piece.Id.LastIndexOf('/'))).Scale;
+
+            /// <summary>Its words do not lie on each other.</summary>
+            public void LiesApart()
+            {
+                var words = Words().ToArray();
+                foreach (var a in words)
+                    foreach (var b in words)
+                        Assert.IsTrue(a.Id == b.Id || a.Box.Within(b.Box.Grown(-1)) == null, "{0} {1} lies on {2} {3}", a.Text, a.Box, b.Text, b.Box);
+            }
+
+            public void Covers()
+            {
+                var free = Desk.Overlay.Sheet.Pieces().Where(p => Counts(p.Id)).ToArray();
+                Assert.IsTrue(free.Any(p => p.Id.StartsWith("Menu", StringComparison.Ordinal)) && free.Any(p => p.Id.StartsWith("Card ", StringComparison.Ordinal)));
+                foreach (var mine in Pieces())
+                    foreach (var other in free)
+                        Assert.IsNull(mine.Box.Within(other.Box), "tick {0}: {1} {2} lies on {3} {4}", Fight.State.Tick, mine.Id, mine.Box, other.Id, other.Box);
+            }
+
+            private static bool Counts(string id) => new[] { "Enemy ", "Boss", "Rules", "Next blow", "Menu", "Speed", "Auto", "Card ", "Item " }.Any(name => id.StartsWith(name, StringComparison.Ordinal));
+        }
+    }
+}
