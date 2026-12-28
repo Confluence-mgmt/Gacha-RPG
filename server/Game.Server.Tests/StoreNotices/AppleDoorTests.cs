@@ -134,6 +134,34 @@ public sealed class AppleDoorTests(PostgresFixture postgres)
         await Data.Waits.UntilAsync(async () => await shop.KnockAsync(body) == HttpStatusCode.OK, "Apple's next try");
     }
 
+    /// <summary>Junk at the address of the logins holds up no notice of a purchase and hides none in the log, and the other way round.</summary>
+    [Theory]
+    [InlineData(AppleDoor.LoginPath, AppleDoor.Path)]
+    [InlineData(AppleDoor.Path, AppleDoor.LoginPath)]
+    public async Task OneFloodOneDoor(string flooded, string other)
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres, ("StoreNotices:AppleNoticesPerSecond", "20"), ("Linking:Apple:ClientIds", StandInApple.App));
+        for (var i = 1; i <= 3; i++)
+        {
+            await Data.Waits.UntilAsync(async () => (await Task.WhenAll(Enumerable.Range(0, 60).Select(_ => shop.KnockAsync("{}", flooded)))).Contains(HttpStatusCode.TooManyRequests), "the flood is refused");
+            // In the same second, and it is heard: what is real about a purchase, what is not from Apple about a login. The clock of the log stands still.
+            if (other == AppleDoor.Path) Assert.Equal(HttpStatusCode.OK, await shop.KnockAsync(shop.Apple.Notice("TEST", null), other));
+            Assert.Equal(HttpStatusCode.BadRequest, await shop.KnockAsync("{}", other));
+            Assert.Equal(10 + i, shop.Shop.Log.Lines.Count(line => line.Contains("not from Apple", StringComparison.Ordinal)));
+        }
+        Assert.Equal(other == AppleDoor.Path ? 3 : 0, await shop.CountAsync());
+    }
+
+    /// <summary>Whoever sets up the program in front reads only the row of the setting. With one address missing Apple finds no door there.</summary>
+    [Fact]
+    public void TheReadmeNamesBothAddresses()
+    {
+        var row = Assert.Single(File.ReadLines(Path.Combine(FeatureTests.ServerSource(), "StoreNotices", "README.md")), line => line.StartsWith("| `AppleAddress` |", StringComparison.Ordinal));
+        Assert.Contains($"`{AppleDoor.Path}`", row, StringComparison.Ordinal);
+        Assert.Contains($"`{AppleDoor.LoginPath}`", row, StringComparison.Ordinal);
+        Assert.Contains("a limit for each caller", row, StringComparison.Ordinal);
+    }
+
     /// <summary>Eight are written down at one moment. The ninth hears "later", and the game keeps its connections.</summary>
     [Fact]
     public async Task OnlySoManyAtOnce()

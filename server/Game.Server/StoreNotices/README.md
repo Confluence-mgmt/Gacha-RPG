@@ -25,7 +25,7 @@ A purchase that was paid at the kiosk arrives although the app is closed, and a 
 |---|---|---|
 | `apple_notices`, `apple_notices_sandbox` | Get Notification History, a day at a time | 180 and 30 days |
 | `apple_refunds` | Get Refund History, once a day for each player with an Apple purchase in 180 days, by the newest one | all |
-| `google_voided` | Voided Purchases, with refunds of single pieces, a day at a time | **30 days** |
+| `google_voided` | Voided Purchases, with refunds of single pieces, a day at a time. Only here Google says who gave the money back, for the pause in `Refunds/` | **30 days** |
 | `open` | Every purchase that waits or is held, for 30 days, and once a day each refund of the last 180 days: Google has no notice for a refund that it took back | |
 
 - **A mark is how far it has asked.** After days without a server it goes on from there, always a day before it. From 7 days on somebody is called each hour. If Google's 30 days are over, a critical line names the days that are lost to us.
@@ -42,8 +42,8 @@ A purchase that was paid at the kiosk arrives although the app is closed, and a 
 | `StoreNotices__` | |
 |---|---|
 | `ApplePort` | The port of the door. Empty: none, and what Apple says is heard only by the job. It must be another one than the game's |
-| `AppleAddress` | `127.0.0.1`. The program that has the certificate stands in front and passes only `/apple/notices` on |
-| `AppleNoticesPerSecond` | 50, for everybody together: behind that program all have one address. Whoever floods it delays Apple, which comes again after 1, 12, 24, 48 and 72 hours, and the job asks too. A limit for each address belongs into that program |
+| `AppleAddress` | `127.0.0.1`. The program that has the certificate stands in front. It passes `/apple/notices` and `/apple/logins` on and nothing else, with a limit for each caller: only there can one be told from another. Without the second one we never hear of logins that ended at Apple (`LinkEnding/README.md`) |
+| `AppleNoticesPerSecond` | 50 at each of the two paths, for everybody together: behind that program all have one address. Junk at `/apple/logins` holds up no notice of a purchase. Whoever floods `/apple/notices` itself delays Apple, which comes again after 1, 12, 24, 48 and 72 hours, and the job asks too |
 | `GoogleSubscription` | `projects/NAME/subscriptions/NAME`. Empty: nobody fetches them. The account is that of `StoreGoogle__Key` |
 | `CatchUpHours` | 6 |
 

@@ -15,6 +15,7 @@ What a player paid for arrives exactly once. The calls: `shared/Game.Contracts/P
 | Declined, paid back | `NotPaid`, the limit is free |
 | Paid, started with us | The player of the start gets it, whoever brings it and whatever changed since |
 | Paid, without an id, or the second one with it, also for another pack | Age, country and a running deletion of whoever gets it decide, never the monthly limit. The country of the connection counts only if that player brings it. No: Google pays back and the app must not finish it, Apple's is held. **Only because the age or the country is not known yet: held at both**, or a promo code that came before the question would be lost for good |
+| The same while buying is paused after too many refunds (`Refunds/README.md`) | Google pays back. Apple's is held, and given when the pause is over |
 | Paid for an account that is gone | The same, and nothing is given |
 | Paid, and the player may have no more of it (the Starter Pack, once), whatever was started | Google pays back, Apple's is held with a critical line. Its start ends |
 | An id that we never gave, another product than the one started and not yet paid, a product or kind that nothing gives | Held, with a critical line |

@@ -100,7 +100,7 @@ namespace Game.Quests.Tests
             CollectionAssert.AreEqual(new[] { "u01", "u02", "u04" }, fight.Party.Select(u => u.UnitId), "the free place is left out");
             var asked = _calls.Started.Single();
             CollectionAssert.AreEqual(new long[] { 101, 102, 104 }, asked.Units);
-            Assert.IsEmpty(asked.Auto, "as each unit has it");
+            CollectionAssert.AreEqual(new BattleAuto?[3], asked.Auto, "nothing was saved, so each as a new unit has it");
             Assert.AreEqual(_calls.Battle!.Token, QuestFight.Now!.Token);
             Assert.AreEqual(93, _menu.Desk.Player.Daily.Energy.Points, "what the server took");
             Assert.AreEqual(_calls.Battle.StartHash, BattleFingerprint.Of(RulesFromConfig.Make(PaperMenu.Config), SetupFromConfig.Make(PaperMenu.Config, fight.Stage, fight.Party), fight.Seed));

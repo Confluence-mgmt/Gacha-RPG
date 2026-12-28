@@ -16,7 +16,7 @@ public sealed partial class NoticeSettings
     /// <summary>On which address of this machine it listens. The program that has the certificate stands in front of it.</summary>
     public string AppleAddress { get; set; } = "127.0.0.1";
 
-    /// <summary>All together, forged ones too. What is above that is refused, and Apple sends it again an hour later.</summary>
+    /// <summary>At each of the two paths of the door, for everybody together, forged ones too. What is above that is refused, and about a purchase Apple sends it again an hour later.</summary>
     [Range(1, 10_000)] public int AppleNoticesPerSecond { get; set; } = 50;
 
     /// <summary>Where Google's notices wait for us: projects/NAME/subscriptions/NAME. Empty: only the job hears of what Google says.</summary>

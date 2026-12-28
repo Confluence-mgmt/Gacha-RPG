@@ -29,7 +29,10 @@
         "Game.Motion",
         "Game.Sim",
         "Game.Sim.FromConfig",
-        "Game.UiKit.ArtLab"
+        "Game.UiKit.ArtLab",
+        "UnityEngine.UI",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
     ],
     "overrideReferences": true,
     "autoReferenced": false,

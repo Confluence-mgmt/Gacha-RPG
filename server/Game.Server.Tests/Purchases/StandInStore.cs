@@ -57,6 +57,9 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
     /// <summary>Another server asks the same store.</summary>
     public void Knows(string proof, StorePurchase purchase) => sold[proof] = purchase;
 
+    /// <summary>It answers that there is no such purchase, until it <see cref="Knows"/> it again.</summary>
+    public StorePurchase Forget(string proof) => sold.TryRemove(proof, out var gone) ? gone : throw new InvalidOperationException("It never knew it");
+
     public void Now(string proof, Func<StorePurchase, StorePurchase> change) => sold[proof] = change(sold[proof]);
 
     public async Task<StorePurchase?> CheckAsync(string proof, CancellationToken cancel)

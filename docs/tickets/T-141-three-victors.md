@@ -12,7 +12,7 @@
 
 **Stays out of:** `sim/`, `strings/`, `config/units.json`
 
-**Blocked by:** T-134, T-140, T-156
+**Blocked by:** T-134, T-140, T-156, T-226
 
 **Done when:**
 1. Gorvane slams with his ram, Saint Maelis floats, heals herself and freezes, Harrec grows bark that takes 60% for 11 seconds → `StageTests.ThreeVictors`
@@ -20,6 +20,7 @@
 3. The balance tool gives the times of spec 6.10 for all 60 stages with the reference team of the launch era → `tools/balance/REPORT.md`
 4. A mid boss at stage 5 of each chapter: the elite, stronger → `StageTests.MidBoss`
 5. The report of the economy is written again if a reward or time changed → `tools/economy/REPORT.md`
+6. Breaking a boss pays: today a Broken giant takes .5 to .9 times the damage a second, and teams without Orsk never broke a story boss (tester Fights, find 7)
 
 **Must-hold:** 3
 
