@@ -92,14 +92,12 @@ namespace Game.PlayerNameScreen.Tests
         {
             using var menu = new PaperMenu();
             menu.Player.Name = Named("Luna");
-            var lost = true;
-            menu.Server.Read("IPlayerNameService/GetMyName", () => lost ? throw new Grpc.Core.RpcException(new Grpc.Core.Status(Grpc.Core.StatusCode.Unavailable, "")) : menu.Player.Name);
+            var answers = new System.Threading.Tasks.TaskCompletionSource<bool>();
+            menu.Server.Slow = () => menu.Server.Calls.Any(c => c.EndsWith("GetMyName", StringComparison.Ordinal)) ? answers.Task : System.Threading.Tasks.Task.CompletedTask;
             menu.Start();
             Assert.AreEqual(State.Loading, menu.Part("Top/Name").State);
-            lost = false;
-            menu.Pass(20_000); // it asks again by itself, or the player presses Retry
-            if (menu.Has("Yes")) Tap(menu, "Yes");
-            menu.Pass(3000);
+            answers.SetResult(true);
+            menu.Pass(1000);
             Assert.AreEqual((State.Normal, "Luna"), (menu.Part("Top/Name").State, menu.Part("Top/Name").Text));
         }
 
