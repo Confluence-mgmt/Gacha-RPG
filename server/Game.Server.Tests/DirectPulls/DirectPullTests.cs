@@ -518,7 +518,7 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
         };
         Assert.Equal(80, page.FeaturedWithin);
         Assert.Equivalent(said, page.Direct, strict: true);
-        Assert.Equivalent(said, Assert.Single((await summon.GetBanners()).Banners).Direct, strict: true);
+        Assert.Equivalent(said, (await summon.GetBanners()).Banners.Single(open => open.Id == Banner).Direct, strict: true);
 
         // Of each kind of banner: without a featured one the best tier counts, without a guarantee there is no worst case, and what costs other
         // crystals than the offer is worth is not sold directly.

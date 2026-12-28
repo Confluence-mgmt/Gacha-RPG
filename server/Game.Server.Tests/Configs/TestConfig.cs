@@ -207,7 +207,11 @@ public static class TestConfig
     {
         var shop = ConfigLoader.Parse(files, "shop");
         shop["shops"] = new JArray();
-        return files.With("shop", shop.ToString()).With("events", """{ "events": [] }""").With("banners", """{ "banners": [] }""");
+        // A hero who comes only from a banner of his own has no source then.
+        var units = ConfigLoader.Parse(files, "units");
+        if (units["units"] is JArray heroes)
+            foreach (var unit in heroes.OfType<JObject>().Where(unit => unit["standardFrom"] is not null && OurOwn.Contains((string?)unit["id"] ?? ""))) unit["unearnable"] ??= "not in this test";
+        return files.With("units", units.ToString()).With("shop", shop.ToString()).With("events", """{ "events": [] }""").With("banners", """{ "banners": [] }""");
     }
 
     /// <summary>The units and items of /config.</summary>
@@ -218,6 +222,6 @@ public static class TestConfig
     {
         var bosses = ConfigLoader.Parse(Shipped, "bosses");
         bosses["bosses"] = new JArray();
-        return Shipped.With("bosses", bosses.ToString()).With("enemies", """{ "enemies": [] }""").With("stages", """{ "stages": [] }""");
+        return Quiet.With("bosses", bosses.ToString()).With("enemies", """{ "enemies": [] }""").With("stages", """{ "stages": [] }""");
     }
 }

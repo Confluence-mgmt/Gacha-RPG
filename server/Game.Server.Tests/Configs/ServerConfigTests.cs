@@ -135,7 +135,10 @@ public sealed class ServerConfigTests(PostgresFixture postgres)
         var units = """{ "units": [{ "id": "of_the_test" }] }""";
         Assert.Equal(units, Made(("units", units), ("shop", """{ "currencies": [], "shops": [] }""")).Text("units"));
         Assert.Equal(TestConfig.Shipped.Text("stages"), Made(("growth", OneMaterial)).Text("stages"));
-        Assert.Equal(TestConfig.Shipped.Text("units"), Made(("growth", OneMaterial)).Text("units"));
+        // The same units. Only that the heroes of the limited banners have no source without them.
+        var kept = Newtonsoft.Json.Linq.JObject.Parse(Made(("growth", OneMaterial)).Text("units")!);
+        foreach (var unit in kept["units"]!.OfType<Newtonsoft.Json.Linq.JObject>().Where(unit => (string?)unit["unearnable"] == "not in this test")) unit.Remove("unearnable");
+        Assert.True(Newtonsoft.Json.Linq.JToken.DeepEquals(Newtonsoft.Json.Linq.JObject.Parse(TestConfig.Quiet.Text("units")!), kept));
     }
 
     [Fact]

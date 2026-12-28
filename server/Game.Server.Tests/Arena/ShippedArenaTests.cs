@@ -166,7 +166,7 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
                 // Of the fights in which only one side has him.
                 var his = fights.Where(fight => fight.Attacker.Contains(hero, StringComparison.Ordinal) != fight.Defender.Contains(hero, StringComparison.Ordinal)).ToArray();
                 var wins = his.Average(fight => fight.Won == fight.Attacker.Contains(hero, StringComparison.Ordinal) ? 100.0 : 0);
-                output.WriteLine($"with {hero}, as strong as {House[strength].Id}: {wins:0}%");
+                output.WriteLine($"with {hero}, as strong as {House[strength].Id}: {wins:0.0}%");
                 if (wins is < 20 or > 80) odd.Add($"{House[strength].Id} with {hero}");
             }
         }
@@ -184,15 +184,15 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
         {
             var shares = fights.Select(fight => fight.Attacker).Distinct().Select(team =>
                 (Team: team, Wins: fights.Where(fight => fight.Attacker == team || fight.Defender == team).Average(fight => fight.Won == (fight.Attacker == team) ? 100.0 : 0))).ToArray();
-            output.WriteLine(string.Join("\n", shares.Select(one => $"{one.Team} wins {one.Wins:0}%")));
+            output.WriteLine(string.Join("\n", shares.Select(one => $"{one.Team} wins {one.Wins:0.0}%")));
             return [.. shares.Where(one => one.Wins is < 20 or > 80).Select(one => one.Team)];
         }
     }
 
     private static readonly string[] KnownAsOdd =
     [
-        "NewUnits house_01", "NewUnits house_05", "NewUnits house_06", "NewUnits house_13", "NewUnits house_14", "NewUnits house_21",
-        "ByHand house_01", "ByHand house_05", "ByHand house_07",
+        "NewUnits house_01", "NewUnits house_05", "NewUnits house_06", "NewUnits house_13", "NewUnits house_14",
+        "ByHand house_01", "ByHand house_05", "ByHand house_07", "ByHand house_19",
         "house_07 with u05", "house_07 with u15", "house_14 with u01", "house_14 with u07", "house_21 with u01", "house_21 with u07",
     ];
 

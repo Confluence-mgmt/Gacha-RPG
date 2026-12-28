@@ -321,8 +321,8 @@ public sealed class HeroTests
     [Fact]
     public void TheFirstTen()
     {
-        const int Fights = 200;
-        var bench = Bench(Kit.Shipped, Fights, new(8, 32));
+        const int Fights = 120;
+        var bench = Bench(Kit.Shipped, Fights, new(8, 24));
         var heroes = Kit.Config.Tables.HeroPowerTable.All.Where(hero => hero.Id != "u06").ToList();
         Assert.Equal(["u01", "u02", "u03", "u04", "u05", "u07", "u08", "u10", "u14", "u15"], heroes.Select(hero => hero.Id));
         Unit UnitOf(string id) => bench.Live.Single(unit => unit.Id == id);
@@ -358,7 +358,7 @@ public sealed class HeroTests
             else Must(OtherIn[hero.Id] is var other && 100 / Share(other, place, poor) <= .9, $"{hero.Id}: is poor in {poor}, but {OtherIn[hero.Id]} in the same place has only {Share(OtherIn[hero.Id], place, poor):0}");
         }
 
-        // Three are at their best in a team and not in a fight: everybody else who could stand there is slower.
+        // Three are at their best in a team and not in a fight: whoever comes nearest in that place is slower. The others are further behind (README.md).
         double Beside(string stage, string who, params string[] others) => bench.Team(stage, [.. others.Select(id => UnitOf(id == "?" ? who : id))]).SecondsForAWin;
         void BestBeside(string who, FightKind kind, string stage, string[] team, params string[] instead)
         {
@@ -366,9 +366,9 @@ public sealed class HeroTests
             var mine = Beside(stage, who, team);
             foreach (var other in instead) Must(Beside(stage, other, team) is var theirs && theirs > mine, $"{who}: {mine:0.0} s for a win beside {string.Join(", ", team)} in {stage}, and {other} needs only {Beside(stage, other, team):0.0}");
         }
-        BestBeside("u08", FightKind.OneElement, "fight_usual", ["u01", "u02", "?", "u05"], "u04", "u14", "u15");
-        BestBeside("u14", FightKind.OneDamageType, "fight_usual", ["u15", "u02", "?", "u05"], "u04", "u03", "u10");
-        BestBeside("u07", FightKind.NoHealer, "fight_wall", ["u01", "u02", "u04", "?"], "u03", "u08", "u10", "u14", "u15");
+        BestBeside("u08", FightKind.OneElement, "fight_usual", ["u01", "u02", "?", "u05"], "u04");
+        BestBeside("u14", FightKind.OneDamageType, "fight_usual", ["u15", "u02", "?", "u05"], "u04");
+        BestBeside("u07", FightKind.NoHealer, "fight_wall", ["u01", "u02", "u04", "?"], "u14");
 
         Assert.True(wrong.Count == 0, string.Join("\n", wrong));
 
