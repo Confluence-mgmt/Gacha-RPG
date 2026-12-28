@@ -20,7 +20,10 @@ namespace Game.Motion.Tests
 
         private static readonly Dictionary<MotionAction, string> Words = new Dictionary<MotionAction, string>
         {
-            [MotionAction.Skill] = "skill", [MotionAction.Arts] = "arts", [MotionAction.TrueArts] = "true_arts", [MotionAction.SuperArts] = "super_arts",
+            [MotionAction.Skill] = "skill",
+            [MotionAction.Arts] = "arts",
+            [MotionAction.TrueArts] = "true_arts",
+            [MotionAction.SuperArts] = "super_arts",
         };
 
         private static readonly JObject File = JObject.Parse(Scene.Json);
