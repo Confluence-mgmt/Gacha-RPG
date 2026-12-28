@@ -405,7 +405,11 @@ namespace Game.Sim.Tests
         public void TooManyMoments()
         {
             UnitConfig Hero(int count) => SetupFromConfig.Make(
-                ConfigLoader.Load(ConfigKit.Changed(ConfigKit.Full, "units", root => root["units"]![2]!["passives"] = new JArray(Enumerable.Repeat("w_moment", count)))), "s_one", ConfigKit.Words).Players[0].Unit;
+                ConfigLoader.Load(ConfigKit.Changed(ConfigKit.Full, "units", root =>
+                {
+                    // Only an awakened one has more than the first of its passives.
+                    (root["units"]![2]!["tier"], root["units"]![2]!["passives"]) = ("awakened", new JArray(Enumerable.Repeat("w_moment", count)));
+                })), "s_one", ConfigKit.Words).Players[0].Unit;
             Assert.Equal(MomentState.Most, Hero(MomentState.Most).Moments.Length);
             ConfigToSimException refused = Assert.Throws<ConfigToSimException>(() => Hero(MomentState.Most + 1));
             Assert.Equal("unit u_words", refused.Where);
