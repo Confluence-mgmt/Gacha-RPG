@@ -35,6 +35,17 @@ namespace Game.Units.Tests
         [TearDown]
         public void NoKeys() => Typing.Start = _ => null;
 
+        /// <summary>T-215: each card shows the hero whose level it says.</summary>
+        [Test]
+        public void EveryHeroIsItself()
+        {
+            using var menu = Open("Units_list", p => p.Units.Add(FakePlayer.Unit(111, "u05", 2, 41)));
+            var of = menu.Player.Units.ToDictionary(u => "Lv " + u.Level, u => u.Unit);
+            Assert.Greater(Shown(menu), 3);
+            for (var i = 0; i < Shown(menu); i++) Assert.AreEqual("face_" + of[menu.Part("Card/" + i).Text!], menu.Part("Card/" + i).Art);
+            Assert.Greater(of.Values.Distinct().Count(), 3);
+        }
+
         /// <summary>T-079, done when 3: five a row, filters, search, favourites.</summary>
         [Test]
         public void Filters()

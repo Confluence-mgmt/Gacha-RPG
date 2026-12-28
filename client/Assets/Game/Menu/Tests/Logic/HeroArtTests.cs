@@ -60,6 +60,21 @@ namespace Game.Menu.Tests
             }
         }
 
+        /// <summary>The picture of one hero laid there under the name of another one is seen by its fingerprint. Of a file that Git LFS did not bring, its pointer says the same one.</summary>
+        [Test]
+        public void EachFileIsWhatItsNameSays()
+        {
+            var made = (JObject)JObject.Parse(File.ReadAllText(Path.Combine(Folder, "asset.json")))["made"]!;
+            foreach (var file in Directory.GetFiles(Pictures, "*.png"))
+            {
+                var bytes = File.ReadAllBytes(file);
+                var pointer = KitFiles.IsPicture(bytes) ? null : System.Text.RegularExpressions.Regex.Match(System.Text.Encoding.ASCII.GetString(bytes), "oid sha256:([0-9a-f]{64})").Groups[1].Value;
+                using var sha = System.Security.Cryptography.SHA256.Create();
+                Assert.AreEqual((string?)made[Path.GetFileNameWithoutExtension(file)], pointer ?? BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant(), file + ": run Paint~/frame.py after a change");
+            }
+            Assert.AreEqual(made.Count, made.Properties().Select(p => (string)p.Value!).Distinct().Count(), "two names for one picture");
+        }
+
         /// <summary>Resources.Load takes any one of two pictures with the same name, and says nothing.</summary>
         [Test]
         public void NoNameIsThereTwice()
@@ -74,7 +89,10 @@ namespace Game.Menu.Tests
         [Test]
         public void OneSizeForAKindAndSmallEnough()
         {
-            StringAssert.Contains("\"/Art/Heroes/\"", File.ReadAllText(Path.Combine(KitFiles.Assets, "Game/UiKit/Editor/LookPictures.cs")), "packed for phones");
+            // As they come to a phone: that Unity does so is seen only there, that nobody switches it off is seen here.
+            var rule = System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Path.Combine(KitFiles.Assets, "Game/UiKit/Editor/LookPictures.cs")), @"//[^\n]*|\s+", " ");
+            StringAssert.Contains("if (!assetPath.Contains(\"/Art/Heroes/\")) return; foreach (var phone in new[] { \"iPhone\", \"Android\" }) { var settings = importer.GetPlatformTextureSettings(phone); settings.overridden = true; "
+                + "settings.maxTextureSize = 2048; settings.format = TextureImporterFormat.ASTC_6x6; settings.compressionQuality = 100; importer.SetPlatformTextureSettings(settings); }", System.Text.RegularExpressions.Regex.Replace(rule, " +", " "));
             long packed = 0;
             foreach (var file in Directory.GetFiles(Pictures, "*.png"))
             {

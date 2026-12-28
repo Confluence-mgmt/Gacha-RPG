@@ -29,4 +29,4 @@ lit = ImageChops.subtract(inside, ImageChops.offset(inside, 20 * T, 16 * T)); li
 o.putalpha(who); o = o.convert('RGBa').resize((W, H), Image.LANCZOS).convert('RGBA')
 g = Image.new('RGBA', (W, H), (124, 107, 216, 0)); g.putalpha(o.getchannel('A').filter(ImageFilter.GaussianBlur(34)).point(lambda v: v * 6 // 10)); g.alpha_composite(o); g.save(OUT + 'figure_nobody.png', optimize=True)
 # The portraits by the same rule as all: eyes would be at 508 and the chin at 606 of the frame.
-k = 1400 / H; frame.AT['nobody'] = (525 * k, 508 * k, 606 * k, 1, 'none'); frame.ENAMEL['none'] = ('#8A80B8', '#4A4178', '#241C46'); frame.hero = lambda u: o; frame.portrait('nobody')
+k = 1400 / H; frame.AT['nobody'] = (525 * k, 508 * k, 606 * k, 1, None, 'none'); frame.ENAMEL['none'] = ('#8A80B8', '#4A4178', '#241C46'); frame.hero = lambda u: o; frame.portrait('nobody'); frame.record()
