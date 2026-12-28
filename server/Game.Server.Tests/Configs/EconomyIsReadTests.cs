@@ -186,7 +186,7 @@ public sealed class EconomyIsReadTests
 
     /// <summary>Banners and drops are proved before a config goes live too, not only at the next start. The validator refuses these as well.</summary>
     [Theory]
-    [InlineData("banners", "banners[2].featuredShareBp", 10_000, "one that can never come")]
+    [InlineData("banners", "banners[?(@.id == 'ba_equipment_01')].featuredShareBp", 10_000, "one that can never come")]
     [InlineData("drops", "drops[0].entries[0].reward.count", 1_001, "more than the 1000")]
     public void BannersAndDropsAreProvedToo(string file, string path, int number, string says)
     {

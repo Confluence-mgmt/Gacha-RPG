@@ -12,7 +12,11 @@ internal static class WorstFight
 {
     private const string Art = """ "art": { "placeholder": true } """;
 
+    /// <summary>Arts wait for a boss, and there is none: with them the fight is over after two minutes, and it would measure something else (T-134 made them On for new units).</summary>
+    private static string Combat => TestConfig.Shipped.Text("combat")!.Replace("\"skill\": \"on\", \"arts\": \"on\"", "\"skill\": \"on\", \"arts\": \"boss_only\"", StringComparison.Ordinal);
+
     public static (string Name, string Value) Content { get; } = TestConfig.With(
+        ("combat", Combat),
         ("effects", """
             { "effects": [
               { "id": "w_arts", "kind": "arts_damage_up", "stacks": true, "amountBp": 90, "durationMs": 30000 },

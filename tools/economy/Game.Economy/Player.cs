@@ -400,10 +400,12 @@ public sealed partial class Player
         }
     }
 
-    /// <summary>Pulls ten and one as long as the crystals last, on the first banner that is open.</summary>
+    /// <summary>Pulls ten and one as long as the crystals last: on the banner of a limited hero while there is one, else on the first that is open.</summary>
     public void Pull()
     {
-        if (_rules.OpenBanners(Now) is not [var banner, ..]) return;
+        var open = _rules.OpenBanners(Now);
+        if (open.Count == 0) return;
+        var banner = open.FirstOrDefault(one => one.Row.Kind == BannerKind.Limited) ?? open[0];
         var key = (banner.Row.Kind, banner.Row.CarryGroup);
         while (_held(Crystals) >= banner.Row.CrystalsMulti)
         {

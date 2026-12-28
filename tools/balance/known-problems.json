@@ -1,13 +1,4 @@
 {
-  "about": "What the tool finds wrong in the shipped /config and nobody can repair yet. The tool prints each one. It turns red when something new comes up, and also when one of these is gone: then take its line out here.",
-  "findings": [
-    {
-      "problem": "h3_10, auto, as a new unit comes: the boss is stunned",
-      "repair": "An awakened team has 300 gauge when the boss comes and brings him down in 6 s, and a stun lasts 5 s. A higher row would cure it (from 18,000 on at a contentBp of 7,100), but then h3_6 to h3_9 take auto play 124 s of 31, because auto play uses no Arts where no boss is. It needs the kits of T-134 or bosses of their own (T-141)."
-    },
-    {
-      "problem": "h3_10: en_root_regent_l70_toll never hit an unprotected unit",
-      "repair": "The same: he falls before his big attack comes. T-134 or T-141."
-    }
-  ]
+  "about": "What the tool finds wrong in the shipped /config and nobody can repair yet. The tool prints each one. It turns red when something new comes up, and also when one of these is gone: then take its line out here. A finding holds \"problem\", how the sentence begins, \"most\", the number that comes next in it and may not grow, and \"repair\".",
+  "findings": []
 }

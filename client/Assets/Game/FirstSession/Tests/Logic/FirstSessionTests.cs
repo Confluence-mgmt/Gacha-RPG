@@ -32,7 +32,7 @@ namespace Game.FirstSession.Tests
                     all.Tap("Close", 1500);
                     break;
                 case SessionStep.Starter:
-                    all.Tap("Hero/u04");
+                    all.Tap("Hero/u10");
                     all.Tap("Go");
                     all.Tap("Yes", 3000);
                     break;
@@ -90,7 +90,7 @@ namespace Game.FirstSession.Tests
             Assert.IsInstanceOf<HomePage>(all.Menu.Desk.Page);
             Assert.IsTrue(all.Menu.Has("Continue"));
             Assert.IsTrue(all.Menu.Has("Tabs/Home"));
-            Assert.AreEqual("u04", all.Info.Starter);
+            Assert.AreEqual("u10", all.Info.Starter);
             Assert.AreEqual(12, all.Menu.Player.Units.Count);
         }
 
@@ -142,7 +142,7 @@ namespace Game.FirstSession.Tests
             using (var all = new SessionCalls(SessionStep.Starter))
             {
                 all.Menu.Start();
-                all.Tap("Hero/u01");
+                all.Tap("Hero/u07");
                 all.Tap("Go");
                 all.Menu.Server.Offline = true;
                 all.Tap("Yes");
@@ -150,7 +150,7 @@ namespace Game.FirstSession.Tests
                 all.Menu.Server.Offline = false;
                 all.Tap("Yes", 3000); // Retry
                 Assert.AreEqual(SessionStep.FreeSummon, all.Step);
-                Assert.AreEqual("u01", all.Info.Starter);
+                Assert.AreEqual("u07", all.Info.Starter);
             }
             // The answer got lost: the same one comes again.
             using (var all = new SessionCalls(SessionStep.FreeSummon))
@@ -166,7 +166,7 @@ namespace Game.FirstSession.Tests
             using (var all = new SessionCalls(SessionStep.Starter))
             {
                 all.Menu.Start();
-                all.Tap("Hero/u01");
+                all.Tap("Hero/u07");
                 all.Tap("Go");
                 all.ElsewhereTo(SessionStep.FirstStages);
                 all.Tap("Yes");

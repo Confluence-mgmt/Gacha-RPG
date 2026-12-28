@@ -364,7 +364,7 @@ namespace Game.Motion.Tests
         [Test]
         public void StrikesInRealFights()
         {
-            var (strikes, late, back, beyond, worst, aside) = (0, 0, 0, 0, 0f, 0);
+            var (strikes, late, back, beyond, worst, aside, warned) = (0, 0, 0, 0, 0f, 0, 0);
             for (var seed = 1; seed <= 12; seed++)
             {
                 var fight = Attacks.AgainstTheBoss((ulong)seed, Attacks.Endless);
@@ -385,7 +385,13 @@ namespace Game.Motion.Tests
                 fight.Ticked += () =>
                 {
                     for (var i = 0; i < fight.Events.Count; i++)
-                        if (fight.Events[i] is { Type: BattleEventType.Hit } what && what.Source == boss.Unit.Index && what.ActionSerial == boss.Unit.Action.Serial) since = 0;
+                        if (fight.Events[i] is { Type: BattleEventType.Hit } what && what.Source == boss.Unit.Index && what.ActionSerial == boss.Unit.Action.Serial)
+                        {
+                            // With all his orbs full he shows the warning whatever he strikes meanwhile (EnemyShow.Does): those are not asked here.
+                            var warns = boss.Unit.Break.Orbs >= fight.Rules.Break.OrbsToCast;
+                            since = warns ? -1 : 0;
+                            if (warns) warned++;
+                        }
                 };
                 float raised = 0;
                 for (var picture = 0; picture < 60 * 40; picture++)
@@ -409,7 +415,7 @@ namespace Game.Motion.Tests
                 enemies.Stop();
                 Assert.AreEqual(0, boss.Drawn);
             }
-            TestContext.Out.WriteLine($"{strikes} strikes, {late} late, {back} backwards (worst {worst:0}), {beyond} beyond the right edge; in {aside} pictures he stands far aside for the glass");
+            TestContext.Out.WriteLine($"{strikes} strikes and {warned} in a warning, {late} late, {back} backwards (worst {worst:0}), {beyond} beyond the right edge; in {aside} pictures he stands far aside for the glass");
             Assert.Greater(strikes, 60);
             Assert.Greater(aside, 100, "the edge matters here");
             Assert.AreEqual(0, late);

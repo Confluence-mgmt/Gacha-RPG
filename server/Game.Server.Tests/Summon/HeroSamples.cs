@@ -6,8 +6,8 @@ using Newtonsoft.Json.Linq;
 namespace Game.Server.Tests.Summon;
 
 /// <summary>
-/// The limited banner of /config with its own numbers, open, with made-up units: there are no 4-star heroes in /config yet.
-/// The hero is uw, an awakened one. Every number of it comes out of the file, none is typed here.
+/// The limited banner of /config with its own numbers, with made-up units and days, and with the chance for 4 stars: there are no 4-star heroes in /config yet.
+/// The hero is uw, an awakened one. Every other number of it comes out of the file, none is typed here.
 /// </summary>
 internal static class HeroSamples
 {
@@ -22,7 +22,8 @@ internal static class HeroSamples
         {
             row.RemoveAll();
             foreach (var (key, value) in Shipped) row[key] = value!.DeepClone();
-            row.Remove("closed");
+            // Of 100 who are no hero 93 have 4 stars, as section 10.2 has it. In /config they lie with the 5 stars until the first 4-star hero is there.
+            row["ratesBp"] = JObject.Parse("""{ "hero": 100, "star5": 600, "star4": 9300 }""");
             (row["featured"], row["pool"], row["startsAt"], row["endsAt"], row["promisedFrom"]) = (Hero, new JArray("u5", "u4"), "2027-03-01T04:00:00Z", "2027-03-15T04:00:00Z", standardFrom);
         });
         var units = ConfigLoader.Parse(files, "units");
