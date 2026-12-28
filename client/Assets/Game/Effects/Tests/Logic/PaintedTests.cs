@@ -94,21 +94,22 @@ namespace Game.Effects.Tests
         public void NothingBurnsOnWhenTheEnemyFell()
         {
             var stage = new PaintedStage(new[] { Element.Fire }, enemyHealth: 1);
-            var (after, left) = (0, 0);
+            var (after, left, over) = (0, 0, 0);
             stage.Tap(0, InputAction.Skill);
             for (var i = 0; i < 60 * 8; i++)
             {
                 stage.Next();
                 if (stage.Enemy.Unit.Alive) continue;
                 var pieces = stage.Quads.Count(q => q.Painted.Page > 0);
-                var plays = stage.Motion.Of(0) != null || stage.Motion.Leaving(0) != null;
-                if (plays) after++;
-                else left += pieces;
+                var plays = stage.Motion.Of(0)?.Action == MotionAction.Skill || stage.Motion.Leaving(0)?.Action == MotionAction.Skill;
+                if (plays) after += pieces > 0 ? 1 : 0;
+                else (over, left) = (over + 1, left + pieces);
                 var place = stage.Fight.PlaceSeen(stage.Layout, stage.Enemy);
                 Assert.IsTrue(stage.Quads.All(q => q.Painted.Page == 0 || q.Y < place.FeetY + (BodyShow.Width / 2)));
             }
-            TestContext.Out.WriteLine($"{after} pictures after he fell, {left} pieces after her sheet");
+            TestContext.Out.WriteLine($"{after} pictures with fire after he fell, {over} after her sheet, with {left} pieces");
             Assert.Greater(after, 5);
+            Assert.Greater(over, 30);
             Assert.AreEqual(0, left);
         }
 
