@@ -19,13 +19,20 @@ namespace Game.SummonScreens.Tests
     public sealed class RevealTests
     {
         private string _folder = "";
+        private (Action<Sound, float>? Opened, Func<bool>? Still, Func<bool>? Calm) _unity;
 
         [SetUp]
-        public void NewPhone() => _folder = Path.Combine(Path.GetTempPath(), "pulls-" + Guid.NewGuid().ToString("N"));
+        public void NewPhone()
+        {
+            _folder = Path.Combine(Path.GetTempPath(), "pulls-" + Guid.NewGuid().ToString("N"));
+            _unity = (RevealPopUp.Opened, RevealPopUp.Still, RevealPopUp.Calm);
+        }
 
+        /// <summary>In Unity SummonFeature says these three once for the whole app: as they were, not empty.</summary>
         [TearDown]
         public void ThrowAway()
         {
+            (RevealPopUp.Opened, RevealPopUp.Still, RevealPopUp.Calm) = _unity;
             if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
         }
 
@@ -170,6 +177,26 @@ namespace Game.SummonScreens.Tests
             finally { (RevealPopUp.Opened, RevealPopUp.Still) = (null, null); }
         }
 
+        /// <summary>
+        /// What Unity tells the portal once, at the start of the app, is still there after these tests: the scene tests come after them in the
+        /// same app, and without it their portal is silent (T-169).
+        /// </summary>
+        [Test]
+        public void WhatUnityToldThePortalStays()
+        {
+            Action<Sound, float> opened = (_, _2) => { };
+            Func<bool> still = () => false, calm = () => false;
+            (RevealPopUp.Opened, RevealPopUp.Still, RevealPopUp.Calm) = (opened, still, calm);
+            foreach (var test in new Action<RevealTests>[] { t => t.TheRingTurnsUnderTheFinger(), t => t.EachTierAtEachStep(true), t => t.TheBurstIsSmallAndShort(true), t => t.EachPortalIsHeard(false), t => t.ALongFrameSwallowsNoSound(450) })
+            {
+                var other = new RevealTests();
+                other.NewPhone();
+                try { test(other); }
+                finally { other.ThrowAway(); }
+                Assert.AreEqual((opened, still, calm), (RevealPopUp.Opened, RevealPopUp.Still, RevealPopUp.Calm));
+            }
+        }
+
         /// <summary>Opens a reveal of these alone, on a list without anything else in front.</summary>
         private (PaperMenu Menu, RevealPopUp PopUp) Shown(params RevealCard[] cards)
         {
@@ -309,7 +336,7 @@ namespace Game.SummonScreens.Tests
             RevealPopUp.Opened = (sound, _) => heard.Add(sound);
             try
             {
-                var (menu, popUp) = Shown(Card(SummonTier.Star4), Card(SummonTier.Star5), Card(SummonTier.Ascended));
+                var (menu, popUp) = Shown(Card(SummonTier.Star4), Card(SummonTier.Star5), Card(SummonTier.Ascended), Card(SummonTier.Star3));
                 using var _1 = menu;
                 menu.Pull("Handle", RevealPopUp.DragWay + 20, letGo: true);
                 Until(menu, popUp, Beat.Run, 340);
@@ -319,6 +346,7 @@ namespace Game.SummonScreens.Tests
                 CollectionAssert.AreEqual(new[] { Sound.Portal, Sound.PortalShort }, heard);
                 menu.Tap("Close");
                 menu.Tap("Close");
+                Assert.AreEqual((Beat.All, SummonTier.Star3), (popUp.Now.Beat, popUp.Now.Cards[^1].Tier), "the last one comes without a portal");
                 Assert.AreEqual(3, heard.Count, "Skip stops at the Ascended one, and all others stay silent");
             }
             finally { RevealPopUp.Opened = null; }

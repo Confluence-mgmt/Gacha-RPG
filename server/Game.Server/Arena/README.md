@@ -54,8 +54,8 @@ The job keeps the connection that has this lock while each player's change opens
 
 ## What a phone never learns
 
-- Who the other one is. A line of the list has a random id of its own, the power, the rating between Masters, and the units. The fight has their numbers, without the ids of the units, luck, or the auto rules.
-  Whoever reads the answer of the server learns this of each unit: its kind and tier, HP, ATK and DEF, the kinds of its three items, and strength, power and cooldown of their abilities, from which the level and the breaks of an item can be worked out. The phone cannot make the same fight without them. There is no id of an item in it. So a child can be in the Arena like everybody: nobody can find, write to or recognise them. **A name on this list would need the age check of Social/ first.**
+- Who the other one is, beyond the name and the digits of somebody whom this player may meet. A line of the list has a random id of its own, the power, the rating between Masters, and the units. The fight has their numbers, without the ids of the units, luck, or the auto rules.
+  Whoever reads the answer of the server learns this of each unit: its kind and tier, HP, ATK and DEF, the kinds of its three items, and strength, power and cooldown of their abilities, from which the level and the breaks of an item can be worked out. The phone cannot make the same fight without them. There is no id of an item in it. So a child can be in the Arena like everybody: nobody can find, write to or recognise them. `ArenaNames` (`PlayerNames/`) asks the age check of Privacy/ and the blocks before an opponent gets a name and digits. Whoever may not be shown has neither, and nothing says why.
 - Why somebody cannot be fought: blocked by either side, account about to be deleted, too many lost defenses, a unit that the config no longer has. All of them are `arena_opponent_gone`.
 
 What is left, and accepted: two friends can meet by luck, and see it by the teams. In sum they win nothing by it: `ArenaRulesTests.NoRatingFromNothing`.

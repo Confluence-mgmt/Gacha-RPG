@@ -1,0 +1,6 @@
+{
+    "name": "Game.Motion",
+    "rootNamespace": "Game.Motion",
+    "references": ["Game.App", "Game.BattleView", "Game.Config", "Game.Contracts", "Game.Net", "Game.Sim", "Game.Sim.FromConfig", "Game.Strings", "Game.UiKit"],
+    "autoReferenced": true
+}

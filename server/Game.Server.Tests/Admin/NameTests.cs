@@ -23,8 +23,8 @@ public sealed partial class AdminTests
         // What is not built yet is said, and not shown as "no reports".
         var page = (await browser.GetAsync("/Names")).Text;
         Assert.Contains("No open report", page);
-        Assert.Contains("Not on this page yet", page);
-        Assert.Contains("Players. They have no names that players choose yet", page);
+        Assert.Contains("Players cannot report a name yet", Parts(page)["Players"]);
+        Assert.Equal(["Guilds", "Players", "Tests"], Parts(page).Keys.Order()); // so there is no "Not on this page yet": both that the founder expects are there
 
         var (leader, gone) = (await one.NewPlayerAsync(), await one.NewPlayerAsync());
         await ExecuteAsync(database, "CREATE TABLE test_names (report uuid DEFAULT gen_random_uuid(), id uuid DEFAULT gen_random_uuid(), mark uuid DEFAULT gen_random_uuid(), name text, leader uuid, open boolean DEFAULT true, by_admin text)");
@@ -82,6 +82,17 @@ public sealed partial class AdminTests
         Task<T> OfAsync<T>(string what, string name) => ScalarAsync<T>(database, $"SELECT {what} FROM test_names WHERE name = @name", ("name", name));
         Task<AdminAnswer> ResetAsync(Guid about, Guid seen) => browser.PostAsync("/Names", "/Names?handler=reset", ("kind", "Tests"), ("about", about.ToString()), ("mark", seen.ToString()));
         Task<AdminAnswer> CloseAsync(Guid report) => browser.PostAsync("/Names", "/Names?handler=close", ("kind", "Tests"), ("report", report.ToString()));
+    }
+
+    /// <summary>What the founder expects there and no feature brings is said, and not shown as "no reports".</summary>
+    [Fact]
+    public async Task NamesThatAreNotThereYet()
+    {
+        await using var server = await AdminServer.StartAsync(await postgres.NewDatabaseAsync(), null, SeamFeature.NoPlayers);
+        using var browser = await server.LoggedInAsync();
+        var parts = Parts((await browser.GetAsync("/Names")).Text);
+        Assert.Contains("Players. They have no names that players choose yet", parts["Not on this page yet"]);
+        Assert.DoesNotContain("Players", parts.Keys);
     }
 
     [Fact]

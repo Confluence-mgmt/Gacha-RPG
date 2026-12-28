@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Game.Contracts;
 using Game.Server.Hosting;
+using Game.Server.PlayerNames;
 using Game.Server.Social;
 using Game.Sim;
 
@@ -28,6 +29,7 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
 
     private readonly Dictionary<Guid, RoomPhone> _phones = [];
     private readonly Dictionary<Guid, RoomChoice> _choices = [];
+    private readonly Dictionary<Guid, string> _names = []; // only of those who have one
     private int _shown = -1; // the Version that the phones have
     private int _tidied = -1;
     private Guid _asked; // the fight whose start is under way
@@ -86,13 +88,40 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         }
     }
 
+    /// <summary>
+    /// How these players are called now. Whoever is not among them keeps the name: they sat down after somebody looked. The room keeps no name
+    /// longer than until the next look (RoomKeeper.NamesAsync): support can take one away, and an account can go.
+    /// </summary>
+    /// <param name="names">Only of those who have one.</param>
+    public void Call(IReadOnlyCollection<Guid> players, IReadOnlyDictionary<Guid, string> names, long now)
+    {
+        lock (Room.Gate)
+        {
+            var changed = false;
+            foreach (var player in players)
+            {
+                var name = names.GetValueOrDefault(player, NameBook.None);
+                if (Room.SeatOf(player) is null || name == _names.GetValueOrDefault(player, NameBook.None)) continue;
+                changed = true;
+                Name(player, name);
+            }
+            foreach (var player in _names.Keys.Where(player => Room.SeatOf(player) is null).ToArray()) _names.Remove(player);
+            // Without a phone in it there is nobody to tell. The first one gets the room when it comes in, and not only if the Version is a new one.
+            if (!changed || _isBroken || _phones.Count == 0) return;
+            _shown = -1; // the same Version once more
+            Show(now);
+        }
+    }
+
     /// <summary>For RaidRooms.Join, which holds the gate already: takes the seat, and tells this phone all there is.</summary>
     /// <param name="isNewest">Whether the player has no newer connection. Asked with the gate held, so that an older phone can never
     /// take the seat back from a newer one.</param>
-    public string? Enter(RoomPhone phone, long now, IReadOnlySet<Guid>? met, Func<bool> isNewest)
+    /// <param name="name">Of this player. It comes in together with the seat, so nobody who comes at the same moment can lose it. Null: nobody looked, and the one that is here stays.</param>
+    public string? Enter(RoomPhone phone, long now, IReadOnlySet<Guid>? met, Func<bool> isNewest, string? name = null)
     {
         if (!isNewest()) return RoomsErrorCodes.OtherPhone;
         if (Room.Join(phone.Player, phone.Id, now, met) is { } no) return no;
+        if (name is not null) Name(phone.Player, name);
         Attach(phone, now);
         return null;
     }
@@ -203,6 +232,12 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
             _tidied = Room.Version;
             return needs;
         }
+    }
+
+    private void Name(Guid player, string name)
+    {
+        if (name == NameBook.None) _names.Remove(player);
+        else _names[player] = name;
     }
 
     private void Attach(RoomPhone phone, long now)
@@ -320,6 +355,7 @@ public sealed partial class LiveRoom(RaidRoom room, RoomKind kind, double mostTi
         {
             Number = seat.Number,
             Tag = FriendReplies.Tag(seat.Player),
+            Name = _names.GetValueOrDefault(seat.Player, NameBook.None),
             Here = seat is { LostAt: null, Left: false, IsQuiet: false },
             Ready = seat.Ready,
             Brings = Room.UnitsOf(seat),

@@ -176,6 +176,14 @@ public class MoneyConfigTests
         ["an alarm too late for Google"] = Rule("closingAlarmHours", 72, "rules.closingAlarmHours"),
         ["less time than a parent has"] = Rule("waitingOpenHours", 23, "rules.waitingOpenHours"),
         ["a start that is over at once"] = Rule("startOpenMinutes", 0, "rules.startOpenMinutes"),
+        ["less time than cash has"] = Rule("waitingOpenHours", 47, "rules.waitingOpenHours"),
+        ["a wait that outlives a deleted account"] = new("rules", "a purchase may wait 73 hours, and an account that is deleted waits for it only 72", r => r["rules"]!["waitingOpenHours"] = 73),
+        ["a deleted account that does not wait long enough"] = new("rules", "a purchase may wait 72 hours, and an account that is deleted waits for it only 48", r => r["privacy"]!["paymentWaitDays"] = 2, "regions"),
+        ["one size that is not double"] = Offer("crystals_27", "firstDouble: is not the same as at crystals_5", o => o.Remove("firstDouble")),
+        ["eleven pulls dearer than eleven single ones"] = Offer("pull_11", "usCents: costs more than 11 times pull_1", o => o["usCents"] = 2199),
+        ["a pack with a digit too many"] = Offer("crystals_300", "usCents: a crystal costs less than 1/2 of what it costs in crystals_5", o => o["gives"]![0]!["count"] = 3000),
+        ["a pull that is far too dear"] = Offer("pull_1", "usCents: a crystal costs more than 2 times as much as in crystals_5", o => o["usCents"] = 499),
+        ["a banner whose many pulls cost something else"] = new("pull_11", "is 50, ba_equipment_01 wants 45", r => r["banners"]!.Single(b => (string?)b["id"] == "ba_equipment_01")["crystalsMulti"] = 45, "banners"),
         ["no offers at all"] = new("-", "offers: is missing", r => r.Remove("offers")),
     };
 

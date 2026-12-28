@@ -133,6 +133,12 @@ namespace Game.Contracts
 
         /// <summary>A house team far below the player. A win over it counts for nothing.</summary>
         [Key(5)] public bool TooWeak { get; set; }
+
+        /// <summary>As FriendInfo.Tag. 0: a house team, or a player who is not shown. Do not say why: the reasons all look alike.</summary>
+        [Key(6)] public int Tag { get; set; }
+
+        /// <summary>As FriendInfo.Name. Always empty where Tag is 0.</summary>
+        [Key(7)] public string Name { get; set; } = "";
     }
 
     /// <summary>All that the screen needs.</summary>

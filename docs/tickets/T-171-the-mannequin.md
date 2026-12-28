@@ -24,3 +24,9 @@
 **Must-hold:** 2
 
 **Notes:** A stiff mannequin makes a stiff picture: twist shoulders against hips, tilt, look at the recordings for the feel and copy no pose. If MPFB2 cannot be driven by script, a body of our own out of simple shapes is enough: it must be right, not beautiful.
+
+**The person's verdict on the poses of Kaeda (27 December):** Arts (sword on the shoulder, hand on the hip): stays. Super Arts (sword drawn back over the head): great, stays. True Arts (leaning into a charge): refused as boring. Instead: she stands like a knight, both hands on the grip, the sword pointing down before her. The person chooses among three variants.
+
+**Chosen by the person (27 December):** True Arts is knight 1, the close cut with the blade running out at the bottom; the full-body version was refused as too full body for this picture.
+
+Blind judge on the black shapes of `722fcad0`: Arts read as relaxed with the sword on the shoulder, Super Arts as the moment before a downward cut, order from calm to violent as wanted. True Arts (knight 1, chosen by the person): stern and upright, but the sword is not seen in the shape, because it lies wholly before the body. The pose stays. The brief for the painting must therefore part blade and hands from the body by light and colour (blade clearly brighter or glowing before dark legs, hands before a darker chest), and the draft is looked at small: sword not seen at once = refused. Arts and Super Arts hold the sword at nearly the same angle: they differ by the hand on the hip and the wind, so keep both clear.

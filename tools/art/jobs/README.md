@@ -55,10 +55,11 @@ Every kind has an example in `examples/`. All results are recorded, held in the 
 output tokens, about 0.64 USD at 2K, and the answer itself says the true cost, which then counts (`reported`) until the bill. GPT Image names no limit and
 no cost: `tokens_most` in `models.json` is our own guess, and what it holds stays held until `run.sh settle`. **So make one picture first, read its
 bill (`settle`, or fal.ai's own page of usage), set `tokens_most` to what it shows with room to spare, and only then make more.**
-A request of these models that fails after its number keeps the whole amount held, because fal.ai may charge for it: about 31 such failures of Nano
-Banana at 2K fill the 20 USD of the trial although little was spent. Then: `run.sh settle` with a key in `FAL_BILLING_KEY` that may read bills. What was billed
+A request of these models that fails after its number keeps the whole amount held, because fal.ai may charge for it: about 60 such failures of Nano
+Banana at 2K fill the 39 USD of the purse although little was spent. Then: `run.sh settle` with a key in `FAL_BILLING_KEY` that may read bills. What was billed
 counts, and the rest is free again. When fal.ai lists no bill for a failed request it stays held: compare with the usage page of the account, and raise
-`usd_trial` only with a new ruling of the person, "Money for art", named in `usd_trial_ruling`. Without one every job is refused.
+`usd_trial` only with a new ruling of the person, "Money for art", named in `usd_trial_ruling`. Without one every job is refused, and also as soon as a
+newer ruling on money for art stands in `docs/RULINGS.md`, however it is titled, indented or set bold (a newer title that only sounds like money stops them too). The row says its sum once, in the words "39 dollars of credit"; other sums in it do not count.
 **PixelLab** shows example prices only. Three times the example is held, and its answer says what it took. On a subscription it counts in
 generations, not in dollars: then the held amount stays.
 
@@ -88,6 +89,10 @@ failure is a try and holds its full price until a bill says otherwise: fal.ai ma
 One for each asset, in the folder of its file. `file` (name, sha256, bytes), `tool` with the sha256 of our code, `provider`,
 `model`, `motion` and full `prompt`, `date`, `terms`, `settings`, `references` with sha256, `request_id`, `reservation` (its number in the ledger), `try`, `level`, `outcome`,
 `review` (verdict, by, why), `changes`, `pretend`.
+
+`seed` is the number the seller's answer named, exactly. It is `null` when none came, and `seed_note` then says so. We send
+none. Of our models only Wan promises one on its page (read on 2026-12-27), FLUX, Nano Banana and GPT Image do not.
+Records from before that day have neither field and stay as they are.
 
 `cost.state` says how sure the number is: `held` (on its way or unknown, counts in full), `list_price` (done, price
 from the list), `reported` (what the answer said), `billed` (what fal.ai really took), `not_charged`. fal.ai shows bills only to a key with the billing right,

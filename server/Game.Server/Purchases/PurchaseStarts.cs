@@ -1,0 +1,135 @@
+using Game.Config;
+using Game.Contracts;
+using Game.Server.Data;
+using Game.Server.Hosting;
+using Game.Server.Privacy;
+using Grpc.Core;
+using Microsoft.Extensions.Options;
+using Npgsql;
+
+namespace Game.Server.Purchases;
+
+/// <summary>What may be started, by one rule for the screen and for the step (R51), and how a start ends without money.</summary>
+public sealed class PurchaseStarts(
+    GameConfig config, IEnumerable<IOfferGoods> goods, Stores stores, PrivacyRules rules, PlayersWho players, ConnectionCountry country, PlayerSpending spending,
+    IOptions<PurchasesSettings> settings, TimeProvider clock)
+{
+    private static readonly TimeSpan Day = TimeSpan.FromHours(24);
+
+    private MoneyNumbers Numbers => config.Money ?? throw new InvalidOperationException("The config has no money.json");
+
+    /// <param name="command">Makes a command for the connection in use. @me is the player.</param>
+    public async Task<PurchasesInfo> PageAsync(Func<string, NpgsqlCommand> command, Guid player, PurchaseStore store, CancellationToken cancel)
+    {
+        var now = clock.GetUtcNow();
+        var state = await StateAsync(command, player, now, cancel);
+        var doubled = await PurchaseRows.DoubledAsync(command, cancel);
+        return new()
+        {
+            NowMs = now.ToUnixTimeMilliseconds(),
+            Offers = [.. ForSale().Select(offer => new PurchaseOfferInfo
+            {
+                Id = offer.Id,
+                IsDouble = offer.FirstDouble && !doubled.Contains(offer.Id),
+                Waits = IsWaiting(state, offer, now),
+                Refused = WhyNot(offer, store, state, now),
+            })],
+        };
+    }
+
+    public async Task<PurchaseStarted> StartAsync(Change change, PurchaseStore store, string offerId)
+    {
+        var now = clock.GetUtcNow();
+        var offer = ForSale().FirstOrDefault(one => one.Id == offerId) ?? throw Refused(PurchasesErrorCodes.NotForSale);
+        var state = await StateAsync(change.Command, change.PlayerId, now, change.Cancel);
+        if (WhyNot(offer, store, state, now) is { } code) throw Refused(code);
+
+        // The one before it never became a purchase, or the player would not stand here again. If it did, it is booked like any other.
+        foreach (var old in state.Starts.Where(start => start.Offer == offer.Id || IsOver(start, now))) await EndAsync(change, old);
+        var id = Guid.NewGuid();
+        await spending.StartAsync(change, id.ToString(), offer.UsCents, offer.Random); // asks for age, country, deletion and limit once more, itself
+        await PurchaseRows.AddAsync(change.Command, new(id, change.PlayerId, offer.Id, offer.UsCents, StartStep.Open, now, null), change.Cancel);
+        return new() { PurchaseId = id, HeldUntilMs = now.AddMinutes(Numbers.StartOpenMinutes).ToUnixTimeMilliseconds() };
+    }
+
+    public async Task CancelAsync(Change change, Guid id)
+    {
+        if (await PurchaseRows.StartAsync(change.Command, id, change.Cancel) is not { } start || start.Player != change.PlayerId) throw RefusedException.NotFound();
+        if (start.Step == StartStep.Waits) throw Refused(PurchasesErrorCodes.Waits); // money may still come, and it holds its part of the limit
+        if (start.Step == StartStep.Open) await EndAsync(change, start);
+    }
+
+    /// <summary>The app says it for its own start, without a proof: so only while that is open, and it wakes nothing that is over.</summary>
+    public async Task SayWaitsAsync(Change change, Guid id)
+    {
+        if (await PurchaseRows.StartAsync(change.Command, id, change.Cancel) is not { } start || start.Player != change.PlayerId) throw RefusedException.NotFound();
+        if (start.Step == StartStep.Open && !IsOver(start, clock.GetUtcNow())) await WaitsAsync(change, start, 1);
+    }
+
+    /// <summary>
+    /// The money may still come. It holds the longer time, once: when that is over it does not begin again. It counts for the limit again if it
+    /// was free already, with all the pieces that the store tells of.
+    /// </summary>
+    public async Task WaitsAsync(Change change, StartRow start, int pieces)
+    {
+        if (start is { WaitsSince: null, Step: not StartStep.Paid }) await PurchaseRows.MoveAsync(change.Command, start.Id, StartStep.Waits, change.Cancel, clock.GetUtcNow());
+        else if (start.Step != StartStep.Waits) return;
+        // An account that is gone counts nothing.
+        if (!(await players.ReadAsync(change.Command, change.PlayerId, change.Cancel)).Deletion.IsDone) await spending.WaitsAsync(change, start.Id.ToString(), checked(start.Cents * pieces));
+    }
+
+    /// <summary>Frees the limit of all starts of this player whose time is over.</summary>
+    public async Task<int> FreeOldAsync(Change change)
+    {
+        var over = (await PurchaseRows.HeldStartsAsync(change.Command, change.Cancel)).Where(start => IsOver(start, clock.GetUtcNow())).ToArray();
+        foreach (var start in over) await EndAsync(change, start);
+        return over.Length;
+    }
+
+    /// <summary>The store says that nothing was or will be paid.</summary>
+    public async Task EndAsync(Change change, StartRow start)
+    {
+        await PurchaseRows.MoveAsync(change.Command, start.Id, StartStep.Over, change.Cancel);
+        await spending.CancelAsync(change, start.Id.ToString());
+    }
+
+    /// <summary>From when on nobody waits for the money any more.</summary>
+    public (DateTimeOffset Open, DateTimeOffset Waits) OverBefore(DateTimeOffset now) => (now.AddMinutes(-Numbers.StartOpenMinutes), now.AddHours(-Numbers.WaitingOpenHours));
+
+    private static RefusedException Refused(string code) => new(StatusCode.FailedPrecondition, code);
+
+    private bool IsOver(StartRow start, DateTimeOffset now)
+    {
+        var (open, waits) = OverBefore(now);
+        return start.Step == StartStep.Waits ? start.WaitsSince <= waits : start.StartedAt <= open;
+    }
+
+    private IEnumerable<MoneyOffer> ForSale() => config.Tables.MoneyOfferTable.All.Where(offer => offer.Closed == null && goods.Any(one => one.Kind == offer.Kind));
+
+    private async Task<State> StateAsync(Func<string, NpgsqlCommand> command, Guid player, DateTimeOffset now, CancellationToken cancel) => new(
+        await players.ReadAsync(command, player, cancel),
+        await PrivacyStore.SpendingAsync(command, cancel),
+        await PurchaseRows.HeldStartsAsync(command, cancel),
+        await PurchaseRows.StartsSinceAsync(command, now - Day, cancel));
+
+    /// <returns>The code, or null: it can be started.</returns>
+    private string? WhyNot(MoneyOffer offer, PurchaseStore store, State state, DateTimeOffset now)
+    {
+        if (stores.Find(store) == null) return PurchasesErrorCodes.StoreOff;
+        var feature = offer.Random ? Feature.PaidPull : Feature.Purchase;
+        var who = offer.Random ? state.Who with { Region = rules.Regions.SeeConnection(state.Who.Region, country.Now, now) } : state.Who;
+        var allowed = rules.Access.Ask(feature, who, now);
+        if (allowed.Refused is { } reason) return PlayerAccess.Refusal(reason).Message;
+        if (IsWaiting(state, offer, now)) return PurchasesErrorCodes.Waits;
+        if (state.StartsToday >= settings.Value.MostStartsPerDay) return PurchasesErrorCodes.TooMany;
+        // What a new start would end counts no longer.
+        var counts = state.Starts.Where(start => start.Offer == offer.Id || IsOver(start, now))
+            .Aggregate(state.Spending, (all, start) => rules.Spending.Cancel(all, start.Id.ToString()).Change ?? all);
+        return rules.Spending.Start(counts, "asked", offer.UsCents, offer.Random, allowed, now).Refused is null ? null : PrivacyErrorCodes.OverLimit;
+    }
+
+    private bool IsWaiting(State state, MoneyOffer offer, DateTimeOffset now) => state.Starts.Any(start => start.Offer == offer.Id && start.Step == StartStep.Waits && !IsOver(start, now));
+
+    /// <param name="Starts">Those that hold a part of the limit.</param>
+    private sealed record State(Who Who, SpendingState Spending, List<StartRow> Starts, long StartsToday);
+}

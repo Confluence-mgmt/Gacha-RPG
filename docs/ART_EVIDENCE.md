@@ -22,7 +22,21 @@ No clear effect was found of the length of the words, the number of references o
 - "Follow each limb, then say sound, repairable or refuse": it described the legs rightly and still called `_7`, `_8` and `_9` sound. Found: `_3`, and the two eye colours of `true_3`.
 - "Only observe and measure": told the four apart from `arts_2` by every line of the table in step 5. **The questions were chosen by somebody who knew the faults, on the same pictures.** So it shows that asking this way can work, not how often it does.
 
-**The real test (T-172) is still owed.** Pictures used to write questions or as examples never count in it; a picture and its descendants stay on one side; real and planted faults are scored apart. At least 30 planted faults with their sound twins. Passed with 28 of 30, every picture the person refused for the right reason, at most 6 false alarms in 32. Even 30 of 30 only shows that it finds more than 88 of 100. Gaze is told apart. Again after every change of model, words or cutting.
+**The real test (T-172) was held twice and not passed.** 30 planted faults and 32 sound pictures each time, fresh judges, new faults for the second. Needed: 28 of 30, at most 6 false alarms, both refused pictures.
+
+| Found; false alarms of the sound ones asked | Exam 1 | Exam 2 |
+|---|---|---|
+| Gaze | 4 of 6; 1 of 10 | 3 of 6; 0 of 10 |
+| Hand size | 4 of 4; 0 of 9 | 3 of 4; 1 of 6 |
+| Forearm | 0 of 3; 1 of 9 | 3 of 4; 0 of 6 |
+| Knee | 2 of 3; 0 of 4 | 3 of 3; 0 of 4 |
+| Fingers | 7 of 7; 0 of 9 | 6 of 6; 0 of 6 |
+| Eye colour, by script | 4 of 4; 0 of 10 | 4 of 4; 3 of 10 |
+| Part on the other side | 3 of 3; 0 of 9 | 3 of 3; 0 of 6 |
+| **All** | **24 of 30**; 2 of 32 | **25 of 30**; 4 of 32 |
+| Pictures the person had refused | 2 of 2 | 2 of 2 |
+
+What follows: a "no" of the judges refuses, for every kind of fault, gaze included (1 false alarm in 20 sound pairs of eyes). A "fine" releases nothing. Only the person can say "fine" to gaze. Hand size and forearm are guarded by the numbers of the mannequin and the person. Fingers and sides are a useful sieve. **Eye colour and knee prove less than they seem to:** in exam 2 three of the four colours lay in faces with tiny eyes where the script says "no" without a fault too, and all three knees had a visible hard step across the shin. What ends in "look" or "unclear" always goes to the person. **The numbers are small,** three to seven faults of a kind, and planted faults are not painted ones. There is no third exam. Each miss with its cause: `tools/art/judge/README.md`.
 
 ## Models at fal.ai
 

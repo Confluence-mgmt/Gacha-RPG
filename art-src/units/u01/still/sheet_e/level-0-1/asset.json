@@ -1,0 +1,78 @@
+{
+  "schema": "asset.v1",
+  "kind": "still",
+  "unit": "u01",
+  "name": "sheet_e",
+  "trial": "motion",
+  "level": 0,
+  "try": 1,
+  "file": {
+    "name": "generated.png",
+    "sha256": "589b267153d1467614259d2c6deafc2bf537b468e3e169a754ab3dd023041850",
+    "bytes": 3636441
+  },
+  "tool": {
+    "name": "tools/art/jobs, our own",
+    "code_sha256": "0d81ea1a187bd98f170e9cd5f24244d5135e8b98a6862cda70079fa89d773b5f"
+  },
+  "provider": "fal.ai",
+  "model": "google/nano-banana-3/edit",
+  "prompt": "Picture 1 is the finished figure, true pixel art. Draw FOUR drawings of this one figure on one picture, two above and two below, each alone in its own quarter with empty background between them, nothing touches or crosses the middle lines.\nThey are key drawings of one attack animation, so all of them show exactly the same person at exactly the same size: the same slim young woman, same face, same wavy red hair, white and gold coat, red vest, dark trousers and boots.\nThe weapon in every drawing is the same one: the great sword, one broad straight blade of bright steel with a short black two handed grip, a gold guard and a small gold pommel; a thick cracked shell of pale clay with orange cracks and two gold bands sits on the lower two thirds of the blade, the last third is bare steel with a pointed tip. Same length and form each time, one single piece, one weapon only, two arms, two legs, the fingers close around the grip.\nUPPER LEFT, faces left: the other step of a quick run to the left. Body leans far forward, now the leg farther from us reaches out to the front and the leg nearer to us pushes off behind her, coat and hair stream to the right, both hands hold the grip low, the sword trails behind her to the right, close to level.\nUPPER RIGHT, faces left: the end of a thrust to the left. A very long low lunge, front knee deeply bent, back leg stretched straight behind her, both arms stretched forward, the sword points level to the left away from her, hair and coat fly straight back to the right.\nLOWER LEFT, faces left: she has driven the sword into the ground. She crouches on one knee, back straight, both hands on the grip in front of her chest, the sword stands upright with its tip down in the ground right in front of her, head up, fierce eyes look to the left, coat tails and hair are blown upward.\nLOWER RIGHT, faces left: after the last blow. She stands tall and still, legs a little apart, chin up, a calm sure look to the left, one arm hangs down and holds the sword out behind her, the sword points down to the lower right, the free hand is open at her side, hair and coat blow to the right.\nEach drawing is seen from the side, strong clear silhouette, big readable pose, light quick and feminine, the weight comes from the sword.\nThe same kind of square pixel grid as in picture 1 over the whole picture: every pixel is one flat square of the same size, hard edges, no blur, no half pixels, dark outline.\nThe background is the same flat plain color as in picture 1 everywhere, no lines, no frames.\nNo light and no effects: no glow, no slash, no trail, no smear, no sparks, no shadow, no ground, no text, no numbers.\nSize is the most important thing. Picture 2 shows other drawings of the figure in the right size. Draw it in exactly that size here: the head with hair is as large as in picture 2, a standing body would be two fifths of the height of the whole picture. Do not make the figure smaller to make room for the weapon; let the weapon be shorter or let it come close to the edge instead.",
+  "date": "2026-12-27T09:03:35Z",
+  "terms": {
+    "read_on": "2026-12-27",
+    "model_licence": "commercial",
+    "model_page": "https://fal.ai/models/google/nano-banana-3/edit",
+    "sentence": "Most models on fal are available for commercial use and are marked with a `Commercial use` badge on the model page.",
+    "provider_terms_of": "September 8, 2026",
+    "note": "The terms give no express grant for results. fal.ai says each model has its own licence, shown as commercial or research.",
+    "copies": {
+      "provider": {
+        "page": "https://fal.ai/legal/terms-of-service",
+        "copy": "artifacts/art/terms/2026-12-27/provider-4aedd9545c42.txt",
+        "sha256": "4aedd9545c42ebfe09e0b1607d4e13db36b9a47c42b3984faf7e8331e3bcdf10"
+      },
+      "licence": {
+        "page": "https://fal.ai/docs/documentation/model-apis/faq.md",
+        "copy": "artifacts/art/terms/2026-12-27/licence-a4a1f8bf5970.txt",
+        "sha256": "a4a1f8bf5970656439a7896bed9a45172153ae7f3c9126852dc182bc9b9c7126"
+      },
+      "model": {
+        "page": "https://api.fal.ai/v1/models?endpoint_id=google/nano-banana-3/edit",
+        "copy": "artifacts/art/terms/2026-12-27/model-4f5570683f91.json",
+        "sha256": "4f5570683f912cee525583f5bb1ca6fe1f4d88cdb745454eb5555d648957364a"
+      }
+    }
+  },
+  "settings": {
+    "resolution": "2K",
+    "shape": "1:1"
+  },
+  "sent": [
+    {},
+    {}
+  ],
+  "references": [
+    {
+      "path": "art-src/units/u01/still/battle/level-0-4/generated.png",
+      "sha256": "003d58ba785eba2e62dc73f51e10e59029c4562888c645b53c474eab71f7517f"
+    },
+    {
+      "path": "art-src/units/u01/still/sheet_a/level-0-1/generated.png",
+      "sha256": "51c7222daf4c0242f588f2d30254791b392f6459c16a121c485d269bdbde7468"
+    }
+  ],
+  "request_id": "01a2b6bd-b776-7623-9c8e-e4068391d556",
+  "reservation": "dda0836a1d8e43dd8917489fc62f0ade",
+  "outcome": "done",
+  "ledger_status": "done",
+  "cost": {
+    "usd": 0.083167194,
+    "state": "reported",
+    "estimate_usd": 0.6469,
+    "basis": "at most 3033 tokens text_in, 2240 tokens image_in, 65536 tokens text_out, 1680 tokens image_out; the price page says the same as on 2026-12-26"
+  },
+  "review": null,
+  "changes": [],
+  "pretend": false
+}

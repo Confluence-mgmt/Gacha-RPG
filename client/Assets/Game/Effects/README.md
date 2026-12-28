@@ -12,13 +12,21 @@ Six layers for each Arts, in the shapes of five elements (spec 15.5). A shape sa
 
 | Layer | Where | When |
 |---|---|---|
-| `charge` | round the one who attacks | from its picture on, until the hit |
+| `charge` | round the one who attacks | from its picture on, until the hit. The first blow of the fight says when: `charge` and `travel` wait, or are shorter, so that they end in its tick |
 | `travel` or `slash` | to the target, or across it | the same |
 | `impact` | on the target | in the tick in which the fight says "hit" |
 | `floor` | on the ground, under the figures | the same |
-| `screen` | over the field, .42 s on a real clock | the same, if the guard has room |
+| `screen` | over the field, .42 s on a real clock | with the last blow of an Arts, if the guard has room |
 | `spray` | on the target | at a hit without an effect of its own: a few pieces of the element instead of the plain sparks. Nobody writes it into a list |
 | `glow` | on the target | after the hit, by the distance of the two pictures |
+
+## Many blows, one hit in the pictures
+
+An Arts has up to twelve blows with shares of their own (ruling R92). The list of a stand-in knows one hit, and it stands for all of them. So each blow comes
+as large as it is heavy: the lightest .55 of what is written, the heaviest all of it (`EffectShow.Hit`, `weight`). Each has its `impact`. `floor` and `glow` are lit anew
+by a light blow only when those of the same attacker on the same target are half over: before that, ten floors lay on each other, filled the sheet and hid the
+boss. Art whose list has an effect for every hit is drawn as it is written.
+The flames of fire that stand behind somebody are deep red without a white heart: his outline is seen against them. Those before a giant stand beside him.
 
 ## Who asks for one
 
@@ -48,7 +56,8 @@ much as well the hit has its plain sparks. Whoever makes a shape larger or brigh
 How bright all of it together may be is in `Impact/README.md`, "How strong light may be".
 
 **Whoever is hit stays in sight.** `ScreenshotTests.CrowdedFight`: one Arts after the other from everybody, for each element. A figure counts as gone when
-fewer than a third of its places look as they do without effects, as the eye counts light and dark (CIE L*). Never longer than .3 s.
+fewer than a third of its places look as they do without effects, as the eye counts light and dark (CIE L*). Never longer than .3 s. What gathers or leaves in the hand of
+somebody is small there and grows on its way (`EffectMoves`, Fire): while a hit holds the picture he would else be gone behind his own ball.
 
 **Real pictures later.** Paint the atlas anew with the same cells (`EffectAtlas.PlaceOf`), as a file or in `EffectAtlas.Paint`. Nothing else changes.
 Record of the stand-ins: `client/Assets/Art/Effects/asset.json`.

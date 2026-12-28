@@ -17,10 +17,10 @@ internal static class BoxSamples
         ("units", $$"""{ "units": [{{Unit("u4", 4, "star4")}}, {{Unit("u4b", 4, "star4")}}, {{Unit("u5", 5, "star5")}}, {{Unit("ua", 5, "ascended")}}, {{Unit("ub", 5, "ascended")}}, {{Unit("uw", 5, "awakened")}}] }"""),
         ("skills", $$"""
             { "skills": [
-              { "id": "s_1", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 200000, "breakValue": 900, "cooldownMs": 12000, {{Hit}} },
-              { "id": "a_1", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 2000000, "breakValue": 2000, {{Hit}} },
-              { "id": "t_1", "kind": "true_arts", "element": "fire", "damageType": "physical", "powerBp": 5000000, "breakValue": 3000, {{Hit}} },
-              { "id": "x_1", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 15000000, "breakValue": 3000, {{Hit}} },
+              { "id": "s_1", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 200000, "breakValue": 900, "cooldownMs": 12000, {{Hits(45, 1)}} },
+              { "id": "a_1", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 2000000, "breakValue": 2000, {{Hits(80, 3)}} },
+              { "id": "t_1", "kind": "true_arts", "element": "fire", "damageType": "physical", "powerBp": 5000000, "breakValue": 3000, {{Hits(80, 2)}} },
+              { "id": "x_1", "kind": "super_arts", "element": "fire", "damageType": "physical", "powerBp": 15000000, "breakValue": 3000, {{Hits(150, 6)}} },
               { "id": "q_1", "kind": "equipment", "cooldownMs": 30000, "durationTicks": 10, "effects": [{ "effect": "ef_1", "chanceBp": 10000, "target": "allies" }], "art": { "placeholder": true } }
             ] }
             """),
@@ -33,7 +33,9 @@ internal static class BoxSamples
         ("growth", """{ "materials": [{ "id": "ma_1", "unearnable": "test" }], "steps": [] }"""),
         ("shop", shop));
 
-    private const string Hit = """ "durationTicks": 30, "area": { "type": "single" }, "hits": [{ "atTick": 10, "shareBp": 10000 }], "art": { "placeholder": true } """;
+    /// <summary>As long and with as many hits as ruling R92 asks for the kind.</summary>
+    private static string Hits(int ticks, int count) =>
+        $$""" "durationTicks": {{ticks}}, "area": { "type": "single" }, "hits": [{{string.Join(", ", Enumerable.Range(1, count).Select(i => $$"""{ "atTick": {{10 * i}}, "shareBp": {{(i == count ? 10_000 - (1_000 * (count - 1)) : 1_000)}} }"""))}}], "art": { "placeholder": true } """;
 
     public static Task<Received> GiveAsync(this TestClient phone, params Gift[] gifts) => phone.RunAsync(new() { Give = MailContents.Write(gifts) });
 

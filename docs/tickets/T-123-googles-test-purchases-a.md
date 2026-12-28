@@ -12,7 +12,7 @@
 
 **Stays out of:** opening the shop for players
 
-**Blocked by:** T-109, T-114, T-121, T-008, T-009, the founder's Google Play account with payments profile and Cloud project
+**Blocked by:** T-109, T-114, T-121, T-173, T-009, the founder's Google Play account with payments profile and Cloud project
 
 **Done when:**
 1. An app with the billing library is on the internal test track, and all products agree with `config/money.json` → `GoogleRealTests.ProductsAgree`

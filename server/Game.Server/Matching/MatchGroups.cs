@@ -4,6 +4,7 @@ using System.Text.Json;
 using Game.Contracts;
 using Game.Server.Configs;
 using Game.Server.Data;
+using Game.Server.PlayerNames;
 using Game.Server.Privacy;
 using Game.Server.Rooms;
 using Game.Server.Social;
@@ -13,7 +14,7 @@ namespace Game.Server.Matching;
 
 /// <summary>Units to borrow: whose they are, who may have them, and how they come into a fight.</summary>
 public sealed class MatchGroups(
-    NpgsqlDataSource database, ChangeHandler changes, MatchPlan plan, MatchDoor door, AccessTable access, PlayersWho players, ServerConfig server, TimeProvider clock) : IRoomGroups
+    NpgsqlDataSource database, ChangeHandler changes, MatchPlan plan, MatchDoor door, AccessTable access, PlayersWho players, ServerConfig server, TimeProvider clock, NameBook names) : IRoomGroups
 {
     public async Task<FightOrder> FillAsync(FightOrder order, CancellationToken cancel)
     {
@@ -30,7 +31,7 @@ public sealed class MatchGroups(
         return order with
         {
             Fighters = [.. order.Fighters.Select(fighter => fighter with { Units = [.. fighter.Units.Take(units[NumberOf(fighter.Player)])] })],
-            Borrowed = [.. crew.Borrowed.Zip(free, (one, seat) => new BorrowedFighter(seat, int.Parse(one.ShownName, CultureInfo.InvariantCulture), Copy(JsonSerializer.Deserialize<BattleUnit>(one.Unit)!, seat)))],
+            Borrowed = [.. crew.Borrowed.Zip(free, (one, seat) => new BorrowedFighter(seat, TagOf(one.ShownName), Copy(JsonSerializer.Deserialize<BattleUnit>(one.Unit)!, seat), one.ShownName[TagLetters..]))],
         };
     }
 
@@ -60,6 +61,10 @@ public sealed class MatchGroups(
         if (failed.Count > 0) throw new AggregateException($"{failed.Count} units of fight {fight.Order.FightId} are not there to borrow", failed);
     }
 
+    private const int TagLetters = 6;
+
+    private static int TagOf(string shownName) => int.Parse(shownName.AsSpan(0, TagLetters), CultureInfo.InvariantCulture);
+
     /// <summary>The rules count with numbers. These are the random part of the id, so two players with the same one do not happen, and where it would matter it is looked at.</summary>
     internal static long NumberOf(Guid player) => BitConverter.ToInt64(player.ToByteArray(), 8);
 
@@ -72,10 +77,13 @@ public sealed class MatchGroups(
         NpgsqlCommand Command(string sql) => new(sql, connection);
         var found = await MatchStore.LendersAsync(Command, group, near.Max(one => one.Low), near.Min(one => one.High), server.LiveHash, now.AddMilliseconds(-rules.RecentMs), cancel);
         var who = await players.ReadAsync(Command, [.. group, .. found.Select(one => one.Player)], cancel);
+        var open = found.Where(one => group.All(player => access.AskWith(Feature.CoopWithStrangers, who[one.Player], who[player], now).Allows(Feature.CoopWithStrangers))).ToArray();
+        var named = await names.ReadAsync(Command, open.Select(one => one.Player), cancel);
         return
         [
-            .. found.Where(one => group.All(player => access.AskWith(Feature.CoopWithStrangers, who[one.Player], who[player], now).Allows(Feature.CoopWithStrangers)))
-                .Select(one => new RecentPlayer(NumberOf(one.Player), FriendReplies.Tag(one.Player).ToString(CultureInfo.InvariantCulture), AgeBand.Older, one.Power, one.SavedAt, new HashSet<long>(), one.Unit)),
+            // The rules carry one text for whose it is: the six digits, and right behind them the name.
+            .. open
+                .Select(one => new RecentPlayer(NumberOf(one.Player), FriendReplies.Tag(one.Player).ToString(CultureInfo.InvariantCulture) + named.GetValueOrDefault(one.Player, NameBook.None), AgeBand.Older, one.Power, one.SavedAt, new HashSet<long>(), one.Unit)),
         ];
     }
 

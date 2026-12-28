@@ -17,17 +17,34 @@ namespace Game.Impact.Tests
         [Test]
         public void TheLastHitOfAFightShinesFirst()
         {
-            var end = Fights.Start(1);
+            // Lights are what runs short here, not the place for one: so a fight whose end has that, and somebody whose card may
+            // flare then, whatever the lengths of the abilities are.
+            var seed = Enumerable.Range(1, 8).Select(i => (ulong)i).First(IsFit);
+            var end = Fights.Start(seed);
             Fights.PlayUntil(end, () => end.IsOver);
-            var screen = new WholeScreen(Fights.Start(1), false, (float?)null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
+            var screen = new WholeScreen(Fights.Start(seed), false, (float?)null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
             var fight = screen.Fight;
             while (fight.State.Tick < end.State.Tick - 1) screen.Next();
-            var card = Enumerable.Range(0, 4).First(i => !screen.Desk.Group("Card " + (i + 1))["/Flare"].On && fight.Figures[i].Unit.Action.Phase != ActionPhase.Performing);
+            var card = CardOf(screen);
             fight.Ticked += () => SetArts(fight, card);
             while (fight.Flashes.Ask(FlashGuard.Limit - 1)) { }
             while (!fight.IsOver) screen.Next();
             Assert.IsTrue(screen.Show.Field.Any(p => p.Picture == ImpactPicture.Edge && p.Alpha > 0), "the light of the last blow");
             Assert.IsFalse(screen.Desk.Group("Card " + (card + 1))["/Flare"].On, "the card does without");
+
+            static int CardOf(WholeScreen screen) => Array.FindIndex(new[] { 0, 1, 2, 3 }, i => !screen.Desk.Group("Card " + (i + 1))["/Flare"].On && screen.Fight.Figures[i].Unit.Action.Phase != ActionPhase.Performing);
+
+            static bool IsFit(ulong seed)
+            {
+                var free = new WholeScreen(Fights.Start(seed), false, (float?)null, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off });
+                var card = -1;
+                while (!free.Fight.IsOver)
+                {
+                    card = CardOf(free);
+                    free.Next();
+                }
+                return card >= 0 && free.Show.Field.Any(p => p.Picture == ImpactPicture.Edge && p.Alpha > 0);
+            }
         }
 
         /// <summary>No room for light over the field: then at least the blow itself shines on whom it fells.</summary>
