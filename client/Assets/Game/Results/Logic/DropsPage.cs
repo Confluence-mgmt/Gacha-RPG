@@ -37,11 +37,14 @@ namespace Game.Results
         {
             var words = Desk.Words;
             yield return Place(false);
-            foreach (var e in Strip("Stage", 392, 60, Quests.Stages.Name(Desk, Fight.Stage))) yield return e;
+            // The name makes room for the button that goes on with this stage or the next.
+            var keeps = Desk.Player.Loaded && Quests.ByItself.IsOffered(Desk);
+            foreach (var e in Strip("Stage", 392, 60, Quests.Stages.Name(Desk, Fight.Stage), x: keeps ? 10 : 150)) yield return e;
+            if (keeps) yield return Make.Part("Keep", "second-button", "top", 744, 374, 320, 96, e => (e.Icon, e.Text) = ("auto", words.Text(Quests.TextIds.KeepGoing)));
             foreach (var e in Things("Drop", TextIds.Drops, TextIds.DropsNone, 520, _loot.Own, 3)) yield return e;
             foreach (var e in Things("Luck", TextIds.Luck, TextIds.LuckNone, 1168, _loot.Luck, 2)) yield return e;
             // A tap up here ends the show. The buttons at the foot work all the time.
-            if (!_open) yield return Make.Part(Anywhere + "/Up", "art", "top", 0, 600, 1, 1, e => (e.Art, e.HitNumbers) = ("line", new[] { 0f, 390, 1080, 1160 }));
+            if (!_open) yield return Make.Part(Anywhere + "/Up", "art", "top", 0, 600, 1, 1, e => (e.Art, e.HitNumbers) = ("line", new[] { 0f, 500, 1080, 1050 }));
             foreach (var e in Totals()) yield return e;
             foreach (var e in Buttons()) yield return e;
         }
@@ -61,6 +64,7 @@ namespace Game.Results
                 _open = true;
                 Show();
             }
+            else if (id == "Keep") AskToKeepGoing(Fight.Stage, Fight.Team);
             else if (id.StartsWith("Drop/", StringComparison.Ordinal)) Tell(_loot.Own, 3, id);
             else if (id.StartsWith("Luck/", StringComparison.Ordinal)) Tell(_loot.Luck, 2, id);
             else base.Tapped(id);
