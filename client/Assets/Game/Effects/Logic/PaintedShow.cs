@@ -113,6 +113,7 @@ namespace Game.Effects
             // Else it stays: the last gate can hold a picture for longer than its fire lasts.
             if (_between != int.MaxValue) Between = _between;
             LeaveHim();
+            for (var i = _stoodNow; i < _count; i++) if (_wanted[i].IsDrawn) Grow(i);
             (_limit.IsSaving, _limit.IsABlow) = (isSaving, isABlow);
             _limit.Solve(isCalm);
             _coming = 0;
@@ -190,11 +191,9 @@ namespace Game.Effects
             // What burns already stays before what comes: else each blow of a row would darken the one before it, and that is a flash more.
             // Only a great blow lies over the cuts before it.
             for (var layer = Layer.Back; layer <= Layer.Over; layer++)
-                for (var k = effects.Length - 1; k >= 0; k--)
-                {
-                    var i = Under == 1 ? k : effects.Length - 1 - k;
-                    if (IsACut(effects[i])) Lay(effects[i], layer);
-                }
+                for (var glow = 0; glow < Glows; glow++)
+                    for (var i = effects.Length - 1; i >= 0; i--)
+                        if (IsACut(effects[i]) && Math.Min(Glows - 1, Together(effects, effects[i]).Glow) == glow) Lay(effects[i], layer);
             for (var layer = Layer.Back; layer <= Layer.Over; layer++)
                 for (var i = effects.Length - 1; i >= 0; i--)
                     if (IsAFlash(effects[i]) && !IsACut(effects[i])) Lay(effects[i], layer);
@@ -206,9 +205,13 @@ namespace Game.Effects
             {
                 if (line.Layer != layer) return;
                 var stays = (float)StaysFor(effects, line);
+                _isInARow = IsInARow(effects, line);
                 if (play.Shows(line, out var age, line.What == "embers" ? .4f * (float)line.Lasts : stays)) { _glow = GlowOf(line, age, stays); Draw(play, him, line, AgeOf(line, age, stays)); _glow = 1; }
             }
         }
+
+        /// <summary>A row has at most so many glows, for the order in which they are laid.</summary>
+        private const int Glows = 4;
 
         /// <summary>So long after its hit a blow is new.</summary>
         private const double New = .2;
@@ -217,29 +220,29 @@ namespace Game.Effects
         private const float Fades = .25f;
 
         /// <summary>Fire that comes so soon after another one belongs to its row, and after a row of more than so many still a little later.</summary>
-        private const double Soon = .34, SoonAfterMany = .6;
-        private const int Many = 3;
+        private const double Soon = .34, AtOnce = .06;
 
         internal static float T(string n, float d) => float.TryParse(Environment.GetEnvironmentVariable("ZZ_" + n), out var v) ? v : d;
-        private static readonly float Hold = T("HOLD", 1), Cool = T("COOL", 1), CoolIn = T("COOLIN", .12f), Under = T("UNDER", 0);
+        private static readonly float Cool = T("COOL", 1), CoolIn = T("COOLIN", .12f), InAGlow = T("TOG", 2), Tail = T("TAIL", .5f), TailIn = T("TAILIN", 1), Held = T("HELD", 3);
 
         /// <summary>At this age it is the last drawing that is closed. There it waits for the next one.</summary>
-        private const float Bright = .05f;
+        private const float Bright = .09f;
 
-        private static int DrawingOf(EffectLine line, float age)
+        private int DrawingOf(EffectLine line, float age)
         {
+            if (_isInARow && IsACut(line)) return Math.Max((int)Held, Math.Min(12, (int)(Math.Pow(Math.Min(1, age / Math.Max(.01f, (float)line.Lasts)), .8) * 13)));
             var part = Math.Min(1, age / Math.Max(.01f, (float)line.Lasts));
             var isNew = age < (line.Hot ?? 0);
             if (line.What == "cone") return isNew ? 4 : Math.Min(12, 4 + (int)(Math.Pow(part, .9) * 9));
-            var at = Math.Min(12, (int)(Math.Pow(part, .8) * 13) + (IsACut(line) ? 0 : 3));
+            var at = Math.Min(12, Math.Max(1, (int)(Math.Pow(part, .8) * 13) + (IsACut(line) ? 0 : 3)));
             return isNew ? Math.Min(at, line.What switch { "burst" => 4, "pillar" => 3, _ => 1 }) : at;
         }
 
-        private static float BrightFor(EffectLine line)
+        private float BrightFor(EffectLine line)
         {
-            var closed = IsACut(line) ? 3 : line.What == "pillar" ? 4 : 4;
+            var closed = IsACut(line) ? (int)Held : line.What == "pillar" ? 4 : 4;
             var at = Math.Max(Bright, line.Hot ?? 0);
-            while (at > .02f && DrawingOf(line, at) > closed) at -= .005f;
+            while (at > .005f && DrawingOf(line, at) > closed) at -= .005f;
             return at;
         }
 
@@ -253,43 +256,53 @@ namespace Game.Effects
         private double StaysFor(EffectLine[] lines, EffectLine line)
         {
             if (line.What == "comet" && _plays < Crowd) return Fades;
-            if (!IsAFlash(line) || _plays >= Crowd || Hold == 0) return 0;
-            if (Hold == 2)
-            {
-                var soon = double.MaxValue;
-                foreach (var next in lines) if (IsAFlash(next) && next.At > line.At + .06) soon = Math.Min(soon, next.At);
-                return soon - line.At < Soon ? soon - line.At : 0;
-            }
-            // The row it belongs to, from its first one on: a row of many uses up the flashes of its second, so it stays until the great blow after it.
-            var (first, last, many) = (line.At, line.At, 1);
-            for (var isMore = true; isMore;)
-            {
-                isMore = false;
-                foreach (var next in lines)
-                    if (IsAFlash(next) && next.At < first && next.At >= first - Soon) (first, isMore) = (next.At, true);
-            }
-            last = first;
-            for (var isMore = true; isMore;)
-            {
-                var from = last;
-                isMore = false;
-                var soonest = double.MaxValue;
-                foreach (var next in lines)
-                    if (IsAFlash(next) && next.At > from) soonest = Math.Min(soonest, next.At);
-                if (soonest > from + (many > Many ? SoonAfterMany : Soon)) break;
-                if (soonest > from + .06) many++;
-                (last, isMore) = (soonest, true);
-            }
-            return Math.Max(0, last - line.At);
+            return IsAFlash(line) && _plays < Crowd ? Together(lines, line).Until - line.At : 0;
         }
 
-        private static float GlowOf(EffectLine line, float age, float stays)
+        // The cuts of a row have their red rim from the first moment on: when each came paler than it stays, that would be two turns of the light for each of them.
+        private bool _isInARow;
+
+        private static bool IsInARow(EffectLine[] lines, EffectLine line)
         {
-            if (!IsAFlash(line) || stays <= 0) return 1;
-            return 1 - ((1 - Cool) * Part((age - BrightFor(line)) / CoolIn));
+            foreach (var one in lines)
+                if (IsACut(line) && IsAFlash(one) && Math.Abs(one.At - line.At) is > AtOnce and <= Soon) return true;
+            return false;
         }
 
-        private static float AgeOf(EffectLine line, float age, float stays)
+        /// <summary>The fires that are one glow together: how many such glows its row had before this one, and until when it stays.</summary>
+        private static (int Glow, double Until) Together(EffectLine[] lines, EffectLine line)
+        {
+            var first = line.At;
+            for (var isMore = true; isMore;)
+            {
+                isMore = false;
+                foreach (var one in lines)
+                    if (IsAFlash(one) && one.At < first && one.At >= first - Soon) (first, isMore) = (one.At, true);
+            }
+            for (int glow = 0, many = 1; ; many++)
+            {
+                var next = double.MaxValue;
+                foreach (var one in lines)
+                    if (IsAFlash(one) && one.At > first + AtOnce) next = Math.Min(next, one.At);
+                var isLast = next > first + Soon;
+                if (isLast || many == InAGlow)
+                {
+                    if (isLast || line.At < next) return (glow, Math.Max(line.At, isLast ? first : next));
+                    (glow, many) = (glow + 1, 0);
+                }
+                first = next;
+            }
+        }
+
+        private float GlowOf(EffectLine line, float age, float stays)
+        {
+            if (line.What == "comet") return 1 - (T("COMET", .6f) * Part((age - (float)line.Lasts) / Fades * 2));
+            if (!IsAFlash(line)) return 1;
+            float bright = BrightFor(line), left = Math.Max(.05f, (float)line.Lasts - bright);
+            return (stays <= 0 ? 1 : 1 - ((1 - Cool) * Part((age - bright) / CoolIn))) * (1 - ((1 - Tail) * Part((age - stays - bright) / left / TailIn)));
+        }
+
+        private float AgeOf(EffectLine line, float age, float stays)
         {
             if (line.What == "comet") return age;
             var bright = BrightFor(line);
@@ -443,6 +456,17 @@ namespace Game.Effects
             static void Dim(ref PaintedCorner corner, float with) => (corner.Rim, corner.Body) = (corner.Rim * with, corner.Body * with);
         }
 
+        /// <summary>A stroke is drawn along its way. How thin it is before the giant was asked for all of it, or it would get darker while it grows.</summary>
+        private void Grow(int i)
+        {
+            ref var piece = ref _wanted[i];
+            ref var p = ref piece.Quad.Painted;
+            var (a, b, c, d) = piece.Grown;
+            (p.A.Rim, p.A.Body, p.B.Rim, p.B.Body, p.C.Rim, p.C.Body, p.D.Rim, p.D.Body) = (p.A.Rim * a, p.A.Body * a, p.B.Rim * b, p.B.Body * b, p.C.Rim * c, p.C.Body * c, p.D.Rim * d, p.D.Body * d);
+            piece.There *= (a + b + c + d) / 4;
+            _limit.Thin(i, piece.There);
+        }
+
         /// <summary>1 on him and close by, and then less and less.</summary>
         private float NearHim(float x, float y) => IsOnTheGiant(x, y, Round) ? 1 : IsOnTheGiant(x, y, 1 + ((Round - 1) * 2)) ? .67f : IsOnTheGiant(x, y, 1 + ((Round - 1) * 3)) ? .33f : 0;
 
@@ -573,7 +597,7 @@ namespace Game.Effects
             var tall = line.Tall ?? 1;
             var light = PaintedBook.LightOf(_element, line.Tone);
             var thin = line.What switch { "slash_a" or "slash_b" => line.Thin ?? .58f, "comet" => .3f, "burst" or "pillar" or "cone" => line.Thin ?? .75f, _ => 0 };
-            (_rest, _heart) = thin > 0 ? (1 - Math.Min(1, thin + .22f), 1 - (thin / 4)) : (1, 1);
+            (_rest, _heart) = thin > 0 ? (1 - Math.Min(1, thin + .22f), line.What[0] == 's' ? 1 - (thin * T("HEART", .9f)) : 1 - (thin / 4)) : (1, 1);
             switch (line.What)
             {
                 case "slash_a":
@@ -895,6 +919,8 @@ namespace Game.Effects
                     (p.A, p.B, p.C, p.D) = (Corner(_cut[0].Across, _cut[0].Down), Corner(_cut[i].Across, _cut[i].Down), Corner(_cut[i + 1].Across, _cut[i + 1].Down), Corner(last.Across, last.Down));
                     wanted.There = (p.A.Rim + p.B.Rim + p.C.Rim + p.D.Rim) / 4;
                     if (wanted.There <= .004f) continue;
+                    wanted.IsDrawn = form is Form.SlashA or Form.SlashB;
+                    if (wanted.IsDrawn) wanted.Grown = (GrownAt(_cut[0]), GrownAt(_cut[i]), GrownAt(_cut[i + 1]), GrownAt(last));
                     wanted.Hot = (p.A.Body + p.B.Body + p.C.Body + p.D.Body) / 4 / wanted.There;
                     (wanted.Rim, wanted.Body, wanted.RimLight, wanted.BodyLight) = (rim / many, body / many, PaintedBook.LightIn(light, rim, rimLight) / many, PaintedBook.LightIn(light, body, bodyLight) / many);
                     // For the limits of light: a box of the same share of a place, round its middle.
@@ -925,6 +951,15 @@ namespace Game.Effects
 
             float Left(float covers, float light) => _rest + ((_heart - _rest) * Part(((light / Math.Max(1e-4f, covers)) - HotFrom) / (HotAll - HotFrom)));
 
+            // It is drawn along its way in three pictures.
+            float GrownAt(in Point at)
+            {
+                var isA = form == Form.SlashA;
+                var angle = Math.Atan2(picture.Top + (at.Down * (picture.Bottom - picture.Top)) - ((isA ? .5 : .52) * picture.High), picture.Left + (at.Across * (picture.Right - picture.Left)) - ((isA ? .62 : .45) * picture.Wide));
+                angle = isA ? (-angle + (4 * Math.PI)) % (2 * Math.PI) : (angle + 3 + (2 * Math.PI)) % (2 * Math.PI);
+                return Part((float)(((isA ? .5 : 0) + ((age + .017) / .055 * (isA ? 5.6 : 6)) - angle) * 3));
+            }
+
             PaintedCorner Corner(float across, float down)
             {
                 float pixelX = picture.Left + (across * (picture.Right - picture.Left)), pixelY = picture.Top + (down * (picture.Bottom - picture.Top)), strong = alpha;
@@ -934,14 +969,6 @@ namespace Game.Effects
                     float up = Part((.95f - shareY) / .93f), aside = Math.Max(-1, Math.Min(1, (shareX - .5f) / .42f));
                     strong *= Part((up - .02f) / .08f);
                     (pixelX, pixelY) = (720 * (1 - up), 310 + (aside * (26 + (284 * (float)Math.Pow(up, .8)))));
-                }
-                else if (form != Form.Whole)
-                {
-                    // It is drawn along its way in three pictures.
-                    var isA = form == Form.SlashA;
-                    var angle = Math.Atan2(pixelY - ((isA ? .5 : .52) * picture.High), pixelX - ((isA ? .62 : .45) * picture.Wide));
-                    angle = isA ? (-angle + (4 * Math.PI)) % (2 * Math.PI) : (angle + 3 + (2 * Math.PI)) % (2 * Math.PI);
-                    strong *= Part((float)(((isA ? .5 : 0) + ((age + .017) / .055 * (isA ? 5.6 : 6)) - angle) * 3));
                 }
                 float moveX = (pixelX - (pointX * frameWide)) * one * mirror, moveY = (pixelY - (pointY * frameHigh)) * one * tall;
                 float nowX = x + (moveX * cos) - (moveY * sin), nowY = y + (moveX * sin) + (moveY * cos), onHim = _isBetween ? OnHim(nowX, nowY) : 0;
@@ -1048,12 +1075,14 @@ namespace Game.Effects
             var fire = _limit.Share(item);
             var part = wanted.There * fire;
             if (part <= .003f) return false;
+            var glow = item < _stoodNow ? 1 : _limit.Glow;
+            quad.Painted.Glow *= glow;
             Weaken(ref quad.Painted.A);
             Weaken(ref quad.Painted.B);
             Weaken(ref quad.Painted.C);
             Weaken(ref quad.Painted.D);
             quad.Cover = (wanted.Rim + (wanted.Body * wanted.Hot)) * part;
-            (quad.Core, quad.Light) = (LightOf(wanted) * part / LightOfCore(quad.Element), 0);
+            (quad.Core, quad.Light) = (LightOf(wanted) * glow * part / LightOfCore(quad.Element), 0);
             return true;
 
             void Weaken(ref PaintedCorner corner) => (corner.Rim, corner.Body) = (corner.Rim * fire, corner.Body * fire);
@@ -1095,6 +1124,10 @@ namespace Game.Effects
 
             /// <summary>How much of the burning rim is there, on the whole, and how much there is of the rest for each part of that.</summary>
             public float There, Hot;
+
+            /// <summary>Of a stroke that is still drawn: how much of each corner is there already.</summary>
+            public bool IsDrawn;
+            public (float A, float B, float C, float D) Grown;
         }
     }
 }

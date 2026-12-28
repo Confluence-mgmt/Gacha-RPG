@@ -44,7 +44,7 @@ namespace Game.Effects
         private const float Calm = .18f;
 
         /// <summary>When all of it is too much, the fire tries these shares of it. The last ones only when a new blow would else have none.</summary>
-        private static readonly float[] Less = { 1, .8f, .65f, .5f }, LessOfABlow = { .35f, .25f, .15f };
+        private static readonly float[] Less = { 1, .8f, .65f, .5f, .35f }, LessOfABlow = { .25f, .15f, .08f };
 
         /// <summary>Weaker at once, and stronger again so much in each picture: else it would flutter.</summary>
         private const float Recovers = .04f, FireRecovers = .16f;
@@ -64,7 +64,7 @@ namespace Game.Effects
         private readonly (int At, float There, float Hot)[] _found = new (int, float, float)[LightGate.Places];
         private int _finds, _count, _end, _most;
         private double _now;
-        private float _share = 1, _shareWas = 1, _ofALight = 1, _ofACut = 1;
+        private float _glow = 1, _glowWas = 1, _share = 1, _shareWas = 1, _ofALight = 1, _ofACut = 1;
         private bool _stays, _isNew;
         private float _wide = 60, _high = 60, _left, _top;
 
@@ -82,7 +82,7 @@ namespace Game.Effects
             Fill(_part, 1);
             Fill(_sparks, 1);
             Fill(_sparksWere, 1);
-            (_share, _shareWas) = (1, 1);
+            (_glow, _glowWas, _share, _shareWas) = (1, 1, 1, 1);
             _behind.Forget();
             _over.Forget();
             _on.Forget();
@@ -155,26 +155,31 @@ namespace Game.Effects
         public void Solve(bool isCalm)
         {
             _ofACut = isCalm ? Calm / 2 : 1;
-            (_share, _stays) = (1, false);
+            (_glow, _share, _stays) = (1, 1, false);
             Fill(_sparks, 1);
             Lay(_map, true);
             var most = Math.Min(isCalm ? OfTheCalm() : 1, OfTheField());
             _ofALight = most;
-            if (!_isNew) _shareWas = 1;
+            if (!_isNew) (_glowWas, _shareWas) = (1, 1);
             // It comes back slowly, and that goes on with what came before: it is no turn.
-            var full = Math.Min(most, _shareWas + FireRecovers);
-            if (IsWell(full, _most - Others)) return;
-            (_share, _stays) = (_shareWas, true);
+            float glow = Math.Min(1, _glowWas + FireRecovers), share = Math.Min(most, _shareWas + FireRecovers);
+            if (IsWell(glow, share, _most - Others)) return;
+            (_glow, _share, _stays) = (_glowWas, _shareWas, true);
             Lay(_fire, false);
             // Places that are full whatever the fire does count for the gate also when all of it stands still. So to stand still because of them helps nobody.
             var stays = FullForTheGate(_fire);
             var allowed = Math.Max(_most - Others, Math.Min(_most - Spare, stays));
             _stays = false;
+            // It cools before it gets thin: a closed body that is red is fire still, and a pale one that one can look through is mist.
             foreach (var less in Less)
-                if (IsWell(full * less, allowed)) return;
+                if (IsWell(glow * less, share, allowed)) return;
             foreach (var less in LessOfABlow)
-                if ((IsABlow || stays > allowed) && IsWell(full * less, allowed)) return;
-            (_share, _stays) = (_shareWas, true);
+                if ((IsABlow || stays > allowed) && IsWell(glow * less, share, allowed)) return;
+            foreach (var less in Less)
+                if (IsWell(glow * less, share * less, allowed)) return;
+            foreach (var less in LessOfABlow)
+                if ((IsABlow || stays > allowed) && IsWell(glow, share * less, allowed)) return;
+            (_glow, _share, _stays) = (_glowWas, _shareWas, true);
             Lay(_fire, false);
             Stood++;
             LetTheSparksWait();
@@ -183,9 +188,9 @@ namespace Game.Effects
             _ofACut = 0;
             Fill(_sparks, 0);
 
-            bool IsWell(float share, int allowed)
+            bool IsWell(float light, float there, int allowed)
             {
-                _share = share;
+                (_glow, _share) = (light, there);
                 Lay(_fire, false);
                 if (FullForTheGate(_fire) > allowed) return false;
                 LetTheSparksWait();
@@ -334,7 +339,7 @@ namespace Game.Effects
             _on.Was(on);
             _over.Was(over);
             Array.Copy(_sparks, _sparksWere, _sparks.Length);
-            _shareWas = _share;
+            (_glowWas, _shareWas) = (_glow, _share);
             for (var i = 0; i < LightGate.Places; i++)
             {
                 _black[i] = (((behind.Adds[i] * on.Stays[i]) + on.Adds[i]) * over.Stays[i]) + over.Adds[i];
@@ -376,11 +381,12 @@ namespace Game.Effects
                 if (item.IsBetween != (i >= _count) || (item.IsSpark && !withSparks)) continue;
                 var share = item.Own * Of(item);
                 if (share <= 0) continue;
+                var glows = item.IsSpark || item.IsKept ? share : share * _glow;
                 for (var k = item.First; k < item.End; k++)
                 {
                     ref var entry = ref _entries[k];
                     var goes = Math.Min(item.IsSpark ? EffectSheet.HidesAtMost : EffectSheet.PaintedHidesAtMost, entry.Cover * share);
-                    (map.Light[entry.At], map.Stays[entry.At]) = ((map.Light[entry.At] * (1 - goes)) + (entry.Light * share), map.Stays[entry.At] * (1 - goes));
+                    (map.Light[entry.At], map.Stays[entry.At]) = ((map.Light[entry.At] * (1 - goes)) + (entry.Light * glows), map.Stays[entry.At] * (1 - goes));
                 }
             }
         }
@@ -401,6 +407,9 @@ namespace Game.Effects
         /// <summary>How much of what wanted to be there may be shown.</summary>
         /// <param name="item">Counted from <see cref="Begin"/> on.</param>
         public float Share(int item) => Of(_items[item]);
+
+        /// <summary>So much of its light the fire that comes has left.</summary>
+        public float Glow => _glow;
 
         /// <summary>The gate counts all of it in one place, however large it is there.</summary>
         public bool IsInOnePlace(int item) => _items[item].End - _items[item].First == 1;
