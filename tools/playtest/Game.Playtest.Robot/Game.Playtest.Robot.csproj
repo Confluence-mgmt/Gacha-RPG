@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <!-- A player without a screen, for .github/workflows/playtest.yml and the tests. It is not in the zip. -->
+    <LangVersion>14.0</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MagicOnion.Client" />
+    <ProjectReference Include="../../../shared/Game.Contracts/Game.Contracts.csproj" />
+    <ProjectReference Include="../../../shared/Game.Config/Game.Config.csproj" />
+    <ProjectReference Include="../../../sim/Game.Sim/Game.Sim.csproj" />
+    <ProjectReference Include="../../../sim/Game.Sim.FromConfig/Game.Sim.FromConfig.csproj" />
+  </ItemGroup>
+</Project>

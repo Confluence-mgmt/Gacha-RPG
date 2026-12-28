@@ -2,6 +2,7 @@
     "name": "Game.Editor",
     "rootNamespace": "Game.Editor",
     "references": [
+        "Game.Net.Editor",
         "Game.Contracts",
         "Game.Net",
         "Game.UiKit",
