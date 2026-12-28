@@ -36,8 +36,9 @@ APART = b"\n\1\n"  # between two texts. A line alone is not enough: many a rule 
 # What a find may be told to stand behind: these words and no other. What stands before a value can be a value too, or the name of a person.
 TOLD = {"key", "apikey", "api", "token", "secret", "password", "passwd", "pass", "pwd", "auth", "authorization", "access", "credential", "credentials", "creds", "bearer", "client", "private"}
 # Finds that are there only because two harmless texts of the program lie side by side. {(rule, start of the SHA-256 as the log told it): why it is no key}.
-# One passes only while every text it goes over is public. None is known yet.
+# One passes only while every text it goes over is public. For texts of other makers' packages: harmless() lets through the rest by itself.
 NEIGHBOURS = {}
+OURS, UNITYS = "our own ", ("Unity's ", "the package com.unity.")  # how public() names the places that harmless() trusts
 
 
 class Fault(Exception): pass
@@ -136,11 +137,18 @@ def across(data, match):
     def place(at):
         i = bisect.bisect_right(begins, at) - 1
         return runs[i][0] + runs[i][1] * (at - begins[i])
-    match, at = match.strip().encode(), -1
+    match, at, outside = match.strip().encode(), -1, False
     while match and (at := line.find(match, at + 1)) >= 0:
         first, last = place(at), place(at + len(match) - 1)
         if first <= last < cuts[-1] and first >= cuts[0]: out.update(range(bisect.bisect_right(cuts, first) - 1, bisect.bisect_right(cuts, last)))
-    return [i for i in sorted(out) if cuts[i] < cuts[i + 1]], cuts
+        else: outside = True
+    return [i for i in sorted(out) if cuts[i] < cuts[i + 1]], cuts, outside
+
+
+def harmless(rule, texts, places):
+    """Does a find across texts give away nothing? Then everybody can read each of them, whole, in Unity's own files or in our public repo.
+    Only for the rule that takes any word behind "key" for one, and never when a text of our own looks like a key by itself."""
+    return rule == "generic-api-key" and all(places[text].startswith(UNITYS) or places[text].startswith(OURS) and not by_chance(text.decode()) for text in texts)
 
 
 def texts_of(library):
@@ -219,10 +227,10 @@ def about(find, login=False, known=False):
 def keys(files, env, own, shipped=None, look_up=lambda texts: {}):
     """The places with a key in [(name, bytes)]. shipped: the pieces of text that Unity itself puts into a library of this name, for everybody.
     In its libunity.so gitleaks takes one for a key. The login is looked for in there all the same.
-    global-metadata.dat is read twice: each text alone, and as it lies there. A find of the second kind stops too, and look_up(texts) says which of its texts are public."""
+    global-metadata.dat is read twice: each text alone, and as it lies there. A find of the second kind stops too, unless it is harmless(). look_up(texts) says which of its texts are public."""
     values = redact.known({**env, "UNITY_LICENSE": ""}, own)
     plain = [line.strip().encode(way) for value in [env.get(n, "") for n in redact.NAMES] + own for line in value.splitlines() if len(line.strip()) >= 8 for way in ("utf-8", "utf-16-le")]
-    found, login, programs, seen = [], False, {}, set()
+    found, login, programs, seen, again = [], False, {}, set(), []
     with tempfile.TemporaryDirectory() as temp:
         tool = hygiene.get_gitleaks(Path(temp))
         pile, lying = hygiene.Pile(Path(temp, "words")), hygiene.Pile(Path(temp, "lying"))
@@ -245,18 +253,30 @@ def keys(files, env, own, shipped=None, look_up=lambda texts: {}):
             return about(find, login)
 
         def tell_across(where, find):
-            if (where, find["RuleID"], find["Secret"]) in seen: return None
+            if {(where, find["RuleID"], find["Secret"]), (where, find["RuleID"], find["Match"], "let through")} & seen: return None
             data = programs[where]
-            numbers, cuts = across(data, find["Match"])
+            numbers, cuts, outside = across(data, find["Match"])
             parts = [data[cuts[i]:cuts[i + 1]] for i in numbers[:20]]
             places = look_up(parts) if parts else {}
             known = bool(parts) and len(parts) == len(numbers) and all(part in places for part in parts)
-            if known and not login and (find["RuleID"], print_of(find)) in NEIGHBOURS: return None
+            passes = known and not login and not outside and ((find["RuleID"], print_of(find)) in NEIGHBOURS or harmless(find["RuleID"], parts, places))
             texts = [f"text {i} ({len(part) if len(part) >= 16 else 'under 16'} long, {'public, ' + places[part] if part in places else 'NOT FOUND in anything public'})" for i, part in zip(numbers, parts)]
-            return f"only across texts: {about(find, login, known)}; " + ("; ".join(texts) or "it lies in no text of the program") + (f"; {len(numbers) - 20} more" if len(numbers) > 20 else "")
+            said = f"only across texts: {about(find, login, known)}; " + ("; ".join(texts) or "it lies in no text of the program") + (f"; {len(numbers) - 20} more" if len(numbers) > 20 else "") + ("; it lies outside the texts too" if numbers and outside else "")
+            if not passes: return said
+            seen.add((where, find["RuleID"], find["Match"], "let through"))
+            print("check_app: " + redact.redact(f"{where}: {find['RuleID']}: let through, everybody can read each of its texts: {said}", env, own), flush=True)
+            # gitleaks reads on only behind a find. A real one can begin inside of this one: look once more from its value on.
+            line, match = b"\n".join(words(data)), find["Match"].strip()
+            again.extend((where, line[m.start() + max(match.find(find["Secret"]), 0):][:2000]) for m in re.finditer(re.escape(match.encode()), line))
+            return None
 
         found += pile.scan(tool, tell)
         if programs: found += lying.scan(tool, tell_across)
+        while again:
+            lying = hygiene.Pile(Path(tempfile.mkdtemp(dir=temp)))
+            for i, (name, text) in enumerate(again): lying.add(f"{name} {i}", name, 1, text)
+            again.clear()
+            found += lying.scan(tool, tell_across)
         return [find.strip() for find in found]
 
 

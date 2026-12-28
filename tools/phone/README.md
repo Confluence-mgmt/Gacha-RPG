@@ -76,8 +76,10 @@ The test version is an app of its own (`dev.gacharpg.test`). It can lie beside t
   and then once more the file as it lies there. It knows version 39 of the file (Unity 6000.3). Another Unity may write another version: then the check stops and names it, and `PARTS` and `VERSION` have to be looked up again.
 - **A find** is said with the rule, a word like "key" before it, its length, its kinds of letters and the start of its SHA-256, never with its value. A text that you suspect can be compared:
   `printf %s 'the text' | sha256sum`. There is no hash when the value could be guessed from it: for passwords, for what is not clearly made by chance, and for everything while a value of the login is in the app.
-- **"only across texts"** is a find that is there only because several texts lie side by side. It stops the hand-over too. The log says for each of them whether everybody can read it (Unity's own files, a package,
-  our own repo) and where. All public, and looked at: then an entry in `NEIGHBOURS` in `check_app.py`, with its reason. "NOT FOUND in anything public" means that somebody has to find out where that text comes from.
+- **"only across texts"** is a find that is there only because several texts lie side by side. The log says for each of them whether everybody can read it (Unity's own files, a package, our own repo) and where.
+  **It is let through, and the log says so**, when it is the rule `generic-api-key`, every one of its texts stands whole in Unity's own files (also its packages `com.unity.*`) or in our repo, none of our own looks like a key by itself,
+  and no value of the login is in the app. Everything else stops. All public, but one from another maker's package, and looked at: then an entry in `NEIGHBOURS` in `check_app.py`, with its reason.
+  "NOT FOUND in anything public" means that somebody has to find out where that text comes from.
 - **What the search cannot see:** a bare value with no word such as "key" or "token" near it, unless keys of its kind have a form of their own.
 - **A find that is none:** look at it on a machine of your own first. Then an entry in `.gitleaks.toml` with its reason.
 
