@@ -5,11 +5,14 @@ import re
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
-from artjobs import __main__ as cli, guard, provider, record
+import numpy as np
+from PIL import Image
+
+from artjobs import __main__ as cli, guard, provider, record, verdict
 from artjobs.job import Studio
 from artjobs.pretend import PretendFal, draw_still, pixel_figure
 
-from . import test_jobs
+from . import north, test_jobs
 
 
 class Commands(test_jobs.Case):
@@ -69,6 +72,23 @@ class Commands(test_jobs.Case):
                 if command == "close": fal.stuck, fal.late = False, 404; self.type("resume", path, "--pretend", code=2)
                 self.type(command, path, "--pretend", *more)
             self.assertIn(outcome, {r["outcome"] for r in studio.records("u01", "clips").values()}, command)
+        # A picture from before, looked at and answered. shows: it has no brief of its own.
+        north.drawn(3).save(self.root / "card.png")
+        card = self.root / self.type("still", "--unit", "u01", "--name", "card", "--file", self.root / "card.png", "--tool", "drawn by code", "--model", "none", "--prompt-file", prompt, "--terms-page", "our own", "--terms-read-on", "2026-12-26", "--usd", 0).strip()
+        paper = card.parent / "asset.json"
+        self.assertIn("nobody has looked at this picture yet", self.type("verdict", paper, code=1))
+        seen = {"shows": {"legs": "thigh", "one_side": {}, "eye_hue": 223}, "boxes": {"eyes": north.EYES, "hand": north.HANDS, "arm": north.ARMS}, "seen": {"eyes_left": north.eye(), "eyes_right": north.eye(), "hand_left": north.hand(), "hand_right": north.hand(), "figure": north.figure()}}
+        self.assertIn("a verdict is not typed in", self.type("verdict", paper, "--seen", self.file("good.json", {**seen, "result": "good"}), code=1))
+        self.assertIn("nothing was written", self.type("verdict", paper, "--seen", self.file("seen.json", seen)))
+        # GitHub's machine has only the note of showcase_arts_2, so a drawn one stands in its place.
+        with mock.patch.object(verdict._judge("pictures"), "load", lambda name: np.asarray(north.drawn(1, size=2048).convert("RGB"))):
+            self.assertIn("eyes: hue 22", self.type("sheets", paper, "--boxes", self.file("boxes.json", {k: seen[k] for k in ("shows", "boxes")}), "--into", self.root / "sheets"))
+        self.assertIn("open: gaze: Do both eyes look at the same point?", self.type("verdict", paper, "--seen", self.file("seen.json", seen), "--keep"))
+        numbers = re.findall(r"^(\d+): ", self.type("ask", paper, "--into", self.root / "page"), re.M)
+        with Image.open(self.root / "page/sheet.png") as img: self.assertGreaterEqual(img.width, 1000)
+        said = self.type("answer", paper, "--says", " ".join(f"{n} fine" for n in numbers), "--words", "all of it is good", "--on", "2026-12-27")
+        self.assertTrue(said.startswith("passed"))
+        self.assertEqual(self.type("restore", "u01").strip(), "")  # Nothing was bought here. What it brings back: test_north_star_attacks.py
         self.assertIn("done: ", self.type("demo", self.root / "demo"))
         self.assertIn("11 poses in 3 ways", self.type("demo", self.root / "poses", "--poses"))
         # A new command needs its line here.

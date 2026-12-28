@@ -1,5 +1,5 @@
-Mode: here
-Heartbeat: 2026-12-28T05:01Z | Extra cloud machines: T-173, T-098, T-130
+Mode: away
+Heartbeat: 2026-12-28T07:09Z | Reviews of T-104, T-098 and T-131 run
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -10,8 +10,8 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 ## Now
 
 - **New here? Read `docs/HANDOFF.md` first.** It has the order of work, the reasons and everything the old chat knew.
-- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 109 of 174 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
-- R65: more than five pull requests are open, so nothing new starts. First finish and merge, in the order of the handoff, part 3.
+- Of phases 0 to 6 most of what needs no cloud server, no phone and no store account is built. 113 of 175 tickets are merged. No phase is closed yet: every finish line needs a phone (T-008, T-009).
+- R102: up to 15 pull requests, builders on cloud machines. What is approved goes into main first.
 - The shaky arena test is cured (PR 177). Unity on main: the run of `6528a0f1` has two red tests left and no picture fault (99 of 99). One is cured by T-167, which that run did not have yet; the other is T-169, and there the app itself works. T-169 is being built (branch `claude/T-169-portal-sound`).
 - Pictures: 15.66 of 39 dollars spent, all of it on main. Only one branch buys at a time. The other nine heroes wait for the person's yes.
 - The Super Arts picture of Kaeda is refused by the person (R95). The person, 27 December: **no picture is bought until a researched, fixed way of making art stands in the repo** (`docs/ART_NORTH_STAR.md`, R97). The page stands; T-170, T-171, T-172 make it real. The person sees 37 dollars at fal.ai; by our ledger 15.66 of our limit of 39 are spent.
@@ -20,19 +20,28 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: builder of T-170 (repair), review 2 of PR 184, review of PR 187, builders of T-160, T-165, T-174; on extra cloud machines (the person said yes on 28 December): T-173, T-098, T-130. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: builder of T-160; on extra cloud machines (the person said yes on 28 December): the sessions named below; they never message, read them with list_events (kinds result). Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-159 | PR 184: on top of PR 183 at `8c82a325`; review 2 runs, with a comparison move by move with film 7 (the person asked whether the moves were changed: no, same score sheets) | claude/T-159-body-on-its-path |
-| T-170 | PR 185: both strict reviewers refused `a3aaf2ea` (a rejection by the person did not stop a final or a repair; honest mistakes could leave the tool stuck; the measure showcase_arts_2 could be refused by marks 2 px off; README); one repair for all runs, with ONE numbered sheet for the person. First picture will be True Arts: reckoned .13 to .30, at most 1.00 dollar. No yes to any sum exists | claude/T-170-the-tool-refuses |
-| T-173 | First Android build, with one fight that needs no server (R100): builder on a cloud machine of its own | claude/T-173-android-build |
-| T-098 | What the first start left over; blocks T-161 (camera of film 7): builder on a cloud machine of its own | claude/T-098-first-start |
-| T-130 | Things that happen by themselves, first step to the kits of the ten heroes: builder on a cloud machine of its own | claude/T-130-by-themselves |
+| T-159 | PR 184: last look of `6cd70655` found numbers standing beside her; repair with the builder here, then session_018x5PzhYPjPLgULunrGPNvM looks at it | claude/T-159-body-on-its-path |
+| T-098 | PR 191 at `155ec327`: last look in session_018x5PzhTiSP1TKSd5PB8Cwz; builder session_018x5PzdFGEUmMj1FNAU4S7E | claude/T-098-first-start |
+| T-131 | PR 192 at `31d7797e`: review 1 in session_018x5PzgCojUNy7A5phpcN3m; builder session_018x5PzfRVStps23vPHNwjui | claude/T-131-burning-state |
 | T-160 | Painted effects of film 7 in the app: builder starts now (R100) | claude/T-160-painted-effects |
-| T-165 | Name screen: builder starts from main with T-164; client only |
-| T-174 | Report a bad name: builder starts, strict (R11), migration 0031 |
-| T-156, behind it | PR 187 at `c9125ab9`: the great light falls on the heaviest blow as in film 7, missing tests, boss outline for seeds 1 to 8; review 1 runs | claude/T-156-heaviest-blow |
+| T-174 | PR 186: both reviewers approved f5d2b6a9af5678863c5ae91c3de52fcfd5952a57, merge after 189, 185, 188; leftovers are T-175 |
+| T-129 | Effects with a condition: builder in session_018x5PzhXHkw4FbBA8yMZapo | claude/T-129-conditions |
+| T-163 | The enemy takes part: builder in session_018x5PzhhgaYB89qtCBpecih | claude/T-163-enemy |
+| T-161 | Camera and darkness of film 7: builder in session_018x5Pzhds9BtAKjuaDvSwZF | claude/T-161-camera-darkness |
+| T-041 | Black shapes of all 23 heroes, nothing bought: builder in session_018x5PzfusVyWJurwk79VzFp | claude/T-041-outlines |
+| T-104 | PR 193 at `efeba422`: attacker session_018x5Pzg5FZNwuY1XSZVKkpx, completeness session_018x5Pzgbv2fSaywbPZ7XTwS; builder session_018x5PzfvZv9kVkWzBQtxoKK | claude/T-104-crystals-owed |
+| T-118 | Deleting a linked account, strict, migration 0033: builder in session_018x5Pzg5FoePWLaGwG1FVr9 | claude/T-118-link-ending |
+| T-069 | Locked features refuse: builder in session_018x5PzfVp9UbmmUuWW5LvXy | claude/T-069-locked-refuse |
+| T-100 | Files on the phone are private: builder in session_018x5PzhBS9hq8KZorDVL8Jb | claude/T-100-private-files |
+| T-113 | The app's side of a purchase, strict: builder in session_018x5PzedYTFkhKtfYiJZrdq | claude/T-113-app-purchase |
+| T-107 | Google purchases checked, strict: builder in session_018x5PzgGZTNm8EL4KBiM3oD | claude/T-107-google |
+| T-106 | Apple purchases checked, strict: builder in session_018x5PzdkCXnBRf9rsojXpL7 | claude/T-106-apple |
+| T-120 | Native sign-in: builder in session_018x5PzgG5RefehpoRECruef | claude/T-120-sign-in |
+| T-168 | Support ends a login, strict, migration 0034: builder in session_018x5PzdASmVCq39DV96S64N | claude/T-168-login-desk |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
@@ -46,9 +55,9 @@ Only the orchestrator hands these out.
 
 | What | Next free |
 |---|---|
-| Ticket | T-175 |
-| Ruling | R100 |
-| Migration | 0032 (0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
+| Ticket | T-176 |
+| Ruling | R103 |
+| Migration | 0035 (0031 is T-174, 0024 is T-104, 0026 is T-105, 0029 is T-164, 0030 is T-148; 0027 and 0028 are on main) |
 
 ## Waiting
 
@@ -61,4 +70,11 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 109 | Three red things in Unity (handoff, part 4) |
+| 113 | Three red things in Unity (handoff, part 4) |
+
+## For the person's report (away since 28 December, 06:42 UTC, for about 10 hours: no pings, one report when they are back)
+
+- Their words on Kaeda: "The latest animations and Film 7 stuff look great"; the bare right side of the film puzzled them. Next film: only with effects, side by side.
+- Android: PR 189 is merged. When `client` is green on a main that holds PR 184 too, start phone.yml once (terms: R101), read the result, repair, and have the file ready with short steps.
+- Not without them: any purchase (True Arts picture: plan ready, at most 1.00 dollar), T-009, sharing, their computer.
+- They want far more than three things done in these ten hours: "20 or 30 more tickets" as a rough size. Next to start: T-175 (after PR 186), T-132 (after T-131), T-162 (after T-161).

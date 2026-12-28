@@ -151,8 +151,9 @@ namespace Game.RaidScreens
                 return;
             }
             // The server does not say why somebody is not shown, so neither do we.
-            e.Text = place.IsMe ? words.Text(TextIds.You) : place.Tag == 0 ? words.Text(TextIds.Hidden) : words.Text(TextIds.Player, ("tag", RoomPlaces.Tag(place.Tag)));
-            e.Text2 = words.Text(TextIds.Place, ("place", Written.Number(place.Place)));
+            e.Text = place.IsMe ? words.Text(TextIds.You) : place.Tag == 0 ? words.Text(TextIds.Hidden) : PlayerNames.Short(words, place.Name, place.Tag);
+            var at = words.Text(TextIds.Place, ("place", Written.Number(place.Place)));
+            e.Text2 = place.IsMe || place.Tag == 0 ? at : PlayerNames.Line(words, at, place.Name, place.Tag);
             e.Text3 = Written.Number(place.Value);
             e.Icon = place.Place <= 3 ? "star" : place.IsFriend ? "friend" : "units";
             if (place.IsMe) e.Tint = "title";

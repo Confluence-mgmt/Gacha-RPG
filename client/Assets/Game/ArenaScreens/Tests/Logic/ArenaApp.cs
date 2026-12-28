@@ -18,7 +18,7 @@ using Element = Game.UiKit.Element;
 namespace Game.ArenaScreens.Tests
 {
     /// <summary>A phone with the real menus, sim and files, and the server of ArenaCalls. Its app can be closed at any moment and started again.</summary>
-    internal sealed class ArenaApp : IDisposable
+    public sealed class ArenaApp : IDisposable
     {
         private readonly Func<FightOrder, bool> _open = QuestFight.Open;
         private readonly Func<MenuDesk, MenuPage?>? _first = MenuPlaces.First;

@@ -2,8 +2,12 @@
     "name": "Game.Editor",
     "rootNamespace": "Game.Editor",
     "references": [
+        "Game.Contracts",
+        "Game.Net",
+        "Game.UiKit",
         "Game.Strings",
         "Game.App",
+        "Game.BuildInfo",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.RenderPipelines.Universal.2D.Runtime"
