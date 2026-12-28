@@ -13,7 +13,7 @@ namespace Game.Server.Purchases;
 
 [AsksNobody("a look, and the end of a start", nameof(GetPurchases), nameof(GetMyPurchases), nameof(CancelPurchase), nameof(SayPurchaseWaits))]
 public sealed class PurchasesService(
-    NpgsqlDataSource database, ChangeHandler changes, Stores stores, PurchaseStarts starts, PurchaseDesk desk, PurchaseTries tries, MyPurchases mine, ClosingJob closings, RefundJob refunds, TimeProvider clock, ILogger<PurchasesService> log)
+    NpgsqlDataSource database, ChangeHandler changes, Stores stores, PurchaseStarts starts, PurchaseDesk desk, PurchaseTries tries, MyPurchases mine, ClosingJob closings, RefundJob refunds, StoreMoments moments, ICallGate gate, ILogger<PurchasesService> log)
     : PlayerServiceBase<IPurchasesService>(changes), IPurchasesService
 {
     /// <summary>Apple's signed transaction with its certificates is a few thousand letters long, Google's token far less.</summary>
@@ -35,10 +35,14 @@ public sealed class PurchasesService(
         return await mine.PageAsync(sql => new(sql, connection) { Parameters = { new("me", PlayerId) } }, request.After, Cancel);
     }
 
-    [Switch]
+    [Switch(Banner = nameof(StartPurchaseRequest.Banner))]
     [Asks(Feature.Purchase, Feature.PaidPull)]
-    public async UnaryResult<PurchaseStarted> StartPurchase(StartPurchaseRequest request) => await StepAsync(
-        "Purchases.Start", request, request?.Store ?? default, change => starts.StartAsync(change, request!.Store, request.Offer ?? ""));
+    public async UnaryResult<PurchaseStarted> StartPurchase(StartPurchaseRequest request) => await StepAsync("Purchases.Start", request, request?.Store ?? default, async change =>
+    {
+        // A pull that is bought directly is closed by the switch of all summoning too.
+        if (!string.IsNullOrEmpty(request!.Banner)) await gate.CheckAsync(new("Summon.Pull", null, request, Context.CallContext.ResponseTrailers), change);
+        return await starts.StartAsync(change, request);
+    });
 
     [Switch(StaysOpen = "it frees the limit of something that was not bought")]
     public async UnaryResult<PurchasesInfo> CancelPurchase(CancelPurchaseRequest request) => await StepAsync("Purchases.Cancel", request, request?.Store ?? default, async change =>
@@ -62,10 +66,10 @@ public sealed class PurchasesService(
         if (stores.Find(request.Store) == null) throw new RefusedException(StatusCode.FailedPrecondition, PurchasesErrorCodes.StoreOff);
         tries.Take(PlayerId);
 
-        var asked = clock.GetUtcNow();
+        var asked = await moments.NowAsync(Cancel);
         var purchase = await AskStoreAsync(request.Store, proof); // before the change, which may ask nobody outside
         // Kept before the booking, so that no crash in between gives the whole of something of which a part was paid back.
-        if (purchase.PaidBack > 0) await refunds.SayAsync(StoreRefund.OfShare(purchase.Key, purchase.PaidBack, asked), Cancel);
+        await refunds.HearAsync(purchase, asked, always: false, Cancel);
         var receipt = await ChangeAsync("Purchases.Deliver", request,
             change => PurchaseDesk.OwnerAsync(change.Command, purchase, change.Cancel),
             (mine, other) => desk.BookAsync(mine, other, request, purchase));
@@ -80,7 +84,7 @@ public sealed class PurchasesService(
         try
         {
             purchase = await stores.AskAsync(name, (store, cancel) => store.CheckAsync(proof, cancel), Cancel);
-            if (purchase != null && !IsSane(purchase, name)) throw new StoreAwayException($"{name} said something that makes no sense");
+            if (purchase != null && !purchase.IsSane(name)) throw new StoreAwayException($"{name} said something that makes no sense");
         }
         catch (StoreAwayException e)
         {
@@ -91,13 +95,6 @@ public sealed class PurchasesService(
         log.LogWarning("{Player} sent something to {Store} that is no purchase in this app. Nothing was given", PlayerId, name);
         throw PurchaseDesk.NotGood();
     }
-
-    private static bool IsSane(StorePurchase purchase, PurchaseStore name) =>
-        purchase.Key.Store == name && IsWord(purchase.Key.Key, 1000) && IsWord(purchase.Product, 200)
-        && purchase.State is StoreState.Paid or StoreState.Waits or StoreState.Over && purchase.Pieces is > 0 and <= 1000
-        && purchase.PaidBack is >= 0 and < StoreRefund.Whole && (purchase.PaidBack == 0 || purchase.State == StoreState.Paid);
-
-    private static bool IsWord(string? text, int most) => text is { Length: > 0 } && text.Length <= most && text.All(letter => letter is >= '!' and <= '~');
 
     /// <summary>A change that brings PurchasesRefused with a refusal of ours.</summary>
     private Task<TAnswer> StepAsync<TRequest, TAnswer>(string call, TRequest? request, PurchaseStore store, Func<Change, Task<TAnswer>> step)

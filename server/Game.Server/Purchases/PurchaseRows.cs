@@ -39,6 +39,8 @@ internal enum WhyHeld
     NotAllowed = 6,
     /// <summary>The player has it, and nobody can have two.</summary>
     OnlyOnce = 7,
+    /// <summary>The same, but only because the player has not said an age or a country yet.</summary>
+    NotKnownYet = 8,
 }
 
 public sealed record StartRow(Guid Id, Guid Player, string Offer, long Cents, StartStep Step, DateTimeOffset StartedAt, DateTimeOffset? WaitsSince)
@@ -50,7 +52,12 @@ internal sealed record PaymentRow(
     StoreKey Key, Guid Player, Guid? Start, Guid? CountId, string Product, string? Offer, int Pieces, PaymentStep Step, WhyHeld? Why,
     long Cents, long Crystals, bool Doubled, DateTimeOffset PaidAt);
 
-/// <summary>The tables of 0026_purchases.sql, but for what the jobs do.</summary>
+/// <summary>A purchase that waits for its money, as the store told it.</summary>
+/// <param name="CountId">Its number in the monthly count. Two that wait for one start have one each.</param>
+/// <param name="Counts">False: its time to wait is over, or it never had one.</param>
+internal sealed record WaitRow(Guid Start, Guid CountId, bool Counts);
+
+/// <summary>The tables of 0026_purchases.sql and purchase_waits, but for what the jobs do.</summary>
 internal static class PurchaseRows
 {
     private const string StartColumns = "SELECT id, player_id, offer, cents, step, started_at, waits_since FROM purchase_starts";
@@ -104,6 +111,13 @@ internal static class PurchaseRows
         await using var row = await read.ExecuteReaderAsync(cancel);
         while (await row.ReadAsync(cancel)) offers.Add(row.GetString(0));
         return offers;
+    }
+
+    /// <summary>Marked on the admin page. Those in the settings are beside it.</summary>
+    public static async Task<bool> IsTesterAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    {
+        await using var look = command("SELECT EXISTS (SELECT FROM purchase_testers WHERE player_id = @me)");
+        return (bool)(await look.ExecuteScalarAsync(cancel))!;
     }
 
     public static async Task<PaymentRow?> PaymentAsync(Func<string, NpgsqlCommand> command, StoreKey key, CancellationToken cancel)
@@ -168,6 +182,68 @@ internal static class PurchaseRows
         write.Parameters.AddWithValue("paid", payment.PaidAt.ToUniversalTime());
         write.Parameters.AddWithValue("now", now.ToUniversalTime());
         await write.ExecuteNonQueryAsync(cancel);
+    }
+
+    public static async Task<WaitRow?> WaitAsync(Func<string, NpgsqlCommand> command, StoreKey key, CancellationToken cancel)
+    {
+        await using var read = command("SELECT start_id, count_id, counts FROM purchase_waits WHERE store = @store AND sandbox = @sandbox AND key = @key AND player_id = @me");
+        AddKey(read, key);
+        await using var row = await read.ExecuteReaderAsync(cancel);
+        return await row.ReadAsync(cancel) ? new(row.GetGuid(0), row.GetGuid(1), row.GetBoolean(2)) : null;
+    }
+
+    public static async Task AddWaitAsync(Func<string, NpgsqlCommand> command, StoreKey key, WaitRow wait, DateTimeOffset now, CancellationToken cancel)
+    {
+        await using var write = command(
+            "INSERT INTO purchase_waits (store, sandbox, key, player_id, start_id, count_id, counts, since) VALUES (@store, @sandbox, @key, @me, @start, @count, @counts, @now)");
+        AddKey(write, key);
+        write.Parameters.AddWithValue("start", wait.Start);
+        write.Parameters.AddWithValue("count", wait.CountId);
+        write.Parameters.AddWithValue("counts", wait.Counts);
+        write.Parameters.AddWithValue("now", now.ToUniversalTime());
+        await write.ExecuteNonQueryAsync(cancel);
+    }
+
+    /// <summary>It was paid, or it never will be.</summary>
+    public static async Task EndWaitAsync(Func<string, NpgsqlCommand> command, StoreKey key, CancellationToken cancel)
+    {
+        await using var write = command("DELETE FROM purchase_waits WHERE store = @store AND sandbox = @sandbox AND key = @key AND player_id = @me");
+        AddKey(write, key);
+        await write.ExecuteNonQueryAsync(cancel);
+    }
+
+    public static async Task<bool> OthersWaitAsync(Func<string, NpgsqlCommand> command, Guid start, CancellationToken cancel)
+    {
+        await using var read = command("SELECT EXISTS (SELECT FROM purchase_waits WHERE player_id = @me AND start_id = @start AND counts)");
+        read.Parameters.AddWithValue("start", start);
+        return (bool)(await read.ExecuteScalarAsync(cancel))!;
+    }
+
+    /// <summary>That of the start, as long as neither a payment nor another one that waits has it.</summary>
+    public static async Task<Guid> FreeCountIdAsync(Func<string, NpgsqlCommand> command, Guid start, CancellationToken cancel)
+    {
+        await using var read = command(
+            """
+            SELECT EXISTS (SELECT FROM purchase_waits WHERE player_id = @me AND count_id = @start)
+                OR EXISTS (SELECT FROM purchase_payments WHERE player_id = @me AND count_id = @start)
+            """);
+        read.Parameters.AddWithValue("start", start);
+        return (bool)(await read.ExecuteScalarAsync(cancel))! ? Guid.NewGuid() : start;
+    }
+
+    /// <summary>Those whose time to wait is over count no longer. The row stays: the store is still asked about it.</summary>
+    /// <param name="before">Since when they wait, at most.</param>
+    /// <param name="start">This one's own number too, however long it waits.</param>
+    /// <returns>The numbers in the monthly count that are free now.</returns>
+    public static async Task<List<Guid>> StopWaitingAsync(Func<string, NpgsqlCommand> command, DateTimeOffset before, Guid? start, CancellationToken cancel)
+    {
+        await using var write = command("UPDATE purchase_waits SET counts = false WHERE player_id = @me AND counts AND (since <= @before OR count_id = @start) RETURNING count_id");
+        write.Parameters.AddWithValue("before", before.ToUniversalTime());
+        write.Parameters.Add(new("start", NpgsqlTypes.NpgsqlDbType.Uuid) { Value = (object?)start ?? DBNull.Value });
+        var free = new List<Guid>();
+        await using var row = await write.ExecuteReaderAsync(cancel);
+        while (await row.ReadAsync(cancel)) free.Add(row.GetGuid(0));
+        return free;
     }
 
     public static void AddKey(NpgsqlCommand command, StoreKey key)

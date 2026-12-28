@@ -13,6 +13,7 @@ a whole fight with taps, texts, cut-ins and another speed, and compares every ti
 | What a finger means, what is refused, what waits for a busy unit | `Hands` |
 | Which item, skill or Arts could be used now | `Readiness`, a mirror of the sim's own check, for the screen only. `GestureTests.TheSimAgrees` holds them together |
 | What works on a unit: which sign, its number and what is left | `Signs`. `KindOf` says which kind has which sign, the enum `SignKind` says the order |
+| What an effect says in words | `EffectWords`, for `FightWords`. Its parts: `strings/text/battle.en.json` |
 | Eight numbers, 0.3 seconds, three rows at a target | `Numbers` |
 | Rules and marks of a boss | `BossFacts`, from the config: its Break rules, its element, and `OwnHealthUnder` in its Auto rules |
 | From the last blow to the results | `EndFlow` |
@@ -29,12 +30,19 @@ a whole fight with taps, texts, cut-ins and another speed, and compares every ti
   "Less flashes" it stands still (`OverlayTests.TheBlazeNeverFlashes`). Make it quicker, and it has to ask `Fight.Flashes` too.
 - **Signs.** One sign for each kind of thing, however often it is there; the first five of `SignKind` are shown and "+n" counts the rest. The number: the level of a wound, the stage of the
   state, the layers of the resistance that has the most, else how many when there are two or more. The bar under a sign: what a barrier can still take, or the time of the state. No sign for what a unit
-  has for the whole fight, but one for an ailment that stays until it is healed. What does nothing now has no sign and no line in the text of the card (`Signs.IsNews`, used by both).
-- **A new effect in the sim** needs a sign or a place in the list "over at once" (`OverlayTests.NoKindForgotten`), and a text (`EveryEffectSaysWhatItDoes`). The pictures of new signs: `Art/UiKit/Paint~/signs.py`.
+  has for the whole fight, but one for an ailment that stays until it is healed. What does nothing now has no sign and no line in the text of the card (`Signs.IsNews`, used by both): a cover behind a newer one,
+  a bonus against enemies of whom none is there, a gauge that asks for health. Full health and a full gauge take no sign away. The bar of a barrier counts all that was there, also what waits, so it only falls until a new one comes.
+- **What an item says is what the sim does** (`FightWordsTests.AllTheSchemaAllows`): each effect that the schemas allow is made as an item, played with and without, and the sentence is built a second time from what was different.
+  A new word in `effects.schema.json` or `skills.schema.json` is played by itself, a new key is red until `Trial` or the test knows it. The words take the rules of the fight: in the Arena a heal is worth less.
+- The page of a text grows with its words (`Overlay.Open`), up to the cards. What has no room is counted: "and 3 more".
+- **A new effect in the sim** needs a sign or a place in the list "over at once" (`OverlayTests.NoKindForgotten`), and a text (`FightWordsTests.EveryEffectSaysWhatItDoes`). The pictures of new signs: `Art/UiKit/Paint~/signs.py`.
 - A number goes by growing small, never under three quarters solid: under that its dark rim no longer holds it on a white effect (`OverlayTests.ANumberKeepsItsRimToTheEnd`).
 - A new look needs nothing here: colors, letters and pictures come from the parts and tokens of `UiKit`.
 
 ## For others
+
+- **Whoever writes kits:** something for the whole team with a question about oneself is asked anew for each of them, and the giver is the first. "Heals all if you are under half" may lift him over half, and then the others get nothing
+  (`EffectFlow.Apply`). The sentence does not say so. Ask `enemy_...` or give a bonus, which asks while it lasts.
 
 - **Continue for crystals** (whoever starts fights at the server): set `BattleOverlayFeature.AskToContinue`. It gets the fight and the id of the request, and says true when it is paid.
   Each defeat has one id, the same at every try: the server must take the crystals once for it and answer every later try with the same yes. False means "refused, nothing paid".

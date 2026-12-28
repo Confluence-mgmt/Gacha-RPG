@@ -6,6 +6,7 @@ using Game.Server.Hosting;
 using Game.Server.Purchases;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using PaidPulls = Game.Server.DirectPulls.DirectPulls;
 
 namespace Game.Server.Tests.Purchases;
 
@@ -16,6 +17,7 @@ namespace Game.Server.Tests.Purchases;
 internal sealed class StandInStore(PurchaseStore store) : IStore
 {
     private readonly ConcurrentDictionary<string, StorePurchase> sold = new();
+    private readonly ConcurrentDictionary<string, StoreKey[]> orders = new();
     private int last;
 
     public PurchaseStore Store => store;
@@ -29,7 +31,16 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
     /// <summary>Runs before each answer. What it throws is what a store does that is down.</summary>
     public Func<string, CancellationToken, Task>? Before { get; set; }
 
+    /// <summary>Runs when the answer of a look is on its way: what happens now is not in it any more.</summary>
+    public Func<Task>? OnTheWay { get; set; }
+
+    /// <summary>Of which it never answers when it is asked by the number.</summary>
+    public Func<string, bool>? Fails { get; set; }
+
     public StorePurchase Of(string proof) => sold[proof];
+
+    /// <summary>That of another server: two servers have one store.</summary>
+    public StandInStore? Instead { get; set; }
 
     /// <summary>Somebody pays, or not. The proof is what the phone gets.</summary>
     public string Sell(string product, Guid? id, DateTimeOffset paidAt, StoreState state = StoreState.Paid, int pieces = 1, bool sandbox = false)
@@ -40,12 +51,49 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
         return $"proof-{key}";
     }
 
+    /// <summary>Another server asks the same store.</summary>
+    public void Knows(string proof, StorePurchase purchase) => sold[proof] = purchase;
+
     public void Now(string proof, Func<StorePurchase, StorePurchase> change) => sold[proof] = change(sold[proof]);
 
     public async Task<StorePurchase?> CheckAsync(string proof, CancellationToken cancel)
     {
+        if (Instead is { } other) return await other.CheckAsync(proof, cancel);
         await CallAsync("check", proof, cancel);
         return sold.GetValueOrDefault(proof);
+    }
+
+    public async Task<StorePurchase?> LookAsync(string key, bool sandbox, CancellationToken cancel)
+    {
+        if (Instead is { } other)
+        {
+            var said = await other.LookAsync(key, sandbox, cancel);
+            if (OnTheWay is { } slow) await slow();
+            return said;
+        }
+        await CallAsync("look", key, cancel);
+        if (Fails?.Invoke(key) == true) throw new HttpRequestException("503");
+        return sold.Values.SingleOrDefault(one => one.Key.Key == key);
+    }
+
+    public async Task<StorePurchase?> CheckKnownAsync(StoreKey purchase, CancellationToken cancel)
+    {
+        await CallAsync("check", purchase.Key, cancel);
+        return sold.Values.SingleOrDefault(one => one.Key == purchase);
+    }
+
+    /// <summary>The number on the receipt, which nothing else knows: several purchases can have the same one at Apple.</summary>
+    public string Receipt(params string[] proofs)
+    {
+        var number = store == PurchaseStore.Google ? $"GPA.{Interlocked.Increment(ref last):0000}-5678-9012-34567" : $"MK5T{Interlocked.Increment(ref last):0000}WJH";
+        orders[number] = [.. proofs.Select(proof => sold[proof].Key)];
+        return number;
+    }
+
+    public async Task<IReadOnlyList<StoreKey>> FindOrderAsync(string order, CancellationToken cancel)
+    {
+        await CallAsync("order", order, cancel);
+        return orders.GetValueOrDefault(order, []);
     }
 
     public Task CloseAsync(StoreKey purchase, string product, CancellationToken cancel) => TellAsync("close", purchase, product, cancel);
@@ -54,6 +102,11 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
 
     private async Task TellAsync(string what, StoreKey purchase, string product, CancellationToken cancel)
     {
+        if (Instead is { } other)
+        {
+            await other.TellAsync(what, purchase, product, cancel);
+            return;
+        }
         var known = sold.Values.Single(one => one.Key == purchase);
         Assert.Equal(known.Product, product);
         await CallAsync(what, purchase.Key, cancel);
@@ -66,26 +119,18 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
     }
 }
 
-/// <summary>What a test can see of the direct pulls, which T-111 will give: they are random, so another gate asks.</summary>
-internal sealed class TestPulls(IConfiguration settings) : IOfferGoods
+/// <summary>In the place of the direct pulls, on a server that a test starts with <see cref="Off"/>: nothing gives that kind there.</summary>
+internal sealed class NoPulls : IOfferGoods
 {
-    /// <summary>A server that a test starts with this setting has nothing that gives a pull.</summary>
     public static readonly (string Name, string Value) Off = ("Test:Pulls", "no");
 
-    public OfferKind Kind => settings[Off.Name] is null ? OfferKind.DirectPull : (OfferKind)(-1);
+    public OfferKind Kind => (OfferKind)(-1);
 
-    public long CrystalsOf(MoneyOffer offer, int pieces, bool isDouble) => 0;
+    public long CrystalsOf(MoneyOffer offer, int pieces, bool isDouble) => throw new InvalidOperationException("Nobody asks for it");
 
-    public static ConcurrentQueue<(Guid Player, StoreKey Payment, Guid? Start)> Given { get; } = new();
+    public Task GiveAsync(Change change, IChangeRequest request, StoreKey payment, Guid? start, MoneyOffer offer, int pieces, bool isDouble) => throw new InvalidOperationException("Nobody asks for it");
 
-    public Task GiveAsync(Change change, IChangeRequest request, StoreKey payment, Guid? start, MoneyOffer offer, int pieces, bool isDouble)
-    {
-        Given.Enqueue((change.PlayerId, payment, start));
-        return Task.CompletedTask;
-    }
-
-    /// <summary>The price of the pull, as T-111 will have it.</summary>
-    public Task<long> RefundAsync(Change change, RefundedPurchase purchase) => Task.FromResult((long)purchase.Offer.Pull!.WorthCrystals * purchase.Pieces);
+    public Task<long> RefundAsync(Change change, RefundedPurchase purchase) => throw new InvalidOperationException("Nobody asks for it");
 }
 
 /// <summary>Only a server that a test starts with this setting works with a store.</summary>
@@ -100,7 +145,9 @@ internal sealed class StandInStoresFeature : IFeature
         services.AddSingleton(s => s.GetRequiredService<IConfiguration>()[On.Name] is null
             ? new Stores(s.GetServices<IStore>(), s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>())
             : new Stores([Of(s, PurchaseStore.Apple), Of(s, PurchaseStore.Google)], s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>()));
-        services.AddScoped<IOfferGoods, TestPulls>();
+        // This feature comes after those of the server: they are taken in the order of their names.
+        services.Remove(services.Single(one => one.ServiceType == typeof(IOfferGoods) && one.ImplementationType == typeof(Game.Server.DirectPulls.DirectPulls)));
+        services.AddScoped<IOfferGoods>(s => s.GetRequiredService<IConfiguration>()[NoPulls.Off.Name] is null ? ActivatorUtilities.CreateInstance<Game.Server.DirectPulls.DirectPulls>(s) : new NoPulls());
     }
 
     public static StandInStore Of(IServiceProvider services, PurchaseStore store) => services.GetRequiredKeyedService<StandInStore>(store);

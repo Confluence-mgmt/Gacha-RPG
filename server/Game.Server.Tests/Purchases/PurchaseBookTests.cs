@@ -101,7 +101,7 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
     [Fact]
     public async Task AKindWithoutGoodsIsHeld()
     {
-        await using var shop = await PurchaseServer.OwnAsync(_postgres, null, TestPulls.Off);
+        await using var shop = await PurchaseServer.OwnAsync(_postgres, null, NoPulls.Off);
         using var buyer = await shop.BuyerAsync();
         await buyer.RefusedAsync(PurchasesErrorCodes.NotForSale, () => buyer.StartAsync("pull_1"));
         var proof = shop.Google.Sell("pull_1", null, shop.Now);
@@ -317,6 +317,27 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
         Assert.Equal((26, 0), await abroad.CrystalsAsync());
     }
 
+    /// <summary>
+    /// A promo code that Google hands to the app before the question about the age was answered. To give it back would be for good, so it is held:
+    /// the answer decides. Nobody of ours has to look at it.
+    /// </summary>
+    [Theory]
+    [InlineData(3, PurchaseOutcome.Given)]
+    [InlineData(0, PurchaseOutcome.MoneyBack)]
+    public async Task WaitsForTheAnswerAboutTheAge(int band, PurchaseOutcome outcome)
+    {
+        using var buyer = await _shop.BuyerAsync();
+        await ExecuteAsync(_shop.Server.Database, "UPDATE privacy_players SET band = NULL WHERE player_id = @me", ("me", buyer.Id));
+        var code = _shop.Google.Sell("crystals_13", null, _shop.Now);
+        for (var i = 0; i < 2; i++) Assert.Equal((PurchaseOutcome.Held, false), await buyer.DeliverAsync(code) is var held ? (held.Outcome, held.Finish) : default);
+        await _shop.Closings.RunOnceAsync(default);
+        Assert.DoesNotContain($"back {_shop.Google.Of(code).Key.Key}", _shop.Google.Calls);
+        Assert.DoesNotContain(_shop.Log.Lines, line => line.StartsWith("Critical", StringComparison.Ordinal) && line.Contains($"{buyer.Id}", StringComparison.Ordinal));
+        await ExecuteAsync(_shop.Server.Database, "UPDATE privacy_players SET band = @band WHERE player_id = @me", ("me", buyer.Id), ("band", band));
+        Assert.Equal(outcome, (await buyer.DeliverAsync(code)).Outcome);
+        Assert.Equal((outcome == PurchaseOutcome.Given ? 26 : 0, 0), await buyer.CrystalsAsync());
+    }
+
     /// <summary>What was paid is counted with the price of the start and for each piece, also when nobody started it here.</summary>
     [Fact]
     public async Task EveryCentIsCounted()
@@ -433,8 +454,14 @@ public sealed class PurchaseBookTests : IClassFixture<PurchaseServer>
         await buyer.DeliverAsync(started);
         await buyer.DeliverAsync(free);
         await buyer.DeliverAsync(free);
-        Assert.Equal([(_shop.Google.Of(started).Key, _shop.Google.Of(started).PurchaseId), (_shop.Google.Of(free).Key, null)],
-            TestPulls.Given.Where(one => one.Player == buyer.Id).Select(one => (one.Payment, one.Start)));
+        // With its start it is the pull that was shown. Without one nobody knows a banner, so the price comes, and only once.
+        var pull = Assert.Single((await buyer.Player.Phone.Service<IDirectPullService>().GetDirectPulls()).Waiting);
+        Assert.Equal((_shop.Google.Of(started).PurchaseId, 1), (pull.PurchaseId, pull.Result.Pulls.Length));
+        Assert.Equal((5, 0), await buyer.CrystalsAsync());
+        Assert.Equal((0, 5), (await CrystalsOfAsync(started), await CrystalsOfAsync(free)));
+
+        Task<long> CrystalsOfAsync(string proof) =>
+            ScalarAsync<long>(_shop.Server.Database, "SELECT crystals FROM purchase_payments WHERE key = @key", ("key", _shop.Google.Of(proof).Key.Key));
     }
 
     /// <summary>The app must leave it open: Google gives back by itself what nobody consumed, should our own word not get through.</summary>
