@@ -142,6 +142,8 @@ namespace Game.Sim.Tests
             public UnitState RedirectHit(BattleContext ctx, UnitState target) => target;
 
             public long AbsorbWithBarrier(BattleContext ctx, UnitState target, long amount) => amount;
+
+            public void HealByDamage(BattleContext ctx, UnitState unit, long shareBp) { }
         }
     }
 }

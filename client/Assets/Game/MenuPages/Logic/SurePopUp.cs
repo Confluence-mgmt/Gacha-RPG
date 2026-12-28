@@ -19,6 +19,9 @@ namespace Game.MenuPages
         private readonly float _more;
         private float _since;
 
+        /// <summary>About the name of another player: it stays right, whatever the page below does.</summary>
+        public bool OfAReport { get; set; }
+
         /// <param name="more">So much higher than usual, for a longer text.</param>
         public SurePopUp(string title, string text, string yes, Action go, float more = 0) => (_title, _text, _yes, _go, _more) = (title, text, yes, go, more);
 

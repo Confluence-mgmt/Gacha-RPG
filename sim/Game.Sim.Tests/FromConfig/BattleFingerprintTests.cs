@@ -49,6 +49,16 @@ namespace Game.Sim.Tests
             Assert.NotEqual(BattleFingerprint.Of(rules, setup, 7), BattleFingerprint.Of(rules with { Status = rules.Status with { HealingBp = 7_000 } }, setup, 7));
         }
 
+        /// <summary>What is only there sometimes says what it is: "no ailment" is not "stage 2".</summary>
+        [Fact]
+        public void AQuestionIsNoStage()
+        {
+            static ulong Of(EffectConfig passive) => BattleFingerprint.Of(new BattleConfig(), new BattleSetup { Players = new[] { new UnitSetup { Unit = new UnitConfig { Passives = new[] { passive } } } } }, 7);
+            var numbers = new HashSet<ulong> { Of(new EffectConfig()) };
+            foreach (int stage in new[] { 1, 2 }) Assert.True(numbers.Add(Of(new EffectConfig { Stage = stage })));
+            foreach (ConditionKind kind in Enum.GetValues<ConditionKind>()) Assert.True(numbers.Add(Of(new EffectConfig { OnlyIf = new EffectCondition { Kind = kind } })), kind.ToString());
+        }
+
         private static FieldInfo[] FieldsOf(Type type) => type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
 
         private static string NameOf(FieldInfo field) => field.Name.Split('<', '>') is { Length: 3 } parts ? parts[1] : field.Name;

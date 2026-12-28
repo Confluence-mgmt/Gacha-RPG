@@ -57,7 +57,7 @@ public sealed class BoxService(NpgsqlDataSource database, ChangeHandler changes,
         if (request is null or { Before: < 0 }) throw RefusedException.BadRequest();
         await using var read = database.CreateCommand(
             $"""
-            SELECT id, reason, created_at, {MailContents.Column} FROM mail
+            SELECT id, reason, created_at, {MailContents.Column}, facts::text FROM mail
             WHERE player_id = @me AND claimed_at IS NULL AND (@before = 0 OR id < @before) ORDER BY id DESC LIMIT @most
             """);
         read.Parameters.AddWithValue("me", PlayerId);
@@ -75,6 +75,7 @@ public sealed class BoxService(NpgsqlDataSource database, ChangeHandler changes,
                 Id = gift.Id,
                 Count = gift.Count,
             })],
+            Facts = MailContents.ReadFacts(r.IsDBNull(4) ? null : r.GetString(4)),
         });
         return new() { Mail = [.. mail.Take(MailOnAPage)], More = mail.Length > MailOnAPage };
     }

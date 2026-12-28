@@ -145,6 +145,16 @@ namespace Game.MenuPages
         public const string ReportName = "menu_pages.report_name";
         public const string ReportText = "menu_pages.report_text";
         public const string Reported = "menu_pages.reported";
+
+        // The name of a player (NameReport): strings/text/report.en.json.
+        public const string ReportPlayer = "report.button";
+        public const string ReportTitle = "report.title";
+        public const string ReportPlayerAsk = "report.ask";
+        public const string ReportYes = "report.yes";
+        public const string ReportThanks = "report.thanks";
+        public const string ReportThanksAbout = "report.thanks_about";
+        public const string ReportSeat = "report.seat";
+        public const string ReportGone = "report.gone";
         public const string Me = "menu_pages.me";
         public const string MemberLine = "menu_pages.member_line";
         public const string MakeOfficer = "menu_pages.make_officer";

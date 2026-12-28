@@ -10,7 +10,7 @@ public sealed class Stores
     private readonly TimeSpan most;
 
     public Stores(IEnumerable<IStore> stores, IOptions<PurchasesSettings> settings) =>
-        (known, most) = (stores.ToDictionary(store => store.Store), TimeSpan.FromSeconds(settings.Value.StoreSeconds));
+        (known, most) = (stores.Where(store => store.IsOn).ToDictionary(store => store.Store), TimeSpan.FromSeconds(settings.Value.StoreSeconds));
 
     /// <returns>Null: this server has no such store.</returns>
     public IStore? Find(PurchaseStore store) => known.GetValueOrDefault(store);

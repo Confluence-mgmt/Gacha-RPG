@@ -63,7 +63,7 @@ namespace Game.UiKit
         /// <summary>The parts of the add-on. text, art and scrim are what screens put between and behind them.</summary>
         public static IEnumerable<string> Names => Known.Keys.Where(k => k != "text" && k != "art" && k != "scrim");
 
-        public static bool CanBeTouched(Element e) => e.Part == "art" ? e.HitNumbers != null : Touched.Contains(e.Part) && (e.Part != "currency-chip" || e.On) && (e.Part != "list-row" || e.Form != "button");
+        public static bool CanBeTouched(Element e) => e.Part == "art" ? e.HitNumbers != null : Touched.Contains(e.Part) && (e.Part != "currency-chip" || e.On) && (e.Part != "list-row" || e.Form != "button" && e.Form != "still");
 
         /// <summary>A finger does nothing on what is locked or not there yet.</summary>
         public static bool Answers(Element e) => CanBeTouched(e) && e.State != State.Disabled && e.State != State.Loading;
@@ -404,8 +404,9 @@ namespace Game.UiKit
             }
             // form words: at the right end stands a sentence, in up to two lines.
             // form button: the right end is free for a button of its own, such as Use, and the row itself takes no taps.
+            // form still: it takes no taps either, and has the measures of a row that does, for a list with both.
             var right = e.Form == "button" ? 240f : 72f;
-            if (e.Form != "button") p.Icon("/Go", b.Part(b.Width - 60, (b.Height - 48) / 2, 48, 48), "next", "faded");
+            if (e.Form != "button" && e.Form != "still") p.Icon("/Go", b.Part(b.Width - 60, (b.Height - 48) / 2, 48, 48), "next", "faded");
             if (e.Text3 != null)
             {
                 if (e.Form == "button") p.Word("/Value", b.Part(b.Width - 270, 14, 220, 46), e.Text3, "label", "right");

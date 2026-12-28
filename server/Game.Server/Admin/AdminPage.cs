@@ -36,7 +36,13 @@ internal static class AdminWords
         ["switch.text"] = "Changed the text of something that is off",
         ["switch.on"] = "Switched something on again",
         ["name.reset"] = "Took a name away",
-        ["name.close"] = "Closed a report: the name is fine",
+        ["name.close"] = "Closed a report: the name is fine, or was another one by then",
+        ["name.reopen"] = "Put a name back on the desk that was found fine",
+        ["link.view"] = "Looked at the logins of a player",
+        ["link.ask"] = "Looked at ending a login",
+        ["link.end"] = "Tried to end a login",
+        ["link.end_apple"] = "Ended a login at Apple for good",
+        ["link.end_google"] = "Ended a login at Google for good",
     };
 
     private static readonly Dictionary<string, string> Reasons = new(StringComparer.Ordinal)
@@ -66,6 +72,16 @@ internal static class AdminWords
         ["other_name"] = "It has another name by now, or it is gone. Look at the list again.",
         ["no_report"] = "This report is not open any more.",
         ["already_on"] = "It is on already.",
+        ["no_reason"] = "Choose how you know that the caller is the owner.",
+        ["not_sure"] = "Tick the box first: compare what the caller told you with the page.",
+        ["link_gone"] = "This login does not open the account any more.",
+        ["link_last"] = "No other linked login would be left, and then whoever holds an open phone could make the account theirs. The owner has to link another login first, or bring theirs back by signing in with it.",
+        ["link_first"] = "This is the first login of the account. Days are not enough for it: you need a receipt.",
+        ["link_no_proof"] = "This is the first login of the account, and nothing was ever bought in it. So nobody can show a receipt, and nothing else is enough for the first login.",
+        ["no_receipt"] = "Nothing was ever bought in this account, so there can be no receipt for it. Be careful with somebody who says so.",
+        ["owner_receipts"] = "The caller has a receipt of the store that fits a purchase here.",
+        ["owner_both"] = "The caller has a receipt that fits, and knew the first login and when the account began.",
+        ["owner_days"] = "No receipt. The caller knew the first login and when the account began.",
         ["not_all"] = "Not everybody could be given it: see the gift.",
     };
 
@@ -82,11 +98,22 @@ internal static class AdminWords
         ["Equipment.Craft"] = "Crafted equipment",
         ["Equipment.Enhance"] = "Enhanced equipment",
         ["Equipment.LimitBreakItem"] = "Limit break of equipment",
+        ["Purchases.CrystalPack"] = "Bought crystals",
+        ["Refunds.Back"] = "A refund was taken back",
+        ["Refunds.AllOwed"] = "Told that a refund is owed, because all was spent",
+        ["Refunds.BackAndFree"] = "Told that a refund was taken back: some crystals came back, and nothing is owed",
+        ["Refunds.Free"] = "Told that a refund was taken back and nothing is owed any more",
+        ["Refunds.OwedLess"] = "Told that a refund was taken back and less is owed",
+        ["Refunds.PartOwed"] = "Told what a refund took and what is owed",
+        ["Refunds.Taken"] = "The money was paid back",
         ["Selling.Auto"] = "Sold equipment by itself after a win",
         ["Selling.Sell"] = "Sold equipment",
         ["Social.FirstBattle"] = "First battle with a new friend",
         ["Summon.Pull"] = "Summoned",
         ["Summon.Choose"] = "Free choice of a unit",
+        ["Wallet.ComesBack"] = "Came back, because a refund was taken back",
+        ["Wallet.DebtPaid"] = "Paid what was owed",
+        ["Wallet.TakenBack"] = "Taken back after a refund",
     };
 
     public static string Cause(string word) => Causes.GetValueOrDefault(word, word);

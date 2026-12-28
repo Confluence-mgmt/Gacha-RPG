@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Game.Contracts;
 using Game.Menu;
+using Game.MenuPages;
 using Game.Net;
 using Game.UiKit;
 using Grpc.Core;
@@ -30,6 +31,8 @@ namespace Game.ArenaScreens
         public override MenuFoot Foot => MenuFoot.Nothing;
         public override bool HasBack => false;
         public override string? Main => IsWaiting ? _idle ? Desk.Words.Text(TextIds.Send) : null : Desk.Words.Text(TextIds.Ok);
+
+        private NameReport? Report => ArenaPlaces.ReportOf(Desk, _end.Info.Against, _end.Info.Token);
 
         private bool IsWaiting => _reply == null && !_isOver;
 
@@ -126,6 +129,8 @@ namespace Game.ArenaScreens
                 yield return Make.Text("Words", "top", 130, y, 820, 200, words.Text(about), "number", "center", true);
                 y += 220;
             }
+            // He may not come up in the list again.
+            if (Report != null) yield return Make.Part(NameReport.Button, "second-button", "bottom", 800, 1909, 262, 112, e => e.Text = words.Text(MenuPages.TextIds.ReportPlayer));
             if (_reply == null) yield break;
             foreach (var line in _reply.Received.Lines)
             {
@@ -157,6 +162,7 @@ namespace Game.ArenaScreens
         {
             if (id == MenuFrame.Main && IsWaiting) Send();
             else if (id == MenuFrame.Main || id == "Later") Leave();
+            else if (id == NameReport.Button) Report?.Ask();
         }
 
         public override bool GoesBack()

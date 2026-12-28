@@ -1,0 +1,58 @@
+using System.ComponentModel.DataAnnotations;
+using Game.Server.Admin;
+using Game.Server.Hosting;
+using Game.Server.Privacy;
+using static Game.Server.Privacy.PlayerField;
+
+namespace Game.Server.Refunds;
+
+/// <summary>The "Refunds" section of the settings.</summary>
+public sealed class RefundsSettings
+{
+    /// <summary>In the mail that tells a player what a refund took. The mailbox carries none without a thing in it.</summary>
+    [Range(1, 1_000)] public int MailGold { get; set; } = 1;
+}
+
+internal sealed class RefundsFeature : IFeature
+{
+    private const string Books = "It belongs to the book of what was paid, and stays with it. It has the number that the store gave the purchase, and the store knows who paid it.";
+
+    private const string Time = "'YYYY-MM-DD HH24:MI:SS'";
+
+    public void AddServices(IServiceCollection services)
+    {
+        services.AddOptions<RefundsSettings>().BindConfiguration("Refunds").ValidateDataAnnotations().ValidateOnStart();
+        services.AddScoped<RefundDesk>();
+        services.AddSingleton<RefundJob>();
+        services.AddHostedService(s => s.GetRequiredService<RefundJob>());
+        services.AddPlayerTables(
+            PlayerTable.Stays("refunds", "What the store said about money that went back to you.", Books, ["player_id"],
+                Show("store", "Who took the money: 1 Apple, 2 Google."),
+                Show("sandbox", "Whether it was only a test without money."),
+                Show("key", "The number of the purchase at the store.").NoName(),
+                Show("id", "Our random number for it."),
+                Show("share", "How much of it was paid back, in thousandths of a percent."),
+                Show("pieces_left", "Or how many pieces of it are still paid for."),
+                Show("said_at", "When the store said so."),
+                Show("turn", "How often it said something else."),
+                Show("done_turn", "How much of that we have settled with you."),
+                Show("tries", "How often we tried to settle the last of it."),
+                Show("next_at", "When we try again, if it did not work.")),
+            PlayerTable.Stays("refund_parts", "The crystals that went back because your money did.", Books, ["player_id"],
+                Show("number", "The number of this entry."),
+                Show("id", "The number under which your wallet has it."),
+                Show("store", "Who took the money: 1 Apple, 2 Google."),
+                Show("sandbox", "Whether it was only a test without money."),
+                Show("key", "The number of the purchase at the store.").NoName(),
+                Show("crystals", "How many went back."),
+                Show("taken_at", "When it was."),
+                Show("undone_at", "When they came back to you, because the refund was taken back.")));
+        services.AddPlayerPanel("Refunds", "Crystals that went back because the store gave the money back. What was already spent is owed: see \"Crystals owed\".",
+            ["Taken (UTC)", "Store", "What was bought", "Crystals", "Came back (UTC)"],
+            $"""
+            SELECT r.number, to_char(r.taken_at AT TIME ZONE 'UTC', {Time}), concat(CASE r.store WHEN 1 THEN 'Apple' ELSE 'Google' END, CASE WHEN r.sandbox THEN ', test' END),
+                p.offer, r.crystals::text, to_char(r.undone_at AT TIME ZONE 'UTC', {Time})
+            FROM refund_parts r JOIN purchase_payments p USING (store, sandbox, key) WHERE r.player_id = @me AND r.number < @before ORDER BY r.number DESC LIMIT @most
+            """);
+    }
+}

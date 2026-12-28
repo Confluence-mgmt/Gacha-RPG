@@ -80,6 +80,9 @@ internal sealed class TestPulls : IOfferGoods
         Given.Enqueue((change.PlayerId, payment, start));
         return Task.CompletedTask;
     }
+
+    /// <summary>The price of the pull, as T-111 will have it.</summary>
+    public Task<long> RefundAsync(Change change, RefundedPurchase purchase) => Task.FromResult((long)purchase.Offer.Pull!.WorthCrystals * purchase.Pieces);
 }
 
 /// <summary>Only a server that a test starts with this setting works with a store.</summary>
@@ -92,7 +95,7 @@ internal sealed class StandInStoresFeature : IFeature
         foreach (var store in new[] { PurchaseStore.Apple, PurchaseStore.Google })
             services.AddKeyedSingleton(store, (_, _) => new StandInStore(store));
         services.AddSingleton(s => s.GetRequiredService<IConfiguration>()[On.Name] is null
-            ? new Stores([], s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>())
+            ? new Stores(s.GetServices<IStore>(), s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>())
             : new Stores([Of(s, PurchaseStore.Apple), Of(s, PurchaseStore.Google)], s.GetRequiredService<Microsoft.Extensions.Options.IOptions<PurchasesSettings>>()));
         services.AddScoped<IOfferGoods, TestPulls>();
     }

@@ -83,6 +83,10 @@ namespace Game.Config
         public IntRange? HealBp { get; init; }
         /// <summary>The same for a heal that comes each second: one with durationMs, or on a passive.</summary>
         public IntRange? HealPerSecondBp { get; init; }
+        /// <summary>What equipment_speed_up can add up to at most. Null in versions from before the key.</summary>
+        public int? EquipmentSpeedUpMaxBp { get; init; }
+        /// <summary>What heal_by_damage can give back in one action, as a share of the most health of whoever strikes. Null in versions from before the key.</summary>
+        public int? HealByDamageMaxBp { get; init; }
         /// <summary>Only DurationTicks and Hits. Null in versions from before the key.</summary>
         public ActionRules? Basic { get; init; }
         public ActionRules Skill { get; init; } = new ActionRules();

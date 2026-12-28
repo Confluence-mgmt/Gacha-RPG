@@ -11,6 +11,9 @@ public interface IStore
 {
     PurchaseStore Store { get; }
 
+    /// <summary>Whether this server has what it needs to ask it. Else it is as if the store were not there.</summary>
+    bool IsOn => true;
+
     /// <summary>Whether we can give money back by ourselves. Else such a purchase is held for support.</summary>
     bool GivesMoneyBack { get; }
 
@@ -53,4 +56,11 @@ public enum StoreState
 /// <param name="Pieces">How many of it were bought at once.</param>
 /// <param name="PurchaseId">Our id, as it came back. Null: there was none in it. Something that is no id of ours is Guid.Empty.</param>
 /// <param name="PaidAt">When the days of the store began.</param>
-public sealed record StorePurchase(StoreKey Key, StoreState State, string Product, int Pieces, Guid? PurchaseId, DateTimeOffset PaidAt);
+public sealed record StorePurchase(StoreKey Key, StoreState State, string Product, int Pieces, Guid? PurchaseId, DateTimeOffset PaidAt)
+{
+    /// <summary>
+    /// So much of it is already paid back, in thousandths of a percent (Apple's revocationPercentage). The rest was paid: it is booked whole, and
+    /// Refunds/ takes this share again. All of it is not <see cref="StoreState.Paid"/> but <see cref="StoreState.Over"/>.
+    /// </summary>
+    public int PaidBack { get; init; }
+}

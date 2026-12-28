@@ -48,6 +48,18 @@ namespace Game.Client.Tests
             foreach (var call in calls) Assert.AreEqual("ScriptingImplementation.IL2CPP", call.ArgumentList.Arguments.Last().ToString());
         }
 
+        /// <summary>Our .meta files hold only a guid. Without this line Unity makes a cube map of the picture, and Resources.Load finds no Texture2D.</summary>
+        [Test]
+        public void EveryRuleForPicturesSaysThatTheyAreFlat()
+        {
+            var rules = Trees().SelectMany(t => t.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>())
+                .Where(m => m.Identifier.ValueText == "OnPreprocessTexture").ToArray();
+            Assert.IsNotEmpty(rules);
+            foreach (var rule in rules)
+                Assert.That(rule.DescendantNodes().OfType<AssignmentExpressionSyntax>().Select(a => a.ToString()),
+                    Does.Contain("importer.textureShape = TextureImporterShape.Texture2D"), rule.SyntaxTree.FilePath);
+        }
+
         /// <summary>uGUI and the menus both: without it a button lies under the notch.</summary>
         [TestCase("Awake", "Safe.gameObject.AddComponent<SafeArea>()")]
         [TestCase("MakeDocument", "holder.AddComponent<SafeArea>()")]

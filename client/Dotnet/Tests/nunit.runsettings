@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From 2,000 chosen tests on (its default), NUnit runs all of them, says nothing of it and leaves the others out of the report: 5 minutes for nothing in the check. -->
+<RunSettings>
+  <NUnit>
+    <AssemblySelectLimit>1000000</AssemblySelectLimit>
+  </NUnit>
+</RunSettings>

@@ -7,7 +7,7 @@ using Game.UiKit;
 namespace Game.MenuPages
 {
     /// <summary>Somebody or something out of a list, and what can be done with it, below each other.</summary>
-    internal sealed class ChoicesPopUp : MenuPopUp
+    public sealed class ChoicesPopUp : MenuPopUp
     {
         private readonly string _title, _text;
         private readonly (string Id, string Word, string Part, Action Go)[] _choices;
