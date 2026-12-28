@@ -470,10 +470,14 @@ namespace Game.PlayerNameScreen.Tests
             menu.Player.Name = Named(name);
             using var rooms = new FakeRooms(menu.Player, PaperMenu.Config);
             menu.Start();
+            System.Threading.SynchronizationContext.SetSynchronizationContext(new InTurn()); // the menu puts the one from before back
             void Pass(float milliseconds)
             {
-                rooms.Pass(milliseconds);
-                menu.Pass(milliseconds);
+                for (var left = milliseconds; left > .01f; left -= 50)
+                {
+                    rooms.Pass(Math.Min(50, left));
+                    menu.Pass(Math.Min(50, left));
+                }
             }
             rooms.Friend(222_222).Name = name;
             menu.Desk.Go(RoomPlaces.Join);
@@ -493,15 +497,24 @@ namespace Game.PlayerNameScreen.Tests
             Pass(500);
             look("room", menu);
             foreach (var seat in room.Seats.Where(s => !s.IsPlayer)) room.Ready(seat, true);
-            Tap(menu, MenuFrame.Main);
-            Pass(4000);
+            Pass(5000);
+            Assert.IsTrue(menu.Tap(MenuFrame.Main));
+            Pass(4500);
+            Assert.AreEqual(RoomStage.Fighting, room.Stage);
             room.End(RoomOutcome.Won, new RoomReward
             {
                 Outcome = RoomOutcome.Won,
                 First = new FirstBattleInfo { People = Enumerable.Range(1, 3).Select(i => new MetInfo { Id = Guid.NewGuid(), Name = name, Tag = 111_111 * i, IsFriend = i == 2 }).ToArray() },
             });
             Pass(1000);
+            Assert.AreEqual(PlayerNames.Plain(name), menu.Part("Met/0").Text);
             look("room-result", menu);
+        }
+
+        /// <summary>As in RoomScreenTests: whoever waits goes on here and at once.</summary>
+        private sealed class InTurn : System.Threading.SynchronizationContext
+        {
+            public override void Post(System.Threading.SendOrPostCallback d, object? state) => d(state);
         }
 
         private static void Raid(Glass glass, string name, Action<string, PaperMenu> look)
@@ -521,19 +534,23 @@ namespace Game.PlayerNameScreen.Tests
 
         private static void Arena(Glass glass, string name, Action<string, PaperMenu> look)
         {
-            using var menu = new PaperMenu(glass, QuestPlaces.All().Append(ArenaPlaces.Arena()).ToArray());
-            _ = new QuestCalls(menu.Player, PaperMenu.Config);
-            var arena = new ArenaCalls(menu.Player, PaperMenu.Config);
+            using var app = new ArenaApp(glass);
+            var menu = app.Menu;
             menu.Player.Name = Named(name);
-            for (var i = 0; i < 3; i++) (arena.Info.Opponents[i].Name, arena.Info.Opponents[i].Tag) = (i == 2 ? "" : name, 111_111 * (i + 1));
-            menu.Start();
-            menu.Desk.Go(ArenaPlaces.Id);
-            menu.Pass(1000);
+            menu.Desk.Player.Take(menu.Player.Name);
+            for (var i = 0; i < 3; i++) (app.Arena.Info.Opponents[i].Name, app.Arena.Info.Opponents[i].Tag) = (i == 2 ? "" : name, 111_111 * (i + 1));
+            app.Go();
             Assert.AreEqual((PlayerNames.Plain(name), "Player 333333", Words("arena.opponent"), Words("arena.house")),
                 (menu.Part("Row/0/Name").Text, menu.Part("Row/2/Name").Text, menu.Part("Row/3/Name").Text, menu.Part("Row/4/Name").Text));
             look("arena", menu);
-            Tap(menu, "Row/0");
+            app.Tap("Row/0");
             look("arena-team", menu);
+            app.Tap(MenuFrame.Main);
+            look("arena-entrance", menu);
+            menu.Pass(EntrancePopUp.StandsMs);
+            app.Scene();
+            app.ToTheEnd();
+            look("arena-end", menu);
         }
 
         /// <returns>How often it stands there.</returns>

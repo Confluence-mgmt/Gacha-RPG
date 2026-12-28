@@ -20,7 +20,7 @@ namespace Game.MenuPages
             var rank = player.Rank;
             // Whoever may have none, as a child, sees how others see him, and nothing about names.
             var names = player.Loaded && player.Name.Refused != PrivacyErrorCodes.NotForThisAccount && MenuPlaces.Find(PlayerNames.Place) != null ? PlayerNames.Rule(Desk) : null;
-            var down = names == null ? 176 : 270;
+            var down = names == null ? 176 : 286;
             var none = player.Name.Name == "";
             var called = PlayerNames.Short(words, player.Name.Name, player.Name.Tag);
             yield return Make.Part("Name", "panel", "list", 60, 563, 960, down - 24, e => e.State = player.Loaded ? State.Normal : State.Loading);
