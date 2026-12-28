@@ -9,8 +9,8 @@ namespace Game.BattleOverlay
     /// </summary>
     internal sealed class Board
     {
-        /// <summary>Between two things.</summary>
-        public const float Air = 6;
+        /// <summary>Between two things, when one of them looks for a place. Who has his place stays there with half of it.</summary>
+        public const float Air = 12;
 
         /// <summary>A step aside is seen more than one up or down.</summary>
         private const float Aside = 1.4f;
@@ -46,7 +46,7 @@ namespace Game.BattleOverlay
         }
 
         /// <param name="spares">Nothing that is spared either.</param>
-        public bool IsFree(Box box, float air = Air, bool spares = false) => FreeOf(box, air, spares);
+        public bool IsFree(Box box, float air = Air / 2, bool spares = false) => FreeOf(box, air, spares);
 
         /// <summary>The nearest free place, for whoever cannot stay where he wants to be. False: there is none.</summary>
         /// <param name="near">Its middle stays in here, or nobody knows any more whose it is.</param>
@@ -135,7 +135,7 @@ namespace Game.BattleOverlay
             if (!isAway && (IsPlaced || _goesBack) && board.IsFree(own, spares: _goesBack)) return Take(board, own);
             if (isAway && _goesBack)
             {
-                if (!board.IsFree(own, Board.Air * 2, true)) _freeSince = now;
+                if (!board.IsFree(own, Board.Air, true)) _freeSince = now;
                 else if (now - _freeSince > WaitsTicks)
                 {
                     (_x, _y) = (0, 0);

@@ -18,7 +18,13 @@ namespace Game.BattleOverlay.Tests
             ("tablet", new Glass(1440, 1920, 48, 24)),
         };
 
-        private static readonly Lazy<Look> Plain = new Lazy<Look>(() => Look.Parse(Look.Plain, File.ReadAllText(LookFile("look.json"))));
+        private static readonly Lazy<Look> Plain = new Lazy<Look>(() =>
+        {
+            var look = Look.Parse(Look.Plain, File.ReadAllText(LookFile("look.json")));
+            // It remembers a role when it is first asked for. Tests that run side by side share it, so all are asked for here, once.
+            foreach (var role in look.Roles.ToArray()) look.Role(role);
+            return look;
+        });
         private static readonly Dictionary<string, Letters> Fonts = new Dictionary<string, Letters>();
 
         public Desk(Fight fight, int glass = 0, int player = 0, bool isFitted = true)

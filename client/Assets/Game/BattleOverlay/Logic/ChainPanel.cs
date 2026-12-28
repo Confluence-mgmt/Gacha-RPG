@@ -22,19 +22,19 @@ namespace Game.BattleOverlay
         private const float Smallest = .92f, Grows = .02f, Largest = 1.03f;
 
         // At the size of one: how much larger the number comes, how far the words come from, what is beside and between them, how far the light goes beyond the frame.
-        private const float Strikes = .6f, From = 24, Between = 18, Beside = 32, GlowAside = 4, GlowOver = 3, Edge = 8, High = 128;
+        private const float Strikes = .6f, From = 24, Between = 14, Beside = 32, GlowAside = 4, GlowOver = 3, Edge = 8, High = 128;
 
         // Up and down from the middle of its place, which is that of the Menu button. Two rows, so that the ring below it has air: the name with the links, and what they give.
-        private const float RowAt = -30, TitleHigh = 44, BonusAt = 15, BonusHigh = 45, PlateHigh = 150, NumberAt = 0;
+        private const float RowAt = -33, TitleHigh = 45, BonusAt = 16, BonusHigh = 45, PlateHigh = 150, NumberAt = 0;
 
         /// <summary>At the largest bonus its frame is the thick one, and so much larger. With each blow a little more for a moment.</summary>
         private const float MostLarger = 5, FrameStrikes = 4;
 
         // A chain seen from the side: one link flat, the next one on its edge.
-        private const float LinkWide = 92, LinkHigh = 69, LinkStep = 98, JointWide = 32, JointHigh = 26, LinksAfter = 24, GemSize = 90;
+        private const float LinkWide = 86, LinkHigh = 69, LinkStep = 91, JointWide = 32, JointHigh = 26, LinksAfter = 22, GemSize = 90;
 
         /// <summary>The links stand over the bar of the time, in the middle of what is left. MAX stands behind the name, so far away from it.</summary>
-        private const float LinksUp = 9, MostAfter = 20;
+        private const float LinksUp = 9, MostAfter = 15;
 
         // The time that is left for another Arts: a line that runs out along the lower edge of the frame, with a clock at its end.
         private const float TimeHigh = 28, TimeAside = 36, TimeRim = 4, ClockSize = 50, ClockOver = 6;
@@ -48,7 +48,7 @@ namespace Game.BattleOverlay
         private const string Closed = "chain_link", Hollow = "chain_link_off", LeftOver = "chain_gray_left", RightOver = "chain_gray_right", Joint = "chain_joint", HollowJoint = "chain_joint_off";
 
         // The gold plate behind the word for the largest bonus.
-        private const float StampHigh = 42, StampBeside = 24;
+        private const float StampHigh = 46, StampBeside = 16;
 
         /// <summary>So much of its going belongs to the break of the chain, at full size.</summary>
         private const float Snaps = .65f;
@@ -116,7 +116,7 @@ namespace Game.BattleOverlay
             _digitWide = 0;
             for (var digit = 0; digit < 10; digit++) _digitWide = Math.Max(_digitWide, _width(digit.ToString(CultureInfo.InvariantCulture), _number.Role));
             _said = sheet.Add("Chain/Words", place);
-            _titleMark = _said.Word("/Title", place, "button", "left", _title); // as the word on the button
+            _titleMark = _said.Word("/Title", place, "section", "left", _title);
             _bonusMark = _said.Word("/Bonus", place, "section", "left");
             _bonusMark.WordColor = "new";
             _overMark = _said.Word("/Over", place, "section", "left", _overText);
@@ -124,7 +124,7 @@ namespace Game.BattleOverlay
             _bonusMost = _width(_overText, _overMark.Role);
             for (var i = 1; i <= Math.Min(Steps(), MostMeasured); i++) _bonusMost = Math.Max(_bonusMost, _width(Bonus(StepBonus(i)), _bonusMark.Role));
             _stamp = _said.Picture("/Stamp", place, Frame("pill", "chosen"), "sign");
-            _most = _said.Word("/Most", place, "button", "center", _mostText);
+            _most = _said.Word("/Most", place, "section", "center", _mostText);
             _chain = sheet.Add("Chain/Links", place);
             for (var i = 0; i < MostPlaces; i++) _links[i] = _chain.Picture("/Link " + (i + 1), place, Hollow, "sign");
             for (var i = 0; i < MostPlaces - 1; i++) _joints[i] = _chain.Picture("/Joint " + (i + 1), place, HollowJoint, "sign");

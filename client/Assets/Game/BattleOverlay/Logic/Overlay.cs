@@ -449,7 +449,7 @@ namespace Game.BattleOverlay
             // On is a sign and another plate, not only another color.
             _auto[""].Tint = auto ? "chosen" : "button";
             _autoSign.On = auto;
-            _auto["/Icon"].Alpha = auto ? .55f + .45f * CardPanel.Wave(_now, 1.6f) : 1;
+            _auto["/Icon"].Alpha = auto ? .8f + .2f * CardPanel.Wave(_now, 1.6f) : 1; // it stays bright: gray would say that it is off
             _auto.Scale = Gestures.IsDown(new TouchPlace(PlaceKind.Button, 0, (int)FightButton.Auto)) ? .96f : 1;
         }
 

@@ -43,7 +43,7 @@ namespace Game.Results
             if (!(QuestFight.Now is { } battle) || battle.Stage != order.Stage || battle.Seed != order.Seed || !fight.IsOver) return false;
             var won = fight.State.Outcome == BattleOutcome.Victory;
             // The results are the last chance: a victory that is kept already stays as it is, with its id.
-            if ((phase == EndPhase.Results || won && phase == EndPhase.Standing) && Keeper.Of(SignIn.Player)?.End.Token != battle.Token) 
+            if ((phase == EndPhase.Results || won && phase == EndPhase.Standing) && Keeper.Of(SignIn.Player)?.End.Token != battle.Token)
             {
                 var end = Of(battle, fight, tally, won);
                 Keeper.Keep(end); // first of all: whatever happens now, this win is safe
