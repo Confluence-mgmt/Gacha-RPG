@@ -339,6 +339,42 @@ public sealed class DirectPullTests : IClassFixture<PurchaseServer>
         Assert.Equal((0L, 0L), (await CountAsync(buyer, "purchase_starts"), await buyer.UsedAsync()));
     }
 
+    /// <summary>The new banners do not go live. An offer that is the same as on the page is still sold, by its page of before.</summary>
+    [Fact]
+    public async Task WhatStayedTheSameIsStillSold()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(_postgres);
+        using var buyer = await shop.BuyerAsync();
+        GoLive(shop, banner => banner["endsAt"] = $"{shop.Now.AddDays(20):yyyy-MM-dd}T04:00:00Z");
+        var seen = await buyer.RequestAsync("pull_11");
+        GoLive(shop, Changed(banner => banner["endsAt"] = $"{shop.Now.AddDays(10):yyyy-MM-dd}T04:00:00Z", offer => { if ((string?)offer["id"] == "pull_1") offer["usCents"] = 299; }));
+        var started = await buyer.Purchases.StartPurchase(seen);
+        Assert.Equal(0, (await buyer.DeliverAsync(shop.Google.Sell("pull_11", started.PurchaseId, shop.Now))).Crystals);
+        Assert.Equal(11, await CountAsync(buyer, "pulls"));
+        await buyer.RefusedAsync(PurchasesErrorCodes.NotForSale, () => buyer.StartAsync("pull_1"));
+    }
+
+    /// <summary>A hero joins the banner between the question and the note of the start. What is kept must be what the player was shown, so the start is refused.</summary>
+    [Fact]
+    public async Task TheBannerChangesInTheMiddleOfAStart()
+    {
+        await using var shop = await PurchaseServer.OwnAsync(_postgres);
+        using var buyer = await shop.BuyerAsync();
+        var seen = await buyer.RequestAsync("pull_1");
+        seen.BannerVersion = "the one of a moment ago";
+        await using var scope = shop.Server.Services.CreateAsyncScope();
+        var offer = scope.ServiceProvider.GetRequiredService<GameConfig>().Tables.MoneyOfferTable.FindById("pull_1");
+        var goods = scope.ServiceProvider.GetServices<IOfferGoods>().Single(one => one.Kind == OfferKind.DirectPull);
+        var e = await Assert.ThrowsAsync<Game.Server.Hosting.RefusedException>(() => shop.Server.Services.GetRequiredService<ChangeHandler>().RunForJobAsync(
+            "Test.Started", DateOnly.FromDateTime(shop.Now.UtcDateTime), buyer.Id, async (change, _) =>
+            {
+                await goods.StartedAsync(change, seen, Guid.NewGuid(), offer);
+                return true;
+            }, default));
+        Assert.Equal(SummonErrorCodes.BannerChanged, e.Message);
+        Assert.Equal(0, await CountAsync(buyer, "direct_pulls"));
+    }
+
     /// <summary>Whatever became of a start: money that was paid for it is booked. If its pulls cannot be rolled there, their price comes.</summary>
     [Fact]
     public async Task AStartThatFitsNoMoreGivesItsPrice()

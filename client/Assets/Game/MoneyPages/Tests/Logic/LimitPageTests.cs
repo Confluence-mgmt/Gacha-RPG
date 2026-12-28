@@ -222,10 +222,19 @@ namespace Game.MoneyPages.Tests
             Assert.AreEqual((0, 0), (on.Money.Phone.Front.Windows, on.Money.Shop.Starts.Count));
             StringAssert.Contains("The store was not opened and nothing was paid.", on.Says("Words"));
             StringAssert.Contains("(13 crystals) counts $4.99. You have $2.00 left of $50.00.", on.Says("Words"));
-            StringAssert.Contains("$4.99 of it is what you began and have not paid.", on.Says("Words"));
+            StringAssert.Contains("$4.99 of your limit is what you began or what waits for the payment. If nothing is paid, it is free again.", on.Says("Words"));
             Assert.IsEmpty(on.Money.Phone.Flow.News, "it is told, and nobody tells it again");
             on.Tap(MoneyPlaces.Limit);
             Assert.AreEqual("Monthly limit", on.Menu.Part("Title").Text);
+
+            // Nothing is begun and nothing waits: then nothing is said of it.
+            on.Money.Waiting = 0;
+            _ = LimitStop.BuyAsync(on.Menu.Desk, on.Money.Phone.Flow, "crystals_13");
+            on.Menu.Pass(1000);
+            StringAssert.Contains("You have $2.00 left", on.Says("Words"));
+            StringAssert.DoesNotContain("$0.00", on.Says("Words"));
+            StringAssert.DoesNotContain("waits for the payment", on.Says("Words"));
+            on.Tap("Close");
 
             // The limit is higher by now: no number that does not fit is said.
             foreach (var limit in new long?[] { 50_000, null })

@@ -23,8 +23,9 @@ One pull or one multi pull, bought without crystals in between (spec 11.4, `docs
 
 A debt takes only crystals, and a pull for money needs none. So "buy, pull, ask the money back" could go on for ever, with a debt that nobody pays. **While the price of a refunded pull is owed, no other pull can be begun directly** (`WhyNotNowAsync`, `purchases_owes_pull`). The page says so before the tap.
 
-- Only a pull that was rolled and refunded, whose price was not there in crystals. A debt from a pack closes nothing: a pack pays that debt first, so nobody gains by going round.
-- It is open again as soon as the player owed nothing at any moment since, or the refund was taken back. 5 crystals for one pull, 50 for eleven; by playing a player gets 200 to 240 a month, so that is less than a day, or a week. Any pack pays it at once.
+- Only a pull that was rolled and refunded, whose price was not there in crystals. A debt from a pack alone closes nothing.
+- **It slows the loop and does not close it.** Whoever pays the debt with packs, asks for the money of the packs back and pulls again gets pulls for nothing all the same: 44 in four rounds, by crystal packs alone too. T-204 closes that, before the shop opens.
+- It is open again as soon as the player owed nothing at any moment since, or the refund was taken back. 5 crystals for one pull, 50 for eleven; by playing a player gets 200 to 240 a month, so one refund closes it for less than a day, or for about a week. Many add up: ten refunded multi pulls owe 500, which is more than two months. Of the packs only those that bring as much as is owed open it at once: for 50 that is the one of 56 and larger ones, or the one of 27 with its first doubling (54). The smaller ones, the card (10 at once) and the Starter Pack (30) pay a part.
 - Money for a start from before the debt is booked. In the hour in which its window may be open it is rolled. Later its price comes in crystals and pays the debt, else a store of old starts would be the way round.
 
 `CrystalsAsync` decides, and the number goes into `purchase_payments.crystals`. `GiveAsync` only reads it, so the two can never disagree.

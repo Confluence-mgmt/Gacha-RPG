@@ -141,6 +141,24 @@ public sealed class MyPurchasesTests : IClassFixture<PurchaseServer>
         }
     }
 
+    /// <summary>The store leaves our id out when the purchase comes once more. Which start it was is known from the first time, so there is no second line.</summary>
+    [Fact]
+    public async Task ItsStartStaysKnown()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var proof = await buyer.PayAsync(state: StoreState.Waits);
+        await buyer.DeliverAsync(proof);
+        _shop.Google.Now(proof, one => one with { State = StoreState.Paid, Product = "crystals_999" });
+        await buyer.DeliverAsync(proof);
+        Assert.Equal(MyPurchaseState.Held, (await OneAsync(buyer)).State);
+        _shop.Google.Now(proof, one => one with { PurchaseId = null });
+        await buyer.DeliverAsync(proof);
+        Assert.Equal(MyPurchaseState.Held, (await OneAsync(buyer)).State);
+        _shop.Google.Now(proof, one => one with { Product = "crystals_13" });
+        await buyer.DeliverAsync(proof);
+        Assert.Equal(MyPurchaseState.Given, (await OneAsync(buyer)).State);
+    }
+
     /// <summary>Support gives it although it was started for something else. It arrived, so its start is not told as "not paid" beside it.</summary>
     [Fact]
     public async Task WhatSupportGaveStandsOnce()

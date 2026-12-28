@@ -192,6 +192,14 @@ namespace Game.MoneyShop.Tests
             StringAssert.Contains("you still owe its crystals", on.All);
             on.Tap("Close").Go();
             Assert.IsTrue(on.Menu.Has(Middle), "a pack pays it");
+
+            // Above the own limit too: what is owed is said, because a higher limit would not help.
+            using var both = new MoneyShopMenu(m =>
+            {
+                Owing(m);
+                (m.Money.Used, m.Money.Limit) = (5_000, 5_000);
+            }).Banner().Tap("Direct");
+            Assert.AreEqual("First pay what you owe", both.Menu.Part("Buy/pull_1/Worth").Text);
         }
 
         /// <summary>T-183: nothing about the ticket hangs on chance. Its Luck is said before he pays, and so is who would come as tokens, and again before he takes one.</summary>
@@ -199,11 +207,11 @@ namespace Game.MoneyShop.Tests
         public void TheTicketSaysAllBeforeHePays()
         {
             using var on = new MoneyShopMenu(m => m.Packs.AsTokens = new[] { new TicketTokens { Unit = "u05", Count = 10 } }).Go().Tap(Starter);
-            StringAssert.Contains("comes with Luck 5", on.Says("Words"));
+            StringAssert.Contains("A unit you choose comes with Luck 5", on.Says("Words"));
             StringAssert.Contains("You already have every limit break of Oriel Dawnmere. One more comes as tokens instead (Echo Token:\u00A010).", on.Says("Words"));
             Assert.Less(on.Menu.Place("Unit/0").Y, on.Menu.Place("Row/0").Y, "whom he can choose stands above the numbers");
             on.Tap("Buy", 2000).Tap("Close").Go(MoneyPlaces.Limit).Go().Tap("Ticket/Choose");
-            StringAssert.Contains("comes with Luck 5", on.Says("Words"));
+            StringAssert.Contains("A unit you choose comes with Luck 5", on.Says("Words"));
             on.Tap("Unit/u05").Tap("Take");
             StringAssert.Contains("so tokens come instead (Echo Token:\u00A010)", on.Menu.Part("Box").Text2);
             on.Tap("Close").Tap("Unit/u04").Tap("Take");
@@ -689,6 +697,11 @@ namespace Game.MoneyShop.Tests
                     using (on)
                     {
                         Holds(on.Menu, name + " " + as_);
+                        if (on.Menu.Desk.PopUp != null && on.Menu.Has("Box"))
+                        {
+                            Assert.GreaterOrEqual(on.Menu.Place("Box").Y, glass.Safe.Y, name + " " + as_ + " leaves the safe part");
+                            Assert.LessOrEqual(on.Menu.Place("Box").Bottom, glass.Safe.Bottom, name + " " + as_ + " leaves the safe part");
+                        }
                         on.Menu.WritePieces("MoneyShop-" + as_, name);
                         if (on.Menu.Desk.PopUp != null || as_.StartsWith("banner", StringComparison.Ordinal)) continue;
                         on.Menu.Scroll(100_000);
@@ -761,6 +774,16 @@ namespace Game.MoneyShop.Tests
             yield return ("direct-long", Open(Long).Banner().Tap("Direct"));
             var tokens = new[] { new TicketTokens { Unit = "u02", Count = 10 }, new TicketTokens { Unit = "u05", Count = 10 } };
             yield return ("buy-starter-tokens", Open(m => m.Packs.AsTokens = tokens).Go().Tap(Starter));
+            // The most that this window can have to say: a limit, a debt, every unit as tokens, and the store was closed.
+            var full = Open(m =>
+            {
+                Long(m);
+                m.Owe(5);
+                (m.Money.Limit, m.Money.Used) = (9_999_900, 0);
+                m.Packs.AsTokens = new[] { "u02", "u04", "u05", "u06" }.Select(unit => new TicketTokens { Unit = unit, Count = 10 }).ToArray();
+            }).Go().Tap(Starter);
+            full.Money.Phone.Front.Next = InTheWindow.Cancels;
+            yield return ("buy-starter-full", full.Tap("Buy"));
             yield return ("ticket-tokens", Open(m => (m.Packs.Ticket, m.Packs.AsTokens) = (TicketState.Ready, tokens)).Go().Tap("Ticket/Choose").Tap("Unit/u05"));
             yield return ("direct-owed", Open(Owing).Banner().Tap("Direct"));
             yield return ("ticket", Open(m => m.Packs.Ticket = TicketState.Ready).Go().Tap("Ticket/Choose").Tap("Unit/u05"));

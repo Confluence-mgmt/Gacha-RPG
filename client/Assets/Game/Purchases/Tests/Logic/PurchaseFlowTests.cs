@@ -145,6 +145,36 @@ namespace Game.Purchases.Tests
             Assert.AreEqual((8, shop.Player, 10L), (shop.Starts.Count, shop.Starts[7].Player, shop.Crystals[shop.Player]));
         }
 
+        /// <summary>A no of the server ends the request: the next tap is a new one. And a lost start for one banner is never taken for the same banner with other chances.</summary>
+        [Test]
+        public void ARefusedStartAndAnotherBannerAreNewStarts()
+        {
+            var shop = new PretendShop(PurchaseStore.Google);
+            var phone = new Phone(shop, _folder);
+            Guid[] Asked()
+            {
+                return shop.Server.Arrived.Where(a => a.Call.EndsWith("/StartPurchase", StringComparison.Ordinal)).Select(a => MessagePack.MessagePackSerializer.Deserialize<StartPurchaseRequest>(a.Bytes).RequestId).ToArray();
+            }
+            shop.Gate = PrivacyErrorCodes.OverLimit;
+            Assert.AreEqual(PurchaseEnd.Refused, phone.Buy().End);
+            shop.Gate = null;
+            Assert.AreEqual(PurchaseEnd.Arrived, phone.Buy().End);
+            Assert.AreEqual(2, Asked().Distinct().Count());
+
+            BannerInfo Seen(string id, string version, int pulls) => new BannerInfo { Id = id, Version = version, Counters = new PullCounters { Pulls = pulls } };
+            foreach (var (then, now) in new[] { (Seen("a", "1", 0), Seen("a", "2", 0)), (Seen("a", "2", 0), Seen("b", "2", 0)), (Seen("b", "2", 0), Seen("b", "2", 1)) })
+            {
+                shop.Server.Accidents.Enqueue(FakeServer.Accident.None);
+                for (var i = 0; i < 4; i++) shop.Server.Accidents.Enqueue(FakeServer.Accident.LostAnswer);
+                Assert.AreEqual(PurchaseEnd.NoAnswer, phone.Flow.BuyAsync("crystals_5", then).Result.End);
+                var before = shop.Starts.Count;
+                Assert.AreEqual(PurchaseEnd.Arrived, phone.Flow.BuyAsync("crystals_5", now).Result.End);
+                Assert.AreEqual(before + 1, shop.Starts.Count);
+                var asked = shop.Starts[before].Asked;
+                Assert.AreEqual((now.Id, now.Version, now.Counters.Pulls), (asked.Banner, asked.BannerVersion, asked.SeenPulls));
+            }
+        }
+
         // Criterion 2
 
         /// <summary>

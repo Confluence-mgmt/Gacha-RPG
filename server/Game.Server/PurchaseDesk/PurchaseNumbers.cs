@@ -33,7 +33,7 @@ internal static class PurchaseNumbers
             $"""
             SELECT about, sum(count)::bigint, NULL::bigint FROM (
                 SELECT 'Cash or a parent' AS kind, count(*) FROM purchase_starts w WHERE w.step = 2 AND NOT {IsTester("w.player_id")}
-                UNION ALL SELECT 'Held for support', count(*) FROM purchase_payments WHERE step = 2 AND NOT sandbox) waits
+                UNION ALL SELECT 'Held for support', count(*) FROM purchase_payments WHERE step = 2 AND closed_at IS NULL AND NOT sandbox) waits
             CROSS JOIN LATERAL (VALUES (''), (kind)) abouts (about) {OnlyOnce} GROUP BY about
             """) { By = "Waits for" },
         new("purchases_test", "Test purchases", "How many purchases were given in the sandbox of the stores. Nobody paid for them, and they are in no other number about money.",

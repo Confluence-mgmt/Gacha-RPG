@@ -36,6 +36,29 @@ public sealed class RefundMailTests(PurchaseServer shop) : IClassFixture<Purchas
         }
     }
 
+    /// <summary>Days that have come and were not taken are still the player's, and are lost with the money like those to come. The warning before a deletion counts them too.</summary>
+    [Fact]
+    public async Task DaysThatWereNotTaken()
+    {
+        using var buyer = await shop.BuyerAsync();
+        var proof = await buyer.BuyAsync(Card);
+        await buyer.TakeAsync();
+        shop.Now += TimeSpan.FromDays(5);
+        Assert.Equal("5, 24", await buyer.CardAsync());
+        Assert.Equal(29, (await buyer.Player.WarningAsync(DeletionChoice.Now)).CardDays);
+        await shop.RefundAsync(proof, 100_000);
+        await ToldAsync(buyer, ["Refunds.DaysGone: days 29", "Refunds.Taken: crystals 12, moved 12, owed 0"]);
+        Assert.Equal(0, (await buyer.Player.WarningAsync(DeletionChoice.Now)).CardDays);
+    }
+
+    /// <summary>The words themselves: "gone" is gone and "back" is back.</summary>
+    [Theory]
+    [InlineData("Refunds.DaysGone", "Refund: days of your Monthly Card that are gone: {days}")]
+    [InlineData("Refunds.DaysBack", "Refund undone: days of your Monthly Card that are back: {days}")]
+    [InlineData("Refunds.TicketGone", "Refund: the ticket of your Starter Pack is gone")]
+    [InlineData("Refunds.TicketBack", "Refund undone: the ticket of your Starter Pack is back")]
+    public void SaysWhatItMeans(string reason, string english) => Assert.Contains(english, Texts(reason));
+
     [Fact]
     public async Task TheTicket()
     {
