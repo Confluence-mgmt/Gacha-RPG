@@ -16,6 +16,7 @@ namespace Game.BattleView
         private readonly Dictionary<PlainShape, Sprite> _shapes = new Dictionary<PlainShape, Sprite>();
         private readonly List<UnityEngine.Object> _made = new List<UnityEngine.Object>();
         private readonly Material _material;
+        private Sprite? _giant;
 
         public PlainPictures((PlainShape Shape, int Size, byte[] Bytes)[] painted)
         {
@@ -59,6 +60,15 @@ namespace Game.BattleView
             drawn.sprite = sprite;
             drawn.sortingOrder = order;
             return drawn;
+        }
+
+        /// <summary>One sprite for every boss of the fight. The texture is one of the app: only the sprite goes with us.</summary>
+        public Sprite Giant(Texture2D texture)
+        {
+            if (_giant != null) return _giant;
+            _giant = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(PaintedGiant.SoleX, PaintedGiant.SoleY), PixelsPerUnit * texture.width / PaintedGiant.PictureWide, 0, SpriteMeshType.FullRect);
+            _made.Add(_giant);
+            return _giant;
         }
 
         public void Dispose()

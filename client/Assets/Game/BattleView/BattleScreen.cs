@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Game.App;
 using Game.Boot;
 using Game.Strings;
+using Game.UiKit;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -24,6 +25,7 @@ namespace Game.BattleView
         private FightOrder? _order;
         private BattleStage? _stage;
         private PlainControls? _controls;
+        private KitScreen? _card;
         private Action? _whenReady;
         private bool _plain = true, _plainHits = true, _leaving;
         private (float Width, float Height, float Bottom, float Top) _size;
@@ -113,33 +115,50 @@ namespace Game.BattleView
                 frame.Menu.Add(_controls.Root);
                 Apply();
                 Fit(true);
-                if (asked) await LoadAsync(frame);
+                if (asked) await LoadAsync(frame, texts);
                 else _controls.CannotStart(); // never a fight that nobody chose
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
-                if (this != null) _controls?.CannotStart();
+                if (this == null) return;
+                TakeTheCard();
+                _controls?.CannotStart();
             }
         }
 
-        private async Task LoadAsync(SceneFrame frame)
+        private async Task LoadAsync(SceneFrame frame, StringTable texts)
         {
             var painting = PlainPictures.PaintAsync();
             var config = await GameConfigText.LoadAsync();
+            if (this == null) return;
             var order = _order;
+            var stage = order?.Stage ?? FightOrder.TestStage;
+            _card = KitScreen.Open(frame, StageCard.Make(config, texts, stage), KitSystem.Battle, Way.Fade);
+            Apply();
+            // Only where a player chose a stage has he something to read, and only a fight of his own can wait for him.
+            var read = order == null || order.Together != null ? Task.CompletedTask : Task.Delay(TimeSpan.FromSeconds(StageCard.LeastSeconds));
 #if UNITY_EDITOR || GAME_TEST_BUILD
             order ??= FightOrder.Test(config, (ulong)DateTime.UtcNow.Ticks);
 #endif
             var fight = await Task.Run(() => order!.Start(config));
             var painted = await painting;
+            await read;
             if (this == null) return;
-            _stage = new BattleStage(frame, fight, new PlainPictures(painted));
+            _stage = new BattleStage(frame, fight, new PlainPictures(painted), Place.Of(config, stage));
             _session.Bring(fight);
             Fit(true);
             Apply();
             _whenReady?.Invoke();
             _whenReady = null;
+            TakeTheCard(); // in the same picture, and only now: the overlay wears the same look, so it is not made twice
+        }
+
+        private void TakeTheCard()
+        {
+            if (_card != null) Destroy(_card.gameObject);
+            _card = null;
+            Apply();
         }
 
         private void Update()
@@ -202,7 +221,7 @@ namespace Game.BattleView
 
         private void Apply()
         {
-            if (_controls != null) _controls.Root.style.display = _plain ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_controls != null) _controls.Root.style.display = _plain && _card == null ? DisplayStyle.Flex : DisplayStyle.None;
             if (_stage != null) (_stage.WithPlainSigns, _stage.WithPlainHits) = (_plain, _plainHits);
         }
 
