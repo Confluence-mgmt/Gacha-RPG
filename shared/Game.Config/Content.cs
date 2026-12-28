@@ -117,6 +117,10 @@ namespace Game.Config
         public int? HealthShareBp { get; init; }
         public IReadOnlyList<Hit> Hits { get; init; } = new Hit[0];
         public IReadOnlyList<AppliedEffect> Effects { get; init; } = new AppliedEffect[0];
+        /// <summary>Passives only: it comes with this moment. Null, as in versions from before the key: it is always there.</summary>
+        public PassiveMoment? When { get; init; }
+        /// <summary>With When: it comes once in a fight.</summary>
+        public bool OncePerFight { get; init; }
         public ArtRef? Art { get; init; }
     }
 

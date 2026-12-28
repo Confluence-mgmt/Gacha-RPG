@@ -27,6 +27,9 @@ namespace Game.Sim
         /// <summary>Effects that start with the unit. Give them <see cref="SimInfo.Forever"/>.</summary>
         public EffectConfig[] Passives { get; init; } = Array.Empty<EffectConfig>();
 
+        /// <summary>Passives that come with a moment, at most <see cref="MomentState.Most"/>.</summary>
+        public MomentConfig[] Moments { get; init; } = Array.Empty<MomentConfig>();
+
         public ActionConfig? ActionIn(ActionSlot slot)
         {
             foreach (ActionConfig action in Actions)

@@ -23,6 +23,29 @@ namespace Game.Sim.Tests
             Assert.True(count > 60, $"only {count} fields were tried");
         }
 
+        /// <summary>Two fights that differ only in a "once" that is spent, or in a blow that has paid, are two fights. The test above found the fields.</summary>
+        [Fact]
+        public void OnceIsInTheHash()
+        {
+            BattleState state = Kit.Context().State;
+            var seen = new HashSet<ulong> { StateHasher.Of(state) };
+            foreach (UnitState unit in state.Units)
+            {
+                for (int i = 0; i < MomentState.Most; i++)
+                {
+                    unit.Moments.Spent = 1L << i;
+                    Assert.True(seen.Add(StateHasher.Of(state)), $"unit {unit.Index}, moment {i}");
+                }
+
+                unit.Moments.Spent = 0;
+                unit.Moments.HitBy.Add(7);
+                Assert.True(seen.Add(StateHasher.Of(state)));
+                unit.Moments.HitBy.Clear();
+            }
+
+            Assert.Contains(StateHasher.Of(state), seen);
+        }
+
         [Fact]
         public void ModulesRememberNothing()
         {
