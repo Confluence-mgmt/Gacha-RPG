@@ -38,3 +38,7 @@ The person's order of 28 December 2026: "create an internal test flow where u ca
 - One backdrop behind nearly every page makes lists restless; the recording keeps the ground dark and quiet behind lists.
 - Missions: "Claim all" and "Back" lie over the last row.
 - A stage list or shop with few entries leaves half the page empty.
+
+## Round 1, Look (28 December, 19:00)
+
+26 pages beside the recording, average about 5.5 of 10, none at 9. Best: details of the results 8, Home, map, gifts, equipment columns, menu 7. Worst: fight 2, cut-ins 2, town 2, chapters 3, exploring 3. **Most of the gap closes without buying anything:** paintings of all ten heroes, fight grounds, the town and scenes were ours already and unused. Tickets T-214 to T-220, lines 12 and 13 of T-206. What has to be bought: `picture-list.md`.
