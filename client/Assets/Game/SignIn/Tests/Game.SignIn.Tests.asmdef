@@ -1,0 +1,23 @@
+{
+    "name": "Game.SignIn.Tests",
+    "rootNamespace": "Game.PhoneSignIn.Tests",
+    "references": [
+        "Game.App",
+        "Game.SignIn",
+        "Game.Strings",
+        "Game.Contracts",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "MessagePack.dll",
+        "MessagePack.Annotations.dll",
+        "MagicOnion.Abstractions.dll"
+    ]
+}
