@@ -171,25 +171,19 @@ if [ "$what" = pictures ]; then
   # A call that hangs starts only once more: the other tests are done, and the licence waits to go back.
   draw=(-force-glcore) longest=420 most=1 latest=${UNITY_LATEST:-1620} unmade=()
   export GAME_PICTURES=1
-  # Assemblies share a call, by the list with ";" that Unity takes: each start costs. Not all in one: that met the limit of a call, and one that
-  # crashes takes with it what is in the same call. So a call is filled up to three quarters of its limit, where "run" starts to warn.
-  # The price in seconds of a start, of a page in all its sizes, of a fight, which is opened anew for each size, and of the whole gallery. Start, fight and gallery: run
-  # 52250674340 of 28 December 2026, the slowest so far. The page was worked out from it, since it was still opened for each size there: measured in 52299310318 it was 9.8.
-  start=19 page=9 fight=13 gallery=180
-  calls=() costs=() number=0
+  # Each start of Unity costs 14 to 19 s, so assemblies share a call, by the list with ";" that Unity takes. Not all in one: that met the limit
+  # of a call, and one that crashes takes with it what is in the same call. So as many as fit into twenty tests.
+  calls=() full=0 number=0
   while read -r file <&3; do
-    code=$({ grep -rhF -e 'Category(Captures.Category)]' -e 'eachAnew: true' -e 'IEnumerator Gallery(' --include='*.cs' "$(dirname "$file")" || true; } | { grep -vE '^[[:space:]]*//' || true; })
-    count() { grep -cF -- "$1" <<< "$code" || true; }
-    draws=$(count 'Category(Captures.Category)]') fights=$(count 'eachAnew: true') galleries=$(count 'IEnumerator Gallery(')
+    draws=$({ grep -rhoF 'Category(Captures.Category)]' --include='*.cs' "$(dirname "$file")" || true; } | wc -l)
     [ "$draws" -gt 0 ] || continue
-    cost=$((fights * fight + galleries * gallery + (draws - fights - galleries) * page))
     assembly=$(basename "$file" .asmdef)
-    if [ "${#calls[@]}" = 0 ] || [ $((costs[-1] + cost)) -gt $((longest * 3 / 4)) ]; then calls+=("$assembly") costs+=($((start + cost))); else calls[-1]+=";$assembly" costs[-1]=$((costs[-1] + cost)); fi
+    if [ "${#calls[@]}" = 0 ] || [ $((full + draws)) -gt 20 ]; then calls+=("$assembly") full=$draws; else calls[-1]+=";$assembly" full=$((full + draws)); fi
   done 3< "$log/assemblies"
   for call in "${calls[@]}"; do
     if late; then unmade+=(${call//;/ }); continue; fi
     number=$((number + 1))
-    echo "pictures: PlayMode-Pictures-$number is ${call//;/ }, about ${costs[number - 1]} s"
+    echo "pictures: PlayMode-Pictures-$number is ${call//;/ }"
     tests "PlayMode-Pictures-$number" -testPlatform PlayMode -assemblyNames "$call" -testCategory Pictures
   done
   [ "${#unmade[@]}" = 0 ] || { echo "pictures: after ${latest}s nothing new starts. Left out: ${unmade[*]}"; red=1; }
@@ -208,7 +202,7 @@ screens = [t for t in took if t[0] > 0 and not t[1].startswith("Gallery(")]
 if not screens: sys.exit(print("pictures: what a screen costs is not known: no screen was drawn"))
 cost, dearest = sum(s for s, _ in screens) / len(screens), max(screens)
 print(f"pictures: a screen costs {cost:.1f} s in all its sizes ({len(screens)} screens, the dearest {dearest[0]:.1f} s: {dearest[1]}), the gallery {gallery:.0f} s, {len(files)} start{'s' * (len(files) != 1)} of Unity")
-# The same four prices that stand above, so that whoever corrects them reads them here. A start: what a call took beside its tests.
+# The same prices that NoPictureIsLeftOut counts with, so that whoever corrects them reads them here. A start: what a call took beside its tests.
 calls = [[l.replace(",", "").split() for l in open(f.removesuffix("xml") + "shown", errors="replace") if l.startswith("pictures price: ")] for f in files]
 mean = lambda all: sum(all) / len(all)
 for kind in ("page", "fight"):
