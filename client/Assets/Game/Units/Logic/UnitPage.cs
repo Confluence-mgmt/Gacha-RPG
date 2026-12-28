@@ -123,6 +123,12 @@ namespace Game.Units
             foreach (var e in Skill("Arts", 1701, words.Name(name), row == null ? null : of(row), closed ? words.Text(TextIds.OpensWith, ("tier", UnitCards.TierName(Desk, (int)needs))) : null)) yield return e;
             if (row != null && Kinds.Count(k => k.Of(row) != null) > 1) yield return Arrow("Turn", "icon_next", "bottom", 1016, 1770, 956);
             foreach (var e in Skill("Skill", 1908, words.Text(TextIds.Skill), row?.Skill, null)) yield return e;
+            if (MenuPlaces.Find(UnitPlaces.Auto) is { } auto)
+                yield return Make.Part(UnitPlaces.Auto, "second-button", "bottom", 480, 2114, 284, 124, e =>
+                {
+                    (e.Icon, e.Text) = ("auto", words.Text(TextIds.AutoPlay));
+                    Desk.Sign(e, auto);
+                });
             // As the reference has it in two buttons: a favourite, and a lock. Here one is the other.
             yield return Make.Part("Lock", "second-button", "bottom", 780, 2114, 284, 124, e => (e.Icon, e.Text) = (unit.Locked ? "lock" : "star", words.Text(unit.Locked ? TextIds.Unlock : TextIds.Lock)));
         }
@@ -147,6 +153,9 @@ namespace Game.Units
                     do _kind = (_kind + 1) % Kinds.Length;
                     while (Kinds[_kind].Of(row) == null);
                     Show();
+                    break;
+                case UnitPlaces.Auto:
+                    if (Unit is { } who) Desk.Go(UnitPlaces.Auto, who.Id);
                     break;
                 case "Lock":
                     if (Unit is { } unit) Lock(unit);

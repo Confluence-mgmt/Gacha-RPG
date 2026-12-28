@@ -126,16 +126,32 @@ public sealed class RoomDoor(
     /// Which rooms of a guild this member may see: only those that they could really enter, so a room with somebody who blocks them is
     /// not in the list, without a word.
     /// </summary>
-    public async Task<IReadOnlyList<GuildRoom>> SeenAsync(Guid viewer, Guid guild, IReadOnlyList<GuildRoom> rooms, CancellationToken cancel)
+    public async Task<IReadOnlyList<OpenRoom>> SeenAsync(Guid viewer, Guid guild, IReadOnlyList<OpenRoom> rooms, CancellationToken cancel)
     {
         if (rooms.Count == 0) return [];
         await using var connection = await database.OpenConnectionAsync(cancel);
         var command = CommandsOf(connection, viewer);
         var apart = await ApartAsync(command, Feature.CoopWithStrangers, viewer, [.. rooms.SelectMany(room => room.People).Distinct()], cancel);
-        var seen = new List<GuildRoom>();
+        var seen = new List<OpenRoom>();
         foreach (var room in rooms)
             if (!room.People.Any(apart.Contains) && await guilds.GuildOfAsync(command, room.Host, cancel) == guild) seen.Add(room);
         return seen;
+    }
+
+    /// <summary>
+    /// Which rooms of friends this player may see. As with those of a guild, and only a fight that this player has reached: what stands in the
+    /// list can be entered. That they are friends whoever asks knows already.
+    /// </summary>
+    public async Task<IReadOnlyList<OpenRoom>> SeenByFriendAsync(Guid viewer, IReadOnlyList<OpenRoom> rooms, CancellationToken cancel)
+    {
+        if (rooms.Count == 0) return [];
+        await using var connection = await database.OpenConnectionAsync(cancel);
+        var command = CommandsOf(connection, viewer);
+        var apart = await ApartAsync(command, Feature.CoopWithStrangers, viewer, [.. rooms.SelectMany(room => room.People).Distinct()], cancel);
+        var open = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var raid in rooms.Select(room => room.Raid).Distinct(StringComparer.Ordinal))
+            if (StageOf(raid) is { } stage && await WhyLockedAsync(command, raid, stage, cancel) is null) open.Add(raid);
+        return [.. rooms.Where(room => open.Contains(room.Raid) && !room.People.Any(apart.Contains))];
     }
 
     /// <summary>For the seats. Only of those who have a name to show.</summary>
@@ -176,6 +192,6 @@ public sealed class RoomDoor(
     };
 }
 
-/// <summary>An open room of a guild, for the list of its members.</summary>
+/// <summary>An open room, for the list of those who may come in.</summary>
 /// <param name="People">Everybody in it, with the host.</param>
-public sealed record GuildRoom(string Code, string Raid, Guid Host, IReadOnlyCollection<Guid> People);
+public sealed record OpenRoom(string Code, string Raid, Guid Host, IReadOnlyCollection<Guid> People);

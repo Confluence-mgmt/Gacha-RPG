@@ -13,6 +13,7 @@
 |---|---|
 | `IPlayersWho`: age, countries and deletion of a list of players, from the database, at every call | `Privacy/`, it is there. The age limits themselves are in `regions.json` |
 | `IStageWinners`: who of a list has won a stage | The feature that saves the story (T-058) |
+| `IFriendRooms`: open rooms of friends, for `GetFriends` | The feature with rooms (T-191). Without it no friend has one. It opens a connection of its own, so it is asked after the look |
 | `IGuildRooms`: open rooms of a guild | The feature with rooms (T-050). Without it the list is empty |
 | The item `guild_mark` in the config | It is there. Without it guilds are closed |
 

@@ -5,6 +5,21 @@ using Npgsql;
 
 namespace Game.Server.Social;
 
+/// <summary>The open rooms of friends, for the list of friends. The feature with rooms registers its own.</summary>
+public interface IFriendRooms
+{
+    /// <summary>Asks the database over a connection of its own: call it while none is held.</summary>
+    /// <param name="friends">Of the one who looks. They really are friends of now.</param>
+    /// <returns>By the friend who is the host. Only rooms in which the one who looks could sit down.</returns>
+    Task<IReadOnlyDictionary<Guid, FriendRoomInfo>> OpenAsync(Guid viewer, IReadOnlyCollection<Guid> friends, CancellationToken cancel);
+}
+
+internal sealed class NoFriendRooms : IFriendRooms
+{
+    public Task<IReadOnlyDictionary<Guid, FriendRoomInfo>> OpenAsync(Guid viewer, IReadOnlyCollection<Guid> friends, CancellationToken cancel) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, FriendRoomInfo>>(new Dictionary<Guid, FriendRoomInfo>());
+}
+
 /// <summary>For other features: what they must ask about two players, and what they tell. How to use it: README.md.</summary>
 public sealed class PlayerFriends(FriendTerms terms, FriendStore store, SocialPeople people, PlayerWallet wallet, PlayerGuild guild)
 {
