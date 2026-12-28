@@ -255,6 +255,7 @@ namespace Game.Boot.Tests
                 "GameNet.cs: waiting", // the account, also the month of birth until it is answered: WaitingRequests.Drop
                 "ImpactFeature.cs: cut-ins.json", // the phone: how the cut-ins are shown. How often each was seen lies beside it, in the folder cut-ins: the account, in BootFeature
                 "MoveAccountFeature.cs: move-account", // the account: on how many days it was played, and whether the player was reminded. It says so to AccountPlaces
+                "NewsFeature.cs: news", // the account: which news were read, and what was said to be open. It says so to AccountPlaces
                 "OverlayScreen.cs: BattleOverlay: ", // the phone: how fast a fight runs
                 "PhoneFolder.cs: ", // where older versions kept all of this: PhoneFolderTests
                 "PurchasesFeature.cs: purchases", // the account: which pack waits for a parent or for cash, and until when. It says so to AccountPlaces
@@ -274,6 +275,7 @@ namespace Game.Boot.Tests
             StringAssert.Contains("AccountPlaces.Add(\"ArenaScreens\", () => Folder)", File.ReadAllText(Path.Combine(game, "ArenaScreens/ArenaScreensFeature.cs")));
             StringAssert.Contains("AccountPlaces.Add(\"HandOver\", () => Folder)", File.ReadAllText(Path.Combine(game, "HandOver/HandOverFeature.cs")));
             StringAssert.Contains("AccountPlaces.Add(\"MoveAccount\", () => Folder)", File.ReadAllText(Path.Combine(game, "MoveAccount/MoveAccountFeature.cs")));
+            StringAssert.Contains("AccountPlaces.Add(\"News\", () => Folder)", File.ReadAllText(Path.Combine(game, "News/NewsFeature.cs")));
             StringAssert.Contains("AccountPlaces.Add(\"Purchases\", () => Folder)", File.ReadAllText(Path.Combine(game, "Purchases/PurchasesFeature.cs")));
             StringAssert.Contains("AccountPlaces.Add(\"Resume\", () => Folder)", File.ReadAllText(Path.Combine(game, "Resume/ResumeFeature.cs")));
             StringAssert.Contains("AccountPlaces.Add(\"Story\", () => Folder)", File.ReadAllText(Path.Combine(game, "Story/StoryFeature.cs")));
