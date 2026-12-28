@@ -183,6 +183,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-175 | The button that reports a name | parallel | T-165, T-174 | merged |
 | T-176 | No hero can break the game by a line in the config | serial | T-131, T-132 | merged |
 | T-177 | A bad name cannot hide | parallel | T-174, T-175 | review |
+| T-178 | A tick costs a fifth less | serial | T-070, T-133 | in flight |
 | T-179 | The fire of film 7, as strong as there | serial | T-160, T-162, T-163 | in flight |
 | T-180 | What an item says is what it does | serial | T-135 | in flight |
 | T-181 | The pictures of the Unity run cost less time | serial | T-115 | in flight |

@@ -24,7 +24,7 @@ namespace Game.Sim
 
         public void AddTo(ref StateHasher hash)
         {
-            for (int kind = 0; kind < InEveryHash; kind++) hash.Add(_values[kind]);
+            hash.AddEach(_values, InEveryHash);
             // Only where it says something, so that every fight from before it was there keeps its hash.
             for (int kind = InEveryHash; kind < _values.Length; kind++)
             {

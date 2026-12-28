@@ -149,6 +149,7 @@ public sealed class ArenaCareTests(PostgresFixture postgres)
         var fight = await me.StartAsync(await me.OfferAsync(other));
         var sent = ArenaPlay.ToTheEnd(fight, content);
         Assert.True(sent.Won);
+        var healthy = fight.Theirs[0].MaxHealth;
         await HealthAsync(1L << 50);
         var room = arena.Server.Services.GetRequiredService<IOptions<BattleSettings>>().Value;
         var seconds = room.ReplaySeconds;
@@ -160,19 +161,24 @@ public sealed class ArenaCareTests(PostgresFixture postgres)
         }
         await Assert.ThrowsAsync<PostgresException>(() => ExecuteAsync(arena.Database, "UPDATE arena_fights SET cut_short = false"));
         room.ReplaySeconds = seconds;
-        await HealthAsync(fight.Theirs[0].MaxHealth);
+        await HealthAsync(healthy);
 
         var end = await me.FinishAsync(sent);
         var won = result == "won";
         Assert.Equal((won ? ArenaResult.Won : ArenaResult.NotCounted, won ? 20 : 0, won ? 3 : 4), (end.Result, end.RatingMoved, end.Now.Tries));
         Assert.Equal((result, won ? 1_280 : 1_300), (await me.EndOfAsync(sent.Token), await other.GetAsync<int>("rating")));
 
-        Task HealthAsync(long health) => ExecuteAsync(arena.Database,
-            $$"""
-            ALTER TABLE arena_fights DISABLE TRIGGER guard_arena_fight;
-            UPDATE arena_fights SET theirs = jsonb_set(theirs, '{0,MaxHealth}', '{{health}}');
-            ALTER TABLE arena_fights ENABLE ALWAYS TRIGGER guard_arena_fight;
-            """);
+        // With the start that belongs to it, or the server would say that it is not the fight it began.
+        Task HealthAsync(long health)
+        {
+            fight.Theirs[0].MaxHealth = health;
+            return ExecuteAsync(arena.Database,
+                $$"""
+                ALTER TABLE arena_fights DISABLE TRIGGER guard_arena_fight;
+                UPDATE arena_fights SET theirs = jsonb_set(theirs, '{0,MaxHealth}', '{{health}}'), start_hash = @start;
+                ALTER TABLE arena_fights ENABLE ALWAYS TRIGGER guard_arena_fight;
+                """, ("start", unchecked((long)ArenaPlay.Begin(fight, content).Fingerprint)));
+        }
     }
 
     /// <summary>A fight played to its end counts once for the mission, won or lost. Giving up or an edited report does not.</summary>

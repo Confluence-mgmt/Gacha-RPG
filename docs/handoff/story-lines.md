@@ -134,7 +134,7 @@ Stage name, then the line on the list of stages (from `docs/CAMPAIGN.md`, word f
 > **Kaeda:** Ask.  
 > **Dorrin:** There was an order, you said. Who signed it?  
 > **Kaeda:** Cassian Voss. He signed all of them.  
-> **Dorrin:** You could have said that at the market.  
+> **Dorrin:** You could have said that in the street.  
 > **Kaeda:** Nobody has seen him since the world broke.  
 > **Dorrin:** If he is alive, I have one question for him.  
 > **Kaeda:** He is my brother, Dorrin.  

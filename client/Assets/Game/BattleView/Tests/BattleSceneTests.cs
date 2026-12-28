@@ -94,10 +94,10 @@ namespace Game.BattleView.Tests
         }
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator OpeningPicture() => Captures.Of("battle-opening", () => At(FightPictures.Opening));
+        public IEnumerator OpeningPicture() => Captures.Of("battle-opening", () => At(FightPictures.Opening), eachAnew: true);
 
         [UnityTest, Category(Captures.Category)]
-        public IEnumerator FightPicture() => Captures.Of("battle-fight", () => At(FightPictures.Middle));
+        public IEnumerator FightPicture() => Captures.Of("battle-fight", () => At(FightPictures.Middle), eachAnew: true);
 
         /// <summary>Opens the test fight and holds it at one moment.</summary>
         private static IEnumerator At(Func<Fight, bool> there)
