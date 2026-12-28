@@ -80,6 +80,9 @@ internal sealed class TestPulls : IOfferGoods
         Given.Enqueue((change.PlayerId, payment, start));
         return Task.CompletedTask;
     }
+
+    /// <summary>The price of the pull, as T-111 will have it.</summary>
+    public Task<long> RefundAsync(Change change, RefundedPurchase purchase) => Task.FromResult((long)purchase.Offer.Pull!.WorthCrystals * purchase.Pieces);
 }
 
 /// <summary>Only a server that a test starts with this setting works with a store.</summary>

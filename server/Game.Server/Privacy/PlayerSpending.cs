@@ -46,7 +46,8 @@ public sealed class PlayerSpending(PrivacyRules rules, PlayersWho players, Playe
     public Task<PrivacyRefusal?> CancelAsync(Change change, string id) => EndAsync(change, state => rules.Spending.Cancel(state, id));
 
     /// <returns>Null, or UnknownPurchase: keep the notice, and say it again once the payment has come.</returns>
-    public Task<PrivacyRefusal?> RefundAsync(Change change, string id) => EndAsync(change, state => rules.Spending.Refund(state, id));
+    /// <param name="left">So many cents did not go back. All that were paid: the refund was taken back.</param>
+    public Task<PrivacyRefusal?> RefundAsync(Change change, string id, long left = 0) => EndAsync(change, state => rules.Spending.Refund(state, id, left));
 
     private static async Task<PrivacyRefusal?> EndAsync(Change change, Func<SpendingState, PrivacyAnswer<SpendingState>> end)
     {

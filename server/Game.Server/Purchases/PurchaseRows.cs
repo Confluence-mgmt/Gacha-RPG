@@ -123,6 +123,7 @@ internal static class PurchaseRows
     /// The one gate through which everything goes that a payment gives. Whoever brings the same one at the same moment waits here until the
     /// first has committed, and then finds it.
     /// </summary>
+    /// <remarks>What was held is written anew, with its pieces: one can be paid back meanwhile, and a refund counts from what was given.</remarks>
     /// <returns>False: somebody else was first, or what is there is final.</returns>
     public static async Task<bool> ClaimAsync(Func<string, NpgsqlCommand> command, PaymentRow payment, DateTimeOffset now, CancellationToken cancel)
     {
@@ -131,7 +132,7 @@ internal static class PurchaseRows
             INSERT INTO purchase_payments AS p (store, sandbox, key, player_id, start_id, count_id, product, offer, pieces, step, reason, cents, crystals, doubled, paid_at, booked_at)
             VALUES (@store, @sandbox, @key, @me, @start, @count, @product, @offer, @pieces, @step, @reason, @cents, @crystals, @doubled, @paid, @now)
             ON CONFLICT (store, sandbox, key) DO UPDATE SET
-                start_id = excluded.start_id, count_id = excluded.count_id, offer = excluded.offer, step = excluded.step, reason = excluded.reason,
+                start_id = excluded.start_id, count_id = excluded.count_id, offer = excluded.offer, pieces = excluded.pieces, step = excluded.step, reason = excluded.reason,
                 cents = excluded.cents, crystals = excluded.crystals, doubled = excluded.doubled, booked_at = excluded.booked_at
             WHERE p.step = 2 AND p.player_id = excluded.player_id
             """);

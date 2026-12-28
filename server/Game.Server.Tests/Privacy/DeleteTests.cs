@@ -73,6 +73,7 @@ public sealed class DeleteTests : IClassFixture<PrivacyServer>
         // room_fights: the others of that fight get their rewards by it. It goes some weeks after the fight (RoomJob).
         // purchase_closings: the store has to hear of a payment also when the account is gone. A row goes when it has. purchase_starts and purchase_payments only take the steps that their triggers let through.
         // crystals_owed: like the wallet, the sum of a history that stays.
+        // refunds and refund_parts: they belong to purchase_payments, and only go the way that their triggers let through.
         Assert.Equal(["crystals_owed", "players", "privacy_deletions", "privacy_devices", "purchase_closings", "room_fights", "wallet"],
             tables.Where(table => table.StaysBecause != null && !filler.Catalog.AddOnly.Contains(table.Name)).Select(table => table.Name).Order(StringComparer.Ordinal));
         Assert.Subset(tables.Where(table => table.StaysBecause != null).Select(table => table.Name).ToHashSet(), after.Where(row => IsAnnas(tables.FirstOrDefault(table => row.StartsWith(table.Name + ":", StringComparison.Ordinal)) is { } table ? Without(table, row) : row))

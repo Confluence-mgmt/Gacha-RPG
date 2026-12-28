@@ -8,6 +8,7 @@ using Game.Menu;
 using Game.Menu.Tests;
 using Game.Net.Tests;
 using Game.UiKit;
+using Game.UiKit.Tests;
 using NUnit.Framework;
 
 namespace Game.Home.Tests
@@ -367,6 +368,41 @@ namespace Game.Home.Tests
             menu.Tap("Missions");
             menu.Pass(600);
             Assert.AreEqual("Gold x5,000 and 2 more", menu.Part("Mission/boss_won_daily").Text2);
+        }
+
+        /// <summary>T-108: what a refund took and what is owed stands in the big line, whole and before the button.</summary>
+        [Test]
+        public void ARefundSaysWhatWentAndWhatIsOwed()
+        {
+            using var menu = new PaperMenu(HomePlaces.All());
+            var says = new[]
+            {
+                ("Refunds.Taken", "Refund: 1,300 crystals went back"),
+                ("Refunds.PartOwed", "Refund: 1,006 crystals went back. You now owe 1,294"),
+                ("Refunds.AllOwed", "Refund: 1,300 crystals were spent. You now owe 1,294"),
+                ("Refunds.Back", "Refund undone: 1,300 crystals are back"),
+                ("Refunds.BackAndFree", "Refund undone: 1,006 crystals are back. You owe nothing"),
+                ("Refunds.OwedLess", "Refund undone: you owe 1,300 less, now 1,294"),
+                ("Refunds.Free", "Refund undone: you owe nothing any more"),
+            };
+            for (var i = 0; i < says.Length; i++)
+            {
+                var letter = menu.Player.Letter(11 + i, says[i].Item1, ("gold", 1));
+                letter.Facts = new[] { new MailFact { Name = "crystals", Count = 1_300 }, new MailFact { Name = "moved", Count = 1_006 }, new MailFact { Name = "owed", Count = 1_294 } };
+                menu.Player.Mail.Add(letter);
+            }
+            menu.Start();
+            menu.Tap("Gifts");
+            menu.Pass(500);
+            for (var i = 0; i < says.Length; i++)
+            {
+                var name = "Name/" + (11 + i);
+                Assert.AreEqual(says[i].Item2, menu.Part(name).Text);
+                Assert.AreEqual("Gold x1", menu.Part("Reason/" + (11 + i)).Text);
+                Assert.That(menu.Place(name).Right, Is.LessThan(menu.Place("Claim/" + (11 + i)).X));
+                // Two lines of 540, and what a word that goes to the next line leaves empty.
+                Assert.That(Letters.Width(menu.Part(name).Text!, KitFiles.Plain().Role("body")), Is.LessThan(2 * 540 - 170), says[i].Item2);
+            }
         }
 
         /// <summary>The time left goes on by itself, and after the end of the day everything of the new one is asked for, once.</summary>
