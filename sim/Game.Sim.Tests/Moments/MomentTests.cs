@@ -333,6 +333,61 @@ namespace Game.Sim.Tests
             Assert.Equal((false, 0), (battle.State.Units[0].Alive, battle.State.Units[0].Moments.HitBy.Count));
         }
 
+        /// <summary>Two who call when they are hit, hit in one tick, and one ally down: the second keeps his. With two down, one for each.</summary>
+        [Theory]
+        [InlineData(EffectTarget.LowestHealthAlly)]
+        [InlineData(EffectTarget.OtherAllies)]
+        public void TwoWhoCallForOneAlly(EffectTarget target)
+        {
+            UnitConfig caller = With(On(Moment.WasHit, true, CallOne with { Target = target })) with { MaxHealth = 100_000 };
+            var movement = new FakeMovement { Covers = (_, _, _) => new[] { 0, 1 } };
+            Battle battle = Start(Striker, new[] { caller, caller, Kit.Unit, Kit.Unit }, Kit.Fakes(movement: movement));
+            LieDown(battle, 2);
+            battle.Step();
+            Assert.Equal(new[] { 2 }, Risen(battle.Events.All()));
+            Assert.Equal(new[] { 1L, 0 }, battle.State.Units.Take(2).Select(unit => unit.Moments.Spent));
+
+            if (target != EffectTarget.LowestHealthAlly) return;
+            battle = Start(Striker, new[] { caller, caller, Kit.Unit, Kit.Unit }, Kit.Fakes(movement: movement));
+            LieDown(battle, 2, 3);
+            battle.Step();
+            Assert.Equal(new[] { 2, 3 }, Risen(battle.Events.All()));
+            Assert.Equal(new[] { 1L, 1 }, battle.State.Units.Take(2).Select(unit => unit.Moments.Spent));
+        }
+
+        private static void LieDown(Battle battle, params int[] units)
+        {
+            foreach (int unit in units) (battle.State.Units[unit].Health, battle.State.Units[unit].Alive) = (0, false);
+        }
+
+        /// <summary>Whoever is called by one who was hit stands in step 10, not in the middle of the hits of this tick.</summary>
+        [Fact]
+        public void WhoIsCalledByABlowStandsInStepTen()
+        {
+            BattleContext now = Kit.Context(Kit.Fakes(), Kit.Setup(new[] { With(On(Moment.WasHit, true, CallOne)), Kit.Unit }, Striker));
+            (now.State.Units[1].Health, now.State.Units[1].Alive) = (0, false);
+            now.NextTick();
+            new ActionStep().AdvanceActions(now);
+            new ResolveStep().ResolveHits(now);
+            Assert.Equal((1L, false, 500L), (now.State.Units[0].Moments.Spent, now.State.Units[1].Alive, now.State.Units[1].ReviveHealth));
+            new DeathStep().ResolveDeaths(now);
+            Assert.Equal((true, 500L), (now.State.Units[1].Alive, now.State.Units[1].Health));
+        }
+
+        /// <summary>The enemies of an earlier wave are still in the list of units, but they strike nobody any more.</summary>
+        [Fact]
+        public void AnEarlierWaveIsForgotten()
+        {
+            BattleSetup setup = Kit.Setup(new[] { Struck with { MaxHealth = 100_000 } }, Striker);
+            Battle battle = Battle.Create(Kit.Config, setup with { Waves = new[] { setup.Waves[0], setup.Waves[0] } }, 1, Kit.Fakes());
+            Play(battle, 1);
+            Fall(battle, 1);
+            Play(battle, 5);
+            Assert.Equal((1, 2_000L), (battle.State.Wave, battle.State.Units[0].Gauge.Milli));
+            RefList<int> paid = battle.State.Units[0].Moments.HitBy;
+            Assert.Equal((1, battle.State.Units[2].Action.Serial), (paid.Count, paid[0]));
+        }
+
         // ---- Once
 
         [Fact]
