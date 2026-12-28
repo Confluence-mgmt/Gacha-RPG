@@ -46,7 +46,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-038 | Screen capture and check tools | parallel | none | merged |
 | T-039 | Three directions in the engine (D02) | serial | T-006, T-038, T-054 | parked |
 | T-040 | Tokens, parts, gallery (D03) | serial | T-006, T-038, T-054 | merged |
-| T-041 | Outline test (D06) | parallel | T-030 | review |
+| T-041 | Outline test (D06) | parallel | T-030 | in flight |
 | T-042 | Wallet, ledger and what a player holds | serial | T-002, T-004, T-053 | merged |
 | T-043 | Unit box, equipment box and mailbox | serial | T-042 | merged |
 | T-044 | Growing a unit | parallel | T-043 | merged |
@@ -105,7 +105,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-097 | The Unity licence always comes back | parallel | T-073 | merged |
 | T-098 | First start: what the last review left over | parallel | T-089, T-029 | approved 155ec327 |
 | T-099 | The full test of the app is green | parallel | T-079, T-097 | merged |
-| T-100 | What the app keeps on the phone is private | serial | T-090, T-092 | review |
+| T-100 | What the app keeps on the phone is private | serial | T-090, T-092 | in flight |
 | T-101 | A page that was left by going forward does nothing more | parallel | T-090, T-099 | merged |
 | T-102 | The full test of the app: what the review of T-099 left over | parallel | T-099 | merged |
 | T-103 | The price list for real money | parallel | none | merged |
@@ -134,10 +134,10 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-126 | Age signals of the stores | serial | T-109, T-122, T-123 | todo |
 | T-127 | Open the shop | serial | T-112, T-115, T-122, T-123, T-124, T-125, T-126 | todo |
 | T-128 | Words for effects that the fight already knows | serial | T-143 | merged |
-| T-129 | Effects with a condition | serial | T-128, T-156 | review |
+| T-129 | Effects with a condition | serial | T-128, T-156 | in flight |
 | T-130 | Things that happen by themselves | serial | T-129 | merged |
-| T-131 | The burning state | serial | T-130, T-156 | review |
-| T-132 | Faster items | serial | T-131, T-098, T-156 | todo |
+| T-131 | The burning state | serial | T-130, T-156 | approved 1ac2c6f1 |
+| T-132 | Faster items | serial | T-131, T-098, T-156 | in flight |
 | T-133 | Strength that grows | serial | T-132, T-156 | todo |
 | T-134 | The kits of the first ten heroes | serial | T-128, T-129, T-130, T-131, T-132, T-133, T-136, T-140, T-143, T-144, T-146, T-147, T-156, T-165, T-175 | todo |
 | T-135 | The fight shows what the kits do | parallel | T-131, T-133 | todo |
@@ -166,7 +166,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-158 | The packer writes sheets, effects and enemy drawings | parallel | T-152, T-155 | merged |
 | T-159 | The body on its path | serial | T-137, T-157, T-158 | in flight |
 | T-160 | Painted effects for abilities | serial | T-029, T-157, T-158 | in flight |
-| T-161 | Camera, darkness and the dark enemy at a hit | serial | T-029, T-098, T-157, T-167 | in flight |
+| T-161 | Camera, darkness and the dark enemy at a hit | serial | T-029, T-098, T-157, T-167 | review |
 | T-162 | Three showcases, each a step above the last | serial | T-161 | todo |
 | T-163 | The enemy takes part | parallel | T-159 | review |
 | T-164 | A player has a name: server | serial | T-117 | merged |
