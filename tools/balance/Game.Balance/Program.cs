@@ -47,7 +47,7 @@ try
     var config = ConfigLoader.Load(files);
     if (heroes) return PlayHeroes(files, party);
     if (rows) return MeasureRows(files, party);
-    if (freeze != null) return Freeze(files, config);
+    if (freeze != null) return Freeze(files);
     var problems = party.Problems(config).Concat(new Numbers(config, party).Problems()).ToList();
     if (problems.Count == 0 && write)
     {
@@ -116,15 +116,8 @@ int MeasureRows(ConfigFiles files, Party party)
     return problems.Count == 0 ? 0 : 1;
 }
 
-int Freeze(ConfigFiles files, GameConfig config)
+int Freeze(ConfigFiles files)
 {
-    // From then on the strength of every year is held against the same four.
-    if (config.Power?.LaunchedAt is { } launch)
-    {
-        Console.Error.WriteLine($"balance: the launch was on {launch}. The ruler stays as it is");
-        return 2;
-    }
-
     const string Path = "tools/balance/ruler.json";
     if (!File.Exists(Path))
     {

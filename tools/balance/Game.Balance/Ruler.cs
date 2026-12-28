@@ -106,8 +106,10 @@ public sealed class Ruler
     /// A new copy of the heroes from the live config, with all 5-star items and every row that one of these names. The blows of the enemies take the same
     /// share of the health of the new heroes as before. How much health the enemies need for their time, <see cref="Pace.Fitted"/> finds.
     /// </summary>
+    /// <exception cref="InvalidOperationException">The launch was: from then on the strength of every year is held against the same four.</exception>
     public Ruler Copied(ConfigFiles live, string date)
     {
+        if (ConfigLoader.Load(live).Power?.LaunchedAt is { } launch) throw new InvalidOperationException($"power.json: the launch was on {launch}. The ruler of {Date} stays as it is.");
         var rows = OfHeroes.ToDictionary(list => list, list => ConfigLoader.Parse(live, list)[list]!.ToDictionary(row => row["id"]!.Value<string>()!));
         var wanted = Heroes.Select(hero => hero.Unit).Concat(rows["equipment"].Where(row => row.Value["stars"]!.Value<int>() == 5).Select(row => row.Key)).ToHashSet();
         var next = new Queue<string>(wanted);

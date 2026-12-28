@@ -66,7 +66,7 @@ public sealed class HeroTests
     /// <summary>Is the live kit still the one of the copy? After T-134 it need not be, and then there is nothing to compare.</summary>
     private static bool Same(string hero)
     {
-        var now = Ruler.Shipped.Copied(Kit.Shipped, Ruler.Shipped.Date).Written().Split('\n');
+        var now = Ruler.Shipped.Copied(With(("power", r => ((JObject)r["rules"]!).Remove("launchedAt"))), Ruler.Shipped.Date).Written().Split('\n');
         return Ruler.Shipped.Written().Split('\n').Where(line => line.Contains($"\"id\":\"{hero}") || line.Contains("\"id\":\"eq_")).All(now.Contains);
     }
 
@@ -100,6 +100,9 @@ public sealed class HeroTests
         Assert.Equal(Eight, copy.Fights.Select(fight => fight.Stage));
         // Nobody else than the four, and nothing that they do not need.
         Assert.DoesNotContain(lines, line => line.Contains("\"id\":\"u06") || line.Contains("worn"));
+
+        var launched = With(("power", r => r["rules"]!["launchedAt"] = "2027-02-01T00:00:00Z"));
+        Assert.Contains("The ruler of 2026-12-28 stays", Assert.Throws<InvalidOperationException>(() => Ruler.Shipped.Copied(launched, "2027-03-01")).Message);
     }
 
     /// <summary>A kit in which one thing pays, and the player has to find it: one button, or two together.</summary>
