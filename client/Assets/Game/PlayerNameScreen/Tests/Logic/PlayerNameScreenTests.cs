@@ -315,12 +315,16 @@ namespace Game.PlayerNameScreen.Tests
             Assert.IsEmpty(names.Sent);
         }
 
-        private static readonly string[] Steering = { "<b>Bob</b>", "</color>", "<size=9>", "{tag}", "A\u202EB", "A\u200BB", "مريم", "\uD83D\uDE00", "\uD83D", "A\nB", "\\u202E", "A\uFFFFB" };
+        private static readonly string[] Steering = { "<b>Bob</b>", "</color>", "<size=9>", "{tag}", "A\u202EB", "A\u200BB", "مريم", "\uD83D\uDE00", "\uD83D\uDE00".Substring(1), "A\nB", "\\u202E", "A" + (char)0xFFFF + "B" };
+
+        /// <summary>By number: Unity writes the names of tests into a file, and that cannot hold half a sign.</summary>
+        private static IEnumerable<int> SteeringNumbers() => Enumerable.Range(0, Steering.Length);
 
         /// <summary>In the own field, in the bar, in a row, in a title and in a sentence. ToolkitSurface draws words without rich text: UnityDrawsNoMarkup.</summary>
-        [TestCaseSource(nameof(Steering))]
-        public void ANameIsOnlyText(string name)
+        [TestCaseSource(nameof(SteeringNumbers))]
+        public void ANameIsOnlyText(int number)
         {
+            var name = Steering[number];
             using var keys = new PaperKeyboard();
             using var menu = Open(out _, null, Named(name));
             var plain = PlayerNames.Plain(name);
