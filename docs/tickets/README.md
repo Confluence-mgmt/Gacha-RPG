@@ -152,7 +152,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-144 | The banner of one hero | serial | T-133, T-136, T-143, T-169 | merged |
 | T-145 | Growth that lasts until the next step | serial | T-134, T-144 | todo |
 | T-146 | The power budget is a file and a check | serial | T-144 | merged |
-| T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | approved 8db903a3 |
+| T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | merged |
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146, T-193 | todo |
 | T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147, T-182, T-184, T-192 | todo |
 | T-150 | A way back after a link was taken off | serial | T-116 | merged |
@@ -191,17 +191,19 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-183 | Loose ends of the packs and the limit, before the shop opens | serial | T-109, T-110, T-111, T-112, T-114, T-115 | in flight |
 | T-184 | The banner keeps what it promises | serial | T-144, T-146 | merged |
 | T-185 | The power counter counts what the fight does | serial | T-146 | in flight |
-| T-186 | Apple tells us when somebody ends a login | serial | T-109 | in flight |
-| T-187 | The page of the arena ranking | serial | T-071 | in flight |
-| T-188 | The sentences of items, second look | serial | T-180 | approved 375f5169 |
+| T-186 | Apple tells us when somebody ends a login | serial | T-109 | approved dd97ff49 |
+| T-187 | The page of the arena ranking | serial | T-071 | approved aa5dcbb9 |
+| T-188 | The sentences of items, second look | serial | T-180 | merged |
 | T-189 | The first twelve minutes on screen | serial | none | in flight |
 | T-190 | Again and next, by themselves | parallel | none | in flight |
 | T-191 | Play with strangers, and borrow a hero | parallel | none | in flight |
 | T-192 | Auto plays the way I like | parallel | none | in flight |
-| T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199 | todo |
+| T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199, T-201 | todo |
 | T-194 | News, and what runs just now | parallel | none | in flight |
 | T-195 | Options that do something, and help | parallel | none | in flight |
 | T-196 | The giants of Water and Dark, and their higher levels | serial | T-134, T-141, T-145 | todo |
 | T-197 | The menus sound | parallel | T-189, T-194, T-195 | todo |
 | T-198 | The Arts Chain is counted loudly | serial | T-188 | in flight |
-| T-199 | Every changed rule of the fight is noticed | serial | T-074 | in flight |
+| T-199 | Every changed rule of the fight is noticed | serial | T-074 | approved e89cefb3 |
+| T-200 | The ranking page looks like ours | parallel | T-187 | todo |
+| T-201 | Loose ends from the reviews of T-186 and T-199 | serial | T-183, T-186, T-199 | todo |
