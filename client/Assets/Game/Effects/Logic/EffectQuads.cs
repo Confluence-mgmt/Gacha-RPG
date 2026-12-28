@@ -41,10 +41,14 @@ namespace Game.Effects
             if (Painted.Page > 0) Painted.Dim(share);
         }
 
+        /// <summary>What is worked out anew is never quite the same. A hair more light would be one that comes, where the gate is asked for one that stays: so it is a hair less.</summary>
+        internal const float AHairLess = .99999f;
+
         /// <summary>It was laid for one camera, and lies in the same place of the glass under another one.</summary>
         internal void StayOnTheGlass(FieldView was, FieldView view)
         {
             if (view.Is(was)) return;
+            Dim(AHairLess);
             var size = was.Zoom / view.Zoom;
             (X, Y) = Move(X, Y);
             (Width, Height) = (Width * size, Height * size);

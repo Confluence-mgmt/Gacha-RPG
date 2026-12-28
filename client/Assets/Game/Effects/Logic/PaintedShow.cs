@@ -96,6 +96,7 @@ namespace Game.Effects
             {
                 var piece = _shown[i];
                 if (piece.Quad.Cell == EffectCell.Leaf) continue; // it goes at once: one that stood still beside the next would be a cross
+                if (!_viewOfShown.Is(_fight.Gate.View)) piece.There *= EffectQuad.AHairLess;
                 piece.Quad.StayOnTheGlass(_viewOfShown, _fight.Gate.View); // the camera moves on, and what stays does not go with it: else it would be somewhere else
                 if (!(piece.Quad.Painted.Page == 0 ? _limit.Sparks(piece.Quad, true) : _limit.Wants(piece.Quad, piece.Rim + (piece.Body * piece.Hot), LightOf(piece), piece.There, false, true, piece.IsWorn))) break;
                 _wanted[_count++] = piece;
