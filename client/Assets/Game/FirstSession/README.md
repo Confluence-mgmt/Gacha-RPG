@@ -41,5 +41,5 @@ bars. Afterwards the fight is his. Who taps nothing for 8 s gets Auto, and after
 
 ## How long it takes
 
-`RealFirstSessionTests.TheWholeWay` walks through all of it against the real server with `/config` as it is and writes the seconds of each step: 7.6 minutes, with 4 s before
+`RealFirstSessionTests.TheWholeWay` walks through all of it against the real server with `/config` as it is and writes the seconds of each step: 7.1 minutes, with 4 s before
 each tap, 25 s for the choice, the free summon drawn twice and nothing skipped. The seconds of a person in it are a guess; five new people measure them.
