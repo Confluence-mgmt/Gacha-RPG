@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T18:50Z | The way to the whole game in BlueStacks: T-211, T-212, T-213
+Heartbeat: 2026-12-28T18:51Z | T-211 and T-212 are being built
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,11 +27,12 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
 | T-201, T-204 | T-201: PR 272 APPROVED at `85cb4597`, green. T-204 strict: PR 275 at `ab9c5d5a`: the attack found refunds through Google that are not counted; builder session_018x5Pze9M4srXMJMUAGK9nH repairs; review session_018x5PzdkRuoh5fhovDHZ99i, attack session_018x5PzhHVnQJotJmNnU2nnx | claude/T-201-loose-ends, claude/T-204-refund-loop |
 | T-189 | PR 248: repair `71f1afea` is right; the join with T-200 breaks the ranking page (missing bust pictures). Builder session_018x5PzdqxYx6STvtN2JJFfv repairs; merges only after T-210, joined once more; then a look at only the change by session_018x5PzhCJ19tw7P5RxB5gkw | claude/T-189-first-session |
-| Merge | Next: T-210 as soon as approved, with T-201 (approved at `85cb4597`). Next group name away-21 | main |
+| Merge | Group away-21 since 18:53: PR 272 (T-201) at `85cb4597`, PR 277 (T-209) at `093d3cf9`, both approved. Then T-210. Next name away-22 | main |
 | Unity, T-210 | MAIN IS RED since 17:13 (runs 52345394674, 52352698018, 52356384375). T-210 repairs it: PR 278 at `29fcf584`, builder session_018x5PzfwSkNVAkxhhsWrLC8, review session_018x5PzfyEQJwNNJWPTUdfzB. Merge first, then read the whole Unity run | claude/T-210-unity-green |
 | T-208, T-209 | T-208: PR 276 at `94a71306`, builder session_018x5PzgZEojFXqocpzNkW37, review session_018x5Pzd4Fwa4FNmDfQCkSjx. T-209: PR 277 at `093d3cf9`, builder session_018x5PzdUdtwiR8LP3qAZCJS, review session_018x5PzfDMSx5csDYcA6Kb2C | claude/T-208-chain-look, claude/T-209-client-check-room |
 | T-134 | Builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-kits |
 | Android build | Built once (105 MB), stopped by the last check. T-202 is on main; the next phone run only after T-210, because main does not compile in Unity | main |
+| T-211, T-212 | The whole game in BlueStacks: builder session_018x5PzdHZe261Fkz3hktDMz. The ten figures in the app: builder session_018x5PzgSTm5vEVCY224TebK | claude/T-211-bluestacks, claude/T-212-ten-figures |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
