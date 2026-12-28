@@ -88,6 +88,7 @@ namespace Game.Effects.Tests
             for (var i = 0; i < 30; i++) stage.Next();
             var corners = new EffectCorner[EffectShow.MostOver * 4];
             var (pieces, under, over, bytes, colors) = (0, 0, 0, 0L, new float[18]);
+            var clock = new System.Diagnostics.Stopwatch();
             for (var picture = 0; picture < 60 * 12; picture++)
             {
                 if (picture % 20 == 0) for (var hero = 0; hero < 4; hero++) stage.Tap(hero, (picture / 120 % 3) switch { 0 => InputAction.SuperArts, 1 => InputAction.TrueArts, _ => InputAction.Arts });
@@ -95,7 +96,9 @@ namespace Game.Effects.Tests
                 stage.Show.Draw(PaintedStage.Picture);
                 while (stage.Show.TakeSound(out _)) { }
                 var before = GC.GetAllocatedBytesForCurrentThread();
+                clock.Start();
                 stage.Effects.Draw((picture + 31) * (double)PaintedStage.Picture, false, stage.Layout); // the same picture once more
+                clock.Stop();
                 stage.Effects.Under.Write(corners, colors, stage.Layout, null);
                 stage.Effects.Over.Write(corners, colors, stage.Layout, true);
                 stage.Effects.Over.Write(corners, colors, stage.Layout, false);
@@ -105,7 +108,7 @@ namespace Game.Effects.Tests
             var book = PaintedStage.Book;
             var pages = Directory.GetFiles(PaintedStage.Folder, "*.png").Length;
             var megabytes = book.PageSizes.Sum(p => (p.Wide + 5) / 6 * ((p.High + 5) / 6) * 16) / 1e6;
-            TestContext.Out.WriteLine($"at most {pieces} painted pieces, {under} quads under and {over} over the enemy; {bytes} bytes of garbage in 6 s; {megabytes:0.00} MB in {pages} atlases");
+            TestContext.Out.WriteLine($"at most {pieces} painted pieces, {under} quads under and {over} over the enemy; {bytes} bytes of garbage in 6 s; {clock.Elapsed.TotalMilliseconds / 720:0.00} ms for a picture here; {megabytes:0.00} MB in {pages} atlases");
             Assert.Less(pieces, PaintedShow.MostPieces);
             Assert.Less(under, EffectShow.MostUnder);
             Assert.Less(over, EffectShow.MostOver);

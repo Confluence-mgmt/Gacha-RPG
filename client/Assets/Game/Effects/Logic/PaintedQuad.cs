@@ -8,8 +8,8 @@ namespace Game.Effects
         /// <summary>Where in the atlas.</summary>
         public float U, V;
 
-        /// <summary>How strong the bright heart of the picture is here, and how strong the rest of it.</summary>
-        public float Heart, Body;
+        /// <summary>How strong the burning rim of the picture is here, and how strong the rest of it.</summary>
+        public float Rim, Body;
     }
 
     /// <summary>
@@ -35,6 +35,6 @@ namespace Game.Effects
             Dim(ref D, share);
         }
 
-        private static void Dim(ref PaintedCorner corner, float share) => (corner.Heart, corner.Body) = (corner.Heart * share, corner.Body * share);
+        private static void Dim(ref PaintedCorner corner, float share) => (corner.Rim, corner.Body) = (corner.Rim * share, corner.Body * share);
     }
 }

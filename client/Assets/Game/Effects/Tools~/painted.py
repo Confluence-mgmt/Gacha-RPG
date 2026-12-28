@@ -10,14 +10,15 @@ import numpy as np
 from PIL import Image
 
 OUT = Path(__file__).resolve().parents[3] / "Art/Effects/Resources/PaintedEffects/fire"
-FINE, FROM, TO = 16, .40, .62  # the same three stand in PaintedBook.cs
+FINE, RIM = 16, (.34, .46, .74, .86)  # the same stand in PaintedBook.cs and in Effects.shader
 
 
 def coarse(p):
-    """Straight alpha -> for each part, the highest row first: how much of the bright heart is there, how much of the rest, and the light of both."""
+    """Straight alpha -> for each part, the highest row first: how much of the burning rim is there, how much of the rest, and the light of both."""
     c, a = p[..., :3].astype("f4") / 255, p[..., 3].astype("f4") / 255
-    h = np.clip((c @ np.float32([.35, .45, .2]) - FROM) / (TO - FROM), 0, 1)
-    h = h * h * (3 - 2 * h)
+    light = c @ np.float32([.35, .45, .2])
+    step = lambda low, high: (lambda t: t * t * (3 - 2 * t))(np.clip((light - low) / (high - low), 0, 1))
+    h = step(*RIM[:2]) * (1 - step(*RIM[2:]))
     light = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4) @ np.float32([.2126, .7152, .0722])
     all_ = np.dstack([h * a, (1 - h) * a, h * a * light, (1 - h) * a * light])
     rows, columns = [np.linspace(0, n, FINE + 1).astype(int) for n in p.shape[:2]]

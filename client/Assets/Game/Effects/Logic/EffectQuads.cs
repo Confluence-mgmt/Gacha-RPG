@@ -47,7 +47,7 @@ namespace Game.Effects
         /// <summary>Where in the atlas, from its lower left.</summary>
         public float U, V;
         public float Core, Cover;
-        /// <summary>Of a painted picture: which atlas, from 1, and in which light. There Core is how strong its bright heart is and Cover how strong the rest.</summary>
+        /// <summary>Of a painted picture: which atlas, from 1, and in which light. There Core is how strong its burning rim is and Cover how strong the rest.</summary>
         public float Page, Tone;
 
         public const int Floats = 13;
@@ -181,7 +181,7 @@ namespace Game.Effects
             Y = (middleY - at.Y) / UnitsForOne,
             U = at.U,
             V = at.V,
-            Core = at.Heart,
+            Core = at.Rim,
             Cover = at.Body,
             Page = quad.Page,
             Tone = quad.Light,

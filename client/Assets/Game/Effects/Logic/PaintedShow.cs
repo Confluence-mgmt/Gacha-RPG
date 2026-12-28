@@ -14,7 +14,7 @@ namespace Game.Effects
     public sealed class PaintedShow
     {
         /// <summary>The most pieces of painted pictures, sparks and lines in one picture of the fight.</summary>
-        public const int MostPieces = 1100;
+        public const int MostPieces = 2600;
 
         private const float Width = BodyShow.Width, FilmBoss = .335f;
 
@@ -29,13 +29,10 @@ namespace Game.Effects
         private readonly MotionShow _motion;
         private readonly BodyShow _bodies;
         private readonly PaintedBook _book;
-        private readonly PaintedLimit _limit = new PaintedLimit();
+        private readonly PaintedLimit _limit = new PaintedLimit(MostPieces);
         private readonly Wanted[] _wanted = new Wanted[MostPieces];
         private readonly EffectLine?[] _core;
-        // So often the shares are looked at again.
-        private const int Rounds = 6;
-
-        private int _count, _between;
+        private int _count, _between, _pictures;
         private EffectSheet _under = null!, _over = null!;
         private FieldLayout _layout = null!;
 
@@ -74,6 +71,9 @@ namespace Game.Effects
         {
             (_count, _layout, _under, _over, _between) = (0, layout, under, over, int.MaxValue);
             _limit.Begin(now, layout);
+            _pictures = 0;
+            for (var i = 0; i < under.Count; i++) _limit.Others(under.Quads[i]);
+            for (var i = 0; i < over.Count; i++) _limit.Others(over.Quads[i]);
             for (var i = 0; i < _core.Length; i++)
             {
                 if (_motion.Leaving(i) is { } before) Draw(before, i);
@@ -81,20 +81,9 @@ namespace Game.Effects
             }
             // Else it stays: the last gate can hold a picture for longer than its fire lasts.
             if (_between != int.MaxValue) Between = _between;
-            for (var i = 0; i < under.Count; i++) _limit.Others(under.Quads[i]);
-            for (var i = 0; i < over.Count; i++) _limit.Others(over.Quads[i]);
             _limit.Solve(isCalm);
-            for (var round = 1; round <= Rounds; round++)
-            {
-                for (var i = 0; i < _count; i++) if (Has(_wanted[i], out var quad)) _limit.Others(quad);
-                if (_limit.Correct()) break;
-            }
             for (var i = 0; i < _count; i++)
-            {
-                if (!Has(_wanted[i], out var quad)) continue;
-                _limit.Others(quad);
-                (quad.IsBetween ? over : under).Add(quad);
-            }
+                if (Has(_wanted[i], out var quad)) (quad.IsBetween ? over : under).Add(quad);
             _limit.End();
         }
 
@@ -384,7 +373,7 @@ namespace Game.Effects
         private void Add(EffectCell cell, float x, float y, float wide, float high, float degrees, float flat, float light, float core, float cover)
         {
             if (wide < 1 || high < 1 || _count == MostPieces) return;
-            ref var wanted = ref _wanted[_count++];
+            ref var wanted = ref _wanted[_count];
             var isGold = _element == Element.Fire;
             if (isGold) (light, core) = (light * EffectSheet.GoldLight, core * EffectSheet.GoldCore);
             wanted.Quad = new EffectQuad
@@ -392,7 +381,7 @@ namespace Game.Effects
                 Cell = cell, Element = _element, X = x, Y = y, Width = wide, Height = high, Turn = degrees, Flat = flat, Light = light * _strength, Core = core * _strength, Cover = cover * _strength,
                 Layer = EffectLayer.Impact, IsBetween = _isBetween, IsGold = isGold,
             };
-            _limit.Sparks(wanted.Quad);
+            if (_limit.Sparks(wanted.Quad)) _count++;
         }
 
         private enum Form { Whole, SlashA, SlashB, Cone }
@@ -408,21 +397,23 @@ namespace Game.Effects
             float frameWide = form == Form.Cone ? 720 : picture.Wide, frameHigh = form == Form.Cone ? 620 : picture.High, one = wide / frameWide;
             float cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn), mirror = _way * (isFlipped ? -1 : 1);
             var largest = Math.Max((picture.Right - picture.Left) * wide / picture.Wide, (picture.Bottom - picture.Top) * wide / picture.Wide * tall);
-            var pieces = largest > 300 ? 8 : largest > 150 ? 4 : largest > 80 ? 2 : 1;
+            // No larger than a place, or the light could not be another one in each. With many heroes at once the last ones have larger pieces.
+            var pieces = largest > 500 && _count < MostPieces / 3 ? 16 : largest > 250 && _count < MostPieces * 2 / 3 ? 8 : largest > 125 ? 4 : largest > 62 ? 2 : 1;
+            _pictures++;
             var step = PaintedBook.Fine / pieces;
             for (var row = 0; row < pieces; row++)
                 for (var column = 0; column < pieces; column++)
                 {
-                    float heart = 0, body = 0, heartLight = 0, bodyLight = 0;
+                    float rim = 0, body = 0, rimLight = 0, bodyLight = 0;
                     for (var i = 0; i < step * step; i++)
                     {
                         var at = ((((row * step) + (i / step)) * PaintedBook.Fine) + (column * step) + (i % step)) * 4;
-                        heart += picture.Parts[at];
+                        rim += picture.Parts[at];
                         body += picture.Parts[at + 1];
-                        heartLight += picture.Parts[at + 2];
+                        rimLight += picture.Parts[at + 2];
                         bodyLight += picture.Parts[at + 3];
                     }
-                    if (heart + body < .02f * step * step || _count == MostPieces) continue;
+                    if (rim + body < .02f * step * step || _count == MostPieces) continue;
                     ref var wanted = ref _wanted[_count];
                     ref var quad = ref wanted.Quad;
                     (quad.Painted.Page, quad.Painted.Light) = (picture.Page, light);
@@ -434,12 +425,14 @@ namespace Game.Effects
                     var there = (quad.Painted.A.Body + quad.Painted.B.Body + quad.Painted.C.Body + quad.Painted.D.Body) / 4;
                     if (there <= .004f) continue;
                     var many = (float)(step * step);
-                    (wanted.Heart, wanted.Body, wanted.HeartLight, wanted.BodyLight) = (heart / many, body / many, heartLight / many, bodyLight / many);
+                    (wanted.Rim, wanted.Body, wanted.RimLight, wanted.BodyLight) = (rim / many, body / many, rimLight / many, bodyLight / many);
                     Measure(ref quad);
                     if (quad.Width < .5f || quad.Height < .5f) continue;
                     (quad.Cell, quad.Element, quad.Layer, quad.IsBetween) = (EffectCell.Whole, _element, EffectLayer.Impact, _isBetween);
-                    _limit.Wants(quad, wanted.Heart * there, wanted.Body * there);
-                    _count++;
+                    float hot = CountedLight * wanted.RimLight * there, rest = CountedLight * wanted.BodyLight * there;
+                    var tint = EffectSheet.Tints[(int)_element];
+                    var counted = (tint + ((1 - tint) * .65f)) / Dimmest;
+                    if (_limit.Wants(quad, _pictures, new PaintedLimit.Amount(wanted.Rim * there, hot * counted, hot), new PaintedLimit.Amount(wanted.Body * there, rest * counted, rest))) _count++;
                 }
 
             PaintedCorner Corner(float across, float down)
@@ -467,7 +460,7 @@ namespace Game.Effects
                     Y = y + (moveX * sin) + (moveY * cos),
                     U = picture.U0 + (across * (picture.U1 - picture.U0)),
                     V = picture.V0 + (down * (picture.V1 - picture.V0)),
-                    Heart = strong,
+                    Rim = strong,
                     Body = strong,
                 };
             }
@@ -484,6 +477,12 @@ namespace Game.Effects
             quad.Turn = (float)(Math.Atan2(-down, right) * 180 / Math.PI);
         }
 
+        /// <summary>Impact makes light of Core with the color of the element: at the least .72 of it, for the dark one.</summary>
+        private const float Dimmest = .72f;
+
+        /// <summary>The pictures are measured in fire. Another light can be brighter.</summary>
+        private float CountedLight => _element == Element.Fire ? 1 : 1.6f;
+
         /// <summary>As much of it as may be.</summary>
         private bool Has(in Wanted wanted, out EffectQuad quad)
         {
@@ -494,24 +493,22 @@ namespace Game.Effects
                 (quad.Light, quad.Core, quad.Cover) = (quad.Light * share, quad.Core * share, quad.Cover * share);
                 return share > .004f;
             }
-            float heart = 0, body = 0;
+            float rim = 0, body = 0;
             Weaken(ref quad.Painted.A);
             Weaken(ref quad.Painted.B);
             Weaken(ref quad.Painted.C);
             Weaken(ref quad.Painted.D);
-            quad.Cover = (wanted.Heart * heart) + (wanted.Body * body);
-            // Impact makes light of Core with the color of the element: at the least .72 of it, for the dark one.
-            var light = _element == Element.Fire ? 1 : 1.6f;
-            quad.Core = Math.Min(quad.Cover, ((wanted.HeartLight * heart) + (wanted.BodyLight * body)) * light) / .72f;
+            quad.Cover = (wanted.Rim * rim) + (wanted.Body * body);
+            quad.Core = ((wanted.RimLight * rim) + (wanted.BodyLight * body)) * CountedLight / Dimmest;
             quad.Light = 0;
             return quad.Cover > .003f;
 
             void Weaken(ref PaintedCorner corner)
             {
                 var (hot, rest, _) = _limit.At(corner.X, corner.Y);
-                corner.Heart = Math.Min(EffectSheet.HidesAtMost, corner.Heart * hot);
+                corner.Rim = Math.Min(EffectSheet.HidesAtMost, corner.Rim * hot);
                 corner.Body = Math.Min(EffectSheet.HidesAtMost, corner.Body * rest);
-                heart += corner.Heart / 4;
+                rim += corner.Rim / 4;
                 body += corner.Body / 4;
             }
         }
@@ -545,7 +542,7 @@ namespace Game.Effects
         private struct Wanted
         {
             public EffectQuad Quad;
-            public float Heart, Body, HeartLight, BodyLight;
+            public float Rim, Body, RimLight, BodyLight;
         }
     }
 }

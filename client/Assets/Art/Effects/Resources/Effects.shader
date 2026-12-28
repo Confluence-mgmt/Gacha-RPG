@@ -43,7 +43,7 @@ Shader "Game/Effects"
                 float2 uv : TEXCOORD0;
                 half3 hot : TEXCOORD1;
                 half cover : TEXCOORD2;
-                half4 painted : TEXCOORD3; // as above, z: how much of the bright heart is there, w: of the rest
+                half4 painted : TEXCOORD3; // as above, z: how much of the burning rim is there, w: of the rest
             };
 
             Point Vertex(Corner corner)
@@ -70,16 +70,16 @@ Shader "Game/Effects"
                 else if (here.painted.x < 3.5) color = tex2Dlod(_Page3, at);
                 else color = tex2Dlod(_Page4, at);
                 half light = dot(pow(max(color.rgb, .0001), .4545), half3(.35, .45, .2));
-                half heart = smoothstep(.40, .62, light);
+                half rim = smoothstep(.34, .46, light) * (1 - smoothstep(.74, .86, light));
                 UNITY_BRANCH
                 if (here.painted.y > -.5)
                 {
                     half4 other = tex2Dlod(_Lights, float4((saturate(light) * 63 + .5) / 64, (here.painted.y + .5) / 18, 0, 0));
                     half edge = saturate(1 - abs(color.a * 2 - 1.1) * 1.6) * other.a;
                     color.rgb = lerp(other.rgb, half3(.8, .57, .17), edge);
-                    heart = max(heart, edge);
+                    rim = max(rim, edge);
                 }
-                half there = lerp(here.painted.w, here.painted.z, heart);
+                half there = lerp(here.painted.w, here.painted.z, rim);
                 half pale = saturate(color.g / max(color.r, .001) * 1.6 - .2) * step(color.b, color.r);
                 color.rgb *= 1 + (1 - there) * pale * half3(.9, -.32, -.85);
                 there *= color.a;

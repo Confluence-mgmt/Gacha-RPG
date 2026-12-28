@@ -38,7 +38,7 @@ namespace Game.Effects
         public float U1 { get; }
         public float V1 { get; }
 
-        /// <summary>16 x 16 parts of it, the highest row first: how much of the bright heart is there, how much of the rest, and the light of both.</summary>
+        /// <summary>16 x 16 parts of it, the highest row first: how much of the burning rim is there, how much of the rest, and the light of both.</summary>
         public float[] Parts { get; }
 
         private static int[] Numbers(JToken row, string name, int count) =>
@@ -53,9 +53,9 @@ namespace Game.Effects
     {
         public const string Folder = "PaintedEffects/fire/", FileName = "painted";
 
-        /// <summary>In so many parts across and down is it known how much of a picture is there. And from this lightness on it is bright heart, all of it at the second one: painted.py.</summary>
+        /// <summary>In so many parts across and down is it known how much of a picture is there. What is neither dark smoke nor the broad pale middle is burning rim: it begins to be from the first lightness to the second, and ends from the third to the fourth. painted.py and Effects.shader have the same.</summary>
         public const int Fine = 16;
-        public const float HeartFrom = .40f, HeartTo = .62f;
+        public const float RimFrom = .34f, RimAll = .46f, RimLast = .74f, RimEnds = .86f;
 
         /// <summary>The most atlases that the shader can read.</summary>
         public const int MostPages = 4;
