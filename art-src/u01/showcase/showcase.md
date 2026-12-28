@@ -58,6 +58,10 @@ Fourteen pictures. The person wants her slim, feminine and light on her feet; fr
 - Laid together, 1.0% (True Arts) and 2.3% (Super Arts) of the pixels differ by more than 12 of 255, all of it glow around fire.
 - `showcase_super_7` has no layers. If the person prefers it, its outlines have to be drawn too.
 
+## In the app
+
+`app.py` makes the picture and the line that the app reads (`client/Assets/Game/Impact/README.md`, "Paintings"); it refuses the pictures that the person has refused. `app/` has films and stills made by the logic of the app, without Unity (T-162). In `true_stand_in.mp4` and `super_stand_in.mp4` her Arts picture only stands in for the ones that are painted later: they show the movement, not the picture. Players see today's cut-in there.
+
 ## For the other nine
 
 - The model `openai/gpt-image-2.6/sunburst/edit` holds light, line and foreshortening best. It takes square references only: `key_2b_square` is the key art with a wider border.

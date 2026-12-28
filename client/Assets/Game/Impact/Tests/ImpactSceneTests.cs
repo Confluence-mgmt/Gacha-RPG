@@ -50,6 +50,27 @@ namespace Game.Impact.Tests
             yield return Until(() => !over.GetComponentsInChildren<Image>().Any(i => i.enabled));
         }
 
+        /// <summary>Her painting is found, shown cut to its band, and a finger on the field ends it. How it moves: ShowcaseTests.</summary>
+        [UnityTest]
+        public IEnumerator APaintingComesAndATapEndsIt()
+        {
+            yield return Ready();
+            var fight = _it.GetComponent<BattleScreen>().Fight!;
+            fight.SkipMoment();
+            var hero = fight.Figures.First(f => f.Id == "u01").Unit.Index;
+            _it.Show!.Call(hero, ActionSlot.Arts);
+            yield return Until(() => _it.Show.CutIn.Time > .3f);
+            var overlay = _it.GetComponent<OverlayScreen>();
+            var painted = overlay.OverTheField!.GetComponentsInChildren<RawImage>().Where(i => i.enabled).ToArray();
+            Assert.Greater(painted.Length, 0);
+            Assert.IsTrue(painted.All(i => i.texture != null && i.texture.name == "showcase_arts_figure" && !i.raycastTarget));
+            Assert.Less(painted.Last().uvRect.height, .7f, "cut at the foot of the band");
+            overlay.Overlay!.TapAnywhere(10, 10);
+            var tapped = Time.realtimeSinceStartup;
+            yield return Until(() => !fight.Clock.IsHeld);
+            Assert.Less(Time.realtimeSinceStartup - tapped, .45f, "sooner than without the tap");
+        }
+
         [UnityTest]
         public IEnumerator AHitShakesTheFieldAndTheControlsStandStill()
         {

@@ -20,6 +20,9 @@ namespace Game.Motion
         public MotionShow? Show { get; private set; }
         public BodyShow? Bodies { get; private set; }
 
+        /// <summary>The enemies who have drawings (Enemy/README.md).</summary>
+        public EnemyShow? Enemies { get; private set; }
+
         /// <summary>
         /// What in the sheets does not belong to this config, in words: such an action has no sheet and is shown as ever. It is no fault of the fight, so it is a warning only
         /// for somebody who looks on, and no scene test of others hears of it. For the shipped files SheetTests asks without Unity.
@@ -43,7 +46,8 @@ namespace Game.Motion
                         var fight = screen.Fight!;
                         Show = new MotionShow(fight, config, looks.SheetsOf, Say);
                         Bodies = new BodyShow(fight, Show, looks.SheetsOf);
-                        looks.Follow(Bodies, screen, frame.Camera);
+                        Enemies = new EnemyShow(fight, Show, looks.PartsOf);
+                        looks.Follow(Bodies, Enemies, screen, frame.Camera);
                     }
                     catch (Exception e) { Debug.LogException(e, this); }
                 });
@@ -60,6 +64,7 @@ namespace Game.Motion
         private void OnDestroy()
         {
             Bodies?.Stop();
+            Enemies?.Stop();
             Show?.Stop();
             _looks?.Free();
         }

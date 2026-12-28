@@ -39,7 +39,7 @@ namespace Game.Impact.Tests
         }
 
         /// <summary>A PNG with 8 bits for red, green, blue and alpha, not interlaced (W3C, PNG, third edition, parts 9 and 11).</summary>
-        private static (byte[], int) Read(string file)
+        internal static (byte[] Pixels, int Wide) Read(string file)
         {
             var bytes = File.ReadAllBytes(file);
             int Number(int at) => (bytes[at] << 24) | (bytes[at + 1] << 16) | (bytes[at + 2] << 8) | bytes[at + 3];
