@@ -1,5 +1,5 @@
 Mode: here
-Heartbeat: 2026-12-28T03:41Z | T-171: approved, next to be merged
+Heartbeat: 2026-12-28T03:42Z | T-159: repaired, waits for PR 183
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -20,11 +20,11 @@ Dial: medium (`docs/addons/MANY-AGENTS.md`), up to eight agents: the person, 27 
 
 ## Agents at work
 
-Running: both reviewers of PR 185, merge of PR 183, builders of T-159 (repair), T-165, T-174. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
+Running: both reviewers of PR 185, merge of PR 183, builders of T-165, T-174. Unity was wholly green on `bd617011` (run 52178799681). The others wait for a fresh agent; details in `docs/handoff/open-work.md`. All of it is pushed, no work folder is needed.
 
 | Ticket | Next step | Branch |
 |---|---|---|
-| T-159 | PR 184: review 1 refused `47712d65` (last hit of a battle not shown, hop home lost at 30 fps and 2x, red together with PR 183, colours in Unity too dull, gone from the glass .38 s in True Arts); repair runs. Order: PR 183 is merged first, then main joined here | claude/T-159-body-on-its-path |
+| T-159 | PR 184: all of review 1 repaired at `f89e29bc` (last blow seen, hop home at every speed, unseen .24 s in True Arts as in film 7); waits for PR 183 on main, then joins main, adds the test of the shipped config, then review 2 | claude/T-159-body-on-its-path |
 | T-170 | PR 185: repaired at `a3aaf2ea`, a reference is judged by its own card; attacker (round 2) and completeness reviewer run (strict). No yes to any sum exists | claude/T-170-the-tool-refuses |
 | T-171 | PR 180: approved at `d5b523a8`; the fresh judge told all three shapes apart, written into the README (`66cc5cf3`), the reviewer reads that paragraph, then merge after PR 183. For the brief: "rests on the hip" (fingertips hover a little) | claude/T-171-mannequin |
 | T-165 | Name screen: builder starts from main with T-164; client only |
