@@ -1,0 +1,186 @@
+using Game.Contracts;
+using Npgsql;
+
+namespace Game.Server.Purchases;
+
+/// <summary>Stored: never change a number.</summary>
+public enum StartStep
+{
+    /// <summary>The window of the store may be open. It holds its part of the monthly limit.</summary>
+    Open = 1,
+    /// <summary>The store said that it waits for cash or a parent. The same.</summary>
+    Waits = 2,
+    /// <summary>Nothing came, and the limit is free again. Money that comes later is booked all the same.</summary>
+    Over = 3,
+    Paid = 4,
+}
+
+/// <summary>Stored: never change a number.</summary>
+internal enum PaymentStep
+{
+    Given = 1,
+    /// <summary>Nothing was given and nothing goes back. Each new delivery looks at it anew.</summary>
+    Held = 2,
+    MoneyBack = 3,
+}
+
+/// <summary>Why a payment gave nothing. Stored: never change a number.</summary>
+internal enum WhyHeld
+{
+    /// <summary>Our id is in it, and we never gave it to anybody.</summary>
+    UnknownStart = 1,
+    UnknownProduct = 2,
+    /// <summary>Another offer was started than the one that was paid.</summary>
+    OtherProduct = 3,
+    AccountGone = 4,
+    /// <summary>Nothing gives this kind of offer yet.</summary>
+    NoGoods = 5,
+    /// <summary>Not started with us, and the player may not have it.</summary>
+    NotAllowed = 6,
+}
+
+public sealed record StartRow(Guid Id, Guid Player, string Offer, long Cents, StartStep Step, DateTimeOffset StartedAt, DateTimeOffset? WaitsSince)
+{
+    public bool IsHeld => Step is StartStep.Open or StartStep.Waits;
+}
+
+internal sealed record PaymentRow(
+    StoreKey Key, Guid Player, Guid? Start, Guid? CountId, string Product, string? Offer, int Pieces, PaymentStep Step, WhyHeld? Why,
+    long Cents, long Crystals, bool Doubled, DateTimeOffset PaidAt);
+
+/// <summary>The tables of 0026_purchases.sql, but for what the jobs do.</summary>
+internal static class PurchaseRows
+{
+    private const string StartColumns = "SELECT id, player_id, offer, cents, step, started_at, waits_since FROM purchase_starts";
+
+    public static async Task<StartRow?> StartAsync(Func<string, NpgsqlCommand> command, Guid id, CancellationToken cancel)
+    {
+        await using var read = command(StartColumns + " WHERE id = @id");
+        read.Parameters.AddWithValue("id", id);
+        return (await StartsAsync(read, cancel)).SingleOrDefault();
+    }
+
+    /// <summary>Those of the player that hold a part of the limit.</summary>
+    public static async Task<List<StartRow>> HeldStartsAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    {
+        await using var read = command(StartColumns + " WHERE player_id = @me AND step IN (1, 2) ORDER BY started_at, id");
+        return await StartsAsync(read, cancel);
+    }
+
+    public static async Task<long> StartsSinceAsync(Func<string, NpgsqlCommand> command, DateTimeOffset since, CancellationToken cancel)
+    {
+        await using var read = command("SELECT count(*) FROM purchase_starts WHERE player_id = @me AND started_at > @since");
+        read.Parameters.AddWithValue("since", since.ToUniversalTime());
+        return (long)(await read.ExecuteScalarAsync(cancel))!;
+    }
+
+    public static async Task AddAsync(Func<string, NpgsqlCommand> command, StartRow start, CancellationToken cancel)
+    {
+        await using var write = command("INSERT INTO purchase_starts (id, player_id, offer, cents, step, started_at) VALUES (@id, @me, @offer, @cents, @step, @at)");
+        write.Parameters.AddWithValue("id", start.Id);
+        write.Parameters.AddWithValue("offer", start.Offer);
+        write.Parameters.AddWithValue("cents", start.Cents);
+        write.Parameters.AddWithValue("step", (short)start.Step);
+        write.Parameters.AddWithValue("at", start.StartedAt.ToUniversalTime());
+        await write.ExecuteNonQueryAsync(cancel);
+    }
+
+    /// <param name="waitsSince">Null: as it was.</param>
+    public static async Task MoveAsync(Func<string, NpgsqlCommand> command, Guid start, StartStep step, CancellationToken cancel, DateTimeOffset? waitsSince = null)
+    {
+        await using var write = command("UPDATE purchase_starts SET step = @step, waits_since = coalesce(waits_since, @since) WHERE id = @id AND player_id = @me");
+        write.Parameters.AddWithValue("id", start);
+        write.Parameters.AddWithValue("step", (short)step);
+        write.Parameters.Add(new("since", NpgsqlTypes.NpgsqlDbType.TimestampTz) { Value = (object?)waitsSince?.ToUniversalTime() ?? DBNull.Value });
+        if (await write.ExecuteNonQueryAsync(cancel) != 1) throw new InvalidOperationException("A start that was just read is gone");
+    }
+
+    public static async Task<HashSet<string>> DoubledAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    {
+        await using var read = command("SELECT offer FROM purchase_payments WHERE player_id = @me AND doubled");
+        var offers = new HashSet<string>(StringComparer.Ordinal);
+        await using var row = await read.ExecuteReaderAsync(cancel);
+        while (await row.ReadAsync(cancel)) offers.Add(row.GetString(0));
+        return offers;
+    }
+
+    public static async Task<PaymentRow?> PaymentAsync(Func<string, NpgsqlCommand> command, StoreKey key, CancellationToken cancel)
+    {
+        await using var read = command(
+            """
+            SELECT player_id, start_id, count_id, product, offer, pieces, step, reason, cents, crystals, doubled, paid_at
+            FROM purchase_payments WHERE store = @store AND sandbox = @sandbox AND key = @key
+            """);
+        AddKey(read, key);
+        await using var row = await read.ExecuteReaderAsync(cancel);
+        if (!await row.ReadAsync(cancel)) return null;
+        return new(key, row.GetGuid(0), row.IsDBNull(1) ? null : row.GetGuid(1), row.IsDBNull(2) ? null : row.GetGuid(2), row.GetString(3),
+            row.IsDBNull(4) ? null : row.GetString(4), row.GetInt32(5), (PaymentStep)row.GetInt16(6), row.IsDBNull(7) ? null : (WhyHeld)row.GetInt16(7),
+            row.GetInt64(8), row.GetInt64(9), row.GetBoolean(10), row.GetFieldValue<DateTimeOffset>(11));
+    }
+
+    /// <summary>
+    /// The one gate through which everything goes that a payment gives. Whoever brings the same one at the same moment waits here until the
+    /// first has committed, and then finds it.
+    /// </summary>
+    /// <returns>False: somebody else was first, or what is there is final.</returns>
+    public static async Task<bool> ClaimAsync(Func<string, NpgsqlCommand> command, PaymentRow payment, DateTimeOffset now, CancellationToken cancel)
+    {
+        await using var write = command(
+            """
+            INSERT INTO purchase_payments AS p (store, sandbox, key, player_id, start_id, count_id, product, offer, pieces, step, reason, cents, crystals, doubled, paid_at, booked_at)
+            VALUES (@store, @sandbox, @key, @me, @start, @count, @product, @offer, @pieces, @step, @reason, @cents, @crystals, @doubled, @paid, @now)
+            ON CONFLICT (store, sandbox, key) DO UPDATE SET
+                start_id = excluded.start_id, count_id = excluded.count_id, offer = excluded.offer, step = excluded.step, reason = excluded.reason,
+                cents = excluded.cents, crystals = excluded.crystals, doubled = excluded.doubled, booked_at = excluded.booked_at
+            WHERE p.step = 2 AND p.player_id = excluded.player_id
+            """);
+        AddKey(write, payment.Key);
+        write.Parameters.AddWithValue("start", (object?)payment.Start ?? DBNull.Value);
+        write.Parameters.AddWithValue("count", (object?)payment.CountId ?? DBNull.Value);
+        write.Parameters.AddWithValue("product", payment.Product);
+        write.Parameters.AddWithValue("offer", (object?)payment.Offer ?? DBNull.Value);
+        write.Parameters.AddWithValue("pieces", payment.Pieces);
+        write.Parameters.AddWithValue("step", (short)payment.Step);
+        write.Parameters.AddWithValue("reason", (object?)(short?)payment.Why ?? DBNull.Value);
+        write.Parameters.AddWithValue("cents", payment.Cents);
+        write.Parameters.AddWithValue("crystals", payment.Crystals);
+        write.Parameters.AddWithValue("doubled", payment.Doubled);
+        write.Parameters.AddWithValue("paid", payment.PaidAt.ToUniversalTime());
+        write.Parameters.AddWithValue("now", now.ToUniversalTime());
+        return await write.ExecuteNonQueryAsync(cancel) == 1;
+    }
+
+    /// <summary>In the same change as the payment, so that the store is told in the end whatever happens.</summary>
+    public static async Task TellLaterAsync(Func<string, NpgsqlCommand> command, PaymentRow payment, DateTimeOffset now, CancellationToken cancel)
+    {
+        await using var write = command(
+            """
+            INSERT INTO purchase_closings (store, sandbox, key, player_id, product, money_back, paid_at, next_at)
+            VALUES (@store, @sandbox, @key, @me, @product, @back, @paid, @now)
+            """);
+        AddKey(write, payment.Key);
+        write.Parameters.AddWithValue("product", payment.Product);
+        write.Parameters.AddWithValue("back", payment.Step == PaymentStep.MoneyBack);
+        write.Parameters.AddWithValue("paid", payment.PaidAt.ToUniversalTime());
+        write.Parameters.AddWithValue("now", now.ToUniversalTime());
+        await write.ExecuteNonQueryAsync(cancel);
+    }
+
+    public static void AddKey(NpgsqlCommand command, StoreKey key)
+    {
+        command.Parameters.AddWithValue("store", (short)key.Store);
+        command.Parameters.AddWithValue("sandbox", key.Sandbox);
+        command.Parameters.AddWithValue("key", key.Key);
+    }
+
+    private static async Task<List<StartRow>> StartsAsync(NpgsqlCommand read, CancellationToken cancel)
+    {
+        var starts = new List<StartRow>();
+        await using var row = await read.ExecuteReaderAsync(cancel);
+        while (await row.ReadAsync(cancel))
+            starts.Add(new(row.GetGuid(0), row.GetGuid(1), row.GetString(2), row.GetInt64(3), (StartStep)row.GetInt16(4), row.GetFieldValue<DateTimeOffset>(5),
+                row.IsDBNull(6) ? null : row.GetFieldValue<DateTimeOffset>(6)));
+        return starts;
+    }
+}

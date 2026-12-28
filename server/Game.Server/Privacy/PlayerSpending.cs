@@ -6,7 +6,7 @@ using Grpc.Core;
 namespace Game.Server.Privacy;
 
 /// <summary>
-/// For the shop that takes money (Phase 7): every purchase goes through these four, each in the player's own change. The
+/// For the shop that takes money (Phase 7): every purchase goes through these, each in the player's own change. The
 /// monthly limit holds only for what is told here, and an account that leaves waits only for payments that are.
 /// </summary>
 public sealed class PlayerSpending(PrivacyRules rules, PlayersWho players, PlayerAccess access, TimeProvider clock)
@@ -33,6 +33,13 @@ public sealed class PlayerSpending(PrivacyRules rules, PlayersWho players, Playe
     {
         var state = await PrivacyStore.SpendingAsync(change.Command, change.Cancel);
         await PrivacyStore.SaveAsync(change, state, rules.Spending.Paid(state, id, cents, clock.GetUtcNow()));
+    }
+
+    /// <summary>The store says that it waits for the money. Never refused, and it counts again if it was cancelled here.</summary>
+    public async Task WaitsAsync(Change change, string id, long cents)
+    {
+        var state = await PrivacyStore.SpendingAsync(change.Command, change.Cancel);
+        await PrivacyStore.SaveAsync(change, state, rules.Spending.Waits(state, id, cents, clock.GetUtcNow()));
     }
 
     /// <returns>Null, or why nothing was changed: not known, or paid already.</returns>

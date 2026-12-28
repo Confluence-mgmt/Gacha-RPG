@@ -39,6 +39,7 @@ internal sealed class SwitchBoard(ShopsOfConfig shops, SummonBook banners)
         ["Matching"] = "Raids with strangers: the line for them",
         ["PlayerNames"] = "Names of players: choosing and changing one",
         ["Progress"] = "The first session and what it gives",
+        ["Purchases"] = "Buying with money: new purchases. What was paid still arrives",
         ["Rooms"] = "Raid rooms: new rooms and new fights",
         ["Selling"] = "Selling equipment, also by itself after a win",
         ["Shops"] = "All shops",
