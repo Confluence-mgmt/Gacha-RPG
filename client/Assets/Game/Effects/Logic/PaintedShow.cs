@@ -113,7 +113,7 @@ namespace Game.Effects
             int roomUnder = EffectShow.MostUnder - under.Count, roomOver = EffectShow.MostOver - over.Count;
             for (var i = 0; i < _count; i++)
             {
-                if (!Has(_wanted[i], i < kept, out var quad)) continue;
+                if (!Has(i, i < kept, out var quad)) continue;
                 if ((quad.IsBetween ? roomOver-- : roomUnder--) <= 0 || _coming == MostPieces) continue;
                 (quad.IsBetween ? over : under).Add(quad);
                 (_next[_coming], _next[_coming++].Quad) = (_wanted[i], quad);
@@ -238,23 +238,23 @@ namespace Game.Effects
         /// <summary>The stand-ins of the bosses are about half as high as the giant of the film. For whoever compares with it.</summary>
         public float GiantHigh { get; set; } = 1;
 
-        private float _rest, _heart, _hisX, _hisY, _hisWide, _hisHigh;
+        private float _rest, _heart, _hisX, _hisY, _hsizeX, _hisHigh;
 
         /// <summary>Whom the fire of this line may not hide.</summary>
         private void Shield(int target)
         {
-            _hisWide = 0;
+            _hsizeX = 0;
             if (target < 0 || !_fight.Figures[target].IsGiant) return;
             var his = _fight.PlaceSeen(_layout, _fight.Figures[target]);
             var high = his.Height * GiantHigh;
-            (_hisX, _hisY, _hisWide, _hisHigh) = (his.X, his.FeetY - (high / 2), his.Width * HisWidth, high * HisHeight);
+            (_hisX, _hisY, _hsizeX, _hisHigh) = (his.X, his.FeetY - (high / 2), his.Width * HisWidth, high * HisHeight);
         }
 
         /// <summary>1: it lies on him, 0: beside him.</summary>
         private float OnHim(float x, float y)
         {
-            if (_hisWide <= 0) return 0;
-            float right = (x - _hisX) / _hisWide, down = (y - _hisY) / _hisHigh;
+            if (_hsizeX <= 0) return 0;
+            float right = (x - _hisX) / _hsizeX, down = (y - _hisY) / _hisHigh;
             return Part((1 + (HisEdge / 2) - (float)Math.Sqrt((right * right) + (down * down))) / HisEdge);
         }
 
@@ -525,6 +525,8 @@ namespace Game.Effects
 
         private float Over(float x, float y) => 1 - ((1 - GlowOverHim) * OnHim(x, y));
 
+        private const int MostInARow = 32;
+
         private enum Form { Whole, SlashA, SlashB, Cone }
 
         /// <summary>A picture in pieces. Each corner knows how much of it is there.</summary>
@@ -537,38 +539,38 @@ namespace Game.Effects
             // The cone is the column laid down and spread: its foot is the point.
             float frameWide = form == Form.Cone ? 720 : picture.Wide, frameHigh = form == Form.Cone ? 620 : picture.High, one = wide / frameWide;
             float cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn), mirror = _way * (isFlipped ? -1 : 1);
-            var largest = Math.Max((picture.Right - picture.Left) * wide / picture.Wide, (picture.Bottom - picture.Top) * wide / picture.Wide * tall);
-            // Hardly larger than a place, or the light could not be another one in each.
-            var pieces = largest > 600 ? 16 : largest > 300 ? 8 : largest > 140 ? 4 : largest > 90 ? 2 : 1;
-            if (_plays >= Crowd && pieces > 1) pieces /= 2;
-            var step = PaintedBook.Fine / pieces;
+            float sizeX = (picture.Right - picture.Left) * wide / picture.Wide, sizeY = (picture.Bottom - picture.Top) * wide / picture.Wide * tall;
+            // No larger than a place, or the light could not be another one in each. The cone is wider at its end than its picture.
+            var place = _limit.Place * (_plays >= Crowd ? 2 : 1);
+            int columns = Pieces(sizeX, form == Form.Cone ? 1.6f : 1), rows = Pieces(sizeY, form == Form.Cone ? 1.6f : 1);
             float rimThere = 1, bodyThere = 1;
-            for (var row = 0; row < pieces; row++)
-                for (var column = 0; column < pieces; column++)
+            for (var row = 0; row < rows; row++)
+                for (var column = 0; column < columns; column++)
                 {
-                    float rim = 0, body = 0, rimLight = 0, bodyLight = 0;
-                    for (var i = 0; i < step * step; i++)
-                    {
-                        var at = ((((row * step) + (i / step)) * PaintedBook.Fine) + (column * step) + (i % step)) * 4;
-                        rim += picture.Parts[at];
-                        body += picture.Parts[at + 1];
-                        rimLight += picture.Parts[at + 2];
-                        bodyLight += picture.Parts[at + 3];
-                    }
-                    if (rim + body < .02f * step * step || _count == _wanted.Length) continue;
+                    float rim = 0, body = 0, rimLight = 0, bodyLight = 0, many = 0;
+                    int lastRow = Last(row, rows), lastColumn = Last(column, columns);
+                    for (var i = row * PaintedBook.Fine / rows; i < lastRow; i++)
+                        for (var k = column * PaintedBook.Fine / columns; k < lastColumn; k++, many++)
+                        {
+                            var at = ((i * PaintedBook.Fine) + k) * 4;
+                            rim += picture.Parts[at];
+                            body += picture.Parts[at + 1];
+                            rimLight += picture.Parts[at + 2];
+                            bodyLight += picture.Parts[at + 3];
+                        }
+                    if (rim + body < .02f * many || _count == _wanted.Length) continue;
                     // Before a giant what is dark or red goes, and what burns bright stays.
                     (rimThere, bodyThere) = (Left(rim, rimLight), Left(body, bodyLight));
                     ref var wanted = ref _wanted[_count];
                     ref var quad = ref wanted.Quad;
                     (quad.Painted.Page, quad.Painted.Light) = (picture.Page, light);
-                    float left = column / (float)pieces, right = (column + 1f) / pieces, top = row / (float)pieces, bottom = (row + 1f) / pieces;
+                    float left = column / (float)columns, right = (column + 1f) / columns, top = row / (float)rows, bottom = (row + 1f) / rows;
                     quad.Painted.A = Corner(left, top);
                     quad.Painted.B = Corner(left, bottom);
                     quad.Painted.C = Corner(right, bottom);
                     quad.Painted.D = Corner(right, top);
                     var there = (quad.Painted.A.Rim + quad.Painted.B.Rim + quad.Painted.C.Rim + quad.Painted.D.Rim) / 4;
                     if (there <= .004f) continue;
-                    var many = (float)(step * step);
                     (wanted.Rim, wanted.Body, wanted.RimLight, wanted.BodyLight) = (rim / many, body / many, rimLight / many, bodyLight / many);
                     Measure(ref quad);
                     if (quad.Width < .5f || quad.Height < .5f) continue;
@@ -576,6 +578,10 @@ namespace Game.Effects
                     var hot = HotOf(quad.Painted);
                     if (_limit.Wants(quad, wanted.Rim + (wanted.Body * hot), LightOf(wanted, hot))) _count++;
                 }
+
+            int Pieces(float size, float more) => Math.Min(MostInARow, Math.Max(1, (int)Math.Ceiling(size * more / place)));
+
+            static int Last(int at, int of) => Math.Max((at * PaintedBook.Fine / of) + 1, (at + 1) * PaintedBook.Fine / of);
 
             float Left(float covers, float light) => _rest + ((_heart - _rest) * Part(((light / Math.Max(1e-4f, covers)) - HotFrom) / (HotAll - HotFrom)));
 
@@ -643,13 +649,14 @@ namespace Game.Effects
 
         /// <summary>As much of it as may be.</summary>
         /// <param name="isKept">It is one of the picture before.</param>
-        private bool Has(in Wanted wanted, bool isKept, out EffectQuad quad)
+        private bool Has(int item, bool isKept, out EffectQuad quad)
         {
+            ref var wanted = ref _wanted[item];
             quad = wanted.Quad;
             if (quad.Painted.Page == 0)
             {
                 if (isKept) return _limit.Stays(wanted.X, wanted.Y);
-                var share = _limit.At(wanted.X, wanted.Y);
+                var share = _limit.At(wanted.X, wanted.Y) * _limit.Own(item);
                 if (share <= .004f) return false;
                 // A line gets thinner, not paler.
                 if (quad.Cell == EffectCell.Ember)
@@ -662,6 +669,7 @@ namespace Game.Effects
                 return true;
             }
             float rim = 0, body = 0;
+            float? all = !_limit.IsSmall(quad) ? null : !isKept ? _limit.InPlace(quad.X, quad.Y) : _limit.Stays(quad.X, quad.Y) ? 1 : 0;
             Weaken(ref quad.Painted.A);
             Weaken(ref quad.Painted.B);
             Weaken(ref quad.Painted.C);
@@ -673,7 +681,7 @@ namespace Game.Effects
 
             void Weaken(ref PaintedCorner corner)
             {
-                var share = isKept ? _limit.Stays(corner.X, corner.Y) ? 1 : 0 : _limit.At(corner.X, corner.Y);
+                var share = all ?? (isKept ? _limit.Stays(corner.X, corner.Y) ? 1 : 0 : _limit.At(corner.X, corner.Y));
                 corner.Rim = Math.Min(EffectSheet.PaintedHidesAtMost, corner.Rim * share);
                 corner.Body = Math.Min(EffectSheet.PaintedHidesAtMost, corner.Body * share);
                 rim += corner.Rim / 4;

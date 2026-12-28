@@ -5,12 +5,13 @@ namespace Game.Effects
 {
     /// <summary>
     /// How strong painted fire may be (ruling R103: film 7 sets the limits, and passes them unchanged). It has drawing in it, dark beside bright: so the whole counts and not a single
-    /// place, as an even veil does. Film 7 has at the most .32 of light over the field, .59 covered, and 34 of 324 places nearly white.
+    /// place, as an even veil does. Film 7 has at the most .32 of light over the field, .41 over a half of it, and 34 of 324 places nearly white. How much of the field is hidden has
+    /// no limit: at the end of the Super Arts the film hides .98 of it behind the enemy, and he can be made out. What lies before him is thinned (PaintedShow, Shield).
     /// </summary>
     public static class FireLimits
     {
-        /// <summary>The light of all places together, of all that they could have: over the whole field, and over each half of it. And how much of the field may be hidden.</summary>
-        public const float OverTheField = .35f, Covers = .65f;
+        /// <summary>The light of all places together, of all that they could have: over the whole field, and over each half of it.</summary>
+        public const float OverTheField = .35f, OverAHalf = .45f;
 
         /// <summary>So many of the places may be nearly white, and from here on they are: luminance, linear.</summary>
         public const float WhiteShare = .12f, NearlyWhite = .8f;
@@ -29,11 +30,14 @@ namespace Game.Effects
         private const float Step = .07f, Counted = .12f, Brightest = .9f;
         private const double Second = 1.06; // the gate has 1.05
 
-        /// <summary>The gate lets so many places have a fourth flash, all together no larger than <see cref="FlashGuard.Area"/>. A few less: Impact lays other things there too.</summary>
-        private const int Kept = 7;
+        /// <summary>
+        /// The gate lets so many places have a fourth flash, all together no larger than <see cref="FlashGuard.Area"/>. <see cref="Kept"/> of them the fire does not
+        /// give away by itself, for what turns whatever it does. And <see cref="Others"/> are never used: Impact lays other things there too.
+        /// </summary>
+        private const int Kept = 7, Others = 5;
 
         /// <summary>A place that would lose less than this needs none of them.</summary>
-        private const float WorthOne = .1f;
+        private const float WorthOne = .3f;
 
         /// <summary>With fewer flashes no place gets stronger than this, by light or cover.</summary>
         private const float Calm = .2f;
@@ -41,7 +45,7 @@ namespace Game.Effects
         /// <summary>A piece takes its shares from the places round it. So a place that may have nothing asks for less than that, and one beside it for more than all, until each has what it may.</summary>
         private const float Least = -4, Most = 2.5f;
         private const float Faster = 1.8f;
-        private const int Rounds = 34, Patience = 20, Steps = 12;
+        private const int Rounds = 20, Patience = 3, Steps = 12;
 
         private readonly Item[] _items;
         private readonly Entry[] _entries;
@@ -104,7 +108,7 @@ namespace Game.Effects
             Find(quad);
             var tint = EffectSheet.Tints[(int)quad.Element];
             float light = tint * quad.Light, core = (tint + ((1 - tint) * .65f)) * quad.Core;
-            _items[_count++] = new Item { A = SpotAt(x, y), IsSpark = true, IsKept = isKept, IsBetween = quad.IsBetween, First = _end, End = _end + _finds };
+            _items[_count++] = new Item { A = SpotAt(x, y), IsSpark = true, IsKept = isKept, IsBetween = quad.IsBetween, First = _end, End = _end + _finds, Own = 1 };
             for (var i = 0; i < _finds; i++) _entries[_end++] = new Entry { At = _found[i].At, Cover = _found[i].There * quad.Cover, Light = (light * _found[i].There) + (core * _found[i].Hot) };
             return true;
         }
@@ -117,12 +121,13 @@ namespace Game.Effects
             if (!HasRoom()) return false;
             Find(quad);
             ref readonly var p = ref quad.Painted;
+            var isSmall = IsSmall(quad);
             _items[_count++] = new Item
             {
-                A = SpotAt(p.A.X, p.A.Y),
-                B = SpotAt(p.B.X, p.B.Y),
-                C = SpotAt(p.C.X, p.C.Y),
-                D = SpotAt(p.D.X, p.D.Y),
+                A = isSmall ? MiddleOf(quad.X, quad.Y) : SpotAt(p.A.X, p.A.Y),
+                B = isSmall ? MiddleOf(quad.X, quad.Y) : SpotAt(p.B.X, p.B.Y),
+                C = isSmall ? MiddleOf(quad.X, quad.Y) : SpotAt(p.C.X, p.C.Y),
+                D = isSmall ? MiddleOf(quad.X, quad.Y) : SpotAt(p.D.X, p.D.Y),
                 IsKept = isKept,
                 IsBetween = quad.IsBetween,
                 StrongA = p.A.Rim,
@@ -213,19 +218,19 @@ namespace Game.Effects
             return isWell;
         }
 
-        /// <summary>No nearly white screen: the light of the whole field and of each half of it, what is covered, and how many places are nearly white (<see cref="FireLimits"/>).</summary>
+        /// <summary>No nearly white screen: the light of the whole field and of each half of it, and how many places are nearly white (<see cref="FireLimits"/>).</summary>
         private void FitTheField()
         {
             var share = 1f;
             for (var half = 0; half < 5; half++)
             {
-                float light = 0, cover = 0, places = 0;
+                float light = 0, places = 0;
                 for (var i = 0; i < LightGate.Places; i++)
                 {
                     if ((half == 1 && i % LightGate.Columns >= LightGate.Columns / 2) || (half == 2 && i % LightGate.Columns < LightGate.Columns / 2) || (half == 3 && i >= LightGate.Places / 2) || (half == 4 && i < LightGate.Places / 2)) continue;
-                    (light, cover, places) = (light + (_all.Light[i] * _may[i]), cover + ((1 - _all.Stays[i]) * _may[i]), places + 1);
+                    (light, places) = (light + (_all.Light[i] * _may[i]), places + 1);
                 }
-                share = Math.Min(share, Math.Min(FireLimits.OverTheField * places / Math.Max(.001f, light), half > 0 ? 1 : FireLimits.Covers * places / Math.Max(.001f, cover)));
+                share = Math.Min(share, (half > 0 ? FireLimits.OverAHalf : FireLimits.OverTheField) * places / Math.Max(.001f, light));
             }
             var white = 0;
             for (var i = 0; i < LightGate.Places; i++)
@@ -249,7 +254,8 @@ namespace Game.Effects
                 var isWrong = _isWrong[i] = isFull && !_isFree[i];
                 if (all > .001f && (isWrong || (!_isHeld[i] && has < should))) _share[i] = Math.Min(Most, Math.Max(Least, _share[i] + (Faster * (should - has) / all)));
             }
-            if (full <= _most) return round < 2;
+            if (full <= _most - Others) return round < 2;
+            Dampen();
             if (round < Patience) return true;
             // What does not come right stays as it was, and if that is not enough, what lies round it too.
             for (var i = 0; i < LightGate.Places; i++)
@@ -267,6 +273,26 @@ namespace Game.Effects
 
             void Hold(int place) => (_isHeld[place], _share[place]) = (true, Math.Min(0, _share[place]));
         }
+
+        /// <summary>A glow is larger than a place and has one share. Where one of its places may not have it, it gets weaker as a whole, for it has no holes.</summary>
+        private void Dampen()
+        {
+            for (var i = 0; i < _count; i++)
+            {
+                ref var item = ref _items[i];
+                if (!item.IsSpark || item.IsKept || item.End - item.First < 2) continue;
+                for (var k = item.First; k < item.End; k++)
+                {
+                    if (!_isWrong[_entries[k].At] || (_entries[k].Cover + _entries[k].Light) * item.Own < Step / 4) continue;
+                    item.Own *= .7f;
+                    break;
+                }
+            }
+        }
+
+        /// <summary>What is left of a glow, beside the share of its place.</summary>
+        /// <param name="item">Counted from <see cref="Begin"/> on.</param>
+        public float Own(int item) => _items[item].Own;
 
         /// <summary>Six turns within a second: such a place counts for the gate whatever happens there.</summary>
         private bool IsUsed(int place)
@@ -343,7 +369,7 @@ namespace Game.Effects
             {
                 ref var item = ref _items[i % _count];
                 if (item.IsBetween != (i >= _count) || !(item.IsKept ? isKept : isNew)) continue;
-                var share = item.IsSpark ? Of(item, item.A) : ((Strong(item, item.A, item.StrongA) + Strong(item, item.B, item.StrongB) + Strong(item, item.C, item.StrongC) + Strong(item, item.D, item.StrongD)) / 4);
+                var share = item.IsSpark ? Of(item, item.A) * item.Own : ((Strong(item, item.A, item.StrongA) + Strong(item, item.B, item.StrongB) + Strong(item, item.C, item.StrongC) + Strong(item, item.D, item.StrongD)) / 4);
                 if (share <= 0) continue;
                 for (var k = item.First; k < item.End; k++)
                 {
@@ -363,14 +389,35 @@ namespace Game.Effects
         /// <summary>Here the fire of the picture before stays. For each corner it is yes or no: a share of a share would wear it away.</summary>
         public bool Stays(float x, float y) => _isHeld[Nearest(SpotAt(x, y))];
 
+        /// <summary>
+        /// Smaller than a place: the gate counts all of it in the one where its middle is. So its share is that of this place, and no place that may have nothing
+        /// takes any from those round it.
+        /// </summary>
+        public bool IsSmall(in EffectQuad quad) => quad.Width * quad.Height * quad.Flat < _wide * _high;
+
+        /// <summary>A piece this large is small.</summary>
+        public float Place => Math.Min(_wide, _high) * .97f;
+
+        /// <summary>The share of the place that this is in, whole.</summary>
+        public float InPlace(float x, float y) => Of(MiddleOf(x, y));
+
+        private Spot MiddleOf(float x, float y)
+        {
+            var spot = SpotAt(x, y);
+            return new Spot { At = spot.At, Right = spot.Right > .5f ? 1 : 0, Low = spot.Low > .5f ? 1 : 0 };
+        }
+
         /// <summary>The share that may be shown here. Between the places it goes over from one to the other.</summary>
         public float At(float x, float y) => Of(SpotAt(x, y));
+
+        /// <summary>From one place to the next it goes over quickly, or every place that may have nothing would take half of those round it.</summary>
+        private static float Steep(float part) => Math.Min(1, Math.Max(0, ((part - .5f) * 3) + .5f));
 
         private Spot SpotAt(float x, float y)
         {
             float across = Math.Min(LightGate.Columns - 1.001f, Math.Max(0, ((x - _left) / _wide) - .5f)), down = Math.Min(LightGate.Rows - 1.001f, Math.Max(0, ((y - _top) / _high) - .5f));
             int column = (int)across, row = (int)down;
-            return new Spot { At = (row * LightGate.Columns) + column, Right = across - column, Low = down - row };
+            return new Spot { At = (row * LightGate.Columns) + column, Right = Steep(across - column), Low = Steep(down - row) };
         }
 
         private float Of(in Spot spot)
@@ -387,7 +434,7 @@ namespace Game.Effects
             _finds = 0;
             var shape = EffectAtlas.CoarseOf(quad.Cell);
             var share = quad.Width * quad.Height * quad.Flat / (_wide * _high);
-            if (share < 1)
+            if (IsSmall(quad))
             {
                 var ((column, last), (row, lowest)) = (_places.Across(quad.X - (_wide / 2), quad.X + (_wide / 2)), _places.Down(quad.Y - (_high / 2), quad.Y + (_high / 2)));
                 if (column <= last && row <= lowest) _found[_finds++] = ((row * LightGate.Columns) + column, shape[EffectAtlas.CoarseMean] * share, shape[EffectAtlas.CoarseMean + 1] * share);
@@ -415,6 +462,7 @@ namespace Game.Effects
             public float StrongA, StrongB, StrongC, StrongD;
             public bool IsSpark, IsKept, IsBetween;
             public int First, End;
+            public float Own;
         }
 
         /// <summary>Between the middles of four places: the upper left one, and how far on to the others.</summary>
