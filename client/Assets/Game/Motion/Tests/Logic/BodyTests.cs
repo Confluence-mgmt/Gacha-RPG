@@ -28,7 +28,7 @@ namespace Game.Motion.Tests
 
         private static readonly JObject File = JObject.Parse(Scene.Json);
 
-        private static (FieldLayout Layout, float PerUnit) Glass(int at, Fight fight)
+        internal static (FieldLayout Layout, float PerUnit) Glass(int at, Fight fight)
         {
             var (width, height, bottom) = Glasses[at];
             var perUnit = Math.Min(width / 1080f, height / 1871f);
@@ -193,20 +193,24 @@ namespace Game.Motion.Tests
         [Test]
         public void NobodyIsHiddenByTheBoss()
         {
-            var fight = Scene.Make(enemy: e => e with { IsBoss = true, Actions = Bites(1) });
-            var scene = new Scene(fight);
-            var (layout, perUnit) = Glass(0, fight);
-            var bodies = Bodies(scene, layout, perUnit);
             var (inside, struck) = (0, 0);
-            for (var picture = 0; picture < 900; picture++)
+            foreach (var isPressed in new[] { false, true }) // where he has room he waits before the boss, and only a boss at his own edge of the glass has him in front of him when he strikes
             {
-                fight.Pass(Picture);
-                FigurePlace home = fight.Place(layout, fight.Figures[Scene.Hero]), boss = fight.Place(layout, fight.Figures[Scene.Enemy]);
-                var shot = bodies.Of(Scene.Hero)!.Value;
-                if (Math.Abs(shot.X - boss.X) > boss.Width / 2) continue;
-                inside++;
-                if (scene.Now?.Action == MotionAction.Hit) struck++;
-                Assert.GreaterOrEqual(home.Order + shot.Order, boss.Order, $"picture {picture}, {scene.Now?.Action}");
+                var fight = Scene.Make(enemy: e => e with { IsBoss = true, Actions = Bites(1) });
+                if (isPressed) fight = Placed(Scene.Make(Scene.OnlyTaps, e => e with { IsBoss = true, Actions = Bites(1) }), 300, 1_500);
+                var scene = new Scene(fight);
+                var (layout, perUnit) = Glass(0, fight);
+                var bodies = Bodies(scene, layout, perUnit);
+                for (var picture = 0; picture < 900; picture++)
+                {
+                    fight.Pass(Picture);
+                    FigurePlace home = fight.Place(layout, fight.Figures[Scene.Hero]), boss = fight.Place(layout, fight.Figures[Scene.Enemy]);
+                    var shot = bodies.Of(Scene.Hero)!.Value;
+                    if (Math.Abs(shot.X - boss.X) > boss.Width / 2) continue;
+                    inside++;
+                    if (scene.Now?.Action == MotionAction.Hit) struck++;
+                    Assert.GreaterOrEqual(home.Order + shot.Order, boss.Order, $"picture {picture}, {scene.Now?.Action}");
+                }
             }
             Assert.Greater(inside, 300);
             Assert.Greater(struck, 10);
@@ -251,7 +255,7 @@ namespace Game.Motion.Tests
                         var (layout, perUnit) = Glass(glass, fight);
                         bodies.Fit(layout, perUnit);
                         var played = new HashSet<(int, MotionAction)>();
-                        int atOnce = 0, home = 0;
+                        int atOnce = 0, home = 0, hops = 0;
                         var quiet = new float[4];
                         var where = "";
                         for (var picture = 0; picture < 60 * 40 && !fight.IsOver; picture++)
@@ -277,6 +281,11 @@ namespace Game.Motion.Tests
                                 if ((quiet[hero] += Picture * speed) < 1.3f) continue;
                                 var place = fight.Place(layout, figure);
                                 Assert.AreEqual(place.X, shot.X, .51f / perUnit, where);
+                                if (shot.Picture == "rest" && shot.Y < shot.Ground)
+                                {
+                                    hops++; // back to where he can run up: WayTests
+                                    continue;
+                                }
                                 Assert.AreEqual(place.FeetY, shot.Y, .51f / perUnit, where);
                                 Assert.AreEqual(256, shot.Rows, where);
                                 Assert.AreEqual(0, shot.Ghosts, where);
@@ -289,6 +298,7 @@ namespace Game.Motion.Tests
                         if (size != "small") Assert.AreEqual((2 * 5) + (2 * 4), played.Count(p => p.Item2 <= MotionAction.SuperArts), where + ": each of them all he can");
                         TestContext.Out.WriteLine($"{where}: at home in {home} pictures, {fight.State.Wave + 1} battles");
                         Assert.Greater(home, 100, where);
+                        Assert.Less(hops, home / 5, where);
                         bodies.Stop();
                     }
         }
@@ -577,11 +587,11 @@ namespace Game.Motion.Tests
         [Test]
         public void WithoutASheet()
         {
-            var scene = new Scene(Scene.Make(hasFriend: true));
-            var twin = Scene.Make(hasFriend: true);
+            var scene = new Scene(Placed(Scene.Make(hasFriend: true), 300, 19_000));
+            var twin = Placed(Scene.Make(hasFriend: true), 300, 19_000);
             var (layout, perUnit) = Glass(1, scene.Fight);
             var bodies = Bodies(scene, layout, perUnit);
-            var (walks, stands) = (0, 0);
+            var (walks, stands, waits, before, beforeY) = (0, 0, 0, 0f, 0f);
             for (var i = 0; i < 600; i++)
             {
                 scene.Fight.Pass(Picture);
@@ -592,16 +602,23 @@ namespace Game.Motion.Tests
                 for (var f = 0; f < 3; f++)
                 {
                     FigurePlace a = twin.Place(layout, twin.Figures[f]), b = scene.Fight.Place(layout, scene.Fight.Figures[f]);
-                    Assert.AreEqual((a.X, a.FeetY, a.Order, twin.Figures[f].Pose), (b.X, b.FeetY, b.Order, scene.Fight.Figures[f].Pose));
+                    var back = scene.Fight.Figures[f].RunUp;
+                    if (f != Scene.Hero) Assert.AreEqual(0, back);
+                    else if (back > 100) waits++;
+                    Assert.AreEqual(a.X + back, b.X, .001f);
+                    Assert.AreEqual((a.FeetY, a.Order, twin.Figures[f].Pose), (b.FeetY, b.Order, scene.Fight.Figures[f].Pose));
                 }
                 if (scene.Now != null || i > 40) continue;
                 var (shot, place) = (bodies.Of(Scene.Hero)!.Value, scene.Fight.Place(layout, scene.Fight.Figures[Scene.Hero]));
                 Assert.AreEqual(FieldLayout.OnPixels(place.X, place.FeetY, perUnit), (shot.X, shot.Y));
                 Assert.AreEqual((256, 256, 0, false, false), (shot.Rows, shot.Columns, shot.Ghosts, shot.LooksRight, shot.IsFire));
-                if (scene.Fight.Figures[Scene.Hero].Pose == Pose.Move) { walks++; StringAssert.StartsWith("run", shot.Picture); }
-                else { stands++; StringAssert.StartsWith("idle", shot.Picture); }
+                var isStill = Math.Abs(place.X - before) + Math.Abs(place.FeetY - beforeY) < .3f; // he waits where he can run up, and the sim walks on
+                (before, beforeY) = (place.X, place.FeetY);
+                if (scene.Fight.Figures[Scene.Hero].Pose == Pose.Move && !isStill) { walks++; StringAssert.StartsWith("run", shot.Picture); }
+                else { stands++; StringAssert.StartsWith("idle", shot.Picture, $"{i} {place.X} {scene.Fight.Figures[Scene.Hero].Pose} {scene.Fight.Figures[Scene.Hero].RunUp} {string.Join(" ", scene.Fight.Figures.Select(f => f.Id + scene.Fight.Place(layout, f).X + "/" + f.XAt(1)))}"); }
             }
             Assert.Greater(walks, 5);
+            Assert.Greater(waits, 100);
             Assert.GreaterOrEqual(stands, 0);
         }
 
@@ -750,6 +767,19 @@ namespace Game.Motion.Tests
             var fight = new Fight(whole.Rules, whole.Setup with { Players = many, Waves = waves }, 1, ids, new[] { 1, 2 });
             fight.SkipMoment();
             return fight;
+        }
+
+        /// <summary>The same with the hero and all enemies at other places of the sim.</summary>
+        internal static Fight Placed(Fight fight, int hero, int enemy)
+        {
+            var setup = fight.Setup with
+            {
+                Players = fight.Setup.Players.Select((p, i) => i == 0 ? p with { StartX = hero } : p).ToArray(),
+                Waves = fight.Setup.Waves.Select(w => w with { Enemies = w.Enemies.Select(e => e with { StartX = enemy }).ToArray() }).ToArray(),
+            };
+            var placed = new Fight(fight.Rules, setup, 1, fight.Figures.Select(f => f.Id).ToArray(), new[] { 1, 2 });
+            placed.SkipMoment();
+            return placed;
         }
 
         private static ActionConfig[] Bites(int times)
