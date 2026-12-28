@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T12:54Z | Notes: the line of T-177 as before, so that the checked group joins; it is set right after
+Heartbeat: 2026-12-28T12:55Z | Group away-5 is on main: T-070, T-178, T-146, T-181, T-182
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -26,14 +26,9 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 |---|---|---|
 | T-160 | PR 211 REFUSED at `efd65395` (fire behind the boss, killing blow without fire): repaired inside T-179, goes to main with it | claude/T-160-painted-effects |
 | T-111 | PR 217: attacker found one more loss of money (`IsSoldFor` compares only the id); builder session_018x5PzeBpttWr38Fed5jq66 repairs; attacker session_018x5PzfR2uXP97hhBfUWzBy, completeness session_018x5Pzh8W3FYZVuRTtbE6us | claude/T-111-direct-pulls |
-| T-112 | PR 220: approved at `d02733ec`; three commits more, up to `b99c4e79`, are looked at by session_018x5PzezRK1og7trEEBbXxN; goes in after group away-5 | claude/T-112-purchase-desk |
-| T-070 | PR 223 APPROVED: in group away-5 with T-178 | claude/T-070-defenders |
+| T-112 | PR 220 at `ca6785b4`: session_018x5PzezRK1og7trEEBbXxN gives its verdict now that T-070 and T-178 are on main | claude/T-112-purchase-desk |
 | T-109 | PR 224: both reviews ask for repairs; builder session_018x5PzgKWJNbE669xddW5hH; attacker session_018x5PzgutWx38McoKELzBh6, completeness session_018x5PzdfVG8EpN9oxh86ZyS | claude/T-109-notices |
-| T-178 | PR 226 APPROVED at `4a794de7`: in group away-5 | claude/T-178-faster-tick |
 | T-114 | PR 234: repairs asked (hidden result of a paid summon, second card, look 10 of 14); builder session_018x5Pzfwv2qgE9Z9m1VudHy, reviewer session_018x5PzdcxCjjHmGa6k2YJXu | claude/T-114-money-shop |
-| T-146 | PR 233 APPROVED at `13b066a4`: in group away-5; its points 2 to 4 are T-185 | claude/T-146-power-budget |
-| T-182 | PR 230 APPROVED at `10e5d893`: in group away-5 | claude/T-182-small-gaps |
-| T-181 | PR 229 APPROVED at `e04ed60c`: in group away-5 | claude/T-181-cheaper-pictures |
 | T-179 | The fire of film 7 as strong as there (R103): local agent addbae99737f86145, worktree `/home/user/Gacha-RPG-T-160` | claude/T-179-film-7-fire |
 | T-071 | PR 231 built at `46b21f6e`: review session_018x5PzhXpVzCKNtRs8NJv1r; builder session_018x5Pzd5qCUPKyvy3JxPMqb | claude/T-071-ranking |
 | T-180 | PR 235 built at `c475fcac`: review session_018x5PzhGRJSmhGsGrrru7u6; builder session_018x5PzhaKKSc7QjJzobFTo1 | claude/T-180-item-sentences |
@@ -68,7 +63,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 142 | Three red things in Unity (handoff, part 4) |
+| 146 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 
