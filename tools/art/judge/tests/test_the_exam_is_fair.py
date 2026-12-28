@@ -230,6 +230,25 @@ class Score(unittest.TestCase):
             with self.assertRaisesRegex(pictures.Wrong, "observer-03"):
                 exam.reply(text, "observer-04")
 
+    def test_the_exam_is_fair_answers_of_another_seat_are_refused_at_the_command(self):
+        """As a person types it: score --key --answers. The seat is the name of the file."""
+        with tempfile.TemporaryDirectory() as folder:
+            home = pathlib.Path(folder)
+            key = json.loads((pictures.HERE / "exams/2/key.json").read_text(encoding="utf-8"))
+            answers = json.loads((pictures.HERE / "exams/2/answers.json").read_text(encoding="utf-8"))
+            (home / "answers").mkdir()
+            (home / "key.json").write_text(json.dumps(key), encoding="utf-8")
+            for seat, said in answers.items():
+                (home / "answers" / f"{seat}.txt").write_text(json.dumps(said), encoding="utf-8")
+            ask = lambda: subprocess.run([sys.executable, "-m", "artjudge", "score", "--key", str(home / "key.json"), "--answers", str(home / "answers")],
+                                         cwd=pictures.HERE, env={**os.environ, "PYTHONPATH": str(pictures.HERE)}, capture_output=True, text=True)
+            ran = ask()
+            self.assertEqual((0, True), (ran.returncode, "**25**" in ran.stdout), ran.stderr)
+            one, other = sorted(answers)[:2]
+            (home / "answers" / f"{one}.txt").write_text(json.dumps({f"/x/{other}/{n}": a for n, a in answers[one].items()}), encoding="utf-8")
+            ran = ask()
+            self.assertEqual((2, "", True), (ran.returncode, ran.stdout, f"the answer of {one} is about a picture of {other}" in ran.stderr), ran.stderr)
+
     def test_the_exam_is_fair_a_name_that_comes_twice_is_refused(self):
         for text in ('{"1.png": {"fingers": 5}, "1.png": {"fingers": 4}}', '{"1.png": {"fingers": 5}, "/x/1.png": {"fingers": 4}}',
                      '{"1.png": {"fingers": 5, "fingers": 4}}'):
@@ -306,6 +325,16 @@ class Rules(unittest.TestCase):
         self.assertEqual("fine", self.word("gaze", far, EYE))
         self.assertEqual("no", self.word("gaze", far, {**EYE, "iris_left": 130, "iris_right": 190}))
         self.assertEqual("unclear", self.word("gaze", EYE, {**EYE, "iris_left": None}))
+
+    def test_the_exam_is_fair_rules_an_iris_outside_the_eye_is_no_reading(self):
+        """412 of 100 in both eyes is a wrong scale, not two eyes that look at one point."""
+        rule = pictures.read("rules.json")["body"]["gaze"]
+        eye = lambda left, right: {"opening_left": 100, "opening_right": 200, "iris_left": left, "iris_right": right}
+        for one in (eye(500, 524), eye(-90, -40), eye(195, 215)):
+            self.assertEqual("unclear", exam.gaze(one, one, rule)[0], one)
+            self.assertEqual("unclear", exam.gaze(eye(130, 170), one, rule)[0], one)
+        for one in (eye(80, 120), eye(180, 220), eye(130, 170)):  # The rim itself still counts.
+            self.assertEqual("fine", exam.gaze(one, one, rule)[0], one)
 
     def test_the_exam_is_fair_rules_fingers(self):
         self.assertEqual("no", self.word("fingers", {"fingers": 5, "in_front": ["cloth"]}))

@@ -26,6 +26,19 @@ namespace Game.Menu
         public const string Hours = "menu.hours";
         public const string Minutes = "menu.minutes";
 
+        // How players are called (PlayerNames): strings/text/player_name.en.json.
+        public const string PlayerNobody = "player_name.nobody";
+        public const string PlayerFull = "player_name.full";
+        public const string PlayerLine = "player_name.line";
+        public const string PlayerRule = "player_name.rule";
+        public const string PlayerChoose = "player_name.choose";
+        public const string PlayerChange = "player_name.change";
+        public const string PlayerNextOn = "player_name.next_on";
+        public const string PlayerNextIn = "player_name.next_in";
+
+        /// <summary>1 to 12.</summary>
+        public const string PlayerMonth = "menu_pages.month.";
+
         /// <summary>The name of a tab: "menu.tab." and its id in small letters.</summary>
         public const string Tab = "menu.tab.";
 
