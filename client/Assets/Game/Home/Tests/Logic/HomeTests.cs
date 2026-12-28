@@ -375,24 +375,34 @@ namespace Game.Home.Tests
         public void ARefundSaysWhatWentAndWhatIsOwed()
         {
             using var menu = new PaperMenu(HomePlaces.All());
-            var reasons = new[] { "Refunds.Taken", "Refunds.Owed", "Refunds.Back", "Refunds.StillOwed" };
-            for (var i = 0; i < reasons.Length; i++)
+            var says = new[]
             {
-                var letter = menu.Player.Letter(11 + i, reasons[i], ("gold", 1));
-                letter.Facts = new[] { new MailFact { Name = "crystals", Count = 1_300 }, new MailFact { Name = "taken", Count = 6 }, new MailFact { Name = "owed", Count = 1_294 } };
+                ("Refunds.Taken", "Refund: 1,300 crystals went back"),
+                ("Refunds.PartOwed", "Refund: 1,006 crystals went back. You now owe 1,294"),
+                ("Refunds.AllOwed", "Refund: 1,300 crystals were spent. You now owe 1,294"),
+                ("Refunds.Back", "Refund undone: 1,300 crystals are back"),
+                ("Refunds.BackAndFree", "Refund undone: 1,006 crystals are back. You owe nothing"),
+                ("Refunds.OwedLess", "Refund undone: you owe 1,300 less, now 1,294"),
+                ("Refunds.Free", "Refund undone: you owe nothing any more"),
+            };
+            for (var i = 0; i < says.Length; i++)
+            {
+                var letter = menu.Player.Letter(11 + i, says[i].Item1, ("gold", 1));
+                letter.Facts = new[] { new MailFact { Name = "crystals", Count = 1_300 }, new MailFact { Name = "moved", Count = 1_006 }, new MailFact { Name = "owed", Count = 1_294 } };
                 menu.Player.Mail.Add(letter);
             }
             menu.Start();
             menu.Tap("Gifts");
             menu.Pass(500);
-            Assert.AreEqual("Refund: 1,300 crystals went back", menu.Part("Name/11").Text);
-            Assert.AreEqual("Refund: 1,300 crystals went back. You owe 1,294", menu.Part("Name/12").Text);
-            Assert.AreEqual("Refund undone: 1,300 crystals are back", menu.Part("Name/13").Text);
-            Assert.AreEqual("Refund undone: 1,300 crystals are back. You owe 1,294", menu.Part("Name/14").Text);
-            Assert.AreEqual("Gold x1", menu.Part("Reason/12").Text);
-            Assert.That(menu.Place("Name/12").Right, Is.LessThan(menu.Place("Claim/12").X));
-            // Two lines of 540, and what a word that goes to the next line leaves empty.
-            foreach (var id in new[] { 11, 12, 13, 14 }) Assert.That(Letters.Width(menu.Part("Name/" + id).Text!, KitFiles.Plain().Role("body")), Is.LessThan(2 * 540 - 170));
+            for (var i = 0; i < says.Length; i++)
+            {
+                var name = "Name/" + (11 + i);
+                Assert.AreEqual(says[i].Item2, menu.Part(name).Text);
+                Assert.AreEqual("Gold x1", menu.Part("Reason/" + (11 + i)).Text);
+                Assert.That(menu.Place(name).Right, Is.LessThan(menu.Place("Claim/" + (11 + i)).X));
+                // Two lines of 540, and what a word that goes to the next line leaves empty.
+                Assert.That(Letters.Width(menu.Part(name).Text!, KitFiles.Plain().Role("body")), Is.LessThan(2 * 540 - 170), says[i].Item2);
+            }
         }
 
         /// <summary>The time left goes on by itself, and after the end of the day everything of the new one is asked for, once.</summary>

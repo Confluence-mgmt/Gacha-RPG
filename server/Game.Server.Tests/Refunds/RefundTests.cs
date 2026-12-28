@@ -8,6 +8,7 @@ using Game.Server.Refunds;
 using Game.Server.Tests.Box;
 using Game.Server.Tests.Configs;
 using Game.Server.Tests.Purchases;
+using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
 using static Game.Server.Tests.PostgresFixture;
 
@@ -299,35 +300,41 @@ public sealed partial class RefundTests : IClassFixture<PurchaseServer>
     {
         using var buyer = await _shop.BuyerAsync();
         var proof = await BuyAsync(buyer, PurchaseStore.Google);
-        await SayAsync(proof, 10_000); // 2
-        await TradeAsync(buyer, take: 14);
-        await SayAsync(proof, 100_000);
-        await SayAsync(proof, 60_000);
-        await SayAsync(proof, 0);
-        var mail = await buyer.Player.Phone.MailAsync();
-        Assert.Equal(
-            ["Refunds.Taken: crystals 2, taken 2, owed 0", "Refunds.Owed: crystals 24, taken 10, owed 14", "Refunds.StillOwed: crystals 11, taken 0, owed 3", "Refunds.Back: crystals 15, taken 0, owed 0"],
-            mail.Reverse().Select(one => $"{one.Reason}: {string.Join(", ", one.Facts.Select(fact => $"{fact.Name} {fact.Count}"))}"));
-        Assert.All(mail, one => Assert.Equal(("gold", 1L), (one.Things.Single().Id, one.Things.Single().Count))); // the mailbox carries none without a thing
-        await buyer.Player.Phone.ClaimAsync([.. mail.Select(one => one.Id)]);
+        var steps = new (int Spend, int Share, string Reason, string Facts, string Says)[]
+        {
+            (0, 10_000, "Refunds.Taken", "crystals 2, moved 2, owed 0", "Refund: 2 crystals went back"),
+            (14, 100_000, "Refunds.PartOwed", "crystals 24, moved 10, owed 14", "Refund: 10 crystals went back. You now owe 14"),
+            (0, 60_000, "Refunds.OwedLess", "crystals 11, moved 0, owed 3", "Refund undone: you owe 11 less, now 3"),
+            (0, 0, "Refunds.BackAndFree", "crystals 15, moved 12, owed 0", "Refund undone: 12 crystals are back. You owe nothing"),
+            (0, 40_000, "Refunds.Taken", "crystals 10, moved 10, owed 0", "Refund: 10 crystals went back"),
+            (0, 0, "Refunds.Back", "crystals 10, moved 10, owed 0", "Refund undone: 10 crystals are back"),
+            (12, 50_000, "Refunds.AllOwed", "crystals 13, moved 0, owed 13", "Refund: 13 crystals were spent. You now owe 13"),
+            (0, 0, "Refunds.Free", "crystals 13, moved 0, owed 0", "Refund undone: you owe nothing any more"),
+        };
+        var files = Directory.GetFiles(Path.Combine(FeatureTests.ServerSource(), "..", "..", "strings"), "*.json", SearchOption.AllDirectories);
+        var languages = files.Select(file => Path.GetFileName(file).Split('.')[^2]).Distinct().ToArray();
+        Assert.Contains("en", languages);
+        foreach (var (spend, share, reason, facts, says) in steps)
+        {
+            if (spend > 0) await TradeAsync(buyer, take: spend);
+            await SayAsync(proof, share);
+            var mail = Assert.Single(await buyer.Player.Phone.MailAsync());
+            Assert.Equal((reason, facts), (mail.Reason, string.Join(", ", mail.Facts.Select(fact => $"{fact.Name} {fact.Count}"))));
+            Assert.Equal(("gold", 1L), (mail.Things.Single().Id, mail.Things.Single().Count)); // the mailbox carries none without a thing
+            Assert.Equal(says, mail.Facts.Aggregate(TextOf("en", reason), (text, fact) => text.Replace($"{{{fact.Name}}}", fact.Count.ToString(), StringComparison.Ordinal)));
+            // Every language that the app has says each of them, with the same numbers.
+            Assert.All(languages, language => Assert.Equal(Numbers("en"), Numbers(language)));
+            await buyer.Player.Phone.ClaimAsync(mail.Id);
+
+            string[] Numbers(string language) => [.. Placeholder().Matches(TextOf(language, reason)).Select(match => match.Value).Order(StringComparer.Ordinal)];
+        }
 
         // A share that is less than one crystal takes nothing, so there is nothing to tell.
         await SayAsync(proof, 1);
         Assert.Empty(await buyer.Player.Phone.MailAsync());
 
-        // Every language that the app has says each of them, with its numbers.
-        var files = Directory.GetFiles(Path.Combine(FeatureTests.ServerSource(), "..", "..", "strings"), "*.json", SearchOption.AllDirectories);
-        var languages = files.Select(file => Path.GetFileName(file).Split('.')[^2]).Distinct().ToArray();
-        Assert.Contains("en", languages);
-        foreach (var language in languages)
-        {
-            var texts = files.Where(file => file.EndsWith($".{language}.json", StringComparison.Ordinal)).Select(File.ReadAllText).ToArray();
-            foreach (var (reason, numbers) in new[] { ("taken", "crystals"), ("owed", "crystals owed"), ("stillowed", "crystals owed"), ("back", "crystals") })
-            {
-                var line = texts.Select(text => Regex.Match(text, $"\"home\\.gift\\.refunds_{reason}\": \"(.*)\"")).Single(match => match.Success).Groups[1].Value;
-                Assert.Equal(numbers.Split(' '), Placeholder().Matches(line).Select(match => match.Groups[1].Value).Order());
-            }
-        }
+        string TextOf(string language, string reason) => files.Where(file => file.EndsWith($".{language}.json", StringComparison.Ordinal)).Select(File.ReadAllText)
+            .Select(text => Regex.Match(text, $"\"home\\.gift\\.{reason.Replace('.', '_').ToLowerInvariant()}\": \"(.*)\"")).Single(match => match.Success).Groups[1].Value;
     }
 
     /// <summary>Google takes back what it did not hear of for three days. The player had the crystals by then.</summary>
@@ -411,6 +418,71 @@ public sealed partial class RefundTests : IClassFixture<PurchaseServer>
         Assert.NotEqual("", Assert.Single((await panels["Refunds"].ReadAsync(buyer.Id, long.MaxValue, default)).Rows)[4]);
         using var other = await _shop.BuyerAsync();
         Assert.All(new[] { "Refunds", "Crystals owed" }, title => Assert.Empty(panels[title].ReadAsync(other.Id, long.MaxValue, default).Result.Rows));
+    }
+
+    /// <summary>
+    /// Three pieces are held, one is paid back, and two are given. That one was never given, so whatever is said of it, and whenever, takes nothing.
+    /// </summary>
+    [Theory]
+    [InlineData("before the first delivery")]
+    [InlineData("before the second delivery")]
+    [InlineData("after the booking")]
+    public async Task APieceThatWasNeverGivenIsNotTaken(string said)
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var held = _shop.Google.Sell("crystals_999", await buyer.StartAsync(), _shop.Now, pieces: 3);
+        var key = _shop.Google.Of(held).Key;
+        if (said.Contains("first", StringComparison.Ordinal)) await LeftAsync(2);
+        Assert.Equal(PurchaseOutcome.Held, (await buyer.DeliverAsync(held)).Outcome);
+        if (said.Contains("second", StringComparison.Ordinal)) await LeftAsync(2);
+        _shop.Google.Now(held, one => one with { Product = "crystals_13", Pieces = 2 });
+        Assert.Equal(39, (await buyer.DeliverAsync(held)).Crystals); // two, and the first one doubled
+        if (said.Contains("after", StringComparison.Ordinal)) await LeftAsync(2);
+        await SettledAsync(_shop);
+        Assert.Equal(("39, 0, 0", 998L), (await HasAsync(buyer), await buyer.UsedAsync()));
+        await LeftAsync(1);
+        Assert.Equal(("20, 0, 0", 499L), (await HasAsync(buyer), await buyer.UsedAsync()));
+        await LeftAsync(0);
+        Assert.Equal(("0, 0, 0", 0L), (await HasAsync(buyer), await buyer.UsedAsync()));
+        await LeftAsync(2);
+        Assert.Equal(("39, 0, 0", 998L), (await HasAsync(buyer), await buyer.UsedAsync()));
+
+        async Task LeftAsync(int left)
+        {
+            _shop.Now += TimeSpan.FromSeconds(1);
+            await JobOf(_shop).SayAsync(StoreRefund.OfPiecesLeft(key, left, _shop.Now), default);
+            await SettledAsync(_shop);
+        }
+    }
+
+    /// <summary>For the export: a word that came before the purchase belongs to somebody once the purchase does, also when that is only held.</summary>
+    [Fact]
+    public async Task AnEarlyNoticeGetsItsOwner()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var proof = await buyer.PayAsync();
+        _shop.Google.Now(proof, one => one with { Product = "crystals_999" });
+        await SayAsync(proof, 50_000);
+        Assert.Equal("", await buyer.Player.RowAsync("refunds"));
+        Assert.Equal(PurchaseOutcome.Held, (await buyer.DeliverAsync(proof)).Outcome);
+        await JobOf(_shop).RunOnceAsync(default);
+        Assert.NotEqual("", await buyer.Player.RowAsync("refunds"));
+    }
+
+    /// <summary>What makes no sense is no answer of the store: nothing is booked and nothing kept, and the app comes again.</summary>
+    [Theory]
+    [InlineData(-1, StoreState.Paid)]
+    [InlineData(100_000, StoreState.Paid)]
+    [InlineData(1, StoreState.Waits)]
+    [InlineData(1, StoreState.Over)]
+    public async Task APartThatMakesNoSenseIsLeftAlone(int paidBack, StoreState state)
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var proof = await buyer.PayAsync();
+        _shop.Google.Now(proof, one => one with { PaidBack = paidBack, State = state });
+        await Refusal.IsAsync(StatusCode.Unavailable, PurchasesErrorCodes.StoreAway, () => buyer.DeliverAsync(proof));
+        Assert.Equal(("0, 0, 0", "", 0L), (await HasAsync(buyer), await buyer.Player.RowAsync("purchase_payments"),
+            await ScalarAsync<long>(_shop.Server.Database, "SELECT count(*) FROM refunds WHERE key = @key", ("key", _shop.Google.Of(proof).Key.Key))));
     }
 
     /// <summary>Two answers of one moment: the same one counts, whichever comes first.</summary>

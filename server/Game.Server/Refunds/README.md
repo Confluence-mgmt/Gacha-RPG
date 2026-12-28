@@ -20,7 +20,7 @@ What a refund takes: the crystals of that purchase with its doubling, bought one
 - **Google's pieces:** `OfPiecesLeft`. A piece that was paid back before the booking was never given, so it is not taken either.
 - **The first purchase of a size stays used**: `purchase_payments.doubled` never changes.
 - **One that fails** is tried again after 1, 2, 4 ... 60 minutes, and from the sixth time on the line is critical. The others go on.
-- **The mail** has a gold coin in it (`Refunds:MailGold`), because the mailbox carries nothing without a thing, and its numbers in `MailInfo.Facts`: `crystals` (went or came back), `taken` (of them out of the wallet), `owed` (now, altogether).
+- **The mail** has a gold coin in it (`Refunds:MailGold`), because the mailbox carries nothing without a thing, and its numbers in `MailInfo.Facts`: `crystals` (all that the refund is about), `moved` (of them out of the wallet or into it), `owed` (now, altogether). Each case has its own reason and text, so that none says that something went or came back which only changed the debt.
 
 ## For later
 

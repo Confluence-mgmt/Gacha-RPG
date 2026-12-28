@@ -118,7 +118,7 @@ public sealed class RefundJob(
         await using var transaction = await connection.BeginWriteAsync(cancel);
         await using var take = new NpgsqlCommand(
             """
-            UPDATE refunds r SET tries = r.tries + 1, next_at = @now + least(60, power(2, least(r.tries, 6))) * interval '1 minute'
+            UPDATE refunds r SET player_id = due.player_id, tries = r.tries + 1, next_at = @now + least(60, power(2, least(r.tries, 6))) * interval '1 minute'
             FROM (
                 SELECT f.id, p.player_id FROM refunds f JOIN purchase_payments p USING (store, sandbox, key)
                 WHERE f.turn > f.done_turn AND f.next_at <= @now AND p.step = 1 ORDER BY f.tries, f.next_at LIMIT 1 FOR UPDATE OF f SKIP LOCKED) due
