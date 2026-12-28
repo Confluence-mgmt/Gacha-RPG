@@ -3,7 +3,7 @@
     dotnet run -c Release --project tools/balance/Game.Balance              plays every stage, says what is out of balance
     dotnet run -c Release --project tools/balance/Game.Balance -- config --write    first fills in health, attack and power of the enemies
 
-    dotnet run -c Release --project tools/balance/Game.Balance -- --heroes     every hero against the ruler, 27 s for each on four cores
+    dotnet run -c Release --project tools/balance/Game.Balance -- --heroes     every hero against the ruler, 5 to 9 minutes for ten on four cores
     dotnet run -c Release --project tools/balance/Game.Balance -- --rows       measures the damage a second of combat.difficulty from level 60 on
 
 More: `--fights 200` for a quick look (1,000 without it), `--only raid_dawn` for the stages whose id begins like that, `--settings` for the table of new units below, `--uses` for what becomes of each ability. It is also a step of `scripts/check.sh`. The same config gives the same table on
