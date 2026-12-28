@@ -171,14 +171,15 @@ class Stuck(Mistake):
 
     def test_the_file_has_to_hold_what_the_copy_holds(self):
         """The reference's file is committed first, so only the copy knows that an answer is gone or was another."""
-        paper = self.paper("card_b", 2)
-        self.ask(paper)
-        file, picture = paper.parent / "verdict.json", [HERO, "art-src/units/u01/still/card_b/card_b.png"]
-        kept = json.loads(file.read_text())
-        file.write_text(json.dumps({**kept, "person": [{**one, "words": "never said"} for one in kept["person"]]}))
-        self.no("something other|run.sh restore u01", references=picture)
-        file.write_text(json.dumps({**kept, "seen": {**kept["seen"], "figure": {**kept["seen"]["figure"], "note": "seen anew"}}}))
-        self.no("something other|run.sh restore u01", references=picture)
+        for n, name in enumerate(("card_b", "card_c")):
+            paper = self.paper(name, 2 + n)
+            self.ask(paper)
+            file = paper.parent / "verdict.json"
+            kept = json.loads(file.read_text())
+            other = {"person": [{**one, "words": "never said"} for one in kept["person"]]} if n else {"seen": {**kept["seen"], "figure": {**kept["seen"]["figure"], "note": "seen anew"}}}
+            file.write_text(json.dumps({**kept, **other}))
+            with self.subTest(name): self.no("something other", references=[HERO, f"art-src/units/u01/still/{name}/{name}.png"])
+            file.write_text(json.dumps(kept))
 
     def test_a_history_that_cannot_be_read_stops(self):
         self.buy()

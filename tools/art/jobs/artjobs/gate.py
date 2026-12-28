@@ -288,6 +288,9 @@ def own(studio, name):
     return about
 
 
+def path_of(root, name): return (root / name).parent / "asset.json"
+
+
 def _repair(studio, job, before, judged, words, files):
     root, name, part = studio.root, job.get("picture"), job.get("part")
     if job["references"]: raise Refused("a repair takes no references: the picture itself is what goes along")
@@ -298,6 +301,8 @@ def _repair(studio, job, before, judged, words, files):
     if about.get("kind") != "paint" or number not in before or before[number].get("sha256") != about["file"]["sha256"]: raise Refused(f"picture: {name} was not bought for {job['unit']} {job['step']}")
     if about["stage"] != "final": raise Refused(f"picture: {name} is a {about['stage']}. Only a final is repaired, and only once")
     now = judged[number]
+    if part not in now["mend"] and verdict.only_too_large(path_of(root, name), now["nos"], part):
+        with Image.open(root / name) as img: mend.spot_of(img.size, verdict.spot_box(path_of(root, name), part))  # Says how large it may be.
     if part not in now["mend"]: raise Refused(f"picture: {part} of {name} is not to be repaired. {'What may be: ' + ', '.join(now['mend']) if now['mend'] else 'One hand, one eye or one ornament, all else sound. Said no: ' + (', '.join(now['nos']) or 'nothing yet')}. Anything else is thrown away (north star, step 5)")
     path = (root / name).resolve()
     with Image.open(path) as img: spot = mend.spot_of(img.size, verdict.spot_box(path.parent / "asset.json", part))

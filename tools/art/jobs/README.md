@@ -45,7 +45,7 @@ A final needs a draft of the same idea that no judge refused.
 writes each line there first. A line of the ledger that neither the copy nor `main` knows, or one that is missing, stops every paid run. Two starts at once stand in line.
 What is only missing, also after a work folder is gone, comes back with `run.sh restore <unit>`: lines, pictures, papers, verdicts.
 
-**What came is looked at first:** PNG, the size and the shape that were ordered. Anything else is kept and paid, counts as a try, and can never pass, go along or be repaired (`wrong_file`).
+**What came is looked at first:** PNG, about the size and the shape that were ordered. The limits are wide (`arrival` in `north_star.json`): all 145 pictures we bought fit well inside, and where no page of a seller says which side "2K" means, both readings are taken. Anything else is kept and paid, counts as a try, and can never pass, go along or be repaired (`wrong_file`).
 
 **What this tool cannot see:**
 - Purchases of another machine that are not on `main` yet. So: one machine at a time, and its ledger is pushed and merged soon.
@@ -54,6 +54,19 @@ What is only missing, also after a work folder is gone, comes back with `run.sh 
   measured on 14 of ours, a cut of 1% was known in 27 of 28 tries, of 2% in 19, of 5% in 7. Turned or drawn over: not at all. It is a new picture then: it needs papers, observers and the person's answers of its own.
 - Whether an observer really looked, or whether the person really said it. Both are committed word for word, so a review sees them.
 - A meaning in free words of a brief that is on no list. The brief is read in the review.
+
+**What the north star says and this tool does not check.** The orchestrator does:
+- That the card (`art-src/units/<unit>/card.md`) is right. Read from it is one line, `Eye hue: 94`: a brief with another `eye_hue` is refused. Hair, skin, build, age and grip are seen by the person alone.
+- That the person saw **all three** mannequins of a hero before the yes. Checked is only the one of this step.
+- "Two small faults are a no": no rule counts small faults. The last question, about the whole picture, stands for it.
+- Two of the checks by numbers: wrist and weapon stand in the mannequin's own list, not in ours.
+- Step 7 (what is kept of each picture, and the ruling after it).
+
+### What fits into one dollar
+
+Before a request the most it can cost is taken aside: at 2K with four pictures along about .65 USD for nano, .46 for sunburst. Nano names its true cost in its answer (far less), and the rest is free again at once. Sunburst names none, so its .46 stay held until
+the bill is read. **The order that works: nano first, then sunburst, then `run.sh settle`, then the next.** `settle` needs a key in `FAL_BILLING_KEY` that may read bills. Without it one dollar holds nano and one sunburst, then a third final waits for the bill. No hold is lowered
+before a bill shows what a request really takes (`tokens_from` in `models.json`).
 
 ### The yes
 
@@ -68,7 +81,7 @@ What is only missing, also after a work folder is gone, comes back with `run.sh 
 
 ### The brief
 
-Figure: `schema` (`brief.v1`), `unit`, `step`, `announces`, `who`, `action`, `feeling` (one word), `gaze` (one point), `eye_colour`, `eye_hue` (0 to 360, from the card), `hands`
+Figure: `schema` (`brief.v1`), `unit`, `step`, `announces`, `who`, `action`, `feeling` (one word), `gaze` (one point), `eye_colour`, `eye_hue` (0 to 360, the one on the hero's card), `hands`
 (`left` and `right` **of the picture**: each holds, grips or rests on something, or `"not drawn"`), `hands_look`, `legs` (`hip` or `thigh`; key art: `whole`), `camera` (`height`: `level`,
 `a little below`, `a little above`; `tilt`: 0 to 15), `diagonal` (`weapon`, `hair`, `cloth`), `light` (`left`, `right`), `background`, `transformed` (Super Arts: the named changes; else `{}`), `told_apart`
 (`pose`, `face`, `aura`, `field`), `one_side` (`{"plate": {"name": "the shoulder plate", "side": "right"}}`, by the picture). Steps: `arts`, `true_arts`, `super_arts`, `key_art`, `portrait`, `banner`.
@@ -92,17 +105,61 @@ Its picture has to be one the person saw (`mannequins` in the yes), and serves o
 
 ### Seen, asked, decided
 
-1. `run.sh verdict <asset.json> --seen seen.json`. The file holds `boxes` and `seen`: the raw answers of the observers, in the words of `tools/art/judge/questions.md`, one for each of
-   `eyes_left`, `eyes_right`, `hand_left`, `hand_right`, `figure`, `leg_left` and `leg_right` (whole legs) and `arm_left` and `arm_right` (two answers each, only with `arms`). `boxes` is as in
-   `../judge/README.md`. A picture without a brief of its own also needs `shows`: `{"legs", "one_side", "eye_hue"}`, as on the hero's card. `legs` says what this picture
-   really shows, not what the new one will: a whole figure (`whole`, with every knee and foot answered) may go along to a showcase cut at the thigh. A card that says `hip` or `thigh` makes the person confirm the cut. Each picture is judged once, whatever folder it lies in.
-2. The rules of `tools/art/judge` work out what follows, anew each time somebody asks. **A verdict is never written down**: a file that holds one is not read. A "no" refuses, for these bytes and for ever: every version of a verdict in any commit and in the tool's copy counts. "Fine" releases nothing.
-   What the rules cannot tell ("unclear", "look") becomes a question of its own to the person, one for each point.
-3. `run.sh ask <asset.json> --into <folder>` cuts out each part, enlarged. The person is asked one thing at a time, and each answer is kept by itself:
-   `run.sh answer <asset.json> --question hand_left --says yes --on 2026-12-31`. The whole picture comes last. Only with every answer at yes has it **passed**.
-4. `run.sh review --verdict approved` does not count for a painted picture.
+1. **Mark the parts** in a file, `boxes.json`, in pixels of the picture itself, sides **of the picture**:
+
+   ```json
+   {"boxes": {"eyes": {"left": {"box": [872, 332, 110, 82], "iris": [927, 373, 15, 14]}, "right": {"box": [993, 281, 110, 82], "iris": [1048, 322, 15, 14]}},
+              "hand": {"left": [290, 640, 240, 240], "right": [1010, 1270, 270, 270]}, "arm": {"left": [260, 630, 500, 720], "right": [1180, 590, 500, 1000]},
+              "leg": {}, "thing": {"plate": [1230, 600, 330, 360]}},
+    "shows": {"legs": "thigh", "one_side": {"plate": {"name": "the shoulder plate", "side": "right"}}, "eye_hue": 94}}
+   ```
+
+   | | |
+   |---|---|
+   | A box | `[x, y, width, height]`. `iris`: `[middle x, middle y, half its width, half its height]`, only the coloured disc, no lid and no lash |
+   | `hand`, `leg` | Each one that is drawn. `leg` from the hip or thigh down, only for `"legs": "whole"`; else `{}` |
+   | `arm` | Shoulder to wrist, for each arm whose joints the mannequin did not name (`arms`), so also for every older picture. With joints: leave it out. **The joints are scaled to the size of the picture by the tool**, for a draft at 1K too: nobody works them out by hand |
+   | `thing` | One box for each key of `one_side`, under that same key (here `plate`) |
+   | `shows` | Only for a picture without a brief, from the hero's card. `legs` says what **this** picture shows, not what the new one will: a whole figure may go along to a showcase cut at the thigh, with every knee and foot answered |
+
+2. **Make the sheets**: `run.sh sheets <asset.json> --boxes boxes.json --into <folder>`. It prints the hue it measured in the eyes **before anything is kept**. If that surprises you, the iris is marked beside
+   its place: mark it again. Then one folder for each observer: `1.png` and `words.txt`, whose whole text is the message. It names one fresh judge for each, two for each `arm_`. (`../judge/run.sh parts` makes the same sheets without the words.)
+   Each judge gets: "Open the file .../words.txt and do exactly what it says", and nothing else.
+3. **Collect the answers** in `seen.json`: the `boxes` (and `shows`) from above, and `seen`, for each folder the object the judge gave for `1.png`, unchanged; for `arm_left` and `arm_right` a list of two.
+   In `figure`, `things` answers by the names the words ask for, which are the keys of `one_side`: `{"plate": "right"}`.
+4. **Try it**: `run.sh verdict <asset.json> --seen seen.json` writes nothing. It says what is missing or cannot be read, and the measured hue; not what follows from the answers, or somebody would ask until it fits.
+   Then the same with `--keep`: written down, once. Each picture is judged once, whatever folder it lies in.
+5. The rules of `tools/art/judge` work out what follows, anew each time. **A verdict is never written down**: a file that holds one is not read. A "no" refuses, for these bytes and for ever: every version in any commit and in the
+   tool's copy counts. "Fine" releases nothing. What the rules cannot tell ("unclear", "look") becomes a question of its own. The colour the script finds in a picture from before the north star is only ever a "look": the person decides.
+6. **Ask the person**: `run.sh ask <asset.json> --into <folder>` makes **one page**, `sheet.png`: the picture with the numbers in it, and each open point enlarged, with its number and one plain question. Show it with the lines the
+   command prints. They answer in their own words; all numbers go in at once, `fine` or `no`:
+
+   `run.sh answer <asset.json> --says "1 fine 2 fine 3 no" --words "what the person said" --on 2026-12-31`
+
+   A number that is missing, twice or not on the page: nothing is taken. **Never fill one in, ask again.** The words, the day, the number and the fingerprint of the page are kept with each answer. Only with every one at fine has the picture **passed**.
+   `sheet.json` beside the picture remembers which number was which question. After an answer it is of no use any more.
+7. `run.sh review --verdict approved` does not count for a painted picture. `--verdict rejected` always counts, whatever was said before: refused, not repaired, not sent along. A final that had passed frees its step again, within the limits.
+
+**Which picture may go along, to which step**
+
+| | |
+|---|---|
+| A showcase, a key art (`showcase_arts...`, `showcase_true...`, `showcase_super...`, `key_...`) | To every step but its own: a finished picture is never painted again as a whole. So **`showcase_arts_2` may go to True Arts, Super Arts, key art, portrait and banner, not to Arts** |
+| Her other pictures, such as a sheet | To every step |
+| Then Arts of u01 needs | another picture of her that passed, a sheet or a passed True Arts |
+| Each | was judged by the card of the brief (`eye_hue`, every part of `one_side`) and passed. **None of the older pictures has, today: the first one starts here with step 1** |
 
 A picture that was refused, by a rule, the person, a review or on arrival, is written into `art-src/units/<unit>/refused.jsonl` with its look. Commit it; when two branches both wrote there, keep the lines of both.
+
+**When a file is gone or damaged.** Each of these has a way out, and none turns a "no" around:
+
+| What happened | What to do |
+|---|---|
+| Lines, papers or verdicts are missing, out of order, or stand between the marks of a conflict; an older verdict was checked out; two answers went apart | `run.sh restore <unit>`. Lines come back in their order, answers are joined, a no wins. The ledger as it was stays in `.git/art-jobs/before-restore/` |
+| "was sent and has not come back" | `run.sh resume <job file>`, it costs nothing. The seller has lost it: `run.sh close <job file> --why "..."` |
+| "only its note of Git LFS lies here" | `git lfs pull` |
+| "was not laid there by this tool" | Somebody put a file into the folder of a picture on its way. Move it out, then `resume` |
+| "the history of git cannot be read" | `git fsck`, or a fresh clone |
 
 ### The repair
 
@@ -184,7 +241,7 @@ generations, not in dollars: then the held amount stays.
 | is not committed as it is here | Brief, mannequin, pictures and verdicts that decide about money are seen in the review |
 | budget | `settings.json`: 40 USD a unit, 120 for all, 39 for all paid jobs (`usd_trial`, ruling R89). Files on their way and stills count. A lost ledger frees nothing |
 | simplify the action | Three tries are used. Write a simpler `motion` and set `"level": 1`. After three more: the fallbacks in 15.7 |
-| the ledger ... cannot be read | A line in the middle is damaged. It may hide spent money, so nothing goes on. Mend it from the git history |
+| the ledger ... cannot be read | A line in the middle is damaged. It may hide spent money, so nothing goes on. `run.sh restore <unit>` mends it |
 | the price ... | On every paid run the price page is read again and compared with the text in `settings.json` |
 | the terms ... | On every paid run the terms are read again. They changed, or the model is not for commercial use |
 

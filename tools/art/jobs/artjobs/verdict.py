@@ -378,6 +378,9 @@ def _parts_to_mend(nos, kept):
     return []
 
 
+def only_too_large(paper, nos, part): return (paper.parent / "verdict.json").is_file() and part in _parts_to_mend(nos, _read(paper))
+
+
 def spot_box(paper, part):
     """The box of a part, as it was marked before anybody spoke of a repair."""
     return _box_of(_read(paper), part)

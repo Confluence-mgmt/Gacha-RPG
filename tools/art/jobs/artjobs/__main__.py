@@ -48,7 +48,7 @@ def demo(root):
 def show(out, about):
     cost, paint = about["cost"], about["kind"] == "paint"
     most = NORTH["limits"][about["stage"]] if paint else SETTINGS["limits"]["tries_trial" if "trial" in about else "tries"]
-    print(f"done: {out / about['file']['name']}\ntry {about['try']} of {most}, {cost['usd']:.3f} USD ({cost['state']}){', pretend' if about['pretend'] else ''}\nnext: run.sh {'verdict' if paint else 'review'} {out / 'asset.json'}")
+    print(f"done: {out / about['file']['name']}\ntry {about['try']} of {most}, {cost['usd']:.3f} USD ({cost['state']}){', pretend' if about['pretend'] else ''}\nnext: run.sh {'sheets' if paint else 'review'} {out / 'asset.json'}{' --boxes boxes.json --into <folder> (README: Seen, asked, decided)' if paint else ''}")
 
 
     for words in [*about.get("look_here", ()), *([f"{about['wrong_file']}. It is paid, it can never pass or go along"] if about.get("wrong_file") else [])]: print(f"look here: {words}")

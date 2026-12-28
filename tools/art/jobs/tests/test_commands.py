@@ -76,13 +76,14 @@ class Commands(test_jobs.Case):
         card = self.root / self.type("still", "--unit", "u01", "--name", "card", "--file", self.root / "card.png", "--tool", "drawn by code", "--model", "none", "--prompt-file", prompt, "--terms-page", "our own", "--terms-read-on", "2026-12-26", "--usd", 0).strip()
         paper = card.parent / "asset.json"
         self.assertIn("nobody has looked at this picture yet", self.type("verdict", paper, code=1))
-        seen = {"shows": {"legs": "thigh", "one_side": {}, "eye_hue": 223}, "boxes": {"eyes": north.EYES, "hand": north.HANDS}, "seen": {"eyes_left": north.eye(), "eyes_right": north.eye(), "hand_left": north.hand(), "hand_right": north.hand(), "figure": north.figure()}}
+        seen = {"shows": {"legs": "thigh", "one_side": {}, "eye_hue": 223}, "boxes": {"eyes": north.EYES, "hand": north.HANDS, "arm": north.ARMS}, "seen": {"eyes_left": north.eye(), "eyes_right": north.eye(), "hand_left": north.hand(), "hand_right": north.hand(), "figure": north.figure()}}
         self.assertIn("a verdict is not typed in", self.type("verdict", paper, "--seen", self.file("good.json", {**seen, "result": "good"}), code=1))
-        self.assertIn("open: gaze: Do both eyes look at the same point?", self.type("verdict", paper, "--seen", self.file("seen.json", seen)))
-        parts = re.findall(r"^open: (\w+): (\S+)$", self.type("ask", paper, "--into", self.root / "parts"), re.M)
-        for part, picture in parts:
-            with Image.open(picture) as img: self.assertGreaterEqual(max(img.size), 320, part)
-            said = self.type("answer", paper, "--question", part, "--says", "yes", "--on", "2026-12-27")
+        self.assertIn("nothing was written", self.type("verdict", paper, "--seen", self.file("seen.json", seen)))
+        self.assertIn("eyes: hue 22", self.type("sheets", paper, "--boxes", self.file("boxes.json", {k: seen[k] for k in ("shows", "boxes")}), "--into", self.root / "sheets"))
+        self.assertIn("open: gaze: Do both eyes look at the same point?", self.type("verdict", paper, "--seen", self.file("seen.json", seen), "--keep"))
+        numbers = re.findall(r"^(\d+): ", self.type("ask", paper, "--into", self.root / "page"), re.M)
+        with Image.open(self.root / "page/sheet.png") as img: self.assertGreaterEqual(img.width, 1000)
+        said = self.type("answer", paper, "--says", " ".join(f"{n} fine" for n in numbers), "--words", "all of it is good", "--on", "2026-12-27")
         self.assertTrue(said.startswith("passed"))
         self.assertEqual(self.type("restore", "u01").strip(), "")  # Nothing was bought here. What it brings back: test_north_star_attacks.py
         self.assertIn("done: ", self.type("demo", self.root / "demo"))
