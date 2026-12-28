@@ -189,7 +189,7 @@ public sealed partial class DropServiceTests : IClassFixture<DropServer>, IDispo
         Assert.Equal("dupe_token 7,ma_2 5 | 2 | st_boss 2 0 | 2 | 2 | 2 | 1 | 0 | 2", await me.EverythingAsync());
 
         // What support can look up.
-        Assert.Equal($$"""st_boss {{Load(Files).Version}} {40} [{"id": "eq_1", "kind": "equipment", "count": 1}] t""", await ScalarAsync<string>(_server.Database,
+        Assert.Equal($$"""st_boss {{Load(Files).FightVersion}} {40} [{"id": "eq_1", "kind": "equipment", "count": 1}] t""", await ScalarAsync<string>(_server.Database,
             "SELECT concat_ws(' ', stage, config_version, luck, luck_drops, got_main) FROM drop_fights WHERE id = @id AND players = ARRAY[@me]", ("id", request.Fight), ("me", me.Id)));
         Assert.Equal("""st_boss 2 1 [{"id": "ma_2", "kind": "material", "count": 5}, {"id": "u4", "kind": "unit", "count": 2}] t""", await ScalarAsync<string>(_server.Database,
             "SELECT concat_ws(' ', stage, number, without_main_before, own_drops, got_main) FROM drop_clears WHERE fight_id = @id AND player_id = @me", ("id", request.Fight), ("me", me.Id)));
