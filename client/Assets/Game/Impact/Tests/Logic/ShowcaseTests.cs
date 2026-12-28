@@ -16,6 +16,9 @@ namespace Game.Impact.Tests
     {
         private static readonly ActionSlot[] Levels = { ActionSlot.Arts, ActionSlot.TrueArts, ActionSlot.SuperArts };
 
+        /// <summary>Read once: Look asks for it at every picture of every stage.</summary>
+        private static readonly Lazy<Showcase> OfArts = new Lazy<Showcase>(() => Paintings.Shipped().Of(ActionSlot.Arts)!);
+
         /// <summary>One picture of a cut-in.</summary>
         private sealed class Shot
         {
@@ -59,7 +62,7 @@ namespace Game.Impact.Tests
         private static Shot Look(SheetStage stage)
         {
             var over = stage.Show.Over.ToArray();
-            var painting = Paintings.Shipped().Of(ActionSlot.Arts)!;
+            var painting = OfArts.Value;
             var hers = over.Where(p => p.Layer != null && p.Alpha > 0 && !p.IsGhost).ToArray();
             var shot = new Shot { Ms = stage.Show.CutIn.Time * 1000, Over = over, Name = stage.Show.Name.Alpha, HasAura = over.Any(p => p.Layer != null && p.IsGhost && p.Alpha > 0) };
             if (hers.Length > 0 && hers[0].Shows(out var box, out _))

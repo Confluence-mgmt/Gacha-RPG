@@ -26,8 +26,9 @@ cover or gauge per second needs one.
 
 `SimInfo.Version` says which rules of the fight a build plays by. The app sends it before every fight, and a server with another number refuses with `update_needed` before anything is taken (`Battles/README.md`, "An app that is too old").
 
-**Raise it by one** when the same start and the same taps can end in another way, or when `Game.Sim.FromConfig` makes another start of the same config. `SimVersionTests` turns red for the first, in the fights that it plays. For the
-second nobody turns red: think of it. Do not raise it for new numbers in `/config` (they have `config_hash`), or for work that leaves every fight as it was. Several changes between two releases of the app need one new number together.
+**Raise it by one** when the same start and the same taps can end in another way, or when `Game.Sim.FromConfig` makes another start of the same config. `SimVersionTests` turns red for the first, in the fights that it plays: whole ones,
+and small ones that stand right at the border of a rule (`Core/EdgeFight.cs`). A new rule gets one there. It turns red for the second too, with a config that never changes (`Core/SampleConfig.json`, `SampleStarts`): a new key of the
+fight needs a row there. What none of them meets nobody notices: think of it. Do not raise it for new numbers in `/config` (they have `config_hash`), or for work that leaves every fight as it was. Several changes between two releases of the app need one new number together.
 
 **What it costs the players:** whoever has the old app cannot fight until the store has given them the new one. So bring such changes together and seldom. How it is released:
 

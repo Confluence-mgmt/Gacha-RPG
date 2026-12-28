@@ -329,7 +329,7 @@ namespace Game.UiKit
                 _font = art.Letters(role);
                 Layers = layers;
                 _scale = role.Size / _font.faceInfo.pointSize * _font.faceInfo.scale;
-                _font.TryAddCharacters(text);
+                KitArt.Learn(_font, text);
                 ToMiddle = Ink.ToMiddle(_font.faceInfo.ascentLine, _font.faceInfo.descentLine, _font.faceInfo.capLine) * _scale;
             }
 

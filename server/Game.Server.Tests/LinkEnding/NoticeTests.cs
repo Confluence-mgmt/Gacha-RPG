@@ -8,7 +8,7 @@ using static Game.Server.Tests.PostgresFixture;
 
 namespace Game.Server.Tests.LinkEnding;
 
-/// <summary>What Apple says by itself. The web door for it comes with T-109, so these hand the text over where that door will.</summary>
+/// <summary>What Apple says by itself, handed over where the web door does it. The door itself: LoginNoticeTests.</summary>
 public sealed partial class LinkEndingTests
 {
     private const string Revoked = "consent-revoked", Deleted = "account-deleted";
@@ -238,7 +238,7 @@ public sealed partial class LinkEndingTests
         Assert.Equal(NoticeEnd.TakenOff, await TakeAsync(good));
     }
 
-    private static JsonObject Says(string kind, string subject, DateTimeOffset? at = null, bool asObject = true)
+    internal static JsonObject Says(string kind, string subject, DateTimeOffset? at = null, bool asObject = true)
     {
         var time = (at ?? DateTimeOffset.UtcNow.AddSeconds(-10)).ToUnixTimeSeconds();
         var events = new JsonObject { ["type"] = kind, ["sub"] = subject, ["event_time"] = time };

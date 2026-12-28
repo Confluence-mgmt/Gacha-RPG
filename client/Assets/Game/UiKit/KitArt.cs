@@ -110,12 +110,21 @@ namespace Game.UiKit
             text.overflowMode = TextOverflowModes.Overflow;
         }
 
+        /// <summary>
+        /// The font has these letters from now on. Not for a line without any: the empty one between two paragraphs, or a number that is not there now. TextMeshPro writes a warning for it, with
+        /// the name of the font in brackets, and ours are made while the game runs and have none.
+        /// </summary>
+        public static void Learn(TMP_FontAsset font, string text)
+        {
+            if (text != "") font.TryAddCharacters(text);
+        }
+
         /// <summary>How far the pen goes for these words, in units of the design.</summary>
         public float Width(string text, Role role)
         {
             if (text == "") return 0;
             var font = Letters(role);
-            font.TryAddCharacters(text);
+            Learn(font, text);
             var scale = role.Size / font.faceInfo.pointSize * font.faceInfo.scale;
             return text.Sum(c => font.characterLookupTable.TryGetValue(c, out var letter) ? letter.glyph.metrics.horizontalAdvance : 0) * scale;
         }

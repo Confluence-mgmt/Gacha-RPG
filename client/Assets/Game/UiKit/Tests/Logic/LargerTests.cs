@@ -80,6 +80,7 @@ namespace Game.UiKit.Tests
             Assert.That(Scale("Name", name, number), Is.InRange(1f, 1.1f));
             Assert.AreEqual(1.3f, Scale("Number", name, number), .001f);
             Assert.AreEqual(1f, Scale("Name", name, Text("Flash", 100, 660, "UP", "center")));
+            Assert.AreEqual(1.3f, Scale("Name", name, Text("Instead", 100, 660, "", "center")), .001f, "a page fills one of the two");
         }
 
         /// <summary>How many wait there is as clear as before: the word of the button ends before the red sign.</summary>

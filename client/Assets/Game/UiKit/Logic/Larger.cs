@@ -70,7 +70,9 @@ namespace Game.UiKit
             var (left, right) = (two.Left.Rect, two.Right.Rect);
             if (left.X + Beside < right.X && (two.Left.Align ?? "left") == "left") Narrow(two.Left, new Box(left.X, left.Y, right.X - Beside - left.X, left.Height), rooms);
             else if (left.Right + Beside < right.Right && two.Right.Align == "right") Narrow(two.Right, new Box(left.Right + Beside, right.Y, right.Right - left.Right - Beside, right.Height), rooms);
-            else foreach (var e in new[] { two.Left, two.Right }) Narrow(e, new Box(e.Rect.X, e.Rect.Y, 0, 0), rooms);
+            // One of two words in one place, and the other says nothing: a page fills the one that it needs.
+            else if (!string.IsNullOrEmpty(two.Left.Text) && !string.IsNullOrEmpty(two.Right.Text))
+                foreach (var e in new[] { two.Left, two.Right }) Narrow(e, new Box(e.Rect.X, e.Rect.Y, 0, 0), rooms);
         }
 
         private static void OneUnderTheOther((Element Upper, Element Lower) two, float both, Dictionary<string, Box> rooms)
@@ -78,8 +80,8 @@ namespace Game.UiKit
             foreach (var e in new[] { two.Upper, two.Lower })
             {
                 var r = e.Rect;
-                // One line stands in the middle of its place, several begin at its top.
-                if (!e.On) Narrow(e, r.Part(0, both, r.Width, Math.Max(0, r.Height - 2 * both)), rooms);
+                // They meet in the middle of what both have. One line stands in the middle of its place, several begin at its top.
+                if (!e.On) Narrow(e, r.Part(0, both / 2, r.Width, Math.Max(0, r.Height - both)), rooms);
                 else if (e == two.Upper) Narrow(e, r.Part(0, 0, r.Width, r.Height - both), rooms);
             }
         }

@@ -23,7 +23,11 @@ public sealed record DefenseCopy(long Power, BattleUnit[] Team);
 /// <param name="Against">The line of the list, as the phone gets it. Its id is empty: that line is gone.</param>
 public sealed record SavedFight(
     Guid Player, Guid Id, ContentHash Config, int DamageBp, int HealingBp, ulong Seed, ulong StartHash, BattleUnit[] Mine, BattleUnit[] Theirs,
-    ArenaOpponent Against, DateTimeOffset Deadline, bool Ended);
+    ArenaOpponent Against, DateTimeOffset Deadline, bool Ended)
+{
+    /// <summary>The SimInfo.Version of the server that began it.</summary>
+    public int SimVersion { get; init; } = SimInfo.Version;
+}
 
 /// <summary>The connection of a change, or of the transaction that deletes an account: that one is no change.</summary>
 /// <param name="Command">With @me.</param>
@@ -309,7 +313,7 @@ public sealed class ArenaStore(NpgsqlDataSource database)
     {
         await using var read = database.CreateCommand(
             $"""
-            SELECT id, config_hash, damage_bp, healing_bp, seed, start_hash, mine::text, theirs::text, house, against_power, against_rating, too_weak, deadline, ended_at IS NOT NULL
+            SELECT id, config_hash, damage_bp, healing_bp, seed, start_hash, mine::text, theirs::text, house, against_power, against_rating, too_weak, deadline, ended_at IS NOT NULL, sim_version
             FROM arena_fights WHERE player_id = @me AND {(fight is null ? "ended_at IS NULL" : "id = @id")}
             """);
         read.Parameters.AddWithValue("me", player);
@@ -321,7 +325,10 @@ public sealed class ArenaStore(NpgsqlDataSource database)
             player, row.GetGuid(0), new(row.GetFieldValue<byte[]>(1)), row.GetInt32(2), row.GetInt32(3), unchecked((ulong)row.GetInt64(4)), unchecked((ulong)row.GetInt64(5)),
             Units(row.GetString(6)), theirs,
             new() { House = row.IsDBNull(8) ? null : row.GetString(8), Power = row.GetInt64(9), Rating = Int(row, 10), TooWeak = row.GetBoolean(11), Units = [.. theirs.Select(unit => unit.Unit)] },
-            row.GetFieldValue<DateTimeOffset>(12), row.GetBoolean(13));
+            row.GetFieldValue<DateTimeOffset>(12), row.GetBoolean(13))
+        {
+            SimVersion = row.GetInt32(14),
+        };
     }
 
     /// <summary>What the kept table says about this player.</summary>

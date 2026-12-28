@@ -17,6 +17,7 @@ namespace Game.Menu
         }
 
         public Look Look { get; }
+        public float High => _frame.Safe.rect.height;
 
         public IMenuScreen Open(ScreenLayout layout, Way way, int layer) => new Screen(KitScreen.Open(_frame, layout, KitSystem.Menu, way, layer: layer));
 

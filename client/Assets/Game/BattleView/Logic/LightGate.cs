@@ -114,11 +114,14 @@ namespace Game.BattleView
         public bool Shows(bool isLeaving = false)
         {
             var isAny = false;
-            for (var i = 0; i < Sheets; i++) isAny |= _isWanted[i] && !_wanted[i].Is(_shown[i]); // most pictures change nothing
-            // The dark behind an Arts belongs to its cut-in.
-            var isAlone = _isWanted[(int)LightSheet.CutIn] && _otherAt < _now - Second;
             var isOther = false;
-            for (var i = 0; i < Sheets; i++) isOther |= i != (int)LightSheet.CutIn && i != (int)LightSheet.Dark && _isWanted[i] && !_wanted[i].Is(_shown[i]);
+            for (var i = 0; i < Sheets; i++)
+            {
+                if (!_isWanted[i] || _wanted[i].Is(_shown[i])) continue; // most pictures change nothing
+                isAny = true;
+                isOther |= i != (int)LightSheet.CutIn && i != (int)LightSheet.Dark; // the dark behind an Arts belongs to its cut-in
+            }
+            var isAlone = _isWanted[(int)LightSheet.CutIn] && _otherAt < _now - Second;
             isAlone &= !isOther;
             var fits = !isAny || Fits(isAlone, isAlone && isLeaving);
             if (fits && isOther) _otherAt = _now;
@@ -256,6 +259,8 @@ namespace Game.BattleView
     /// <summary>One sheet for <see cref="LightGate"/>: for each place how much of what is behind it stays, and what light it adds. Light is linear, 0 to 1.</summary>
     public sealed class LightMap
     {
+        private static readonly float[] Untouched = Untouch();
+
         private float _wide, _high;
         private FieldView _view;
 
@@ -271,7 +276,15 @@ namespace Game.BattleView
         public float[] Stays { get; } = new float[LightGate.Places];
         internal bool IsEmpty { get; private set; }
 
-        internal bool Is(LightMap other) => (IsEmpty && other.IsEmpty) || (Adds.AsSpan().SequenceEqual(other.Adds) && Stays.AsSpan().SequenceEqual(other.Stays));
+        internal bool Is(LightMap other) => (IsEmpty && other.IsEmpty) || (IsSame(Adds, other.Adds) && IsSame(Stays, other.Stays));
+
+        // Mono has no fast way for the numbers of a Span, and this is asked many times for each picture.
+        private static bool IsSame(float[] one, float[] other)
+        {
+            for (var i = 0; i < one.Length; i++)
+                if (one[i] != other[i] && !one[i].Equals(other[i])) return false;
+            return true;
+        }
 
         /// <summary>How large a place is, in units of the field: when the camera is near, less of the field lies in it.</summary>
         public float Wide => _wide / _view.Zoom;
@@ -280,7 +293,12 @@ namespace Game.BattleView
         internal float AreaOnGlass => _wide * _high;
 
         /// <summary>From now on every place that is said here, or asked for, is one of the field, seen like this.</summary>
-        public void See(in FieldView view) => _view = view;
+        public void See(in FieldView view)
+        {
+            if (_view.Is(view)) return;
+            _view = view;
+            FindMiddles();
+        }
 
         /// <summary>The first and the last place, across, whose middle is between the two. The last one may be before the first.</summary>
         public (int First, int Last) Across(float left, float right) => Within(_view.OnGlass(left, 0).X / _wide, _view.OnGlass(right, 0).X / _wide, LightGate.Columns);
@@ -289,7 +307,17 @@ namespace Game.BattleView
         public (int First, int Last) Down(float top, float bottom) => Within(_view.OnGlass(0, top).Y / _high, _view.OnGlass(0, bottom).Y / _high, LightGate.Rows);
 
         /// <summary>The middle of a place.</summary>
-        public (float X, float Y) MiddleOf(int column, int row) => _view.InField((column + .5f) * _wide, (row + .5f) * _high);
+        public (float X, float Y) MiddleOf(int column, int row) => (MiddlesX[column], MiddlesY[row]);
+
+        /// <summary>Across it is the same in every row, and down in every column. So they are found once, and not for each piece of light that lies there. Only for reading.</summary>
+        public float[] MiddlesX { get; } = new float[LightGate.Columns];
+        public float[] MiddlesY { get; } = new float[LightGate.Rows];
+
+        private void FindMiddles()
+        {
+            for (var i = 0; i < MiddlesX.Length; i++) MiddlesX[i] = _view.InField((i + .5f) * _wide, 0).X;
+            for (var i = 0; i < MiddlesY.Length; i++) MiddlesY[i] = _view.InField(0, (i + .5f) * _high).Y;
+        }
 
         /// <summary>This much of what is there goes, and this light comes.</summary>
         public void Lay(int column, int row, float goes, float light)
@@ -309,14 +337,25 @@ namespace Game.BattleView
                 for (var column = left; column <= right; column++) Lay(column, row, alpha, light * alpha);
         }
 
-        public void Fit(float width, float height) => (_wide, _high) = (width / LightGate.Columns, height / LightGate.Rows);
+        public void Fit(float width, float height)
+        {
+            (_wide, _high) = (width / LightGate.Columns, height / LightGate.Rows);
+            FindMiddles();
+        }
 
         public void Clear()
         {
             if (IsEmpty) return;
             IsEmpty = true;
             Array.Clear(Adds, 0, LightGate.Places);
-            for (var i = 0; i < LightGate.Places; i++) Stays[i] = 1;
+            Array.Copy(Untouched, Stays, LightGate.Places);
+        }
+
+        private static float[] Untouch()
+        {
+            var all = new float[LightGate.Places];
+            for (var i = 0; i < all.Length; i++) all[i] = 1;
+            return all;
         }
 
         private static (int, int) Within(float from, float to, int most) => (Math.Max(0, (int)Math.Ceiling(Math.Max(-1, from) - .5f)), Math.Min(most, (int)Math.Ceiling(Math.Min(most + 1, to) - .5f)) - 1);
