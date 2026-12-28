@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using Newtonsoft.Json.Linq;
 
@@ -10,7 +11,8 @@ namespace Game.Impact.Tests
     internal static class Paintings
     {
         public static string Folder => Path.Combine(Fights.Project, "client/Assets/Art/Units/u01/Resources/Showcase/u01");
-        public static string Json => File.ReadAllText(Path.Combine(Folder, ShowcaseBook.FileName));
+        private static readonly Lazy<string> Read = new Lazy<string>(() => File.ReadAllText(Path.Combine(Folder, ShowcaseBook.FileName)));
+        public static string Json => Read.Value;
 
         public static ShowcaseBook Shipped() => ShowcaseBook.Read(Json, "u01");
 

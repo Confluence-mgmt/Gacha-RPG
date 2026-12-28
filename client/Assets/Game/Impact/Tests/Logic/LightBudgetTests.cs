@@ -573,6 +573,31 @@ namespace Game.Impact.Tests
             return (effects, layout);
         }
 
+        /// <summary>Only the lower left quarter of this picture is there. The gate has to see it in that quarter of the glass, and in the next one when the picture lies on its side: textures begin at the bottom, the glass at the top.</summary>
+        [TestCase(0, true, true)]
+        [TestCase(90, false, true)]
+        [TestCase(180, false, false)]
+        [TestCase(-90, true, false)]
+        public void TheGateSeesAPictureTheRightWayUp(float turn, bool isLeft, bool isLow)
+        {
+            const int Fine = ShowcaseLayer.Fine;
+            // Two digits for how much of a place is there, and two for its light, the lowest row first.
+            var light = string.Concat(Enumerable.Range(0, Fine * Fine).Select(i => i % Fine < Fine / 2 && i / Fine < Fine / 2 ? "ff00" : "0000"));
+            var quarter = ShowcaseBook.Read("{\"unit\":\"u01\",\"arts\":{\"face\":[0.5,0.2],\"layers\":[{\"file\":\"quarter\",\"from\":\"drawn\",\"light\":\"" + light + "\"}]}}", "u01").Of(ActionSlot.Arts)!.Layers[0];
+            var map = new LightMap();
+            LightPainter.Lay(map, new Piece { X = 540, Y = 542, Width = 800, Height = 800, Turn = turn, Alpha = 1, Tint = "sign", Layer = quarter, Within = LightBox.Everywhere });
+            var seen = 0;
+            for (var row = 0; row < LightGate.Rows; row++)
+                for (var column = 0; column < LightGate.Columns; column++)
+                {
+                    if (map.Stays[(row * LightGate.Columns) + column] == 1) continue;
+                    var (x, y) = map.MiddleOf(column, row);
+                    Assert.AreEqual((isLeft, isLow), (x < 540, y > 542), $"{x} {y}");
+                    seen++;
+                }
+            Assert.That(seen, Is.InRange(36, 49), "a quarter of it, in places of 60");
+        }
+
         // ---- Tools
 
         private static Stage Calm()
