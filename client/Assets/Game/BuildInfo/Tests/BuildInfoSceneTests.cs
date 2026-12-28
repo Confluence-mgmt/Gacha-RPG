@@ -23,6 +23,7 @@ namespace Game.BuildInfo.Tests
         [SetUp]
         public void NewPhone()
         {
+            LoginWindows.Use(null); // no window for a sign-in on this phone, so a new one makes a guest at once. The editor has its stand-ins: FirstStartTests
             _server = new ServerWithConfig { Version = 12 };
             _ = new FakePlayer(_server.Rest); // the menus of Home ask for him
             _folder = Path.Combine(Application.temporaryCachePath, "build-info-" + Guid.NewGuid().ToString("N"));
