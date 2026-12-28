@@ -9,6 +9,7 @@ using Game.Boot;
 using Game.Comfort;
 using Game.Effects;
 using Game.FramePlayer;
+using Game.Motion;
 using Game.UiKit;
 using UnityEngine;
 
@@ -28,6 +29,9 @@ namespace Game.Impact
         private ImpactPictures? _pictures;
         private FieldPainter? _field;
         private EffectPainter? _effects;
+        private StruckPainter? _struck;
+        private MotionScreen? _motion;
+        private bool _hasSheets;
         private CutInPainter? _cutIn;
         private Speaker? _speaker;
         private FieldLayout? _fitted;
@@ -78,6 +82,7 @@ namespace Game.Impact
                     _colors = ImpactRows.Tints.ToDictionary(tint => tint, _art.Color);
                     _field = new FieldPainter(_screen.Field!, _pictures, _colors, Show.Field);
                     _effects = new EffectPainter(_screen.Field!, made.Atlas, element => _art.Color(ImpactRows.TintOf(element)), effects);
+                    _struck = new StruckPainter(_screen, _pictures);
                     _speaker = new Speaker(frame, made.Waves);
                     Making?.Invoke();
                     _screen.HidePlainHits();
@@ -95,10 +100,12 @@ namespace Game.Impact
         {
             var (show, layout) = (Show!, _screen.Layout!);
             if (!ReferenceEquals(layout, _fitted)) show.Fit(_fitted = layout);
+            FindSheets(show);
             (show.ReducedFlashes, show.ReducedShake) = (GameComfort.Settings.ReducedFlashes, GameComfort.Settings.ReducedShake);
             show.Draw(Frozen ? 0 : Time.unscaledDeltaTime);
             _field!.Paint(show, layout);
             _effects!.Paint(layout);
+            _struck!.Paint(show, layout);
             _speaker!.Play(show, GameComfort.Settings.EffectsVolume / (float)ComfortSettings.LoudestVolume);
             Stepping?.Invoke();
             if (_cutIn == null)
@@ -108,6 +115,16 @@ namespace Game.Impact
                 _cutIn = new CutInPainter(_overlay.OverTheField, _pictures!, _art!, _colors, _words, _screen.Fight!, show.Over);
             }
             _cutIn.Paint(show);
+        }
+
+        /// <summary>The score sheets are read beside the fight, and may be there later than this. Nobody has drawings: they never come.</summary>
+        private void FindSheets(ImpactShow show)
+        {
+            if (_hasSheets) return;
+            if (_motion == null) _motion = _frame.GetComponent<MotionScreen>();
+            if (_motion == null || _motion.Show is not { } sheets || _motion.Bodies is not { } bodies) return;
+            show.Follow(sheets, bodies);
+            _hasSheets = true;
         }
 
         private void OnApplicationPause(bool paused)
@@ -132,9 +149,10 @@ namespace Game.Impact
         {
             _field?.Dispose();
             _effects?.Dispose();
+            _struck?.Dispose();
             _cutIn?.Dispose();
             _speaker?.Dispose();
-            (_field, _effects, _cutIn, _speaker) = (null, null, null, null);
+            (_field, _effects, _struck, _cutIn, _speaker) = (null, null, null, null, null);
         }
 
         private void DropPictures()

@@ -1,0 +1,211 @@
+using System;
+using Game.BattleView;
+using Game.Motion;
+using Game.Sim;
+using static Game.Impact.ImpactRows;
+
+namespace Game.Impact
+{
+    /// <summary>
+    /// Zoom, dark and flood as the score sheet of an ability has them (ticket T-161). Only for the player's own Arts and above, one at a time: who begins while another one leads
+    /// has none at all, and does not get it later either. The rules are those of the film (tools/motion/play.py, frame).
+    /// </summary>
+    internal sealed class SheetCamera
+    {
+        /// <summary>However much a sheet and a blow ask for together.</summary>
+        public const float MostMore = .35f;
+
+        /// <summary>The heaviest blow throws the camera at the enemy, as in the film ("big"): so much, there within so many seconds, and gone by itself.</summary>
+        public const float Punch = .13f, PunchIn = .03f, PunchGoes = 6, PunchHigh = .32f;
+
+        /// <summary>So many seconds from one ability to the next, or back when one is cut off.</summary>
+        public const float Changes = .2f;
+
+        /// <summary>The flood of the film is made of rushing lines. Lines that fast flicker in each place, so here it is their mean color.</summary>
+        public const float FloodRed = .88f, FloodGreen = .45f, FloodBlue = .13f;
+
+        private const float PunchLasts = 1;
+
+        private readonly Fight _fight;
+        private readonly MotionShow _motion;
+        private readonly BodyShow _bodies;
+        private readonly int _player;
+        private readonly SheetPlay?[] _known; // the last Arts of each that was seen here
+        private readonly double[] _ticks;
+        private (float X, float Y)[] _places = new (float, float)[16];
+        private bool[] _isPlaced = new bool[16];
+        private int _leader = -1, _punched = -1;
+        private double _punchAt = double.NegativeInfinity;
+        private FieldView _lag;
+        private float _lagAge = Changes;
+
+        public SheetCamera(Fight fight, MotionShow motion, BodyShow bodies, int player)
+        {
+            (_fight, _motion, _bodies, _player) = (fight, motion, bodies, player);
+            (_known, _ticks) = (new SheetPlay?[fight.Figures.Count], new double[fight.Figures.Count]);
+        }
+
+        public FieldView View { get; private set; }
+
+        /// <summary>Whose sheet moves the camera. Below 0: nobody's.</summary>
+        public int Leader => _leader;
+
+        /// <summary>He still strikes, or his dark is still to be seen: until then nobody else darkens the field.</summary>
+        public bool IsDarkening { get; private set; }
+
+        /// <summary>Before anything asks for the view.</summary>
+        /// <param name="isStill">No camera moves (Comfort).</param>
+        public void Follow(float seconds, bool isStill, FieldLayout layout)
+        {
+            var isOther = Choose();
+            var play = _leader < 0 ? null : _motion.Of(_leader);
+            IsDarkening = play != null && _fight.Moment.Kind != MomentKind.Between && (!play.IsFinished || HasVeil(play));
+            if (isStill)
+            {
+                (View, _lag, _lagAge) = (default, default, Changes);
+                return;
+            }
+            var wanted = play == null || _fight.Moment.Kind == MomentKind.Between ? default : Look(play, layout);
+            wanted += Blow(layout);
+            if (wanted.More > MostMore) wanted = wanted.Times(MostMore / wanted.More);
+            if (isOther) (_lag, _lagAge) = (View - wanted, 0);
+            else if (!_fight.Clock.IsHeld) _lagAge = Math.Min(Changes, _lagAge + seconds);
+            View = _lagAge < Changes ? wanted + _lag.Times(1 - Smooth(_lagAge / Changes)) : wanted;
+        }
+
+        /// <summary>It could not move in this picture. From here on it catches up.</summary>
+        public void StayAt(FieldView view)
+        {
+            (_lag, _lagAge) = (view - (View - (_lagAge < Changes ? _lag.Times(1 - Smooth(_lagAge / Changes)) : default)), 0);
+            View = view;
+        }
+
+        /// <summary>The heaviest blow of this one has struck that one.</summary>
+        public void Strike(int source, int target)
+        {
+            if (source == _leader) (_punched, _punchAt) = (target, _fight.Clock.Time);
+        }
+
+        /// <summary>The glass has another size: no way leads from there to here.</summary>
+        public void Forget()
+        {
+            Array.Clear(_isPlaced, 0, _isPlaced.Length);
+            (_lag, _lagAge, View) = (default, Changes, default);
+        }
+
+        /// <summary>
+        /// All that lies behind the figures, in one: what of the field stays, and what comes, as the film counts. One over the other they are one color, so one layer is enough for the glass.
+        /// </summary>
+        /// <param name="isWhole">Each as strong as it is going to be, and those that leave already not any more: for whoever plans.</param>
+        public (float Stays, float Red, float Green, float Blue) Veil(bool isWhole)
+        {
+            var all = (Stays: 1f, Red: 0f, Green: 0f, Blue: 0f);
+            var play = _leader < 0 ? null : _motion.Of(_leader);
+            if (play == null) return all;
+            foreach (var line in play.Sheet.Dark) Lay(line, 1, 1, 1, 1);
+            foreach (var line in play.Sheet.Flood) Lay(line, LightLimits.OverTheField, FloodRed, FloodGreen, FloodBlue);
+            return all;
+
+            void Lay(VeilLine line, float most, float red, float green, float blue)
+            {
+                if (!play.Shows(line, out var age) || (isWhole && age >= line.Lasts)) return;
+                var much = Math.Min(most, line.Much) * (isWhole ? 1 : Window(age, line.Comes, line));
+                var color = FilmColor.Read(line.Color);
+                all = (all.Stays * (1 - much), (all.Red * (1 - much)) + (FilmColor.PartOf(color, 0) * red * much), (all.Green * (1 - much)) + (FilmColor.PartOf(color, 1) * green * much),
+                    (all.Blue * (1 - much)) + (FilmColor.PartOf(color, 2) * blue * much));
+            }
+        }
+
+        private static bool HasVeil(SheetPlay play)
+        {
+            foreach (var line in play.Sheet.Dark)
+                if (play.Shows(line, out _)) return true;
+            foreach (var line in play.Sheet.Flood)
+                if (play.Shows(line, out _)) return true;
+            return false;
+        }
+
+        /// <returns>Another one leads than in the picture before.</returns>
+        private bool Choose()
+        {
+            var before = _leader;
+            var isOther = false;
+            if (_leader >= 0 && !IsKnown(_leader, _motion.Of(_leader))) (_leader, isOther) = (-1, true);
+            for (var i = 0; i < _known.Length; i++)
+            {
+                var unit = _fight.Figures[i];
+                var play = unit.IsEnemy || unit.Unit.Setup.PlayerSlot != _player ? null : _motion.Of(i);
+                if (play != null && (play.Action < MotionAction.Arts || play.Action > MotionAction.SuperArts)) play = null;
+                if (play != null && !IsKnown(i, play) && (_leader < 0 || (_motion.Of(_leader)?.IsFinished ?? true)))
+                {
+                    (_leader, isOther) = (i, true);
+                    if (_places.Length < play.Sheet.Camera.Length) (_places, _isPlaced) = (new (float, float)[play.Sheet.Camera.Length], new bool[play.Sheet.Camera.Length]);
+                    Array.Clear(_isPlaced, 0, _isPlaced.Length);
+                }
+                (_known[i], _ticks[i]) = (play, play?.Ticks ?? 0);
+            }
+            return isOther || before != _leader;
+        }
+
+        /// <summary>The object is used again for a later action: then its time has begun anew.</summary>
+        private bool IsKnown(int figure, SheetPlay? play) => play != null && ReferenceEquals(play, _known[figure]) && play.Ticks >= _ticks[figure];
+
+        private FieldView Look(SheetPlay play, FieldLayout layout)
+        {
+            FieldView all = default;
+            var lines = play.Sheet.Camera;
+            for (var i = 0; i < lines.Length; i++)
+            {
+                if (!play.Shows(lines[i], out var age)) continue;
+                // It looks for its place while it comes there, for he may still be on his way. Then it stands, whatever he does.
+                if (age <= lines[i].Go || !_isPlaced[i])
+                {
+                    if (!(PlaceOf(play, lines[i], layout) is { } place)) continue;
+                    (_places[i], _isPlaced[i]) = (place, true);
+                }
+                all += FieldView.Around(_places[i].X, _places[i].Y, (lines[i].Zoom - 1) * Window(age, lines[i].Go, lines[i]));
+            }
+            return all;
+        }
+
+        /// <summary>Never beside the field: around a place in it the picture grows over all of its edges.</summary>
+        private (float X, float Y)? PlaceOf(SheetPlay play, CameraLine line, FieldLayout layout)
+        {
+            var target = play.TargetOf(line);
+            var body = _bodies.Of(play.Figure);
+            var hero = _fight.Place(layout, _fight.Figures[play.Figure]);
+            float x = body?.X ?? hero.X, y = body?.Y ?? hero.FeetY;
+            if (line.From == Origin.Field) (x, y) = (layout.Width / 2, hero.FeetY);
+            var way = 1; // a sheet is written for an enemy on the left
+            if (target >= 0)
+            {
+                var enemy = _fight.Place(layout, _fight.Figures[target]);
+                way = hero.X < enemy.X ? -1 : 1;
+                if (line.From == Origin.Enemy) (x, y) = (enemy.X, enemy.FeetY);
+            }
+            else if (line.From == Origin.Enemy) return null;
+            return Inside(x + (way * line.X * BodyShow.Width), y - (line.Y * BodyShow.Width), layout);
+        }
+
+        private FieldView Blow(FieldLayout layout)
+        {
+            var age = (float)(_fight.Clock.Time - _punchAt) / SimInfo.TicksPerSecond;
+            if (_leader < 0 || !(age < PunchLasts)) return default;
+            var place = _fight.Place(layout, _fight.Figures[_punched]);
+            var (x, y) = Inside(place.X, place.FeetY - (PunchHigh * BodyShow.Width), layout);
+            return FieldView.Around(x, y, Punch * Part(age / PunchIn) * (float)Math.Exp(-age * PunchGoes));
+        }
+
+        private static (float X, float Y) Inside(float x, float y, FieldLayout layout) => (Math.Min(layout.Width, Math.Max(0, x)), Math.Min(layout.FieldHeight, Math.Max(0, y)));
+
+        private static float Window(float age, float comes, SheetLine line) =>
+            Smooth(age / Math.Max(comes, .001f)) * (1 - Smooth((float)((age - line.Lasts) / Math.Max(line.Leaves, .001))));
+
+        /// <summary>Slow at both ends, as the film moves.</summary>
+        internal static float Smooth(float share)
+        {
+            var part = Part(share);
+            return part * part * (3 - (2 * part));
+        }
+    }
+}
