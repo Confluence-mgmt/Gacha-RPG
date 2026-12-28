@@ -311,6 +311,15 @@ public class ConfigValidatorTests
         // A banner that waits may lack its hero, but it may not promise another best one.
         Bad("needs ratesBp.hero", OpenLimited(r => (Limited(r)["closed"], Limited(r)["ratesBp"], Limited(r)["featuredShareBp"]) = ("not yet", JObject.Parse("""{ "star5": 700, "star4": 9300 }"""), 5000)));
         Assert.Empty(Check(OpenLimited(r => (Limited(r)["closed"], Limited(r)["featured"], Limited(r)["pool"]) = ("not yet", "u4x", new JArray("u04", "u05")))));
+        // Only a limited banner has such a line, also where the rest of it fits, and its count is for nobody else.
+        Bad("is for a limited banner of units", OpenLimited(r => (r["banners"]![1]!["featured"], r["banners"]![1]!["featuredShareBp"], r["banners"]![1]!["ratesBp"]) =
+            ("u01", 10_000, JObject.Parse("""{ "hero": 100, "star5": 600, "star4": 9300 }"""))), "ba_standard_01");
+        Bad("shares the group limited_units with a banner of another best tier", OpenLimited(r =>
+        {
+            var other = Limited(r).DeepClone();
+            (other["id"], other["ratesBp"], other["featuredShareBp"]) = ("ba_limited_02", JObject.Parse("""{ "star5": 700, "star4": 9300 }"""), 5000);
+            ((JArray)r["banners"]!).Add(other);
+        }), "ba_limited_02");
         // Without a chance for other 5-star heroes it needs none of them.
         Assert.Empty(Check(OpenLimited(r => (Limited(r)["ratesBp"], Limited(r)["pool"], Limited(r)["multiFloor"]) = (JObject.Parse("""{ "hero": 100, "star4": 9900 }"""), new JArray("u4x"), "star4"))));
 
