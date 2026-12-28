@@ -8,6 +8,7 @@ using Game.Menu;
 using Game.Menu.Tests;
 using Game.Net.Tests;
 using Game.UiKit;
+using Game.UiKit.Tests;
 using NUnit.Framework;
 
 namespace Game.Home.Tests
@@ -390,6 +391,8 @@ namespace Game.Home.Tests
             Assert.AreEqual("Refund undone: 1,300 crystals are back. You owe 1,294", menu.Part("Name/14").Text);
             Assert.AreEqual("Gold x1", menu.Part("Reason/12").Text);
             Assert.That(menu.Place("Name/12").Right, Is.LessThan(menu.Place("Claim/12").X));
+            // Two lines of 540, and what a word that goes to the next line leaves empty.
+            foreach (var id in new[] { 11, 12, 13, 14 }) Assert.That(Letters.Width(menu.Part("Name/" + id).Text!, KitFiles.Plain().Role("body")), Is.LessThan(2 * 540 - 170));
         }
 
         /// <summary>The time left goes on by itself, and after the end of the day everything of the new one is asked for, once.</summary>

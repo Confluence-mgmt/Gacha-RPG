@@ -79,7 +79,12 @@ public sealed class RefundJob(
     public async Task<int> RunOnceAsync(CancellationToken cancel)
     {
         // Once a purchase is booked or held, it is known whose the word of the store is: for the export.
-        await WriteAsync("UPDATE refunds r SET player_id = p.player_id FROM purchase_payments p WHERE r.player_id IS NULL AND (p.store, p.sandbox, p.key) = (r.store, r.sandbox, r.key)", cancel);
+        await WriteAsync(
+            """
+            UPDATE refunds r SET player_id = found.player_id
+            FROM (SELECT f.id, p.player_id FROM refunds f JOIN purchase_payments p USING (store, sandbox, key) WHERE f.player_id IS NULL FOR UPDATE OF f SKIP LOCKED) found
+            WHERE r.id = found.id
+            """, cancel);
 
         await using var scope = scopes.CreateAsyncScope(); // the config of now
         var desk = scope.ServiceProvider.GetRequiredService<RefundDesk>();

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Game.Contracts;
+using Game.Server.Admin;
 using Game.Server.Box;
 using Game.Server.Privacy;
 using Game.Server.Purchases;
@@ -347,6 +348,53 @@ public sealed partial class RefundTests : IClassFixture<PurchaseServer>
         await JobOf(shop).RunOnceAsync(default);
         await SettledAsync(shop);
         Assert.Equal("0, 0, 0", await HasAsync(buyer));
+    }
+
+    /// <summary>What a pull gives cannot go back, so its price in crystals does. T-111 brings the real one.</summary>
+    [Fact]
+    public async Task EachKindSaysWhatItTakes()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var proof = await BuyAsync(buyer, PurchaseStore.Google, "pull_11");
+        await SayAsync(proof, 50_000);
+        Assert.Equal("0, 0, 25", await HasAsync(buyer));
+        await SayAsync(proof, 100_000);
+        Assert.Equal("0, 0, 50", await HasAsync(buyer));
+    }
+
+    /// <summary>Support sees the refund, and the debt with its history.</summary>
+    [Fact]
+    public async Task SupportSeesIt()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var proof = await BuyAsync(buyer, PurchaseStore.Google);
+        await TradeAsync(buyer, take: 20);
+        await SayAsync(proof, 100_000);
+        await buyer.Player.Phone.GiveAsync(Gift.Goods("crystals", 5));
+        await using var scope = _shop.Server.Services.CreateAsyncScope();
+        var panels = scope.ServiceProvider.GetServices<IPlayerPanel>().ToDictionary(panel => panel.Title);
+        var refund = Assert.Single((await panels["Refunds"].ReadAsync(buyer.Id, long.MaxValue, default)).Rows);
+        Assert.Equal(["Google", "crystals_13", "26", ""], refund.Skip(1));
+        var debt = await panels["Crystals owed"].ReadAsync(buyer.Id, long.MaxValue, default);
+        Assert.Equal([("-5", "15"), ("+20", "20")], debt.Rows.Select(row => (row[1], row[2])));
+        Assert.Equal("The money was paid back", debt.Rows[1][3]);
+
+        await SayAsync(proof, 0);
+        Assert.NotEqual("", Assert.Single((await panels["Refunds"].ReadAsync(buyer.Id, long.MaxValue, default)).Rows)[4]);
+        using var other = await _shop.BuyerAsync();
+        Assert.All(new[] { "Refunds", "Crystals owed" }, title => Assert.Empty(panels[title].ReadAsync(other.Id, long.MaxValue, default).Result.Rows));
+    }
+
+    /// <summary>A clock that is ahead must not shut out what the store says later.</summary>
+    [Fact]
+    public async Task AWordFromTheFutureCountsFromNow()
+    {
+        using var buyer = await _shop.BuyerAsync();
+        var proof = await BuyAsync(buyer, PurchaseStore.Google);
+        await JobOf(_shop).SayAsync(StoreRefund.OfShare(_shop.Google.Of(proof).Key, 100_000, _shop.Now.AddDays(400)), default);
+        await SettledAsync(_shop);
+        await SayAsync(proof, 0);
+        Assert.Equal("26, 0, 0", await HasAsync(buyer));
     }
 
     /// <summary>Tried as the owner of the tables and superuser.</summary>
