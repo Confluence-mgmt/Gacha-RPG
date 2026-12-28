@@ -98,9 +98,8 @@ namespace Game.Audio
             {
                 _isAsked = false;
                 for (var i = 0; i < _files.Length; i++) _clips[i] = _files[i]!.asset as AudioClip;
-                if (!CueFiles.StandInsAreOn) return;
-                var hasFile = Array.ConvertAll(_clips, c => c != null);
-                _making = Task.Run(() => CueFiles.StandIns(hasFile, true));
+                var (hasFile, areOn) = (Array.ConvertAll(_clips, c => c != null), CueFiles.StandInsAreOn);
+                if (areOn) _making = Task.Run(() => CueFiles.StandIns(hasFile, areOn));
             }
             if (!(_making is { IsCompleted: true } made)) return;
             _making = null;

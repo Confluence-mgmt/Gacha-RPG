@@ -152,6 +152,7 @@ namespace Game.Audio.Tests
             var keeper = File.ReadAllText(Path.Combine(game, "Sound", "SoundKeeper.cs"));
             StringAssert.Contains("Levels.Effects(GameComfort.Settings)", keeper);
             StringAssert.Contains("Levels.Music(GameComfort.Settings)", keeper);
+            StringAssert.Contains("CueFiles.StandInsAreOn);\n                if (areOn) _making = Task.Run(() => CueFiles.StandIns(hasFile, areOn));", keeper.Replace("\r", ""), "the one switch");
             // SoundInUnityTests hears the same in Unity.
             StringAssert.Contains("_board.IsMute = _isAway || Phone.Hushes;", keeper);
             StringAssert.Contains("AudioListener.volume = _board.IsMute ? 0 : 1;", keeper);

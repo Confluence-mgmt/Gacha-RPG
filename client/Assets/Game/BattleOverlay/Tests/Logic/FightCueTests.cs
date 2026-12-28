@@ -104,6 +104,9 @@ namespace Game.BattleOverlay.Tests
             desk.Rest(.1f);
             desk.Overlay.Hands.Pressed(new TouchPlace(PlaceKind.Card, 0), 10, 10);
             Assert.AreEqual(Cue.Tap, ear.Strongest);
+            Assert.AreEqual(0, Readiness.ArtsLevel(desk.Overlay.Mine[0].Unit), "nothing for an Arts yet");
+            desk.Overlay.Hands.Flicked(0);
+            Assert.AreEqual(Cue.Refused, ear.Strongest);
         }
 
         private sealed class Far : IFightSource

@@ -18,7 +18,7 @@ namespace Game.Audio.Tests
             Assert.IsNotNull(keeper.GetComponent<AudioListener>());
             CueFiles.StandInsAreOn = true;
             keeper.Fill();
-            bool Has() => keeper.GetComponents<AudioSource>().Any(s => s.clip != null && s.clip.name == "Cue Claim");
+            bool Has() => keeper.GetComponents<AudioSource>().Any(s => s.clip != null && (s.clip.name == "Cue Claim" || s.clip.name == "claim")); // the stand-in, or the real file
             var end = Time.realtimeSinceStartup + 20;
             while (!Has() && Time.realtimeSinceStartup < end)
             {
