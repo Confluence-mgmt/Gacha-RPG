@@ -67,9 +67,12 @@ internal sealed class StandInStore(PurchaseStore store) : IStore
 }
 
 /// <summary>What a test can see of the direct pulls, which T-111 will give: they are random, so another gate asks.</summary>
-internal sealed class TestPulls : IOfferGoods
+internal sealed class TestPulls(IConfiguration settings) : IOfferGoods
 {
-    public OfferKind Kind => OfferKind.DirectPull;
+    /// <summary>A server that a test starts with this setting has nothing that gives a pull.</summary>
+    public static readonly (string Name, string Value) Off = ("Test:Pulls", "no");
+
+    public OfferKind Kind => settings[Off.Name] is null ? OfferKind.DirectPull : (OfferKind)(-1);
 
     public long CrystalsOf(MoneyOffer offer, int pieces, bool isDouble) => 0;
 

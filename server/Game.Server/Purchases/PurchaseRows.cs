@@ -37,6 +37,8 @@ internal enum WhyHeld
     NoGoods = 5,
     /// <summary>Not started with us, and the player may not have it.</summary>
     NotAllowed = 6,
+    /// <summary>The player has it, and nobody can have two.</summary>
+    OnlyOnce = 7,
 }
 
 public sealed record StartRow(Guid Id, Guid Player, string Offer, long Cents, StartStep Step, DateTimeOffset StartedAt, DateTimeOffset? WaitsSince)
