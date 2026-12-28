@@ -4,7 +4,7 @@
   python3 -I tools/phone/check_app.py <folder with game.apk and game.aab> <new folder> <test|store> <number of the build>
 
 1. Unpacks them, all of it, and searches for keys: every value of the Unity login in every form that client/ci/redact.py knows, whatever gitleaks
-   finds (tools/hygiene), and files that sign something. The place is said, never the value.
+   finds (tools/hygiene), and files that sign something. The place is said and what the find looks like, never the value.
 2. What Google asks of a new app: 64-bit ARM, API level 36, room for memory pages of 16 KB.
    https://developer.android.com/google/play/requirements/target-sdk  https://developer.android.com/guide/practices/page-sizes
 3. That Gradle took over the manifests of our own libraries, which it can leave out without a word: no backup, and the window for saving a file.
@@ -13,7 +13,7 @@
 One fault in a file, and neither goes to the new folder: they come out of the same commit.
 Needs UNITY_EMAIL, UNITY_PASSWORD and the serial like client/ci/handover.py, and the Android part of Unity (install-android.sh) for Google's own tools.
 """
-import ctypes, io, os, re, shutil, struct, subprocess, sys, tempfile, zipfile
+import ctypes, hashlib, io, os, re, shutil, struct, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -29,6 +29,11 @@ RULES = ("cloud-backup", "device-transfer")  # phone_folder_rules.xml in client/
 PLACES = {far + near for far in ("", "device_") for near in ("root", "file", "database", "sharedpref")} | {"external"}
 WINDOW = "com.game.handover.HandOverActivity"  # client/Assets/Plugins/HandOver
 TEXT = re.compile(rb"[\t\x20-\x7e]{6,}")
+# All texts and names of our program, as IL2CPP writes them. Unity 6000.3 writes version 39 of it: a head with 31 parts, each with its place, its size and its count.
+# Looked up in two readers of this file, nothing copied: https://github.com/SamboyCoding/Cpp2IL (LibCpp2IL/Metadata, MIT) and https://github.com/LukeFZ/Il2CppInspectorRedux (AGPL).
+PROGRAM, MAGIC, VERSION, PARTS = "global-metadata.dat", 0xFAB11BAF, 39, 31
+APART = b"\n\1\n"  # between two texts. A line alone is not enough: many a rule goes on over the ends of lines. No rule takes this for a value
+SIGNAL = re.compile("access|api|auth|cred|key|pass|pwd|secret|token|licen|data", re.I)
 
 
 class Fault(Exception): pass
@@ -84,6 +89,41 @@ def words(data):
     return TEXT.findall(data) + [piece[::2] for piece in re.findall(rb"(?:[\x20-\x7e]\0){6,}", data)]
 
 
+def program(data):
+    """The pieces of global-metadata.dat: each text of the program, each name, and whatever lies around them. No byte is left out.
+    The texts lie one behind the other with nothing between them, sorted. Read as one line, "...Key:" runs into the next text, and that looks like a key."""
+    try:
+        magic, version = struct.unpack_from("<II", data)
+        if magic != MAGIC: raise Fault(f"{PROGRAM} does not begin as it should")
+        if version != VERSION: raise Fault(f"{PROGRAM} has version {version}, and only {VERSION} is known here")
+        parts, end = [struct.unpack_from("<III", data, 8 + 12 * i) for i in range(PARTS)], 8 + 12 * PARTS
+        if parts[0][0] != end: raise Fault(f"{PROGRAM} has a head of another length")
+        for at, size, _ in parts:
+            if at < end or at + size > len(data): raise Fault(f"{PROGRAM} is cut off, or its parts do not lie one behind the other")
+            end = at + size
+        (table, size, count), (texts, length, _), (names, named, _) = parts[:3]
+        starts = struct.unpack_from(f"<{count}I", data, table)
+        if size != 4 * count or not count or starts[0] or any(a > b for a, b in zip(starts, (*starts[1:], length))): raise Fault(f"{PROGRAM} has a table of texts that is not right")
+    except struct.error as error: raise Fault(f"{PROGRAM} cannot be read: {error}")
+    cuts = [texts + start for start in starts] + [texts + length]
+    yield data[:texts]
+    for a, b in zip(cuts, cuts[1:]): yield data[a:b]
+    yield data[texts + length:names]
+    yield from data[names:names + named].split(b"\0")
+    yield data[names + named:]
+
+
+def about(find):
+    """What a find of gitleaks looks like, for a log that everybody can read. The value itself is never in it."""
+    value = find["Secret"] or find["Match"]
+    # What stands before it can be a value too, so only a word that says "here comes a key" is told.
+    word = next((word for word in reversed(re.findall("[A-Za-z]+", find["Match"].partition(value)[0])) if SIGNAL.search(word) and len(word) <= 30), "")
+    kinds = [kind for kind, letters in (("capitals", "[A-Z]"), ("small letters", "[a-z]"), ("digits", "[0-9]"), ("other signs", "[^A-Za-z0-9]")) if re.search(letters, value)]
+    # The hash of a word that a person made up is as good as the word: whoever tries enough words finds it.
+    guess = len(value) < 16 or find["RuleID"].startswith("password") or re.search("pass|pwd", word, re.I)
+    return f"after {word or 'no word that can be told'}, {len(value)} long, {', '.join(kinds)}, " + ("short or a password, so its hash is not told" if guess else f"sha256 {hashlib.sha256(value.encode()).hexdigest()[:12]}")
+
+
 def keys(files, env, own, shipped=None):
     """The places with a key in [(name, bytes)]. shipped: the pieces of text that Unity itself puts into a library of this name, for everybody.
     In its libunity.so gitleaks takes one for a key. The login is looked for in there all the same."""
@@ -99,8 +139,10 @@ def keys(files, env, own, shipped=None):
             text = b"\n".join(pieces)
             shown = text.decode("utf-8", "replace")
             if any(value in data for value in plain) or any(value.search(shown) or value.search(name) for value in values): found.append(f"{name}: a value of the login or the licence")
-            pile.add(name, name, 1, b"\n".join(piece for piece in pieces if piece not in (shipped or {}).get(Path(name).name, ())))
-        return found + [find.strip() for find in pile.scan(tool)]
+            if Path(name).name == PROGRAM or data[:4] == struct.pack("<I", MAGIC): text = APART.join(filter(None, (b"\n".join(words(piece)) for piece in program(data))))
+            else: text = b"\n".join(piece for piece in pieces if piece not in (shipped or {}).get(Path(name).name, ()))
+            pile.add(name, name, 1, text)
+        return found + [find.strip() for find in pile.scan(tool, about)]
 
 
 def libraries(names):

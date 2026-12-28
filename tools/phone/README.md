@@ -72,7 +72,11 @@ The test version is an app of its own (`dev.gacharpg.test`). It can lie beside t
 - **The number** is that of the run in GitHub's list of `phone`. It starts again at 1 if the file `phone.yml` gets another name: then add to it.
 - **Another Unity:** `android-parts.txt` anew from Unity's list, whose address stands in it.
 - **After a refused sign-in** nothing starts any more, here and in `client`: `client/README.md`.
-- **A find that is none** ("looks like a key" in a library): look at it on a machine of your own first. Then an entry in `.gitleaks.toml` with its reason.
+- **The texts of our own program** lie in `global-metadata.dat`, one behind the other with nothing between them. `check_app.py` reads the table in that file and shows each text to the search by itself.
+  It knows version 39 of the file (Unity 6000.3). Another Unity may write another version: then the check stops and names it, and `PARTS` and `VERSION` have to be looked up again.
+- **A find** is said with the rule, the word before it, its length, its kinds of letters and the start of its SHA-256, never with its value. A text that you suspect can be compared:
+  `printf %s 'the text' | sha256sum`. For something short or a password there is no hash, because it could be guessed from it.
+- **A find that is none:** look at it on a machine of your own first. Then an entry in `.gitleaks.toml` with its reason.
 
 Sources, looked up on 28 December 2026: [Android versions of BlueStacks](https://support.bluestacks.com/hc/articles/360058931031), [Android 13 in it](https://support.bluestacks.com/hc/articles/34110431525261),
 [its ABI setting](https://support.bluestacks.com/hc/articles/360058929011), [an instance with ARM](https://support.bluestacks.com/hc/en-us/articles/4405621765645-Solution-for-Mirrativ-crashing-on-BlueStacks-5),

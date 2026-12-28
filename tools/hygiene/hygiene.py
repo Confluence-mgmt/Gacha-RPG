@@ -105,11 +105,12 @@ class Pile:
             start = data.rfind(b"\n", end - self.OVERLAP, end - self.OVERLAP + 1_000) + 1 or end - self.OVERLAP
         with open(self.folder / self.numbers[path], "ab") as f: f.write(b"".join(out))
 
-    def scan(self, tool):
-        """The places with a key. Never the key itself: the log of a public project is public too."""
+    def scan(self, tool, about=None):
+        """The places with a key. Never the key itself: the log of a public project is public too.
+        about(find): more words on a find, for whoever cannot look into the file. It gets the key, so what it says must not show it."""
         report = self.folder / "report.json"
         done = subprocess.run(
-            [tool, "dir", ".", "--config", str(HERE / ".gitleaks.toml"), "--redact", "--no-banner", "--no-color",
+            [tool, "dir", ".", "--config", str(HERE / ".gitleaks.toml"), *([] if about else ["--redact"]), "--no-banner", "--no-color",
              "--ignore-gitleaks-allow", "--exit-code", "9", "--report-format", "json", "--report-path", str(report)],
             cwd=self.folder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         finds = json.loads(report.read_text(encoding="utf-8")) if done.returncode == 9 else []
@@ -117,11 +118,11 @@ class Pile:
         for find in finds:
             path = paths[str(Path(find["File"]))]
             first, where, line = [m for m in self.marks[path] if m[0] <= max(find["StartLine"], self.marks[path][0][0])][-1]
-            places.add((where, line + max(find["StartLine"] - first, 0), find["RuleID"]))
-        if not any(where == "canary" for where, _, _ in places):
+            places.add((where, line + max(find["StartLine"] - first, 0), find["RuleID"], ": " + about(find) if about else ""))
+        if not any(where == "canary" for where, *_ in places):
             print(done.stdout.decode(errors="replace"))
             fail("gitleaks did not find the made-up key, so it did not work")
-        return [f"  {where}, line {line}: {rule}" for where, line, rule in sorted(places) if where != "canary"]
+        return [f"  {where}, line {line}: {rule}{more}" for where, line, rule, more in sorted(places) if where != "canary"]
 
 
 def check_names(names, text):

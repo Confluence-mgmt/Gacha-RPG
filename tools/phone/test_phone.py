@@ -73,6 +73,21 @@ def archive(data, how=2, at_end=False):
     return head + (body + small if at_end else small + body)
 
 
+def metadata(literals, names=(b"<Module>", b"Awake"), more=b"", version=39):
+    """global-metadata.dat as Unity 6000.3 writes it: the head with 31 parts, the literals sorted and with nothing between them, the names with a zero after each, the rest."""
+    literals = sorted(literals)
+    starts = [sum(map(len, literals[:i])) for i in range(len(literals) + 1)]
+    parts = [struct.pack(f"<{len(starts)}I", *starts), b"".join(literals), b"\0".join(names) + b"\0", more] + [b""] * 27
+    head, body = struct.pack("<II", 0xFAB11BAF, version), b""
+    for part, count in zip(parts, [len(starts), len(literals), len(names)] + [0] * 28):
+        head += struct.pack("<III", 380 + len(body), len(part), count)
+        body += part + bytes(-len(part) % 4)
+    return head + body
+
+
+META = "assets/bin/Data/Managed/Metadata/global-metadata.dat"
+
+
 def app(**more):
     return {"lib/arm64-v8a/libunity.so": library(), "assets/bin/Data/x.dat": b"\0TestBuildFeature\0", **more}
 
@@ -108,6 +123,57 @@ class Phone(unittest.TestCase):
         self.assertEqual([], self.look(both, shipped={"libunity.so": {KEY}}))
         self.assertTrue(self.look({"lib/arm64-v8a/other.so": KEY}, shipped={"libunity.so": {KEY}}), "in another file it is one")
         self.assertTrue(self.look({"lib/arm64-v8a/libunity.so": SERIAL.encode()}, shipped={"libunity.so": {SERIAL.encode()}}), "the login never is")
+
+    def test_the_texts_of_the_program_are_read_one_by_one(self):
+        """IL2CPP writes them one behind the other without a sign between them. MessagePack's own message and a name of Unity are no key together."""
+        two = [b"Key was already exists. Key:", b"L2DFalloffDistance2"]
+        self.assertIn("generic-api-key", " ".join(self.look({"assets/a": b"".join(two)})), "as one line they look like one, or this test proves nothing")
+        value = hashlib.sha256(b"made up too").hexdigest()[:30].encode()
+        block = b"-----BEGIN " + b"PRIVATE KEY-----\n" + b"\n".join([base64.b64encode(hashlib.sha512(bytes([i])).digest())[:64] for i in range(6)]) + b"\n-----END " + b"PRIVATE KEY-----"
+        harmless = {"two texts": metadata(two), "a password": metadata([b"the Password=", b"theLongNameOfSomething"]), "three": metadata([b"a token:", b"a token: ", b"b8Zt5Lw2Rk9Vb4Nx"]), "names": metadata([b"text"], [b"apiKey", b"L2DFalloffDistance2"])}
+        keys = {
+            "one text": metadata([*two, KEY]), "right behind another": metadata([b"gho", KEY, b"ghq"]), "with its word": metadata([*two, b"my apiKey = " + value]), "over many lines": metadata([*two, block]),
+            "a name": metadata(two, [b"Awake", KEY, b"Start"]), "neither of them": metadata(two, more=b"\1\2" + KEY + b"\3"), "behind the last part": metadata(two) + b"\0" + KEY,
+        }
+        login = {"a text": metadata([*two, SERIAL.encode()]), "a name": metadata(two, [LOGIN["UNITY_PASSWORD"].encode()]), "the rest": metadata(two, more=LOGIN["UNITY_EMAIL"].encode("utf-16-le"))}
+        # All in one app, each in a folder of its own.
+        found = self.look({f"{kind}/{where}/global-metadata.dat": data for kind, all_of in (("harmless", harmless), ("keys", keys), ("login", login)) for where, data in all_of.items()})
+        self.assertEqual([], [line for line in found if "harmless/" in line])
+        for where in keys:
+            with self.subTest(where): self.assertEqual(1, sum(f"keys/{where}/" in line for line in found), "found, and once")
+        for where in login:
+            with self.subTest(login=where): self.assertTrue(any(f"login/{where}/" in line and "a value of the login" in line for line in found))
+
+    def test_no_byte_of_the_program_file_is_left_out(self):
+        data = metadata([b"one", b"two", b"three"], more=b"more") + b"the end"
+        self.assertEqual(data.replace(b"\0", b""), b"".join(check_app.program(data)).replace(b"\0", b""))
+
+    def test_a_program_file_that_nobody_understands_is_a_fault(self):
+        good, starts = metadata([b"one text", b"two texts"]), 380
+        list(check_app.program(good))
+        for why, data in {
+            "another version": metadata([b"one text"], version=106), "an older one": metadata([b"one text"], version=31), "no head": b"\0" + good[1:], "empty": b"", "only a head": good[:380], "half a head": good[:100],
+            "cut in the texts": good[:400], "cut in the names": good[:-12], "a part begins in the head": good[:8] + struct.pack("<I", 300) + good[12:], "parts that overlap": good[:20] + struct.pack("<I", 380) + good[24:],
+            "a table that counts wrong": good[:16] + struct.pack("<I", 9) + good[20:], "starts that go back": good[:starts] + struct.pack("<III", 0, 9, 8) + good[starts + 12:], "a start behind the end": good[:starts + 8] + struct.pack("<I", 99) + good[starts + 12:],
+            "a first text that is left out": good[:starts] + struct.pack("<I", 1) + good[starts + 4:],
+        }.items():
+            with self.subTest(why), self.assertRaises(check_app.Fault): list(check_app.program(data))
+        # In the search itself: by the name in both kinds of files, and by how it begins under any other name.
+        for name, data in ((META, good[:400]), ("base/" + META, b""), ("assets/other.name", metadata([b"one text"], version=40))):
+            with self.subTest(name), self.assertRaises(check_app.Fault): self.look({name: data})
+
+    def test_a_find_is_described_and_not_shown(self):
+        value = hashlib.sha256(b"made up as well").hexdigest()[:32]
+        line, = self.look({META: metadata([b"some words", b"my apiKey = " + value.encode()])})
+        for part in ("generic-api-key", "after apiKey", "32 long", "small letters, digits", "sha256 " + hashlib.sha256(value.encode()).hexdigest()[:12]): self.assertIn(part, line)
+        self.assertNotIn(value[:6], line)
+        # Whoever has the hash of a word that a person made up finds the word. And what stands before a value can be a value too.
+        word = "-".join(["Sun", "Moon", "4711", "and", "more"])
+        line, = self.look({"assets/a": f"password={word};".encode()})
+        self.assertIn("password-value", line); self.assertNotIn("sha256", line); self.assertNotIn(word[:4], line)
+        self.assertNotIn(hashlib.sha256(word.encode()).hexdigest()[:12], line)
+        line, = self.look({"assets/a": b"postgres://" + b"mister:" + word.encode() + b"@host/a"})
+        self.assertIn("password-in-address", line); self.assertNotIn("mister", line); self.assertNotIn(word[:4], line)
 
     def test_the_kind_for_google_play_is_read_the_same_way(self):
         """In an .aab the same things lie in other folders, and the rules are named instead of numbered."""
