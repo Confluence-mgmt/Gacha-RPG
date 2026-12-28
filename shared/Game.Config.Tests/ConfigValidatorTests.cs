@@ -320,6 +320,9 @@ public class ConfigValidatorTests
             (other["id"], other["ratesBp"], other["featuredShareBp"]) = ("ba_limited_02", JObject.Parse("""{ "star5": 700, "star4": 9300 }"""), 5000);
             ((JArray)r["banners"]!).Add(other);
         }), "ba_limited_02");
+        // And the standard banner to which its hero goes one day can give 5-star heroes at all.
+        Bad("u01 is in the pool, but its stars have no chance", OpenLimited(r => (r["banners"]![1]!["ratesBp"], r["banners"]![1]!["pool"], r["banners"]![1]!["multiFloor"]) =
+            (JObject.Parse("""{ "star4": 10000 }"""), new JArray("u4x"), "star4")), "ba_standard_01");
         // Without a chance for other 5-star heroes it needs none of them.
         Assert.Empty(Check(OpenLimited(r => (Limited(r)["ratesBp"], Limited(r)["pool"], Limited(r)["multiFloor"]) = (JObject.Parse("""{ "hero": 100, "star4": 9900 }"""), new JArray("u4x"), "star4"))));
 
