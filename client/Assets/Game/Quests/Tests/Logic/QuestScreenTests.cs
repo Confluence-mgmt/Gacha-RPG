@@ -491,6 +491,62 @@ namespace Game.Quests.Tests
             }
         }
 
+        /// <summary>T-216: a picture for each place, event, giant and shrine; no two alike below each other; and no id where a name should stand.</summary>
+        [Test]
+        public void EachBannerIsItsOwn()
+        {
+            _calls.Events.Add(new Contracts.EventInfo { Id = "ev_unheard_of", Kind = EventKind.Collection, Earning = true, EndsAtMs = _menu.Server.TimeMs + 86_400_000, ShopClosesAtMs = _menu.Server.TimeMs + 2 * 86_400_000L, Shop = "sh_unheard_of", Currency = "x" });
+            _calls.Events[1].Unit = "u01";
+            _menu.Start();
+            void Apart(string prefix, int least)
+            {
+                var art = Ids(prefix).Select(id => _menu.Part(id)).ToArray();
+                Assert.That(art.Length, Is.GreaterThanOrEqualTo(least), prefix);
+                foreach (var e in art) CollectionAssert.Contains(BannerArt.All, e.Art, e.Id);
+                for (var i = 1; i < art.Length; i++) Assert.AreNotEqual(art[i - 1].Art, art[i].Art, art[i].Id);
+                foreach (var e in art) Assert.IsFalse(e.Text!.Contains("_") || e.Text.Length == 0, e.Id + ": " + e.Text);
+            }
+            Go("World");
+            Tap("Chapter/1");
+            Apart("Place/", 5);
+            Assert.AreEqual(("name_fire", "place"), (_menu.Part("Place/1").Role, _menu.Part("Place/1").Form));
+            Go("World");
+            Tap("Chapter/2");
+            Apart("Place/", 5);
+            Assert.AreEqual("name_water", _menu.Part("Place/1").Role);
+            Assert.AreEqual("banner_c2_2", _menu.Part("Place/2").Art);
+            Tap("Place/2");
+            Assert.AreEqual("banner_c2_2", _menu.Part("Picture").Art, "the list of a place shows it too");
+
+            Go("Exploring");
+            Apart("Event/", 3);
+            Assert.AreEqual("An event", _menu.Part("Event/ev_unheard_of").Text);
+            Assert.AreEqual(("banner_u01", "name_fire"), (_menu.Part("Event/ev_test").Icon, _menu.Part("Event/ev_test").Role), "the hero of the event, in the color of the hero");
+            Assert.IsNull(_menu.Part("Event/ev_market_01").Icon, "no hero belongs to it");
+            Tap("Event/ev_unheard_of");
+            Assert.AreEqual("An event", _menu.Part("Event").Text);
+            Go("Exploring");
+            Tap("Pages/giants");
+            Apart("Giant/", 1);
+            Assert.AreEqual("banner_giant_fire", _menu.Part("Giant/" + QuestCalls.Giant).Art);
+            Tap("Pages/material");
+            Apart("Daily/", 2);
+            Assert.AreEqual(("banner_shrine_fire", "banner_u01"), (_menu.Part("Daily/d_evolve_fire").Art, _menu.Part("Daily/d_evolve_fire").Icon));
+            Tap("Pages/training");
+            Apart("Daily/", 2);
+            Assert.AreEqual("A fight", Stages.Name(_menu.Desk, "s9_99"));
+        }
+
+        [Test]
+        public void BeforeTheFightItsLevelIsSaid()
+        {
+            _menu.Start();
+            Go("Quests");
+            Tap("Stage/s2_4");
+            Assert.AreEqual("Level " + Stages.Row(_menu.Desk, "s2_4")!.Level, _menu.Part("Level").Text);
+            Assert.That(_menu.Place("Level").X, Is.GreaterThanOrEqualTo(_menu.Place("Stars").Right));
+        }
+
         [Test]
         public void TheMapGrowsAndMoves()
         {

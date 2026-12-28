@@ -26,6 +26,7 @@ namespace Game.Quests
         public override MenuFoot Foot => MenuFoot.Quests;
         public override Way Way => Way.Fade;
         public override bool HasBack => false;
+        public override string? Ground => BannerArt.Quiet;
         public override string? Title => Desk.Words.Text(TextIds.Exploring);
 
         public override async Task LoadAsync()
@@ -39,7 +40,8 @@ namespace Game.Quests
             Tapped(EventPrefix + id);
         }
 
-        public static string NameOf(MenuDesk desk, EventInfo it) => desk.Words.HasName("event." + it.Id) ? desk.Words.Name("event." + it.Id) : it.Id;
+        /// <summary>One that is newer than the words of this app is "An event". Nobody ever reads an id.</summary>
+        public static string NameOf(MenuDesk desk, EventInfo it) => desk.Words.HasName("event." + it.Id) ? desk.Words.Name("event." + it.Id) : desk.Words.Text(TextIds.EventUnknown);
 
         public override IEnumerable<Element> Parts()
         {
@@ -62,12 +64,14 @@ namespace Game.Quests
                 yield break;
             }
             if (banners.Count == 0) yield return Make.Text("None", "list", 80, 640, 920, 110, words.Text(TextIds.TabNone + _tab), "number", "center", true);
+            var pictures = BannerArt.Apart(banners.Select(b => b.Art));
             for (var i = 0; i < banners.Count; i++)
             {
-                var b = banners[i];
+                var (b, art) = (banners[i], pictures[i]);
                 yield return Make.Part(b.Id, "banner-card", "list", 57, First + Step * i, 971, 234, e =>
                 {
-                    (e.Text, e.Tag, e.Art) = (b.Name, words.Text(b.Kind), "place_field");
+                    (e.Form, e.Text, e.Tag, e.Art) = ("place", b.Name, words.Text(b.Kind), art);
+                    (e.Role, e.Icon) = (BannerArt.NameIn(b.Element), b.Hero);
                     if (b.UntilMs > 0) e.Text2 = words.Text(TextIds.Left, ("time", Desk.Left(b.UntilMs)));
                     if (b.IsShut) (e.Tint, e.Tag) = ("off", words.Text(TextIds.Closed)); // a tap says why
                 });
@@ -102,12 +106,14 @@ namespace Game.Quests
         private List<Banner>? Banners(string tab)
         {
             if (!Desk.Player.Loaded) return null;
-            if (tab == Events) return _events?.Select(e => new Banner(EventPrefix + e.Id, NameOf(Desk, e), TextIds.KindEvent, e.Earning ? e.EndsAtMs : e.ShopClosesAtMs, OffOf(e) != null)).ToList();
-            if (tab == Giants) return Stages.Giants(Desk).Select(s => new Banner(GiantPrefix + s.Id, Stages.Name(Desk, s.Id), TextIds.KindGiant, 0, Stages.WhyNot(Desk, s) != null)).ToList();
+            if (tab == Events) return _events?.Select(e => new Banner(EventPrefix + e.Id, NameOf(Desk, e), TextIds.KindEvent, e.Earning ? e.EndsAtMs : e.ShopClosesAtMs, OffOf(e) != null, BannerArt.OfEvent(e.Id), ElementOf(e.Unit), BannerArt.Hero(e.Unit))).ToList();
+            if (tab == Giants) return Stages.Giants(Desk).Select(s => new Banner(GiantPrefix + s.Id, Stages.Name(Desk, s.Id), TextIds.KindGiant, 0, Stages.WhyNot(Desk, s) != null, BannerArt.OfGiant(Stages.ElementOfGiant(Desk, s)), Stages.ElementOfGiant(Desk, s), null)).ToList();
             var progress = Desk.Player.Progress;
             return progress.Daily.Where(d => IsTraining(d) == (tab == Training)).GroupBy(d => Stages.KindOf(d.Id))
-                .Select(g => new Banner(DailyPrefix + g.Key, Stages.KindName(Desk, g.Key, g.First().Id), TextIds.KindDaily, g.First().Element == null ? 0 : progress.DailyEndsAtMs, false)).ToList();
+                .Select(g => new Banner(DailyPrefix + g.Key, Stages.KindName(Desk, g.Key, g.First().Id), TextIds.KindDaily, g.First().Element == null ? 0 : progress.DailyEndsAtMs, false, BannerArt.OfDaily(g.Key), BannerArt.ElementIn(g.Key), BannerArt.HeroOf(BannerArt.ElementIn(g.Key)))).ToList();
         }
+
+        private string? ElementOf(string? unit) => string.IsNullOrEmpty(unit) ? null : Things.ElementOf(Desk.Config, unit!);
 
         /// <summary>What makes units stronger or fills the purse is training: XP and gold. The rest is material.</summary>
         private bool IsTraining(DailyStageInfo stage)
@@ -122,12 +128,17 @@ namespace Game.Quests
 
         private readonly struct Banner
         {
-            public Banner(string id, string name, string kind, long untilMs, bool isShut) => (Id, Name, Kind, UntilMs, IsShut) = (id, name, kind, untilMs, isShut);
+            public Banner(string id, string name, string kind, long untilMs, bool isShut, string art, string? element, string? hero) =>
+                (Id, Name, Kind, UntilMs, IsShut, Art, Element, Hero) = (id, name, kind, untilMs, isShut, art, element, hero);
+
             public string Id { get; }
             public string Name { get; }
             public string Kind { get; }
             public long UntilMs { get; }
             public bool IsShut { get; }
+            public string Art { get; }
+            public string? Element { get; }
+            public string? Hero { get; }
         }
     }
 }

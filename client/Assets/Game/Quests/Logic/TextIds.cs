@@ -32,6 +32,12 @@ namespace Game.Quests
         /// <summary>The tabs of Exploring: this and the name of the tab.</summary>
         public const string Tab = "quests.tab.";
         public const string TabNone = "quests.tab_none.";
+        /// <summary>Beside its stars before the fight.</summary>
+        public const string StageLevel = "quests.stage_level";
+
+        /// <summary>For an event and a stage that this app has no name for.</summary>
+        public const string EventUnknown = "quests.event_unknown", StageUnknown = "quests.stage_unknown";
+
         public const string KindEvent = "quests.kind_event";
         public const string KindDaily = "quests.kind_daily";
         public const string KindGiant = "quests.kind_giant";

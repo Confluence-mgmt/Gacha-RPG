@@ -17,6 +17,7 @@ namespace Game.Quests
         public override MenuFoot Foot => MenuFoot.Quests;
         public override Way Way => Way.Fade;
         public override bool HasBack => false;
+        public override string? Ground => BannerArt.Quiet;
         public override string? Title => _spot.Chapter(Desk) is var chapter && chapter > 0 ? NameOf(Desk, chapter) : "";
 
         /// <summary>The first places of a chapter, as many as it has.</summary>
@@ -40,7 +41,8 @@ namespace Game.Quests
                 yield return Make.Part(Banner + place, "banner-card", "list", 57, 395 + 273 * (place - 1), 971, 234, e =>
                 {
                     var name = TextIds.Place + chapter + "." + place;
-                    (e.Text, e.Art) = (Desk.Words.HasText(name) ? Desk.Words.Text(name) : Stages.Name(Desk, stages[0].Id), "place_field");
+                    (e.Form, e.Text, e.Art) = ("place", Desk.Words.HasText(name) ? Desk.Words.Text(name) : Stages.Name(Desk, stages[0].Id), BannerArt.OfPlace(chapter, place));
+                    e.Role = BannerArt.NameIn(BannerArt.ElementOfChapter(chapter));
                     var standing = Stages.StandingOf(Desk, stages);
                     if (Stages.Flag(standing) is { } flag) (e.Flag, e.FlagTint) = (Desk.Words.Text(flag.Text), flag.Tint);
                     if (standing == Standing.Closed) (e.Tint, e.Tag) = ("off", Desk.Words.Text(TextIds.Closed)); // a tap says why
