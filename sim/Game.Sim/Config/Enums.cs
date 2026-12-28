@@ -59,11 +59,13 @@ namespace Game.Sim
         BreakDamageTakenUp,
         // The cooldowns of items run faster: of all of them, or of one ItemType, in its order. ItemClock adds them up
         ItemSpeedUp, PhysicalItemSpeedUp, MagicItemSpeedUp, DefenseItemSpeedUp, HealItemSpeedUp, SupportItemSpeedUp,
+        // So much of the damage that its hits do comes back as health, up to StatusRules.HealByDamageMaxBp in one action
+        HealByDamage,
     }
 
     public static class StatKinds
     {
-        public const int Count = (int)StatKind.SupportItemSpeedUp + 1;
+        public const int Count = (int)StatKind.HealByDamage + 1;
 
         public static StatKind DamageUp(Element element) => StatKind.NeutralDamageUp + (int)element;
         public static StatKind DamageUp(DamageType type) => StatKind.PhysicalDamageUp + (int)type;

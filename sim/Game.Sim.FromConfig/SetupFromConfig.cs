@@ -93,7 +93,7 @@ namespace Game.Sim.FromConfig
         }
 
         /// <summary>
-        /// Every unit, item, enemy, boss and stage once, with the same code as a battle. For the check of a config: what is refused here
+        /// Every effect, unit, item, enemy, boss and stage once, with the same code as a battle. For the check of a config: what is refused here
         /// would be refused when somebody wants to play. The text says what was being made.
         /// </summary>
         public static IEnumerable<(string Making, ConfigToSimException Problem)> Refusals(C.GameConfig config)
@@ -113,6 +113,7 @@ namespace Game.Sim.FromConfig
 
             var setup = new SetupFromConfig(config, isRaid: false);
             Try("combat", () => RulesFromConfig.Make(config));
+            foreach (C.Effect row in config.Tables.EffectTable.All) Try("effect " + row.Id, () => EffectFromConfig.CheckShape(row));
             // As far grown as it can be, so with all it has.
             foreach (C.Unit row in config.Tables.UnitTable.All)
                 Try("unit " + row.Id, () => setup.Player(new PlayerUnit { UnitId = row.Id, MaxHealth = row.Stats90.Hp, Attack = row.Stats90.Atk, Defense = row.Stats90.Def, StartX = 0, StartY = 0 }, 0, 0));

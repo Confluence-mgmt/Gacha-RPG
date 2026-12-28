@@ -22,6 +22,7 @@ namespace Game.Sim.Tests
         {
             if (unit.Health < 0 || unit.Health > unit.MaxHealth) return $"health {unit.Health} of {unit.MaxHealth}";
             if (unit.Alive != (unit.Health > 0)) return $"alive {unit.Alive} with {unit.Health} health";
+            if (unit.Action.HealedByDamageBp < 0 || unit.Action.HealedByDamageBp > unit.MaxHealth * 500) return $"its action gave {unit.Action.HealedByDamageBp} back";
             if (unit.ReviveHealth != 0) return "a revive was left over";
             if (unit.Gauge.Milli < 0 || unit.Gauge.Milli > unit.Gauge.MaxMilli) return $"gauge {unit.Gauge.Milli}";
             if (unit.Break.Bar < 0 || unit.Break.Bar > unit.Break.BarMax) return $"break bar {unit.Break.Bar}";
@@ -81,6 +82,8 @@ namespace Game.Sim.Tests
                 if (run.Until < state.Tick) return $"{run.Effect.Kind} should have ended in tick {run.Until}";
                 if (run.IsForever && run.Effect.Kind != EffectKind.Ailment && !state.Units[run.Source].Present)
                     return $"{run.Effect.Kind} of an enemy of an earlier wave";
+                if (run.Effect.MostAtHealthBp > 0 && (run.Amount < 0 || run.Amount > run.Effect.RateBp)) return $"{run.Effect.StatKind} has grown to {run.Amount} of {run.Effect.RateBp}";
+                if (run.Effect.CanStack && run.Effect.MaxStacks > 0 && Layers(list, run.Effect) > run.Effect.MaxStacks) return $"more than {run.Effect.MaxStacks} layers of {run.Effect.Id}";
                 if (run.Waits && run.Off) return $"{run.Effect.Kind} waits and is off";
                 if (run.Waits && !HasOneThatCounts(list, run.Effect)) return $"{run.Effect.Kind} waits for nobody";
             }
@@ -88,12 +91,27 @@ namespace Game.Sim.Tests
             return null;
         }
 
+        /// <summary>Those that would count as one row in the fight. A row in the config has one number of layers, these made-up ones may have several.</summary>
+        private static int Layers(RefList<RunningEffect> list, EffectConfig of)
+        {
+            int layers = 0;
+            for (int i = 0; i < list.Count; i++)
+            {
+                EffectConfig effect = list[i].Effect;
+                if (effect.CanStack && effect.MaxStacks == of.MaxStacks && effect.Kind == of.Kind && effect.StatKind == of.StatKind && effect.StackGroup == of.StackGroup
+                    && effect.MostAtHealthBp > 0 == of.MostAtHealthBp > 0 && Equals(effect.OnlyIf, of.OnlyIf)) layers++;
+            }
+
+            return layers;
+        }
+
         private static bool HasOneThatCounts(RefList<RunningEffect> list, EffectConfig of)
         {
             for (int i = 0; i < list.Count; i++)
             {
                 EffectConfig effect = list[i].Effect;
-                if (!list[i].Waits && !list[i].Off && Equals(effect.OnlyIf, of.OnlyIf) && effect.Kind == of.Kind && effect.StatKind == of.StatKind && effect.StackGroup == of.StackGroup) return true;
+                if (!list[i].Waits && !list[i].Off && Equals(effect.OnlyIf, of.OnlyIf) && effect.Kind == of.Kind && effect.StatKind == of.StatKind && effect.StackGroup == of.StackGroup
+                    && effect.MostAtHealthBp > 0 == of.MostAtHealthBp > 0) return true;
             }
 
             return false;
@@ -112,7 +130,7 @@ namespace Game.Sim.Tests
                 // Those that count only against some enemies are in no sheet.
                 if (list[i].Effect.OnlyIf?.Kind is ConditionKind.EnemyBroken or ConditionKind.EnemyHealthUnder or ConditionKind.EnemyHasStatus
                     && list[i].Effect.Target is not (EffectTarget.HitTarget or EffectTarget.AllEnemies)) against |= 1L << (int)list[i].Effect.StatKind;
-                else sums[(int)list[i].Effect.StatKind] += list[i].Effect.RateBp;
+                else sums[(int)list[i].Effect.StatKind] += list[i].Effect.MostAtHealthBp > 0 ? list[i].Amount : list[i].Effect.RateBp;
             }
 
             if (against != unit.Status.Against) return $"the kinds {unit.Status.Against:x} count against some enemies, it should be {against:x}";

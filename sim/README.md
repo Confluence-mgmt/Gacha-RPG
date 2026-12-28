@@ -216,6 +216,21 @@ of the cooldown pass. These are stat buffs like all others, so stacking, R39, fa
 - **Old fights** keep their numbers: `AheadBp` and `ItemsWereReadied` are in the hash, `ItemType` and `ItemSpeedUpMaxBp` in the start number only where they say something. The config hands over the last
   two only when an effect in it makes items faster (`RulesFromConfig.HasFasterItems`).
 
+## What grows, what lasts for one action, what is paid (T-133)
+
+- **A stat buff with `MostAtHealthBp`** is worth nothing while its giver is unhurt, `RateBp` when he has that share of his health or less, and a straight line in between, rounded down
+  (`ConditionFlow.Grown`). `RunningEffect.Amount` holds what it is worth now and changes only at the end of step 8, for all units together, like `Off`. Read it with `RunningEffect.BonusBp`, never
+  `RateBp`. For a giver who has fallen it is 0. One that grows adds to one that does not. Among those that grow R39 holds with what each is worth now, also between two givers. `BuffStarted` tells the most.
+- **`MaxStacks`** with `CanStack`: so many on one unit, whoever gave them. One more ends the oldest and takes its place with a new time; what pays each second goes on in the same beat. Each question
+  (`OnlyIf`) of a row has its own layers.
+- **`ActionConfig.Bonuses`** hold for the hits of this very action, the first one too. `StatsAgainst` adds them while the damage is worked out: nothing runs, nothing is in the sheet or the hash, and there
+  is no event. Only what the damage of the one who strikes reads can stand there, and it can ask about the enemy.
+- **`StatKind.HealByDamage`:** that share of what goes through the barriers comes back, at the end of step 6 when all hits of the tick have landed, so it saves nobody who is at 0 by then. What a blow does
+  beyond the health of its target counts, a barrier does not, and neither does damage over time. `ActionState.HealedByDamageBp` adds it up in parts of a point for the whole action, up to
+  `StatusRules.HealByDamageMaxBp` of the own health. It is a heal: Disease and `HealingBp` make it smaller, after the most. `HealingUp` does not raise it.
+- **`EffectKind.Drain`** takes health each second. A price, no damage: no barrier, no puzzle boss, no cleanse stops it, and it leaves the last point. Each payment is a `HealthSpent`.
+- **Old fights** keep their numbers: all of this is in the hash and in the start number only where it says something.
+
 ## Auto play
 
 **The state first.** While a unit is not in its state, auto play uses the skill or the cheapest Arts that brings it there, and saves for that, whatever Arts it is set to. Then it
@@ -261,7 +276,7 @@ everything one use of an action causes. Fields not named here are 0. Modules emi
 | `BarrierAbsorbed` | > unit | Amount: absorbed. Extra: barrier left |
 | `DamageOverTime` | caster > unit | Kind: `StatusKind`. Amount |
 | `Healed` | healer > unit | Amount: really healed. Extra: asked for |
-| `HealthSpent` | who caused it > who pays | Amount |
+| `HealthSpent` | who caused it > who pays | Amount. With a price each second once a second, also 0 |
 | `BreakDamaged` | attacker > boss | Amount. Extra: left on the bar. Also right after `WaveStarted`, when it arrives with a shorter one |
 | `Broken` | attacker > boss | Amount: length in ticks |
 | `BreakRecovered`, `BossOrbsEmptied` | > boss | |
@@ -271,7 +286,7 @@ everything one use of an action causes. Fields not named here are 0. Modules emi
 | `GaugeChanged` | cause > unit | Amount: change. Extra: now. In 1/1000. Not needed for orbs |
 | `GeneratorStarted`, `GeneratorEnded` | caster > unit | Kind: `GaugeCategory`. Amount: per second, 1/1000 |
 | `StatusLanded`, `StatusResisted`, `StatusEnded` | caster > unit | Kind: `StatusKind`. Amount: length in ticks. Extra: level |
-| `BuffStarted`, `BuffEnded` | caster > unit | Kind: `StatKind`. Amount: basis points. Extra: length in ticks |
+| `BuffStarted`, `BuffEnded` | caster > unit | Kind: `StatKind`. Amount: basis points, the most of one that grows. Extra: length in ticks |
 | `BarrierStarted`, `BarrierEnded` | caster > unit | Amount: total. Extra: length in ticks |
 | `CoverStarted`, `CoverEnded` | defender > covered | Amount: length in ticks |
 | `TauntStarted`, `TauntEnded` | caster > unit | Amount: length in ticks |
@@ -282,5 +297,5 @@ everything one use of an action causes. Fields not named here are 0. Modules emi
 | `StanceEnded` | unit > itself | Kind: the stage it had. Before the `BuffEnded` of what goes with it, and before `UnitDied` |
 | `ArtsChained` | unit > aimed at | ActionId, ActionSerial. Amount: links. Extra: what they add to the damage, basis points. Right after its `ActionStarted`, only with a link |
 
-`Flow` emits `Hit`, `CoverRedirected`, `HealthSpent`, everything about actions, waves, inputs, deaths and revives. The rest
+`Flow` emits `Hit`, `CoverRedirected`, `HealthSpent` (`Status` those of a `Drain`), everything about actions, waves, inputs, deaths and revives. The rest
 comes from the module of its section.

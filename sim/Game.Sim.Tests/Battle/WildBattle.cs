@@ -14,6 +14,7 @@ namespace Game.Sim.Tests
         private readonly Random _questions;
         private readonly Random _stances;
         private readonly Random _items;
+        private readonly Random _grows;
         private readonly bool _old;
         private int _id = 1;
 
@@ -27,6 +28,7 @@ namespace Game.Sim.Tests
             _questions = new Random(number ^ 0x0A5C1F);
             _stances = new Random(number ^ 0x57A9CE);
             _items = new Random(number ^ 0x17E325);
+            _grows = new Random(number ^ 0x6120E5);
             Ticks = ticks;
             Seed = (ulong)_random.NextInt64();
             Setup = new BattleSetup
@@ -43,8 +45,8 @@ namespace Game.Sim.Tests
             Flow = Kit.Config.Flow with { ArtsChainTicks = 3 * SimInfo.TicksPerSecond, ArtsChainStepBp = 1_000, ArtsChainMaxBp = 3_000 },
         };
 
-        /// <summary>And with items that can be made faster, for every fight that is not an old one.</summary>
-        public static BattleConfig ConfigWithItems { get; } = Config with { Flow = Config.Flow with { ItemSpeedUpMaxBp = SimInfo.FullBp } };
+        /// <summary>And with items that can be made faster and damage that heals, for every fight that is not an old one.</summary>
+        public static BattleConfig ConfigWithItems { get; } = Config with { Flow = Config.Flow with { ItemSpeedUpMaxBp = SimInfo.FullBp }, Status = Config.Status with { HealByDamageMaxBp = 500 } };
 
         public int Ticks { get; }
         public ulong Seed { get; }
@@ -99,12 +101,12 @@ namespace Game.Sim.Tests
             : rule with { Value = AutoRule.StatusValue((StatusKind)_questions.Next(StatusState.Kinds), _questions.Next(1, 4)) };
 
         /// <summary>One effect in four asks something, also where the config refuses it.</summary>
-        private EffectCondition? OnlyIf() => _old || _questions.Next(4) > 0 ? null : new EffectCondition
+        private EffectCondition? OnlyIf(Random? from = null) => _old || (from ??= _questions).Next(4) > 0 ? null : new EffectCondition
         {
-            Kind = (ConditionKind)_questions.Next(Enum.GetValues<ConditionKind>().Length),
-            ShareBp = _questions.Next(1, 5) * 2_500,
-            StatusKind = (StatusKind)_questions.Next(StatusState.Kinds),
-            Level = _questions.Next(1, 4),
+            Kind = (ConditionKind)from.Next(Enum.GetValues<ConditionKind>().Length),
+            ShareBp = from.Next(1, 5) * 2_500,
+            StatusKind = (StatusKind)from.Next(StatusState.Kinds),
+            Level = from.Next(1, 4),
         };
 
         private UnitSetup Place(UnitConfig unit, int from, int to) =>
@@ -135,7 +137,7 @@ namespace Game.Sim.Tests
                     DamageOnlyWhileBroken = boss && _random.Next(8) == 0,
                     DamageOnlyFrom = boss && _random.Next(8) == 0 ? Any<DamageType>() : null,
                 },
-                Passives = Many(0, 3, () => Effect(true)).Concat(Faster(SimInfo.Forever)).ToArray(),
+                Passives = Many(0, 3, () => Effect(true)).Concat(Faster(SimInfo.Forever)).Concat(Growing(true)).ToArray(),
                 Moments = _old ? Array.Empty<MomentConfig>() : Enumerable.Range(0, _moments.Next(4)).Select(_ => Moment()).ToArray(),
                 Actions = WithOthers(slots.Where(slot => slot == ActionSlot.Basic || _random.Next(4) > 0).Select(Action).ToArray()).Select(WithItems).ToArray(),
             };
@@ -145,8 +147,38 @@ namespace Game.Sim.Tests
         private ActionConfig WithItems(ActionConfig action) => _old ? action : action with
         {
             ItemType = action.Slot >= ActionSlot.Equip1 && action.Slot <= ActionSlot.Equip3 ? (ItemType)_items.Next(6) : ItemType.None,
-            Effects = action.Slot == ActionSlot.Basic ? action.Effects : action.Effects.Concat(Faster(_items.Next(1, 200))).ToArray(),
+            Effects = action.Slot == ActionSlot.Basic ? action.Effects : action.Effects.Concat(Faster(_items.Next(1, 200))).Concat(Growing(false)).ToArray(),
+            Bonuses = _grows.Next(5) > 0 ? Array.Empty<EffectConfig>() : new[] { Growing(StatKind.CriticalRate, EffectKind.StatBuff, true) with { MostAtHealthBp = 0, RateBp = 10_000 } },
         };
+
+        /// <summary>One time in three something that grows, is paid each second, heals by damage or has layers, or all of that.</summary>
+        private EffectConfig[] Growing(bool passive) => _old || _grows.Next(3) > 0 ? Array.Empty<EffectConfig>() : new[]
+        {
+            Growing((StatKind)(_grows.Next(3) == 0 ? (int)StatKind.HealByDamage : _grows.Next(StatKinds.Count)),
+                _grows.Next(3) > 0 ? EffectKind.StatBuff : new[] { EffectKind.Drain, EffectKind.Barrier, EffectKind.Heal }[_grows.Next(3)], passive),
+        };
+
+        private EffectConfig Growing(StatKind stat, EffectKind kind, bool passive)
+        {
+            // Few numbers, so that the same row often comes twice.
+            int id = 500_000 + _grows.Next(20);
+            bool stacks = _grows.Next(2) == 0;
+            return new EffectConfig
+            {
+                Id = id,
+                Kind = kind,
+                Target = (EffectTarget)_grows.Next(Enum.GetValues<EffectTarget>().Length),
+                OnlyIf = OnlyIf(_grows),
+                DurationTicks = passive ? SimInfo.Forever : _grows.Next(1, 200),
+                RateBp = _grows.Next(1, kind == EffectKind.StatBuff ? 9_000 : 800),
+                Basis = AmountBasis.TargetMaxHealth,
+                StatKind = stat,
+                MostAtHealthBp = kind == EffectKind.StatBuff && _grows.Next(2) == 0 ? _grows.Next(1, 10_000) : 0,
+                CanStack = stacks,
+                StackGroup = stacks ? id : _grows.Next(3),
+                MaxStacks = stacks ? _grows.Next(4) : 0,
+            };
+        }
 
         /// <summary>One time in five.</summary>
         private EffectConfig[] Faster(int ticks) => _old || _items.Next(5) > 0 ? Array.Empty<EffectConfig>() : new[]

@@ -110,6 +110,9 @@ namespace Game.Sim.FromConfig
             if (action.OnlyRevives) hash.Add(action.OnlyRevives);
             if (action.InStance) hash.Add(2);
             if (action.ItemType != ItemType.None) hash.Add(2 + (int)action.ItemType);
+            if (action.Bonuses.Length == 0) return;
+            hash.Add(Nothing);
+            Add(ref hash, action.Bonuses);
         }
 
         private static void Add(ref StateHasher hash, EffectConfig[] effects)
@@ -142,6 +145,8 @@ namespace Game.Sim.FromConfig
                 }
                 // The same.
                 if (effect.Stage != 0) hash.Add(effect.Stage);
+                if (effect.MostAtHealthBp != 0) hash.Add(1, effect.MostAtHealthBp);
+                if (effect.MaxStacks != 0) hash.Add(2, effect.MaxStacks);
             }
         }
 
@@ -222,6 +227,7 @@ namespace Game.Sim.FromConfig
             hash.Add(status.BossSameStunResistTicks);
             // Only where it says something, so that every fight from before it was there keeps its number.
             if (status.HealingBp != SimInfo.FullBp) hash.Add(status.HealingBp);
+            if (status.HealByDamageMaxBp != 0) hash.Add(1, status.HealByDamageMaxBp);
 
             hash.Add(rules.Auto.MaxRulesPerUnit);
             hash.Add((int)rules.Auto.NewUnitMode);

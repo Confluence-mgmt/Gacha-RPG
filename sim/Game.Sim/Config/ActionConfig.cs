@@ -38,6 +38,12 @@ namespace Game.Sim
         public int EffectsAtTick { get; init; }
 
         /// <summary>
+        /// Bonuses of the unit for the hits of this very action, from the first one to the last, and for nothing else. Each is a StatBuff that the damage
+        /// of the one who strikes reads. They add to what is on the unit, nothing runs, and nobody is told. See <see cref="StatsAgainst"/>.
+        /// </summary>
+        public EffectConfig[] Bonuses { get; init; } = Array.Empty<EffectConfig>();
+
+        /// <summary>
         /// It brings somebody back and does nothing else, but for what it may cost. Auto play keeps it until somebody has fallen. False in
         /// every fight from before it was there: they keep what they did.
         /// </summary>

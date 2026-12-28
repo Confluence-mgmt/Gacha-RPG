@@ -64,6 +64,9 @@ namespace Game.Sim
         /// <summary>The part of a tick, in basis points, that a faster cooldown is ahead of ReadyAt. A whole tick is taken off ReadyAt.</summary>
         public int AheadBp(ActionSlot slot) => _aheadBp[(int)slot];
 
+        /// <summary>What the damage of this action has been worth in health so far, in 1/10,000 of a point, up to the most of one action. See IStatus.HealByDamage.</summary>
+        public long HealedByDamageBp;
+
         /// <summary>ItemsReady has come for this unit in this fight.</summary>
         public bool ItemsWereReadied;
 
@@ -84,6 +87,8 @@ namespace Game.Sim
             for (int slot = 0; slot < Slots; slot++)
                 if (_aheadBp[slot] != 0) hash.Add(_firstUse.Length + slot, _aheadBp[slot]);
             if (ItemsWereReadied) hash.Add(ItemsWereReadied);
+            // Under 0, as nothing else here is.
+            if (HealedByDamageBp != 0) hash.Add(~HealedByDamageBp);
         }
     }
 }

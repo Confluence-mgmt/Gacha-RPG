@@ -20,6 +20,9 @@ namespace Game.Sim
         /// <summary>What is left of each heal in this fight, for both sides. An Arena fight is given less than all of it. Not for a Revive or a Continue.</summary>
         public int HealingBp { get; init; } = SimInfo.FullBp;
 
+        /// <summary>What one action can give back at most by StatKind.HealByDamage, as a share of the most health of the unit. 0: nothing gives anything back.</summary>
+        public int HealByDamageMaxBp { get; init; }
+
         public StatusSpec Of(StatusKind kind)
         {
             foreach (StatusSpec spec in Effects)
@@ -69,7 +72,7 @@ namespace Game.Sim
         public int Until;
         public int Level;
 
-        /// <summary>Fixed when it was given: damage or healing each second, the total of a barrier.</summary>
+        /// <summary>Fixed when it was given: damage or healing each second, the total of a barrier. Of a buff that grows: what it is worth since the last step 8.</summary>
         public long Amount;
 
         /// <summary>What a barrier can still take. At 0 it ends in step 8.</summary>
@@ -83,6 +86,9 @@ namespace Game.Sim
 
         /// <summary>A buff that asks about its giver, and the answer is no since the last step 8. It does nothing until then, and nobody waits for it.</summary>
         public bool Off;
+
+        /// <summary>For a StatBuff: how much it raises its stat by now.</summary>
+        public readonly long BonusBp => Effect.MostAtHealthBp > 0 ? Amount : Effect.RateBp;
 
         public readonly bool IsForever => Until == SimInfo.Forever;
 

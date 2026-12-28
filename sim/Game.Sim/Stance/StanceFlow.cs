@@ -48,7 +48,7 @@ namespace Game.Sim
             {
                 bool lights = effect.Kind == EffectKind.Stance, lifts = effect.Kind == EffectKind.StanceUp;
                 isForIt |= lights || lifts;
-                if (effect.Stage > unit.Stance.Stage || effect.Kind == EffectKind.SpendHealth) continue;
+                if (effect.Stage > unit.Stance.Stage || effect.Kind == EffectKind.SpendHealth || effect.Kind == EffectKind.Drain) continue;
                 if (lights ? unit.Stance.Stage == 0 : !lifts || unit.Stance.Stage == 1) return false;
             }
 
