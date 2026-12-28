@@ -114,10 +114,12 @@ namespace Game.FramePlayer.Tests
         private static string[] WithoutARule(string[] files)
         {
             // What the two rules of the editor themselves say.
-            StringAssert.Contains("UnitFolder.IsDrawings(assetPath)", Source("Assets/Editor/ArtImport/UnitTextures.cs"));
+            var units = Source("Assets/Editor/ArtImport/UnitTextures.cs");
+            StringAssert.Contains("var isTrue = UnitFolder.IsDrawings(assetPath);", units);
+            StringAssert.Contains("if (!isTrue && !UnitFolder.IsAtlas(assetPath) && !UnitFolder.IsShowcase(assetPath)) return;", units);
             var look = Regex.Match(Source("Assets/Game/UiKit/Editor/LookPictures.cs"), "if \\(!assetPath\\.Contains\\(\"([^\"]+)\"\\)\\) return;");
             Assert.IsTrue(look.Success, "LookPictures says in another way which pictures it takes");
-            return files.Where(f => IsInTheApp(f) && !UnitFolder.IsDrawings(f) && !f.Contains(look.Groups[1].Value)).ToArray();
+            return files.Where(f => IsInTheApp(f) && !UnitFolder.IsDrawings(f) && !UnitFolder.IsAtlas(f) && !UnitFolder.IsShowcase(f) && !f.Contains(look.Groups[1].Value)).ToArray();
 
             static string Source(string file) => File.ReadAllText(Path.Combine(DrawnUnits.Project, file));
         }
@@ -125,6 +127,18 @@ namespace Game.FramePlayer.Tests
         /// <summary>A PNG that every build takes along. Unity passes over folders with a dot in front or a ~ at the end.</summary>
         private static bool IsInTheApp(string file) => file.EndsWith(".png", StringComparison.OrdinalIgnoreCase) && file.Contains("/Resources/")
             && !file.Split('/').Any(part => part[0] == '.' || part.EndsWith("~", StringComparison.Ordinal));
+
+        /// <summary>A painting is packed as an atlas is, or it would take 9 MB and not 1.</summary>
+        [Test]
+        public void ThePaintingsOfAHeroAreMeantToo()
+        {
+            const string path = "Assets/Art/Units/u01/Resources/Showcase/u01/showcase_arts_figure.png";
+            Assert.IsTrue(File.Exists(Path.Combine(DrawnUnits.Project, path)));
+            Assert.IsTrue(UnitFolder.IsShowcase(path));
+            Assert.IsFalse(UnitFolder.IsAtlas(path) || UnitFolder.IsDrawings(path));
+            Assert.IsNull(UnitFolder.UnitOf(path));
+            Assert.IsFalse(UnitFolder.IsShowcase(path.Replace("Resources/", "")));
+        }
 
         [Test]
         public void MemoryBudget()

@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T11:34Z | Notes: T-110, T-144, T-115 approved; T-183 and T-184 written
+Heartbeat: 2026-12-28T11:55Z | Notes: reviews of T-181 and T-182 run, R104
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,21 +25,18 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160 | PR 211 REFUSED at `efd65395` (fire behind the boss, killing blow without fire): repaired inside T-179, goes to main with it | claude/T-160-painted-effects |
-| T-163 | approved, in group PR 228 | claude/T-163-enemy |
-| T-041 | approved, in group PR 228 | claude/T-041-outlines |
-| T-120 | approved, in group PR 228 | claude/T-120-sign-in |
-| T-162 | approved, in group PR 228 | claude/T-162-showcases |
-| T-177 | PR 215 repaired at `9b0f2fb8`: session_018x5Pzewq3bTrYxSu8bRk8n looks again | claude/T-177-names |
-| T-119 | PR 212 repaired at `051932b5` (session_018x5PzfGKnKN6Bnccjqog83 looks), joined by hand at `37cde34d` | claude/T-119-move-account |
-| T-168 | approved, in group PR 228 | claude/T-168-login-desk |
-| T-110 | PR 221 APPROVED twice at `a203a375`: next group | claude/T-110-packs |
-| T-111 | PR 217 at `e6583ee6`: strict reviews session_018x5PzfR2uXP97hhBfUWzBy, session_018x5Pzh8W3FYZVuRTtbE6us; builder session_018x5PzeBpttWr38Fed5jq66 | claude/T-111-direct-pulls |
-| T-112 | PR 220 at `f22593ca`: review session_018x5PzezRK1og7trEEBbXxN; builder session_018x5Pzhr9ZbCPisadj4PxpR | claude/T-112-purchase-desk |
-| T-070 | PR 223 at `0b7f4954`: review session_018x5PzfvfsDXsPFtanuj8FF; builder session_018x5PzgVcXF32CVAcUeNXR6 | claude/T-070-defenders |
-| T-144 | PR 219 APPROVED at `d1086b97`: next group | claude/T-144-one-hero-banner |
+| T-177 | APPROVED, in group away-3 (PR 232) | claude/T-177-names |
+| T-119 | APPROVED, in group away-3 (PR 232) | claude/T-119-move-account |
+| T-110 | APPROVED, in group away-3 (PR 232) | claude/T-110-packs |
+| T-111 | PR 217: both strict reviews ask for a small repair of `e6583ee6`; builder session_018x5PzeBpttWr38Fed5jq66 repairs and joins; reviews session_018x5PzfR2uXP97hhBfUWzBy, session_018x5Pzh8W3FYZVuRTtbE6us | claude/T-111-direct-pulls |
+| T-112 | PR 220: `f22593ca` approved, join `69783349` refused (three small faults): builder session_018x5Pzhr9ZbCPisadj4PxpR repairs, then session_018x5PzezRK1og7trEEBbXxN looks again | claude/T-112-purchase-desk |
+| T-070 | APPROVED, in group away-3 (PR 232) | claude/T-070-defenders |
+| T-144 | APPROVED, in group away-3 (PR 232) | claude/T-144-one-hero-banner |
 | T-109 | PR 224 at `2e0d7006`: strict reviews session_018x5PzgutWx38McoKELzBh6, session_018x5PzdfVG8EpN9oxh86ZyS; builder session_018x5PzgKWJNbE669xddW5hH | claude/T-109-notices |
-| T-115 | PR 225 APPROVED at `e7bebf0c`, joined by hand at `576399b0`: look by session_018x5PzdV7R96gtnroHBKU13; next group | claude/T-115-my-purchases |
-| T-178 | PR 226: review session_018x5PzdouXG96k3SdpoYQ55; builder session_018x5Pzg66fNh5vD5amnLrP5 | claude/T-178-faster-tick |
+| T-115 | APPROVED, in group away-3 (PR 232) | claude/T-115-my-purchases |
+| T-178 | PR 226: sim approved; builder session_018x5Pzg66fNh5vD5amnLrP5 joins T-070 by hand, then session_018x5PzdouXG96k3SdpoYQ55 looks at the join | claude/T-178-faster-tick |
+| T-182 | PR 230 at `eaa42bf4`: review session_018x5PzgcFd6FXggNLdWqbqS; builder session_018x5PzdXp9BDR4RCXpMBWAJ | claude/T-182-small-gaps |
+| T-181 | PR 229 at `19d2e880`: review session_018x5PzddUThkReKXkmHsV2V; builder session_018x5PzffM857Ra1BfhVpAKA | claude/T-181-cheaper-pictures |
 | T-179 | The fire of film 7 as strong as there (R103): local agent addbae99737f86145, worktree `/home/user/Gacha-RPG-T-160` | claude/T-179-film-7-fire |
 | T-114, T-146, T-071, T-180, T-181, T-182 | six builders on cloud machines, started 11:20Z, each on the branch of the ticket it stands on; titles "Build T-NNN" | claude/T-114-money-shop, claude/T-146-power-budget, claude/T-071-ranking, claude/T-180-item-sentences, claude/T-181-cheaper-pictures, claude/T-182-small-gaps |
 
@@ -70,7 +67,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 132 | Three red things in Unity (handoff, part 4) |
+| 137 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 

@@ -74,7 +74,7 @@ Ruling R93. A login that was taken off opens its account for `linkWayBackDays` m
 | `Link` in another account | `linking_login_taken` until the last moment, then it is free. Nobody has to tidy up first |
 | Age | As for every new phone: `LinkDesk.LetInAsync` is the one place for `SignIn` and `GoOn` |
 
-- **For support:** a thief who comes back within the days, again and again, is a nuisance that no player can end. And as long as their login is kept, the owner can link nothing new without it. The owner still gets in. `LinkDesk.EndForGoodAsync` ends one login of an account, inside a change of that player; the admin page has no button for it yet. Sign out the phones as well.
+- **For support:** a thief who comes back within the days, again and again, is a nuisance that no player can end. And as long as their login is kept, the owner can link nothing new without it. The owner still gets in. The admin page ends such a login for good: `LoginDesk/README.md`. `LinkDesk.EndForGoodAsync` is the part of it that is done here.
 - **Can a login be locked away?** Only one that was proven in that account, so by somebody who could sign in with it. Whoever holds it is not locked out: it opens the account where it is kept. They can link it elsewhere after the days.
 - A kept login does not count as the last way in: it runs out.
 - While a deletion waits, nothing that opened the account when it was asked for runs out. If it is taken back, a kept login stays to the last day that was promised, which can be later than its own 14 (`LinkEnding/README.md`).
@@ -97,7 +97,7 @@ Ruling R93. A login that was taken off opens its account for `linkWayBackDays` m
 
 ## What is kept
 
-`account_links` has the player, the provider and the user number, a number of our own for the app, after it was taken off until when it is kept, when the provider signed the last sign-in, and since when it is over there: no name, no email, no token. The hash of a request stands in `requests` as for every call. The number of a user must never be in a log, an answer or a request id: `ProvenLogin` does not print it. The admin page shows how many ways in an account has, and nothing of this. If a page for support is ever needed, show the provider and not the number.
+`account_links` has the player, the provider and the user number, a number of our own for the app, after it was taken off until when it is kept, when the provider signed the last sign-in, and since when it is over there: no name, no email, no token. The days of linking, taking off and coming back stand in `link_days`, without the number of the user, and `link_phones` says which phone came in by which login: both are for support (`LoginDesk/`). The hash of a request stands in `requests` as for every call. The number of a user must never be in a log, an answer or a request id: `ProvenLogin` does not print it. The admin page shows the provider and the days, never the number.
 
 ## Getting a proven login, for T-117 and T-118
 

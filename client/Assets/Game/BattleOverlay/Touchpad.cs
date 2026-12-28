@@ -18,7 +18,7 @@ namespace Game.BattleOverlay
         {
             var at = At(data);
             Overlay.Gestures.Down(data.pointerId, at.x, at.y);
-            Overlay.TapAnywhere();
+            Overlay.TapAnywhere(at.x, at.y);
         }
 
         public void OnPointerUp(PointerEventData data)
