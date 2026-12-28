@@ -37,7 +37,7 @@ namespace Game.SummonScreens.Tests
             Assert.IsTrue(menu.Tap("Details"));
             menu.Pass(300);
             var words = SummonScreenTests.Lines(menu).Select(l => l.Words).ToArray();
-            CollectionAssert.Contains(words, "In the standard summon too from 13 September 2099");
+            CollectionAssert.Contains(words, "Kaeda Voss joins \"Always here\" on 13 September 2099");
             CollectionAssert.Contains(words, "Kaeda Voss is not stronger than other 5-star heroes");
             CollectionAssert.Contains(words, "Kaeda Voss for sure by summon 90 since the last one");
             CollectionAssert.Contains(words, "Number 11 of 11, if none before it was Kaeda Voss");
@@ -60,8 +60,8 @@ namespace Game.SummonScreens.Tests
                 menu.Tap("Details");
                 menu.Pass(300);
                 words = SummonScreenTests.Lines(menu).Select(l => l.Words).ToArray();
-                Assert.AreEqual(says, words.Contains("In the standard summon too"));
-                Assert.IsEmpty(words.Where(w => w.StartsWith("In the standard summon too from", StringComparison.Ordinal)));
+                Assert.AreEqual(says, words.Contains("Kaeda Voss is in \"Always here\" too"));
+                Assert.IsEmpty(words.Where(w => w.Contains("joins")));
                 menu.Tap("Close");
                 menu.Pass(300);
             }

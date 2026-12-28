@@ -28,10 +28,11 @@ namespace Game.SummonScreens
         /// <summary>When the featured one comes to the standard banner. Null: the server says nothing about it.</summary>
         public static string? Standard(MenuDesk desk, BannerInfo info)
         {
-            if (info.StandardFromMs == 0) return null;
-            if (info.StandardFromMs <= desk.Now.ToUnixTimeMilliseconds()) return desk.Words.Text(TextIds.StandardNow);
+            if (info.StandardFromMs == 0 || info.Featured == null) return null;
+            var name = Things.Name(desk.Words, info.Featured);
+            if (info.StandardFromMs <= desk.Now.ToUnixTimeMilliseconds()) return desk.Words.Text(TextIds.StandardNow, ("name", name));
             var day = DateTimeOffset.FromUnixTimeMilliseconds(info.StandardFromMs);
-            return desk.Words.Text(TextIds.StandardFrom, ("day", day.Day), ("month", desk.Words.Text(Menu.TextIds.PlayerMonth + day.Month)), ("year", day.Year));
+            return desk.Words.Text(TextIds.StandardFrom, ("name", name), ("day", day.Day), ("month", desk.Words.Text(Menu.TextIds.PlayerMonth + day.Month)), ("year", day.Year));
         }
 
         public static string Kind(MenuDesk desk, SummonKind kind) => desk.Words.Text(kind switch
