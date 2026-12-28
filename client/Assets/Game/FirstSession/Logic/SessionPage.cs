@@ -34,6 +34,7 @@ namespace Game.FirstSession
         /// </summary>
         private Said? _said = new Said();
         private bool IsOld => _said == null;
+        private int _requests;
 
         private sealed class Said { }
 
@@ -84,13 +85,17 @@ namespace Game.FirstSession
 
         public override async Task LoadAsync()
         {
+            var request = ++_requests;
             if (IsOld)
             {
+                _asked = View(); // it waits for this one answer, and asks no second time
                 // First how it stands by now: else the battle that was just won would be offered once more.
                 // One question and not all of them: the desk asks for the rest itself when another scene was in between.
                 if (Desk.Player.Loaded)
                 {
-                    var (now, here) = (await Desk.Server.Service<IProgressService>().GetProgress(), Desk.Player.Progress);
+                    var now = await Desk.Server.Service<IProgressService>().GetProgress();
+                    if (request != _requests || !Stands) return; // from before by now, and it would undo what came after it
+                    var here = Desk.Player.Progress;
                     (here.ServerTimeMs, here.Session, here.Stages, here.Daily, here.DailyEndsAtMs, here.Unlocks, here.Next) = (now.ServerTimeMs, now.Session, now.Stages, now.Daily, now.DailyEndsAtMs, now.Unlocks, now.Next);
                 }
                 _said = new Said();

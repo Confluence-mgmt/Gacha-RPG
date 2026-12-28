@@ -108,6 +108,26 @@ namespace Game.FirstSession.Tests
             Assert.AreEqual("Make Maren Sol stronger", all.Menu.Part("Head").Text, all.Menu.Desk.Page + " " + string.Join(", ", all.Menu.Ids));
         }
 
+        /// <summary>He asks how it stands once and not with each picture: late answers of before would undo the step that came after them.</summary>
+        [Test]
+        public void AsksOnceAfterAFight()
+        {
+            using var all = new SessionCalls(SessionStep.FirstStages);
+            all.Menu.Start();
+            all.Menu.Desk.Go("Items");
+            all.Menu.Pass(1000);
+            int Asked() => all.Menu.Server.Calls.Count(c => c == "GetProgress");
+            var before = Asked();
+            all.Menu.Hold = true;
+            all.Menu.Desk.Back();
+            all.Menu.Pass(2000);
+            Assert.AreEqual(1, Asked() - before, "on a slow line");
+            all.Menu.Hold = false;
+            all.Menu.Pass(1000);
+            Assert.AreEqual(1, Asked() - before);
+            Assert.IsTrue(all.Menu.Has("Stage"));
+        }
+
         /// <summary>No energy is a wait and never an offer.</summary>
         [Test]
         public void NoEnergy()

@@ -198,7 +198,7 @@ public sealed class RealFirstSessionTests(PostgresFixture postgres, ITestOutputH
                 Assert.Equal(12, _desk.Player.Units.Count);
                 Took("The free summon, drawn twice, nothing skipped");
                 Battle("s1_1");
-                Until(() => Has("Level"), "books of the first battle");
+                Until(() => Has("Level/Now"), "books of the first battle");
                 Tap("Go", Reads);
                 Until(() => Has("Item/Name"), "an item that fits");
                 Took("Level up");

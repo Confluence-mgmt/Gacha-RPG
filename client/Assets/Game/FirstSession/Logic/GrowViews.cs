@@ -46,7 +46,7 @@ namespace Game.FirstSession
         protected abstract IEnumerable<Element> Thing();
         protected abstract string Does { get; }
         protected abstract void Do();
-        
+
         /// <summary>What there is for him by now. False: nothing.</summary>
         protected abstract Task<bool> AskAsync();
 
