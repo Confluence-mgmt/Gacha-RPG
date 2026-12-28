@@ -135,8 +135,8 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
 
     /// <summary>Rulings R63 and R64. Fair pairs, each team as attacker and as defender: few fights end by the time limit, and which team is worth less or more than the others is known.</summary>
     /// <remarks>
-    /// Until T-070 every team won as attacker and lost as defender, so none was ever outside 20 to 80%, and this said nothing about a team. Now it does: Kaeda, Rusk, Oriel and Tamsin together are too
-    /// strong, whoever lacks Kaeda is too weak, and no damage between 1.5 and 4% changes that. The cure is in the numbers of the units and in the list of house teams, which are not of T-070. So the ones
+    /// Until T-070 every team won as attacker and lost as defender, so none was ever outside 20 to 80%, and this said nothing about a team. Now it does. With the ten heroes of T-134 the list is
+    /// less than half as long as it was. What is left is mostly Dorrin, who is too strong there, and Kaeda, who is too weak. The ones
     /// that are outside stand here by name. A new one is a mistake; one that is cured has to go from here.
     /// </remarks>
     [Fact]
@@ -152,14 +152,23 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
             Assert.InRange(late, 0, fights.Length / 100);
         }
 
-        // At one strength, every four of the five units there are.
+        // At one strength, no hero decides it alone: ten teams, each with four of the ten, so that each hero is in four of them, and all of them against each other.
         foreach (var strength in new[] { 6, 13, 20 })
         {
             Dictionary<string, BattleUnit> all = [];
             foreach (var unit in House.OrderBy(team => Math.Abs(Array.IndexOf(House, team) - strength)).SelectMany(team => team.Units)) all.TryAdd(unit.Unit, unit);
-            var kinds = all.Keys.Order(StringComparer.Ordinal).Select(gone => ($"{House[strength].Id} without {gone}",
-                (IReadOnlyList<BattleUnit>)[.. all.Where(unit => unit.Key != gone).OrderBy(unit => unit.Key, StringComparer.Ordinal).Select((unit, slot) => Placed(unit.Value, slot))], 0L)).ToArray();
-            odd.AddRange(Odd(Measure(kinds, (_, _) => true, 6, Attacker.NewUnits)));
+            var heroes = all.Keys.Order(StringComparer.Ordinal).ToArray();
+            Assert.True(heroes.Length >= 10, string.Join(" ", heroes));
+            var teams = heroes.Select((_, first) => new[] { 0, 1, 3, 7 }.Select(next => heroes[(first + next) % heroes.Length]).Order(StringComparer.Ordinal).ToArray()).ToArray();
+            var fights = Measure([.. teams.Select(team => (string.Join(" ", team), (IReadOnlyList<BattleUnit>)[.. team.Select((unit, slot) => Placed(all[unit], slot))], 0L))], (_, _) => true, 4, Attacker.NewUnits);
+            foreach (var hero in heroes)
+            {
+                // Of the fights in which only one side has him.
+                var his = fights.Where(fight => fight.Attacker.Contains(hero, StringComparison.Ordinal) != fight.Defender.Contains(hero, StringComparison.Ordinal)).ToArray();
+                var wins = his.Average(fight => fight.Won == fight.Attacker.Contains(hero, StringComparison.Ordinal) ? 100.0 : 0);
+                output.WriteLine($"with {hero}, as strong as {House[strength].Id}: {wins:0}%");
+                if (wins is < 20 or > 80) odd.Add($"{House[strength].Id} with {hero}");
+            }
         }
         Assert.Equal(string.Join("\n", KnownAsOdd), string.Join("\n", odd));
 
@@ -182,9 +191,9 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
 
     private static readonly string[] KnownAsOdd =
     [
-        "NewUnits house_01", "NewUnits house_07", "NewUnits house_08", "NewUnits house_13", "NewUnits house_17", "NewUnits house_20",
-        "ByHand house_01", "ByHand house_07", "ByHand house_08", "ByHand house_10", "ByHand house_13", "ByHand house_21",
-        "house_07 without u01", "house_07 without u06",
+        "NewUnits house_01", "NewUnits house_05", "NewUnits house_06", "NewUnits house_13", "NewUnits house_14", "NewUnits house_21",
+        "ByHand house_01", "ByHand house_05", "ByHand house_07",
+        "house_07 with u05", "house_07 with u15", "house_14 with u01", "house_14 with u07", "house_21 with u01", "house_21 with u07",
     ];
 
     /// <summary>

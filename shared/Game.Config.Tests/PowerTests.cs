@@ -430,7 +430,11 @@ public class PowerTests
     private static void AsFought(ConfigFiles files, string id)
     {
         var fought = PowerFight.Of(files, id) * 10_000 / ConfigLoader.Load(files).Power!.Count.DamagePointBp;
-        var counted = Count(files, id).Damage;
+        // Whoever strikes everybody with all of his abilities gets some points for the waves, and here he has one enemy before him.
+        var (config, abilities) = (ConfigLoader.Load(files), ConfigLoader.Load(files).Tables);
+        var kit = abilities.UnitTable.FindById(id);
+        var isWide = new[] { kit.Skill, kit.Arts, kit.TrueArts, kit.SuperArts }.OfType<string>().All(skill => abilities.SkillTable.FindById(skill).Area?.Type == AreaType.All);
+        var counted = Count(files, id).Damage - (isWide ? config.Power!.Count.WidePoints : 0);
         Assert.True(Math.Abs(counted - fought) <= Allowed(fought), $"{id}: counted {counted}, fought {fought:F1}, allowed is {Allowed(fought):F1}");
     }
 
@@ -602,10 +606,10 @@ public class PowerTests
 
         // Nobody: a new hero gets a line, empty too, and one who is gone loses his.
         var all = Print(Power(r => r["heroes"] = new JArray())).Lines.Where(line => line.StartsWith('{')).Select(JObject.Parse).ToList();
-        Assert.Equal(["u01", "u02", "u04", "u05", "u06"], all.Select(line => (string?)line["id"]));
+        Assert.Equal(ConfigLoader.Parse(Sample.Before, "units")["units"]!.Select(row => (string?)row["id"]), all.Select(line => (string?)line["id"]));
         Assert.All(all, line => Assert.Equal(JTokenType.Null, line["points"]!["support"]!.Type));
         Assert.DoesNotContain(Print(Line("u05", h => h["id"] = "u99")).Lines, line => line.Contains("u99", StringComparison.Ordinal));
-        // Those of one role are not best at the same: u01, u02 and u06, by their roles.
+        // Those of one role are not best at the same.
         Assert.Equal(all.Count, all.Select(line => $"{line["role"]} {line["best"]}").Distinct().Count());
         Assert.All(all, line => Assert.NotEqual((string?)line["best"], (string?)line["poor"]));
     }

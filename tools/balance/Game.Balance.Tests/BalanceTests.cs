@@ -251,6 +251,60 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
             Assert.Equal(point.Level < 30 ? GaugeStage.NewTeam : point.Level < 80 ? GaugeStage.EndOfStory : GaugeStage.RaidReady, point.Gauge));
     }
 
+    /// <summary>
+    /// T-134, done when 5 (section 6.4): whichever three heroes with a generator stand together, nobody of the team gets more than 8 a second from generators, minute for minute for four minutes, so
+    /// nothing adds up with itself. And the three starters, as a player gets them, bring 1 to 2.
+    /// </summary>
+    [Fact]
+    public void GaugeGoals()
+    {
+        var units = Kit.Config.Tables.UnitTable.All.ToList();
+        var goals = Kit.Config.Combat.Gauge.TargetMilliPerSecond;
+        Assert.Equal((1_000, 2_000, 8_000), (goals.NewTeam.Min, goals.NewTeam.Max, goals.RaidReady.Max));
+        var generators = units.Where(unit => unit.Gauge != null).ToList();
+        Assert.True(generators.Count >= 6);
+        var threes = (from a in Enumerable.Range(0, generators.Count) from b in Enumerable.Range(a + 1, generators.Count - a - 1) from c in Enumerable.Range(b + 1, generators.Count - b - 1) select new[] { generators[a], generators[b], generators[c] }).ToList();
+        // The fourth place is for somebody who takes and gives nothing.
+        var best = (from three in threes from arts in new[] { Sim.AutoArts.Arts, Sim.AutoArts.TrueArts, Sim.AutoArts.SuperArts } select (three, arts)).AsParallel()
+            .Select(one => (Who: string.Join(", ", one.three.Select(unit => unit.Id)), one.arts, Minutes: PerSecond([.. one.three, units.First(unit => unit.Gauge == null)], Tier.Awakened, one.arts, 4))).ToList();
+        Assert.All(best, team => Assert.All(team.Minutes, milli => Assert.True(milli <= goals.RaidReady.Max, $"{team.Who} with {team.arts}: {string.Join(", ", team.Minutes.Select(m => m.ToString("0")))}")));
+        // The best of them come near to what a raid asks for, or the goal would say nothing.
+        Assert.True(best.Max(team => team.Minutes.Max()) >= 4_000);
+
+        var starters = units.Where(unit => unit.Starter).ToArray();
+        Assert.Equal(["u07", "u08", "u10"], starters.Select(unit => unit.Id));
+        Assert.All(PerSecond(starters, Tier.Star5, Sim.AutoArts.Arts, 2), milli => Assert.InRange(milli, goals.NewTeam.Min, goals.NewTeam.Max));
+    }
+
+    /// <summary>What generators give a unit in each minute against a giant that never falls and hurts nobody, on average over the team.</summary>
+    private static double[] PerSecond(Unit[] team, Tier tier, Sim.AutoArts arts, int minutes)
+    {
+        var party = team.Select((unit, i) => new Sim.FromConfig.PlayerUnit
+        {
+            UnitId = unit.Id,
+            MaxHealth = 1_000_000_000,
+            Attack = unit.Stats90.Atk,
+            Defense = unit.Stats90.Def,
+            UnitSlot = i,
+            Tier = tier,
+            Equipment = [null, null, null],
+            Auto = Fight.AutoOf(Style.Auto) with { Arts = arts },
+        }).ToArray();
+        var setup = Sim.FromConfig.SetupFromConfig.Make(Kit.Config, Stage, party);
+        var giant = setup.Waves[^1].Enemies[0];
+        setup = setup with { Waves = [new() { Enemies = [giant with { Unit = giant.Unit with { MaxHealth = 1_000_000_000_000 } }] }] };
+        var battle = Sim.Battle.Create(Sim.FromConfig.RulesFromConfig.Make(Kit.Config), setup, 1);
+        var sums = new double[minutes];
+        for (var i = 0; i < minutes * 60 * 30; i++)
+        {
+            battle.Step();
+            for (var u = 0; u < team.Length; u++) sums[i / 1_800] += battle.State.Units[u].Gauge.PerSecondMilli;
+        }
+
+        Assert.Equal(Sim.BattleOutcome.Running, battle.State.Outcome);
+        return [.. sums.Select(sum => sum / 1_800 / team.Length)];
+    }
+
     /// <summary>Counted anew from the gauge of the units: what they have, and what they paid for Arts, is what they gained. Orbs above a full gauge are lost.</summary>
     [Fact]
     public void GaugeIsCountedRight()

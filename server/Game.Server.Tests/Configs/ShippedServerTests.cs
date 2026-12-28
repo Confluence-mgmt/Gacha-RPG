@@ -30,8 +30,6 @@ public sealed class ShippedServerTests(PostgresFixture postgres)
             "Error Privacy:CountryHeader is not set, so the country of a connection is unknown and nothing random can be bought",
             "Error The config does not have the rows of regions.json: nothing random can be bought in any country",
             "Error The config does not have the youngest band of purchase, paidpull: closed for everybody",
-            "Warning The banner ba_limited_01 stays closed: the 5-star and 4-star units of its pool do not exist yet, and its end is not known",
-            "Warning The banner ba_standard_01 stays closed: the 5-star and 4-star units of its pool do not exist yet",
             // The giant for the first awakening gives what it takes for that, and no item to wait for: that one is with the stronger giant.
             "Warning fire_giant_first has a boss, but the config names no main item: no number of clears makes one sure",
         ], said.Select(line => line.TrimEnd()).Order(StringComparer.Ordinal));

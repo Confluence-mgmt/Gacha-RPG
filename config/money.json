@@ -14,6 +14,6 @@
       "daily": { "crystals": 2, "days": 30 } },
     { "id": "starter_pack", "kind": "starter_pack", "apple": "starter_pack", "google": "starter_pack", "usCents": 499, "random": false,
       "gives": [{ "kind": "currency", "id": "crystals", "count": 30 }, { "kind": "material", "id": "xp_big", "count": 10 }, { "kind": "material", "id": "enhance_small", "count": 20 }],
-      "choiceOf": ["u02", "u04", "u05", "u06"] }
+      "choiceOf": ["u04", "u05", "u07", "u08", "u10", "u14", "u15"] }
   ]
 }

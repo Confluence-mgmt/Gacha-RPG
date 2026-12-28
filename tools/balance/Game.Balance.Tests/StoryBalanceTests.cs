@@ -65,17 +65,21 @@ public sealed class StoryBalanceTests
     {
         var session = Kit.Config.Story!.FirstSession;
         Assert.Contains(stage, session.FirstStages.Concat(session.LaterStages));
+        List<string> lost = [];
         foreach (var starter in Kit.Config.Tables.UnitTable.All.Where(unit => unit.Starter).Select(unit => unit.Id))
         {
             var drawn = session.FreeSummon.Pool.Where(id => id != starter).ToList();
-            Assert.Equal(4, drawn.Count);
-            foreach (var missing in drawn)
+            var threes = drawn.SelectMany((one, i) => drawn.Skip(i + 1).SelectMany((two, k) => drawn.Skip(i + k + 2).Select(three => new[] { one, two, three }))).ToList();
+            Assert.Equal(drawn.Count * (drawn.Count - 1) * (drawn.Count - 2) / 6, threes.Count);
+            Assert.True(threes.Count >= 4, "a draw with a choice");
+            foreach (var three in threes)
             {
-                var team = new Party(80, [.. drawn.Where(id => id != missing).Prepend(starter).Select(id => new Member(id, [null, null, null]))]);
+                var team = new Party(80, [.. three.Prepend(starter).Select(id => new Member(id, [null, null, null]))]);
                 var report = new Bench(Kit.Config, team).Play(StageOf(stage), Style.NewUnits, 50);
-                Assert.True(report.WinBp >= 10_000 && report.Ticks / 30 < seconds, $"{stage}, {starter} and all but {missing}: {report.WinBp / 100}%, {report.Ticks / 30:0} s");
+                if (report.WinBp < 10_000 || report.Ticks / 30 >= seconds) lost.Add($"{starter} with {string.Join(" ", three)}: {report.WinBp / 100}%, {report.Ticks / 30:0} s");
             }
         }
+        Assert.True(lost.Count == 0, $"{stage}\n{string.Join("\n", lost)}");
     }
 
     /// <summary>
@@ -93,6 +97,7 @@ public sealed class StoryBalanceTests
         Assert.InRange(3 * toLevel, 1, Wins * Math.Min(Least("s1_1"), Least("s1_2")));
 
         var free = Kit.Config.Story!.FirstSession.FreeSummon.Pool;
+        List<string> lost = [];
         foreach (var starter in Kit.Config.Tables.UnitTable.All.Where(unit => unit.Starter).Select(unit => unit.Id))
         {
             var others = free.Where(id => id != starter).ToList();
@@ -102,10 +107,11 @@ public sealed class StoryBalanceTests
                 foreach (var (stage, more, least) in new[] { ("s1_1", 0, 10_000), ("s1_2", 0, 10_000), ("s1_3", Level - 1, Kit.Config.Combat.Difficulty!.Limits.AutoWinBp) })
                 {
                     var wins = bench.Play(StageOf(stage), Style.NewUnits, 50, levelsLower: -more).WinBp;
-                    Assert.True(wins >= least, $"{stage}, {starter} with {one} and {two}, {more} levels up: {wins / 100}%");
+                    if (wins < least) lost.Add($"{stage}, {starter} with {one} and {two}, {more} levels up: {wins / 100}%");
                 }
             }
         }
+        Assert.True(lost.Count == 0, string.Join("\n", lost));
     }
 
     /// <summary>The goal "fast" is the target time of the tool: the seconds of section 6.10, one wave after the other.</summary>

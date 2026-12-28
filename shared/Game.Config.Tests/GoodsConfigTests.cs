@@ -62,8 +62,8 @@ public class GoodsConfigTests
 
         ["a bought unit above a cap"] = () => new("shop", "rules.unitLuck", "starts with 61 Luck, which is above a cap", ("shop", r => r["rules"]!["unitLuck"] = 61)),
         ["a Luck table that is the one of the main item"] = () => new("stages", "fire_giant_advanced", "is one of its drops too", ("stages", r => Of(r["stages"]!, "fire_giant_advanced")["luckTable"] = Of(r["stages"]!, "fire_giant_advanced")["drops"]!.Last!.DeepClone())),
-        ["a unit that is only sold"] = () => new("units", "u05", "so it is farmed", ("stages", r => r["rules"]!["firstSession"]!["freeSummon"]!["pool"]!.Single(id => (string?)id == "u05").Remove()),
-            ("shop", r => Of(Of(r["shops"]!, "sh_tokens")["lines"]!, "tokens_break_stone")["gives"] = JArray.Parse("""[{ "kind": "unit", "id": "u05", "count": 1 }]"""))),
+        ["a unit that is only sold"] = () => new("units", "u06", "so it is farmed", ("units", r => Drop(Of(r["units"]!, "u06"), "unearnable")),
+            ("shop", r => Of(Of(r["shops"]!, "sh_tokens")["lines"]!, "tokens_break_stone")["gives"] = JArray.Parse("""[{ "kind": "unit", "id": "u06", "count": 1 }]"""))),
         ["a farmed starter"] = () => Farmed("u_other", "is farmed and a starter") with { Changes = [("units", r => (Of(r["units"]!, "u_other")["farmed"], Of(r["units"]!, "u_other")["starter"]) = (true, true))] },
         ["a farmed unit in a pool"] = () => Farmed("u_other", "but the banner banner_launch_limited has it"),
         ["a farmed unit as the featured one"] = () => Farmed("u_fire_attacker_01", "but the banner banner_launch_limited has it"),
@@ -232,19 +232,23 @@ public class GoodsConfigTests
         Assert.Equal((20, 5000), (Shipped.Drops.MainAfterClears, Shipped.Drops.HalvedKeepsBp));
     }
 
-    /// <summary>10.2 and 10.3, typed in from the spec, the limited one from ruling R83. The two for units wait for their units.</summary>
+    /// <summary>10.2 and 10.3, typed in from the spec, the limited one from ruling R83.</summary>
     [Fact]
     public void TheBannersAreThoseOfTheSpec()
     {
         Banner Of(string id) => Shipped.Tables.BannerTable.FindById(id);
         var (limited, standard, equipment) = (Of("ba_limited_01"), Of("ba_standard_01"), Of("ba_equipment_01"));
-        Assert.Equal((0, 100, 600, 9300, 80, 600, 90), (limited.RatesBp.Ascended, limited.RatesBp.Hero, limited.RatesBp.Star5, limited.RatesBp.Star4, limited.SoftFrom, limited.SoftStepBp, limited.HardAt));
-        Assert.Equal((700, 9300, null, 60), (standard.RatesBp.Star5, standard.RatesBp.Star4, standard.HardAt, standard.ChoiceAfter));
+        Assert.Equal((0, 100, 80, 600, 90), (limited.RatesBp.Ascended, limited.RatesBp.Hero, limited.SoftFrom, limited.SoftStepBp, limited.HardAt));
+        Assert.Equal((null, 60), (standard.HardAt, standard.ChoiceAfter));
+        // 93 of 100 are heroes with 4 stars. As long as there is none, nobody could give them, so the others with 5 stars come in their place (T-134). On the day of the first one this asks for the 93.
+        var isThere = Shipped.Tables.UnitTable.All.Any(unit => unit.Stars == 4);
+        Assert.Equal(isThere ? (600, 9300) : (9900, 0), (limited.RatesBp.Star5, limited.RatesBp.Star4));
+        Assert.Equal(isThere ? (700, 9300) : (10_000, 0), (standard.RatesBp.Star5, standard.RatesBp.Star4));
         Assert.Equal((300, 2000, 7700, 33, 800, 40), (equipment.RatesBp.Star5, equipment.RatesBp.Star4, equipment.RatesBp.Star3, equipment.SoftFrom, equipment.SoftStepBp, equipment.HardAt));
         Assert.All([limited, standard, equipment], b => Assert.Equal((5, 50, 11), (b.CrystalsSingle, b.CrystalsMulti, b.MultiCount)));
         Assert.Equal((10_000, 0, 5000), (limited.FeaturedShareBp, standard.FeaturedShareBp, equipment.FeaturedShareBp));
         Assert.Equal(182, Shipped.Banners!.StandardAfterDays);
-        Assert.Equal([true, true, false], new[] { limited, standard, equipment }.Select(b => b.Closed != null));
+        Assert.All([limited, standard, equipment], b => Assert.Null(b.Closed));
         // 9.4: the strong one of the Giant Boss is not for sale.
         Assert.DoesNotContain("eq_yoke_hammer", equipment.Pool);
     }

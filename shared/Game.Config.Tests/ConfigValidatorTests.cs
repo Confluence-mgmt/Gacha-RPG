@@ -152,7 +152,7 @@ public class ConfigValidatorTests
         Named("growth", "raid_core", "nobody can use it", "growth", r => ((JObject)r["materials"]!.Single(row => (string?)row["id"] == "raid_core")).Remove("unspendable"));
 
         // And once the tier is open, no open banner may feature somebody of it.
-        var other = Sample.Change(Sample.Ascension(Sample.Shipped), "banners", r => ((JObject)r["banners"]![0]!).Remove("closed"));
+        var other = Sample.Change(Sample.Ascension(Sample.Shipped), "banners", r => ((JArray)r["banners"]!).AddFirst(ConfigLoader.Parse(Sample.Shipped, "banners")["banners"]![0]!.DeepClone()));
         Assert.Contains(Check(other), p => p.Id == "ba_limited_01" && p.Reason.Contains("features u01, which is Ascended. The hero of a banner has 5 stars", StringComparison.Ordinal));
 
         // One without a line for its hero needs others of the best tier.
@@ -161,7 +161,6 @@ public class ConfigValidatorTests
             var open = Check(Sample.Change(Sample.Shipped, "banners", r =>
             {
                 var banner = (JObject)r["banners"]![0]!;
-                banner.Remove("closed");
                 (banner["pool"], banner["ratesBp"]) = (JArray.Parse(pool), JObject.Parse("""{ "star5": 10000 }"""));
             }));
             Assert.Equal(isMissing, open.Any(p => p.Id == "ba_limited_01" && p.Reason.Contains("a limited banner needs other Star5 units in the pool", StringComparison.Ordinal)));
@@ -178,21 +177,25 @@ public class ConfigValidatorTests
     }
 
     /// <summary>The limited banner as it opens one day: 4-star heroes, an end, and the day on which its hero comes to the standard banner. 182 days lie between.</summary>
+    /// <summary>All heroes but u01, whom the limited banner sells.</summary>
+    private static readonly string[] Everybody = [.. ConfigLoader.Load(Sample.Shipped).Tables.UnitTable.All.Select(unit => unit.Id).Where(id => id != "u01")];
+
     private static ConfigFiles OpenLimited(Action<JObject>? banners = null, Action<JObject>? units = null)
     {
         var files = Sample.Change(Sample.Shipped, "banners", r =>
         {
+            // The two that these tests are about stand first: the limited one, and the standard one with everybody but its hero.
+            foreach (var later in r["banners"]!.Where(b => (string?)b["id"] is "ba_limited_02" or "ba_limited_03").ToList()) later.Remove();
             var (limited, standard) = ((JObject)r["banners"]![0]!, (JObject)r["banners"]![1]!);
-            limited.Remove("closed");
             (limited["startsAt"], limited["endsAt"]) = ("2099-03-01T04:00:00Z", "2099-03-15T04:00:00Z");
             limited["promisedFrom"] = "2099-09-13T04:00:00Z";
             limited["pool"] = new JArray("u04", "u05", "u4x");
-            standard.Remove("closed");
-            standard["pool"]!.First!.Remove(); // u01
-            ((JArray)standard["pool"]!).Add("u4x");
+            limited["ratesBp"] = JObject.Parse("""{ "hero": 100, "star5": 600, "star4": 9300 }""");
+            standard["ratesBp"] = JObject.Parse("""{ "star5": 700, "star4": 9300 }""");
+            standard["pool"] = new JArray(Everybody.Append("u4x"));
             banners?.Invoke(r);
         });
-        files = Sample.Change(files, "stages", r => r["rules"]!["firstSession"]!["freeSummon"]!["pool"]!.First!.Remove());
+        files = Sample.Change(files, "stages", r => r["rules"]!["firstSession"]!["freeSummon"]!["pool"] = new JArray(Everybody));
         return Sample.Change(files, "units", r =>
         {
             var four = (JObject)r["units"]!.Single(u => (string?)u["id"] == "u05").DeepClone();
@@ -200,6 +203,7 @@ public class ConfigValidatorTests
             (four["id"], four["stars"], four["tier"]) = ("u4x", 4, "star4");
             four["passives"] = new JArray(four["passives"]!.Take(2));
             ((JArray)r["units"]!).Add(four);
+            foreach (var row in r["units"]!.Cast<JObject>()) foreach (var key in new[] { "standardFrom", "unearnable" }) row.Remove(key);
             r["units"]![0]!["standardFrom"] = "2099-09-13T04:00:00Z";
             units?.Invoke(r);
         });
@@ -418,15 +422,25 @@ public class ConfigValidatorTests
     [Theory]
     [InlineData("u01", Element.Fire, Race.Human, DamageType.Physical, Role.Attacker, GaugeCategory.Independent)]
     [InlineData("u02", Element.Water, Race.Spirit, DamageType.Magic, Role.Supporter, GaugeCategory.A)]
+    [InlineData("u03", Element.Dark, Race.Demon, DamageType.Physical, Role.Attacker, GaugeCategory.Dark)]
     [InlineData("u04", Element.Earth, Race.Beast, DamageType.Physical, Role.Breaker, null)]
     [InlineData("u05", Element.Light, Race.God, DamageType.Magic, Role.Healer, GaugeCategory.Light)]
     [InlineData("u06", Element.Fire, Race.Beast, DamageType.Physical, Role.SubAttacker, GaugeCategory.Fire)]
+    [InlineData("u07", Element.Earth, Race.Human, DamageType.Physical, Role.Defender, null)]
+    [InlineData("u08", Element.Fire, Race.Spirit, DamageType.Magic, Role.SubAttacker, GaugeCategory.B)]
+    [InlineData("u10", Element.Water, Race.Beast, DamageType.Physical, Role.Attacker, null)]
+    [InlineData("u14", Element.Light, Race.God, DamageType.Magic, Role.Supporter, GaugeCategory.Skill)]
+    [InlineData("u15", Element.Dark, Race.Demon, DamageType.Magic, Role.Supporter, GaugeCategory.B)]
     public void ShippedUnitsAreComplete(string id, Element element, Race race, DamageType type, Role role, GaugeCategory? gauge)
     {
         var tables = ConfigLoader.Load(Sample.Shipped).Tables;
         var unit = tables.UnitTable.FindById(id);
         Assert.Equal((5, Tier.Awakened, element, race, type, role, gauge), (unit.Stars, unit.Tier, unit.Element, unit.Race, unit.DamageType, unit.Role, unit.Gauge));
-        Assert.Equal(Budgets[role], (unit.Stats90.Hp, unit.Stats90.Atk, unit.Stats90.Def));
+        // "A kit may move up to 8% between stats" (7.4): what one of them gains another one loses.
+        var (hp, atk, def) = Budgets[role];
+        double[] moved = [unit.Stats90.Hp / (double)hp, unit.Stats90.Atk / (double)atk, unit.Stats90.Def / (double)def];
+        Assert.All(moved, share => Assert.InRange(share, 0.919, 1.081));
+        Assert.InRange(moved.Sum(), 2.94, 3.005);
         Assert.Equal(3, unit.Passives.Count);
         Assert.Equal(3, unit.Slots.Count);
         // Ruling R92 in place of the frames of add-on 9.2 and spec 15.6: seconds, and the last hit half a second before the end, so the hero is free

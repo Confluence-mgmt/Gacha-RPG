@@ -2,23 +2,31 @@
   "$schema": "schemas/units.schema.json",
   "units": [
     {
-      "id": "u01", "starter": true, "stars": 5, "tier": "awakened", "element": "fire", "race": "human", "damageType": "physical",
+      "id": "u01", "stars": 5, "tier": "awakened", "element": "fire", "race": "human", "damageType": "physical",
       "role": "attacker", "movement": "dash", "stats90": { "hp": 6000, "atk": 3100, "def": 2200 }, "basic": "u01_basic",
       "skill": "u01_skill", "arts": "u01_arts", "trueArts": "u01_true", "superArts": "u01_super",
       "passives": ["u01_p1", "u01_p2", "u01_p3"], "gauge": "independent", "criticalChanceBp": 1000,
       "slots": [{ "type": "physical", "start": 5, "max": 5 }, { "type": "support", "start": 3, "max": 5, "startAwakened": 4 }, { "type": "defense", "start": 2, "max": 5, "startAwakened": 3 }],
-      "fragment": "giant_fire_fragment"
+      "standardFrom": "2027-07-26T04:00:00Z", "fragment": "giant_fire_fragment"
     },
     {
-      "id": "u02", "starter": true, "stars": 5, "tier": "awakened", "element": "water", "race": "spirit", "damageType": "magic",
+      "id": "u02", "stars": 5, "tier": "awakened", "element": "water", "race": "spirit", "damageType": "magic",
       "role": "supporter", "movement": "ranged", "stats90": { "hp": 6500, "atk": 2500, "def": 2500 }, "basic": "u02_basic",
       "skill": "u02_skill", "arts": "u02_arts", "trueArts": "u02_true", "superArts": "u02_super",
       "passives": ["u02_p1", "u02_p2", "u02_p3"], "gauge": "a", "criticalChanceBp": 500,
       "slots": [{ "type": "magic", "start": 5, "max": 5 }, { "type": "support", "start": 4, "max": 5, "startAwakened": 5 }, { "type": "defense", "start": 2, "max": 5, "startAwakened": 3 }],
-      "fragment": "giant_water_fragment"
+      "standardFrom": "2027-09-20T04:00:00Z", "fragment": "giant_water_fragment"
     },
     {
-      "id": "u04", "starter": true, "stars": 5, "tier": "awakened", "element": "earth", "race": "beast", "damageType": "physical",
+      "id": "u03", "stars": 5, "tier": "awakened", "element": "dark", "race": "demon", "damageType": "physical",
+      "role": "attacker", "movement": "dash", "stats90": { "hp": 6000, "atk": 3100, "def": 2200 }, "basic": "u03_basic",
+      "skill": "u03_skill", "arts": "u03_arts", "trueArts": "u03_true", "superArts": "u03_super",
+      "passives": ["u03_p1", "u03_p2", "u03_p3"], "gauge": "dark", "criticalChanceBp": 1000,
+      "slots": [{ "type": "support", "start": 5, "max": 5 }, { "type": "physical", "start": 3, "max": 5, "startAwakened": 4 }, { "type": "defense", "start": 2, "max": 5, "startAwakened": 3 }],
+      "standardFrom": "2027-08-23T04:00:00Z", "fragment": "giant_dark_fragment"
+    },
+    {
+      "id": "u04", "stars": 5, "tier": "awakened", "element": "earth", "race": "beast", "damageType": "physical",
       "role": "breaker", "movement": "melee", "stats90": { "hp": 6700, "atk": 2700, "def": 2600 }, "basic": "u04_basic",
       "skill": "u04_skill", "arts": "u04_arts", "trueArts": "u04_true", "superArts": "u04_super",
       "passives": ["u04_p1", "u04_p2", "u04_p3"], "criticalChanceBp": 500,
@@ -39,7 +47,48 @@
       "skill": "u06_skill", "arts": "u06_arts", "trueArts": "u06_true", "superArts": "u06_super",
       "passives": ["u06_p1", "u06_p2", "u06_p3"], "gauge": "fire", "criticalChanceBp": 800,
       "slots": [{ "type": "physical", "start": 5, "max": 5 }, { "type": "support", "start": 3, "max": 5, "startAwakened": 4 }, { "type": "defense", "start": 2, "max": 5, "startAwakened": 3 }],
+      "fragment": "giant_fire_fragment",
+      "unearnable": "number eleven: he comes after the launch, with a budget of his own"
+    },
+    {
+      "id": "u07", "starter": true, "stars": 5, "tier": "awakened", "element": "earth", "race": "human", "damageType": "physical",
+      "role": "defender", "movement": "melee", "stats90": { "hp": 8200, "atk": 2030, "def": 3100 }, "basic": "u07_basic",
+      "skill": "u07_skill", "arts": "u07_arts", "trueArts": "u07_true", "superArts": "u07_super",
+      "passives": ["u07_p1", "u07_p2", "u07_p3"], "criticalChanceBp": 300,
+      "slots": [{ "type": "defense", "start": 5, "max": 5 }, { "type": "physical", "start": 3, "max": 5, "startAwakened": 4 }, { "type": "support", "start": 2, "max": 5, "startAwakened": 3 }],
+      "fragment": "giant_water_fragment"
+    },
+    {
+      "id": "u08", "starter": true, "stars": 5, "tier": "awakened", "element": "fire", "race": "spirit", "damageType": "magic",
+      "role": "sub_attacker", "movement": "ranged", "stats90": { "hp": 6300, "atk": 2800, "def": 2350 }, "basic": "u08_basic",
+      "skill": "u08_skill", "arts": "u08_arts", "trueArts": "u08_true", "superArts": "u08_super",
+      "passives": ["u08_p1", "u08_p2", "u08_p3"], "gauge": "b", "criticalChanceBp": 500,
+      "slots": [{ "type": "support", "start": 5, "max": 5 }, { "type": "magic", "start": 3, "max": 5, "startAwakened": 4 }, { "type": "defense", "start": 2, "max": 5, "startAwakened": 3 }],
       "fragment": "giant_fire_fragment"
+    },
+    {
+      "id": "u10", "starter": true, "stars": 5, "tier": "awakened", "element": "water", "race": "beast", "damageType": "physical",
+      "role": "attacker", "movement": "dash", "stats90": { "hp": 6200, "atk": 3100, "def": 2130 }, "basic": "u10_basic",
+      "skill": "u10_skill", "arts": "u10_arts", "trueArts": "u10_true", "superArts": "u10_super",
+      "passives": ["u10_p1", "u10_p2", "u10_p3"], "criticalChanceBp": 1000,
+      "slots": [{ "type": "physical", "start": 5, "max": 5 }, { "type": "support", "start": 3, "max": 5, "startAwakened": 4 }, { "type": "defense", "start": 2, "max": 5, "startAwakened": 3 }],
+      "fragment": "giant_water_fragment"
+    },
+    {
+      "id": "u14", "stars": 5, "tier": "awakened", "element": "light", "race": "god", "damageType": "magic",
+      "role": "supporter", "movement": "ranged", "stats90": { "hp": 6500, "atk": 2500, "def": 2500 }, "basic": "u14_basic",
+      "skill": "u14_skill", "arts": "u14_arts", "trueArts": "u14_true", "superArts": "u14_super",
+      "passives": ["u14_p1", "u14_p2", "u14_p3"], "gauge": "skill", "criticalChanceBp": 500,
+      "slots": [{ "type": "support", "start": 5, "max": 5 }, { "type": "heal", "start": 3, "max": 5, "startAwakened": 4 }, { "type": "magic", "start": 2, "max": 5, "startAwakened": 3 }],
+      "fragment": "giant_dark_fragment"
+    },
+    {
+      "id": "u15", "stars": 5, "tier": "awakened", "element": "dark", "race": "demon", "damageType": "magic",
+      "role": "supporter", "movement": "float", "stats90": { "hp": 6500, "atk": 2500, "def": 2500 }, "basic": "u15_basic",
+      "skill": "u15_skill", "arts": "u15_arts", "trueArts": "u15_true", "superArts": "u15_super",
+      "passives": ["u15_p1", "u15_p2", "u15_p3"], "gauge": "b", "criticalChanceBp": 500,
+      "slots": [{ "type": "magic", "start": 5, "max": 5 }, { "type": "defense", "start": 3, "max": 5, "startAwakened": 4 }, { "type": "support", "start": 2, "max": 5, "startAwakened": 3 }],
+      "fragment": "giant_dark_fragment"
     }
   ]
 }

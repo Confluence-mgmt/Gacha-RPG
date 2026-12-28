@@ -36,10 +36,10 @@ public class ArenaConfigTests
         ["a better one who wins less"] = ("expected", "the line from 11 is not above the one before it", r => r["expected"]![2]!["winsBp"] = 5_100),
         ["too few house teams"] = ("house", "4 teams cannot fill a list of 5", r => r["house"] = new JArray(r["house"]!.Take(4))),
         ["a house team twice"] = ("house_01", "stands 2 times in \"house\"", r => r["house"]![1]!["id"] = "house_01"),
-        ["a unit twice"] = ("house_01", "names \"u01\" 2 times", r => r["house"]![0]!["units"]![1]!["unit"] = "u01"),
+        ["a unit twice"] = ("house_01", "names \"u10\" 2 times", r => r["house"]![0]!["units"]![1]!["unit"] = "u10"),
         ["a unit that nobody knows"] = ("house_01", "unit \"u99\", which does not exist", r => r["house"]![0]!["units"]![1]!["unit"] = "u99"),
-        ["a tier below the pulled one"] = ("house_01", "u01 is never Star4", r => r["house"]![0]!["units"]![0]!["tier"] = "star4"),
-        ["a level above the cap"] = ("house_01", "u01 has level 71 and 0 breaks, but Star5 ends at 70 and 5", r => r["house"]![0]!["units"]![0]!["level"] = 71),
+        ["a tier below the pulled one"] = ("house_01", "u10 is never Star4", r => r["house"]![0]!["units"]![0]!["tier"] = "star4"),
+        ["a level above the cap"] = ("house_01", "u10 has level 71 and 0 breaks, but Star5 ends at 70 and 5", r => r["house"]![0]!["units"]![0]!["level"] = 71),
         ["a team too big"] = ("house_01", "has 5 units, more than teamSize 4", r => ((JArray)r["house"]![0]!["units"]!).Add(new JObject { ["unit"] = "u06", ["tier"] = "star5", ["level"] = 5, ["breaks"] = 0, ["items"] = JArray.Parse("[null, null, null]") })),
         ["breaks above the cap"] = ("house_21", "u01 has level 90 and 6 breaks, but Awakened ends at 90 and 5", r => r["house"]![20]!["units"]![0]!["breaks"] = 6),
         ["a slot too few"] = ("house_21", "u01 has 3 slots, not 2", r => r["house"]![20]!["units"]![0]!["items"]![2]!.Remove()),
@@ -100,8 +100,8 @@ public class ArenaConfigTests
     public void ArenaNumbers()
     {
         var rules = Shipped.Rules;
-        // 2.1% damage and not the 60% beside the 40 to 90 seconds of 12.1: ruling R63, held by ShippedArenaTests of the server.
-        Assert.Equal((4, 5, 30 * 60_000, 10, 210, 6_000), (rules.TeamSize, rules.StoredTries, rules.TryRegenMs, rules.BeginnerWins, rules.DamageBp, rules.HealingBp));
+        // 2% damage and not the 60% beside the 40 to 90 seconds of 12.1: ruling R63, held by ShippedArenaTests of the server.
+        Assert.Equal((4, 5, 30 * 60_000, 10, 200, 5_000), (rules.TeamSize, rules.StoredTries, rules.TryRegenMs, rules.BeginnerWins, rules.DamageBp, rules.HealingBp));
         Assert.Equal(["h", "g", "f", "e", "d", "c", "b", "a", "s", "ss"], Shipped.Ranks.Select(rank => rank.Id));
         Assert.Equal((51, 26, 5_400, 736, 10_000), (Shipped.Expected.Count, Shipped.Expected[4].From, Shipped.Expected[4].WinsBp, Shipped.Expected[^1].From, Shipped.Expected[^1].WinsBp));
         Assert.Empty(Shipped.Wins.Weak);

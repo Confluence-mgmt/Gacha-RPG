@@ -206,8 +206,9 @@ tokens, 3 slots, 10 breaks of 3%, 10 levels, 60% and 80%. From ruling R42: slots
   stage, a first session in which a player would stand without XP, without an item for each starter, or before a closed stage.
 - `regions.ages`: the first year of each band. Never below 13, 16 and 18 (spec 18.4).
 - `combat.difficulty.points`: between the rows of section 6.10 stand rows of ours, on the same curve (unit) and on the straight line between two of them (damage).
-  **From level 60 on the damage is measured** (T-147, `tools/balance --rows`), because the spec counted without `super_arts`: 8,000, 8,280, 16,000, 17,000 and 17,900
-  for 7,570, 8,460, 9,360, 11,200 and 13,700. The step at 70 is the awakening. The story of level 70 got a `contentBp` of 12,100 for 7,100, so its fights are as long as before.
+  **From level 50 on the damage is measured** (T-147, `tools/balance --rows`), because the spec counted without `super_arts`: 16,200, 16,800, 26,500, 28,100 and 29,600
+  for 7,570, 8,460, 9,360, 11,200 and 13,700. The step at 70 is the awakening. Since the kits of T-134 level 50 and 55 are measured too (14,900 and 15,500), or the enemies would jump between 55 and 60. The levels below stay on
+  the curve of the spec, and `contentBp` makes the difference there.
 
 **From the spec** (5.1, 5.2, 12, 18.4 and `docs/DESIGN_ADDON.md`): 3 chapters of 10 stages, Normal and Hard, three
 goals of one crystal, what opens when, a choice of three, a free 10+1 that can be drawn again 10 times,
@@ -223,13 +224,13 @@ one element each weekday and all on the weekend, gold, XP and items every day, 1
 | `after` for Hard | the last Normal stage of its chapter and the Hard one before it |
 | `goals` | nobody falls, the target time of the fight, at most 3 units |
 | `week` | Monday fire, water, earth, light, Friday dark |
-| `contentBp` | one for each level, found with the balance tool: the kits are strong for low levels. It weakens both sides, and the tool makes up for it in the power of the enemies |
+| `contentBp` | one for each level, found with the balance tool: the kits are strong for low levels, and those of T-134 the more so at 50 and above. It weakens both sides, and the tool makes up for it in the power of the enemies |
 | Health shares, breaks and bodies of the new enemies | those of the first fight, the story bosses with 24,000 break and a big attack of 35% (spec 6.10) |
 | `drops` | XP: half a level band for one unit each win. Gold 500 + 100 for each level, twice as much in one of five. One `eq_worn_...` in one of ten wins, on each tenth stage it is the `mainItem`. Luck slots give half of it |
-| 1-1 | surely XP, a Worn Breach Spear and a Worn Storm Glass, so that each starter can grow and wear something |
+| 1-1 | surely XP, a Worn Breach Spear and a Worn Storm Glass, so that each starter can grow and wear something: Garrick in his first place, Dorrin and Pell in their second |
 | Daily | XP: 2.5 to 2.6 times that of a story stage of its level. Gold: 2.75 times at I, 3.4 at II, 5.6 at III. Items: 8 times the `enhance_small` at I, 16 at II and III, at III with `enhance_large` as well. A Luck slot gives a fifth. Or 3 to 5 materials of the element and `xp_...` of it |
-| Starters | `u01`, `u02`, `u04`. **For now:** the five units there are are all Awakened ones (ruling R79). The spec wants others |
-| `freeSummon` | the five units with the same chance, those of the standard banner. An Awakened one is pulled as 5 stars. **For now**, for the same reason |
+| Starters | `u07`, `u08`, `u10` (`docs/tickets/first-ten.md`): a tank, a debuffer and a fighter, and one of each damage type at least |
+| `freeSummon` | the seven units of the standard banner with the same chance. An Awakened one is pulled as 5 stars |
 | `ages.oldest` | 120. Above it is a typing mistake |
 
 Left out on purpose, because they only compare with another game: 1.3 for a Broken target, 20 auto rules, 8 to 10 gauge a second.
@@ -252,7 +253,7 @@ Left out on purpose, because they only compare with another game: 1.3 for a Brok
   for unit events (`unitLevels`, `unitBosses`) are for events that have not ended yet.
 - `banners.ratesBp.hero`: the hero of a limited banner alone, on a line before the other 5-star units. The count, the rise and the guarantee are for him, so
   `featuredShareBp` is 10000 and nobody gets another best one (ruling R83). He has 5 stars and awakens like all others: the validator refuses a banner
-  that promises Ascended, open or closed. Whoever opens a limited banner gives it `startsAt`, `endsAt`, 4-star units in the pool, and its hero a `standardFrom`.
+  that promises Ascended, open or closed. Whoever opens a limited banner gives it `startsAt`, `endsAt`, somebody for each chance in the pool, and its hero a `standardFrom`.
 - `units.standardFrom`: from that moment on every standard banner has the unit, without a new config. At most `banners.rules.standardAfterDays` (182) after
   the end of its limited banner. Players see the day, so it never moves later. The free draw of the first session has only units of the standard banner.
 - `banners.promisedFrom`: the same day once more in the row of the limited banner, as players were told it. As long as the banner is open both are the same.
@@ -284,7 +285,8 @@ Abilities of items take 30 to 40 s, the healing one gives 25%.
 | `ba_equipment_01` | always open, half of the 5-star ones are the Breach Spear, one 4-star in 11 is sure. Without the Yoke Hammer, which only the Fire Giant gives |
 | the five `eq_polished_...` | 4-star copies of our own items with 80% (spec 8), so that the chance of 20% for four stars gives something |
 | Cooldown of the spear and the glass | 30 s, the shortest that the spec allows. It was 20 s |
-| `bosses.orbMs` | 3.1 s for the Fire Giant, 2.5 s for the bosses of the story (all had 2.9 s). With the longer cooldowns of the items too many teams lost to the giant, and the bosses of the story never got to a second big attack. Measured with the balance tool: 90% of the giant's fights are won on auto, 95% by hand. Dawn Herald 6.5 s (6.4 s before abilities got longer, T-156: a unit in the middle of its Arts stunned him too late, and 87% by hand were left of 95%) |
+| `bosses.orbMs` | 2.3 s for the Fire Giant with a bar of 60,000, 2.0 s for the easier one (32,000), 2.5 s for the bosses of the story, 5.3 s for the bosses of the Weekly Raid (5.2 s at level 70, bar 40,000). Found with the balance tool for the kits of T-134, which break and stun more: with fewer orbs no boss got to his big attack, with more of them auto play lost |
+| `fire_giant_first` | the same fight at level 60, for whoever needs the fragments for his first awakening: 14 energy, less XP, no Yoke Hammer. By hand the first team wins it always, on auto 98% (T-134; 34% was what free daily players won at the strong one, T-147) |
 | `eq_worn_mend`, `eq_polished_mend` | 15% and 20%: 60% and 80% of 25% |
 | `fire_giant_advanced` | surely 2 or 4 souls (2.6 on average), a fragment in half of the wins (every tenth of these two), the Yoke Hammer in 3%, surely after 20 clears without it, else stones for enhancing. Luck: gold, a soul, seeds |
 | `unitXp` | 50 and a tenth of the XP that a level takes at the level of the stage |
@@ -297,9 +299,14 @@ Abilities of items take 30 to 40 s, the healing one gives 25%.
 | `goldWorthPerEnergy` | 100. 1-1 gives 144 |
 | `mostAtOnce`, `unitLuck` | 100 pieces in one purchase, a bought unit has 1 Luck |
 
-**Closed for now:** `ba_limited_01` and `ba_standard_01`, because units with 4 and 5 stars do not exist yet. There is no unit event for the same reason. The Water
-and Dark Giants do not exist, so their fragments have no source. The 5-star choice ticket for the mission list of day 1 (spec 5.3) is not there either: there are
-no 5-star units to choose from, so the four missions of the first two days (`first_stages`, `first_summon`, `first_growth`, `first_return`) have no list with a prize yet.
+**Hero banners (T-134):** one limited hero after the other, four weeks each: `u01`, `u03`, `u02`. Each comes to the standard banner 182 days after his end, and the row says it. `ba_standard_01` is open for good with
+`u04`, `u05`, `u07`, `u08`, `u10`, `u14` and `u15`. `u06` is number eleven and in no banner (`unearnable`).
+
+**There is no 4-star hero yet**, and a chance needs somebody who can come. So the 93% that the spec has for four stars go to the 5-star line: on a limited banner 1% the hero and 99% another 5-star unit,
+on the standard banner 100%. The hero of a limited banner has the chance, the rise and the guarantee of the spec. When the first 4-star heroes come, the rates go back to those of 10.2 in a **new** row.
+
+**Closed for now:** the Water and Dark Giants do not exist, so their fragments have no source. The 5-star choice ticket for the mission list of day 1 (spec 5.3) is not there, so the four missions of the first two days
+(`first_stages`, `first_summon`, `first_growth`, `first_return`) have no list with a prize yet.
 
 ## Every day, friends, rooms, Arena and raids
 
@@ -332,11 +339,11 @@ five levels and three rules of a raid, 3 full wins and 7 crystals a week, 25% di
 | `rooms` | a seat is held for 60 s, an idle room closes after 15 minutes, 2 times leaving, 1 s delay, 5 taps a second and 10 at once |
 | `regions.privacy` | an export every 24 h, a device remembers a deleted account for 365 days |
 | `arena.rules` | a list of 5, new after 5 minutes, the same opponent once a day, fair is 80 to 125% of the power or 200 points of rating, 5 lost defenses a day, 5 wins for a reward, half of the distance to 1,500 stays after a season |
-| `arena.rules.damageBp` | 2.1% and not the 60% of the spec, so that a fight lasts 40 to 90 s (rulings R63, R64). Measured with defenders who play by their own auto rules (T-070), and again with the kits of T-134 (with `healingBp` 60%): the attacker wins 48% of fair fights on auto, see `server/Game.Server/Arena/README.md` |
+| `arena.rules.damageBp` | 2% and not the 60% of the spec, so that a fight lasts 40 to 90 s (rulings R63, R64). Measured with defenders who play by their own auto rules (T-070), and again with the kits of T-134 (with `healingBp` 50%): the attacker wins 48% of fair fights on auto, see `server/Game.Server/Arena/README.md` |
 | `arena.rules.power` | health and defense once, attack twice |
 | Medals of the Arena | 4, 5 and 6 for a win as Beginner, Fighter and Master, none for a win that is too easy. 50 to 275 once for a new rank, 100 to 280 for a season by rank, 300 to 700 by place, 500 once for the first time as a Master |
 | Crystals of the Arena | 10 to 30 for a season, 20 in the middle (spec 11.3) |
-| `arena.house` | 21 teams of the units and items there are, from level 5 up to the end of growth |
+| `arena.house` | 21 teams of the ten and the items there are, from level 5 up to the end of growth |
 | Weekly Raid | levels 50, 55, 60, 65 and 70, 20 energy, 2,000 to 5,000 gold and 1 to 3 `enhance_large` with each win, 1 to 3 cores with a full one, a Bond Stone from the fourth level on, 3 crystals with each full win until the 7 of the week |
 | Its bosses | the Dawn Herald (light: takes less damage of light, fewer criticals that hit harder, plates that shine) and the Hollow Mountain (earth: a hard hide, weak to fire, heavy steps). The plates give 2.5% more magic damage: with 5% the big attack took 88% of health, and it should take 85% (seen when the balance tool counted right, T-156). Orbs, breaks and cooldowns are found with the balance tool. `en_hollow_mountain_l50_crust` comes every 13 s and not every 14 like that of the higher levels: with 14 a good player at level 50 needs 140 s, and the 180 s of a raid allow 144 at least |
 | `mostRiseBp`, `mostCutBp` | one change of a rule adds at most 100%, the rules of a week together take at most half off a hit |
