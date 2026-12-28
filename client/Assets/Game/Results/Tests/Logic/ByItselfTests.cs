@@ -321,6 +321,62 @@ namespace Game.Results.Tests
             Assert.AreEqual(begun, _calls.Finished.Count);
         }
 
+        /// <summary>He tapped Stop, and then the last fight was lost: that says more.</summary>
+        [Test]
+        public void ADefeatSaysMoreThanTheTap()
+        {
+            Prepare(Easy);
+            Keep(10);
+            StopSign.Of(QuestFight.Now!.Token, PaperMenu.Words)!.Tapped(StopSign.Id);
+            _calls.Says = BattleResult.Lost;
+            Play();
+            Wait();
+            Assert.AreEqual("Your team lost at " + Name(Easy) + ".", _menu.Part("Why").Text);
+        }
+
+        /// <summary>From the answer of the server on the phone knows which fight is the one of the run, also after the app was closed in it.</summary>
+        [Test]
+        public void TheFightIsOnThePhone()
+        {
+            Prepare(Easy);
+            Keep(10);
+            Won();
+            Wait();
+            NewApp();
+            var run = ByItself.Now!;
+            Assert.AreEqual(_quests.Battle!.Token, run.Token);
+            Assert.IsFalse(run.Counted);
+        }
+
+        /// <summary>Whether it goes on is only known when the player was asked for anew. That answer is late: no fight begins before it.</summary>
+        [Test]
+        public void WaitsForThePlayer()
+        {
+            Prepare(Easy);
+            Keep(10);
+            _menu.Desk.End();
+            ResultCalls.Play(PaperMenu.Config, _order!, AfterTheFight.Ended);
+            _menu.Hold = true;
+            _menu.ComeBack();
+            _menu.LetOneCome();
+            _menu.Pass(20_000);
+            Assert.AreEqual(1, _calls.Finished.Count);
+            Assert.AreEqual(1, _quests.Started.Count);
+            _menu.Hold = false;
+            Wait();
+            Assert.AreEqual(2, _quests.Started.Count);
+        }
+
+        /// <summary>After a Hard stage comes the next Hard one.</summary>
+        [Test]
+        public void HardAfterHard()
+        {
+            Prepare(QuestCalls.Hard);
+            Assert.AreEqual("h1_2", ByItself.NextOf(_menu.Desk, "h1_1"));
+            Assert.AreEqual("s1_2", ByItself.NextOf(_menu.Desk, "s1_1"));
+            Assert.IsNull(ByItself.NextOf(_menu.Desk, "h1_10"));
+        }
+
         /// <summary>A fight that stands alone has no such button.</summary>
         [Test]
         public void NoSignOverASingleFight()
@@ -349,7 +405,7 @@ namespace Game.Results.Tests
                 Won();
                 Assert.AreEqual("Battle " + i + " of 3", _menu.Part("Head").Text);
                 Assert.AreEqual(Name("s1_" + (i + 2)), _menu.Part("Stage").Text);
-                _menu.Pass(i < 3 ? 1200 : 0); // the last one stands only for a moment
+                _menu.Pass(i < 3 ? 1200 : 200); // the last one stands only for a moment
                 Assert.AreEqual("800", _menu.Part("Gold").Text);
                 Assert.AreEqual("1,000", _menu.Part("Xp").Text);
                 Assert.AreEqual("x5", _menu.Part("Drop/0").Text, "two by itself and three by Luck");
@@ -367,11 +423,9 @@ namespace Game.Results.Tests
             Assert.AreEqual(15, run.Count("xp_big"));
             Assert.AreEqual(_menu.Player.Wallet["crystals"] - crystals, run.Count("crystals"), "what the goals gave is in it");
             Assert.Greater(run.Count("crystals"), 0);
-            Assert.AreEqual("Copies sold for you: 6. Gold for them: 300.", _menu.Part("Notes").Text);
+            Assert.AreEqual("300", _menu.Part("Sold").Text);
             Assert.AreEqual(run.Things.Count - 1, Enumerable.Range(0, 15).Count(i => _menu.Has("Thing/" + i)), "gold has a row of its own");
-            Tap("Thing/0");
-            Assert.IsTrue(_menu.Desk.PopUp is MessagePopUp);
-            Tap("Close");
+            Assert.AreEqual(PaperMenu.Words.Name("item.xp_big"), _menu.Part("Thing/0/Name").Text);
             Tap("Details");
             Assert.IsTrue(_menu.Desk.PopUp is DetailsPopUp);
             Tap("Close");

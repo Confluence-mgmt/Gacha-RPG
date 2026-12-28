@@ -97,6 +97,7 @@ namespace Game.Quests
         public const string KeepCost = "quests.keep_cost";
         public const string KeepCostEach = "quests.keep_cost_each";
         public const string KeepHeld = "quests.keep_held";
+        public const string KeepLeft = "quests.keep_left";
         public const string KeepEnough = "quests.keep_enough";
         public const string KeepStops = "quests.keep_stops";
         public const string KeepStart = "quests.keep_start";

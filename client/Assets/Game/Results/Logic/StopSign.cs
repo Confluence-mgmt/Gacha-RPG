@@ -32,6 +32,7 @@ namespace Game.Results
         public void Fill(Element e)
         {
             var text = !_run.GoesOn ? TextIds.RunStops : _run.Most > 0 ? TextIds.RunStopFightOf : TextIds.RunStopFight;
+            e.Icon = _run.GoesOn ? "close" : "tick";
             e.Text = _words.Text(text, ("number", _run.Number), ("count", _run.Most));
             e.Tint = _run.GoesOn ? null : "off";
         }

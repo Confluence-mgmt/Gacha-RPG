@@ -56,6 +56,7 @@
   "results.sum_won": "Battles won",
   "results.sum_of": "{won} of {count}",
   "results.sum_energy": "Energy used",
+  "results.sum_sold": "Gold for sold copies",
   "results.sum_things": "What came in",
   "results.sum_nothing": "Nothing came in this time."
 }

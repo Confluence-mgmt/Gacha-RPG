@@ -31,19 +31,19 @@ namespace Game.Quests
         public override IEnumerable<Element> Parts()
         {
             var words = Desk.Words;
-            yield return Make.Part("Box", "pop-up", "middle", 60, 570, 960, 1240, e => e.Text = words.Text(TextIds.KeepGoing));
-            yield return Make.Text("About", "middle", 110, 706, 860, 96, words.Text(TextIds.KeepAbout), "body", "center", true);
-            yield return Make.Part("Go/again", "tab", "middle", 110, 826, 420, 112, e => (e.Text, e.State) = (words.Text(TextIds.KeepAgain), IsNext ? State.Normal : State.Selected));
-            yield return Make.Part("Go/next", "tab", "middle", 550, 826, 420, 112, e =>
+            yield return Make.Part("Box", "pop-up", "middle", 60, 620, 960, 1140, e => e.Text = words.Text(TextIds.KeepGoing));
+            yield return Make.Text("About", "middle", 110, 756, 860, 96, words.Text(TextIds.KeepAbout), "body", "center", true);
+            yield return Make.Part("Go/again", "tab", "middle", 110, 868, 420, 112, e => (e.Text, e.State) = (words.Text(TextIds.KeepAgain), IsNext ? State.Normal : State.Selected));
+            yield return Make.Part("Go/next", "tab", "middle", 550, 868, 420, 112, e =>
                 (e.Text, e.State) = (words.Text(_next == null ? TextIds.KeepNoNext : TextIds.KeepNext), _next == null ? State.Disabled : IsNext ? State.Selected : State.Normal));
             var way = ByItself.Way(Desk, First, IsNext, Choice.Many);
             var (first, last) = (Stages.Name(Desk, First), way.Count == 0 ? "" : Stages.Name(Desk, way[way.Count - 1].Id));
-            yield return Make.Text("Way", "middle", 110, 956, 860, 56, first == last ? first : words.Text(TextIds.KeepWay, ("first", first), ("last", last)), "label", "center");
-            yield return Make.Text("Many", "middle", 110, 1036, 860, 56, words.Text(TextIds.KeepMany), "section", "center");
+            yield return Make.Text("Way", "middle", 110, 992, 860, 56, first == last ? first : words.Text(TextIds.KeepWay, ("first", first), ("last", last)), "label", "center");
+            yield return Make.Text("Many", "middle", 110, 1062, 860, 56, words.Text(TextIds.KeepMany), "section", "center");
             for (var i = 0; i < Choices.Length; i++)
             {
                 var many = Choices[i];
-                yield return Make.Part("Many/" + many, "tab", "middle", 110 + 220 * i, 1106, 200, 104, e =>
+                yield return Make.Part("Many/" + many, "tab", "middle", 110 + 220 * i, 1126, 200, 104, e =>
                     (e.Text, e.State) = (many == 0 ? words.Text(TextIds.KeepNoLimit) : words.Text(TextIds.KeepTimes, ("count", many)), many == Choice.Many ? State.Selected : State.Normal));
             }
             // Without a limit one stage has no sum, only a price for each time.
@@ -51,13 +51,14 @@ namespace Game.Quests
             var costs = way.Select(s => Stages.Cost(Desk, s)).ToArray();
             var held = Desk.Player.EnergyAt(Desk.Now).Points;
             var cost = costs.Sum();
-            foreach (var e in Row("Price", 1242, words.Text(each ? TextIds.KeepCostEach : TextIds.KeepCost), cost, "number")) yield return e;
-            foreach (var e in Row("Held", 1308, words.Text(TextIds.KeepHeld), held, cost > held ? "low" : "number")) yield return e;
+            foreach (var e in Row("Price", 1252, words.Text(each ? TextIds.KeepCostEach : TextIds.KeepCost), cost, "number")) yield return e;
+            foreach (var e in Row("Held", 1314, words.Text(TextIds.KeepHeld), held, cost > held ? "low" : "number")) yield return e;
+            if (cost <= held && !each) foreach (var e in Row("Left", 1376, words.Text(TextIds.KeepLeft), held - cost, "number")) yield return e;
             var enough = each ? cost == 0 ? 0 : held / cost : Enough(costs, held);
-            if (each && cost > 0 || cost > held) yield return Make.Text("Enough", "middle", 110, 1378, 860, 48, words.Text(TextIds.KeepEnough, ("count", enough)), cost > held ? "low" : "label", "center");
-            yield return Make.Text("Stops", "middle", 110, 1440, 860, 140, words.Text(TextIds.KeepStops), "quiet", "center", true);
-            yield return Make.Part("Close", "second-button", "middle", 110, 1630, 410, 130, e => e.Text = words.Text(TextIds.Cancel));
-            yield return Make.Part("Start", "main-button", "middle", 560, 1630, 410, 130, e => e.Text = words.Text(TextIds.KeepStart));
+            if (each && cost > 0 || cost > held) yield return Make.Text("Enough", "middle", 110, 1384, 860, 48, words.Text(TextIds.KeepEnough, ("count", enough)), cost > held ? "low" : "label", "center");
+            yield return Make.Text("Stops", "middle", 110, 1446, 860, 96, words.Text(TextIds.KeepStops), "quiet", "center", true);
+            yield return Make.Part("Close", "second-button", "middle", 110, 1586, 410, 130, e => e.Text = words.Text(TextIds.Cancel));
+            yield return Make.Part("Start", "main-button", "middle", 560, 1586, 410, 130, e => e.Text = words.Text(TextIds.KeepStart));
         }
 
         public override void Tapped(string id)
@@ -76,7 +77,8 @@ namespace Game.Quests
         private static IEnumerable<Element> Row(string id, float y, string text, int number, string role)
         {
             yield return Make.Part(id + "/Strip", "art", "middle", 110, y, 860, 58, e => (e.Art, e.Tint) = ("band", "shade"));
-            yield return Make.Text(id + "/Word", "middle", 190, y, 460, 58, text);
+            yield return Make.Part(id + "/Sign", "art", "middle", 180, y + 5, 48, 48, e => (e.Art, e.Tint) = ("icon_energy", "energy"));
+            yield return Make.Text(id + "/Word", "middle", 240, y, 410, 58, text);
             yield return Make.Text(id, "middle", 660, y, 230, 58, Written.Number(number), role, "right");
         }
 

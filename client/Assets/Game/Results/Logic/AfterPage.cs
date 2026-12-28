@@ -42,28 +42,46 @@ namespace Game.Results
             yield return Make.Text(id, "top", x + 20, y, 740, height, text, role, "center");
         }
 
-        /// <summary>Things that came in, five beside each other. More kinds than there is room for: the last one says how many are not shown.</summary>
-        private protected IEnumerable<Element> Tiles(string id, float y, int rows, IReadOnlyList<KeyValuePair<string, long>> things)
+        /// <summary>A line on a panel: words at the left, a number at the right, and a thin line below.</summary>
+        private protected IEnumerable<Element> Line(string id, float y, string text, string number)
         {
-            const int row = 5;
-            const float step = 184, tile = 168;
-            var room = rows * row;
-            var shown = things.Count > room ? room - 1 : things.Count;
-            for (var i = 0; i < shown; i++)
-            {
-                var (thing, count) = (things[i].Key, things[i].Value);
-                yield return Make.Part(id + "/" + i, "item-card", "top", 88 + step * (i % row), y + step * (i / row), tile, tile, e =>
-                    (e.Icon, e.Tint, e.Text) = (Things.Icon(thing), Things.Tint(thing), Desk.Words.Text(TextIds.Count, ("count", Written.Number(count, 100_000)))));
-            }
-            if (shown < things.Count) yield return Make.Text(id + "/More", "top", 88 + step * (shown % row), y + step * (shown / row), tile, tile, Desk.Words.Text(TextIds.More, ("count", things.Count - shown)), "section", "center");
+            yield return Make.Text(id + "/Word", "top", 100, y, 560, 60, Desk.Words.Text(text));
+            yield return Make.Text(id, "top", 680, y, 300, 60, number, "number", "right");
+            yield return Make.Part(id + "/Line", "art", "top", 90, y + 60, 900, 4, e => (e.Art, e.Tint) = ("line", "tab"));
         }
 
-        /// <summary>Pictures alone do not say what a thing is.</summary>
-        private protected void TellOf(string tapped, string id, IReadOnlyList<KeyValuePair<string, long>> things)
+        /// <summary>
+        /// Things that came in, two beside each other, each with its name: many share a picture. They land one after the other. More kinds than there is
+        /// room for: the last line says how many are not shown.
+        /// </summary>
+        /// <param name="time">Since the page came, in milliseconds.</param>
+        private protected IEnumerable<Element> Landed(string id, float y, IReadOnlyList<KeyValuePair<string, long>> things, float time)
         {
-            if (!tapped.StartsWith(id + "/", System.StringComparison.Ordinal) || !int.TryParse(tapped.Substring(id.Length + 1), out var at) || at >= things.Count) return;
-            Desk.Open(new MessagePopUp(Things.Name(Desk.Words, things[at].Key), Desk.Words.Text(TextIds.Count, ("count", Written.Number(things[at].Value))), Desk.Words.Text(Menu.TextIds.Close)));
+            var shown = things.Count > MostThings ? MostThings - 1 : things.Count;
+            for (var i = 0; i < shown; i++)
+            {
+                var way = System.Math.Min(1, System.Math.Max(0, (time - i * LandMs) / LandsInMs));
+                if (way <= 0) yield break;
+                var (thing, count) = (things[i].Key, things[i].Value);
+                var (x, top) = (84 + 482 * (i % 2), y + ThingHigh * (i / 2));
+                yield return Make.Part(id + "/" + i + "/Picture", "art", "top", x, top + 6 - 40 * (1 - way * way), 92, 92, e => (e.Art, e.Tint) = ("icon_" + Things.Icon(thing), Things.Tint(thing)));
+                var name = Things.Name(Desk.Words, thing);
+                var two = name.Length > 15; // words in several lines begin at the top of their room
+                yield return Make.Text(id + "/" + i + "/Name", "top", x + 104, top + (two ? 8 : 26), 226, two ? 96 : 52, name, "label", "left", two);
+                yield return Make.Text(id + "/" + i, "top", x + 330, top + 22, 100, 60, Desk.Words.Text(TextIds.Count, ("count", Written.Number(count, 10_000))), "number", "right");
+            }
+            if (shown < things.Count && time > shown * LandMs) yield return Make.Text(id + "/More", "top", 566, y + ThingHigh * (shown / 2) + 22, 430, 60, Desk.Words.Text(TextIds.More, ("count", things.Count - shown)), "number", "center");
         }
+
+        private protected static string Up(long number, float share) => Written.Number(share < 1 ? (long)(number * (double)share) : number);
+
+        /// <summary>One lands so long after the other, and falls so long.</summary>
+        protected const float LandMs = 80, LandsInMs = 220;
+        protected const int MostThings = 10;
+        private protected const float ThingHigh = 112;
+
+        /// <summary>How much room they need.</summary>
+        private protected static float HighOf(int things) => ThingHigh * ((System.Math.Min(MostThings, System.Math.Max(1, things)) + 1) / 2);
 
         /// <summary>Why no other fight comes, in the middle of a panel of this height.</summary>
         private protected IEnumerable<Element> Why(ByItselfRun run, string at, float y, float height)
@@ -71,7 +89,7 @@ namespace Game.Results
             const float line = 52;
             var text = ByItself.Says(Desk, run) ?? "";
             var two = text.Length > 46; // words in several lines begin at the top of their room
-            yield return Make.Text("Why", at, 110, y + height / 2 - (two ? line : line / 2), 860, two ? 2 * line : line, text, "number", "center", two);
+            yield return Make.Text("Why", at, 90, y + height / 2 - (two ? line : line / 2), 900, two ? 2 * line : line, text, "number", "center", two);
         }
 
         /// <summary>Nothing leads back from here, so the gesture does what OK does.</summary>

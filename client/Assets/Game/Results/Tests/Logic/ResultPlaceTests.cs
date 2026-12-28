@@ -137,6 +137,7 @@ namespace Game.Results.Tests
             using var menu = new PaperMenu(glass, Game.Quests.Tests.ScreenshotTests.Everything());
             var quests = new QuestCalls(menu.Player, PaperMenu.Config);
             var calls = new ResultCalls(menu.Player, quests, PaperMenu.Config);
+            menu.Player.Rank = new Contracts.RankProgress { Rank = 42, Xp = 5030, Need = 24_000 };
             menu.Player.Energy.Points = 100;
             (AfterTheFight.Keeper, ByItself.Keeper) = (new ResultKeeper(null, _ => { }), new ByItselfKeeper(null, _ => { }));
             MenuPlaces.First = AfterTheFight.First;
@@ -146,7 +147,7 @@ namespace Game.Results.Tests
                 order = o;
                 return true;
             };
-            var ids = new[] { "enhance_small", "xp_fire", "eq_yoke_hammer", "stone_fire", "boost_hp", "giant_core", "eq_warding_bell", "xp_big" };
+            var ids = new[] { "enhance_small", "xp_fire", "eq_yoke_hammer", "stone_magic", "boost_hp", "giant_fire_fragment", "eq_warding_bell", "xp_big" };
             void Play(int number)
             {
                 calls.Also = reply => reply.Sold = new Contracts.AutoSold { Items = new[] { new Contracts.AutoSoldLine { Count = 1 } }, Gold = 300 };
@@ -176,15 +177,18 @@ namespace Game.Results.Tests
                 {
                     menu.Pass(900);
                     menu.WritePieces("Results-between", name);
-                    Assert.Less(menu.Place("Drop/5").Bottom, menu.Place("Band").Y, "two rows find room on " + name);
+                    Assert.Less(menu.Place("Page").Bottom + 2 * 112, menu.Place("Band").Y, "ten kinds find room on " + name);
                     Assert.Less(menu.Place("Band").Bottom, menu.Place("Stop").Y);
                 }
-                menu.Pass(ResultPage.StandMs + 1000);
+                if (i < 5) menu.Pass(ResultPage.StandMs + 1000);
             }
+            for (var i = 0; i < 1000 && !menu.Has("Thing/3"); i++) menu.Pass(PaperMenu.Picture);
+            menu.WritePieces("Results-sum-early", name); // the numbers run up and the things land
             menu.Pass(2000);
             menu.WritePieces("Results-sum", name);
             Assert.IsTrue(menu.Desk.Page is SumPage);
-            Assert.Less(menu.Place("Thing/0").Y + 2 * 184 + 168, menu.Place("Notes").Y, "three rows find room on " + name);
+            Assert.IsTrue(menu.Has("Thing/8") && menu.Has("Sold"));
+            Assert.Less(menu.Place("Page").Bottom, menu.Place("Ok").Y, "ten kinds find room on " + name);
         }
 
         private static Piece[] Pieces(ScreenLayout layout, Look look, Glass glass)

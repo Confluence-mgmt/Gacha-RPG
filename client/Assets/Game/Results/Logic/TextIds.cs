@@ -62,6 +62,7 @@ namespace Game.Results
         public const string SumWon = "results.sum_won";
         public const string SumOf = "results.sum_of";
         public const string SumEnergy = "results.sum_energy";
+        public const string SumSold = "results.sum_sold";
         public const string SumThings = "results.sum_things";
         public const string SumNothing = "results.sum_nothing";
     }

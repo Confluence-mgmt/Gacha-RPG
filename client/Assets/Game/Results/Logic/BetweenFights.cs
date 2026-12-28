@@ -21,7 +21,7 @@ namespace Game.Results
         public const float StandMs = 4000, LastMs = 1600;
 
         /// <summary>The numbers run up quicker here.</summary>
-        public const float ShortRunMs = 900;
+        public const float ShortRunMs = 1100;
 
         public const string Stop = "Stop";
 
@@ -36,25 +36,23 @@ namespace Game.Results
             var words = Desk.Words;
             yield return Place(false);
             yield return Make.Part("Head", "name-plate", "top", 284, 400, 512, 84, e => (e.Text, e.Role, e.Tint) = (NumberOf(run, words), "title", "title"));
-            foreach (var e in Strip("Stage", 520, 60, Stages.Name(Desk, Fight.Stage))) yield return e;
+            if (!IsWaiting && !Won) yield break; // the sum comes at once and says why
+            var drops = _reply == null ? Array.Empty<KeyValuePair<string, long>>() : Drops(_reply).ToArray();
             if (IsWaiting)
             {
+                foreach (var e in Strip("Stage", 520, 60, Stages.Name(Desk, Fight.Stage))) yield return e;
                 foreach (var e in Waits()) yield return e;
                 yield break;
             }
-            if (!Won) yield break; // the sum comes at once and says why
+            yield return Make.Part("Page", "panel", "top", 40, 506, 1000, 366 + HighOf(drops.Length));
+            yield return Make.Text("Stage", "top", 90, 528, 900, 60, Stages.Name(Desk, Fight.Stage), "section", "center");
             var share = Math.Min(1, _ran / Long);
             var gold = _reply!.Received.Lines.Where(l => l.As == ReceivedAs.Goods && l.Id == PlayerStore.Gold).Sum(l => l.Count);
-            foreach (var e in Sum("Gold", 620, TextIds.Gold, gold, share)) yield return e;
-            if (_reply.Rank is { } rank)
-            {
-                foreach (var e in Sum("Xp", 710, TextIds.Xp, rank.Gained, share)) yield return e;
-                yield return Rank(rank, share, 804);
-            }
-            var drops = Drops(_reply).ToArray();
-            foreach (var e in Strip("Drops", 930, 68, words.Text(TextIds.Drops), "section")) yield return e;
-            if (drops.Length == 0) yield return Make.Text("Drops/None", "top", 90, 1040, 900, 60, words.Text(TextIds.DropsNone), "quiet", "center");
-            foreach (var e in Tiles("Drop", 1022, 2, drops)) yield return e;
+            foreach (var e in Line("Gold", 602, TextIds.Gold, Up(gold, share))) yield return e;
+            foreach (var e in Line("Xp", 676, TextIds.Xp, Up(_reply.Rank?.Gained ?? 0, share))) yield return e;
+            yield return Make.Text("Drops", "top", 90, 760, 900, 64, words.Text(TextIds.Drops), "section", "center");
+            if (drops.Length == 0) yield return Make.Text("Drops/None", "top", 90, 850, 900, 60, words.Text(TextIds.DropsNone), "quiet", "center");
+            foreach (var e in Landed("Drop", 834, drops, _ran)) yield return e;
             yield return Make.Part("Band", "panel", "bottom", 10, 1800, 1060, 224);
             if (run.GoesOn) foreach (var e in Coming(run)) yield return e;
             else foreach (var e in Why(run, "bottom", 1800, 224)) yield return e;
@@ -146,7 +144,6 @@ namespace Game.Results
                 ByItself.Stop(run, Quests.TextIds.StopTapped);
                 Show();
             }
-            else TellOf(id, "Drop", _reply == null ? Array.Empty<KeyValuePair<string, long>>() : Drops(_reply).ToArray());
         }
     }
 }
