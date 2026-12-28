@@ -179,7 +179,8 @@ namespace Game.Results.Tests
             Assert.AreEqual((3, 800L), (loot.Chests, loot.Gold), "a hammer and two piles, and no chest for the gold");
             Assert.Greater(goals, 0);
             Assert.AreEqual(goals, loot.Crystals);
-            Assert.AreEqual(1, _calls.Finished.Count, "asked once");
+            // On the wire: the fake server answers a repeated id as the first time, so it alone would not notice.
+            Assert.AreEqual(1, _menu.Server.Arrived.Count(c => c.Call.EndsWith("IBattleService/FinishBattle", StringComparison.Ordinal)), "asked once");
             Tap(EndPage.Anywhere);
             Assert.AreEqual("800", _menu.Part("Gold").Text);
         }

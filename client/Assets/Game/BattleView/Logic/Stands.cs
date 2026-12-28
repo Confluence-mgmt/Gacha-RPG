@@ -13,8 +13,8 @@ namespace Game.BattleView
     internal static class Stands
     {
         // On a canvas 1080 wide the back column stands at 834: a scythe or tail of 246 behind its hero ends at the glass. The front one stands at 618. The nearest one
-        // stands a step ahead, at 780, because the Auto button is right behind him (FieldTests.AutoLiesOnNobody).
-        private static readonly (float X, float Row)[] Alone = { (8_267, 667), (3_467, 0), (8_267, 2_500), (4_200, 4_000) };
+        // stands a step ahead, at 790, because the Auto button is right behind him (FieldTests.AutoLiesOnNobody).
+        private static readonly (float X, float Row)[] Alone = { (8_267, 667), (3_467, 0), (8_267, 2_500), (4_000, 4_000) };
 
         // Two teams face each other on 1080 units, 350 for a tank. So they do not mirror each other: where one team has somebody ahead, the other has
         // a gap. One of mine and one of theirs stand in the middle, the rest at the edges. Found by a search over all ten heroes in every place.

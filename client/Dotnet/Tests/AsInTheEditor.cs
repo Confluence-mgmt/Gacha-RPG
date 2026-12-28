@@ -126,6 +126,7 @@ namespace Game.Client.Tests
         {
             ["QuestFight.Open"] = "loads the Battle scene; a test that begins a fight brings its own",
             ["Opening.Open"] = "loads the Battle scene; a test that begins the first fight brings its own",
+            ["QuickAnswer.Server"] = "the connection of the phone (GameNet); a test that tells a victory early brings that of its server",
             ["RoomFights.Leave"] = "leaves the Battle scene, and does nothing without one",
             ["ByItself.Awake"] = "keeps the glass of the phone lit",
             ["MoneyPlaces.Flow"] = "null in Unity too, until a scene has somebody signed in",
