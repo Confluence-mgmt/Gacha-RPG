@@ -46,9 +46,52 @@ namespace Game.Impact.Tests
             });
         }
 
-        private static void Play(LabelTests.Kind kind, int glass, Func<Desk, ImpactShow, Game.Motion.BodyShow, int, bool> each)
+        /// <summary>The way to the next battle, the loot when it lies there and when it is counted, and an Arts Chain of four players.</summary>
+        [Test]
+        public void PicturesOfMoments([Values(0, 1, 2)] int glass)
         {
-            var fight = LabelTests.Of(kind, 1);
+            var isWritten = Environment.GetEnvironmentVariable("LABEL_PICTURES") == "1";
+            var seen = new HashSet<string>();
+            var since = 0;
+            void Take(string name, Desk desk, ImpactShow show, Game.Motion.BodyShow bodies)
+            {
+                if (seen.Add(name) && isWritten) PlaceTests.Save($"{name}-{Desk.Glasses[glass].Name}", desk, "s1_1", show, bodies);
+            }
+            var whole = Game.BattleOverlay.Tests.Fights.Start(1);
+            whole.Clock.NextSpeed();
+            Play(whole, glass, (desk, show, bodies, _) =>
+            {
+                if (desk.Fight.Moment.Kind == MomentKind.Between && desk.Fight.Clock.Time - desk.Fight.Moment.Since > 45) Take("way", desk, show, bodies);
+                if (desk.Overlay.End.Phase != Game.BattleOverlay.EndPhase.Standing) return desk.Overlay.End.Phase == Game.BattleOverlay.EndPhase.Fighting;
+                since++;
+                if (since == 12) desk.Overlay.Give(new Game.BattleOverlay.LootGiven(3, 50, 12_800));
+                if (since == 12 + 45) Take("loot-lies", desk, show, bodies);
+                if (since == 12 + 110) Take("loot", desk, show, bodies);
+                return true;
+            });
+            var (tapped, said) = (0, "");
+            Play(ChainTests.Together(isFilm: true), glass, (desk, show, bodies, i) =>
+            {
+                if (i % 40 == 10 && tapped < 4)
+                {
+                    desk.Fight.State.Units[tapped].Gauge.Milli = desk.Fight.State.Units[tapped].Gauge.MaxMilli;
+                    desk.Fight.Press(new BattleInput(0, tapped, 0, InputAction.Arts));
+                    tapped++;
+                }
+                var count = desk.Overlay.Chain.IsOn ? desk.Group("Chain/Count")["/Number"].Text : "";
+                since = count == said ? since + 1 : 0; // some pictures after it has struck
+                said = count;
+                if (since == 20 && count == "2") Take("chain-two", desk, show, bodies);
+                if (since == 30 && count == "4") Take("chain-most", desk, show, bodies);
+                return i < 600;
+            });
+            CollectionAssert.AreEquivalent(new[] { "way", "loot-lies", "loot", "chain-two", "chain-most" }, seen);
+        }
+
+        private static void Play(LabelTests.Kind kind, int glass, Func<Desk, ImpactShow, Game.Motion.BodyShow, int, bool> each) => Play(LabelTests.Of(kind, 1), glass, each);
+
+        private static void Play(Fight fight, int glass, Func<Desk, ImpactShow, Game.Motion.BodyShow, int, bool> each)
+        {
             var desk = new Desk(fight, glass);
             var effects = Attacks.Of(fight);
             var show = new ImpactShow(fight, Fights.Config.Impact!, Fights.Config.Combat.CutIn, new SeenCutIns(null, _ => { }) { Mode = CutInMode.Off }, effects: effects);
@@ -57,7 +100,7 @@ namespace Game.Impact.Tests
             var bodies = new Game.Motion.BodyShow(fight, motion, SheetStage.SheetsOf);
             bodies.Fit(desk.Field, 1);
             show.Follow(motion, bodies);
-            for (var i = 0; i < 60 * 40 && !fight.IsOver; i++)
+            for (var i = 0; i < 60 * 100 && desk.Overlay.End.Phase < Game.BattleOverlay.EndPhase.Word; i++)
             {
                 desk.Picture(Stage.Picture);
                 for (var one = 0; one < fight.Figures.Count; one++) bodies.Of(one);

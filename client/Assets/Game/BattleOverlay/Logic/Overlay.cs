@@ -47,12 +47,14 @@ namespace Game.BattleOverlay
         private readonly Group[] _rings = new Group[Rings];
         private readonly float[] _ringSince = new float[Rings];
         private Group _dark = null!, _endDark = null!, _glow = null!, _way = null!, _opening = null!, _auto = null!, _speed = null!, _hand = null!;
-        private Mark _autoSign = null!, _wayMark = null!, _handIcon = null!, _wayCount = null!;
+        private Mark _autoSign = null!, _wayMark = null!, _handIcon = null!, _wayCount = null!, _wayGone = null!;
+        private Mark[] _wayStops = null!;
         private Box _wayLine;
         private BigWord _last = null!, _victory = null!, _defeat = null!;
         private Group? _reading;
         private TouchPlace _read;
         private Box _strip;
+        private readonly LootPanel _loot;
         private readonly Board _board = new Board();
         private readonly Berth[] _berths;
         private readonly bool[] _isOld;
@@ -81,6 +83,7 @@ namespace Game.BattleOverlay
             _berths = _plateSince.Select(_ => new Berth(210, 220, 230, true)).ToArray();
             _isOld = new bool[_plateSince.Length];
             Numbers = new Numbers(fight, words, width);
+            _loot = new LootPanel(width);
             Chain = new ChainPanel(words, width, fight.Rules.Flow);
             var isSolo = fight.Source == null && fight.Figures.Where(f => !f.IsEnemy).All(f => f.Unit.Setup.PlayerSlot == player);
             Hands = new Hands(fight, _mine, isSolo);
@@ -92,6 +95,7 @@ namespace Game.BattleOverlay
             End.Changed += phase =>
             {
                 if (phase != EndPhase.Fighting) Gestures.CancelAll(); // whoever still rests there wants to read nothing now
+                else _loot.Clear();
             };
             // It can tick before the first Fit: a fight of the server waits for no picture. So whatever Read writes to exists by now.
             fight.Ticked += Read;
@@ -165,6 +169,7 @@ namespace Game.BattleOverlay
             _tags = Fight.Figures.Where(f => f.IsEnemy && !(f.IsGiant && Words.IsGiant(f.Id))).Select(f => new EnemyTag(sheet, f, Words, _width)).ToArray();
             _plates = _mine.SelectMany((f, column) => Enumerable.Range(0, Hands.Items).Select(row => Plate(sheet, f, column, row))).ToArray();
             Numbers.Fit(sheet);
+            _loot.Fit(sheet, At("Loot").Box);
             Moments(sheet);
 
             sheet.NextLayer();
@@ -221,6 +226,23 @@ namespace Game.BattleOverlay
             Draw(0);
         }
 
+        /// <summary>
+        /// What the server gave for this victory: it falls from the last enemy and is counted at the top. Before the end, after a defeat and a second time it is not heard: the glass never shows
+        /// what could be taken back.
+        /// </summary>
+        public void Give(LootGiven given)
+        {
+            if (Fight.State.Outcome != BattleOutcome.Victory || End.Phase == EndPhase.Results || _field == null) return;
+            Figure? last = null;
+            foreach (var figure in Fight.Figures)
+                if (figure.IsEnemy && (last == null || figure.IsGiant || !last.IsGiant)) last = figure;
+            var place = Fight.PlaceOnGlass(_field, last!);
+            _loot.Give(given, Math.Min(_field.Width * .7f, Math.Max(120, place.X)), place.FeetY - 50, (_field.Width - 1080) / 2 + 110);
+        }
+
+        /// <summary>The counters are there.</summary>
+        public bool IsLootShown => _loot.IsOn;
+
         /// <summary>Once for each picture, after the fight has passed its time.</summary>
         /// <param name="seconds">On a real clock.</param>
         public void Draw(float seconds)
@@ -250,9 +272,10 @@ namespace Game.BattleOverlay
                 if (tag.Figure.Unit.Alive) tag.Draw(Fight, _field, time, clear, _board);
             foreach (var tag in _tags)
                 if (!tag.Figure.Unit.Alive) tag.Draw(Fight, _field, time, clear, _board);
-            Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, tick - Fight.State.Tick, _tags, Fight.Flashes, Fight.Gate, Calm, !_way.On, Fight.IsOver);
+            Chain.Draw(Fight.Clock.IsHeld ? 0 : felt, tick - Fight.State.Tick, _tags, Fight.Flashes, Fight.Gate, Calm, !_way.On && !_loot.IsOn, Fight.IsOver);
             foreach (var tag in _tags) tag.GiveWayTo(Chain.Taken);
             if (Chain.Taken is { } chain) _board.Take(chain);
+            _loot.Draw(seconds, Calm, Fight.Flashes);
             Numbers.Pass(_field, time);
             Numbers.Put(_board, time, true);
             DrawPlates(seconds, time);
@@ -470,6 +493,7 @@ namespace Game.BattleOverlay
                 if (boss.AreRulesShown) _board.Take(boss.RulesBox);
             }
             if (_way.On) _board.Take(_way["/Band"].Box);
+            if (_loot.IsOn) _board.Take(_loot.Place);
             if (_last.IsOn) _board.Take(_last.Place);
             for (var i = 0; i < Fight.Figures.Count; i++)
             {
@@ -514,19 +538,22 @@ namespace Game.BattleOverlay
             var (element, box) = At("Way");
             // It hangs at the top: the name of the stage, the line, which battle. The band behind it is dark before the field is.
             _way = sheet.Add("Way", box);
-            _wayLine = new Box(box.X, box.MiddleY + 174, box.Width, 6);
+            _wayLine = new Box(box.X, box.MiddleY + 171, box.Width, 12);
             var ends = new Box(box.X - 74, _wayLine.Y - 66, box.Width + 145, 50);
             var count = new Box(box.X, box.MiddleY + 209, box.Width, 50);
             _way.Picture("/Band", new Box(0, 0, sheet.Glass.Width, count.Bottom + 24), "ground", "scrim");
-            _way.Word("/Stage", box, "label", "center", _stage);
+            _way.Word("/Stage", box, "section", "center", _stage);
             _wayCount = _way.Word("/Count", count, element.Role ?? "label", "center", "-");
-            _way.Picture("/Line", _wayLine, "line", "edge");
+            _way.Picture("/Line", _wayLine.Grown(3), "bar", "edge");
+            _wayGone = _way.Picture("/Gone", _wayLine, "bar_fill", "ready");
             // The party walks to the left, so the first battle stands at the right.
             var waves = Fight.State.WaveCount;
-            for (var i = 0; i < waves; i++) _way.Picture("/Stop " + (i + 1), Stop(i, waves), "orb", "edge");
-            _way.Word("/Start", new Box(ends.MiddleX, ends.Y, ends.Width / 2, ends.Height), "label", "right", Words[TextIds.Start]);
-            _way.Word("/Last", new Box(ends.X, ends.Y, ends.Width / 2, ends.Height), "label", "left", Words[TextIds.Last]);
-            _wayMark = _way.Picture("/Mark", Stop(0, waves).Grown(8), "orb_on", "ready");
+            _wayStops = Enumerable.Range(0, waves).Select(i => _way.Picture("/Stop " + (i + 1), Stop(i, waves).Grown(i == waves - 1 ? 10 : 2), "orb", "edge")).ToArray();
+            // Who waits at the end is worth more than the others.
+            _way.Picture("/End", Stop(waves - 1, waves).Grown(2), "icon_raid", "danger");
+            _way.Word("/Start", new Box(ends.MiddleX, ends.Y, ends.Width / 2, ends.Height), "button", "right", Words[TextIds.Start]);
+            _way.Word("/Last", new Box(ends.X, ends.Y, ends.Width / 2, ends.Height), "button", "left", Words[TextIds.Last]);
+            _wayMark = _way.Picture("/Mark", Stop(0, waves).Grown(15), "icon_blade", "sign");
             (element, box) = At("Opening");
             _opening = sheet.Add("Opening", box);
             _opening.Word("/Stage", new Box(box.X - 100, box.Y - 40, box.Width + 200, 80), "title", "center", _stage);
@@ -551,7 +578,14 @@ namespace Game.BattleOverlay
             if (_way.On)
             {
                 _way.Alpha = moment.LineAtTime(time);
-                _wayMark.Box = new Box(_wayLine.Right - _wayLine.Width * moment.MarkAtTime(time) - 25, _wayLine.MiddleY - 25, 50, 50);
+                var at = _wayLine.Right - _wayLine.Width * moment.MarkAtTime(time);
+                _wayMark.Box = new Box(at - 32, _wayLine.MiddleY - 32, 64, 64);
+                _wayGone.Box = new Box(at, _wayLine.Y, _wayLine.Right - at, _wayLine.Height);
+                for (var i = 0; i < _wayStops.Length; i++)
+                {
+                    var isPassed = _wayStops[i].Drawn.MiddleX > at + 1;
+                    (_wayStops[i].Picture, _wayStops[i].Tint) = isPassed ? ("orb_on", "ready") : ("orb", "edge");
+                }
                 if (_saidWave != moment.Wave)
                 {
                     _saidWave = moment.Wave;

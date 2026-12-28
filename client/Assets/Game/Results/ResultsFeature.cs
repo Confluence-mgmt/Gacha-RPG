@@ -2,6 +2,7 @@ using System.IO;
 using Game.App;
 using Game.BattleOverlay;
 using Game.Menu;
+using Game.Net;
 using Game.Quests;
 using UnityEngine;
 
@@ -18,6 +19,7 @@ namespace Game.Results
             ByItself.Keeper = new ByItselfKeeper(folder, text => Debug.LogWarning("Results: " + text));
             ByItself.Awake = goesOn => Screen.sleepTimeout = goesOn ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
             AfterTheFight.AppVersion = Application.version;
+            QuickAnswer.Server = () => GameNet.Server;
             SignIn.Changed -= ByItself.PlayerChanged; // the editor can start the game twice
             SignIn.Changed += ByItself.PlayerChanged;
             MenuPlaces.First = AfterTheFight.First;
@@ -26,6 +28,6 @@ namespace Game.Results
 
         /// <summary>After BattleOverlayFeature has begun anew: nobody promises which Register comes first.</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
-        private static void Listen() => BattleOverlayFeature.Ended = (order, overlay, phase) => AfterTheFight.Ended(order, overlay.Fight, overlay.Tally, phase);
+        private static void Listen() => BattleOverlayFeature.Ended = (order, overlay, phase) => AfterTheFight.Ended(order, overlay.Fight, overlay.Tally, phase, overlay.Give);
     }
 }
