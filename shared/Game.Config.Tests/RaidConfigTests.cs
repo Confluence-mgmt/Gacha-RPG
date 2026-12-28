@@ -138,7 +138,7 @@ public class RaidConfigTests
         Assert.Equal([Element.Light, Element.Earth], raid.Bosses.Select(boss => FirstOf(boss).Element));
         Assert.Equal(["2026-12-21: dawn_herald, hollow_mountain"], raid.Weeks.Select(plan => $"{plan.From}: {string.Join(", ", plan.Turns.Select(turn => turn.Boss))}"));
         // Every boss is a table row of its own that a room can be opened for, and so is the one of the open raids.
-        Assert.Equal(11, Shipped.Tables.RaidTable.Count);
+        Assert.Equal(12, Shipped.Tables.RaidTable.Count);
 
         static Enemy FirstOf(WeeklyRaidBoss boss) => Shipped.Tables.EnemyTable.FindById(Shipped.Tables.BossTable.FindById(
             Shipped.Tables.StageTable.FindById(Shipped.Tables.RaidTable.FindById(boss.Levels[0]).Stage).Waves[^1].Enemies.Single().Boss!).Enemy);

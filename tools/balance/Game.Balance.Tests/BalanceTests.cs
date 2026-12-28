@@ -350,6 +350,10 @@ public sealed class BalanceTests(ShippedReport shipped) : IClassFixture<ShippedR
             foreach (var heal in r["effects"]!.Where(e => (string?)e["kind"] is "heal" or "mitigation")) heal["amountBp"] = 1;
         });
         files = files.With("skills", Kit.Shipped.Text("skills")!.Replace("\"cooldownMs\": 6000", "\"cooldownMs\": 100"));
+        // His big attack takes all of them at once.
+        var skills = ConfigLoader.Parse(files, "skills");
+        Kit.Row(skills, "skills", "en_fire_giant_eruption")["powerBp"] = 10_000_000;
+        files = files.With("skills", skills.ToString());
         var problems = Report.Play(ConfigLoader.Load(files), Party.Shipped, 20, which: Kit.Giant).Problems().ToList();
         Assert.Contains(problems, p => p.Contains("of the fights, and 70% is the least"));
     }

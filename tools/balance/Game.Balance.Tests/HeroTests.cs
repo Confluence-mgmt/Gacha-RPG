@@ -170,21 +170,23 @@ public sealed class HeroTests
     [Fact]
     public void BestMoment()
     {
-        Assert.True(Measure(Kit.Shipped, "u01", "fight_only_broken", 10).Fights[0].Plans[0].ForBroken);
+        Assert.True(Measure(Kit.Shipped, "u01", "fight_only_broken", 10, new(4, 12)).Fights[0].Plans[0].ForBroken);
 
+        // On somebody who has no state of his own: u01 has one.
         ConfigFiles State(int amountBp) => With(
             ("effects", r =>
             {
-                Add(r, "effects", """{ "id": "u01_test_state", "kind": "stance", "stacks": false, "durationMs": 180000 }""");
-                Add(r, "effects", $$"""{ "id": "u01_test_heat", "kind": "damage_up", "stacks": false, "amountBp": {{amountBp}} }""");
+                Add(r, "effects", """{ "id": "u06_test_state", "kind": "stance", "stacks": false, "durationMs": 180000 }""");
+                Add(r, "effects", $$"""{ "id": "u06_test_heat", "kind": "damage_up", "stacks": false, "amountBp": {{amountBp}} }""");
             }
         ),
             ("skills", r =>
             {
-                Gives(r, "u01_arts", "u01_test_state", "self");
-                Kit.Row(r, "skills", "u01_arts")["powerBp"] = 1;
-                Gives(r, "u01_p3", "u01_test_heat", "self");
-                Kit.Row(r, "skills", "u01_p3")["effects"]!.Last!["stage"] = 1;
+                Kit.Row(r, "skills", "u06_arts")["effects"] = new JArray();
+                Gives(r, "u06_arts", "u06_test_state", "self");
+                Kit.Row(r, "skills", "u06_arts")["powerBp"] = 1;
+                Gives(r, "u06_p3", "u06_test_heat", "self");
+                Kit.Row(r, "skills", "u06_p3")["effects"]!.Last!["stage"] = 1;
             }
         ));
         Assert.Contains(Lit(State(30_000)), new[] { true });
@@ -192,7 +194,7 @@ public sealed class HeroTests
 
         static bool[] Lit(ConfigFiles files)
         {
-            var plan = Measure(files, "u01", "fight_usual", 10).Fights[0].Plans[0];
+            var plan = Measure(files, "u06", "fight_usual", 10).Fights[0].Plans[1];
             return [plan.Lights || plan.First == InputAction.Arts || plan.Then == InputAction.Arts];
         }
     }

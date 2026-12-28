@@ -194,7 +194,7 @@ public class ProgressConfigTests
     }
 
     /// <summary>The rows between those of section 6.10: health and attack on its curve, the damage on the straight line between its neighbours.
-    /// From 60 on the damage is measured instead (T-147): BalanceTests.PaceOfTheAwakened holds it.</summary>
+    /// From 50 on the damage is measured instead (T-147, T-134): BalanceTests.PaceOfTheAwakened holds it.</summary>
     [Fact]
     public void LevelsBetweenThoseOfTheSpec()
     {
@@ -210,10 +210,8 @@ public class ProgressConfigTests
             Assert.InRange(point.UnitAtk, At(2_900) - 1, At(2_900) + 1);
             Assert.InRange(point.UnitHp, At(6_400) - 1, At(6_400) + 1);
             Assert.Equal(below.Gauge, point.Gauge);
-            if (point.Level >= 60) continue;
-            // The spec has 7,570 at level 60, and 50 and 55 are still between that and 45.
-            var next = above.Level == 60 ? 7_570 : above.PartyDamagePerSecond;
-            var line = below.PartyDamagePerSecond + (double)(next - below.PartyDamagePerSecond) * (point.Level - below.Level) / (above.Level - below.Level);
+            if (point.Level >= 50) continue;
+            var line = below.PartyDamagePerSecond + (double)(above.PartyDamagePerSecond - below.PartyDamagePerSecond) * (point.Level - below.Level) / (above.Level - below.Level);
             Assert.InRange(point.PartyDamagePerSecond, line - 5, line + 5);
         }
     }

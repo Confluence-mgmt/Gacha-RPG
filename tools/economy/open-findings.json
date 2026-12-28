@@ -28,10 +28,6 @@
     {
       "id": "only_grows:enhance_large",
       "repair": "The same as enhance small. The guild shop also sells them, to players who have too many already."
-    },
-    {
-      "id": "real_fight:fire_giant_advanced",
-      "repair": "No single number does it. Since T-147 the giant has health for an awakened team (16,000 damage a second at level 70, measured, and not 9,360), and whoever comes for the first time comes for what awakens his heroes: 34% by hand and 44% on auto, 64% and 72% before. Tried: a contentBp of 11,500 brings 48% by hand, and then an awakened team is done in 59 s of 83. One fight cannot be right for both. It needs an easier giant of its own for the first awakening, or that material from the story of level 65 to 70."
     }
   ]
 }

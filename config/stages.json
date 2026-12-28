@@ -33,7 +33,7 @@
       "drops": ["dr_giant_fire_soul", "dr_giant_fire_fragment", "dr_l70_gold", "dr_giant_fire_item"], "luckTable": "dr_giant_fire_luck", "mainItem": "eq_yoke_hammer"
     },
     {
-      "id": "fire_giant_first", "energy": 15, "level": 60, "unitXp": 2850,
+      "id": "fire_giant_first", "energy": 14, "level": 60, "unitXp": 2850,
       "waves": [{ "enemies": [{ "enemy": "en_ember_hound_first", "xMilli": 14000, "depthMilli": 1000 }, { "enemy": "en_slag_crab_first", "xMilli": 14000, "depthMilli": 3000 }, { "enemy": "en_cinder_moth_first", "xMilli": 17000, "depthMilli": 2000 }] }, { "enemies": [{ "enemy": "en_furnace_knight_first", "xMilli": 15000, "depthMilli": 2000 }] }, { "enemies": [{ "boss": "fire_giant_first", "xMilli": 15000, "depthMilli": 2000 }] }],
       "drops": ["dr_giant_fire_soul", "dr_giant_fire_fragment", "dr_l60_gold"], "luckTable": "dr_giant_fire_luck"
     },

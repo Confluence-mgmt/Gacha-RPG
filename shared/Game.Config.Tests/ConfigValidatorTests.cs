@@ -67,7 +67,7 @@ public class ConfigValidatorTests
         foreach (var id in new[] { "u05_basic", "u05_true", "u05_super" })
             Assert.Contains("always has", Assert.Single(Without(id, r => { r.Remove("hits"); r.Remove("powerBp"); })));
         var late = Check(Sample.Change(Sample.Shipped, "combat", r => r["rules"]!["actions"]!["arts"]!["effectsAtTick"] = 80));
-        Assert.Equal(["u02_arts", "u05_arts"], late.Where(p => p.Reason.Contains("ends before tick 80")).Select(p => p.Id));
+        Assert.Equal(["u05_arts"], late.Where(p => p.Reason.Contains("ends before tick 80")).Select(p => p.Id));
         foreach (var kind in new[] { "basic", "skill", "arts", "trueArts", "superArts" })
             foreach (var key in new[] { "durationTicks", "hits" })
                 Assert.Contains(Check(Sample.Change(Sample.Shipped, "combat", r => r["rules"]!["actions"]![kind]![key]!["min"] = 1_000)), p => p.File == "combat");
@@ -1073,7 +1073,8 @@ public class ConfigValidatorTests
     }
 
     /// <summary>
-    /// Whatever a team brings, a skill waits at least half of its cooldown. Four units; the shortest cooldown of the game is the 13 s of u01.
+    /// Whatever a team brings, a skill waits at least half of its cooldown. Four units; the shortest cooldown is the 13 s of u01 and that of u05 is 16 s, as this test makes them (Waits): it is
+    /// about the rule and must not move with a hero.
     /// </summary>
     [Theory]
     // Four of u05 in a team, each gives it to all: 4 on the 16 s of its own skill. Three beside a u01 are 3 on 13 s, which is less.
@@ -1099,16 +1100,26 @@ public class ConfigValidatorTests
         Assert.Contains(Problems(1_000_000), IsCut);
 
         static bool IsCut(ConfigProblem p) => p.Reason.Contains("come off the", StringComparison.Ordinal);
-        IReadOnlyList<ConfigProblem> Problems(int cut) => Check(Sample.Change(Sample.Change(Sample.Shipped, "effects", r => ((JArray)r["effects"]!).Add(new JObject
+        IReadOnlyList<ConfigProblem> Problems(int cut) => Check(Sample.Change(Sample.Change(Sample.Shipped, "effects", r =>
         {
-            ["id"] = "ef_cut",
-            ["kind"] = "cooldown_cut",
-            ["stacks"] = false,
-            ["cooldownMs"] = cut,
-        })), "skills", r =>
+            NoFasterItems(r);
+            ((JArray)r["effects"]!).Add(new JObject { ["id"] = "ef_cut", ["kind"] = "cooldown_cut", ["stacks"] = false, ["cooldownMs"] = cut });
+        }), "skills", r =>
         {
+            Waits(r);
             foreach (var id in skills.Split(' ')) Give(r, id, "ef_cut", target);
         }));
+    }
+
+    /// <summary>Heroes of today make items faster. In these tests nobody does but the row that they bring.</summary>
+    private static void NoFasterItems(JObject effects)
+    {
+        foreach (var row in effects["effects"]!.Where(row => (string?)row["kind"] == "equipment_speed_up")) row["kind"] = "def_up";
+    }
+
+    private static void Waits(JObject skills)
+    {
+        foreach (var row in skills["skills"]!.Where(row => (string?)row["kind"] == "skill")) row["cooldownMs"] = (string?)row["id"] switch { "u01_skill" => 13_000, "u05_skill" => 16_000, _ => 14_000 };
     }
 
     /// <summary>
@@ -1130,9 +1141,11 @@ public class ConfigValidatorTests
         {
             var rows = (JArray)r["effects"]!;
             rows.Add(new JObject { ["id"] = "ef_cut", ["kind"] = "cooldown_cut", ["stacks"] = false, ["cooldownMs"] = cut });
+            NoFasterItems(r);
             if (faster) rows.Add(new JObject { ["id"] = "ef_fast", ["kind"] = "equipment_speed_up", ["stacks"] = false, ["amountBp"] = 100, ["durationMs"] = 1_000 });
         }), "skills", r =>
         {
+            Waits(r);
             foreach (var id in new[] { "eq_tuning_fork_use", "eq_worn_tuning_fork_use" })
                 if (r["skills"]!.SingleOrDefault(s => (string?)s["id"] == id) is { } fork) fork["cooldownMs"] = cooldown;
             Give(r, "eq_tuning_fork_use", "ef_cut", "allies");
@@ -1335,8 +1348,8 @@ public class ConfigValidatorTests
         ["bosses.bigAttackWarningMs"] = 2000,
         ["bosses.castCancelledBy"] = "broken paralysis freeze faint",
         // 6.10
-        // The damage of 60 to 90 is measured (T-147, tools/balance --rows). The spec has 7,570, 9,360, 11,200 and 13,700, from before heroes had super_arts.
-        ["combat.difficulty.points"] = "1>435>960>460>new_team 15>823>1816>1850>new_team 30>1238>2733>3550>end_of_story 45>1654>3649>5500>end_of_story 60>2069>4566>8000>end_of_story 70>2346>5178>16000>end_of_story 80>2623>5789>17000>raid_ready 90>2900>6400>17900>raid_ready",
+        // The damage of 50 to 90 is measured (T-147, with the kits of T-134: tools/balance --rows). The spec has 7,570, 9,360, 11,200 and 13,700, from before heroes had super_arts.
+        ["combat.difficulty.points"] = "1>435>960>460>new_team 15>823>1816>1850>new_team 30>1238>2733>3550>end_of_story 45>1654>3649>5500>end_of_story 60>2069>4566>16200>end_of_story 70>2346>5178>26500>end_of_story 80>2623>5789>28100>raid_ready 90>2900>6400>29600>raid_ready",
         ["combat.difficulty.targets"] = "mob>3>8>300>500 elite>1>15>600>600>2000 story_boss>1>45>800>800>3500 giant_boss_advanced>1>60>800>800>4500 "
             + "giant_boss_pro>1>90>1000>1000>6000 giant_boss_awakened>1>120>1200>1200>7500 weekly_raid>1>180>1200>1200>8500",
         ["combat.difficulty.limits.timeBp"] = 2000,
