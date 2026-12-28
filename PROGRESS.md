@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T12:12Z | Notes: group away-4 runs, T-146 is in review
+Heartbeat: 2026-12-28T12:16Z | Notes: the shop is in review, T-181 is approved
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -28,18 +28,19 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-177 | APPROVED, in group away-4 | claude/T-177-names |
 | T-119 | APPROVED, in group away-4 | claude/T-119-move-account |
 | T-110 | APPROVED at `dfd5b0be`, in group away-4 | claude/T-110-packs |
-| T-111 | PR 217: both strict reviews ask for a small repair of `e6583ee6`; builder session_018x5PzeBpttWr38Fed5jq66 repairs and joins; reviews session_018x5PzfR2uXP97hhBfUWzBy, session_018x5Pzh8W3FYZVuRTtbE6us | claude/T-111-direct-pulls |
+| T-111 | PR 217: repair `978237e3`, join `5f2a18d7`; second round by session_018x5PzfR2uXP97hhBfUWzBy and session_018x5Pzh8W3FYZVuRTtbE6us; builder session_018x5PzeBpttWr38Fed5jq66 joins the missing words | claude/T-111-direct-pulls |
 | T-112 | PR 220 APPROVED at `d02733ec` (holds T-070 too: goes in after or with T-178) | claude/T-112-purchase-desk |
 | T-070 | PR 223 APPROVED at `0b7f4954`, but too slow without T-178: goes in with it | claude/T-070-defenders |
 | T-144 | APPROVED, in group away-4 | claude/T-144-one-hero-banner |
 | T-109 | PR 224: attacker asks for small repairs, builder session_018x5PzgKWJNbE669xddW5hH repairs and joins; completeness session_018x5PzdfVG8EpN9oxh86ZyS still running; attacker session_018x5PzgutWx38McoKELzBh6 | claude/T-109-notices |
 | T-115 | APPROVED, in group away-4 | claude/T-115-my-purchases |
 | T-178 | PR 226: joined with T-070 (`9d222629`); review of the join session_018x5PzdouXG96k3SdpoYQ55; builder session_018x5Pzg66fNh5vD5amnLrP5 | claude/T-178-faster-tick |
+| T-114 | PR 234 at `d3cf63c5`: review "Review PR 234"; builder session_018x5Pzfwv2qgE9Z9m1VudHy; look 10 of 14 so far | claude/T-114-money-shop |
 | T-146 | PR 233 at `13b066a4`: review "Review PR 233"; builder session_018x5Pzg2jzxcfZnLB7kg12g | claude/T-146-power-budget |
-| T-182 | PR 230 at `eaa42bf4`: review session_018x5PzgcFd6FXggNLdWqbqS; builder session_018x5PzdXp9BDR4RCXpMBWAJ | claude/T-182-small-gaps |
-| T-181 | PR 229 at `19d2e880`: review session_018x5PzddUThkReKXkmHsV2V; builder session_018x5PzffM857Ra1BfhVpAKA | claude/T-181-cheaper-pictures |
+| T-182 | PR 230: builder session_018x5PzdXp9BDR4RCXpMBWAJ adds two small gaps, then review session_018x5PzgcFd6FXggNLdWqbqS looks at the newest commit | claude/T-182-small-gaps |
+| T-181 | PR 229 APPROVED at `e04ed60c`: next group, once its own check is green | claude/T-181-cheaper-pictures |
 | T-179 | The fire of film 7 as strong as there (R103): local agent addbae99737f86145, worktree `/home/user/Gacha-RPG-T-160` | claude/T-179-film-7-fire |
-| T-114, T-071, T-180 | builders on cloud machines, started 11:20Z, each on the branch of the ticket it stands on; titles "Build T-NNN" | claude/T-114-money-shop, claude/T-146-power-budget, claude/T-071-ranking, claude/T-180-item-sentences, claude/T-181-cheaper-pictures, claude/T-182-small-gaps |
+| T-071 (PR 231), T-180 (PR 235) | builders on cloud machines, started 11:20Z, each on the branch of the ticket it stands on; titles "Build T-NNN" | claude/T-114-money-shop, claude/T-146-power-budget, claude/T-071-ranking, claude/T-180-item-sentences, claude/T-181-cheaper-pictures, claude/T-182-small-gaps |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
