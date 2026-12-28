@@ -22,7 +22,7 @@ namespace Game.BattleOverlay
         private const float Smallest = .92f, Grows = .02f, Largest = 1.03f;
 
         // At the size of one: how much larger the number comes, how far the words come from, what is beside and between them, how far the light goes beyond the frame.
-        private const float Strikes = .45f, From = 24, Between = 18, Beside = 35, GlowAside = 4, GlowOver = 3, Edge = 8, High = 128;
+        private const float Strikes = .6f, From = 24, Between = 18, Beside = 35, GlowAside = 4, GlowOver = 3, Edge = 8, High = 128;
 
         // Up and down from the middle of its place, which is that of the Menu button. Two rows, so that the ring below it has air: the name with the links, and what they give.
         private const float RowAt = -30, TitleHigh = 44, BonusAt = 15, BonusHigh = 45, PlateHigh = 132, NumberAt = 0;
@@ -31,18 +31,24 @@ namespace Game.BattleOverlay
         private const float MostLarger = 5, FrameStrikes = 4;
 
         // A chain seen from the side: one link flat, the next one on its edge.
-        private const float LinkWide = 88, LinkHigh = 66, LinkStep = 94, JointWide = 32, JointHigh = 26, LinksAfter = 28;
+        private const float LinkWide = 82, LinkHigh = 61.5f, LinkStep = 88, JointWide = 30, JointHigh = 24, LinksAfter = 22, GemSize = 54;
+
+        /// <summary>With MAX below them the links stand higher.</summary>
+        private const float LinksUp = 22, MostAt = 34;
+
+        // The time that is left for another Arts: a line that runs out along the lower edge of the frame.
+        private const float TimeHigh = 12, TimeAside = 34;
 
         // At the end the middle one of its links snaps: its halves are so far apart at once, so much farther then, and all of the chain sinks so far.
-        private const float HalfWide = 66, Snapped = 6, Parting = 7, Falls = 14;
+        private const float HalfWide = 61.5f, Snapped = 6, Parting = 7, Falls = 14;
 
         // Crystals of the ruins grow on both ends of the frame, higher with each step of the bonus. No button has them.
         private const float CrystalWide = 54, CrystalHigh = 93, CrystalOut = 20;
         private const int MostPlaces = 5, MostMeasured = 50;
-        private const string Closed = "chain_link", Hollow = "chain_link_off", Fullest = "chain_link_most", LeftOver = "chain_gray_left", RightOver = "chain_gray_right", Joint = "chain_joint", HollowJoint = "chain_joint_off";
+        private const string Closed = "chain_link", Hollow = "chain_link_off", LeftOver = "chain_gray_left", RightOver = "chain_gray_right", Joint = "chain_joint", HollowJoint = "chain_joint_off";
 
         // The gold plate behind the word for the largest bonus.
-        private const float StampHigh = 42, StampBeside = 28, StampAfter = 18;
+        private const float StampHigh = 40, StampBeside = 28;
 
         /// <summary>So much of its going belongs to the break of the chain, at full size.</summary>
         private const float Snaps = .65f;
@@ -59,16 +65,18 @@ namespace Game.BattleOverlay
         private readonly Func<string, string, float> _width;
         private readonly List<Box> _places = new List<Box>();
         private Group _band = null!, _chain = null!, _count = null!, _said = null!;
-        private readonly Mark[] _links = new Mark[MostPlaces], _joints = new Mark[MostPlaces - 1], _halves = new Mark[2];
+        private readonly Mark[] _links = new Mark[MostPlaces], _joints = new Mark[MostPlaces - 1], _halves = new Mark[2], _gems = new Mark[MostPlaces];
         private readonly int _slots; // links in the row
         private readonly FlowRules _rules;
-        private Mark _flame = null!, _plate = null!, _embers = null!, _leftCrystal = null!, _rightCrystal = null!, _stamp = null!, _most = null!, _number = null!, _titleMark = null!, _bonusMark = null!, _overMark = null!;
+        private Mark _flame = null!, _plate = null!, _embers = null!, _track = null!, _time = null!, _leftCrystal = null!, _rightCrystal = null!, _stamp = null!, _most = null!, _number = null!, _titleMark = null!, _bonusMark = null!, _overMark = null!;
         private Box _place;
         private string _bonusText = "", _frame = "", _mostFrame = "";
         private long _arts;
         private int _lit, _newest; // links that are closed, and the first of them that closes now
         private int _order, _shownOrder;
         private int _ticks, _openUntil; // ticks heard, and the last one in which another Arts still joins
+        private float _open; // seconds in which another Arts still joins
+        private readonly string[] _gemOf = new string[MostPlaces]; // the element of whoever added it
         private float _left, _toldLeft; // seconds until it is gone, and how many of them the guard of all light knows
         private float _age, _since, _wide, _numberWide, _seat, _digitWide, _titleWide, _wordsWide, _bonusWide, _bonusMost, _mostWide, _scale, _large;
         private bool _isMissing, _isMost, _isFitted, _isNew, _isMore, _shines;
@@ -96,6 +104,8 @@ namespace Game.BattleOverlay
             (_frame, _mostFrame) = (Frame("panel", "panel"), Frame("popup", "raised"));
             _plate = _band.Picture("/Plate", place, _frame, "sign");
             _embers = _band.Picture("/Embers", place, "chain_embers", "sign");
+            _track = _band.Picture("/Track", place, "bar_fill", "shade");
+            _time = _band.Picture("/Time", place, "bar_fill", "crystal"); // of the light of the crystals, for all else on the frame is gold
             _leftCrystal = _band.Picture("/Crystal 1", place, "chain_crystal_left", "sign");
             _rightCrystal = _band.Picture("/Crystal 2", place, "chain_crystal_right", "sign");
             _count = sheet.Add("Chain/Count", place);
@@ -115,6 +125,7 @@ namespace Game.BattleOverlay
             _chain = sheet.Add("Chain/Links", place);
             for (var i = 0; i < MostPlaces; i++) _links[i] = _chain.Picture("/Link " + (i + 1), place, Hollow, "sign");
             for (var i = 0; i < MostPlaces - 1; i++) _joints[i] = _chain.Picture("/Joint " + (i + 1), place, HollowJoint, "sign");
+            for (var i = 0; i < MostPlaces; i++) _gems[i] = _chain.Picture("/Gem " + (i + 1), place, "chain_gem", "sign");
             for (var side = 0; side < 2; side++) _halves[side] = _chain.Picture("/Half " + (side + 1), place, side == 0 ? "chain_half_left" : "chain_half_right", "sign");
             // Its own place, and then all others from the top down, first in the middle.
             _places.Clear();
@@ -146,14 +157,15 @@ namespace Game.BattleOverlay
                     case BattleEventType.ArtsChained:
                         _order++;
                         _openUntil = _ticks + _rules.ArtsChainTicks;
+                        _open = OpenSeconds;
                         if (IsOn && _left > GoesSeconds) _left = Math.Max(_left, OpenSeconds + GoesSeconds); // one that has not struck yet holds it already
                         _waiting[_order % MostWaiting] = (e.ActionSerial, e.Source, e.Amount, e.Extra, _order);
                         break;
                     case BattleEventType.Hit:
-                        Strike(e.ActionSerial);
+                        Strike(e.ActionSerial, units);
                         break;
                     case BattleEventType.ActionFinished: // it struck nobody
-                        Strike(e.ActionSerial);
+                        Strike(e.ActionSerial, units);
                         break;
                     case BattleEventType.ActionCancelled:
                         Take(e.ActionSerial);
@@ -165,7 +177,7 @@ namespace Game.BattleOverlay
             {
                 if (_waiting[i].Order == 0) continue;
                 var unit = units[_waiting[i].Unit];
-                if (unit.Action.Serial == _waiting[i].Serial && unit.Action.EffectsDone && unit.RunningAction is { } action && action.Hits.Length == 0) Strike(_waiting[i].Serial);
+                if (unit.Action.Serial == _waiting[i].Serial && unit.Action.EffectsDone && unit.RunningAction is { } action && action.Hits.Length == 0) Strike(_waiting[i].Serial, units);
             }
         }
 
@@ -177,6 +189,16 @@ namespace Game.BattleOverlay
             _isMissing = false;
             _left = 0;
         }
+
+        private static string GemOf(Sim.Element element) => element switch
+        {
+            Sim.Element.Fire => "element_fire-element_fire",
+            Sim.Element.Water => "element_water-element_water",
+            Sim.Element.Earth => "element_earth-element_earth",
+            Sim.Element.Light => "element_light-element_light",
+            Sim.Element.Dark => "element_dark-element_dark",
+            _ => "chain_gem",
+        };
 
         private float OpenSeconds => (_openUntil + 1 - _ticks) / (float)SimInfo.TicksPerSecond; // together nobody turns the time
 
@@ -192,7 +214,7 @@ namespace Game.BattleOverlay
             return default;
         }
 
-        private void Strike(int serial)
+        private void Strike(int serial, IReadOnlyList<UnitState> units)
         {
             var link = Take(serial);
             if (link.Order <= _shownOrder) return; // none, or a slower one that a later link has overtaken
@@ -202,9 +224,11 @@ namespace Game.BattleOverlay
             else (_since, _isNew) = (0, true);
             // The first Arts is none of the links, and still the first of the Arts.
             (_arts, _age, _left) = (link.Links + 1, 0, Math.Max(LeastSeconds, OpenSeconds) + GoesSeconds);
+            _open = OpenSeconds;
             _isMost = link.Bonus >= _rules.ArtsChainMaxBp;
             var lit = _isMost ? _slots : Math.Min(_slots - 1, Math.Max(1, Steps(link.Bonus)));
             (_newest, _lit) = (_since == 0 ? 0 : _lit, lit);
+            for (var i = _newest; i < _lit; i++) _gemOf[i] = GemOf(units[link.Unit].Config.Element);
             _bonusText = Bonus(link.Bonus);
             if (_isFitted) Paint();
         }
@@ -228,7 +252,7 @@ namespace Game.BattleOverlay
             (_bonusWide, _mostWide) = (_width(_bonusText, _bonusMark.Role), _width(_mostText, _most.Role) + 2 * StampBeside);
             _plate.Picture = _isMost ? _mostFrame : _frame;
             _titleWide = _width(_title, _titleMark.Role);
-            _wordsWide = Math.Max(_titleWide + StampAfter + _mostWide, Math.Max(_bonusWide, _bonusMost)) + LinksAfter + RowWide; // with the place for the widest bonus and for MAX from the beginning
+            _wordsWide = Math.Max(_titleWide, Math.Max(_bonusWide, _bonusMost)) + LinksAfter + Math.Max(RowWide, _mostWide); // with the place for the widest bonus and for MAX from the beginning
             _seat = Math.Max(_numberWide, _digitWide * (_arts < 10 ? 1 : _arts < 100 ? 2 : 3)) * Largest;
             _wide = _seat + Between + _wordsWide;
             _scale = Math.Min(1, _places[0].Width / (_wide + 2 * (Beside + MostLarger + FrameStrikes + CrystalOut)));
@@ -282,7 +306,7 @@ namespace Game.BattleOverlay
             float saidX = _said.Box.MiddleX - _wordsWide / 2, saidY = _said.Box.MiddleY;
             _titleMark.Box = new Box(saidX, saidY + RowAt - TitleHigh / 2, _titleWide, TitleHigh);
             _bonusMark.Box = new Box(saidX, saidY + BonusAt - BonusHigh / 2, _bonusWide, BonusHigh);
-            _stamp.Box = new Box(saidX + _titleWide + StampAfter, saidY + RowAt - StampHigh / 2, _mostWide, StampHigh);
+            _stamp.Box = new Box(saidX + _wordsWide - (RowWide + _mostWide) / 2, saidY + MostAt - StampHigh / 2, _mostWide, StampHigh);
             _most.Box = _stamp.Box.Grown(-2);
             // When the chain breaks all of it loses its color in the same moment, and one word says so where the bonus was: that is no longer given.
             var isOver = goes < 1;
@@ -307,12 +331,18 @@ namespace Game.BattleOverlay
             _embers.On = _isMost && !isOver;
             _embers.Alpha = Math.Min(1, .7f + .1f * (_arts - _slots - 1)) * calm * Part(_since / ThereSeconds);
             _embers.Box = new Box(_plate.Box.X + 13, _plate.Box.Y + 17, _plate.Box.Width - 26, _plate.Box.Height - 28); // inside its metal, which has one width at every size
+            var openShare = Part(_open * SimInfo.TicksPerSecond / Math.Max(1, _rules.ArtsChainTicks));
+            _track.On = !isOver;
+            _track.Box = new Box(_plate.Box.X + TimeAside * size, _plate.Box.Bottom - TimeHigh * size - 1, _plate.Box.Width - 2 * TimeAside * size, TimeHigh * size);
+            _time.On = openShare > 0 && !isOver;
+            _time.Box = new Box(_track.Box.X + 2, _track.Box.Y + 2, Math.Max(4, (_track.Box.Width - 4) * openShare), _track.Box.Height - 4);
             Crystal(_leftCrystal, _plate.Box.X + (CrystalWide / 2 - CrystalOut) * size, size);
             Crystal(_rightCrystal, _plate.Box.Right - (CrystalWide / 2 - CrystalOut) * size, size);
-            Links(Across(words + _wordsWide - RowWide), y, size, Part((1 - goes) / Snaps));
+            Links(Across(words + _wordsWide - RowWide), y - (_stamp.On ? LinksUp : 0) * size, size, Part((1 - goes) / Snaps));
 
             _age += seconds;
             _left -= seconds;
+            _open -= seconds;
             _toldLeft -= seconds;
             _since += seconds;
         }
@@ -341,8 +371,11 @@ namespace Game.BattleOverlay
                 var middleX = x + (LinkWide / 2 + i * LinkStep) * size;
                 var middleY = y + (isBroken && isLit ? sinks * .3f * size : 0);
                 _links[i].On = i < _slots && !(isBroken && i == snaps);
-                _links[i].Picture = !isLit ? Hollow : isBroken ? i < snaps ? LeftOver : RightOver : _isMost ? Fullest : Closed;
+                _links[i].Picture = !isLit ? Hollow : isBroken ? i < snaps ? LeftOver : RightOver : Closed;
                 _links[i].Box = new Box(middleX - LinkWide * larger / 2, middleY - LinkHigh * larger / 2, LinkWide * larger, LinkHigh * larger);
+                _gems[i].On = isLit && !isBroken;
+                _gems[i].Picture = _gemOf[i] ?? "chain_gem";
+                _gems[i].Box = new Box(middleX - GemSize / 2 * larger, middleY - GemSize / 2 * larger, GemSize * larger, GemSize * larger);
                 if (i == snaps)
                     for (var side = 0; side < 2; side++)
                     {

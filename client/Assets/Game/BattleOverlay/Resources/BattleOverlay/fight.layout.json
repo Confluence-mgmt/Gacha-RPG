@@ -5,7 +5,7 @@
   {"id": "Speed", "part": "second-button", "rect": [8, 156, 208, 100], "at": "top", "icon": "speed", "text": "1x"},
   {"id": "Menu", "part": "second-button", "rect": [880, 156, 196, 100], "at": "top", "text": "{text:battle.menu}", "icon": "menu"},
   {"id": "Next blow", "part": "progress-ring", "rect": [485, 310, 110, 110], "at": "top", "value": 1, "icon": "target_foe", "tint": "health"},
-  {"id": "Chain", "part": "text", "rect": [136, 126, 728, 160], "at": "top", "text": "-", "role": "battle", "align": "center"},
+  {"id": "Chain", "part": "text", "rect": [216, 126, 648, 160], "at": "top", "text": "-", "role": "battle", "align": "center"},
   {"id": "Words", "part": "text", "rect": [40, 700, 1000, 190], "at": "field", "text": "-", "role": "battle", "align": "center"},
   {"id": "Way", "part": "text", "rect": [90, 233, 903, 60], "at": "top", "text": "-", "role": "label", "align": "center"},
   {"id": "Opening", "part": "text", "rect": [180, 760, 720, 60], "at": "field", "text": "-", "role": "label", "align": "center"},

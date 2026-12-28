@@ -467,6 +467,58 @@ namespace Game.BattleOverlay.Tests
             Assert.IsTrue(slow.IsOn, "a long picture");
         }
 
+        /// <summary>The line along its edge says how much of the time is left in which another Arts joins, and is full again with each that does.</summary>
+        [Test]
+        public void ItsEdgeTellsTheTimeThatIsLeft()
+        {
+            var it = new Chained(Together());
+            var seen = 0;
+            for (var arts = 1; arts <= 5; arts++)
+            {
+                it.Taps((arts - 1) % 4);
+                it.Desk.Until(() => it.Hits.Count == arts);
+                if (arts == 1) continue;
+                for (var i = 0; i < 40 * arts / 2; i++)
+                {
+                    it.Desk.Picture();
+                    var (state, band) = (it.Fight.State, it.Desk.Group("Chain/Band"));
+                    var left = 1 - (state.Tick - state.ArtsChainTick) / (float)Window;
+                    Assert.AreEqual(left, band["/Time"].Box.Width / (band["/Track"].Box.Width - 4), .04f, "at {0}", state.Tick);
+                    seen++;
+                }
+            }
+            Assert.Greater(seen, 100);
+            for (var i = 0; i < 600 && it.IsOn; i++)
+            {
+                var band = it.Desk.Group("Chain/Band");
+                if (it.JointsHold) seen = band["/Time"].On ? (int)band["/Time"].Box.Width : 0;
+                else Assert.IsFalse(band["/Time"].On || band["/Track"].On);
+                it.Desk.Picture();
+            }
+            Assert.Less(seen, 40, "it has run out when the chain breaks");
+        }
+
+        /// <summary>Each link has the gem of the element of whoever added it. Each element has a shape of its own.</summary>
+        [Test]
+        public void EachLinkSaysWhoAddedIt()
+        {
+            var it = new Chained(Together());
+            for (var arts = 1; arts <= 6; arts++)
+            {
+                it.Taps((arts - 1) % 4);
+                it.Desk.Until(() => it.Hits.Count == arts);
+                it.Desk.Rest(.1f);
+                for (var i = 1; i <= Math.Min(3, arts - 1); i++)
+                {
+                    var element = it.Fight.State.Units[i].Config.Element.ToString().ToLowerInvariant();
+                    Assert.AreEqual("element_" + element + "-element_" + element, it.Pieces().Single(p => p.Id == "Chain/Links/Gem " + i).Picture, "{0} of {1}", i, arts);
+                }
+                Assert.AreEqual(Math.Min(3, arts - 1), arts == 1 ? 0 : it.Pieces().Count(p => p.Id.Contains("/Gem ", StringComparison.Ordinal)));
+            }
+            Assert.IsTrue(it.Pieces().Where(p => p.Id.Contains("/Gem ", StringComparison.Ordinal)).All(p => Desk.Look.Has(p.Picture)));
+            Assert.Greater(it.Pieces().Where(p => p.Id.Contains("/Gem ", StringComparison.Ordinal)).Select(p => p.Picture).Distinct().Count(), 1);
+        }
+
         /// <summary>One that has begun holds the chain already, also when its blow comes long after the time of the one before. And a blow that comes when all is over stands long enough to be read.</summary>
         [Test]
         public void OneThatHasBegunHoldsTheChain()
@@ -620,12 +672,13 @@ namespace Game.BattleOverlay.Tests
                 it.Desk.Until(() => it.Hits.Count == arts);
             }
             Assert.IsTrue(it.IsMost);
+            it.Desk.Rest(.4f); // the newest link has closed
             var look = Desk.Look;
             var most = it.Desk.Group("Chain/Words")["/Most"];
             Assert.AreEqual(look.Role(it.Count.Role).FontFile, look.Role(most.Role).FontFile);
             var stamp = it.Pieces().Single(p => p.Id == "Chain/Words/Stamp");
             Assert.AreEqual(("pill-chosen", "sign"), (stamp.Picture, stamp.Tint), "on gold");
-            foreach (var other in it.Pieces().Where(p => !p.Id.StartsWith("Chain/Band/", StringComparison.Ordinal) && !p.Id.EndsWith("/Most", StringComparison.Ordinal) && p.Id != stamp.Id && !p.Id.EndsWith("/Bonus", StringComparison.Ordinal))) Assert.IsNull(stamp.Box.Grown(9).Within(other.Box), "air between MAX and {0}", other.Id);
+            foreach (var other in it.Pieces().Where(p => !p.Id.StartsWith("Chain/Band/", StringComparison.Ordinal) && !p.Id.EndsWith("/Most", StringComparison.Ordinal) && p.Id != stamp.Id)) Assert.IsNull(stamp.Box.Grown(other.Id.EndsWith("/Bonus", StringComparison.Ordinal) ? 30 : 3).Within(other.Box), "air between MAX and {0}", other.Id);
             Assert.IsTrue(it.Plate.Box.Y + 12 < stamp.Box.Y, "and it is off the frame");
             foreach (var piece in it.Pieces())
                 foreach (var red in new[] { "danger", "alarm", "low", "physical" })
@@ -1049,7 +1102,7 @@ namespace Game.BattleOverlay.Tests
             public Mark Bonus => Desk.Group("Chain/Words")["/Bonus"];
 
             /// <summary>From the left: a hollow link, a gold one.</summary>
-            public string Chain => string.Concat(Enumerable.Range(1, 5).Select(i => Mark("Link", i).On ? Mark("Link", i).Picture is "chain_link" or "chain_link_most" ? "o" : Mark("Link", i).Picture == "chain_link_off" ? "." : "-" : Snapped == i ? "x" : ""));
+            public string Chain => string.Concat(Enumerable.Range(1, 5).Select(i => Mark("Link", i).On ? Mark("Link", i).Picture == "chain_link" ? "o" : Mark("Link", i).Picture == "chain_link_off" ? "." : "-" : Snapped == i ? "x" : ""));
 
             /// <summary>The place whose link is in two halves now. 0: none.</summary>
             private int Snapped => !Mark("Half", 1).On || !Mark("Half", 2).On ? 0 : Enumerable.Range(1, 5).First(i => !Mark("Link", i).On);
@@ -1089,7 +1142,7 @@ namespace Game.BattleOverlay.Tests
             {
                 Assert.IsFalse(Pieces().Any(p => p.Id == "Chain/Band/Glow"), "no light");
                 foreach (var piece in Pieces().Where(p => !p.Id.StartsWith("Chain/Links/", StringComparison.Ordinal))) Assert.AreEqual(piece.Kind == PieceKind.Word ? "offText" : "off", piece.Kind == PieceKind.Word ? piece.WordColor : piece.Tint, piece.Id);
-                Assert.IsFalse(Pieces().Any(p => p.Picture is "chain_link" or "chain_link_most" or "chain_joint"), "no gold link");
+                Assert.IsFalse(Pieces().Any(p => p.Picture is "chain_link" or "chain_joint" || p.Id.Contains("Gem", StringComparison.Ordinal)), "no gold link");
                 CollectionAssert.AreEquivalent(new[] { "Chain broken", Count.Text }, Words().Select(w => w.Text), "it says that it is over, and no bonus that is not given any more");
             }
 
