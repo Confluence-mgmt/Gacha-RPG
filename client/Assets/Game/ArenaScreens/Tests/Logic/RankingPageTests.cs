@@ -666,7 +666,7 @@ namespace Game.ArenaScreens.Tests
             Menu.Hold = true;
             _app.Tap("Ranking");
             Assert.IsTrue(Menu.Has("Coming/0"));
-            Assert.IsFalse(Shown().Overlaps(Taken), "while it comes");
+            Assert.AreEqual((RankingRow.HiddenSign, RankingRow.NoPlaceSign), (Menu.Part("Coming/0").Icon, Menu.Part("Me").Icon), "while it comes");
             Menu.Hold = false;
         }
 
