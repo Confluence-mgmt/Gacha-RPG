@@ -1,3 +1,5 @@
+using Game.Server.Daily;
+
 namespace Game.Server.Arena;
 
 /// <summary>
@@ -17,6 +19,7 @@ public sealed class ArenaBook
 {
     private readonly ArenaRules rules;
     private readonly SeasonCalendar calendar;
+    private readonly GameCalendar weeks;
 
     /// <exception cref="ArgumentException">The rules make no sense.</exception>
     public ArenaBook(ArenaRules rules)
@@ -25,6 +28,7 @@ public sealed class ArenaBook
         rules.Check();
         this.rules = rules;
         calendar = new(rules.DayStartsAtUtcHour);
+        weeks = new(rules.DayStartsAtUtcHour, rules.WeekStartsOn);
     }
 
     public ArenaAnswer<ArenaChange> Open(Guid player, int playerRank, DateTimeOffset now)
@@ -133,6 +137,18 @@ public sealed class ArenaBook
 
     /// <summary>The Masters of one season with enough wins, the best first. Keep it before the first player is taken into the next season.</summary>
     public IReadOnlyList<TablePlace> Table(IEnumerable<TableEntry> masters) => RatingBook.Table(rules, masters);
+
+    /// <summary>Whether a player stands in the ranking. The same as <see cref="Table"/> asks, so whoever is in it now is in the table if nothing happens.</summary>
+    public RankMark MarkOf(ArenaState state, DateTimeOffset now) =>
+        new(state.Class == ArenaClass.Master && state.SeasonWins >= rules.SeasonMinWins, WeekOf(state.Season, now));
+
+    /// <summary>The start of the week with which the ranking of this season compares. Null: it began with the season or before it, or the season does not run.</summary>
+    public DateTimeOffset? WeekOf(int season, DateTimeOffset now)
+    {
+        if (season != calendar.SeasonOf(now)) return null;
+        var start = weeks.StartOf(weeks.WeekOf(now));
+        return start > calendar.EndOf(season - 1) ? start : null;
+    }
 
     /// <summary>
     /// Takes a player into the season of now, and gives the reward for the one that was played. Once only: afterwards the
