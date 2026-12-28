@@ -20,7 +20,7 @@ namespace Game.Menu.Tests
         {
             foreach (var name in BannerArt.All) Assert.IsTrue(File.Exists(Path.Combine(Pictures, name + ".png")), name);
             // And nothing lies there that nobody shows: the town, the console and the fade have names of their own.
-            var others = new Regex("^(town_|home_console|ground_fade|banner_sky)");
+            var others = new Regex("^(town_|home_console|home_ground|ground_fade|banner_sky)");
             CollectionAssert.IsSubsetOf(Directory.GetFiles(Pictures, "*.png").Select(Path.GetFileNameWithoutExtension).Where(f => !others.IsMatch(f!)), BannerArt.All.ToArray());
         }
 

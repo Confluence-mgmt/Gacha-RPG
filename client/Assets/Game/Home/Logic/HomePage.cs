@@ -20,6 +20,15 @@ namespace Game.Home
         /// <summary>So far to the side nobody sees a figure any more, also on a tablet.</summary>
         private const float Out = 1300;
 
+        /// <summary>
+        /// Where the figures stand: the painted ones have one foot line and reach over at most so much of their frame (Art/Heroes). So none of them has the banner over
+        /// the head or the glowing button over a boot, on any glass. Behind them lies the ground, in the same frame.
+        /// </summary>
+        public const float FigureTop = 498, FigureHigh = 858, FigureWide = 532, FootLine = 1606 / 1694f;
+
+        /// <summary>What of the frame a figure fills: left, top, right and bottom as shares. A test holds the pictures against it.</summary>
+        public static readonly float[] Filled = { 29 / 1050f, 159 / 1694f, 1021 / 1050f, 1620 / 1694f };
+
         /// <summary>A breath of the figure, and how much taller it gets with it.</summary>
         private const float FigureBreath = 3800, FigureRises = .012f;
 
@@ -202,6 +211,7 @@ namespace Game.Home
         {
             var team = Team;
             if (team.Count == 0) yield break;
+            yield return Make.Part("Figure/Ground", "art", "between", 540 - FigureWide / 2, FigureTop, FigureWide, FigureHigh, e => (e.Art, e.Held) = ("home_ground", true));
             var gone = _figures.To > _figures.At ? _figures.To - 1 : _figures.To + 1;
             if (team.Count > 1) yield return Standing(Gone, team[Turning.Of(gone, team.Count)], _figures.Moves ? Out * (gone - _figures.At) : Out);
             yield return Standing(Figure, Chosen, Out * (_figures.To - _figures.At));
@@ -210,10 +220,8 @@ namespace Game.Home
         /// <summary>It breathes: a little taller and back, and its feet stay where they are.</summary>
         private Element Standing(string id, UnitInfo unit, float aside)
         {
-            // Over the glowing button there is a little less room: its feet stand on the edge of it.
-            var (y, wide, high) = MenuPlaces.Find(Next) != null ? (395f, 582f, 939f) : (390f, 750f, 1210f);
             var more = IsCalm ? 1 : 1 + FigureRises * (1 - (float)Math.Cos(_breath * Math.PI * 2 / FigureBreath)) / 2;
-            return Make.Part(id, "art", "between", 540 - wide * more / 2 + aside, y + high * (1 - more), wide * more, high * more, e =>
+            return Make.Part(id, "art", "between", 540 - FigureWide * more / 2 + aside, FigureTop + FigureHigh * FootLine * (1 - more), FigureWide * more, FigureHigh * more, e =>
             {
                 e.Art = Things.Figure(unit.Unit);
                 if (id == Figure) (e.HitNumbers, e.Swipe) = (new float[] { 256, 600, 580, 600 }, Figure);

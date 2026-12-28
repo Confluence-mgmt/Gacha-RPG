@@ -132,10 +132,10 @@ namespace Game.Home.Tests
             {
                 menu.Pass(100);
                 heights.Add(menu.Place("Figure").Height);
-                feet.Add(menu.Place("Figure").Bottom);
+                feet.Add(menu.Place("Figure").Y + HomePage.FootLine * menu.Place("Figure").Height);
             }
             Assert.That(heights.Max() / heights.Min(), Is.InRange(1.008f, 1.02f));
-            Assert.AreEqual(feet.Min(), feet.Max(), .5f, "the feet stand");
+            Assert.AreEqual(feet.Min(), feet.Max(), .1f, "the feet stand");
             HomePage.Still = () => true;
             try
             {
@@ -331,7 +331,7 @@ namespace Game.Home.Tests
         [Test]
         public void ThePicturesOfHomeAreThere()
         {
-            foreach (var name in new[] { "home_console", BannerArt.Missions, BannerArt.Quiet })
+            foreach (var name in new[] { "home_console", "home_ground", BannerArt.Missions, BannerArt.Quiet })
                 Assert.IsTrue(File.Exists(Path.Combine(KitFiles.Assets, "Art/Banners/Resources/Looks/Plain/Pictures", name + ".png")), name);
         }
     }

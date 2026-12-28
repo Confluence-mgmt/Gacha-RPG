@@ -19,6 +19,11 @@ run the tests (`--filter FullyQualifiedName~Home`), then `node client/Assets/Gam
 | Page to page | 385.6, 23.8, 53 | the plate stands and only the content slides; from Home it is there at once, to Home it goes last | it has the new words at once. There it is empty for 0.4 s, until the page has loaded. The tab one is on shines, there none does |
 
 Measured there: the figure changes after 5.5 s and takes .65 s for it, slow, fast, slow (6.9 to 12.6); the offer after 4.5 s, the band with the values stays 2.5 s.
+
+The figure stands on a lit stone (`home_ground`, painted from the floor in `home_heroes`) between the round buttons. `HomePage.Filled` is the part of its
+rectangle that a painting may fill: `HeroRoomTests` holds every hero to it, and `ScreenshotTests` every button, so nothing covers a head, a boot or a weapon.
+The first game puts "Continue" on this page for everyone, so there is one layout and not a second one without it.
+
 `Turning` is where figure and offer are between two of them, as a number without a step: a swipe during a change goes on from there. The offers lie on each
 other like cards: the upper one slides out over the edge of the glass, because nothing but a list can be cut off at a window. The figure breathes. A player
 who wants less movement (`HomePage.Still`) sees no breath.
