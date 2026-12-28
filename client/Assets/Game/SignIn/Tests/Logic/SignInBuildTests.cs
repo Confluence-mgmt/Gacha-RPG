@@ -75,11 +75,25 @@ namespace Game.PhoneSignIn.Tests
                 var said = Run("java", new[] { "-cp", classes, "Ends" }).Split('\n').Where(l => l.Contains(" = ")).Select(l => l.Split(new[] { " = " }, 2, StringSplitOptions.None)).ToDictionary(p => p[0], p => p[1].Trim());
                 var expected = new Dictionary<string, SignInEnd?>
                 {
-                    ["before"] = SignInEnd.Failed, ["waits"] = null, ["good"] = SignInEnd.Done, ["cancelled"] = SignInEnd.Cancelled, ["reauth"] = SignInEnd.Failed,
-                    ["no account"] = SignInEnd.NoAccount, ["no play"] = SignInEnd.NotAvailable, ["unsupported"] = SignInEnd.NotAvailable, ["interrupted"] = SignInEnd.Failed,
-                    ["unknown"] = SignInEnd.Failed, ["throws"] = SignInEnd.Failed, ["library missing"] = SignInEnd.Failed, ["password"] = SignInEnd.Failed,
-                    ["other type"] = SignInEnd.Failed, ["broken data"] = SignInEnd.Failed, ["closed"] = SignInEnd.Failed, ["late after close"] = SignInEnd.Failed,
-                    ["late of the first"] = null, ["second"] = SignInEnd.Done,
+                    ["before"] = SignInEnd.Failed,
+                    ["waits"] = null,
+                    ["good"] = SignInEnd.Done,
+                    ["cancelled"] = SignInEnd.Cancelled,
+                    ["reauth"] = SignInEnd.Failed,
+                    ["no account"] = SignInEnd.NoAccount,
+                    ["no play"] = SignInEnd.NotAvailable,
+                    ["unsupported"] = SignInEnd.NotAvailable,
+                    ["interrupted"] = SignInEnd.Failed,
+                    ["unknown"] = SignInEnd.Failed,
+                    ["throws"] = SignInEnd.Failed,
+                    ["library missing"] = SignInEnd.Failed,
+                    ["password"] = SignInEnd.Failed,
+                    ["other type"] = SignInEnd.Failed,
+                    ["broken data"] = SignInEnd.Failed,
+                    ["closed"] = SignInEnd.Failed,
+                    ["late after close"] = SignInEnd.Failed,
+                    ["late of the first"] = null,
+                    ["second"] = SignInEnd.Done,
                 };
                 Assert.That(said.Keys.Where(k => !k.StartsWith("fact ")), Is.EquivalentTo(expected.Keys));
                 foreach (var pair in expected) Assert.AreEqual(pair.Value, PhoneAnswers.Read(said[pair.Key]).End, $"{pair.Key}: {said[pair.Key]}");
