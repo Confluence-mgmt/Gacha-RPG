@@ -481,7 +481,7 @@ namespace Game.Sim.Tests
             Assert.Contains(problems, problem => problem.Contains(reason, StringComparison.Ordinal));
         }
 
-        /// <summary>One that has not grown to its True Arts has no state yet, and its passive waits.</summary>
+        /// <summary>One that has not grown to its true_arts has no state yet, and its passive waits.</summary>
         [Fact]
         public void BeforeAwakeningThereIsNoState()
         {
@@ -492,7 +492,7 @@ namespace Game.Sim.Tests
             Assert.Equal((0, 0L), (battle.State.Units[0].Stance.Stage, battle.State.Units[0].Stats[StatKind.DamageUp]));
         }
 
-        /// <summary>A defender has his True Arts in another slot, and there too it is first the light and then the blow.</summary>
+        /// <summary>A defender has his true_arts in another slot, and there too it is first the light and then the blow.</summary>
         [Fact]
         public void ADefenderHasItToo()
         {
