@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Game.App;
 using Game.Contracts;
 using Game.Menu;
 using Game.Net;
@@ -75,7 +76,11 @@ namespace Game.Results
         {
             if (Runs)
             {
+                var half = _ran < Long / 2;
                 _ran += milliseconds;
+                Cues.Say(Cue.Count);
+                // The bar is full and begins again with the next rank.
+                if (half && _ran >= Long / 2 && _reply!.Rank is { } rank && rank.After.Rank > rank.Before.Rank) Cues.Say(Cue.LevelUp);
                 Show();
             }
             if (!IsWaiting)

@@ -1,0 +1,66 @@
+using System.Linq;
+using Game.App;
+using Game.BattleView;
+using Game.Sim;
+
+namespace Game.BattleOverlay
+{
+    /// <summary>
+    /// What a fight lets be heard beside its blows, which belong to Impact: that heroes are healed or grow stronger, the warning of a boss, a defeat, and the music. It lives as
+    /// long as the fight.
+    /// </summary>
+    public sealed class FightCues
+    {
+        /// <summary>Less health than this share comes back with every blow or from second to second: that is not told each time.</summary>
+        private const long LeastHealBp = 500;
+
+        /// <summary>From here down the music of a giant has its second layer (spec 16).</summary>
+        private const long UpperUnderBp = 5000;
+
+        private readonly Fight _fight;
+        private readonly Track _track;
+        private readonly Figure? _giant;
+
+        /// <param name="order">Null: the test fight.</param>
+        public FightCues(Fight fight, FightWords words, FightOrder? order)
+        {
+            _fight = fight;
+            _giant = fight.Figures.LastOrDefault(f => f.IsEnemy && words.IsGiant(f.Id));
+            _track = _giant != null ? words.IsRaidBoss(_giant.Id) ? Track.WeeklyRaid : Track.GiantBoss
+                // The same stage has the same music each time.
+                : Track.Battle1 + (order?.Stage ?? FightOrder.TestStage).Sum(c => c) % 3;
+        }
+
+        public void Begin()
+        {
+            _fight.Ticked += Read;
+            Play();
+        }
+
+        private void Read()
+        {
+            var events = _fight.Events;
+            for (var i = 0; i < events.Count; i++)
+            {
+                var e = events[i];
+                switch (e.Type)
+                {
+                    case BattleEventType.BossWarning: Cues.Say(Cue.Warning); break;
+                    case BattleEventType.Healed when IsHero(e.Target) && e.Amount * SimInfo.FullBp >= LeastHealBp * _fight.Figures[e.Target].Unit.MaxHealth: Cues.Say(Cue.Heal); break;
+                    // What a hero brings into the fight stands there with its first tick, and is no news.
+                    case BattleEventType.BuffStarted when IsHero(e.Target) && e.Amount > 0 && _fight.State.Tick > 1: Cues.Say(Cue.Strengthen); break;
+                    case BattleEventType.BattleEnded when (BattleOutcome)e.Kind != BattleOutcome.Victory: Cues.Say(Cue.Defeat); break;
+                }
+            }
+            Play();
+        }
+
+        private void Play()
+        {
+            if (_fight.IsOver) Cues.Play(_fight.State.Outcome == BattleOutcome.Victory ? Track.Victory : Track.Defeat);
+            else Cues.Play(_track, _giant != null && _giant.Unit.Health * SimInfo.FullBp < UpperUnderBp * _giant.Unit.MaxHealth);
+        }
+
+        private bool IsHero(int unit) => unit >= 0 && !_fight.Figures[unit].IsEnemy;
+    }
+}
