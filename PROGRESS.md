@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T16:33Z | States at 16:36
+Heartbeat: 2026-12-28T16:34Z | T-202 waits for the person; repairs for T-183 and T-198
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -31,13 +31,13 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-194, T-195 | PR 249: one repair asked 16:12 (DropStore compares the hash with news), builder session_018x5PzfbescjC3QvxaQyfgu; then a short look by session_018x5Pze4NAnSQfLjhQaYMX4. PR 256: old pictures come back, builder session_018x5PzfLEw6rsRbcKRt6XiQ; then last look by session_018x5PzeN1pQbGeEeBf1HTmD | claude/T-194-news, claude/T-195-options |
 | Merge | Group away-13 runs since 15:59: PR 239 at `7400700b`, PR 250 at `af0c4801`, both approved. Next name away-14 | main |
 | Unity | PR 253 is on main since away-12: the next client run must prove it | main |
-| T-183 | Strict. PR 258 at `509c284c`: attacker APPROVED; completeness session_018x5PzdQCzaHq5N38jdpTwB still runs; builder session_018x5PzhbtLBmc18LSrii1jm | claude/T-183-loose-ends |
-| T-198 | PR 260 at `fe9533b2`, green: review session_018x5PzgjDaTbCfDHk1PSDYA, builder session_018x5PzefX2axZRcoA1YMrTy | claude/T-198-chain-counted |
+| T-183 | Strict. PR 258: attacker approved `509c284c`, completeness (session_018x5PzdQCzaHq5N38jdpTwB) asks for three repairs; builder session_018x5PzhbtLBmc18LSrii1jm at it since 16:40 | claude/T-183-loose-ends |
+| T-198 | PR 260: repair asked 16:40 (numbers over the panel, the boss never seen with a chain, look); then last look by session_018x5PzgjDaTbCfDHk1PSDYA, builder session_018x5PzefX2axZRcoA1YMrTy | claude/T-198-chain-counted |
 | T-134 | Builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-kits |
 | T-200 | Builder session_018x5PzgTgw7zTqDjXJQdUX3 | claude/T-200-ranking-look |
 | T-205 | Builder session_018x5PzhDvDyCyWtyKZ1Dmtj; urgent, other merges wait for it | claude/T-205-server-check-room |
 | Android build | Built (105 MB) in run 52322011484; the last check stopped it for a key-like text: T-202 repairs the check, then a new phone run | main |
-| T-202, T-203 | T-202 PR 263 at `df68b2b8`, green: last look by session_018x5PzftLV83bakcERbvjmi, builder session_018x5Pzf7e9Uar3LCyau6mCF. T-203 PR 262: builder session_018x5PzdH9LSPAoFf4AK7sbW | claude/T-202-phone-key, claude/T-203-picture-room |
+| T-202, T-203 | T-202 PR 263 APPROVED at `df68b2b8`, green. NOT merged: auto mode refused the merge at 16:36, it waits for the person's yes. T-203 PR 262: builder session_018x5PzdH9LSPAoFf4AK7sbW | claude/T-202-phone-key, claude/T-203-picture-room |
 
 T-031: its first part is on main (PR 155). The rest is written anew after T-158.
 
