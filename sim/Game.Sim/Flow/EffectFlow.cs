@@ -38,7 +38,8 @@ namespace Game.Sim
             if (effect.Stage > source.Stance.Stage) return false;
             if (ally != null && effect.Kind == EffectKind.Revive && effect.Target == EffectTarget.LowestHealthAlly) return CanGet(ally, effect);
             foreach (UnitState unit in ctx.State.Units)
-                if (IsMeant(effect.Target, source, unit) && CanGet(unit, effect) && (effect.Kind != EffectKind.Revive || unit.ReviveHealth <= 0) && !StanceFlow.IsForNothing(unit, effect) && ConditionFlow.Comes(source, unit, source, effect)) return true;
+                if (IsMeant(effect.Target, source, unit) && CanGet(unit, effect) && (effect.Kind != EffectKind.Revive || unit.ReviveHealth <= 0) && !StanceFlow.IsForNothing(unit, effect)
+                    && (effect.Kind != EffectKind.ItemsReady || ItemClock.CanMakeReady(ctx, unit)) && ConditionFlow.Comes(source, unit, source, effect)) return true;
             return false;
         }
 
@@ -59,6 +60,7 @@ namespace Game.Sim
                 case EffectKind.Stance: StanceFlow.Start(ctx, target, effect); break;
                 case EffectKind.StanceUp: StanceFlow.Raise(ctx, target); break;
                 case EffectKind.SpendHealth: SpendHealth(ctx, source, target, effect); break;
+                case EffectKind.ItemsReady: ItemClock.MakeReady(ctx, target); break;
                 case EffectKind.CooldownCut:
                     int readyAt = target.Action.ReadyAt(ActionSlot.Skill);
                     if (readyAt > ctx.Tick && readyAt != SimInfo.Forever)
@@ -71,10 +73,12 @@ namespace Game.Sim
         /// <summary>The element and the race it names (ruling R33). And everything needs a target that stands, except bringing one back.</summary>
         private static bool CanGet(UnitState unit, EffectConfig effect)
         {
-            if (effect.OnlyElement is { } element && unit.Config.Element != element) return false;
-            if (effect.OnlyRace is { } race && unit.Config.Race != race) return false;
+            if (!IsOfItsKind(unit, effect)) return false;
             return effect.Kind == EffectKind.Revive ? unit.Present && !unit.Targetable : unit.Targetable;
         }
+
+        internal static bool IsOfItsKind(UnitState unit, EffectConfig effect) =>
+            (!(effect.OnlyElement is { } element) || unit.Config.Element == element) && (!(effect.OnlyRace is { } race) || unit.Config.Race == race);
 
         /// <summary>Does this action do something for one ally, so that the player may choose who?</summary>
         internal static bool IsForOneAlly(ActionConfig action) => IsForOneAlly(action, null);

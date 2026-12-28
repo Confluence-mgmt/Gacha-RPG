@@ -1,3 +1,4 @@
+using System;
 using Game.Sim;
 
 namespace Game.BattleOverlay
@@ -24,6 +25,15 @@ namespace Game.BattleOverlay
             if (slot == ActionSlot.Skill && phase == ActionPhase.Performing && !skillCancelsBasic) return ActionRefusal.Busy;
             if (tick < unit.Action.ReadyAt(slot)) return ActionRefusal.OnCooldown;
             return unit.Gauge.Milli < action.GaugeCostMilli ? ActionRefusal.NotEnoughGauge : ActionRefusal.None;
+        }
+
+        /// <summary>The ticks that an item still waits if it goes on as fast as now. Forever: it does not come back.</summary>
+        public static float RestOf(UnitState unit, ActionSlot slot, FlowRules rules, float tick)
+        {
+            var readyAt = unit.Action.ReadyAt(slot);
+            if (readyAt == SimInfo.Forever) return SimInfo.Forever;
+            var left = readyAt - tick - (float)unit.Action.AheadBp(slot) / SimInfo.FullBp;
+            return Math.Max(0, left) * SimInfo.FullBp / (SimInfo.FullBp + ItemClock.FasterBp(rules, unit, slot));
         }
 
         /// <summary>The slot of the Arts for one, two or three flicks.</summary>

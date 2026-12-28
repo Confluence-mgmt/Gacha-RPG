@@ -6,7 +6,7 @@ namespace Game.Sim
         /// <summary>Status: StatusKind, ChanceBp, DurationTicks, Level. An ailment does not read RateBp: how strong it is stands in
         /// <see cref="StatusRules"/>. Without DurationTicks it lasts as long as it says there.</summary>
         Ailment,
-        /// <summary>Status: StatKind, RateBp, DurationTicks, CanStack, StackGroup.</summary>
+        /// <summary>Status: StatKind, RateBp, DurationTicks, CanStack, StackGroup, MaxStacks, MostAtHealthBp.</summary>
         StatBuff,
         /// <summary>Status: Amount, RateBp of Basis, DurationTicks.</summary>
         Barrier,
@@ -38,6 +38,10 @@ namespace Game.Sim
         Stance,
         /// <summary>Flow: lifts a state that runs to stage 2, on the same clock. Does nothing without one.</summary>
         StanceUp,
+        /// <summary>Flow: all items of the target are ready again. Once in a fight for each unit, whoever gives it. See <see cref="ItemClock"/>.</summary>
+        ItemsReady,
+        /// <summary>Status: Amount, RateBp of Basis, each second for DurationTicks. A price like SpendHealth: no barrier takes it, and it never takes the last point of health.</summary>
+        Drain,
     }
 
     /// <summary>
@@ -91,5 +95,14 @@ namespace Game.Sim
         /// <summary>False: a newer one with the same StackGroup replaces it.</summary>
         public bool CanStack { get; init; }
         public int StackGroup { get; init; }
+
+        /// <summary>With CanStack: so many of them on one unit, whoever gave them. One more takes the place of the oldest. 0: no end.</summary>
+        public int MaxStacks { get; init; }
+
+        /// <summary>
+        /// A StatBuff that grows: nothing at full health of the unit that gives it, RateBp when that has this share of its health or less, a straight line in
+        /// between. 0: it does not grow. How much it is now: <see cref="RunningEffect.BonusBp"/>.
+        /// </summary>
+        public int MostAtHealthBp { get; init; }
     }
 }

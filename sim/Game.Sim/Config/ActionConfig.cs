@@ -8,6 +8,9 @@ namespace Game.Sim
         public int Id { get; init; }
         public ActionSlot Slot { get; init; }
 
+        /// <summary>For an item, in a fight in which something makes items faster.</summary>
+        public ItemType ItemType { get; init; }
+
         /// <summary>The element of the attack, which can differ from the unit's.</summary>
         public Element Element { get; init; }
         public DamageType DamageType { get; init; }
@@ -33,6 +36,12 @@ namespace Game.Sim
 
         /// <summary>Ticks after the start at which <see cref="Effects"/> happen.</summary>
         public int EffectsAtTick { get; init; }
+
+        /// <summary>
+        /// Bonuses of the unit for the hits of this very action, from the first one to the last, and for nothing else. Each is a StatBuff that the damage
+        /// of the one who strikes reads. They add to what is on the unit, nothing runs, and nobody is told. See <see cref="StatsAgainst"/>.
+        /// </summary>
+        public EffectConfig[] Bonuses { get; init; } = Array.Empty<EffectConfig>();
 
         /// <summary>
         /// It brings somebody back and does nothing else, but for what it may cost. Auto play keeps it until somebody has fallen. False in

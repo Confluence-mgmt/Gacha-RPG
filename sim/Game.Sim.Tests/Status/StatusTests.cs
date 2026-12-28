@@ -6,6 +6,37 @@ namespace Game.Sim.Tests
 {
     public class StatusTests
     {
+        /// <summary>A share of the most health each second, out of the health itself and not out of a barrier, and never the last point.</summary>
+        [Fact]
+        public void DrainLeavesOne()
+        {
+            var kit = new StatusKit();
+            var drain = new EffectConfig { Id = 60, Kind = EffectKind.Drain, Target = EffectTarget.Self, RateBp = 2_000, Basis = AmountBasis.TargetMaxHealth, DurationTicks = 8 * Second };
+            kit.Give(Barrier(500, seconds: 60));
+            kit.Give(drain, 0, 0);
+            Assert.Equal(1_000, kit[0].Health);
+            kit.Run(29);
+            Assert.Equal(1_000, kit[0].Health);
+            kit.Run(1);
+            Assert.Equal(800, kit[0].Health);
+            kit.Run(20 * Second);
+            Assert.Equal((1L, 500L, true), (kit[0].Health, kit[0].Status.Barrier, kit[0].Alive));
+            Assert.Equal(new[] { 200L, 200, 200, 200, 199, 0, 0, 0 }, kit.All(BattleEventType.HealthSpent).Select(e => e.Amount));
+            Assert.Equal(new[] { 30, 60, 90, 120, 150, 180, 210, 240 }, kit.All(BattleEventType.HealthSpent).Select(e => e.Tick));
+
+            // It is a price: a cleanse does not take it away. Whoever falls pays no more, also when he stands again.
+            kit[0].Health = 1_000;
+            kit.Give(drain, 0, 0);
+            kit.Give(new EffectConfig { Id = 61, Kind = EffectKind.Cleanse });
+            kit.Run(Second);
+            Assert.Equal(800, kit[0].Health);
+            kit[0].Health = 0;
+            kit.Run(1);
+            kit[0].ReviveHealth = 700;
+            kit.Run(3 * Second);
+            Assert.Equal(700, kit[0].Health);
+        }
+
         // ---- Each effect for its default time
 
         [Theory]

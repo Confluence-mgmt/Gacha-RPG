@@ -61,6 +61,14 @@ namespace Game.BattleOverlay
         public const string Revive = "battle.what.revive";
         public const string Spend = "battle.what.spend";
         public const string Cooldown = "battle.what.cooldown";
+        public const string ItemsReady = "battle.what.items_ready";
+        public const string BreakBar = "battle.what.break_bar";
+        public const string Stance = "battle.what.stance";
+        public const string StanceUp = "battle.what.stance_up";
+
+        /// <summary>What a unit reads about itself now.</summary>
+        public const string StanceNow = "battle.what.stance_now";
+        public const string TakesHits = "battle.what.takes_hits";
         public const string Stat = "battle.what.stat";
         public const string BasisAttack = "battle.basis.attack";
         public const string BasisTargetHealth = "battle.basis.target_health";

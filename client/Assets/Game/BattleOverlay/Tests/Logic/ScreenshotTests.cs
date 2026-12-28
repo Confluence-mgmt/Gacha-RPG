@@ -196,6 +196,7 @@ namespace Game.BattleOverlay.Tests
                     units[2].Health = units[2].MaxHealth / 6;
                     d.Rest(.5f);
                 }, lasts: true);
+                Write("fight-signs", i, Signs, fight: Fights.WithAState());
                 Write("fight-drag", i, d =>
                 {
                     d.Rest(1);
@@ -217,10 +218,34 @@ namespace Game.BattleOverlay.Tests
             }
         }
 
-        /// <summary>Unity is not there: the field and the figures are the kit's own sample pictures, at the places that BattleView says.</summary>
-        private static void Write(string screen, int glass, Action<Desk> play, bool skipsOpening = true, Func<Desk, ScreenLayout>? page = null, bool loses = false, bool isAlone = false, bool lasts = false)
+        /// <summary>Every sign once, and a boss with three wounds. The first hero takes the hits, the second is in his state.</summary>
+        private static void Signs(Desk d)
         {
-            var fight = Fights.Start(1, s => !loses ? Fights.WithADraughtForOne(lasts ? Fights.WithALastingBoss(s) : s) : s with { Players = s.Players.Select(p => p with { Unit = p.Unit with { MaxHealth = 60, Attack = 1 } }).ToArray() });
+            d.Until(() => d.Overlay.Bosses[0].IsShown);
+            d.Rest(1);
+            d.TakeAllAway();
+            var units = d.Fight.State.Units;
+            var boss = d.Fight.Figures.Single(f => f.IsGiant).Unit;
+            void Stat(UnitState to, StatKind stat) => d.Give(to, to, new EffectConfig { Kind = EffectKind.StatBuff, StatKind = stat, RateBp = 1500, DurationTicks = 300, CanStack = true, MaxStacks = 2 });
+            void Ails(UnitState to, StatusKind status) => d.Give(units[0], to, new EffectConfig { Kind = EffectKind.Ailment, StatusKind = status, Level = 1, DurationTicks = status == StatusKind.Bleed ? 0 : 150 });
+            d.Give(units[0], units[0], new EffectConfig { Kind = EffectKind.Barrier, Amount = 3000, DurationTicks = 300 });
+            units[0].Status.Running[0].Left = 1800;
+            foreach (var ally in new[] { units[1], units[2] }) d.Give(units[0], ally, new EffectConfig { Kind = EffectKind.Cover, DurationTicks = 300 });
+            Stat(units[0], StatKind.DefenseUp);
+            (units[1].Stance.Stage, units[1].Stance.Until) = (2, d.Fight.State.Tick + 380);
+            foreach (var stat in new[] { StatKind.ItemSpeedUp, StatKind.AttackUp, StatKind.DamageUp, StatKind.CriticalRate }) Stat(units[1], stat);
+            d.Give(units[2], units[2], new EffectConfig { Kind = EffectKind.Heal, Amount = 1, DurationTicks = 300 });
+            foreach (var status in new[] { StatusKind.Bleed, StatusKind.Burn, StatusKind.Freeze, StatusKind.Seal }) Ails(units[3], status);
+            foreach (var stat in new[] { StatKind.AttackDown, StatKind.MagicResistDown, StatKind.AttackUp }) Stat(units[3], stat);
+            for (var i = 0; i < 3; i++) Ails(boss, StatusKind.Bleed);
+            Ails(boss, StatusKind.Burn);
+            foreach (var stat in new[] { StatKind.FireResistDown, StatKind.FireResistDown, StatKind.DefenseDown }) Stat(boss, stat);
+        }
+
+        /// <summary>Unity is not there: the field and the figures are the kit's own sample pictures, at the places that BattleView says.</summary>
+        private static void Write(string screen, int glass, Action<Desk> play, bool skipsOpening = true, Func<Desk, ScreenLayout>? page = null, bool loses = false, bool isAlone = false, bool lasts = false, Fight? fight = null)
+        {
+            fight ??= Fights.Start(1, s => !loses ? Fights.WithADraughtForOne(lasts ? Fights.WithALastingBoss(s) : s) : s with { Players = s.Players.Select(p => p with { Unit = p.Unit with { MaxHealth = 60, Attack = 1 } }).ToArray() });
             if (!skipsOpening) fight = FightOrder.Test(Fights.Config, 1).Start(Fights.Config);
             var desk = new Desk(fight, glass);
             play(desk);

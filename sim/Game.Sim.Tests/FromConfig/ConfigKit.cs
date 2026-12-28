@@ -54,13 +54,21 @@ namespace Game.Sim.Tests
                   { "id": "w_break_taken", "kind": "break_damage_taken_up", "stacks": false, "amountBp": 1001, "durationMs": 7000 },
                   { "id": "w_break_up", "kind": "break_damage_up", "stacks": false, "amountBp": 1501 },
                   { "id": "w_cut", "kind": "cooldown_cut", "stacks": false, "cooldownMs": 2000 },
+                  { "id": "w_fast", "kind": "equipment_speed_up", "stacks": false, "amountBp": 3501 },
+                  { "id": "w_fast_heal", "kind": "equipment_speed_up", "stacks": false, "amountBp": 2003, "durationMs": 20000, "equipmentType": "heal" },
                   { "id": "w_heal_up", "kind": "healing_up", "stacks": false, "amountBp": 2001 },
+                  { "id": "w_items", "kind": "equipment_ready", "stacks": false },
                   { "id": "w_magic_up", "kind": "resistance_up", "stacks": false, "amountBp": 1004, "damageType": "magic" },
                   { "id": "w_phys_down", "kind": "resistance_down", "stacks": false, "amountBp": 1002, "damageType": "physical", "durationMs": 10000 },
                   { "id": "w_regen", "kind": "heal", "stacks": false, "amountBp": 200, "durationMs": 20000 },
                   { "id": "w_revive", "kind": "revive", "stacks": false, "amountBp": 3100 },
                   { "id": "w_spend", "kind": "spend_health", "stacks": false, "amountBp": 2501 },
-                  { "id": "w_taunt", "kind": "taunt", "stacks": false, "durationMs": 5000 }
+                  { "id": "w_taunt", "kind": "taunt", "stacks": false, "durationMs": 5000 },
+                  { "id": "y_back", "kind": "heal_by_damage", "stacks": false, "amountBp": 101 },
+                  { "id": "y_drain", "kind": "spend_health", "stacks": false, "amountBp": 203, "durationMs": 25000 },
+                  { "id": "y_grows", "kind": "atk_up", "stacks": false, "amountBp": 6001, "mostAtHealthBp": 3001 },
+                  { "id": "y_layers", "kind": "resistance_down", "stacks": true, "maxStacks": 2, "amountBp": 1501, "damageType": "physical", "durationMs": 30000 },
+                  { "id": "y_sure", "kind": "critical_up", "stacks": false, "amountBp": 10001, "thisAction": true }
                 ] }
                 """)
             .With("skills", """
@@ -99,7 +107,8 @@ namespace Game.Sim.Tests
                     "hits": [{ "atTick": 20, "shareBp": 5000 }, { "atTick": 30, "shareBp": 5000 }], "effects": [{ "effect": "burn", "chanceBp": 10000, "target": "hit" }] },
                   { "id": "w_arts", "kind": "arts", "durationTicks": 10, "effects": [
                     { "effect": "w_revive", "chanceBp": 10000, "target": "other_allies" }, { "effect": "w_cut", "chanceBp": 10000, "target": "other_allies" },
-                    { "effect": "w_regen", "chanceBp": 10000, "target": "allies" }] },
+                    { "effect": "w_regen", "chanceBp": 10000, "target": "allies" }, { "effect": "w_fast_heal", "chanceBp": 10000, "target": "allies" },
+                    { "effect": "w_items", "chanceBp": 10000, "target": "self" }] },
                   { "id": "w_skill", "kind": "skill", "element": "fire", "damageType": "physical", "powerBp": 1000, "cooldownMs": 12000, "durationTicks": 10,
                     "area": { "type": "all" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "effects": [
                     { "effect": "w_phys_down", "chanceBp": 10000, "target": "hit" }, { "effect": "w_break_taken", "chanceBp": 10000, "target": "hit" },
@@ -107,7 +116,8 @@ namespace Game.Sim.Tests
                     { "effect": "w_taunt", "chanceBp": 10000, "target": "self" }] },
                   { "id": "w_passive", "kind": "passive", "effects": [
                     { "effect": "w_bar", "chanceBp": 10000, "target": "enemies" }, { "effect": "w_break_up", "chanceBp": 10000, "target": "self" },
-                    { "effect": "w_heal_up", "chanceBp": 10000, "target": "self" }, { "effect": "w_magic_up", "chanceBp": 10000, "target": "allies" }] },
+                    { "effect": "w_heal_up", "chanceBp": 10000, "target": "self" }, { "effect": "w_magic_up", "chanceBp": 10000, "target": "allies" },
+                    { "effect": "w_fast", "chanceBp": 10000, "target": "self" }] },
                   { "id": "w_moment", "kind": "passive", "when": "was_hit", "oncePerFight": true, "effects": [{ "effect": "gift", "chanceBp": 10000, "target": "self" }] },
                   { "id": "x_skill", "kind": "skill", "element": "earth", "damageType": "physical", "powerBp": 1000, "cooldownMs": 12000, "durationTicks": 10,
                     "area": { "type": "all" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "effects": [
@@ -117,6 +127,13 @@ namespace Game.Sim.Tests
                     { "effect": "x_team", "chanceBp": 10000, "target": "allies", "onlyIf": { "is": "enemy_health_under", "healthBp": 5001 } },
                     { "effect": "x_team", "chanceBp": 10000, "target": "self", "onlyIf": { "is": "enemy_has_status", "status": "bleed", "level": 2 } },
                     { "effect": "w_magic_up", "chanceBp": 10000, "target": "allies", "onlyIf": { "is": "own_health_at_least", "healthBp": 8001 } }] },
+                  { "id": "y_skill", "kind": "skill", "element": "earth", "damageType": "physical", "powerBp": 1000, "cooldownMs": 12000, "durationTicks": 10,
+                    "area": { "type": "all" }, "hits": [{ "atTick": 5, "shareBp": 10000 }], "effects": [
+                    { "effect": "y_drain", "chanceBp": 10000, "target": "self" }, { "effect": "y_layers", "chanceBp": 10000, "target": "hit" },
+                    { "effect": "y_sure", "chanceBp": 10000, "target": "self", "onlyIf": { "is": "enemy_health_under", "healthBp": 9001 } }] },
+                  { "id": "y_passive", "kind": "passive", "effects": [
+                    { "effect": "y_grows", "chanceBp": 10000, "target": "self" },
+                    { "effect": "y_back", "chanceBp": 10000, "target": "self", "onlyIf": { "is": "enemy_has_status", "status": "bleed", "level": 2 } }] },
                   { "id": "v_arts", "kind": "arts", "element": "fire", "damageType": "physical", "powerBp": 2000000, "durationTicks": 10, "area": { "type": "all" }, "hits": [{ "atTick": 5, "shareBp": 10000 }],
                     "effects": [{ "effect": "v_lift", "chanceBp": 10000, "target": "self" }, { "effect": "barrier", "chanceBp": 10000, "target": "allies", "stage": 2 }] },
                   { "id": "v_light", "kind": "true_arts", "durationTicks": 10, "inStance": "v_blow", "effects": [{ "effect": "v_light", "chanceBp": 10000, "target": "self" }] },
@@ -141,6 +158,8 @@ namespace Game.Sim.Tests
                     "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "w_skill", "arts": "w_arts", "passives": ["w_passive", "w_moment"], "slots": [] },
                   { "id": "u_x_asks", "stars": 5, "tier": "star5", "element": "earth", "race": "beast", "damageType": "physical", "role": "breaker", "movement": "melee",
                     "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "x_skill", "arts": "h_arts", "passives": ["x_passive"], "slots": [] },
+                  { "id": "u_y_grows", "stars": 5, "tier": "star5", "element": "earth", "race": "beast", "damageType": "physical", "role": "attacker", "movement": "melee",
+                    "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "y_skill", "arts": "h_arts", "passives": ["y_passive"], "slots": [] },
                   { "id": "u_state", "stars": 5, "tier": "awakened", "element": "fire", "race": "human", "damageType": "physical", "role": "attacker", "movement": "dash",
                     "stats90": { "hp": 1, "atk": 1, "def": 1 }, "skill": "h_skill", "arts": "v_arts", "trueArts": "v_light", "superArts": "h_super", "passives": ["v_passive"], "slots": [] }] }
                 """)
@@ -192,6 +211,8 @@ namespace Game.Sim.Tests
 
         /// <summary>One whose effects ask something (T-129), and a friend.</summary>
         public static PlayerUnit[] Asks => new[] { Words[0] with { UnitId = "u_x_asks" }, Words[1] };
+        /// <summary>One with all that came with T-133, and a friend.</summary>
+        public static PlayerUnit[] Grows => new[] { Words[0] with { UnitId = "u_y_grows" }, Words[1] };
         /// <summary>One who brings himself into a state (T-131), alone.</summary>
         public static PlayerUnit[] State => new[] { Words[0] with { UnitId = "u_state" } };
 

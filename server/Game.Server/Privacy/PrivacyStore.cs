@@ -132,6 +132,7 @@ public static class PrivacyStore
     /// <summary>With None: takes it back.</summary>
     public static async Task SaveAsync(Change change, DeletionState deletion)
     {
+        if (!deletion.IsRunning) await Linking.LinkDesk.KeepToThePromisedDayAsync(change);
         await using var save = change.Command(deletion.IsRunning
             ? """
               INSERT INTO privacy_deletions (player_id, ends_at, latest_at, is_final) VALUES (@me, @ends, @latest, @final)

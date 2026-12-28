@@ -12,7 +12,7 @@ namespace Game.Sim
             BattleContext ctx, UnitState source, UnitState target, ActionConfig action, HitConfig hit)
         {
             DamageRules rules = ctx.Config.Damage;
-            var own = new StatsAgainst(source, target);
+            var own = new StatsAgainst(source, target, action);
             HitFlags flags = RollCritical(ctx, own, target);
             bool critical = flags != HitFlags.None;
             long killer = own[StatKinds.Killer(target.Config.Race)];

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Game.BattleView;
+using Game.Sim;
 using Game.UiKit;
 
 namespace Game.BattleOverlay.Tests
@@ -61,6 +62,25 @@ namespace Game.BattleOverlay.Tests
                 Picture();
             }
             throw new InvalidOperationException("it never came");
+        }
+
+        /// <summary>Nothing works on anybody any more, also not what is there for the whole fight.</summary>
+        public void TakeAllAway()
+        {
+            foreach (var unit in Fight.State.Units)
+            {
+                while (unit.Status.Running.Count > 0) unit.Status.Running.RemoveAt(0);
+                while (unit.Gauge.Generators.Count > 0) unit.Gauge.Generators.RemoveAt(0);
+            }
+        }
+
+        /// <summary>As the sim gives it, by its own module. Then a picture without time.</summary>
+        public void Give(UnitState from, UnitState to, EffectConfig effect)
+        {
+            if (!to.Targetable) throw new InvalidOperationException("whoever has fallen gets nothing");
+            var status = new StatusModule();
+            status.Apply(new BattleContext(Fight.Rules, Fight.Setup, Fight.State, new BattleModules { Status = status }), from, to, effect);
+            Overlay.Draw(0);
         }
 
         public Group Group(string id) => Overlay.Sheet.Groups.Single(g => g.Id == id);

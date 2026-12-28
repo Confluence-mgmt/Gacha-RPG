@@ -17,8 +17,8 @@ public sealed record OpenNameReport(Guid First, Guid About, Guid Mark, string Na
 /// </summary>
 public static class NameReports
 {
-    /// <summary>What support did.</summary>
-    public const string Taken = "taken", Fine = "fine";
+    /// <summary>What support did. Changed: the player had another name by then, and nobody judged the old one.</summary>
+    public const string Taken = "taken", Fine = "fine", Changed = "changed";
 
     /// <summary>For the pages of support.</summary>
     public static string Words(NamePlace place) => place switch
@@ -69,16 +69,53 @@ public static class NameReports
         await save.ExecuteNonQueryAsync(mine.Cancel);
     }
 
-    /// <summary>What the most players reported comes first, then the oldest.</summary>
+    /// <summary>
+    /// What the most players reported comes first, then the oldest. When there are more than fit, half of the places are for those that wait
+    /// the longest: a crowd that reports harmless names can fill the first half, but whatever is reported comes up in its turn.
+    /// </summary>
     public static async Task<IReadOnlyList<OpenNameReport>> OpenAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel)
     {
         await using var read = command(
             """
+            WITH names AS (
+                SELECT about_id, mark, count(*) AS reporters, min(reported_at) AS first FROM name_reports WHERE done_at IS NULL GROUP BY about_id, mark
+            ), placed AS (
+                SELECT *, row_number() OVER (ORDER BY reporters DESC, first, about_id, mark) AS by_count, row_number() OVER (ORDER BY first, about_id, mark) AS by_age,
+                    CASE WHEN count(*) OVER () > @most THEN @most / 2 ELSE @most END AS loud
+                FROM names
+            ), shown AS (
+                SELECT *, row_number() OVER (ORDER BY by_count > loud, CASE WHEN by_count > loud THEN by_age ELSE by_count END) AS at FROM placed ORDER BY at LIMIT @most
+            )
             SELECT (array_agg(r.id ORDER BY r.number))[1], r.about_id, r.mark, min(r.name), count(*), array_agg(DISTINCT r.place), min(r.reported_at), bool_and(n.name IS NULL OR n.mark <> r.mark)
-            FROM name_reports r LEFT JOIN player_names n ON n.player_id = r.about_id WHERE r.done_at IS NULL
-            GROUP BY r.about_id, r.mark ORDER BY count(*) DESC, min(r.reported_at), r.about_id, r.mark LIMIT @most
+            FROM shown s JOIN name_reports r ON r.about_id = s.about_id AND r.mark = s.mark AND r.done_at IS NULL LEFT JOIN player_names n ON n.player_id = r.about_id
+            GROUP BY s.at, r.about_id, r.mark ORDER BY s.at
             """);
         read.Parameters.AddWithValue("most", most);
+        return await ReadAsync(read, cancel);
+    }
+
+    /// <summary>Names, not reports.</summary>
+    public static async Task<long> CountOpenAsync(Func<string, NpgsqlCommand> command, CancellationToken cancel)
+    {
+        await using var count = command("SELECT count(*) FROM (SELECT FROM name_reports WHERE done_at IS NULL GROUP BY about_id, mark) AS names");
+        return (long)(await count.ExecuteScalarAsync(cancel))!;
+    }
+
+    /// <summary>Found fine, and still the name of that player. The last first, and At is when that was.</summary>
+    public static async Task<IReadOnlyList<OpenNameReport>> FineAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel)
+    {
+        await using var read = command(
+            """
+            SELECT (array_agg(r.id ORDER BY r.number))[1], r.about_id, r.mark, min(r.name), count(*), array_agg(DISTINCT r.place), min(r.done_at), false
+            FROM name_reports r JOIN player_names n ON n.player_id = r.about_id AND n.mark = r.mark AND n.name IS NOT NULL WHERE r.result = 'fine'
+            GROUP BY r.about_id, r.mark ORDER BY min(r.done_at) DESC, r.about_id LIMIT @most
+            """);
+        read.Parameters.AddWithValue("most", most);
+        return await ReadAsync(read, cancel);
+    }
+
+    private static async Task<IReadOnlyList<OpenNameReport>> ReadAsync(NpgsqlCommand read, CancellationToken cancel)
+    {
         var open = new List<OpenNameReport>();
         await using var row = await read.ExecuteReaderAsync(cancel);
         while (await row.ReadAsync(cancel))
@@ -106,6 +143,16 @@ public static class NameReports
         close.Parameters.AddWithValue("result", result);
         close.Parameters.Add(Time("now", now));
         return await close.ExecuteNonQueryAsync(cancel) > 0;
+    }
+
+    /// <summary>All about this name that were found fine, also those that came after that and were closed from the start.</summary>
+    /// <returns>False: there was none.</returns>
+    public static async Task<bool> ReopenAsync(Func<string, NpgsqlCommand> command, Guid about, Guid mark, CancellationToken cancel)
+    {
+        await using var open = command("UPDATE name_reports SET done_at = NULL, result = NULL WHERE about_id = @about AND mark = @mark AND result = 'fine'");
+        open.Parameters.AddWithValue("about", about);
+        open.Parameters.AddWithValue("mark", mark);
+        return await open.ExecuteNonQueryAsync(cancel) > 0;
     }
 
     private static NpgsqlParameter Time(string name, DateTimeOffset time) => new(name, NpgsqlDbType.TimestampTz) { Value = time.UtcDateTime };
