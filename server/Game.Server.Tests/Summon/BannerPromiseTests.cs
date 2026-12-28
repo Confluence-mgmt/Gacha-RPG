@@ -41,6 +41,60 @@ public sealed class BannerPromiseTests(PostgresFixture postgres)
         Assert.Throws<ArgumentException>(() => BannerTime.CheckFollow([], [new("last", null, Now.AddTicks(1))], Now));
     }
 
+    /// <summary>
+    /// T-184: the day on which its hero comes to the standard banner was told too, and it is after the end. So the row stays as it is for ever.
+    /// The banner before was open from Now - 5 to Now + 9, its hero h joins on Now + 100. Each of these is asked while it is open, right at its
+    /// end, before that day and long after it.
+    /// </summary>
+    [Theory]
+    [InlineData("b", -5, "h", 100, "")]
+    [InlineData("b", -5, "h", 99, "")]
+    [InlineData("b", -5, "h", 101, "may only move earlier")]
+    [InlineData("b", -5, "h", null, "may only move earlier")]
+    [InlineData("b", -5, "other", 100, "it promised h")]
+    [InlineData("b", -5, null, null, "may only move earlier")]
+    [InlineData("b", 999, "h", 100, "until a later start")]
+    [InlineData("other", -5, "h", 100, "it is gone")]
+    public void TheDayOfItsHeroIsKeptForEver(string id, int starts, string? hero, int? joins, string problem)
+    {
+        BannerTime[] before = [new("b", Now.AddDays(-5), Now.AddDays(9), Now.AddDays(100), "h")];
+        BannerTime[] after = [new(id, Now.AddDays(starts), Now.AddDays(9), joins is { } days ? Now.AddDays(days) : null, hero)];
+        foreach (var now in new[] { Now, Now.AddDays(9), Now.AddDays(50), Now.AddDays(100), Now.AddDays(500) })
+            if (problem.Length == 0) BannerTime.CheckFollow(after, before, now);
+            else Assert.Contains(problem, Assert.Throws<ArgumentException>(() => BannerTime.CheckFollow(after, before, now)).Message);
+        // Before its first moment nobody has seen anything.
+        BannerTime.CheckFollow(after, before, Now.AddDays(-5).AddTicks(-1));
+        // Its end is behind everybody, and may be written as it was.
+        BannerTime.CheckFollow([before[0] with { Ends = Now.AddDays(8) }], before, Now.AddDays(9));
+        // A row that was kept before heroes had names in it holds the day alone.
+        if (hero == "other") BannerTime.CheckFollow(after, [before[0] with { Hero = null }], Now);
+    }
+
+    /// <summary>T-184: the same on a real server, after the end: at its start, and when a config goes live.</summary>
+    [Fact]
+    public async Task ADayThatWasToldIsKeptAfterTheEnd()
+    {
+        const string Day = "2999-09-13T04:00:00Z", Later = "2999-09-13T04:00:01Z";
+        var database = await postgres.NewDatabaseAsync();
+        var over = SummonKnobs.Start((HeroSamples.Id, new(Hours(-50), Hours(-1), null)));
+        var log = new LogCatcher();
+        await using (var server = await TestServer.StartAsync(database, log, Setting(HeroSamples.Files(Day)), over))
+        {
+            GoLive(server, HeroSamples.Files(Later));
+            var (_, phone) = await server.PlayerAsync(1);
+            using var _1 = phone;
+            await phone.PageAsync("std_a");
+            Assert.Contains(log.Lines, line => line.StartsWith("Critical", StringComparison.Ordinal) && line.Contains("do not go live", StringComparison.Ordinal) && line.Contains("may only move earlier", StringComparison.Ordinal));
+        }
+        foreach (var broken in new[] { HeroSamples.Files(Later), AsItIs })
+        {
+            var refused = await Assert.ThrowsAnyAsync<Exception>(() => TestServer.StartAsync(database, Setting(broken), over));
+            Assert.Contains($"takes back what players were promised: banner {HeroSamples.Id}", refused.ToString(), StringComparison.Ordinal);
+        }
+        await (await TestServer.StartAsync(database, Setting(HeroSamples.Files("2999-09-12T04:00:00Z")), over)).DisposeAsync();
+        await Assert.ThrowsAnyAsync<Exception>(() => TestServer.StartAsync(database, Setting(HeroSamples.Files(Day)), over)); // the earlier day is the promise now
+    }
+
     [Fact]
     public async Task AConfigThatTakesBackABannerDoesNotStart()
     {

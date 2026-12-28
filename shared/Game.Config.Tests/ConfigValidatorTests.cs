@@ -160,8 +160,11 @@ public class ConfigValidatorTests
             var (limited, standard) = ((JObject)r["banners"]![0]!, (JObject)r["banners"]![1]!);
             limited.Remove("closed");
             (limited["startsAt"], limited["endsAt"]) = ("2099-03-01T04:00:00Z", "2099-03-15T04:00:00Z");
+            limited["promisedFrom"] = "2099-09-13T04:00:00Z";
             limited["pool"] = new JArray("u04", "u05", "u4x");
+            standard.Remove("closed");
             standard["pool"]!.First!.Remove(); // u01
+            ((JArray)standard["pool"]!).Add("u4x");
             banners?.Invoke(r);
         });
         files = Sample.Change(files, "stages", r => r["rules"]!["firstSession"]!["freeSummon"]!["pool"]!.First!.Remove());
@@ -204,24 +207,101 @@ public class ConfigValidatorTests
 
         // When he comes to the standard banner is known before anybody pays: 182 days after the end at the latest, and not before it.
         Bad("has no standardFrom", OpenLimited(units: r => ((JObject)r["units"]![0]!).Remove("standardFrom")));
-        Bad("later than 182 days after the end, 2099-09-13T04:00:00Z", OpenLimited(units: r => r["units"]![0]!["standardFrom"] = "2099-09-13T04:00:01Z"));
+        Bad("later than 182 days after the end, 2099-09-13T04:00:00Z", OpenLimited(r => Limited(r)["promisedFrom"] = "2099-09-13T04:00:01Z", r => r["units"]![0]!["standardFrom"] = "2099-09-13T04:00:01Z"));
         Bad("while this one is still open", OpenLimited(units: r => r["units"]![0]!["standardFrom"] = "2099-03-15T03:59:59Z"));
         Bad("it has to say when", OpenLimited(r => r.Remove("rules")), "rules");
         Bad("is no date", OpenLimited(units: r => r["units"]![0]!["standardFrom"] = "2099-02-30T04:00:00Z"), "u01");
         Bad("but ba_standard_01 has it in its pool already", OpenLimited(r => ((JArray)Standard(r)["pool"]!).Add("u01")), "u01");
         // A banner that is made longer does not take the day back, and one that comes back has a hero of the standard banner.
         Assert.Empty(Check(OpenLimited(r => Limited(r)["endsAt"] = "2099-03-22T04:00:00Z")));
-        Assert.Empty(Check(OpenLimited(r => ((JArray)Standard(r)["pool"]!).Add("u01"), r => r["units"]![0]!["standardFrom"] = "2020-01-01T04:00:00Z")));
+        Assert.Empty(Check(OpenLimited(r =>
+        {
+            ((JArray)Standard(r)["pool"]!).Add("u01");
+            Limited(r)["promisedFrom"] = "2020-01-01T04:00:00Z";
+        }, r => r["units"]![0]!["standardFrom"] = "2020-01-01T04:00:00Z")));
 
         // T-144, done when 8: the free draw has nobody whom only the limited banner sells.
         var free = Sample.Change(OpenLimited(), "stages", r => ((JArray)r["rules"]!["firstSession"]!["freeSummon"]!["pool"]!).Add("u01"));
         Bad("u01 is in the pool, but in no standard banner", free, "rules.firstSession.freeSummon");
+    }
 
-        static void Bad(string reason, ConfigFiles files, string id = "ba_limited_01")
+    private static void Bad(string reason, ConfigFiles files, string id = "ba_limited_01", string? at = null)
+    {
+        var problems = at == null ? Check(files) : CheckAt(at, files);
+        Assert.True(problems.Any(p => p.Id == id && p.Reason.Contains(reason, StringComparison.Ordinal)), reason + "\n" + string.Join("\n", problems));
+    }
+
+    private static IReadOnlyList<ConfigProblem> CheckAt(string at, ConfigFiles files) => new ConfigValidator(clock: new ClockAt(Moment.Read(at))).Check(files);
+
+    private sealed class ClockAt(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    /// <summary>T-184, done when 1: the hero comes to the standard banner, so there is one from the first moment on, and it has no end.</summary>
+    [Fact]
+    public void TheStandardIsOpen()
+    {
+        static JToken Standard(JObject r) => r["banners"]![1]!;
+        const string Reason = "needs a standard banner that is open from its first day on and has no end";
+        Assert.Empty(Check(OpenLimited()));
+        Bad(Reason, OpenLimited(r => Standard(r)["closed"] = "not yet"));
+        Bad(Reason, OpenLimited(r => Standard(r).Remove()));
+        Bad(Reason, OpenLimited(r => Standard(r)["endsAt"] = "2100-01-01T04:00:00Z"));
+        Bad(Reason, OpenLimited(r => Standard(r)["startsAt"] = "2099-03-01T04:00:01Z"));
+        Assert.Empty(Check(OpenLimited(r => Standard(r)["startsAt"] = "2099-03-01T04:00:00Z")));
+        // One that begins later in its place is enough for a banner that has begun, as soon as it has begun itself.
+        Assert.Empty(CheckAt("2099-03-02T04:00:00Z", OpenLimited(r => Standard(r)["startsAt"] = "2099-03-02T04:00:00Z")));
+        Bad(Reason, OpenLimited(r => Standard(r)["startsAt"] = "2099-03-02T04:00:01Z"), at: "2099-03-02T04:00:00Z");
+        // Also when the limited one is over: its hero is still on the way.
+        Bad(Reason, OpenLimited(r => Standard(r)["closed"] = "not any more"), at: "2099-05-01T04:00:00Z");
+        // A limited banner that waits asks for none.
+        Assert.Empty(Check(Sample.Shipped));
+    }
+
+    /// <summary>T-184, done when 2: the day that players were told stays in the row of the banner, also when it is over, and the hero comes on it at the latest.</summary>
+    [Fact]
+    public void APromiseStays()
+    {
+        static JToken Limited(JObject r) => r["banners"]![0]!;
+        static JToken Hero(JObject r) => r["units"]![0]!;
+        const string Open = "2099-03-02T04:00:00Z", End = "2099-03-15T04:00:00Z", Over = "2099-05-01T04:00:00Z", Joined = "2100-01-01T04:00:00Z";
+        foreach (var at in new[] { Open, End, Over, Joined })
         {
-            var problems = Check(files);
-            Assert.True(problems.Any(p => p.Id == id && p.Reason.Contains(reason, StringComparison.Ordinal)), reason + "\n" + string.Join("\n", problems));
+            Assert.Empty(CheckAt(at, OpenLimited()));
+            Bad("has no standardFrom", OpenLimited(units: r => ((JObject)Hero(r)).Remove("standardFrom")), at: at);
+            Bad("has no promisedFrom", OpenLimited(r => ((JObject)Limited(r)).Remove("promisedFrom")), at: at);
+            Bad("later than the 2099-09-13T04:00:00Z that players were told", OpenLimited(units: r => Hero(r)["standardFrom"] = "2099-09-13T04:00:01Z"), at: at);
+            Bad("promisedFrom 2099-02-30T04:00:00Z is no date", OpenLimited(r => Limited(r)["promisedFrom"] = "2099-02-30T04:00:00Z"), at: at);
         }
+        // Within the 182 days too: what counts is what was said, not what would have been allowed.
+        Bad("later than the 2099-08-01T04:00:00Z that players were told", OpenLimited(r => Limited(r)["promisedFrom"] = "2099-08-01T04:00:00Z"), at: Over);
+
+        // As long as it is open, the page says the day of the unit, so the row says the same. After that he may come earlier.
+        var earlier = OpenLimited(units: r => Hero(r)["standardFrom"] = "2099-08-01T04:00:00Z");
+        Bad("earlier than its promisedFrom", earlier, at: Open);
+        Assert.Empty(CheckAt(End, earlier));
+
+        // One that waited past its own end was never open. Only the server knows which it was (BannerPromiseTests), and it has to start again.
+        Assert.Empty(CheckAt(Over, OpenLimited(r => Limited(r)["closed"] = "not yet")));
+        // What the rules say later is not for a banner that is over.
+        var shorter = OpenLimited(r => r["rules"]!["standardAfterDays"] = 100);
+        Bad("later than 100 days after the end", shorter, at: Open);
+        Assert.Empty(CheckAt(End, shorter));
+    }
+
+    /// <summary>T-184, done when 3: whoever comes one day is nobody whom the standard banner can give today.</summary>
+    [Fact]
+    public void APoolToday()
+    {
+        static JToken Standard(JObject r) => r["banners"]![1]!;
+        const string Reason = "Star5 has a chance of 700, but nothing in the pool";
+        var later = OpenLimited(r => Standard(r)["pool"] = new JArray("u4x"));
+        Bad(Reason, later, "ba_standard_01");
+        Bad(Reason, later, "ba_standard_01", "2099-09-13T03:59:59Z");
+        // The server makes the banner without anybody who joins by a date, so one of its own is needed for ever.
+        Bad(Reason, later, "ba_standard_01", "2099-09-13T04:00:00Z");
+        Assert.DoesNotContain(Check(OpenLimited(r => Standard(r)["pool"] = new JArray("u02", "u4x"))), p => p.Id == "ba_standard_01");
     }
 
     /// <summary>T-146, done when 1: the limits of docs/POWER_PLAN.md, typed in from its part 2 by hand, and one whole line for every hero. More: PowerTests.</summary>

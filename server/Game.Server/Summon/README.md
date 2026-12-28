@@ -18,9 +18,9 @@
 | No answer after paying | The same request again gets the first answer, also after the end or on another server |
 | Two pulls with one counter | The player's lock. Behind it a unique key on `pulls` |
 | A counter goes where it must not | Its key is player, kind and carry group. Banners of one group must have the same best tier |
-| The day on which a hero comes to the standard banner moves later | `BannerPromises` keeps it beside the end, as long as his banner is open |
+| The day on which a hero comes to the standard banner moves later or vanishes, also after the end of the banner | The row of that banner stays in `banners.json` for ever, with `promisedFrom`. `BannerTime.CheckFollow` holds each config to the one before it: the row is there, with the same hero and no later day, at the start and when a config goes live. So nothing told is ever lost between two configs |
 | A unit that joins one day breaks a banner that day | `SummonBook.Check` makes every banner as it will be on each of these days, at the start |
 | Two free choices | The key of `summon_choices` is the player |
-| A banner leaves the config | Only when it is over. The counter stays for the next one of the group. The history needs no config |
+| A banner leaves the config | Only when it is over, and never when it told a day for its hero. The counter stays for the next one of the group. The history needs no config |
 
 **A new thing that players are shown before paying** belongs into `SummonBook.VersionOf` too.
