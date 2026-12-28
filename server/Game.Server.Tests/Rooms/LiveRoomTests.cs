@@ -45,6 +45,24 @@ public sealed class LiveRoomTests
         Assert.Equal((RoomEnds.Won, RoomsErrorCodes.Broken), (end.Report.Result, _phone.ClosedFor));
     }
 
+    /// <summary>Two ask for a seat at once: each was looked up before either sat down. Nobody comes in without a name for it.</summary>
+    [Fact]
+    public void TwoWhoComeAtOnceKeepTheirNames()
+    {
+        var screen = new RoomScreen();
+        var (ann, bob) = (new RoomPhone(Guid.NewGuid(), Guid.NewGuid(), screen, () => { }, 20, 0), new RoomPhone(Guid.NewGuid(), Guid.NewGuid(), new RoomScreen(), () => { }, 20, 0));
+        Assert.Null(_live.Do(_phone, 0, room => room.SetReady(_phone.Player, _phone.Id, false, room.Version, 0)));
+        Assert.Null(_live.Enter(ann, 0, null, () => true, "Annabell"));
+        _live.Call([_phone.Player], new Dictionary<Guid, string>(), 0); // a round of the job that has not seen her yet
+        Assert.Null(_live.Enter(bob, 0, null, () => true, "Bobinson"));
+        Assert.Equal(["", "Annabell", "Bobinson"], screen.Told.OfType<RoomInfo>().Last().Seats.Select(seat => seat.Name));
+
+        // She goes, support takes the name away, and she comes back before any round of the job: the old name is gone.
+        Assert.Null(_live.Leave(ann, 0));
+        Assert.Null(_live.Enter(ann, 0, null, () => true, ""));
+        Assert.Equal(["", "Bobinson", ""], screen.Told.OfType<RoomInfo>().Last().Seats.OrderBy(seat => seat.Name == "Bobinson" ? 1 : seat.Number == 0 ? 0 : 2).Select(seat => seat.Name));
+    }
+
     /// <summary>It ended while the server still looked for the room, so nobody could tell the room.</summary>
     [Fact]
     public void APhoneThatHungUpOnTheWayInIsNotThere()

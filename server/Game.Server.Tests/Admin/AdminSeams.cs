@@ -1,5 +1,7 @@
 using Game.Server.Admin;
 using Game.Server.Hosting;
+using Game.Server.PlayerNames;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -10,11 +12,22 @@ internal sealed class SeamFeature : IFeature
 {
     public const string Hostile = "<script>alert('x')</script>\"><img src=x onerror=alert(1)>";
 
-    public void AddServices(IServiceCollection services) => services
+    /// <summary>With this the names of players are not there yet, as before T-164.</summary>
+    public static readonly (string Name, string Value) NoPlayers = ("Test:NoNamesOfPlayers", "yes");
+
+    public void AddServices(IServiceCollection services)
+    {
+        var players = services.Single(one => one.ServiceType == typeof(INameDesk) && one.ImplementationType == typeof(PlayerNameDesk));
+        services.Remove(players);
+        services.AddScoped<INameDesk>(s => s.GetRequiredService<IConfiguration>()[NoPlayers.Name] == null ? ActivatorUtilities.CreateInstance<PlayerNameDesk>(s) : new TestNames("Others"));
+        Add(services);
+    }
+
+    private static void Add(IServiceCollection services) => services
         .AddScoped<IPlayerSearch, CodeSearch>()
-        .AddPlayerPanel("Name and reports", "What the player calls themselves.", ["Name"], $"SELECT 1::bigint, '{Hostile.Replace("'", "''")}' WHERE @me IS NOT NULL AND 1 < @before LIMIT @most")
+        .AddPlayerPanel("Shops", "What a feature adds.", ["Name"], $"SELECT 1::bigint, '{Hostile.Replace("'", "''")}' WHERE @me IS NOT NULL AND 1 < @before LIMIT @most")
         .AddScoped<IPlayerPanel, BrokenPanel>()
-        .AddScoped<INameDesk, TestNames>();
+        .AddScoped<INameDesk>(_ => new TestNames("Tests"));
 
     /// <summary>"CODE-" and the end of the id.</summary>
     private sealed class CodeSearch(NpgsqlDataSource database) : IPlayerSearch
@@ -40,9 +53,9 @@ internal sealed class SeamFeature : IFeature
     }
 
     /// <summary>Stands for a feature with names. A test makes its table, without that there is no report.</summary>
-    private sealed class TestNames : INameDesk
+    private sealed class TestNames(string kind) : INameDesk
     {
-        public string Kind => "Tests";
+        public string Kind => kind;
 
         public async Task<IReadOnlyList<NameReport>> OpenAsync(Func<string, NpgsqlCommand> command, int most, CancellationToken cancel)
         {

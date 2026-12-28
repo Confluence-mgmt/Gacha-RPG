@@ -6,6 +6,7 @@ using Game.Server.Box;
 using Game.Server.Equipment;
 using Game.Server.Hosting;
 using Game.Server.Linking;
+using Game.Server.PlayerNames;
 using Game.Server.Privacy;
 using Game.Server.Social;
 using Game.Server.Wallet;
@@ -15,7 +16,7 @@ using Npgsql;
 namespace Game.Server.AccountChoice;
 
 /// <summary>What a player needs to recognise an account. It only reads.</summary>
-public sealed class AccountCards(GameConfig config, Fighters fighters, PlayersWho players, IEnumerable<ILeavingAccount> features, IOptions<ServerSettings> server)
+public sealed class AccountCards(GameConfig config, Fighters fighters, PlayersWho players, IEnumerable<ILeavingAccount> features, IOptions<ServerSettings> server, NameBook names)
 {
     /// <param name="command">With @me: the account of the card. In a transaction with one view.</param>
     public async Task<AccountCard> ReadAsync(Func<string, NpgsqlCommand> command, Guid player, CancellationToken cancel)
@@ -41,6 +42,7 @@ public sealed class AccountCards(GameConfig config, Fighters fighters, PlayersWh
             LastPlayedMs = played?.ToUnixTimeMilliseconds(),
             Linked = [.. (await LinkDesk.LinksAsync(command, cancel)).Select(link => LoginMaker.ProviderOf(link.Provider))],
             DeletedAtMs = deletion.EndsAt?.ToUnixTimeMilliseconds(),
+            Name = await names.OwnAsync(command, player, cancel),
         };
     }
 
