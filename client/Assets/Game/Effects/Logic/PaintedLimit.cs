@@ -94,9 +94,6 @@ namespace Game.Effects
         /// <summary>A blow has just come. Better less of it than none.</summary>
         public bool IsABlow { get; set; }
 
-        /// <summary>All of it belongs to a sheet that is over, and burns out in a tenth of a second. Then it does so in any case: what stands instead is in the way of all that comes after it.</summary>
-        public bool IsGoingOut { get; set; }
-
         /// <summary>How often what was there stayed, instead of what wanted to come.</summary>
         public int Stood { get; private set; }
 
@@ -184,13 +181,6 @@ namespace Game.Effects
                 if (IsWell(glow * less, share * less, allowed)) return;
             foreach (var less in LessOfABlow)
                 if ((IsABlow || stays > allowed) && IsWell(glow, share * less, allowed)) return;
-            if (IsGoingOut)
-            {
-                (_glow, _share) = (_glowWas, _shareWas);
-                Lay(_fire, false);
-                LetTheSparksWait();
-                return;
-            }
             (_glow, _share, _stays) = (_glowWas, _shareWas, true);
             Lay(_fire, false);
             Stood++;

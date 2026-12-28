@@ -100,14 +100,13 @@ namespace Game.Effects
             }
             _stoodNow = _count;
             _plays = 0;
-            bool isSaving = false, isABlow = false, isOver = true;
+            bool isSaving = false, isABlow = false;
             for (var i = 0; i < _heroes; i++) _plays += _motion.Leaving(i) != null || _motion.Of(i) != null ? 1 : 0;
             for (var i = 0; i < _heroes; i++)
             {
                 if (_motion.Leaving(i) is { } before) Draw(before, i);
                 if (_motion.Of(i) is not { } play) continue;
                 Draw(play, i);
-                isOver &= play.Seconds < SoonAfter || play.Sheet.Effects.Length == 0;
                 var hits = play.Sheet.Hits;
                 foreach (var hit in hits) (isSaving, isABlow) = (isSaving | hit - play.Seconds is > .02 and < 1.06, isABlow | play.Seconds - hit is >= 0 and < New);
             }
@@ -115,7 +114,7 @@ namespace Game.Effects
             if (_between != int.MaxValue) Between = _between;
             LeaveHim();
             for (var i = _stoodNow; i < _count; i++) if (_wanted[i].IsDrawn) Grow(i);
-            (_limit.IsSaving, _limit.IsABlow, _limit.IsGoingOut) = (isSaving, isABlow, isOver);
+            (_limit.IsSaving, _limit.IsABlow) = (isSaving, isABlow);
             _limit.Solve(isCalm);
             _coming = 0;
             int roomUnder = EffectShow.MostUnder - under.Count, roomOver = EffectShow.MostOver - over.Count;
@@ -227,8 +226,8 @@ namespace Game.Effects
         /// <summary>A row has at most so many glows, for the order in which they are laid.</summary>
         private const int Glows = 4;
 
-        /// <summary>So long after it began a new sheet has nothing that burns, and what burns is of the one before.</summary>
-        private const double SoonAfter = .7;
+        /// <summary>The fire of a sheet that is over goes out in a third of the time it has: before the dark behind it leaves, or both would turn in the same places.</summary>
+        private const float GoesOut = 3;
 
         /// <summary>So long after its hit a blow is new.</summary>
         private const double New = .35;
@@ -339,7 +338,7 @@ namespace Game.Effects
             var place = _fight.PlaceSeen(_layout, him);
             var shot = _bodies.Of(him.Unit.Index);
             float x = place.X, ground = place.FeetY, y = ground;
-            (_scale, _strength, _isBetween) = (1, play.Strength, line.Layer >= Layer.Mid);
+            (_scale, _strength, _isBetween) = (1, Math.Max(0, 1 - ((1 - play.Strength) * GoesOut)), line.Layer >= Layer.Mid);
             switch (line.From)
             {
                 case Origin.Enemy:
