@@ -196,5 +196,8 @@ namespace Game.Contracts
 
         /// <summary>Too many were started today.</summary>
         public const string TooMany = "purchases_too_many";
+
+        /// <summary>The player bought it before, and nobody gets it twice.</summary>
+        public const string OnlyOnce = "purchases_only_once";
     }
 }
