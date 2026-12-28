@@ -188,7 +188,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-180 | What an item says is what it does | serial | T-135 | merged |
 | T-181 | The pictures of the Unity run cost less time | serial | T-115 | merged |
 | T-182 | Small gaps from the reviews are closed | serial | T-133, T-176, T-177 | merged |
-| T-183 | Loose ends of the packs and the limit, before the shop opens | serial | T-109, T-110, T-111, T-112, T-114, T-115 | in flight |
+| T-183 | Loose ends of the packs and the limit, before the shop opens | serial | T-109, T-110, T-111, T-112, T-114, T-115 | merged |
 | T-184 | The banner keeps what it promises | serial | T-144, T-146 | merged |
 | T-185 | The power counter counts what the fight does | serial | T-146 | merged |
 | T-186 | Apple tells us when somebody ends a login | serial | T-109 | merged |
@@ -198,18 +198,19 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-190 | Again and next, by themselves | parallel | none | merged |
 | T-191 | Play with strangers, and borrow a hero | parallel | none | merged |
 | T-192 | Auto plays the way I like | parallel | none | merged |
-| T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199, T-201 | todo |
+| T-193 | One more try after a defeat | serial | T-074, T-188, T-190, T-198, T-199, T-201, T-208 | todo |
 | T-194 | News, and what runs just now | parallel | none | merged |
 | T-195 | Options that do something, and help | parallel | none | merged |
 | T-196 | The giants of Water and Dark, and their higher levels | serial | T-134, T-141, T-145 | todo |
 | T-197 | The menus sound | parallel | T-189, T-194, T-195 | todo |
-| T-198 | The Arts Chain is counted loudly | serial | T-188 | in flight |
+| T-198 | The Arts Chain is counted loudly | serial | T-188 | merged |
 | T-199 | Every changed rule of the fight is noticed | serial | T-074 | merged |
 | T-200 | The ranking page looks like ours | parallel | T-187 | in flight |
-| T-201 | Loose ends from the reviews of T-186 and T-199 | serial | T-183, T-186, T-199 | todo |
+| T-201 | Loose ends from the reviews of T-186 and T-199 | serial | T-183, T-186, T-199 | in flight |
 | T-202 | The last check of the app names what it finds | parallel | T-173 | in flight |
 | T-203 | Room for new pictures in the Unity run | parallel | T-181 | in flight |
-| T-204 | Refunds again and again, before the shop opens | serial | T-183 | todo |
-| T-205 | The server's check has room again | parallel | none | in flight |
+| T-204 | Refunds again and again, before the shop opens | serial | T-183 | in flight |
+| T-205 | The server's check has room again | parallel | none | merged |
 | T-206 | The menus, second look | serial | T-189, T-192, T-195, T-200, T-205 | todo |
 | T-207 | Two players fight together, and the test is sure of it | parallel | T-191 | in flight |
+| T-208 | The Arts Chain, second look | serial | T-198 | in flight |

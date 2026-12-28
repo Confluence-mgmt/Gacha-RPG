@@ -177,6 +177,99 @@ namespace Game.MoneyShop.Tests
             Assert.AreEqual(("Or 5 crystals", "Above your limit"), (on.Menu.Part("Buy/pull_1/Worth").Text, on.Menu.Part("Buy/pull_11/Worth").Text));
         }
 
+        /// <summary>T-183: a refunded summon is still owed. That stands at the price before the tap, a tap opens no store and says why, and the packs are open.</summary>
+        [Test]
+        public void ASummonThatIsOwedComesFirst()
+        {
+            using var on = new MoneyShopMenu(Owing).Banner().Tap("Direct");
+            foreach (var id in new[] { "Buy/pull_1", "Buy/pull_11" })
+            {
+                Assert.AreEqual(("First pay what you owe", "low"), (on.Menu.Part(id + "/Worth").Text, on.Menu.Part(id + "/Worth").Role));
+                Assert.AreEqual("off", on.Menu.Part(id).Tint);
+            }
+            on.Tap("Buy/pull_1", 2000);
+            Assert.AreEqual(0, on.Money.Phone.Front.Windows);
+            StringAssert.Contains("you still owe its crystals", on.All);
+            on.Tap("Close").Go();
+            Assert.IsTrue(on.Menu.Has(Middle), "a pack pays it");
+
+            // Above the own limit too: what is owed is said, because a higher limit would not help.
+            using var both = new MoneyShopMenu(m =>
+            {
+                Owing(m);
+                (m.Money.Used, m.Money.Limit) = (5_000, 5_000);
+            }).Banner().Tap("Direct");
+            Assert.AreEqual("First pay what you owe", both.Menu.Part("Buy/pull_1/Worth").Text);
+        }
+
+        /// <summary>T-183: nothing about the ticket hangs on chance. Its Luck is said before he pays, and so is who would come as tokens, and again before he takes one.</summary>
+        [Test]
+        public void TheTicketSaysAllBeforeHePays()
+        {
+            using var on = new MoneyShopMenu(m => m.Packs.AsTokens = new[] { new TicketTokens { Unit = "u05", Count = 10 } }).Go().Tap(Starter);
+            StringAssert.Contains("A unit you choose comes with Luck 5", on.Says("Words"));
+            StringAssert.Contains("You already have every limit break of Oriel Dawnmere. One more comes as tokens instead (Echo Token:\u00A010).", on.Says("Words"));
+            Assert.Less(on.Menu.Place("Unit/0").Y, on.Menu.Place("Row/0").Y, "whom he can choose stands above the numbers");
+            on.Tap("Buy", 2000).Tap("Close").Go(MoneyPlaces.Limit).Go().Tap("Ticket/Choose");
+            StringAssert.Contains("A unit you choose comes with Luck 5", on.Says("Words"));
+            on.Tap("Unit/u05").Tap("Take");
+            StringAssert.Contains("so tokens come instead (Echo Token:\u00A010)", on.Menu.Part("Box").Text2);
+            on.Tap("Close").Tap("Unit/u04").Tap("Take");
+            StringAssert.DoesNotContain("instead", on.Menu.Part("Box").Text2);
+            Assert.IsNull(on.Packs.Chosen);
+        }
+
+        /// <summary>All words of one table have one size, on every glass and with the longest numbers.</summary>
+        [Test]
+        public void OneTableOneSize()
+        {
+            foreach (var (name, glass) in PaperMenu.Glasses)
+                foreach (var (as_, on) in Shown(glass))
+                    using (on)
+                    {
+                        var roles = Enumerable.Range(0, 30).Select(i => "Row/" + i).Where(id => on.Menu.Has(id) && on.Menu.Has(id + "/Value")).Select(id => on.Menu.Part(id).Role).Distinct().ToArray();
+                        Assert.LessOrEqual(roles.Length, 1, name + " " + as_ + ": " + string.Join(", ", roles));
+                    }
+        }
+
+        /// <summary>No pile leaves its picture, in the row and in the window, and a larger pack is still more crystals.</summary>
+        [Test]
+        public void ThePileStaysInItsPicture()
+        {
+            var most = 0;
+            foreach (var (offer, i) in new[] { "5", "13", "27", "56", "145", "300" }.Select((c, i) => ("Pack/crystals_" + c, i)))
+            {
+                using var on = new MoneyShopMenu(m => m.Money.Limit = null).Go();
+                if (i > 2) on.Menu.Scroll(1000);
+                on.Pass(100);
+                Inside(offer + "/Sign");
+                on.Tap(offer);
+                Assert.Greater(Inside("Picture"), most);
+                most = Inside("Picture");
+
+                int Inside(string id)
+                {
+                    var ground = on.Menu.Place(id + "/Ground");
+                    var signs = Enumerable.Range(0, 20).Select(n => id + "/" + n).Where(on.Menu.Has).Select(on.Menu.Place).ToArray();
+                    foreach (var sign in signs)
+                        Assert.IsTrue(sign.X >= ground.X && sign.Right <= ground.Right && sign.Y >= ground.Y && sign.Bottom <= ground.Bottom, id + " of " + offer);
+                    return signs.Length;
+                }
+            }
+        }
+
+        /// <summary>The plus sits on the edge of the chip and leaves every number whole.</summary>
+        [Test]
+        public void ThePlusHangsOnItsChip()
+        {
+            using var on = new MoneyShopMenu(m => m.Menu.Player.Wallet["crystals"] = 999_999).Go();
+            var (chip, disc, plus) = (on.Menu.Place("Top/Crystals"), on.Menu.Place("Top/More/Ground"), on.Menu.Place("Top/More"));
+            Assert.IsTrue(disc.Bottom > chip.Y && disc.Y < chip.Y && disc.X < chip.Right, "it touches the chip");
+            Assert.IsTrue(plus.X > disc.X && plus.Right < disc.Right && plus.Y > disc.Y && plus.Bottom < disc.Bottom, "the plus is on the disc");
+            foreach (var number in on.Menu.Pieces.Where(p => p.Kind == PieceKind.Word && p.Id.StartsWith("Top/Crystals", StringComparison.Ordinal)))
+                Assert.GreaterOrEqual(number.Box.Y + (number.Box.Bottom - number.Box.Y) / 2 - on.Menu.Look.Role(number.Role).Size * .4f, disc.Bottom, "no digit under it");
+        }
+
         [Test]
         public void ALongPriceKeepsWhatItIsFor()
         {
@@ -447,7 +540,7 @@ namespace Game.MoneyShop.Tests
             }
         }
 
-        private static readonly (string, object?)[] Everything = new[] { "count", "price", "left", "now", "each", "days", "limit", "name", "once", "things", "owed", "pays", "rest", "dollars", "what", "one", "many", "later", "after", "times", "total" }.Select(k => (k, (object?)"7")).ToArray();
+        private static readonly (string, object?)[] Everything = new[] { "count", "price", "left", "now", "each", "days", "limit", "name", "once", "things", "owed", "pays", "rest", "dollars", "what", "one", "many", "later", "after", "times", "total", "luck", "token" }.Select(k => (k, (object?)"7")).ToArray();
 
         private static IEnumerable<string> Ids() => typeof(TextIds).GetFields(BindingFlags.Public | BindingFlags.Static).Select(f => (string)f.GetValue(null)!);
 
@@ -585,7 +678,7 @@ namespace Game.MoneyShop.Tests
                 using var on = new MoneyShopMenu(m =>
                 {
                     m.Packs.Ticket = state;
-                    m.Menu.Server.Read<GetDeletionWarningRequest, DeletionWarningInfo>("IPrivacyService/GetDeletionWarning", r => new DeletionWarningInfo { Choice = r.Choice, WaitMs = 86_400_000 });
+                    m.Menu.Server.Read<GetDeletionWarningRequest, DeletionWarningInfo>("IPrivacyService/GetDeletionWarning", r => new DeletionWarningInfo { Choice = r.Choice, WaitMs = 86_400_000, Ticket = m.Packs.Ticket == TicketState.Ready });
                 });
                 on.Menu.Desk.Go(new MenuPages.DeletionPage());
                 on.Pass(1000);
@@ -604,6 +697,11 @@ namespace Game.MoneyShop.Tests
                     using (on)
                     {
                         Holds(on.Menu, name + " " + as_);
+                        if (on.Menu.Desk.PopUp != null && on.Menu.Has("Box"))
+                        {
+                            Assert.GreaterOrEqual(on.Menu.Place("Box").Y, glass.Safe.Y, name + " " + as_ + " leaves the safe part");
+                            Assert.LessOrEqual(on.Menu.Place("Box").Bottom, glass.Safe.Bottom, name + " " + as_ + " leaves the safe part");
+                        }
                         on.Menu.WritePieces("MoneyShop-" + as_, name);
                         if (on.Menu.Desk.PopUp != null || as_.StartsWith("banner", StringComparison.Ordinal)) continue;
                         on.Menu.Scroll(100_000);
@@ -674,8 +772,28 @@ namespace Game.MoneyShop.Tests
             yield return ("banner-long", Open(Long).Banner());
             yield return ("direct", Open().Banner().Tap("Direct"));
             yield return ("direct-long", Open(Long).Banner().Tap("Direct"));
+            var tokens = new[] { new TicketTokens { Unit = "u02", Count = 10 }, new TicketTokens { Unit = "u05", Count = 10 } };
+            yield return ("buy-starter-tokens", Open(m => m.Packs.AsTokens = tokens).Go().Tap(Starter));
+            // The most that this window can have to say: a limit, a debt, every unit as tokens, and the store was closed.
+            var full = Open(m =>
+            {
+                Long(m);
+                m.Owe(5);
+                (m.Money.Limit, m.Money.Used) = (9_999_900, 0);
+                m.Packs.AsTokens = new[] { "u02", "u04", "u05", "u06" }.Select(unit => new TicketTokens { Unit = unit, Count = 10 }).ToArray();
+            }).Go().Tap(Starter);
+            full.Money.Phone.Front.Next = InTheWindow.Cancels;
+            yield return ("buy-starter-full", full.Tap("Buy"));
+            yield return ("ticket-tokens", Open(m => (m.Packs.Ticket, m.Packs.AsTokens) = (TicketState.Ready, tokens)).Go().Tap("Ticket/Choose").Tap("Unit/u05"));
+            yield return ("direct-owed", Open(Owing).Banner().Tap("Direct"));
             yield return ("ticket", Open(m => m.Packs.Ticket = TicketState.Ready).Go().Tap("Ticket/Choose").Tap("Unit/u05"));
             yield return ("shops", Open().Go("Shop"));
+        }
+
+        private static void Owing(MoneyShopMenu m)
+        {
+            foreach (var pull in new[] { "pull_1", "pull_11" }) m.Money.Shop.Refuses[pull] = PurchasesErrorCodes.OwesPull;
+            m.Owe(50);
         }
 
         private static MoneyShopMenu Waiting(MoneyShopMenu on)

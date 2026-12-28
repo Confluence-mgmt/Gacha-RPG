@@ -36,6 +36,10 @@ public sealed class MyPurchases(PurchaseStarts starts, TimeProvider clock)
                 UNION ALL
                 SELECT s.started_at, s.offer, 1, NULL, false, NULL, NULL, s.step, s.waits_since, 0, false, NULL, NULL, false, s.id::text
                 FROM purchase_starts s WHERE s.player_id = @me AND (s.step = 1 AND s.started_at > @open OR s.step IN (2, 3) AND s.waits_since IS NOT NULL)
+                    -- One that a payment names is that payment, also when it is held or goes back, unless another purchase still waits for the same start.
+                    AND (NOT EXISTS (SELECT FROM purchase_payments n WHERE n.player_id = @me AND n.named_start = s.id)
+                        OR EXISTS (SELECT FROM purchase_waits w WHERE w.player_id = @me AND w.start_id = s.id
+                            AND NOT EXISTS (SELECT FROM purchase_payments o WHERE (o.store, o.sandbox, o.key) = (w.store, w.sandbox, w.key))))
             ) a
             WHERE at <= @at ORDER BY at DESC, last COLLATE "C" LIMIT @most OFFSET @skip
             """);

@@ -324,12 +324,12 @@ namespace Game.MenuPages.Tests
 
         private static void DeletionLater()
         {
-            using var menu = Open(out var calls, out _, "PersonalData", c => (c.CardDays, c.OpenPayments) = (12, 2));
+            using var menu = Open(out var calls, out _, "PersonalData", c => (c.CardDays, c.OpenPayments, c.Ticket) = (12, 2, true));
             menu.Tap("Delete");
             menu.Pass(1000);
             // Everything that IPrivacyService.DeleteAccount wants said.
             var said = string.Join("\n", menu.Ids.Where(i => i.StartsWith("Lost/", StringComparison.Ordinal) || i.StartsWith("Stays/", StringComparison.Ordinal)).Select(i => menu.Part(i).Text));
-            foreach (var word in new[] { "460 bought", "do not pay back", "do not come back", "lead a guild", "12 days of your card", "Payments under way: 2", "number of the account", "age group", "checksum of this device" }) StringAssert.Contains(word, said);
+            foreach (var word in new[] { "460 bought", "do not pay back", "do not come back", "lead a guild", "12 days of your card", "Your choice ticket", "Payments under way: 2", "number of the account", "age group", "checksum of this device" }) StringAssert.Contains(word, said);
             menu.Tap("Wait");
             menu.Pass(1000);
             menu.Tap("Close");

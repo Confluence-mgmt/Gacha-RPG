@@ -108,7 +108,8 @@ namespace Game.BattleOverlay
         }
 
         /// <summary>For the overlay, and for tests that look at one number alone.</summary>
-        public void Draw(FieldLayout layout, double now)
+        /// <param name="taken">Where no number may lie now. Null: they may be everywhere.</param>
+        public void Draw(FieldLayout layout, double now, Box? taken = null)
         {
             _layout = layout;
             foreach (var n in _all)
@@ -134,6 +135,7 @@ namespace Game.BattleOverlay
                 var there = Math.Min(1, (stays - age) / GoesTicks);
                 n.Group.Scale = (n.Kind == NumberKind.Total ? 1.3f : 1) * (1 + .35f * pop * pop) * (.55f + .45f * there);
                 n.Group.Alpha = .75f + .25f * there;
+                if (taken is { } free) StayBelow(n.Group, free);
             }
             // In a crowd two can still meet, for figures walk: then the one that matters more, or is newer, can be read.
             foreach (var n in _all)
@@ -142,6 +144,14 @@ namespace Game.BattleOverlay
                     if (!n.IsOn || !other.IsOn || !IsBefore(other, n)) continue;
                     if (Math.Abs(n.Group.X - other.Group.X) < (n.Big.On || other.Big.On ? MeetsAcrossBig : MeetsAcross) && Math.Abs(n.Group.Y - other.Group.Y) < MeetsDown) n.Group.Alpha = 0;
                 }
+        }
+
+        /// <summary>Whatever would lie on this place goes right under it.</summary>
+        internal static void StayBelow(Group group, Box place)
+        {
+            float middle = group.Box.MiddleX + group.X, wide = group.Box.Width * group.Scale / 2, more = group.Box.Height * (group.Scale - 1) / 2;
+            float top = group.Box.Y + group.Y - more, bottom = group.Box.Bottom + group.Y + more;
+            if (middle + wide > place.X && middle - wide < place.Right && bottom > place.Y && top < place.Bottom) group.Y += place.Bottom - top;
         }
 
         private static bool IsBefore(Number a, Number b)
