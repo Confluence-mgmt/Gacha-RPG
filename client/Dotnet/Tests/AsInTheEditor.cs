@@ -12,6 +12,7 @@ using Game.Contracts;
 using Game.CutInOptions;
 using Game.Impact;
 using Game.Menu;
+using Game.Menu.Tests;
 using Game.MenuPages;
 using Game.MenuPages.Tests;
 using Game.MoneyShop;
@@ -139,6 +140,19 @@ namespace Game.Client.Tests
 
         [Test]
         public void AllIsThereBeforeSetUp() => Assert.IsTrue(_wasThere);
+
+        /// <summary>Also when the app stays quiet about it. What a test lets go wrong on purpose is no hole.</summary>
+        [Test]
+        public void AQuestionThatTheStandInDoesNotKnowIsSeen()
+        {
+            using var menu = new PaperMenu();
+            menu.Start();
+            menu.Server.Accidents.Enqueue(FakeServer.Accident.UnknownCall);
+            Assert.IsTrue(menu.Desk.Server.Service<INewsService>().GetNews().ResponseAsync.IsFaulted);
+            Assert.IsEmpty(AsInTheEditorAttribute.Unanswered());
+            Assert.IsTrue(menu.Desk.Server.Service<INewsService>().GetNews().ResponseAsync.IsFaulted);
+            CollectionAssert.AreEqual(new[] { "/INewsService/GetNews" }, AsInTheEditorAttribute.Unanswered());
+        }
 
         /// <summary>
         /// Every place in our plain C# that a feature fills when Unity starts is filled here as well, or stands above with a reason. It reads the methods that Unity
