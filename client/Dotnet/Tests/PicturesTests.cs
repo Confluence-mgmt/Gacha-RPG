@@ -22,6 +22,7 @@ namespace Game.Client.Tests
             Directory.CreateDirectory(_root + "/tools/ui");
             foreach (var file in new[] { "pictures.py", "png.py", "redact.py" }) File.Copy(Path.Combine(ClientFolder.Path, "ci", file), $"{_root}/client/ci/{file}");
             File.Copy(Path.Combine(ClientFolder.Path, "../.gitignore"), _root + "/.gitignore");
+            File.WriteAllText(_root + "/client/ci/screens.txt", "");
             Assert.AreEqual(0, ClientFolder.Run("git", "", null, "init", "-q", _root).Code);
         }
 
@@ -74,6 +75,22 @@ namespace Game.Client.Tests
             StringAssert.Contains("pictures: battle-fight  tablet-normal  missing  this capture is not there\n", text);
             StringAssert.Contains("pictures: battle-fight  small-normal  missing  no words.txt\n", text);
             StringAssert.Contains("pictures: battle-fight  tall-normal  picture  picture.png: more than a picture in it: a part tEXt\n", text);
+        }
+
+        /// <summary>A test that is gone, or that no call of Unity took along, leaves nothing behind that could look wrong. So the list says who is missing.</summary>
+        [Test]
+        public void AScreenOfTheListThatIsMissingIsRed()
+        {
+            File.WriteAllText(_root + "/client/ci/screens.txt", "home\nshop\nunits\n");
+            Screen("home", true);
+            Screen("units", false);
+            var (code, text) = Run(Fine);
+            Assert.AreEqual(1, code, text);
+            StringAssert.Contains("pictures: shop  missing  no picture of this screen, and it is in client/ci/screens.txt\n", text);
+            StringAssert.DoesNotContain("pictures: home  missing", text);
+            StringAssert.EndsWith("pictures: RED, 2 screens, 6 pictures\n", text);
+            Screen("shop", false);
+            Assert.AreEqual(0, Run(Fine).Code);
         }
 
         /// <summary>Done when 5: no picture is ever taken into the repo by this.</summary>

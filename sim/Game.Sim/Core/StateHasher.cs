@@ -29,6 +29,51 @@ namespace Game.Sim
 
         public void Add(bool value) => Add(value ? 1L : 0L);
 
+        /// <summary>The same as Add for each of them, one after the other.</summary>
+        public void AddEach(long first, long second, long third, long fourth)
+        {
+            unchecked
+            {
+                ulong hash = (_hash ^ (ulong)first) * 0x9E3779B97F4A7C15UL;
+                hash = ((hash ^ (hash >> 32)) ^ (ulong)second) * 0x9E3779B97F4A7C15UL;
+                hash = ((hash ^ (hash >> 32)) ^ (ulong)third) * 0x9E3779B97F4A7C15UL;
+                hash = ((hash ^ (hash >> 32)) ^ (ulong)fourth) * 0x9E3779B97F4A7C15UL;
+                _hash = hash ^ (hash >> 32);
+            }
+        }
+
+        /// <summary>The same as Add for each of the first <paramref name="count"/>.</summary>
+        public void AddEach(long[] values, int count)
+        {
+            unchecked
+            {
+                ulong hash = _hash;
+                for (int i = 0; i < count; i++)
+                {
+                    hash = (hash ^ (ulong)values[i]) * 0x9E3779B97F4A7C15UL;
+                    hash ^= hash >> 32;
+                }
+
+                _hash = hash;
+            }
+        }
+
+        /// <summary>The same as Add for each of them.</summary>
+        public void AddEach(int[] values)
+        {
+            unchecked
+            {
+                ulong hash = _hash;
+                for (int i = 0; i < values.Length; i++)
+                {
+                    hash = (hash ^ (ulong)values[i]) * 0x9E3779B97F4A7C15UL;
+                    hash ^= hash >> 32;
+                }
+
+                _hash = hash;
+            }
+        }
+
         public readonly ulong Value => _hash;
 
         public static ulong Of(IHashed state)

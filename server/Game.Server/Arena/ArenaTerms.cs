@@ -125,7 +125,7 @@ public sealed record ArenaTerms
             // Against itself. Whatever the sim cannot play fails here, and not when somebody fights it.
             try
             {
-                _ = ArenaFight.Begin(config, team.Units, team.Units, DamageBp, HealingBp, 1).Create();
+                _ = ArenaFight.Begin(config, team.Units, ArenaFight.Shown(config, team.Units), DamageBp, HealingBp, 1).Create();
             }
             catch (Exception e)
             {

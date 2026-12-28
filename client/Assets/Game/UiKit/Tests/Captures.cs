@@ -24,27 +24,54 @@ namespace Game.UiKit.Tests
 
         /// <summary>
         /// name: the folder of the screen, small letters, digits and dashes. open: loads the scene and ends when the screen stands and
-        /// nothing moves any more, called once for each glass. state: one of tools/ui/README.md. exceptions: what tools/ui may let pass
-        /// on this screen, as in captures.json there, with its reasons: the same for all states of a screen.
+        /// nothing moves any more. It is called once, and then the screen gets one glass after the other: a KitScreen builds itself anew on
+        /// another glass, and does so for every first picture too, since a page opens in the window. Between the glasses nothing else of the
+        /// game runs, so all of them show the same moment. eachAnew: called once for each glass, for a fight, whose parts need their Update to
+        /// find their places. Walking to a page is what costs most: client/README.md, "What a picture costs". state: one of tools/ui/README.md.
+        /// exceptions: what tools/ui may let pass on this screen, as in captures.json there, with its reasons: the same for all states of a screen.
         /// </summary>
-        public static IEnumerator Of(string name, Func<IEnumerator> open, string state = "normal", string exceptions = "[]") =>
-            Steps.WithEnd(EachGlass(name, open, state, exceptions), () => SafeArea.Phone = null);
+        public static IEnumerator Of(string name, Func<IEnumerator> open, string state = "normal", string exceptions = "[]", bool eachAnew = false)
+        {
+            var asleep = new List<MonoBehaviour>();
+            return Steps.WithEnd(EachGlass(name, open, state, exceptions, eachAnew, asleep), () =>
+            {
+                Wake(asleep); // also after a fault: what lives on in the next scene must not stay still there
+                SafeArea.Phone = null;
+            });
+        }
 
-        private static IEnumerator EachGlass(string name, Func<IEnumerator> open, string state, string exceptions)
+        private static IEnumerator EachGlass(string name, Func<IEnumerator> open, string state, string exceptions, bool eachAnew, List<MonoBehaviour> asleep)
         {
             MustDrawWhereAsked();
+            var opened = false;
             foreach (var glass in TestGlass.All)
             {
                 TestGlass.Phone(glass);
-                yield return open();
+                if (eachAnew || !opened) yield return open();
+                opened = true;
                 var paper = new TestGlass(UnityEngine.Object.FindObjectsByType<SceneFrame>(FindObjectsSortMode.None).Single(), glass);
-                yield return Save(paper, name, glass.Name, state, exceptions);
-                paper.End();
+                yield return Save(paper, name, glass.Name, state, exceptions, asleep);
+                if (eachAnew) Wake(asleep);
+                paper.End(); // and the next one takes its place in the same frame: the page never goes back to the window
             }
         }
 
         /// <summary>Writes what stands in the scene: into Build/captures with its pictures, or into Build/layouts when nothing can draw.</summary>
         internal static IEnumerator Save(TestGlass paper, string name, string glass, string state, string exceptions)
+        {
+            var asleep = new List<MonoBehaviour>();
+            yield return Save(paper, name, glass, state, exceptions, asleep);
+            Wake(asleep);
+        }
+
+        private static void Wake(List<MonoBehaviour> asleep)
+        {
+            foreach (var other in asleep.Where(o => o != null)) other.enabled = true;
+            asleep.Clear();
+        }
+
+        /// <summary>asleep: what else counts the time gets into it and stays still, until Wake.</summary>
+        private static IEnumerator Save(TestGlass paper, string name, string glass, string state, string exceptions, List<MonoBehaviour> asleep)
         {
             for (var i = 0; i < 3; i++) yield return null; // the canvas takes its new size
             var screens = Screens();
@@ -65,6 +92,7 @@ namespace Game.UiKit.Tests
             screens = screens.Where(s => s != null).ToArray();
             var waiting = Others();
             foreach (var other in waiting) other.enabled = false;
+            asleep.AddRange(waiting);
             yield return null;
 
             byte[]? picture = null, bare = null;
@@ -88,7 +116,6 @@ namespace Game.UiKit.Tests
             CaptureFolder.Write(Path.Combine("Build", TestGlass.CanDraw ? "captures" : "layouts"), name, glass, state, paper.Words(),
                 screens.Select(s => (s.name.Replace("KitScreen ", ""), s.Describe(picture, bare))).ToArray(), picture, bare,
                 "Assets/Art/UiKit/Resources/Looks/Plain/look.json", exceptions);
-            foreach (var other in waiting.Where(o => o != null)) other.enabled = true;
         }
 
         /// <summary>
