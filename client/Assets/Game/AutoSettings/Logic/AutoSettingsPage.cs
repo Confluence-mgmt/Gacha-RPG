@@ -31,7 +31,7 @@ namespace Game.AutoSettings
         private float End => Side + Wide;
 
         /// <summary>Where the buttons of a rule begin, at its right end.</summary>
-        private float RuleButtons => End - 138;
+        private float RuleButtons => End - 148;
         private string _seen = "";
 
         private AutoPlan? _plan;
@@ -231,7 +231,7 @@ namespace Game.AutoSettings
             if (plan == null) yield break;
             var (icon, tint, name) = Looks(slot);
             var empty = IsEmpty(slot);
-            var middle = y + (empty ? 56 : 80);
+            var middle = y + (empty ? 53 : 80);
             yield return Make.Part(id + "/Icon", "art", "list", Side + 22, middle - 34, 68, 68, e => (e.Art, e.Tint) = ("icon_" + icon, tint));
             yield return Make.Text(id + "/Name", "list", Side + 106, middle - 41, empty ? 860 : 390 + More * .4f, 46, name, empty ? "quiet" : "label");
             yield return Make.Text(id + "/Says", "list", Side + 106, middle + 3, empty ? 860 : 390 + More * .4f, 42, Desk.Words.Text(SaysOf(slot, plan)), "smallQuiet");
@@ -271,12 +271,12 @@ namespace Game.AutoSettings
         /// <summary>Two lines with the same edges. Every word that is a choice has the arrow of a list that opens.</summary>
         private IEnumerable<Element> Rule(int at, AutoRule rule, string? rests, float y)
         {
-            float from = Side + 196, wide = 672 + More, first = 384 + More / 2;
+            float from = Side + 196, wide = 662 + More, first = 380 + More / 2;
             var id = "Rule/" + at;
             var words = Desk.Words;
             yield return Make.Part(id, "panel", "list", Side, y, Wide, rests == null ? 290 : 334);
-            yield return Make.Text(id + "/Number", "list", Side + 26, y + 14, 166, 40, words.Text(TextIds.RuleOf, ("number", at + 1)), "smallQuiet");
-            yield return Make.Text(id + "/When", "list", Side + 26, y + 51, 166, 52, words.Text(TextIds.When), "label");
+            yield return Make.Text(id + "/Number", "list", Side + 26, y + 20, 166, 40, words.Text(TextIds.RuleOf, ("number", at + 1)), "smallQuiet");
+            yield return Make.Text(id + "/When", "list", Side + 26, y + 56, 166, 52, words.Text(TextIds.When), "label");
             var single = rule.Condition == AutoCondition.EnemyBroken; // it has no number, so there is no choice for one
             foreach (var e in Opens(id + "/If", from, y + 15, single ? wide : first, words.Text(TextIds.If + KitWords.Key(rule.Condition)))) yield return e;
             if (!single)

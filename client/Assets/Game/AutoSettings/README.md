@@ -17,8 +17,8 @@ Reached by Auto on the page of the hero (`UnitPlaces.Auto`). The server keeps it
 ## Looked at
 
 No screen of the reference shows this page, so there is nothing to lay beside it. The hero stands behind the list and answers to what is set (`Answer`).
-Three blind judges gave 7, 10 and 9 of 14: it has not passed R25 yet. What they still say: icons that fit any game, the same jewelled frame on panels and on
-buttons (both are the kit's), a list cut hard at its edge, and a tablet whose width is not used. After the third one the rules got numbers and Add a rule became quieter.
+Four blind judges gave 7, 10, 9 and 10 of 14, the last one with nothing broken (R106). What is missing: painted signs of our own for skill, Arts, a spear and an empty place, a face
+of the hero for each answer, and a line that says what each kind of Arts is. The soft ends of the list are the two pictures of `MoneyShop/Resources`; the preview does not look into that folder yet.
 Preview without Unity: `--filter FullyQualifiedName~AutoSettings`, then `Units/README.md`. Screens `Auto-new`, `Auto-when`, `Auto`, `Auto-foot`.
 Unity draws no picture of it yet: `NoPictureIsLeftOut` allows 1078 s for all of them, main is at 1070 and a screen costs 9. With room there: a line `unit-auto` in
 `ci/screens.txt`, and a test with `Captures.Of("unit-auto", ...)` along the way of `TheHeroLeadsHere`.
