@@ -1,6 +1,7 @@
 alchemist
 alone-or-together
 arena
+arena-ranking
 arena-teams
 banner
 battle-fight
