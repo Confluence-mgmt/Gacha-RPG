@@ -48,19 +48,24 @@ public static class Hand
 
     public static void ReadScenes(this Phone phone)
     {
-        while (phone.Desk.PopUp is ScenePopUp)
+        for (var i = 0; i < 400 && phone.Desk.PopUp is { } box && IsScene(box); i++)
         {
-            phone.Pass(3);
+            phone.Pass(1);
             if (phone.Desk.PopUp is ScenePopUp) phone.Tap("Anywhere");
         }
+        Assert.False(phone.Desk.PopUp is { } still && IsScene(still), "the scene has no end: " + phone.Where);
     }
+
+    /// <summary>A scene, or the breath after it in which the page takes no tap yet.</summary>
+    private static bool IsScene(MenuPopUp box) => box.GetType().Namespace == typeof(ScenePopUp).Namespace;
 
     /// <summary>Opens the portal and sees all that comes out.</summary>
     public static void SeeReveal(this Phone phone)
     {
         phone.Until(() => phone.Desk.PopUp is RevealPopUp, "the portal");
         phone.Tap("Open");
-        phone.Until(() => phone.Desk.PopUp == null, "what came out", 120);
+        phone.Until(() => phone.Desk.PopUp == null || phone.Sees("Head") && phone.Has("Close"), "what came out", 120);
+        if (phone.Desk.PopUp is RevealPopUp) phone.Tap("Close");
     }
 
     /// <summary>Taps the button that begins a fight, plays it on auto and reads its result.</summary>
@@ -89,5 +94,149 @@ public static class Hand
             phone.Settle();
         }
         Assert.True(phone.Desk.Page is not EndPage, "the result stays: " + phone.Where);
+    }
+
+    /// <summary>To Home, by the back gesture of the phone.</summary>
+    public static void GoHome(this Phone phone)
+    {
+        phone.Settle();
+        for (var i = 0; i < 40 && (phone.Desk.PopUp != null || phone.Desk.Way.Depth > 1); i++)
+        {
+            phone.Settle();
+            if (phone.Desk.Page is EndPage) phone.ReadResult();
+            else phone.Desk.BackPressed();
+            phone.Settle();
+        }
+        Assert.True(phone.Desk.Page is HomePage && phone.Desk.PopUp == null, "no way home: " + phone.Where);
+    }
+
+    /// <summary>A button of Home. What opens by itself there, such as "Now open for you", is read and closed first.</summary>
+    public static void FromHome(this Phone phone, string button)
+    {
+        for (var i = 0; i < 5; i++)
+        {
+            phone.GoHome();
+            phone.Pass(.5f);
+            if (phone.Has(button)) break;
+        }
+        phone.Tap(button);
+    }
+
+    /// <summary>All that lies in the mail.</summary>
+    public static void TakeGifts(this Phone phone)
+    {
+        phone.GoHome();
+        phone.Desk.Refresh(); // the app came back to the front
+        phone.Settle();
+        phone.FromHome("Gifts");
+        for (var i = 0; i < 20 && phone.Has("All") && phone.Own.Single(e => e.Id == "All").Tint != "off"; i++) phone.Tap("All");
+        phone.GoHome();
+        Assert.Equal(0, phone.Desk.Player.Box.MailWaiting);
+    }
+
+    /// <summary>This hero in a list of all of them, wherever in it.</summary>
+    public static bool TapCard(this Phone phone, UnitInfo unit)
+    {
+        for (var at = 0f; at < 40_000; at += 300)
+        {
+            if (phone.Own.FirstOrDefault(e => e.Id.StartsWith("Card/") && Parts.Answers(e) && e.Text == "Lv " + unit.Level.ToString(CultureInfo.InvariantCulture) && e.Art == Game.Menu.Things.Face(unit.Unit)) is { } card)
+            {
+                phone.Tap(card.Id);
+                return true;
+            }
+            phone.Push(at);
+        }
+        return false;
+    }
+
+    /// <summary>Each of the team gets the books that fit, as "Use what I have" lays them down.</summary>
+    /// <returns>How many got a level.</returns>
+    public static int Grow(this Phone phone){
+        var grown = 0;
+        foreach (var unit in phone.Desk.Player.Team.ToArray())
+        {
+            phone.FromHome("Tabs/Units");
+            phone.Tap("Units_enhance");
+            var before = phone.Desk.Player.Unit(unit.Id)!.Level;
+            if (!phone.TapCard(phone.Desk.Player.Unit(unit.Id)!)) continue;
+            for (var i = 0; i < 12; i++)
+            {
+                if (!phone.Has("Fill") || phone.Own.SingleOrDefault(e => e.Id == "Line/0/Now")?.Text?.Split('/') is [var now, var cap] && now == cap) break; // then it would go on with boosts
+                phone.Tap("Fill");
+                if (phone.Desk.PopUp != null || !phone.Has(MenuFrame.Main) || phone.Own.Single(e => e.Id == MenuFrame.Main).Tint == "off") break;
+                phone.Tap(MenuFrame.Main);
+                if (phone.Desk.PopUp != null) break;
+            }
+            if (phone.Desk.Player.Unit(unit.Id) is { } after && after.Level > before) grown++;
+        }
+        phone.GoHome();
+        return grown;
+    }
+
+    /// <summary>On with the story by the one button of Home, as long as it leads there.</summary>
+    /// <returns>Why it stops.</returns>
+    public static string Story(this Phone phone, Action<string> log, Func<bool>? enough = null, int losses = 3)
+    {
+        for (var lost = 0; ;)
+        {
+            phone.GoHome();
+            var next = phone.Desk.Player.Progress.Next;
+            if (enough?.Invoke() == true) return "enough";
+            if (next.Kind != NextKind.Story) return $"what comes next is {next.Kind} {next.Stage}";
+            phone.FromHome("Continue");
+            phone.ReadScenes();
+            phone.Settle();
+            if (phone.Desk.Page is not PreparePage) return $"{next.Stage}: Continue leads to {phone.Where}";
+            phone.Tap(MenuFrame.Main);
+            if (!phone.HasFight) return $"{next.Stage}: no fight. {phone.Where}";
+            var began = phone.Seconds;
+            var end = phone.Fight();
+            var seconds = phone.Seconds - began;
+            phone.ReadResult();
+            log($"{next.Stage} {end} {seconds:0} s, rank {phone.Desk.Player.Rank.Rank}, team {string.Join(" ", phone.Desk.Player.Team.Select(u => u.Unit + ":" + u.Level))}, energy {phone.Desk.Player.EnergyAt(phone.Desk.Now).Points}");
+            if (end == BattleOutcome.Victory)
+            {
+                lost = 0;
+                continue;
+            }
+            if (++lost >= losses) return $"{next.Stage} is lost {lost} times";
+            log($"grown: {phone.Grow()}");
+        }
+    }
+
+    /// <summary>Wakes a hero who stands at the highest level of five stars.</summary>
+    public static void Awaken(this Phone phone, long unit)
+    {
+        phone.FromHome("Tabs/Units");
+        phone.Tap("Units_evolve");
+        var hero = phone.Desk.Player.Unit(unit)!;
+        Assert.True(phone.TapCard(hero));
+        phone.Tap(MenuFrame.Main);
+        while (phone.Desk.PopUp != null && phone.Has("Yes")) phone.Tap("Yes");
+        Assert.True(phone.Desk.Player.Unit(unit)!.Tier == (int)Config.Tier.Awakened, $"not awake: {phone.Desk.Player.Unit(unit)!.Tier}. {phone.Where}");
+    }
+
+    /// <summary>A giant, alone, from Home over Exploring.</summary>
+    public static BattleOutcome Giant(this Phone phone, string stage)
+    {
+        phone.FromHome("Exploring");
+        phone.Tap("Pages/giants");
+        phone.Tap("Giant/" + stage);
+        phone.Tap("Stage/" + stage);
+        if (phone.Has("Alone")) phone.Tap("Alone");
+        return phone.Battle();
+    }
+
+    /// <summary>Eleven at once on this banner, as often as said.</summary>
+    public static void Pull(this Phone phone, string banner, int times = 1, string button = "Multi")
+    {
+        phone.FromHome("Tabs/Summon");
+        phone.Tap("Banner/" + banner);
+        for (var i = 0; i < times; i++)
+        {
+            phone.Tap(button);
+            phone.Tap("Yes");
+            phone.SeeReveal();
+        }
     }
 }

@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using Game.Server.Hosting;
 using Game.Server.Tests;
 using Microsoft.AspNetCore.Builder;
@@ -10,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using Robot;
 
 namespace Game.Client.RealServer;
 
@@ -47,10 +47,10 @@ public sealed class World : IAsyncDisposable
         // A name that stands before those of Postgres in the search path is the one that every now() of our tables and questions means.
         await PostgresFixture.ExecuteAsync(database,
             $"""
-            CREATE TABLE public.robot_clock (off interval NOT NULL);
-            INSERT INTO public.robot_clock VALUES ('0');
-            CREATE FUNCTION public.now() RETURNS timestamptz LANGUAGE sql STABLE AS 'SELECT pg_catalog.now() + (SELECT off FROM public.robot_clock)';
-            CREATE FUNCTION public.clock_timestamp() RETURNS timestamptz LANGUAGE sql VOLATILE AS 'SELECT pg_catalog.clock_timestamp() + (SELECT off FROM public.robot_clock)';
+            CREATE SCHEMA robot; -- the server counts the tables in "public"
+            CREATE SEQUENCE robot.clock MINVALUE -9000000000000000; -- milliseconds ahead. A sequence, because the server asks of each table what becomes of it
+            CREATE FUNCTION public.now() RETURNS timestamptz LANGUAGE sql STABLE AS 'SELECT pg_catalog.now() + (SELECT last_value FROM robot.clock) * interval ''1 millisecond''';
+            CREATE FUNCTION public.clock_timestamp() RETURNS timestamptz LANGUAGE sql VOLATILE AS 'SELECT pg_catalog.clock_timestamp() + (SELECT last_value FROM robot.clock) * interval ''1 millisecond''';
             ALTER DATABASE {new NpgsqlConnectionStringBuilder(database).Database} SET search_path = public, pg_catalog;
             """);
         NpgsqlConnection.ClearAllPools(); // who is connected already would keep the old path
@@ -67,8 +67,11 @@ public sealed class World : IAsyncDisposable
                 ["Game:ConfigFolder"] = Path.Combine(Repo, "config"),
                 ["Game:CallsPerSecondPerPlayer"] = "100000", // minutes pass here in seconds
                 ["Game:LoginsPerMinutePerAddress"] = "100000",
+                ["Rooms:HeartbeatMs"] = "100", // real ones, while the clock of the rooms runs so many times as fast
+                ["Rooms:PhoneSilentMs"] = "60000",
             });
             builder.Services.AddSingleton(new WorldClock { Off = off });
+            builder.Services.AddSingleton(Gifts); // as the server for the person's computer has it
             builder.WebHost.UseUrls("http://127.0.0.1:0");
             builder.Logging.ClearProviders();
             builder.Logging.AddProvider(faults);
@@ -84,10 +87,28 @@ public sealed class World : IAsyncDisposable
         await SetAsync(_clock, _time.Off);
     }
 
+    /// <summary>The double click on "Gifts" in the folder of the server for the person's computer: crystals, gold, energy, materials and all heroes for the newest player.</summary>
+    public async Task GiveGiftsAsync()
+    {
+        var given = (Task<(bool Ok, string Words)>)Gifts.GetMethod("GiveAsync")!.Invoke(_app.Services.GetRequiredService(Gifts), [CancellationToken.None])!;
+        var (ok, words) = await given;
+        Assert.True(ok, words);
+    }
+
+    /// <summary>As if this player had won the whole story and reached that rank. TheWholeStory really plays it.</summary>
+    public async Task WinTheStoryAsync(Guid player, int rank)
+    {
+        var stages = Config.ConfigLoader.Load(Config.ConfigFiles.FromFolder(Path.Combine(Repo, "config"))).Tables.StageTable.All.Where(stage => stage.Story != null).Select(stage => stage.Id).ToArray();
+        await PostgresFixture.ExecuteAsync(Database, "INSERT INTO progress_stages (player_id, stage, won_at) SELECT @me, unnest(@stages), now() ON CONFLICT (player_id, stage) DO UPDATE SET won_at = now() WHERE progress_stages.won_at IS NULL", ("me", player), ("stages", stages));
+        await PostgresFixture.ExecuteAsync(Database, "UPDATE players SET rank = @rank WHERE id = @me", ("me", player), ("rank", rank));
+    }
+
+    private static readonly Type Gifts = typeof(Playtest.PlaytestServer).Assembly.GetType("Game.Playtest.Gifts", true)!;
+
     private static async Task SetAsync(NpgsqlConnection clock, TimeSpan off)
     {
-        await using var set = new NpgsqlCommand("UPDATE public.robot_clock SET off = @off", clock);
-        set.Parameters.AddWithValue("off", off);
+        await using var set = new NpgsqlCommand("SELECT setval('robot.clock', @off)", clock);
+        set.Parameters.AddWithValue("off", (long)off.TotalMilliseconds);
         await set.ExecuteNonQueryAsync();
     }
 
@@ -123,23 +144,4 @@ public sealed class World : IAsyncDisposable
 
         public void Dispose() { }
     }
-}
-
-/// <summary>What time it is. How long something takes stays real.</summary>
-internal sealed class WorldClock : TimeProvider
-{
-    private long _off;
-
-    public TimeSpan Off
-    {
-        get => TimeSpan.FromTicks(Interlocked.Read(ref _off));
-        set => Interlocked.Exchange(ref _off, value.Ticks);
-    }
-
-    public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Off;
-}
-
-internal sealed class WorldClockFeature : IFeature
-{
-    public void AddServices(IServiceCollection services) => services.AddSingleton<TimeProvider>(s => s.GetRequiredService<WorldClock>());
 }

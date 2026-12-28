@@ -19,11 +19,16 @@ public sealed partial class Walker(Phone phone, Action<string> log)
     private readonly Dictionary<string, HashSet<string>> _pressed = [];
     private readonly HashSet<string> _seen = [];
     private readonly HashSet<string> _names = [.. Names(phone)];
+    private readonly Dictionary<string, Dictionary<string, string>> _ways = [];
+    private readonly Dictionary<string, int> _left = [], _led = [];
     private int _faults, _calls;
 
     public List<string> Finds { get; } = [];
 
     public IReadOnlyCollection<string> Pages => _seen;
+
+    /// <summary>The kinds of pages and windows that came.</summary>
+    public HashSet<string> Types { get; } = [];
 
     public int Presses { get; private set; }
 
@@ -47,13 +52,15 @@ public sealed partial class Walker(Phone phone, Action<string> log)
                 continue;
             }
             var page = Page();
+            Types.Add((phone.Desk.PopUp ?? phone.Desk.Page!).GetType().FullName!);
             if (_seen.Add(page)) LookAt(page);
             if (Next(page) is { } button)
             {
                 Press(page, button);
                 continue;
             }
-            if (!Back(page)) return;
+            _left[page] = 0;
+            if (!Back(page) && !Lead()) return;
         }
         Finds.Add($"not through after {Presses} presses");
     }
@@ -78,6 +85,42 @@ public sealed partial class Walker(Phone phone, Action<string> log)
         return false;
     }
 
+    /// <summary>A bar at the foot has led away from a page that was not done: back to it by the same buttons.</summary>
+    private bool Lead()
+    {
+        while (_left.Where(left => left.Value > 0 && _led.GetValueOrDefault(left.Key) < 2 && Way(left.Key) != null).Select(left => left.Key).FirstOrDefault() is { } page)
+        {
+            _led[page] = _led.GetValueOrDefault(page) + 1;
+            foreach (var button in Way(page)!)
+            {
+                if (!phone.Has(button)) break;
+                phone.Tap(button);
+                if (phone.HasFight) break;
+            }
+            if (!phone.HasFight && Page() == page) return true;
+            if (phone.HasFight) return true;
+            phone.GoHome();
+        }
+        return false;
+    }
+
+    /// <summary>The shortest way from Home, by the buttons that led there before.</summary>
+    private List<string>? Way(string to)
+    {
+        Dictionary<string, List<string>> known = new() { ["HomePage@Home"] = [] };
+        var next = new Queue<string>(known.Keys);
+        while (next.TryDequeue(out var page))
+        {
+            if (page == to) return known[page];
+            foreach (var (button, there) in _ways.GetValueOrDefault(page) ?? [])
+                if (known.TryAdd(there, [.. known[page], button])) next.Enqueue(there);
+        }
+        return null;
+    }
+
+    /// <summary>What nobody has pressed, where it was seen last.</summary>
+    public IEnumerable<string> Left => _left.Where(left => left.Value > 0).Select(left => $"{left.Key}: {left.Value}");
+
     /// <summary>Its own buttons first, then those of the bars, which lead away.</summary>
     private Element? Next(string page)
     {
@@ -87,26 +130,32 @@ public sealed partial class Walker(Phone phone, Action<string> log)
 
     private static IEnumerable<string> Buttons(Element e)
     {
-        if (Parts.Answers(e)) yield return e.Id;
+        if (Parts.Answers(e) && !NoButtons.Contains(e.Id) && !e.Id.StartsWith("Picture/")) yield return e.Id;
     }
+
+    /// <summary>What takes a tap and does nothing with it: the dark behind a window, the ground and a figure that a finger turns, a slider.</summary>
+    private static readonly string[] NoButtons = ["Shade", "Night", "Water", "Stage/Ground", "Volume/effects"];
 
     private bool Fresh(string page, Element e)
     {
         if (Leaves(page, e.Id)) return false;
         var done = _pressed.TryGetValue(page, out var there) ? there : _pressed[page] = [];
-        if (done.Contains(e.Id)) return false;
-        var kind = Kind(e.Id);
-        return kind == e.Id || done.Count(id => Kind(id) == kind) < OfAKind;
+        var name = Name(e);
+        if (done.Contains(name)) return false;
+        var kind = Kind(name);
+        return kind == name || done.Count(id => Kind(id) == kind) < OfAKind;
     }
 
     private void Press(string page, Element e)
     {
         var isFrame = phone.Frame.Contains(e);
-        _pressed[isFrame ? "the frame of " + phone.Desk.Page!.Foot : page].Add(e.Id);
+        _pressed[isFrame ? "the frame of " + phone.Desk.Page!.Foot : page].Add(Name(e));
         Presses++;
         var (id, text, was, state) = (e.Id, e.Text, Picture(), e.State);
+        _left[page] = phone.Own.Count(one => Buttons(one).Any() && Fresh(page, one));
         phone.Tap(id);
         var to = phone.HasFight ? "a fight" : Page();
+        if (to != page && !phone.HasFight) (_ways.TryGetValue(page, out var ways) ? ways : _ways[page] = [])[id] = to;
         var calls = Calls();
         var nothing = !phone.HasFight && calls == "" && Picture() == was;
         log($"{page} [{id} '{text}']{(to != page ? " -> " + to : "")}{(nothing ? " NOTHING" + (state == State.Selected ? " (chosen already)" : "") : "")}{(calls == "" ? "" : " {" + calls + "}")}{Said()}");
@@ -157,8 +206,14 @@ public sealed partial class Walker(Phone phone, Action<string> log)
     /// <summary>All that a player sees, without what runs by itself.</summary>
     private string Picture() => string.Join("\n", phone.Shown.Select(e => $"{e.Id}|{e.Text}|{e.Text2}|{e.Text3}|{e.State}|{e.Tint}|{e.Mark}|{e.Count}|{e.On}|{e.Icon}|{e.Art}|{e.Form}|{e.Flag}|{string.Join(",", e.Numbers)}")) + Page() + phone.Clipboard + phone.Opened.Count;
 
+    /// <summary>A dull button only says what is missing. It is pressed again when it is ready.</summary>
+    private static string Name(Element e) => e.Tint == "off" ? e.Id + "/dull" : e.Id;
+
+    /// <summary>Rows of which there can be any number.</summary>
+    private static readonly string[] Rows = ["Card", "Licence", "Member", "Slot", "Recipe", "Line", "Save", "Load"];
+
     /// <summary>Unit/17 and Unit/23 are of a kind.</summary>
-    private string Kind(string id) => string.Join("/", id.Split('/').Select((part, at) => at > 0 && (_names.Contains(part) || part.Length > 1 && Numbers().Replace(part, "") is "" or "-" || Guid.TryParse(part, out _)) ? "#" : part));
+    private string Kind(string id) => string.Join("/", id.Split('/').Select((part, at) => at > 0 && (_names.Contains(part) || (part.Length > 1 || Rows.Contains(id.Split('/')[0])) && Numbers().Replace(part, "") is "" or "-" || Guid.TryParse(part, out _)) ? "#" : part));
 
     /// <summary>The ids of /config: no player should ever read one.</summary>
     private static IEnumerable<string> Names(Phone phone)

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using Game.App;
 using Game.ArenaScreens;
 using Game.AutoSettings;
@@ -254,16 +255,23 @@ public sealed class Phone : IMenuGlass, IDisposable
             _left = true;
         }
         if (recorder != null) fight.Clock.Set(Hold.Player, false); // the page "Paused", and Go on
+        var together = fight.Source != null; // the server plays it, in its own time
+        var (began, last) = (Stopwatch.GetTimestamp(), Stopwatch.GetTimestamp());
         for (var pictures = 0; !_left; pictures++)
         {
-            Assert.True(pictures < 40_000, $"the fight on {order.Stage} has no end: {fight.State.Outcome}, {overlay.End.Phase}");
-            if (fight.Source != null) _thread.Pump(1);
-            const float picture = .1f;
+            Assert.True(together ? Stopwatch.GetElapsedTime(began) < TimeSpan.FromSeconds(20) : pictures < 40_000, $"the fight on {order.Stage} has no end: {fight.State.Outcome}, {overlay.End.Phase}, tick {fight.State.Tick} of {fight.Source?.Tick}, {string.Join(" ", fight.State.Units.Select(u => $"{u.Setup.PlayerSlot}:{u.Health}"))}, {string.Join("; ", Faults)}");
+            var picture = .1f;
+            if (together)
+            {
+                _thread.Pump(4);
+                picture = (float)Stopwatch.GetElapsedTime(last).TotalSeconds * Robot.WorldClockFeature.RoomSpeed;
+                last = Stopwatch.GetTimestamp();
+            }
             taps?.Invoke(overlay);
             fight.Pass(picture);
             if ((fight.Clock.Holds & Hold.Saving) != 0) (recorder ?? arena)?.Settle(5000);
             overlay.Draw(picture);
-            if (fight.Source == null) Owe(picture); // that of a room is played by the server, in its own time
+            Owe(picture);
             if (until?.Invoke(fight) != true) continue;
             (recorder ?? arena)?.Settle(5000);
             overlay.Stop();
@@ -388,6 +396,13 @@ public sealed class Phone : IMenuGlass, IDisposable
         var screen = Reached.FirstOrDefault(s => s.Find(id) is { } e && Parts.Answers(e));
         Assert.True(screen != null, $"there is no {id} to tap. {Where}");
         screen.Tap(id);
+        Settle();
+    }
+
+    /// <summary>A finger pushes the list so far up.</summary>
+    public void Push(float at)
+    {
+        Reached.First(s => s.Layout.Elements.Any(e => e.At == Placing.List)).ListAt = at;
         Settle();
     }
 
