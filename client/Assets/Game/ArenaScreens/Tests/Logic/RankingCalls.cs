@@ -50,7 +50,9 @@ namespace Game.ArenaScreens.Tests
 
         public static List<Person> Make(int count, int me, int best)
         {
-            var names = new[] { "Luna", "Kestrel", "Ondine", "Bramble", "", "Vesper", "Tamsin", "Orrin", "Juniper", "Sable", "Fen", "Marlow", "Isolde" };
+            var names = new[] { "Luna", "Kestrel", "Ondine", "Bramble", "", "Vesper", "Tamsin", "Orrin", "Juniper", "Sable", "Fen", "Marlow", "Isolde",
+                "Corin", "Maelis", "Tavish", "Ysolde", "Brannoc", "Perrin", "Elowen", "Garrick", "Sorrel", "Dunstan", "Wrenna", "Lorcan", "Thessaly", "Rowan", "Odile", "Hawke", "Mirabel", "Cedric", "Anwen", "Torvald",
+                "Linnea", "Faelan", "Briar", "Osric", "Junia", "Alaric", "Neve", "Halden", "Saskia", "Emrys", "Delphine", "Roderic", "Iva", "Lysander" };
             return Enumerable.Range(1, count).Select(at => new Person
             {
                 Rating = best - 7 * at,
@@ -71,7 +73,7 @@ namespace Game.ArenaScreens.Tests
             Now = Make(masters, 0, 2300);
         }
 
-        private ArenaRanking Answer(GetArenaRankingRequest request)
+        public ArenaRanking Answer(GetArenaRankingRequest request)
         {
             Asked.Add(request);
             Before?.Invoke(request);

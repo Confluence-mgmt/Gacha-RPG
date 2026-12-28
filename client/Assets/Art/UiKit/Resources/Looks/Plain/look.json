@@ -911,6 +911,12 @@
     "unit": "px"
    }
   },
+  "card_podium": {
+   "$value": {
+    "value": 28,
+    "unit": "px"
+   }
+  },
   "item": {
    "$value": {
     "value": 28,
