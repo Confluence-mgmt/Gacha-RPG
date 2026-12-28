@@ -241,7 +241,8 @@ namespace Game.MenuPages
                 var asks = mine.Asking[index];
                 Desk.Open(new ChoicesPopUp(PlayerNames.Full(words, asks.Name, asks.Tag), words.Text(TextIds.AsksGuild),
                     ("Accept", words.Text(TextIds.Accept), "main-button", () => Entry(asks.Id, (s, r) => s.Service<IGuildService>().AcceptMember(r))),
-                    ("Decline", words.Text(TextIds.Decline), "second-button", () => Entry(asks.Id, (s, r) => s.Service<IGuildService>().DeclineMember(r)))) { OfAPlayer = true });
+                    ("Decline", words.Text(TextIds.Decline), "second-button", () => Entry(asks.Id, (s, r) => s.Service<IGuildService>().DeclineMember(r))))
+                { OfAPlayer = true });
                 return;
             }
             if (Open != "members") return;
