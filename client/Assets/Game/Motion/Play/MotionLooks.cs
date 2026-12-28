@@ -70,7 +70,7 @@ namespace Game.Motion
             for (var i = 0; i < pixels.Length; i++)
             {
                 var far = new Vector2((((i % size) + .5f) / size * 2) - 1, (((i / size) + .5f) / size * 2) - 1).magnitude;
-                pixels[i] = new Color32(0, 0, 0, (byte)(255 * Mathf.Clamp01(1 - far)));
+                pixels[i].a = (byte)(255 * Mathf.Clamp01(1 - far)); // the rest stays black
             }
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             texture.SetPixels32(pixels);
@@ -140,7 +140,7 @@ namespace Game.Motion
             var wide = body == null ? BodyShot.ShadowWide : place.ShadowWidth;
             _shadow.transform.localPosition = Under(new Vector2(body == null ? 0 : place.X - place.HomeX, 0), 0);
             _shadow.transform.localScale = new Vector3(wide, BodyShot.ShadowHigh, 1) / (_holder.localScale.y * 100);
-            _shadow.color = new Color(1, 1, 1, (body == null ? BodyShot.ShadowStrong : place.ShadowAlpha) * shot.Opacity);
+            Fade(_shadow, (body == null ? BodyShot.ShadowStrong : place.ShadowAlpha) * shot.Opacity);
             _shadow.sortingOrder = UnderAll;
 
             void Paint(SpriteRenderer drawn, Sprite what, Vector2 from, int behind, Vector4 color, float adds, float alpha)
@@ -149,7 +149,7 @@ namespace Game.Motion
                 drawn.transform.localPosition = Under(from, behind);
                 drawn.transform.localScale = size;
                 drawn.transform.localEulerAngles = new Vector3(0, 0, -place.Rot);
-                drawn.color = new Color(1, 1, 1, alpha);
+                Fade(drawn, alpha);
                 drawn.sortingOrder = order;
                 drawn.GetPropertyBlock(_block);
                 _block.SetVector(Shape, new Vector4(stretch.x, stretch.y, feet.x, feet.y));
@@ -158,6 +158,14 @@ namespace Game.Motion
                 _block.SetFloat(Adds, adds);
                 drawn.SetPropertyBlock(_block);
             }
+        }
+
+        /// <summary>The colors are those of the drawing.</summary>
+        private static void Fade(SpriteRenderer drawn, float alpha)
+        {
+            var color = drawn.color;
+            color.a = alpha;
+            drawn.color = color;
         }
 
         /// <summary>Units of the canvas from the holder, up is more. Of two with one order the later unit lies in front, and an after-image behind its body.</summary>
