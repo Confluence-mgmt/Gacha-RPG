@@ -23,14 +23,16 @@ namespace Game.Sim.Tests
             FightKit.Setup().Players.Select(unit => unit with { ContentBp = 200 }).Select(change ?? ((unit, _) => unit)).ToArray();
 
         /// <summary>Four with every action against four with every action. Only the first of the defenders has settings. Starts nothing.</summary>
-        private static (BattleContext Ctx, FakeActions Actions) Bench(AutoSetup auto)
+        private static (BattleContext Ctx, FakeActions Actions) Bench(AutoSetup auto, int boss = -1)
         {
             var off = new AutoSetup { Modes = AutoBench.AllOff };
             UnitConfig[] four = Enumerable.Repeat(AutoBench.Fighter, 4).ToArray();
             BattleSetup setup = Kit.Setup(four, four);
             WaveSetup theirs = setup.Waves[0] with { IsTeam = true, Enemies = setup.Waves[0].Enemies.Select((unit, i) => unit with { Auto = i == 0 ? auto : off }).ToArray() };
             var actions = new FakeActions();
-            setup = setup with { Players = setup.Players.Select(unit => unit with { Auto = off }).ToArray(), Waves = new[] { theirs } };
+            UnitSetup Boss(UnitSetup unit, int index) => index == boss ? unit with { Unit = unit.Unit with { IsBoss = true } } : unit;
+            theirs = theirs with { Enemies = theirs.Enemies.Select((unit, i) => Boss(unit, 4 + i)).ToArray() };
+            setup = setup with { Players = setup.Players.Select((unit, i) => Boss(unit with { Auto = off }, i)).ToArray(), Waves = new[] { theirs } };
             return (Kit.Context(Kit.Fakes(auto: new AutoModule(), actions: actions), setup), actions);
         }
 
@@ -62,6 +64,14 @@ namespace Game.Sim.Tests
             Holds(AutoCondition.EnemyBroken, 0, units => units[6].Break.IsBroken = true, units => units[2].Break.IsBroken = true, 2);
             Holds(AutoCondition.EnemyHasStatus, AutoRule.StatusValue(StatusKind.Poison, 1), units => Poison(units[7]), units => Poison(units[3]), 3);
             Holds(AutoCondition.OwnHealthUnder, 5_000, units => units[0].Health = 1, units => units[4].Health = 1, null);
+
+            // "Boss only" waits for a boss of the other side, and goes for him.
+            foreach (int boss in new[] { -1, 5, 2 })
+            {
+                var (ctx, actions) = Bench(new AutoSetup { Modes = AutoBench.Modes(AutoMode.BossOnly) }, boss);
+                Assert.Equal(boss == 2 ? 2 : null, Next(ctx, actions)?.Target);
+                Assert.Equal(boss == 2, actions.Started.Count > 0);
+            }
 
             // And in a whole fight: everybody uses what is On, pays for the Arts it chose with the orbs of its own side, and nothing goes by chance.
             UnitSetup[] theirs = Team((unit, i) => unit with

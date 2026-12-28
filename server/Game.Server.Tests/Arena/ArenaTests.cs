@@ -142,6 +142,25 @@ public sealed class ArenaTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.Empty(arena.Faults);
     }
 
+    /// <summary>The other half of it: a fight that this server would begin in another way than the one that began it is taken back with its try, and is no loss.</summary>
+    [Fact]
+    public async Task AnotherStartIsTakenBack()
+    {
+        await using var alone = await ArenaServer.StartAsync(postgres); // it writes a fault into the log
+        using var me = await alone.NewAsync();
+        var before = await me.GetAsync<int>("tries");
+        var played = ArenaPlay.ToTheEnd(await me.StartAsync(await me.OfferHouseAsync("soft")));
+        await ExecuteAsync(alone.Database,
+            """
+            ALTER TABLE arena_fights DISABLE TRIGGER guard_arena_fight;
+            UPDATE arena_fights SET start_hash = start_hash + 1 WHERE id = @id;
+            ALTER TABLE arena_fights ENABLE ALWAYS TRIGGER guard_arena_fight;
+            """, ("id", played.Token));
+        Assert.Equal(ArenaResult.NotCounted, (await me.FinishAsync(played)).Result);
+        Assert.Equal((before, 0), (await me.GetAsync<int>("tries"), await me.GetAsync<int>("season_fights")));
+        Assert.Contains(alone.Faults, line => line.Contains("is not counted", StringComparison.Ordinal));
+    }
+
     /// <summary>The team that was left to defend fights as its owner set it up, and the one who attacks gets all that his phone needs for it.</summary>
     [Fact]
     public async Task TheDefenseHasItsSettings()
