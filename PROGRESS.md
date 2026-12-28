@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T17:21Z | T-183 approved
+Heartbeat: 2026-12-28T17:28Z | T-194 and T-195 are done
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,7 +27,6 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-160, T-179 | Second builder: local agent a1c4be0348e798a03, worktree `/home/user/Gacha-RPG-T-160`, after the first stopped at a wrong stand-in (R105). PR 211 of T-160 was REFUSED at `efd65395`, its faults are repaired here | claude/T-179-film-7-fire |
 | T-207 | Builder session_018x5PzehcHGPBb41ZFFnaqt | claude/T-207-room-test |
 | T-189 | PR 248: approved at `4ae72c85`, delta to `0d04ff0b` looked at by session_018x5PzhCJ19tw7P5RxB5gkw; builder session_018x5PzdqxYx6STvtN2JJFfv joins main once more | claude/T-189-first-session |
-| T-194, T-195 | PR 249 APPROVED at `558bdbaa`: group away-16, builder session_018x5PzfbescjC3QvxaQyfgu. PR 256 APPROVED at `065591c4`: group away-16 (faults of layout go to T-206), builder session_018x5PzfLEw6rsRbcKRt6XiQ | claude/T-194-news, claude/T-195-options |
 | Merge | Group away-13 runs since 15:59: PR 239 at `7400700b`, PR 250 at `af0c4801`, both approved. Next name away-14 | main |
 | Unity | PR 253 is on main since away-12: the next client run must prove it | main |
 | T-183 | Strict. PR 258 APPROVED at `e0a019f3`, green: group away-17. Builder session_018x5PzhbtLBmc18LSrii1jm | claude/T-183-loose-ends |
@@ -65,7 +64,7 @@ Only the orchestrator hands these out.
 
 | Tickets merged | Bugs found after a merge |
 |---|---|
-| 164 | Three red things in Unity (handoff, part 4) |
+| 166 | Three red things in Unity (handoff, part 4) |
 
 ## For the person's report
 
