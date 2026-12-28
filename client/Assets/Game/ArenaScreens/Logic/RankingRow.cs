@@ -86,7 +86,7 @@ namespace Game.ArenaScreens
         public static IEnumerable<Element> Gap(MenuDesk desk, string id, string at, string text, bool up, Box b)
         {
             yield return Make.Part(id, "name-plate", at, b.X, b.Y, b.Width, b.Height, e => (e.Text, e.Role) = (text, PlayerNames.Role(desk.Look, text, b.Width - 150, "full", "rule")));
-if (!up) yield break;
+            if (!up) yield break;
             var arrow = Arrow(true);
             (arrow.Id, arrow.At, arrow.Tint, arrow.Numbers) = (id + "/Up", at, "ready", new[] { b.X + 24, b.Y + 11, b.Height - 22, b.Height - 22 });
             yield return arrow;
