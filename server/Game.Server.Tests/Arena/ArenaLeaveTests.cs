@@ -222,7 +222,7 @@ public sealed class ArenaLeaveTests(PostgresFixture postgres)
         foreach (var server in new[] { arena.Server, arena.Second }) Knobs(server).Terms = PrivacyServer.Odd;
     }
 
-    private static async Task<DeletionInfo> DeleteAsync(ArenaPhone phone, DeletionChoice choice)
+    internal static async Task<DeletionInfo> DeleteAsync(ArenaPhone phone, DeletionChoice choice)
     {
         var privacy = phone.Client.Service<IPrivacyService>();
         return await privacy.DeleteAccount(new() { RequestId = Guid.NewGuid(), Choice = choice, Seen = await privacy.GetDeletionWarning(new() { Choice = choice }) });
