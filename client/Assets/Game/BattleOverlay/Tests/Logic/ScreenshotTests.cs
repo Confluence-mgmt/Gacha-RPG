@@ -226,8 +226,18 @@ namespace Game.BattleOverlay.Tests
             EffectCondition If(ConditionKind kind) => new EffectCondition { Kind = kind, StatusKind = StatusKind.Paralysis, Level = 1, ShareBp = 5001 };
             var most = new EffectConfig
             {
-                Kind = EffectKind.StatBuff, StatKind = StatKind.HealByDamage, Target = EffectTarget.LowestHealthAlly, RateBp = 1250, MostAtHealthBp = 3000, ChanceBp = 7500, DurationTicks = 450, CanStack = true, MaxStacks = 3,
-                OnlyElement = Sim.Element.Earth, OnlyRace = Race.Spirit, OnlyIf = If(ConditionKind.EnemyHasStatus),
+                Kind = EffectKind.StatBuff,
+                StatKind = StatKind.HealByDamage,
+                Target = EffectTarget.LowestHealthAlly,
+                RateBp = 1250,
+                MostAtHealthBp = 3000,
+                ChanceBp = 7500,
+                DurationTicks = 450,
+                CanStack = true,
+                MaxStacks = 3,
+                OnlyElement = Sim.Element.Earth,
+                OnlyRace = Race.Spirit,
+                OnlyIf = If(ConditionKind.EnemyHasStatus),
             };
             return Fights.Start(1, s => Fights.WithUnit(s, 0, u => u with
             {

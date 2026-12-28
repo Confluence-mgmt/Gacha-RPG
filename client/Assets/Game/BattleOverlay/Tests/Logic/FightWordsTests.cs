@@ -30,7 +30,8 @@ namespace Game.BattleOverlay.Tests
         /// <summary>With the two limits that a config has only when it has an effect for them.</summary>
         private static readonly BattleConfig Rules = RulesFromConfig.Make(Fights.Config) is var rules ? rules with
         {
-            Status = rules.Status with { HealByDamageMaxBp = Fights.Config.Combat.Actions.HealByDamageMaxBp!.Value }, Flow = rules.Flow with { ItemSpeedUpMaxBp = Fights.Config.Combat.Actions.EquipmentSpeedUpMaxBp!.Value },
+            Status = rules.Status with { HealByDamageMaxBp = Fights.Config.Combat.Actions.HealByDamageMaxBp!.Value },
+            Flow = rules.Flow with { ItemSpeedUpMaxBp = Fights.Config.Combat.Actions.EquipmentSpeedUpMaxBp!.Value },
         } : rules;
 
         private static string[] Says(EffectConfig effect, BattleConfig? rules = null) => Words.Lines(new ActionConfig { Effects = new[] { effect } }, rules).ToArray();
@@ -120,7 +121,12 @@ namespace Game.BattleOverlay.Tests
 
         private static ActionConfig Blow(params EffectConfig[] effects) => new ActionConfig
         {
-            Id = 1, Slot = ActionSlot.Equip1, Element = Element.Fire, CooldownTicks = 3, DurationTicks = 2, EffectsAtTick = 1,
+            Id = 1,
+            Slot = ActionSlot.Equip1,
+            Element = Element.Fire,
+            CooldownTicks = 3,
+            DurationTicks = 2,
+            EffectsAtTick = 1,
             Hits = new[] { new HitConfig { AtTick = 1, RateBp = 10_000, Effects = effects.Where(e => e.Target == EffectTarget.HitTarget).ToArray() } },
             Effects = effects.Where(e => e.Target != EffectTarget.HitTarget).ToArray(),
         };
@@ -492,8 +498,17 @@ namespace Game.BattleOverlay.Tests
                     applied["effect"] = effect["id"];
                     ((JArray)skills["skills"]!).Add(new JObject
                     {
-                        ["id"] = id, ["kind"] = "equipment", ["element"] = "fire", ["damageType"] = "physical", ["powerBp"] = 10_000, ["cooldownMs"] = 100, ["durationTicks"] = 2, ["area"] = new JObject { ["type"] = "single" },
-                        ["hits"] = new JArray(new JObject { ["atTick"] = 1, ["shareBp"] = 10_000 }), ["effects"] = new JArray(applied), ["art"] = new JObject { ["placeholder"] = true },
+                        ["id"] = id,
+                        ["kind"] = "equipment",
+                        ["element"] = "fire",
+                        ["damageType"] = "physical",
+                        ["powerBp"] = 10_000,
+                        ["cooldownMs"] = 100,
+                        ["durationTicks"] = 2,
+                        ["area"] = new JObject { ["type"] = "single" },
+                        ["hits"] = new JArray(new JObject { ["atTick"] = 1, ["shareBp"] = 10_000 }),
+                        ["effects"] = new JArray(applied),
+                        ["art"] = new JObject { ["placeholder"] = true },
                     });
                     var item = (JObject)items["equipment"]![0]!.DeepClone();
                     (item["id"], item["skill"]) = (id, id);
