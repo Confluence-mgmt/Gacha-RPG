@@ -116,7 +116,7 @@ namespace Game.Impact.Tests
 
         private static void Watch(Fight fight, CutInMode mode, int seconds, Action<WholeScreen> play)
         {
-            var screen = new WholeScreen(fight, false, Grounds, new SeenCutIns(null, _ => { }) { Mode = mode });
+            var screen = new WholeScreen(fight, false, Grounds, new SeenCutIns(null, _ => { }) { Mode = mode }).WithSheets();
             while (screen.Now < seconds && !fight.IsOver)
             {
                 play(screen);

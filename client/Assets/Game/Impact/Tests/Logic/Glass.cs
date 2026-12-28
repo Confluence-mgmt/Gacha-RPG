@@ -23,6 +23,9 @@ namespace Game.Impact.Tests
         private static readonly float[] Linears = Enumerable.Range(0, 256).Select(v => Linear(v / 255f)).ToArray();
 
         private int _who = -1;
+        private bool _isFlat;
+        private FieldView _view;
+        private Game.Motion.BodyShow? _bodies;
         private readonly Fight _fight;
         private readonly FieldLayout _layout;
         private readonly float _scale;
@@ -36,6 +39,9 @@ namespace Game.Impact.Tests
             Light = new float[Width * Height * 3];
             Who = new int[Width * Height];
         }
+
+        /// <summary>The drawings of u01, when somebody looks at her: she is drawn where BodyShow says. Null: she is a stand-in.</summary>
+        public Drawings? Hers { get; set; }
 
         /// <summary>2: only every second pixel of every second row, for whoever looks at no other ones.</summary>
         public int Every { get; set; } = 1;
@@ -53,13 +59,16 @@ namespace Game.Impact.Tests
         public static float[] Colors { get; } = ((Element[])Enum.GetValues(typeof(Element))).SelectMany(e => Rgb(ImpactRows.TintOf(e))).ToArray();
 
         /// <param name="without">Leaves out the effects, or all that is not one: for whoever compares two pictures.</param>
-        public void Draw(ImpactShow show, EffectShow? effects, bool without = false)
+        public void Draw(ImpactShow show, EffectShow? effects, bool without = false, Game.Motion.BodyShow? bodies = null, bool isBare = false)
         {
-            // The colors of BattleStage.
+            _view = _fight.Gate.View;
+            _bodies = bodies;
+            // The colors of BattleStage. Beside the field there is nothing, and that is seen.
+            Array.Clear(Light, 0, Light.Length);
             Fill(-90, _layout.BandTop * .55f, .17f, .21f, .31f);
             Fill(_layout.BandTop * .55f, _layout.BandTop - 10, .23f, .27f, .36f);
             Fill(_layout.BandTop - 10, _layout.FieldHeight + 90, .29f, .31f, .34f);
-            for (var i = 0; i < ImpactShow.BehindTheFigures; i++) Put(show.Field[i]);
+            for (var i = 0; i < ImpactShow.BehindTheFigures && !isBare; i++) Put(show.Field[i]);
             var time = _fight.Clock.Time;
             var figures = _fight.Figures.Where(f => f.OpacityAt(time - f.Late) > 0).OrderBy(f => _fight.Place(_layout, f).Order).ToArray();
             foreach (var figure in figures)
@@ -73,7 +82,11 @@ namespace Game.Impact.Tests
             foreach (var figure in figures)
             {
                 _who = figure.Unit.Index;
+                var look = isBare ? default : show.LookOf(_who);
+                if (look.Halo > 0) PutHalo(figure, look.Halo);
+                for (var i = 0; i < StruckShow.RimCopies && look.Rim > 0; i++) Put(figure, time, (StruckShow.RimAt(i), StruckShow.RimShade, StruckShow.RimOf(look.Rim)));
                 Put(figure, time);
+                if (look.Dark > 0) Put(figure, time, ((0, 0), StruckShow.DarkShade, look.Dark));
             }
             _who = -1;
             if (without) return;
@@ -114,20 +127,45 @@ namespace Game.Impact.Tests
         private void Fill(float top, float bottom, float red, float green, float blue) =>
             Put(White, 1, 1, _layout.Width / 2, (top + bottom) / 2, _layout.Width + 180, bottom - top, 0, false, Linear(red), Linear(green), Linear(blue), 1);
 
-        private void Put(Figure figure, double time)
+        private void PutHalo(Figure figure, float alpha)
         {
+            var place = _fight.Place(_layout, figure);
+            var shade = StruckShow.HaloShade;
+            var bytes = Pictures.GetOrAdd(ImpactPicture.Glow, one => Painter.Paint(one));
+            var (width, height) = Painter.SizeOf(ImpactPicture.Glow);
+            var who = _who;
+            _who = -1;
+            Put(bytes, width, height, place.X, place.FeetY - (place.Height / 2), place.Width * StruckShow.HaloLarge, place.Height * StruckShow.HaloLarge, 0, false,
+                Linear(FilmColor.PartOf(shade, 0)), Linear(FilmColor.PartOf(shade, 1)), Linear(FilmColor.PartOf(shade, 2)), alpha);
+            _who = who;
+        }
+
+        /// <param name="flat">His shape in one color, a little aside: his rim, or the dark over him.</param>
+        private void Put(Figure figure, double time, ((float Right, float Up) Aside, int Shade, float Alpha)? flat = null)
+        {
+            if (Hers != null && _bodies?.Of(figure.Unit.Index) is { } shot)
+            {
+                Hers.Put(this, figure, shot);
+                return;
+            }
             var place = _fight.Place(_layout, figure);
             var late = time - figure.Late;
             var shape = PlainLooks.ShapeOf(figure);
             var motion = PlainLooks.MotionOf(figure.Pose, (float)Math.Max(0, late - figure.PoseSince), figure.IsHelpless);
-            var tint = PlainLooks.Flashed(PlainLooks.Of(figure.Unit.Config.Element), motion.Flash);
+            var tint = PlainLooks.Flashed(PlainLooks.Of(figure.Unit.Config.Element), figure.IsDark ? 0 : motion.Flash);
             var frame = (figure.IsGiant ? FieldLayout.BossFrame : FieldLayout.Frame) * place.PlainScale;
             var way = place.Flipped ? 1 : -1;
             // It leans round its feet, which stand at 344 of 384.
             float lean = -motion.Lean * way, turn = lean * (float)Math.PI / 180, up = frame * ((344f / 384) - .5f);
             float x = place.X + figure.AsideX + (way * motion.Forward * place.PlainScale) - ((float)Math.Sin(turn) * up), y = place.FeetY + figure.AsideY - (motion.Up * place.PlainScale) - ((float)Math.Cos(turn) * up);
             var (bytes, size) = Shapes[shape];
-            Put(bytes, size, size, x, y, frame, frame, lean, place.Flipped, Linear(tint.R), Linear(tint.G), Linear(tint.B), figure.OpacityAt(late));
+            if (flat is not { } one) Put(bytes, size, size, x, y, frame, frame, lean, place.Flipped, Linear(tint.R), Linear(tint.G), Linear(tint.B), figure.OpacityAt(late));
+            else
+            {
+                _isFlat = true;
+                Put(bytes, size, size, x + one.Aside.Right, y - one.Aside.Up, frame, frame, lean, place.Flipped, Linear(FilmColor.PartOf(one.Shade, 0)), Linear(FilmColor.PartOf(one.Shade, 1)), Linear(FilmColor.PartOf(one.Shade, 2)), one.Alpha);
+                _isFlat = false;
+            }
         }
 
         private void Put(in Piece piece)
@@ -135,12 +173,14 @@ namespace Game.Impact.Tests
             if (piece.Alpha <= 0) return;
             var bytes = Pictures.GetOrAdd(piece.Picture, one => Painter.Paint(one));
             var (width, height) = Painter.SizeOf(piece.Picture);
-            var rgb = Rgb(piece.Tint);
+            var rgb = piece.Shade == 0 ? Rgb(piece.Tint) : new[] { Linear(FilmColor.PartOf(piece.Shade, 0)), Linear(FilmColor.PartOf(piece.Shade, 1)), Linear(FilmColor.PartOf(piece.Shade, 2)) };
             Put(bytes, width, height, piece.X, piece.Y, piece.Width, piece.Height, piece.Turn, false, rgb[0], rgb[1], rgb[2], piece.Alpha * Desk.Look.Color(piece.Tint).A);
         }
 
         private void Put(byte[] picture, int width, int height, float x, float y, float wide, float high, float turn, bool isMirrored, float red, float green, float blue, float alpha)
         {
+            (x, y) = _view.OnGlass(x, y);
+            (wide, high) = (wide * _view.Zoom, high * _view.Zoom);
             float cos = (float)Math.Cos(turn * Math.PI / 180), sin = (float)Math.Sin(turn * Math.PI / 180);
             float acrossX = (Math.Abs(cos) * wide) + (Math.Abs(sin) * high), acrossY = (Math.Abs(sin) * wide) + (Math.Abs(cos) * high);
             for (var row = From((y - (acrossY / 2)) * _scale); row < Math.Min(Height, (y + (acrossY / 2)) * _scale); row += Every)
@@ -153,12 +193,31 @@ namespace Game.Impact.Tests
                     var from = (((int)(v * height) * width) + Math.Min(width - 1, (int)(u * width))) * 4;
                     var there = picture[from + 3] / 255f * alpha;
                     if (there <= 0) continue;
-                    var gray = Linears[picture[from]];
-                    if (_who >= 0 && there > .5f) Who[(row * Width) + column] = _who;
+                    var gray = _isFlat ? 1 : Linears[picture[from]];
+                    if (_who >= 0 && !_isFlat && there > .5f) Who[(row * Width) + column] = _who;
                     var at = ((row * Width) + column) * 3;
                     Light[at] += ((gray * red) - Light[at]) * there;
                     Light[at + 1] += ((gray * green) - Light[at + 1]) * there;
                     Light[at + 2] += ((gray * blue) - Light[at + 2]) * there;
+                }
+        }
+
+        /// <summary>A drawing with its own colors, turned about its soles, in places of the field.</summary>
+        internal void Put(Func<float, float, (float Red, float Green, float Blue, float Alpha)> read, float feetX, float feetY, float reach, int who)
+        {
+            var (left, top) = _view.OnGlass(feetX - reach, feetY - reach);
+            var (right, bottom) = _view.OnGlass(feetX + reach, feetY + reach);
+            for (var row = From(top * _scale); row < Math.Min(Height, bottom * _scale); row += Every)
+                for (var column = From(left * _scale); column < Math.Min(Width, right * _scale); column += Every)
+                {
+                    var (x, y) = _view.InField((column + .5f) / _scale, (row + .5f) / _scale);
+                    var (red, green, blue, there) = read(x - feetX, feetY - y);
+                    if (there <= 0) continue;
+                    if (there > .5f) Who[(row * Width) + column] = who;
+                    var at = ((row * Width) + column) * 3;
+                    Light[at] += (red - Light[at]) * there;
+                    Light[at + 1] += (green - Light[at + 1]) * there;
+                    Light[at + 2] += (blue - Light[at + 2]) * there;
                 }
         }
 
@@ -192,8 +251,8 @@ namespace Game.Impact.Tests
                     }
             }
 
-            float X(in EffectCorner corner) => ((corner.X * EffectSheet.UnitsForOne) + (_layout.Width / 2)) * _scale;
-            float Y(in EffectCorner corner) => ((_layout.Height / 2) - (corner.Y * EffectSheet.UnitsForOne)) * _scale;
+            float X(in EffectCorner corner) => _view.OnGlass((corner.X * EffectSheet.UnitsForOne) + (_layout.Width / 2), 0).X * _scale;
+            float Y(in EffectCorner corner) => _view.OnGlass(0, (_layout.Height / 2) - (corner.Y * EffectSheet.UnitsForOne)).Y * _scale;
         }
 
         /// <summary>Between the pixels of the atlas, as the graphics card reads it.</summary>

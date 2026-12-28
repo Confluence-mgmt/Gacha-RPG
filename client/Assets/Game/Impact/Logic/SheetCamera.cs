@@ -10,7 +10,7 @@ namespace Game.Impact
     /// Zoom, dark and flood as the score sheet of an ability has them (ticket T-161). Only for the player's own Arts and above, one at a time: who begins while another one leads
     /// has none at all, and does not get it later either. The rules are those of the film (tools/motion/play.py, frame).
     /// </summary>
-    internal sealed class SheetCamera
+    public sealed class SheetCamera
     {
         /// <summary>However much a sheet and a blow ask for together.</summary>
         public const float MostMore = .35f;

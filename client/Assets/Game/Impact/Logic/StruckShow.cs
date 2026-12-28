@@ -26,13 +26,16 @@ namespace Game.Impact
     /// Whoever is struck by a hero with a score sheet is a dark shape with a cool rim (docs/MOTION.md, "Rules for every ability"): so one sees whom it hits, whatever burns. The numbers
     /// are those of the film (tools/motion/play.py, draw_giant).
     /// </summary>
-    internal sealed class StruckShow
+    public sealed class StruckShow
     {
         /// <summary>In seconds of the fight: so long he is dark, longer after the heaviest blow, and then so long until he has his own colors.</summary>
         public const float Stays = .12f, StaysLong = .30f, Goes = .25f;
 
         /// <summary>So much of his own color goes, and how strong the rim is: always while the field is dark, and more when he is struck.</summary>
         public const float Mix = .46f, RimAlways = .30f, RimStruck = .65f, HaloMost = .92f;
+
+        /// <summary>The film has the soft dark only while the whole field is dark. On a light ground (a Skill) it would be a cloud of its own: there it has this share, enough to dim fire.</summary>
+        public const float HaloInTheLight = .35f;
 
         /// <summary>As written in a picture.</summary>
         public const float DarkRed = .05f, DarkGreen = .03f, DarkBlue = .10f, RimRed = .42f, RimGreen = .67f, RimBlue = .62f, HaloRed = .10f, HaloGreen = .01f, HaloBlue = .02f;
@@ -85,6 +88,7 @@ namespace Game.Impact
             // A light blow after a heavy one takes nothing away from it.
             if (_at[target] + (_stays[target] * SimInfo.TicksPerSecond) > now + (stays * SimInfo.TicksPerSecond)) return;
             (_at[target], _stays[target]) = (now, stays);
+            _fight.Figures[target].IsDark = true; // he is drawn before this is asked for his look
         }
 
         /// <param name="dark">How dark the sheet of the player's own hero makes the field, 0 to 1.</param>
@@ -103,15 +107,16 @@ namespace Game.Impact
                 var there = figure.Unit.Present ? figure.OpacityAt(_fight.Clock.Time - figure.Late) : 0;
                 if (!(there > 0))
                 {
-                    (_at[i], _struck[i], _halo[i], _looks[i]) = (double.NegativeInfinity, 0, 0, default);
+                    (_at[i], _struck[i], _halo[i], _looks[i], figure.IsDark) = (double.NegativeInfinity, 0, 0, default, false);
                     continue;
                 }
                 var wanted = 1 - SheetCamera.Smooth((((float)(_fight.Clock.Time - _at[i]) / SimInfo.TicksPerSecond) - _stays[i]) / Goes);
                 _struck[i] = isCalm ? Math.Min(wanted, _struck[i] + (seconds / Goes)) : wanted;
+                figure.IsDark = wanted > 0;
                 _halo[i] = Part(_halo[i] + ((_burns[i] ? 1 : -1) * seconds / HaloIn));
                 var share = isCalm ? CalmShare : 1;
                 var rim = ((figure.IsEnemy ? RimAlways * dark : 0) + (RimStruck * _struck[i])) * share;
-                _looks[i] = new StruckLook(OnGlass(Mix * _struck[i] * share) * there, OnGlass(rim) * there, OnGlass(HaloMost * _halo[i] * share) * there);
+                _looks[i] = new StruckLook(OnGlass(Mix * _struck[i] * share) * there, OnGlass(rim) * there, OnGlass(HaloMost * ImpactRows.Mix(HaloInTheLight, 1, dark) * _halo[i] * share) * there);
             }
         }
 
@@ -123,7 +128,7 @@ namespace Game.Impact
             Array.Clear(_looks, 0, _looks.Length);
             Array.Clear(_struck, 0, _struck.Length);
             Array.Clear(_halo, 0, _halo.Length);
-            for (var i = 0; i < _at.Length; i++) _at[i] = double.NegativeInfinity;
+            for (var i = 0; i < _at.Length; i++) (_at[i], _fight.Figures[i].IsDark) = (double.NegativeInfinity, false);
         }
 
         /// <summary>For the gate. A rim is thin: of the places in which he stands it is a small part.</summary>

@@ -77,6 +77,9 @@ namespace Game.BattleView
         public float AsideX { get; set; }
         public float AsideY { get; set; }
 
+        /// <summary>Whoever draws the hits shows him as a dark shape now. So a stand-in does not flash white, as it does else when it is struck.</summary>
+        public bool IsDark { get; set; }
+
         /// <summary>For a bar. What is left of the health, 0 to 1.</summary>
         public float HealthShare => Unit.MaxHealth <= 0 ? 0 : (float)((double)Unit.Health / Unit.MaxHealth);
 
