@@ -21,6 +21,7 @@
 - **Rows** (`RankingColumns`): one `LongList` for each kind of piece, and all walk together. A thousand rows are 15 on the glass, and moving them builds nearly nothing (`WalkingIsCheap`).
 - **Metal goes by the place**, not by the row: who shares the first place has gold too.
 - **What is missing** is the rating of the nearest one above who has a better place. As much as that one has is enough, since equal ratings share a place. Last season has the reward there, if `OpenArena` told of that same month.
+- **The change** since the week began stands below the place, never in the rating's column: there it reads as rating.
 - **Nobody says why** somebody has no name: "Hidden player" and the same helmet for all of them.
 - `Fight` is the way back to the opponents: this page always lies on top of the Arena.
 

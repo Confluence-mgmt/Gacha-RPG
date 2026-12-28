@@ -34,6 +34,8 @@ namespace Game.ArenaScreens.Tests
             Assert.IsInstanceOf<ArenaRankingPage>(_app.Page);
         }
 
+        private string Mine() => Menu.Part("Me/Place").Text + Menu.Part("Me/Fixed").Text;
+
         private void Again()
         {
             Menu.Desk.Load(_app.Page!);
@@ -42,7 +44,7 @@ namespace Game.ArenaScreens.Tests
 
         /// <summary>The index of the player in the list, from the parts that show it now. The podium has 0 to 2.</summary>
         private Dictionary<int, (string Name, string Place)> Rows() => Menu.Ids.Where(id => id.StartsWith("Name/", StringComparison.Ordinal) && char.IsDigit(id[id.Length - 1]))
-            .Select(id => (Index: (int)Math.Round((Menu.Part(id).Numbers[1] - ArenaRankingPage.FirstName) / ArenaRankingPage.Down) + 3, Name: Menu.Part(id).Text + Menu.Part("Alone/" + id.Substring(5)).Text + Menu.Part("Tag/" + id.Substring(5)).Text, Place: Menu.Part("Place/" + id.Substring(5)).Text!))
+            .Select(id => (Index: (int)Math.Round((Menu.Part(id).Numbers[1] - ArenaRankingPage.FirstName) / ArenaRankingPage.Down) + 3, Name: Menu.Part(id).Text + Menu.Part("Alone/" + id.Substring(5)).Text + Menu.Part("Tag/" + id.Substring(5)).Text, Place: Menu.Part("Place/" + id.Substring(5)).Text! + Menu.Part("Fixed/" + id.Substring(5)).Text))
             .GroupBy(r => r.Index).ToDictionary(g => g.Key, g => (g.First().Name, g.First().Place));
 
         /// <summary>Scrolls down in steps of a finger until nothing more comes, and says who stood in each row last.</summary>
@@ -80,25 +82,25 @@ namespace Game.ArenaScreens.Tests
             StringAssert.Contains("December", Menu.Part("When").Text);
             StringAssert.Contains("120", Menu.Part("When").Text);
 
-            void Mine(string gap)
+            void Between(string gap)
             {
                 Assert.AreEqual(Words("arena.you"), Menu.Part("Me/Name").Text);
                 Assert.AreEqual(gap, Menu.Part("Gap").Text);
                 Assert.Greater(Menu.Place("Me/Row").Y, Menu.Place("Near/0/Row").Y);
                 Assert.Less(Menu.Place("Me/Row").Y, Menu.Place("Near/2/Row").Y);
             }
-            Mine(Words("arena.ranking.gap", ("rating", "7"), ("place", "41")));
-            Assert.AreEqual(("41", "42", "43"), (Menu.Part("Near/0/Place").Text, Menu.Part("Me/Place").Text, Menu.Part("Near/2/Place").Text));
+            Between(Words("arena.ranking.gap", ("rating", "7"), ("place", "41")));
+            Assert.AreEqual(("41", "42", "43"), (Menu.Part("Near/0/Fixed").Text, Mine(), Menu.Part("Near/2/Fixed").Text));
             Menu.Scroll(2000);
             Menu.Pass(100);
-            Assert.AreEqual("42", Menu.Part("Me/Place").Text, "always in sight");
+            Assert.AreEqual("42", Mine(), "always in sight");
 
             _app.Tap("Season/last");
             Assert.IsTrue(Ranking.Asked.Last().LastSeason);
             Assert.AreEqual(0, Menu.ListAt);
             StringAssert.Contains("November 2026", Menu.Part("When").Text);
             Assert.AreEqual(Words("arena.rating", ("rating", "2,393")), Menu.Part("First/0/Rating").Text);
-            Assert.AreEqual("17", Menu.Part("Me/Place").Text);
+            Assert.AreEqual("17", Mine());
             _app.Tap("Season/now");
             Assert.AreEqual(Words("arena.rating", ("rating", "2,603")), Menu.Part("First/0/Rating").Text);
             Menu.Scroll(2000);
@@ -132,7 +134,7 @@ namespace Game.ArenaScreens.Tests
             Go();
             Assert.IsTrue(Enumerable.Range(0, 3).All(i => Menu.Part("First/" + i + "/Place").Text == "1" && Menu.Part("First/" + i).Tint == "chosen"));
             Assert.AreEqual(("1", "disc", "ready"), (Rows()[3].Place, Menu.Part("Medal/0").Art, Menu.Part("Medal/0").Tint));
-            Assert.AreEqual("41", Menu.Part("Me/Place").Text);
+            Assert.AreEqual("41", Mine());
             Assert.AreEqual(Words("arena.ranking.gap", ("rating", "14"), ("place", "40")), Menu.Part("Gap").Text);
         }
 
@@ -147,7 +149,7 @@ namespace Game.ArenaScreens.Tests
             var rows = Menu.Ids.Where(id => id == "Me/Row" || id.StartsWith("Near/", StringComparison.Ordinal) && id.EndsWith("/Row", StringComparison.Ordinal)).ToArray();
             Assert.AreEqual(3, rows.Length);
             Assert.AreEqual(first + "/Row", rows[0]);
-            Assert.AreEqual(me.ToString(), Menu.Part("Me/Place").Text);
+            Assert.AreEqual(me.ToString(), Mine());
             if (me == 1) Assert.AreEqual(Words("arena.ranking.lead"), Menu.Part("Gap").Text);
         }
 
@@ -246,7 +248,7 @@ namespace Game.ArenaScreens.Tests
                 CollectionAssert.AreEqual(Ranking.Now.OrderByDescending(p => p.Rating).Take(3).Select(p => p.Name), top);
                 var places = seen.OrderBy(v => v.Key).Select(v => int.Parse(v.Value.Place)).ToArray();
                 CollectionAssert.AreEqual(places.OrderBy(p => p), places);
-                Assert.AreEqual(seen.Values.Single(v => v.Name.StartsWith(Words("arena.you") + "#", StringComparison.Ordinal)).Place, Menu.Part("Me/Place").Text, "the own place at the foot is that of the list");
+                Assert.AreEqual(seen.Values.Single(v => v.Name.StartsWith(Words("arena.you") + "#", StringComparison.Ordinal)).Place, Mine(), "the own place at the foot is that of the list");
             }
         }
 
@@ -304,7 +306,7 @@ namespace Game.ArenaScreens.Tests
             Go();
             var seen = ToTheEnd();
             Assert.AreEqual((999, "1,000"), (seen.Keys.Max(), seen[999].Place));
-            Assert.AreEqual("1,090", Menu.Part("Me/Place").Text);
+            Assert.AreEqual("1,090", Mine());
             Assert.IsFalse(Menu.Has("More"));
         }
 
@@ -338,6 +340,7 @@ namespace Game.ArenaScreens.Tests
             _app.Tap("Season/now");
             Assert.IsTrue(Menu.Has("First/0"), "it is still here");
             Menu.LetOneCome();
+            Menu.Desk.Player.Take(Menu.Player.Name); // everything is written anew
             Menu.Pass(300);
             StringAssert.Contains("December", Menu.Part("When").Text);
             Assert.AreEqual(Words("arena.rating", ("rating", "2,603")), Menu.Part("First/0/Rating").Text);
@@ -531,7 +534,7 @@ namespace Game.ArenaScreens.Tests
             Go();
             Assert.AreEqual(Math.Min(3, count), Enumerable.Range(0, 3).Count(i => Menu.Has("First/" + i)));
             Assert.AreEqual(count - Math.Min(3, count), Rows().Count);
-            Assert.AreEqual(count.ToString(), Menu.Part("Me/Place").Text);
+            Assert.AreEqual(count.ToString(), Mine());
             _app.Tap("Near/Open");
             Assert.AreEqual(count, Menu.Ids.Count(id => id.StartsWith("Around/", StringComparison.Ordinal) && id.EndsWith("/Row", StringComparison.Ordinal)));
         }

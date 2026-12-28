@@ -225,7 +225,7 @@ namespace Game.ArenaScreens
             if (first.Me == null)
             {
                 if (first.NotReady) yield break;
-                yield return Make.Part("Me", "list-row", "bottom", Side, End - mine, Width, mine, e => (e.Form, e.Icon, e.Text, e.Text2) = ("still", "mission", words.Text(TextIds.RankingNotYou), WhyNot(first)));
+                yield return Make.Part("Me", "list-row", "bottom", Side, End - mine, Width, mine, e => (e.Form, e.Icon, e.Text, e.Text2) = ("still", "arena", words.Text(TextIds.RankingNotYou), WhyNot(first)));
                 yield break;
             }
             var near = RankingRow.Around(first, 1);

@@ -122,27 +122,32 @@ namespace Game.ArenaScreens
             {
                 ("Row", new Box(0, 0, 986, high), (desk, p, _) => p.IsMe ? new Element { Part = "name-plate", Tint = "title" } : new Element { Part = "list-row", Form = CanLook(p) && !low ? "" : "still", Text = "" }),
                 ("Medal", new Box(84 - medal / 2, middle - medal / 2, medal, medal), (_, p, __) => new Element { Part = "art", Art = Metal(p.Place) == null ? "clear" : "disc", Tint = Metal(p.Place) }),
-                ("Place", new Box(12, middle - 32, 146, 64), (desk, p, _) => Word(Written.Number(p.Place), PlayerNames.Role(desk.Look, Written.Number(p.Place), 146, "numberBig", "number", "label", "small"), "center")),
+                // The change stands below the place, because it is one of places and not of the rating. Without one the place stands in the middle.
+                ("Place", new Box(12, 6, 146, 64), (desk, p, moves) => Placed(desk, p, !low && Changed(p, moves))),
+                ("Fixed", new Box(12, middle - 32, 146, 64), (desk, p, moves) => Placed(desk, p, low || !Changed(p, moves))),
+                ("Moved", new Box(6, 68, 100, 42), (desk, p, moves) => Word(low || !Changed(p, moves) ? "" : Moved(desk, p), "label", "right")),
+                ("Sign", low ? new Box(0, 0, 1, 1) : new Box(112, 69, 40, 40), (_, p, moves) => new Element { Part = "art", Art = low || !Changed(p, moves) ? "clear" : p.PlaceBefore == 0 ? "icon_new" : p.PlaceBefore > p.Place ? "icon_up" : "icon_down" }),
                 ("Face", new Box(180, (high - face) / 2 + 10, face - 20, face - 20), (_, p, __) => new Element { Part = "art", Art = Face(p) }),
                 ("Edge", new Box(170, (high - face) / 2, face, face), (_, p, __) => new Element { Part = "art", Art = "edge_chosen", Tint = p.IsMe ? "chosen" : "bone" }),
                 // With the digits below it, or alone in the middle.
                 ("Name", new Box(288, 12, 440, 52), (desk, p, _) => Called(desk, p, 440, !low && Digits(p) != "")),
                 ("Alone", new Box(288, middle - 26, 440, 52), (desk, p, _) => Called(desk, p, 440, low || Digits(p) == "")),
                 ("Tag", new Box(288, 66, 440, 42), (_, p, __) => Word(low ? "" : Digits(p), "quiet", "left")),
-                // The same with what changed.
-                ("Rating", new Box(742, 12, 178, 52), (_, p, moves) => Word(!low && Sign(p, moves) != "clear" ? Written.Number(p.Rating) : "", "number", "right")),
-                ("Only", new Box(742, middle - 26, 178, 52), (_, p, moves) => Word(low || Sign(p, moves) == "clear" ? Written.Number(p.Rating) : "", "number", "right")),
-                ("Moved", new Box(700, 65, 174, 42), (desk, p, moves) => Word(low ? "" : Moved(desk, p, moves), "label", "right")),
-                ("Sign", low ? new Box(0, 0, 1, 1) : new Box(880, 66, 40, 40), (_, p, moves) => new Element { Part = "art", Art = low ? "clear" : Sign(p, moves) }),
+                ("Rating", new Box(742, middle - 26, 178, 52), (_, p, __) => Word(Written.Number(p.Rating), "number", "right")),
             };
         }
 
         private static Element Called(MenuDesk desk, ArenaRankingPlace p, float width, bool here) => Word(here ? Name(desk, p) : "", PlayerNames.Role(desk.Look, Name(desk, p), width, "number", "label", "small"), "left");
 
-        private static string Sign(ArenaRankingPlace p, bool moves) => !moves || p.PlaceBefore == p.Place ? "clear" : p.PlaceBefore == 0 ? "icon_new" : p.PlaceBefore > p.Place ? "icon_up" : "icon_down";
+        private static Element Placed(MenuDesk desk, ArenaRankingPlace p, bool here) =>
+            Word(here ? Written.Number(p.Place) : "", PlayerNames.Role(desk.Look, Written.Number(p.Place), 146, "numberBig", "number", "label", "small"), "center");
+
+        /// <summary>There is something to compare with, and it is another place now. On a medal there is no room for it.</summary>
+        private static bool Changed(ArenaRankingPlace p, bool moves) => moves && p.PlaceBefore != p.Place && Metal(p.Place) == null;
 
         /// <summary>So many places since the week began. New: was not in the ranking then.</summary>
-        private static string Moved(MenuDesk desk, ArenaRankingPlace p, bool moves) => !moves ? "" : p.PlaceBefore == 0 ? desk.Words.Text(TextIds.RankingNew) : p.PlaceBefore == p.Place ? "" : ArenaPlaces.Signed(p.PlaceBefore - p.Place);
+        private static string Moved(MenuDesk desk, ArenaRankingPlace p) =>
+            p.PlaceBefore == 0 ? desk.Words.Text(TextIds.RankingNew) : (p.PlaceBefore > p.Place ? "+" : "-") + Written.Number(Math.Abs(p.PlaceBefore - p.Place), 10_000);
 
         private static Element Word(string text, string role, string align) => new Element { Part = "text", Text = text, Role = role, Align = align };
     }
