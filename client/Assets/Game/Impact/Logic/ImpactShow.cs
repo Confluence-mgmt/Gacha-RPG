@@ -147,8 +147,11 @@ namespace Game.Impact
 
         /// <summary>1, or more: seen from the focus.</summary>
         public float Zoom => _view.Zoom;
-        public float FocusX => _view.More == 0 ? _hits.FocusX : _view.FocusX;
-        public float FocusY => _view.More == 0 ? _hits.FocusY : _view.FocusY;
+        public float FocusX => _view.More == 0 ? _hits.FocusX : (_view - Frame).FocusX;
+        public float FocusY => _view.More == 0 ? _hits.FocusY : (_view - Frame).FocusY;
+
+        /// <summary>Where the upper left corner of the field is on the glass, without the shake.</summary>
+        public (float X, float Y) Corner => _view.OnGlass(0, 0);
 
         /// <summary>The dark, the rim and the soft dark of this one, by his place in Fight.Figures.</summary>
         public StruckLook LookOf(int figure) => _shapes?.Of(figure) ?? default;
@@ -651,7 +654,7 @@ namespace Game.Impact
                 _dark = _aim = 0;
             }
             var layout = _layout!;
-            HitShow.Put(ref _field[0], ImpactPicture.Square, layout.Width / 2, layout.FieldHeight / 2, layout.Width + 180, layout.FieldHeight + 180, 0, _dark, Night);
+            HitShow.Put(ref _field[0], ImpactPicture.Square, layout.Width / 2, layout.FieldHeight / 2, layout.Width + 180, layout.FieldHeight + 180 + (2 * Math.Max(0, Corner.Y)), 0, _dark, Night);
             if (_red >= 0) _field[0].Shade = FilmColor.ShadeOf(_red, _green, _blue);
 
             // The limit itself, whatever stands above: the cut-in first, then the dark, then light.
@@ -702,8 +705,11 @@ namespace Game.Impact
         private FieldView Wanted()
         {
             var all = ByAHit + (_camera?.View ?? default);
-            return all.More > SheetCamera.MostMore ? all.Times(SheetCamera.MostMore / all.More) : all;
+            return (all.More > SheetCamera.MostMore ? all.Times(SheetCamera.MostMore / all.More) : all) + Frame;
         }
+
+        /// <summary>The whole field a little lower and aside, when somebody strikes a giant.</summary>
+        private FieldView Frame => _camera?.Frame ?? default;
 
         private FieldView ByAHit => FieldView.Around(_hits.FocusX, _hits.FocusY, _hits.Zoom - 1);
 
@@ -791,7 +797,7 @@ namespace Game.Impact
             if (_layout != null) CutInShow.StayWeak(_over, _layout);
         }
 
-        private FieldView _viewBefore; // on the glass
+        private FieldView _viewBefore, _frameBefore; // on the glass
 
         private const float RecoversIn = .5f;
 
@@ -826,10 +832,10 @@ namespace Game.Impact
             {
                 // Light that has to stay as it was would be larger now, or beside its place: then the camera stands still for this picture too.
                 See(_viewBefore);
-                _camera?.StayAt(_viewBefore - ByAHit);
+                _camera?.StayAt(_viewBefore - _frameBefore - ByAHit);
                 AllShow(ref isLate);
             }
-            _viewBefore = _view;
+            (_viewBefore, _frameBefore) = (_view, Frame);
             // An effect that may not come yet: its hits have their plain sparks, from the next picture on.
             for (var i = 0; i < _without && isLate && _layout != null; i++) _hits.Throw(_bare[i].Row, _bare[i].Target, _bare[i].Element, _layout);
             _without = 0;

@@ -64,6 +64,9 @@ namespace Game.Motion
 
         private const double FirstPhase = .537877, SecondPhase = 1.487170; // of the noise in the film, numpy default_rng(3)
 
+        /// <summary>Before a giant he fights on the ground at its feet, as in the film (T-179): so far before them, and so many seconds from his own row to there, or back.</summary>
+        public const float BeforeItsFeet = 6, Steps = .18f;
+
         private readonly Fight _fight;
         private readonly MotionShow _show;
         private readonly Seat?[] _seats;
@@ -84,6 +87,9 @@ namespace Game.Motion
 
         /// <summary>He wants fewer flashes (Comfort): no after-images.</summary>
         public bool ReducedFlashes { get; set; }
+
+        /// <summary>The camera shows the field so much lower on the glass (Impact, SheetCamera). So much more room there is above everybody for a leap.</summary>
+        public float Room { get; set; }
 
         /// <summary>For the size of the glass. Cheap when nothing changed: ask in each picture.</summary>
         /// <param name="perUnit">Pixels of the glass for one unit of the canvas.</param>
@@ -275,11 +281,12 @@ namespace Game.Motion
             var figure = seat.Figure;
             var passed = Math.Max(0, _fight.Clock.Time - seat.Time) / SimInfo.TicksPerSecond;
             seat.Time = _fight.Clock.Time;
-            var was = seat.Home;
-            seat.Home = _fight.Place(_layout!, figure);
+            var was = seat.Row;
+            seat.Home = seat.Row = _fight.Place(_layout!, figure);
             if (passed > 0) seat.Walks = seat.WasDrawn ? Math.Abs(seat.Home.X - was.X) + Math.Abs(seat.Home.FeetY - was.FeetY) > Still * passed : figure.Pose == Pose.Move;
             var play = _show.Of(figure.Unit.Index);
             if (play != null && Waits(play)) play = null;
+            StepForward(seat, play, passed);
 
             var before = seat.Sheet;
             var isOther = false;
@@ -321,6 +328,18 @@ namespace Game.Motion
             return Draw(seat, line, seat.IsBare);
         }
 
+        /// <summary>In the sim he strikes from his own row, however far from the feet of a giant that is: there he would stand in the air beside its hand.</summary>
+        private void StepForward(Seat seat, SheetPlay? play, double passed)
+        {
+            var strikes = play is { Target: >= 0 } && play.Sheet.Ability != null && _fight.Figures[play.Target].IsGiant && play.SecondsAt(seat.Figure.Late) < play.Sheet.Tail - Early;
+            if (strikes) seat.Feet = _fight.Place(_layout!, _fight.Figures[play!.Target]).FeetY + BeforeItsFeet;
+            seat.Forward = Part((float)(seat.Forward + ((strikes ? passed : -passed) / Steps)));
+            if (seat.Forward == 0) return;
+            var home = seat.Home;
+            var share = seat.Forward * seat.Forward * (3 - (2 * seat.Forward));
+            seat.Home = new FigurePlace(home.X, home.FeetY + ((seat.Feet - home.FeetY) * share), home.Scale, home.PlainScale, home.Height, home.Width, home.Flipped, home.Order);
+        }
+
         /// <summary>
         /// On the way to the next battle the sim waits, up to three seconds, and strikes the next enemy with the blows that are left. Meanwhile he stands on his feet at his place.
         /// When his last blow has ended the battle none is left: it is seen to its end like any other.
@@ -340,7 +359,7 @@ namespace Game.Motion
             var (line, last) = (body[seat.Line], body[Math.Max(0, seat.Line - 1)]);
             var share = line.Go > 0 ? (float)((seat.Seconds - line.At) / line.Go) : 1;
             var eased = line.SlowFirst ? Part(share) * Part(share) : Ease(share);
-            float fromX = XOf(seat, last), fromUp = UpOf(seat, last), x = XOf(seat, line), up = UpOf(seat, line);
+            float fromX = XOf(seat, last), fromUp = UpOf(seat, last, Room), x = XOf(seat, line), up = UpOf(seat, line, Room);
             return (fromX + ((x - fromX) * eased), fromUp + ((up - fromUp) * eased), share < 1, fromX, fromUp);
         }
 
@@ -359,12 +378,12 @@ namespace Game.Motion
         /// where he hangs he is lower there, by as much as his head needs, and from there on up the way ends at the edge of the glass when that of the film does. Beyond it he goes
         /// no further than in the film. So he is gone as long as there, .23 s, and never for more than .30 s (docs/MOTION.md).
         /// </summary>
-        private static float UpOf(Seat seat, BodyLine line)
+        private static float UpOf(Seat seat, BodyLine line, float room)
         {
             const float top = TopOfFilm * Width;
-            float ground = seat.Home.FeetY, up = line.Up * Width;
+            float ground = seat.Home.FeetY + room, up = line.Up * Width;
             var (hangs, leaves) = HangsAt(seat.Sheet!);
-            var low = hangs == 0 ? 1 : Math.Min(1, Math.Max(0, seat.Home.HeadY - Above) / hangs);
+            var low = hangs == 0 ? 1 : Math.Min(1, Math.Max(0, seat.Home.HeadY + room - Above) / hangs);
             var isLow = hangs > 0 && leaves && ground < top;
             var (knee, edge) = (isLow ? hangs : Leaves * Width, isLow ? ground : Math.Max(top, ground));
             if (up <= knee) return up * low;
@@ -515,7 +534,10 @@ namespace Game.Motion
             public Figure? Near;
 
             /// <summary>Where the sim has him now, and where he stood when he struck.</summary>
-            public FigurePlace Home;
+            public FigurePlace Home, Row;
+
+            /// <summary>1: he is at the feet of a giant, and where that is. 0: in his row.</summary>
+            public float Forward, Feet;
             public float Stands, FoeRunUp;
             public (float X, float Wide) Meets;
 
@@ -532,7 +554,7 @@ namespace Game.Motion
             }
 
             /// <summary>The glass has another size: no way leads from there to here.</summary>
-            public void Forget() => (Sheet, WasDrawn, GoesHome, OffX, OffUp) = (null, false, false, 0, 0);
+            public void Forget() => (Sheet, WasDrawn, GoesHome, OffX, OffUp, Forward) = (null, false, false, 0, 0, 0);
         }
     }
 }

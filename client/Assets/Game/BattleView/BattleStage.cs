@@ -14,8 +14,8 @@ namespace Game.BattleView
         private const float Spill = 90;
         // The way to the next battle, docs/REFERENCE_TOUR.md: START on the right, the last battle on the left.
         private const float LineAt = 0.56f, LineFrom = 990, LineTo = 90;
-        // sortingOrder is a short: 32,767 is the end. A figure has FigurePlace.Order, up to 10,009.
-        private const int BehindAll = -10, Shadows = 0, Figures = 10, Hits = 15_000, Bars = 16_000, Dark = 20_000, Way = 21_000, Under = 25_000;
+        // sortingOrder is a short: 32,767 is the end. A figure has FigurePlace.Sorting, up to 10,019.
+        private const int BehindAll = -10, Shadows = 0, Hits = 15_000, Bars = 16_000, Dark = 20_000, Way = 21_000, Under = 25_000;
 
         private static readonly Color Sky = new Color(0.17f, 0.21f, 0.31f), Far = new Color(0.23f, 0.27f, 0.36f), Ground = new Color(0.29f, 0.31f, 0.34f);
         private static readonly Color Below = new Color(0.07f, 0.09f, 0.14f);
@@ -122,7 +122,7 @@ namespace Game.BattleView
             var feet = At(feetX, feetY);
             one.Holder.localPosition = feet;
             one.Holder.localScale = new Vector3(place.Flipped ? -place.Scale : place.Scale, place.Scale, 1);
-            one.Look.Show(new FigureShot(withLight ? Pose.Move : figure.Pose, (float)Math.Max(0, late - figure.PoseSince), figure.IsHelpless, opacity, Figures + place.Order));
+            one.Look.Show(new FigureShot(withLight ? Pose.Move : figure.Pose, (float)Math.Max(0, late - figure.PoseSince), figure.IsHelpless, opacity, place.Sorting));
 
             one.Shadow.transform.localPosition = feet;
             one.Shadow.transform.localScale = Size(place.Width * 1.1f, place.Width * 0.3f);

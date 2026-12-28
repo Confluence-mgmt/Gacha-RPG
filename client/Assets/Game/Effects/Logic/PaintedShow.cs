@@ -50,19 +50,22 @@ namespace Game.Effects
         }
 
         /// <summary>
-        /// FigurePlace.Order of what lies between the one who is struck and the one who strikes: the painted effects before the enemy do.
+        /// The sorting (FigurePlace.Sorting) of what lies between the one who is struck and the one who strikes: the painted effects before the enemy do.
         /// </summary>
-        public int Between { get; private set; } = 1;
+        public int Between { get; private set; } = FigurePlace.FirstSorting;
 
         /// <summary>How many pieces the last picture had. More than <see cref="MostPieces"/> are never drawn.</summary>
         public int Pieces => _count;
 
-        /// <summary>His sheet paints this action, so the small shapes stay away.</summary>
+        /// <summary>
+        /// His sheet paints this action, so the small shapes stay away. Only the sheet that still plays counts: the blow that wins the fight ends it in
+        /// the same tick, what is left of its fire goes out, and without the small shapes that blow would have none.
+        /// </summary>
         public bool Paints(int source, ActionSlot slot)
         {
             if (source < 0) return false;
             var action = ActionOf(slot);
-            return action != null && ((_motion.Of(source) is { } now && now.Action == action && now.Sheet.Effects.Length > 0) || (_motion.Leaving(source) is { } before && before.Action == action && before.Sheet.Effects.Length > 0));
+            return action != null && _motion.Of(source) is { } now && now.Action == action && now.Sheet.Effects.Length > 0;
         }
 
         internal void Forget()
@@ -89,8 +92,9 @@ namespace Game.Effects
             for (var i = 0; i < _stood; i++)
             {
                 ref var piece = ref _shown[i];
-                StayOnTheGlass(ref piece.Quad, _fight.Gate.View);
-                if (!(piece.Quad.Painted.Page == 0 ? _limit.Sparks(piece.Quad, true) : _limit.Wants(piece.Quad, piece.Rim + (piece.Body * HotOf(piece.Quad.Painted)), LightOf(piece, HotOf(piece.Quad.Painted)), true))) break;
+                if (piece.IsBrief) continue;
+                StayOnTheGlass(ref piece, _fight.Gate.View);
+                if (!(piece.Quad.Painted.Page == 0 ? _limit.Sparks(piece.Quad, piece.X, piece.Y, true) : _limit.Wants(piece.Quad, piece.Rim + (piece.Body * HotOf(piece.Quad.Painted)), LightOf(piece, HotOf(piece.Quad.Painted)), true))) break;
                 _wanted[_count++] = piece;
             }
             _viewOfShown = _fight.Gate.View;
@@ -120,11 +124,13 @@ namespace Game.Effects
         private FieldView _viewOfShown;
 
         /// <summary>The camera moves on, and what stays from the picture before does not go with it: else it would be somewhere else.</summary>
-        private void StayOnTheGlass(ref EffectQuad quad, FieldView view)
+        private void StayOnTheGlass(ref Wanted piece, FieldView view)
         {
+            ref var quad = ref piece.Quad;
             if (view.Is(_viewOfShown)) return;
             var size = _viewOfShown.Zoom / view.Zoom;
             (quad.X, quad.Y) = Move(quad.X, quad.Y);
+            (piece.X, piece.Y) = Move(piece.X, piece.Y);
             (quad.Width, quad.Height) = (quad.Width * size, quad.Height * size);
             if (quad.Painted.Page == 0) return;
             ref var p = ref quad.Painted;
@@ -223,8 +229,14 @@ namespace Game.Effects
         // Before a giant the fire is thin: only its hot heart stays, and he can be made out through it. As in the film (play.py, put: thin).
         private const float GlowOverHim = .1f;
 
+        /// <summary>The light of a piece for all that it covers, linear: from here on it begins to be hot, and here it is.</summary>
+        private const float HotFrom = .3f, HotAll = .6f;
+
         /// <summary>So much of his box is he: half as wide and high, as an egg, and so soft at its edge.</summary>
         private const float HisWidth = .42f, HisHeight = .46f, HisEdge = .3f;
+
+        /// <summary>The stand-ins of the bosses are about half as high as the giant of the film. For whoever compares with it.</summary>
+        public float GiantHigh { get; set; } = 1;
 
         private float _rest, _heart, _hisX, _hisY, _hisWide, _hisHigh;
 
@@ -234,7 +246,8 @@ namespace Game.Effects
             _hisWide = 0;
             if (target < 0 || !_fight.Figures[target].IsGiant) return;
             var his = _fight.PlaceSeen(_layout, _fight.Figures[target]);
-            (_hisX, _hisY, _hisWide, _hisHigh) = (his.X, his.FeetY - (his.Height / 2), his.Width * HisWidth, his.Height * HisHeight);
+            var high = his.Height * GiantHigh;
+            (_hisX, _hisY, _hisWide, _hisHigh) = (his.X, his.FeetY - (high / 2), his.Width * HisWidth, high * HisHeight);
         }
 
         /// <summary>1: it lies on him, 0: beside him.</summary>
@@ -248,8 +261,8 @@ namespace Game.Effects
         /// <summary>One place behind him, or one before the enemy when he strikes from behind that one.</summary>
         private int OrderOf(in FigurePlace place, in BodyShot? shot, int target)
         {
-            var his = place.Order + (shot?.Order ?? 0);
-            var foe = target < 0 ? int.MinValue : _fight.Place(_layout, _fight.Figures[target]).Order;
+            var his = place.Sorting + (shot?.Order ?? 0);
+            var foe = target < 0 ? int.MinValue : _fight.Place(_layout, _fight.Figures[target]).Sorting;
             return his < foe ? foe + 1 : his - 1;
         }
 
@@ -462,6 +475,9 @@ namespace Game.Effects
             if (light > .01f || hot > .01f) Add(EffectCell.Ember, x, y, thick, length, degrees - 90, 1, light, hot, 0);
         }
 
+        /// <summary>The middle of the leaf that is laid now.</summary>
+        private (float X, float Y)? _leaf;
+
         /// <summary>A leaf that bends a little, pointed at both ends: two embers head to head. It hides what is behind it.</summary>
         /// <param name="half">From its middle to an end.</param>
         /// <param name="turn">With the clock.</param>
@@ -470,11 +486,13 @@ namespace Game.Effects
             // An ember is as thick as .3 of its picture, and from its head to its point it is .625 of it long.
             const float fills = .3f, reaches = .625f, bends = .1f;
             float cos = (float)Math.Cos(turn), sin = (float)Math.Sin(turn);
+            _leaf = (x, y);
             for (var side = -1; side <= 1; side += 2)
             {
                 float right = half * ((side * cos) - (bends * sin)), down = half * ((side * sin) + (bends * cos)), length = (float)Math.Sqrt((right * right) + (down * down)) / reaches;
                 Add(EffectCell.Ember, x + (right * .2f / reaches), y + (down * .2f / reaches), thick / fills, length, ((float)Math.Atan2(down, -right) * 180 / (float)Math.PI) - 90, 1, light, hot, EffectSheet.HidesAtMost * Math.Max(light, hot));
             }
+            _leaf = null;
         }
 
         private void Add(EffectCell cell, float x, float y, float wide, float high, float degrees, float flat, float light, float core, float cover)
@@ -501,7 +519,8 @@ namespace Game.Effects
                 IsBetween = _isBetween,
                 IsGold = isGold,
             };
-            if (_limit.Sparks(wanted.Quad)) _count++;
+            (wanted.X, wanted.Y, wanted.IsBrief) = _leaf is { } leaf ? (leaf.X, leaf.Y, true) : (x, y, false);
+            if (_limit.Sparks(wanted.Quad, wanted.X, wanted.Y)) _count++;
         }
 
         private float Over(float x, float y) => 1 - ((1 - GlowOverHim) * OnHim(x, y));
@@ -523,6 +542,7 @@ namespace Game.Effects
             var pieces = largest > 600 ? 16 : largest > 300 ? 8 : largest > 140 ? 4 : largest > 90 ? 2 : 1;
             if (_plays >= Crowd && pieces > 1) pieces /= 2;
             var step = PaintedBook.Fine / pieces;
+            float rimThere = 1, bodyThere = 1;
             for (var row = 0; row < pieces; row++)
                 for (var column = 0; column < pieces; column++)
                 {
@@ -536,6 +556,8 @@ namespace Game.Effects
                         bodyLight += picture.Parts[at + 3];
                     }
                     if (rim + body < .02f * step * step || _count == _wanted.Length) continue;
+                    // Before a giant what is dark or red goes, and what burns bright stays.
+                    (rimThere, bodyThere) = (Left(rim, rimLight), Left(body, bodyLight));
                     ref var wanted = ref _wanted[_count];
                     ref var quad = ref wanted.Quad;
                     (quad.Painted.Page, quad.Painted.Light) = (picture.Page, light);
@@ -554,6 +576,8 @@ namespace Game.Effects
                     var hot = HotOf(quad.Painted);
                     if (_limit.Wants(quad, wanted.Rim + (wanted.Body * hot), LightOf(wanted, hot))) _count++;
                 }
+
+            float Left(float covers, float light) => _rest + ((_heart - _rest) * Part(((light / Math.Max(1e-4f, covers)) - HotFrom) / (HotAll - HotFrom)));
 
             PaintedCorner Corner(float across, float down)
             {
@@ -581,14 +605,14 @@ namespace Game.Effects
                     Y = nowY,
                     U = picture.U0 + (across * (picture.U1 - picture.U0)),
                     V = picture.V0 + (down * (picture.V1 - picture.V0)),
-                    Rim = strong * (1 - (onHim * (1 - _heart))),
-                    Body = strong * (1 - (onHim * (1 - _rest))),
+                    Rim = strong * (1 - (onHim * (1 - rimThere))),
+                    Body = strong * (1 - (onHim * (1 - bodyThere))),
                 };
             }
         }
 
         /// <summary>How much of its rest there is beside its heart. The limit counts with the heart alone.</summary>
-        private static float HotOf(in PaintedQuad quad) => (quad.A.Body + quad.B.Body + quad.C.Body + quad.D.Body) / (quad.A.Rim + quad.B.Rim + quad.C.Rim + quad.D.Rim);
+        private static float HotOf(in PaintedQuad quad) => (quad.A.Body + quad.B.Body + quad.C.Body + quad.D.Body) / Math.Max(1e-4f, quad.A.Rim + quad.B.Rim + quad.C.Rim + quad.D.Rim);
 
         /// <summary>The light of a piece as Impact counts it.</summary>
         private static float LightOf(in Wanted piece, float hot)
@@ -624,8 +648,8 @@ namespace Game.Effects
             quad = wanted.Quad;
             if (quad.Painted.Page == 0)
             {
-                if (isKept) return _limit.Stays(quad.X, quad.Y);
-                var share = _limit.At(quad.X, quad.Y);
+                if (isKept) return _limit.Stays(wanted.X, wanted.Y);
+                var share = _limit.At(wanted.X, wanted.Y);
                 if (share <= .004f) return false;
                 // A line gets thinner, not paler.
                 if (quad.Cell == EffectCell.Ember)
@@ -650,8 +674,8 @@ namespace Game.Effects
             void Weaken(ref PaintedCorner corner)
             {
                 var share = isKept ? _limit.Stays(corner.X, corner.Y) ? 1 : 0 : _limit.At(corner.X, corner.Y);
-                corner.Rim = Math.Min(EffectSheet.HidesAtMost, corner.Rim * share);
-                corner.Body = Math.Min(EffectSheet.HidesAtMost, corner.Body * share);
+                corner.Rim = Math.Min(EffectSheet.PaintedHidesAtMost, corner.Rim * share);
+                corner.Body = Math.Min(EffectSheet.PaintedHidesAtMost, corner.Body * share);
                 rim += corner.Rim / 4;
                 body += corner.Body / 4;
             }
@@ -687,6 +711,10 @@ namespace Game.Effects
         {
             public EffectQuad Quad;
             public float Rim, Body, RimLight, BodyLight;
+
+            /// <summary>Of a light: where its share is asked for. And it goes at once: a cut that stood still beside the next one would be a cross.</summary>
+            public float X, Y;
+            public bool IsBrief;
         }
     }
 }

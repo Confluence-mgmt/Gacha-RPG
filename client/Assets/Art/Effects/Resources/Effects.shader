@@ -81,15 +81,15 @@ Shader "Game/Effects"
                     color.rgb = lerp(other.rgb, half3(.8, .57, .17), edge);
                     rim = max(rim, edge);
                 }
-                half share = lerp(here.painted.w, here.painted.z, rim) / .85;
+                half share = lerp(here.painted.w, here.painted.z, rim) / .97;
                 half there = saturate((order - 1 + share) * 6 + .5) * saturate(share * 8);
                 half pale = saturate(color.g / max(color.r, .001) * 1.6 - .2) * step(color.b, color.r);
                 color.rgb *= 1 + (1 - there) * pale * half3(.9, -.32, -.85);
-                there *= soft * .85;
+                there *= soft * .97;
                 return half4(color.rgb * there, there);
             }
 
-            // .85, here and above: EffectSheet.HidesAtMost. A test compares the two.
+            // .85: EffectSheet.HidesAtMost. Above, .97: EffectSheet.PaintedHidesAtMost. A test compares them.
             half4 Fragment(Point here) : SV_Target
             {
                 half2 shape = tex2D(_MainTex, here.uv).rg;

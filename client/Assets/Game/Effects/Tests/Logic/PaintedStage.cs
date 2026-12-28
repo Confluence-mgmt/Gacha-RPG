@@ -33,13 +33,15 @@ namespace Game.Effects.Tests
         /// <param name="isPainted">Else only the small shapes are there, as without a sheet.</param>
         /// <param name="isCalm">Fewer flashes.</param>
         /// <param name="enemyHealth">0: he never falls.</param>
-        public PaintedStage(Element[] party, bool isPainted = true, bool isCalm = false, bool hasBoss = true, float height = 1871, int enemyHealth = 0)
+        /// <param name="isRested">As in the film: nobody strikes in the second before an ability.</param>
+        public PaintedStage(Element[] party, bool isPainted = true, bool isCalm = false, bool hasBoss = true, float height = 1871, int enemyHealth = 0, bool isRested = false)
         {
+            _isRested = isRested;
             var whole = FightOrder.Test(Config, 2).Start(Config);
             var hero = whole.Setup.Players[0];
             var players = party.Select((element, i) => whole.Setup.Players[i] with
             {
-                Unit = hero.Unit with { Element = element, MaxHealth = 1_000_000_000, Passives = Array.Empty<EffectConfig>(), Actions = hero.Unit.Actions.Select(a => a with { Element = element, GaugeCostMilli = 0, CooldownTicks = a.Slot == ActionSlot.Basic ? a.CooldownTicks : 0 }).ToArray() },
+                Unit = hero.Unit with { Element = element, MaxHealth = 1_000_000_000, Passives = Array.Empty<EffectConfig>(), Actions = hero.Unit.Actions.Select(a => a with { Element = element, GaugeCostMilli = 0, CooldownTicks = a.Slot != ActionSlot.Basic ? 0 : isRested ? 100_000 : a.CooldownTicks }).ToArray() },
                 Auto = new AutoSetup { Modes = Enumerable.Repeat(AutoMode.Off, AutoState.Slots).ToArray() },
             }).ToArray();
             var enemy = whole.Setup.Waves.SelectMany(w => w.Enemies).First(e => e.Unit.IsBoss == hasBoss);
@@ -57,6 +59,8 @@ namespace Game.Effects.Tests
             Show.Fit(Layout);
             Fight.SkipMoment();
         }
+
+        private readonly bool _isRested;
 
         public static GameConfig Config => Shipped.Value;
         public static PaintedBook Book => Read.Value;
@@ -85,7 +89,7 @@ namespace Game.Effects.Tests
         /// <param name="look">In each picture, with what he plays.</param>
         public void Perform(InputAction? tap, MotionAction action, Action<SheetPlay> look)
         {
-            for (var i = 0; i < 30; i++) Next();
+            for (var i = 0; i < (_isRested && tap != null ? 180 : 30); i++) Next();
             if (tap is { } one) Tap(0, one);
             var began = false;
             for (var i = 0; i < 1200; i++)

@@ -37,6 +37,10 @@ namespace Game.BattleView
 
         /// <summary>Who stands nearer is drawn later.</summary>
         public int Order { get; }
+
+        /// <summary>For SpriteRenderer.sortingOrder. What lies on the ground is below <see cref="FirstSorting"/>. Whoever draws between two figures counts from here too.</summary>
+        public int Sorting => FirstSorting + Order;
+        public const int FirstSorting = 10;
     }
 
     /// <summary>

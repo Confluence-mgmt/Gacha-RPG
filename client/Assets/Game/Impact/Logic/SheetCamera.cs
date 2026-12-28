@@ -24,6 +24,12 @@ namespace Game.Impact
         /// <summary>The flood of the film is made of rushing lines. Lines that fast flicker in each place, so here it is their mean color.</summary>
         public const float FloodRed = .88f, FloodGreen = .45f, FloodBlue = .13f;
 
+        /// <summary>
+        /// Whoever strikes a giant with an ability is seen as in the film (T-179): the giant stands here, from the middle of the glass and from the foot of the field, and the way there takes so many
+        /// seconds. A basic attack moves nothing: they follow each other without an end, and the heroes in the rows at the front would be behind the cards for the whole fight.
+        /// </summary>
+        public const float GiantFromTheMiddle = -178, GiantAboveTheFoot = 165, Frames = .2f;
+
         private const float PunchLasts = 1;
 
         private readonly Fight _fight;
@@ -38,6 +44,7 @@ namespace Game.Impact
         private double _punchAt = double.NegativeInfinity;
         private FieldView _lag;
         private float _lagAge = Changes;
+        private float _framed, _framedBefore, _aside, _down;
 
         public SheetCamera(Fight fight, MotionShow motion, BodyShow bodies, int player)
         {
@@ -46,6 +53,9 @@ namespace Game.Impact
         }
 
         public FieldView View { get; private set; }
+
+        /// <summary>So far aside the whole field is shown, beside what <see cref="View"/> does.</summary>
+        public FieldView Frame => new FieldView(0, -_aside * Smooth(_framed), -_down * Smooth(_framed));
 
         /// <summary>Whose sheet moves the camera. Below 0: nobody's.</summary>
         public int Leader => _leader;
@@ -63,8 +73,10 @@ namespace Game.Impact
             if (isStill)
             {
                 (View, _lag, _lagAge) = (default, default, Changes);
+                (_framed, _framedBefore, _bodies.Room) = (0, 0, 0);
                 return;
             }
+            LookAtTheGiant(seconds, layout);
             var wanted = play == null || _fight.Moment.Kind == MomentKind.Between ? default : Look(play, layout);
             wanted += Blow(layout);
             if (wanted.More > MostMore) wanted = wanted.Times(MostMore / wanted.More);
@@ -73,11 +85,28 @@ namespace Game.Impact
             View = _lagAge < Changes ? wanted + _lag.Times(1 - Smooth(_lagAge / Changes)) : wanted;
         }
 
+        private void LookAtTheGiant(float seconds, FieldLayout layout)
+        {
+            var isWanted = false;
+            for (var i = 0; i < _known.Length && _fight.Moment.Kind != MomentKind.Between; i++)
+            {
+                var unit = _fight.Figures[i];
+                if (unit.IsEnemy || unit.Unit.Setup.PlayerSlot != _player || !(_motion.Of(i) is { Action: >= MotionAction.Skill and <= MotionAction.SuperArts, Target: >= 0 } play)) continue;
+                if (!_fight.Figures[play.Target].IsGiant) continue;
+                var giant = _fight.Place(layout, _fight.Figures[play.Target]);
+                (_aside, _down) = ((layout.Width / 2) + GiantFromTheMiddle - giant.X, Math.Max(0, layout.FieldHeight - GiantAboveTheFoot - giant.FeetY));
+                isWanted = true;
+            }
+            _framedBefore = _framed;
+            if (!_fight.Clock.IsHeld) _framed = Math.Min(1, Math.Max(0, _framed + ((isWanted ? seconds : -seconds) / Frames)));
+            _bodies.Room = _down * Smooth(_framed);
+        }
+
         /// <summary>It could not move in this picture. From here on it catches up.</summary>
         public void StayAt(FieldView view)
         {
             (_lag, _lagAge) = (view - (View - (_lagAge < Changes ? _lag.Times(1 - Smooth(_lagAge / Changes)) : default)), 0);
-            View = view;
+            (View, _framed) = (view, _framedBefore);
         }
 
         /// <summary>The heaviest blow of this one has struck that one.</summary>
@@ -91,6 +120,7 @@ namespace Game.Impact
         {
             Array.Clear(_isPlaced, 0, _isPlaced.Length);
             (_lag, _lagAge, View) = (default, Changes, default);
+            (_framed, _framedBefore) = (0, 0);
         }
 
         /// <summary>

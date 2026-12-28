@@ -39,8 +39,9 @@ namespace Game.Effects
         private const float Calm = .2f;
 
         /// <summary>A piece takes its shares from the places round it. So a place that may have nothing asks for less than that, and one beside it for more than all, until each has what it may.</summary>
-        private const float Least = -1.5f, Most = 1.6f;
-        private const int Rounds = 22, Patience = 9, Steps = 12;
+        private const float Least = -4, Most = 2.5f;
+        private const float Faster = 1.8f;
+        private const int Rounds = 34, Patience = 20, Steps = 12;
 
         private readonly Item[] _items;
         private readonly Entry[] _entries;
@@ -95,14 +96,15 @@ namespace Game.Effects
         }
 
         /// <summary>A spark, a line or a glow wants to be there.</summary>
+        /// <param name="x">Its share is that of this place, and <paramref name="y"/>: pieces that are one shape have one.</param>
         /// <returns>No: there is no room to count it, so it must not be shown.</returns>
-        public bool Sparks(in EffectQuad quad, bool isKept = false)
+        public bool Sparks(in EffectQuad quad, float x, float y, bool isKept = false)
         {
             if (!HasRoom()) return false;
             Find(quad);
             var tint = EffectSheet.Tints[(int)quad.Element];
             float light = tint * quad.Light, core = (tint + ((1 - tint) * .65f)) * quad.Core;
-            _items[_count++] = new Item { A = SpotAt(quad.X, quad.Y), IsSpark = true, IsKept = isKept, IsBetween = quad.IsBetween, First = _end, End = _end + _finds };
+            _items[_count++] = new Item { A = SpotAt(x, y), IsSpark = true, IsKept = isKept, IsBetween = quad.IsBetween, First = _end, End = _end + _finds };
             for (var i = 0; i < _finds; i++) _entries[_end++] = new Entry { At = _found[i].At, Cover = _found[i].There * quad.Cover, Light = (light * _found[i].There) + (core * _found[i].Hot) };
             return true;
         }
@@ -245,7 +247,7 @@ namespace Game.Effects
                 var isFull = IsUsed(i) || !IsWell(i, _map.Light[i], 1 - _map.Stays[i]);
                 if (isFull) full++;
                 var isWrong = _isWrong[i] = isFull && !_isFree[i];
-                if (all > .001f && (isWrong || (!_isHeld[i] && has < should))) _share[i] = Math.Min(Most, Math.Max(Least, _share[i] + ((should - has) / all)));
+                if (all > .001f && (isWrong || (!_isHeld[i] && has < should))) _share[i] = Math.Min(Most, Math.Max(Least, _share[i] + (Faster * (should - has) / all)));
             }
             if (full <= _most) return round < 2;
             if (round < Patience) return true;
@@ -346,13 +348,13 @@ namespace Game.Effects
                 for (var k = item.First; k < item.End; k++)
                 {
                     ref var entry = ref _entries[k];
-                    var goes = Math.Min(EffectSheet.HidesAtMost, entry.Cover * share);
+                    var goes = Math.Min(item.IsSpark ? EffectSheet.HidesAtMost : EffectSheet.PaintedHidesAtMost, entry.Cover * share);
                     (map.Light[entry.At], map.Stays[entry.At]) = ((map.Light[entry.At] * (1 - goes)) + (entry.Light * share), map.Stays[entry.At] * (1 - goes));
                 }
             }
         }
 
-        private float Strong(in Item item, in Spot spot, float strong) => Math.Min(EffectSheet.HidesAtMost, strong * Of(item, spot));
+        private float Strong(in Item item, in Spot spot, float strong) => Math.Min(EffectSheet.PaintedHidesAtMost, strong * Of(item, spot));
 
         private float Of(in Item item, in Spot spot) => item.IsKept ? _isHeld[Nearest(spot)] ? 1 : 0 : Of(spot);
 

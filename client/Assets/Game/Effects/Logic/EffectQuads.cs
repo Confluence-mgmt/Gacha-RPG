@@ -73,6 +73,9 @@ namespace Game.Effects
         /// </summary>
         public const float HidesAtMost = .85f;
 
+        /// <summary>Painted fire hides more: that of film 7 is solid (ruling R103), and before a giant it is thin anyway (PaintedShow, Shield). The shader has the same number.</summary>
+        public const float PaintedHidesAtMost = .97f;
+
         /// <summary>How bright the color of each element is, linear, in the order of Element. ImpactRows.LightOf has the same, and a test compares them.</summary>
         public static IReadOnlyList<float> Tints { get; } = new[] { 1, .22f, .26f, .30f, .44f, .20f };
 

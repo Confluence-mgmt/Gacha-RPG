@@ -39,7 +39,7 @@ namespace Game.Effects.Tests
                 Assert.IsTrue(stage.Quads.All(q => q.Painted.Page == 0 ? q.Cell is EffectCell.Ember or EffectCell.Shine or EffectCell.Glint : q.Cell == EffectAtlas.Whole), $"a small shape at {play.Seconds:0.00}");
                 Assert.IsTrue(stage.Effects.Over.Quads.Take(stage.Effects.Over.Count).All(q => q.IsBetween) && stage.Effects.Under.Quads.Take(stage.Effects.Under.Count).All(q => !q.IsBetween));
                 if (isBetween == 0 || play.TargetOf(play.Sheet.Effects[0]) < 0 || stage.Bodies.Of(0) is not { } shot) return;
-                int his = stage.Fight.Place(stage.Layout, hero).Order + shot.Order, foe = stage.Fight.Place(stage.Layout, stage.Enemy).Order;
+                int his = stage.Fight.Place(stage.Layout, hero).Sorting + shot.Order, foe = stage.Fight.Place(stage.Layout, stage.Enemy).Sorting;
                 Assert.Greater(stage.Painted.Between, foe, "before the enemy");
                 if (his > foe) Assert.Less(stage.Painted.Between, his, "and behind him");
             });
@@ -112,6 +112,28 @@ namespace Game.Effects.Tests
             Assert.Greater(after, 5);
             Assert.Greater(over, 30);
             Assert.AreEqual(0, left);
+        }
+
+        /// <summary>The blow that wins the fight ends her sheet in the same tick, and with it her own fire. So the small shapes come for it: it is never without any.</summary>
+        [TestCase(InputAction.Skill, MotionAction.Skill)]
+        [TestCase(InputAction.Arts, MotionAction.Arts)]
+        [TestCase(InputAction.TrueArts, MotionAction.TrueArts)]
+        [TestCase(InputAction.SuperArts, MotionAction.SuperArts)]
+        public void TheBlowThatWinsHasFire(InputAction tap, MotionAction action)
+        {
+            var stage = new PaintedStage(new[] { Element.Fire }, enemyHealth: 1);
+            stage.Tap(0, tap);
+            for (var i = 0; i < 60 * 8 && stage.Enemy.Unit.Alive; i++) stage.Next();
+            Assert.IsFalse(stage.Enemy.Unit.Alive);
+            Assert.AreEqual(action, stage.Motion.Leaving(0)?.Action, "it was this ability, and the sheet leaves");
+            var (seen, most) = (0, 0);
+            for (var i = 0; i < 30; i++, stage.Next())
+            {
+                var shapes = stage.Quads.Count(q => q.Painted.Page == 0 && q.Cell is not (EffectCell.Ember or EffectCell.Shine or EffectCell.Glint));
+                (seen, most) = (seen + (shapes > 0 ? 1 : 0), Math.Max(most, shapes));
+            }
+            TestContext.Out.WriteLine($"{action}: small shapes in {seen} of the 30 pictures after it, at most {most}");
+            Assert.Greater(seen, 10);
         }
 
         /// <summary>Whoever has no sheet keeps his small shapes, in the same pictures.</summary>
