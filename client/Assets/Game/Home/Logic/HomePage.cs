@@ -75,7 +75,7 @@ namespace Game.Home
                 yield return Make.Part("Banner/Dots", "star-row", "top", 150, 550, 240, 30, e => (e.Form, e.Count, e.Max) = ("orbs", _banner % banners.Length + 1, banners.Length));
             }
             foreach (var spot in Spots)
-                if (MenuPlaces.Find(spot.Id) is { } place)
+                if (MenuPlaces.FindThere(spot.Id) is { } place)
                     yield return Button(spot, place);
             if (_band == null || Team.Count == 0) yield break;
             foreach (var e in Band(Team[_figure % Team.Count])) yield return e;

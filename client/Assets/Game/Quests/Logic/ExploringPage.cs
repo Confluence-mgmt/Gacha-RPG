@@ -21,6 +21,7 @@ namespace Game.Quests
 
         private string _tab = Events;
         private EventInfo[]? _events;
+        private bool _led;
 
         public override MenuFoot Foot => MenuFoot.Quests;
         public override Way Way => Way.Fade;
@@ -32,6 +33,10 @@ namespace Game.Quests
             var events = await Desk.Server.Service<IShopsService>().GetEvents();
             _events = events.Events;
             Show();
+            // An offer on Home leads to its own event. Once: the way back from there ends here.
+            if (_led || !Stands || !(With is string id) || _events.All(e => e.Id != id)) return;
+            _led = true;
+            Tapped(EventPrefix + id);
         }
 
         public static string NameOf(MenuDesk desk, EventInfo it) => desk.Words.HasName("event." + it.Id) ? desk.Words.Name("event." + it.Id) : it.Id;

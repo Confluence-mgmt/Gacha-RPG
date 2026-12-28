@@ -141,8 +141,8 @@ namespace Game.ShopScreens
         /// <summary>Which line of it stands there. There may be fewer than before.</summary>
         private int Standing(ShopPageInfo shop) => _stands.TryGetValue(shop.Shop.Id, out var at) ? Math.Min(at, shop.Lines.Length - 1) : 0;
 
-        /// <summary>A shop that sells only room in the box is behind the button at the top instead.</summary>
-        private IReadOnlyList<ShopPageInfo> Groups => _shops.At(Desk.Now).Where(s => !s.Lines.All(ShopWords.OnlyPlaces)).ToArray();
+        /// <summary>A shop that sells only room in the box is behind the button at the top instead. The one that somebody was led to stands first.</summary>
+        private IReadOnlyList<ShopPageInfo> Groups => _shops.At(Desk.Now).Where(s => !s.Lines.All(ShopWords.OnlyPlaces)).OrderBy(s => s.Shop.Id == With as string ? 0 : 1).ToArray();
         private IEnumerable<ShopPageInfo> Rooms => _shops.At(Desk.Now).Where(s => s.Lines.All(ShopWords.OnlyPlaces));
     }
 }
