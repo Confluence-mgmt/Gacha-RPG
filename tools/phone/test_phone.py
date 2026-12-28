@@ -201,9 +201,9 @@ class Phone(unittest.TestCase):
             with self.subTest(why), contextlib.redirect_stdout(io.StringIO()) as log:
                 self.assertEqual(1, len(self.look({META: metadata(texts)})), "it is a find at all")
                 self.assertEqual("", log.getvalue())
-                self.assertEqual([], self.look({META: metadata(texts)}, look_up=lambda asked: {text: where[i % 3] for i, text in enumerate(asked)}))
+                self.assertEqual([], self.look({META: metadata(texts)}, look_up=lambda asked: {text: where[0] if text == b"L2DFalloffDistance2" else where[i % 3] for i, text in enumerate(asked)}))
                 said = log.getvalue()
-                for part in ("check_app: ", META, "generic-api-key", "let through", "sha256", "text 0", "text 1 (", *where[:2]): self.assertIn(part, said)
+                for part in ("check_app: ", META, "generic-api-key", "let through", "sha256", "text 0", "text 1 (", where[0]): self.assertIn(part, said)
                 self.assertNotIn("Distance2", said)
 
         # What an attacker, or bad luck, would need to get through.
@@ -227,15 +227,28 @@ class Phone(unittest.TestCase):
             "a real one that begins inside a harmless one": ([b"\tA Key:", b"\tFalloff.Dist2.apiKey", b" = " + value], without(b" = " + value), "NOT FOUND"),
             "the same once more, outside the texts": ([b"B Key:\n", falloff + b" ", b"z Key:"], unity, "outside the texts too"),
         }
+        # Keys that somebody forgot in our own repo, bare, behind a harmless word. All made up here.
+        packed64 = lambda what, size: base64.b64encode(hashlib.sha512(what).digest()).decode()[:size]
+        mixed = lambda size: next(text for i in range(999) if (text := packed64(b"%d" % i, size)).isalnum() and re.search("[0-9]", text))
+        base36 = "".join("abcdefghijklmnopqrstuvwxyz0123456789"[byte % 36] for byte in hashlib.sha256(b"made up").digest())
+        slashed = next(text for i in range(999) if "/" in (text := packed64(b"%d" % i, 40)) and "+" in text and text[0].isalpha())
+        shapes = {"32 of hex": value.decode(), "a UUID": "-".join([value.decode()[a:b] for a, b in ((0, 8), (8, 12), (12, 16), (16, 20))] + [made("end")[:12]]), "20 mixed": mixed(20), "23 mixed": mixed(23), "40 with / and +": slashed, "32 small letters and digits": base36}
+        for what, key in shapes.items(): stops[f"in our own: {what}"] = ([b"  Key:", key.encode(), b"zz "], named("our own a.cs", key.encode()), "our own a.cs")
+        # What still passes, said openly: a key without any digit. Alone it is no key to gitleaks either. A digit of the next text makes it a find, and that one is let through.
+        letters = lambda size: "".join(filter(str.isalpha, packed64(b"letters", 88)))[:size].encode()
+        passing = {f"{size} letters": ([b"  Key:", letters(size), b"zz7 "], named("our own a.cs", letters(size)), "") for size in (16, 40)}
         def stopped(why):
-            texts, look_up, _ = stops[why]
+            texts, look_up, _ = (stops | passing)[why]
             return " ".join(self.look({META: metadata(texts, [falloff] if why.startswith("the same") else [b"Awake"])}, look_up=look_up))
         # Side by side: gitleaks needs half a second to start, every time.
-        with contextlib.redirect_stdout(io.StringIO()) as log, concurrent.futures.ThreadPoolExecutor(4) as pool: found = dict(zip(stops, pool.map(stopped, stops)))
+        with contextlib.redirect_stdout(io.StringIO()) as log, concurrent.futures.ThreadPoolExecutor(4) as pool: found = dict(zip([*stops, *passing], pool.map(stopped, [*stops, *passing])))
         for why, (*_, part) in stops.items():
             with self.subTest(why):
                 self.assertIn(part, found[why])
-                for secret in (value, KEY, serial): self.assertNotIn(secret.decode()[:9], found[why] + log.getvalue())
+                for secret in (value.decode(), KEY.decode(), SERIAL, *shapes.values()): self.assertNotIn(secret[:9], found[why] + log.getvalue())
+        for why in passing:
+            with self.subTest(why): self.assertEqual("", found[why])
+        self.assertEqual(2, log.getvalue().count("(16 long, public, our own a.cs)") + log.getvalue().count("(40 long, public, our own a.cs)"), "but the log says so")
 
     def test_a_find_across_is_followed_to_its_texts(self):
         data = metadata([b"aaaaaaa", b"b:", b"ccccccc\nddddddd", b"eeeeeee"], [b"eeeeeeee"])

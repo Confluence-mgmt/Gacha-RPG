@@ -147,8 +147,9 @@ def across(data, match):
 
 def harmless(rule, texts, places):
     """Does a find across texts give away nothing? Then everybody can read each of them, whole, in Unity's own files or in our public repo.
-    Only for the rule that takes any word behind "key" for one, and never when a text of our own looks like a key by itself."""
-    return rule == "generic-api-key" and all(places[text].startswith(UNITYS) or places[text].startswith(OURS) and not by_chance(text.decode()) for text in texts)
+    Only for the rule that takes any word behind "key" for one, and never when a text of our own could be a key by itself: 16 signs in a row with a digit among them. by_chance() is made for something else and knows too few."""
+    ours = lambda text: not any(re.search("[0-9]", run) for run in re.findall(r"[\w.=+/-]{16,}", text))
+    return rule == "generic-api-key" and all(places[text].startswith(UNITYS) or places[text].startswith(OURS) and ours(text.decode()) for text in texts)
 
 
 def texts_of(library):
