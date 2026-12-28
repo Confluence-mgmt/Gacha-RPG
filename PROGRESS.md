@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T20:29Z | Android find named, T-228; T-214 approved
+Heartbeat: 2026-12-28T20:30Z | T-229: the server's check needs room
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -27,6 +27,7 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | T-160, T-179 | PR 274 at `4b5a7f31`: not ready (squares in the fire, no blind judge yet). Ruling R107 given; local agent a1c4be0348e798a03 goes on, worktree `/home/user/Gacha-RPG-T-160`. PR 211 stays open until then | claude/T-179-film-7-fire |
 | Merge | Nothing runs. T-189 and T-204 are on main (`ec724ff8`). Next name away-23 | main |
 | Unity | Run 52366093248: all tests passed, one picture red (T-227, PR 286 at `a8f02b71`, green, in review). Android run 52366169472 built both files; the last check stopped them for twelve harmless texts side by side, all public: T-228. The next phone run comes after T-228 and T-211. Client run 52375292367 (first with T-189) runs | claude/T-227-auto-readable, claude/T-228-neighbours |
+| T-229, T-228 | T-229: server part cut off by the limit, builder "Build T-229". T-228: Android check, builder session_018x5PzgbPHmVQd7dKyp6a3v | claude/T-229-server-room, claude/T-228-neighbours |
 | T-208 | PR 276 at `d490256f`, green, third look: session_018x5Pzd4Fwa4FNmDfQCkSjx, builder session_018x5PzgZEojFXqocpzNkW37 | claude/T-208-chain-look |
 | T-134 | Builder session_018x5PzeVrMQe48WBWyCCw5X | claude/T-134-kits |
 | Android build | Built once (105 MB), stopped by the last check, which names things since T-202. Started again 19:15, waits behind run 52366093248 | main |
