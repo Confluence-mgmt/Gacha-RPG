@@ -31,3 +31,9 @@
 **From the review of T-131:** in the Arena a defender set to Arts or Super Arts never gets the True Arts that light her, an attacker on auto lights first: decide. Kaeda's passive 2 comes to about 90 characters in its box: look at it in Unity.
 
 **From the review of T-129:** the unit page does not say an effect's question yet; needed before the kits. Missing tests: `SuperCritical` among the allowed bonuses, order of late critical effects, first use counted after the chance roll. **From the review of T-041, for the art of the thirteen:** the ten outlines have wobblier edges, stray specks of light in Veska and Halden, Orsk's front hand is a mitten, Kip's drawing hand cannot be seen, Pell and Garrick are the closest pair when small: colour must part them; Maren's brief has a garbled line.
+
+**From the review of T-176, before any kit:** 14 effect lines on the wrong side still pass the validator. On enemies: `damage_up`, `def_up`, `mitigation`, `critical_up`, `arts_damage_up`, `physical_damage_up`, `barrier`, `gauge_gift`, `cleanse`, `cover`; on the own side: `def_down`, `atk_down`, `damage_taken_up`, `burn`. One list in `EffectFromConfig.WhyNot` says what is for which side; decide there about a drawback on `self`. Absurd sizes pass too (`healing_up` 100,000, `break_damage` 23,999), and some refusals name no hero.
+
+**From the review of T-132:** there are exactly 64 `StatKind`s and one bit for each: a test must stop a 65th.
+
+**From T-133:** `KitWords` does not say "up to", "each second", "in this blow" or "at most two layers" yet: needed before a kit uses them, else the unit page misleads.
