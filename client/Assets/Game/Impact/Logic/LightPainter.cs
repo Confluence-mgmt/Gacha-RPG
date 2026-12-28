@@ -20,7 +20,7 @@ namespace Game.Impact
         {
             if (!(piece.Alpha > 0) || piece.Picture == ImpactPicture.Spark || piece.Picture == ImpactPicture.Shard) return;
             var picture = Pieces[(int)piece.Picture];
-            var tint = ImpactRows.LightOf(piece.Tint);
+            var tint = ImpactRows.LightOf(piece);
             var place = new Place(map, piece.X, piece.Y, piece.Width, piece.Height, 1, piece.Turn);
             for (var row = place.Top; row <= place.Bottom; row++)
                 for (var column = place.Left; column <= place.Right; column++)
