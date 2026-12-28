@@ -45,5 +45,85 @@ namespace Game.SummonScreens.Tests
                 Assert.IsEmpty(words.Zip(words.Skip(1), (one, next) => one + next).Where(both => both == ""));
             }
         }
+
+        /// <summary>The server sends the lines in its own order. What counts is the mark, and without one the stars.</summary>
+        [Test]
+        public void TheBestIsNotJustTheFirstLine()
+        {
+            var (menu, summon) = SummonScreenTests.Open(_folder);
+            using var _1 = menu;
+            menu.Start();
+            foreach (var says in new[] { "Your next summon: Ascended 1.63 %", "Your next summon: Kaeda Voss 1.03 %" })
+            {
+                if (says.Contains("Kaeda")) summon.OneHero();
+                foreach (var _ in new[] { "as sent", "the other way round" })
+                {
+                    SummonScreenTests.ToBanner(menu, "ba_lim");
+                    menu.Desk.Load(menu.Desk.Page!);
+                    menu.Pass(300);
+                    Assert.AreEqual(says, menu.Part("Stage/Line/0").Text);
+                    Array.Reverse(summon.Banners[0].Info.Next.Tiers);
+                }
+            }
+        }
+
+        /// <summary>"Other 5-star heroes" is said beside the hero of the banner, and nowhere else: on the banner of equipment they are items.</summary>
+        [Test]
+        public void OthersOnlyBesideAHero()
+        {
+            var (menu, _) = SummonScreenTests.Open(_folder);
+            using var _1 = menu;
+            menu.Start();
+            SummonScreenTests.ToBanner(menu, "ba_gear");
+            menu.Tap("Details");
+            menu.Pass(300);
+            var words = SummonScreenTests.Lines(menu).Select(l => l.Words).ToArray();
+            CollectionAssert.Contains(words, "5 stars");
+            CollectionAssert.DoesNotContain(words, "Other 5-star heroes");
+        }
+
+        /// <summary>In the last moment before the day he is on his way, and in its first one he is there, as the server has it.</summary>
+        [TestCase(-1, "Kaeda Voss joins \"Always here\" on 13 September 2099")]
+        [TestCase(0, "Kaeda Voss is in \"Always here\" too")]
+        public void TheFirstMomentOfTheDay(int after, string says)
+        {
+            var (menu, summon) = SummonScreenTests.Open(_folder);
+            using var _1 = menu;
+            summon.OneHero();
+            summon.Banners[0].Info.EndsAtMs = 0;
+            menu.Start();
+            SummonScreenTests.ToBanner(menu, "ba_lim");
+            menu.Server.TimeMs += summon.Banners[0].Info.StandardFromMs + after - menu.Desk.Now.ToUnixTimeMilliseconds();
+            menu.Tap("Details");
+            menu.Pass(300);
+            CollectionAssert.Contains(SummonScreenTests.Lines(menu).Select(l => l.Words), says);
+        }
+
+        /// <summary>The day is the one of the server, all over the world, and not one later where the sun rises first.</summary>
+        [Test]
+        public void TheDayIsTheSameEverywhere()
+        {
+            var before = Environment.GetEnvironmentVariable("TZ");
+            var (menu, summon) = SummonScreenTests.Open(_folder);
+            using var _1 = menu;
+            summon.OneHero();
+            summon.Banners[0].Info.StandardFromMs = new DateTimeOffset(2100, 1, 31, 23, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+            try
+            {
+                // Only .NET on Linux and macOS looks at this. Elsewhere the test asks for the sentence alone.
+                Environment.SetEnvironmentVariable("TZ", "Asia/Tokyo");
+                TimeZoneInfo.ClearCachedData();
+                menu.Start();
+                SummonScreenTests.ToBanner(menu, "ba_lim");
+                menu.Tap("Details");
+                menu.Pass(300);
+                CollectionAssert.Contains(SummonScreenTests.Lines(menu).Select(l => l.Words), "Kaeda Voss joins \"Always here\" on 31 January 2100");
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("TZ", before);
+                TimeZoneInfo.ClearCachedData();
+            }
+        }
     }
 }

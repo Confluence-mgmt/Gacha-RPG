@@ -290,6 +290,48 @@ public class ConfigValidatorTests
         Assert.Empty(CheckAt(End, shorter));
     }
 
+    /// <summary>T-184, done when 5: the edges of the day of joining. The end of the banner itself is early enough, and so is its beginning for one that comes back.</summary>
+    [Theory]
+    [InlineData("2099-02-28T04:00:00Z", true)]
+    [InlineData("2099-03-01T04:00:00Z", true)]
+    [InlineData("2099-03-01T04:00:01Z", false)]
+    [InlineData("2099-03-15T03:59:59Z", false)]
+    [InlineData("2099-03-15T04:00:00Z", true)]
+    [InlineData("2099-09-13T04:00:00Z", true)]
+    [InlineData("2099-09-13T04:00:01Z", false)]
+    public void TheEdgesOfTheDay(string day, bool isGood) =>
+        Assert.Equal(isGood, Check(OpenLimited(r => r["banners"]![0]!["promisedFrom"] = day, r => r["units"]![0]!["standardFrom"] = day)).Count == 0);
+
+    /// <summary>T-184, done when 5: what the line of the hero asks of a banner, and what it does not.</summary>
+    [Fact]
+    public void WhatTheHeroNeeds()
+    {
+        static JToken Limited(JObject r) => r["banners"]![0]!;
+        static JToken Unit(JObject r, string id) => r["units"]!.Single(u => (string?)u["id"] == id);
+        // A banner that waits may lack its hero, but it may not promise another best one.
+        Bad("needs ratesBp.hero", OpenLimited(r => (Limited(r)["closed"], Limited(r)["ratesBp"], Limited(r)["featuredShareBp"]) = ("not yet", JObject.Parse("""{ "star5": 700, "star4": 9300 }"""), 5000)));
+        Assert.Empty(Check(OpenLimited(r => (Limited(r)["closed"], Limited(r)["featured"], Limited(r)["pool"]) = ("not yet", "u4x", new JArray("u04", "u05")))));
+        // Without a chance for other 5-star heroes it needs none of them.
+        Assert.Empty(Check(OpenLimited(r => (Limited(r)["ratesBp"], Limited(r)["pool"], Limited(r)["multiFloor"]) = (JObject.Parse("""{ "hero": 100, "star4": 9900 }"""), new JArray("u4x"), "star4"))));
+
+        // Somebody who comes to the standard banner one day may be among the others of a limited one until then.
+        const string Later = "2099-12-01T04:00:00Z";
+        var u02 = OpenLimited(r =>
+        {
+            ((JArray)Limited(r)["pool"]!).Add("u02");
+            r["banners"]![1]!["pool"]!.Single(id => (string?)id == "u02").Remove();
+        }, r => Unit(r, "u02")["standardFrom"] = Later);
+        var free = Sample.Change(u02, "stages", r => r["rules"]!["firstSession"]!["freeSummon"]!["pool"]!.Single(id => (string?)id == "u02").Remove());
+        Assert.Empty(Check(free));
+        // But the free draw does not have them before that day, and has them from its first moment on.
+        const string Reason = "u02 is in the pool, but in no standard banner", At = "rules.firstSession.freeSummon";
+        Bad(Reason, u02, At);
+        Bad(Reason, u02, At, "2099-12-01T03:59:59Z");
+        Assert.Empty(CheckAt(Later, u02));
+        // Where there is no standard banner at all, that is said once and not about each of them.
+        Assert.DoesNotContain(Check(Sample.Change(u02, "banners", r => r["banners"]![1]!.Remove())), p => p.Id == At);
+    }
+
     /// <summary>T-184, done when 3: whoever comes one day is nobody whom the standard banner can give today.</summary>
     [Fact]
     public void APoolToday()
