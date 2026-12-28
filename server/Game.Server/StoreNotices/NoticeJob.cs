@@ -294,7 +294,9 @@ internal sealed class NoticeJob(
 
     private async Task WatchAsync(CancellationToken cancel)
     {
-        await AlarmAsync(cancel);
+        // As above: the stores run beside this, and it is a part of its own from here to its end.
+        await using var scope = scopes.CreateAsyncScope();
+        await AlarmAsync(TimeSpan.FromHours(scope.ServiceProvider.GetRequiredService<GameConfig>().Money?.ClosingAlarmHours ?? 0), cancel);
         var now = clock.GetUtcNow();
         if (now - tidied < TidyAgain && now >= tidied) return;
         await WriteAsync("DELETE FROM store_notices WHERE done_at <= @old OR (done_at IS NULL AND sandbox AND kept_at <= @test)", cancel, write =>
@@ -306,11 +308,8 @@ internal sealed class NoticeJob(
     }
 
     /// <summary>Somebody is called for what is still open long after it came, whether it was tried or not. One line for each store, again each hour.</summary>
-    private async Task AlarmAsync(CancellationToken cancel)
+    private async Task AlarmAsync(TimeSpan alarm, CancellationToken cancel)
     {
-        TimeSpan alarm;
-        await using (var scope = scopes.CreateAsyncScope())
-            alarm = TimeSpan.FromHours(scope.ServiceProvider.GetRequiredService<GameConfig>().Money?.ClosingAlarmHours ?? 0);
         var now = clock.GetUtcNow();
         await using var read = database.CreateCommand("SELECT store, count(*), min(kept_at) FROM store_notices WHERE done_at IS NULL AND sandbox IS NOT TRUE AND kept_at <= @old GROUP BY store");
         read.Parameters.AddWithValue("old", (now - alarm).ToUniversalTime());

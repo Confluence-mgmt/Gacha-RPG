@@ -346,6 +346,28 @@ public sealed class NoticeTests(PostgresFixture postgres)
         await NoticeShop.HasAsync(buyer, 36, 698);
     }
 
+    /// <summary>
+    /// The loops of the job run beside each other, each with one connection. Here the watch waits for an old row that somebody holds while a store
+    /// begins its next round: the watch for a second connection must not take the two for one piece of work. It speaks when the server ends.
+    /// </summary>
+    [Fact]
+    public async Task EachLoopHasOneConnection()
+    {
+        await using var shop = await NoticeShop.StartAsync(postgres);
+        await shop.Notices.KeepAsync([new(PurchaseStore.Apple, "old", "TEST", shop.Now)], default);
+        await shop.SettleAsync();
+        await ExecuteAsync(shop.Shop.Server.Database, "UPDATE store_notices SET done_at = '2000-01-01Z'");
+        await using var other = new Npgsql.NpgsqlConnection(shop.Shop.Server.Database + ";Pooling=false");
+        await other.OpenAsync();
+        await using (var hold = new Npgsql.NpgsqlCommand("BEGIN; SELECT FROM store_notices FOR UPDATE", other)) await hold.ExecuteNonQueryAsync();
+
+        await using var second = await PurchaseServer.OwnAsync(postgres, shop.Shop.Server.Database, ("Purchases:LookEverySeconds", "3600"));
+        await Data.Waits.UntilAsync(async () => await ScalarAsync<long>(shop.Shop.Server.Database,
+            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE 'DELETE FROM store_notices%'") == 1, "the watch waits");
+        await JobOf(second).KeepAsync([new(PurchaseStore.Google, "new", "TEST", shop.Now)], default);
+        await Data.Waits.UntilAsync(async () => await shop.OpenAsync() == 0, "the store goes on meanwhile");
+    }
+
     /// <summary>What was handled goes after Apple's own history has forgotten it. What is open stays, however old.</summary>
     [Fact]
     public async Task OldOnesGo()
