@@ -22,7 +22,7 @@ namespace Game.MenuPages
     }
 
     /// <summary>One place to write in. The page asks it with every picture whether there is something new.</summary>
-    internal sealed class Field
+    public sealed class Field
     {
         private readonly int _most;
         private readonly TypingKind _kind;
@@ -44,7 +44,8 @@ namespace Game.MenuPages
         public bool Tick()
         {
             if (_typing == null) return false;
-            var text = _typing.Text.Length > _most ? _typing.Text.Substring(0, _most) : _typing.Text;
+            var text = _typing.Text;
+            if (text.Length > _most) text = text.Substring(0, _most > 0 && char.IsHighSurrogate(text[_most - 1]) ? _most - 1 : _most); // never half a sign
             var open = _typing.Open;
             if (open && text == Text) return false;
             Text = text;

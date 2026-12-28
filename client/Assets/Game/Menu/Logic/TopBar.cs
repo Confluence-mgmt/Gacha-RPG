@@ -5,13 +5,13 @@ using Game.UiKit;
 namespace Game.Menu
 {
     /// <summary>
-    /// Rank, gold, crystals and energy, as the server last said them. A number that changed runs to its new value. Energy counts down
+    /// The name, rank, gold, crystals and energy, as the server last said them. A number that changed runs to its new value. Energy counts down
     /// to the next point with the clock of the server.
     /// </summary>
     internal sealed class TopBar
     {
         public const string Gold = "Top/Gold", Crystals = "Top/Crystals", Emblem = "Top/Emblem";
-        private const string Rank = "Top/Rank", Energy = "Top/Energy";
+        private const string Name = "Top/Name", Rank = "Top/Rank", Energy = "Top/Energy";
 
         /// <summary>From here on a number would lie over its picture, so it is written in short.</summary>
         private const long MostGold = 100_000_000, MostCrystals = 100_000;
@@ -34,8 +34,7 @@ namespace Game.Menu
             // What they say already, they go on saying when the frame is built anew.
             Element Said(Element e) => _frame.Has(e.Id) ? _frame.Part(e.Id) : e;
             yield return Make.Part("Top", "top-bar", "roof", 0, 0, 1080, 365, e => e.Wide = true);
-            // The plate for a name. The server has no names of players yet, so it stays empty.
-            yield return Make.Part("Top/Name", "name-plate", "top", 30, 174, 395, 58);
+            yield return Said(Make.Part(Name, "name-plate", "top", 30, 174, 395, 58, e => (e.Text, e.State) = ("", State.Loading)));
             yield return Make.Part(Emblem, "art", "top", 420, 150, 232, 220, e => (e.Art, e.Tint) = ("icon_arena", "skill"));
             yield return Said(Make.Part(Gold, "currency-chip", "top", 628, 174, 262, 58, e => (e.Icon, e.State) = ("gold", State.Loading)));
             yield return Said(Make.Part(Crystals, "currency-chip", "top", 898, 174, 170, 58, e => (e.Icon, e.State) = ("crystal", State.Loading)));
@@ -68,6 +67,9 @@ namespace Game.Menu
                 Number(Gold, player.Count(PlayerStore.Gold), MostGold);
                 Number(Crystals, player.Crystals, MostCrystals);
             }
+            var name = PlayerNames.Short(_desk.Words, player.Name.Name, player.Name.Tag);
+            if (_frame.Part(Name) is var plate && (plate.State != State.Normal || plate.Text != name))
+                _frame.Change(Name, e => (e.Text, e.Role, e.State) = (name, PlayerNames.Role(_desk.Look, name, 383, "number", "label"), State.Normal));
             var rank = player.Rank;
             Bar(Rank, _desk.Words.Text(TextIds.Rank, ("rank", rank.Rank)), rank.Need > 0 ? Written.Number(Math.Max(0, rank.Need - rank.Xp)) : "", rank.Need > 0 ? Math.Min(1, (float)rank.Xp / rank.Need) : 1);
             var energy = player.EnergyAt(_desk.Now);
