@@ -379,7 +379,7 @@ namespace Game.Home.Tests
             {
                 ("Refunds.Taken", "Refund: 1,300 crystals went back"),
                 ("Refunds.PartOwed", "Refund: 1,006 crystals went back. You now owe 1,294"),
-                ("Refunds.AllOwed", "Refund: 1,300 crystals were spent. You now owe 1,294"),
+                ("Refunds.AllOwed", "Refund: you now owe 1,294 crystals"),
                 ("Refunds.Back", "Refund undone: 1,300 crystals are back"),
                 ("Refunds.BackAndFree", "Refund undone: 1,006 crystals are back. You owe nothing"),
                 ("Refunds.OwedLess", "Refund undone: you owe 1,300 less, now 1,294"),
@@ -416,7 +416,7 @@ namespace Game.Home.Tests
             menu.Start();
             menu.Tap("Gifts");
             menu.Pass(500);
-            Assert.AreEqual("Banner changed: you got 50 crystals instead", menu.Part("Name/11").Text);
+            Assert.AreEqual("Instead of a paid pull you got 50 crystals", menu.Part("Name/11").Text);
             Assert.That(Letters.Width(menu.Part("Name/11").Text!, KitFiles.Plain().Role("body")), Is.LessThan(2 * 540 - 170));
         }
 

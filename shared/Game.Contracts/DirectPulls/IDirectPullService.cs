@@ -65,7 +65,7 @@ namespace Game.Contracts
         /// </summary>
         [Key(1)] public long WorstCasePulls { get; set; }
 
-        /// <summary>What these cost in US cents, bought in the dearest of the offers. 0 with WorstCasePulls.</summary>
+        /// <summary>The most that somebody can pay in US cents until then, in any mix of the offers. 0 with WorstCasePulls.</summary>
         [Key(2)] public long WorstCaseCents { get; set; }
     }
 

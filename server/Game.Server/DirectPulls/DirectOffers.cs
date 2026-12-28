@@ -23,13 +23,25 @@ internal static class DirectOffers
         {
             Offers = [.. offers.Select(offer => new DirectPullOffer { Id = offer.Id, Pulls = offer.Pull!.Count, UsCents = offer.UsCents })],
             WorstCasePulls = pulls,
-            // Nobody buys a part of a multi pull, so that can be the dearest way although each of its pulls is cheaper.
-            WorstCaseCents = offers.Max(offer => (pulls + offer.Pull!.Count - 1) / offer.Pull.Count * offer.UsCents),
+            WorstCaseCents = DearestWay(offers, pulls),
         };
     }
 
     /// <summary>
-    /// A check sum of all chances and of which counter they go by. Not of times and prices: an end that moves later takes nothing from somebody
+    /// The most that somebody can pay who buys until so many pulls are made, in any mix of the offers: the dearest way to come short of them by
+    /// at least one, and then the dearest offer. Nobody buys a part of a multi pull, so it can be 79 single ones and then 11 at once.
+    /// </summary>
+    private static long DearestWay(IReadOnlyList<MoneyOffer> offers, long pulls)
+    {
+        if (pulls == 0) return 0;
+        var most = new long[pulls]; // most[n]: for n pulls at most
+        for (var n = 1; n < pulls; n++)
+            most[n] = offers.Where(offer => offer.Pull!.Count <= n).Select(offer => most[n - offer.Pull!.Count] + offer.UsCents).Append(most[n - 1]).Max();
+        return most[pulls - 1] + offers.Max(offer => offer.UsCents);
+    }
+
+    /// <summary>
+    /// A check sum of all chances, of how many a multi pull is, and of which counter they go by. Not of times and prices: an end that moves later takes nothing from somebody
     /// who has paid (R52).
     /// </summary>
     public static string OddsOf(OpenBanner banner) =>

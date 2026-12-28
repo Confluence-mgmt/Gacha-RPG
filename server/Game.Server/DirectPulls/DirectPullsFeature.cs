@@ -18,6 +18,7 @@ internal sealed class DirectPullsFeature : IFeature
             Show("banner_version", "A check sum of what the page of the banner said.").NoName(),
             Show("odds", "A check sum of its chances.").NoName(),
             Show("seen_pulls", "Your pulls there before it."),
+            Show("pulls", "How many pulls you began to buy."),
             Show("worth", "What the same pull cost in crystals then."),
             Show("request_id", "The random number of the step in which it was rolled. Your pulls have the same."),
             Hide("result", "The same as in your pulls, written for the app.").NoName(),

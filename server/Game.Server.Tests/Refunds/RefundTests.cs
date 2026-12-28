@@ -308,7 +308,7 @@ public sealed partial class RefundTests : IClassFixture<PurchaseServer>
             (0, 0, "Refunds.BackAndFree", "crystals 15, moved 12, owed 0", "Refund undone: 12 crystals are back. You owe nothing"),
             (0, 40_000, "Refunds.Taken", "crystals 10, moved 10, owed 0", "Refund: 10 crystals went back"),
             (0, 0, "Refunds.Back", "crystals 10, moved 10, owed 0", "Refund undone: 10 crystals are back"),
-            (12, 50_000, "Refunds.AllOwed", "crystals 13, moved 0, owed 13", "Refund: 13 crystals were spent. You now owe 13"),
+            (12, 50_000, "Refunds.AllOwed", "crystals 13, moved 0, owed 13", "Refund: you now owe 13 crystals"),
             (0, 0, "Refunds.Free", "crystals 13, moved 0, owed 0", "Refund undone: you owe nothing any more"),
         };
         var files = Directory.GetFiles(Path.Combine(FeatureTests.ServerSource(), "..", "..", "strings"), "*.json", SearchOption.AllDirectories);

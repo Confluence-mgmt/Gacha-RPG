@@ -8,8 +8,9 @@ namespace Game.Server.DirectPulls;
 
 /// <summary>What the player was shown when the purchase began.</summary>
 /// <param name="SeenPulls">The player's pulls on the counter of that banner. Whoever has the same number holds the same promises.</param>
+/// <param name="Pulls">How many were for sale in that offer then.</param>
 /// <param name="Worth">What the same pull cost in crystals then.</param>
-internal sealed record ShownPull(string Banner, string Version, string Odds, int SeenPulls, long Worth, DateTimeOffset StartedAt);
+internal sealed record ShownPull(string Banner, string Version, string Odds, int SeenPulls, int Pulls, long Worth, DateTimeOffset StartedAt);
 
 /// <summary>The table of 0039_direct_pulls.sql. The only place with SQL that writes it.</summary>
 internal static class DirectPullRows
@@ -20,12 +21,13 @@ internal static class DirectPullRows
     public static async Task AddAsync(Change change, Guid start, ShownPull shown)
     {
         await using var write = change.Command(
-            "INSERT INTO direct_pulls (start_id, player_id, banner, banner_version, odds, seen_pulls, worth) VALUES (@start, @me, @banner, @version, @odds, @seen, @worth)");
+            "INSERT INTO direct_pulls (start_id, player_id, banner, banner_version, odds, seen_pulls, pulls, worth) VALUES (@start, @me, @banner, @version, @odds, @seen, @pulls, @worth)");
         write.Parameters.AddWithValue("start", start);
         write.Parameters.AddWithValue("banner", shown.Banner);
         write.Parameters.AddWithValue("version", shown.Version);
         write.Parameters.AddWithValue("odds", shown.Odds);
         write.Parameters.AddWithValue("seen", shown.SeenPulls);
+        write.Parameters.AddWithValue("pulls", shown.Pulls);
         write.Parameters.AddWithValue("worth", shown.Worth);
         await write.ExecuteNonQueryAsync(change.Cancel);
     }
@@ -34,12 +36,12 @@ internal static class DirectPullRows
     {
         await using var read = change.Command(
             """
-            SELECT d.banner, d.banner_version, d.odds, d.seen_pulls, d.worth, s.started_at FROM direct_pulls d JOIN purchase_starts s ON s.id = d.start_id
+            SELECT d.banner, d.banner_version, d.odds, d.seen_pulls, d.pulls, d.worth, s.started_at FROM direct_pulls d JOIN purchase_starts s ON s.id = d.start_id
             WHERE d.start_id = @start AND d.player_id = @me
             """);
         read.Parameters.AddWithValue("start", start);
         await using var row = await read.ExecuteReaderAsync(change.Cancel);
-        return await row.ReadAsync(change.Cancel) ? new(row.GetString(0), row.GetString(1), row.GetString(2), row.GetInt32(3), row.GetInt64(4), row.GetFieldValue<DateTimeOffset>(5)) : null;
+        return await row.ReadAsync(change.Cancel) ? new(row.GetString(0), row.GetString(1), row.GetString(2), row.GetInt32(3), row.GetInt32(4), row.GetInt64(5), row.GetFieldValue<DateTimeOffset>(6)) : null;
     }
 
     /// <summary>Once: whoever comes a second time breaks the whole change, and with it the second roll.</summary>
