@@ -45,7 +45,7 @@ namespace Game.Effects
         /// <summary>A piece takes its shares from the places round it. So a place that may have nothing asks for less than that, and one beside it for more than all, until each has what it may.</summary>
         private const float Least = -4, Most = 2.5f;
         private const float Faster = 1.8f;
-        private const int Rounds = 20, Patience = 3, Steps = 12;
+        private const int Rounds = 14, Patience = 3, Steps = 12;
 
         private readonly Item[] _items;
         private readonly Entry[] _entries;
@@ -56,7 +56,7 @@ namespace Game.Effects
         private readonly Lights _behind = new Lights(), _over = new Lights(), _on = new Lights();
         private readonly Eye[] _eyes = new Eye[LightGate.Places * Grounds];
         private readonly double[] _turns = new double[LightGate.Places * Grounds * Turns]; // the last ones first
-        private readonly bool[] _isFree = new bool[LightGate.Places], _isHeld = new bool[LightGate.Places], _isWrong = new bool[LightGate.Places];
+        private readonly bool[] _isFree = new bool[LightGate.Places], _isHeld = new bool[LightGate.Places], _isWrong = new bool[LightGate.Places], _isSharp = new bool[LightGate.Places];
         private readonly (int At, float There, float Hot)[] _found = new (int, float, float)[LightGate.Places];
         private int _finds, _count, _end, _most;
         private double _now;
@@ -121,13 +121,14 @@ namespace Game.Effects
             if (!HasRoom()) return false;
             Find(quad);
             ref readonly var p = ref quad.Painted;
-            var isSmall = IsSmall(quad);
             _items[_count++] = new Item
             {
-                A = isSmall ? MiddleOf(quad.X, quad.Y) : SpotAt(p.A.X, p.A.Y),
-                B = isSmall ? MiddleOf(quad.X, quad.Y) : SpotAt(p.B.X, p.B.Y),
-                C = isSmall ? MiddleOf(quad.X, quad.Y) : SpotAt(p.C.X, p.C.Y),
-                D = isSmall ? MiddleOf(quad.X, quad.Y) : SpotAt(p.D.X, p.D.Y),
+                A = SpotAt(p.A.X, p.A.Y),
+                B = SpotAt(p.B.X, p.B.Y),
+                C = SpotAt(p.C.X, p.C.Y),
+                D = SpotAt(p.D.X, p.D.Y),
+                Middle = MiddleOf(quad.X, quad.Y),
+                IsSmall = IsSmall(quad),
                 IsKept = isKept,
                 IsBetween = quad.IsBetween,
                 StrongA = p.A.Rim,
@@ -136,6 +137,7 @@ namespace Game.Effects
                 StrongD = p.D.Rim,
                 First = _end,
                 End = _end + _finds,
+                Own = 1,
             };
             for (var i = 0; i < _finds; i++) _entries[_end++] = new Entry { At = _found[i].At, Cover = _found[i].There * cover, Light = _found[i].There * light };
             return true;
@@ -148,6 +150,7 @@ namespace Game.Effects
         {
             Fill(_share, 1);
             Array.Clear(_isHeld, 0, _isHeld.Length);
+            Array.Clear(_isSharp, 0, _isSharp.Length);
             Lay(_all, false, true);
             for (var i = 0; i < _isHeld.Length; i++) _isHeld[i] = true;
             Lay(_held, true, false);
@@ -251,46 +254,42 @@ namespace Game.Effects
                 float has = _map.Light[i] + 1 - _map.Stays[i], all = _all.Light[i] + 1 - _all.Stays[i], should = _isHeld[i] ? _held.Light[i] + 1 - _held.Stays[i] : all * _may[i];
                 var isFull = IsUsed(i) || !IsWell(i, _map.Light[i], 1 - _map.Stays[i]);
                 if (isFull) full++;
-                var isWrong = _isWrong[i] = isFull && !_isFree[i];
-                if (all > .001f && (isWrong || (!_isHeld[i] && has < should))) _share[i] = Math.Min(Most, Math.Max(Least, _share[i] + (Faster * (should - has) / all)));
+                _isWrong[i] = isFull && !_isFree[i];
+                if (_isSharp[i] || _isHeld[i] || all <= .001f || (!_isWrong[i] && has >= should)) continue;
+                _share[i] = Math.Min(Most, Math.Max(Least, _share[i] + (Faster * (should - has) / all)));
             }
-            if (full <= _most - Others) return round < 2;
-            Dampen();
+            // Better a few more than nothing new at all.
+            if (full <= (round > Patience + 5 ? _most : _most - Others)) return round < 2;
             if (round < Patience) return true;
-            // What does not come right stays as it was, and if that is not enough, what lies round it too.
             for (var i = 0; i < LightGate.Places; i++)
             {
                 if (!_isWrong[i]) continue;
-                if (!_isHeld[i]) Hold(i);
-                else
-                    for (var k = 0; k < 9; k++)
-                    {
-                        int column = (i % LightGate.Columns) + (k % 3) - 1, row = (i / LightGate.Columns) + (k / 3) - 1;
-                        if (column >= 0 && column < LightGate.Columns && row >= 0 && row < LightGate.Rows && !_isHeld[(row * LightGate.Columns) + column]) Hold((row * LightGate.Columns) + column);
-                    }
+                if (!_isSharp[i]) (_isSharp[i], _share[i]) = (true, _isHeld[i] ? 0 : _may[i]);
+                else if (round > Patience + 2 && !_isHeld[i]) Hold(i);
             }
+            Dampen(round > Patience + 4 ? 0 : .5f);
             return true;
 
-            void Hold(int place) => (_isHeld[place], _share[place]) = (true, Math.Min(0, _share[place]));
+            void Hold(int place) => (_isHeld[place], _share[place]) = (true, 0);
         }
 
-        /// <summary>A glow is larger than a place and has one share. Where one of its places may not have it, it gets weaker as a whole, for it has no holes.</summary>
-        private void Dampen()
+        /// <summary>What is larger than a place, as a glow is, has a share of its own too: where one of its places may not have it, it gets weaker as a whole.</summary>
+        private void Dampen(float share)
         {
             for (var i = 0; i < _count; i++)
             {
                 ref var item = ref _items[i];
-                if (!item.IsSpark || item.IsKept || item.End - item.First < 2) continue;
+                if (item.IsKept || item.End - item.First < 2) continue;
                 for (var k = item.First; k < item.End; k++)
                 {
                     if (!_isWrong[_entries[k].At] || (_entries[k].Cover + _entries[k].Light) * item.Own < Step / 4) continue;
-                    item.Own *= .7f;
+                    item.Own *= share;
                     break;
                 }
             }
         }
 
-        /// <summary>What is left of a glow, beside the share of its place.</summary>
+        /// <summary>What is left of something larger than a place, beside the share of its places.</summary>
         /// <param name="item">Counted from <see cref="Begin"/> on.</param>
         public float Own(int item) => _items[item].Own;
 
@@ -380,9 +379,11 @@ namespace Game.Effects
             }
         }
 
-        private float Strong(in Item item, in Spot spot, float strong) => Math.Min(EffectSheet.PaintedHidesAtMost, strong * Of(item, spot));
+        private float Strong(in Item item, in Spot spot, float strong) => Math.Min(EffectSheet.PaintedHidesAtMost, strong * item.Own * Of(item, spot));
 
-        private float Of(in Item item, in Spot spot) => item.IsKept ? _isHeld[Nearest(spot)] ? 1 : 0 : Of(spot);
+        private float Of(in Item item, in Spot spot) => item.IsKept ? !item.IsSmall ? _isHeld[Nearest(spot)] ? 1 : 0 : _isHeld[Nearest(item.Middle)] ? 1 : _isSharp[Nearest(item.Middle)] ? 0 : HeldIn(spot) : item.IsSmall ? New(item.Middle, spot) : Of(spot);
+
+        private float New(in Spot middle, in Spot spot) => _isSharp[Nearest(middle)] ? Of(middle) : Math.Min(Of(middle), Of(spot));
 
         private static int Nearest(in Spot spot) => spot.At + (spot.Right > .5f ? 1 : 0) + (spot.Low > .5f ? LightGate.Columns : 0);
 
@@ -390,21 +391,32 @@ namespace Game.Effects
         public bool Stays(float x, float y) => _isHeld[Nearest(SpotAt(x, y))];
 
         /// <summary>
-        /// Smaller than a place: the gate counts all of it in the one where its middle is. So its share is that of this place, and no place that may have nothing
-        /// takes any from those round it.
+        /// Smaller than a place: the gate counts all of it in the one where its middle is. So it has no more than the share of this place, and nothing comes into one that
+        /// may have nothing. Its corners fade toward such a place, and what stays there fades out over this one, or one would see where the places end. Where
+        /// that alone is a flash too many the edge is sharp.
         /// </summary>
         public bool IsSmall(in EffectQuad quad) => quad.Width * quad.Height * quad.Flat < _wide * _high;
 
         /// <summary>A piece this large is small.</summary>
         public float Place => Math.Min(_wide, _high) * .97f;
 
-        /// <summary>The share of the place that this is in, whole.</summary>
-        public float InPlace(float x, float y) => Of(MiddleOf(x, y));
+        /// <summary>The share of a small piece whose middle is at <paramref name="x"/> and <paramref name="y"/>, in one of its corners.</summary>
+        public float Small(float x, float y, in PaintedCorner corner, bool isKept) => Of(new Item { IsSmall = true, IsKept = isKept, Middle = MiddleOf(x, y) }, SpotAt(corner.X, corner.Y));
 
         private Spot MiddleOf(float x, float y)
         {
             var spot = SpotAt(x, y);
             return new Spot { At = spot.At, Right = spot.Right > .5f ? 1 : 0, Low = spot.Low > .5f ? 1 : 0 };
+        }
+
+        /// <summary>As <see cref="Stays"/>, but beside the place that stays it fades out.</summary>
+        private float HeldIn(in Spot spot)
+        {
+            int at = spot.At, below = at + LightGate.Columns;
+            float above = One(at) + ((One(at + 1) - One(at)) * spot.Right), under = One(below) + ((One(below + 1) - One(below)) * spot.Right);
+            return above + ((under - above) * spot.Low);
+
+            float One(int place) => _isHeld[place] ? 1 : 0;
         }
 
         /// <summary>The share that may be shown here. Between the places it goes over from one to the other.</summary>
@@ -458,9 +470,9 @@ namespace Game.Effects
         /// <summary>A piece, and where in the list its places are.</summary>
         private struct Item
         {
-            public Spot A, B, C, D;
+            public Spot A, B, C, D, Middle;
             public float StrongA, StrongB, StrongC, StrongD;
-            public bool IsSpark, IsKept, IsBetween;
+            public bool IsSpark, IsKept, IsBetween, IsSmall;
             public int First, End;
             public float Own;
         }

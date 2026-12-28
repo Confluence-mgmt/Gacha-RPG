@@ -874,6 +874,8 @@ namespace Game.Impact
         private bool ComesWithLess(LightSheet sheet)
         {
             if (sheet == LightSheet.Dark || sheet == LightSheet.Flash || sheet == LightSheet.Struck) return false;
+            // Painted fire has asked place for place already. If something else came between, it waits for this one picture: weaker as a whole it would be gone.
+            if (sheet == LightSheet.Target && _effects?.Painted?.Pieces > 0) return false;
             for (var i = sheet == LightSheet.CutIn ? _stripped + 1 : 0; i < (sheet == LightSheet.CutIn ? 3 : Weaker.Length); i++)
             {
                 if (sheet == LightSheet.CutIn) CutInShow.Bare(_over, _stripped = i);

@@ -669,7 +669,8 @@ namespace Game.Effects
                 return true;
             }
             float rim = 0, body = 0;
-            float? all = !_limit.IsSmall(quad) ? null : !isKept ? _limit.InPlace(quad.X, quad.Y) : _limit.Stays(quad.X, quad.Y) ? 1 : 0;
+            var isSmall = _limit.IsSmall(quad);
+            float own = _limit.Own(item), x = quad.X, y = quad.Y;
             Weaken(ref quad.Painted.A);
             Weaken(ref quad.Painted.B);
             Weaken(ref quad.Painted.C);
@@ -681,7 +682,7 @@ namespace Game.Effects
 
             void Weaken(ref PaintedCorner corner)
             {
-                var share = all ?? (isKept ? _limit.Stays(corner.X, corner.Y) ? 1 : 0 : _limit.At(corner.X, corner.Y));
+                var share = own * (isSmall ? _limit.Small(x, y, corner, isKept) : !isKept ? _limit.At(corner.X, corner.Y) : _limit.Stays(corner.X, corner.Y) ? 1 : 0);
                 corner.Rim = Math.Min(EffectSheet.PaintedHidesAtMost, corner.Rim * share);
                 corner.Body = Math.Min(EffectSheet.PaintedHidesAtMost, corner.Body * share);
                 rim += corner.Rim / 4;
