@@ -57,10 +57,14 @@ namespace Game.Sim
             return false;
         }
 
-        // Arts first, because gauge above the maximum is lost. While it saves for them, the rest goes on.
+        // What lights the state goes before all, because the kit lives from it. Then Arts, because gauge above the maximum is lost. While it
+        // saves for them, the rest goes on.
         private static void ActsWhenReady(BattleContext ctx, UnitState unit, UnitState? boss)
         {
-            if (IsReady(ctx, unit, ArtsOf(unit), boss) && Start(ctx, unit, ArtsOf(unit), boss) == ActionRefusal.None) return;
+            ActionSlot? light = LightOf(unit);
+            if (light is { } first && IsReady(ctx, unit, first, boss) && Start(ctx, unit, first, boss) == ActionRefusal.None) return;
+            ActionSlot arts = light >= ActionSlot.Arts ? light.Value : ArtsOf(unit);
+            if (arts != light && IsReady(ctx, unit, arts, boss) && Start(ctx, unit, arts, boss) == ActionRefusal.None) return;
             foreach (ActionSlot action in AfterArts)
                 if (IsReady(ctx, unit, action, boss) && Start(ctx, unit, action, boss) == ActionRefusal.None) return;
         }
@@ -74,7 +78,7 @@ namespace Game.Sim
 
         // It keeps its gauge and its cooldown until somebody falls.
         private static bool IsForNobody(BattleContext ctx, UnitState unit, ActionSlot action) =>
-            unit.Config.ActionIn(action) is { } config && EffectFlow.IsForNobody(ctx, unit, config);
+            unit.ActionIn(action) is { } config && EffectFlow.IsForNobody(ctx, unit, config);
 
         /// <summary>The slot acts as soon as it is ready: its setting says so and no rule speaks for it.</summary>
         private static bool IsFree(UnitState unit, AutoSlot slot, UnitState? boss)
@@ -89,6 +93,14 @@ namespace Game.Sim
             foreach (AutoRule rule in unit.Setup.Auto.Rules)
                 if (SlotOf(rule.Action) == slot && CanEver(unit, rule.Action)) return true;
             return false;
+        }
+
+        /// <summary>The skill or the cheapest Arts that would bring the unit into its state now. Null: it is in it, or has none.</summary>
+        private static ActionSlot? LightOf(UnitState unit)
+        {
+            for (ActionSlot slot = ActionSlot.Skill; slot <= ActionSlot.SuperArts; slot++)
+                if (CanEver(unit, slot) && StanceFlow.Lights(unit, unit.ActionIn(slot)!)) return slot;
+            return null;
         }
 
         /// <summary>The chosen Arts, or the next lower ones that the unit can use, or the next higher ones when there are none.</summary>

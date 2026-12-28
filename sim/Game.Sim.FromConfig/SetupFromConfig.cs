@@ -172,9 +172,9 @@ namespace Game.Sim.FromConfig
             // One that ascended while its unit still could keeps it, and fights on when the config ends at awakened.
             if (tier > row.Tier && !(tier == C.Tier.Ascended && row.Tier == C.Tier.Awakened)) throw new ConfigToSimException("unit " + row.Id, "it cannot grow that far");
             var actions = new List<ActionConfig>();
-            void Add(string? id, ActionSlot slot, ItemPower? power = null)
+            void Add(string? id, ActionSlot slot)
             {
-                if (id != null) actions.Add(_actions.Make(id, slot, power));
+                if (id != null) _actions.Add(id, slot, actions);
             }
 
             Add(row.Basic, ActionSlot.Basic);
@@ -188,13 +188,15 @@ namespace Game.Sim.FromConfig
                 if (!(unit.Equipment[i] is { } item)) continue;
                 ItemPower? power = i < unit.Worn.Length ? unit.Worn[i] : null;
                 if (power != null && (power.StrengthBp < 1 || power.PowerBp < 0 || power.CooldownMs < 1)) throw new ConfigToSimException("item " + item, "it cannot be worth that little");
-                Add(_config.Tables.EquipmentTable.All[ItemIndex(item)].Skill, ActionSlot.Equip1 + i, power);
+                actions.Add(_actions.Make(_config.Tables.EquipmentTable.All[ItemIndex(item)].Skill, ActionSlot.Equip1 + i, power));
             }
 
             var passives = new List<EffectConfig>();
             var moments = new List<MomentConfig>();
             int known = tier >= C.Tier.Awakened ? row.Passives.Count : Math.Min(row.Passives.Count, _config.Combat.Battle.PassivesBeforeAwakening ?? row.Passives.Count);
             for (int i = 0; i < known; i++) _actions.AddPassives(row.Passives[i], passives, moments);
+            if (moments.Count > MomentState.Most) throw new ConfigToSimException("unit " + row.Id, "it has more passives with a moment than a fight has room for");
+            CheckState(row);
             var stats = new List<StatValue> { new StatValue(StatKind.CriticalRate, row.CriticalChanceBp) };
             AddResist(row.Resist, stats);
             return new UnitConfig
@@ -212,6 +214,38 @@ namespace Game.Sim.FromConfig
                 Passives = passives.ToArray(),
                 Moments = moments.ToArray(),
             };
+        }
+
+        /// <summary>
+        /// What asks for a stage that the unit can never reach would do nothing. Of the whole row, also when this copy has not grown so far:
+        /// what it lacks then comes later.
+        /// </summary>
+        private void CheckState(C.Unit unit)
+        {
+            bool lights = false, lifts = false;
+            int asked = 0;
+            void Look(string? id, bool isOther)
+            {
+                if (id == null) return;
+                C.Skill row = _actions.Row(id, out _);
+                foreach (C.AppliedEffect applied in row.Effects)
+                {
+                    C.EffectKind kind = _config.Tables.EffectTable.All[ActionFromConfig.IndexOf(_config.Tables.EffectTable.All, applied.Effect, one => one.Id)].Kind;
+                    // One that comes only in the state cannot be what begins it.
+                    lights |= kind == C.EffectKind.Stance && !isOther && applied.Stage == null;
+                    lifts |= kind == C.EffectKind.StanceUp;
+                    asked = Math.Max(asked, applied.Stage ?? (kind == C.EffectKind.StanceUp ? 1 : 0));
+                }
+
+                if (row.InStance == null || isOther) return;
+                asked = Math.Max(asked, 1);
+                Look(row.InStance, true);
+            }
+
+            foreach (string? id in new[] { unit.Basic, unit.Skill, unit.Arts, unit.TrueArts, unit.SuperArts }) Look(id, false);
+            foreach (string id in unit.Passives) Look(id, false);
+            if (asked > 0 && !lights) throw new ConfigToSimException("unit " + unit.Id, "it asks for its state, and nothing brings it there");
+            if (asked > 1 && !lifts) throw new ConfigToSimException("unit " + unit.Id, "it asks for the second stage, and nothing lifts it there");
         }
 
         private int ItemIndex(string id) => ActionFromConfig.IndexOf(_config.Tables.EquipmentTable.All, id, row => row.Id);

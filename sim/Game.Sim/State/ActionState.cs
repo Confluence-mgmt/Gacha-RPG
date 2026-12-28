@@ -23,6 +23,9 @@ namespace Game.Sim
         /// <summary>Which action. Means something only when Phase is not None.</summary>
         public ActionSlot Slot;
 
+        /// <summary>It is the one that takes the place of another while the unit is in its state.</summary>
+        public bool InStance;
+
         /// <summary>Index of the unit it is aimed at.</summary>
         public int Target = NoTarget;
 
@@ -51,7 +54,7 @@ namespace Game.Sim
             hash.Add(StartTick);
             hash.Add(Serial);
             hash.Add(NextHit, ArtsChainBp);
-            hash.Add(EffectsDone);
+            hash.Add(EffectsDone ? 1 : 0, InStance ? 1 : 0);
             foreach (int tick in _readyAt) hash.Add(tick);
         }
     }
