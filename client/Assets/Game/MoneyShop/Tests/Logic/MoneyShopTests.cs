@@ -170,6 +170,7 @@ namespace Game.MoneyShop.Tests
             on.Menu.Tap("Buy");
             on.Pass(500);
             Assert.AreEqual(1, on.Money.Phone.Front.Windows);
+            StringAssert.Contains("The store opens", on.Says("Words"), "the second tap changed nothing");
             on.Tap("Close").Go(MoneyPlaces.Limit);
             open.SetResult(true);
             on.Pass(1000);
@@ -307,6 +308,11 @@ namespace Game.MoneyShop.Tests
                 Assert.IsFalse(on.Menu.Has("Crystals") || on.Menu.Has("Money/Plus"), step.ToString());
                 on.Banner();
                 Assert.IsFalse(on.Menu.Has("Direct"), step.ToString());
+                // Also when somebody else has asked what there is.
+                _ = on.Money.Phone.Flow.RefreshAsync();
+                on.Pass(100);
+                Assert.IsNotEmpty(on.Money.Phone.Flow.Offers!.Offers);
+                Assert.IsFalse(on.Menu.Has("Top/More"), step.ToString());
             }
         }
 
@@ -421,6 +427,14 @@ namespace Game.MoneyShop.Tests
             on.Menu.Desk.Back();
             on.Pass(2000);
             Assert.IsNull(on.Menu.Desk.PopUp);
+            // What comes by itself while he is there stands in the list, and is told when he goes on.
+            on.Go(MoneyPlaces.Purchases);
+            on.Money.Phone.Front.Tell(on.Money.Shop.NewPaper("crystals_5", null, Purchases.Tests.Money.Taken));
+            on.Pass(1000);
+            Assert.IsNull(on.Menu.Desk.PopUp);
+            on.Menu.Desk.Back();
+            on.Pass(2000);
+            Assert.IsInstanceOf<NewsPopUp>(on.Menu.Desk.PopUp);
         }
 
         [Test]
