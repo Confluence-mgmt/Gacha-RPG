@@ -46,6 +46,7 @@ public sealed class ShippedArenaTests(PostgresFixture postgres, ITestOutputHelpe
         {
             UnlockRank = 77,
             DayStartsAtUtcHour = 9,
+            WeekStartsOn = DayOfWeek.Thursday,
             TeamSize = 11,
             StoredTries = 12,
             TryRegenMs = 13,

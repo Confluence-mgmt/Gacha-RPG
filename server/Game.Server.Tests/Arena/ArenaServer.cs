@@ -81,6 +81,7 @@ public sealed class ArenaServer : IAsyncDisposable
         RanksLostPerSeason = 1,
         RatingKeptBp = 3_000,
         DayStartsAtUtcHour = 21,
+        WeekStartsOn = DayOfWeek.Wednesday,
     };
 
     /// <summary>"soft" and "hard" are about as strong on paper as u_ace with u_mate, but the first falls at once and the second never.</summary>

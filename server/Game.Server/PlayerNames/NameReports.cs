@@ -28,6 +28,7 @@ public static class NameReports
         NamePlace.Room => "raid room",
         NamePlace.Arena => "Arena",
         NamePlace.WeeklyRaid => "ranking of the Weekly Raid",
+        NamePlace.ArenaRanking => "ranking of the Arena",
         _ => "?",
     };
 

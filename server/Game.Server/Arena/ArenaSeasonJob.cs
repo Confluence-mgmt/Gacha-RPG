@@ -2,6 +2,7 @@ using Game.Server.Data;
 using Game.Server.Hosting;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using NpgsqlTypes;
 
 namespace Game.Server.Arena;
 
@@ -24,6 +25,7 @@ public sealed class ArenaSeasonJob(
     private static readonly TimeSpan WaitForFights = TimeSpan.FromHours(1);
 
     private DateTimeOffset _cleaned;
+    private int _winsNeeded;
 
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
@@ -90,8 +92,15 @@ public sealed class ArenaSeasonJob(
             else log.LogError("{Failed} players of the Arena season {Season} could not be settled. The next run tries again", failed, season);
         }
 
+        var book = new ArenaBook(terms.Rules);
+        // At once when a new config asks for more wins or fewer.
+        if (_winsNeeded != terms.Rules.SeasonMinWins || now - _cleaned >= TimeSpan.FromHours(1)) await RankAsync(book, terms.Rules.SeasonMinWins, calendar.SeasonOf(now), now, cancel);
+        _winsNeeded = terms.Rules.SeasonMinWins;
+        await KeepWeekAsync(book, calendar, now.AddSeconds(-settings.Value.SeasonGraceSeconds), cancel);
+
         if (now - _cleaned < TimeSpan.FromHours(1)) return;
         await CleanUpAsync(cancel);
+        await RemoveOldTablesAsync(calendar, cancel);
         _cleaned = now;
     }
 
@@ -212,6 +221,47 @@ public sealed class ArenaSeasonJob(
         }, stop);
     }
 
+    /// <summary>
+    /// Puts into the ranking whoever belongs there, and takes out who does not. Every fight does that for its own two, so this finds
+    /// something only when the config asks for another number of wins than before.
+    /// </summary>
+    private async Task RankAsync(ArenaBook book, int wins, int season, DateTimeOffset now, CancellationToken cancel)
+    {
+        const string Wrong = "season = @season AND ranked <> (class = @master AND season_wins >= @wins)";
+        var total = 0;
+        int count;
+        do
+        {
+            // Never waits for a fight that is ending: that one does it right by itself.
+            total += count = await WriteAsync(
+                $"UPDATE arena_players SET {ArenaStore.KeepWeek}, ranked = NOT ranked WHERE player_id IN (SELECT player_id FROM arena_players WHERE {Wrong} LIMIT @bite FOR NO KEY UPDATE SKIP LOCKED)",
+                cancel, new("season", season), new("master", (short)ArenaClass.Master), new("wins", wins), new("bite", Bite),
+                new("week", NpgsqlDbType.TimestampTz) { Value = (object?)book.WeekOf(season, now)?.ToUniversalTime() ?? DBNull.Value });
+        }
+        while (count == Bite);
+        if (total > 0) log.LogInformation("{Total} Masters came into the ranking of the Arena or left it, because {Wins} wins are needed now", total, wins);
+    }
+
+    /// <summary>
+    /// How many had which rating when this week began, once. However late it runs, it is as it was then: ArenaStore.KeepWeek. Only who has
+    /// deleted the account since is missing.
+    /// </summary>
+    private async Task KeepWeekAsync(ArenaBook book, SeasonCalendar calendar, DateTimeOffset now, CancellationToken cancel)
+    {
+        var season = calendar.SeasonOf(now);
+        if (book.WeekOf(season, now) is not { } week) return;
+        // Once it is there the scan does not even begin.
+        await WriteAsync(
+            $"""
+            INSERT INTO arena_weeks (starts_at, season, ratings, counts)
+            SELECT @week, @season, coalesce(array_agg(began ORDER BY began DESC), ARRAY[]::integer[]), coalesce(array_agg(many ORDER BY began DESC), ARRAY[]::integer[]) FROM (
+                SELECT began, count(*)::integer AS many FROM (SELECT {ArenaStore.WeekRating} AS began FROM arena_players
+                    WHERE season = @season AND NOT EXISTS (SELECT FROM arena_weeks WHERE starts_at = @week)) AS p
+                WHERE began IS NOT NULL GROUP BY began) AS r
+            ON CONFLICT DO NOTHING
+            """, cancel, new("week", week.ToUniversalTime()), new("season", season));
+    }
+
     /// <summary>Fights that ended long ago, and copies that nobody can fight any more.</summary>
     public async Task CleanUpAsync(CancellationToken cancel)
     {
@@ -227,11 +277,31 @@ public sealed class ArenaSeasonJob(
                     AND NOT EXISTS (SELECT FROM arena_offers o WHERE o.rival_id = d.player_id AND o.copy = d.copy)
                 LIMIT @bite FOR UPDATE OF d SKIP LOCKED)
             """, clock.GetUtcNow().AddHours(-1));
+        await InBitesAsync("DELETE FROM arena_weeks WHERE starts_at IN (SELECT starts_at FROM arena_weeks WHERE starts_at < @before LIMIT @bite)", clock.GetUtcNow().AddDays(-settings.Value.KeepDays));
 
-        async Task InBitesAsync(string sql, DateTimeOffset before)
-        {
-            while (await WriteAsync(sql, cancel, new("before", before.ToUniversalTime()), new("bite", Bite)) == Bite) cancel.ThrowIfCancellationRequested();
-        }
+        Task InBitesAsync(string sql, DateTimeOffset before) => AllAsync(sql, () => new("before", before.ToUniversalTime()), cancel);
+    }
+
+    /// <summary>
+    /// The tables of old seasons and what they paid. A player is paid in the change that leads out of the season, so who still stands in it,
+    /// whatever the reason, keeps the line. The row in arena_seasons stays for ever: it says that there was a table.
+    /// </summary>
+    private async Task RemoveOldTablesAsync(SeasonCalendar calendar, CancellationToken cancel)
+    {
+        var oldest = calendar.SeasonOf(clock.GetUtcNow().AddDays(-settings.Value.TablesKeepDays));
+        foreach (var table in new[] { "arena_tables", "arena_paid" })
+            await AllAsync(
+                $"""
+                DELETE FROM {table} WHERE (season, player_id) IN (
+                    SELECT t.season, t.player_id FROM {table} t WHERE t.season < @oldest
+                        AND NOT EXISTS (SELECT FROM arena_players p WHERE p.player_id = t.player_id AND p.season <= t.season)
+                    LIMIT @bite FOR UPDATE OF t SKIP LOCKED)
+                """, () => new("oldest", oldest), cancel);
+    }
+
+    private async Task AllAsync(string sql, Func<NpgsqlParameter> limit, CancellationToken cancel)
+    {
+        while (await WriteAsync(sql, cancel, limit(), new("bite", Bite)) == Bite) cancel.ThrowIfCancellationRequested();
     }
 
     private async Task<int> WriteAsync(string sql, CancellationToken cancel, params NpgsqlParameter[] values)

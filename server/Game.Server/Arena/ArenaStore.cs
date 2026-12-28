@@ -54,6 +54,16 @@ public sealed class ArenaStore(NpgsqlDataSource database)
         """;
 
     /// <summary>
+    /// The first change of a week keeps what the week began with, with @week and @season as they are after it. So nobody has to write
+    /// down half a million places when a week begins: whoever did not change since has the old rating still.
+    /// </summary>
+    internal const string KeepWeek =
+        $"week_rating = CASE WHEN @week::timestamptz IS NULL THEN week_rating ELSE {WeekRating} END, week_at = coalesce(@week, week_at)";
+
+    /// <summary>The rating of a player at @week. Null: was not in the ranking of @season then.</summary>
+    internal const string WeekRating = "CASE WHEN week_at = @week THEN week_rating WHEN ranked AND season = @season THEN rating END";
+
+    /// <summary>
     /// The locks of these players in the Arena, in one order. Whoever changes a row of arena_players has called this once, with
     /// everybody whose row can change, before reading anything of it. It is called under the lock of the player's own account, and
     /// no second row of "players" is ever locked (server/README.md, lock order 4). As FriendStore.LockAsync does it.
@@ -123,25 +133,31 @@ public sealed class ArenaStore(NpgsqlDataSource database)
     }
 
     /// <summary>Writes the state, but not the list and the fight: those have calls of their own.</summary>
+    /// <param name="mark">Of this state, now.</param>
     /// <param name="seen">When the player did this. Null: a job did.</param>
-    public static async Task SaveAsync(Change change, ArenaRow row, DateTimeOffset? seen)
+    public static async Task SaveAsync(Change change, ArenaRow row, RankMark mark, DateTimeOffset? seen)
     {
         await using var save = Fill(change.Command(
-            """
-            UPDATE arena_players SET season = @season, class = @class, wins = @wins, rank = @rank, badges = @badges, rating = @rating, ranks_paid = @paid,
+            $"""
+            UPDATE arena_players SET {KeepWeek}, ranked = @ranked, season = @season, class = @class, wins = @wins, rank = @rank, badges = @badges, rating = @rating, ranks_paid = @paid,
                 season_fights = @fights, season_wins = @won, tries = @tries, tries_at = @tries_at, tries_ms = @tries_ms, tries_cap = @tries_cap, defense = @defense::jsonb,
                 defense_copy = @copy, power = @power, lost_count = @lost, lost_at = @lost_at, offers_at = @offers_at, met = @met::jsonb, seen_at = coalesce(@seen, seen_at)
             WHERE player_id = @me
             """), row.State, row.Power);
+        save.Parameters.AddWithValue("ranked", mark.Ranked);
+        save.Parameters.Add(Nullable("week", NpgsqlDbType.TimestampTz, mark.Week?.ToUniversalTime()));
         save.Parameters.Add(Nullable("seen", NpgsqlDbType.TimestampTz, seen?.ToUniversalTime()));
         if (await save.ExecuteNonQueryAsync(change.Cancel) != 1) throw new InvalidOperationException($"{change.PlayerId} is not in the Arena");
     }
 
     /// <summary>What a fight of somebody else can change, and nothing more.</summary>
-    public static async Task SaveRivalAsync(ArenaSql change, ArenaState rival)
+    /// <param name="mark">Of this state, now.</param>
+    public static async Task SaveRivalAsync(ArenaSql change, ArenaState rival, RankMark mark)
     {
-        await using var save = change.Command("UPDATE arena_players SET rating = @rating, lost_count = @lost, lost_at = @lost_at WHERE player_id = @rival");
+        await using var save = change.Command($"UPDATE arena_players SET {KeepWeek}, rating = @rating, lost_count = @lost, lost_at = @lost_at WHERE player_id = @rival");
         save.Parameters.AddWithValue("rival", rival.Player);
+        save.Parameters.AddWithValue("season", rival.Season);
+        save.Parameters.Add(Nullable("week", NpgsqlDbType.TimestampTz, mark.Week?.ToUniversalTime()));
         save.Parameters.Add(Nullable("rating", NpgsqlDbType.Integer, rival.Rating));
         FillLost(save, rival.Lost);
         await save.ExecuteNonQueryAsync(change.Cancel);
