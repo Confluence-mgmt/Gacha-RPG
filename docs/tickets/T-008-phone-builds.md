@@ -15,7 +15,7 @@
 
 **Stays out of:** `.github/workflows/check.yml`, `.github/workflows/client.yml`
 
-**Blocked by:** T-007, T-173, T-202
+**Blocked by:** T-007, T-173, T-202, T-211
 
 **Done when:**
 1. One start by hand makes a signed iOS build and puts it in TestFlight for internal testers only → `phone.yml`

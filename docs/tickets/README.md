@@ -13,7 +13,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-005 | Strings: names and text | parallel | none | merged |
 | T-006 | Unity project and four scenes | serial | T-003, T-004, T-064 | merged |
 | T-007 | Boot: log in and show a server value | serial | T-005, T-006 | merged |
-| T-008 | Phone builds: TestFlight and Android | serial | T-007, T-173, T-202 | todo |
+| T-008 | Phone builds: TestFlight and Android | serial | T-007, T-173, T-202, T-211 | todo |
 | T-009 | Server on AWS | serial | T-004 | todo |
 | T-010 | Agent test A: build info panel | parallel | T-007 | merged |
 | T-011 | Agent test B: comfort settings | parallel | T-007 | merged |
@@ -29,14 +29,14 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-021 | Battle screen: controls and overlay (D04) | serial | T-020, T-040 | merged |
 | T-022 | Same battle on phones and server | serial | T-009, T-020, T-052 | todo |
 | T-023 | Impact: pause, shake, flash, cut-in, sound (D04) | serial | T-021 | merged |
-| T-024 | Playtest build | serial | T-173, T-022, T-023 | todo |
+| T-024 | Playtest build | serial | T-173, T-022, T-023, T-213 | todo |
 | T-025 | Style guide with three directions | parallel | none | parked |
 | T-026 | Art tools: clips from approved stills | parallel | none | merged |
 | T-027 | Art tools: cut out, check, pack | parallel | none | merged |
 | T-028 | Frame player and ArtLab | parallel | T-007, T-037 | merged |
 | T-029 | Effects kit for five elements | parallel | T-028, T-023 | merged |
 | T-030 | Master character: Kaeda, still and trial | serial | T-036, T-094 | merged |
-| T-031 | Master character: Kaeda, all actions | serial | T-030, T-028 | todo |
+| T-031 | Master character: Kaeda, all actions | serial | T-030, T-028, T-212 | todo |
 | T-032 | Second unit: Maren | parallel | T-031, T-041 | todo |
 | T-033 | Fire Giant Boss art | parallel | T-031, T-041 | todo |
 | T-034 | Art gate: real art in the real fight | serial | T-024, T-029, T-032, T-033, T-076 | todo |
@@ -154,7 +154,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-146 | The power budget is a file and a check | serial | T-144 | merged |
 | T-147 | Four reference heroes and eight reference fights | serial | T-146, T-156 | merged |
 | T-148 | The page that watches strength | serial | T-074, T-116, T-143, T-146, T-193 | todo |
-| T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147, T-182, T-184, T-192 | todo |
+| T-149 | Old heroes are raised, on a public calendar | serial | T-069, T-134, T-145, T-147, T-182, T-184, T-192, T-212 | todo |
 | T-150 | A way back after a link was taken off | serial | T-116 | merged |
 | T-151 | The check runs in more parts | parallel | none | merged |
 | T-152 | Proof for the art tools that make the figures | parallel | T-030 | merged |
@@ -171,7 +171,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-163 | The enemy takes part | parallel | T-159 | merged |
 | T-164 | A player has a name: server | serial | T-117 | merged |
 | T-165 | Choosing a name: screen | serial | T-164, T-136 | merged |
-| T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153, T-192 | todo |
+| T-166 | The unit page says what the new effects do | serial | T-133, T-134, T-137, T-149, T-153, T-192, T-212 | todo |
 | T-167 | The check is short again | serial | T-029 | merged |
 | T-168 | Support ends a login on the admin page | parallel | T-150 | merged |
 | T-169 | The summon runs from the tab to the result in Unity | serial | T-167 | merged |
@@ -207,7 +207,7 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-199 | Every changed rule of the fight is noticed | serial | T-074 | merged |
 | T-200 | The ranking page looks like ours | parallel | T-187 | merged |
 | T-201 | Loose ends from the reviews of T-186 and T-199 | serial | T-183, T-186, T-199 | in flight |
-| T-202 | The last check of the app names what it finds | parallel | T-173 | in flight |
+| T-202 | The last check of the app names what it finds | parallel | T-173 | merged |
 | T-203 | Room for new pictures in the Unity run | parallel | T-181 | merged |
 | T-204 | Refunds again and again, before the shop opens | serial | T-183 | in flight |
 | T-205 | The server's check has room again | parallel | none | merged |
@@ -216,3 +216,6 @@ States: `todo`, `in flight`, `review`, `approved <commit>`, `merged`, `parked`.
 | T-208 | The Arts Chain, second look | serial | T-198 | in flight |
 | T-209 | The app's check has room again | parallel | T-205 | in flight |
 | T-210 | Unity is green again, and says no sooner than we do | parallel | T-192, T-194 | in flight |
+| T-211 | The whole game in BlueStacks | serial | T-202, T-210 | in flight |
+| T-212 | The ten heroes stand in the app as they are | parallel | none | in flight |
+| T-213 | A robot plays the first days before a person does | serial | T-134, T-189, T-210 | todo |
