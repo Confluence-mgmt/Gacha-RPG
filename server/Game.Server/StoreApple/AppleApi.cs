@@ -46,7 +46,6 @@ internal sealed class AppleApi : IDisposable
     public async Task<string> GetAsync(StoreKey purchase, CancellationToken cancel)
     {
         using var answer = await SendAsync(purchase, finish: false, cancel);
-        if (answer.StatusCode != HttpStatusCode.OK) throw new StrangeAnswerException($"status {(int)answer.StatusCode}");
         try
         {
             using var body = JsonDocument.Parse(await answer.Content.ReadAsByteArrayAsync(cancel));

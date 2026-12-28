@@ -46,7 +46,7 @@ internal sealed class StandInChain : IDisposable
     public ECDsa Key { get; }
 
     public StandInChain(DateTimeOffset now, string? signerMark = SignerMark, string? middleMark = MiddleMark, bool middleIsAuthority = true,
-        ECCurve? curve = null, DateTimeOffset? signerEnds = null, DateTimeOffset? signerStarts = null, DateTimeOffset? middleEnds = null, StandInChain? under = null)
+        ECCurve? curve = null, DateTimeOffset? signerEnds = null, DateTimeOffset? signerStarts = null, DateTimeOffset? middleEnds = null, StandInChain? under = null, string? moreAt = null)
     {
         using var rootKey = ECDsa.Create(ECCurve.NamedCurves.nistP384);
         ownsRoot = under == null;
@@ -55,8 +55,9 @@ internal sealed class StandInChain : IDisposable
         using var middle = Request("Stand-in Relations", middleKey, middleMark, middleIsAuthority).Create(Root, now.AddYears(-10), middleEnds ?? now.AddYears(10), Number());
         Middle = middle.CopyWithPrivateKey(middleKey);
         Key = ECDsa.Create(curve ?? ECCurve.NamedCurves.nistP256);
-        Signer = Request("Stand-in Signer", Key, signerMark, false)
-            .Create(Middle.SubjectName, X509SignatureGenerator.CreateForECDsa(middleKey), signerStarts ?? now.AddYears(-1), signerEnds ?? now.AddYears(1), Number());
+        var signer = Request("Stand-in Signer", Key, signerMark, false);
+        if (moreAt != null) signer.CertificateExtensions.Add(new X509AuthorityInformationAccessExtension(null, [moreAt]));
+        Signer = signer.Create(Middle.SubjectName, X509SignatureGenerator.CreateForECDsa(middleKey), signerStarts ?? now.AddYears(-1), signerEnds ?? now.AddYears(1), Number());
     }
 
     public string[] Texts => [.. new[] { Signer, Middle, Root }.Select(one => Convert.ToBase64String(one.RawData))];
@@ -129,6 +130,9 @@ internal sealed class StandInApple : IAsyncDisposable
 
     public ConcurrentQueue<string> Tokens { get; } = new();
 
+    /// <summary>Whoever came for something that Apple does not have.</summary>
+    public ConcurrentQueue<string> Lost { get; } = new();
+
     /// <summary>What was wrong with a call. Apple only says 401.</summary>
     public ConcurrentQueue<string> Wrong { get; } = new();
 
@@ -152,6 +156,11 @@ internal sealed class StandInApple : IAsyncDisposable
         StandInApple? made = null;
         app.MapGet("/inApps/v1/transactions/{id}", (HttpContext http, string id) => made!.HearAsync(http, id, false));
         app.MapPost("/inApps/v1/transactions/{id}/finish", (HttpContext http, string id) => made!.HearAsync(http, id, true));
+        app.MapFallback((HttpContext http) =>
+        {
+            made!.Lost.Enqueue(http.Request.Path);
+            http.Response.StatusCode = 404;
+        });
         await app.StartAsync();
         return made = new(app, now);
     }
@@ -185,6 +194,8 @@ internal sealed class StandInApple : IAsyncDisposable
         if (id is { } ours) says["appAccountToken"] = ours.ToString();
         return sold[(sandbox, number)] = says;
     }
+
+    public JsonObject Known(HttpContext http) => sold[(false, (string)http.Request.RouteValues["id"]!)];
 
     public static string IdOf(JsonObject says) => (string)says["transactionId"]!;
 

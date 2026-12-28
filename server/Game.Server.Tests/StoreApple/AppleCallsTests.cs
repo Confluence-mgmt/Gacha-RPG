@@ -63,10 +63,16 @@ public sealed class AppleCallsTests : IAsyncLifetime
         ["a number"] = Say(200, """{"signedTransactionInfo":7}"""),
         ["not signed"] = Say(200, """{"signedTransactionInfo":"a.b.c"}"""),
         ["another good status"] = Say(204, ""),
-        ["far too much"] = Say(200, new string(' ', 300_000) + "{}"),
+        ["far too much, though it is right"] = apple => async http =>
+        {
+            var right = new JsonObject { ["signedTransactionInfo"] = apple.Proof(apple.Known(http)) }.ToJsonString();
+            await SayAsync(http, 200, right + new string(' ', 300_000));
+            return true;
+        },
         ["sends us elsewhere"] = apple => http =>
         {
-            http.Response.Redirect(apple.Address(true));
+            if (http.Request.QueryString.HasValue) return Task.FromResult(false); // there it would be right
+            http.Response.Redirect($"{http.Request.Path}?here");
             return Task.FromResult(true);
         },
         ["hangs up"] = _ => http =>

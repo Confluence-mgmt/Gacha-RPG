@@ -60,6 +60,11 @@ public sealed class AppleProofTests(PostgresFixture postgres) : IAsyncLifetime
             using var foreign = new StandInChain(Now);
             return foreign.Sign(says, head => (head["x5c"]![1], head["x5c"]![2]) = (apple.Chain.Texts[1], apple.Chain.Texts[2]));
         },
+        ["a signer that says where to load the rest"] = (apple, says) =>
+        {
+            using var foreign = new StandInChain(Now, moreAt: apple.Address(false) + "more.cer");
+            return foreign.Sign(says, head => (head["x5c"]![1], head["x5c"]![2]) = (apple.Chain.Texts[1], apple.Chain.Texts[2]));
+        },
         ["the right certificates with another key"] = (apple, says) =>
         {
             using var foreign = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -102,6 +107,7 @@ public sealed class AppleProofTests(PostgresFixture postgres) : IAsyncLifetime
         var says = apple.Sell();
         Assert.Null(await store.CheckAsync(Forgeries[kind](apple, (JsonObject)says.DeepClone()), default));
         Assert.Empty(apple.Calls); // nobody makes us ask Apple with something forged
+        Assert.Empty(apple.Lost); // nor anybody else
         Assert.Equal(StoreState.Paid, (await store.CheckAsync(apple.Proof(says), default))!.State);
     }
 
@@ -143,6 +149,20 @@ public sealed class AppleProofTests(PostgresFixture postgres) : IAsyncLifetime
         Assert.True((await store.CheckAsync(apple.Proof(test), default))!.Key.Sandbox);
         Assert.Equal($"get sandbox {IdOf(test)}", apple.Calls.Last());
         await Assert.ThrowsAsync<StrangeAnswerException>(() => store.CheckAsync(apple.Proof(With((JsonObject)test.DeepClone(), "environment", "Production")), default));
+    }
+
+    /// <summary>The number becomes a part of an address. Apple signed it, so it is not called forged.</summary>
+    [Theory]
+    [InlineData("../../v1/subscriptions/1")]
+    [InlineData("1/finish")]
+    [InlineData("..")]
+    [InlineData("1?x=2")]
+    [InlineData("11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111")]
+    public async Task OnlyANumberGoesIntoTheAddress(string id)
+    {
+        await Assert.ThrowsAsync<StrangeAnswerException>(() => store.CheckAsync(apple.Proof(With(apple.Sell(), "transactionId", id)), default));
+        Assert.Empty(apple.Calls);
+        Assert.Empty(apple.Lost);
     }
 
     [Fact]
