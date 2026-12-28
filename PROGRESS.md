@@ -1,5 +1,5 @@
 Mode: away
-Heartbeat: 2026-12-28T16:49Z | Group away-14 begun; T-191 approved
+Heartbeat: 2026-12-28T16:53Z | away-14 was red, away-15 next
 Add-ons: recovery, github, many-agents, visual. Strict from the first wallet, summon or account ticket (R11)
 
 # Progress
@@ -25,8 +25,8 @@ Running: builder of T-160; on extra cloud machines (the person said yes on 28 De
 | Ticket | Next step | Branch |
 |---|---|---|
 | T-160, T-179 | Second builder: local agent a1c4be0348e798a03, worktree `/home/user/Gacha-RPG-T-160`, after the first stopped at a wrong stand-in (R105). PR 211 of T-160 was REFUSED at `efd65395`, its faults are repaired here | claude/T-179-film-7-fire |
-| T-189, T-192 | PR 248 APPROVED at `4ae72c85`, PR 251 APPROVED at `0748f498`: group away-14. Builders session_018x5PzdqxYx6STvtN2JJFfv, session_018x5PzetAHYgkatwURwbAVZ | claude/T-189-first-session, claude/T-192-auto-settings |
-| T-191 | PR 252 APPROVED at `499a20cf`; head `3e68075a` only joins main, check running: next group. Builder session_018x5PzhY58VYnSHZbVD8QJV | claude/T-191-strangers |
+| T-191, T-192 | PR 252 APPROVED at `499a20cf`, PR 251 APPROVED at `0748f498`: group away-15. Builders session_018x5PzhY58VYnSHZbVD8QJV, session_018x5PzetAHYgkatwURwbAVZ | claude/T-191-strangers, claude/T-192-auto-settings |
+| T-189 | PR 248 APPROVED at `4ae72c85`; group away-14 was red (a test class lacks IMenuGlass.Width of T-192); builder session_018x5PzdqxYx6STvtN2JJFfv adds it, then a look at only that by session_018x5PzhCJ19tw7P5RxB5gkw | claude/T-189-first-session |
 | T-194, T-195 | PR 249 at `558bdbaa`, check running, builder session_018x5PzfbescjC3QvxaQyfgu; then a short look by session_018x5Pze4NAnSQfLjhQaYMX4. PR 256 at `065591c4`, green: last look by session_018x5PzeN1pQbGeEeBf1HTmD, builder session_018x5PzfLEw6rsRbcKRt6XiQ | claude/T-194-news, claude/T-195-options |
 | Merge | Group away-13 runs since 15:59: PR 239 at `7400700b`, PR 250 at `af0c4801`, both approved. Next name away-14 | main |
 | Unity | PR 253 is on main since away-12: the next client run must prove it | main |
